@@ -474,3 +474,17 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The trunk was merged into the T7 lane by hand at 8dc80cc0c (T5 rounds 1 to 4 came in, the run's intro kept as the lane's pictured screens, the line's spent-Hold count taken off the screen since T5 removed it), and on the merged tree 11 client tests fail in beats, engine, looked, seen and words (log: hd-scratch/yard-logs/skate-client-merged.log): round 2's fixer mends the client to the trunk's game first, and the machine is about nine times slower than usual while a game runs in the foreground, so a timeout is run again alone before it is called a failure.
 - placed: T7
+
+## LN406
+
+- at: 2026-12-16T13:26:31.969Z
+- by: maintainer
+- rule: screen.glyphs still failed at T7's gate after its one fix round (round 2), and its failure leaves the game playable: the status winded of hero shows no count. It was carried here (LN385), not sent round again at T7: take it with this stage's work, or say why it stands.
+- placed: G2
+
+## LN407
+
+- at: 2026-12-16T13:26:31.969Z
+- by: maintainer
+- rule: art.screens still failed at T7's gate after its fix round (round 2, a band): figure band 13.0% edges, over the accepted screens' 12.1% at 1024 wide: 6.4 points where the figures stand (rows 430 to 638), 6.6 under their feet (rows 638 to 880). It was carried here as open tuning (LN377), not sent round again at T7: take it with this stage's tuning, or say why it stands.
+- placed: G1

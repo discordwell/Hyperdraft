@@ -238,25 +238,25 @@
       }
     },
     "T5": {
-      "status": "gating",
-      "round": 2,
+      "status": "running",
+      "round": 3,
       "part": 0,
       "role": "fix",
-      "why": "the gate failed: players.wins-through (fail: the measuring player (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)) wins 0 of 200 runs on Hard with the starter, under the 5 a measure is read on (measure.least-wins): every census, growth, boss and tier reading of this stage compares runs that all lose)",
+      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL story check tests (14.0 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL screen check tests (16.2 s): Test Files 1 failed | 29 passed (30); Tests 263 passed | 2 skipped (265); FAIL intake, stop page, restart job (42.5 s): Test Files 1 failed | 18 passed (19); Tests 129 passed | 13 skipped (142); FAIL harness tests (80.7 s): Test Files 1 failed | 106 passed (107); Tests 1 failed | 705 passed (706) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/last-train/T5.pnpm-game.log)); carried, not this round's work: content.counts-explained",
       "work": [
         "play"
       ],
-      "run": "wf_71c3bf77-f5c",
-      "started": "2026-12-15T05:09:51.414Z",
-      "progress": "2026-12-15T08:29:26.607Z",
+      "run": "wf_794c056f-021",
+      "started": "2026-12-16T17:02:37.780Z",
+      "progress": "2026-12-16T17:02:37.780Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 2,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -266,14 +266,93 @@
         "flat": 0,
         "gap": null,
         "since": "2026-12-13T17:52:05.115Z",
-        "cost": null
+        "cost": null,
+        "read": 0
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
         "advisories": []
-      }
+      },
+      "measured": {
+        "full": null,
+        "reads": [
+          {
+            "round": 2,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "strength",
+                "mode": "changed",
+                "made": 30,
+                "stood": 0,
+                "why": "the engine changed (436a54fa91c4eb5b to 220eaaf0ac77655d)"
+              },
+              {
+                "lab": "strength-tiers",
+                "mode": "changed",
+                "made": 30,
+                "stood": 0,
+                "why": "the engine changed (436a54fa91c4eb5b to 220eaaf0ac77655d)"
+              },
+              {
+                "lab": "census",
+                "mode": "changed",
+                "made": 109,
+                "stood": 0,
+                "why": "the engine changed (6eff4424353470e1 to 220eaaf0ac77655d)"
+              },
+              {
+                "lab": "pool-seen",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "no earlier result"
+              },
+              {
+                "lab": "growth",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (6eff4424353470e1 to 220eaaf0ac77655d)"
+              },
+              {
+                "lab": "boss",
+                "mode": "changed",
+                "made": 5,
+                "stood": 0,
+                "why": "the engine changed (6eff4424353470e1 to 220eaaf0ac77655d)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          }
+        ]
+      },
+      "carried": [
+        {
+          "check": "content.counts-explained",
+          "cls": "band",
+          "round": 2,
+          "what": "Heat (train.heat) (read on runs whose deck holds coal_shovel, runaway_boiler, bellows, firebox_blast): it stood in 24 fights of 24 runs and showed what it does in 20 (taken away on 248 steps, the step went otherwise in 20 fights): a person plays a run and does not see what it is for. It says: \"Coal in the boiler: my shovels put it in, my hammers burn it.\"",
+          "to": "A6",
+          "note": "LN408"
+        }
+      ],
+      "follow": null
     },
     "T7": {
       "status": "running",

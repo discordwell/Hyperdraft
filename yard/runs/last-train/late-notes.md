@@ -479,3 +479,17 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Round 1's fixer left one real defect open: stage-contract.spec fails because two replays of one run draw different pictures at frame 8, cause not found, so the fixer finds that cause first; start.spec (4 tests) and wide-card.spec fail for asks already filed; the Mac runs 9 to 18 times slower than a free core by the bench, so a spec that times out is rerun alone before it is called a fault.
 - placed: T7
+
+## LN408
+
+- at: 2026-12-16T15:25:07.545Z
+- by: maintainer
+- rule: content.counts-explained still failed at T5's gate after its fix round (round 2, a band): Heat (train.heat) (read on runs whose deck holds coal_shovel, runaway_boiler, bellows, firebox_blast): it stood in 24 fights of 24 runs and showed what it does in 20 (taken away on 248 steps, the step went otherwise in 20 fights): a person plays a run and does not see what it is for. It says: "Coal in the boiler: my shovels put it in, my hammers burn it.". It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN409
+
+- at: 2026-12-16T17:02:27.307Z
+- by: maintainer
+- rule: Round 2's gate passed its checks and failed only at the stage's end: with the trunk merged in, the lane's changes to packages/core (mechanic.ts, ops/attack.ts, run/fence.ts) and packages/sim/src/policy.ts fail six tests that pass on the trunk, each again when run alone (packages/discover/test census, hyck-census, hzck-sample and idck-cause; packages/sim/test/players.test.ts with 'unknown card cold_feet' from fence.ts removableAt; harness/test/fights.test.ts 'the follow into scaffold_last was rejected'), so round 3 mends those at their cause in the lane's own changes and changes no content or number, and content.counts-explained is carried and not this round's work.
+- placed: T5

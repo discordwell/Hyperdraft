@@ -1,12 +1,13 @@
 {
  "tool": "fight-ends",
  "game": "last-train",
- "arm": "game=last-train p4 probes=true,distinct=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
+ "arm": "game=last-train p4 probes=true,distinct=true,maxSteps=50000 policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
  "player": {
   "bot": "p4",
   "t2": {
    "probes": true,
-   "distinct": true
+   "distinct": true,
+   "maxSteps": 50000
   },
   "policy": "prior",
   "lookahead": {
@@ -25,6 +26,7 @@
   "t2": {
    "probes": true,
    "distinct": true,
+   "maxSteps": 250000,
    "beam": 50,
    "maxNodes": 600
   },
@@ -41,10 +43,10 @@
   }
  },
  "width": 5,
- "fights": 1377,
+ "fights": 2005,
  "fence": {
   "from": "ordinary",
-  "fights": 882,
+  "fights": 1290,
   "q1": 4,
   "median": 5,
   "q3": 6,
@@ -53,354 +55,170 @@
  },
  "long": [
   {
-   "seed": 1000325,
-   "fight": 8,
-   "case": "a2_town",
-   "name": "The Company Town",
-   "tier": "boss",
-   "act": 2,
-   "player": {
-    "turns": 19,
-    "end": "lost",
-    "hpLost": 56,
-    "foeHpLost": 366
-   },
-   "wider": {
-    "turns": 15,
-    "end": "lost",
-    "hpLost": 56,
-    "foeHpLost": 257
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Company Town (act 2, seed 1000325) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 19 turns, and a player 5 times as wide was lost in 15 turns"
-  },
-  {
-   "seed": 1000605,
-   "fight": 8,
-   "case": "a2_town",
-   "name": "The Company Town",
-   "tier": "boss",
-   "act": 2,
-   "player": {
-    "turns": 19,
-    "end": "lost",
-    "hpLost": 53,
-    "foeHpLost": 686
-   },
-   "wider": {
-    "turns": 20,
-    "end": "lost",
-    "hpLost": 53,
-    "foeHpLost": 762
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Company Town (act 2, seed 1000605) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 19 turns, and a player 5 times as wide was lost in 20 turns"
-  },
-  {
-   "seed": 1001011,
-   "fight": 8,
-   "case": "a2_town",
-   "name": "The Company Town",
-   "tier": "boss",
-   "act": 2,
-   "player": {
-    "turns": 19,
-    "end": "lost",
-    "hpLost": 46,
-    "foeHpLost": 490
-   },
-   "wider": {
-    "turns": 19,
-    "end": "lost",
-    "hpLost": 46,
-    "foeHpLost": 490
-   },
-   "why": [
-    {
-     "why": "work-undone",
-     "count": "cards drawn past the hand",
-     "times": 4,
-     "high": 6
-    }
-   ],
-   "board": "",
-   "fault": "slow",
-   "says": "The Company Town (act 2, seed 1001011) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 19 turns, and a player 5 times as wide was lost in 19 turns: cards drawn past the hand the player raised each turn (to 6) was back where it started by the next, 4 times"
-  },
-  {
-   "seed": 1000598,
-   "fight": 8,
-   "case": "a2_town",
-   "name": "The Company Town",
-   "tier": "boss",
-   "act": 2,
-   "player": {
-    "turns": 18,
-    "end": "lost",
-    "hpLost": 38,
-    "foeHpLost": 634
-   },
-   "wider": {
-    "turns": 18,
-    "end": "lost",
-    "hpLost": 38,
-    "foeHpLost": 760
-   },
-   "why": [
-    {
-     "why": "count-resets",
-     "count": "the Model #14's health",
-     "low": 88,
-     "high": 88,
-     "times": 2
-    },
-    {
-     "why": "work-undone",
-     "count": "repeat fires this pass",
-     "times": 3,
-     "high": 5
-    }
-   ],
-   "board": "",
-   "fault": "slow",
-   "says": "The Company Town (act 2, seed 1000598) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 18 turns, and a player 5 times as wide was lost in 18 turns: the Model #14's health keeps coming back (between 88 and 88, 2 times); repeat fires this pass the player raised each turn (to 5) was back where it started by the next, 3 times"
-  },
-  {
-   "seed": 1000850,
-   "fight": 8,
-   "case": "a2_town",
-   "name": "The Company Town",
-   "tier": "boss",
-   "act": 2,
-   "player": {
-    "turns": 18,
-    "end": "lost",
-    "hpLost": 40,
-    "foeHpLost": 329
-   },
-   "wider": {
-    "turns": 18,
-    "end": "lost",
-    "hpLost": 40,
-    "foeHpLost": 329
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Company Town (act 2, seed 1000850) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 18 turns, and a player 5 times as wide was lost in 18 turns"
-  },
-  {
    "seed": 1000668,
-   "fight": 4,
-   "case": "a1_hangman",
-   "name": "The Hangman Express",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 17,
-    "end": "won",
-    "hpLost": 22,
-    "foeHpLost": 111
-   },
-   "wider": {
-    "turns": 15,
-    "end": "won",
-    "hpLost": 4,
-    "foeHpLost": 111
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Hangman Express (act 1, seed 1000668) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 17 turns, and a player 5 times as wide was won in 15 turns"
-  },
-  {
-   "seed": 1000871,
    "fight": 8,
    "case": "a2_town",
    "name": "The Company Town",
    "tier": "boss",
    "act": 2,
    "player": {
-    "turns": 17,
+    "turns": 63,
     "end": "lost",
-    "hpLost": 41,
-    "foeHpLost": 302
+    "hpLost": 70,
+    "foeHpLost": 36
    },
    "wider": {
-    "turns": 16,
+    "turns": 47,
     "end": "lost",
-    "hpLost": 41,
-    "foeHpLost": 306
+    "hpLost": 70,
+    "foeHpLost": 92
    },
    "why": [
     {
-     "why": "count-resets",
-     "count": "the Model #10's health",
-     "low": 64,
-     "high": 64,
-     "times": 2
+     "why": "state-kept",
+     "since": 46,
+     "period": 2
     }
    ],
    "board": "",
    "fault": "slow",
-   "says": "The Company Town (act 2, seed 1000871) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 17 turns, and a player 5 times as wide was lost in 16 turns: the Model #10's health keeps coming back (between 64 and 64, 2 times)"
+   "says": "The Company Town (act 2, seed 1000668) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 63 turns, and a player 5 times as wide was lost in 47 turns: the board at turn 48 is the board at turn 46: a rule keeps it"
   },
   {
-   "seed": 1001312,
+   "seed": 1000500,
    "fight": 8,
    "case": "a2_town",
    "name": "The Company Town",
    "tier": "boss",
    "act": 2,
    "player": {
-    "turns": 17,
+    "turns": 41,
     "end": "lost",
-    "hpLost": 50,
-    "foeHpLost": 546
+    "hpLost": 80,
+    "foeHpLost": 680
    },
    "wider": {
-    "turns": 15,
+    "turns": 41,
     "end": "lost",
-    "hpLost": 50,
-    "foeHpLost": 445
+    "hpLost": 80,
+    "foeHpLost": 680
    },
    "why": [
     {
      "why": "work-undone",
-     "count": "cards drawn past the hand",
+     "count": "free flatcars",
      "times": 2,
-     "high": 5
+     "high": 2
     }
    ],
    "board": "",
    "fault": "slow",
-   "says": "The Company Town (act 2, seed 1001312) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 17 turns, and a player 5 times as wide was lost in 15 turns: cards drawn past the hand the player raised each turn (to 5) was back where it started by the next, 2 times"
+   "says": "The Company Town (act 2, seed 1000500) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 41 turns, and a player 5 times as wide was lost in 41 turns: free flatcars the player raised each turn (to 2) was back where it started by the next, 2 times"
   },
   {
-   "seed": 1001067,
+   "seed": 1000913,
    "fight": 8,
    "case": "a2_town",
    "name": "The Company Town",
    "tier": "boss",
    "act": 2,
    "player": {
-    "turns": 16,
+    "turns": 34,
     "end": "lost",
-    "hpLost": 56,
-    "foeHpLost": 303
+    "hpLost": 79,
+    "foeHpLost": 225
    },
    "wider": {
-    "turns": 17,
+    "turns": 34,
     "end": "lost",
-    "hpLost": 56,
-    "foeHpLost": 287
+    "hpLost": 79,
+    "foeHpLost": 225
    },
    "why": [
     {
      "why": "work-undone",
      "count": "cards drawn past the hand",
-     "times": 3,
-     "high": 4
+     "times": 6,
+     "high": 3
     }
    ],
    "board": "",
    "fault": "slow",
-   "says": "The Company Town (act 2, seed 1001067) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 16 turns, and a player 5 times as wide was lost in 17 turns: cards drawn past the hand the player raised each turn (to 4) was back where it started by the next, 3 times"
+   "says": "The Company Town (act 2, seed 1000913) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 34 turns, and a player 5 times as wide was lost in 34 turns: cards drawn past the hand the player raised each turn (to 3) was back where it started by the next, 6 times"
   },
   {
-   "seed": 1000479,
+   "seed": 1000801,
    "fight": 8,
    "case": "a2_town",
    "name": "The Company Town",
    "tier": "boss",
    "act": 2,
    "player": {
-    "turns": 15,
+    "turns": 31,
     "end": "lost",
-    "hpLost": 56,
-    "foeHpLost": 334
+    "hpLost": 80,
+    "foeHpLost": 104
    },
    "wider": {
-    "turns": 15,
+    "turns": 30,
     "end": "lost",
-    "hpLost": 56,
-    "foeHpLost": 334
+    "hpLost": 80,
+    "foeHpLost": 132
    },
-   "why": [],
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "cards drawn past the hand",
+     "times": 5,
+     "high": 2
+    }
+   ],
    "board": "",
    "fault": "slow",
-   "says": "The Company Town (act 2, seed 1000479) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 15 turns, and a player 5 times as wide was lost in 15 turns"
+   "says": "The Company Town (act 2, seed 1000801) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 31 turns, and a player 5 times as wide was lost in 30 turns: cards drawn past the hand the player raised each turn (to 2) was back where it started by the next, 5 times"
   },
   {
-   "seed": 1000640,
-   "fight": 4,
-   "case": "a1_hangman",
-   "name": "The Hangman Express",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 15,
-    "end": "won",
-    "hpLost": 49,
-    "foeHpLost": 111
-   },
-   "wider": {
-    "turns": 15,
-    "end": "won",
-    "hpLost": 49,
-    "foeHpLost": 111
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Hangman Express (act 1, seed 1000640) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 15 turns, and a player 5 times as wide was won in 15 turns"
-  },
-  {
-   "seed": 1000661,
+   "seed": 1000297,
    "fight": 8,
    "case": "a2_town",
    "name": "The Company Town",
    "tier": "boss",
    "act": 2,
    "player": {
-    "turns": 15,
+    "turns": 26,
     "end": "lost",
-    "hpLost": 55,
-    "foeHpLost": 234
+    "hpLost": 72,
+    "foeHpLost": 58
    },
    "wider": {
-    "turns": 14,
+    "turns": 38,
     "end": "lost",
-    "hpLost": 55,
-    "foeHpLost": 246
+    "hpLost": 72,
+    "foeHpLost": 54
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Company Town (act 2, seed 1000661) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 15 turns, and a player 5 times as wide was lost in 14 turns"
+   "says": "The Company Town (act 2, seed 1000297) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 26 turns, and a player 5 times as wide was lost in 38 turns"
   },
   {
-   "seed": 1000766,
-   "fight": 8,
-   "case": "a2_town",
-   "name": "The Company Town",
-   "tier": "boss",
+   "seed": 1000731,
+   "fight": 5,
+   "case": "a2_gang",
+   "name": "The Rail Gang",
+   "tier": "normal",
    "act": 2,
    "player": {
-    "turns": 15,
+    "turns": 26,
     "end": "lost",
-    "hpLost": 67,
-    "foeHpLost": 263
+    "hpLost": 73,
+    "foeHpLost": 54
    },
    "wider": {
-    "turns": 15,
+    "turns": 26,
     "end": "lost",
-    "hpLost": 67,
-    "foeHpLost": 263
+    "hpLost": 73,
+    "foeHpLost": 54
    },
    "why": [
     {
@@ -412,10 +230,1336 @@
    ],
    "board": "",
    "fault": "slow",
-   "says": "The Company Town (act 2, seed 1000766) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 15 turns, and a player 5 times as wide was lost in 15 turns: cards drawn past the hand the player raised each turn (to 2) was back where it started by the next, 2 times"
+   "says": "The Rail Gang (act 2, seed 1000731) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 26 turns, and a player 5 times as wide was lost in 26 turns: cards drawn past the hand the player raised each turn (to 2) was back where it started by the next, 2 times"
   },
   {
-   "seed": 1000801,
+   "seed": 1000640,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 25,
+    "end": "lost",
+    "hpLost": 71,
+    "foeHpLost": 252
+   },
+   "wider": {
+    "turns": 20,
+    "end": "lost",
+    "hpLost": 71,
+    "foeHpLost": 210
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000640) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 25 turns, and a player 5 times as wide was lost in 20 turns"
+  },
+  {
+   "seed": 1000220,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 24,
+    "end": "lost",
+    "hpLost": 74,
+    "foeHpLost": 248
+   },
+   "wider": {
+    "turns": 24,
+    "end": "lost",
+    "hpLost": 74,
+    "foeHpLost": 248
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "cards drawn past the hand",
+     "times": 2,
+     "high": 2
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000220) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 24 turns, and a player 5 times as wide was lost in 24 turns: cards drawn past the hand the player raised each turn (to 2) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1000360,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 23,
+    "end": "won",
+    "hpLost": 41,
+    "foeHpLost": 149
+   },
+   "wider": {
+    "turns": 20,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 120
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "repeat fires this pass",
+     "times": 6,
+     "high": 4
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000360) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 23 turns, and a player 5 times as wide was lost in 20 turns: repeat fires this pass the player raised each turn (to 4) was back where it started by the next, 6 times"
+  },
+  {
+   "seed": 1000150,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 22,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 32
+   },
+   "wider": {
+    "turns": 22,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 81
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "free flatcars",
+     "times": 4,
+     "high": 2
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000150) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 22 turns, and a player 5 times as wide was lost in 22 turns: free flatcars the player raised each turn (to 2) was back where it started by the next, 4 times"
+  },
+  {
+   "seed": 1001109,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 22,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 111
+   },
+   "wider": {
+    "turns": 22,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 111
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1001109) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 22 turns, and a player 5 times as wide was lost in 22 turns"
+  },
+  {
+   "seed": 1000129,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 21,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 211
+   },
+   "wider": {
+    "turns": 19,
+    "end": "won",
+    "hpLost": 57,
+    "foeHpLost": 230
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000129) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 21 turns, and a player 5 times as wide was won in 19 turns"
+  },
+  {
+   "seed": 1000766,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 21,
+    "end": "won",
+    "hpLost": 30,
+    "foeHpLost": 223
+   },
+   "wider": {
+    "turns": 21,
+    "end": "won",
+    "hpLost": 30,
+    "foeHpLost": 223
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "cards drawn past the hand",
+     "times": 3,
+     "high": 4
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000766) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 21 turns, and a player 5 times as wide was won in 21 turns: cards drawn past the hand the player raised each turn (to 4) was back where it started by the next, 3 times"
+  },
+  {
+   "seed": 1001165,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 21,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 206
+   },
+   "wider": {
+    "turns": 21,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 206
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1001165) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 21 turns, and a player 5 times as wide was lost in 21 turns"
+  },
+  {
+   "seed": 1000066,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 20,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 446
+   },
+   "wider": {
+    "turns": 20,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 446
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000066) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 20 turns, and a player 5 times as wide was lost in 20 turns"
+  },
+  {
+   "seed": 1000955,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 20,
+    "end": "lost",
+    "hpLost": 79,
+    "foeHpLost": 80
+   },
+   "wider": {
+    "turns": 20,
+    "end": "lost",
+    "hpLost": 79,
+    "foeHpLost": 80
+   },
+   "why": [
+    {
+     "why": "count-resets",
+     "count": "the The Hangman Express's health",
+     "low": 21,
+     "high": 37,
+     "times": 3
+    },
+    {
+     "why": "work-undone",
+     "count": "cards drawn past the hand",
+     "times": 7,
+     "high": 2
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000955) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 20 turns, and a player 5 times as wide was lost in 20 turns: the The Hangman Express's health keeps coming back (between 21 and 37, 3 times); cards drawn past the hand the player raised each turn (to 2) was back where it started by the next, 7 times"
+  },
+  {
+   "seed": 1000073,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 19,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 22
+   },
+   "wider": {
+    "turns": 19,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 22
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000073) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 19 turns, and a player 5 times as wide was lost in 19 turns"
+  },
+  {
+   "seed": 1000290,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 19,
+    "end": "lost",
+    "hpLost": 78,
+    "foeHpLost": 190
+   },
+   "wider": {
+    "turns": 18,
+    "end": "lost",
+    "hpLost": 78,
+    "foeHpLost": 194
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000290) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 19 turns, and a player 5 times as wide was lost in 18 turns"
+  },
+  {
+   "seed": 1000325,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 19,
+    "end": "won",
+    "hpLost": 16,
+    "foeHpLost": 199
+   },
+   "wider": {
+    "turns": 17,
+    "end": "won",
+    "hpLost": 27,
+    "foeHpLost": 199
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "cards drawn past the hand",
+     "times": 2,
+     "high": 2
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000325) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 19 turns, and a player 5 times as wide was won in 17 turns: cards drawn past the hand the player raised each turn (to 2) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1000549,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 19,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 248
+   },
+   "wider": {
+    "turns": 19,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 248
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000549) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 19 turns, and a player 5 times as wide was lost in 19 turns"
+  },
+  {
+   "seed": 1000927,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 19,
+    "end": "won",
+    "hpLost": 49,
+    "foeHpLost": 361
+   },
+   "wider": {
+    "turns": 19,
+    "end": "won",
+    "hpLost": 49,
+    "foeHpLost": 361
+   },
+   "why": [
+    {
+     "why": "count-resets",
+     "count": "the Model #10's health",
+     "low": 64,
+     "high": 64,
+     "times": 2
+    },
+    {
+     "why": "work-undone",
+     "count": "cards drawn past the hand",
+     "times": 2,
+     "high": 3
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000927) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 19 turns, and a player 5 times as wide was won in 19 turns: the Model #10's health keeps coming back (between 64 and 64, 2 times); cards drawn past the hand the player raised each turn (to 3) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1001060,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 19,
+    "end": "lost",
+    "hpLost": 70,
+    "foeHpLost": 72
+   },
+   "wider": {
+    "turns": 25,
+    "end": "lost",
+    "hpLost": 70,
+    "foeHpLost": 54
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "cards drawn past the hand",
+     "times": 2,
+     "high": 2
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1001060) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 19 turns, and a player 5 times as wide was lost in 25 turns: cards drawn past the hand the player raised each turn (to 2) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1001074,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 19,
+    "end": "won",
+    "hpLost": 61,
+    "foeHpLost": 149
+   },
+   "wider": {
+    "turns": 19,
+    "end": "won",
+    "hpLost": 53,
+    "foeHpLost": 189
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1001074) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 19 turns, and a player 5 times as wide was won in 19 turns"
+  },
+  {
+   "seed": 1001235,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 19,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 267
+   },
+   "wider": {
+    "turns": 19,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 267
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1001235) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 19 turns, and a player 5 times as wide was lost in 19 turns"
+  },
+  {
+   "seed": 1001256,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 19,
+    "end": "lost",
+    "hpLost": 70,
+    "foeHpLost": 109
+   },
+   "wider": {
+    "turns": 21,
+    "end": "won",
+    "hpLost": 55,
+    "foeHpLost": 199
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1001256) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 19 turns, and a player 5 times as wide was won in 21 turns"
+  },
+  {
+   "seed": 1000059,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 18,
+    "end": "won",
+    "hpLost": 41,
+    "foeHpLost": 213
+   },
+   "wider": {
+    "turns": 18,
+    "end": "won",
+    "hpLost": 33,
+    "foeHpLost": 249
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000059) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 18 turns, and a player 5 times as wide was won in 18 turns"
+  },
+  {
+   "seed": 1000262,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 18,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 261
+   },
+   "wider": {
+    "turns": 18,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 261
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "cards drawn past the hand",
+     "times": 2,
+     "high": 4
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000262) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 18 turns, and a player 5 times as wide was lost in 18 turns: cards drawn past the hand the player raised each turn (to 4) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1000311,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 18,
+    "end": "lost",
+    "hpLost": 69,
+    "foeHpLost": 140
+   },
+   "wider": {
+    "turns": 18,
+    "end": "lost",
+    "hpLost": 69,
+    "foeHpLost": 140
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "cards drawn past the hand",
+     "times": 3,
+     "high": 2
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000311) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 18 turns, and a player 5 times as wide was lost in 18 turns: cards drawn past the hand the player raised each turn (to 2) was back where it started by the next, 3 times"
+  },
+  {
+   "seed": 1000689,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 18,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 58
+   },
+   "wider": {
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 82
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000689) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 18 turns, and a player 5 times as wide was lost in 16 turns"
+  },
+  {
+   "seed": 1000976,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 18,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 64
+   },
+   "wider": {
+    "turns": 18,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 64
+   },
+   "why": [
+    {
+     "why": "count-resets",
+     "count": "the The Hangman Express's health",
+     "low": 17,
+     "high": 31,
+     "times": 2
+    },
+    {
+     "why": "work-undone",
+     "count": "cards drawn past the hand",
+     "times": 3,
+     "high": 1
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000976) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 18 turns, and a player 5 times as wide was lost in 18 turns: the The Hangman Express's health keeps coming back (between 17 and 31, 2 times); cards drawn past the hand the player raised each turn (to 1) was back where it started by the next, 3 times"
+  },
+  {
+   "seed": 1001088,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 18,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 58
+   },
+   "wider": {
+    "turns": 18,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 58
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1001088) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 18 turns, and a player 5 times as wide was lost in 18 turns"
+  },
+  {
+   "seed": 1000465,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 17,
+    "end": "lost",
+    "hpLost": 69,
+    "foeHpLost": 184
+   },
+   "wider": {
+    "turns": 17,
+    "end": "lost",
+    "hpLost": 69,
+    "foeHpLost": 184
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000465) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 17 turns, and a player 5 times as wide was lost in 17 turns"
+  },
+  {
+   "seed": 1000542,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 17,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 56
+   },
+   "wider": {
+    "turns": 18,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 72
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000542) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 17 turns, and a player 5 times as wide was lost in 18 turns"
+  },
+  {
+   "seed": 1000871,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 17,
+    "end": "lost",
+    "hpLost": 71,
+    "foeHpLost": 150
+   },
+   "wider": {
+    "turns": 17,
+    "end": "lost",
+    "hpLost": 71,
+    "foeHpLost": 150
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "cards drawn past the hand",
+     "times": 2,
+     "high": 2
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000871) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 17 turns, and a player 5 times as wide was lost in 17 turns: cards drawn past the hand the player raised each turn (to 2) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1000920,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 17,
+    "end": "lost",
+    "hpLost": 71,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 17,
+    "end": "lost",
+    "hpLost": 71,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000920) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 17 turns, and a player 5 times as wide was lost in 17 turns"
+  },
+  {
+   "seed": 1001270,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 17,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 159
+   },
+   "wider": {
+    "turns": 18,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 195
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1001270) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 17 turns, and a player 5 times as wide was lost in 18 turns"
+  },
+  {
+   "seed": 1001277,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 17,
+    "end": "lost",
+    "hpLost": 74,
+    "foeHpLost": 354
+   },
+   "wider": {
+    "turns": 17,
+    "end": "lost",
+    "hpLost": 74,
+    "foeHpLost": 354
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1001277) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 17 turns, and a player 5 times as wide was lost in 17 turns"
+  },
+  {
+   "seed": 1001396,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 17,
+    "end": "lost",
+    "hpLost": 69,
+    "foeHpLost": 46
+   },
+   "wider": {
+    "turns": 18,
+    "end": "lost",
+    "hpLost": 69,
+    "foeHpLost": 72
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "cards drawn past the hand",
+     "times": 2,
+     "high": 4
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1001396) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 17 turns, and a player 5 times as wide was lost in 18 turns: cards drawn past the hand the player raised each turn (to 4) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1000045,
+   "fight": 5,
+   "case": "a2_gang",
+   "name": "The Rail Gang",
+   "tier": "normal",
+   "act": 2,
+   "player": {
+    "turns": 16,
+    "end": "won",
+    "hpLost": 23,
+    "foeHpLost": 75
+   },
+   "wider": {
+    "turns": 16,
+    "end": "won",
+    "hpLost": 23,
+    "foeHpLost": 75
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Rail Gang (act 2, seed 1000045) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 16 turns, and a player 5 times as wide was won in 16 turns"
+  },
+  {
+   "seed": 1000087,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 164
+   },
+   "wider": {
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 164
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000087) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 16 turns, and a player 5 times as wide was lost in 16 turns"
+  },
+  {
+   "seed": 1000185,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 75,
+    "foeHpLost": 153
+   },
+   "wider": {
+    "turns": 21,
+    "end": "lost",
+    "hpLost": 75,
+    "foeHpLost": 211
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000185) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 16 turns, and a player 5 times as wide was lost in 21 turns"
+  },
+  {
+   "seed": 1000381,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 203
+   },
+   "wider": {
+    "turns": 18,
+    "end": "won",
+    "hpLost": 73,
+    "foeHpLost": 241
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000381) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 16 turns, and a player 5 times as wide was won in 18 turns"
+  },
+  {
+   "seed": 1000486,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 73,
+    "foeHpLost": 69
+   },
+   "wider": {
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 73,
+    "foeHpLost": 61
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000486) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 16 turns, and a player 5 times as wide was lost in 15 turns"
+  },
+  {
+   "seed": 1000521,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 16,
+    "end": "won",
+    "hpLost": 54,
+    "foeHpLost": 225
+   },
+   "wider": {
+    "turns": 16,
+    "end": "won",
+    "hpLost": 54,
+    "foeHpLost": 225
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000521) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 16 turns, and a player 5 times as wide was won in 16 turns"
+  },
+  {
+   "seed": 1000766,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 16,
+    "end": "won",
+    "hpLost": 48,
+    "foeHpLost": 111
+   },
+   "wider": {
+    "turns": 16,
+    "end": "won",
+    "hpLost": 48,
+    "foeHpLost": 111
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000766) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 16 turns, and a player 5 times as wide was won in 16 turns"
+  },
+  {
+   "seed": 1000822,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 65,
+    "foeHpLost": 63
+   },
+   "wider": {
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 65,
+    "foeHpLost": 63
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000822) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 16 turns, and a player 5 times as wide was lost in 16 turns"
+  },
+  {
+   "seed": 1000878,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 225
+   },
+   "wider": {
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 225
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000878) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 16 turns, and a player 5 times as wide was lost in 16 turns"
+  },
+  {
+   "seed": 1001067,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 16,
+    "end": "won",
+    "hpLost": 13,
+    "foeHpLost": 259
+   },
+   "wider": {
+    "turns": 20,
+    "end": "won",
+    "hpLost": 17,
+    "foeHpLost": 308
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1001067) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 16 turns, and a player 5 times as wide was won in 20 turns"
+  },
+  {
+   "seed": 1001123,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 68,
+    "foeHpLost": 90
+   },
+   "wider": {
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 68,
+    "foeHpLost": 56
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1001123) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 16 turns, and a player 5 times as wide was lost in 15 turns"
+  },
+  {
+   "seed": 1001144,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 70,
+    "foeHpLost": 70
+   },
+   "wider": {
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 70,
+    "foeHpLost": 70
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1001144) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 16 turns, and a player 5 times as wide was lost in 16 turns"
+  },
+  {
+   "seed": 1001179,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 16,
+    "end": "won",
+    "hpLost": 71,
+    "foeHpLost": 228
+   },
+   "wider": {
+    "turns": 16,
+    "end": "won",
+    "hpLost": 71,
+    "foeHpLost": 228
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1001179) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 16 turns, and a player 5 times as wide was won in 16 turns"
+  },
+  {
+   "seed": 1001200,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 76,
+    "foeHpLost": 67
+   },
+   "wider": {
+    "turns": 16,
+    "end": "lost",
+    "hpLost": 76,
+    "foeHpLost": 67
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "cards drawn past the hand",
+     "times": 2,
+     "high": 2
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1001200) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 16 turns, and a player 5 times as wide was lost in 16 turns: cards drawn past the hand the player raised each turn (to 2) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1001333,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 16,
+    "end": "won",
+    "hpLost": 71,
+    "foeHpLost": 193
+   },
+   "wider": {
+    "turns": 16,
+    "end": "won",
+    "hpLost": 71,
+    "foeHpLost": 193
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1001333) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 16 turns, and a player 5 times as wide was won in 16 turns"
+  },
+  {
+   "seed": 1000017,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 64,
+    "foeHpLost": 64
+   },
+   "wider": {
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 64,
+    "foeHpLost": 64
+   },
+   "why": [
+    {
+     "why": "work-undone",
+     "count": "cards drawn past the hand",
+     "times": 2,
+     "high": 1
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000017) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 15 turns, and a player 5 times as wide was lost in 15 turns: cards drawn past the hand the player raised each turn (to 1) was back where it started by the next, 2 times"
+  },
+  {
+   "seed": 1000199,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 15,
+    "end": "won",
+    "hpLost": 52,
+    "foeHpLost": 161
+   },
+   "wider": {
+    "turns": 17,
+    "end": "won",
+    "hpLost": 53,
+    "foeHpLost": 201
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000199) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 15 turns, and a player 5 times as wide was won in 17 turns"
+  },
+  {
+   "seed": 1000234,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 65,
+    "foeHpLost": 63
+   },
+   "wider": {
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 65,
+    "foeHpLost": 63
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000234) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 15 turns, and a player 5 times as wide was lost in 15 turns"
+  },
+  {
+   "seed": 1000346,
    "fight": 8,
    "case": "a2_town",
    "name": "The Company Town",
@@ -424,19 +1568,120 @@
    "player": {
     "turns": 15,
     "end": "lost",
-    "hpLost": 57,
-    "foeHpLost": 222
+    "hpLost": 80,
+    "foeHpLost": 179
    },
    "wider": {
     "turns": 15,
     "end": "lost",
-    "hpLost": 57,
-    "foeHpLost": 222
+    "hpLost": 80,
+    "foeHpLost": 179
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Company Town (act 2, seed 1000801) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 15 turns, and a player 5 times as wide was lost in 15 turns"
+   "says": "The Company Town (act 2, seed 1000346) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 15 turns, and a player 5 times as wide was lost in 15 turns"
+  },
+  {
+   "seed": 1000493,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 59,
+    "foeHpLost": 72
+   },
+   "wider": {
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 59,
+    "foeHpLost": 72
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000493) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 15 turns, and a player 5 times as wide was lost in 15 turns"
+  },
+  {
+   "seed": 1000507,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 78
+   },
+   "wider": {
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 78
+   },
+   "why": [
+    {
+     "why": "player-waits",
+     "turns": 3
+    }
+   ],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000507) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 15 turns, and a player 5 times as wide was lost in 15 turns: the player laid nothing in its last 3 turns"
+  },
+  {
+   "seed": 1000668,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 15,
+    "end": "won",
+    "hpLost": 7,
+    "foeHpLost": 111
+   },
+   "wider": {
+    "turns": 15,
+    "end": "won",
+    "hpLost": 7,
+    "foeHpLost": 111
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000668) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 15 turns, and a player 5 times as wide was won in 15 turns"
+  },
+  {
+   "seed": 1000780,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 67,
+    "foeHpLost": 177
+   },
+   "wider": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 63,
+    "foeHpLost": 172
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000780) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 15 turns, and a player 5 times as wide was won in 14 turns"
   },
   {
    "seed": 1000829,
@@ -463,28 +1708,28 @@
    "says": "The Brand Inspector (act 1, seed 1000829) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 15 turns, and a player 5 times as wide was won in 15 turns"
   },
   {
-   "seed": 1000899,
-   "fight": 8,
-   "case": "a2_town",
-   "name": "The Company Town",
+   "seed": 1000857,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
    "tier": "boss",
-   "act": 2,
+   "act": 1,
    "player": {
     "turns": 15,
     "end": "lost",
-    "hpLost": 72,
-    "foeHpLost": 185
+    "hpLost": 77,
+    "foeHpLost": 60
    },
    "wider": {
-    "turns": 16,
+    "turns": 15,
     "end": "lost",
-    "hpLost": 72,
-    "foeHpLost": 179
+    "hpLost": 77,
+    "foeHpLost": 60
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Company Town (act 2, seed 1000899) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 15 turns, and a player 5 times as wide was lost in 16 turns"
+   "says": "The Hangman Express (act 1, seed 1000857) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 15 turns, and a player 5 times as wide was lost in 15 turns"
   },
   {
    "seed": 1000983,
@@ -511,7 +1756,31 @@
    "says": "The Brand Inspector (act 1, seed 1000983) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 15 turns, and a player 5 times as wide was won in 15 turns"
   },
   {
-   "seed": 1001270,
+   "seed": 1000990,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 15,
+    "end": "won",
+    "hpLost": 45,
+    "foeHpLost": 353
+   },
+   "wider": {
+    "turns": 15,
+    "end": "won",
+    "hpLost": 45,
+    "foeHpLost": 353
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000990) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 15 turns, and a player 5 times as wide was won in 15 turns"
+  },
+  {
+   "seed": 1001025,
    "fight": 4,
    "case": "a1_hangman",
    "name": "The Hangman Express",
@@ -519,20 +1788,68 @@
    "act": 1,
    "player": {
     "turns": 15,
-    "end": "won",
-    "hpLost": 39,
-    "foeHpLost": 111
+    "end": "lost",
+    "hpLost": 71,
+    "foeHpLost": 52
    },
    "wider": {
     "turns": 15,
-    "end": "won",
-    "hpLost": 39,
-    "foeHpLost": 111
+    "end": "lost",
+    "hpLost": 71,
+    "foeHpLost": 52
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Hangman Express (act 1, seed 1001270) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 15 turns, and a player 5 times as wide was won in 15 turns"
+   "says": "The Hangman Express (act 1, seed 1001025) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 15 turns, and a player 5 times as wide was lost in 15 turns"
+  },
+  {
+   "seed": 1001151,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 15,
+    "end": "won",
+    "hpLost": 32,
+    "foeHpLost": 129
+   },
+   "wider": {
+    "turns": 15,
+    "end": "won",
+    "hpLost": 32,
+    "foeHpLost": 129
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1001151) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 15 turns, and a player 5 times as wide was won in 15 turns"
+  },
+  {
+   "seed": 1001186,
+   "fight": 11,
+   "case": "a3_drovers",
+   "name": "The Drovers",
+   "tier": "elite",
+   "act": 3,
+   "player": {
+    "turns": 15,
+    "end": "won",
+    "hpLost": 38,
+    "foeHpLost": 110
+   },
+   "wider": {
+    "turns": 15,
+    "end": "won",
+    "hpLost": 38,
+    "foeHpLost": 110
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Drovers (act 3, seed 1001186) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 15 turns, and a player 5 times as wide was won in 15 turns"
   },
   {
    "seed": 1001305,
@@ -545,13 +1862,13 @@
     "turns": 15,
     "end": "lost",
     "hpLost": 79,
-    "foeHpLost": 68
+    "foeHpLost": 64
    },
    "wider": {
     "turns": 15,
     "end": "lost",
     "hpLost": 79,
-    "foeHpLost": 68
+    "foeHpLost": 64
    },
    "why": [],
    "board": "",
@@ -559,7 +1876,151 @@
    "says": "The Brand Inspector (act 1, seed 1001305) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 15 turns, and a player 5 times as wide was lost in 15 turns"
   },
   {
-   "seed": 1000241,
+   "seed": 1001326,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 62
+   },
+   "wider": {
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 62
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1001326) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 15 turns, and a player 5 times as wide was lost in 15 turns"
+  },
+  {
+   "seed": 1001375,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 76,
+    "foeHpLost": 111
+   },
+   "wider": {
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 76,
+    "foeHpLost": 100
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1001375) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 15 turns, and a player 5 times as wide was lost in 15 turns"
+  },
+  {
+   "seed": 1000108,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 67,
+    "foeHpLost": 74
+   },
+   "wider": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 67,
+    "foeHpLost": 74
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000108) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 14 turns"
+  },
+  {
+   "seed": 1000129,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 39,
+    "foeHpLost": 111
+   },
+   "wider": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 39,
+    "foeHpLost": 111
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000129) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 14 turns, and a player 5 times as wide was won in 14 turns"
+  },
+  {
+   "seed": 1000304,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 64
+   },
+   "wider": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 80,
+    "foeHpLost": 64
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000304) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 14 turns"
+  },
+  {
+   "seed": 1000374,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 16,
+    "foeHpLost": 111
+   },
+   "wider": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 16,
+    "foeHpLost": 111
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000374) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 14 turns, and a player 5 times as wide was won in 14 turns"
+  },
+  {
+   "seed": 1000416,
    "fight": 8,
    "case": "a2_town",
    "name": "The Company Town",
@@ -568,22 +2029,118 @@
    "player": {
     "turns": 14,
     "end": "lost",
-    "hpLost": 17,
-    "foeHpLost": 615
+    "hpLost": 74,
+    "foeHpLost": 137
    },
    "wider": {
     "turns": 14,
     "end": "lost",
-    "hpLost": 17,
-    "foeHpLost": 615
+    "hpLost": 74,
+    "foeHpLost": 137
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Company Town (act 2, seed 1000241) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 14 turns"
+   "says": "The Company Town (act 2, seed 1000416) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 14 turns"
   },
   {
-   "seed": 1000297,
+   "seed": 1000430,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 63,
+    "foeHpLost": 72
+   },
+   "wider": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 63,
+    "foeHpLost": 72
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000430) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 14 turns"
+  },
+  {
+   "seed": 1000479,
+   "fight": 13,
+   "case": "a3_devil",
+   "name": "The Devil Himself",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 43,
+    "foeHpLost": 154
+   },
+   "wider": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 43,
+    "foeHpLost": 154
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Devil Himself (act 3, seed 1000479) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 14 turns, and a player 5 times as wide was won in 14 turns"
+  },
+  {
+   "seed": 1000528,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 75,
+    "foeHpLost": 64
+   },
+   "wider": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 75,
+    "foeHpLost": 64
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000528) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 14 turns"
+  },
+  {
+   "seed": 1000563,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 71,
+    "foeHpLost": 48
+   },
+   "wider": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 71,
+    "foeHpLost": 48
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000563) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 14 turns"
+  },
+  {
+   "seed": 1000591,
    "fight": 8,
    "case": "a2_town",
    "name": "The Company Town",
@@ -592,22 +2149,118 @@
    "player": {
     "turns": 14,
     "end": "lost",
-    "hpLost": 56,
-    "foeHpLost": 175
+    "hpLost": 74,
+    "foeHpLost": 92
    },
    "wider": {
-    "turns": 13,
+    "turns": 15,
     "end": "lost",
-    "hpLost": 56,
-    "foeHpLost": 181
+    "hpLost": 74,
+    "foeHpLost": 80
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Company Town (act 2, seed 1000297) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 13 turns"
+   "says": "The Company Town (act 2, seed 1000591) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 15 turns"
   },
   {
-   "seed": 1000472,
+   "seed": 1000640,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 37,
+    "foeHpLost": 111
+   },
+   "wider": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 37,
+    "foeHpLost": 111
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000640) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 14 turns, and a player 5 times as wide was won in 14 turns"
+  },
+  {
+   "seed": 1000710,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 58,
+    "foeHpLost": 90
+   },
+   "wider": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 58,
+    "foeHpLost": 90
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000710) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 14 turns"
+  },
+  {
+   "seed": 1000731,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 39,
+    "foeHpLost": 111
+   },
+   "wider": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 39,
+    "foeHpLost": 111
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000731) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 14 turns, and a player 5 times as wide was won in 14 turns"
+  },
+  {
+   "seed": 1000738,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 76,
+    "foeHpLost": 64
+   },
+   "wider": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 76,
+    "foeHpLost": 64
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000738) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 14 turns"
+  },
+  {
+   "seed": 1000787,
    "fight": 8,
    "case": "a2_town",
    "name": "The Company Town",
@@ -615,23 +2268,23 @@
    "act": 2,
    "player": {
     "turns": 14,
-    "end": "lost",
-    "hpLost": 55,
-    "foeHpLost": 192
+    "end": "won",
+    "hpLost": 30,
+    "foeHpLost": 204
    },
    "wider": {
     "turns": 14,
-    "end": "lost",
-    "hpLost": 55,
-    "foeHpLost": 192
+    "end": "won",
+    "hpLost": 30,
+    "foeHpLost": 204
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Company Town (act 2, seed 1000472) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 14 turns"
+   "says": "The Company Town (act 2, seed 1000787) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 14 turns, and a player 5 times as wide was won in 14 turns"
   },
   {
-   "seed": 1000549,
+   "seed": 1000843,
    "fight": 8,
    "case": "a2_town",
    "name": "The Company Town",
@@ -639,23 +2292,143 @@
    "act": 2,
    "player": {
     "turns": 14,
-    "end": "lost",
-    "hpLost": 51,
-    "foeHpLost": 337
+    "end": "won",
+    "hpLost": 30,
+    "foeHpLost": 143
    },
    "wider": {
-    "turns": 14,
-    "end": "lost",
-    "hpLost": 51,
-    "foeHpLost": 337
+    "turns": 16,
+    "end": "won",
+    "hpLost": 37,
+    "foeHpLost": 189
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Company Town (act 2, seed 1000549) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 14 turns"
+   "says": "The Company Town (act 2, seed 1000843) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 14 turns, and a player 5 times as wide was won in 16 turns"
   },
   {
-   "seed": 1000955,
+   "seed": 1001102,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 22,
+    "foeHpLost": 121
+   },
+   "wider": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 2,
+    "foeHpLost": 149
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1001102) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 14 turns, and a player 5 times as wide was won in 14 turns"
+  },
+  {
+   "seed": 1001221,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 62,
+    "foeHpLost": 397
+   },
+   "wider": {
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 67,
+    "foeHpLost": 324
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1001221) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 14 turns, and a player 5 times as wide was lost in 15 turns"
+  },
+  {
+   "seed": 1001256,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 11,
+    "foeHpLost": 111
+   },
+   "wider": {
+    "turns": 14,
+    "end": "won",
+    "hpLost": 11,
+    "foeHpLost": 111
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1001256) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 14 turns, and a player 5 times as wide was won in 14 turns"
+  },
+  {
+   "seed": 1001340,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 79,
+    "foeHpLost": 80
+   },
+   "wider": {
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 79,
+    "foeHpLost": 93
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1001340) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 15 turns"
+  },
+  {
+   "seed": 1001347,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 67,
+    "foeHpLost": 77
+   },
+   "wider": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 67,
+    "foeHpLost": 77
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1001347) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 14 turns"
+  },
+  {
+   "seed": 1001389,
    "fight": 4,
    "case": "a1_hangman",
    "name": "The Hangman Express",
@@ -665,42 +2438,42 @@
     "turns": 14,
     "end": "lost",
     "hpLost": 68,
-    "foeHpLost": 52
+    "foeHpLost": 68
    },
    "wider": {
     "turns": 14,
     "end": "lost",
     "hpLost": 68,
-    "foeHpLost": 52
+    "foeHpLost": 68
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Hangman Express (act 1, seed 1000955) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 14 turns"
+   "says": "The Hangman Express (act 1, seed 1001389) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 14 turns"
   },
   {
-   "seed": 1001200,
-   "fight": 8,
-   "case": "a2_town",
-   "name": "The Company Town",
+   "seed": 1000010,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
    "tier": "boss",
-   "act": 2,
+   "act": 1,
    "player": {
-    "turns": 14,
+    "turns": 13,
     "end": "lost",
-    "hpLost": 56,
-    "foeHpLost": 294
+    "hpLost": 73,
+    "foeHpLost": 50
    },
    "wider": {
-    "turns": 14,
+    "turns": 13,
     "end": "lost",
-    "hpLost": 56,
-    "foeHpLost": 294
+    "hpLost": 73,
+    "foeHpLost": 50
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Company Town (act 2, seed 1001200) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 14 turns, and a player 5 times as wide was lost in 14 turns"
+   "says": "The Hangman Express (act 1, seed 1000010) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
   },
   {
    "seed": 1000024,
@@ -711,23 +2484,23 @@
    "act": 1,
    "player": {
     "turns": 13,
-    "end": "lost",
-    "hpLost": 64,
-    "foeHpLost": 95
+    "end": "won",
+    "hpLost": 31,
+    "foeHpLost": 111
    },
    "wider": {
     "turns": 13,
-    "end": "lost",
-    "hpLost": 64,
-    "foeHpLost": 95
+    "end": "won",
+    "hpLost": 31,
+    "foeHpLost": 111
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Hangman Express (act 1, seed 1000024) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
+   "says": "The Hangman Express (act 1, seed 1000024) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
   },
   {
-   "seed": 1000080,
+   "seed": 1000031,
    "fight": 8,
    "case": "a2_town",
    "name": "The Company Town",
@@ -735,20 +2508,68 @@
    "act": 2,
    "player": {
     "turns": 13,
-    "end": "lost",
-    "hpLost": 57,
-    "foeHpLost": 229
+    "end": "won",
+    "hpLost": 73,
+    "foeHpLost": 197
    },
    "wider": {
     "turns": 13,
-    "end": "lost",
-    "hpLost": 57,
-    "foeHpLost": 229
+    "end": "won",
+    "hpLost": 73,
+    "foeHpLost": 197
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Company Town (act 2, seed 1000080) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
+   "says": "The Company Town (act 2, seed 1000031) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
+  },
+  {
+   "seed": 1000045,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 32,
+    "foeHpLost": 111
+   },
+   "wider": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 32,
+    "foeHpLost": 111
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000045) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
+  },
+  {
+   "seed": 1000122,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 77,
+    "foeHpLost": 62
+   },
+   "wider": {
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 77,
+    "foeHpLost": 62
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000122) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
   },
   {
    "seed": 1000150,
@@ -760,13 +2581,13 @@
    "player": {
     "turns": 13,
     "end": "won",
-    "hpLost": 30,
+    "hpLost": 9,
     "foeHpLost": 111
    },
    "wider": {
     "turns": 13,
     "end": "won",
-    "hpLost": 25,
+    "hpLost": 9,
     "foeHpLost": 111
    },
    "why": [],
@@ -775,7 +2596,127 @@
    "says": "The Hangman Express (act 1, seed 1000150) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
   },
   {
+   "seed": 1000185,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 39,
+    "foeHpLost": 111
+   },
+   "wider": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 39,
+    "foeHpLost": 111
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000185) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
+  },
+  {
+   "seed": 1000199,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 32,
+    "foeHpLost": 111
+   },
+   "wider": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 32,
+    "foeHpLost": 111
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000199) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
+  },
+  {
+   "seed": 1000227,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 32,
+    "foeHpLost": 238
+   },
+   "wider": {
+    "turns": 15,
+    "end": "won",
+    "hpLost": 12,
+    "foeHpLost": 278
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000227) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 15 turns"
+  },
+  {
+   "seed": 1000248,
+   "fight": 11,
+   "case": "a3_drovers",
+   "name": "The Drovers",
+   "tier": "elite",
+   "act": 3,
+   "player": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 32,
+    "foeHpLost": 110
+   },
+   "wider": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 32,
+    "foeHpLost": 110
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Drovers (act 3, seed 1000248) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
+  },
+  {
    "seed": 1000269,
+   "fight": 10,
+   "case": "a3_drovers",
+   "name": "The Drovers",
+   "tier": "elite",
+   "act": 3,
+   "player": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 67,
+    "foeHpLost": 110
+   },
+   "wider": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 67,
+    "foeHpLost": 110
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Drovers (act 3, seed 1000269) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
+  },
+  {
+   "seed": 1000318,
    "fight": 4,
    "case": "a1_hangman",
    "name": "The Hangman Express",
@@ -783,47 +2724,71 @@
    "act": 1,
    "player": {
     "turns": 13,
-    "end": "won",
-    "hpLost": 31,
-    "foeHpLost": 111
+    "end": "lost",
+    "hpLost": 68,
+    "foeHpLost": 92
    },
    "wider": {
     "turns": 13,
-    "end": "won",
-    "hpLost": 31,
-    "foeHpLost": 111
+    "end": "lost",
+    "hpLost": 68,
+    "foeHpLost": 92
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Hangman Express (act 1, seed 1000269) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
+   "says": "The Hangman Express (act 1, seed 1000318) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
   },
   {
-   "seed": 1000374,
-   "fight": 4,
-   "case": "a1_hangman",
-   "name": "The Hangman Express",
-   "tier": "boss",
-   "act": 1,
+   "seed": 1000395,
+   "fight": 11,
+   "case": "a3_drovers",
+   "name": "The Drovers",
+   "tier": "elite",
+   "act": 3,
    "player": {
     "turns": 13,
     "end": "won",
-    "hpLost": 33,
-    "foeHpLost": 111
+    "hpLost": 28,
+    "foeHpLost": 110
    },
    "wider": {
     "turns": 13,
     "end": "won",
-    "hpLost": 33,
-    "foeHpLost": 111
+    "hpLost": 28,
+    "foeHpLost": 110
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Hangman Express (act 1, seed 1000374) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
+   "says": "The Drovers (act 3, seed 1000395) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
   },
   {
-   "seed": 1000486,
+   "seed": 1000402,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 13,
+    "foeHpLost": 161
+   },
+   "wider": {
+    "turns": 19,
+    "end": "lost",
+    "hpLost": 72,
+    "foeHpLost": 103
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000402) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was lost in 19 turns"
+  },
+  {
+   "seed": 1000409,
    "fight": 4,
    "case": "a1_hangman",
    "name": "The Hangman Express",
@@ -833,21 +2798,21 @@
     "turns": 13,
     "end": "lost",
     "hpLost": 73,
-    "foeHpLost": 56
+    "foeHpLost": 63
    },
    "wider": {
     "turns": 13,
     "end": "lost",
     "hpLost": 73,
-    "foeHpLost": 56
+    "foeHpLost": 63
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Hangman Express (act 1, seed 1000486) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
+   "says": "The Hangman Express (act 1, seed 1000409) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
   },
   {
-   "seed": 1000724,
+   "seed": 1000416,
    "fight": 4,
    "case": "a1_hangman",
    "name": "The Hangman Express",
@@ -856,22 +2821,22 @@
    "player": {
     "turns": 13,
     "end": "won",
-    "hpLost": 39,
+    "hpLost": 6,
     "foeHpLost": 111
    },
    "wider": {
     "turns": 13,
     "end": "won",
-    "hpLost": 39,
+    "hpLost": 6,
     "foeHpLost": 111
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Hangman Express (act 1, seed 1000724) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
+   "says": "The Hangman Express (act 1, seed 1000416) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
   },
   {
-   "seed": 1000773,
+   "seed": 1000437,
    "fight": 4,
    "case": "a1_hangman",
    "name": "The Hangman Express",
@@ -879,23 +2844,119 @@
    "act": 1,
    "player": {
     "turns": 13,
-    "end": "won",
-    "hpLost": 15,
-    "foeHpLost": 111
+    "end": "lost",
+    "hpLost": 58,
+    "foeHpLost": 64
    },
    "wider": {
     "turns": 13,
-    "end": "won",
-    "hpLost": 15,
-    "foeHpLost": 111
+    "end": "lost",
+    "hpLost": 58,
+    "foeHpLost": 64
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Hangman Express (act 1, seed 1000773) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
+   "says": "The Hangman Express (act 1, seed 1000437) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
   },
   {
-   "seed": 1000990,
+   "seed": 1000458,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 74,
+    "foeHpLost": 50
+   },
+   "wider": {
+    "turns": 15,
+    "end": "lost",
+    "hpLost": 74,
+    "foeHpLost": 38
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000458) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 15 turns"
+  },
+  {
+   "seed": 1000535,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 47,
+    "foeHpLost": 96
+   },
+   "wider": {
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 47,
+    "foeHpLost": 96
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000535) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
+  },
+  {
+   "seed": 1000619,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 73,
+    "foeHpLost": 64
+   },
+   "wider": {
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 73,
+    "foeHpLost": 64
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000619) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
+  },
+  {
+   "seed": 1000647,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 75,
+    "foeHpLost": 54
+   },
+   "wider": {
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 75,
+    "foeHpLost": 54
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000647) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
+  },
+  {
+   "seed": 1000654,
    "fight": 8,
    "case": "a2_town",
    "name": "The Company Town",
@@ -904,22 +2965,46 @@
    "player": {
     "turns": 13,
     "end": "lost",
-    "hpLost": 46,
-    "foeHpLost": 307
+    "hpLost": 74,
+    "foeHpLost": 349
    },
    "wider": {
     "turns": 13,
     "end": "lost",
-    "hpLost": 46,
-    "foeHpLost": 307
+    "hpLost": 74,
+    "foeHpLost": 349
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Company Town (act 2, seed 1000990) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
+   "says": "The Company Town (act 2, seed 1000654) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
   },
   {
-   "seed": 1001060,
+   "seed": 1000682,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 75,
+    "foeHpLost": 56
+   },
+   "wider": {
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 75,
+    "foeHpLost": 56
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000682) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
+  },
+  {
+   "seed": 1000696,
    "fight": 4,
    "case": "a1_hangman",
    "name": "The Hangman Express",
@@ -928,19 +3013,163 @@
    "player": {
     "turns": 13,
     "end": "won",
-    "hpLost": 19,
+    "hpLost": 31,
     "foeHpLost": 111
    },
    "wider": {
     "turns": 13,
     "end": "won",
-    "hpLost": 19,
+    "hpLost": 31,
     "foeHpLost": 111
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Hangman Express (act 1, seed 1001060) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
+   "says": "The Hangman Express (act 1, seed 1000696) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
+  },
+  {
+   "seed": 1000717,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 66,
+    "foeHpLost": 50
+   },
+   "wider": {
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 66,
+    "foeHpLost": 50
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000717) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
+  },
+  {
+   "seed": 1000773,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 24,
+    "foeHpLost": 161
+   },
+   "wider": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 24,
+    "foeHpLost": 161
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000773) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
+  },
+  {
+   "seed": 1000843,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 39,
+    "foeHpLost": 111
+   },
+   "wider": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 39,
+    "foeHpLost": 111
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000843) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
+  },
+  {
+   "seed": 1000885,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 52,
+    "foeHpLost": 165
+   },
+   "wider": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 52,
+    "foeHpLost": 165
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Company Town (act 2, seed 1000885) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
+  },
+  {
+   "seed": 1000920,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 49,
+    "foeHpLost": 111
+   },
+   "wider": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 49,
+    "foeHpLost": 111
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1000920) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
+  },
+  {
+   "seed": 1001102,
+   "fight": 13,
+   "case": "a3_devil",
+   "name": "The Devil Himself",
+   "tier": "boss",
+   "act": 3,
+   "player": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 71,
+    "foeHpLost": 154
+   },
+   "wider": {
+    "turns": 13,
+    "end": "won",
+    "hpLost": 71,
+    "foeHpLost": 154
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Devil Himself (act 3, seed 1001102) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
   },
   {
    "seed": 1001116,
@@ -952,14 +3181,14 @@
    "player": {
     "turns": 13,
     "end": "won",
-    "hpLost": 34,
-    "foeHpLost": 392
+    "hpLost": 30,
+    "foeHpLost": 253
    },
    "wider": {
     "turns": 13,
     "end": "won",
-    "hpLost": 34,
-    "foeHpLost": 392
+    "hpLost": 30,
+    "foeHpLost": 253
    },
    "why": [],
    "board": "",
@@ -967,7 +3196,7 @@
    "says": "The Company Town (act 2, seed 1001116) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
   },
   {
-   "seed": 1001221,
+   "seed": 1001137,
    "fight": 8,
    "case": "a2_town",
    "name": "The Company Town",
@@ -976,22 +3205,22 @@
    "player": {
     "turns": 13,
     "end": "lost",
-    "hpLost": 54,
-    "foeHpLost": 296
+    "hpLost": 76,
+    "foeHpLost": 152
    },
    "wider": {
-    "turns": 15,
+    "turns": 13,
     "end": "lost",
-    "hpLost": 54,
-    "foeHpLost": 694
+    "hpLost": 76,
+    "foeHpLost": 152
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Company Town (act 2, seed 1001221) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 15 turns"
+   "says": "The Company Town (act 2, seed 1001137) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
   },
   {
-   "seed": 1001326,
+   "seed": 1001207,
    "fight": 4,
    "case": "a1_hangman",
    "name": "The Hangman Express",
@@ -999,106 +3228,154 @@
    "act": 1,
    "player": {
     "turns": 13,
-    "end": "won",
-    "hpLost": 61,
-    "foeHpLost": 111
+    "end": "lost",
+    "hpLost": 76,
+    "foeHpLost": 88
    },
    "wider": {
     "turns": 13,
-    "end": "won",
-    "hpLost": 61,
-    "foeHpLost": 111
+    "end": "lost",
+    "hpLost": 76,
+    "foeHpLost": 88
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Hangman Express (act 1, seed 1001326) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 13 turns, and a player 5 times as wide was won in 13 turns"
+   "says": "The Hangman Express (act 1, seed 1001207) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
+  },
+  {
+   "seed": 1001354,
+   "fight": 4,
+   "case": "a1_hangman",
+   "name": "The Hangman Express",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 71,
+    "foeHpLost": 56
+   },
+   "wider": {
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 71,
+    "foeHpLost": 56
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hangman Express (act 1, seed 1001354) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
   },
   {
    "seed": 1001368,
+   "fight": 10,
+   "case": "a3_drovers",
+   "name": "The Drovers",
+   "tier": "elite",
+   "act": 3,
+   "player": {
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 58,
+    "foeHpLost": 62
+   },
+   "wider": {
+    "turns": 13,
+    "end": "lost",
+    "hpLost": 58,
+    "foeHpLost": 62
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Drovers (act 3, seed 1001368) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
+  },
+  {
+   "seed": 1000367,
    "fight": 4,
    "case": "a1_hangman",
    "name": "The Hangman Express",
    "tier": "boss",
    "act": 1,
    "player": {
-    "turns": 13,
+    "turns": 15,
     "end": "lost",
-    "hpLost": 57,
-    "foeHpLost": 87
-   },
-   "wider": {
-    "turns": 13,
-    "end": "lost",
-    "hpLost": 57,
-    "foeHpLost": 87
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Hangman Express (act 1, seed 1001368) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 13 turns, and a player 5 times as wide was lost in 13 turns"
-  },
-  {
-   "seed": 1000570,
-   "fight": 8,
-   "case": "a2_town",
-   "name": "The Company Town",
-   "tier": "boss",
-   "act": 2,
-   "player": {
-    "turns": 14,
-    "end": "lost",
-    "hpLost": 75,
-    "foeHpLost": 254
+    "hpLost": 80,
+    "foeHpLost": 52
    },
    "wider": {
     "turns": 12,
-    "end": "lost",
-    "hpLost": 75,
-    "foeHpLost": 210
+    "end": "won",
+    "hpLost": 29,
+    "foeHpLost": 111
    },
    "why": [],
    "board": "",
    "fault": "player",
-   "says": "The Company Town (act 2, seed 1000570) ran 14 turns for the strongest player (lost in 14 turns); a player 5 times as wide was lost in 12 turns, so the player dawdles"
+   "says": "The Hangman Express (act 1, seed 1000367) ran 15 turns for the strongest player (lost in 15 turns); a player 5 times as wide was won in 12 turns, so the player dawdles"
   },
   {
-   "seed": 1000871,
+   "seed": 1000038,
    "fight": 4,
    "case": "a1_hangman",
    "name": "The Hangman Express",
    "tier": "boss",
    "act": 1,
    "player": {
+    "turns": 14,
+    "end": "lost",
+    "hpLost": 79,
+    "foeHpLost": 83
+   },
+   "wider": {
+    "turns": 12,
+    "end": "won",
+    "hpLost": 45,
+    "foeHpLost": 111
+   },
+   "why": [],
+   "board": "",
+   "fault": "player",
+   "says": "The Hangman Express (act 1, seed 1000038) ran 14 turns for the strongest player (lost in 14 turns); a player 5 times as wide was won in 12 turns, so the player dawdles"
+  },
+  {
+   "seed": 1000157,
+   "fight": 8,
+   "case": "a2_town",
+   "name": "The Company Town",
+   "tier": "boss",
+   "act": 2,
+   "player": {
     "turns": 13,
     "end": "won",
-    "hpLost": 36,
-    "foeHpLost": 111
+    "hpLost": 49,
+    "foeHpLost": 151
    },
    "wider": {
     "turns": 10,
     "end": "won",
-    "hpLost": 27,
-    "foeHpLost": 111
+    "hpLost": 26,
+    "foeHpLost": 157
    },
    "why": [],
    "board": "",
    "fault": "player",
-   "says": "The Hangman Express (act 1, seed 1000871) ran 13 turns for the strongest player (won in 13 turns); a player 5 times as wide was won in 10 turns, so the player dawdles"
+   "says": "The Company Town (act 2, seed 1000157) ran 13 turns for the strongest player (won in 13 turns); a player 5 times as wide was won in 10 turns, so the player dawdles"
   }
  ],
  "verdict": "slow",
  "reasons": [
-  "The Company Town (act 2, seed 1000325) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 19 turns, and a player 5 times as wide was lost in 15 turns",
-  "The Company Town (act 2, seed 1000605) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 19 turns, and a player 5 times as wide was lost in 20 turns",
-  "The Company Town (act 2, seed 1001011) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 19 turns, and a player 5 times as wide was lost in 19 turns: cards drawn past the hand the player raised each turn (to 6) was back where it started by the next, 4 times",
-  "The Company Town (act 2, seed 1000598) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 18 turns, and a player 5 times as wide was lost in 18 turns: the Model #14's health keeps coming back (between 88 and 88, 2 times); repeat fires this pass the player raised each turn (to 5) was back where it started by the next, 3 times",
-  "The Company Town (act 2, seed 1000850) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 18 turns, and a player 5 times as wide was lost in 18 turns",
-  "The Hangman Express (act 1, seed 1000668) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 17 turns, and a player 5 times as wide was won in 15 turns",
-  "The Company Town (act 2, seed 1000871) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 17 turns, and a player 5 times as wide was lost in 16 turns: the Model #10's health keeps coming back (between 64 and 64, 2 times)",
-  "The Company Town (act 2, seed 1001312) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 17 turns, and a player 5 times as wide was lost in 15 turns: cards drawn past the hand the player raised each turn (to 5) was back where it started by the next, 2 times",
-  "The Company Town (act 2, seed 1001067) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 16 turns, and a player 5 times as wide was lost in 17 turns: cards drawn past the hand the player raised each turn (to 4) was back where it started by the next, 3 times",
-  "The Company Town (act 2, seed 1000479) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 15 turns, and a player 5 times as wide was lost in 15 turns"
+  "The Company Town (act 2, seed 1000668) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 63 turns, and a player 5 times as wide was lost in 47 turns: the board at turn 48 is the board at turn 46: a rule keeps it",
+  "The Company Town (act 2, seed 1000500) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 41 turns, and a player 5 times as wide was lost in 41 turns: free flatcars the player raised each turn (to 2) was back where it started by the next, 2 times",
+  "The Company Town (act 2, seed 1000913) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 34 turns, and a player 5 times as wide was lost in 34 turns: cards drawn past the hand the player raised each turn (to 3) was back where it started by the next, 6 times",
+  "The Company Town (act 2, seed 1000801) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 31 turns, and a player 5 times as wide was lost in 30 turns: cards drawn past the hand the player raised each turn (to 2) was back where it started by the next, 5 times",
+  "The Company Town (act 2, seed 1000297) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 26 turns, and a player 5 times as wide was lost in 38 turns",
+  "The Rail Gang (act 2, seed 1000731) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 26 turns, and a player 5 times as wide was lost in 26 turns: cards drawn past the hand the player raised each turn (to 2) was back where it started by the next, 2 times",
+  "The Company Town (act 2, seed 1000640) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 25 turns, and a player 5 times as wide was lost in 20 turns",
+  "The Company Town (act 2, seed 1000220) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 24 turns, and a player 5 times as wide was lost in 24 turns: cards drawn past the hand the player raised each turn (to 2) was back where it started by the next, 2 times",
+  "The Company Town (act 2, seed 1000360) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was won in 23 turns, and a player 5 times as wide was lost in 20 turns: repeat fires this pass the player raised each turn (to 4) was back where it started by the next, 6 times",
+  "The Company Town (act 2, seed 1000150) ends far beyond the game's ordinary fights, which end by turn 12: the strongest player was lost in 22 turns, and a player 5 times as wide was lost in 22 turns: free flatcars the player raised each turn (to 2) was back where it started by the next, 4 times"
  ],
  "recorded": {
   "runs": [],
@@ -1716,21 +3993,21 @@
     "act": 1,
     "turn": 2,
     "player": {
-     "turns": 6,
+     "turns": 8,
      "end": "lost",
-     "hpLost": 5,
-     "foeHpLost": 28
+     "hpLost": 7,
+     "foeHpLost": 46
     },
     "wider": {
-     "turns": 6,
+     "turns": 8,
      "end": "lost",
-     "hpLost": 5,
-     "foeHpLost": 28
+     "hpLost": 7,
+     "foeHpLost": 42
     },
     "fault": "lost",
     "why": [],
-    "board": "Act 1, day 6 (hard). Health 5/80, scrip 99, train: 4 flatcars, deck 10, fittings: Flying Switch\nThe Hangman Express, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Hangman Express: health 71/83, Block 0, Strength +1; intends Stoke Up: gains 6 Block, 6 damage and gains 1 Strength\n  Hook Car: health 28/28, Block 0; intends Swing at the Cab 5\nBeat the 2 standing to win the fight.\nNote: Strength: each of its hits lands harder by this, and it never wears off\nIncoming: 11, 11 after your Block and cars\nTrain: Heat 0, Drag 0, 4 of 4 flatcars free.\n  Flatcar 1: free.\n  Flatcar 2: free.\n  Flatcar 3: free.\n  Flatcar 4: free.\nHand:\n  Brace #10 (1): Play: Gain 5 Block. Couple: Gain 2 Block.\n  Brace #6 (1): Play: Gain 5 Block. Couple: Gain 2 Block.\n  Brace #7 (1): Play: Gain 5 Block. Couple: Gain 2 Block.\n  Headbutt #4 (1): Play: Deal 6 damage. Couple: Deal 2 damage.\n  Headbutt #5 (1): Play: Deal 6 damage. Couple: Deal 2 damage.\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Brace #10\n  2. play Brace #6\n  3. play Brace #7\n  4. play Headbutt #4 -> The Hangman Express 1\n  5. play Headbutt #4 -> Hook Car 2\n  6. play Headbutt #5 -> The Hangman Express 1\n  7. play Headbutt #5 -> Hook Car 2\n  8. End turn\n  9. End turn: lay Brace #10 on flatcar 1\n  10. End turn: lay Brace #10 on flatcar 2\n  11. End turn: lay Brace #10 on flatcar 3\n  12. End turn: lay Brace #10 on flatcar 4\n  13. End turn: lay Headbutt #4 on flatcar 1\n  14. End turn: lay Headbutt #4 on flatcar 2\n  15. End turn: lay Headbutt #4 on flatcar 3\n  16. End turn: lay Headbutt #4 on flatcar 4",
-    "says": "The Hangman Express in the first-time player's run, seed 1000164, its fight 75: from its turn 2 (the hero at 5 of the 7 health he began it with) the strongest player lost in 6 turns, and a player 5 times as wide lost in 6 turns; from the fight's start the strongest player lost in 6 turns, nothing repeating: a lost position"
+    "board": "Act 1, day 6 (hard). Health 7/80, scrip 99, train: 4 flatcars, deck 10, fittings: Flying Switch\nThe Hangman Express, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Hangman Express: health 71/83, Block 0, Strength +2; intends Stoke Up: gains 6 Block, 7 damage and gains 1 Strength\n  Hook Car: health 28/28, Block 0; intends Swing at the Cab 5\nBeat the 2 standing to win the fight.\nNote: Strength: each of its hits lands harder by this, and it never wears off\nIncoming: 12, 12 after your Block and cars\nTrain: Heat 0, Drag 0, 4 of 4 flatcars free.\n  Flatcar 1: free.\n  Flatcar 2: free.\n  Flatcar 3: free.\n  Flatcar 4: free.\n  On the Hangman's hook: Brace.\nHand:\n  Brace #10 (1): Play: Gain 5 Block. Couple: Gain 2 Block.\n  Brace #6 (1): Play: Gain 5 Block. Couple: Gain 2 Block.\n  Brace #7 (1): Play: Gain 5 Block. Couple: Gain 2 Block.\n  Headbutt #4 (1): Play: Deal 6 damage. Couple: Deal 2 damage.\n  Headbutt #5 (1): Play: Deal 6 damage. Couple: Deal 2 damage.\nDraw pile: 0 (0 unseen). Discard: 4. Exhausted: 1.\nActions:\n  1. play Brace #10\n  2. play Brace #6\n  3. play Brace #7\n  4. play Headbutt #4 -> The Hangman Express 1\n  5. play Headbutt #4 -> Hook Car 2\n  6. play Headbutt #5 -> The Hangman Express 1\n  7. play Headbutt #5 -> Hook Car 2\n  8. End turn\n  9. End turn: lay Brace #10 on flatcar 1\n  10. End turn: lay Brace #10 on flatcar 2\n  11. End turn: lay Brace #10 on flatcar 3\n  12. End turn: lay Brace #10 on flatcar 4\n  13. End turn: lay Headbutt #4 on flatcar 1\n  14. End turn: lay Headbutt #4 on flatcar 2\n  15. End turn: lay Headbutt #4 on flatcar 3\n  16. End turn: lay Headbutt #4 on flatcar 4",
+    "says": "The Hangman Express in the first-time player's run, seed 1000164, its fight 75: from its turn 2 (the hero at 7 of the 7 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position"
    },
    {
     "run": "the first-time player's run, seed 1000171",
@@ -1890,10 +4167,27 @@
    }
   ]
  },
- "contentHash": "48bbeb8a158dce89",
+ "contentHash": "fe1e6c245d0c1ab6",
+ "making": {
+  "version": 1,
+  "mode": "changed",
+  "whyAll": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given",
+  "made": [
+   {
+    "id": "runs",
+    "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+   }
+  ],
+  "stood": [],
+  "sample": null,
+  "replay": null,
+  "lines": [
+   "sim:ends: made whole: its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+  ]
+ },
  "code": {
-  "engineHash": "6eff4424353470e1",
-  "playerHash": "808f12c4c54bc30f",
-  "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
+  "engineHash": "220eaaf0ac77655d",
+  "playerHash": "19163a437eeecb92",
+  "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }
