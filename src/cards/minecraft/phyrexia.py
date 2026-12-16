@@ -149,7 +149,7 @@ def _mass_compleat(obj, state, target_id=None):
 
 @mc.targets(mc.ANY_MOB)
 def _destroy_mob(obj, state, target_id=None):
-    """Single-target mob removal (Herobrine, Putrefy, Disfigure-ish)."""
+    """Destroy the target mob (Herobrine, Putrefy)."""
     target = state.objects.get(target_id) if target_id else None
     if not target:
         return []
@@ -357,7 +357,7 @@ _cards = [
              "Compleated. Hostile."),
     make_mob("Hex Parasite", 3, 3, _cost(redstone=2), {"Compleated"},
              "Compleated. When played, deal 2 damage to any 1 mob.",
-             on_play=_destroy_mob),
+             on_play=damage_target(2, rule=mc.ANY_MOB)),
     make_mob("K'rrik, Son of Yawgmoth", 4, 4, _cost(iron=2, redstone=1), {"Hostile", "Compleated"},
              "Compleated. Reach. Late-game grinder.",
              mc_keywords={"reach"}),
