@@ -1664,8 +1664,10 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
       return "stuck";
     }
   } else if (!remake && mine && plan.pid !== undefined) {
-    // Ended with no result: a measure that stopped on a stuck chunk halts the run; anything else starts once more.
-    const stuck = stuckLines(join(folder, key));
+    // Ended with no result: a measure that stopped on a stuck chunk halts the run; anything else starts once more. A
+    // stop read before the gate was last read again by hand is the one the regate answered: the job starts again, so
+    // the mend is measured (harness unit ID; before, the regate read the old stop and held at once, with no job started).
+    const stuck = starts > 0 ? stuckLines(join(folder, key)) : [];
     if (stuck.length > 0) {
       st.hold = STUCK_HOLD;
       t.log("gate", `stuck|${id}|r${st.round}|${key}`, { stage: id, round: st.round, lines: stuck });
