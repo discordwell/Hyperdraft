@@ -64,3 +64,11 @@ the lane's head (6d35bfcb2) on the box at about 0.8 of the Mac's speed a worker:
   given no count), a job's over-slots watch and the bench read `machineSlots()` and ignored YARD_LOCK_SLOTS: on the
   box (availableParallelism 4) one worker. Mended to `capacity()`; packages/sim/test/id-slots.test.ts red at the base
   on the box ("expected 1 to be 3"), green after.
+- Item 4, theory before the strength measure (written before running it). Sample: last-train at the lane's head
+  6d35bfcb2 with the bound patched in, the measuring rung's flags (p4, prior, hub lookahead at beam 4 on 2 samples,
+  probes, distinct), Hard, dev seeds 140 to 169 (30 runs; the stuck chunk is dev 150 to 154), unwatched, once
+  unbounded and once at `--max-steps 50000`, one worker each. Theory: the bound changes only decisions that reach it,
+  a few a run on the seeds with the Devil's and the Repo Man's long turns (perhaps 5 to 15 in all), none elsewhere,
+  so most runs come out identical; the bounded search keeps the best plan its beam found in the first levels, so the
+  few changed runs move either way: fights won a run within about 0.3 of the unbounded, its interval holding 0, runs
+  won the same within one or two. Wall time: the five chunk seeds from several minutes a run to about a minute.
