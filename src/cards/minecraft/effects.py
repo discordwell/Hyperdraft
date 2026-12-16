@@ -13,7 +13,7 @@ a play's target against it before the card is paid for.
 from __future__ import annotations
 
 from src.engine import minecraft as mc
-from src.engine.types import CardType, Event, EventType
+from src.engine.types import CardDefinition, CardType, Event, EventType
 
 
 def gain(materials: dict[str, int]):
@@ -99,13 +99,27 @@ def aoe_enemy_mobs(amount: int):
     return effect
 
 
-def summon_token(name: str, attack: int, health: int, subtypes: set[str], count: int = 1):
+def summon_token(
+    name: str,
+    attack: int,
+    health: int,
+    subtypes: set[str],
+    count: int = 1,
+    *,
+    keywords: set[str] | None = None,
+    card_def: CardDefinition | None = None,
+):
     """Create ``count`` ``attack``/``health`` mob tokens for the controller,
-    with ``subtypes`` plus "Mob". Works as a play hook (``target_id``), a
-    block hook (``attacker_id``) or a death hook, and ignores the target."""
+    with ``subtypes`` plus "Mob", ``keywords`` and, for a copy of a printed
+    card, that card's ``card_def`` (see ``mc.make_minecraft_token``). Works
+    as a play hook (``target_id``), a block hook (``attacker_id``) or a death
+    hook, and ignores the target."""
     def effect(obj, state, target_id=None, attacker_id=None):
         return [
-            mc.make_minecraft_token(name, obj.controller, attack, health, set(subtypes) | {"Mob"})
+            mc.make_minecraft_token(
+                name, obj.controller, attack, health, set(subtypes) | {"Mob"},
+                keywords=keywords, card_def=card_def,
+            )
             for _ in range(count)
         ]
     return effect

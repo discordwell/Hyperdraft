@@ -219,3 +219,57 @@ def test_each_gear_card_states_its_keyword_and_its_number():
             assert card.text == f"Avatar attack deals {card.mc_attack}. {keyword}.", name
         else:
             assert card.text == f"Avatar takes {card.mc_armor} less damage. Avatar attack has {keyword}.", name
+
+
+# ---------------------------------------------------------------------------
+# Tokens carry their printed keywords and deathrattle
+# ---------------------------------------------------------------------------
+
+def _tokens(game, player):
+    battlefield = game.state.zones["battlefield"].objects
+    objects = (game.state.objects[oid] for oid in battlefield)
+    return [obj for obj in objects if obj.controller == player.id and obj.state.is_token]
+
+
+def test_creeper_ambushs_token_deals_3_to_its_column_when_it_dies():
+    game, me, them = _new_game()
+    _, result = _play(game, me, "Creeper Ambush")
+    assert result == (True, "Action resolved")
+    [creeper] = _tokens(game, me)
+    creeper.state.summoning_sickness = False
+    wall = _on_grid(game, them, "Cobblestone Wall", 0, 2)
+    golem = _object(game, them, "Iron Golem")  # 3/4: kills the 4/1 token
+
+    ok, msg, _ = mc.declare_attackers(game, me.id, [{"attacker_id": creeper.id, "target_column": 0}], auto_block=False)
+    assert ok, msg
+    assert mc.declare_blockers(game, them.id, [{"attacker_id": creeper.id, "blocker_id": golem.id}])[0]
+
+    assert creeper.zone != ZoneType.BATTLEFIELD
+    assert wall.state.damage == 3
+
+
+def test_evokers_vex_and_phantom_flocks_phantoms_are_aerial_and_the_cave_crawler_climbs():
+    for card, token, keyword, count in (
+        ("Evoker", "Vex", "aerial", 1),
+        ("Phantom Flock", "Phantom", "aerial", 2),
+        ("The Cave Calls", "Cave Crawler", "climb", 1),
+    ):
+        game, me, _ = _new_game()
+        _, result = _play(game, me, card)
+        assert result[0], (card, result)
+        made = _tokens(game, me)
+        assert [t.name for t in made] == [token] * count, card
+        assert all(mc.mc_keywords_of(t) == {keyword} for t in made), card
+
+
+def test_an_aerial_token_is_blocked_only_by_aerial_or_reach():
+    game, me, them = _new_game()
+    _play(game, me, "Phantom Flock")
+    phantom = _tokens(game, me)[0]
+    phantom.state.summoning_sickness = False
+    zombie = _object(game, them, "Zombie")
+
+    ok, msg, _ = mc.declare_attackers(game, me.id, [{"attacker_id": phantom.id, "target_column": 0}], auto_block=False)
+    assert ok, msg
+    assert mc.declare_blockers(game, them.id, [{"attacker_id": phantom.id, "blocker_id": zombie.id}])[:2] == (
+        False, "Only Aerial or Reach can block Phantom")

@@ -650,7 +650,8 @@ def object_cell(state: GameState, object_id: str) -> Optional[tuple[str, int, in
 
 
 def mc_keywords_of(obj: Optional[GameObject]) -> set[str]:
-    """The card's printed keywords plus the ones this object was granted.
+    """The card's printed keywords plus the object's own: a token's printed
+    keywords (``make_minecraft_token``) and the ones it was granted.
 
     Grants (Fog Roll, Bloodmoon Ritual, Inkmoth Surge, Skinwalker) live on
     the object's own abilities, never on the shared card definition.
@@ -1468,17 +1469,33 @@ def register_minecraft_system_interceptors(game) -> None:
     ))
 
 
-def make_minecraft_token(name: str, controller: str, power: int, toughness: int, subtypes: set[str] | None = None) -> Event:
-    return Event(
-        type=EventType.CREATE_TOKEN,
-        payload={
-            "controller": controller,
-            "token": {
-                "name": name,
-                "types": {CardType.MC_MOB},
-                "subtypes": subtypes or {"Mob"},
-                "power": power,
-                "toughness": toughness,
-            },
-        },
-    )
+def make_minecraft_token(
+    name: str,
+    controller: str,
+    power: int,
+    toughness: int,
+    subtypes: set[str] | None = None,
+    *,
+    keywords: set[str] | None = None,
+    card_def: CardDefinition | None = None,
+) -> Event:
+    """The event that creates one mob token for ``controller``.
+
+    ``keywords`` are the token's own Minecraft keywords (aerial, climb, siege,
+    ranged, reach, infect, haste), which ``mc_keywords_of`` reads from its
+    abilities. ``card_def`` makes the token a copy of a printed card, whose
+    hooks it then has (a deathrattle, printed keywords): pass a definition
+    built once at import, never one built or changed per token.
+    """
+    spec: dict[str, Any] = {
+        "name": name,
+        "types": {CardType.MC_MOB},
+        "subtypes": subtypes or {"Mob"},
+        "power": power,
+        "toughness": toughness,
+    }
+    if keywords:
+        spec["keywords"] = sorted(keywords)
+    if card_def is not None:
+        spec["card_def"] = card_def
+    return Event(type=EventType.CREATE_TOKEN, payload={"controller": controller, "token": spec})

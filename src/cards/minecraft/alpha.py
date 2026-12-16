@@ -472,6 +472,11 @@ def _wolf_pack_bonus(obj, state):
 # Card pool
 # ---------------------------------------------------------------------------
 
+# Creeper Ambush's token is this card's copy, so the two cannot drift.
+CREEPER = make_mob("Creeper", 4, 1, _cost(stone=2), {"Hostile"},
+                   "Hostile. Deathrattle: deal 3 to the frontmost in the column it attacked.",
+                   on_death=_on_death_column_blast(3))
+
 _cards = [
     # ===== Workers / passives =====
     make_mob("Steve's Helper", 1, 2, _cost(wood=1), {"Worker"},
@@ -514,9 +519,7 @@ _cards = [
     make_mob("Skeleton Archer", 3, 1, _cost(wood=1, stone=1), {"Hostile", "Undead"},
              "Hostile. Ranged + Reach — no counter-damage; can block Aerial.",
              mc_keywords={"ranged", "reach"}),
-    make_mob("Creeper", 4, 1, _cost(stone=2), {"Hostile"},
-             "Hostile. Deathrattle: deal 3 to the frontmost in the column it attacked.",
-             on_death=_on_death_column_blast(3)),
+    CREEPER,
     make_mob("Spider", 2, 3, _cost(wood=1, stone=1), {"Hostile"},
              "Hostile. Climb — ignores Walls.",
              mc_keywords={"climb"}),
@@ -675,7 +678,8 @@ _cards = [
                 damage_target(4, destroy_block=True)),
     make_action("Creeper Ambush", _cost(stone=2),
                 "Summon a 4/1 Creeper token (deathrattle: deal 3 to its column).",
-                summon_token("Creeper", 4, 1, {"Hostile", "Mob"})),
+                summon_token(CREEPER.name, CREEPER.characteristics.power, CREEPER.characteristics.toughness,
+                             CREEPER.characteristics.subtypes, card_def=CREEPER)),
     make_action("Redstone Contraption", _cost(redstone=2),
                 "Untap up to 2 Workers.",
                 _untap_workers(2)),
