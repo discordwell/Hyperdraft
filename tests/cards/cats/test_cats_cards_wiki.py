@@ -18,7 +18,7 @@ from src.wiki.schema import WikiPayload, glossary_slug
 from src.wiki.testing import census
 
 HERE = Path(__file__).parent
-BOARD = HERE.parents[2] / "frontend" / "src" / "games" / "cats.tsx"
+GLOSSARY_FILE = HERE.parents[2] / "frontend" / "src" / "draft" / "cats.ts"  # the board reads its glossary from here
 
 
 def _manual(payload: WikiPayload, section: str) -> str:
@@ -135,16 +135,17 @@ _ENTRY = re.compile(r"""^\s*(?:(?P<bare>[A-Za-z]+)|'(?P<sq>[^']+)'|"(?P<dq>[^"]+
 
 
 def board_glossary() -> dict[str, str]:
-    """`GLOSSARY` in frontend/src/games/cats.tsx: each line between `export const GLOSSARY` and `};`."""
-    lines = BOARD.read_text(encoding="utf-8").splitlines()
-    start = next((i for i, line in enumerate(lines) if line.startswith("export const GLOSSARY")), None)
-    assert start is not None, f"{BOARD}: no line starts `export const GLOSSARY`"
+    """The board's glossary, `CATS_GLOSSARY` in frontend/src/draft/cats.ts (games/cats.tsx's `GLOSSARY`):
+    each line between `export const CATS_GLOSSARY` and `};`."""
+    lines = GLOSSARY_FILE.read_text(encoding="utf-8").splitlines()
+    start = next((i for i, line in enumerate(lines) if line.startswith("export const CATS_GLOSSARY")), None)
+    assert start is not None, f"{GLOSSARY_FILE}: no line starts `export const CATS_GLOSSARY`"
     end = next((i for i in range(start + 1, len(lines)) if lines[i] == "};"), None)
-    assert end is not None, f"{BOARD}: `export const GLOSSARY` at line {start + 1} has no closing `}};` line"
+    assert end is not None, f"{GLOSSARY_FILE}: `export const CATS_GLOSSARY` at line {start + 1} has no closing `}};` line"
     out = {}
     for i in range(start + 1, end):
         m = _ENTRY.match(lines[i])
-        assert m, (f"{BOARD}:{i + 1}: not a GLOSSARY entry of the form `Term: 'sentence',` on one line, "
+        assert m, (f"{GLOSSARY_FILE}:{i + 1}: not a glossary entry of the form `Term: 'sentence',` on one line, "
                    f"which this test reads: {lines[i]!r}")
         term = m["bare"] or m["sq"] or m["dq"]
         sentence = m["s1"] if m["s1"] is not None else m["s2"]

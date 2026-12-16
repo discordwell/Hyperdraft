@@ -5,15 +5,16 @@
  */
 import { act, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { IntroScreens, type IntroContent } from '../components/draft';
 import { checkIntro } from '../components/draft/checkIntro';
-import { GLOSSARY } from '../games/cats';
+import { CatsCardFace } from '../games/cats';
 import { catsView, type CatsView } from '../hooks/useCatsGame';
 import { catsIntro } from '../pages/CatsGameView';
 import { countWords } from '../test/wordsAtRest';
 import type { GameState } from '../types';
-import { CATS_INTRO } from './cats';
+import { CATS_GLOSSARY, CATS_INTRO } from './cats';
 
 // The corpus, read as frontend/src/test/corpus/cats.test.tsx reads it.
 interface NodeFs {
@@ -94,9 +95,13 @@ describe('the Cats introduction', () => {
     expect(most.words).toBeLessThanOrEqual(60);
   });
 
-  it("takes its terms from the board's glossary", () => {
-    for (const [term, sentence] of Object.entries(CATS_INTRO.terms)) expect(GLOSSARY[term], term).toBe(sentence);
-    expect(Object.keys(CATS_INTRO.terms)).toEqual(Object.keys(GLOSSARY));
+  it("takes its terms from the glossary the board's tooltips read", () => {
+    expect(CATS_INTRO.terms).toBe(CATS_GLOSSARY);
+    const card = OPENINGS[0].view.cats.player.hand.find((c) => c.card_type !== 'Commander')!;
+    render(<CatsCardFace card={card} />);
+    fireEvent.mouseEnter(document.querySelector('a[href="/draft/cats/wiki#glossary-value"]')!.parentElement!);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(`Value ${CATS_GLOSSARY.Value}`);
+    cleanup();
   });
 
   it('states no number, in digits or in words', () => {

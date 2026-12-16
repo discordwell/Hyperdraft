@@ -38,8 +38,9 @@ The six checks of PLAN 3.5, for Cats:
 6. `tests/cards/cats/test_cats_cards_wiki.py::test_every_manual_and_glossary_entry_names_a_collected_test`:
    `proof_faults(build()) == []`.
 
-The glossary holds every term of the board's `GLOSSARY` (`frontend/src/games/cats.tsx`) with the
-same sentence, which `test_cats_cards_wiki.py` checks, plus terms the card texts and the manual use.
+The glossary holds every term of the board's glossary (`CATS_GLOSSARY` in `frontend/src/draft/cats.ts`,
+which `games/cats.tsx` reads) with the same sentence, which `test_cats_cards_wiki.py` checks, plus terms
+the card texts and the manual use.
 The page is served at `/api/wiki/cats` and drawn at `/draft/cats/wiki`.
 """
 
@@ -230,7 +231,7 @@ MANUAL = (
 
 # ── The glossary ─────────────────────────────────────────────────────────────
 
-# Every term of the board's GLOSSARY (frontend/src/games/cats.tsx), with its sentence, in its order;
+# Every term of the board's glossary (CATS_GLOSSARY, frontend/src/draft/cats.ts), with its sentence, in its order;
 # then the terms only the card texts and the manual use. `test_cats_cards_wiki.py` holds the two equal.
 GLOSSARY = (
     ("Value", "The number most rules compare.", _CORE + "test_sleek_highest_value_wins_and_a_tie_goes_to_the_counter"),
