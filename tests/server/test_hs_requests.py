@@ -8,7 +8,9 @@ server (``GameSession.handle_action`` or the ``/action`` route).
 Regression tests (each failed at 8ea9e5a81): the request had no ``choice`` or
 ``slot`` field, so a Choose One card was refused "Choose an option" and a
 minion always landed at the right end; the person's ``mode_state`` held only
-the seats, with no offers, costs or refusals.
+the seats, with no offers, costs or refusals. The tests per action type
+(``test_each_kind_of_move_is_taken_from_its_offer``) send each move from its
+offer's ``request``.
 """
 
 from __future__ import annotations
@@ -369,3 +371,176 @@ def test_the_bot_seat_and_a_spectator_get_no_offers_costs_or_refusals():
         assert {"seats", "legal", "costs", "refusals"} <= set(_mode_state(session, human))
 
     _run(test)
+
+
+# --- Step 3: each kind of move, sent as its offer's request ------------------------------------
+#
+# Each move is the one of the engine's legal list that the test names, sent as its offer's request
+# (``_request_of``; the offers' requests are these, ``test_the_offers_are_exactly_...``). The moves
+# the base already took (a target, an attack, a Hero Power, Attune, End Turn) are guards.
+
+def _card(new_state, object_id):
+    return next((c for c in new_state.battlefield if c.id == object_id), None)
+
+
+def _mine(new_state, human):
+    return [c.name for c in new_state.battlefield if c.controller == human and "MINION" in c.types]
+
+
+def _clear_board(session, human):
+    state = session.game.state
+    for oid in list(state.zones["battlefield"].objects):
+        obj = state.objects[oid]
+        if obj.controller == human and CardType.MINION in obj.characteristics.types:
+            state.zones["battlefield"].objects.remove(oid)
+
+
+async def _fireball_at_a_minion(session, human, bot):
+    yeti = put_on_battlefield(session, bot, classic.CHILLWIND_YETI)
+    fireball = _in_hand(session, human, classic.FIREBALL)
+    _mana(session, human, 4)
+    response = await _send_request(session, human, _listed(session, human, card_id=fireball.id, target_id=yeti.id))
+    assert response.success, response.message
+    assert _card(response.new_state, yeti.id) is None
+    assert fireball.id not in [c.id for c in response.new_state.hand]
+
+
+async def _druid_of_the_claw_option(session, human, bot):
+    _clear_board(session, human)
+    claw = _in_hand(session, human, druid.DRUID_OF_THE_CLAW)
+    _mana(session, human, 5)
+    response = await _send_request(session, human, _listed(session, human, card_id=claw.id, choice=1, slot=0))
+    assert response.success, response.message
+    sent = _card(response.new_state, claw.id)
+    assert "taunt" in sent.keywords and sent.toughness == 6
+
+
+async def _wrath_option_and_target(session, human, bot):
+    yeti = put_on_battlefield(session, bot, classic.CHILLWIND_YETI)
+    wrath = _in_hand(session, human, druid.WRATH)
+    _mana(session, human, 2)
+    response = await _send_request(session, human, _listed(session, human, card_id=wrath.id, choice=0,
+                                                           target_id=yeti.id))
+    assert response.success, response.message
+    assert _card(response.new_state, yeti.id).damage == 3
+
+
+async def _keeper_option_and_target(session, human, bot):
+    _clear_board(session, human)
+    yeti = put_on_battlefield(session, bot, classic.CHILLWIND_YETI)
+    keeper = _in_hand(session, human, druid.KEEPER_OF_THE_GROVE)
+    _mana(session, human, 4)
+    response = await _send_request(session, human, _listed(session, human, card_id=keeper.id, choice=0,
+                                                           target_id=yeti.id, slot=0))
+    assert response.success, response.message
+    assert _card(response.new_state, yeti.id).damage == 2
+    assert _card(response.new_state, keeper.id) is not None
+
+
+async def _minion_at_slot_0(session, human, bot):
+    _clear_board(session, human)
+    put_on_battlefield(session, human, classic.WISP)
+    raptor = _in_hand(session, human, classic.BLOODFEN_RAPTOR)
+    _mana(session, human, 2)
+    response = await _send_request(session, human, _listed(session, human, card_id=raptor.id, slot=0))
+    assert response.success, response.message
+    assert _mine(response.new_state, human) == ["Bloodfen Raptor", "Wisp"]
+
+
+async def _fire_elemental_at_slot_1_and_a_target(session, human, bot):
+    _clear_board(session, human)
+    for _ in range(2):
+        put_on_battlefield(session, human, classic.WISP)
+    yeti = put_on_battlefield(session, bot, classic.CHILLWIND_YETI)
+    elemental = _in_hand(session, human, shaman.FIRE_ELEMENTAL)
+    _mana(session, human, 6)
+    response = await _send_request(session, human, _listed(session, human, card_id=elemental.id,
+                                                           target_id=yeti.id, slot=1))
+    assert response.success, response.message
+    assert _card(response.new_state, yeti.id).damage == 3
+    assert _mine(response.new_state, human) == ["Wisp", "Fire Elemental", "Wisp"]
+
+
+async def _fireblast_at_a_minion(session, human, bot):
+    yeti = put_on_battlefield(session, bot, classic.CHILLWIND_YETI)
+    _give_power(session, human, FIREBLAST)
+    _mana(session, human, 2)
+    response = await _send_request(session, human, _listed(session, human, action_type="HS_HERO_POWER",
+                                                           target_id=yeti.id))
+    assert response.success, response.message
+    assert _card(response.new_state, yeti.id).damage == 1
+    assert response.new_state.players[human].hero_power_used
+
+
+async def _armor_up(session, human, bot):
+    _give_power(session, human, ARMOR_UP)
+    player = _mana(session, human, 2)
+    armor = player.armor
+    response = await _send_request(session, human, _listed(session, human, action_type="HS_HERO_POWER"))
+    assert response.success, response.message
+    assert response.new_state.players[human].armor == armor + 2
+
+
+async def _a_minion_attacks(session, human, bot):
+    raptor = put_on_battlefield(session, human, classic.BLOODFEN_RAPTOR)
+    yeti = put_on_battlefield(session, bot, classic.CHILLWIND_YETI)
+    response = await _send_request(session, human, _listed(session, human, source_id=raptor.id, target_id=yeti.id))
+    assert response.success, response.message
+    assert _card(response.new_state, yeti.id).damage == 3
+
+
+async def _the_hero_attacks_with_a_weapon(session, human, bot):
+    put_on_battlefield(session, human, classic.FIERY_WAR_AXE)
+    player = session.game.state.players[human]
+    player.weapon_attack, player.weapon_durability = 3, 2
+    enemy = session.game.state.players[bot]
+    life, armor = enemy.life, enemy.armor
+    response = await _send_request(session, human, _listed(session, human, source_id=player.hero_id,
+                                                           target_id=enemy.hero_id))
+    assert response.success, response.message
+    sent = response.new_state.players[bot]
+    assert sent.life + (sent.armor or 0) == life + armor - 3
+    assert response.new_state.players[human].weapon_durability == 1
+
+
+async def _windfury_attacks_twice(session, human, bot):
+    farseer = put_on_battlefield(session, human, classic.THRALLMAR_FARSEER)
+    enemy = session.game.state.players[bot]
+    life = enemy.life + enemy.armor
+    for _ in range(2):
+        request = _listed(session, human, source_id=farseer.id, target_id=enemy.hero_id)
+        response = await _send_request(session, human, request)
+        assert response.success, response.message
+    assert enemy.life + enemy.armor == life - 4
+    assert not [a for a in legal_hearthstone_actions(session.game, human)
+                if a["payload"].get("attacker_id") == farseer.id]
+
+
+async def _end_turn(session, human, bot):
+    response = await _send_request(session, human, _listed(session, human, action_type="HS_END_TURN"))
+    assert response.success, response.message
+    assert response.message == "Turn ended"
+
+
+@pytest.mark.parametrize("move", [
+    _fireball_at_a_minion, _druid_of_the_claw_option, _wrath_option_and_target, _keeper_option_and_target,
+    _minion_at_slot_0, _fire_elemental_at_slot_1_and_a_target, _fireblast_at_a_minion, _armor_up,
+    _a_minion_attacks, _the_hero_attacks_with_a_weapon, _windfury_attacks_twice, _end_turn,
+], ids=lambda move: move.__name__.strip("_"))
+def test_each_kind_of_move_is_taken_from_its_offer(move):
+    _run(move)
+
+
+def test_attune_is_taken_from_its_offer_in_frierenrift():
+    async def test(session, human, bot):
+        attune = next(a for a in legal_hearthstone_actions(session.game, human) if a["type"] == "HS_ATTUNE_CARD")
+        request = _request_of(attune)
+        player = session.game.state.players[human]
+        before = player.attunements_this_turn
+        response = await _send_request(session, human, request)
+        assert response.success, response.message
+        assert player.attunements_this_turn == before + 1
+        assert request["card_id"] not in [c.id for c in response.new_state.hand]
+        assert not [a for a in legal_hearthstone_actions(session.game, human) if a["type"] == "HS_ATTUNE_CARD"]
+
+    _run(test, variant="frierenrift")
