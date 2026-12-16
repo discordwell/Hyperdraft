@@ -87,11 +87,19 @@ describe("the player's cause stopped at three points and started again", () => {
     // 1: killed as soon as its first pass is written.
     await start((_ms, written) => written);
     note("after the first write");
-    // 2: killed inside a pass, before it writes.
-    await start((ms) => ms > 2_500);
+    // 2: killed inside a pass, after some of its chunks ended (a chunk of the stub takes about 4 s on two workers).
+    await start((ms) => ms > 9_000);
     note("inside a pass");
-    // 3: killed at its next write.
-    await start((_ms, written) => written);
+    // 3: killed at the first write that holds more runs than the stop before it left.
+    const was = seen.at(-1)!;
+    await start((_ms, written) => written && (() => {
+      try {
+        const r = read();
+        return r.sample["base"]!.runs + r.sample["wider"]!.runs > was.base + was.wider;
+      } catch {
+        return false;
+      }
+    })());
     note("at a later write");
     // The last start ends of itself, at its budget.
     expect(await start(null)).toBe(0);
