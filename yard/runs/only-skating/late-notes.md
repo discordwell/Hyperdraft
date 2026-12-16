@@ -488,3 +488,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: art.screens still failed at T7's gate after its fix round (round 2, a band): figure band 13.0% edges, over the accepted screens' 12.1% at 1024 wide: 6.4 points where the figures stand (rows 430 to 638), 6.6 under their feet (rows 638 to 880). It was carried here as open tuning (LN377), not sent round again at T7: take it with this stage's tuning, or say why it stands.
 - placed: G1
+
+## LN410
+
+- at: 2026-12-16T20:08:01.197Z
+- by: maintainer
+- rule: stop.page still failed at T8's gate after its one fix round (round 2), and its failure leaves the game playable: the first screen holds 395 words, over the 300 its screen holds. It was carried here (LN385), not sent round again at T8: take it with this stage's work, or say why it stands.
+- placed: J2

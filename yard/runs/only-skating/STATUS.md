@@ -1,15 +1,15 @@
-# only-skating: launches printed
+# only-skating: at a stop
 
-Play now: `pnpm yard play --game only-skating` serves the copy registered from df9abd44ed88b8034ad63a4ff37c5fa99c9af731 (df9abd44ed88), of 2026-12-15, 38 hours old; the trunk holds no client now.
+Play now: `pnpm yard play --game only-skating` serves the copy T7's end built at 11025c1bdd76, of 2026-12-16, 0 minutes old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
 
-Grade so far: complete, untuned (bands open at T5: content.counts-explained: 4 out, carried to A6; content.dud-census: no change may be made from its reading, carried to A6; the go line was not read in this run)
+Grade so far: complete, untuned (bands open at T5: content.counts-explained: 4 out, carried to A6; content.dud-census: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 39 out, carried to G1; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
 Bill: 34.2 of 250 agent-hours planned; 96 model runs (not planned); most: T7 15.2 of 8.9, T5 5.4 of 8.9, T3 4.2 of 8.9, T4 3.3 of 8.9, T6 2.7 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 62 rows; 54 taken, 8 placed, 0 open, 0 red.
-Lanes: gameplay free, graphics held by T7, words free, harness not made yet.
+Late notes: 63 rows; 54 taken, 9 placed, 0 open, 0 red.
+Lanes: gameplay free, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
@@ -20,16 +20,16 @@ Lanes: gameplay free, graphics held by T7, words free, harness not made yet.
 | T3 | done, passed | 2 | revise |  |  |  | - 05:10:19Z Report written: run/results/T3/r3/p0/draft-codex.md. Late notes re-read before finishing |
 | T4 | done, passed | 1 | first |  |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
 | T5 | done, listed | 4 | fix |  |  | would have sent the game back to T3 (asked): an ask on the next stop page; carried players.wins-through to A3, content.counts-explained to A6, content.dud-census to A6, content.pool-seen-census to F3, players.growth-use to A6 | - Report written: run/results/T5/r4/p0/fix.md. Late notes re-read before finishing: 56 rows, unchang |
-| T7 | ready | 3 | look-fix |  |  | carried screen.glyphs to G2, art.screens to G1 | - 03:00 Report written: run/results/T7/r2/p0/looker-screen.md (12 found). Server stopped, no browser |
-| T8 | pending | 1 | first |  | needs T7 |  |  |
-| A1 | pending | 1 | first |  | needs T8 |  |  |
+| T7 | done, listed | 2 | rerun |  |  | carried screen.glyphs to G2, art.screens to G1 | - 03:00 Report written: run/results/T7/r2/p0/looker-screen.md (12 found). Server stopped, no browser |
+| T8 | done, listed | 2 | fix |  |  | carried stop.page to J2 |  |
+| A1 | held | 1 | first |  | stop 1 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |  |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
-| G1 | pending | 1 | first |  | needs T8 |  |  |
+| G1 | held | 1 | first |  | stop 1 |  |  |
 | G2 | pending | 1 | first |  | needs G1, A1 |  |  |
 | G3 | pending | 1 | first |  | needs G1, A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |
@@ -60,6 +60,7 @@ Lanes: gameplay free, graphics held by T7, words free, harness not made yet.
 - The probes stage (T5) asked to send the game back to its mechanic stage (T3): Rules 1, LN350 and LN352: a ride never risks a bail. Promises 3, 8, 9 and 30 show every hit of the foes' turn before the player ends hers, and round 2's priced ends say the result in words. The one hidden move, the Forewarned's, is a cycle . It was carried, not taken: T7 had run, and A1 takes it as late note LN393. `pnpm yard back --game only-skating --to T3 --note <your row>` sends it.
 - T7 carried screen.glyphs (gate, round 2) to G2 as late note LN406: the status winded of hero shows no count
 - T7 carried art.screens (band, round 2) to G1 as late note LN407: figure band 13.0% edges, over the accepted screens' 12.1% at 1024 wide: 6.4 points where the figures stand (rows 430 to 638), 6.6 under their feet (rows 638 to 
+- T8 carried stop.page (gate, round 2) to J2 as late note LN410: the first screen holds 395 words, over the 300 its screen holds
 
 ## Open asks: 28 to the harness, 0 a stage must close, 11 with no stage named, 2 to the owner
 
