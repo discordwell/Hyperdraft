@@ -140,14 +140,14 @@ describe("the ends of the turn, priced by their own step", () => {
   });
 
   // Regression (T7 r1, unit engine): the contract read a foe by the landing's own health events alone, which says the
-  // Greedygut is down all the landing dealt; he mends 6 in his turn, so a page's `hits` claim on his health would fail the
-  // step the sweep takes (B5.29-page-says).
+  // Greedygut is down all the landing dealt; he mends in his turn (3 since T5's finding 1, 6 before), so a page's `hits`
+  // claim on his health would fail the step the sweep takes (B5.29-page-says).
   it("reads a foe that mends in their turn by what he is down when her next turn starts", () => {
     const s = grabbedByTheGreedygut();
     const brute = uidOf(s, "brute");
     const land = endOf(s, END.land(brute));
     expect(land.deals).toBe(18);
-    expect(land.took).toEqual([{ uid: brute, hp: 18 - 6, falls: false }]);
+    expect(land.took).toEqual([{ uid: brute, hp: 18 - 3, falls: false }]);
     heldToStep(s, land);
   });
 
@@ -162,7 +162,10 @@ describe("the ends of the turn, priced by their own step", () => {
     });
     const holds = endOf(held, END.ride);
     expect(holds.after?.meets).toEqual({ what: "hold", by: first });
-    expect(lineIn(game, stepped(held, END.ride).state).held).toBe(3);
+    // One Hold spent keeps the line through the rest of their turn (T5 finding 12): two left, the tricks kept.
+    const after = lineIn(game, stepped(held, END.ride).state);
+    expect(after.hold).toBe(2);
+    expect(after.tricks.length).toBeGreaterThan(0);
     // A landing is never at risk.
     for (const e of turnOf(s)!.ends) if (e.kind === "land") expect(e.after?.meets).toBeNull();
   });
@@ -232,7 +235,13 @@ describe("the controls the turn offers", () => {
 describe("the run's debts and a recorded run", () => {
   it("reads the debts off the fight while one stands and off the run between fights", () => {
     expect(owedOf(sectionNineTurnThree())).toEqual({ owed: [{ id: 1, gift: "speed", from: "stash" }], free: [] });
-    const { state } = firstFight();
+    const { state: card } = firstFight();
+    // The gods' first offer stands beside the stash, the run's opening choice after the first fight's card, and not on
+    // the card's screen (T5 finding 15, core HubAt).
+    expect(offerOf(engine.observe(card))).toEqual([]);
+    const skipped = engine.step(card, "skipCard" as ActionKey);
+    if (!skipped.ok) throw new Error(skipped.reason);
+    const state = skipped.state;
     const obs: SkateObs = engine.observe(state);
     expect(obs.owed).toEqual({ owed: [], free: [] });
     const offer = offerOf(obs);
@@ -263,12 +272,16 @@ describe("the slice", () => {
     const s = troopersWithALine();
     const inHand = read(game, s).enc.piles.hand[0]!.uid as number;
     const local = slice.update(slice.init(), { t: "aim", card: inHand }, null);
-    expect(local).toEqual({ aim: inHand, rest: null, scene: 0, said: null, answer: null });
-    expect(slice.cancel!(local)).toEqual({ aim: null, rest: null, scene: 0, said: null, answer: null });
+    expect(local).toEqual({ aim: inHand, rest: null, scene: 0, said: null, answer: null, seam: null, owes: false });
+    expect(slice.cancel!(local)).toEqual({ aim: null, rest: null, scene: 0, said: null, answer: null, seam: null, owes: false });
     expect(slice.cancel!(slice.init())).toBeNull();
     const obs = engine.observe(s);
     expect(slice.onSettle!(obs, local).aim).toBe(inHand);
     expect(slice.onSettle!(obs, { ...local, aim: 999 }).aim).toBeNull();
-    expect(slice.kept).toBeUndefined();
+    // A reload keeps only a seam between acts not yet gone through (T7 r2): core keeps it in the step's log alone.
+    expect(slice.kept!.write(local)).toEqual({ seam: null });
+    const seam = [{ picture: "scene/a1-close", lines: [{ by: null, text: "Off they go." }] }];
+    expect(slice.kept!.read({ seam })).toMatchObject({ aim: null, seam });
+    expect(slice.kept!.read({ seam: "nonsense" })).toMatchObject({ seam: null });
   });
 });

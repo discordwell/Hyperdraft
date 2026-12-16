@@ -2,7 +2,7 @@
 // T7-hard-healing). Each part is read off what the engine does on Hard: core puts the pack's junk card in the starter
 // (run/new-run.ts), and a fight or a heal changes only where the pack's Hard numbers say so (run/difficulty.ts,
 // engine/intents.ts). The client template said "Harder fights." from the healing alone, which is untrue of this pack:
-// its Hard changes no fight and no heal, and puts the Pebble in the deck.
+// its Hard changes no fight, heals less between acts, and puts the Pebble in the deck.
 
 import type { Content } from "../../../packages/core/src/index.ts";
 
@@ -16,17 +16,20 @@ function fightsChange(c: HardPack): boolean {
   return Object.values(c.enemies).some((e) => (e.hardBaseHp !== undefined && e.hardBaseHp !== e.hp) || e.pattern.actions.some((a) => a.hardEffect !== undefined));
 }
 
-/** Whether Hard heals less, after a fight or between acts. */
-function healsLess(c: HardPack): boolean {
+/** Whether Hard heals less after a fight, and between acts (the heal after a boss: the story's seams, content/map.ts `SEAM_HEAL`). */
+function healsLess(c: HardPack): { readonly afterFights: boolean; readonly betweenActs: boolean } {
   const e = c.economy;
-  return e.healAfterCase.hard < e.healAfterCase.regular || e.bossHealMissing.hard < e.bossHealMissing.regular;
+  return { afterFights: e.healAfterCase.hard < e.healAfterCase.regular, betweenActs: e.bossHealMissing.hard < e.bossHealMissing.regular };
 }
 
 /** HARD's tooltip: what Hard changes, in the order a run meets it. */
 export function hardLine(c: HardPack): string {
   const fights = fightsChange(c);
-  const heals = healsLess(c);
-  const harder = fights && heals ? "Harder fights, and less healing after them." : fights ? "Harder fights." : heals ? "Less healing after fights." : null;
+  const { afterFights, betweenActs } = healsLess(c);
+  // T7 r2 (looker-rules 9, looker-screen 12, first-timer 11): since T5 this pack heals less on Hard between acts only,
+  // and no fight heals after it on either setting; HARD said "after fights".
+  const heal = afterFights && betweenActs ? "less healing after fights and between acts" : afterFights ? "less healing after fights" : betweenActs ? "less healing between acts" : null;
+  const harder = fights && heal !== null ? `Harder fights, and ${heal}.` : fights ? "Harder fights." : heal !== null ? `${heal[0]!.toUpperCase()}${heal.slice(1)}.` : null;
   const junk = c.cards[c.hardJunk];
   if (junk === undefined) throw new Error(`hard.ts: the pack has no card ${String(c.hardJunk)}, its Hard junk`);
   // The cold read (T7 r1 fixer, 2026-12-15): "Pebble" and "never leaves" did not read cold; it is a card, and it stays.

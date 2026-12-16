@@ -29,6 +29,9 @@ export function RunBar(props: RunBarProps & { readonly map?: boolean }) {
   if (o === null) return null;
   const r = props.rect;
   const hp = m.view?.hp ?? o.run.hp;
+  // The coin as the replay has folded it, as the health is: a loot takes it on the blow (T7 r2, looker-screen 2: after a
+  // bail the bar kept its coin until her next turn).
+  const gold = m.view?.gold ?? o.run.gold;
   const send = props.send;
   const deck = o.run.deck.length;
   return (
@@ -37,7 +40,7 @@ export function RunBar(props: RunBarProps & { readonly map?: boolean }) {
       left={
         <>
           <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />
-          <BarItem glyph="gold" n={o.run.gold} valueOf={VALUE.gold} label={`Coin ${o.run.gold}`} tip={{ title: `${o.run.gold} coin`, line: "Spent at a shop." }} />
+          <BarItem glyph="gold" n={gold} valueOf={VALUE.gold} label={`Coin ${gold}`} tip={{ title: `${gold} coin`, line: "Spent at a shop." }} />
           {o.run.relics.length > 0 && (
             <span data-region="parts" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
               {o.run.relics.map((p) => (
@@ -85,7 +88,7 @@ export function Debts(props: { readonly owed: Owed }) {
   const named = owed.flatMap((d) => (d.gift === null ? [] : [d.gift]));
   const bare = n - named.length;
   const list = [...named.map((g) => GIFT_NAME[g]), ...(bare === 0 ? [] : [bare === 1 ? "one with no gift" : `${bare} with no gift`])];
-  const tip = useTip({ title: `You owe ${n} ${n === 1 ? "debt" : "debts"}`, line: `${list.join(", ")}. A Bailiff comes for the oldest when you bail, and for all of them at the boss. A landing of 720 or more lets one go.` }, { focusable: false });
+  const tip = useTip({ title: `You owe ${n} ${n === 1 ? "debt" : "debts"}`, line: `${list.join(", ")}. A Bailiff comes for the oldest when you bail, and for all of them at the boss. A landing that spins all the way to a 720 lets one go.` }, { focusable: false });
   if (n === 0 && props.owed.free.length === 0) return null;
   return (
     <span data-region="debts" className="row" style={{ gap: 6, alignItems: "center", flexWrap: "nowrap" }}>

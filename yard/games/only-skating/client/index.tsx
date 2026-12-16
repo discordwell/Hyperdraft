@@ -67,7 +67,8 @@ export function keywordsOf(g: Game): Readonly<Record<string, string>> {
   const suits = `Every fight's spot suits one kind, and while the spot is open, a trick of that kind adds ${t.spotBonus} more.`;
   const landing = "Landing ends your turn: the line hits the foe you choose for its number. If that foe falls, the rest carries on to the next. Then the line is empty.";
   const riding = `Riding on ends your turn with the line kept open into the next. While it rides, every hit on you is ${t.closing} more for each turn it has ridden, and a hit bigger than your Block loses it.`;
-  const lost = "While your line rides, a hit bigger than the Block you have left loses the whole line. Each Hold on the line saves it from one such hit.";
+  // T7 r2 (looker-rules 11): since T5 (finding 12) one Hold spent keeps the line through the rest of their turn.
+  const lost = "While your line rides, a hit bigger than the Block you have left loses the whole line. A Hold on the line takes that hit instead, and the line holds for the rest of their turn.";
   const rattle = note(STATUS.rattled);
   const slow = note(STATUS.slowed);
   const breath =
@@ -86,7 +87,7 @@ export function keywordsOf(g: Game): Readonly<Record<string, string>> {
     ...(t.unwind === "half" ? { unwind: "Each time a riding line comes through their turn, its spin drops a half turn." } : {}),
     flip: `It is one of the ${kinds} kinds of trick. ${suits}`,
     grind: `It is one of the ${kinds} kinds of trick. ${suits}`,
-    grab: `It is one of the ${kinds} kinds of trick, and it gives the line Hold. A hit that would lose a riding line spends one Hold instead. You still take the hit. ${suits}`,
+    grab: `It is one of the ${kinds} kinds of trick, and it gives the line Hold. A hit that would lose a riding line spends one Hold instead, and the line holds for the rest of their turn. You still take the hit. ${suits}`,
     bail: lost,
     bailed: lost,
     Block: "A hit takes Block before it takes health. Yours is gone when your next turn starts.",

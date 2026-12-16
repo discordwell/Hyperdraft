@@ -46,7 +46,7 @@ import { script } from "../facts.tsx";
 import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLine } from "../fight.tsx";
 import client, { keywordsOf } from "../index.tsx";
 import { BAIL_OWING } from "../line.tsx";
-import { DEBT_PRICE } from "../offer.tsx";
+import { giftWords } from "../offer.tsx";
 import type { Model, Shape, SkateObs } from "../shape.tsx";
 import { CONTROL, HUB } from "../shape.tsx";
 import { answerOf, saidAt } from "../slice.tsx";
@@ -258,11 +258,26 @@ describe("a foe's intent", () => {
 
 describe("the debt's price", () => {
   // First-timer 6: the offer said "+1 debt", the keyword no word of the Bailiff, the chip no word of the lost card.
-  it("is said on each gift, on the debt's keyword and on its chip", () => {
-    const m = page(frame("reward"));
-    const gifts = tagsWith(m, "data-gift");
-    expect(gifts.length).toBeGreaterThan(0);
-    for (const g of gifts) expect(unescape(g.tag)).toContain(DEBT_PRICE);
+  // T7 r2 (looker-rules 4 and 14, looker-screen 1, first-timer 3): since T5 r2 the pack's words of a gift carry the
+  // debt's whole price, so each tile drew the same 40 words at rest (past its tile at 1024 by 768), and its tooltip said
+  // the price twice, the second time in the client's words. Now the price is said once, in the tooltip, as the pack has it.
+  it("is said once on each gift, in its tooltip, on the debt's keyword and on its chip", () => {
+    for (const id of ["stash", "rest-offer"]) {
+      const m = page(frame(id));
+      const gifts = tagsWith(m, "data-gift");
+      expect(gifts.length, id).toBeGreaterThan(0);
+      for (const g of gifts) {
+        const tag = unescape(g.tag);
+        expect(tag.split("The debt: a Bailiff").length - 1, `${id} ${g.value}'s tooltip`).toBe(1);
+        expect(tag).not.toContain("If you bail while you owe");
+        const at = m.indexOf(g.tag);
+        const rest = words(m.slice(at + g.tag.length, m.indexOf("</button>", at)));
+        expect(rest, `${id} ${g.value} at rest`).not.toContain("The debt");
+        expect(rest).toContain("+1 debt");
+      }
+    }
+    expect(giftWords("Two more. The debt: a Bailiff comes.")).toEqual({ gift: "Two more.", debt: "The debt: a Bailiff comes." });
+    expect(giftWords("Two more.")).toEqual({ gift: "Two more.", debt: null });
     expect(keywordsOf(game)["debt"]).toContain("Bailiff");
     expect(debtChip({ owed: [{ id: 1, gift: "speed", from: "stash" }], free: [] } as never)!.tip).toContain("costs you a card");
   });
@@ -336,7 +351,8 @@ describe("the pages between fights", () => {
 
   // Rules 9: the gods' answers were written and never shown.
   it("say the gods' answer to a gift taken while their offer still stands", () => {
-    const s = frame("reward");
+    // The stash: since T5 (finding 15) the first fight's card screen holds no offer.
+    const s = frame("stash");
     const store = storeOf(s);
     const m = store.getSnapshot().model;
     const taken = story.strings!.find((x) => x.path === `gods/taken/act-${m.obs!.run.act}`)!.text;

@@ -975,6 +975,8 @@ function plate(act: number, seed: string): string {
 export const CAST_FIGURE: Readonly<Record<string, string>> = {
   mentor: "mentor",
   villain: "villain",
+  // Nibs, the young Greedygut who wants a go on her board (T7 r2, looker-screen 5: he said eight lines and was never drawn).
+  tagalong: "brute",
   floater: "villain",
   chaser: "sergeant",
   "boss-1": "marshal",

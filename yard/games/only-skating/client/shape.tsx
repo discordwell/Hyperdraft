@@ -133,14 +133,22 @@ export type Said = { readonly ev: "letOff" | "told" | "paid"; readonly n: number
 /** What the gods answer when the last act on their offer took a gift or walked on (the bible's `gods/taken`, `gods/refused`). */
 export type Answer = "taken" | "refused";
 
+/** One picture of a scene played over the page (the shell's `ScenePicture`): its art key, and its lines by who says them. */
+export type SeamPicture = { readonly picture: string | null; readonly lines: readonly { readonly by: string | null; readonly text: string }[] };
+
 /**
  * `aim`: a card picked up by a click, waiting for its foe (Pressure Flip, Carve). `rest`: a Rest just taken, what it
  * healed, shown on its own page until the next step. `scene`: the pictures of the scenes the run plays now that the
  * player has gone on from (views.tsx `over`). `said`: the debt's moment said over the stage now, until the light moves
- * on or the page cuts. `answer`: the gods' answer to the step just taken on their offer, until the next step.
+ * on or the page cuts. `answer`: the gods' answer to the step just taken on their offer, until the next step. `seam`:
+ * the pictures of the seam between two acts the step just played (the act's closing, the next act's card and its
+ * opening; slice.tsx `seamOf`), until the player has gone on from the last: core keeps a seam in the step's log alone.
+ * `owes`: she owed a debt as the step began, so a bail in it tells a Bailiff. `lost`: the line bailed in the replay under
+ * way, so the line is drawn lost from that blow on, not as the step's first observation holds it. `won`: the coin the
+ * fight the step won paid, said on its reward until the next step.
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly answer: Answer | null };
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly owes?: boolean; readonly lost?: boolean; readonly won?: number | null };
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" } | { readonly t: "seamOf"; readonly act: number };
 
 export type Model = {
   /** The newest observation, and the one of the page presented now (a step's first, until a cut). */
@@ -154,6 +162,9 @@ export type Model = {
   readonly scene: number;
   readonly said?: Said | null;
   readonly answer?: Answer | null;
+  readonly seam?: readonly SeamPicture[] | null;
+  readonly lost?: boolean;
+  readonly won?: number | null;
   readonly shell: ShellState;
 };
 
@@ -300,7 +311,9 @@ export const GLYPHS = [
   // statuses on a foe, and her marks
   "rattled", "slowed", "closing", "strongbox", "dues", "grabbed", "roped", "whistled", "winded",
   // intents, by the parties' wants (packet section 4) and their acts
-  "sack", "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave",
+  "sack", "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave", "wages",
+  // a card that is no trick and gives no Block, by what it does: a look at the draw pile (Wind Up spins, Ask Them opens a debt)
+  "scout",
   // a hit by the party's want, each titled "Hit": a loot keeps the sack, a polish the broom, the penance the bell
   "sack_hit", "broom_hit", "bell_hit",
   // the map: each kind of stop, and each spot's shape

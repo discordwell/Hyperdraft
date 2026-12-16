@@ -28,12 +28,15 @@ import { engine } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
 import type { Shape } from "./shape.tsx";
 import { CONTROL, END, FIG, HUB, VALUE, composeTag, mechOf, offerOf, partyOfMark, readEnd, readHub } from "./shape.tsx";
+import { seamFromContent } from "./slice.tsx";
 import { intentOf } from "./table.tsx";
 
 /** `rest:<n>`: the rest page a rest of n health opens (views.tsx's own page, which the step to it opens). */
 export const RESTED_TAG = "rest";
 /** `scene:<n>`: a frame of a scene the run plays, with n of its pictures gone on from (views.tsx `over`). */
 export const SCENE_TAG = "scene";
+/** `seam:<act>`: a frame of the seam after act n, its pictures over the page the step came to (slice.tsx `seamFromContent`). */
+export const SEAM_TAG = "seam";
 /** `aim:<uid>`: a hand card picked up by a click, waiting for its foe (Pressure Flip, Carve). */
 export const AIM_TAG = "aim";
 
@@ -141,7 +144,8 @@ export const facts: FactsTable<Shape> = {
   // No card of the pack opens a choice from the hand (Scout the Spot takes the best, ask T4-pick-shown).
   pending: (o) => (o.screen.view === "encounter" ? (o.screen.pending?.choice ?? null) : null),
   // The scenes the run plays as it comes to a row of its map (core MapView.scenes), each with every line said in it.
-  // The acts declare no closing or opening, so a seam plays none.
+  // A seam between acts is not here: core keeps it in the step's log alone, never in the observation these are read
+  // from, so the client draws it from the step (slice.tsx `seamOf`) and states none (ask T7-seam-facts).
   scenes: (o) => (o.run.map?.scenes ?? []).map((x) => ({ id: x.id, lines: x.panels.flatMap((p) => p.lines.map((l) => l.says)) })),
   // On her turn Scuff acts, on the foes standing, each by the name the screen gives it.
   staging: (o) => (o.screen.view !== "encounter" ? null : { actor: game.words?.hero ?? "Scuff", on: [...new Set(o.screen.enemies.map((x) => x.cast ?? x.name))], by: [] }),
@@ -566,7 +570,13 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
           part = true;
           push("reward-part", shown(s));
         }
+        const was = s.run.act;
         s = onward(s);
+        // The step that ends an act: a frame of each picture of its seam over the page it comes to (T7 r2, looker-rules 1).
+        if (s.run.act !== was) {
+          const n = seamFromContent(was)?.length ?? 0;
+          for (let k = 0; k < n; k++) push(`seam-${was}${k === 0 ? "" : `-${k + 1}`}`, shown(s), [`${SEAM_TAG}:${was}`, `${SCENE_TAG}:${k}`]);
+        }
         continue;
       }
       fromHard = false;
@@ -741,6 +751,8 @@ export const frames: FrameSource<Shape> = {
   // page a rest of n opens; `scene:<n>` goes on from n pictures of the scenes the run plays; `aim:<uid>` picks a hand
   // card up, as a click on it does.
   place: (tags, send) => {
+    const seam = tags.find((t) => t.startsWith(`${SEAM_TAG}:`));
+    if (seam !== undefined) send({ kind: "local", msg: { t: "seamOf", act: Number(seam.slice(SEAM_TAG.length + 1)) } });
     const rest = tags.find((t) => t.startsWith(`${RESTED_TAG}:`));
     if (rest !== undefined) send({ kind: "local", msg: { t: "rested", heal: Number(rest.slice(RESTED_TAG.length + 1)) } });
     const scene = tags.find((t) => t.startsWith(`${SCENE_TAG}:`));

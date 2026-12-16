@@ -69,9 +69,22 @@ function Count(props: { readonly glyph: GlyphName; readonly n: number | string; 
 
 /** The room the line's counts take beside its chips at most (the spot, the count, the spin, Ridden, Hold, the sand). */
 export const COUNTS_W = 420;
+
+/**
+ * The room the counts a line draws now take beside its chips (the row's padding, the spot, the count and the spin once
+ * dealt, Ridden, Hold and the sand where they stand, a gap between each), at most COUNTS_W. T7 r2 (looker-screen 4): the
+ * row kept COUNTS_W for every count, so at 1024 by 768 a line of five tricks drew its chips too narrow for their
+ * numbers, the line a 720 needs and a player most wants to read.
+ */
+export function countsW(v: Pick<LineView, "ridden" | "hold" | "sand">, dealt: boolean): number {
+  const items = [28, ...(dealt ? [60, 110] : [32]), ...(v.ridden > 0 ? [52] : []), ...(v.hold > 0 ? [52] : []), ...(v.sand > 0 ? [60] : [])];
+  return Math.min(COUNTS_W, 20 + items.reduce((a, b) => a + b, 0) + 10 * items.length);
+}
 const CHIP_GAP = 4;
 const CHIP_MOST = 54;
 const CHIP_LEAST = 24;
+/** The least width a chip draws its number in, beside a smaller glyph under 40. */
+const CHIP_NUMBER = 34;
 
 /**
  * The tricks drawn as chips in `room` px, oldest first, and the newest the row has no room for, drawn as one chip with
@@ -103,8 +116,8 @@ function TrickChip(props: { readonly trick: TrickView; readonly w: number }) {
   const tip = useTip({ title: t.name, line: `${kind}. It adds ${t.adds} to the line.` });
   return (
     <span {...tip} role="img" aria-label={`${t.name}: adds ${t.adds} to the line`} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2, width: props.w, minWidth: 0, height: 30, flex: "none", overflow: "hidden", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", borderRadius: 4, fontSize: "var(--fs-md)", lineHeight: 1 }}>
-      <Glyph name={kindGlyph(t.kind)} size={18} />
-      {props.w >= 40 && <span>+{t.adds}</span>}
+      <Glyph name={kindGlyph(t.kind)} size={props.w >= 40 ? 18 : 14} />
+      {props.w >= CHIP_NUMBER && <span>+{t.adds}</span>}
     </span>
   );
 }
@@ -127,7 +140,7 @@ function Spot(props: { readonly line: LineView }) {
   const line = s.open ? `Where this fight is skated. ${KIND_PLURAL[s.kind]} add ${s.bonus} more here.` : s.ropedBy !== null ? `Where this fight is skated. ${s.ropedBy} has roped it off until he falls.` : "Where this fight is skated. It's eaten: nothing adds more here this fight.";
   const tip = useTip({ title: `This fight's spot: ${where}`, line });
   return (
-    <span {...tip} role="img" aria-label={`This fight's spot: ${where}${s.open ? "" : ", roped off or eaten"}`} style={{ position: "relative", display: "inline-flex", opacity: s.open ? 1 : 0.45 }}>
+    <span {...tip} role="img" aria-label={`This fight's spot: ${where}${s.open ? "" : s.ropedBy !== null ? ", roped off" : ", eaten"}`} style={{ position: "relative", display: "inline-flex", opacity: s.open ? 1 : 0.45 }}>
       <Glyph name={spotGlyph(s.shape)} size={24} />
       {!s.open && <span aria-hidden="true" style={{ position: "absolute", left: -2, right: -2, top: "50%", borderTop: "var(--stroke-base) solid currentColor", transform: "rotate(-30deg)" }} />}
     </span>
@@ -163,7 +176,7 @@ export function Line(props: { readonly line: LineView; readonly turn: LineTurn |
       },
     });
   };
-  const { shown, more } = chipsIn(props.rect.w - COUNTS_W, v.tricks);
+  const { shown, more } = chipsIn(props.rect.w - countsW(v, props.dealt), v.tricks);
   return (
     <div
       {...tip}
@@ -188,7 +201,7 @@ export function Line(props: { readonly line: LineView; readonly turn: LineTurn |
       )}
       {props.dealt && <SpinDial line={v} />}
       {v.ridden > 0 && <Count glyph="ridden" n={v.ridden} valueOf={VALUE.ridden} title="Ridden" line={`Your line has ridden ${v.ridden === 1 ? "a turn" : `${v.ridden} turns`}. Every hit on you is ${v.closing} more until you land it.`} />}
-      {v.hold > 0 && <Count glyph="hold" n={v.hold} valueOf={VALUE.hold} title="Hold" line="A hit that would make you bail takes a Hold instead, and the line stays." />}
+      {v.hold > 0 && <Count glyph="hold" n={v.hold} valueOf={VALUE.hold} title="Hold" line="A hit that would make you bail takes a Hold instead, and the line holds for the rest of their turn." />}
       {v.sand > 0 && <Count glyph="sand" n={`−${v.sand}`} valueOf={VALUE.sand} title="Sand" line={`Your next landing deals ${v.sand} less.`} />}
     </div>
   );
@@ -220,10 +233,13 @@ export function claimsOf(end: End): readonly Says[] {
 export const BAIL_OWING = "You owe, so a Bailiff comes for your oldest debt: while he stands, its gift does not work and you draw a card fewer.";
 
 /** What their turn does after an end, in a sentence: the health and coin it takes, what a riding line meets. */
-export function afterLine(end: End, name: (uid: number) => string, owes = false): string {
+export function afterLine(end: End, name: (uid: number) => string, owes = false, hp: number | null = null): string {
   const a = end.after;
   if (a === null) return "Their next moves are hidden, so you can't know what riding on meets.";
-  const meets = a.meets === null ? "" : a.meets.what === "bail" ? ` ${a.meets.by === null ? "A hit" : `${name(a.meets.by)}'s hit`} gets past your Block: you bail, and the line is lost.${owes ? ` ${BAIL_OWING}` : ""}` : a.meets.what === "hold" ? ` ${a.meets.by === null ? "A hit" : `${name(a.meets.by)}'s hit`} gets past your Block, and a Hold keeps the line.` : " A hit gets past your Block, and Marble Bearings keeps the line.";
+  // An end whose turn of theirs takes all her health ends the run, and says so (T7 r2, first-timer 8: at 8 health the
+  // landing and the ride each said "Their turn takes 8 of your health", and neither that she goes down).
+  if (hp !== null && a.takes >= hp && hp > 0) return `Their turn takes ${a.takes} of your health, all you have left: you go down, and the run is over.`;
+  const meets = a.meets === null ? "" : a.meets.what === "bail" ? ` ${a.meets.by === null ? "A hit" : `${name(a.meets.by)}'s hit`} gets past your Block: you bail, and the line is lost.${owes ? ` ${BAIL_OWING}` : ""}` : a.meets.what === "hold" ? ` ${a.meets.by === null ? "A hit" : `${name(a.meets.by)}'s hit`} gets past your Block, and a Hold keeps the line through their turn.` : " A hit gets past your Block, and Marble Bearings keeps the line.";
   const takes = a.takes === 0 ? "Their turn takes none of your health" : `Their turn takes ${a.takes} of your health`;
   return `${takes}${a.coin > 0 ? ` and ${a.coin} coin` : ""}.${meets}`;
 }
@@ -232,12 +248,12 @@ export function afterLine(end: End, name: (uid: number) => string, owes = false)
  * A foe's landing: a rose ring at its feet with what the line lands for on it, the button that lands it. A 720 that lets
  * a debt go shows the gods' crack on the ring.
  */
-export function LandMark(props: { readonly end: End; readonly at: Point; readonly deals: number; readonly name: (uid: number) => string }) {
+export function LandMark(props: { readonly end: End; readonly at: Point; readonly deals: number; readonly name: (uid: number) => string; readonly hp?: number | null }) {
   const e = props.end;
   const took = e.took.map((t) => `${props.name(t.uid)} ${t.falls ? `takes ${t.hp} and falls` : `takes ${t.hp}`}`).join(", then ");
   const lets = e.letsGo === null ? "" : " A 720: the gods let your oldest debt go.";
   // Its title as a person says it (the cold read: "Land on Trooper 1 for 16" did not read cold).
-  const tip = useTip({ title: `Land on ${props.name(e.foe ?? 0)}: ${props.deals} damage`, line: `${took === "" ? `It deals ${props.deals}.` : `${took}.`}${lets} ${afterLine(e, props.name)}` });
+  const tip = useTip({ title: `Land on ${props.name(e.foe ?? 0)}: ${props.deals} damage`, line: `${took === "" ? `It deals ${props.deals}.` : `${took}.`}${lets} ${afterLine(e, props.name, false, props.hp ?? null)}` });
   // Its foe first: a mark never stands at an empty spot (ui/presence.ts), as a plate and an intent wait.
   const arrived = useArrived(FIG.foe(e.foe ?? 0));
   const size = 52;
@@ -280,16 +296,19 @@ function meetsGlyph(end: End | null): GlyphName | null {
  */
 export function offWords(line: Pick<LineView, "grabbedBy" | "whistled"> | null): string {
   if (line?.grabbedBy != null) return "Grabbed: land on him";
-  if (line?.whistled === true) return "Whistled: no riding";
-  return "Can't ride now";
+  if (line?.whistled === true) return "Whistled: land the line";
+  return "Can't ride: land the line";
 }
+
+/** How a turn with a line open ends while she cannot ride: the line landed on one of them. */
+export const LAND_TO_END = "Drag your line onto one of them, or press the ring at its feet, to land it and end your turn.";
 
 /**
  * The kicktail sticker: the end of the turn that is not a landing. It carries `turn.sticker` (the newest turn's: the
  * control is what is legal now), says "End turn", with the ride's glyph while a line is open, and claims the
  * health their turn takes. Off with why while she cannot ride with a line open.
  */
-export function Sticker(props: { readonly turn: LineTurn | null; readonly open: boolean; readonly name: (uid: number) => string; readonly offWords?: string; readonly over?: boolean; readonly owes?: boolean }) {
+export function Sticker(props: { readonly turn: LineTurn | null; readonly open: boolean; readonly name: (uid: number) => string; readonly offWords?: string; readonly over?: boolean; readonly owes?: boolean; readonly hp?: number | null }) {
   const whyId = useId();
   const key = props.turn?.sticker ?? null;
   const end = key === null ? null : (props.turn?.ends.find((x) => x.key === key) ?? null);
@@ -301,8 +320,12 @@ export function Sticker(props: { readonly turn: LineTurn | null; readonly open: 
   const label = "End turn";
   // While the fight's last landing replays, the newest state holds no fight: the sticker says so, not that she cannot ride.
   const over = props.over === true && key === null;
-  const off = over ? "The fight is over." : key === null && props.open ? (props.turn?.noRide ?? "You can't ride now: land the line.") : null;
-  const line = off ?? (end === null ? "Ends your turn." : ride ? `Ends your turn with the line still open: it rides into their turn. ${afterLine(end, props.name, props.owes === true)}` : `Ends your turn. ${afterLine(end, props.name, props.owes === true)}`);
+  // Off with a line open, it says how the turn ends instead: by a landing (T7 r2, first-timer 7: Whistled, END TURN went
+  // grey and nothing said how to end the turn).
+  const why = props.turn?.noRide ?? "You can't ride now.";
+  const off = over ? "The fight is over." : key === null && props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
+  const hp = props.hp ?? null;
+  const line = off ?? (end === null ? "Ends your turn." : ride ? `Ends your turn with the line still open: it rides into their turn. ${afterLine(end, props.name, props.owes === true, hp)}` : `Ends your turn. ${afterLine(end, props.name, props.owes === true, hp)}`);
   const tip = useTip({ title: ride ? "End turn: ride on" : label, line, key: "E" });
   const badge = meetsGlyph(end);
   const button = (
@@ -335,7 +358,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; readonly open: 
     <span style={{ position: "relative", display: "inline-flex" }}>
       {button}
       <span id={whyId} style={{ position: "absolute", right: 0, bottom: "calc(100% + 8px)", whiteSpace: "nowrap", padding: "2px 8px", fontSize: "var(--fs-md)", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-base) solid var(--ink)", borderRadius: 6 }}>
-        {over ? "Fight over" : (props.offWords ?? "Can't ride now")}
+        {over ? "Fight over" : (props.offWords ?? "Can't ride: land the line")}
       </span>
     </span>
   );

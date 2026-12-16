@@ -206,7 +206,8 @@ describe("a ride and their turn", () => {
   it("lands the bail and the loot on the blow that makes them: she comes off the board, the bail is stamped, the coin on the trooper who took it", () => {
     const one = plays(boots(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]);
     const ride = take(one.state, "endTurn:ride");
-    // The pack logs the bail and the loot before the hit they come of: their own cues hold nothing.
+    // The pack logs the bail and the loot after the hit they come of (line/ride.ts lineAfterHit): their own cues hold
+    // nothing, and the blow carries them (T7 r2, looker-rules 10: the riders were read before the hit and came a blow late).
     for (const ev of [LINE_EV.bailed, "paid"]) for (const c of ride.laid.filter((x) => isMech(x, LINE, ev))) expect(c.beats).toEqual([]);
     const blow = ride.laid.find((c) => c.beats.some((b) => b.beat === "hit" && b.who === FIG.hero))!;
     expect(blow.beats[0]).toMatchObject({ beat: "hit", who: FIG.hero });

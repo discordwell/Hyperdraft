@@ -27,6 +27,9 @@ const inked = (d: string, ink: string, w = 1.8): string => `<path d="${d}" fill=
 /** The dark gods' crack: the current colour's line with ultraviolet at its edges (packet section 1). */
 const crack = (d: string, w = 1.6): string => `<path d="${d}" fill="none" stroke="${PALETTE.uv}" stroke-width="${w + 2.6}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
+/** A strike's three short marks at a glyph's top right corner: what a hit wears beside its party's picture. */
+const STRIKE = pen("M17 6.5l3-3M19 9.5l4-1M15 4.5l.5-3.5", 1.8);
+
 /** A skateboard deck seen side-on, its two wheels under it. */
 const board = (y = 14, x0 = 4, x1 = 20): string => pen(`M${x0} ${y - 1.5}q1 1.5 3 1.5h10q2 0 3 -1.5`) + dot(x0 + 4, y + 2.6, 1.8) + dot(x1 - 4, y + 2.6, 1.8);
 
@@ -95,10 +98,16 @@ const SHAPE: { readonly [K in GlyphName]: G } = {
   net: { svg: pen("M4 4c6 2 10 2 16 0M5 9.5c5 1.5 9 1.5 14 0M6 15c4 1.2 8 1.2 12 0M7 20.5c3 .8 7 .8 10 0M4 4l3 16.5M12 5.5v15.5M20 4l-3 16.5", 1.6), title: "Net" },
   sign: { svg: pen("M3 20h11", 1.8) + pen("M14 15l6.5-11 1.5 1-6.5 11-2.5 1.5Z", 2), title: "Sign here" },
   heave: { svg: pen("M2 18c3-4 5-4 7 0s5 4 7 0 4-4 6 0", 2.2) + pen("M12 13V3M8.5 6.5L12 3l3.5 3.5", 2.2), title: "Heave" },
+  // The Pay Wagon pays its own health for each Trooper it calls (T7 r2, looker-rules 3: the call drew a question mark).
+  wages: { svg: pen("M12 20.5C5.5 15 2.5 11.2 2.5 7.8A4.7 4.7 0 0 1 12 6.3a4.7 4.7 0 0 1 9.5 1.5c0 3.4-3 7.2-9.5 12.7Z", 2) + pen("M8 11.5h8", 2.6), title: "Pays health" },
+  // Scout the Spot: a look at the draw pile (T7 r2, looker-rules 6: it wore the Block shield).
+  scout: { svg: pen("M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12Z") + ring(12, 12, 3.2, 2) + dot(12, 12, 1.3), title: "Look" },
   // ---- a hit by the party's want, as the sack, the broom and the bell are drawn, each titled "Hit" (T7 r1 p1 fixer) ----
-  sack_hit: { svg: pen("M6.5 8h11l2.5 12.5H4Z") + pen("M8.5 5l3.5 3 3.5-3", 2), title: "Hit" },
-  broom_hit: { svg: pen("M3.5 3.5l9 9", 2.6) + pen("M11 11l3-1.5 6.5 9.5-5.5 2.5-5.5-7.5Z", 2) + pen("M13.5 14l3.5 6M16 12.8l3.5 6", 1.4), title: "Hit" },
-  bell_hit: { svg: pen("M5 17.5h14l-1.5-2V10a5.5 5.5 0 0 0-11 0v5.5ZM12 4.5V3") + dot(12, 20, 1.9), title: "Hit" },
+  // Each wears the strike's three marks at its corner, so a party's hit is never its own move's picture (T7 r2,
+  // looker-rules 17: a Sister's hit and her penance were two like bells).
+  sack_hit: { svg: pen("M5.5 10h10l2.3 11H3.2Z") + pen("M7.5 7l3 3 3-3", 2) + STRIKE, title: "Hit" },
+  broom_hit: { svg: pen("M2.5 6.5l8 8", 2.6) + pen("M9 13l2.8-1.4 5.8 8.4-5 2.2-4.8-6.6Z", 2) + pen("M11.3 15.8l3 5.2M13.6 14.7l3 5.2", 1.4) + STRIKE, title: "Hit" },
+  bell_hit: { svg: pen("M3.5 18.5h13l-1.4-1.8v-5a5 5 0 0 0-10 0v5ZM10 6.7V5.3") + dot(10, 21, 1.8) + STRIKE, title: "Hit" },
   // ---- the map: each kind of stop, and each spot's shape ----
   fight: { svg: ring(12, 12, 9.5, 2) + fill("M12 6l1.4 3.3 3.4-1-1.8 3 2.9 2-3.5.3.3 3.5-2.7-2.3-2.7 2.3.3-3.5-3.5-.3 2.9-2-1.8-3 3.4 1Z"), title: "Fight" },
   hard: { svg: ring(12, 12, 10.5, 2.4) + ring(12, 12, 7.5, 2) + fill("M12 7.5l1.2 2.8 3-.9-1.6 2.6 2.5 1.7-3 .3.2 3-2.3-2-2.3 2 .2-3-3-.3 2.5-1.7-1.6-2.6 3 .9Z"), title: "Hard fight" },

@@ -253,9 +253,11 @@ export function ZineMap(props: ZineMapProps) {
   const shut = new Set((map.shut ?? []).map((r) => `${r.from}>${r.to}`));
   const next = new Set(map.next ?? Object.keys(props.open));
   const mapH = h - geo.keyH;
-  // The first party face a fight on this page wears, for the key's Fight beside its star.
-  const faceParty = map.stops.map((x) => marksOf(x as Stop).party).find((p) => p !== null) ?? null;
-  const faceOnMap = faceParty === null ? null : partyGlyph(faceParty);
+  // The party faces the fights on this page wear, for the key's Fight beside its star: each of them where the key has a
+  // row to itself, the first alone in a drawer's narrow key (T7 r2, looker-screen 10: the key showed one face, and the
+  // act's map wore a bell, a skull mask and others it did not show).
+  const faceParties = [...new Set(map.stops.flatMap((x) => marksOf(x as Stop).party ?? []))];
+  const facesOnMap = faceParties.slice(0, geo.keyH <= 36 ? KEY_FACES : 1).map(partyGlyph);
   const unit = geo.stop / 56;
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
   return (
@@ -324,22 +326,27 @@ export function ZineMap(props: ZineMapProps) {
       })}
       <div className="row small" data-region="map-key" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: geo.keyH, alignItems: "center", alignContent: "center", justifyContent: "center", columnGap: 18, rowGap: 2, flexWrap: "wrap", background: INK.paper, color: INK.onPaper }}>
         {keyKinds(map).map((k) => (
-          <KeyItem key={k} glyph={glyphs[k] ?? "unknown"} word={map.kinds[k] ?? k} {...(k === "fight" && faceOnMap !== null ? { also: faceOnMap } : {})} />
+          <KeyItem key={k} glyph={glyphs[k] ?? "unknown"} word={map.kinds[k] ?? k} {...(k === "fight" && facesOnMap.length > 0 ? { also: facesOnMap } : {})} />
         ))}
       </div>
     </div>
   );
 }
 
+/** The most party faces the key's Fight shows beside its star, on a key with a row to itself. */
+const KEY_FACES = 4;
+
 /**
  * A kind of stop in the map's key: its glyph and word, and for a fight a party's face beside its star, since most fights
  * wear their party's face (the screen looker's found 4: the key named only the star).
  */
-function KeyItem(props: { readonly glyph: string; readonly word: string; readonly also?: string }): ReactNode {
+function KeyItem(props: { readonly glyph: string; readonly word: string; readonly also?: readonly string[] }): ReactNode {
   return (
     <span className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap" }}>
       <Glyph name={props.glyph} size={20} />
-      {props.also !== undefined && <Glyph name={props.also} size={20} />}
+      {(props.also ?? []).map((g) => (
+        <Glyph key={g} name={g} size={20} />
+      ))}
       <span>{props.word}</span>
     </span>
   );

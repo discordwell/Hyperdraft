@@ -1,0 +1,337 @@
+// What the slice's round 2 lookers found, held (T7 r2 p0 fixer, 2026-12-16; runs/only-skating/results/T7/r2/p0/
+// looker-rules.md, looker-screen.md, looker-first-timer.md). Each test names the finding it holds, and fails with its fix
+// taken out:
+//
+// - the act seams drawn over the page, and the heal between acts said on the act card, never as a rest (rules 1);
+// - a foe's traits said in its plate's tooltip and in its hits' (rules 2, first-timer 2); the Pay Wagon's call by its
+//   own glyph (rules 3); a hit's glyph never its party's move's (rules 17);
+// - the owner's line held long enough to read (rules 5); a card that gives no Block never wears the Block shield
+//   (rules 6, first-timer 10); a Hold said to keep the line through their turn (rules 11);
+// - the Stash's title with no cross (rules 15, screen 11); the stash's people named, the gods' line its speaker's
+//   (first-timer 4); the gods' answer drawn in the band once the offer closes (rules 13, first-timer 9);
+// - a Bailiff told on the bail while she owes, and a debt's line kept through their turn (first-timer 9);
+// - the line drawn lost from the bail, and the coin as the replay folds it (screen 2); a foe that comes in laid out
+//   from its arrival (screen 3); a line of five tricks with its numbers at 1024 by 768 (screen 4);
+// - an end that loses the run says so (first-timer 8); with the sticker off, how the turn ends (first-timer 7).
+//
+// From yard/:
+//   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/looked-r2.test.tsx
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { EnemyView, GameEvent, GameState, Observation, View } from "../../../../packages/core/src/index.ts";
+import type { GameShape, Log } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
+import { story } from "../../bible/story.ts";
+import { game } from "../../content/index.ts";
+import { STARTER, fight } from "../../content/keys.ts";
+import { OWNER_LINE } from "../../mechanics/debt/observe.ts";
+import { cardLineOf } from "../../mechanics/line/data.ts";
+import { DEBT, DEBT_EV, LINE, LINE_EV } from "../../mechanics/types.ts";
+import { fightOf } from "../../test/helpers/fight.ts";
+import { HOLD } from "../beats.tsx";
+import { script } from "../facts.tsx";
+import { lostLine } from "../fight.tsx";
+import { glyphs } from "../glyphs.tsx";
+import client, { keywordsOf } from "../index.tsx";
+import { LAND_TO_END, Sticker, afterLine, chipsIn, countsW, offWords } from "../line.tsx";
+import { godsAnswer } from "../offer.tsx";
+import type { End, Model, Shape } from "../shape.tsx";
+import { ART, FIG, mechOf } from "../shape.tsx";
+import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
+import { cardGlyph, encounterOf, foePlate, intentOf, laidFoes, layoutFor, traitWords } from "../table.tsx";
+
+const engine = client.engine;
+const SEED = seedsOf("dev", 1)[0]!;
+const box1024 = (() => {
+  const b = boxFor({ w: 1024, h: 768 });
+  if (!b.ok) throw new Error("1024x768 has no box");
+  return b.box;
+})();
+
+function storeOf(state: GameState): Store<Shape> {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(state as Shape["state"]);
+  store.settleNow();
+  return store;
+}
+const wrap = (store: Store<Shape>, el: ReturnType<typeof createElement>): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, el));
+const page = (store: Store<Shape>): string => wrap(store, createElement(Page, { box: box1024 }));
+const tagsWith = (markup: string, attr: string): { readonly tag: string; readonly value: string }[] => [...markup.matchAll(new RegExp(`<[a-zA-Z][^>]*\\s${attr}="([^"]*)"[^>]*>`, "g"))].map((m) => ({ tag: m[0], value: m[1]! }));
+const unescape = (s: string): string => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+const words = (m: string): string => unescape(m.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
+const frame = (id: string): GameState => {
+  const f = script().frames.find((x) => x.id === id);
+  if (f === undefined) throw new Error(`no frame ${id}`);
+  return f.save as GameState;
+};
+const troopers = (): GameState => fightOf(game, fight("a1-first-boots"), STARTER, { seed: SEED });
+const ev = (e: Record<string, unknown>): GameEvent => e as unknown as GameEvent;
+const mech = (by: string, name: string, n = 1): GameEvent => ev({ e: "mech", by, ev: name, n });
+const at = (e: GameEvent, beats: readonly Record<string, unknown>[] = []) => ({ cue: { t: "event" as const, event: e, within: [] }, beats: beats as never });
+
+// ---- the seams between acts ---------------------------------------------------------------------------------------------
+
+describe("the seams between acts", () => {
+  const panel = (key: string, says: string) => ({ panel: key, lines: [{ name: "Wheels", says }] });
+  const log = [
+    ev({ e: "actEnded", act: 1, panels: [panel("scene/a1-close", "Through the gate.")] }),
+    ev({ e: "hp", unit: { unit: "player" }, delta: 21, cause: "heal" }),
+    ev({ e: "actStarted", act: 2, name: "No Man's Land", panels: [panel("scene/a2-open", "Dinner.")] }),
+    ev({ e: "encounterStarted" }),
+  ] as unknown as Log<GameEvent>;
+
+  // Rules 1: since T5 the acts place their seams; core played them and the client drew none, and said the act's heal
+  // as a rest she never took ("+201 YOU REST. GO ON.").
+  it("are read off the step: the closing, the act card with the heal between acts, the opening; and no rest is said", () => {
+    expect(seamOf(log)).toEqual([
+      { picture: "scene/a1-close", lines: [{ by: "Wheels", text: "Through the gate." }] },
+      { picture: ART.plate(2), lines: [{ by: null, text: "Act Two: No Man's Land" }, { by: null, text: "You heal 21 on the way." }] },
+      { picture: "scene/a2-open", lines: [{ by: "Wheels", text: "Dinner." }] },
+    ]);
+    expect(healedBefore(log)).toBeNull();
+    expect(seamOf([ev({ e: "encounterStarted" })] as unknown as Log<GameEvent>)).toBeNull();
+  });
+
+  it("are drawn over the page the step came to, one picture at a time, and done once gone through", () => {
+    const seam = seamFromContent(1)!;
+    expect(seam.length).toBeGreaterThanOrEqual(3);
+    expect(seam.some((p) => p.lines.some((l) => l.text === "Act Two: No Man's Land"))).toBe(true);
+    expect(script().frames.some((f) => f.id === "seam-1")).toBe(true);
+    const store = storeOf(frame("seam-1"));
+    store.send({ kind: "local", msg: { t: "seamOf", act: 1 } });
+    const first = seam[0]!.lines[0]!.text;
+    const over = () => {
+      const m = store.getSnapshot().model;
+      const o = client.views.over(m);
+      return o === null ? null : { name: o.name, words: words(wrap(store, createElement(o.view, { model: m, send: () => undefined, box: box1024 }))) };
+    };
+    expect(over()).toMatchObject({ name: "scene:1" });
+    expect(over()!.words).toContain(first);
+    for (let k = 0; k < seam.length; k++) store.send({ kind: "local", msg: { t: "scene" } });
+    expect(store.getSnapshot().model.seam).toBeNull();
+    expect(over()?.words ?? "").not.toContain(first);
+  });
+});
+
+// ---- a foe's intent and plate -------------------------------------------------------------------------------------------
+
+describe("a foe's intent and plate", () => {
+  // Rules 2, first-timer 2: the Troopers' Bayonet dropped from 7 to 5 as a Trooper fell, and The Levy was said nowhere.
+  it("say its traits in its plate's tooltip and in each of its hits'", () => {
+    const o = engine.observe(troopers());
+    const enc = encounterOf(o)!;
+    const e = enc.enemies[0]!;
+    expect(traitWords(e)).toContain("The Levy");
+    expect(foePlate(e, enc, null, null).tip).toContain("The Levy");
+    const hits = intentOf(e, enc)!.chips.filter((c) => c.n !== null && c.glyph !== "waits");
+    expect(hits.length).toBeGreaterThan(0);
+    for (const c of hits) expect(c.tip).toContain("The Levy");
+  });
+
+  // Rules 3: the Pay Wagon's call drew the unknown glyph, a question mark with no number.
+  it("draw the Pay Wagon's wages by their own glyph and number", () => {
+    const wagon = { uid: 9, enemy: "pay_wagon", justIn: false, intent: { action: "call", name: "Call a Trooper", text: "", parts: [{ part: "mech", by: LINE, ev: "wages", n: 13, text: "pays 13 of its own health" }] } } as unknown as EnemyView;
+    const chips = intentOf(wagon, { intentsHidden: false })!.chips;
+    expect(chips.map((c) => [c.glyph, c.n])).toEqual([["wages", 13]]);
+  });
+
+  // Rules 17: a Sister's hit and her penance were two like bells; a hit and its party's move one picture.
+  it("draw a party's hit apart from its own move", () => {
+    expect(glyphs["bell_hit"]!.svg).not.toBe(glyphs["bell"]!.svg);
+    expect(glyphs["sack_hit"]!.svg).not.toBe(glyphs["sack"]!.svg);
+    expect(glyphs["broom_hit"]!.svg).not.toBe(glyphs["broom"]!.svg);
+  });
+});
+
+// ---- the cards ----------------------------------------------------------------------------------------------------------
+
+describe("a card's glyph", () => {
+  // Rules 6, first-timer 10: Wind Up, Ask Them, Scout the Spot and Sign Here wore the Block shield; Sign Here, which
+  // leaves the deck once played, looked like Brace, which stays.
+  it("is the Block shield only on a card that gives Block", () => {
+    for (const def of Object.values(game.content.cards)) {
+      if (def.type === "junk") continue;
+      const line = cardLineOf(game, def);
+      if (line?.trick === true) continue;
+      const block = [...def.base.effect, ...def.upgraded.effect].some((o) => o.op === "block") || (line?.acts ?? []).includes("bailOut");
+      expect(cardGlyph({ type: def.type, card: def.id }) === "guard", def.name).toBe(block);
+    }
+  });
+});
+
+// ---- words ----------------------------------------------------------------------------------------------------------------
+
+describe("the words of the line and the turn", () => {
+  // Rules 11: since T5 one Hold spent keeps the line through the rest of their turn; the page said it saves one hit.
+  it("say a Hold keeps the line through the rest of their turn", () => {
+    expect(keywordsOf(game)["bail"]).toContain("rest of their turn");
+    expect(keywordsOf(game)["bail"]).not.toContain("one such hit");
+  });
+
+  // Rules 5: at 1400 ms the owner's line stood about 1.5 s, 54 letters, too short to read.
+  it("hold the gods' line long enough to read it", () => {
+    expect(HOLD.letOff).toBeGreaterThanOrEqual(1000 + 50 * OWNER_LINE.length);
+  });
+
+  // First-timer 8: at 8 health the landing and the ride said "Their turn takes 8 of your health", and not that she goes down.
+  it("say an end that takes all her health ends the run", () => {
+    const end = { key: "endTurn:ride", kind: "ride", foe: null, name: "Ride on", deals: null, half: 0, took: [], letsGo: null, after: { takes: 8, coin: 0, meets: null } } as unknown as End;
+    expect(afterLine(end, () => "him", false, 8)).toContain("you go down");
+    expect(afterLine(end, () => "him", false, 9)).not.toContain("you go down");
+  });
+
+  // First-timer 7: Whistled with a line open, END TURN went grey and nothing said how to end the turn.
+  it("say how the turn ends while she cannot ride", () => {
+    expect(offWords({ grabbedBy: null, whistled: true })).toBe("Whistled: land the line");
+    const turn = { sticker: null, noRide: "You are Whistled: you can't ride on this turn.", ends: [] };
+    const m = wrap(storeOf(troopers()), createElement(Sticker, { turn: turn as never, open: true, name: () => "him", offWords: offWords({ grabbedBy: null, whistled: true }) }));
+    expect(unescape(m)).toContain(LAND_TO_END);
+  });
+});
+
+// ---- the pages between fights ---------------------------------------------------------------------------------------------
+
+describe("the pages between fights", () => {
+  // Rules 15, screen 11, first-timer 12: "✕ STASH", the map key's cross at a page's head, read as a close.
+  it("title a Stash with no cross", () => {
+    const m = page(storeOf(frame("stash-stop")));
+    const at = m.indexOf('data-region="stash-title"');
+    expect(at).toBeGreaterThan(0);
+    expect(m.slice(at, m.indexOf("</h2>", at))).not.toContain("data-glyph");
+  });
+
+  // First-timer 4: at the first offer nobody on the screen was named, and the gods' line had no speaker.
+  it("name the stash's two people when pointed at, and say who makes the offer", () => {
+    const m = unescape(page(storeOf(frame("stash"))));
+    const people = tagsWith(m, "data-person");
+    expect(people.map((p) => p.value).sort()).toEqual(["mentor", "villain"]);
+    expect(people.find((p) => p.value === "villain")!.tag).toContain('data-tip="Velvet"');
+    // A picture, never a control: no tab stop.
+    for (const p of people) expect(p.tag).not.toContain(`tabindex="0"`);
+    const say = m.slice(m.indexOf("data-gods-say"));
+    expect(words(say.slice(0, say.indexOf("</p>")))).toMatch(/^.*The dark gods/);
+  });
+
+  // First-timer 12: the card reward had no title, and the fight's coin came with no word.
+  it("say a fight won and the coin it paid on its reward", () => {
+    const store = storeOf(frame("reward"));
+    const m = store.getSnapshot().model;
+    const draw = (model: Model) => words(wrap(store, createElement(client.views.reward, { model, send: () => undefined, box: box1024 })));
+    expect(draw({ ...m, won: 15 })).toContain("Fight won +15");
+    expect(draw({ ...m, won: null })).not.toContain("Fight won");
+  });
+
+  // Screen 10: the map's key showed one party's face beside Fight, and the act's map wore others it did not show.
+  it("show every party face the act's fights wear beside the key's Fight", () => {
+    const run = page(storeOf(frame("run")));
+    const at = run.indexOf('data-region="map-key"');
+    const key = tagsWith(run.slice(at), "data-glyph").map((t) => t.value).filter((g) => g.startsWith("face-"));
+    const onMap = new Set(tagsWith(run.slice(0, at), "data-glyph").map((t) => t.value).filter((g) => g.startsWith("face-")));
+    expect(key.length).toBeGreaterThan(1);
+    for (const f of key) expect(onMap.has(f), f).toBe(true);
+  });
+
+  // Rules 13, first-timer 9: Walk on closed the band, so the gods' refusal was never drawn, and a gift taken made the
+  // page's parts jump down.
+  it("draw the gods' answer in the band once their offer is closed", () => {
+    const store = storeOf(frame("run"));
+    const m = store.getSnapshot().model;
+    const refused = godsAnswer(1, "refused")!;
+    expect(refused).not.toBeNull();
+    const draw = (model: Model) => words(wrap(store, createElement(client.views.run, { model, send: () => undefined, box: box1024 })));
+    expect(draw({ ...m, answer: "refused" })).toContain(refused);
+    expect(draw(m)).not.toContain(refused);
+  });
+});
+
+// ---- the replay -----------------------------------------------------------------------------------------------------------
+
+describe("the replay of their turn", () => {
+  // First-timer 9: a bail while she owes drew no line; the Bailiff was told a whole turn later, and each debt line went
+  // as the next foe acted.
+  it("tells the Bailiff on the bail while she owes, and keeps a debt's line through their turn", () => {
+    const bailed = at(mech(LINE, LINE_EV.bailed), []);
+    expect(saidAt(bailed, null, true)).toEqual({ ev: "told", n: 1 });
+    expect(saidAt(bailed, null, false)).toBeNull();
+    const told = { ev: "told" as const, n: 1 };
+    expect(saidAt(at(ev({ e: "hit" }), [{ beat: "turn", who: FIG.foe(2) }]), told)).toBe(told);
+    expect(saidAt(at(ev({ e: "turnStarted" }), [{ beat: "turn", who: FIG.hero }]), told)).toBeNull();
+    expect(saidAt(at(mech(DEBT, DEBT_EV.paid), [{ beat: "hold" }]), null)).toEqual({ ev: "paid", n: 1 });
+    expect(HOLD.paid).toBeGreaterThanOrEqual(2000);
+  });
+
+  // Screen 2: after a bail the line kept its three chips and 18, and the bar its coin, for about four seconds.
+  it("draws the line lost from the bail, and the coin as the replay folds it", () => {
+    const local = slice.init();
+    const lost = slice.onCue!({ cue: at(mech(LINE, LINE_EV.bailed)).cue, beats: [] } as never, local);
+    expect(lost.lost).toBe(true);
+    const s = frame("ride-bail");
+    const line = mechOf(engine.observe(s))!.line;
+    expect(line.tricks.length).toBeGreaterThan(0);
+    expect(lostLine(line)).toMatchObject({ tricks: [], line: 0, ridden: 0 });
+    expect(slice.onSettle!(engine.observe(s), lost).lost).toBe(false);
+    const store = storeOf(s);
+    const m = store.getSnapshot().model;
+    const drawn = (model: Model) => {
+      const markup = wrap(store, createElement(client.views.fight, { model, send: () => undefined, box: box1024 }));
+      const t = tagsWith(markup, "data-value-of").find((x) => x.value === "gold")!;
+      const at = markup.indexOf(t.tag) + t.tag.length;
+      return Number(markup.slice(at, markup.indexOf("<", at)));
+    };
+    expect(drawn(m)).toBe(m.obs!.run.gold);
+    expect(drawn({ ...m, view: { ...(m.view as View), gold: m.obs!.run.gold - 7 } })).toBe(m.obs!.run.gold - 7);
+  });
+
+  // Screen 3: the Bailiff came in drawn by no place until the replay ended, then every figure shrank in one frame.
+  it("lays out a foe that comes in from its arrival", () => {
+    const shown = engine.observe(troopers());
+    const enc = encounterOf(shown)!;
+    const come = { ...enc.enemies[0]!, uid: 99 };
+    const newest = { ...shown, screen: { ...enc, enemies: [...enc.enemies, come] } } as unknown as Observation;
+    const v = (uids: readonly number[]) => ({ encounter: { enemies: uids.map((uid) => ({ uid, hp: 1, block: 0, statuses: {} })) } }) as unknown as View;
+    const uids = enc.enemies.map((e) => e.uid as number);
+    expect(laidFoes({ obs: newest, shown, view: v([...uids, 99]) })!.enemies.map((e) => e.uid)).toEqual([...uids, 99]);
+    expect(laidFoes({ obs: newest, shown, view: v(uids) })!.enemies.map((e) => e.uid)).toEqual(uids);
+  });
+
+  // Screen 7: the next turn's landing marks stood at a foe's place while he lunged at her in their turn.
+  it("draws no landing mark while their turn replays", () => {
+    const store = storeOf(frame("fight-line"));
+    const m = store.getSnapshot().model;
+    const marks = (model: Model) => tagsWith(wrap(store, createElement(client.views.fight, { model, send: () => undefined, box: box1024 })), "data-land").length;
+    expect(marks(m)).toBeGreaterThan(0);
+    expect(marks({ ...m, shell: { ...m.shell, replayKind: "other" } })).toBe(0);
+  });
+
+  // Screen 4: at 1024 by 768 a line of five tricks drew every chip too narrow for its number.
+  it("draws a long line's chips with their numbers at 1024 by 768", () => {
+    const s = frame("line-held");
+    const o = engine.observe(s);
+    const line = mechOf(o)!.line;
+    expect(line.tricks.length).toBeGreaterThanOrEqual(5);
+    const l = layoutFor(box1024, encounterOf(o)!);
+    const { shown, more } = chipsIn(l.line.w - countsW(line, true), line.tricks);
+    expect(more).toEqual([]);
+    expect(shown.w).toBeGreaterThanOrEqual(34);
+  });
+});
+
+// ---- a story's words --------------------------------------------------------------------------------------------------------
+
+describe("the story's people in scenes", () => {
+  // Screen 5: Nibs said eight lines and was never drawn.
+  it("draw every speaker of a scene that has a figure, Nibs among them", async () => {
+    const { sceneSpeakers } = await import("../standins.tsx");
+    const withNibs = story.scenes.filter((x) => (x.lines ?? []).some((l) => l.by === "tagalong"));
+    expect(withNibs.length).toBeGreaterThan(0);
+    for (const x of withNibs) expect(sceneSpeakers(x.key), x.key).toContain("brute");
+  });
+});

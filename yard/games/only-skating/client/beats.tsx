@@ -10,9 +10,9 @@
 //   attack at every foe the landing reaches, its hits landing on the hits' own cues, a fall on each that falls.
 // - A ride: Ridden stamped on each foe (the line's closing-in status), then a hold on the line's count.
 // - A foe's act: the light moves to it, and it attacks her as often as it hits her, by the act's own way (a gun shoots,
-//   a brute bites, a knife walks up). What a hit on her does to the line rides that hit's cue, because the pack logs it
-//   before the hit: a bail knocks her off the board and stamps the bail, a Hold spent stamps Hold, Marble Bearings'
-//   save stamps the part, and a loot stamps the coin on the foe who took it. Her marks (Grabbed, Roped, Whistled, the
+//   a brute bites, a knife walks up). What a hit on her does to the line rides that hit's cue, though the pack logs it
+//   after the hit (line/ride.ts `lineAfterHit`): a bail knocks her off the board and stamps the bail, a Hold spent
+//   stamps Hold, Marble Bearings' save stamps the part, and a loot stamps the coin on the foe who took it. Her marks (Grabbed, Roped, Whistled, the
 //   sand, Winded) are stamps on her; a seized trick is a stamp on its Wright.
 // - The gods: a debt opened is a crack stamped on her; a Bailiff told and a debt paid are holds; a Bailiff comes in
 //   from the right; a 720 that lets a debt go holds for the gods' line, and its Bailiff then walks off.
@@ -28,6 +28,7 @@ import type { Beat, Block, Cue, CueTable, FigureId, MotionLevel, Swing, Weight }
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { READ_MS } from "../../../packages/shell/src/stage/timing.ts";
 import { game } from "../content/index.ts";
+import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { DEBT, DEBT_EV, LINE, LINE_EV } from "../mechanics/types.ts";
@@ -54,10 +55,17 @@ export const HOLD = {
   line: 300,
   /** A Bailiff is told: he comes as her next turn starts. */
   told: 450,
-  /** A Bailiff beaten: the debt paid, and its gift gone with him. */
-  paid: 450,
-  /** A 720 lets a debt go: the gods' line (LN264), said once, read before the Bailiff walks off. */
-  letOff: 1400,
+  /**
+   * A Bailiff beaten: the debt paid, and its gift gone with him, said over the stage ("Debt paid. The Bailiff takes Speed
+   * with him."): long enough to read where it is the fight's last moment (T7 r2, first-timer 9: 450 ms, then the cut).
+   */
+  paid: 2400,
+  /**
+   * A 720 lets a debt go: the gods' line (LN264), said once, read before the Bailiff walks off: a second, and the time a
+   * caption's reader takes over each of its letters (T7 r2, looker-rules 5: at 1400 ms the line stood about 1.5 s, 54
+   * letters, too short to read while the eye was on the landing).
+   */
+  letOff: 1000 + 60 * OWNER_LINE.length,
 } as const;
 
 /**
@@ -296,28 +304,28 @@ function actorAt(cue: EventCue, at: At): number | null {
 
 // ---- what a hit on her does to the line ------------------------------------------------------------------------------
 
-/** The line's events made inside a hit on her (line/ride.ts `lineBeforeBlock`), logged before the hit itself. */
+/** The line's events a hit on her makes (line/ride.ts `lineAfterHit`), logged after the hit, its Block and its health. */
 const RIDERS: ReadonlySet<string> = new Set([LINE_EV.bailed, LINE_EV.held, LINE_EV.saved, FOE_EV.paid]);
 const isRider = (e: GameEvent): boolean => e.e === "mech" && e.by === LINE && RIDERS.has(e.ev);
 
-/** Whether the next hit after this event in its block is on her: the event then rides that hit's cue. */
-function ridesNextHit(cue: EventCue): boolean {
+/** Whether the last hit before this event in its block is on her: the event then rides that hit's cue. */
+function ridesHitBefore(cue: EventCue): boolean {
   const { list, i } = placeOf(cue);
-  for (const x of list.slice(i + 1)) {
+  for (let j = i - 1; j >= 0; j--) {
+    const x = list[j]!;
     if (isBlock(x)) return false;
     if (x.e === "hit") return x.target.unit === "player";
   }
   return false;
 }
 
-/** The riders logged before this hit on her, since the hit before it in its block. */
+/** The riders logged after this hit on her, up to the next hit or block. */
 function ridersOf(cue: EventCue): Mech[] {
   const { list, i } = placeOf(cue);
   const out: Mech[] = [];
-  for (let j = i - 1; j >= 0; j--) {
-    const x = list[j]!;
+  for (const x of list.slice(i + 1)) {
     if (isBlock(x) || x.e === "hit") break;
-    if (x.e === "mech" && isRider(x)) out.unshift(x);
+    if (x.e === "mech" && isRider(x)) out.push(x);
   }
   return out;
 }
@@ -349,7 +357,7 @@ function hitBeat(e: Of<"hit">): Beat {
 // ---- the line's and the gods' moments ----------------------------------------------------------------------------
 
 function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
-  if (isRider(e)) return ridesNextHit(cue) ? [] : riderBeats(e, cue, at);
+  if (isRider(e)) return ridesHitBefore(cue) ? [] : riderBeats(e, cue, at);
   switch (e.ev) {
     case LINE_EV.landed:
       return landingBeats(cue, at);

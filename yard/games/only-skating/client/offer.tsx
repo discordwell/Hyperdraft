@@ -69,26 +69,59 @@ export function Offer(props: OfferProps & { readonly say?: string | null }) {
   );
 }
 
-/** The gods' line, said from the dark: story words in their violet's edge, never a control. */
+/** Who says the offer: the story's name for the dark gods, with its capital. */
+const GODS_NAME = ((n: string) => `${n.charAt(0).toUpperCase()}${n.slice(1)}`)(story.cast.find((c) => c.id === "sellers")?.name ?? "the dark gods");
+
+/**
+ * The gods' line, said from the dark: story words in their violet's edge under who says them, never a control. T7 r2
+ * (first-timer 4): the line had no speaker, so the first offer came from no one on the screen.
+ */
 function GodsSay(props: { readonly line: string }) {
   return (
-    <p data-words="story" data-gods-say="" style={{ margin: 0, padding: "4px 10px", borderLeft: `var(--stroke) solid ${GODS_INK}`, fontStyle: "italic", fontSize: "var(--fs-md)", lineHeight: 1.35 }}>
-      {props.line}
+    <p data-words="story" data-gods-say="" style={{ margin: 0, padding: "4px 10px", borderLeft: `var(--stroke) solid ${GODS_INK}`, fontSize: "var(--fs-md)", lineHeight: 1.35 }}>
+      <span className="display" style={{ marginRight: 8 }}>
+        {GODS_NAME}
+      </span>
+      <span style={{ fontStyle: "italic" }}>{props.line}</span>
     </p>
   );
 }
 
-/** What a debt costs, as a gift's tooltip says it beside the gift: the Bailiff, and the 720 that lets it go. */
-export const DEBT_PRICE = "If you bail while you owe, or at the boss, a Bailiff comes for it: while he stands the gift does not work, and beating him takes it away. A 720 lets the debt go, and the gift is yours.";
+/** The gods' answer alone in the offer's band once it is closed: a gift taken, or the offer walked past. */
+export function GodsAnswer(props: { readonly rect: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }; readonly line: string }) {
+  const r = props.rect;
+  return (
+    <div data-region="offer" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, display: "flex", flexDirection: "column", justifyContent: "flex-start" }}>
+      <GodsSay line={props.line} />
+    </div>
+  );
+}
 
-/** One gift shown: the control that takes it. What it gives is rules words; its price is a crack of the debt, one more owed. */
+/** Where the pack's words of a gift turn from what it gives to what its debt costs (mechanics/debt/hub.ts `debtCost`). */
+const DEBT_FROM = " The debt: ";
+
+/**
+ * A gift's words split: what it gives, and what its debt costs, as the pack says them in one (T5 r2 put the debt's price
+ * on every gift's words). Null for the debt where the pack's words say none.
+ */
+export function giftWords(gives: string): { readonly gift: string; readonly debt: string | null } {
+  const at = gives.indexOf(DEBT_FROM);
+  return at < 0 ? { gift: gives, debt: null } : { gift: gives.slice(0, at), debt: gives.slice(at + 1) };
+}
+
+/**
+ * One gift shown: the control that takes it. At rest it says what the gift gives and its price, a crack of the debt, one
+ * more owed; what the debt costs is said once, in its tooltip, as the pack words it (T7 r2: since T5 r2 the pack's words
+ * carry the debt's whole price, so each tile drew the same 40 words at rest and its tooltip said it twice, the second
+ * time in the client's own words, which named the debt this gift's where the engine takes the oldest; looker-rules 4
+ * and 14, looker-screen 1, first-timer 3).
+ */
 function GiftTile(props: { readonly gift: Gift; readonly view: HubView; readonly owed: Owed; readonly row: boolean }) {
   const h = props.view;
-  const gives = h.gives ?? "";
+  const { gift, debt } = giftWords(h.gives ?? "");
   const already = props.owed.owed.length;
-  // The whole price, on the control that takes it (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 6: the offer said
-  // "+1 debt" and nothing of the Bailiff a debt brings, who switches the gift off and takes it if beaten).
-  const tip = useTip({ title: `Take ${h.name}`, line: `${gives} You owe a debt for it${already === 0 ? "" : `, and ${already} already`}. ${DEBT_PRICE}`.trim() });
+  const owing = already === 0 ? "You owe a debt for it." : `You owe a debt for it, and ${already} already.`;
+  const tip = useTip({ title: `Take ${h.name}`, line: [gift, owing, debt].filter((x) => x !== null && x !== "").join(" ") });
   return (
     <ActionButton
       actionKey={h.key as string}
@@ -105,7 +138,7 @@ function GiftTile(props: { readonly gift: Gift; readonly view: HubView; readonly
           {h.name}
         </span>{" "}
         <span data-words="rules" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
-          <RulesText text={gives} size={14} tips={true} />
+          <RulesText text={gift} size={14} tips={true} />
         </span>{" "}
         {/* Its price: one debt more, which the engine's step holds the page to (B5.29-page-says); "+1" alone did not read cold. */}
         <span {...saysAttrs({ what: "gains", of: VALUE.debts, n: 1, on: [h.key as string] })} role="img" aria-label={h.price} style={{ display: "inline-flex", alignItems: "center", gap: 3, color: GODS_INK }}>

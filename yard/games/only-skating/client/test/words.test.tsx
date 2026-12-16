@@ -53,9 +53,12 @@ describe("the keywords", () => {
         .map((k) => `${k.keyword.name} in "${t}"`),
     );
     expect(wrong).toEqual([]);
+    // The guard catches such a word: a Hold planted as a keyword marks a text that says "holds" in another sense. Since
+    // T5 (ask T7-hold-word) no text of the pack says it so, so the planted text is the old Wind Up's.
     const withHold = { ...words.keywords, Hold: "planted" };
-    const caught = texts.filter((t) => keywordsIn(t, withHold).some((k) => k.keyword.name === "Hold" && !t.slice(k.start, k.end).startsWith("Hold")));
-    expect(caught.length).toBeGreaterThan(0);
+    const oldWindUp = "If the line holds a spin trick when it lands, it turns a half turn more.";
+    const caught = [...texts, oldWindUp].filter((t) => keywordsIn(t, withHold).some((k) => k.keyword.name === "Hold" && !t.slice(k.start, k.end).startsWith("Hold")));
+    expect(caught).toEqual([oldWindUp]);
   });
 
   it("take their numbers from the pack's tuning", () => {
@@ -97,16 +100,24 @@ describe("HARD", () => {
     // The verifier's break M52 (T7 r1, 2026-12-15): HARD's words lost that the junk stays, and no test saw it.
     expect(junk.type === "junk" && junk.leaves).toBe("never");
     expect(words.hard).toContain("It does nothing and can't be removed.");
-    // No foe's health, no fight's waves or steps and no heal differ on Hard, so HARD says none of them.
+    // No foe's health and no fight's waves or steps differ on Hard, and no fight heals after it, so HARD says none of
+    // them; the heal between acts is less on Hard (T5: the story's seams), so HARD says that (T7 r2, looker-rules 9).
     for (const e of Object.values(game.content.enemies)) expect(enemyMaxHp(game, hard, e), e.name).toBe(enemyMaxHp(game, regular, e));
     for (const c of Object.values(game.content.cases)) expect(effectiveCase(game, hard, c.id, false)).toEqual(effectiveCase(game, regular, c.id, false));
-    expect(words.hard).not.toMatch(/harder|healing/i);
+    const e = game.content.economy;
+    expect(e.healAfterCase.hard).toBe(e.healAfterCase.regular);
+    expect(e.bossHealMissing.hard).toBeLessThan(e.bossHealMissing.regular);
+    expect(words.hard).toMatch(/^Less healing between acts\. You start with/);
+    expect(words.hard).not.toMatch(/harder|after fights/i);
   });
 
   it("says harder fights and less healing where a pack's Hard has them", () => {
     const e = game.content.economy;
-    expect(hardLine({ ...game.content, economy: { ...e, hard: { ...e.hard, eliteBossHp: 11000 } } })).toMatch(/^Harder fights\. You start with/);
-    expect(hardLine({ ...game.content, economy: { ...e, healAfterCase: { regular: 10, hard: 5 } } })).toMatch(/^Less healing after fights\./);
+    const even = { ...e, bossHealMissing: { regular: 10000, hard: 10000 } };
+    expect(hardLine({ ...game.content, economy: { ...even, hard: { ...e.hard, eliteBossHp: 11000 } } })).toMatch(/^Harder fights\. You start with/);
+    expect(hardLine({ ...game.content, economy: { ...e, hard: { ...e.hard, eliteBossHp: 11000 } } })).toMatch(/^Harder fights, and less healing between acts\. You start with/);
+    expect(hardLine({ ...game.content, economy: { ...even, healAfterCase: { regular: 10, hard: 5 } } })).toMatch(/^Less healing after fights\./);
+    expect(hardLine({ ...game.content, economy: { ...e, healAfterCase: { regular: 10, hard: 5 } } })).toMatch(/^Less healing after fights and between acts\./);
   });
 });
 

@@ -32,10 +32,10 @@ import { GIFT_NAMES } from "../mechanics/debt/fight.ts";
 import { OWNER_LINE } from "../mechanics/debt/observe.ts";
 import { RunBar } from "./bar.tsx";
 import { LINE_UID, LandMark, Line, Sticker, landings, lineFace, offWords } from "./line.tsx";
-import type { FightMech, Keys, Said, Shape } from "./shape.tsx";
+import type { FightMech, Keys, LineView, Said, Shape } from "./shape.tsx";
 import { DROP, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
-import { BAR_H, encounterOf, faceOf, foePlate, heroPlate, intentOf, layoutFor, placeOf, presentedHand, saidRect, slotsOf, standing } from "./table.tsx";
+import { BAR_H, encounterOf, faceOf, foePlate, heroPlate, intentOf, laidFoes, layoutFor, placeOf, presentedHand, saidRect, slotsOf, standing } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -151,6 +151,11 @@ function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: num
   );
 }
 
+/** The line as a bail leaves it, drawn from the blow that makes it until the replay settles: no trick, no spin, no ride. */
+export function lostLine(v: LineView): LineView {
+  return { ...v, line: 0, raw: 0, tricks: [], half: 0, degrees: 0, times: 1, seven20: false, ridden: 0, windUps: 0, lands: {} };
+}
+
 /** Who says the debt's moments: the dark gods say the owner's line; the rest is the telling's own. */
 export const GODS = "The dark gods";
 
@@ -191,10 +196,12 @@ export function Fight(props: Props) {
   const v = m.view;
   const presented = v?.encounter ?? null;
   const dealt = presented !== null && presented.turn > 0;
-  const foes = standing(enc, v);
-  const l = layoutFor(box, enc);
+  // Every foe of the page, and each that has come in as the replay folded it (table.tsx `laidFoes`).
+  const laid = laidFoes(m) ?? enc;
+  const foes = standing(laid, v);
+  const l = layoutFor(box, laid);
   const mech = mechOf(o);
-  const name = (uid: number): string => mech?.line.foes[String(uid)] ?? enc.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
+  const name = (uid: number): string => mech?.line.foes[String(uid)] ?? laid.enemies.find((e) => (e.uid as number) === uid)?.name ?? "one of them";
   const act = (key: ActionKey) => send({ kind: "act", key });
   const blocked = () => m.shell.replayKind === "other";
   // The landing marks are the page's turn, drawn while their keys are legal now; the sticker is the newest turn's.
@@ -233,7 +240,8 @@ export function Fight(props: Props) {
   const peeked = peekAt < 0 || slots[peekAt]?.spine !== true ? null : { card: held.hand[peekAt]!, slot: slots[peekAt]! };
   const band = { top: l.bandTop, left: 0, right: 0, bottom: 0 } as const;
   return (
-    <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
+    // No text is selected by a drag that misses a card (T7 r2, first-timer 14: the numbers painted blue, and drags after it did not play).
+    <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none" }}>
       <RunBar model={m} send={send} rect={{ x: 0, y: 0, w: box.size.w, h: BAR_H }} />
       {/* The stage takes a card dropped on no one: a play with no target. */}
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
@@ -256,11 +264,12 @@ export function Fight(props: Props) {
               const aimed = k === null ? plate : { ...plate, tip: `Press to play ${aimName} on ${name(uid)}. ${plate.tip ?? ""}`.trim() };
               return <Plate plate={aimed} name={name(uid)} rect={f.plate} actionKey={k} style={k === null ? OWN_LAYER : { ...OWN_LAYER, ...AIMED_LOOK }} />;
             })()}
-            {end !== undefined && deals !== null && legal.has(end.key) && <LandMark end={end} at={f.land} deals={deals} name={name} />}
+            {/* Not while their turn replays: the next turn's marks stood at a foe's place as he lunged at her (T7 r2, looker-screen 7). */}
+            {end !== undefined && deals !== null && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} at={f.land} deals={deals} name={name} hp={m.obs?.run.hp ?? null} />}
           </div>
         );
       })}
-      {mech !== null && <Line line={mech.line} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} />}
+      {mech !== null && <Line line={m.lost === true ? lostLine(mech.line) : mech.line} turn={o.turn} rect={l.line} dealt={dealt} land={act} blocked={blocked} />}
       {m.said != null && (
         <div data-said={m.said.ev} style={{ ...at(saidRect(l, box)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Captions lines={[saidLine(m.said, mech)]} />
@@ -335,7 +344,7 @@ export function Fight(props: Props) {
           ) : (
             // The newest turn's: the control is what is legal now. Drawn from the page's turn while a landing replays, it
             // stood disabled with no reason on the screen (screen.pending-choice, 110 faults; the fixer, 2026-12-15).
-            <Sticker turn={m.obs?.turn ?? null} open={(mech?.line.tricks.length ?? 0) > 0} name={name} offWords={offWords(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} owes={(m.obs?.owed.owed.length ?? 0) > 0} />
+            <Sticker turn={m.obs?.turn ?? null} open={(mech?.line.tricks.length ?? 0) > 0} name={name} offWords={offWords(mech?.line ?? null)} over={m.obs?.screen.view !== "encounter"} owes={(m.obs?.owed.owed.length ?? 0) > 0} hp={m.obs?.run.hp ?? null} />
           )}
         </div>
       </div>

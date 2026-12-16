@@ -23,6 +23,7 @@ import { handRow } from "../../../packages/shell/src/ui/hand.ts";
 import { game } from "../content/index.ts";
 import { FOES, STATUS } from "../content/keys.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
+import { DEBT } from "../mechanics/types.ts";
 import { cardLineOf } from "../mechanics/line/data.ts";
 import { lineHitWords } from "../mechanics/line/foes.ts";
 import type { FaceOf, FightLayout, FightMech, GlyphName, LayoutOf, Owed, PartyId, SceneOf, TrickKind } from "./shape.tsx";
@@ -226,6 +227,21 @@ export function standing(enc: EncounterView, v: View | null): readonly EnemyView
 }
 
 /**
+ * The foes a fight's page lays out: every foe of the page's observation, then each foe of the newest one that has come
+ * in as the replay folded it (a Bailiff at her turn's start, a called Trooper), from its arrival on. T7 r2 (looker-screen
+ * 3): laid out over the page's observation alone, the Bailiff was drawn only as the replay ended, every figure shrinking
+ * in one frame and him standing on the third Trooper; from his arrival he walks into a place the others make for him.
+ */
+export function laidFoes(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }): EncounterView | null {
+  const page = encounterOf(m.shown ?? m.obs);
+  if (page === null) return null;
+  const newest = encounterOf(m.obs);
+  const shown = m.view?.encounter?.enemies ?? [];
+  const come = (newest?.enemies ?? []).filter((e) => !page.enemies.some((x) => x.uid === e.uid) && shown.some((x) => x.uid === e.uid));
+  return come.length === 0 ? page : { ...page, enemies: [...page.enemies, ...come] };
+}
+
+/**
  * The fight's layout with a place for every foe of the page's observation, standing yet or not: a foe keeps its place
  * while the next walks in. Laid out over the presented foes alone, the first foe of a fight stood where one foe stands
  * and jumped aside when the second came in, a pop at motion off (the integrator, 2026-12-14; gfx/input/start.spec.ts).
@@ -242,7 +258,7 @@ export const placeOf = (l: FightLayout, uid: number): FightLayout["foes"][number
 /** What the stage stands now (shape.tsx `SceneOf`): Scuff and each foe the presented view still shows, where the layout puts them. */
 export const sceneOf: SceneOf = (m, box) => {
   const o = pageObs(m);
-  const enc = encounterOf(o);
+  const enc = laidFoes(m);
   if (o === null || enc === null) return null;
   const foes = standing(enc, m.view);
   const l = layoutFor(box, enc);
@@ -300,12 +316,27 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
 export const KIND_GLYPH: Readonly<Record<TrickKind, GlyphName>> = { flip: "stairs", grind: "rail", grab: "hold", spin: "spin" };
 export const kindGlyph = (k: TrickKind | null): GlyphName => (k === null ? "line" : KIND_GLYPH[k]);
 
-/** A card's glyph on its face: a trick's kind, a card that is not a trick the guard, Junk its own. */
-function cardGlyph(c: CardFaceView): GlyphName {
+/**
+ * A card's glyph on its face: a trick's kind; a card that is no trick by what it does: the guard where it gives Block,
+ * else its act (Wind Up spins, Scout the Spot looks, a card that opens a debt the gods' crack); Junk its own. T7 r2
+ * (looker-rules 6, first-timer 10): every card that is no trick wore the Block shield, Wind Up, Ask Them, Scout the Spot
+ * and Sign Here among them, so Sign Here, which leaves the deck once played, looked like Brace, which stays.
+ */
+export function cardGlyph(c: Pick<CardFaceView, "type" | "card">): GlyphName {
   if (c.type === "junk") return "junk";
   const def = game.content.cards[c.card as keyof typeof game.content.cards];
-  const line = def === undefined ? null : cardLineOf(game, def);
-  return line === null || !line.trick ? "guard" : kindGlyph(line.kind);
+  if (def === undefined || def.type === "junk") return "guard";
+  const line = cardLineOf(game, def);
+  if (line?.trick === true) return kindGlyph(line.kind);
+  const ops = [...def.base.effect, ...def.upgraded.effect];
+  const acts = line?.acts ?? [];
+  // Bail Out takes half the line out as Block.
+  if (ops.some((o) => o.op === "block") || acts.includes("bailOut")) return "guard";
+  if (acts.includes("windUp")) return "spin";
+  if (acts.includes("scout")) return "scout";
+  if (acts.includes("owe") || ops.some((o) => o.op === "mech" && (o as { readonly id?: string }).id === DEBT)) return "debt";
+  if (ops.some((o) => o.op === "draw")) return "draw";
+  return "guard";
 }
 
 /**
@@ -443,9 +474,11 @@ const MECH_GLYPH: Readonly<Record<string, GlyphName>> = {
   squeeze: "grabbed",
   push: "debt",
   sign: "sign",
+  // T7 r2 (looker-rules 3): the Pay Wagon's call, new at T5 r4, drew the unknown glyph between the arrival and the hit.
+  wages: "wages",
 };
 /** The words whose number a player reads on the chip: how much, how many tricks, the net's mark. The rest are a glyph alone. */
-const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "mark", "fee", "sand", "penance", "load", "squeeze"]);
+const MECH_NUMBERED: ReadonlySet<string> = new Set(["polish", "heave", "mark", "fee", "sand", "penance", "load", "squeeze", "wages"]);
 
 /**
  * What a hit carries by the time it lands, which its number counts: the Ridden a ride would stamp on it (the pack's
@@ -472,14 +505,24 @@ function hitLine(p: Extract<PartView, { readonly part: "hit" }>): string {
   return words.length === 0 ? dmg : `${dmg}; ${words.join("; ")}`;
 }
 
-/** One part of an intent as a chip, with its own words: the action's name and what this part does, never the others'. */
-function chipOf(p: PartView, i: IntentView, party: PartyId | null): IntentChip {
+/**
+ * A foe's traits as a person reads them ("The Levy: its hits are 1 more for each other Trooper standing."), or "" for a
+ * foe with none. Core gives each foe its kind's traits from the first turn (rule 188, `EnemyView.traits`), and a hit
+ * that grows by one is said nowhere else: T7 r2 (looker-rules 2, first-timer 2) found the Troopers' Bayonet drop from
+ * 7 to 5 as a Trooper fell, and the Cook's cleaver grow, with no word on the page why.
+ */
+export function traitWords(e: Pick<EnemyView, "traits">): string {
+  return (e.traits ?? []).map((t) => `${t.name}: ${t.says.charAt(0).toLowerCase()}${t.says.slice(1)}`).join(" ");
+}
+
+/** One part of an intent as a chip, with its own words: the action's name and what this part does, never the others'; a hit's with the foe's traits after it. */
+function chipOf(p: PartView, i: IntentView, party: PartyId | null, traits = ""): IntentChip {
   const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit": {
       const flags = p.flags ?? [];
       const glyph: GlyphName = flags.includes("cue") ? "cue" : flags.includes("loot") ? "sack" : ((party === null ? undefined : WANT[party]) ?? "burst");
-      return { glyph, n: p.perHit, times: p.hits, tip: said(hitLine(p)) };
+      return { glyph, n: p.perHit, times: p.hits, tip: traits === "" ? said(hitLine(p)) : `${said(hitLine(p))} ${traits}` };
     }
     case "block":
       return { glyph: "armour", n: p.amount, times: 1, tip: said("name" in p ? `gives ${p.amount} Block to ${p.name}` : p.to === "self" ? `gains ${p.amount} Block` : `gives ${p.amount} Block to the one on its left`) };
@@ -517,7 +560,8 @@ export function intentOf(e: EnemyView, enc: Pick<EncounterView, "intentsHidden">
   if (e.intent === null) return null;
   const party = partyOf(e.enemy as string);
   const i = e.intent;
-  const chips = i.parts.map((p) => chipOf(p, i, party));
+  const traits = traitWords(e);
+  const chips = i.parts.map((p) => chipOf(p, i, party, traits));
   // A foe just in sits out the coming turn (core rule 54): its move shown is the one after. A waiting mark stands first
   // and each chip says so, so it is not read as this turn's hit (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 10).
   if (!e.justIn) return { chips, unread: false };
@@ -535,7 +579,9 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
   const p = v?.encounter?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   const intent = intentOf(e, enc);
-  const next = e.intent === null ? "" : intent?.unread === true ? " Its next move is hidden." : ` Next: ${e.intent.text}.`;
+  // A foe just in waits out their next turn (T7 r2, first-timer 11: the Bailiff's plate said "Next: Hook 6" under his waiting mark).
+  const next = e.intent === null ? "" : intent?.unread === true ? " Its next move is hidden." : e.justIn ? ` Just in: it waits out their next turn. Then: ${e.intent.text}.` : ` Next: ${e.intent.text}.`;
+  const traits = traitWords(e);
   return {
     figure: FIG.foe(e.uid as number),
     hp,
@@ -544,7 +590,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
     owner: "enemy",
     statuses: [...statusChips(p?.statuses ?? e.statuses), ...holdsChips(e, mech)],
     intent,
-    tip: `Health ${hp} of ${e.maxHp}.${next}`,
+    tip: `Health ${hp} of ${e.maxHp}.${next}${traits === "" ? "" : ` ${traits}`}`,
   };
 }
 

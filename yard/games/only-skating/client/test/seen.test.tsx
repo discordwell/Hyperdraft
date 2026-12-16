@@ -231,15 +231,19 @@ describe("the debts' chip under her plate", () => {
 // ---- the sticker and the landing marks ---------------------------------------------------------------------------------------
 
 describe("a ride", () => {
-  // M10: a ride that spends a Hold and then bails was priced as "a Hold keeps the line".
-  it("that spends a Hold and then bails is priced as the bail", () => {
+  // M10: a ride that spent a Hold and then bailed was priced as "a Hold keeps the line". Since T5 (finding 12) a Hold
+  // spent keeps the line through the rest of their turn, so the same ride holds, and is priced so by its own step.
+  it("that spends a Hold before more hits than Holds is priced as the Hold, which keeps the line through their turn", () => {
     const s = lay(troopers([...STARTER, "stalefish"]), ["stalefish", "ollie", "brace", "brace", "boneless"], ["stalefish", "ollie"]);
     // Stalefish gives the line Hold; three troopers hit past her Block, more hits than the Holds.
     const line = read(game, s).enc.mech!["line"] as unknown as { readonly hold: number };
     expect(line.hold).toBeGreaterThan(0);
     expect(line.hold).toBeLessThan(read(game, s).enc.enemies.length);
     const ride = turnOf(s)!.ends.find((x) => x.kind === "ride")!;
-    expect(ride.after?.meets?.what).toBe("bail");
+    expect(ride.after?.meets?.what).toBe("hold");
+    const r = engine.step(s, ride.key);
+    if (!r.ok) throw new Error(r.reason);
+    expect((read(game, r.state).enc.mech!["line"] as unknown as { readonly tricks: readonly unknown[] }).tricks.length).toBeGreaterThan(0);
   });
 
   // M19: E no longer pressing the sticker passed.
