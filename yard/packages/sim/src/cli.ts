@@ -22,6 +22,7 @@
 //   --exact-scry 0|1            answer a scry by trying every answer of up to 7 cards (Fork 10's alternative)
 //   --probes 0|1                where the module grows its rows: the kill probe and the loss plateau's ranking (HT-a; off by default)
 //   --distinct 0|1              a depth's beam keeps one node of each outcome, not the same cards in other orders (T5-search-order; off by default)
+//   --max-steps N               engine steps one decision's search may make before it returns its best plan so far (harness unit ID; unbounded by default)
 //   --chance-shrink X           standard errors taken off a chance play's sampled mean (0: the mean)
 //   --habit-samples N           samples a Habit in hand is tried on to value it in play (0: no value)
 //   --rollouts N                C3's skill dial
@@ -164,7 +165,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   let route: "random" | undefined;
   let salt = 17;
   let draft: DraftSpec | undefined;
-  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number; probes?: boolean; distinct?: boolean } = {};
+  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number; probes?: boolean; distinct?: boolean; maxSteps?: number } = {};
   let rollouts: number | undefined;
   let bossC3: { readonly width: number; readonly rollouts: number; readonly horizon: number } | undefined;
   const evalW: Record<string, number> = {};
@@ -285,6 +286,10 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         break;
       case "--distinct":
         t2.distinct = int(flag, next()) !== 0;
+        break;
+      case "--max-steps":
+        t2.maxSteps = int(flag, next());
+        if (t2.maxSteps < 1) throw new Error("--max-steps needs a whole number of 1 or more");
         break;
       case "--chance-shrink": {
         const v = Number(next());

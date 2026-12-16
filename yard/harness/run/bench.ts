@@ -24,7 +24,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { availableParallelism, homedir, loadavg } from "node:os";
 import { dirname, join } from "node:path";
 import { Worker } from "node:worker_threads";
-import { machineSlots } from "../../packages/lock/src/index.ts";
+import { capacity } from "../../packages/lock/src/index.ts";
 import { LIMITS } from "../targets.ts";
 import { type Load, loadSplit } from "./reap.ts";
 
@@ -176,7 +176,7 @@ const r1 = (n: number): string => (Math.round(n * 10) / 10).toFixed(1);
 
 /** Reads the machine (steps 1 to 4) and prints what it read. About a second at rest, more under load. */
 export async function bench(o: BenchOptions): Promise<Reading> {
-  const threads = Math.max(1, Math.min(o.threads ?? machineSlots(), availableParallelism()));
+  const threads = Math.max(1, Math.min(o.threads ?? capacity(), availableParallelism()));
   const load = o.load ?? loadSplit({ roots: o.roots, ...(o.pids ? { pids: o.pids } : {}), exclude: [process.pid] });
   const la = loadavg()[0] ?? 0;
   const memory = o.memory ?? readMemory();
