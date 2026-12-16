@@ -1,0 +1,64 @@
+/// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
+// Last Train's client: the game drawn by the shell, from the client template (harness/scaffold/client), with the
+// game's own engine, beats, pages, art and facts (the contract: shape.tsx; the architect's contract.md). The shell's
+// build reaches this module as `virtual:yard-game`; its id, title and hook are the manifest's, which the build hands in.
+//
+// 2026-12-14, LN311 and LN313 (the owner: "The official title and the title that you show can be "Last Train.""): the
+// title the game shows is Last Train, the manifest's; the title page draws it as its logo (title.tsx).
+//
+// No dress: the fight stands on the whole page under a plain bar, so `frame` is not given. No sound yet (LN202 is J1's).
+// The stage table's `renderer` slot is art.tsx's, left open for the volumetric Theatre (LN328, LN368): the 2D stage and
+// the painted poses are the fallback the screen checks read.
+
+import type { GameClient } from "../../../packages/shell/src/game.ts";
+import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
+import { game } from "../content/index.ts";
+import { art, stage } from "./art.tsx";
+import { cues } from "./beats.tsx";
+import { CREDITS } from "./credits.ts";
+import { engine } from "./engine.tsx";
+import { facts, frames } from "./facts.tsx";
+import { gestures } from "./gestures.tsx";
+import { glyphs } from "./glyphs.tsx";
+import { hardLine } from "./hard.ts";
+import { INTRO } from "./intro.ts";
+import type { Shape } from "./shape.tsx";
+import { skins } from "./skin.tsx";
+import { slice } from "./slice.tsx";
+import { views } from "./views.tsx";
+import { BLOCK_WORDS, KEYWORDS, KINDS } from "./words.tsx";
+
+const env = import.meta.env as Readonly<Record<string, string | undefined>>;
+/** The game the build is of; a test outside a build reads the game's own id. */
+const id = env["VITE_YARD_GAME"] ?? "last-train";
+
+export const client: GameClient<Shape> = {
+  id,
+  ns: namespaceOf(id),
+  words: {
+    intro: INTRO,
+    title: env["VITE_YARD_TITLE"] ?? "Last Train",
+    hook: env["VITE_YARD_HOOK"] ?? null,
+    drawers: { deck: "Deck" },
+    keywords: KEYWORDS,
+    block: BLOCK_WORDS,
+    kinds: KINDS,
+    credits: CREDITS,
+    hard: hardLine(game.content.economy, game.content.cards[game.content.hardJunk]?.name ?? null),
+  },
+  engine,
+  skin: skins,
+  art,
+  glyphs,
+  views,
+  slice,
+  cues,
+  stage,
+  gestures,
+  frames,
+  facts,
+  audio: null,
+  hooks: null,
+};
+
+export default defineGame<Shape>(client);

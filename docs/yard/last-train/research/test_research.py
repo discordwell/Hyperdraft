@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for last-train's research folder, beside references/test_measure_refs.py:
+"""Tests for last-train's research folder:
 
   python3 -B -m unittest discover -s docs/yard/last-train/research -p test_research.py
 

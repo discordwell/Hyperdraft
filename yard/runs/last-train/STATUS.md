@@ -1,15 +1,15 @@
 # last-train: waiting
 
-Play now: `pnpm yard play --game last-train` serves the copy registered from be02a0de1cded5aa2fac9960b0d1cc4a3671da22 (be02a0de1cde), of 2026-12-15, 35 hours old; the trunk holds no client now.
+Play now: `pnpm yard play --game last-train` serves the copy T7's end built at f9a7193ead66, of 2026-12-16, 0 minutes old; `pnpm yard play --game last-train --build` builds the trunk's client as it stands.
 
-Grade so far: complete, untuned (the go line was not read in this run)
+Grade so far: complete, untuned (bands open at T7: art.screens: 33 out, carried to G1; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-13T20:07:54.124Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
 Bill: 34.1 of 250 agent-hours planned; 124 model runs (not planned); most: T7 17.6 of 8.9, T5 5.4 of 8.9, T1 2.9 of 8.9, T4 2.3 of 8.9, T6 2.3 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 61 rows; 55 taken, 6 placed, 0 open, 0 red.
-Lanes: gameplay held by T5, graphics held by T7, words free, harness not made yet.
+Late notes: 62 rows; 55 taken, 7 placed, 0 open, 0 red.
+Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
@@ -19,17 +19,17 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, passed | 1 | first |  |  |  | - The loop ended by itself: three suites timed out under load, it ran each again alone, all passed;  |
 | T3 | done, passed | 1 | first |  |  |  | - No ask filed by this seat. No owner's number moved; no `run/changes.tsv` row. |
 | T4 | done, passed | 1 | first |  |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 39 rows (unchanged). |
-| T5 | running | 3 | fix | 3.2 h (over 3 h) |  | carried content.counts-explained to A6 |   counts-explained carried. LN395: removableAt treats an unknown card as not removable, with a test. |
-| T7 | gating | 2 | look-fix | 11.3 h | a line the session states: its checks passed and its end asks for a reason that changes no file |  | - Report written: run/results/T7/r2/p0/looker-screen.md. Late notes at last read: 59 rows, LN209 to  |
-| T8 | pending | 1 | first |  | needs T7 |  |  |
-| A1 | pending | 1 | first |  | needs T8, T5 |  |  |
+| T5 | running | 3 | fix | 3.2 h (over 3 h) |  | carried content.counts-explained to A6 | - idck-cause: passed alone at load 44; timing-bound (estimate = min(budget left, chunks left x chunk |
+| T7 | done, listed | 2 | look-fix |  |  | carried art.screens to G1 | - Report written: run/results/T7/r2/p0/looker-screen.md. Late notes at last read: 59 rows, LN209 to  |
+| T8 | done, passed | 1 | first |  |  |  |  |
+| A1 | pending | 1 | first |  | needs T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |  |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
-| G1 | pending | 1 | first |  | needs T8 |  |  |
+| G1 | held | 1 | first |  | stop 1 |  |  |
 | G2 | pending | 1 | first |  | needs G1, A1 |  |  |
 | G3 | pending | 1 | first |  | needs G1, A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |
@@ -53,6 +53,7 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 ## Carried, open: what a stage passed with, and the step backs the runner did not take
 
 - T5 carried content.counts-explained (band, round 2) to A6 as late note LN408: Heat (train.heat) (read on runs whose deck holds coal_shovel, runaway_boiler, bellows, firebox_blast): it stood in 24 fights of 24 runs and showed what it does 
+- T7 carried art.screens (band, round 2) to G1 as late note LN411: holds 3.77 hues, under the accepted screens' least 3.83 (the fixer: art.screens examined nothing at this build: its screens were composed from an older build; t
 
 ## Open asks: 29 to the harness, 0 a stage must close, 14 with no stage named, 0 to the owner
 

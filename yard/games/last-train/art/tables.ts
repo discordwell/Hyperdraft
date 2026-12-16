@@ -1,18 +1,22 @@
-// Last-train's art tables: what `pnpm art:catalog --game last-train` paints and `pnpm art:finals --game last-train`
-// finishes (tools/art/catalog.ts and finals.ts read this module through the game's manifest). The style stage (T6)
-// wrote it for the kept style's sample: the hero, the villain on foot and riding, the stoker, the herd aboard, a foe
-// of each act, the engine, ten cars, three places, the home's picture, three story pictures, and a few cards and
-// fittings painted ahead of the content. The colours of each person and beast are the style packet's
+// Last-train's art tables: what `pnpm art:catalog --game last-train` paints, `pnpm art:finals --game last-train`
+// finishes and `pnpm art:handoff --game last-train` hands to the painter (tools/art/catalog.ts, finals.ts and handoff.ts
+// read this module through the game's manifest). The style stage (T6) wrote it for the kept style's sample; the slice
+// (T7) gave words to every picture the game draws: each card's car at rest and at work, the three logos, the bosses, the
+// fights' places and the act seams' pictures (LN375, LN374). The colours of each person and beast are the style packet's
 // (`docs/yard/last-train/style/packet-night-line.md`, "Character colours"); a figure's `look` here is its shape. A
 // vehicle's paint is in its own words here, since each car's paint is its card's.
+//
+// The pictures are Codex's to paint (LN371, LN374): the handoff reads the words below from the `art` data (a figure's
+// look and pose, a place's and a panel's scene, a logo's subject), so a picture whose words change here is listed there
+// as changed. A picture to paint again from changed words says so in its comment, with the row that asks for it.
 //
 // The train runs toward screen-left: the engine at the left, the caboose at the right. So the hero faces screen-left,
 // and a foe alongside or aboard, facing screen-left as every enemy is painted, runs with the train (the packet, "The
 // fight").
 //
-// The ids are the story's keys where it gives one (`player`, `villain`, `stoker`). The foes' ids and the cars' are
-// this stage's: the pool (T4, A3) names its own, and the art stage after it moves these rows to them. A car's id is
-// `car_<its card's id>`.
+// The ids are the story's keys where it gives one (`player`, `villain`, `stoker`) and the content's for its foes and
+// cards. A car's id is `car_<its card's id>`. `brand_hand`, `model_one`, `hound` and `devil_rider` are the style's
+// sample figures, painted before the content named its own.
 //
 // A figure's `height` is its idle's share of the hero's idle on the finals' canvas, which sets its pixels. The size
 // a vehicle is drawn at is the client's: the engine by the train's fit, each car by one length (the packet, "The
@@ -20,10 +24,8 @@
 
 import type { GameArt, TableCtx } from "../../../tools/art/catalog.ts";
 import { tablesFromData } from "../../../tools/art/catalog.ts";
-import type { ArtTables, Picture } from "../../../tools/art/jobs.ts";
-import { SIZE, cardPicture, relicPicture } from "../../../tools/art/jobs.ts";
-import type { Repaint } from "../../../tools/art/scenes.ts";
-import { placePicture } from "../../../tools/art/scenes.ts";
+import type { ArtTables, Picture, Skip } from "../../../tools/art/jobs.ts";
+import { SIZE, cardPicture, isSkip, relicPicture } from "../../../tools/art/jobs.ts";
 
 const WORLD = "a comic Western game set in Cow Hell, the underworld where dead cattle go, which a cow is escaping on a stolen steam train";
 const LEFT = "three-quarter view facing screen-left";
@@ -31,8 +33,19 @@ const LEFT = "three-quarter view facing screen-left";
 const DAISY =
   "A plain, lean, bony dairy cow on four legs: a long straight back, big square hip bones, a deep barrel body, a small udder, thin straight legs with neat hooves, and a long tail with a tuft. Her head is long and calm, with big dark eyes under heavy lids and a level, dry, unimpressed look, and big ears held out sideways; she has no horns. She has no brand, no clothes, no harness and no bell. She is plainly a real animal drawn in a painted style, not a mascot: never standing upright, no hands, no smile";
 
-const DEVIL =
-  "A very tall, lean gentleman, a head taller than any man, long-legged and narrow, with a long lean face, a neat moustache and a thin, polite smile. He wears a wide flat-brimmed hat with two holes cut in its crown, and two short curved horns come up through them. He is in his shirtsleeves, with a waistcoat and a string tie and no coat, in trousers and tall riding boots. He is not a monster: no tail, no wings, no fangs, no hooves, no red skin; only the horns through his hat";
+const DEVIL_MAN =
+  "A very tall, lean gentleman, a head taller than any man, long-legged and narrow, with a long lean face, a neat moustache and a thin, polite smile. He wears a wide flat-brimmed hat with two holes cut in its crown, and two short curved horns come up through them.";
+const DEVIL_NOT = "He is not a monster: no tail, no wings, no fangs, no hooves, no red skin; only the horns through his hat";
+
+/** The Devil through Act 1 and the seam after it: his coat left with the engine and hangs in the cab (story 13). */
+const DEVIL = `${DEVIL_MAN} He is in his shirtsleeves, with a waistcoat and a string tie and no coat, in trousers and tall riding boots. ${DEVIL_NOT}`;
+
+/**
+ * The Devil from Act 2's close on: "the Devil on his horse, in a new black coat" (story 8.3). LN279, T6 referee finding 2
+ * (2026-12-15): his Act 3 pictures showed him in shirtsleeves; `char.devil.*`, `char.devil_rider.*` and
+ * `panel.act3_open` are to be painted again in it.
+ */
+const DEVIL_COATED = `${DEVIL_MAN} He wears a new long black frock coat, worn open over his waistcoat and string tie, its tails flying out behind him, with trousers and tall riding boots. ${DEVIL_NOT}`;
 
 /** The frame of a vehicle's picture: side-on, whole, its wheels on one line. */
 const VEHICLE_FRAME = "One wide 2D game sprite of a whole railway vehicle, side-on in exact profile, the whole of it in frame from end to end, centred, filling about 85% of the canvas width, with clear margins on every side.";
@@ -41,17 +54,52 @@ const VEHICLE_FRAME = "One wide 2D game sprite of a whole railway vehicle, side-
 const CAR_REFERENCE =
   "The reference image is the side view of one car of a train. Paint another car of the same train in the same painted style, at the same scale and the same length from coupler to coupler, on the same two small four-wheeled trucks with the same pale steel wheels and the same slate iron frame; only what the car carries and its paint are new, as described below. This is a new image, not an edit of the reference.";
 
+/** A car whose machine stands on the bare flatcar's deck, painted from the bare flatcar, so every such car is one car. */
+const FLATCAR_REFERENCE =
+  "The reference image is the side view of one bare flatcar of a train. Paint that same flatcar again, matching its deck, its low plank sides, its slate iron frame with its fine jade lining stripe, its two trucks and its pale steel wheels exactly, at the same scale and in the same place on the canvas, now carrying what is described below on its deck. This is a new image, not an edit of the reference.";
+
 /** A car at work, painted from its own picture at rest. */
 const FIRING_REFERENCE =
   "The reference image is the side view of one railway car at rest. Paint that same car again, matching its shape, length, wheels, trucks, paint and every part exactly, at the same scale and in the same place on the canvas, now at work as described below. This is a new image, not an edit of the reference.";
 
+/** A boss that is a machine, each pose painted from its own picture at rest. */
+const MACHINE_REFERENCE =
+  "The reference image is the side view of this same machine at rest. Paint it again, matching its shape, length, wheels, paint and every part exactly, at the same scale and in the same place on the canvas, now in the pose described below. This is a new image, not an edit of the reference.";
+
 const CAR_BODY = "A railway car on two small four-wheeled iron trucks whose wheels all sit on one straight line along the bottom, with a coupler at each end. Its frame and trucks are a muted slate-blue iron with one fine jade-green lining stripe and pale steel wheels. No rails, no smoke, nobody on it.";
 
-type Car = { readonly name: string; readonly what: string; readonly firing?: string };
+/** A car's paint is its card's (`mechanics/types.ts` `Paint`; the packet, "How an installed card is seen"). */
+const PAINT = {
+  lemon: "a bright lemon yellow, the colour of the cars that make Heat",
+  azure: "a bright azure blue, the colour of the cars that strike",
+  jade: "a bright jade green, the colour of the cars that bring cards and energy",
+  bone: "bone white, the colour of the cars that work the train itself or guard it",
+  // Codex's smoke lilac, #BCA2FA (LN375).
+  ash: "a soft pale smoke lilac, the colour of the cars that burn Cinders",
+} as const;
+
+type Car = { readonly name: string; readonly what: string; readonly firing?: string; readonly flatcar?: true };
+
+/** A car whose machine stands on the bare flatcar, its machine and its deck's rail in its card's paint. */
+const onFlatcar = (name: string, machine: string, paint: keyof typeof PAINT, firing?: string): Car => ({
+  name,
+  what: `${machine} The machine and the rail along the top of the flatcar's sides are freshly painted ${PAINT[paint]}.`,
+  ...(firing === undefined ? {} : { firing }),
+  flatcar: true,
+});
+
+/** A junk card laid as a dead car (the Cinder, the Ear Tag): the bare flatcar, unpainted, since it does nothing. */
+const deadCar = (name: string, load: string): Car => ({
+  name,
+  what: `A dead car: the bare flatcar, its planks and sides left unpainted ash grey, ${load}. Nothing on it works.`,
+  flatcar: true,
+});
 
 /**
  * The cars: one a card, painted by what its card does. Lemon makes Heat, azure strikes, jade brings cards and energy,
- * bone white works the train itself. The first six are draft-1's pictures, carried.
+ * bone white works the train itself, ash burns the Cinders. The first six are draft-1's pictures, carried; the four
+ * after them are the style's; the rest are Codex's first pass (LN375), each on the bare flatcar, their words written
+ * from the finals. A card whose car fires has its car at work too (the pose plan's `pieces`, LN357).
  */
 const CARS: Readonly<Record<string, Car>> = {
   car_empty: { name: "A free carriage", what: "A plain empty flatcar: a low flat bed of pale ash-grey planks with low plank sides, nothing on it." },
@@ -82,26 +130,214 @@ const CARS: Readonly<Record<string, Car>> = {
   car_runaway_boiler: {
     name: "Runaway Boiler's car",
     what: "A boiler car: a flatcar carrying one fat horizontal riveted boiler tank lying lengthwise, bulging with pressure, with a big round pressure gauge on its side, a safety valve on top with a small plume of white steam, and seams that glow lemon-white. The boiler tank and its flatcar's sides are freshly painted a bright lemon yellow, the colour of the cars that make Heat, with pale steel bands round the tank.",
+    firing: "big clouds of white steam bursting from the safety valve, the gauge's needle swung hard over, and lemon-white sparks crackling round the tank",
   },
   car_double_shift: {
     name: "Double Shift's car",
     what: "A flywheel car: a flatcar carrying two big identical spoked pale steel flywheels standing upright side by side along its length, joined to each other by one long steel connecting rod, with a small shift bell on a post between them. Its flatcar's sides and the flywheels' frames are freshly painted bone white, the colour of the cars that work the train itself.",
+    firing: "both flywheels turning hard, a lemon-white streak curving over each of them to show it, the bell swinging",
   },
   car_dead_mans_switch: {
     name: "Dead Man's Switch's car",
     what: "A switch car: a flatcar with one very tall railway switch lever standing upright at its middle in a curved steel quadrant frame, a round grip handle at its top and a heavy counterweight at its foot, and one small signal lamp on a short post glowing lemon-white. Its flatcar's sides and the lever's frame are freshly painted bone white, the colour of the cars that work the train itself.",
+    firing: "the signal lamp flaring up in a tall pale blue flame, lemon-white sparks round the lamp and the lever",
   },
   car_coupling_rod: {
     name: "Coupling Rod's car",
     what: "A turntable car: a flatcar carrying a low round turntable ring of pale steel lying flat on its bed, with one long heavy steel coupling rod resting across it on two cradles, a big coupling hook at each end of the rod. Its flatcar's sides and the turntable's rim are freshly painted bone white, the colour of the cars that work the train itself.",
+    firing: "the turntable turning under the rod, two lemon-white streaks sweeping in from its ends to show the swing",
   },
+  car_armour_plate: onFlatcar(
+    "Armour Plate's car",
+    "An armour car: a flatcar carrying four tall armour plates standing on edge in a leaning row along its deck, each crossed by one slate iron band with a round lemon boss.",
+    "bone",
+    "the four plates snapped bolt upright side by side into one solid wall, lemon-white glints flashing off their faces",
+  ),
+  car_ash_hopper: onFlatcar(
+    "Ash Hopper's car",
+    "A hopper car: a deep open-topped hopper of sheet iron on the flatcar's deck, heaped with dark cinders, with a round spoked grate wheel on its side.",
+    "ash",
+    "the hopper tipped forward on its pivot, pouring its cinders over its front lip, small pale blue flames licking up from them",
+  ),
+  car_bellows: onFlatcar(
+    "Bellows' car",
+    "A bellows car: a flatcar carrying a huge pair of forge bellows lying lengthwise, its folded leather sides in bands of the paint and deep plum, a round pale steel nozzle at its front end toward screen-left.",
+    "lemon",
+    "the bellows squeezed flat, two round puffs of pale blue air blasting from its nozzle",
+  ),
+  car_blowdown: onFlatcar(
+    "Blowdown's car",
+    "A blowdown car: a flatcar carrying a small round boiler drum with a round pressure gauge on its side and a short stack on top, and a long pale steel blowdown pipe angled up off its front with a valve at its end.",
+    "ash",
+    "the blowdown valve thrown open and a puff of pale blue steam blowing from the top of the drum",
+  ),
+  car_brace: onFlatcar(
+    "Brace's car",
+    "A brace car: a flatcar carrying three tall braced plates standing on edge side by side, each crossed by one slate iron band with a round lemon boss.",
+    "bone",
+    "the three plates swung out into a fan, lemon-white glints flashing off them",
+  ),
+  car_clinkers_rake: onFlatcar(
+    "Clinker's Rake's car",
+    "A rake car: a flatcar with a huge fire rake lying across its deck at a slant, its head with five pale steel tines pointing down and its long handle deep plum wood.",
+    "ash",
+    "the rake swung up and dragged back toward screen-right, a lemon-white spark flashing at its tines",
+  ),
+  car_cowcatcher: onFlatcar(
+    "Cowcatcher's car",
+    "A cowcatcher car: a flatcar carrying a big slanted cowcatcher grille of pale bars in a slate iron frame, its point toward screen-left.",
+    "bone",
+    "a sharp lemon-white flash at the grille's point, as at a blow",
+  ),
+  car_cut_loose: onFlatcar(
+    "Cut Loose's car",
+    "A shears car: a flatcar carrying a giant pair of pale steel shears lying open in an X above its deck, their two round handles ringed in deep plum.",
+    "bone",
+    "the shears snapped shut, blades together, a sharp lemon-white flash at their tips",
+  ),
+  car_firebox_blast: onFlatcar(
+    "Firebox Blast's car",
+    "A firebox car: a flatcar carrying a squat iron firebox with one wide round-cornered window, pale blue flames with lemon hearts burning inside it.",
+    "azure",
+    "the flames bursting up out of the window and over the firebox's top, pale blue with lemon hearts",
+  ),
+  car_flywheel: onFlatcar(
+    "Flywheel's car",
+    "A flywheel car: a flatcar carrying one big spoked flywheel of dark slate iron on a low stand, with a long pale steel crank rod across its face.",
+    "azure",
+    "the crank rod swung round across the wheel, lemon-white sparks round it",
+  ),
+  car_headbutt: onFlatcar(
+    "Headbutt's car",
+    "A butting car: a flatcar carrying a short ram, a block at the front with one curved bone-white horn rising from it, driven by a pale steel piston from a square block at the back with a round lemon boss.",
+    "azure",
+    "the piston thrust out so the horned block butts forward toward screen-left, a lemon-white flash at its front",
+  ),
+  car_hot_box: onFlatcar(
+    "Hot Box's car",
+    "A hot box car: a flatcar carrying an iron box with rounded corners and a barred window, pale blue flames with lemon hearts burning behind the bars.",
+    "lemon",
+    "the flames bursting through the bars and up over the box's top",
+  ),
+  car_mail_car: onFlatcar(
+    "Mail Car's car",
+    "A mail car: a flatcar carrying a giant sealed envelope standing on its long edge, its flap in the paint and its body bone white, closed with a round lemon seal.",
+    "jade",
+    "the envelope tipped up on one corner and flying open, a small sealed letter shooting out of it",
+  ),
+  car_open_her_up: onFlatcar(
+    "Open Her Up's car",
+    "A throttle car: a flatcar carrying a low valve chest with a big spoked wheel on its side and a short pale steel throttle pipe angled up from it, capped with a round lid.",
+    "ash",
+    "the throttle thrown wide, its pipe raised high, lemon-white sparkles round it",
+  ),
+  car_pressure_valve: onFlatcar(
+    "Pressure Valve's car",
+    "A pressure car: a flatcar carrying a fat tank lying lengthwise in pale steel bands, a big spoked valve wheel on its side and a small valve box on top.",
+    "jade",
+    "the valve wheel spun round and a puff of pale blue steam blowing from the valve box",
+  ),
+  car_ram: onFlatcar(
+    "Steer Into It's car",
+    "A battering-ram car: a flatcar carrying a heavy ram, a square block at the back driving a thick pale steel piston into a square head at the front with a round lemon boss.",
+    "azure",
+    "the ram shoved hard forward toward screen-left, a lemon-white flash at its front",
+  ),
+  car_rivet_gun: onFlatcar(
+    "Rivet Gun's car",
+    "A rivet-gun car: a flatcar carrying a giant rivet gun on a slate cradle, its long pale steel barrel pointing toward screen-left and a lemon grip at its back.",
+    "azure",
+    "a lemon-white flash at the muzzle as it fires",
+  ),
+  car_scalding_jet: onFlatcar(
+    "Scalding Jet's car",
+    "A steam-jet car: a flatcar carrying a round boiler drum with a round pressure gauge and a short stack, and a long pale steel nozzle angled forward and up toward screen-left with a wide mouth.",
+    "azure",
+    "a jet of pale blue steam blasting from the nozzle's mouth",
+  ),
+  // Codex's first pass gave the arm a raspberry band; raspberry is the Devil's alone (the packet, "Raspberry is the
+  // Devil's"), so the band is plum here and `char.car_semaphore.*` is to be painted again (2026-12-15).
+  car_semaphore: onFlatcar(
+    "Semaphore's car",
+    "A signal car: a flatcar carrying a short slate signal post with a long semaphore arm across it, held level on a round jade pivot, with one deep plum band near the arm's end.",
+    "bone",
+    "the arm swung down to a slant, its pivot lamp lit lemon-white, lemon-white sparkles round it",
+  ),
+  car_spark_shower: onFlatcar(
+    "Spark Shower's car",
+    "A spark-thrower car: a flatcar carrying a low housing with a lemon band and, over it, a half-round fan of slate iron vanes.",
+    "ash",
+    "pale blue flames spraying up between the fanned vanes",
+  ),
+  car_stokers_pride: onFlatcar(
+    "Stoker's Pride's car",
+    "A stoker's car: a flatcar carrying an iron box with one wide window, in which a pale steel coal shovel stands in a small pale blue fire.",
+    "lemon",
+    "the fire roaring up round the shovel and out of the window, pale blue with lemon hearts",
+  ),
+  car_whistle_stop: onFlatcar(
+    "Whistle Stop's car",
+    "A whistle car: a flatcar carrying three tall whistle chimes of different heights side by side on one long lemon base.",
+    "azure",
+    "a puff of pale blue steam blowing from the chime at the back",
+  ),
+  // The two junk cards, laid as dead cars (architect T7 r1 p0, "look"): no picture yet; the client draws the bare
+  // flatcar with the card's chip until one is painted.
+  car_cinder: deadCar("A Cinder laid as a car", "heaped with dead grey cinders and lumps of clinker, cold and dull, a faint smoke-lilac sheen on the ash"),
+  car_ear_tag: deadCar("The Ear Tag laid as a car", "with one giant plain lemon-yellow plastic cattle ear tag lying flat across its deck, lashed down with rope, nothing written on it"),
 };
 
 const ENGINE_LOOK =
   "The Devil's own steam locomotive and its coal tender, coupled, side-on in exact profile facing screen-left, the whole engine in frame from the tip of the cowcatcher at the left to the back of the tender at the right: a long, tall nineteenth-century American steam locomotive with a big cowcatcher at the front, a big square headlamp on the smokebox, a tall flared smokestack, a long boiler with a steam dome and a sand dome, a bell, four large spoked driving wheels in a row joined by one long connecting rod, and two small leading wheels. Behind the boiler, where a cab would be, is an open footplate: a flat, bare iron deck at the height of the top of the driving wheels, completely open on the near side from the deck up to the roof, with no wall, no door, no window and no railing on the near side, under a curved roof held up by four slim iron corner posts. The deck is long and tall enough for a cow to stand on it, and it is empty: nobody and nothing stands on it. Behind the footplate a low tender heaped with coal, on two small four-wheeled trucks. All the wheels sit on one straight line along the bottom. No face on the smokebox, no legs, no driver, no smoke, no steam, no rails";
 
+// T7 r2 looker-rules 10 (LN310, LN313): CowTrain's mark stands where the railway would paint it, on the engine Daisy
+// stole from it; until now it stood on the title page alone.
 const ENGINE_PAINT =
-  "Its iron is a glossy, muted slate: a dark greyish blue that reads as black at a distance but is never near black, its tops and curves catching long pale steel-grey highlights. Its four big driving wheels are painted a deep cool raspberry pink (a bluish crimson-pink, never scarlet, never orange-red) with pale steel rims; its connecting rod, rails, bands and cowcatcher are pale steel; its headlamp glass glows lemon-white; the tender's side carries one fine raspberry lining stripe.";
+  "Its iron is a glossy, muted slate: a dark greyish blue that reads as black at a distance but is never near black, its tops and curves catching long pale steel-grey highlights. Its four big driving wheels are painted a deep cool raspberry pink (a bluish crimson-pink, never scarlet, never orange-red) with pale steel rims; its connecting rod, rails, bands and cowcatcher are pale steel; its headlamp glass glows lemon-white; the tender's side carries one fine raspberry lining stripe and, in its middle, the railway's mark painted small in cream with a plum outline: a cow's head seen from the front with two short horns and three speed lines trailing from it, the mark of the CowTrain logo, with no lettering.";
+
+/**
+ * The bosses that are machines, painted as vehicles (their words written from Codex's first pass), each with its contact
+ * frame (the pose plan's boss role; the packet, "Motion": the Hangman's hook on the back car, the Town's newest model).
+ */
+type Machine = { readonly name: string; readonly kind: string; readonly act: number; readonly look: string; readonly poses: Readonly<Record<"idle" | "attack" | "hit" | "contact", string>> };
+const MACHINES: Readonly<Record<string, Machine>> = {
+  hangman: {
+    name: "The Hangman Express",
+    kind: "a rival steam locomotive and its driver",
+    act: 1,
+    look: "The Hangman Express, a rival steam locomotive and its coal tender, side-on in exact profile facing screen-left: a long Gothic nineteenth-century locomotive of glossy charcoal slate, with a tall ornate stack, a square headlamp with a round lemon-white lens, a slanted cowcatcher, small pointed finials on its domes, five big spoked driving wheels painted a deep cool raspberry pink with pale steel rims, and an open cab under a roof held up by a row of slim pointed arches; a low tender heaped with coal behind it. In its cab stands its driver, the Hangman, a tall thin devil in a long charcoal coat and a tall charcoal hat with a raspberry band, holding a raspberry ledger. It carries no noose anywhere. No face on the smokebox, no legs",
+    poses: {
+      idle: "running at full steam toward screen-left, a plume of white steam trailing back from its stack, its driver standing in the cab with his ledger",
+      attack: "the contact frame of a charge: surging forward toward screen-left with a great plume of white steam from its stack, its driver leaning into the run",
+      hit: "struck from screen-left: rocked back on its wheels, the steam from its stack knocked flat, its driver thrown back against a post of the cab",
+      contact: "the contact frame of the theft: at full steam toward screen-left, its whistle blowing a long plume of white steam, its driver leaning far out of the cab with one long arm pointing back toward screen-right at the car he means to take, his ledger open in the other hand",
+    },
+  },
+  hook_car: {
+    name: "Hook Car",
+    kind: "the Hangman Express's crane car",
+    act: 1,
+    look: "The Hangman Express's crane car: a flatcar with a tall pale steel lattice crane at its back end, its long jib raised toward screen-left, a big spoked winch wheel at its foot and a smaller pulley at the jib's top, and a heavy pale steel hook hanging from the jib's end on a short raspberry block; the crane's base is banded in deep cool raspberry pink. A hook, never a noose",
+    poses: {
+      idle: "at rest on its line, the jib raised high toward screen-left and the big hook hanging open",
+      attack: "the contact frame of a swing: the jib swung low and forward toward screen-left at full reach, the hook thrust out ahead of it",
+      hit: "struck from screen-left: the crane rocked back, its jib thrown up and back, the hook swinging wild",
+      contact: "the contact frame of the grab: the jib swung far out toward screen-left and down, the big hook dropped low and closed hard round a car's coupling just out of the picture, the cable drawn taut, lemon-white sparks at the hook's point",
+    },
+  },
+  company_town: {
+    name: "The Company Town",
+    kind: "a whole works town on wheels",
+    act: 2,
+    look: "The Company Town, a whole works town on wheels, side-on in exact profile facing screen-left: three sheds with peaked slate roofs in a row on one long chassis banded in deep cool raspberry pink, each shed with a row of round-topped windows lit pale blue, tall pale steel chimneys with raspberry bands, a lemon loudspeaker horn at each end, rolling on three great iron wheels as tall as the sheds; in the hub of each of the two biggest wheels an ox is seen walking the wheel. No face anywhere",
+    poses: {
+      idle: "rolling along toward screen-left, white steam rising from its chimneys, its windows lit pale blue",
+      attack: "the contact frame of a blast: every chimney blowing a big puff of pale blue smoke at once, its windows flaring lemon-white, its loudspeakers turned toward screen-left",
+      hit: "struck from screen-left: rocked back on its great wheels, its chimneys knocked askew, its windows gone dim",
+      contact: "the contact frame of a delivery: a wide door in the side of its front shed flung open and a small new works machine on rail wheels rolling out of it down a short ramp toward screen-left, white steam puffing from every chimney",
+    },
+  },
+};
 
 export const art: GameArt = {
   world: WORLD,
@@ -142,6 +378,19 @@ export const art: GameArt = {
       height: 0.6,
       poses: {
         idle: "standing in three-quarter view facing screen-right, leaning on the upright shovel with both hands, looking up, unimpressed",
+      },
+    },
+    // T7 r2 first-timer 17: the Cash Cow spoke the shop's line and was never pictured.
+    trader: {
+      name: "The Cash Cow",
+      kind: "the Cash Cow, a dairy cow who keeps a shop on a railway handcar",
+      noun: "cow",
+      look: "A plump, sleek, well-fed dairy cow on four legs, black and white, with a little gold ring through one ear, a bright cream apron tied round her middle and a small pair of half-moon spectacles on her nose. Beside her stands a low railway handcar heaped with wooden crates and a cash box. She is plainly a real cow drawn in a painted style: never standing upright, no hands",
+      from: "idle",
+      facing: "right",
+      height: 1,
+      poses: {
+        idle: "standing side-on facing screen-right beside her handcar, looking over her spectacles with a shrewd, friendly look",
       },
     },
     herd: {
@@ -201,14 +450,48 @@ export const art: GameArt = {
     },
     // The engine and each car are figures of the stage: the shell stands each by its feet and its height, so a car
     // coupling on, firing and leaving are the stage's own beats. Their pictures are made below (`vehicles`), in a
-    // vehicle's own words; these rows give the finals their facing and their pixels.
+    // vehicle's own words; these rows give the finals their facing and their pixels, and the handoff their words.
     engine: { name: "The engine", kind: "the Devil's own steam locomotive and its tender", look: ENGINE_LOOK, from: "idle", wide: true, facing: "left", height: 1.1, poses: { idle: "at rest on the line, side-on" } },
     engine_gothic: { name: "The engine, one step beyond", kind: "the Devil's own steam locomotive and its tender", look: ENGINE_LOOK, from: "idle", wide: true, facing: "left", height: 1.15, poses: { idle: "at rest on the line, side-on" } },
-    // The Devil riding, Act 3's boss, as tall as the engine (story 3.2): his pictures are made below (`rider`).
-    devil_rider: { name: "The Devil riding", kind: "the Devil on his horse", look: DEVIL, from: "idle", wide: true, act: 3, height: 1.9, poses: { idle: "galloping", attack: "reaching", hit: "rearing" } },
+    // The Devil riding, Act 3's boss: `devil` is the content's (The Devil Himself), `devil_rider` the style's sample of
+    // him. Both wear the new black coat (LN279, finding 2). Their pictures are made below (`rider`).
+    devil: { name: "The Devil riding", kind: "the Devil on his horse", look: DEVIL_COATED, from: "idle", wide: true, act: 3, height: 1.9, poses: { idle: "galloping", attack: "reaching", hit: "rearing", contact: "his hand on the footplate" } },
+    devil_rider: { name: "The Devil riding", kind: "the Devil on his horse", look: DEVIL_COATED, from: "idle", wide: true, act: 3, height: 1.9, poses: { idle: "galloping", attack: "reaching", hit: "rearing" } },
+    ...Object.fromEntries(Object.entries(MACHINES).map(([id, m]) => [id, { name: m.name, kind: m.kind, look: m.look, from: "idle" as const, wide: true, act: m.act, poses: m.poses }])),
     ...Object.fromEntries(
-      Object.entries(CARS).map(([id, c]) => [id, { name: c.name, kind: "a railway car", look: c.what, from: "idle" as const, wide: true, facing: "left" as const, height: 0.9, poses: { idle: "at rest on the line, side-on", ...(c.firing === undefined ? {} : { attack: c.firing }) } }]),
+      Object.entries(CARS).map(([id, c]) => [id, { name: c.name, kind: "a railway car", look: c.what, from: "idle" as const, wide: true, facing: "left" as const, height: 0.9, poses: { idle: "at rest on the line, side-on", ...(c.firing === undefined ? {} : { attack: `at work: ${c.firing}` }) } }]),
     ),
+  },
+  places: {
+    // The three acts' places (story 5.2). Each is painted into `raw/<style>/painted/`;
+    // `art-runs/yard-last-train/style/night-line/compose/plates.py` puts its horizon on the rail's row and draws the
+    // roadbed and the rail, and writes the plate the finals finish (the packet, "Each place").
+    "bg/low_country/line": {
+      act: 1,
+      scene:
+        "The Low Country, the bottom of Cow Hell. Along the horizon, long rows of empty cattle pens and stockyard fences in plum-violet silhouette, a few dead trees, and small clean pale blue branding fires burning like gas flames on posts. In the sky, enormous dark riders on horseback, as tall as hills, half lost in violet smoke, and a small lime-green full moon high up near the top of the picture. The moon is a third of the way down the sky, well clear of the top edge. The lower third of the sky, down to the horizon, pales to a clear cold blue, the light of the branding fires; nothing in the sky is pink or rose. The ground below the horizon is a soft sage green, the colour of dead grass, plainly green and not grey, with a few bone-pale patches of dust.",
+      // The first painting's ground was bone grey and its sky violet to the horizon: a fight on it held 2.5 hues, two
+      // of them the sky's (the art check's screens line asks 3.83). The second painting put the moon at the picture's
+      // top edge, behind the run bar. The third's rose band at the horizon is the Devil's raspberry (L58; LN279, T6
+      // referee finding 4, 2026-12-15): to be painted a fourth time from it, set aside as r3.
+      repaint: {
+        from: "bg.low_country.line.r3.png",
+        change: "the wide band of rose pink low in the sky, down to the horizon, is a clear cold blue, the light of the branding fires, and nothing in the sky or the smoke is pink, rose or magenta; nothing else changes",
+      },
+    },
+    "bg/steerworks/flats": {
+      act: 2,
+      scene:
+        "The Steerworks, the Devil's works on the slag flats. Along the horizon, foundries, rolling mills, cranes and tall chimneys stacked like haystacks in iron-blue silhouette, their furnace mouths burning blue-white, with white steam rising from them. A huge lime-green full moon sits exactly on the horizon behind the works, half of it showing, its light catching the edges of the steam. Far off, a whole town of chimneys and sheds rolls along on great iron wheels as tall as houses. The ground below the horizon is pale blue-green slag with a few dark cinder ruts.",
+    },
+    "bg/over_the_moon/trestles": {
+      act: 3,
+      scene:
+        "Over the Moon, the high range at the rim of Cow Hell, so high that the moon is below it. Along the horizon, far canyon rims of violet rock, with pale rose and lemon first light along the farthest rim, and one far wooden trestle bridge burning with tall lemon-white flames. In the sky, enormous dark riders on horseback, as tall as hills, half lost in green smoke. There is no moon in the sky. The ground below the horizon is a level shelf of pale ash-grey grass and violet rock, and from a wide crack in it just under the horizon a strong lime-green glow shines upward, as if a huge moon were below the ground.",
+    },
+    // Each fight's own place (the content's `bg/case/<id>`): its act's place, the same sky, moon and ground, with one
+    // thing of its own on the horizon (the story's scene of that fight). No picture yet; the client draws the act's.
+    ...casePlaces(),
   },
   panels: {
     // The home between fights: the cab, shown whole, with Daisy and Clinker standing in it. A picture shown whole and
@@ -217,43 +500,106 @@ export const art: GameArt = {
     home_cab: {
       act: 1,
       scene:
-        "The inside of the cab of the Devil's steam locomotive, seen side-on, a cosy cramped iron room at night: on the left the round firebox door in the back of the boiler, half open, its fire glowing lemon-white; gauges, valves and a long throttle lever on the boiler's back; a whistle cord hanging from the roof; on the right wall a large printed railroad chart pinned up beside a window, and a long charcoal frock coat hanging on an iron hook; through the windows a violet night sky glowing rose low down. The iron walls are deep slate blue with raspberry-pink lining stripes, the wooden floor pale ash. Nobody is in the cab.",
-      // Painted twice from draft-1's cab: the first repaint moved the fittings up and took the lining to raspberry; the
-      // home's screen still read busier where the two stand than the art check's screens line, so the second calms it.
+        "The inside of the cab of the Devil's steam locomotive, seen side-on, a cosy cramped iron room at night: on the left the round firebox door in the back of the boiler, half open, its fire glowing lemon-white; gauges, valves and a long throttle lever on the boiler's back; a whistle cord hanging from the roof; on the right wall a large printed railroad chart pinned up beside a window, and the Devil's long charcoal frock coat hanging on an iron hook, wholly inside the picture; through the windows a violet night sky paling to a cold blue low down. The iron walls are deep slate blue with pale steel lining stripes, the wooden floor pale ash. Nothing in the cab is pink or rose. Nobody is in the cab.",
+      // Painted twice from draft-1's cab: the first repaint moved the fittings up; the home's screen still read busier
+      // where the two stand than the art check's screens line, so the second calmed it. Its raspberry lining and rose
+      // sky made the Devil's colour the cab's light (L58; LN279, T6 referee findings 4 and 10, 2026-12-15): to be
+      // painted a third time from the second, set aside as r2.
       repaint: {
-        from: "home_cab.r1.png",
+        from: "home_cab.r2.png",
         change:
-          "the whole lower two thirds of the picture is plain and calm: a wide bare floor of pale ash planks drawn with only three long plank lines, and above it a plain, smooth slate-blue wall with no rivets, no pipes and no panel lines; the firebox door is one plain round door with no rivets round it and no pipes under it, and the lever beside it is one simple shape; the coat is one simple shape with no buttons; the windows show a clear jade-green and rose dawn sky",
+          "the raspberry-pink lining stripes on the walls and round the windows are pale steel grey; the windows show a violet night sky paling to a cold blue low down, with no pink or rose anywhere; the frock coat on its hook is a deep charcoal slate, not violet, and hangs wholly inside the picture, clear of the right edge; nothing else changes",
       },
     },
-    // The intro's first picture (story 8.1), draft-1's picture, carried: the owner's first clause is its caption.
+    // The intro's first picture (story 8.1), draft-1's picture, carried: the owner's first clause is its caption. Its
+    // last light was rose, Act 1's sky's (LN279, finding 4, 2026-12-15): to be painted again from it, set aside as r1.
     intro_road: {
       act: 1,
       scene:
-        "The first picture of the story, the road down. Night. A long dusty road winds down a canyon toward a violet glow far below. A long line of cattle walks down it nose to tail, driven by enormous dark riders on horseback, as tall as the canyon walls, whose hats are lost in violet smoke. Near the front of the line, a brown-and-white dairy cow with a lemon-yellow ear tag is turned half round, looking back up the road at the last pale rose light on the rim above. The cattle are all real cattle, on four legs.",
+        "The first picture of the story, the road down. Night. A long dusty road winds down a canyon toward a violet glow far below. A long line of cattle walks down it nose to tail, driven by enormous dark riders on horseback, as tall as the canyon walls, whose hats are lost in violet smoke. Near the front of the line, a brown-and-white dairy cow with a lemon-yellow ear tag is turned half round, looking back up the road at the last cold blue light on the rim above. Nothing in the sky is pink or rose. The cattle are all real cattle, on four legs.",
       cast: [{ file: "sheet.player.png", who: "Daisy, a brown-and-white dairy cow" }],
+      repaint: { from: "intro_road.r1.png", change: "the last light on the rim and the glow in the smoke are a cold blue and violet, with no pink, rose or magenta anywhere; nothing else changes" },
     },
-    // Act 1's midpoint (story 7.1): he rides up beside the cab. The train heads screen-left, as in every fight.
-    devil_rides_up: {
+    // The intro's second picture (story 8.1, a1-intro: "the Devil's desk at the foot of the road"), where he takes her
+    // name (T7 r1 p1, looker-rules 2, 2026-12-15). No picture yet.
+    devil_desk: {
       act: 1,
       scene:
-        "Side-on, a long slate-blue steam locomotive with raspberry-pink driving wheels runs toward screen-left across pale dust and grey-green dead grass, under a deep violet dusk sky that glows rose along the horizon, with a small lime-green full moon high up. A brown-and-white dairy cow with a lemon-yellow ear tag stands on the engine's open footplate, looking round at the rider. Beside the footplate, on the near side, a very tall gentleman rides a huge charcoal horse at a gallop toward screen-left, keeping pace, touching the brim of his wide hat to her with two fingers and smiling politely; he is in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his hat. The cow keeps her own cream and cocoa-brown colours and the man his white, raspberry and charcoal: the violet of the dusk stays in the sky and the dust. The ground is bare: no bones, no skulls, no fences near.",
+        "The second picture of the story, the foot of the road down. Night, under a violet sky paling to a cold blue low down. At the bottom of the canyon road a tall plain wooden clerk's desk stands in the open dust under one hanging lantern, a huge open ledger on it. Behind the desk, a very tall gentleman in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat, writes in the ledger with a long pen, looking up politely. In front of the desk stands a brown-and-white dairy cow with a lemon-yellow ear tag, side-on, looking at him. Behind her, the line of cattle waits on the road, nose to tail. Nothing in the sky is pink or rose. The cattle are all real cattle, on four legs.",
       cast: [
         { file: "sheet.player.png", who: "Daisy, a brown-and-white dairy cow" },
         { file: "char.villain.idle.png", who: "the Devil, a very tall gentleman in shirtsleeves and a wide hat" },
+      ],
+    },
+    // Act 1's midpoint (story 7.1): he rides up beside the cab, in his shirtsleeves. The train heads screen-left, as in
+    // every fight. Its rose horizon is Act 1's sky's (LN279, finding 4, 2026-12-15): to be painted again, set aside as r1.
+    devil_rides_up: {
+      act: 1,
+      scene:
+        "Side-on, a long slate-blue steam locomotive with raspberry-pink driving wheels runs toward screen-left across pale dust and grey-green dead grass, under a deep violet dusk sky that pales to a cold blue along the horizon, with a small lime-green full moon high up. A brown-and-white dairy cow with a lemon-yellow ear tag stands on the engine's open footplate, looking round at the rider. Beside the footplate, on the near side, a very tall gentleman rides a huge charcoal horse at a gallop toward screen-left, keeping pace, touching the brim of his wide hat to her with two fingers and smiling politely; he is in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his hat. The cow keeps her own cream and cocoa-brown colours and the man his white, raspberry and charcoal: the violet of the dusk stays in the sky and the dust, and nothing in the sky or the smoke is pink or rose. The ground is bare: no bones, no skulls, no fences near.",
+      cast: [
+        { file: "sheet.player.png", who: "Daisy, a brown-and-white dairy cow" },
+        { file: "char.villain.idle.png", who: "the Devil, a very tall gentleman in shirtsleeves and a wide hat" },
+        { file: "char.engine.idle.png", who: "the locomotive", place: true },
+      ],
+      repaint: { from: "devil_rides_up.r1.png", change: "the sky low down along the horizon and the smoke are a cold blue and violet, with no pink, rose or magenta anywhere; nothing else changes" },
+    },
+    // Act 1's close, *Till the Cows Come Home* (story 8.2): the seam's picture (`scene/a1-close`). No picture yet.
+    a1_close: {
+      act: 1,
+      scene:
+        "Side-on at night, a long slate-blue steam locomotive with raspberry-pink driving wheels and its train of cars runs toward screen-left across pale dust and grey-green dead grass, under a deep violet sky that pales to a cold blue along the horizon. A brown-and-white dairy cow with a lemon-yellow ear tag stands on the engine's open footplate. An old brown ox with long horns and a broken half of a wooden yoke on his neck sits on the roof of the last car, looking back. Far behind them, at the right of the picture, a rival black locomotive lies on its side in a gully, the big hook of its crane car hanging empty. Beside the footplate a very tall gentleman rides a huge charcoal horse at a gallop toward screen-left, in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat, speaking down to the cow. Far ahead, at the left of the picture, the sky over the horizon glows blue-white with distant furnaces.",
+      cast: [
+        { file: "sheet.player.png", who: "Daisy, a brown-and-white dairy cow" },
+        { file: "char.villain.idle.png", who: "the Devil, a very tall gentleman in shirtsleeves and a wide hat" },
+        { file: "char.engine.idle.png", who: "the locomotive", place: true },
+      ],
+    },
+    // Act 2's close, *Shift's Over* (story 8.3): the first picture of him in his new black coat (LN279, finding 2). No
+    // picture yet.
+    a2_close: {
+      act: 2,
+      scene:
+        "Side-on at night on the pale slag flats under an iron-blue sky full of white steam. At the right of the picture the Company Town, a whole town of sheds and chimneys on great iron wheels, has sat down in the slag like a tired animal, its furnaces going dark. Oxen climb out of its great wheels and walk toward the train. In front, a long slate-blue steam locomotive with raspberry-pink driving wheels and its cars run toward screen-left; on the roof of the last car two old brown oxen sit side by side, each with half of one broken wooden yoke on his neck. On a low ridge on the horizon, a very tall gentleman sits a huge charcoal horse, watching without a word, in a new long black frock coat of deep charcoal slate open over a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat; his long shadow reaches all the way down the slag to the line.",
+      cast: [
+        { file: "char.villain.idle.png", who: "the Devil, a very tall gentleman, here in a new long black frock coat over his waistcoat" },
         { file: "char.engine.idle.png", who: "the locomotive", place: true },
       ],
     },
     // Act 3's opening (story 7.3): the owner's own sentence in one picture (LN221). From draft-2's panel, in this style.
+    // He wears his new black coat from Act 2's close (LN279, finding 2, 2026-12-15): to be painted again, set aside as r1.
     act3_open: {
       act: 3,
       scene:
-        "Side-on and from a little below, a long slate-blue steam locomotive with raspberry-pink driving wheels thunders toward screen-left across a tall wooden trestle bridge high over a canyon of violet rock, sparks streaming back from its stack. The trestle behind it is on fire: tall lemon-white flames with pale lime edges climb its timbers at the right of the picture. A huge lime-green full moon hangs below the bridge, down in the canyon, shining up through the trestle's timbers. The night sky is a deep bottle green, with pale rose and lemon first light along a far rim. Beside the engine, galloping in the air level with its footplate and as tall as the engine itself, an enormous gentleman on an enormous charcoal horse rides toward screen-left, one long arm reaching out for the footplate; he is in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat. A brown-and-white dairy cow with a lemon-yellow ear tag stands on the engine's open footplate, facing forward, not looking at him. Far off in the green smoke, enormous dark riders on horseback, as tall as hills.",
+        "Side-on and from a little below, a long slate-blue steam locomotive with raspberry-pink driving wheels thunders toward screen-left across a tall wooden trestle bridge high over a canyon of violet rock, sparks streaming back from its stack. The trestle behind it is on fire: tall lemon-white flames with pale lime edges climb its timbers at the right of the picture. A huge lime-green full moon hangs below the bridge, down in the canyon, shining up through the trestle's timbers. The night sky is a deep bottle green, with pale rose and lemon first light along a far rim. Beside the engine, galloping in the air level with its footplate and as tall as the engine itself, an enormous gentleman on an enormous charcoal horse rides toward screen-left, one long arm reaching out for the footplate; he wears a new long black frock coat of deep charcoal slate open over a raspberry-pink waistcoat, its tails flying, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat. A brown-and-white dairy cow with a lemon-yellow ear tag stands on the engine's open footplate, facing forward, not looking at him. Far off in the green smoke, enormous dark riders on horseback, as tall as hills.",
       cast: [
         { file: "sheet.player.png", who: "Daisy, a brown-and-white dairy cow" },
-        { file: "char.villain.idle.png", who: "the Devil, a very tall gentleman in shirtsleeves and a wide hat" },
+        { file: "char.villain.idle.png", who: "the Devil, a very tall gentleman, here in a new long black frock coat over his waistcoat" },
         { file: "char.engine.idle.png", who: "the locomotive", place: true },
       ],
+      repaint: { from: "act3_open.r1.png", change: "the gentleman on the horse wears a new long black frock coat of deep charcoal slate, open over his raspberry-pink waistcoat, its tails flying out behind him, in place of his white shirtsleeves; nothing else changes" },
+    },
+  },
+  // 2026-12-15, T7 r1 verifier finding 9 (LN305, "a similar logo but cow-themed"): the title's mark was a lightning bolt,
+  // the one mark of the three with nothing of a cow; its words now ask for the engine's front with a cow's horns.
+  // The title's mark and the world's two (LN305, LN311, LN312, LN313; LN375: Codex's first pass, sources in
+  // `yard/games/last-train/art/marks/`). Each in the look of a transit agency's wordmark, in its own lettering and its
+  // own mark, copying neither Caltrain's nor Caltrans's artwork.
+  logos: {
+    last_train: {
+      name: "Last Train",
+      subject:
+        "the words LAST TRAIN in heavy slanted capitals, lemon yellow with a thick deep plum outline and a deep plum drop shadow, led by one simple mark in the same lemon and plum: a locomotive's front seen head-on, round smokebox door and headlamp, with a pair of short curved cow's horns on its smokebox, in the look of a transit agency's wordmark: its own lettering and its own mark",
+    },
+    cowtrain: {
+      name: "CowTrain",
+      subject:
+        "the word COWTRAIN in heavy slanted capitals, cream white with a thick deep plum outline and a deep plum drop shadow, led by one simple mark: a cow's head seen from the front with two short horns, three speed lines trailing from it, in cream and plum; a railway's wordmark in its own lettering and its own mark",
+    },
+    cowtrans: {
+      name: "CowTrans",
+      subject:
+        "the word COWTRANS in heavy slanted capitals, mint jade with a thick deep plum outline and a deep plum drop shadow, led by one simple mark: a shield holding a T whose crossbar curves up at both ends like a pair of horns, in mint jade and plum; a roads authority's wordmark in its own lettering and its own mark",
     },
   },
   // The finals' hero is Daisy, a cow: her idle stands 0.24 of a plate's height on the finals' canvas (452 px), which
@@ -262,59 +608,59 @@ export const art: GameArt = {
 };
 
 /**
- * The three places, one an act (story 5.2). The generator's picture goes to `raw/<style>/painted/`;
- * `art-runs/yard-last-train/style/night-line/compose/plates.py` puts its horizon on the rail's row and draws the
- * roadbed and the rail, and writes the plate the finals finish (the packet, "The places").
+ * Each fight's place: its act's place with one thing of its own on the horizon, from the story's scene of that fight
+ * (`bible/story.ts`; the architect T7 r1 p0, "look"). Nothing stands on the ground and no figure is in it: the fight's
+ * foes are figures of their own.
  */
-const PLACES: Readonly<Record<string, { readonly act: number; readonly scene: string; readonly repaint?: Repaint }>> = {
-  "bg/low_country/line": {
-    act: 1,
-    scene:
-      "The Low Country, the bottom of Cow Hell. Along the horizon, long rows of empty cattle pens and stockyard fences in plum-violet silhouette, a few dead trees, and small clean pale blue branding fires burning like gas flames on posts. In the sky, enormous dark riders on horseback, as tall as hills, half lost in violet smoke, and a small lime-green full moon high up near the top of the picture. The moon is a third of the way down the sky, well clear of the top edge. The lower third of the sky, down to the horizon, is a wide band of clear rose pink. The ground below the horizon is a soft sage green, the colour of dead grass, plainly green and not grey, with a few bone-pale patches of dust.",
-    // The first painting's ground was bone grey and its sky violet to the horizon: a fight on it held 2.5 hues, two
-    // of them the sky's (the art check's screens line asks 3.83). Painted again from it, the place the same.
-    // The second painting put the moon at the picture's top edge, behind the run bar: painted a third time from it.
-    repaint: {
-      from: "bg.low_country.line.r2.png",
-      change: "the small lime-green full moon sits lower in the sky, a third of the way down from the top edge to the horizon, well clear of the top edge, in the left half of the picture; nothing else changes",
-    },
-  },
-  "bg/steerworks/flats": {
-    act: 2,
-    scene:
-      "The Steerworks, the Devil's works on the slag flats. Along the horizon, foundries, rolling mills, cranes and tall chimneys stacked like haystacks in iron-blue silhouette, their furnace mouths burning blue-white, with white steam rising from them. A huge lime-green full moon sits exactly on the horizon behind the works, half of it showing, its light catching the edges of the steam. Far off, a whole town of chimneys and sheds rolls along on great iron wheels as tall as houses. The ground below the horizon is pale blue-green slag with a few dark cinder ruts.",
-  },
-  "bg/over_the_moon/trestles": {
-    act: 3,
-    scene:
-      "Over the Moon, the high range at the rim of Cow Hell, so high that the moon is below it. Along the horizon, far canyon rims of violet rock, with pale rose and lemon first light along the farthest rim, and one far wooden trestle bridge burning with tall lemon-white flames. In the sky, enormous dark riders on horseback, as tall as hills, half lost in green smoke. There is no moon in the sky. The ground below the horizon is a level shelf of pale ash-grey grass and violet rock, and from a wide crack in it just under the horizon a strong lime-green glow shines upward, as if a huge moon were below the ground.",
-  },
-};
+function casePlaces(): Readonly<Record<string, { readonly act: number; readonly scene: string }>> {
+  const act: Readonly<Record<number, string>> = {
+    1: "the Low Country, the bottom of Cow Hell: a violet dusk sky paling to a clear cold blue along the horizon, nothing in it pink or rose, a small lime-green full moon a third of the way down the sky, stockyard fences and small pale blue branding fires in plum-violet silhouette along the horizon, and below the horizon soft sage-green dead grass with a few bone-pale patches of dust.",
+    2: "the Steerworks, the Devil's works on the slag flats: an iron-blue sky with white steam, foundries, cranes and chimneys in iron-blue silhouette along the horizon with their furnace mouths burning blue-white, a huge lime-green full moon half risen on the horizon, and below the horizon pale blue-grey slag with a few dark cinder ruts.",
+    3: "Over the Moon, the high range at the rim of Cow Hell: a deep bottle-green sky with green smoke, no moon in the sky, far canyon rims of violet rock along the horizon, and below the horizon a level shelf of pale ash-grey grass and violet rock with a lime-green glow shining up from a crack just under the horizon.",
+  };
+  const own: Readonly<Record<string, readonly [number, string]>> = {
+    a1_gate: [1, "At the left of the picture, ahead of the line, the tall timber arch of the stockyard gate stands on the horizon, its two great gates swung half shut."],
+    a1_heelers: [1, "Long low kennel sheds and a dog run stand behind the fences, with a long trail of dust kicked up along the horizon."],
+    a1_rustlers: [1, "A rustlers' camp stands far off by a dry creek bed: three low tents, a ring of stones round a small pale blue fire and a line of empty corral posts."],
+    a1_inspector: [1, "A long low brand office stands on the horizon with one lit window, a tall branding post outside it and a row of pale blue branding fires beside it."],
+    a1_hangman: [1, "A tall iron railway crane stands on a siding on the horizon, an empty hook hanging from its jib, and a line of telegraph poles runs along the horizon beside it."],
+    a2_gang: [2, "Stacks of rails and ties are piled along the horizon beside a pile driver's tall frame and a gang's row of low tents, all in iron-blue silhouette."],
+    a2_committee: [2, "A tall works office with a long row of lit windows and a clock tower stands on the horizon, and loudspeakers on tall poles stand in a row along it."],
+    a2_repo: [2, "A repossession yard stands on the horizon behind a tall iron fence and a locked gate: stacked wheels, boilers and pieces of seized machines under a crane."],
+    a2_town: [2, "The deep wheel ruts of the Company Town cross the far slag toward the horizon, where a huge iron shed, the Town's berth, stands open and empty."],
+    a3_ties: [3, "Far ahead, at the left of the picture, a long low fire burns along the horizon, lemon-white with pale lime edges, its smoke streaming back across the sky."],
+    a3_outriders: [3, "Riders' cairns stand on the far canyon rims, and one signal fire burns lime-green on a butte, its smoke trailing."],
+    a3_coyotes: [3, "Coyote dens show in the far canyon walls, dark holes under overhangs of violet rock."],
+    a3_drovers: [3, "The green smoke is thick here and hides the farthest rims, and in it enormous dark riders on horseback, as tall as hills, are close."],
+    a3_devil: [3, "Far ahead, at the left of the picture, a gap in the farthest rim shines with lemon and pale lime first light, and a cattle guard's pale bars glint across it."],
+  };
+  return Object.fromEntries(Object.entries(own).map(([id, [a, words]]) => [`bg/case/${id}`, { act: a, scene: `${words} The rest is its act's place, ${act[a]}` }]));
+}
 
-/** The Devil's model figure, passed to the pictures that show him. */
+/** The Devil's model figure, passed to the pictures that show him riding. */
 const DEVIL_RIDER_REFERENCE =
-  "The reference image is a full-length figure of this gentleman on foot. Paint the same man, matching his face, moustache, hat, horns, clothes, colours and proportions exactly, now on horseback as described below. This is a new image, not an edit of the reference.";
+  "The reference image is a full-length figure of this gentleman on foot, in his shirtsleeves. Paint the same man, matching his face, moustache, hat, horns, waistcoat, colours and proportions exactly, now in a new long black frock coat and on horseback as described below. This is a new image, not an edit of the reference.";
 
 /**
- * Cards and fittings painted ahead of the content, for the style's sample: the pool (T4, A3) has no card yet. Each
- * is dropped here when the content holds a card or relic of its id, whose brief is then `subjects/cards.json`'s. The
- * first four cards are draft-1's pictures, carried.
+ * The card pictures the tables give words to, where `art/subjects/cards.json` gives none: the style's own two, and the
+ * four carried from draft-1, which showed no car of the train (LN279, T6 referee finding 8, 2026-12-15): each shows its
+ * card's car, side-on and large, as the train carries it, and is to be painted again from these words.
  */
-const AHEAD_CARDS: Readonly<Record<string, { readonly subject: string; readonly sheets?: readonly { readonly who: string; readonly file: string }[] }>> = {
-  coal_shovel: { subject: "in the cab of a steam locomotive at night, a small soot-black imp with a jade-green neckerchief flings a big shovelful of coal into the open round firebox door, which blazes lemon-white; sparks fly; the cab's iron walls are deep slate blue" },
-  steam_hammer: { subject: "in a foundry, a huge pale steel steam hammer slams down onto a bar of lemon-white hot iron on an anvil, a burst of lemon and white sparks flying; blue-grey slag walls and white steam behind" },
-  dining_car: { subject: "a short jade-green dining car of a train at night, seen side-on from outside as it rushes along, its row of tall windows lit lemon-white from inside, and at every window the head of a cow riding along looking out at the night with her ears blown back, content. The cows are real cattle: no hands, no mugs, no clothes" },
-  runaway_boiler: { subject: "a huge riveted lemon-yellow boiler shaking on its flatcar, its safety valves screaming white steam, its seams glowing lemon-white, as the train crosses a burning wooden trestle high over a violet canyon under a lime-green moon" },
-  coupling_rod: {
-    subject:
-      "seen side-on at night, two railway cars of a moving train swap places in mid-air over the track: a bright azure-blue steam-hammer car and a bright lemon-yellow coal car arc past each other, lifted on one long pale steel coupling rod that turns like the hand of a clock, lemon-white sparks flying from its two hooks. Behind them a deep bottle-green night sky and far violet canyon rims. Only the two cars and the rod are in the picture: no locomotive, no driver, no animals and no people",
-  },
-  double_shift: {
-    subject:
-      "seen side-on at night, a bone-white flatcar carrying two big pale steel flywheels spinning so fast their spokes blur, joined by one long connecting rod, with a small bell on a post ringing between them and a ring of lemon-white sparks round each wheel. Behind it an iron-blue night sky, white steam, and far foundry chimneys in iron-blue silhouette. Only the one flatcar is in the picture: no locomotive, no driver, no animals and no people",
-  },
+const CARD_WORDS: Readonly<Record<string, string>> = {
+  coal_shovel:
+    "Coal Shovel's car, side-on and large, filling the picture: a low open wagon with bright lemon-yellow sides, heaped high with coal, lemon-white embers glowing between the lumps and a big iron coal shovel stuck upright in the heap, lemon-white sparks streaming back from it as the train rushes along. Behind it a violet Low Country night, pale blue branding fires on the far horizon. Only the one car is in the picture: no locomotive, no animals and no people",
+  steam_hammer:
+    "Steam Hammer's car, side-on and large, filling the picture: a flatcar with bright azure-blue sides carrying a tall pale steel steam-hammer frame of two girders painted azure, its heavy iron hammer head slamming down onto its anvil block in a burst of lemon-white sparks, white steam jetting from its cylinder. Behind it an iron-blue night, foundry chimneys in silhouette and white steam. Only the one car is in the picture: no locomotive, no animals and no people",
+  dining_car:
+    "Dining Car's car, side-on and large, filling the picture: a short closed passenger car with a gently curved roof and bright jade-green wooden sides, its row of tall windows lit lemon-white from inside, white tablecloths and table lamps showing through them, and nobody at any window. Behind it an iron-blue night with white steam. Only the one car is in the picture: no locomotive, no animals and no people",
+  runaway_boiler:
+    "Runaway Boiler's car, side-on and large, filling the picture: a flatcar with bright lemon-yellow sides carrying one fat riveted lemon-yellow boiler tank in pale steel bands, its seams glowing lemon-white, its safety valve screaming white steam and its gauge's needle hard over, as the train crosses a burning wooden trestle high over a violet canyon under a deep bottle-green sky. Only the one car is in the picture: no locomotive, no animals and no people",
+  coupling_rod:
+    "seen side-on at night, two railway cars of a moving train swap places in mid-air over the track: a bright azure-blue steam-hammer car and a bright lemon-yellow coal car arc past each other, lifted on one long pale steel coupling rod that turns like the hand of a clock, lemon-white sparks flying from its two hooks. Behind them a deep bottle-green night sky and far violet canyon rims. Only the two cars and the rod are in the picture: no locomotive, no driver, no animals and no people",
+  double_shift:
+    "seen side-on at night, a bone-white flatcar carrying two big pale steel flywheels spinning so fast their spokes blur, joined by one long connecting rod, with a small bell on a post ringing between them and a ring of lemon-white sparks round each wheel. Behind it an iron-blue night sky, white steam, and far foundry chimneys in iron-blue silhouette. Only the one flatcar is in the picture: no locomotive, no driver, no animals and no people",
 };
-const CARRIED_CARDS = new Set(["coal_shovel", "steam_hammer", "dining_car", "runaway_boiler"]);
+const REPAINT_CARDS: readonly string[] = ["coal_shovel", "steam_hammer", "dining_car", "runaway_boiler"];
 
 const AHEAD_RELICS: Readonly<Record<string, string>> = {
   headlamp: "a big locomotive headlamp: a square iron lamp box of muted slate blue with a round glass lens glowing lemon-white, a little chimney on top and a bracket below to bolt it onto an engine, with pale steel bolts and one raspberry-pink lining stripe",
@@ -323,7 +669,7 @@ const AHEAD_RELICS: Readonly<Record<string, string>> = {
 };
 
 /** A vehicle's picture, in a vehicle's own words, in place of the data's figure picture of the same key. */
-function vehicle(ctx: TableCtx, o: { readonly id: string; readonly pose: string; readonly lines: readonly string[]; readonly reference?: { readonly sentence: string; readonly file: string }; readonly act?: number }): Picture {
+function vehicle(ctx: TableCtx, o: { readonly id: string; readonly pose: string; readonly words?: string; readonly lines: readonly string[]; readonly reference?: { readonly sentence: string; readonly file: string }; readonly act?: number }): Picture {
   return {
     key: `char/${o.id}/${o.pose}`,
     kind: "char",
@@ -332,12 +678,13 @@ function vehicle(ctx: TableCtx, o: { readonly id: string; readonly pose: string;
     size: SIZE.landscape,
     transparent: true,
     head: [o.reference?.sentence ?? "", VEHICLE_FRAME, ...o.lines],
+    ...(o.words === undefined ? {} : { pose: o.words }),
     body: [...ctx.recipe.style("figure", o.act ?? 1, { hero: false, accent: "one small detail of the vehicle" }), ctx.recipe.spriteBackground],
     ...(o.reference === undefined ? {} : { refs: [{ raw: o.reference.file }] }),
   };
 }
 
-/** Every vehicle's pictures: the engine, the engine one step beyond (L138), and each car at rest and, where given, firing. */
+/** Every vehicle's pictures: the engine, the engine one step beyond (L138), each car at rest and, where given, at work, and the bosses that are machines. */
 function vehicles(ctx: TableCtx): readonly Picture[] {
   const out: Picture[] = [
     vehicle(ctx, { id: "engine", pose: "idle", lines: [`From ${WORLD}: ${ENGINE_LOOK}. ${ENGINE_PAINT} The roof posts of the footplate are joined at their tops by small pointed arches.`] }),
@@ -355,27 +702,33 @@ function vehicles(ctx: TableCtx): readonly Picture[] {
       ],
     }),
   ];
-  const ids = Object.keys(CARS);
-  for (const id of ids) {
-    const c = CARS[id]!;
-    // A car is painted from a car already kept, so the train is one train: the coal car, draft-1's, for every new one.
-    out.push(vehicle(ctx, { id, pose: "idle", lines: [`From ${WORLD}: ${c.what} ${CAR_BODY}`], ...(id === "car_coal_shovel" ? {} : { reference: { sentence: CAR_REFERENCE, file: "char.car_coal_shovel.idle.png" } }) }));
+  for (const [id, c] of Object.entries(CARS)) {
+    // A car is painted from a car already kept, so the train is one train: the coal car, draft-1's, for the style's
+    // cars; the bare flatcar for every car whose machine stands on its deck.
+    const base = id === "car_coal_shovel" ? {} : { reference: c.flatcar === true ? { sentence: FLATCAR_REFERENCE, file: "char.car_empty.idle.png" } : { sentence: CAR_REFERENCE, file: "char.car_coal_shovel.idle.png" } };
+    out.push(vehicle(ctx, { id, pose: "idle", lines: [`From ${WORLD}: ${c.what} ${CAR_BODY}`], ...base }));
     if (c.firing !== undefined) out.push(vehicle(ctx, { id, pose: "attack", reference: { sentence: FIRING_REFERENCE, file: `char.${id}.idle.png` }, lines: [`From ${WORLD}: ${c.what} ${CAR_BODY}`, `At work: ${c.firing}.`] }));
+  }
+  for (const [id, m] of Object.entries(MACHINES)) {
+    for (const [pose, words] of Object.entries(m.poses)) {
+      const again = pose === "idle" ? {} : { reference: { sentence: MACHINE_REFERENCE, file: `char.${id}.idle.png` } };
+      out.push(vehicle(ctx, { id, pose, words, act: m.act, lines: [`From ${WORLD}: ${m.look}.`], ...again }));
+    }
   }
   return out;
 }
 
-/** The Devil riding (Act 3's boss, story 3.2): painted from his figure on foot, so he is one man; then each pose from the rider's idle. */
-function rider(ctx: TableCtx): readonly Picture[] {
-  const who = `From ${WORLD}: the Devil riding beside the train. ${DEVIL}. He rides a huge, lean, long-legged horse at a full gallop, with a plain saddle and a saddle blanket.`;
+/** The Devil riding (Act 3's boss, story 3.2), in his new black coat: painted from his figure on foot, so he is one man; then each pose from the rider's idle. */
+function rider(ctx: TableCtx, id: "devil" | "devil_rider"): readonly Picture[] {
+  const who = `From ${WORLD}: the Devil riding beside the train. ${DEVIL_COATED}. He rides a huge, lean, long-legged horse at a full gallop, with a plain saddle and a saddle blanket.`;
   const paint = ctx.recipe.paint("The Devil riding") ?? "";
   const body = [...ctx.recipe.style("figure", 3, { hero: false, accent: "one small detail of the rider" }), ctx.recipe.spriteBackground];
   const frame = "One full-body 2D game character sprite of one rider on one horse, the whole horse and rider in frame from the top of the hat to the hooves and from nose to tail, centred, filling about 80% of the canvas width, with clear margins.";
   const pose = (name: string, words: string, ref: { readonly sentence: string; readonly file: string }): Picture => ({
-    key: `char/devil_rider/${name}`,
+    key: `char/${id}/${name}`,
     kind: "char",
     need: "figure",
-    file: `char.devil_rider.${name}`,
+    file: `char.${id}.${name}`,
     size: SIZE.landscape,
     transparent: true,
     head: [ref.sentence, frame],
@@ -383,31 +736,44 @@ function rider(ctx: TableCtx): readonly Picture[] {
     body: [who, paint, ...body],
     refs: [{ raw: ref.file }],
   });
-  const again = { sentence: "The reference image is this rider and his horse. Paint the same rider and the same horse, matching his face, hat, horns, clothes and colours and the horse's shape and colour exactly, now in the pose below. This is a new image, not an edit of the reference.", file: "char.devil_rider.idle.png" };
+  const again = { sentence: "The reference image is this rider and his horse. Paint the same rider and the same horse, matching his face, hat, horns, coat, clothes and colours and the horse's shape and colour exactly, now in the pose below. This is a new image, not an edit of the reference.", file: `char.${id}.idle.png` };
   return [
-    pose("idle", "the horse at a full gallop in exact profile facing screen-left, all four hooves off the ground; he sits easy and upright in the saddle, reins in one hand, touching the brim of his hat with two fingers of the other, smiling politely toward screen-left", { sentence: DEVIL_RIDER_REFERENCE, file: "char.villain.idle.png" }),
+    pose("idle", "the horse at a full gallop in exact profile facing screen-left, all four hooves off the ground; he sits easy and upright in the saddle, reins in one hand, touching the brim of his hat with two fingers of the other, smiling politely toward screen-left, his coat tails flying", { sentence: DEVIL_RIDER_REFERENCE, file: "char.villain.idle.png" }),
     pose("attack", "the contact frame of a grab: the horse at a full gallop in exact profile facing screen-left; he leans far out of the saddle toward screen-left, one long arm stretched out at full reach with the hand open to seize something, the other hand on the reins, his smile gone thin", again),
     pose("hit", "struck from screen-left: the horse rearing back on its hind legs in profile facing screen-left, its head thrown up; he is rocked back in the saddle, one hand clamping his hat to his head, the other hauling on the reins, his eyes shut", again),
+    ...(id === "devil"
+      ? [pose("contact", "the contact frame of his hand on the footplate: the horse at a full gallop in exact profile facing screen-left; he leans far out of the saddle toward screen-left and down, one long arm at full reach with his open hand planted flat on something level with his knee, the other hand on the reins, his smile gone, his coat tails flying", again)]
+      : []),
   ];
 }
 
-/** The data's tables, with the vehicles in their own words, the rider, the places, and the cards and fittings painted ahead of the content. */
+/** The data's tables, with the vehicles in their own words, the rider, every place through the style's plates, and the card pictures the tables give words to. */
 export function artTables(ctx: TableCtx): ArtTables {
   const t = tablesFromData(ctx, art);
-  const own = [...vehicles(ctx), ...rider(ctx)];
+  const cards = Object.entries(CARD_WORDS)
+    .filter(([id]) => id in ctx.content.cards)
+    .map(([id, subject]) => cardPicture({ key: `card/${id}`, file: `card.${id}`, subject, game: art.game }, ctx.recipe));
+  const own = [...vehicles(ctx), ...rider(ctx, "devil"), ...rider(ctx, "devil_rider"), ...cards];
   const mine = new Map(own.map((p) => [p.key, p]));
-  const places: Picture[] = Object.entries(PLACES).map(([key, p]) => {
-    const file = key.replaceAll("/", ".");
-    return { ...placePicture({ key, kind: "place", file, act: p.act, scene: p.scene, ...(p.repaint === undefined ? {} : { repaint: p.repaint }) }, ctx.recipe), out: `painted/${file}.png` };
-  });
-  const ahead: Picture[] = [
-    ...Object.entries(AHEAD_CARDS)
-      .filter(([id]) => !(id in ctx.content.cards))
-      .map(([id, c]) => cardPicture({ key: `card/${id}`, file: `card.${id}`, subject: c.subject, game: art.game, ...(c.sheets === undefined ? {} : { sheets: c.sheets }) }, ctx.recipe)),
-    ...Object.entries(AHEAD_RELICS)
-      .filter(([id]) => !(id in ctx.content.relics))
-      .map(([id, subject]) => relicPicture({ key: `relic/${id}`, file: `relic.${id}`, subject }, ctx.recipe)),
-  ];
-  const pictures = [...t.pictures.map((p) => mine.get(p.key) ?? p), ...own.filter((p) => !t.pictures.some((q) => q.key === p.key)), ...places, ...ahead];
-  return { ...t, pictures, notes: [...t.notes, `carried from draft-1, not painted from this packet: ${[...CARRIED_CARDS].map((c) => `card.${c}`).join(", ")}, sheet.player, char.stoker.idle, panel.intro_road, and the cars car_empty, car_caboose, car_coal_shovel, car_steam_hammer, car_salvage_crew, car_dining_car at rest`] };
+  // Every place is painted into `painted/`, where `compose/plates.py` puts its horizon on the rail's row and its roadbed.
+  const plated = (p: Picture | Skip): Picture | Skip => (!isSkip(p) && p.kind === "place" ? { ...p, out: `painted/${p.file}.png` } : p);
+  const ahead: Picture[] = Object.entries(AHEAD_RELICS)
+    .filter(([id]) => !(id in ctx.content.relics))
+    .map(([id, subject]) => relicPicture({ key: `relic/${id}`, file: `relic.${id}`, subject }, ctx.recipe));
+  const pictures = [...t.pictures.map((p) => mine.get(p.key) ?? plated(p)), ...own.filter((p) => !t.pictures.some((q) => q.key === p.key)), ...ahead];
+  // A card of content whose car fires and that the pose plan asks no car at work of (LN357: a tuned or new card, LN381).
+  const firing = Object.entries(ctx.content.cards as Readonly<Record<string, { readonly type: string; readonly mech?: Readonly<Record<string, { readonly coupled?: unknown } | undefined>> }>>)
+    .filter(([, c]) => c.type !== "junk" && c.mech?.["train"]?.coupled !== undefined)
+    .map(([id]) => id);
+  const unasked = ctx.poses === null || ctx.poses === undefined ? [] : firing.filter((id) => !(ctx.poses!.pieces[id] ?? []).some((p) => p.endsWith(".attack")));
+  return {
+    ...t,
+    pictures,
+    notes: [
+      ...t.notes,
+      `carried from draft-1, not painted from this packet: sheet.player, char.stoker.idle, panel.intro_road, and the cars car_empty, car_caboose, car_coal_shovel, car_steam_hammer, car_salvage_crew, car_dining_car at rest`,
+      `to paint again from these words (LN279): ${REPAINT_CARDS.map((c) => `card.${c}`).join(", ")}, char.devil.*, char.devil_rider.*, char.car_semaphore.*, bg.low_country.line, panel.home_cab, panel.intro_road, panel.devil_rides_up, panel.act3_open`,
+      ...(unasked.length === 0 ? [] : [`cards whose car fires with no car at work in style/poses.json pieces: ${unasked.join(", ")}`]),
+    ],
+  };
 }

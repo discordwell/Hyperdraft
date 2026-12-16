@@ -1,0 +1,4062 @@
+{
+ "keywords": [
+  "Block",
+  "Heat",
+  "Drag",
+  "Cinder",
+  "Strength",
+  "flatcar",
+  "couple",
+  "highball",
+  "whistle"
+ ],
+ "widths": [
+  96,
+  104,
+  111,
+  120,
+  126,
+  128,
+  134,
+  141,
+  149,
+  150,
+  167,
+  188
+ ],
+ "metrics": {
+  "chars": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~‘’“”–—…×•",
+  "text": [
+   2.75,
+   3.609,
+   4.456,
+   6.117,
+   6.381,
+   9.164,
+   7.745,
+   2.861,
+   3.3,
+   3.3,
+   4.884,
+   7.327,
+   2.861,
+   3.52,
+   2.861,
+   4.07,
+   6.381,
+   6.381,
+   6.381,
+   6.381,
+   6.381,
+   6.381,
+   6.381,
+   6.381,
+   6.381,
+   6.381,
+   3.3,
+   3.3,
+   7.327,
+   7.327,
+   7.327,
+   5.303,
+   8.8,
+   7.7,
+   6.997,
+   7.802,
+   8.328,
+   6.513,
+   6.183,
+   8.57,
+   7.898,
+   2.861,
+   5.413,
+   6.909,
+   5.611,
+   9.747,
+   8.405,
+   9.35,
+   6.381,
+   9.273,
+   6.589,
+   6.205,
+   6.27,
+   7.811,
+   6.853,
+   10.692,
+   7.139,
+   6.623,
+   6.292,
+   3.3,
+   4.07,
+   3.3,
+   7.327,
+   5.5,
+   2.641,
+   5.875,
+   7.008,
+   5.5,
+   7.008,
+   6.292,
+   3.067,
+   6.953,
+   6.414,
+   2.75,
+   2.763,
+   5.611,
+   2.773,
+   9.714,
+   6.392,
+   6.722,
+   6.986,
+   6.986,
+   3.961,
+   4.884,
+   3.369,
+   6.392,
+   5.369,
+   8.206,
+   5.325,
+   5.369,
+   4.863,
+   3.3,
+   2.442,
+   3.3,
+   7.327,
+   2.442,
+   2.442,
+   4.258,
+   4.258,
+   4.4,
+   6.6,
+   11,
+   7.327,
+   5.5
+  ],
+  "keyword": [
+   3.081,
+   3.477,
+   4.786,
+   6.447,
+   5.655,
+   7.591,
+   6.469,
+   3.191,
+   3.631,
+   3.631,
+   5.214,
+   7.656,
+   3.191,
+   3.85,
+   3.191,
+   4.4,
+   5.655,
+   5.655,
+   5.655,
+   5.655,
+   5.655,
+   5.655,
+   5.655,
+   5.655,
+   5.655,
+   5.655,
+   3.631,
+   3.631,
+   7.656,
+   7.656,
+   7.656,
+   4.511,
+   9.131,
+   6.205,
+   6.006,
+   6.361,
+   7.063,
+   5.82,
+   5.311,
+   7.117,
+   7.095,
+   3.081,
+   4.731,
+   6.084,
+   4.963,
+   8.295,
+   7.073,
+   7.723,
+   5.688,
+   7.723,
+   5.798,
+   5.163,
+   5.03,
+   6.623,
+   5.798,
+   8.756,
+   5.72,
+   5.478,
+   5.809,
+   3.631,
+   4.4,
+   3.631,
+   7.656,
+   5.831,
+   2.97,
+   6.205,
+   6.006,
+   6.361,
+   7.063,
+   5.82,
+   5.311,
+   7.117,
+   7.095,
+   3.081,
+   4.731,
+   6.084,
+   4.963,
+   8.295,
+   7.073,
+   7.723,
+   5.688,
+   7.723,
+   5.798,
+   5.163,
+   5.03,
+   6.623,
+   5.798,
+   8.756,
+   5.72,
+   5.478,
+   5.809,
+   3.631,
+   2.773,
+   3.631,
+   7.656,
+   2.773,
+   2.773,
+   4.588,
+   4.588,
+   4.731,
+   6.931,
+   11.331,
+   7.656,
+   5.831
+  ],
+  "title": [
+   2.15,
+   3.241,
+   3.75,
+   4.091,
+   5,
+   6.611,
+   5.5,
+   2.481,
+   2.8,
+   2.8,
+   4.531,
+   6.961,
+   2.47,
+   2.561,
+   2.47,
+   2.841,
+   5,
+   5,
+   5,
+   5,
+   5,
+   5,
+   5,
+   5,
+   5,
+   5,
+   2.9,
+   2.9,
+   6.961,
+   6.961,
+   6.961,
+   3.981,
+   6.7,
+   4.941,
+   5.161,
+   4.983,
+   5.711,
+   4.481,
+   4.261,
+   5.65,
+   6.031,
+   2.62,
+   4.091,
+   5.12,
+   3.87,
+   7.441,
+   5.911,
+   6,
+   4.9,
+   6.031,
+   5.061,
+   4.641,
+   3.72,
+   5.8,
+   4.861,
+   7.581,
+   4.831,
+   4.52,
+   4.27,
+   2.8,
+   2.841,
+   2.8,
+   6.961,
+   5.3,
+   2.55,
+   4.941,
+   5.161,
+   4.983,
+   5.711,
+   4.481,
+   4.261,
+   5.65,
+   6.031,
+   2.62,
+   4.091,
+   5.12,
+   3.87,
+   7.441,
+   5.911,
+   6,
+   4.9,
+   6.031,
+   5.061,
+   4.641,
+   3.72,
+   5.8,
+   4.861,
+   7.581,
+   4.831,
+   4.52,
+   4.27,
+   2.8,
+   2.52,
+   2.8,
+   6.961,
+   2.191,
+   2.191,
+   3.47,
+   3.45,
+   3.9,
+   4.9,
+   9.3,
+   6.961,
+   5.3
+  ]
+ },
+ "faces": [
+  {
+   "card": "headbutt",
+   "tier": 0,
+   "rarity": "starter",
+   "title": "Headbutt",
+   "text": "Play: Deal 6 damage. Couple: Deal 2 damage.",
+   "titleAt10": 39.6,
+   "at": {
+    "96": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "104": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "111": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "120": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "126": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "128": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "134": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "141": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "149": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "150": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "167": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "188": {
+     "whole": 26.9,
+     "cut": 25.3
+    }
+   }
+  },
+  {
+   "card": "headbutt",
+   "tier": 1,
+   "rarity": "starter",
+   "title": "Headbutt+",
+   "text": "Play: Deal 9 damage. Couple: Deal 3 damage.",
+   "titleAt10": 46.6,
+   "at": {
+    "96": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "104": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "111": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "120": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "126": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "128": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "134": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "141": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "149": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "150": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "167": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "188": {
+     "whole": 26.9,
+     "cut": 25.3
+    }
+   }
+  },
+  {
+   "card": "brace",
+   "tier": 0,
+   "rarity": "starter",
+   "title": "Brace",
+   "text": "Play: Gain 5 Block. Couple: Gain 2 Block.",
+   "titleAt10": 24.7,
+   "at": {
+    "96": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "104": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "111": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "120": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "126": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "128": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "134": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "141": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "149": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "150": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "167": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "188": {
+     "whole": 26.9,
+     "cut": 25.3
+    }
+   }
+  },
+  {
+   "card": "brace",
+   "tier": 1,
+   "rarity": "starter",
+   "title": "Brace+",
+   "text": "Play: Gain 8 Block. Couple: Gain 3 Block.",
+   "titleAt10": 31.7,
+   "at": {
+    "96": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "104": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "111": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "120": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "126": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "128": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "134": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "141": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "149": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "150": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "167": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "188": {
+     "whole": 26.9,
+     "cut": 25.3
+    }
+   }
+  },
+  {
+   "card": "coal_shovel",
+   "tier": 0,
+   "rarity": "common",
+   "title": "Coal Shovel",
+   "text": "Play: Gain 3 Heat. Couple: Generate 2 Heat.",
+   "titleAt10": 51.5,
+   "at": {
+    "96": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "104": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "111": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "120": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "126": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "128": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "134": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "141": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "149": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "150": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "167": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "188": {
+     "whole": 26.9,
+     "cut": 25.3
+    }
+   }
+  },
+  {
+   "card": "coal_shovel",
+   "tier": 1,
+   "rarity": "common",
+   "title": "Coal Shovel+",
+   "text": "Play: Gain 4 Heat. Couple: Generate 3 Heat.",
+   "titleAt10": 58.5,
+   "at": {
+    "96": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "104": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "111": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "120": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "126": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "128": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "134": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "141": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "149": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "150": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "167": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "188": {
+     "whole": 26.9,
+     "cut": 25.3
+    }
+   }
+  },
+  {
+   "card": "steam_hammer",
+   "tier": 0,
+   "rarity": "common",
+   "title": "Steam Hammer",
+   "text": "Play: Spend 2 Heat to deal 12 damage; without it, deal 4 damage. Couple: Spend 2 Heat to deal 12 damage.",
+   "titleAt10": 62.8,
+   "at": {
+    "96": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "104": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "111": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "126": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "128": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "134": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "141": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "steam_hammer",
+   "tier": 1,
+   "rarity": "common",
+   "title": "Steam Hammer+",
+   "text": "Play: Spend 2 Heat to deal 16 damage; without it, deal 5 damage. Couple: Spend 2 Heat to deal 16 damage.",
+   "titleAt10": 69.7,
+   "at": {
+    "96": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "104": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "111": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "126": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "128": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "134": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "141": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "salvage_crew",
+   "tier": 0,
+   "rarity": "uncommon",
+   "title": "Salvage Crew",
+   "text": "Play: Draw 2 cards. Couple: Whenever a carriage deals damage, draw a card.",
+   "titleAt10": 57.3,
+   "at": {
+    "96": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "104": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "111": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "120": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "126": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "128": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "134": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "141": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "149": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "150": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "167": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "salvage_crew",
+   "tier": 1,
+   "rarity": "uncommon",
+   "title": "Salvage Crew+",
+   "text": "Play: Draw 3 cards. Couple: Whenever a carriage deals damage, draw a card.",
+   "titleAt10": 64.2,
+   "at": {
+    "96": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "104": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "111": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "120": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "126": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "128": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "134": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "141": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "149": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "150": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "167": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "double_shift",
+   "tier": 0,
+   "rarity": "uncommon",
+   "title": "Double Shift",
+   "text": "Play: Fire your rearmost car. Couple: Activate the preceding carriage again.",
+   "titleAt10": 54.5,
+   "at": {
+    "96": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "104": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "111": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "120": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "126": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "128": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "134": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "141": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "149": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "150": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "167": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "double_shift",
+   "tier": 1,
+   "rarity": "uncommon",
+   "title": "Double Shift+",
+   "text": "Play: Fire your rearmost car. Couple: Activate the preceding carriage again.",
+   "titleAt10": 61.5,
+   "at": {
+    "96": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "104": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "111": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "120": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "126": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "128": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "134": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "141": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "149": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "150": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "167": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "dead_mans_switch",
+   "tier": 0,
+   "rarity": "rare",
+   "title": "Dead Man's Switch",
+   "text": "Play: Knock your rearmost car loose and fire every other car. Couple: When this carriage is destroyed, activate every other carriage.",
+   "titleAt10": 80.2,
+   "at": {
+    "96": {
+     "whole": 120.7,
+     "cut": 113.8
+    },
+    "104": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "111": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "120": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "126": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "128": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "134": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "141": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "149": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "150": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "167": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "188": {
+     "whole": 67.1,
+     "cut": 63.3
+    }
+   }
+  },
+  {
+   "card": "dead_mans_switch",
+   "tier": 1,
+   "rarity": "rare",
+   "title": "Dead Man's Switch+",
+   "text": "Play: Knock your rearmost car loose and fire every other car. Couple: When this carriage is destroyed, activate every other carriage.",
+   "titleAt10": 87.1,
+   "at": {
+    "96": {
+     "whole": 120.7,
+     "cut": 113.8
+    },
+    "104": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "111": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "120": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "126": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "128": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "134": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "141": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "149": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "150": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "167": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "188": {
+     "whole": 67.1,
+     "cut": 63.3
+    }
+   }
+  },
+  {
+   "card": "runaway_boiler",
+   "tier": 0,
+   "rarity": "rare",
+   "title": "Runaway Boiler",
+   "text": "Play or couple: Double your Heat. Take 1 damage for every 5 Heat remaining at end of turn.",
+   "titleAt10": 67.4,
+   "at": {
+    "96": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "104": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "111": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "126": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "128": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "134": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "141": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "149": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "150": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "runaway_boiler",
+   "tier": 1,
+   "rarity": "rare",
+   "title": "Runaway Boiler+",
+   "text": "Play or couple: Double your Heat. Take 1 damage for every 5 Heat remaining at end of turn.",
+   "titleAt10": 74.4,
+   "at": {
+    "96": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "104": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "111": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "126": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "128": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "134": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "141": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "149": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "150": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "dining_car",
+   "tier": 0,
+   "rarity": "uncommon",
+   "title": "Dining Car",
+   "text": "Play: Draw 2 cards and gain 1 energy. Couple: Whenever you draw your third card this turn, gain 1 energy.",
+   "titleAt10": 45.6,
+   "at": {
+    "96": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "104": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "111": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "126": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "128": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "134": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "141": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "dining_car",
+   "tier": 1,
+   "rarity": "uncommon",
+   "title": "Dining Car+",
+   "text": "Play: Draw 3 cards and gain 1 energy. Couple: Whenever you draw your third card this turn, gain 1 energy.",
+   "titleAt10": 52.5,
+   "at": {
+    "96": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "104": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "111": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "126": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "128": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "134": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "141": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "coupling_rod",
+   "tier": 0,
+   "rarity": "uncommon",
+   "title": "Coupling Rod",
+   "text": "Play: Swap your front and rear cars and fire both. Couple: Swap two carriages. Activate both.",
+   "titleAt10": 58.7,
+   "at": {
+    "96": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "104": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "111": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "120": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "126": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "128": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "134": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "141": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "149": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "150": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "coupling_rod",
+   "tier": 1,
+   "rarity": "uncommon",
+   "title": "Coupling Rod+",
+   "text": "Play: Swap your front and rear cars and fire both. Couple: Swap two carriages. Activate both.",
+   "titleAt10": 65.7,
+   "at": {
+    "96": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "104": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "111": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "120": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "126": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "128": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "134": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "141": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "149": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "150": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "bellows",
+   "tier": 0,
+   "rarity": "common",
+   "title": "Bellows",
+   "text": "Play: Gain 4 Heat. Couple: Generate 1 Heat, and 3 more if the car ahead of it made Heat this run.",
+   "titleAt10": 35.4,
+   "at": {
+    "96": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "104": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "111": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "120": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "126": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "128": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "134": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "141": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "149": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "150": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "bellows",
+   "tier": 1,
+   "rarity": "common",
+   "title": "Bellows+",
+   "text": "Play: Gain 6 Heat. Couple: Generate 2 Heat, and 3 more if the car ahead of it made Heat this run.",
+   "titleAt10": 42.3,
+   "at": {
+    "96": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "104": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "111": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "120": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "126": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "128": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "134": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "141": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "149": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "150": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "flywheel",
+   "tier": 0,
+   "rarity": "uncommon",
+   "title": "Flywheel",
+   "text": "Play: Deal 4 damage, and 4 more for each repeat fire this turn. Couple: Deal 4 damage for each repeat fire this run.",
+   "titleAt10": 38.8,
+   "at": {
+    "96": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "104": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "111": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "126": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "128": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "134": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "141": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "flywheel",
+   "tier": 1,
+   "rarity": "uncommon",
+   "title": "Flywheel+",
+   "text": "Play: Deal 6 damage, and 6 more for each repeat fire this turn. Couple: Deal 6 damage for each repeat fire this run.",
+   "titleAt10": 45.8,
+   "at": {
+    "96": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "104": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "111": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "126": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "128": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "134": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "141": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "armour_plate",
+   "tier": 0,
+   "rarity": "uncommon",
+   "title": "Armour Plate",
+   "text": "Play: Gain 13 Block. Couple: Gain 3 Block for each car a foe's intent names this turn.",
+   "titleAt10": 58.2,
+   "at": {
+    "96": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "104": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "111": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "120": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "126": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "128": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "134": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "141": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "149": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "150": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "167": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "armour_plate",
+   "tier": 1,
+   "rarity": "uncommon",
+   "title": "Armour Plate+",
+   "text": "Play: Gain 16 Block. Couple: Gain 4 Block for each car a foe's intent names this turn.",
+   "titleAt10": 65.2,
+   "at": {
+    "96": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "104": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "111": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "120": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "126": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "128": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "134": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "141": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "149": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "150": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "167": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "rivet_gun",
+   "tier": 0,
+   "rarity": "common",
+   "title": "Rivet Gun",
+   "text": "Play: Deal 3 damage three times. Couple: Deal 3 damage.",
+   "titleAt10": 40.1,
+   "at": {
+    "96": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "104": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "111": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "120": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "126": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "128": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "134": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "141": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "149": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "150": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "167": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "188": {
+     "whole": 26.9,
+     "cut": 25.3
+    }
+   }
+  },
+  {
+   "card": "rivet_gun",
+   "tier": 1,
+   "rarity": "common",
+   "title": "Rivet Gun+",
+   "text": "Play: Deal 4 damage three times. Couple: Deal 4 damage.",
+   "titleAt10": 47,
+   "at": {
+    "96": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "104": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "111": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "120": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "126": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "128": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "134": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "141": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "149": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "150": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "167": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "188": {
+     "whole": 26.9,
+     "cut": 25.3
+    }
+   }
+  },
+  {
+   "card": "mail_car",
+   "tier": 0,
+   "rarity": "common",
+   "title": "Mail Car",
+   "text": "Play: Draw 2 cards. Couple: Draw a card.",
+   "titleAt10": 35.8,
+   "at": {
+    "96": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "104": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "111": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "120": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "126": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "128": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "134": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "141": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "149": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "150": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "167": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "188": {
+     "whole": 26.9,
+     "cut": 25.3
+    }
+   }
+  },
+  {
+   "card": "mail_car",
+   "tier": 1,
+   "rarity": "common",
+   "title": "Mail Car+",
+   "text": "Play: Draw 2 cards. Couple: Draw a card.",
+   "titleAt10": 42.8,
+   "at": {
+    "96": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "104": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "111": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "120": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "126": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "128": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "134": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "141": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "149": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "150": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "167": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "188": {
+     "whole": 26.9,
+     "cut": 25.3
+    }
+   }
+  },
+  {
+   "card": "firebox_blast",
+   "tier": 0,
+   "rarity": "uncommon",
+   "title": "Firebox Blast",
+   "text": "Play: Spend all your Heat and deal 3 damage for each Heat spent. Couple: Spend half your Heat, rounded down, and deal 3 damage for each Heat spent.",
+   "titleAt10": 56.6,
+   "at": {
+    "96": {
+     "whole": 134.1,
+     "cut": 126.5
+    },
+    "104": {
+     "whole": 134.1,
+     "cut": 126.5
+    },
+    "111": {
+     "whole": 120.7,
+     "cut": 113.8
+    },
+    "120": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "126": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "128": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "134": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "141": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "149": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "150": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "167": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "188": {
+     "whole": 67.1,
+     "cut": 63.3
+    }
+   }
+  },
+  {
+   "card": "firebox_blast",
+   "tier": 1,
+   "rarity": "uncommon",
+   "title": "Firebox Blast+",
+   "text": "Play: Spend all your Heat and deal 4 damage for each Heat spent. Couple: Spend half your Heat, rounded down, and deal 4 damage for each Heat spent.",
+   "titleAt10": 63.5,
+   "at": {
+    "96": {
+     "whole": 134.1,
+     "cut": 126.5
+    },
+    "104": {
+     "whole": 134.1,
+     "cut": 126.5
+    },
+    "111": {
+     "whole": 120.7,
+     "cut": 113.8
+    },
+    "120": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "126": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "128": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "134": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "141": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "149": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "150": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "167": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "188": {
+     "whole": 67.1,
+     "cut": 63.3
+    }
+   }
+  },
+  {
+   "card": "whistle_stop",
+   "tier": 0,
+   "rarity": "uncommon",
+   "title": "Whistle Stop",
+   "text": "Play or couple: Deal 6 damage for each card drawn this turn past your hand.",
+   "titleAt10": 54.2,
+   "at": {
+    "96": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "104": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "111": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "120": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "126": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "128": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "134": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "141": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "149": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "150": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "167": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "whistle_stop",
+   "tier": 1,
+   "rarity": "uncommon",
+   "title": "Whistle Stop+",
+   "text": "Play or couple: Deal 8 damage for each card drawn this turn past your hand.",
+   "titleAt10": 61.1,
+   "at": {
+    "96": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "104": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "111": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "120": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "126": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "128": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "134": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "141": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "149": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "150": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "167": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "cut_loose",
+   "tier": 0,
+   "rarity": "uncommon",
+   "title": "Cut Loose",
+   "text": "Play: Uncouple your rearmost car to your hand. If you do, gain 1 energy. Couple: Uncouple the next carriage to your hand.",
+   "titleAt10": 41.3,
+   "at": {
+    "96": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "104": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "111": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "120": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "126": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "128": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "134": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "141": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "cut_loose",
+   "tier": 1,
+   "rarity": "uncommon",
+   "title": "Cut Loose+",
+   "text": "Play: Uncouple your rearmost car to your hand. If you do, gain 2 energy. Couple: Uncouple the next carriage to your hand.",
+   "titleAt10": 48.2,
+   "at": {
+    "96": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "104": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "111": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "120": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "126": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "128": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "134": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "141": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "open_her_up",
+   "tier": 0,
+   "rarity": "uncommon",
+   "title": "Open Her Up",
+   "text": "Play: Highball now: the whole train runs again and clears the Drag. Couple: Activate the next carriage and throw 1 Cinder onto your next draw.",
+   "titleAt10": 51.9,
+   "at": {
+    "96": {
+     "whole": 134.1,
+     "cut": 126.5
+    },
+    "104": {
+     "whole": 134.1,
+     "cut": 126.5
+    },
+    "111": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "120": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "126": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "128": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "134": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "141": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "149": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "150": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "167": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "188": {
+     "whole": 67.1,
+     "cut": 63.3
+    }
+   }
+  },
+  {
+   "card": "open_her_up",
+   "tier": 1,
+   "rarity": "uncommon",
+   "title": "Open Her Up+",
+   "text": "Play: Highball now: the whole train runs again and clears the Drag. Couple: Activate the next carriage and throw 1 Cinder onto your next draw.",
+   "titleAt10": 58.9,
+   "at": {
+    "96": {
+     "whole": 134.1,
+     "cut": 126.5
+    },
+    "104": {
+     "whole": 134.1,
+     "cut": 126.5
+    },
+    "111": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "120": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "126": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "128": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "134": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "141": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "149": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "150": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "167": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "188": {
+     "whole": 67.1,
+     "cut": 63.3
+    }
+   }
+  },
+  {
+   "card": "ash_hopper",
+   "tier": 0,
+   "rarity": "uncommon",
+   "title": "Ash Hopper",
+   "text": "Play: Burn every Cinder in your hand and deal 7 damage for each. Couple: Burn a Cinder in your hand to deal 8 damage.",
+   "titleAt10": 49.2,
+   "at": {
+    "96": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "104": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "111": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "120": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "126": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "128": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "134": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "141": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "ash_hopper",
+   "tier": 1,
+   "rarity": "uncommon",
+   "title": "Ash Hopper+",
+   "text": "Play: Burn every Cinder in your hand and deal 9 damage for each. Couple: Burn a Cinder in your hand to deal 10 damage.",
+   "titleAt10": 56.1,
+   "at": {
+    "96": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "104": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "111": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "120": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "126": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "128": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "134": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "141": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "clinkers_rake",
+   "tier": 0,
+   "rarity": "common",
+   "title": "Clinker's Rake",
+   "text": "Play: Burn a Cinder in your hand to gain 3 Heat; without one, gain 1 Heat. Couple: Burn a Cinder in your hand to generate 2 Heat.",
+   "titleAt10": 61.1,
+   "at": {
+    "96": {
+     "whole": 120.7,
+     "cut": 113.8
+    },
+    "104": {
+     "whole": 120.7,
+     "cut": 113.8
+    },
+    "111": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "120": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "126": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "128": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "134": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "141": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "149": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "150": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "167": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "clinkers_rake",
+   "tier": 1,
+   "rarity": "common",
+   "title": "Clinker's Rake+",
+   "text": "Play: Burn a Cinder in your hand to gain 4 Heat; without one, gain 1 Heat. Couple: Burn a Cinder in your hand to generate 3 Heat.",
+   "titleAt10": 68,
+   "at": {
+    "96": {
+     "whole": 120.7,
+     "cut": 113.8
+    },
+    "104": {
+     "whole": 120.7,
+     "cut": 113.8
+    },
+    "111": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "120": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "126": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "128": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "134": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "141": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "149": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "150": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "167": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "cowcatcher",
+   "tier": 0,
+   "rarity": "common",
+   "title": "Cowcatcher",
+   "text": "Play: Gain 8 Block. Couple: Gain 3 Block.",
+   "titleAt10": 52.6,
+   "at": {
+    "96": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "104": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "111": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "120": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "126": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "128": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "134": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "141": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "149": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "150": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "167": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "188": {
+     "whole": 26.9,
+     "cut": 25.3
+    }
+   }
+  },
+  {
+   "card": "cowcatcher",
+   "tier": 1,
+   "rarity": "common",
+   "title": "Cowcatcher+",
+   "text": "Play: Gain 11 Block. Couple: Gain 4 Block.",
+   "titleAt10": 59.5,
+   "at": {
+    "96": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "104": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "111": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "120": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "126": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "128": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "134": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "141": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "149": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "150": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "167": {
+     "whole": 26.9,
+     "cut": 25.3
+    },
+    "188": {
+     "whole": 26.9,
+     "cut": 25.3
+    }
+   }
+  },
+  {
+   "card": "semaphore",
+   "tier": 0,
+   "rarity": "uncommon",
+   "title": "Semaphore",
+   "text": "Play: The train's hits go to this foe while it stands. Couple: The train's hits go to the weakest foe.",
+   "titleAt10": 48,
+   "at": {
+    "96": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "104": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "111": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "120": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "126": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "128": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "134": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "141": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "149": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "150": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "semaphore",
+   "tier": 1,
+   "rarity": "uncommon",
+   "title": "Semaphore+",
+   "text": "Play: The train's hits go to this foe while it stands. Couple: The train's hits go to the weakest foe.",
+   "titleAt10": 55,
+   "at": {
+    "96": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "104": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "111": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "120": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "126": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "128": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "134": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "141": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "149": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "150": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "ram",
+   "tier": 0,
+   "rarity": "rare",
+   "title": "Steer Into It",
+   "text": "Play: Lose all your Block and deal half again as much damage. Couple: Lose 5 Block to deal 11 damage.",
+   "titleAt10": 51.1,
+   "at": {
+    "96": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "104": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "111": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "126": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "128": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "134": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "141": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "ram",
+   "tier": 1,
+   "rarity": "rare",
+   "title": "Steer Into It+",
+   "text": "Play: Lose all your Block and deal twice as much damage. Couple: Lose 5 Block to deal 14 damage.",
+   "titleAt10": 58.1,
+   "at": {
+    "96": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "104": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "111": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "120": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "126": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "128": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "134": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "141": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "149": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "150": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "hot_box",
+   "tier": 0,
+   "rarity": "common",
+   "title": "Hot Box",
+   "text": "Play: Gain 2 Heat and 5 Block. Couple: Generate 1 Heat and gain 2 Block.",
+   "titleAt10": 33.2,
+   "at": {
+    "96": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "104": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "111": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "120": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "126": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "128": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "134": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "141": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "149": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "150": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "167": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "hot_box",
+   "tier": 1,
+   "rarity": "common",
+   "title": "Hot Box+",
+   "text": "Play: Gain 3 Heat and 7 Block. Couple: Generate 1 Heat and gain 3 Block.",
+   "titleAt10": 40.2,
+   "at": {
+    "96": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "104": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "111": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "120": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "126": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "128": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "134": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "141": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "149": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "150": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "167": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "stokers_pride",
+   "tier": 0,
+   "rarity": "rare",
+   "title": "Stoker's Pride",
+   "text": "Play: Gain 6 Heat. Couple: Whenever another carriage makes Heat, generate 1 Heat.",
+   "titleAt10": 60.9,
+   "at": {
+    "96": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "104": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "111": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "120": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "126": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "128": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "134": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "141": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "149": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "150": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "167": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "stokers_pride",
+   "tier": 1,
+   "rarity": "rare",
+   "title": "Stoker's Pride+",
+   "text": "Play: Gain 8 Heat. Couple: Whenever another carriage makes Heat, generate 1 Heat.",
+   "titleAt10": 67.9,
+   "at": {
+    "96": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "104": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "111": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "120": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "126": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "128": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "134": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "141": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "149": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "150": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "167": {
+     "whole": 40.3,
+     "cut": 38
+    },
+    "188": {
+     "whole": 40.3,
+     "cut": 38
+    }
+   }
+  },
+  {
+   "card": "scalding_jet",
+   "tier": 0,
+   "rarity": "common",
+   "title": "Scalding Jet",
+   "text": "Play: Spend 2 Heat to deal 7 damage to every foe; without it, deal 3 damage to every foe. Couple: Spend 2 Heat to deal 6 damage to every foe.",
+   "titleAt10": 52.7,
+   "at": {
+    "96": {
+     "whole": 134.1,
+     "cut": 126.5
+    },
+    "104": {
+     "whole": 120.7,
+     "cut": 113.8
+    },
+    "111": {
+     "whole": 120.7,
+     "cut": 113.8
+    },
+    "120": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "126": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "128": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "134": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "141": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "149": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "150": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "167": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "188": {
+     "whole": 67.1,
+     "cut": 63.3
+    }
+   }
+  },
+  {
+   "card": "scalding_jet",
+   "tier": 1,
+   "rarity": "common",
+   "title": "Scalding Jet+",
+   "text": "Play: Spend 2 Heat to deal 9 damage to every foe; without it, deal 4 damage to every foe. Couple: Spend 2 Heat to deal 8 damage to every foe.",
+   "titleAt10": 59.6,
+   "at": {
+    "96": {
+     "whole": 134.1,
+     "cut": 126.5
+    },
+    "104": {
+     "whole": 120.7,
+     "cut": 113.8
+    },
+    "111": {
+     "whole": 120.7,
+     "cut": 113.8
+    },
+    "120": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "126": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "128": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "134": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "141": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "149": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "150": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "167": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "188": {
+     "whole": 67.1,
+     "cut": 63.3
+    }
+   }
+  },
+  {
+   "card": "pressure_valve",
+   "tier": 0,
+   "rarity": "common",
+   "title": "Pressure Valve",
+   "text": "Play: Spend 3 Heat to draw 2 cards and gain 1 energy. Couple: Spend 3 Heat to draw a card and gain 1 energy.",
+   "titleAt10": 63.6,
+   "at": {
+    "96": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "104": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "111": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "126": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "128": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "134": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "141": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "pressure_valve",
+   "tier": 1,
+   "rarity": "common",
+   "title": "Pressure Valve+",
+   "text": "Play: Spend 3 Heat to draw 3 cards and gain 1 energy. Couple: Spend 3 Heat to draw a card and gain 1 energy.",
+   "titleAt10": 70.6,
+   "at": {
+    "96": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "104": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "111": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "126": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "128": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "134": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "141": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "spark_shower",
+   "tier": 0,
+   "rarity": "uncommon",
+   "title": "Spark Shower",
+   "text": "Play: Burn every Cinder in your hand and deal 3 damage to every foe for each. Couple: Burn a Cinder in your hand to deal 5 damage to every foe.",
+   "titleAt10": 60.1,
+   "at": {
+    "96": {
+     "whole": 134.1,
+     "cut": 126.5
+    },
+    "104": {
+     "whole": 134.1,
+     "cut": 126.5
+    },
+    "111": {
+     "whole": 120.7,
+     "cut": 113.8
+    },
+    "120": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "126": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "128": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "134": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "141": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "149": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "150": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "167": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "188": {
+     "whole": 67.1,
+     "cut": 63.3
+    }
+   }
+  },
+  {
+   "card": "spark_shower",
+   "tier": 1,
+   "rarity": "uncommon",
+   "title": "Spark Shower+",
+   "text": "Play: Burn every Cinder in your hand and deal 4 damage to every foe for each. Couple: Burn a Cinder in your hand to deal 6 damage to every foe.",
+   "titleAt10": 67.1,
+   "at": {
+    "96": {
+     "whole": 134.1,
+     "cut": 126.5
+    },
+    "104": {
+     "whole": 134.1,
+     "cut": 126.5
+    },
+    "111": {
+     "whole": 120.7,
+     "cut": 113.8
+    },
+    "120": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "126": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "128": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "134": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "141": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "149": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "150": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "167": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "188": {
+     "whole": 67.1,
+     "cut": 63.3
+    }
+   }
+  },
+  {
+   "card": "blowdown",
+   "tier": 0,
+   "rarity": "uncommon",
+   "title": "Blowdown",
+   "text": "Play: Throw 2 Cinders onto your next draw and gain 2 energy. Couple: Throw 1 Cinder onto your next draw and gain 1 energy.",
+   "titleAt10": 47.6,
+   "at": {
+    "96": {
+     "whole": 120.7,
+     "cut": 113.8
+    },
+    "104": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "111": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "120": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "126": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "128": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "134": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "141": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "149": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "blowdown",
+   "tier": 1,
+   "rarity": "uncommon",
+   "title": "Blowdown+",
+   "text": "Play: Throw 2 Cinders onto your next draw and gain 3 energy. Couple: Throw 1 Cinder onto your next draw and gain 1 energy.",
+   "titleAt10": 54.5,
+   "at": {
+    "96": {
+     "whole": 120.7,
+     "cut": 113.8
+    },
+    "104": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "111": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "120": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "126": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "128": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "134": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "141": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "149": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "cinder",
+   "tier": 0,
+   "rarity": "special",
+   "title": "Cinder",
+   "text": "Can't be played. Lay it for 1: a dead car. Held at the end of your turn, it burns you for 2. Gone when the fight ends.",
+   "titleAt10": 28.9,
+   "at": {
+    "96": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "104": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "111": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "126": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "128": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "134": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "141": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "cinder",
+   "tier": 1,
+   "rarity": "special",
+   "title": "Cinder+",
+   "text": "Can't be played. Lay it for 1: a dead car. Held at the end of your turn, it burns you for 2. Gone when the fight ends.",
+   "titleAt10": 35.9,
+   "at": {
+    "96": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "104": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "111": {
+     "whole": 93.9,
+     "cut": 88.5
+    },
+    "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "126": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "128": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "134": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "141": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "ear_tag",
+   "tier": 0,
+   "rarity": "special",
+   "title": "Ear Tag",
+   "text": "Hard puts it in your deck, and nothing takes it out. Your lot number from the yards. It takes a place in your hand.",
+   "titleAt10": 30.5,
+   "at": {
+    "96": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "104": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "111": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "126": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "128": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "134": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "141": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  },
+  {
+   "card": "ear_tag",
+   "tier": 1,
+   "rarity": "special",
+   "title": "Ear Tag+",
+   "text": "Hard puts it in your deck, and nothing takes it out. Your lot number from the yards. It takes a place in your hand.",
+   "titleAt10": 37.5,
+   "at": {
+    "96": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "104": {
+     "whole": 107.3,
+     "cut": 101.2
+    },
+    "111": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "120": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "126": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "128": {
+     "whole": 80.5,
+     "cut": 75.9
+    },
+    "134": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "141": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "149": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "150": {
+     "whole": 67.1,
+     "cut": 63.3
+    },
+    "167": {
+     "whole": 53.7,
+     "cut": 50.6
+    },
+    "188": {
+     "whole": 53.7,
+     "cut": 50.6
+    }
+   }
+  }
+ ]
+}
