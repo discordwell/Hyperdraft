@@ -433,16 +433,16 @@ def test_armor_prevents_and_exhausts_and_readies_at_its_controllers_boot():
     do(s, "declare_blocker", heavy, targets=(pos["Apex Hulk"],))
     result = do(s, "confirm_blocks")
     assert s.objects[heavy].damage == 4 and s.objects[shell].exhausted
-    assert (core.effective_power(s, heavy), core.effective_integrity(s, heavy)) == (5, 6)
+    assert (core.effective_power(s, heavy), core.effective_integrity(s, heavy)) == (6, 10)  # row 51
     assert [e for e in result.events if e["kind"] == "prevent"] == [
         {"kind": "prevent", "target": heavy, "amount": 3, "by": "armor", "obj": shell, "card": "Tungsten Carapace"}]
     end_phases(s, 2)  # p1's Reassemble; p2's turn begins and readies its floor
     assert not s.objects[shell].exhausted and core.effective_integrity(s, heavy) == 10
 
 
-def test_automatic_armor_can_destroy_a_host_the_same_hit_would_leave_alive_without_it():
-    """Row 21, as coded: exhausting Thick Hide drops its +3 integrity, one more than the 2 it prevents.
-    Left for CLK-6, which owns armor with BULWARK."""
+def test_armor_never_leaves_its_host_weaker_than_without_it():
+    """Row 51 (CLK-6), replacing CLK-3's pinned case: Thick Hide's exhausting kept its +3 integrity, so its host is
+    never weaker for the armor. At the base the 2/6 Workshop Prototype took 3 and was then a 2/3: destroyed."""
     def block_heavy(part):
         pos = build(seat(floor=["Heavy Assembly"]), seat(floor=[{"card": "Workshop Prototype", "parts": [part]}]),
                     turn=5, phase=core.ATTACK)
@@ -450,10 +450,12 @@ def test_automatic_armor_can_destroy_a_host_the_same_hit_would_leave_alive_witho
         do(pos.state, "confirm_attack")
         do(pos.state, "declare_blocker", pos["Workshop Prototype"], targets=(pos["Heavy Assembly"],))
         do(pos.state, "confirm_blocks")
-        return zone(pos.state, pos["Workshop Prototype"])
+        proto = pos["Workshop Prototype"]
+        return (zone(pos.state, proto), pos.state.objects[proto].damage,
+                (core.effective_power(pos.state, proto), core.effective_integrity(pos.state, proto)))
 
-    assert block_heavy("Vault Bracer") == core.FLOOR  # 2/6, takes 5
-    assert block_heavy("Thick Hide") == core.SCRAP_HEAP  # 2/6, takes 3, then is a 2/3 with 3 damage
+    assert block_heavy("Vault Bracer") == (core.FLOOR, 5, (2, 6))  # 2/6, takes 5
+    assert block_heavy("Thick Hide") == (core.FLOOR, 3, (2, 6))  # 2/6, the Hide prevents 2, takes 3, still 2/6
 
 
 def test_printed_integrity_is_what_compounding_buttress_reads():

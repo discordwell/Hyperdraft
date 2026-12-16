@@ -62,7 +62,8 @@ Rules CLK-4 adds (rows 23 to 36 of its brief; CLK-11's manual reads them here):
   and puts the rest into the scrap heap. Orders that read the same by name are
   one option.
 - 34. A part's triggered and activated abilities work exhausted or ready, but
-  armor works only ready, and an exhausted add-on gives no bonus or static.
+  armor works only ready. An exhausted add-on keeps its bonuses and statics
+  (row 51).
 - 35. The verbs CLK-4 adds write their effect event only when they change the
   state: a false condition, a declined "may", a pick with nothing to pick, a
   second lock and a heal of an undamaged chassis write none. A scry writes one
@@ -81,7 +82,7 @@ Rules CLK-5 adds (rows 37 to 50 of its brief):
   count is read whenever numbers are read, so a fourth Synchronize chassis
   switches every gated bonus off at once, and a unit only a gated integrity
   bonus kept alive is destroyed in the next pass of the same state check.
-- 39. An exhausted add-on gives no static to "yours" either (row 34).
+- 39. An exhausted add-on gives its static to "yours" as a ready one does (row 51).
 - 40. A solo Self-Mobile add-on keeps its own bonuses when exhausted (row 26):
   an attacker is exhausted before it deals its damage.
 - 41. "If you control another chassis" counts the chassis on its controller's
@@ -113,6 +114,12 @@ Rules CLK-5 adds (rows 37 to 50 of its brief):
 - 49. Gaining scrap never asks: no effect that gains scrap is a "may".
 - 50. Card names are unique across the catalog: the add-on the old engine also
   named Affection.exe is Affection Module.
+
+Rules CLK-6 adds (rows 51 to 70 of its brief):
+
+- 51. An exhausted add-on keeps its bonuses and statics. Exhausted, a part gives
+  no armor and cannot pay a cost that exhausts it. Armor stays automatic, so it
+  can only help its host: exhausting an add-on never lowers a unit's numbers.
 
 Nothing here uses the global `random`, `uuid` or `hash()`: the deal comes from
 `state.rng`, and every collection the rules walk is a list or an
@@ -680,18 +687,14 @@ def _stats(state: State, oid: str) -> _Stats:
                 stats.integrity_from.append(card.name)
     else:
         stats = _Stats(card.power, card.integrity, [], [])
-        for pid in obj.parts:
-            part = state.objects[pid]
+        for pid in obj.parts:  # row 51: a part gives its bonuses exhausted or ready; a weapon gives no integrity
             pc = _card(state, pid)
-            if pc.kind == WEAPON:
-                stats.power += pc.power_bonus
-            elif not part.exhausted:
-                stats.power += pc.power_bonus
+            stats.power += pc.power_bonus
+            if pc.kind == ADD_ON:
                 stats.integrity += pc.integrity_bonus
-            if pc.kind == WEAPON or not part.exhausted:  # a part's own bonus this turn goes to its host (row 29)
-                for t in state.temps:
-                    if t.obj == pid and t.stat in (POWER, INTEGRITY):
-                        _add(stats, t.stat, t.n, t.source)
+            for t in state.temps:  # a part's own bonus this turn goes to its host (row 29)
+                if t.obj == pid and t.stat in (POWER, INTEGRITY):
+                    _add(stats, t.stat, t.n, t.source)
         stats.integrity += obj.counters.get(COUNTER_INTEGRITY, 0)
     for seat_id in state.order:
         seat = state.seats[seat_id]
@@ -703,11 +706,11 @@ def _stats(state: State, oid: str) -> _Stats:
                     continue
                 if eff.applies == SELF:
                     reaches = sid == oid
-                elif eff.applies == HOST:
-                    reaches = src.host == oid and not (sc.kind == ADD_ON and src.exhausted)
-                elif eff.applies == YOURS:  # row 39: an exhausted add-on gives "yours" nothing either
+                elif eff.applies == HOST:  # row 51: exhausted or ready
+                    reaches = src.host == oid
+                elif eff.applies == YOURS:
                     reaches = (src.owner == obj.owner and _matches(eff.condition, card)
-                               and not (eff.condition.other and sid == oid) and not (sc.kind == ADD_ON and src.exhausted))
+                               and not (eff.condition.other and sid == oid))
                 else:
                     reaches = False
                 if not reaches or (eff.check is not None and not _holds(state, eff.check, sid)):

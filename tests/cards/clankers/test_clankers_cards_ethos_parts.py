@@ -232,8 +232,8 @@ def test_logic_buffer_prevents_3_and_exhausts():
     with play(Probe(s)):
         result = attack(pos, "Apex Hulk", "Bulwark Frame")
     assert [e["amount"] for e in result.events if e["kind"] == "prevent"] == [3]
-    host = pos["Bulwark Frame"]  # 4 of 7 land; exhausted, the Buffer gives no integrity: a 3/6 with 4 damage
-    assert s.objects[host].damage == 4 and core.effective_integrity(s, host) == 6 and zone(s, host) == core.FLOOR
+    host = pos["Bulwark Frame"]  # 4 of 7 land; exhausted, the Buffer keeps its +3 (row 51): a 3/9 with 4 damage
+    assert s.objects[host].damage == 4 and core.effective_integrity(s, host) == 9 and zone(s, host) == core.FLOOR
 
 
 @card_test(ETHOS, "Subroutine Dampener",

@@ -149,7 +149,7 @@ def test_thick_hide_prevents_2_and_exhausts():
                 {"card": "Heavy Assembly", "label": "heavy", "parts": ["Thick Hide"]})
     s, heavy = pos.state, pos["heavy"]
     assert s.objects[heavy].damage == 5 and s.objects[pos["Thick Hide"]].exhausted
-    assert core.effective_integrity(s, heavy) == 6 and zone(s, heavy) == core.FLOOR
+    assert core.effective_integrity(s, heavy) == 9 and zone(s, heavy) == core.FLOOR  # row 51: it keeps its +3
 
 
 @card_test(FORGE, "Tungsten Carapace", text_sha="b17f0203ea938e366529e0e8fc8242920c380a12464de7f6957671b3e711beef")
