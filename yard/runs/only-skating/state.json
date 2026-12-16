@@ -483,13 +483,13 @@
       "round": 3,
       "part": 0,
       "role": "look-fix",
-      "why": "the gate failed: run.stage-end (fail: is outside T7's declared paths (the graphics lane)); carried, not this round's work: screen.glyphs, art.screens",
+      "why": "the gate failed: run.stage-end (fail: /bin/zsh -c source ~/.claude/shell-snapshots/snapshot-zsh-1797379598679-dyywre.sh 2>/dev/null || true && \\builtin set... names the lane in its command; a stage closes every process it started (L83)); carried, not this round's work: screen.glyphs, art.screens",
       "work": [
         "look-fix"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-16T13:26:31.969Z",
+      "progress": "2026-12-16T17:02:38.956Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
