@@ -48,8 +48,6 @@ export const FOE = 0.245;
  * referee finding 3): at 1.12 times a standing imp's height the man on the horse stood under a man's scale.
  */
 export const RIDER = 1.4;
-/** A foe alongside: its feet this far above the band, its plate in the room under them. */
-export const FEET_OVER_BAND = 96;
 /** Foes alongside share the open ground from this share of the width to the right edge. */
 export const ALONG_FROM = 0.42;
 /**
@@ -75,9 +73,22 @@ export const FLATCARS_MOST = 10;
 /** Daisy on the engine's open footplate (style/night-line/compose/train.json, read off the engine's final): the deck's left and right and the row of its floor, as shares of the engine's box; her height as a share of the engine's. */
 const DECK = { left: 0.51, right: 0.745, floor: 0.6 } as const;
 const COW = 0.31;
+/**
+ * The least Daisy stands, as a share of the height, however long the train: past it she stands taller than the train's
+ * scale on her footplate, so the cow is seen. Regression (T7 r1 verifier finding 3, LN290): at ten flatcars the engine
+ * stood about 45 px tall at 1440 by 900 and she 15 px, and Daisy could not be made out in the cab.
+ */
+export const HERO_LEAST = 0.045;
 
 /** A plate: the template's size, its gap under the feet or the rail, and the narrowest it is drawn. */
 export const PLATE = { w: 230, h: 76, gap: 10, least: 120 } as const;
+/**
+ * A foe alongside: its feet this far above the band, its plate in the room under them, the plate's foot on the band's
+ * edge. Regression (T7 r1 p1, looker-screen 1, first-timer 2): at 96, ten px more, two Heelers at 1024 by 768 stood
+ * 30 px over the rail, their heads over the flatcars' wheels; a box 768 high holds the rail at 0.39, the band, a foe at
+ * one height and its plate only with the plate at the band's edge, and 20 px of the foe still over the rail.
+ */
+export const FEET_OVER_BAND = PLATE.gap + PLATE.h;
 /** Between two plates of one row. */
 const PLATE_GAP = 8;
 /**
@@ -108,7 +119,12 @@ export const DROP_UNDER = 8;
 
 /** The band's columns: the counters at the left, the hand's row, UNDO, HIGHBALL and END TURN at the right. */
 export const HAND_X = 150;
-export const END_COLUMN = 236;
+/**
+ * The band's right column: HIGHBALL over UNDO and END TURN, which take 194 px with the edge. Regression (T7 r1, the
+ * gate's screen.clipping): at 236 the hand's five faces stood 124 px wide at 1024 by 768, and Cowcatcher's name ran
+ * 1.08 px past its box; at 226 they stand 126, a width the face table measures (art/faces.ts `WIDTHS`).
+ */
+export const END_COLUMN = 226;
 /** The slots the hand's row always shows. */
 export const SLOTS = 5;
 /**
@@ -213,7 +229,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const trainTop = Math.min(engine.box.y, caboose.box.y, ...carSpots.map((c) => c.spot.box.y));
 
   // ---- Daisy, whole on the footplate at the train's scale
-  const heroH = COW * Eh;
+  const heroH = Math.max(COW * Eh, HERO_LEAST * H);
   const heroFeet = { x: x0 + ((DECK.left + DECK.right) / 2) * El, y: rail - Eh + DECK.floor * Eh };
   const heroBox = standing(heroFeet, heroH * wide(ART.hero), heroH);
 
@@ -343,7 +359,9 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   });
   const hand: Rect = { x: HAND_X, y: bandTop + HAND_TOP, w: W - HAND_X - END_COLUMN, h: HAND_H };
   const heatAt: Point = { x: x0 + 0.3 * El, y: rail - 0.55 * Eh };
-  const dragAt: Point = { x: caboose.feet.x, y: caboose.box.y + caboose.box.h / 2 };
+  // The Drag over the caboose's roof, as a car's chip stands over its car. Regression (T7 r1 p1, looker-screen 5): on
+  // its side, at ten flatcars, the count covered most of the caboose.
+  const dragAt: Point = { x: caboose.feet.x, y: Math.max(bar.h + 2 + COUNT.h / 2, caboose.box.y - CHIP.gap - COUNT.h / 2) };
   return {
     bar,
     stage: { x: 0, y: 0, w: W, h: H },
@@ -363,6 +381,50 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     endColumn: { x: W - END_COLUMN, y: bandTop, w: END_COLUMN, h: BAND },
   };
 };
+
+/** The room the line said as a fight opens takes: its least and most width, its gap to everything round it. */
+export const CAPTION = { least: 300, most: 560, high: 64, gap: 12 } as const;
+
+/**
+ * Where the line said as a fight opens stands (said.ts): in the open ground under the row of plates and over the hand's
+ * band, or where that has no room, in the sky between the run bar and the train; in the leftmost stretch clear of every
+ * plate, intent, car's chip, count and figure that reaches into it, no wider than CAPTION.most. None where neither has
+ * a stretch CAPTION.least wide. The line stands clear of what the fight shows (screen.dress, L61-dress: a caption that
+ * covers an intent, a status, a plate, a card or a control fails the gate).
+ */
+export function captionRoom(l: TrainLayout): Rect | null {
+  const taken: Rect[] = [
+    l.hero.plate,
+    l.hero.box,
+    l.heat,
+    l.drag,
+    l.engine.box,
+    l.caboose.box,
+    ...l.foes.flatMap((f) => [f.plate, f.box, intentRect(f.intent)]),
+    ...l.cars.flatMap((c) => [chipBox(c.chip), c.box]),
+  ];
+  const ground = Math.max(l.rail + PLATE.gap + PLATE.h, ...l.foes.filter((f) => f.place.at !== "alongside").map((f) => bottomOf(f.plate))) + CAPTION.gap;
+  const sky = l.bar.y + l.bar.h + CAPTION.gap;
+  const skyEnd = Math.min(l.engine.box.y, l.caboose.box.y, ...l.cars.map((c) => Math.min(c.box.y, c.chip.y))) - CAPTION.gap;
+  return freeStretch(taken, ground, l.bandTop - CAPTION.gap, l.stage.w) ?? freeStretch(taken, sky, skyEnd, l.stage.w);
+}
+
+/** The leftmost stretch of a row from `top` to `bottom` clear of every rect that reaches into it, or none. */
+function freeStretch(taken: readonly Rect[], top: number, bottom: number, W: number): Rect | null {
+  if (bottom - top < CAPTION.high) return null;
+  const spans = taken
+    .filter((r) => r.y < bottom + CAPTION.gap && bottomOf(r) > top - CAPTION.gap)
+    .map((r) => [r.x - CAPTION.gap, rightOf(r) + CAPTION.gap] as const)
+    .sort((a, b) => a[0] - b[0]);
+  let x = EDGE;
+  for (const [from, to] of spans) {
+    if (from - x >= CAPTION.least) break;
+    x = Math.max(x, to);
+  }
+  const end = Math.min(W - EDGE, ...spans.filter(([from]) => from >= x).map(([from]) => from));
+  const w = Math.min(CAPTION.most, end - x);
+  return w < CAPTION.least ? null : { x, y: top, w, h: bottom - top };
+}
 
 /** An intent's room over its point (the bottom middle of its chips): what the layout keeps clear of the chips. */
 export function intentRect(at: Point): Rect {

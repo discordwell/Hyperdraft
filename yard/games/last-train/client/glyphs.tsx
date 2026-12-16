@@ -26,7 +26,7 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   // ---- the run bar and the piles ----
   health: { svg: fill("M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 6a5 5 0 0 1 10 1.5C22 11 19 15 12 21Z"), title: "Health" },
   // The run's money is the Cash Cow's scrip: a punched ticket of the company store.
-  gold: { svg: `${line("M3 7h18v10H3zM7 7v10")}${dot(14.5, 12, 2.2)}`, title: "Scrip" },
+  gold: { svg: `${line("M3 7h18v10H3zM7 7v10")}${dot(14.5, 12, 2.2)}`, title: "Money" },
   deck: { svg: line("M6 4h11v16H6zM9 2h11v16"), title: "Deck" },
   // A fitting: a hex nut on its bolt.
   relic: { svg: `${line("M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5Z")}${ring(12, 12, 3.4)}`, title: "Fitting" },
@@ -85,9 +85,9 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
   // A Berth: a bunk in the sleeping car.
   berth: { svg: line("M3 18V6M21 18V9M3 13h18M3 9h7a2 2 0 0 1 2 2v2"), title: "Berth" },
   // Where a fight's trouble comes from (the chart's marks): on the line ahead, running alongside, on board.
-  ahead: { svg: `${line("M2 18h20M6 18l4-10M18 18l-4-10M12 3v3")}${fill("M9 10h6v3H9Z")}`, title: "Ahead" },
-  alongside: { svg: `${line("M2 9h20M2 19h20")}${dot(8, 5, 2)}${dot(16, 5, 2)}${line("M5 15h6M13 15h6")}`, title: "Alongside" },
-  aboard: { svg: `${FLATCAR}${fill("M10 5a2 2 0 1 1 4 0 2 2 0 0 1-4 0ZM9.5 8h5l-.5 7h-4Z")}`, title: "Aboard" },
+  ahead: { svg: `${line("M2 18h20M6 18l4-10M18 18l-4-10M12 3v3")}${fill("M9 10h6v3H9Z")}`, title: "Foes ahead" },
+  alongside: { svg: `${line("M2 9h20M2 19h20")}${dot(8, 5, 2)}${dot(16, 5, 2)}${line("M5 15h6M13 15h6")}`, title: "Foes alongside" },
+  aboard: { svg: `${FLATCAR}${fill("M10 5a2 2 0 1 1 4 0 2 2 0 0 1-4 0ZM9.5 8h5l-.5 7h-4Z")}`, title: "Foes aboard" },
   passed: { svg: line("M4 12.5l5 5L20 6"), title: "Passed" },
   unknown: { svg: line("M9 9a3 3 0 1 1 4.5 2.6c-.9.5-1.5 1.2-1.5 2.4M12 18v.5"), title: "Unknown" },
   upgrade: { svg: line("M12 20V5M6 11l6-6 6 6M6 20h12"), title: "Upgrade" },

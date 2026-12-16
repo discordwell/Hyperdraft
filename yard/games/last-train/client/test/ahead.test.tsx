@@ -123,7 +123,9 @@ describe("a way on the run page", () => {
     expect(fights.length).toBeGreaterThanOrEqual(2);
     const mark = wordsOf(game).eliteLead ?? "elite";
     expect(fights.filter((w) => w.place.tip.title.includes(mark))).toHaveLength(1);
-    for (const w of fights) expect(w.place.tip.title).toMatch(new RegExp(`\\d+ ${wordsOf(game).money ?? "gold"}`));
+    // Its pay as the reward page says it was paid, "pays 30, a fitting and a card", never the money's word on the
+    // board (T7 r1 p1, looker-screen 12: "30 scrip, a fitting and a card").
+    for (const w of fights) expect(w.place.tip.title).toMatch(/: pays \d+/);
     // The hard fight's sign draws the fitting it pays; the tooltip's title is the control's own (`data-tip`).
     const html = draw(m);
     const hard = fights.find((w) => w.place.kind === "hard")!;

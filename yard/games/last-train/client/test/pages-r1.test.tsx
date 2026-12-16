@@ -67,7 +67,9 @@ describe("the reward's page", () => {
     const m = drawn("reward");
     expect(m).toContain('data-region="haul"');
     expect(m).toMatch(/<h2[^>]*>[^<]+: beaten<\/h2>/);
-    expect(m).toMatch(/aria-label="\+\d+ scrip"/);
+    expect(m).toMatch(/aria-label="Paid \d+"/);
+    // T7 r1's cold read: "scrip" is the trade's word (VOICE.md), said by the game's people; a control says money plainly.
+    expect(m.match(/(data-tip|data-tip-line|aria-label)="[^"]*\bscrip\b[^"]*"/gi) ?? []).toEqual([]);
   });
 
   // Early slice, verifier r3 finding 4: the health healed could be left off the page and no test saw it.
@@ -77,7 +79,7 @@ describe("the reward's page", () => {
     expect(won).not.toBeNull();
     expect(won!.heal).toBeGreaterThan(0);
     const m = drawn("reward");
-    expect(m).toContain(`aria-label="+${won!.gold} scrip"`);
+    expect(m).toContain(`aria-label="Paid ${won!.gold}"`);
     expect(m).toContain(`aria-label="Healed ${won!.heal}"`);
     if (won!.pickUp !== null && won!.pickUp > 0) expect(m).toContain(`aria-label="A flatcar picked up: ${won!.pickUp} now"`);
   });

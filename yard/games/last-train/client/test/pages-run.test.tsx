@@ -456,11 +456,11 @@ describe("a Berth's choice (verifier r3: its blocker and finding 4)", () => {
       expect(faces.length, `${w}x${h}`).toBe(keys.length);
       for (const f of faces) expect({ w: Number(f[1]), h: Number(f[2]) }, `${w}x${h}`).toEqual(BERTH_FACE);
       // What the row asks, in words, and each card's control names the card and the flatcar.
-      expect(html.replace(/<[^>]*>/g, "")).toContain("Pick a card to ride flatcar 2");
+      expect(html.replace(/<[^>]*>/g, "")).toContain("Pick a card for flatcar 2");
       for (const k of keys) {
         const uid = Number(/:(\d+)$/.exec(k)![1]);
         const name = m.obs!.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)!.name;
-        expect(html, k).toMatch(new RegExp(`data-tip="Berth ${name.replace(/[+]/g, "\\+")}"[^>]*data-tip-line="It rides flatcar 2 `));
+        expect(html, k).toMatch(new RegExp(`data-tip="Put ${name.replace(/[+]/g, "\\+")} on flatcar 2"[^>]*data-tip-line="It rides there in every fight`));
       }
     }
   });
@@ -480,7 +480,7 @@ describe("a Berth's choice (verifier r3: its blocker and finding 4)", () => {
     const m = { ...modelOf(r.state, { berthed: local.berthed! }), obs: after, legal: after.legal };
     const html = draw(m, Reward);
     expect(html).not.toContain('data-zone="berth"');
-    expect(html.replace(/<[^>]*>/g, "")).toContain(`${name} rides flatcar 2`);
+    expect(html.replace(/<[^>]*>/g, "")).toContain(`${name} rides on flatcar 2`);
     // The fitting on the bar names its card, with the note and once the note is gone.
     const { berthed: _gone, ...noted } = m;
     for (const page of [html, draw(noted, Reward)]) expect(page).toContain(`aria-label="Second Berth: ${name}" data-held="relic/berth_2"`);

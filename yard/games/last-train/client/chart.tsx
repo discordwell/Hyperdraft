@@ -57,8 +57,7 @@ export function bible(path: string): string {
 
 const W = wordsOf(game);
 
-/** The game's words for its money and its relics: scrip and fittings. */
-const MONEY = W.money ?? "gold";
+/** The game's word for its relics: fittings. Its money is said plainly on a control (WORDS rule 9). */
 const RELIC = W.relic ?? "relic";
 
 /**
@@ -144,11 +143,27 @@ const GLYPH_OF: Readonly<Record<StopKind, GlyphName>> = {
 
 const stop = (s: Omit<Stop, "glyph">): Stop => ({ ...s, glyph: GLYPH_OF[s.kind] });
 
+/**
+ * What a fight pays, as its sign's tooltip says it: the money as the reward page says it was paid ("Paid 15"), then
+ * the fitting and the card. Regression (T7 r1 p1, looker-screen 12, first-timer 6): the board's own words said "30 scrip,
+ * a fitting and a card", where the bar and the reward say money, and nothing said what a fitting is.
+ */
+export function paysLine(pay: { readonly gold: number; readonly relic: boolean; readonly card: boolean } | undefined): string | null {
+  if (pay === undefined) return null;
+  const parts = [...(pay.gold > 0 ? [`${pay.gold}`] : []), ...(pay.relic ? [`a ${RELIC}`] : []), ...(pay.card ? ["a card"] : [])];
+  if (parts.length === 0) return null;
+  return `pays ${parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`}`;
+}
+
+/** What a fitting is, said where a fight or the shop first offers one. */
+export const FITTING_LINE = `A ${RELIC} is a part for your train, kept all run.`;
+
 /** A fight's stop: its name, its trouble mark and its pay, marked hard where it is the act's harder fight. */
 function fightStop(act: number, day: number, name: string, hard: boolean, trouble: Trouble | null, pays: string | null): Stop {
   const mark = hard ? `, ${W.eliteLead}` : "";
   const where = trouble === null ? "" : ` ${cap(KEY_WORDS[trouble] ?? trouble)}.`;
-  return stop({ kind: hard ? "hard" : "fight", act, day, name, trouble, pays, tip: { title: `${name}${mark}${pays === null ? "" : `: ${pays}`}`, line: `${hard ? "A harder fight." : "A fight."}${where}` } });
+  const fitting = pays !== null && pays.includes(`a ${RELIC}`) ? ` ${FITTING_LINE}` : "";
+  return stop({ kind: hard ? "hard" : "fight", act, day, name, trouble, pays, tip: { title: `${name}${mark}${pays === null ? "" : `: ${pays}`}`, line: `${hard ? "A harder fight." : "A fight."}${where}${fitting}` } });
 }
 
 /**
@@ -173,7 +188,7 @@ export function wayOf(o: Observation, a: Action): Stop | null {
       const lead = board?.leads.find((l) => l.lead === a.lead);
       const c = caseOfLead(a.lead);
       const name = lead?.title ?? c?.name ?? "A fight";
-      const s = fightStop(act, day, name, lead?.harder === true || c?.tier === "elite", troubleOfCase(c), lead === undefined || lead.reward === "" ? null : lead.reward);
+      const s = fightStop(act, day, name, lead?.harder === true || c?.tier === "elite", troubleOfCase(c), lead === undefined ? null : paysLine(lead.pays[0]));
       return { ...s, tip: { ...s.tip, line: `${s.tip.line}${lastDayLine(board, [name, c?.name ?? name], lead?.lastDay ?? null)}` } };
     }
     case "offDuty":
@@ -182,7 +197,7 @@ export function wayOf(o: Observation, a: Action): Stop | null {
         return stop({ kind: "water", act, day, name: W.dayOffName.rest, trouble: null, pays: null, tip: { title: `${W.dayOffName.rest}: heal ${heal}`, line: "Clinker swings the spout across, and Daisy gets a long drink." } });
       }
       if (a.what === "study") return stop({ kind: "shed", act, day, name: W.dayOffName.study, trouble: null, pays: null, tip: { title: W.dayOffName.study, line: "Work one card of your deck up a tier." } });
-      return stop({ kind: "shop", act, day, name: W.dayOffName.fence, trouble: null, pays: null, tip: { title: W.dayOffName.fence, line: "The Cash Cow's handcar runs alongside: cards, fittings, and a card taken off your hands." } });
+      return stop({ kind: "shop", act, day, name: W.dayOffName.fence, trouble: null, pays: null, tip: { title: W.dayOffName.fence, line: `The Cash Cow's handcar runs alongside: cards and ${RELIC}s to buy, and a card taken off your hands. ${FITTING_LINE}` } });
     case "walkBeat":
       return stop({ kind: "on", act, day, name: cap(W.passDay), trouble: null, pays: null, tip: { title: cap(W.passDay), line: "On to the next station." } });
     case "mech": {
@@ -268,7 +283,7 @@ export function TrainBar(props: { readonly model: Model; readonly send: Send<Sha
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, zIndex: BAR_LAYER }}
       left={
         <>
-          <BarItem glyph="gold" n={o.run.gold} valueOf={VALUE.gold} label={`${cap(MONEY)} ${o.run.gold}`} tip={{ title: `${o.run.gold} ${MONEY}`, line: "The Devil's own paper money, spent at the shop." }} />
+          <BarItem glyph="gold" n={o.run.gold} valueOf={VALUE.gold} label={`Money ${o.run.gold}`} tip={{ title: `Money: ${o.run.gold}`, line: "The Devil's own paper money, spent at the shop." }} />
           <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(FIG.hero)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
         </>
       }
@@ -294,7 +309,7 @@ export function heldOf(o: Pick<LtObs, "berths" | "inner"> | null, r: { readonly 
   const flatcar = BERTHS[r.relic as keyof typeof BERTHS];
   const uid = flatcar === undefined ? undefined : o?.berths?.find((b) => b.flatcar === flatcar)?.card;
   const card = uid === undefined ? undefined : o?.inner.run.deck.find((c) => (c.uid as unknown as number) === uid);
-  return { picture: `relic/${r.relic}`, name: card === undefined ? r.name : `${r.name}: ${card.name}`, text: card === undefined ? r.text : `${card.name} rides flatcar ${flatcar}. ${r.text}` };
+  return { picture: `relic/${r.relic}`, name: card === undefined ? r.name : `${r.name}: ${card.name}`, text: card === undefined ? r.text : `${card.name} rides on flatcar ${flatcar} in every fight. ${r.text}` };
 }
 
 // ---- the chart's plan --------------------------------------------------------------------------------------------------
@@ -424,6 +439,8 @@ function frameOf(size: { readonly w: number; readonly h: number }, input: ChartI
 
 /** The Devil's disc's radius. */
 const DISC_R = 7;
+/** The key's line for the Devil's disc on a way shut. */
+export const SHUT_KEY = "Shut today";
 
 /**
  * Where along its siding's first stretch, from today's station to its switch, the Devil's disc may stand on a way shut:
@@ -628,7 +645,7 @@ function PayMarks(props: { readonly o: Observation; readonly lead: string }) {
       {pay.relic && <Glyph name="relic" size={18} title={cap(RELIC)} />}
       {pay.gold > 0 && (
         <>
-          <Glyph name="gold" size={16} title={cap(MONEY)} />
+          <Glyph name="gold" size={16} title="Money" />
           <span>{pay.gold}</span>
         </>
       )}
@@ -824,7 +841,7 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
     if (tr !== null) marks.add(tr);
   }
   const keyed = [...(["hit", "elite", "water", "shed", "shop", "on"] as const).filter((g) => signs.has(g)), ...(["ahead", "alongside", "aboard"] as const).filter((g) => marks.has(g))];
-  const plan = chartPlan(props.box.size, { days, today, lanes: t.open.length + t.shut.length, shut: t.shut.length, runOn, named: [...fixed.map((d) => d.day), ...open.filter((w) => waysGlyphs(w).length > 0).map((w) => w.day)].sort((a, b) => a - b), keyRows: keyed.length, top: props.top, bottom: t.berth.length > 0 ? berthLayout(t.berth.length).h : props.berthed === undefined ? 0 : BERTH_SET_H });
+  const plan = chartPlan(props.box.size, { days, today, lanes: t.open.length + t.shut.length, shut: t.shut.length, runOn, named: [...fixed.map((d) => d.day), ...open.filter((w) => waysGlyphs(w).length > 0).map((w) => w.day)].sort((a, b) => a - b), keyRows: keyed.length + (t.shut.length > 0 ? 1 : 0), top: props.top, bottom: t.berth.length > 0 ? berthLayout(t.berth.length).h : props.berthed === undefined ? 0 : BERTH_SET_H });
   const st = (d: number): Point => plan.stations[d - 1]!;
   const stretchTo = Math.min(today + 1, days);
   const soot = plan.stations.slice(0, today);
@@ -931,7 +948,7 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
       })}
 
       {/* Where she is: the engine on her station, in a lamp's glow. */}
-      <Marked tip={{ title: "Daisy's engine", line: "Where you are on the line." }} label="Daisy's engine" attrs={{ "data-here": String(today) }} style={{ ...at(plan.engine), filter: "drop-shadow(0 0 6px var(--game-lamp, var(--focus)))" }}>
+      <Marked tip={{ title: "Your engine", line: "Where you are on the line." }} label="Your engine" attrs={{ "data-here": String(today) }} style={{ ...at(plan.engine), filter: "drop-shadow(0 0 6px var(--game-lamp, var(--focus)))" }}>
         <Art artKey="char/engine/idle" w={ENGINE.w} h={ENGINE.h} fit="contain" alt="" />
       </Marked>
 
@@ -946,7 +963,7 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
       })}
 
       {/* The key, in the story's words, for the signs on the chart now. */}
-      {keyed.length > 0 && (
+      {keyed.length + t.shut.length > 0 && (
         <div data-region="chart-key" style={{ position: "absolute", ...at(plan.key), display: "flex", flexDirection: "column", justifyContent: "center", gap: 2, padding: "4px 10px", color: INK, background: PAPER, border: `1px solid ${INK}`, borderRadius: 4, fontFamily: "var(--font-body)", fontSize: "var(--fs-sm)" }}>
           {keyed.map((g) => (
             <span key={g} style={{ display: "flex", alignItems: "center", gap: 8, height: KEY_ROW - 2 }}>
@@ -956,6 +973,15 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
               <span>{KEY_WORDS[g]}</span>
             </span>
           ))}
+          {/* The Devil's disc on a way shut (T7 r1 p1, first-timer 12: the dot had no line in the key). */}
+          {t.shut.length > 0 && (
+            <span data-key-shut="" style={{ display: "flex", alignItems: "center", gap: 8, height: KEY_ROW - 2 }}>
+              <svg width={18} height={18} viewBox="0 0 18 18" aria-hidden="true">
+                <circle cx={9} cy={9} r={DISC_R} fill={DEVIL} />
+              </svg>
+              <span>{SHUT_KEY}</span>
+            </span>
+          )}
         </div>
       )}
 
@@ -1024,14 +1050,14 @@ export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly
   return (
     <div data-region="berth" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: lay.h - 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, ...props.style }}>
       <BerthHead fitting={first.fitting} title={fitting.name} line={fitting.text}>
-        <span>Pick a card to ride flatcar {first.flatcar}</span>
+        <span>Pick a card for flatcar {first.flatcar}</span>
       </BerthHead>
       <div data-zone="berth" className="row" style={{ alignSelf: "stretch", gap: BERTH_GAP, flexWrap: "nowrap", justifyContent: lay.scrolls ? "flex-start" : "center", ...(lay.scrolls ? { overflowX: "auto", overflowY: "hidden", paddingBottom: SCROLLBAR } : {}) }}>
         {props.berth.map((b) => {
           const c = props.o.run.deck.find((x) => (x.uid as unknown as number) === b.card);
           const name = c?.name ?? "this card";
           return (
-            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Berth ${name}`, line: `It rides flatcar ${b.flatcar} in every fight from now on.` }}>
+            <BerthCard key={b.key} actionKey={b.key} tip={{ title: `Put ${name} on flatcar ${b.flatcar}`, line: `It rides there in every fight from now on, coupled free from the first turn.` }}>
               {c !== undefined && <Card face={faceOf(c)} w={BERTH_FACE.w} h={BERTH_FACE.h} zone="berth" kindWord={false} />}
             </BerthCard>
           );
@@ -1058,7 +1084,7 @@ export function BerthDone(props: { readonly set: BerthSet; readonly o: Observati
     <div data-region="berth-set" style={{ position: "absolute", left: PAD, right: PAD, bottom: 8, height: BERTH_SET_H - 8, display: "flex", justifyContent: "center", alignItems: "center" }}>
       <BerthHead fitting={fitting} title={`${f.name}: ${props.set.name}`} line={f.text}>
         <span>
-          {props.set.name} rides flatcar {props.set.flatcar}
+          {props.set.name} rides on flatcar {props.set.flatcar}
         </span>
       </BerthHead>
     </div>

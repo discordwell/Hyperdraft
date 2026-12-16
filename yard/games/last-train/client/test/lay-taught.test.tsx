@@ -16,9 +16,10 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { playLine, playsHighball, whereTip } from "../fight.tsx";
+import { handLine, playsHighball, whereTip } from "../fight.tsx";
 import type { Shape } from "../shape.tsx";
 import { KEYWORDS } from "../words.tsx";
+import { closingOf } from "../said.ts";
 import client from "../index.tsx";
 
 /** A scripted frame loaded as the graphics loop loads it, and its page's markup at 1440 by 900. */
@@ -42,12 +43,13 @@ describe("the first fight teaches how a card is laid", () => {
   const m = drawn("fight");
 
   it("says on each hand card that a drag plays it and a drag onto a free flatcar lays it", () => {
-    const tips = [...m.matchAll(/data-tip="([^"]*)" data-tip-line="([^"]*)"[^>]*data-action-key/g)].map((x) => unescape(x[2]!));
-    // T7 r1 integrator: no press plays a card (the shell's hand and drag specs), so no tooltip says a press does.
+    const tips = [...m.matchAll(/data-tip="([^"]*)" data-tip-line="([^"]*)"[^>]*data-fan="hand"/g)].map((x) => unescape(x[2]!));
+    // T7 r1 integrator: no press alone plays a card (the shell's hand and drag specs), so no tooltip says one does; a
+    // press picks it up and a press on its target plays it (T7 r1 p1, first-timer 3).
     expect(tips.filter((t) => /\bpress it to play\b/i.test(t))).toEqual([]);
-    const hand = tips.filter((t) => /^Drag it (up|onto .+) to play it\./.test(t));
+    const hand = tips.filter((t) => /^Drag it (up|onto .+), or press it and then .+, to play it\./.test(t));
     expect(hand.length).toBeGreaterThan(0);
-    for (const t of hand) expect(t).toContain("drag it onto a free flatcar");
+    for (const t of hand) expect(t).toContain("Or put it on a free flatcar the same way: it couples on when you end the turn");
   });
 
   it("gives each free flatcar a tooltip that says how a card gets there", () => {
@@ -70,9 +72,10 @@ describe("a highball played from the hand", () => {
   });
 
   it("says how many cars it runs now, and that cards laid this turn couple after it", () => {
-    expect(playLine({ target: null, lays: 1, highball: true, coupled: 0 })).toContain("Its highball runs no car: none is coupled yet. Cards laid this turn couple on after it");
-    expect(playLine({ target: null, lays: 0, highball: true, coupled: 2 })).toContain("Its highball runs the 2 cars coupled now.");
-    expect(playLine({ target: "Yard Bull", lays: 1, highball: false, coupled: 0 })).toBe("Drag it onto Yard Bull to play it. Or drag it onto a free flatcar: it couples on when you end the turn and fires by itself every turn.");
+    const line = (p: { target: string | null; lays: number; highball: boolean; coupled: number }) => handLine({ ...p, plays: 1, aimed: false });
+    expect(line({ target: null, lays: 1, highball: true, coupled: 0 })).toContain("Its highball runs no car: none is coupled yet. Cards laid this turn couple on after it");
+    expect(line({ target: null, lays: 0, highball: true, coupled: 2 })).toContain("Its highball runs the 2 cars coupled now.");
+    expect(line({ target: "Yard Bull", lays: 1, highball: false, coupled: 0 })).toBe("Drag it onto Yard Bull, or press it and then Yard Bull, to play it. Or put it on a free flatcar the same way: it couples on when you end the turn and fires by itself every turn.");
   });
 });
 
@@ -84,5 +87,16 @@ describe("the fight says where it is on the line", () => {
     const tip = whereTip(1, Number(day![1]), "Yard Bull");
     expect(m).toContain(`data-tip="${tip.title}"`);
     expect(tip.line).toMatch(/^Today: Yard Bull\./);
+  });
+});
+
+// T7 r1 p1, looker-rules 2: each fight's closing line was said only in the narration, and no page drew it.
+describe("the reward after a fight", () => {
+  it("says the fight's closing line under its name, by who says it", () => {
+    const close = closingOf("a1_gate");
+    expect(close).toEqual({ by: "Daisy", text: "Tell him it was open." });
+    const m = unescape(drawn("reward"));
+    expect(m).toContain('data-said="close"');
+    expect(m).toContain("Tell him it was open.");
   });
 });

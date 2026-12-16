@@ -113,9 +113,11 @@ where a foe alongside stands, nearer and larger.
 |---|---|
 | The rail, under every wheel | 39% of the screen's height: row 0.39 of every plate (`compose/plates.py`) |
 | The hand's band | the bottom 214 design px, as the client template's: from 72% at 1024 x 768, from 76% at 2560 x 1440 |
-| A foe alongside: its feet | 28 design px above the hand's band: 68.5% at 1024 x 768, 73% at 2560 x 1440 |
-| Every foe: its height at rest | 21.2% of the screen's height wherever it stands, alongside, ahead or aboard, and whatever the train's length, a boss as any other: over half the art check's figure band, the least the figure gate asks |
-| The Devil riding (the Act 3 boss) | 1.5 times a foe's height, the one foe who breaks it |
+| A foe alongside: its feet | 96 design px above the hand's band, its plate in the room under them |
+| Every foe: its height at rest | 24.5% of the screen's height wherever it stands, alongside, ahead or aboard, and whatever the train's length, a boss as any other: a struck foe, squashed by the hit, still stands over half the art check's figure band, the least the figure gate asks |
+| The Devil riding (the Act 3 boss) | 1.4 times a foe's height, the one foe who breaks it, and taller than the engine |
+| Daisy | at the train's scale on her footplate, and never under 4.5% of the screen's height however long the train |
+| The line said as a fight opens | in the open ground under the row of plates and over the hand's band, clear of every plate, intent, chip and figure |
 
 The train stands above the rows the art check reads as the figure band (39.8% to 81.5%), and the foes stand in them.
 So the band holds the open ground, the foes and their plates, and stays quiet however long the train grows.
@@ -126,7 +128,7 @@ ahead or aboard stands as tall as one alongside.
 
 One foe breaks that height: the Devil riding, in Act 3 (T6 referee finding 3). The story makes him a man's size until
 Act 3's opening and then as tall as the engine. Beside foes all drawn at one height, a rider 1.12 times a standing imp
-read smaller than a man; at 1.5 times he is the tallest thing on the screen, and his size reads at a glance as the
+read smaller than a man; at 1.4 times he is the tallest thing on the screen, and his size reads at a glance as the
 turn it is. Every other boss, the Hangman Express and the Company Town included, keeps the one height. The client's
 layout draws it (`yard/games/last-train/client/layout.tsx`), and the share moves only on what the screens show: an
 overprint or a clipped head.
@@ -137,7 +139,7 @@ overprint or a clipped head.
   by her feet: her attack and her hit are her own pictures.
 - **A foe alongside** runs on the open ground, facing left, with the train. **A foe aboard** stands on a car's roof
   or deck, at the one foe height, facing the cab. **A foe ahead** stands on the line past the cowcatcher and faces the
-  train. The Devil riding is alongside, half again as tall as any other foe.
+  train. The Devil riding is alongside, 1.4 times as tall as any other foe.
 - **Plates and intents.** A figure's plate is under its feet. A foe's intent is over its head, a glyph and a number.
   An intent that names a carriage puts lemon brackets round that carriage.
 - **A beaten foe is left behind.** The train never stops, so a foe that falls slides off the right edge of the
@@ -159,10 +161,12 @@ At its largest the engine is 20% of the screen's height. As composed (`screens/t
 | Five cars and the caboose | 90 px (11.7%), 117 px | 224 px (15.6%), 292 px |
 | Eight cars and the caboose | 66 px (8.6%), 86 px | 165 px (11.5%), 215 px |
 
-At eight cars on the smallest screen Daisy stands about 20 px tall on her footplate and a car's chip is as wide as
-its car. The train still reads as a train and each car by its paint; the cow does not read as a cow. A foe is 163 px
-at that size, as at every other. Ten flatcars shrink every vehicle by one share more by the same rule; the chip over
-each car carries its card where the car is too small to read (LN290).
+At eight cars on the smallest screen a car's chip is as wide as its car, and the train still reads as a train and
+each car by its paint. Daisy never shrinks under 4.5% of the screen's height (35 px at 1024 x 768, 40 px at 1440 x
+900): where the train's scale would draw her smaller, she stands taller than it on her footplate, so the cow is seen
+(T7 r1 verifier finding 3; at ten flatcars she had stood 15 px). A foe is 188 px at 1024 x 768, 24.5% as at every
+other size. Ten flatcars shrink every vehicle by one share more by the same rule; the chip over each car carries its
+card where the car is too small to read (LN290).
 
 ### How an installed card is seen (LN222)
 
@@ -233,7 +237,7 @@ heavy slanted capitals on a deep plum outline and shadow, copying neither Caltra
 
 | Mark | Key | Lettering | Its mark |
 |---|---|---|---|
-| The title | `logo.last_train` | LAST TRAIN, lemon | a lightning bolt |
+| The title | `logo.last_train` | LAST TRAIN, lemon | a locomotive's front seen head-on, a pair of short cow's horns on its smokebox |
 | The railway | `logo.cowtrain` | COWTRAIN, cream | a cow's head with two short horns and speed lines |
 | The authority | `logo.cowtrans` | COWTRANS, mint jade | a shield holding a T whose crossbar curves up like horns |
 

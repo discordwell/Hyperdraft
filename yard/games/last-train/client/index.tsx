@@ -44,7 +44,7 @@ export const client: GameClient<Shape> = {
     block: BLOCK_WORDS,
     kinds: KINDS,
     credits: CREDITS,
-    hard: hardLine(game.content.economy),
+    hard: hardLine(game.content.economy, game.content.cards[game.content.hardJunk]?.name ?? null),
   },
   engine,
   skin: skins,

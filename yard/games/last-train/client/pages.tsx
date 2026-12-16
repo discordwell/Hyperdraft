@@ -31,18 +31,13 @@ import type { LtObs, Model, Shape, Straight, Won } from "./shape.tsx";
 import { CONTROL, ZONE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
+import { castName, closingOf } from "./said.ts";
 
 type Props = ViewProps<Shape>;
 
 const W = wordsOf(game);
-const MONEY = W.money ?? "gold";
 const RELIC = W.relic ?? "relic";
 
-/** The people who say the pages' lines, by the bible's cast (bible/story.ts `cast`), as a caption names them. */
-function castName(id: string): string {
-  const name = story.cast.find((c) => c.id === id)?.name ?? id;
-  return name[0]!.toUpperCase() + name.slice(1);
-}
 
 // ---- shared parts ----------------------------------------------------------------------------------------------------
 
@@ -152,7 +147,7 @@ export function pilesOf<T>(items: readonly T[], idOf: (t: T) => string): { reado
 }
 
 /** What makes two cards of the deck copies: the same card at the same tier, the same face, riding the same Berth. */
-function copyOf(c: CardFaceView, berth: number | undefined): string {
+export function copyOf(c: CardFaceView, berth: number | undefined): string {
   return JSON.stringify([c.card, c.name, c.text, c.cost, c.tierMark.word, c.tierMark.plus, berth ?? null]);
 }
 
@@ -250,13 +245,20 @@ function berthOf(m: Model): BerthItem[] {
  * hand's; test/faces.test.tsx) that the page's height holds over the Berth's row. Regression (early slice, verifier r3,
  * its blocker): the Berth's row kept its cards at 72 by 100 to leave the reward its room.
  */
+/** The fight's closing line's row under the reward's heading (`Haul`): a line of --fs-md and its gap. */
+export const CLOSE_ROW = 32;
+
 export function rewardCard(box: DesignBox, below: number): { readonly w: number; readonly h: number } {
   const room = box.size.h - BAR_H - below - REWARD_AROUND;
   return [CARD, SHOP_CARD, SLOT].find((c) => c.h <= room) ?? SLOT;
 }
 
-/** The reward page's height besides its card: the heading and what the fight paid, SKIP, the gaps and the padding. */
-const REWARD_AROUND = 210;
+/**
+ * The reward page's height besides its card: the heading, the fight's closing line and what the fight paid, SKIP, the
+ * gaps and the padding. Regression (T7 r1 p1, the gate's screen.covered): with the closing line drawn and the room left
+ * as before it, SKIP stood 8 px under the Berth's "Pick a card for flatcar 2" at 1024 by 768 and 1280 by 720.
+ */
+export const REWARD_AROUND = 210 + CLOSE_ROW;
 
 // ---- the reward --------------------------------------------------------------------------------------------------------
 
@@ -278,15 +280,24 @@ function Paid(props: { readonly glyph: string; readonly n: string; readonly tip:
  */
 function Haul(props: { readonly won: Won }) {
   const w = props.won;
+  // The fight's closing line, said under its name (said.ts `closingOf`).
+  const beaten = Object.values(game.content.cases).find((c) => c.name === w.fight);
+  const close = beaten === undefined ? null : closingOf(beaten.id as string);
   return (
     <div data-region="haul" className="col" style={{ alignItems: "center", gap: 10 }}>
       <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-title)" }}>
         {w.fight}: beaten
       </h2>
+      {close !== null && (
+        <p data-said="close" data-words="story" style={{ margin: 0, fontSize: "var(--fs-md)" }}>
+          <span className="display">{close.by}: </span>
+          {close.text}
+        </p>
+      )}
       <div className="row" style={{ gap: 28, alignItems: "center" }}>
-        {w.gold > 0 && <Paid glyph="gold" n={`+${w.gold}`} tip={{ title: `+${w.gold} ${MONEY}`, line: "The fight's pay, for the Cash Cow's shop." }} />}
+        {w.gold > 0 && <Paid glyph="gold" n={`+${w.gold}`} tip={{ title: `Paid ${w.gold}`, line: "The fight's pay, for the Cash Cow's shop." }} />}
         {w.heal > 0 && <Paid glyph="health" n={`+${w.heal}`} tip={{ title: `Healed ${w.heal}`, line: "Daisy's health, back after the fight." }} />}
-        {w.pickUp !== null && (w.pickUp > 0 ? <Paid glyph="flatcar" n={`${w.pickUp}`} tip={{ title: `A flatcar picked up: ${w.pickUp} now`, line: "Riders climbed aboard with a flatcar. Your train has one more place for a card." }} /> : <Paid glyph="flatcar" n="+0" tip={{ title: "No room for a flatcar", line: "Your train has all the flatcars it can pull, so the riders paid their fare in scrip." }} />)}
+        {w.pickUp !== null && (w.pickUp > 0 ? <Paid glyph="flatcar" n={`${w.pickUp}`} tip={{ title: `A flatcar picked up: ${w.pickUp} now`, line: "Riders climbed aboard with a flatcar. Your train has one more place for a card." }} /> : <Paid glyph="flatcar" n="+0" tip={{ title: "No room for a flatcar", line: "Your train has all the flatcars it can pull, so the riders paid their fare in money." }} />)}
       </div>
     </div>
   );
@@ -431,9 +442,9 @@ export function Shop(props: Props) {
               {c.sold ? (
                 <SoldSlot w={card.w} h={card.h} />
               ) : (
-                <OfferedCard face={c.card} uid={2000 + i} actionKey={k} zone={ZONE.shop} w={card.w} h={card.h} kindWord={false} tip={{ title: `Buy ${c.card.name} for ${c.price} ${MONEY}`, line: "It goes into your deck." }} why={{ title: `${c.card.name}: ${c.price} ${MONEY}`, line: `You have ${o.run.gold}.` }} />
+                <OfferedCard face={c.card} uid={2000 + i} actionKey={k} zone={ZONE.shop} w={card.w} h={card.h} kindWord={false} tip={{ title: `Buy ${c.card.name} for ${c.price}`, line: "It goes into your deck." }} why={{ title: `${c.card.name} costs ${c.price}`, line: `You have ${o.run.gold}.` }} />
               )}
-              {!c.sold && <Price n={c.price} on={k === null ? [] : [k]} tip={{ title: `${c.price} ${MONEY}`, line: "What she asks for it." }} dim={k === null} />}
+              {!c.sold && <Price n={c.price} on={k === null ? [] : [k]} tip={{ title: `Costs ${c.price}`, line: "What she asks for it." }} dim={k === null} />}
             </div>
           );
         })}
@@ -444,11 +455,11 @@ export function Shop(props: Props) {
               {r.sold ? (
                 <SoldSlot w={relicW} h={card.h} />
               ) : k === null ? (
-                <RelicDim width={relicW} name={r.name} text={r.text} relic={r.relic} why={{ title: `${r.name}: ${r.price} ${MONEY}`, line: `You have ${o.run.gold}.` }} />
+                <RelicDim width={relicW} name={r.name} text={r.text} relic={r.relic} why={{ title: `${r.name} costs ${r.price}`, line: `You have ${o.run.gold}.` }} />
               ) : (
-                <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={k} width={relicW} take={{ title: `Buy ${r.name} for ${r.price} ${MONEY}`, line: `Bolt this ${RELIC} on for the rest of the run.` }} style={{ width: relicW }} />
+                <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={k} width={relicW} take={{ title: `Buy ${r.name} for ${r.price}`, line: `Bolt this ${RELIC} on for the rest of the run.` }} style={{ width: relicW }} />
               )}
-              {!r.sold && <Price n={r.price} on={k === null ? [] : [k]} tip={{ title: `${r.price} ${MONEY}`, line: "What she asks for it." }} dim={k === null} />}
+              {!r.sold && <Price n={r.price} on={k === null ? [] : [k]} tip={{ title: `Costs ${r.price}`, line: "What she asks for it." }} dim={k === null} />}
             </div>
           );
         })}
@@ -459,7 +470,7 @@ export function Shop(props: Props) {
         <div className="col" style={{ alignItems: "center", alignSelf: "stretch", gap: 6, flex: "0 1 auto", minHeight: 0 }}>
           <span className="row" style={{ alignItems: "center", gap: 10, flex: "none" }}>
             <Glyph name="junk" size={20} title="Take a card off your hands" />
-            <Price n={s.removalPrice} on={removeKeys} tip={{ title: `Remove a card: ${s.removalPrice} ${MONEY}`, line: "Pick a card of your deck, and she takes it off your hands for good." }} />
+            <Price n={s.removalPrice} on={removeKeys} tip={{ title: `Remove a card: ${s.removalPrice}`, line: "Pick a card of your deck, and she takes it off your hands for good." }} />
           </span>
           <PileRows zone={ZONE.remove} laid={laid} gap={DECK_GAP} rowGap={DECK_GAP}>
             {(i) => (
@@ -468,7 +479,7 @@ export function Shop(props: Props) {
                 zone={ZONE.remove}
                 w={laid.face.w}
                 h={laid.face.h}
-                copies={piles[i]!.copies.map(({ c, k }) => ({ face: c, uid: c.uid as unknown as number, actionKey: k, tip: { title: `Remove ${c.name} for ${s.removalPrice} ${MONEY}`, line: "Gone from your deck for good." }, why: { title: c.name, line: "She can't take this one." } }))}
+                copies={piles[i]!.copies.map(({ c, k }) => ({ face: c, uid: c.uid as unknown as number, actionKey: k, tip: { title: `Remove ${c.name} for ${s.removalPrice}`, line: "Gone from your deck for good." }, why: { title: c.name, line: "She can't take this one." } }))}
               />
             )}
           </PileRows>

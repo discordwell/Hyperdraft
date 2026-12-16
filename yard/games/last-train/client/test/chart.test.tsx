@@ -16,7 +16,9 @@ import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
-import { BAR_LAYER, RunPage, chartPlan, daysAhead, layerOf, overlap } from "../chart.tsx";
+import { BAR_LAYER, FITTING_LINE, RunPage, SHUT_KEY, chartPlan, daysAhead, layerOf, overlap, paysLine } from "../chart.tsx";
+import { straightInto } from "../slice.tsx";
+import client from "../index.tsx";
 import { METRICS } from "../../../../packages/shell/src/theme/css.ts";
 import type { Model, Shape, Taken } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
@@ -383,5 +385,57 @@ describe("the days ahead on the chart (verifier r2 finding 2)", () => {
     expect(drawn.length).toBeGreaterThan(0);
     for (const d of drawn) expect(draw(m)).toContain(`data-day-ways="${d}"`);
     expect(readable(draw(m))).not.toContain("show when you reach it");
+  });
+});
+
+// ---- T7 r1 p1's look round ---------------------------------------------------------------------------------------
+
+/** A scripted frame's save (facts.tsx), as the chart's model reads it. */
+const scriptedFrames = () => client.frames.scripted();
+function frameSave(id: string): { readonly inner: GameState } {
+  const f = scriptedFrames().find((x) => x.id === id);
+  if (f === undefined) throw new Error(`no scripted frame ${id}`);
+  return f.save as { readonly inner: GameState };
+}
+const ltObs = (s: GameState): Model["obs"] & object => modelOf(s).obs!;
+
+describe("a fight entered straight, with no way taken on the board (T7 r1 p1, first-timer 4)", () => {
+  it("is kept as the day's way, so the chart draws the fight fought there and not a day passed", () => {
+    const reward = frameSave("reward").inner;
+    const heelers = frameSave("fight-2").inner;
+    const took = straightInto(ltObs(reward), ltObs(heelers), { t: "takeCard" } as unknown as Action);
+    expect(took).not.toBeNull();
+    expect(took!.day).toBe(heelers.run.day);
+    const board = frameSave("run-follow+offDuty").inner;
+    expect(board.run.day).toBeGreaterThan(took!.day);
+    const day = (taken: readonly Taken[]) => layerOf(modelOf(board, taken)).passed[took!.day - 1]!;
+    expect(day([]).tip.line).toBe("Passed.");
+    expect(day([took!]).tip).toEqual({ title: `Day ${took!.day}: Heelers`, line: "Fought here." });
+    // A fight taken by a way on the board is kept by the board's own step, not twice.
+    expect(straightInto(ltObs(board), ltObs(heelers), { t: "follow", lead: "x", route: null } as unknown as Action)).toBeNull();
+  });
+});
+
+describe("a fight's pay on the chart (T7 r1 p1, looker-screen 12, first-timer 6)", () => {
+  it("says the money as the reward page does, never the scrip, and what a fitting is", () => {
+    expect(paysLine({ gold: 30, relic: true, card: true })).toBe("pays 30, a fitting and a card");
+    expect(paysLine({ gold: 15, relic: false, card: true })).toBe("pays 15 and a card");
+    for (const id of ["run-follow+offDuty", "run-ways", "run-offDuty"]) {
+      const html = draw(modelOf(frameSave(id).inner));
+      const tips = [...html.matchAll(/data-tip="([^"]*)"(?: data-tip-line="([^"]*)")?/g)].map((x) => `${x[1]} ${x[2] ?? ""}`);
+      expect(tips.filter((t) => /\bscrip\b/i.test(t)), id).toEqual([]);
+      for (const t of tips.filter((x) => /\bfitting\b/.test(x) && /pays|Cash Cow/.test(x))) expect(t, id).toContain(FITTING_LINE);
+    }
+  });
+});
+
+describe("a way shut on the chart (T7 r1 p1, first-timer 12)", () => {
+  it("has its Devil's disc in the key, beside the other signs", () => {
+    for (const id of ["run-follow+offDuty", "run-ways", "run-offDuty"]) {
+      const html = draw(modelOf(frameSave(id).inner));
+      const discs = (html.match(/data-shut-disc/g) ?? []).length;
+      expect(html.includes("data-key-shut"), id).toBe(discs > 0);
+      if (discs > 0) expect(html, id).toContain(SHUT_KEY);
+    }
   });
 });

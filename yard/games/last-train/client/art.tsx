@@ -77,6 +77,9 @@ export function paintedId(key: string): string | null {
   return CARD_KINDS.has(id.slice("car_".length)) && FINALS[`char.${ART.empty}.idle`] !== undefined ? ART.empty : id;
 }
 
+/** Whether a card's car has a painted final of its own (a junk card's has none until the art run paints it). */
+export const hasOwnCar = (kind: string): boolean => FINALS[`char.car_${kind}.idle`] !== undefined;
+
 /**
  * A figure's picture in a pose: its own final when painted; for a pose that is a card's kind, its attack (a car at work,
  * Daisy playing); for any other pose it has no picture of (a hit, where none is painted), its idle. Null when the
@@ -282,6 +285,21 @@ function panel(key: string): Drawn {
   };
 }
 
+/** The Devil's desk at the road's foot (`panel/devil_desk`), as a stand-in: the act's place, a clerk's desk, its open book and its lamp. */
+function deskPanel(key: string): Drawn {
+  const act = actOfPlace(key);
+  return (size) => {
+    const { w, h } = size;
+    const k = h / 100;
+    const x = w * 0.5 - 30 * k;
+    const y = h * 0.39 + 6 * k;
+    const desk = box(x, y, 60 * k, 22 * k, DRAW.iron) + box(x + 4 * k, y + 22 * k, 5 * k, 14 * k, DRAW.ironDeep, 2) + box(x + 51 * k, y + 22 * k, 5 * k, 14 * k, DRAW.ironDeep, 2);
+    const book = lined(`M${n(x + 14 * k)} ${n(y)}l${n(16 * k)} ${n(-4 * k)}l${n(16 * k)} ${n(4 * k)}v${n(2 * k)}h${n(-32 * k)}Z`, DRAW.hide, 2);
+    const lamp = disc(x + 30 * k, y - 24 * k, 4 * k, DRAW.lamp, 2);
+    return svg(size, placeBody(act, w, h) + desk + book + lamp, `0 0 ${n(w)} ${n(h)}`, "none");
+  };
+}
+
 /** A card's picture: its car on the Low Country's night, the card's paint on its machine. */
 function cardPicture(key: string): Drawn {
   const kind = key.slice(key.indexOf("/") + 1);
@@ -351,7 +369,7 @@ export const art: ArtTable = {
       case "place":
         return place(key);
       case "panel":
-        return panel(key);
+        return key.endsWith("devil_desk") ? deskPanel(key) : panel(key);
       case "card":
         return cardPicture(key);
       case "fitting":

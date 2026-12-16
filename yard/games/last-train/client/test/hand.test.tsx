@@ -134,6 +134,21 @@ describe("a hand of the most cards the game holds", () => {
   });
 });
 
+// T7 r1, the gate's screen.clipping: at 1024 by 768 a hand of five stood 124 px faces, and Cowcatcher's name ran
+// 1.08 px past its box (the shell's fit kept it, the walker cut it; ask T7-name-slack). A hand of five stands whole faces
+// at least 126 px wide, a width the face table measures, at every size of the grid.
+describe("a hand of five", () => {
+  it("stands whole faces at least 126 px wide at every size of the grid", () => {
+    for (const [w, h] of SIZE_GRID) {
+      const slots = trainLayout(box(w, h), { flatcars: 3, cars: {}, foes: [] }, aspectOf).slots(5);
+      for (const s of slots) {
+        expect(s.spine, `${w}x${h}`).toBe(false);
+        expect(s.w, `${w}x${h}`).toBeGreaterThanOrEqual(126);
+      }
+    }
+  });
+});
+
 describe("a slot a played card left", () => {
   it("draws nothing, the cards left keeping their places", () => {
     const o = observe(game, fight);

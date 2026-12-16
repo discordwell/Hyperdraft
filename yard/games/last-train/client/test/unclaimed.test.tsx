@@ -33,10 +33,15 @@ describe("a control no claim names", () => {
   });
 
   it("is each play and the lift when the page draws none of those claims", () => {
+    // A play's control is the press that plays a picked card at its foe (T7 r1 p1, first-timer 3: a press on a hand card
+    // picks it up), so the plays are read on the frame with a card picked up, the lift on the frame with a card marked.
+    const bareOf = (id: string) => {
+      const f = frameOf(id);
+      return unclaimedOn(client, f.id, f.save as never, renderFrame(client, f, [1024, 768]).replace(/\sdata-says(-[a-z]+)?="[^"]*"/g, ""));
+    };
     const f = frameOf("fight-lay");
     const lay = (f.save as LtState).lays[0]!;
-    const bare = renderFrame(client, f, [1024, 768]).replace(/\sdata-says(-[a-z]+)?="[^"]*"/g, "");
-    const got = unclaimedOn(client, f.id, f.save as never, bare);
+    const got = [...bareOf("fight-aim"), ...bareOf("fight-lay")];
     expect(got.some((u) => u.key.startsWith("play:"))).toBe(true);
     expect(got.map((u) => u.key)).toContain(liftKey(lay.card));
     // Each one moves its own card: a play out of the hand, the lift off its flatcar back to the hand.

@@ -35,6 +35,11 @@
 // names and do what he said.
 //
 // The lines the owner worded are listed in `bible/owner-words.json`.
+//
+// 2026-12-15, LN304, LN308, LN310 and LN313 (the owner: "we need Caltrain and Caltrans references"): CowTrain is the
+// railway Daisy stole her engine from, and CowTrans the authority over Cow Hell's roads and rails. The people who would
+// say so name them where such a body shows itself: its gate crews, rail gangs, notices, signs and inspectors
+// (CowTrans), its engines, its scrip and its repossessions (CowTrain). The hands still call the Devil the Boss.
 
 import type { Bible, Line, Optional, Scene, Speaker } from "../../../packages/lint/src/story/types.ts";
 
@@ -144,7 +149,7 @@ const act1: Scene[] = [
   },
   // The cold opens: a run sees one. One of each kind of trouble.
   { key: "a1-first-gate", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "The Yard Gate", fight: true,
-    opening: say("stoker", "They're swinging the yard gate shut across the line. Don't you dare stop!"),
+    opening: say("stoker", "That's CowTrans swinging the yard gate shut across the line. Don't you dare stop!"),
     close: say("player", "Tell him it was open.") },
   { key: "a1-first-dogs", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Heelers", fight: true,
     opening: say("stoker", "Heelers! They're going for the back wheels."),
@@ -241,17 +246,17 @@ const act1: Scene[] = [
     say("stoker", "Nobody tips this engine's cars."),
     { optional: step("Right the leaning car", "heal") }),
   fight("a1-notice", 1, 3, "Pasture Due",
-    say("stoker", "That imp's sticking notices on the cars. They say we're pasture due. Nobody's shown us a pasture yet."),
+    say("stoker", "That imp's sticking CowTrans notices on the cars. They say we're pasture due. Nobody's shown us a pasture yet."),
     shown("The notices peel off the cars and blow away down the line.")),
   fight("a1-gap", 1, 3, "Steer Clear",
-    say("stoker", "They've lifted a rail up ahead and left a sign that says Steer Clear. That's the Boss's idea of a warning."),
+    say("stoker", "They've lifted a rail up ahead and left a CowTrans sign that says Steer Clear. That's the Boss's idea of a warning."),
     say("stoker", "They've put the rail back. Buck would have laid it straighter.")),
   fight("a1-paint", 1, 7, "Rodeo Clowns",
     say("villain", "I've hired some clowns, ma'am. I thought you could use a laugh."),
     shown("The clowns sit in the dust, and the riders who came in behind them go home."),
     { lines: [say("stoker", "Don't look at the clowns.")] }),
   hard("a1-mark", 1, 5, "The Brand Inspector",
-    say("checker", "Brand inspection. Every head on this train shows me the Boss's mark."),
+    say("checker", "CowTrans brand inspection. Every head on this train shows me the Boss's mark."),
     say("stoker", "He's off the train, and he's written every one of us up."),
     { meets: meet(["checker", "checker"]), lines: [say("player", "I haven't got one."), say("checker", "Then I shall have to give you one.")] }),
   hard("a1-drive", 1, 7, "The Ramrod",
@@ -281,7 +286,7 @@ const act1: Scene[] = [
     say("stoker", "She's sitting on the cowcatcher. That's the first cow it ever caught."),
     { lines: [say("player", "I see her.")], optional: aboard("Ask her how she got that far", "card") }),
   stop("a1-form", 1, 2, "The Tally Office",
-    say("penman", "Sign here, please, for one engine, the Boss's, stolen."),
+    say("penman", "Sign here, please, for one CowTrain engine, stolen."),
     shown("The clerk leans out of his signal box, waving the form after the train."),
     { meets: meet(["penman", "penman"]), optional: step("Sign your own name", "gold", [say("penman", "That's not a lot number.")]) }),
   stop("a1-points", 1, 2, "The Bum Steer",
@@ -306,7 +311,7 @@ const act2: Scene[] = [
     key: "a2-open", act: 2, day: 0, slot: "cutscene", title: "Slag Flats", fight: false,
     meets: meet(["boss-2", "boss-2"], ["yokemate", "ox"]),
     lines: [
-      say("boss-2", "Good morning from the Company Town, proud servant of the Boss. A cow is loose on the line with the Boss's engine."),
+      say("boss-2", "Good morning from the Company Town, a proud division of CowTrans. A cow is loose on the line with the Boss's engine."),
       say("ox", "That's the Company Town. My partner Bright's in there."),
     ],
   },
@@ -325,7 +330,7 @@ const act2: Scene[] = [
     opening: say("boss-2", "The Company Town is proud to present Model One. Please stand clear of the line."),
     close: say("stoker", "It was still glowing. They'd only just made it.") },
   { key: "a2-first-gang", act: 2, day: 1, slot: "cold-open", group: "a2-first", title: "The Rail Gang", fight: true,
-    opening: say("stoker", "There's a rail gang tearing up the line ahead of us! Faster, before they get the next one up!"),
+    opening: say("stoker", "There's a CowTrans rail gang up ahead, tearing up the line! Faster, before they get the next one up!"),
     close: say("stoker", "They've put it all back faster than they took it up. They get paid either way.") },
   // The second offer, and the second hint: he counts the herd on the roofs and is not smiling.
   {
@@ -386,7 +391,7 @@ const act2: Scene[] = [
     say("stoker", "That's a wire-stringer. It'll have the line fenced off before we get there."),
     say("ox", "I never saw a fence lose before.")),
   fight("a2-paper", 2, 3, "Repossession",
-    say("bailiff", "I have a paper here for the third car back."),
+    say("bailiff", "I'm from CowTrain repossessions. I have a paper here for the third car back."),
     say("ox", "Tell him the third car's full."),
     { meets: meet(["bailiff", "bailiff"]), optional: step("Take his ledger", "gold") }),
   fight("a2-slag", 2, 2, "The Slag Run",
@@ -608,7 +613,7 @@ export const story: Bible = {
     { path: "loss/line", text: "Back in line, nine hundred and four.", story: true },
     { path: "loss/answer", text: "I'll take it again.", story: true },
     // 6.3: the trader at her stops, one line an act, and the stoker at a water tower.
-    { path: "shop/act-1", text: "What'll it be, dear? I take scrip, and I don't ask whose it was.", story: true },
+    { path: "shop/act-1", text: "What'll it be, dear? I take CowTrain scrip, and I don't ask whose it was.", story: true },
     { path: "shop/act-2", text: "Prices are up in the works, dear. Everything's dearer in a company town.", story: true },
     // LN276 (T2 referee finding 5): said at every Shop stop of Act 3, so it is true at each, not only the last.
     { path: "shop/act-3", text: "Cash only up here, dear. Nobody comes back down to pay.", story: true },
@@ -624,10 +629,10 @@ export const story: Bible = {
     // LN276 (T2 referee finding 4): his hands call the Devil the Boss, the cattle trade's word for the owner and an old
     // call for a cow, so the chart names its last stop by the line's end, and the boss there by name.
     { path: "chart/key/boss", text: "End of the line", story: false },
-    // 6.1: where a fight's trouble comes from (L23, LN219).
-    { path: "chart/mark/ahead", text: "Ahead", story: false },
-    { path: "chart/mark/alongside", text: "Alongside", story: false },
-    { path: "chart/mark/aboard", text: "Aboard", story: false },
+    // 6.1: where a fight's trouble comes from (L23, LN219), said whose (T7 r1's cold read: "Alongside" alone did not read).
+    { path: "chart/mark/ahead", text: "Foes ahead", story: false },
+    { path: "chart/mark/alongside", text: "Foes alongside", story: false },
+    { path: "chart/mark/aboard", text: "Foes aboard", story: false },
     { path: "fight/end-turn", text: "End turn", story: false },
   ],
 };

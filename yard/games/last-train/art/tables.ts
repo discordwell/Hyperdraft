@@ -505,6 +505,17 @@ export const art: GameArt = {
       cast: [{ file: "sheet.player.png", who: "Daisy, a brown-and-white dairy cow" }],
       repaint: { from: "intro_road.r1.png", change: "the last light on the rim and the glow in the smoke are a cold blue and violet, with no pink, rose or magenta anywhere; nothing else changes" },
     },
+    // The intro's second picture (story 8.1, a1-intro: "the Devil's desk at the foot of the road"), where he takes her
+    // name (T7 r1 p1, looker-rules 2, 2026-12-15). No picture yet.
+    devil_desk: {
+      act: 1,
+      scene:
+        "The second picture of the story, the foot of the road down. Night, under a violet sky paling to a cold blue low down. At the bottom of the canyon road a tall plain wooden clerk's desk stands in the open dust under one hanging lantern, a huge open ledger on it. Behind the desk, a very tall gentleman in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat, writes in the ledger with a long pen, looking up politely. In front of the desk stands a brown-and-white dairy cow with a lemon-yellow ear tag, side-on, looking at him. Behind her, the line of cattle waits on the road, nose to tail. Nothing in the sky is pink or rose. The cattle are all real cattle, on four legs.",
+      cast: [
+        { file: "sheet.player.png", who: "Daisy, a brown-and-white dairy cow" },
+        { file: "char.villain.idle.png", who: "the Devil, a very tall gentleman in shirtsleeves and a wide hat" },
+      ],
+    },
     // Act 1's midpoint (story 7.1): he rides up beside the cab, in his shirtsleeves. The train heads screen-left, as in
     // every fight. Its rose horizon is Act 1's sky's (LN279, finding 4, 2026-12-15): to be painted again, set aside as r1.
     devil_rides_up: {
@@ -554,6 +565,8 @@ export const art: GameArt = {
       repaint: { from: "act3_open.r1.png", change: "the gentleman on the horse wears a new long black frock coat of deep charcoal slate, open over his raspberry-pink waistcoat, its tails flying out behind him, in place of his white shirtsleeves; nothing else changes" },
     },
   },
+  // 2026-12-15, T7 r1 verifier finding 9 (LN305, "a similar logo but cow-themed"): the title's mark was a lightning bolt,
+  // the one mark of the three with nothing of a cow; its words now ask for the engine's front with a cow's horns.
   // The title's mark and the world's two (LN305, LN311, LN312, LN313; LN375: Codex's first pass, sources in
   // `yard/games/last-train/art/marks/`). Each in the look of a transit agency's wordmark, in its own lettering and its
   // own mark, copying neither Caltrain's nor Caltrans's artwork.
@@ -561,7 +574,7 @@ export const art: GameArt = {
     last_train: {
       name: "Last Train",
       subject:
-        "the words LAST TRAIN in heavy slanted capitals, lemon yellow with a thick deep plum outline and a deep plum drop shadow, led by one simple lightning-bolt mark in the same lemon and plum, in the look of a transit agency's wordmark: its own lettering and its own mark",
+        "the words LAST TRAIN in heavy slanted capitals, lemon yellow with a thick deep plum outline and a deep plum drop shadow, led by one simple mark in the same lemon and plum: a locomotive's front seen head-on, round smokebox door and headlamp, with a pair of short curved cow's horns on its smokebox, in the look of a transit agency's wordmark: its own lettering and its own mark",
     },
     cowtrain: {
       name: "CowTrain",

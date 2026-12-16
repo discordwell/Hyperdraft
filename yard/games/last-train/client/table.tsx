@@ -160,8 +160,12 @@ export function foeDrop(l: Pick<TrainLayout, "cars" | "rail" | "foes" | "engine"
     const bottom = l.rail + DROP_UNDER;
     return { x: left, y: top, w: Math.max(8, right - left), h: bottom - top };
   }
-  // From under the rail, whatever its intent: an intent under the row of plates (layout.tsx) stands over the figure.
-  const y = l.rail + DROP_UNDER + 1;
+  // From under the rail, whatever its intent (an intent under the row of plates, layout.tsx, stands over the figure);
+  // where its figure stands up over the rail, from its head, as far up as leaves each flatcar's middle to the flatcar.
+  // Regression (T7 r1 p1, first-timer 2): at 1024 by 768 a Heeler's head stood over flatcar 1's wheels, and a card
+  // dropped on the dog's head was laid on the flatcar.
+  const carMiddle = Math.max(0, ...l.cars.map((c) => c.drop.y + c.drop.h / 2));
+  const y = Math.min(l.rail + DROP_UNDER + 1, Math.max(f.box.y, carMiddle + 2));
   const along = l.foes.filter((x) => x.place.at === "alongside").sort((a, b) => a.feet.x - b.feet.x);
   const i = along.indexOf(f);
   const left = i <= 0 ? Math.min(f.box.x, f.plate.x) : (along[i - 1]!.feet.x + f.feet.x) / 2;
@@ -206,6 +210,19 @@ export function trainGlyph(ev: string): string {
   return "act";
 }
 
+/**
+ * What a foe's word to the train does, as a person would say it in an intent's tooltip: the train module's own clause
+ * (mechanics/train/foes.ts `enemyOpText`) said plainly where the cold read found it did not read (T7 r1,
+ * words.cold-read-list: "lays 2 Drag", "boards your rear car", "hooks your rear car"); the claim is the same.
+ */
+export function trainLine(ev: string, n: number, text: string): string {
+  if (ev === "drag") return `adds ${n} Drag to your train`;
+  if (ev === "hook") return "hooks your rear car off the train";
+  const board = /^boards your (.+) car$/.exec(text);
+  if (ev.startsWith("board:") && board !== null) return `climbs onto your ${board[1]} car`;
+  return text;
+}
+
 /** One part of an intent as a chip, with its own words: the move's name and what this part does, never the others'. */
 function chipOf(p: PartView, i: IntentView): IntentChip {
   const said = (line: string) => `${i.name}: ${line}.`;
@@ -214,8 +231,9 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
       return { glyph: "hit", n: p.perHit, times: p.hits, tip: said(p.hits > 1 ? `${p.hits} hits of ${p.perHit}` : `${p.perHit} damage`) };
     case "block":
       return { glyph: "guard", n: p.amount, times: 1, tip: said(p.to === "self" ? `gains ${p.amount} Block` : `gives ${p.amount} Block to the foe beside it`) };
+    // T7 r1's cold read (words.cold-read-list): "Snap: 1 Strength on itself." read wrong to three readers of three.
     case "status":
-      return { glyph: p.status, n: p.stacks, times: 1, tip: said(`${p.stacks} ${statusName(p.status)} ${p.on === "you" ? "on you" : p.on === "self" ? "on itself" : "on every foe"}`) };
+      return { glyph: p.status, n: p.stacks, times: 1, tip: said(p.on === "you" ? `puts ${p.stacks} ${statusName(p.status)} on you` : p.on === "self" ? `gains ${p.stacks} ${statusName(p.status)}` : `gives every foe ${p.stacks} ${statusName(p.status)}`) };
     case "arrives":
     case "call":
       return { glyph: "arrive", n: p.arrivals.length, times: 1, tip: said(`${p.arrivals.length} more come in`) };
@@ -230,7 +248,7 @@ function chipOf(p: PartView, i: IntentView): IntentChip {
     case "card":
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
     case "mech":
-      return { glyph: trainGlyph(p.ev), n: p.n > 0 ? p.n : null, times: 1, tip: said(p.text) };
+      return { glyph: trainGlyph(p.ev), n: p.n > 0 ? p.n : null, times: 1, tip: said(trainLine(p.ev, p.n, p.text)) };
     default:
       return { glyph: "act", n: null, times: 1, tip: i.text };
   }

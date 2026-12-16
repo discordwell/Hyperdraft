@@ -27,17 +27,20 @@ import { highballCost, layCost, payloadOf } from "../../mechanics/train/payload.
 import { ctxOf } from "../../mechanics/train/port.ts";
 import type { TrainState } from "../../mechanics/types.ts";
 import * as trainWords from "../../mechanics/train/words.ts";
-import { art, aspectOf, stage } from "../art.tsx";
-import { DRAG_LINE, Fight, fightKeys } from "../fight.tsx";
+import { art, aspectOf, hasOwnCar, stage } from "../art.tsx";
+import { DRAG_LINE, Fight, fightKeys, onNewestTurn } from "../fight.tsx";
+import { hardLine } from "../hard.ts";
+import client2 from "../index.tsx";
 import { gestures } from "../gestures.tsx";
 import { glyphs } from "../glyphs.tsx";
-import { sceneOf } from "../scene.tsx";
+import { figuresOf, sceneOf } from "../scene.tsx";
 import type { AshView, Lay, LtAction, LtObs, LtState, LtView, Model, Shape, TrainView } from "../shape.tsx";
 import { ART, CONTROL, DROP, FIG, SEL, VALUE, ZONE, layKey, liftKey, readKey } from "../shape.tsx";
 import { skins } from "../skin.tsx";
 import { dropKey, dropsOf, endsOf, layoutOfModel, laysOf, playsOf } from "../table.tsx";
 import { trainLayout } from "../layout.tsx";
-import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
+import { dropUnder, drags } from "../../../../packages/shell/src/ui/drag.ts";
+import { Director } from "../../../../packages/shell/src/stage/director.ts";
 
 // ---- an engine of the test's own, over core's observe (contract.md section 3, as the test needs it) --------------
 
@@ -405,7 +408,10 @@ describe("the stage", () => {
       expect(sc.figures.map((f) => f.id)).toEqual([FIG.engine, ...Array.from({ length: n }, (_, i) => FIG.car(i + 1)), FIG.caboose, FIG.hero, ...m.view!.inner.encounter!.enemies.map((e) => FIG.foe(e.uid as unknown as number))]);
       // A coupled card's car by its kind; a flatcar with only a marked card on it stands bare until the whistle.
       expect(sc.figures.map((f) => f.art)).toEqual([ART.engine, ...Array.from({ length: n }, (_, i) => (m.view!.cars[String(i + 1)] === undefined ? ART.empty : ART.car(kindOf(m.view!.cars[String(i + 1)]!)))), ART.caboose, ART.hero, ...m.obs!.inner.screen.view === "encounter" ? m.obs!.inner.screen.enemies.map((e) => ART.foe(String(e.enemy))) : []]);
-      expect(sc.figures.every((f) => f.kind === "fighter" && !f.dark && f.faces === "left")).toBe(true);
+      // Each faces the train: a foe ahead, past the cowcatcher, faces right, and every other figure left (T7 r1 p1).
+      const ahead = new Set(layoutOfModel(m, box, aspectOf)!.foes.filter((f) => f.place.at === "ahead").map((f) => f.id));
+      expect(ahead.size).toBeGreaterThan(0);
+      expect(sc.figures.every((f) => f.kind === "fighter" && !f.dark && f.faces === (ahead.has(f.id) ? "right" : "left"))).toBe(true);
       expect(sc.backdrop).toBe("bg/low_country/line");
       expect(sc.rect).toEqual({ x: 0, y: 0, w: box.size.w, h: box.size.h });
       expect(sc.bandTop).toBe(box.size.h - 214);
@@ -644,5 +650,147 @@ describe("the deck's count in a fight (verifier r3 finding 7)", () => {
     const n = select(elements(drawn(store, boxes[2]!.box)), `[data-value-of="${VALUE.deck}"]`);
     expect(n.length).toBe(1);
     expect(n[0]!.text).toBe(String(before));
+  });
+});
+
+// ---- T7 r1 p1's look round: the lookers' findings, each held here ------------------------------------------------
+
+describe("a hand card pressed (T7 r1 p1, first-timer 3)", () => {
+  it("is picked up by a press with one foe as with two, never a control a press ignores", () => {
+    for (const [name, s] of [["one foe", firstTurn], ["two foes", twoFoes]] as const) {
+      const els = elements(drawn(storeOf(s), boxes[0]!.box));
+      const hand = select(els, `[data-fan="hand"]`);
+      expect(hand.length, name).toBeGreaterThan(0);
+      for (const h of hand) expect(h.attrs["data-control"], `${name}: ${h.attrs["aria-label"]}`).toBe("aim");
+    }
+  });
+
+  it("plays a picked card with no foe to aim at by a press on the open ground, by the engine's own key", () => {
+    const store0 = storeOf(firstTurn);
+    const m0 = store0.getSnapshot().model as Model;
+    const ground = hand0(first).find((uid) => playsOf(m0.legal, uid).some((p) => p.target === null));
+    expect(ground, "the first hand holds a card with no foe to aim at").toBeDefined();
+    const key = playsOf(m0.legal, ground!).find((p) => p.target === null)!.key;
+    const els = elements(drawn(storeOf(firstTurn, ground!), boxes[0]!.box));
+    const here = select(els, `[data-control="play-here"]`);
+    expect(here.map((e) => e.attrs["data-action-key"])).toEqual([key]);
+    expect(anchorsTip(here[0]!)).toBe(true);
+  });
+});
+
+describe("a card dragged (T7 r1 p1, looker-screen 3)", () => {
+  it("rings the flatcar or the foe a drop would take it to, and nothing a drop would not take it to", () => {
+    const store = storeOf(twoFoes);
+    const m = store.getSnapshot().model as Model;
+    const uid = hand0(boarded).find((u) => playsOf(m.legal, u).some((p) => p.target !== null) && laysOf(m.legal, u).length > 0)!;
+    const ring = (over: string) => {
+      drags.set({ uid, from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 10, h: 10, over });
+      try {
+        return elements(drawn(store, boxes[0]!.box)).filter((e) => "data-drop-ring" in e.attrs).map((e) => e.attrs["data-drop-ring"]);
+      } finally {
+        drags.set(null);
+      }
+    };
+    const lay = laysOf(m.legal, uid)[0]!.flatcar;
+    expect(ring(DROP.flatcar(lay))).toEqual([DROP.flatcar(lay)]);
+    const foe = playsOf(m.legal, uid).find((p) => p.target !== null)!.target!;
+    expect(ring(DROP.foe(foe))).toEqual([DROP.foe(foe)]);
+    expect(ring(DROP.stage)).toEqual([]);
+    expect(elements(drawn(store, boxes[0]!.box)).filter((e) => "data-drop-ring" in e.attrs)).toEqual([]);
+  });
+});
+
+describe("a car that sits out (T7 r1 p1, looker-screen 6, first-timer 7)", () => {
+  /** The next turn after a whistle that coupled one card on flatcar 1, with Drag 2 on the train. */
+  const oneCar = (() => {
+    const l = legalAction(game, first, endKey([{ card: a!, flatcar: 1 }], false));
+    if (l === null) throw new Error("no whistle with one lay");
+    const r = step(game, first, l.action);
+    if (!r.ok) throw new Error("the whistle was refused");
+    const g = structuredClone(r.state);
+    trainOf(g)!.drag = 2;
+    return g;
+  })();
+
+  it("stops the one car on flatcar 1 under Drag 2, as the Drag's words say: coupled cars, counted from the back", () => {
+    const o = look({ inner: oneCar, lays: [], seam: [] });
+    expect(o.fight!.train.flatcars.find((f) => f.flatcar === 1)!.sits).not.toBeNull();
+    expect(DRAG_LINE).toMatch(/coupled cars, counted from the back/);
+    expect(DRAG_LINE).not.toMatch(/rearmost/);
+  });
+
+  it("is veiled on the train, not only on its chip", () => {
+    const veils = elements(drawn(storeOf({ inner: oneCar, lays: [], seam: [] }), boxes[0]!.box)).filter((e) => "data-sits-out" in e.attrs);
+    expect(veils.map((e) => e.attrs["data-sits-out"])).toEqual(["1"]);
+    expect(elements(drawn(storeOf(firstTurn), boxes[0]!.box)).filter((e) => "data-sits-out" in e.attrs)).toEqual([]);
+  });
+});
+
+describe("HIGHBALL (T7 r1 p1, looker-rules 8, looker-screen 10)", () => {
+  it("says its word at rest beside its cost", () => {
+    const store = storeOf(firstTurn);
+    const hb = select(elements(drawn(store, boxes[0]!.box)), `[data-control="${CONTROL.highball}"]`);
+    expect(hb.length).toBe(1);
+    expect(hb[0]!.text).toContain("HIGHBALL");
+  });
+
+  it("waits for the turn it is for: the page shows it only once the replay has folded in the engine's newest turn", () => {
+    const m = storeOf(firstTurn).getSnapshot().model as Model;
+    expect(onNewestTurn(m)).toBe(true);
+    const enc = m.view!.inner.encounter!;
+    const behind = { ...m, view: { ...m.view!, inner: { ...m.view!.inner, encounter: { ...enc, turn: enc.turn - 1 } } } } as Model;
+    expect(onNewestTurn(behind)).toBe(false);
+  });
+});
+
+describe("the stage's foes face the train (T7 r1 p1, looker-screen 2)", () => {
+  it("steps a foe ahead toward the engine it strikes, never out of the stage", () => {
+    for (const { name, box } of boxes) {
+      const input = { flatcars: 3, cars: {}, foes: [{ uid: 1, kind: "yard_bull", place: { at: "ahead" } as const }] };
+      const l = trainLayout(box, input, aspectOf);
+      const d = new Director({ poses: stage.poses, looks: stage.looks, pictured: (k, p) => art.figure(k, p) !== null });
+      d.level = "lively";
+      const all = figuresOf(l, input.foes);
+      d.place({ rect: l.stage, backdrop: "bg/low_country/line", figures: all, acting: null, bandTop: l.bandTop }, 0);
+      const bull = FIG.foe(1);
+      const T = 1000;
+      d.beat({ beat: "attack", who: bull, at: [FIG.engine], hits: 1, swing: "blow", weight: "medium" }, T, 700);
+      const rest = l.foes[0]!.feet.x;
+      let least = Infinity;
+      let most = -Infinity;
+      for (let t = T; t <= T + 700; t += 10) {
+        const s = d.sampleOf(d.rigs.get(bull)!, t, { now: t, reduced: false, idles: false, level: "lively", scale: box.size.w / 1440 });
+        least = Math.min(least, s.x);
+        most = Math.max(most, s.x);
+      }
+      expect(most, `${name}: he steps toward the engine`).toBeGreaterThan(rest + 10);
+      expect(least - l.foes[0]!.box.w / 2, `${name}: he never leaves the stage`).toBeGreaterThan(-l.foes[0]!.box.w * 0.25);
+    }
+  });
+});
+
+describe("HARD's words (T7 r1 p1, looker-rules 7)", () => {
+  it("say the card Hard puts in the deck, by the pack's own hardJunk, as the deck's count shows it", () => {
+    const junk = game.content.cards[game.content.hardJunk]!.name;
+    const line = hardLine(game.content.economy, junk);
+    expect(line).toContain(`${junk} in your deck`);
+    const deckOf = (d: "regular" | "hard") => observe(game, newRun(game, { seed: seed(7), difficulty: d })).run.deck;
+    expect(deckOf("hard").length - deckOf("regular").length).toBe(1);
+    expect(deckOf("hard").some((c) => (c.card as string) === game.content.hardJunk)).toBe(true);
+    expect((client2.words as { hard?: string }).hard).toBe(line);
+  });
+});
+
+describe("a junk card coupled on (T7 r1 p1, looker-screen 4)", () => {
+  it("draws its load on its bare flatcar while its car has no picture, and no load on a car painted whole", () => {
+    const g = structuredClone(first);
+    const cinder = createCard(g.run, CINDER, 0, "encounter", "start") as unknown as number;
+    trainOf(g)!.cars["1"] = cinder as never;
+    const [x] = hand0(first);
+    (trainOf(g)!.cars as Record<string, number>)["2"] = x!;
+    const els = elements(drawn(storeOf({ inner: g, lays: [], seam: [] }), boxes[0]!.box));
+    const loads = els.filter((e) => "data-car-load" in e.attrs).map((e) => e.attrs["data-car-load"]);
+    expect(hasOwnCar("cinder")).toBe(false);
+    expect(loads).toEqual(["1"]);
   });
 });

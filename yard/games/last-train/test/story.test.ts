@@ -9,6 +9,7 @@ import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { RULES, fromBible, linesOf, sampleRuns } from "../../../packages/lint/src/story/index.ts";
 import type { Scene } from "../../../packages/lint/src/story/types.ts";
 import { chart, story } from "../bible/story.ts";
+import { FIGHTS } from "../content/keys.ts";
 
 const manifest = JSON.parse(readFileSync(new URL("../game.json", import.meta.url), "utf8")) as { readonly title: string; readonly hook?: string };
 const ownerWords = JSON.parse(readFileSync(new URL("../bible/owner-words.json", import.meta.url), "utf8")) as readonly { readonly text: string; readonly said: string }[];
@@ -147,6 +148,25 @@ describe("the Boss", () => {
   it("is the Devil alone: the chart's key names the act's last stop by the end of the line", () => {
     expect((story.strings ?? []).filter((s) => s.path.startsWith("chart/") && /\bBoss\b/.test(s.text)).map((s) => `${s.path}: ${s.text}`)).toEqual([]);
     expect(story.strings?.find((s) => s.path === "chart/key/boss")?.text).toBe("End of the line");
+  });
+});
+
+// LN304, LN308, LN310, LN313: CowTrain is the railway and CowTrans the authority over the roads and rails, named in play
+// and not only on the title. Regression (T7 r1 verifier finding 2): no line of the bible named either, so a run showed
+// them only as two small marks on the title.
+describe("CowTrain and CowTrans", () => {
+  /** What a run of Act 1 is told: each dealt fight's opening line, and the shop's line. */
+  const act1 = [
+    ...Object.values(FIGHTS).filter((f) => f.act === 1).map((f) => story.scenes.find((s) => s.key === f.scene)?.opening?.text ?? ""),
+    story.strings?.find((s) => s.path === "shop/act-1")?.text ?? "",
+  ];
+  it("are each said in Act 1, in a fight's opening line or at the shop", () => {
+    expect(act1.some((t) => /\bCowTrain\b/.test(t))).toBe(true);
+    expect(act1.some((t) => /\bCowTrans\b/.test(t))).toBe(true);
+  });
+  it("are said by the first fight every run meets, the cold open", () => {
+    const gate = story.scenes.find((s) => s.key === FIGHTS.a1_gate.scene);
+    expect(gate?.opening?.text ?? "").toMatch(/\bCowTrans\b/);
   });
 });
 

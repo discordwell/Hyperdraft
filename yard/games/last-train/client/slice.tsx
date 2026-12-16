@@ -6,6 +6,7 @@
 
 import type { Action, GameEvent } from "../../../packages/core/src/index.ts";
 import type { Log, LogEntry, Slice } from "../../../packages/shell/src/game.ts";
+import { game } from "../content/index.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { BerthSet, Local, Lost, LtEvent, Shape, Straight, Taken, Won } from "./shape.tsx";
 import { berthOfPayload } from "./shape.tsx";
@@ -110,6 +111,25 @@ export function berthSetBy(a: Action | null, after: Shape["obs"]): BerthSet | nu
   return card === undefined ? null : { flatcar: b.flatcar, name: card.name };
 }
 
+/** The lead whose target is a case, by the case's id. */
+function leadOfCase(caseId: string): string | null {
+  const leads = game.content.leads as Readonly<Record<string, { readonly target: { readonly kind: string; readonly case?: string } } | undefined>>;
+  return Object.entries(leads).find(([, l]) => l?.target.kind === "case" && l.target.case === caseId)?.[0] ?? null;
+}
+
+/**
+ * A fight a step went straight into, with no way taken on the board (a day with one way on, core days.ts
+ * `goStraightOn`), kept as the way taken that day so the chart draws what was fought there; null for any other step.
+ * Regression (T7 r1 p1, first-timer 4): day 2's Heelers, entered straight from the Yard Gate's reward, read "Passed" on
+ * the chart.
+ */
+export function straightInto(before: Shape["obs"], after: Shape["obs"], a: Action | null): Taken | null {
+  const enc = after.inner.screen;
+  if (enc.view !== "encounter" || before.inner.screen.view === "encounter" || a?.t === "follow") return null;
+  const lead = leadOfCase(enc.case.id as string);
+  return lead === null ? null : { act: after.inner.run.act as number, day: after.inner.run.day, action: { t: "follow", lead, route: null } as Action };
+}
+
 export const slice: Slice<Shape> = {
   init: () => NONE,
   model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, taken: i.local.taken, ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), shell: i.shell }),
@@ -136,7 +156,8 @@ export const slice: Slice<Shape> = {
   onStep: (step, local) => {
     const before = step.before.inner;
     const a = step.action.t === "inner" ? step.action.action : null;
-    const took = a !== null && before.screen.view === "board" && BOARD.has(a.t) ? [{ act: before.run.act as number, day: before.run.day, action: a }] : [];
+    const straight = straightInto(step.before, step.after, a);
+    const took = [...(a !== null && before.screen.view === "board" && BOARD.has(a.t) ? [{ act: before.run.act as number, day: before.run.day, action: a }] : []), ...(straight === null ? [] : [straight])];
     const healed = a !== null && a.t === "offDuty" && a.what === "rest" ? step.after.inner.run.hp - before.run.hp : null;
     const won = wonBy(step.before, step.after, step.shown);
     // A car taken off stays marked through the rest of the turn it is seen in: until a new loss, the whistle or the
