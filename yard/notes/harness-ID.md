@@ -116,3 +116,15 @@ the lane's head (6d35bfcb2) on the box at about 0.8 of the Mac's speed a worker:
   box my unbounded replay had run 1,850 s and was still in the third of its five runs when I stopped it.
 - Delve's cause, the third start (02:41, now on two workers, the chunk replay done): estimate 3,042.7 s (3,600 less
   557.3 spent over two starts).
+- Delve's cause, read (the third start ended 03:07 CET at the budget): 1.003 of 1 thread-hours over three starts
+  (0.155 by the first two), the last start's wall 1,562 s on two workers, about 35 minutes of wall time in all. The
+  player's arm 145 of 200 runs, the wider arm 140; no drafting arm (the player wins 16.4%, over the share that asks
+  for it). Turns: 83 of 7,888 beaten by more than 1 HP (1.1%, line 2%), settled below. Runs won 0.164 and 0.164,
+  +0.000 [-0.034, +0.034], not settled at 140 runs. Verdict open: "not settled on the runs read, so faulted nowhere:
+  runs won on 140 of 200 runs". Where the theory was wrong: no "player" by the turns (1.1% here against the old
+  reading's 4.0%: the trunk's delve is other content than the A3 lane's of 2026-12-15, and its player wins 16% not
+  62%); chunks cost far less than the old timing (about 13 s a run, watched or wider, against 61 s), so the budget read
+  285 runs, not 60 to 100; and a headline with no move never settles short of the full sample, so it took the budget.
+- A gate's whole measures for delve now: census 4, growth 1 and cause 1 thread-hours on their budgets, strength and
+  tiers about 1.3, fight ends and the pool census about 1: about 8.3 thread-hours, about 2.1 hours on four workers
+  (before this unit, about 14 thread-hours, 3.5 hours: the cause alone 6.8).
