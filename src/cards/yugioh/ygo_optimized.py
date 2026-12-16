@@ -294,7 +294,7 @@ def _own_graveyard_monster_with_room(state, player_id, obj) -> bool:
 
 
 PREMATURE_BURIAL.target_requirements = [
-    YgoTarget("a monster in your Graveyard, with room on your field", _own_graveyard_monster_with_room)]
+    YgoTarget("a monster in your Graveyard, with room", _own_graveyard_monster_with_room)]
 
 def _nobleman_resolve(event, state):
     """Destroy the targeted face-down monster and banish it."""

@@ -523,7 +523,7 @@ MONSTER_REBORN = make_ygo_spell(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/83764719.jpg",
 )
 MONSTER_REBORN.target_requirements = [
-    YgoTarget("a monster in either Graveyard, with room on your field", graveyard_monster_with_room)]
+    YgoTarget("a monster in either Graveyard, with room", graveyard_monster_with_room)]
 
 # Ritual Spell
 def _ritual_resolve(event, state):
