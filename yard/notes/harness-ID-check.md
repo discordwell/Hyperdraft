@@ -40,3 +40,21 @@ the builder's claims (yard/notes/harness-ID.md) with plants of its own.
   game's lane (seeds the builder did not use), unbounded against 50,000: the bound binds on a run or two, so 18 to 20
   of 20 runs identical, runs won within one, fights a run within 0.3. The first game's trace: no skill states
   maxSteps, so every item I play matches the record.
+- The first game's trace, a subset at the head (box, my scratch digest id/check/digest.ts, which calls the sim's own
+  traceLine): all 60 encounter items of the five skills and the 8 greedy runs, 68 items, every one the recorded line
+  (143 s). A run of the search skills' run items stopped by me after 5 minutes on its first expert run (single thread):
+  too slow for one call. Its items cannot move (below: no skill states maxSteps).
+- The bound counted in work (box, scratch id/check/bound.sh): each sample played once alone and twice at once (each
+  copy loading the other), a digest of every action and search result a run: the stub at 300 steps (5 runs, 13
+  decisions at the bound), delve at 400 (3 runs, 10 at the bound), the fifth game's lane copy (6d35bfcb2 with this
+  unit's four sim files laid on, scratch commit a2117ba25) at 50,000 on seed 1001011 (1 decision at the bound, 50,001
+  steps): every digest the same idle and loaded. At the measuring rung with the stub at 2,000 and delve at 10,000 the
+  bound was not reached (941 and 1,391 steps at most): it binds only where a decision's search grows.
+- Where I was wrong: the bound is not hard. A decision past it still finishes the child under way, its chance play's
+  sub-search's root, the closing-line search (turn-search.ts closingLine, up to 4 times maxNodes plays) and a root
+  context computed before the loop: the stub at 300 read 859 steps on one decision (2.9 times), the fifth game at
+  50,000 read 50,001. Bounded, and the same on every machine; not "no node expanded past it" in the letter.
+- Cost in strength on seeds the builder did not use (the lane copy, dev 170 to 189, Hard, the measuring rung's flags,
+  2 workers, scratch id/check/pair.py): unbounded against 50,000, runs won 6 and 6, fights a run 8.95 and 8.95,
+  +0.000 [+0.000, +0.000]; 0 of 20 runs differ (result, fights, health curve); 20.1 and 20.0 s a run. The bound did
+  not bind there (the same time, the same play): the theory's 18 to 20 identical held at 20.
