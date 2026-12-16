@@ -1,9 +1,9 @@
 """The core's fork on Depths (PLAN §1.3): coherent, independent of the original at every kind of
 decision, cut from a live server session, one game per seed, and cheap enough: at turn 8, at most
-15 ms of CPU time on the reference machine (PLAN §5, read through ``tests.time_bounds``). The gate
-test, ``assert_fork_is_cheap``, carries PLAN §4.13's waiver of its first clause (no slower than a
-deep copy): a deep copy is about a fifth cheaper because it shares the card closures a fork rebuilds,
-so every one of them still points into the original (``closure_census``). CORE-4 removes the waiver.
+15 ms of CPU time on the reference machine (PLAN §5, read through ``tests.time_bounds``), and no
+slower than a deep copy of the same game (the gate test, ``assert_fork_is_cheap``). The deep copy is
+no correct copy: it shares the card closures, so every one of them still points into the original
+(``closure_census``).
 
 Item 71 (PLAN §4.12): a seeded game played again after other games in the same interpreter, with
 the game's id stream reset as the event-log test resets it, plays the same game."""
@@ -22,7 +22,7 @@ from src.ai.core.fork import closure_census, fork, state_digest
 from src.engine import depths_actions as A
 from tests.ai.core.test_fork import reachable
 from tests.test_depths_actions import PAIRINGS, new_game
-from tests.time_bounds import DEEP_COPY_CLAUSE_WAIVED, FORK_LIMIT_MS, assert_fork_is_cheap, fork_cost
+from tests.time_bounds import FORK_LIMIT_MS, assert_fork_is_cheap, fork_cost
 
 TIMED_TURNS = (4, 8, 12)
 
@@ -116,7 +116,6 @@ def test_the_round_trip_is_recorded_and_under_the_limit_at_turn_8(played):
     assert to_original > 0 and to_copy == 0
 
 
-@DEEP_COPY_CLAUSE_WAIVED
 def test_the_fork_is_cheap_at_turn_8(played):
     """PLAN §5: at turn 8 a fork is no slower than a deep copy of the same game and costs at most 15 ms of CPU on
     the reference machine."""

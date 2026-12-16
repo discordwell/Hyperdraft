@@ -8,16 +8,11 @@ parts of a long check, and between a calibration taken on its own and the work a
 from __future__ import annotations
 
 import gc
-import os
-import subprocess
 import sys
-from pathlib import Path
 
 import pytest
 
 from tests import time_bounds as T
-
-REPO = Path(__file__).resolve().parents[1]
 
 CAL, FORK, COPY = 2.0, 4.0, 6.0  # ms of CPU at full speed for the calibration, a fork and a deep copy
 AT_REFERENCE = FORK * T.REFERENCE_CALIBRATION_MS / CAL
@@ -109,26 +104,6 @@ def test_every_reading_fails_under_another_cloudpickle_or_python_naming_the_cons
             read()
         assert "3.1.3" in str(refused.value) if patch.startswith("cloudpickle") else "3.13" in str(refused.value)
         assert "python -m tests.time_bounds" in str(refused.value), name
-
-
-WAIVED_GATE = '''
-from tests.time_bounds import DEEP_COPY_CLAUSE_WAIVED
-
-
-@DEEP_COPY_CLAUSE_WAIVED
-def test_the_gate():
-    raise {exception}("inside the gate")
-'''
-
-
-@pytest.mark.parametrize("exception, outcome", [("TypeError", "1 failed"), ("AssertionError", "1 xfailed")])
-def test_the_waiver_expects_only_the_clauses_assertion_error(tmp_path, exception, outcome):
-    """PLAN §4.14 item 30: a gate test under the waiver that raises anything but the clause's ``AssertionError``
-    fails, where a strict expected failure with no ``raises`` read any exception as expected."""
-    (tmp_path / "test_gate.py").write_text(WAIVED_GATE.format(exception=exception))
-    run = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "test_gate.py"],
-                         cwd=tmp_path, capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(REPO)})
-    assert outcome in run.stdout.splitlines()[-1], run.stdout[-2000:] + run.stderr[-2000:]
 
 
 def test_the_calibration_leaves_the_collector_as_it_found_it_and_nothing_to_collect():
