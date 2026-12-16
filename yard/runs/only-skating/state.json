@@ -479,7 +479,7 @@
       ]
     },
     "T7": {
-      "status": "ready",
+      "status": "running",
       "round": 2,
       "part": 0,
       "role": "look-fix",
@@ -487,9 +487,9 @@
       "work": [
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-16T04:22:06.729Z",
+      "run": "wf_4db7e06f-2b4",
+      "started": "2026-12-16T04:43:44.930Z",
+      "progress": "2026-12-16T04:43:44.930Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -517,7 +517,7 @@
         "advisories": []
       },
       "contract": {
-        "stamp": "dc3f1523ab91",
+        "stamp": "31995f1501a3",
         "parts": {
           "promises": [
             "A trick deals nothing when it is played: it joins the line. Only a landing deals the line's damage.",
@@ -525,11 +525,11 @@
             "What the screen shows the landing would deal, before the end of the turn, is what it deals.",
             "A landing counts the line as it lands: a card that reads the line reads all of it, whatever the order of play.",
             "A reader is never of the kind it counts, and no card counts a card the starter holds.",
-            "A landing that fells its foe carries on to the next foe standing, through its Block.",
+            "A landing that fells its foe carries on to the next foe standing on its right, then round from the left, through its Block.",
             "A riding line keeps its tricks, and its spin unwinds one half turn each time it comes through their turn.",
             "While the line rides, every hit on her is 2 more for each turn it has ridden, and the intent shows that number.",
             "While the line rides, a hit bigger than the Block she has left is a bail: the whole line is lost and the hit lands as any hit. A line she lands is never at risk.",
-            "A grab gives the line Hold. A hit that would bail the line spends one Hold instead, and Hold ends with the line.",
+            "A grab gives the line Hold. A hit that would bail the line spends one Hold instead, and the line holds through the rest of their turn. Hold ends with the line.",
             "Spin pays at every half turn, a quarter more each. Four half turns, a 720, land at four times, and nothing caps spin.",
             "A 720 landed while she owes lets her oldest debt go, and the gods say \"yeah, consequences are for other people.\" once. If its Bailiff stands, or falls to that landing, he leaves and his gift is hers for good.",
             "A gift works from the moment it is taken and is a debt. Nothing is taken at the gift, and it can always be refused.",
@@ -571,11 +571,13 @@
                 "statuses"
               ],
               "members": [
+                "afterHit",
                 "amountNow",
                 "beforeBlock",
                 "canPlay",
                 "cardOp",
                 "cardText",
+                "cardWorth",
                 "cause",
                 "check",
                 "counts",
@@ -659,6 +661,7 @@
               ],
               "members": [
                 "cardOp",
+                "cardWorth",
                 "cause",
                 "check",
                 "cleared",
@@ -1697,13 +1700,7 @@
     "halt|machine|T3|r2|2026-12-13T21:02:36.356Z",
     "halt|machine|T5|r4|2026-12-15T17:22:29.028Z"
   ],
-  "outbox": [
-    {
-      "key": "halt|machine|T5|r4|2026-12-15T17:22:29.028Z",
-      "message": "The run of only-skating holds T5 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 4. Its checks passed and its end was refused for a failing test that is not only-skating's: harness.test-failing: pnpm game failed at the merged head on 6 tests that are not only-skating's, outside its folders and its lanes' paths: yard/harness/test/live-games.test.ts > the harness's tests > name no live game in code: they read fixture games (harness tests); yard/harness/test/live-games.test.ts > the harness's tests > name no live game in code: they read fixture games (harness tests); yard/harness/brief/test/runner.test.ts > a stage through the runner, with stub agents > the rerun completes the stage; a note appended mid-stage shows as taken in its result (harness shapes and briefs); yard/harness/brief/test/runner.test.ts > a stage through the runner, with stub agents > a row nobody takes is open while its cycle is out, then turns advance red; placing it clears the red (harness shapes and briefs); and 2 more. It is mended on the trunk, not in this stage (FAIL intake, stop page, restart job (56.8 s): Test Files 1 failed | 18 passed (19); Tests 129 passed | 13 skipped (142); FAIL harness tests (140.3 s): Test Files 1 failed | 103 passed (104); Tests 1 failed | 695 passed (696); FAIL harness shapes and briefs (258.8 s): Test Files 1 failed | 8 passed (9); Tests 2 failed | 95 passed (97); FAIL fast tests (270.3 s): Test Files 1 failed | 460 passed (461); Tests 1 failed | 6569 passed | 2 expected fail | 24 skipped | 2 todo (6598) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/only-skating/T5.pnpm-game.log)). No fix round is opened, since no round of this game mends it. Still moving: T7. Once the trunk mends it, the session reads the gate again: `pnpm yard advance --game only-skating --regate T5 --why \"<what mended the test>\"`.",
-      "at": "2026-12-15T17:22:29.028Z"
-    }
-  ],
+  "outbox": [],
   "sentBack": null,
   "finished": null
 }

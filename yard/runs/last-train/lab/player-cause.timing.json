@@ -2,22 +2,22 @@
  "version": 1,
  "tool": "sim:cause",
  "game": "last-train",
- "at": "2026-12-15T17:37:43.797Z",
+ "at": "2026-12-16T07:07:11.528Z",
  "machine": "here",
  "workers": 4,
- "wallSeconds": 4775.866,
+ "wallSeconds": 2381.997,
  "chunks": {
-  "total": 80,
-  "played": 80,
+  "total": 4,
+  "played": 4,
   "partial": 0,
   "cached": 0
  },
- "threadSeconds": 14297.385000000002,
+ "threadSeconds": 7775.458894583,
  "perChunk": {
-  "mean": 178.71731250000002,
-  "q1": 86.143,
-  "median": 124.97749999999999,
-  "q3": 189.476,
-  "max": 1447.779
+  "mean": 1943.86472364575,
+  "q1": 1700.25844412525,
+  "median": 1901.026736875,
+  "q3": 2144.6330163955004,
+  "max": 2374.368986833
  }
 }
