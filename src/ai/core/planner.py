@@ -16,7 +16,10 @@ answers a ``main`` decision:
 2. Beam in world 1, with the copies the lethal pass left. Depth by depth, each
    kept line is expanded in rank order and its children in prior or ``legal``
    order, one copy each. Lines that reach one position (``state_digest(child,
-   port.facts(child))``) merge into one. Of two lines of one depth, the one
+   port.facts(child))``) and take the same chance actions in the same order
+   (by ``Action.id``) merge into one; lines whose chance actions differ in
+   order may part in the other worlds, so both stay for the replays to tell
+   apart. Of two lines of one depth that merge, the one
    that takes its chance actions later is kept: its first chance action later,
    on a tie its second, and so on, no chance action left counting as latest;
    on a full tie, the one reached first. A child that reaches the position of
@@ -210,7 +213,9 @@ class _Search:
     def beam(self, root: Any, cap: int, width: int) -> list[_Line]:
         """The lines the beam ended, and those still open when it stopped."""
         frontier = [_Line((), (), root, 0.0, True)]
-        reached = {state_digest(root, self.port.facts(root)): frontier[0]}  # each position's one line
+        # Each position's one line, per order of chance actions: lines that take theirs in another order
+        # reach one position here but may part in the other worlds, so they are kept apart for the replays.
+        reached = {(state_digest(root, self.port.facts(root)), ()): frontier[0]}
         ended: list[_Line] = []
         while frontier:
             nxt: list[_Line] = []
@@ -219,9 +224,9 @@ class _Search:
                     if self.search_nodes >= cap or self.out_of_time():
                         return ended + [kept for kept in frontier[n:] if kept.actions] + nxt
                     child = self.child(line.node, action)
-                    digest = state_digest(child, self.port.facts(child))
                     actions, key = line.actions + (action,), line.key + (index,)
-                    known = reached.get(digest)
+                    reach = (state_digest(child, self.port.facts(child)), tuple(a.id for a in actions if a.chance))
+                    known = reached.get(reach)
                     if known is not None:
                         # A line of this depth is still unexpanded: the one taking its chance actions later
                         # replaces it. A shorter one's children already carry its actions.
@@ -230,7 +235,7 @@ class _Search:
                             known.actions, known.key, known.node, known.score = actions, key, child, self.score(child)
                         continue
                     is_open = self.port.outcome(child) is None and self.own_decision(child) is not None
-                    new = reached[digest] = _Line(actions, key, child, self.score(child), is_open)
+                    new = reached[reach] = _Line(actions, key, child, self.score(child), is_open)
                     (nxt if is_open else ended).append(new)
             frontier = sorted(nxt, key=_rank)[:width]
         return ended
