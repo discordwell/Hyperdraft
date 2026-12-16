@@ -3,7 +3,7 @@
 - Read worker.md, brief, run.json theme, late-notes.md (LN257..LN393, 56 rows at start).
 - Lane: the graphics lane of only-skating (yard-trunk-lanes/only-skating/graphics). Scratch: the seat's scratch under the lane scratch tree.
 - Read p0's fixer and verifier reports as what the builders say. Lane head df9abd44e with the fixer's changes uncommitted.
-- /tmp handoff file names no only-skating commit: RENDERER null is right by LN369.
+- The stage handoff file named in LN369 names no only-skating commit: RENDERER null is right by LN369.
 - Next: build and serve the lane's client (yard play --build), play by mouse at 1440x900 and 1024x768 with Playwright in the browser slot.
 - Play server: I started it (yard play --build --port 0 gave 4840, pid 55767); kill it at the end.
 - Browser slot held by looker-first-timer at 08:38; my probe waits in the slot queue. Reading code against rows meanwhile.
@@ -19,3 +19,6 @@
 - 09:40: the first-timer stopped the 4840 server. I copied the lane's build (988ed0338e8e, df9abd44-dirty) to my scratch and serve it there on 47392 (my server: stop it at the end). One slot session (session.ts) queued: the let-off replay, a 1440x900 Regular walk, a 1024x768 Hard walk, a 1024x768 losing walk.
 - Read the first-timer's report: it saw no gods' line at a fight-ending 720 and silent Bailiff/debt changes, which agrees with (c).
 - 10:30: report drafted from code and loop shots; live-play parts are placeholders. Browser slot is a poll race, not a queue: my session waits behind beast and last-train lookers. Late notes still 56 rows.
+- 12:23 after the reboot: lane unchanged (df9abd44e + fixer's uncommitted work). Restarted my play server on 47392 from the scratch build; rerunning the slot session (slot free).
+- 12:30 let-off replay (frame boss-720, landing dragged onto the Pay Wagon at 1440x900): the gods' line was in the DOM only inside the sr-only live region at every 150 ms sample; no visible element held it. The replay had ended by 450 ms on the hooks page (loadSave fixture), so timing is not mine to claim; the first-timer timed it live.
+- 12:45: second slot session ran: let-off checked live (line only in sr-only), walks at 1440 Regular and 1024 Hard to a Rest (my walker looped Fix/Back; stopped it). Stash scene plays after the stash (found 6). Server and browser stopped. Report written; late notes 56 rows, unchanged.

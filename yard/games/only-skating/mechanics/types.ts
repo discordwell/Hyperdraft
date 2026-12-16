@@ -48,21 +48,21 @@ export const SPOT_KIND: Readonly<Record<SpotShape, TrickKind>> = {
  * What a reader counts, as the line lands (2.2, promise 4): the whole line, every trick played before and after the
  * reader, this turn and on every turn the line has ridden.
  * - `grinds`, `flips`: tricks of that kind in the line (Pop Out, Roll Away);
- * - `held`: Hold spent in the line, a pip for each hit the line held through (Hang On; fork hold-reader's other arm
- *   reads grabs in the line, `LineTuning.holdReader`);
+ * - `ridden`: the turns the line has ridden (Hang On; T5 closed fork hold-reader on its cut, and Hang On reads the ride
+ *   that Crooked Grind, Trench Wheels and Air read beside it);
  * - `spinning`: whether the line holds a half turn (Late Flip: "5 more if the line is spinning");
  * - `kinds`: kinds of trick in the line (Mixtape);
  * - `bails`: whether the line has bailed this fight (Everybody Falls);
  * - `gifts`: gifts of the gods she holds, one whose Bailiff stands among them (Owe It, read from `mechanics/state.ts`).
  */
-export type LineCount = "grinds" | "flips" | "held" | "spinning" | "kinds" | "bails" | "gifts";
-export const LINE_COUNTS: readonly LineCount[] = ["grinds", "flips", "held", "spinning", "kinds", "bails", "gifts"];
+export type LineCount = "grinds" | "flips" | "ridden" | "spinning" | "kinds" | "bails" | "gifts";
+export const LINE_COUNTS: readonly LineCount[] = ["grinds", "flips", "ridden", "spinning", "kinds", "bails", "gifts"];
 
 /** A reader whose count pays once when it is above 0 ("5 more if the line is spinning"); the rest pay `per` for each. */
 export const READS_IF: Readonly<Record<LineCount, boolean>> = {
   grinds: false,
   flips: false,
-  held: false,
+  ridden: false,
   spinning: true,
   kinds: false,
   bails: true,
@@ -76,11 +76,11 @@ export const READS_IF: Readonly<Record<LineCount, boolean>> = {
 export const SCALE_COUNTS: Readonly<Record<LineCount, string>> = {
   grinds: "grinds in the line",
   flips: "flips in the line",
-  held: "Hold spent in the line",
+  ridden: "turns the line has ridden",
   spinning: "spin in the line",
   kinds: "kinds of trick in the line",
   bails: "bails this fight",
-  gifts: "gifts you hold",
+  gifts: "gifts you have",
 };
 export type ScaleCount = (typeof SCALE_COUNTS)[LineCount];
 
@@ -89,7 +89,7 @@ export type Reader = { readonly count: LineCount; readonly per: ByTier<number> }
 
 /**
  * What a card does to the line or the debt beside its trick and its core operations (section 8):
- * - `windUp`: "If the line holds a spin trick when it lands, it turns a half turn more";
+ * - `windUp`: "If the line has a spin trick when it lands, it turns a half turn more";
  * - `bailOut`: "Take half the line out as Block" (needs a line: `canPlay`);
  * - `scout`: "Look at the top 3 of your draw pile, take the best. If you scouted already this turn, take all 3" (L26,
  *   fork scout-twice);
@@ -131,10 +131,11 @@ export type CardLine = {
  * - `eat` (the Teeming): the spot is closed for the fight;
  * - `seize` (the Wrights): a trick of her discard pile is held by that Wright until he falls;
  * - `penance` (the Sisters): this act hits `n` more for each trick she played last turn (its intent shows the sum);
- * - `load` (the Pay Wagon): `n` of her coin into its strongbox, and its cannon 1 more for each 5 in it.
+ * - `load` (the Pay Wagon): `n` of her coin into its strongbox, and its cannon 1 more for each 5 in it;
+ * - `wages` (the Pay Wagon): it pays `n` of its own health for each foe its act called in (core `loseHp`).
  */
-export type LineFoeEv = "polish" | "rope" | "grab" | "whistle" | "mark" | "fee" | "heave" | "sand" | "eat" | "seize" | "penance" | "load" | "squeeze";
-export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "rope", "grab", "whistle", "mark", "fee", "heave", "sand", "eat", "seize", "penance", "load", "squeeze"];
+export type LineFoeEv = "polish" | "rope" | "grab" | "whistle" | "mark" | "fee" | "heave" | "sand" | "eat" | "seize" | "penance" | "load" | "squeeze" | "wages";
+export const LINE_FOE_EVS: readonly LineFoeEv[] = ["polish", "rope", "grab", "whistle", "mark", "fee", "heave", "sand", "eat", "seize", "penance", "load", "squeeze", "wages"];
 
 /**
  * A foe's word to the debt (`debt/fight.ts` `enemyOp`):
@@ -172,6 +173,9 @@ export type LineTrick = {
   readonly adds: number;
 };
 
+/** What the line's step decided of a hit on her before Block, done after the hit (T5 r2, looker-screen S2). */
+export type LineDue = { readonly step: "held" | "bail" | "saved" | null; readonly by: number | null; readonly example: boolean; readonly loot: number };
+
 /**
  * The line in a fight, `enc.mech.line`. Public: the debt reads `bails`, `ridden` and `cameThrough`; the screen reads it
  * all through `observe`.
@@ -185,9 +189,18 @@ export type LineState = {
   windUps: number;
   /** Turns the line has ridden (Ridden; closing in, 2.2). */
   ridden: number;
-  /** Hold left, and Hold spent (Held, the spent pips Hang On counts). */
+  /** Hold left. */
   hold: number;
-  held: number;
+  /**
+   * Of the Hold left, Grip's: it holds only while Grip works, so a Bailiff of Grip's who comes in takes it off the line
+   * (promise 15; T5 finding 6). A hit spends the other Hold first.
+   */
+  gripHold: number;
+  /**
+   * A Hold was spent in this foes' turn: the line holds through the rest of it (T5 finding 12: one Hold took one hit, so
+   * two hitters past her Block always bailed the line, and a ride was seldom worth its risk).
+   */
+  holding: boolean;
   /** Bails this fight (Everybody Falls; the debt's Bailiff after a bail reads it). */
   bails: number;
   /** The line came through their turn as this turn started (Speed; Trench Wheels). */
@@ -212,6 +225,11 @@ export type LineState = {
   /** Each foe she landed on this turn (the Owing's push reads it). */
   landedOn: number[];
   /**
+   * What the line's step decided of the hit under way, done once that hit has landed (`ride.ts` `lineAfterHit`): a Hold
+   * spent, a bail, Marble Bearings' save, and the coin a loot hit takes. Null between hits.
+   */
+  due: LineDue | null;
+  /**
    * By arrival (a foe's uid less 1), the most health a landing has left that foe down: what `progress` keeps through a
    * mend (promise 23), never lowered.
    */
@@ -229,6 +247,8 @@ export type Landing = {
   readonly times: number;
   /** Whether it lands at 720 or more (`LineTuning.seven20`). */
   readonly seven20: boolean;
+  /** What it deals before this foe's own share (a Rattled foe takes half again): the line's number for every foe. */
+  readonly raw: number;
 };
 
 // ---- the end of the turn (2.1 step 6; 11.1 `endTurn`) ---------------------------------------------------------------------
@@ -331,6 +351,8 @@ export type DebtState = {
 export const DEBT_EV = {
   /** A debt opened; n: debts owed now. */
   owed: "owed",
+  /** A gift taken at the gods' offer, between fights; n: debts owed now. */
+  taken: "taken",
   /** A Bailiff is told (after a bail); n: Bailiffs told. */
   told: "told",
   /** A Bailiff came in; n: his debt's id; about.foe: him. */
@@ -369,8 +391,6 @@ export type LineTuning = {
   readonly spotBonus: number;
   /** A fix: a trick's number, a reader's step and a cover card's Block (section 8). */
   readonly fix: { readonly adds: number; readonly per: number; readonly block: number };
-  /** Fork hold-reader: Hang On reads `spent` Hold (built) or `grabs` in the line. */
-  readonly holdReader: "spent" | "grabs";
   /**
    * Fork quick-line: Roll Away at `six` a flip (built) or `seven`. 13.3's "or a free flip that draws" is not an arm: the
    * page gives it no card or rule to play (the T4 integrator).
@@ -420,8 +440,9 @@ export type GiftSizes = {
  * The weighing (2.5; LN345): what a gift is worth against its debt, in health, from the module's own terms. `share`:
  * the share of a fight's health a gift saves, by gift (Air's doubled with three spin cards). `fightCost`: what each
  * fight is expected to cost, by act and tier, the table LN345 asks to be stated (`debt/weigh.ts` states its rule).
- * `p`: the chance a deck that holds `halvesFor` half turns lets a debt go before its boss, for each debt ahead of it and
- * itself; `pBlind` otherwise. `perOwed`: a Bailiff's cost more for each debt already owed. `breath`: breath's cost a
+ * `perFight`: the chance a deck that holds `halvesFor` half turns lets a debt go in one fight where a let-off can come
+ * (every fight left in the act under fork letoff-when's `owes`, the boss alone under `standing`), and for each debt
+ * ahead of it the same again; `pBlind` otherwise. `breath`: breath's cost a
  * fight. `bailiffHits`: a Bailiff's cost in his hits. `laterPlain`: plain fights counted in each later act beside its
  * table. `margin`: what a gift's worth must clear.
  */
@@ -429,10 +450,9 @@ export type Weigh = {
   readonly share: Readonly<Record<Gift, number>>;
   readonly airSpinCards: number;
   readonly fightCost: Readonly<Record<"1" | "2" | "3", { readonly plain: number; readonly hard: number; readonly boss: number }>>;
-  readonly p: number;
+  readonly perFight: number;
   readonly pBlind: number;
   readonly halvesFor: number;
-  readonly perOwed: number;
   readonly breath: number;
   readonly bailiffHits: number;
   readonly laterPlain: number;

@@ -131,26 +131,6 @@
    ]
   },
   {
-   "id": "hold-reader",
-   "from": "synthesis 7, 13.3, 15.4",
-   "measure": "The Held Line's reading with its partners against routes.line, and random hands with Hang On that clear it, by the routes measure.",
-   "direction": "Better is the route over routes.line with its partners and under it alone and in random hands; if neither arm clears, the Held Line is cut and grabs stay the line's guard.",
-   "player": "the reference player: the engine's searching player (sim makeBot t2 at the expert's weights), whose leaf adds both modules' value, drafting by the harness's selective drafter (packages/sim/src/drafter.ts); the offer answered by the run policy (the menu's first act until none) unless the fork names the lookahead",
-   "population": "the Held Line's partner deck and 48 random hands with Hang On x the routes measure's long dummy",
-   "arms": [
-    {
-     "name": "spent",
-     "sets": {}
-    },
-    {
-     "name": "grabs",
-     "sets": {
-      "tuning.mech.line.holdReader": "grabs"
-     }
-    }
-   ]
-  },
-  {
    "id": "quick-line",
    "from": "synthesis 7, 13.3, 15.4",
    "measure": "The Quick Line's reading with its partners against routes.line, on dev and confirm seeds; wins by route in whole runs (LN347).",
@@ -245,7 +225,7 @@
  ],
  "job": {
   "what": "only-skating's line and debt forks on the real modules, each arm on its population for its fork's players (players/forks.ts), with LN315's five readings and T5's rows on every arm's base runs. Timed by the forks unit (T4 r1, 2026-12-13), one unit of each kind on one thread of a loaded machine: a reference run 1.3 to 3.3 s, a lookahead run 32 s, a fight in the routes measure's shape 0.1 to 1.2 s, a fight from full health under 0.2 s; a chunk 400 to 800 thread-seconds, fork offer's four about 6,800 (its lookahead pass), about 39,000 in all, so 1,500 a chunk on the mean",
-  "arms": 25,
+  "arms": 23,
   "seeds": 200,
   "interval": "whole runs of 200 dev seeds, paired by seed across arms: two arms within about eight runs won of each other are not told apart (synthesis 15.0); a share of turns or offers read over the thousands a population plays, about 0.03 either way; the routes measure's readings on the pool's first 48 seeds (12 a random hand), and the parties' reading on its first 16",
   "chunkThreadSeconds": 1500,
@@ -538,52 +518,6 @@
      "ride-pays",
      "--arm",
      "energy",
-     "--pool",
-     "dev",
-     "--from",
-     "{from}",
-     "--to",
-     "{to}",
-     "--workers",
-     "{workers}",
-     "--out",
-     "{out}"
-    ],
-    "from": 0,
-    "to": 200
-   },
-   {
-    "id": "hold-reader-spent",
-    "cmd": [
-     "node",
-     "games/only-skating/players/forks.ts",
-     "--fork",
-     "hold-reader",
-     "--arm",
-     "spent",
-     "--pool",
-     "dev",
-     "--from",
-     "{from}",
-     "--to",
-     "{to}",
-     "--workers",
-     "{workers}",
-     "--out",
-     "{out}"
-    ],
-    "from": 0,
-    "to": 200
-   },
-   {
-    "id": "hold-reader-grabs",
-    "cmd": [
-     "node",
-     "games/only-skating/players/forks.ts",
-     "--fork",
-     "hold-reader",
-     "--arm",
-     "grabs",
      "--pool",
      "dev",
      "--from",

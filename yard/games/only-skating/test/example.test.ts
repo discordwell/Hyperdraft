@@ -11,7 +11,8 @@
 // sits out the wagon's first act (core rule 54: a foe that comes in on her turn acts from the next enemy turn) and turn
 // 1 takes only the shot of 4; and the strongbox raises every hit of the wagon, not its cannon alone (line/foes.ts
 // `STRONGBOX_STATUS`), so turn 6's shot of 4 is 8 with the box's 2 and a turn ridden, one more than her Block, and Hold
-// takes it there too. She ends on 53 health where the page reads 48.
+// takes it there too. She ends on 53 health where the page reads 48. Since T5 r4 the wagon pays the Trooper it calls
+// 13 of its own health (line/foes.ts `wages`), so it stands at 51 after turn 5 where the page reads 64.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
@@ -146,12 +147,19 @@ describe("section 9's fight on the probe pack, turn by turn", () => {
     expect(hp(t(4).state)).toBe(64);
   });
 
+  it("turn 4's call: the wagon pays the Trooper it calls 13 of its own health (T5 r4, line/foes.ts `wages`)", () => {
+    expect(trooperOf(t(4).state)?.hp).toBe(13);
+    expect(t(4).mech.filter((e) => e.ev === "wages").map((e) => e.n)).toEqual([13]);
+    expect(wagonOf(t(4).state).hp).toBe(wagonOf(t(3).state).hp - 13);
+  });
+
   it("turn 5: the line came through, so Speed gives a fourth energy; 19 at a half turn lands 23 on the trooper and carries 10 on to the wagon", () => {
     expect(t(5).energy).toBe(4);
     const trooper = trooperOf(t(4).state)!;
     expect(t(5).shown[String(trooper.uid)]).toBe(23);
     expect(trooperOf(t(5).state)).toBeUndefined();
-    expect(wagonOf(t(5).state).hp).toBe(64);
+    // T5 r4: 51 where the page reads 64, the 13 the wagon paid for the Trooper at turn 4's call.
+    expect(wagonOf(t(5).state).hp).toBe(51);
     expect(hp(t(5).state)).toBe(62);
   });
 
@@ -160,7 +168,7 @@ describe("section 9's fight on the probe pack, turn by turn", () => {
     expect(lineIn(game, s).tricks.length).toBe(3);
     // The shot of 4, the strongbox's 2, the turn ridden's 2.
     expect(t(6).hitsTaken).toEqual([8]);
-    expect([lineIn(game, s).hold, lineIn(game, s).held]).toEqual([2, 1]);
+    expect(lineIn(game, s).hold).toBe(2);
     expect(hp(s)).toBe(61);
   });
 
@@ -171,7 +179,7 @@ describe("section 9's fight on the probe pack, turn by turn", () => {
     expect(t(7).shown[String(wagonOf(t(6).state).uid)]).toBe(37);
     // The cannon at 12, the strongbox's 2, and 4 for two turns ridden (promise 8): bigger than 10 Block, and a Hold takes it.
     expect(t(7).hitsTaken).toEqual([18]);
-    expect([lineIn(game, s).hold, lineIn(game, s).held]).toEqual([1, 2]);
+    expect(lineIn(game, s).hold).toBe(1);
     expect(lineIn(game, s).tricks.length).toBe(7);
     expect(hp(s)).toBe(53);
   });

@@ -201,7 +201,7 @@ describe("the landing", () => {
     let s = fresh(fixture, FX.carry, SPIN_DECK, ["wind_up", "kick_turn", "three_sixty"]);
     const [plain] = foesOn(fixture, s);
     s = playAll(fixture, s, ["wind_up", "kick_turn", "three_sixty"]);
-    expect(landingOf(read(fixture, s), lineIn(fixture, s), plain!)).toEqual({ deals: 28, count: 7, half: 4, times: 4, seven20: true });
+    expect(landingOf(read(fixture, s), lineIn(fixture, s), plain!)).toEqual({ deals: 28, count: 7, half: 4, times: 4, seven20: true, raw: 28 });
     const step = endTurn(fixture, s, `land:${plain}`);
     const heard = mechEvents(step.events).filter((e) => e.by === LINE && (e.ev === "landed" || e.ev === "spun"));
     expect(heard).toEqual([
@@ -270,7 +270,7 @@ describe("the landing", () => {
   it("empties the line and clears the closing in on every foe, and keeps every foe it reached for the Owing's push", () => {
     const s0 = fightOf(fixture, FX.carry, STARTER);
     const [plain, guard] = foesOn(fixture, s0);
-    let s = plantLine(fixture, s0, [{ adds: 30 }], { ridden: 2, half: 1, windUps: 1, held: 1 });
+    let s = plantLine(fixture, s0, [{ adds: 30 }], { ridden: 2, half: 1, windUps: 1, hold: 1 });
     s = edit(fixture, s, (es) => {
       for (const e of es.enc.enemies) (e.statuses as Record<string, number>)["closing"] = 4;
       es.enc.enemies.find((e) => e.uid === plain)!.hp = 10;
@@ -278,7 +278,7 @@ describe("the landing", () => {
     const es = read(fixture, s);
     const st = es.enc.mech![LINE] as unknown as LineState;
     line.hooks.turnEnd!(es, st, { payload: `land:${plain}`, heard: [] });
-    expect([st.tricks, st.half, st.windUps, st.ridden, st.held]).toEqual([[], 0, 0, 0, 0]);
+    expect([st.tricks, st.half, st.windUps, st.ridden, st.hold]).toEqual([[], 0, 0, 0, 0]);
     // 30 x 1.25: 10 fells the first, and the 27 left takes all but 3 of the second's health.
     expect(es.enc.enemies.map((e) => [e.uid, e.hp, (e.statuses as Record<string, number>)["closing"] ?? 0])).toEqual([[guard, 3, 0]]);
     expect(st.landedOn).toEqual([plain, guard]);
