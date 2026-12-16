@@ -28,3 +28,15 @@ Progress log; the report is the last section once the unit ends.
   a job's stuck stop only for a start made since the gate was last read again by hand (`starts > 0`); the regate's
   advance then starts the job, and a start since the regate that sticks holds the stage again. Green with IC's
   ic-alone.test.ts (2 of 2, box).
+
+## Item 4: one decision's work (late note LN394 of last-train)
+
+Theory before step 3's run (written before running it). The slow decisions are fight decisions (a3_devil turn 7),
+so the inner T2 turn search (bot p4's SearchBot; t2 probes and distinct on), not the hub lookahead. Its node cap
+(`maxNodes` 120) bounds expansions, but not what one node costs: every child gets a `leafValue`, which, for a game whose
+defining module grows its end-of-turn payloads (`search.grow`), grows rows under the beam until none grows (no bound on
+rounds), twice with the probes (rank and the kill probe), plus a `short` replay for each losing row, each payload one
+`endTurnThroughEnemyTurn`. So one decision is about nodes x children x grown payloads x an enemy turn, and on a turn with
+a hand of 6 and a long enemy turn the grown payloads multiply. The step counter (`SearchCounter.steps`, engine calls)
+counts this work; a decision that took 624 s will show a step count orders of magnitude over a 1 s one. The chunk at
+the lane's head (6d35bfcb2) on the box at about 0.8 of the Mac's speed a worker: about 3,200 s.
