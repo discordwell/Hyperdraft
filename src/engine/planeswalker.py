@@ -9,8 +9,15 @@ Implements the rules-engine plumbing for planeswalker permanents (CR 113.5g,
 - Sorcery-speed restriction (own turn, main phase, empty stack).
 - Damage redirection: damage to a planeswalker removes that many loyalty
   counters via a TRANSFORM-priority interceptor on EventType.DAMAGE.
-- 0-loyalty SBA: a state-based check destroys planeswalkers with 0 or fewer
-  loyalty counters (added to the SBA loop in turn.py).
+- 0-loyalty SBA (CR 704.5i): a planeswalker with 0 or fewer loyalty counters
+  goes to its owner's graveyard at the next state-based check
+  (``turn.check_planeswalker_zero_loyalty_sbas``, run by the priority loop's
+  check and by ``Game.check_state_based_actions``), never in the middle of a
+  damage event. So every hit of one combat damage step lands on a
+  planeswalker the step takes to 0, each with its lifelink (CR 510.2), and it
+  dies once, after the step. A loyalty cost that removes its last counter puts
+  it there as the cost is paid, the check's result early (no player gets
+  priority in between); its ability resolves all the same.
 
 This module exports two helpers:
 
@@ -228,9 +235,13 @@ def make_planeswalker_setup(
       ``last_activation_turn`` on every loyalty ability registered on this
       planeswalker.
     - Turn-start reset: clear the once-per-turn bookkeeping at TURN_START.
+    - A loyalty cost that removes the last counter: destroy it as the cost
+      is paid (reason ``zero_loyalty``).
 
-    The 0-loyalty state-based action lives in the SBA loop (see
-    ``src.engine.turn`` — ``check_planeswalker_zero_loyalty_sbas``).
+    Damage that takes it to 0 destroys nothing here: the state-based check
+    does, once (``turn.check_planeswalker_zero_loyalty_sbas``). A hit on it at
+    0 loyalty is still damage dealt: its COUNTER_REMOVED removes what is left,
+    and its lifelink gains the full amount.
     """
 
     starting_loyalty = max(0, int(starting_loyalty))
@@ -441,24 +452,24 @@ def make_planeswalker_setup(
     )
 
     # ------------------------------------------------------------------
-    # Zero-loyalty SBA: when this planeswalker's loyalty hits 0 (or below),
-    # schedule destruction. We piggyback on the COUNTER_REMOVED event that
-    # follows every loyalty-cost activation and every redirected damage hit.
-    # The SBA helper in src/engine/turn.py lets tests invoke this without
-    # going through the priority loop; this interceptor closes the loop in
-    # normal play.
+    # A loyalty cost that removes the last counter: the planeswalker goes
+    # as the cost is paid. No player gets priority between the cost and the
+    # state-based check, so this is the check's result, early; it keeps
+    # callers that activate and play on without a check (the Ral emblem
+    # tests of tests/test_planeswalker_deep.py) as they were. Damage and
+    # every other removal wait for the check (CR 704.5i).
     # ------------------------------------------------------------------
-    def _sba_filter(event: Event, state: GameState) -> bool:
-        if event.type not in (EventType.COUNTER_REMOVED, EventType.PLANESWALKER_DAMAGED):
-            return False
-        target_id = event.payload.get("object_id") or event.payload.get("target")
-        return target_id == obj_id
+    def _cost_filter(event: Event, state: GameState) -> bool:
+        return (
+            event.type == EventType.COUNTER_REMOVED
+            and event.payload.get("object_id") == obj_id
+            and event.payload.get("counter_type") == "loyalty"
+            and bool(event.payload.get("paid_as_cost"))
+        )
 
-    def _sba_handler(event: Event, state: GameState) -> InterceptorResult:
+    def _cost_handler(event: Event, state: GameState) -> InterceptorResult:
         current = state.objects.get(obj_id)
-        if current is None or current.zone != ZoneType.BATTLEFIELD:
-            return InterceptorResult(action=InterceptorAction.PASS)
-        if get_loyalty(current) > 0:
+        if current is None or current.zone != ZoneType.BATTLEFIELD or get_loyalty(current) > 0:
             return InterceptorResult(action=InterceptorAction.PASS)
         return InterceptorResult(
             action=InterceptorAction.REACT,
@@ -470,19 +481,19 @@ def make_planeswalker_setup(
             )],
         )
 
-    sba_interceptor = Interceptor(
+    cost_interceptor = Interceptor(
         id=new_id(),
         source=obj_id,
         controller=obj_controller,
         priority=InterceptorPriority.REACT,
-        filter=_sba_filter,
-        handler=_sba_handler,
+        filter=_cost_filter,
+        handler=_cost_handler,
         duration="while_on_battlefield",
     )
 
     return [etb_interceptor, damage_interceptor,
             damage_marker_interceptor, lockout_interceptor,
-            turn_start_interceptor, sba_interceptor]
+            turn_start_interceptor, cost_interceptor]
 
 
 # ---------------------------------------------------------------------------
