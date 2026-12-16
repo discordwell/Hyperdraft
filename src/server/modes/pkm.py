@@ -286,8 +286,13 @@ class PokemonModeAdapter(ModeAdapter):
     # --- Serialization ----------------------------------------------------
 
     def serialize_card(self, session: "GameSession", obj: Any, **kwargs: Any) -> "CardData":
-        """Serialize a Pokemon game object to CardData with Pokemon-specific fields."""
+        """Serialize a Pokemon game object to CardData with Pokemon-specific fields.
+
+        ``types`` and ``subtypes`` are sorted: the session lists them in set order, which moves with
+        PYTHONHASHSEED (a Trainer is TRAINER and ITEM), and a client state must not."""
         card_data = session._serialize_card(obj)
+        card_data.types = sorted(card_data.types)
+        card_data.subtypes = sorted(card_data.subtypes)
 
         # Add Pokemon-specific fields from card definition
         card_def = obj.card_def

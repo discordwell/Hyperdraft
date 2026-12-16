@@ -182,16 +182,16 @@ class PokemonEnergySystem:
     def discard_choices(self, pokemon_id: str, cost: list[dict]) -> list[list[str]]:
         """Every way the Energy attached to ``pokemon_id`` can pay ``cost`` that
         differs by name: one list of ids per distinct set of names, each taking
-        the lowest ids (by name, then id) within a name, sorted by names. Empty
-        when the cost cannot be paid. A choice for a person only when it holds
-        two or more sets.
+        the first attached within a name, sorted by names. Empty when the cost
+        cannot be paid. A choice for a person only when it holds two or more
+        sets. (Attachment order, not ids: an id is random per game.)
         """
         pokemon = self.state.objects.get(pokemon_id)
         if not pokemon:
             return []
         by_name: dict[str, list[str]] = {}
         types: dict[str, str] = {}
-        for energy_id in sorted(pokemon.state.attached_energy):
+        for energy_id in pokemon.state.attached_energy:
             energy_obj = self.state.objects.get(energy_id)
             if energy_obj:
                 by_name.setdefault(energy_obj.name, []).append(energy_id)

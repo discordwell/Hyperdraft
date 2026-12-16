@@ -565,7 +565,8 @@ def offered_pokemon_actions(game, player_id: str) -> list[dict[str, Any]]:
     what it does to the opposing Active after Weakness and Resistance (its
     printed damage when there is none); a move naming the Energy it discards
     carries ``discard``, each Energy's id, name and type. Ids number the offers
-    in order (``a000``, ...).
+    in order (``a000``, ...). The order is the cards' names, then their zone
+    order, never their ids.
     """
     offers: list[dict[str, Any]] = []
     if not game.state.players.get(player_id):
@@ -608,9 +609,10 @@ def offered_pokemon_actions(game, player_id: str) -> list[dict[str, Any]]:
         for p, text in legal:
             add(kind, p, text, None)
 
-    hand = sorted(_zone_objects(game, f"hand_{player_id}"), key=lambda o: (o.name, o.id))
+    # By name, then in zone order: an object's id is random per game, so it orders nothing a client sees.
+    hand = sorted(_zone_objects(game, f"hand_{player_id}"), key=lambda o: o.name)
     bench = _bench_pokemon(game, player_id)
-    own_pokemon = sorted(_own_pokemon(game, player_id), key=lambda o: (o.name, o.id))
+    own_pokemon = sorted(_own_pokemon(game, player_id), key=lambda o: o.name)
     active = _active_pokemon(game, player_id)
     active_id = active.id if active else None
     first_own = active or (own_pokemon[0] if own_pokemon else None)

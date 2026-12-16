@@ -199,3 +199,18 @@ def test_a_state_whose_zone_holds_an_object_sends_no_offers_and_does_not_raise()
             assert _mode(t)["actions"] == []
 
     _on_table(test)
+
+
+def test_what_the_board_is_sent_is_ordered_by_name_and_zone_never_by_id():
+    """An object's id is random per game (``new_id``): the offers order two cards of one name as their zone does,
+    and a card's types are sorted (the session lists a set, whose order moves with PYTHONHASHSEED)."""
+    async def test(t):
+        _position(t)
+        t.put(t.human, FIRE_ENERGY, ZoneType.HAND)
+        fires = [oid for oid in t.zone(t.human, "hand") if t.state.objects[oid].name == "Fire Energy"]
+        offered = [o["payload"]["energy_id"] for o in _mode(t)["actions"] if o["type"] == "PKM_ATTACH_ENERGY"]
+        assert list(dict.fromkeys(offered)) == fires
+        for card in t.session.get_client_state(t.human).hand:
+            assert card.types == sorted(card.types) and card.subtypes == sorted(card.subtypes)
+
+    _on_table(test)
