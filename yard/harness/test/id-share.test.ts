@@ -50,7 +50,7 @@ describe("the share won on a sample smaller than the measure's full one", () => 
     expect(nobodyWins(4, 20, POINT)).toMatch(/wins 4 of 20 runs/);
   });
 
-  it("faults nothing on delve's budgeted census, 1 of 20 of a full 200, and says the sample is too small", async () => {
+  it("faults nothing on a budgeted census of 1 won in 20 of a full 200 (the fourth game's), and says the sample is too small", async () => {
     const c = plantLab(ctx, "id-share-20", "census", await budgeted(1, 20, 200));
     const v = await wins.run(game, c);
     expect(v.faults ?? []).toEqual([]);
