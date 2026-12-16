@@ -50,6 +50,30 @@ class PokemonSeatBots:
         return self.bots[player_id].make_choice(player_id, choice, state)
 
 
+def _request_for(game_state: Any, payload: dict) -> dict:
+    """The ``/action`` request that makes the engine move ``payload`` (the inverse of ``handle_action``)."""
+    kind = payload["action_type"]
+    request: dict = {"action_type": kind, "card_id": None, "source_id": None, "targets": []}
+    if kind in ("PKM_PLAY_BASIC", "PKM_PLAY_ITEM", "PKM_PLAY_SUPPORTER", "PKM_PLAY_STADIUM"):
+        request.update(action_type="PKM_PLAY_CARD", card_id=payload.get("card_id"))
+    elif kind == "PKM_EVOLVE":
+        request.update(card_id=payload.get("card_id"), source_id=payload.get("target_id"))
+    elif kind == "PKM_ATTACH_ENERGY":
+        request.update(card_id=payload.get("energy_id"),
+                       targets=[[payload["target_id"]]] if payload.get("target_id") else [])
+    elif kind in ("PKM_ATTACK", "PKM_RETREAT"):
+        target = str(payload.get("attack_index", 0)) if kind == "PKM_ATTACK" else payload.get("bench_pokemon_id")
+        request["targets"] = [[target] if target else []]
+        if payload.get(DISCARD_FIELD):
+            request["targets"].append(list(payload[DISCARD_FIELD]))
+    elif kind == "PKM_USE_ABILITY":
+        request["source_id"] = payload.get("pokemon_id")
+    elif kind == "PKM_USE_STADIUM":
+        stadium = game_state.zones.get("stadium_zone")
+        request.update(action_type="PKM_USE_ABILITY", source_id=stadium.objects[0] if stadium and stadium.objects else None)
+    return request
+
+
 class PokemonModeAdapter(ModeAdapter):
     """Pokemon adapter."""
 
@@ -138,10 +162,16 @@ class PokemonModeAdapter(ModeAdapter):
     ) -> tuple[bool, str]:
         """Handle a Pokemon-specific player action.
 
-        ``targets[0]`` holds a move's target (the attack's index, the retreat's
-        Benched Pokemon, an Energy's holder); ``targets[1]`` the Energy an
-        attack or a retreat discards (``discard_energy_ids``).
+        A move sent while the player owes their own open choice is refused with
+        that choice's prompt, before the engine is asked. ``targets[0]`` holds a
+        move's target (the attack's index, the retreat's Benched Pokemon, an
+        Energy's holder); ``targets[1]`` the Energy an attack or a retreat
+        discards (``discard_energy_ids``). A ``PKM_USE_ABILITY`` whose source is
+        the Stadium in play is the Stadium's use.
         """
+        choice = session.game.get_pending_choice_for_player(request.player_id)
+        if choice is not None:
+            return False, f"Choose first: {choice.prompt}"
         active_player = session.game.get_active_player()
         if request.player_id != active_player:
             return False, "Not your turn"
@@ -213,10 +243,14 @@ class PokemonModeAdapter(ModeAdapter):
             }
 
         elif request.action_type == "PKM_USE_ABILITY":
-            action_dict = {
-                "action_type": "PKM_USE_ABILITY",
-                "pokemon_id": request.source_id,
-            }
+            stadium = session.game.state.zones.get("stadium_zone")
+            if stadium is not None and request.source_id and request.source_id in stadium.objects:
+                action_dict = {"action_type": "PKM_USE_STADIUM"}
+            else:
+                action_dict = {
+                    "action_type": "PKM_USE_ABILITY",
+                    "pokemon_id": request.source_id,
+                }
 
         elif request.action_type == "PKM_END_TURN":
             action_dict = {"action_type": "PKM_END_TURN"}
@@ -277,7 +311,9 @@ class PokemonModeAdapter(ModeAdapter):
             ability = getattr(card_def, "ability", None)
             if ability:
                 card_data.ability_name = ability.get("name")
-                card_data.ability_text = ability.get("text")
+                # A Stadium's use is its card's text (Artazon): sent once, as the text.
+                if ability.get("text") != getattr(card_def, "text", None):
+                    card_data.ability_text = ability.get("text")
 
         # Add runtime state from ObjectState
         state = obj.state if obj.state else None
@@ -342,4 +378,39 @@ class PokemonModeAdapter(ModeAdapter):
             "bench": bench,
             "stadium_card": stadium_card,
             "hand": hand,
+            "mode_state": {
+                "actions": self._offers(session, game_state, viewer_id),
+                "choice_cards": self._choice_cards(session, game_state, viewer_id),
+            },
         }
+
+    def _offers(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> list[dict]:
+        """``offered_pokemon_actions`` for the viewer while the decision is theirs (their turn, no choice
+        open, the game on), each with the ``request`` that sends it; else none."""
+        from src.engine.pokemon_legal_actions import offered_pokemon_actions
+
+        if (not viewer_id or session.is_finished or game_state.pending_choice is not None
+                or session.game.get_active_player() != viewer_id or session.game.is_game_over()):
+            return []
+        offers = offered_pokemon_actions(session.game, viewer_id)
+        for offer in offers:
+            offer["request"] = _request_for(game_state, offer["payload"])
+        return offers
+
+    def _choice_cards(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
+        """For the viewer's own open choice, each option that is a card, by option id, as ``serialize_card``
+        makes it: a card in the deck a search offers, a discard, a Pokémon; a Rare Candy pair as its Stage 2.
+        The searching seat may see what it searches; any other viewer gets nothing."""
+        choice = game_state.pending_choice
+        if not viewer_id or choice is None or choice.player != viewer_id:
+            return {}
+        cards: dict[str, Any] = {}
+        for option in choice.options or []:
+            option_id = option.get("id") if isinstance(option, dict) else option
+            if not isinstance(option_id, str):
+                continue
+            card_id = option_id.rsplit("/", 1)[-1]  # "<basic>/<stage 2>": the card it evolves into
+            obj = game_state.objects.get(card_id)
+            if obj is not None and obj.card_def is not None:
+                cards[option_id] = self.serialize_card(session, obj)
+        return cards
