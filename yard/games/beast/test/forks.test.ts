@@ -230,11 +230,12 @@ describe("the act sizes (synthesis 12.5; sim.py GROW)", () => {
   const hit = (e: EnemyDef) => (e.pattern.actions[0]!.effect[0] as { amount: number }).amount;
   const dataOf = (e: EnemyDef) => e.mech!["cage"] as ThingData;
 
-  it("12.5's table: rooms 1.5 and 1.7 times, the boss 2.0 and 2.2 times, his count twice from Act 2, hits 1.15 and 1.3 times", () => {
+  // T5 r7: fork gate closed on boss-as-rooms, so the boss grows as his rooms (12.5 had him at 2.0 and 2.2 times).
+  it("12.5's table, gate closed: rooms and the boss 1.5 and 1.7 times, his count twice from Act 2, hits 1.15 and 1.3 times", () => {
     expect(ACT_SIZES).toEqual({
       1: { rooms: 10_000, boss: 10_000, count: 1, hits: 10_000 },
-      2: { rooms: 15_000, boss: 20_000, count: 2, hits: 11_500 },
-      3: { rooms: 17_000, boss: 22_000, count: 2, hits: 13_000 },
+      2: { rooms: 15_000, boss: 15_000, count: 2, hits: 11_500 },
+      3: { rooms: 17_000, boss: 17_000, count: 2, hits: 13_000 },
     });
   });
 
@@ -247,10 +248,10 @@ describe("the act sizes (synthesis 12.5; sim.py GROW)", () => {
     expect(three.pattern.actions[0]!.effect[1]).toEqual({ op: "mech", id: "cage", ev: "cut", n: 2 });
   });
 
-  it("the boss grows as the boss, counts twice his own; fork gate's sizes grow him as his rooms, or set his count", () => {
+  it("the boss grows as his rooms and counts twice his own; fork gate's arms grow him as his rooms, or set his count", () => {
     const boss = thing({ role: "boss", hp: 68 }, { push: 23, cls: "keter", counts: 1 });
-    expect([sizedThing(boss, { act: 2 }).hp, dataOf(sizedThing(boss, { act: 2 })).push, dataOf(sizedThing(boss, { act: 2 })).counts]).toEqual([136, 46, 2]);
-    expect(sizedThing(boss, { act: 3 }).hp).toBe(150);
+    expect([sizedThing(boss, { act: 2 }).hp, dataOf(sizedThing(boss, { act: 2 })).push, dataOf(sizedThing(boss, { act: 2 })).counts]).toEqual([102, 34, 2]);
+    expect(sizedThing(boss, { act: 3 }).hp).toBe(116);
     expect(sizedThing(boss, { act: 2, boss: { bossAs: "rooms" } }).hp).toBe(102);
     expect(dataOf(sizedThing(boss, { act: 2, boss: { count: 1 } })).counts).toBe(1);
     expect(dataOf(sizedThing(boss, { act: 1 })).counts).toBe(1);
@@ -359,12 +360,12 @@ describe("an arm's sets, applied as content paths on the pack", () => {
     expect(applySets(g, {}, "none")).toBe(g);
   });
 
-  it("every thing of the pack at Act 2's size: a room's 1.5 times, the boss's 2.0 times and counting 2", async () => {
+  it("every thing of the pack at Act 2's size: a room's and the boss's 1.5 times, the boss counting 2", async () => {
     const pack = await loadPack();
     const g = sized(pack, { act: 2 });
     const of = (game: Game, k: Parameters<typeof thingId>[0]) => game.content.enemies[thingId(k)]!;
     expect([of(g, "moth").hp, (of(g, "moth").mech!["cage"] as ThingData).push]).toEqual([roundBps(of(pack, "moth").hp, 15_000), roundBps((of(pack, "moth").mech!["cage"] as ThingData).push, 15_000)]);
-    expect(of(g, "counting").hp).toBe(roundBps(of(pack, "counting").hp, 20_000));
+    expect(of(g, "counting").hp).toBe(roundBps(of(pack, "counting").hp, 15_000));
     expect((of(g, "counting").mech!["cage"] as ThingData).counts).toBe(2 * ((of(pack, "counting").mech!["cage"] as ThingData).counts ?? 0));
   });
 });

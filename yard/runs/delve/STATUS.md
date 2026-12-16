@@ -24,7 +24,7 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 | T8 | done, passed | 3 | following |  |  |  |
 | A1 | done, passed | 2 | fix |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
-| A3 | gating | 1 | first | 61.7 h | its gate's measures: a job makes them before its checks read them | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
+| A3 | gating | 1 | first | 65.4 h | its gate's measures: a job makes them before its checks read them | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
 | A4 | pending | 1 | first |  | needs A3 |  |
 | A5 | pending | 1 | first |  | needs A4 |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |
@@ -48,12 +48,12 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 
 ## Measures running
 
-- A3's gate's measures (round 1) (process 46913, since 2026-12-15T03:17:22.476Z; its log jobs/A3/r1/gate/7486f0aeface.log)
-  job:A3: 2 of 7 chunks done; FAILED: 2 of 7 chunks done when this start ended
-    discover:tiers: 1135 of 2060 chunks done; oldest running lab 1134 (lab, seed 0) for 2 min; STOPPED WITHOUT A WORD: process 83439 is gone, last heard 2 min ago
-      a chunk is stuck past 60 s (the fence over 1135 finished chunks, Q3 1 s), and stopped past 10 min
-    discover:census: 1671 of 3920 chunks done (428 from the cache); oldest running census 1231 (strongest:card:delve_aside, seeds 1001333 to 1001396) for 3.3 h; STOPPED WITHOUT A WORD: process 72885 is gone, last heard 3.3 h ago
-      a chunk is stuck past 4 min (the fence over 1243 finished chunks, Q3 71 s), and stopped past 54 min
+- A3's gate's measures (round 1) (process 76203, since 2026-12-15T06:55:34.384Z; its log jobs/A3/r1/gate/69ecbad83960.log)
+  no progress file yet
+- discover:census: 128 of 3920 chunks done; oldest running census 126 (strongest:card:delve_prop, seeds 1000423 to 1000486) for 30 min (lab/census.progress.json)
+    a chunk is stuck past 9 min (the fence over 128 finished chunks, Q3 3 min), and stopped past 118 min
+    STUCK: chunk census 126 (strongest:card:delve_prop, seeds 1000423 to 1000486) running 30 min; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxobi3g6-72ixel.json
+    STUCK: chunk census 128 (strongest:card:delve_prop, seeds 1000563 to 1000626) running 19 min; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxobw0kl-037ufj.json
 
 ## Open asks: 22 to the harness, 3 a stage must close, 11 with no stage named, 0 to the owner
 

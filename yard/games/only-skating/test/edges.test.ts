@@ -76,7 +76,7 @@ const handSize = (game: Game, s: GameState): number => read(game, s).enc.piles.h
 // ---- the turn's tallies start again each turn (findings 4, 9, 10) ---------------------------------------------------
 
 describe("each turn starts its own tallies", () => {
-  it("promise 30: the Sisters' penance counts the tricks of the turn just ended, and Shrine Nose pays the first trick of every turn", () => {
+  it("promise 30: the Sisters' penance counts the tricks of the turn just ended, and Shrine Nose pays the first trick of every turn, a trick of a kind", () => {
     let s = plays(G, fightOf(G, testFight("penance"), OLLIES), ["ollie", "ollie", "ollie"]);
     let r = endTurn(G, s, `land:${foesOn(G, s)[0]}`);
     expect(hitsOnHer(r.events)).toEqual([3, 3]);
@@ -84,11 +84,15 @@ describe("each turn starts its own tallies", () => {
     r = endTurn(G, s, `land:${foesOn(G, s)[0]}`);
     expect(hitsOnHer(r.events)).toEqual([3, 1]);
 
+    // T5 r3 (LN139): the starter's plain Ollie is no trick of a kind, so Shrine Nose lifts it no more.
     let n = plays(G, fightOf(G, FX.rail, OLLIES, { parts: ["shrine_nose"] }), ["ollie"]);
-    expect(lineIn(G, n).tricks.map((t) => t.adds)).toEqual([6 + lineTuning(G).parts.shrineNose]);
+    expect(lineIn(G, n).tricks.map((t) => t.adds)).toEqual([6]);
+    const flips = ["kickflip", "kickflip", "kickflip", "kickflip", "kickflip", "kickflip"] as const;
+    n = plays(G, fightOf(G, FX.rail, flips, { parts: ["shrine_nose"] }), ["kickflip"]);
+    const first = lineIn(G, n).tricks[0]!.adds;
     n = endTurn(G, n, `land:${foesOn(G, n)[0]}`).state;
-    n = plays(G, n, ["ollie", "ollie"]);
-    expect(lineIn(G, n).tricks.map((t) => t.adds)).toEqual([6 + lineTuning(G).parts.shrineNose, 6]);
+    n = plays(G, n, ["kickflip", "kickflip"]);
+    expect(lineIn(G, n).tricks.map((t) => t.adds)).toEqual([first, first - lineTuning(G).parts.shrineNose]);
   });
 
   it("promise 27: a Scout last turn does not make this turn's first Scout take all three", () => {

@@ -933,3 +933,59 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: And the beast was playable.
 - mark: instruction, kept
 - placed: T3
+
+## LN388
+
+- at: 2026-12-15T05:37:50.804Z
+- by: maintainer
+- rule: fights.safe-wait still failed at T5's gate after its fix round (round 9, a band): 20 Hard runs; the waiter holds back 4 turns; normal fights (82 the plain player won, 10 it lost left out): the plain player loses 9.2 a fight and wins 82; the waiter loses 44.4 and wins 58; waiting 4 turns costs 19.0 in the middle fight (35.2 ±8.8 on average): waiting costs; elite fights (5 the plain player won, 3 it lost left out): the plain player loses 15.8 a fight and wins 5; the waiter loses . It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN389
+
+- at: 2026-12-15T05:37:50.804Z
+- by: maintainer
+- rule: content.pool-seen-census still failed at T5's gate after its fix round (round 9, a advisory): # What a run shows of its pool: beast 300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops and picks by the sim's run policy; carried at 0.3 of the top (0.54 revives a run), fights closed at turn 60 (0 a run). Ends: won 300. The reference game's number is in brackets: Slay the Spire, middle case, four characters (yard/notes/pool-se. It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: F3
+
+## LN390
+
+- at: 2026-12-15T05:37:50.804Z
+- by: maintainer
+- rule: players.growth-use still failed at T5's gate after its fix round (round 9, a advisory): untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's flags). It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN399
+
+- at: 2026-12-16T00:14:11.707Z
+- by: maintainer
+- rule: screen.glyphs still failed at T7's gate after its one fix round (round 10), and its failure leaves the game playable: the status starstruck of e3 shows no count. It was carried here (LN385), not sent round again at T7: take it with this stage's work, or say why it stands.
+- placed: G2
+
+## LN400
+
+- at: 2026-12-16T00:14:11.707Z
+- by: maintainer
+- rule: screen.hand-veiled still failed at T7's gate after its one fix round (round 10), and its failure leaves the game playable: card A Hundred DaysShut the thing i shows 0% of itself on a play turn, under the floor of 30% (under <div in band>, <div in band>, <div in band>). It was carried here (LN385), not sent round again at T7: take it with this stage's work, or say why it stands.
+- placed: G2
+
+## LN401
+
+- at: 2026-12-16T00:14:11.707Z
+- by: maintainer
+- rule: screen.installed-card-seen still failed at T7's gate after its one fix round (round 10), and its failure leaves the game playable: card 1 stands at played and is not drawn on the page. It was carried here (LN385), not sent round again at T7: take it with this stage's work, or say why it stands.
+- placed: G2
+
+## LN402
+
+- at: 2026-12-16T00:14:11.707Z
+- by: maintainer
+- rule: screen.words-at-rest-fight still failed at T7's gate after its one fix round (round 10), and its failure leaves the game playable: a block of 5 words: A Prize Nobody Asked For. It was carried here (LN385), not sent round again at T7: take it with this stage's work, or say why it stands.
+- placed: G2
+
+## LN403
+
+- at: 2026-12-16T00:14:11.707Z
+- by: maintainer
+- rule: art.screens still failed at T7's gate after its fix round (round 10, a band): figure band 20.2% edges, over the accepted screens' 12.1% at 1024 wide: 12.5 points where the figures stand (rows 430 to 709), 7.6 under their feet (rows 709 to 880). It was carried here as open tuning (LN377), not sent round again at T7: take it with this stage's tuning, or say why it stands.
+- placed: G1

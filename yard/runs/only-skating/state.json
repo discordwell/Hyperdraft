@@ -160,19 +160,59 @@
       }
     },
     "T3": {
-      "status": "running",
-      "round": 3,
+      "status": "done",
+      "round": 2,
       "part": 0,
-      "role": "step-back",
-      "why": "stepped back from T5: Rules 1, LN350 and LN352: a ride never risks a bail. Promises 3, 8, 9 and 30 show every hit of the foes' turn before the player ends hers, and round 2's priced ends say the result in words. The one hidden move, the Forewarned's, is a cycle of two that a watcher reads. So no in-plan mend puts an unknown at the choice. The plan has to place one: a hidden move picked at random in each act, a bail that keeps a share of the line (promise 9), or a hit shown as a range (promises 3 and 30). Settle it on the strongest player's bails a run and its ride share. Every band the stage still fails traces here: Ridden's count, Stalefish and Slate Grip Tape, and the ride-only gifts behind LN348 and LN351.",
+      "role": "revise",
+      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The first part of the gate's words, the module's contract fits, is not met in two places the referee names (results/T3/r1/p0/referee.md, G1 and G2). G1, worst 3: the gods' offer is a hub act, and the contract's hub is an act that is taken, so every harness player takes every gift, which the page's own probe reads as the worst arm (18 and 19 runs won of 200 against 29 and 32 for judgement), and every run measure from T4 on would read that arm; the page must say how a measuring player answers the offer (its hub.menu states the judgement rule for a measuring player, or it rests on ask T3-hub-refuse with what T4 does until it is answered). G2, worst 2: three members are used for what they do not carry (endTurn.forecast returns card fires, not the landing's hit, among them). Both are mended on the page; no new drafts are asked for. The other two parts hold: four growth systems, and the debt module writes none of the line's state.)",
       "work": [
         "several"
       ],
-      "run": "wf_d8e72c50-98b",
-      "started": "2026-12-15T04:34:14.074Z",
-      "progress": "2026-12-15T04:34:14.074Z",
-      "merged": null,
-      "outcome": null,
+      "run": "wf_f587ad4d-f07",
+      "started": "2026-12-13T18:39:40.587Z",
+      "progress": "2026-12-15T04:32:46.024Z",
+      "merged": "e6b0911887cddaf4394da5e53173e2000c981b98",
+      "outcome": "passed",
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": null,
+      "loop": {
+        "fix": 1,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": "2026-12-13T16:49:31.811Z",
+        "cost": null,
+        "read": 1
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      },
+      "follow": null
+    },
+    "T4": {
+      "status": "done",
+      "round": 1,
+      "part": 0,
+      "role": "first",
+      "why": "its first round",
+      "work": [
+        "build"
+      ],
+      "run": "wf_69d65497-fd0",
+      "started": "2026-12-14T00:00:07.569Z",
+      "progress": "2026-12-15T04:32:46.024Z",
+      "merged": "bab52ee031f887d8eeb2083e318ad07d8171883c",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -187,94 +227,67 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-14T00:00:07.569Z",
         "cost": null,
-        "read": null
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
         "advisories": []
-      }
-    },
-    "T4": {
-      "status": "pending",
-      "round": 2,
-      "part": 0,
-      "role": "rerun",
-      "why": "reopened: T5 stepped back to T3",
-      "work": [
-        "build"
-      ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-15T04:32:46.024Z",
-      "merged": null,
-      "outcome": null,
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": "needs T3",
-      "loop": {
-        "fix": 0,
-        "premise": false,
-        "look": 0,
-        "redo": 0,
-        "amended": false,
-        "band": 0,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": null,
-        "cost": null,
-        "read": null
       },
-      "listed": {
-        "bands": [],
-        "defects": [],
-        "pictures": [],
-        "advisories": []
-      }
+      "follow": null
     },
     "T5": {
-      "status": "pending",
+      "status": "done",
       "round": 4,
       "part": 0,
-      "role": "rerun",
-      "why": "reopened: T5 stepped back to T3",
+      "role": "fix",
+      "why": "the gate failed: fights.every-fight-ends (fail: The Pay Wagon (act 1, boss) in the first-time player's run, seed 1000087, its fight 85: from its turn 2 (the hero at 46 of the 46 health he began it with) the strongest player lost in 20 turns, and a player 5 times as wide lost in 20 turns; from the fight's start the strongest player lost in 20 turns. No play wins it from there (nor in 2 more fights like it): the Trooper's health climbs from 9 to 13 and comes back, 3 times over its last turns. The board where it was left: Act 1, day 10 (hard). Health 46/70, coin 6, debts: 1, deck 9, parts: Shrine Nose, Trench Wheels\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 120/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Nerve's Bailiff (Bailiff): health 20/20, Block 0; intends Hook 6\nLand on the 2 standing to win the fight.\nIncoming: 16, 16 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 1 debt: Nerve.\nNerve's Bailiff stands: Nerve does not work while he does, and you are Winded.\nWinded: you draw one card fewer this turn.\nHand:\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Ollie #5 (1): +6 to the line.\n  Ollie #3 (1): +6 to the line.\n  Brace+ #6 (1): Gain 8 Block.\nDraw pile: 1 (1 unseen). Discard: 4. Exhausted: 0.\nActions:\n  1. play Boneless #10\n  2. play Ollie #5\n  3. play Ollie #3\n  4. play Brace+ #6\n  5. End turn); carried, not this round's work: players.wins-through, content.counts-explained",
       "work": [
-        "job",
         "play"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-15T04:32:46.024Z",
-      "merged": null,
-      "outcome": null,
+      "run": "wf_46585d74-9a8",
+      "started": "2026-12-15T14:36:17.779Z",
+      "progress": "2026-12-16T00:08:21.815Z",
+      "merged": "4e06a6d8af0c293be4d386a562675896c2934eeb",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T4",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
-        "look": 0,
+        "look": 2,
         "redo": 0,
         "amended": false,
         "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-14T05:58:23.093Z",
         "cost": null,
-        "read": null
+        "read": 1
       },
       "listed": {
-        "bands": [],
-        "defects": [],
+        "bands": [
+          "content.counts-explained: 4 out, carried to A6",
+          "content.dud-census: no change may be made from its reading, carried to A6"
+        ],
+        "defects": [
+          "players.wins-through (gate, carried to A3 as LN391): the measuring player wins 0 of 200 Hard runs with the starter alone, so the census, growth, boss and tier readings are untrusted. Not re-read here. The Pay Wagon's wages lower its effective health in long fights, which moves this reading the right way.",
+          "A ride never risks a bail (round 3's step back to T3, carried to A1 as LN393): under promises 3, 8, 9 and 30 every hit is shown before she ends her turn.",
+          "content.pool-seen-census (advisory): the uncommon pool is 13 of the 20 its offers need, the rare pool 2 of 11 and the relic pool 11 of 15, and Shrine Nose and Slate Grip Tape open every run. This is A3's pool work (LN332, LN340).",
+          "players.growth-use (advisory): there is no reading, because no person has played this build.",
+          "The stall reading (count-resets) reads her own Ridden, set by her ride and cleared by her landing, as a count that comes back. A lost race she chose turn by turn can then read as a soft lock (seed 1000108, before this round's mend). The game's part is mended; the reading's gap is the harness's. (waits on ask T5-ridden-resets)"
+        ],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "content.pool-seen-census (4)",
+          "players.growth-use"
+        ]
       },
       "measured": {
         "full": null,
@@ -340,32 +353,151 @@
                 "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
               }
             ]
+          },
+          {
+            "round": 4,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "strength",
+                "mode": "changed",
+                "made": 31,
+                "stood": 0,
+                "why": "the engine changed (88660d97ca1bf9b2 to d5212511031b9f81)"
+              },
+              {
+                "lab": "strength-tiers",
+                "mode": "changed",
+                "made": 31,
+                "stood": 0,
+                "why": "the engine changed (88660d97ca1bf9b2 to d5212511031b9f81)"
+              },
+              {
+                "lab": "census",
+                "mode": "changed",
+                "made": 107,
+                "stood": 0,
+                "why": "the engine changed (88660d97ca1bf9b2 to d5212511031b9f81)"
+              },
+              {
+                "lab": "pool-seen",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "the engine changed (88660d97ca1bf9b2 to d5212511031b9f81)"
+              },
+              {
+                "lab": "growth",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (88660d97ca1bf9b2 to d5212511031b9f81)"
+              },
+              {
+                "lab": "boss",
+                "mode": "changed",
+                "made": 9,
+                "stood": 0,
+                "why": "the engine changed (88660d97ca1bf9b2 to d5212511031b9f81)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
           }
-        ],
-        "carried": []
-      }
+        ]
+      },
+      "carried": [
+        {
+          "check": "players.wins-through",
+          "cls": "gate",
+          "round": 3,
+          "what": "the measuring player (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)) wins 0 of 200 runs on Hard with the starter, under the 5 a measure is read on (measure.least-wins): every census, growth, boss and tier reading of this stage compares runs that all lose",
+          "to": "A3",
+          "note": "LN391"
+        },
+        {
+          "check": "content.counts-explained",
+          "cls": "band",
+          "round": 3,
+          "what": "ridden (line.ridden): it stood in 53 fights of 24 runs and showed what it does in 14 (taken away on 261 steps, the step went otherwise in 14 fights): a person plays a run and does not see what it is for. It says: \"The longer I hold it, the harder they hit.\"",
+          "to": "A6",
+          "note": "LN392"
+        },
+        {
+          "check": "content.dud-census",
+          "cls": "band",
+          "round": 4,
+          "what": "Ask Them takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to -3.44 [-3.87, -3.00] fights a run against a card that is never played (runs won +0.0 points), and -4.75 [-5.61, -3.89] in the deck the census's table drafter grows through the run, not above the line of 0.1 (census.pay-line, proposed: move it in targets.ts); a place costs +1.21 [+0.82, +1.60]. Why, as measured: it is in the first hand in 39% of fights, about what an even deal gives (41%); it adds -0.2 damage a turn up to turn 5 and -0.3 after, and half the fights are over by turn 5; its extra lost runs fall in act 1 (113 more than with the dead card); in the deck of its route bargain it pays -4.12 [-4.88, -3.37]",
+          "to": "A6",
+          "note": "LN396"
+        },
+        {
+          "check": "content.pool-seen-census",
+          "cls": "advisory",
+          "round": 4,
+          "what": "# What a run shows of its pool: only-skating\n\n300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops and picks by the sim's run policy; carried at 0.3 of the top (1.24 revives a run), fights closed at turn 60 (0.07 a run). Ends: won 300.\n\nThe reference game's number is in brackets: Slay the Spire, middle case, four characters (yard/notes/pool-seen/sts.md; relics yard/notes/pool-seen/status.md). The line: a player cannot count on a given uncommon, rare or relic, shown in at most 67% of runs (pool.count-on-line†); commons are read only.\n\n| Group | Pool | Offers a run | Different a run | Chance a given one is shown | Even draw | Least to most | By the end of Act 1 | Offers that repeat | Runs shown one twice | Two runs alike | Pool for the line / the reference |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n| common | 13 (18 to 20) | 39 | 12.51 | **96%** (92% to 94%) | 95% | 95% to 97% | 67% (58% to 62%) | 67% (63% to 66%) | 100% | 93% (86% to 90%) | - / 15 |\n| uncommon | 13 (33 to 36) | 20.71 | 10.62 | **82%** (62% to 65%) | 80% | 77% to 87% | 44% (28% to 30%) | 48% (35% to 38%) | 100% | 69% (45% to 49%) | 20 / 21 |\n| rare | 2 (16 to 19) | 11.19 | 2 | **100%** (44% to 50%) | 100% | 100% to 100% | 100% (22% to 26%) | 81% (20% to 23%) | 100% | 100% (29% to 34%) | 11 / 17 |\n| relic | 11 (106 to 108) | 14.98 | 8.75 | **80%** (15%) | 75% | 77% to 82% | 40% | 40% (0%) | 100% | 66% | 15 / 93 |\n\nOffers a run by source:\n\n- common: boss 1.04, elite 1.73, normal 23.89, shop 12.34\n- uncommon: boss 0.96, elite 1.22, normal 12.32, shop 6.2\n- rare: boss 4, elite 0.92, normal 4.26, shop 2.01\n- relics: eliteRelic 2.59, prizeRelic 4.17, shop 8.22\n\nWhere the played chance and an even draw's part: other: 5% over the plain even draw, and within three points of one that draws each offer's relics different from each other (77%): a choice of a pool of 11 shows several of it at once.\n\nNamed slots (the same stated list in every run), read apart: opening (relics Shrine Nose, Slate Grip Tape) in 100% of runs.\n\nA player can count on: uncommon cards (82%; a pool of 20 at these offers would reach the line, against 13); rare cards (100%; a pool of 11 at these offers would reach the line, against 2); relics (80%; a pool of 15 at these offers would reach the line, against 11); the named slot opening (Shrine Nose, Slate Grip Tape, 100% of runs).\n\n",
+          "to": "F3",
+          "note": "LN397"
+        },
+        {
+          "check": "players.growth-use",
+          "cls": "advisory",
+          "round": 4,
+          "what": "untrusted: no reading at runs/only-skating/lab/growth-use.json: pnpm sim:growth --game only-skating --hard --out runs/only-skating/lab/growth-use.json (with the measuring player's flags)",
+          "to": "A6",
+          "note": "LN398"
+        }
+      ],
+      "follow": null,
+      "backs": [
+        {
+          "from": "T5",
+          "to": "T3",
+          "why": "Rules 1, LN350 and LN352: a ride never risks a bail. Promises 3, 8, 9 and 30 show every hit of the foes' turn before the player ends hers, and round 2's priced ends say the result in words. The one hidden move, the Forewarned's, is a cycle of two that a watcher reads. So no in-plan mend puts an unknown at the choice. The plan has to place one: a hidden move picked at random in each act, a bail that keeps a share of the line (promise 9), or a hit shown as a range (promises 3 and 30). Settle it on the strongest player's bails a run and its ride share. Every band the stage still fails traces here: Ridden's count, Stalefish and Slate Grip Tape, and the ride-only gifts behind LN348 and LN351.",
+          "cause": "asked",
+          "undoes": [
+            "T7"
+          ],
+          "round": 3,
+          "at": "A1",
+          "note": "LN393",
+          "since": "2026-12-15T14:33:23.477Z",
+          "closed": null
+        }
+      ]
     },
     "T7": {
-      "status": "pending",
+      "status": "running",
       "round": 2,
       "part": 0,
-      "role": "rerun",
-      "why": "reopened: T5 stepped back to T3",
+      "role": "look-fix",
+      "why": "the gate failed on what leaves the game playable: screen.glyphs (fail: the status winded of hero shows no count)",
       "work": [
-        "build",
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-15T04:32:46.024Z",
+      "run": "wf_4db7e06f-2b4",
+      "started": "2026-12-16T04:43:44.930Z",
+      "progress": "2026-12-16T04:43:44.930Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T4",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -374,9 +506,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-15T00:24:00.016Z",
         "cost": null,
-        "read": null
+        "read": 1
       },
       "listed": {
         "bands": [],
@@ -385,7 +517,7 @@
         "advisories": []
       },
       "contract": {
-        "stamp": "dc3f1523ab91",
+        "stamp": "31995f1501a3",
         "parts": {
           "promises": [
             "A trick deals nothing when it is played: it joins the line. Only a landing deals the line's damage.",
@@ -393,11 +525,11 @@
             "What the screen shows the landing would deal, before the end of the turn, is what it deals.",
             "A landing counts the line as it lands: a card that reads the line reads all of it, whatever the order of play.",
             "A reader is never of the kind it counts, and no card counts a card the starter holds.",
-            "A landing that fells its foe carries on to the next foe standing, through its Block.",
+            "A landing that fells its foe carries on to the next foe standing on its right, then round from the left, through its Block.",
             "A riding line keeps its tricks, and its spin unwinds one half turn each time it comes through their turn.",
             "While the line rides, every hit on her is 2 more for each turn it has ridden, and the intent shows that number.",
             "While the line rides, a hit bigger than the Block she has left is a bail: the whole line is lost and the hit lands as any hit. A line she lands is never at risk.",
-            "A grab gives the line Hold. A hit that would bail the line spends one Hold instead, and Hold ends with the line.",
+            "A grab gives the line Hold. A hit that would bail the line spends one Hold instead, and the line holds through the rest of their turn. Hold ends with the line.",
             "Spin pays at every half turn, a quarter more each. Four half turns, a 720, land at four times, and nothing caps spin.",
             "A 720 landed while she owes lets her oldest debt go, and the gods say \"yeah, consequences are for other people.\" once. If its Bailiff stands, or falls to that landing, he leaves and his gift is hers for good.",
             "A gift works from the moment it is taken and is a debt. Nothing is taken at the gift, and it can always be refused.",
@@ -439,11 +571,13 @@
                 "statuses"
               ],
               "members": [
+                "afterHit",
                 "amountNow",
                 "beforeBlock",
                 "canPlay",
                 "cardOp",
                 "cardText",
+                "cardWorth",
                 "cause",
                 "check",
                 "counts",
@@ -527,6 +661,7 @@
               ],
               "members": [
                 "cardOp",
+                "cardWorth",
                 "cause",
                 "check",
                 "cleared",
@@ -591,7 +726,8 @@
             }
           }
         }
-      }
+      },
+      "follow": null
     },
     "T8": {
       "status": "pending",
@@ -648,7 +784,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8, T5",
+      "hold": "needs T8",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1556,12 +1692,13 @@
   },
   "goLine": null,
   "steps": {
-    "edge:T5>T3": 1,
-    "class:to-mechanic": 1
+    "edge:T5>T3": 0,
+    "class:to-mechanic": 0
   },
   "halt": null,
   "messages": [
-    "halt|machine|T3|r2|2026-12-13T21:02:36.356Z"
+    "halt|machine|T3|r2|2026-12-13T21:02:36.356Z",
+    "halt|machine|T5|r4|2026-12-15T17:22:29.028Z"
   ],
   "outbox": [],
   "sentBack": null,

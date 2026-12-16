@@ -86,7 +86,14 @@ const EXAMPLES: Readonly<Record<KindKey, (tier: number) => void>> = {
     const after = play(s, uid).state;
     expect([block(after) - block(s), cageIn(after).panic, cageIn(after).inCage]).toEqual([num("duck", t, "block"), {}, [thingAt(s, 1)]]);
   },
-  hello: (t) => noiseOnly("hello", t),
+  // T5 r9: Hello, Everybody! frightens every loose thing 2 and is Loud 2 (its better face Loud 4): what is loose takes
+  // both, what is in the cage its Loud alone.
+  hello: (t) => {
+    const { s, uid } = one("mixed", "hello", t, inCage([2, 0]));
+    const after = play(s, uid).state;
+    const n = num("hello", t, "scareLoose") + loud("hello", t);
+    expect([moved(s, after, thingAt(s, 0)), moved(s, after, thingAt(s, 1)), cageIn(after).panic[String(thingAt(s, 2))] ?? 0]).toEqual([n, n, loud("hello", t)]);
+  },
 
   // ---- plain finds ----
   found_you: (t) => aimedScare("found_you", t),
@@ -199,7 +206,8 @@ const EXAMPLES: Readonly<Record<KindKey, (tier: number) => void>> = {
   // ---- the cage: bars ----
   double_up: (t) => {
     const { s, uid } = one("eyes", "double_up", t, (_es, c) => void (c.bars = 7));
-    expect(cageIn(play(s, uid).state).bars).toBe(14);
+    // The better face puts up 3 first (T5 r5 triage F4).
+    expect(cageIn(play(s, uid).state).bars).toBe(t === 0 ? 14 : 20);
   },
   rattle: (t) => {
     const { s, uid } = one("eyes", "rattle", t, (es, c) => {
@@ -207,7 +215,9 @@ const EXAMPLES: Readonly<Record<KindKey, (tier: number) => void>> = {
       putIn(es, c, es.enc.enemies[1]!.uid);
     });
     const after = play(s, uid).state;
-    expect([moved(s, after, thingAt(s, 0)), cageIn(after).bars, cageIn(after).panic]).toEqual([Math.floor((20 * num("rattle", t, "rattle")) / 100), 0, {}]);
+    // T5 r7: its share of the bars comes down, and every loose thing takes that much Fright; the rest stand.
+    const down = Math.floor((20 * num("rattle", t, "rattle")) / 100);
+    expect([moved(s, after, thingAt(s, 0)), cageIn(after).bars, cageIn(after).panic]).toEqual([down, 20 - down, {}]);
   },
   behind: (t) => {
     const { s, uid } = one("eyes", "behind", t, (_es, c) => void (c.bars = 20));
@@ -278,10 +288,12 @@ const EXAMPLES: Readonly<Record<KindKey, (tier: number) => void>> = {
   },
 
   // ---- the Show ----
+  // T5 r8 (LN250): a card for every 4 Hype, its own gain counted.
   turn_it_up: (t) => {
     const { s, uid } = one("eyes", "turn_it_up", t);
+    const gain = num("turn_it_up", t, "hype");
     const after = play(s, uid).state;
-    expect([cageIn(after).hype, hand(after)]).toEqual([num("turn_it_up", t, "hype"), hand(s)]);
+    expect([cageIn(after).hype, hand(after)]).toEqual([gain, hand(s) - 1 + Math.floor(gain / num("turn_it_up", t, "drawByHype"))]);
   },
   hype_man: (t) => {
     const { s, uid } = one("eyes", "hype_man", t);
@@ -346,12 +358,15 @@ const EXAMPLES: Readonly<Record<KindKey, (tier: number) => void>> = {
 
   // ---- the Volume ----
   make_noise: (t) => {
-    const { s, uids } = opening("eyes_alone", [["make_noise", t], ["hello", 0]]);
+    const { s, uids } = opening("eyes_alone", [["make_noise", t], ["lights_out", 0], ["hello", 0]]);
     const after = play(s, uids[0]!).state;
     expect([cageIn(after).powers.amp, exhausted(after, uids[0]!)]).toEqual([true, true]);
-    // Hello, Everybody!'s 4 is of the big noise's size: it counts twice.
+    // Lights Out's 5 is of the big noise's size: it counts twice. Hello, Everybody!'s Loud 2 is under it (T5 r9): once,
+    // beside its Fright on every loose thing.
     const eyes = thingAt(s, 0);
-    expect(moved(after, play(after, uids[1]!).state, eyes)).toBe(2 * loud("hello", 0));
+    const lit = play(after, uids[1]!).state;
+    expect(moved(after, lit, eyes)).toBe(2 * loud("lights_out", 0));
+    expect(moved(lit, play(lit, uids[2]!).state, eyes)).toBe(num("hello", 0, "scareLoose") + loud("hello", 0));
   },
   air_horn: (t) => {
     const { s, uid } = one("eyes", "air_horn", t, (_es, c) => void (c.noise = 4));
@@ -367,7 +382,8 @@ const EXAMPLES: Readonly<Record<KindKey, (tier: number) => void>> = {
     const { s, uids } = opening("eyes_alone", [["louder", t], ["hello", 0]]);
     const after = play(s, uids[0]!).state;
     expect(cageIn(after).louder).toBe(true);
-    expect(moved(after, play(after, uids[1]!).state, thingAt(s, 0))).toBe(2 * loud("hello", 0));
+    // Its Loud counts twice; its Fright on every loose thing is no Loud (T5 r9).
+    expect(moved(after, play(after, uids[1]!).state, thingAt(s, 0))).toBe(2 * loud("hello", 0) + num("hello", 0, "scareLoose"));
   },
   encore: (t) => {
     const { s, uid } = one("eyes", "encore", t);
@@ -428,29 +444,31 @@ describe("every card kind, played through the card at both faces (synthesis 4)",
 
 describe("the trophies the cage reads as a card plays and a door shuts (synthesis 3.1, 3.2, 8.4)", () => {
   it("Indoor Voice: a card of Loud 1 lands no noise; a louder card lands all of it", () => {
-    const { s, uids } = opening("eyes", [["surprise", 0], ["hello", 0]], () => {}, { trophies: ["indoor"] });
+    const { s, uids } = opening("eyes", [["surprise", 0], ["lights_out", 0]], () => {}, { trophies: ["indoor"] });
     const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
     const first = play(s, uids[0]!, eyes).state;
     expect([moved(s, first, eyes), moved(s, first, moth)]).toEqual([5, 0]);
-    expect(moved(first, play(first, uids[1]!).state, moth)).toBe(4);
+    expect(moved(first, play(first, uids[1]!).state, moth)).toBe(5);
   });
 
-  it("The Bullhorn: his first loud card each turn is Loud 3 more, and only the first", () => {
-    const { s, uids } = opening("eyes", [["surprise", 0], ["surprise", 0]], () => {}, { trophies: ["bullhorn"] });
+  // T5 r9 (looker-rules finding 3): it lifts the first card each turn that is big as printed, never the starter's Surprise!.
+  it("The Bullhorn: his first card of Loud 3 or more each turn is Loud 3 more, and only the first", () => {
+    const { s, uids } = opening("eyes", [["surprise", 0], ["lights_out", 0], ["lights_out", 0]], () => {}, { trophies: ["bullhorn"] });
     const [eyes, moth] = [thingAt(s, 0), thingAt(s, 1)];
     const first = play(s, uids[0]!, eyes).state;
-    const second = play(first, uids[1]!, eyes).state;
-    expect([moved(s, first, moth), moved(first, second, moth)]).toEqual([1 + cageTuning(fixture).bullhorn, 1]);
+    const second = play(first, uids[1]!).state;
+    const third = play(second, uids[2]!).state;
+    expect([moved(s, first, moth), moved(first, second, moth), moved(second, third, moth)]).toEqual([1, 5 + cageTuning(fixture).bullhorn, 5]);
   });
 
   it("Earplugs: noise does not reach the cage", () => {
-    const { s, uids } = opening("eyes", [["hello", 0]], inCage([1, 0]), { trophies: ["earplugs"] });
+    const { s, uids } = opening("eyes", [["lights_out", 0]], inCage([1, 0]), { trophies: ["earplugs"] });
     const after = play(s, uids[0]!).state;
-    expect([moved(s, after, thingAt(s, 0)), cageIn(after).panic]).toEqual([4, {}]);
+    expect([moved(s, after, thingAt(s, 0)), cageIn(after).panic]).toEqual([5, {}]);
   });
 
   it("Party Popper: the first loud card each turn draws a card, and a quiet one does not", () => {
-    const { s, uids } = opening("eyes_alone", [["steel_bars", 0], ["hello", 0], ["hello", 0]], () => {}, { trophies: ["popper"], filler: 10 });
+    const { s, uids } = opening("eyes_alone", [["steel_bars", 0], ["lights_out", 0], ["lights_out", 0]], () => {}, { trophies: ["popper"], filler: 10 });
     const quiet = play(s, uids[0]!).state;
     const first = play(quiet, uids[1]!).state;
     const second = play(first, uids[2]!).state;
@@ -462,20 +480,25 @@ describe("the trophies the cage reads as a card plays and a door shuts (synthesi
     expect(cageIn(play(s, uids[0]!).state).hype).toBe(cageTuning(fixture).pleaser);
   });
 
-  it("Confetti Cannon: The Big Reveal spends half his Hype and frightens by all of it", () => {
+  // T5 r5 triage F7: it frightened by all of it, a cash-in that kept half its fuel; a converter reads what it spends.
+  it("Confetti Cannon: The Big Reveal spends half his Hype and frightens by the half it spent", () => {
     const { s, uids } = opening("eyes", [["big_reveal", 0]], (_es, c) => void (c.hype = 4), { trophies: ["confetti"] });
     const after = play(s, uids[0]!).state;
-    expect([cageIn(after).hype, moved(s, after, thingAt(s, 0))]).toEqual([2, 4 * num("big_reveal", 0, "reveal")]);
+    expect([cageIn(after).hype, moved(s, after, thingAt(s, 0))]).toEqual([2, 2 * num("big_reveal", 0, "reveal")]);
   });
 
-  it("Ring Light and The Stick of Chalk: a door slammed on two pays Hype and frightens every loose thing", () => {
-    const { s, uids } = opening("three", [["slam", 0]], (es, c) => {
+  // T5 r6: the Chalk landed at the door, so a door at the turn's end raised Fright by the turn (content.counts-explained).
+  it("Ring Light and The Stick of Chalk: a door slammed on two pays Hype, and the next card gives every loose thing the Chalk's Fright", () => {
+    const { s, uids } = opening("three", [["slam", 0], ["put_up_bars", 0]], (es, c) => {
       inCage([0, 0], [1, 0])(es, c);
       c.bars = 20;
     }, { trophies: ["ring_light", "chalk"] });
     const left = thingAt(s, 2);
     const after = play(s, uids[0]!).state;
-    expect([cageIn(after).hype, moved(s, after, left)]).toEqual([cageTuning(fixture).ringLight, cageTuning(fixture).chalk + loud("slam", 0)]);
+    // Slam's own Loud lands; the Chalk waits for the card after it.
+    expect([cageIn(after).hype, moved(s, after, left), cageIn(after).chalk]).toEqual([cageTuning(fixture).ringLight, loud("slam", 0), { ready: cageTuning(fixture).chalk, pending: 0 }]);
+    const next = play(after, uids[1]!).state;
+    expect([moved(after, next, left), cageIn(next).chalk]).toEqual([cageTuning(fixture).chalk, { ready: 0, pending: 0 }]);
   });
 
   it("The Old Padlock: the first door each fight takes only the bars it needs", () => {

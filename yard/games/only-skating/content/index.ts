@@ -6,7 +6,7 @@
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
-import type { CardDef, Content, Economy, Game, JunkCardDef, Mechanic, StatusTable, Words } from "../../../packages/core/src/index.ts";
+import type { ActDef, CardDef, Content, Economy, Game, IntroData, JunkCardDef, Mechanic, StatusTable, Words } from "../../../packages/core/src/index.ts";
 import { cardId, indexById } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { DUES, DUES_STATUS, SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
@@ -21,8 +21,9 @@ import { act1 } from "./act1.ts";
 import { act2 } from "./act2.ts";
 import { act3 } from "./act3.ts";
 import { STARTER, STATUS, card, part } from "./keys.ts";
-import { MAP, PEOPLE } from "./map.ts";
+import { MAP, PEOPLE, SEAM_HEAL, SEAM_SCENES } from "./map.ts";
 import { RELICS } from "./parts.ts";
+import { story } from "../bible/story.ts";
 
 /** The content's name. */
 export const PACK_NAME = "only-skating-probe";
@@ -46,6 +47,9 @@ const CARDS: readonly CardDef[] = [...CARD_DEFS, SIGN_HERE_DEF, PEBBLE];
 /** The three acts of the probe: each act's foes, fights, leads and act (content/act1.ts to act3.ts). */
 const ACTS = [act1(), act2(), act3()] as const;
 
+/** An act with the cutscenes the story's seams play at its ends (content/map.ts `SEAM_SCENES`; B5.14-seam-shown). */
+const withSeams = (a: ActDef): ActDef => ({ ...a, ...SEAM_SCENES[a.act] });
+
 const economy: Economy = {
   // The simulation's (`sim7.py` RULES): 70 health, three energy, a hand of ten at most.
   maxHp: 70,
@@ -53,10 +57,11 @@ const economy: Economy = {
   energy: 3,
   handCap: 10,
   playsPerTurn: { limit: 30, shownFrom: 20 },
-  // Health carries from fight to fight: a Rest heals three tenths (the simulation's), and between acts three quarters
-  // of what is missing (the simulation's; the story asks full on Regular and near-full on Hard, A6's to set).
+  // Health carries from fight to fight: a Rest heals three tenths (the simulation's), and between acts what the story's
+  // seams ask, full on Regular and nine tenths of what is missing on Hard (T5 fixer: the simulation's three quarters
+  // left the starter dead in Act 2 on every run, finding 1; A6 sets the game's).
   healAfterCase: { regular: 0, hard: 0 },
-  bossHealMissing: { regular: 7500, hard: 7500 },
+  bossHealMissing: SEAM_HEAL,
   restHeal: 3000,
   // The simulation's purse: a plain fight 15 coin, a hard fight 30, a boss 60.
   gold: { normal: 15, elite: 30, boss: 60 },
@@ -126,8 +131,24 @@ export const STATUSES: StatusTable = [
   DUES_STATUS,
 ];
 
+/**
+ * The run's introduction (core `IntroData`): the story's opening scenes, the zine and the call (7.1 `a1-intro`,
+ * `a1-call`), said line by line before the first fight. T5 r2 (looker-first-timer 3): the run opened on "Boots on the
+ * Stair, turn 1" and a first-timer met the gods' offer with no warning and learned the goal at the Act 2 close.
+ */
+const INTRO: IntroData = (() => {
+  const name = (by: string): string => (by === "player" ? "Scuff" : (story.cast.find((c) => c.id === by)?.name ?? by));
+  const lines = ["a1-intro", "a1-call"].flatMap((key) => {
+    const s = story.scenes.find((x) => x.key === key);
+    if (s === undefined) throw new Error(`content: the bible has no scene ${key}`);
+    return (s.lines ?? []).filter((l) => l.text !== "").map((l) => (l.by === "narrator" ? l.text : `${name(l.by)}: “${l.text}”`));
+  });
+  return { who: "Scuff, a skater in a city at war", doing: "skating to the Deep End, the oldest pool there is, with the army, the brutes and the dark gods in the way", lines };
+})();
+
 const content: Content = {
   name: PACK_NAME,
+  intro: INTRO,
   economy,
   tuning,
   cards: indexById(CARDS),
@@ -138,7 +159,7 @@ const content: Content = {
   people: indexById(PEOPLE),
   leads: indexById(ACTS.flatMap((a) => a.leads)),
   flags: {},
-  acts: [ACTS[0].act, ACTS[1].act, ACTS[2].act],
+  acts: [withSeams(ACTS[0].act), withSeams(ACTS[1].act), withSeams(ACTS[2].act)],
   starterDeck: STARTER.map(card),
   hardJunk: PEBBLE.id,
   // The zine's page (content/map.ts).
@@ -180,7 +201,12 @@ const words: Partial<Words> = {
   junkRefused: "nothing plays it",
   hardJunk: "Hard puts it in your deck, and nothing takes it out.",
   statusCounts: { [STATUS.rattled]: "none", [STATUS.slowed]: "none", [STATUS.closing]: "adds", [STRONGBOX]: "adds", [DUES]: "adds" },
-  opening: "The stash under the rail. Take one:",
+  // T5 r3 (looker-screen S6): the stash said "Take one:" over the chassis's "Take a part, or leave them:", two headings.
+  opening: "The stash under the rail.",
+  // T5 r2 (looker-screen S9): a fight's closing line is Scuff's, and the log names her.
+  toldBy: "hero",
+  // T5 r2 (looker-screen S8): a seam's pictures are said by their lines, never by their art's key.
+  pictureKeys: "unsaid",
 };
 
 /** A module typed on its own state, as the engine holds every module: its state is JSON to the engine (core mechanic.ts). */

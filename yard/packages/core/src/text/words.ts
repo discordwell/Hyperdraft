@@ -238,6 +238,18 @@ export type Words = {
    */
   readonly healthLost?: string;
   /**
+   * The verb the narration says a foe's health coming back by, said with `healthLost`'s noun: "gets back" for "Hall Moth
+   * 1 gets back 4 nerve, to 4." where a foe's health is a thing's nerve and it comes back as Fright falls (ask beast T5
+   * r5 triage F10: a burst's fall to half the nerve read "Hall Moth 1 mends 4, to 4.", healing in a game where nothing
+   * is hurt). Absent: "mends 4, to 4.".
+   */
+  readonly foeRecovers?: string;
+  /**
+   * Why the shop never takes the last copy of a kept card (content `kept`), a sentence a person says, said on the shop's
+   * page after the cards it names (beast promise 14, "her page says why"). Absent: the page names them alone.
+   */
+  readonly keptWhy?: string;
+  /**
    * What a stop hidden on purpose may hold, in the game's words ("a fight, a find or a person"), said where the text
    * game's map counts the hidden stops ahead (ask beast T7-unknown-ahead). Absent: the count alone.
    */
@@ -254,6 +266,12 @@ export type Words = {
    * are (ask beast T5-close-speaker). Absent: the line plain, the telling's own.
    */
   readonly toldBy?: "hero";
+  /**
+   * Whether the log says a cutscene picture's key before its lines ("[panel.a1.lighter] I signed ..."): "said", the
+   * first game's words table (W1, W2); "unsaid", its lines alone, where a game's keys name no picture a player reads
+   * (only-skating T5 r2, looker-screen S8: "[scene/a1-close]" on every picture of a seam). Absent: "said".
+   */
+  readonly pictureKeys?: "said" | "unsaid";
   /**
    * How a status's count is said, by the status's id (asks beast T5-status-count, T7-shaken-count): "none", a state on
    * or off, said and drawn by its name alone ("Hall Moth 1 is Shaken.", not "has 1 Shaken"); "adds", a hit's bonus, said

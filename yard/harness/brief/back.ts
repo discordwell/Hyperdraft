@@ -88,6 +88,26 @@ function wordsOf(dir: string, keys: readonly string[]): OwnerBack | null {
  * opened on; nothing otherwise. A later round (a fix, the runner's own step back) says the stage went round on his
  * words already, and its base is the last of those rounds.
  */
+/**
+ * A following round the runner opened (LN384): a stage before this one changed after this stage ran, or while it worked.
+ * Its brief says what changed, in the round's own words (`why` in state.json), and that its base is its own last result.
+ * The owner's send-back says it in its own section (`backSection`).
+ */
+export function followSection(input: { readonly dir: string; readonly id: StageId; readonly round: number; readonly role: string }): string[] {
+  if (input.role !== "following" || !existsSync(join(input.dir, "state.json"))) return [];
+  const st = readState(input.dir).stages[input.id];
+  if (st === undefined || st.round !== input.round || st.role !== "following") return [];
+  const last = Array.from({ length: input.round - 1 }, (_, i) => input.round - 1 - i).find((r) => existsSync(join(input.dir, "results", input.id, `r${r}`)));
+  return [
+    "## What this round follows",
+    "",
+    // A brief restates no number: a why that holds one is named where it is.
+    numbersIn(st.why).length > 0 ? `A stage before this one changed after this stage last ran: what changed is this stage's \`why\` in \`run/state.json\`. Read it there first.` : `A stage before this one changed after this stage last ran: ${one(st.why)}.`,
+    `Your base is this stage's own last result${last === undefined ? "" : ` (${results(input.id, last)})`} and what its lane holds: mend it for what follows from that change, and keep everything else. Nothing is built again from nothing, and nothing of it is thrown away.`,
+    "",
+  ];
+}
+
 export function backSection(input: { readonly dir: string; readonly id: StageId; readonly round: number }): string[] {
   if (!existsSync(join(input.dir, "state.json"))) return [];
   const s = readState(input.dir);

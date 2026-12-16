@@ -1266,6 +1266,78 @@
   "The Counting Man (act 1, seed 1000472) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns",
   "The Counting Man (act 1, seed 1000605) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
  ],
+ "recorded": {
+  "runs": [
+   {
+    "run": "the walk run-hard-1001522 (results/T5/r2/p0/looker-screen.md), by the expert",
+    "fights": 9
+   },
+   {
+    "run": "the walk run-hard-1001410 (results/T5/r2/p0/looker-screen.md), by the expert",
+    "fights": 8
+   },
+   {
+    "run": "the walk run-hard-1001487 (results/T5/r2/p0/looker-screen.md), by the expert",
+    "fights": 5
+   },
+   {
+    "run": "the walk run-hard-1001515 (results/T5/r3/p0/looker-screen.md), by the expert",
+    "fights": 6
+   }
+  ],
+  "long": [
+   {
+    "seed": 1001522,
+    "fight": 8,
+    "case": "beast_boss",
+    "name": "The Counting Man",
+    "tier": "boss",
+    "act": 1,
+    "player": {
+     "turns": 8,
+     "end": "won",
+     "hpLost": 36,
+     "foeHpLost": 91
+    },
+    "wider": {
+     "turns": 8,
+     "end": "won",
+     "hpLost": 36,
+     "foeHpLost": 91
+    },
+    "why": [],
+    "board": "",
+    "fault": "slow",
+    "says": "the walk run-hard-1001522 (results/T5/r2/p0/looker-screen.md), by the expert: The Counting Man (act 1, seed 1001522) ends far beyond the game's ordinary fights, which end by turn 5: the run's own player was won in 8 turns, and a player 5 times as wide was won in 8 turns",
+    "run": "the walk run-hard-1001522 (results/T5/r2/p0/looker-screen.md), by the expert"
+   },
+   {
+    "seed": 1001410,
+    "fight": 7,
+    "case": "beast_boss",
+    "name": "The Counting Man",
+    "tier": "boss",
+    "act": 1,
+    "player": {
+     "turns": 7,
+     "end": "won",
+     "hpLost": 35,
+     "foeHpLost": 91
+    },
+    "wider": {
+     "turns": 7,
+     "end": "won",
+     "hpLost": 35,
+     "foeHpLost": 91
+    },
+    "why": [],
+    "board": "",
+    "fault": "slow",
+    "says": "the walk run-hard-1001410 (results/T5/r2/p0/looker-screen.md), by the expert: The Counting Man (act 1, seed 1001410) ends far beyond the game's ordinary fights, which end by turn 5: the run's own player was won in 7 turns, and a player 5 times as wide was won in 7 turns",
+    "run": "the walk run-hard-1001410 (results/T5/r2/p0/looker-screen.md), by the expert"
+   }
+  ]
+ },
  "first": {
   "runs": 30,
   "fights": 216,

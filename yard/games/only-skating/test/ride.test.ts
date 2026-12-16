@@ -174,7 +174,7 @@ function holdKeepsTheLine(game: Game): void {
   expect(lineEvs(rode.events, "bailed")).toEqual([]);
   const kept = lineIn(game, rode.state);
   expect(kept.tricks.map((x) => x.key)).toEqual(["tail_grab"]);
-  expect([kept.hold, kept.held, kept.bails]).toEqual([0, 1, 0]);
+  expect([kept.hold, kept.bails]).toEqual([0, 0]);
 
   // Grip: the new line's Hold is Grip's, and the hit that spends it is a third less.
   let g = fightOf(game, FX.seven, OLLIES, { debt: owing("grip") });
@@ -184,13 +184,13 @@ function holdKeepsTheLine(game: Game): void {
   const gripped = endTurn(game, g, "ride");
   expect(hitsOnHer(gripped.events)).toEqual([9]);
   expect(hpg - gripped.state.run.hp).toBe(1);
-  expect(lineIn(game, gripped.state).held).toBe(1);
+  expect(lineIn(game, gripped.state).hold).toBe(0);
 
   // Hold ends with the line: a line landed with its Hold unspent leaves none to the next.
   let h = playOne(game, fightOf(game, FX.wall, deckOf("tail_grab")), "tail_grab");
   h = endTurn(game, h, `land:${foeUids(game, h)[0]}`).state;
   const next = lineIn(game, h);
-  expect([next.tricks.length, next.hold, next.held]).toEqual([0, 0, 0]);
+  expect([next.tricks.length, next.hold]).toEqual([0, 0]);
 }
 
 /** Promise 30, the Ridden half: Ridden is the one thing the line raises a hit by, and a landing takes it off. */

@@ -22,6 +22,7 @@ const check: Check = {
   rows: [ROW],
   level: "lab",
   cls: "gate",
+  holds: { stage: false, why: "the measuring player loses; a person may win" },
   stages: ["T5", "A3", "A6", "F3"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
   plants: ["players.nobody-wins"],

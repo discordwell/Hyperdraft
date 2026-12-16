@@ -1,5 +1,5 @@
 // The counts the line keeps on a fight's screen (unit line-value; 13.6; BRIEF 5.33, LN172, LN174, LN177): `line`,
-// `ridden`, `hold`, `held` and `spin`, each with how to read and set it, the sentence from 13.6, what that sentence
+// `ridden`, `hold` and `spin`, each with how to read and set it, the sentence from 13.6, what that sentence
 // claims, and its core mechanic ("the line", "spin"; 13.1); and `sand`, the lord's mark on her next landing, which the
 // screen shows and no core mechanic owns (the T4 verifier's finding 21: it was a number on the screen with no count). The probes stage reads them in play
 // (`content.counts-explained`, `content.count-twice`); test/counts.test.ts shows each claim on a fight.
@@ -14,7 +14,10 @@
 // - Ridden moves closing in with it on every foe (13.4: closing in is Ridden, drawn on the foe), as a ride sets it;
 // - spin to fewer half turns takes the Wind Ups first, as a landing counts them last.
 //
-// No count is emptied by rule at every turn's end (a riding line keeps all five), so none states `empties`.
+// The line is emptied at the turn's end by the turn's own rule, land or ride: a landing spends it, and only a ride keeps
+// it. So it states `empties` (T5: the reading of fights that cannot end read her own landing, turn after turn, as her
+// work undone, and called a lost boss fight a soft lock; promise 22 keeps a line she can always land). Ridden, Hold and
+// spin go with a landing too, but a ride keeps them, and no turn's end empties them by rule.
 //
 // This file does not import index.ts: index.ts reads `lineCounts()` as the engine asks, and a cycle through it would
 // read the list before this file has run.
@@ -31,7 +34,7 @@ export const CORE_MECHANICS = ["the line", "spin"] as const;
 export type CoreMechanic = (typeof CORE_MECHANICS)[number];
 
 /** The ids of the counts the line declares, in 13.6's order. */
-export const LINE_COUNT_IDS = ["line", "ridden", "hold", "held", "spin", "sand"] as const;
+export const LINE_COUNT_IDS = ["line", "ridden", "hold", "spin", "sand"] as const;
 export type LineCountId = (typeof LINE_COUNT_IDS)[number];
 
 /** A trick a count's `set` adds to the line: plain, held by no card (card uids count from 1). */
@@ -78,6 +81,7 @@ export function lineCounts(): readonly CountDef<LineState>[] {
       says: "Everything I've done is in the air until I land it.",
       claims: { raisedBy: ["card"], loweredBy: ["turn"], does: [{ move: "hurts", when: "turn-end" }] },
       mechanic: "the line",
+      empties: "turn-end",
     },
     {
       id: "ridden",
@@ -94,21 +98,22 @@ export function lineCounts(): readonly CountDef<LineState>[] {
       name: "Hold",
       on: "fight",
       read: (_es, s) => s.hold,
-      set: (_es, s, n) => void (s.hold = whole(n)),
-      says: "A grab keeps my line when a hit gets through.",
+      set: (_es, s, n) => {
+        s.hold = whole(n);
+        s.gripHold = Math.min(s.gripHold, s.hold);
+      },
+      says: "A grab keeps my line through their turn when a hit gets through, and with Grip that hit is smaller.",
       // 13.6 says a card raises it (a grab). Play shows the turn too: with Grip or Slate Grip Tape a line that spent its
       // Hold lands and the new line starts with one (the pack's 12 dev Hard runs: the turn in 3 fights, no grab played).
-      claims: { raisedBy: ["card", "turn"], loweredBy: ["turn"], does: [{ move: "count", when: "foes" }] },
-      mechanic: "the line",
-    },
-    {
-      id: "held",
-      name: "held through",
-      on: "fight",
-      read: (_es, s) => s.held,
-      set: (_es, s, n) => void (s.held = whole(n)),
-      says: "Every hit my line held through is a spent pip, and Hang On pays for each.",
-      claims: { raisedBy: ["turn"], loweredBy: ["turn"], does: [{ move: "hurts", when: "turn-end" }] },
+      // T5 (counts-explained): play shows Grip's cut of the held hit saving her health, so the sentence says it.
+      claims: {
+        raisedBy: ["card", "turn"],
+        loweredBy: ["turn"],
+        does: [
+          { move: "count", when: "foes" },
+          { move: "guards", when: "foes" },
+        ],
+      },
       mechanic: "the line",
     },
     {

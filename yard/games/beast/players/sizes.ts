@@ -1,7 +1,7 @@
 // The things' sizes by act, for the forks' populations (bible/forks.json; synthesis 12.5 and 16.1; sim.py `GROW`). The
-// probe pack writes the eight things at Act 1's size. At a later act a room's things and the act's boss grow apart: a
-// room's nerve and push 1.5 times at Act 2 and 1.7 times at Act 3, the boss's 2.0 and 2.2 times, his count twice his
-// own from Act 2 on, and every hit 1.15 and 1.3 times. A thing's nerve is its enemy `hp` and its push its
+// probe pack writes the eight things at Act 1's size. At a later act a room's nerve and push grow 1.5 times at Act 2
+// and 1.7 times at Act 3, and the act's boss grows as his rooms (fork gate closed on boss-as-rooms at T5 r7; 12.5 had
+// him at 2.0 and 2.2 times), his count twice his own from Act 2 on, and every hit 1.15 and 1.3 times. A thing's nerve is its enemy `hp` and its push its
 // `mech.cage.push`, so a size is content: a game whose things are sized, made once a seat starts, before any fight.
 //
 // The boss is the enemy whose `role` is "boss" (the Counting Man); the moths of his fight grow as rooms, as sim.py grows
@@ -20,11 +20,15 @@ import { CAGE } from "../mechanics/types.ts";
 /** One act's growth against Act 1's, in bps but for `count`, which multiplies the boss's own count. */
 export type ActGrowth = { readonly rooms: number; readonly boss: number; readonly count: number; readonly hits: number };
 
-/** 12.5's table (sim.py `GROW`: G, B, C and H of each act). */
+/**
+ * 12.5's table (sim.py `GROW`: G, B, C and H of each act), with the boss grown as his rooms: fork gate closed on
+ * boss-as-rooms at T5 r7 (bible/forks.json `settled`), the only arm at which two routes clear Act 2 and one clears three
+ * acts in ten on the trusted reference. Its arm `bossAs: "rooms"` now reads as the default.
+ */
 export const ACT_SIZES: Readonly<Record<ActNo, ActGrowth>> = {
   1: { rooms: 10_000, boss: 10_000, count: 1, hits: 10_000 },
-  2: { rooms: 15_000, boss: 20_000, count: 2, hits: 11_500 },
-  3: { rooms: 17_000, boss: 22_000, count: 2, hits: 13_000 },
+  2: { rooms: 15_000, boss: 15_000, count: 2, hits: 11_500 },
+  3: { rooms: 17_000, boss: 17_000, count: 2, hits: 13_000 },
 };
 
 /** Fork gate's arm `sizes`: the boss grown as his rooms, and what his count adds each move. */

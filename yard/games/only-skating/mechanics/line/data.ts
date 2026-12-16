@@ -20,14 +20,13 @@ const SPOTS = Object.keys(SPOT_KIND) as SpotShape[];
 const PARTIES = Object.keys(parties);
 
 /**
- * The kind of trick a count counts (promise 5: a reader is never of it). `held` is Hold spent, and Hold is a grab's
- * (fork hold-reader's other arm reads the grabs themselves); `kinds` counts every kind, so its reader is plain; a bail
- * and a gift are no trick's.
+ * The kind of trick a count counts (promise 5: a reader is never of it). `kinds` counts every kind, so its reader is
+ * plain; a ride, a bail and a gift are no trick's.
  */
 const COUNTS_KIND: Readonly<Record<LineCount, TrickKind | "any" | null>> = {
   grinds: "grind",
   flips: "flip",
-  held: "grab",
+  ridden: null,
   spinning: "spin",
   kinds: "any",
   bails: null,
@@ -134,7 +133,6 @@ function raises(data: CardLine): ReadonlySet<LineCount> {
   if (data.kind !== null) out.add("kinds");
   if (data.kind === "grind") out.add("grinds");
   if (data.kind === "flip") out.add("flips");
-  if (data.kind === "grab" || (data.hold ?? 0) > 0) out.add("held");
   if (data.kind === "spin" || (data.half ?? 0) > 0) out.add("spinning");
   return out;
 }
