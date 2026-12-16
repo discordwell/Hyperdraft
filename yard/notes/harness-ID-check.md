@@ -58,3 +58,9 @@ the builder's claims (yard/notes/harness-ID.md) with plants of its own.
   2 workers, scratch id/check/pair.py): unbounded against 50,000, runs won 6 and 6, fights a run 8.95 and 8.95,
   +0.000 [+0.000, +0.000]; 0 of 20 runs differ (result, fights, health curve); 20.1 and 20.0 s a run. The bound did
   not bind there (the same time, the same play): the theory's 18 to 20 identical held at 20.
+- The chunk that stuck (the fifth game's lane copy, the chunk's own spec with t2.maxSteps 50,000 and its watch, played
+  alone on the box with `discover:chunks one`): done in 1,484.4 s, five runs; 52 decisions over 3 s took 1,271 s, the
+  worst 161.9 s (a3_devil turn 4, hand 6), then 154.2, 149.6, 109.9. The builder read 1,514.5 s, 53 decisions, 165.2 s:
+  it holds. The live run's T5 stopped again at 04:44Z on this chunk's seeds (1001053 to 1001081) under the old code,
+  past a hard bound of 54 minutes; bounded, this chunk is 25 minutes on the box.
+- Suites on the box at my head: running (id/check/suites.sh).
