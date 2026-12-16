@@ -19,7 +19,7 @@ export const CATS: DraftGame = {
     pickerStats: [
       { k: String(COLONIES.length), v: 'decks' },
       { k: '9', v: 'rounds' },
-      // Territory, Nap and Snack (src/engine/cats.py:1002-1039).
+      // Territory, Nap and Snack: SCORING_PILES in src/engine/cats_core.py.
       { k: '3', v: 'piles' },
     ],
   },
