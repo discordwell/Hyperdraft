@@ -8,7 +8,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 76.8 of 250 agent-hours planned; 97 model runs (not planned); most: T7 31.4 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 121 rows; 110 taken, 11 placed, 0 open, 0 red.
+Late notes: 126 rows; 112 taken, 14 placed, 0 open, 0 red.
 Lanes: gameplay free, graphics held by T7, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -20,7 +20,7 @@ Lanes: gameplay free, graphics held by T7, words free, harness not made yet.
 | T3 | done, passed | 5 | revise |  |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
 | T4 | done, passed | 2 | following |  |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
 | T5 | done, listed | 9 | look-fix |  |  | carried fights.safe-wait to A6, content.pool-seen-census to F3, players.growth-use to A6 | - Lane tree clean at b7bf2483c; no process left running. |
-| T7 | running | 10 | following | 23.8 h (over 3 h) | revive wf_7eb12cc3-55b |  | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
+| T7 | running | 11 | premise |  |  | carried screen.glyphs to G2, screen.hand-veiled to G2, screen.installed-card-seen to G2, screen.words-at-rest-fight to G2, art.screens to G1 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
@@ -55,6 +55,11 @@ Lanes: gameplay free, graphics held by T7, words free, harness not made yet.
 - T5 carried fights.safe-wait (band, round 9) to A6 as late note LN388: 20 Hard runs; the waiter holds back 4 turns; normal fights (82 the plain player won, 10 it lost left out): the plain player loses 9.2 a fight and wins 82; the w
 - T5 carried content.pool-seen-census (advisory, round 9) to F3 as late note LN389: # What a run shows of its pool: beast 300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops an
 - T5 carried players.growth-use (advisory, round 9) to A6 as late note LN390: untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's f
+- T7 carried screen.glyphs (gate, round 10) to G2 as late note LN399: the status starstruck of e3 shows no count
+- T7 carried screen.hand-veiled (gate, round 10) to G2 as late note LN400: card A Hundred DaysShut the thing i shows 0% of itself on a play turn, under the floor of 30% (under <div in band>, <div in band>, <div in band>)
+- T7 carried screen.installed-card-seen (gate, round 10) to G2 as late note LN401: card 1 stands at played and is not drawn on the page
+- T7 carried screen.words-at-rest-fight (gate, round 10) to G2 as late note LN402: a block of 5 words: A Prize Nobody Asked For
+- T7 carried art.screens (band, round 10) to G1 as late note LN403: figure band 20.2% edges, over the accepted screens' 12.1% at 1024 wide: 12.5 points where the figures stand (rows 430 to 709), 7.6 under their feet (rows 709 to
 
 ## Open asks: 40 to the harness, 12 a stage must close, 12 with no stage named, 2 to the owner
 

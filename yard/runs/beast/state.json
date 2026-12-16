@@ -390,35 +390,25 @@
     },
     "T7": {
       "status": "running",
-      "round": 10,
-      "part": 1,
-      "role": "following",
-      "why": "follows T1, T3, which the owner sent back (LN170, LN171, LN172, LN173, LN174, LN175, LN176, LN177, LN178, LN179, LN180, LN187)",
+      "round": 11,
+      "part": 0,
+      "role": "premise",
+      "why": "a premise attack: T7 is at twice its plan in agent-hours",
       "work": [
-        "build",
-        "look-fix"
+        "solo"
       ],
-      "run": "wf_7eb12cc3-55b",
-      "started": "2026-12-15T00:23:58.642Z",
-      "progress": "2026-12-15T14:37:00.192Z",
+      "run": "wf_bb7b940e-52a",
+      "started": "2026-12-16T00:28:13.250Z",
+      "progress": "2026-12-16T00:28:13.250Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
-      "revive": {
-        "run": "wf_7eb12cc3-55b",
-        "stopped": [
-          {
-            "label": "the run",
-            "why": "the machine was restarted under it: it left no record, and nothing of it was written since the machine started"
-          }
-        ],
-        "failed": 0
-      },
+      "revive": null,
       "after": null,
       "hold": null,
       "loop": {
         "fix": 0,
-        "premise": false,
+        "premise": true,
         "look": 0,
         "redo": 0,
         "amended": false,
@@ -426,8 +416,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": "due"
+        "since": "2026-12-15T00:23:58.642Z",
+        "cost": "taken",
+        "read": 0
       },
       "listed": {
         "bands": [],
@@ -436,7 +427,7 @@
         "advisories": []
       },
       "contract": {
-        "stamp": "4d0ea711830e",
+        "stamp": "b8ea3ca1359d",
         "parts": {
           "promises": [
             "Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door.",
@@ -452,12 +443,12 @@
             "The fight is won only when the last thing is shut in.",
             "He draws five cards a turn. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn.",
             "The first hand of a fight holds a quiet Block card when the deck has one.",
-            "Put Up Bars, Duck and Hello, Everybody! are kept: Nan never takes them out, and her page says why.",
+            "Put Up Bars, Duck and Hello, Everybody! are kept: Nan never takes the last of each out, and her page says why.",
             "A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it.",
             "Hype never falls but by a card that spends it. Megaphone lasts the turn it is played, works only through a card he aims at a thing, and is not used up.",
-            "A converter spends what it reads, and a reader has a floor.",
+            "A converter spends what it reads, and a route's reader has a floor, but for a boss's four, which A3 floors or prices: The Big Reveal, Cool Down, Megaphone and Make Some Noise! do nothing at no count but their Loud.",
             "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another.",
-            "A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight.",
+            "A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight, or, in the run's last fight, as it closes, never taking his last health.",
             "Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. A dare card is used up.",
             "`dare` writes none of `cage`'s state.",
             "A cell pays prize money by the square of its head count as the fight closes, and nothing else: no pay reads the turns a fight took or the days on a door.",
@@ -489,6 +480,7 @@
                 "canPlay",
                 "cardOp",
                 "cardText",
+                "cardWorth",
                 "check",
                 "counts",
                 "endTurn",
@@ -500,6 +492,7 @@
                 "narrate",
                 "observe",
                 "progress",
+                "relicWorth",
                 "role",
                 "rules",
                 "run",
@@ -564,6 +557,7 @@
               "members": [
                 "cardOp",
                 "cardText",
+                "cardWorth",
                 "check",
                 "counts",
                 "hooks",
@@ -571,6 +565,7 @@
                 "init",
                 "narrate",
                 "observe",
+                "relicWorth",
                 "role",
                 "rules",
                 "run",
@@ -608,7 +603,50 @@
             }
           }
         }
-      }
+      },
+      "carried": [
+        {
+          "check": "screen.glyphs",
+          "cls": "gate",
+          "round": 10,
+          "what": "the status starstruck of e3 shows no count",
+          "to": "G2",
+          "note": "LN399"
+        },
+        {
+          "check": "screen.hand-veiled",
+          "cls": "gate",
+          "round": 10,
+          "what": "card A Hundred DaysShut the thing i shows 0% of itself on a play turn, under the floor of 30% (under <div in band>, <div in band>, <div in band>)",
+          "to": "G2",
+          "note": "LN400"
+        },
+        {
+          "check": "screen.installed-card-seen",
+          "cls": "gate",
+          "round": 10,
+          "what": "card 1 stands at played and is not drawn on the page",
+          "to": "G2",
+          "note": "LN401"
+        },
+        {
+          "check": "screen.words-at-rest-fight",
+          "cls": "gate",
+          "round": 10,
+          "what": "a block of 5 words: A Prize Nobody Asked For",
+          "to": "G2",
+          "note": "LN402"
+        },
+        {
+          "check": "art.screens",
+          "cls": "band",
+          "round": 10,
+          "what": "figure band 20.2% edges, over the accepted screens' 12.1% at 1024 wide: 12.5 points where the figures stand (rows 430 to 709), 7.6 under their feet (rows 709 to 880)",
+          "to": "G1",
+          "note": "LN403"
+        }
+      ],
+      "follow": null
     },
     "T8": {
       "status": "pending",
