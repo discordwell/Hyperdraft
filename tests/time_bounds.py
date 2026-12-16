@@ -156,14 +156,14 @@ def assert_fork_is_cheap(cost: ForkCost) -> None:
     assert cost.fork_reference_ms <= FORK_LIMIT_MS, cost
 
 
-DEEP_COPY_CLAUSE_WAIVED = pytest.mark.xfail(strict=True, reason=(
+DEEP_COPY_CLAUSE_WAIVED = pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
     "PLAN §4.13's waiver under §1.3 (2026-12-15): at turn 8 this game's fork is slower than a deep copy, the first "
     "clause of assert_fork_is_cheap, because the core's pickler copies every card closure by value where a deep "
     "copy shares them. The game's own test holds the 15 ms clause. CORE-4 makes the fork cheap and removes this "
     "mark."))
 """The one waiver of ``assert_fork_is_cheap``'s first clause, on Finance's and Depths' turn-8 gate tests (PLAN
 §4.13). Strict: when the fork becomes cheap the test passes, the pass fails the suite, and CORE-4 deletes the
-mark and this name."""
+mark and this name. It expects only the clause's ``AssertionError``: any other exception in the test fails it."""
 
 
 if __name__ == "__main__":
