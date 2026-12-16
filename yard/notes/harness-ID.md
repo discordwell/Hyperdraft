@@ -109,3 +109,10 @@ the lane's head (6d35bfcb2) on the box at about 0.8 of the Mac's speed a worker:
   there; the trunk's delve is the harder content (the census's starter wins 7 of 200 there too).
 - The second start (02:38): its estimate printed 3,241.7 s, "its budget, 1.00 thread-hours, less 0.10 thread-hours
   its earlier starts spent on this content, engine and players" (3,600 less 358.3): one budget over two starts.
+- The stuck chunk again, bounded (box, the lane's head with the bound patched in, the chunk's spec with maxSteps
+  50,000, watched as the measure plays it): it ended in 1,514.5 s, 5 runs. 53 decisions over 3 s took 1,301 s; 15
+  reached the player's bound; the worst 165.2 s (a3_devil turn 4, hand 6: the player's own search at 50,000 steps,
+  the wider re-search beside it at 250,000). Before: 2,578 s on the Mac (LN394), the worst decision 623.8 s; on the
+  box my unbounded replay had run 1,850 s and was still in the third of its five runs when I stopped it.
+- Delve's cause, the third start (02:41, now on two workers, the chunk replay done): estimate 3,042.7 s (3,600 less
+  557.3 spent over two starts).
