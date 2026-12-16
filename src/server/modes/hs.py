@@ -87,6 +87,11 @@ class HearthstoneModeAdapter(ModeAdapter):
             "target_id": target_id,
             "targets": targets,
         }
+        # A Choose One option and a minion's board place, as the engine reads them.
+        if request.choice is not None:
+            action_dict["choice"] = request.choice
+        if request.slot is not None:
+            action_dict["slot"] = request.slot
 
         return await self.submit_human_action(session, request, action_dict)
 

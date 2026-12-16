@@ -558,6 +558,12 @@ export interface PlayerActionRequest {
   vessel_id?: string;
   interceptors?: { attacker_id: string; interceptor_id: string }[];
   detect_targets?: string[];
+  // Cats: the pile a won trick claims (CATS_CHOOSE_PILE)
+  pile_name?: string;
+  // Hearthstone: the Choose One option (0-based, printed order) and the minion's board place
+  // (0 to the player's minion count; none is the right end)
+  choice?: number;
+  slot?: number;
   // SCP-specific
   anomaly_id?: string;
   cell_id?: number;                    // SCP containment cell id for install/advance/contain

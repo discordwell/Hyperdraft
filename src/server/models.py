@@ -190,6 +190,9 @@ class PlayerActionRequest(BaseModel):
     scp_target: Optional[list[str]] = Field(default=None, description="SCP place: ['new'], ['cell','3'] or ['central','research'] for install / infiltrate")
     # Cats action fields
     pile_name: Optional[str] = Field(default=None, description="Cats pile name for CATS_CHOOSE_PILE (pile_territory/pile_nap/pile_snack)")
+    # Hearthstone action fields
+    choice: Optional[int] = Field(default=None, description="Hearthstone Choose One option, 0-based in printed order")
+    slot: Optional[int] = Field(default=None, description="Hearthstone board place, 0 to the player's minion count; none is the right end")
     # Clankers action fields
     target_chassis_id: Optional[str] = Field(default=None, description="Clankers chassis id for weapon/add-on attach")
     part_obj_id: Optional[str] = Field(default=None, description="Clankers floor part id for CLANKERS_ATTACH_PART")
