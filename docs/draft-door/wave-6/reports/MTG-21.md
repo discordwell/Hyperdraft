@@ -24,7 +24,8 @@ Branch `hd-w6/MTG-21`, cut from `hd-bots` at `8ea9e5a81` (the run's base; the br
 | `4d1f9eaba` | 3, amended: the six spells check their cast targets themselves (the stack does not; see "As built") |
 | `8f2dbf375` | 3: a test docstring (Get Lost's target-gone test is a guard) |
 | `b967a2c64` | 3: the census casts with `Target` objects and fails on a resolve that raises |
-| this report's commit | the report |
+| `efd3a3793` | the report (the suite box ran here) |
+| the next commit | the report's suite result |
 
 ## Files changed (lines added, removed; base `8ea9e5a81` to `b967a2c64`)
 
@@ -162,7 +163,21 @@ At the base, `test_no_served_spell_asks_its_target_again_as_it_resolves` lists e
 
 **8. suite_diff** (whole suite on the suite box through `remote_suite.sh`, against `<scratch>/hd/base6/base.xml` and `base_direct.txt`):
 
-SUITE_RESULT
+`SUITE_TOOLS=<scratch>/hd/base6 <scratch>/hd/remote_suite.sh <worktrees>/hd-w6/MTG-21 <scratch>/hd/w6/MTG-21 after-MTG-21` at `efd3a3793` (this report's first commit; the code is `b967a2c64`'s), the three files copied to `after.xml`, `after.pytest.log`, `after_direct.txt`, `after.head` holding `efd3a37933db2f07251000642b7825166f8b63fc`; then `python3 <scratch>/hd/base6/suite_diff.py <scratch>/hd/base6/base.xml <scratch>/hd/w6/MTG-21/after.xml --direct <scratch>/hd/base6/base_direct.txt <scratch>/hd/w6/MTG-21/after_direct.txt` (no test file deleted, so no `--deleted`). Output `suite_diff.txt`:
+
+```
+pytest: 338 failed, 19829 passed, 223 skipped, 157 xfailed in 2951.23s   (base: 249 failed, 19894 passed, 223 skipped, 156 xfailed)
+20522 base ids, 20547 after, 114 differences      (exit 1: differences exist; each is named below)
+direct-run files: identical to base_direct.txt
+```
+
+- 25 NEW ids, all this unit's new tests: 24 passed, and `test_a_fork_redealt_for_one_seat_keeps_the_other_seats_exile_face_down` "skipped" (junit's word for its strict xfail).
+- 86 CHANGED in `tests/ai/mtg/test_combat_differential.py`, passed to failure: "Tests this unit flips" (84 the shadow rule, 2 the planeswalker rule).
+- `tests.ai.mtg.test_port::test_chance_cards_are_the_served_cards_whose_play_draws_searches_reveals_or_uses_the_rng`, passed to failure: "Tests this unit flips" (Doomsday Excruciator is a chance card now).
+- `tests.server.test_client_state_snapshots::test_client_state_matches_recording[mtg]`, passed to failure: the recording, on purpose.
+- `tests.test_auto_repair::test_verify_fix_runs_pytest_when_test_exists`, passed to failure: the box, not this unit. It fails in 0.02 s on the box in every wave-6 unit's after run (CORE-4, CORE-5, HS-7b, HS-8, MC-6, PKM-7, YGO-14, YGO-6, read from their scratch folders) and passed in the base run; here it passes twice at the head and twice at the base (`run1/auto_repair_reruns.txt`). Its code (`src/server/auto_repair.py`, which runs `python3 -m pytest` in a subprocess) is untouched by this unit.
+
+An earlier box run at `8f2dbf375` (`run1/`) also failed the three census tests that cast: the whole suite runs with `HYPERDRAFT_STRICT_STACK=1` (`tests/test_fae_but_mid_interceptors.py` sets it at import), so Burst Lightning's resolve raised on a raw string target; `b967a2c64` fixed the census (Target objects, and the strict flag set by the census itself), and the run above has them passing. Every other test's outcome is the base's.
 
 ## Tests this unit flips (for MTG-11; not edited here)
 
@@ -192,3 +207,4 @@ Recorded at the head to `<scratch>/hd/w6/MTG-21/mtg.head.json` and compared with
 - **The cast path, `src/engine/priority.py` (MTG-13, W8), or the card files' next owner:** targets a caller supplies with the action stay raw id strings on the stack item (the cast's own target choice and the port hand `Target` objects); Burst Lightning, Maelstrom Pulse, Shoot the Sheriff and Negate (served) read `.id`/`.is_player` and raise on a string (the stack catches it and prints "Error resolving", or raises under `HYPERDRAFT_STRICT_STACK`, as the suite box runs). The kit's `Table.cast` passes strings.
 - **Unserved LCI explore cards (PLAN §7):** they emit an `EXPLORE` event that no handler carries out; `interceptor_helpers.explore` now does an explore for any caller.
 - **For the coordinator:** `remote_suite.sh` names the box's worktree and output folder by the label, so units that run `after` at once share them (this unit used `after-MTG-21`).
+- **For the coordinator:** `tests/test_auto_repair.py::test_verify_fix_runs_pytest_when_test_exists` fails on the suite box in every wave-6 unit's after run (in 0.02 s) and passed in the base run; it passes here at base and head. The test runs `python3 -m pytest` in a subprocess, so the box's environment changed after the base run; the integration should not count it against a unit.
