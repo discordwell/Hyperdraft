@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:growth",
+ "game": "last-train",
+ "at": "2026-12-16T13:08:05.625Z",
+ "machine": "box",
+ "workers": 3,
+ "wallSeconds": 1830.811,
+ "chunks": {
+  "total": 20,
+  "played": 20,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 3788.156132036,
+ "perChunk": {
+  "mean": 189.40780660180002,
+  "q1": 53.47997125800001,
+  "median": 166.061458911,
+  "q3": 267.44347752400006,
+  "max": 607.908121861
+ }
+}

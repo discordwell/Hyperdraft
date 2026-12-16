@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:boss",
+ "game": "last-train",
+ "at": "2026-12-16T13:25:48.458Z",
+ "machine": "box",
+ "workers": 3,
+ "wallSeconds": 367.652,
+ "chunks": {
+  "total": 12,
+  "played": 12,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 987.3859630169999,
+ "perChunk": {
+  "mean": 82.28216358475,
+  "q1": 39.625402526749994,
+  "median": 59.12026488750003,
+  "q3": 107.81165226799992,
+  "max": 254.5809093889999
+ }
+}
