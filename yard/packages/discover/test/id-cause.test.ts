@@ -36,7 +36,10 @@ class PlantPool {
   readonly played: string[] = [];
   stopAfter = Infinity;
   readonly ms = 60_000;
-  constructor(private readonly plant: Plant) {}
+  private readonly plant: Plant;
+  constructor(plant: Plant) {
+    this.plant = plant;
+  }
   private key = (input: unknown): string => JSON.stringify(input);
   threadSeconds(): number {
     return (this.played.length * this.ms) / 1000;
