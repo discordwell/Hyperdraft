@@ -149,3 +149,125 @@ the lane's head (6d35bfcb2) on the box at about 0.8 of the Mac's speed a worker:
   (In putting them back I ran `git clean` on that scratch checkout of mine on the box, against my instructions; it
   removed only files the trunk's checkout had left there.)
 - The first game's trace gate: `node packages/sim/bin/trace.ts --workers 2` started on the box at 04:33 CET.
+
+## Report
+
+The owner's ask (BRIEF 5.46, 5.47): production results not held back by endless rounds of gating and measuring, and
+no build thrown away for a gate. This unit removes waiting from the measures and adds no gate: no check gains a reason
+to hold a stage (harness/checks/registry.ts is unchanged).
+
+Built (branch yard-id):
+1. IB's lines in the harness's folders. harness/jobs/estimate.ts prices a budgeted measure's chunk (`BUDGETED_LABS`:
+   census, growth, player-cause) by its own bin asked with `--estimate`, in the folder the job runs its chunks in, at
+   the least of that and the tool's last finished run. Two changes from IB's line: IB asked in `dirname(runs)`, which
+   for a lane's job is the trunk's checkout, whose code makes another key (its earlier spend then reads as none); and a
+   budget is a ceiling, so a small game's whole measure is priced by its last run. The census and growth checks say how
+   many are not settled, list them as faulted nowhere, and print the budget's line; each drafter's line names its runs.
+   LN378's example now holds the chunks kept by the code and content they rest on and one budget over starts.
+2. The share rule (harness/checks/content/lab-result.ts `fewWins`, `winsUnsettled`, `nobodyWins(won, runs, point,
+   full)`): on the full sample the count `measure.least-wins` sets (5 of 200, as its note reasons); on fewer runs,
+   "nobody wins" only where the top of the share's 95% Wilson interval is under least/full (2.5%). Every reader passes
+   the sample it read on: the dud census and wins-through the census's base runs against `seeds.runs`; growth its best
+   drafter's own runs against `seeds.runs`. A sample too small is said ("faulted nowhere").
+3. The player's cause on a budget: discover src/cause.ts (the measure), src/cause-job.ts (the worker's chunk), bin/cause.ts
+   (`pnpm sim:cause`; sim's bin and `readRunsCause` deleted). IB's sampler (breadth.ts) plays it: three arms (the player
+   watched, the wider player, and the drafting player where the player wins few), first pass 10 runs, widening the
+   arms not settled, LIMITS `measure.budget`'s 1 thread-hour, chunks in a cache under the code their runs load and the
+   content, the spend kept in budget.json beside them, the reading written whole after every pass and every two
+   minutes. The judgement stays the sim's (`judgePlayerCause`), given each reading's sample: on the full sample as
+   before; on fewer runs a reading fails only where its interval settles it; one not settled gives verdict "open",
+   which every reader takes as faulted nowhere.
+4. A bound on one decision's work: `T2Params.maxSteps` (sim turn-search.ts), engine steps a decision's search may make;
+   past it no node is expanded and no row grown, and the best plan found so far is played. The measuring rung sets it
+   (`--max-steps`, LIMITS `search.decision-steps` 50,000); a wider player's is width times it. Off for every other
+   player, so the first game's records cannot move.
+5. A regate after a stuck measure starts the job again (cmd/advance.ts): a job's stuck stop is read only for a start
+   made since the gate was last read again by hand.
+6. A lane takes no trunk between two starts of one gate's measures (cmd/advance.ts): once a round's measures have
+   started, the lane keeps the tree they started on until its end or a regate. And sim `defaultWorkers()`, a job's
+   over-slots watch and the bench take the worker lock's given slots (`capacity()`, YARD_LOCK_SLOTS), not the fast
+   cores alone.
+
+### Measured
+
+- The slow decisions (item 4): fight decisions of the measuring player (bot p4's turn search, probes and distinct on).
+  On the stuck chunk, the six slow Devil turns made 199,612 to 464,560 engine steps; the 32 other slow turns 5,189 to
+  45,255; nothing between. Each of the six had 87 to 180 chance plays (a card drawing from the unseen pile), each
+  valued by three sub-searches of 12 nodes, and each node's leaf grows its end-of-turn rows under the beam round after
+  round (up to 2,678 rows a leaf, four rounds), one enemy turn a row. The node cap bounds nodes, not what a node costs.
+- The bound's cost (dev 140 to 169 on the fifth game at its lane's head, unbounded against 50,000): runs won 10 and 10,
+  fights won a run 10.40 and 10.40, +0.000 [0.000, 0.000]; 16 decisions reached the bound in 2 runs; 29 runs
+  identical; the one that changed won both ways (14 fights, 47 health left bounded, 41 not). The whole sample from
+  2,007 s to 1,376 s on one thread, its slowest run from 1,176 s to 557 s.
+- The stuck chunk, bounded, watched as the measure plays it: ended in 1,514.5 s on the second machine (before: 2,578 s
+  on the Mac, LN394; my unbounded replay on the box was still in its third of five runs at 1,850 s). Worst decision
+  165.2 s (the wider re-search at five times the bound beside the player's), was 623.8 s.
+- Delve's cause on its budget (item 3): 1.003 of 1 thread-hours over three starts (I stopped the first two; each start's estimate the budget less what the earlier ones spent: 3,600, 3,241.7, 3,042.7 s), about 35 minutes of wall time; the player's arm 145 of 200 runs, the wider 140; turns 83 of 7,888 beaten (1.1%), settled below the line; runs won 0.164 and 0.164, not settled; verdict open, faulted nowhere. Before: 6.8 thread-hours, 9,300 s of wall time on four workers.
+- A gate's whole measures for delve: about 8.3 thread-hours (census 4, growth 1, cause 1, strength and tiers 1.3, fight ends and pool census 1), about 2.1 hours on four workers; before, about 14 thread-hours.
+
+### For the checker (each claim, and what holds it)
+
+- The job prices a budgeted measure by its bin's estimate, in the job's folder, at the least of that and its last run:
+  harness/test/machine/id-estimate.test.ts (the stub's real census bin; red at the base: "expected 'flat' to be
+  'budget'").
+- The share rule: harness/test/id-share.test.ts (4 tests; red at the base's checks, 4 of 4): 1 of 20 of a full 200
+  faults nothing and says so; 4 of 200 and 0 of 120 of 120 fault by the count; 0 of 160 of 200 faults by the interval;
+  growth's best drafter is read on its own runs.
+- A regate after a stuck measure starts the job again: harness/test/lanes-run/id-regate.test.ts (red at the unmended
+  advance.ts: "expected 'regated T5: ...' not to match /T5 holds at its gate/").
+- The cause on a budget: packages/discover/test/id-cause.test.ts (5 plants: a cause called; a reading at the line open
+  at the budget's end with every write whole; a stop and a start on one budget, 4 then 6 chunks, 600 s; runs all alike
+  do not settle the headline; the run policy called the cause) and harness/test/id-cause-open.test.ts (verdict open
+  faults nothing: the dud census passes beside it, the player-cause census lists nothing). On delve's copy: three
+  starts, one budget (estimates 3,600, 3,241.7, 3,042.7 s; budget.json 3 starts, 3,610 s).
+- The bound: the strength measure above (paired, 30 seeds) and the stuck chunk's end (1,514.5 s). Its mechanism is off
+  unless a spec states `maxSteps` (sim turn-search.ts `decisionCounter`), so no record of a game's own players moves.
+- No trunk between starts: harness/test/lanes-run/id-trunk.test.ts (red at the base: the lane took the trunk at the
+  second start, "expected [ { ...(8) } ] to deeply equal []").
+- The slots: packages/sim/test/id-slots.test.ts (red at the base on the box: "expected 1 to be 3").
+- No census chunk's key reads the cause's sampler: packages/discover/test/ib-stamp.test.ts (it failed once on
+  breadth.ts in the worker's closure; mended by cause-job.ts).
+
+### For the session (after merging yard-id into the trunk, from the trunk's yard/)
+
+- `pnpm typecheck` and `pnpm yard ledger check` (LN378 is rebound in this branch's harness/ledger/rows.json: IB's line
+  for the session is done here, with the cause's test added).
+- Each live game: `pnpm yard advance --game delve`, `pnpm yard advance --game last-train`, `pnpm yard advance --game
+  beast`, `pnpm yard advance --game only-skating`. A gate's measures already started in a round keep the lane's tree
+  they started on (item 6); the budgeted census, growth and cause and the bound reach a lane at its next round, at its
+  end, or by a regate.
+- last-train, if T5 holds on a stuck measure again: `pnpm yard advance --game last-train --regate T5 --why "one
+  decision's search bounded at 50,000 engine steps and the cause played on a budget (harness unit ID)"` (the regate now
+  starts the job again, on the trunk it takes).
+- delve, if A3 holds at its gate on its measures (stuck or failed): `pnpm yard advance --game delve --regate A3 --why
+  "measures on a budget and one decision bounded (harness units IB and ID)"`. `pnpm sim:cause --game delve <the rung's
+  flags> --estimate` prints what the cause would spend.
+- Every live game's census, growth and cause chunks go cold once (the sim code their runs load changed); delve's
+  1,799 census rows under IB's old key are dead, as IB said.
+- On the second machine by hand: set YARD_LOCK_SLOTS to the workers given; through the harness (away.ts) it is set.
+
+### Not built
+
+- A bound on the wider re-search apart from the player's: it is width times the player's (250,000 steps), so a watched
+  decision on the Devil's turns still takes up to about 165 s; the measure stays wider by its own definition.
+- A cheaper search on chance plays (each draws three sub-searches whose leaves grow their rows in full): the root of
+  the slow turns; the bound caps it, nothing makes it cheaper.
+- The cause's headline settling "no move" short of the full sample: a null difference is never settled by an interval,
+  so a reading with no move stays "open" on a budget and widens until the budget ends (delve: 140 of 200 runs).
+- The first game's trace gate: see below.
+
+### Design, in short
+
+- One data shape: the cause's arms are IB's (`Sampled`, `ArmSample`, `BudgetRead`), sampled by IB's `sampleArms`,
+  which now takes a chunk kind (`census` or `cause`) and a reading's least spread; no second sampler beside it. The
+  worker's chunk lives apart from the measure (cause-job.ts), so no census chunk's key reads the sampler.
+- One judgement: the sim's `judgePlayerCause`, given each reading's sample. Full sample: as before. Fewer runs: only a
+  settled interval fails; not settled: verdict "open", said and faulted nowhere (lab-result.ts, player-cause.check.ts).
+- One rule for a share on a small sample (item 2) and for the cause's readings (item 3): on the full sample the limit
+  as set; on fewer runs, only what the runs read can bear.
+- The bound in work (engine steps), never in wall time; off unless a spec states it, set by the measuring rung only.
+- Principles that shaped it: Laziness Protocol (reuse IB's sampler and the sim's judgement rather than a second copy);
+  Fix Root Causes (the slow decisions are a node's unbounded cost, so the bound counts the work a node does, not
+  nodes); Migrate Callers Then Delete (the sim's unbudgeted `readRunsCause` and its bin deleted once the harness, the
+  package script and the job called the new tool); Prove It Works (each claim on a real artifact: the bin's estimate,
+  delve's three starts, the chunk replayed both ways, the 30 paired runs).
