@@ -273,3 +273,17 @@ def test_an_aerial_token_is_blocked_only_by_aerial_or_reach():
     assert ok, msg
     assert mc.declare_blockers(game, them.id, [{"attacker_id": phantom.id, "blocker_id": zombie.id}])[:2] == (
         False, "Only Aerial or Reach can block Phantom")
+
+
+# ---------------------------------------------------------------------------
+# Alex's Scout has Haste: she mines the turn she is played
+# ---------------------------------------------------------------------------
+
+def test_alexs_scout_played_this_turn_mines():
+    game, me, _ = _new_game()
+    scout, result = _play(game, me, "Alex's Scout")
+    assert result == (True, "Card played")
+    assert scout.state.summoning_sickness
+
+    assert mc.mine_biome(game, me.id, 0, actor_id=scout.id)[:2] == (True, "Mined biome")
+    assert scout.state.tapped

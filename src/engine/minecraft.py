@@ -406,7 +406,7 @@ def mine_biome(game, player_id: str, biome_index: int, actor_id: Optional[str] =
             return False, "Only Worker mobs can mine", []
         if actor.state.tapped or actor.state.mc_exhausted:
             return False, "Worker is exhausted", []
-        if actor.state.summoning_sickness:
+        if actor.state.summoning_sickness and not has_ability(actor, "haste", state):
             return False, "Worker is not ready", []
         actor.state.tapped = True
         actor.state.mc_exhausted = True
