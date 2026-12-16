@@ -1,4 +1,4 @@
-# last-train: waiting
+# last-train: launches printed
 
 Play now: `pnpm yard play --game last-train` serves the copy registered from be02a0de1cded5aa2fac9960b0d1cc4a3671da22 (be02a0de1cde), of 2026-12-15, 20 hours old; the trunk holds no client now.
 
@@ -22,7 +22,7 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T3 | done, passed | 1 | first |  |  |  | - No ask filed by this seat. No owner's number moved; no `run/changes.tsv` row. |
 | T4 | done, passed | 1 | first |  |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 39 rows (unchanged). |
 | T5 | gating | 2 | fix | 23.6 h | a stuck measure: its gate's measure stopped on a chunk far past its fellows |  | - Report filled in. Late notes at last read: 56 rows, unchanged. |
-| T7 | running | 1 | first | 23.6 h (over 3 h) | revive wf_aa6c6a9f-647 |  | - Filed ask T7-tab-commit (harness). Report written: run/results/T7/r1/p1/looker-screen.md. Late not |
+| T7 | ready | 2 | look-fix |  |  |  | - Filed ask T7-tab-commit (harness). Report written: run/results/T7/r1/p1/looker-screen.md. Late not |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |

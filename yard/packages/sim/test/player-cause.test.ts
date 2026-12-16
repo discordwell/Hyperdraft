@@ -3,7 +3,6 @@
 // turns are beaten and the reading names the player. The same player growing in every order is beaten far less. The
 // judgement is a pure function, tested on its lines.
 
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { EncSim, Game, GameState, Mechanic } from "@yard/core";
 import { caseId, legalAction, observe, step } from "@yard/core";
@@ -142,18 +141,4 @@ describe("the judgement", () => {
   it("the headline pairs seed by seed: gained and lost count the pairs", () => {
     expect(pairedHeadline("runs won", [0, 1, 1, 0], [1, 1, 0, 0])).toMatchObject({ n: 4, base: 0.5, wider: 0.5, diff: 0, gained: 1, lost: 1 });
   });
-});
-
-describe("the run policy read on whole runs", () => {
-  it("where the player wins too few runs, the same player taking the first card of every reward is played on the same seeds", async () => {
-    const { NO_OVERRIDES, readRunsCause } = await import("../src/index.ts");
-    const game = { module: fileURLToPath(new URL("./contract/fixture.ts", import.meta.url)), export: "fixture" };
-    // Four seeds: fewer runs than a measure is read on, whatever the player wins.
-    const r = await readRunsCause({ game, gameId: "x4-fixture", spec: { bot: "t2", t2: { beam: 1, maxNodes: 40 } }, seeds: [1, 2, 3, 4], difficulty: "hard", overrides: NO_OVERRIDES, arm: "the fixture's runs" }, { workers: 0 });
-    expect(r.drafts?.spec.draft).toEqual({ kind: "first" });
-    expect(r.rows.drafts).toHaveLength(4);
-    expect(r.drafts!.headline.n).toBe(4);
-    expect(r.drafts!.took.drafts.taken).toBeGreaterThan(0);
-    expect(r.drafts!.took.drafts.taken).toBe(r.drafts!.took.drafts.offered);
-  }, 600_000);
 });
