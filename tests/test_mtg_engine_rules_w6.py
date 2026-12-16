@@ -11,6 +11,8 @@
   one without it (CR 702.28b). The base took all three (MTG-10's findings 1
   to 3); no served seat declared one (the session offers only legal pairs and
   refuses a blocker twice; the legacy bot declared none in 36 seeded games).
+- Six served spells act on the targets chosen as they were cast, checked as
+  they resolve: one whose target is gone does nothing (CR 608.2b).
 - Doomsday Excruciator (UB), cast, leaves each library its bottom six cards
   and exiles the rest face down; a bot's fork keeps them face down.
 
@@ -57,6 +59,17 @@ def _creature(game, player, name, power, toughness, *keywords):
 def _destroyed(game, obj, since=0):
     return [e.payload.get("reason") for e in game.state.event_log[since:]
             if e.type == EventType.OBJECT_DESTROYED and e.payload.get("object_id") == obj.id]
+
+
+def _table():
+    """tests/cards/mtg/mtg_card_kit.py's table: you in your precombat main phase."""
+    import sys
+    from pathlib import Path
+    kit = str(Path(__file__).parent / "cards" / "mtg")
+    if kit not in sys.path:
+        sys.path.insert(0, kit)
+    from mtg_card_kit import Table
+    return Table()
 
 
 def _attack_planeswalker(game, attackers, walker):
@@ -182,17 +195,54 @@ def test_a_creature_with_shadow_blocks_one_with_shadow():
 
 
 # ---------------------------------------------------------------------------
+# Step 3: a spell's target is chosen as it is cast and checked as it resolves
+# ---------------------------------------------------------------------------
+
+def test_lightning_helix_at_a_creature_that_leaves_does_nothing():
+    """CR 608.2b: with its only target gone, it does nothing and its caster
+    gains no life. The stack does not make this check for a cast spell (its
+    item carries no target_requirements, ``StackManager.cast_spell``), so the
+    resolve checks its own (``legal_target_ids``). At the base it asked a
+    target again, over the two players, and dealt 3 and gained 3 on that."""
+    from src.engine import Event
+    t = _table()
+    bear = t.card("src.cards.foundations", "Bear Cub", owner=t.opp)
+    t.lands("Mountain", 1)
+    t.lands("Plains", 1)
+    helix = t.card("src.cards.murders_karlov_manor", "Lightning Helix", ZoneType.HAND)
+    t.cast(helix, [bear.id])
+    t.game.emit(Event(type=EventType.ZONE_CHANGE, payload={
+        "object_id": bear.id, "from_zone_type": ZoneType.BATTLEFIELD, "to_zone_type": ZoneType.HAND}))
+
+    t.resolve()
+
+    assert (bear.zone, helix.zone) == (ZoneType.HAND, ZoneType.GRAVEYARD)
+    assert (t.life(), t.life(t.opp)) == (20, 20)
+
+
+def test_get_lost_at_a_creature_that_leaves_makes_no_maps():
+    """CR 608.2b, as above: its controller creates no Maps."""
+    from src.engine import Event
+    t = _table()
+    bear = t.card("src.cards.foundations", "Bear Cub", owner=t.opp)
+    t.lands("Plains", 2)
+    t.cast(t.card("src.cards.lost_caverns_ixalan", "Get Lost", ZoneType.HAND), [bear.id])
+    t.game.emit(Event(type=EventType.ZONE_CHANGE, payload={
+        "object_id": bear.id, "from_zone_type": ZoneType.BATTLEFIELD, "to_zone_type": ZoneType.HAND}))
+
+    t.resolve()
+
+    assert bear.zone == ZoneType.HAND
+    assert [o.name for o in t.battlefield(t.opp)] == []
+
+
+# ---------------------------------------------------------------------------
 # Step 4: Doomsday Excruciator's exile is face down, in a bot's fork too
 # ---------------------------------------------------------------------------
 
 def _doomsday_cast():
     """Doomsday Excruciator (UB) cast and resolved, each library 20 cards and each hand 3."""
-    import sys
-    from pathlib import Path
-    sys.path.insert(0, str(Path(__file__).parent / "cards" / "mtg"))
-    from mtg_card_kit import Table
-
-    t = Table()
+    t = _table()
     for player in (t.you, t.opp):
         for i in range(20):
             t.any_card("Island" if i % 2 else "Swamp", ZoneType.LIBRARY, player)

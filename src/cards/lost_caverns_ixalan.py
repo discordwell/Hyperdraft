@@ -40,7 +40,7 @@ from src.cards.interceptor_helpers import (
     # Card helpers shared by the real sets
     counter_unless_paid,
     map_token,
-    target_ids,
+    legal_target_ids,
     topmost_spell,
 )
 from src.engine.targeting import (
@@ -2157,11 +2157,11 @@ def get_lost_resolve(targets: list, state: GameState) -> list[Event]:
     this token: Target creature you control explores. Activate only as a
     sorcery.").
 
-    The target was chosen as Get Lost was cast, and the stack checked it as it
-    resolves: with no legal target the stack counters Get Lost, so no Maps are
-    made."""
+    The target was chosen as Get Lost was cast and is checked as it resolves
+    (``legal_target_ids``): with no legal target it does nothing, so no Maps
+    are made."""
     spell = topmost_spell(state)
-    ids = target_ids(targets)
+    ids = legal_target_ids(state, spell, targets)
     target = state.objects.get(ids[0]) if ids else None
     if spell is None or target is None:
         return []
@@ -5867,10 +5867,10 @@ def bitter_triumph_resolve(targets: list, state: GameState) -> list[Event]:
     """Destroy target creature or planeswalker.
 
     Its additional cost (discard a card or pay 3 life) was paid as it was
-    cast, and so was its target chosen; the stack checked the target as it
-    resolves (with none legal it counters the spell)."""
+    cast, and so was its target chosen; the target is checked as it resolves
+    (``legal_target_ids``), and with none legal it does nothing."""
     spell = topmost_spell(state)
-    ids = target_ids(targets)
+    ids = legal_target_ids(state, spell, targets)
     if spell is None or not ids:
         return []
     return [Event(type=EventType.OBJECT_DESTROYED, payload={'object_id': ids[0]}, source=spell.id)]

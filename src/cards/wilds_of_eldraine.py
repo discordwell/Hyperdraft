@@ -50,7 +50,7 @@ from src.cards.interceptor_helpers import (
     make_castable_from_library_top,
     make_cost_reduction,
     exile_cards_named,
-    target_ids,
+    legal_target_ids,
     topmost_spell,
 )
 from src.engine.targeting import (
@@ -2244,10 +2244,10 @@ def disdainful_stroke_resolve(targets: list, state: GameState) -> list[Event]:
     """Counter target spell with mana value 4 or greater.
 
     The target was chosen as Disdainful Stroke was cast, from the spells its
-    requirement accepts (mana value 4 or greater), and the stack checked it
-    as it resolves."""
+    requirement accepts (mana value 4 or greater), and is checked as it
+    resolves (``legal_target_ids``)."""
     spell = topmost_spell(state)
-    ids = target_ids(targets)
+    ids = legal_target_ids(state, spell, targets)
     if spell is None or not ids:
         return []
     return [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': ids[0]}, source=spell.id)]
@@ -2421,11 +2421,11 @@ def the_end_resolve(targets: list, state: GameState) -> list[Event]:
     as that permanent and exile them. That player shuffles, then draws a card
     for each card exiled from their hand this way.
 
-    The target was chosen as The End was cast, and the stack checked it as it
-    resolves (with no legal target it counters The End). The caster chooses
-    among the namesakes found (a bot takes all, ``exile_cards_named``)."""
+    The target was chosen as The End was cast and is checked as it resolves
+    (``legal_target_ids``): with no legal target it does nothing. The caster
+    chooses among the namesakes found (a bot takes all, ``exile_cards_named``)."""
     spell = topmost_spell(state)
-    ids = target_ids(targets)
+    ids = legal_target_ids(state, spell, targets)
     target = state.objects.get(ids[0]) if ids else None
     if spell is None or target is None:
         return []

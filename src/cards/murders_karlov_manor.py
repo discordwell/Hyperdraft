@@ -48,7 +48,7 @@ from src.cards.interceptor_helpers import (
     normalize_target,
     counter_unless_paid,
     exile_cards_named,
-    target_ids,
+    legal_target_ids,
     topmost_spell,
 )
 from src.engine.targeting import (
@@ -2813,12 +2813,13 @@ def no_more_lies_resolve(targets: list, state: GameState) -> list[Event]:
     No More Lies: Counter target spell unless its controller pays {3}.
     If that spell is countered this way, exile it instead of putting it into its owner's graveyard.
 
-    The target was chosen as No More Lies was cast, and the stack checked it
-    as it resolves (with no legal target it counters No More Lies). Its
-    controller is asked to pay ("pay {3}?" is not a target).
+    The target was chosen as No More Lies was cast and is checked as it
+    resolves (``legal_target_ids``): a spell no longer on the stack is not
+    countered, and nothing is asked. Its controller is asked to pay ("pay
+    {3}?" is not a target).
     """
     spell = topmost_spell(state)
-    ids = target_ids(targets)
+    ids = legal_target_ids(state, spell, targets)
     target = state.objects.get(ids[0]) if ids else None
     if spell is None or target is None:
         return []
@@ -2931,12 +2932,12 @@ def lightning_helix_resolve(targets: list, state: GameState) -> list[Event]:
     """
     Lightning Helix: Lightning Helix deals 3 damage to any target and you gain 3 life.
 
-    The target was chosen as it was cast, and the stack checked it as it
-    resolves: with no legal target the stack counters the spell, so no life
+    The target was chosen as it was cast and is checked as it resolves
+    (``legal_target_ids``): with no legal target it does nothing, so no life
     is gained (CR 608.2b).
     """
     spell = topmost_spell(state)
-    ids = target_ids(targets)
+    ids = legal_target_ids(state, spell, targets)
     if spell is None or not ids:
         return []
     return [

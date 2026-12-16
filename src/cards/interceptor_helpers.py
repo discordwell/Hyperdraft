@@ -6371,6 +6371,29 @@ def target_id_groups(targets) -> list[list[str]]:
     return [[getattr(t, 'id', t) for t in (group or []) if t is not None] for group in (targets or [])]
 
 
+def legal_target_ids(state: GameState, spell: Optional[GameObject], targets) -> list[str]:
+    """The ids of ``spell``'s chosen targets that its card's own
+    ``target_requirements`` still accept as it resolves (CR 608.2b), in order.
+
+    The stack makes this check only for an item that carries the
+    requirements, and a cast spell's item carries none
+    (``StackManager.cast_spell``, src/engine/stack.py), so a resolve that acts
+    on its targets reads them through this: a target that has left the
+    battlefield or the stack, or become illegal, is not in the list."""
+    from src.engine.targeting import Target, TargetingSystem, resolve_target_requirement_spec
+    if spell is None or spell.card_def is None:
+        return []
+    system = TargetingSystem(state)
+    legal: list[str] = []
+    prior: list[list[str]] = []
+    for spec, group in zip(spell.card_def.target_requirements or [], target_id_groups(targets)):
+        requirement = resolve_target_requirement_spec(spec, state, spell.controller, prior)
+        legal.extend(oid for oid in group if system.is_target_legal(
+            Target(id=oid, is_player=oid in state.players), requirement, spell, spell.controller))
+        prior.append(group)
+    return legal
+
+
 def left_battlefield(event: Event, state: GameState, obj: GameObject) -> bool:
     """Whether ``event`` took ``obj`` off the battlefield: a zone change from
     it, or a destroy or sacrifice (which move the card with no zone change)."""
