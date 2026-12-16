@@ -96,3 +96,4 @@ REVERTED for the reversion proof; restore from scratch bak/
   subject ("it gains 6 Block"), "You can't see what it does next.", the chart's "you are here". Slot given back 15:20Z.
 - Whole client suite after: 23 files, 253 pass, 4 skip. Rebuild and loops again for the final words (slot permitting).
 - Late notes: 59 rows, unchanged.
+- 15:35Z report written: run/results/T7/r2/p0/fixer.md. Final build 7018c4e5034d: every gate passes. Late notes: 60 rows (LN408 added, A6's).
