@@ -414,3 +414,9 @@
 {"at":"2026-12-16T15:25:07.545Z","key":"ready|T5|r3|p0","event":"ready","stage":"T5","round":3,"part":0,"work":"play","role":"fix"}
 {"at":"2026-12-16T17:02:27.307Z","key":"note|LN409","event":"note","row":"LN409","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
 {"at":"2026-12-16T17:02:37.780Z","key":"started|T5|r3|p0|wf_794c056f-021","event":"started","stage":"T5","round":3,"part":0,"work":"play","run":"wf_794c056f-021"}
+{"at":"2026-12-16T20:12:14.935Z","key":"result|T7|r2|p0","event":"result","stage":"T7","round":2,"part":0,"work":"look-fix","result":"results/T7/r2/p0.json"}
+{"at":"2026-12-16T20:12:14.935Z","key":"hours|T7|r2|p0","event":"agent-hours","stage":"T7","round":2,"hours":8.165014444444445,"from":"the workflow's wall time"}
+{"at":"2026-12-16T20:12:14.935Z","key":"trunk|T7|r2|gate","event":"trunk","stage":"T7","round":2,"when":"gate","from":"f24d08a7cbeb886249e3470c6332db3b67db093b","to":"701e96f66867497f9f3a191027e5ecd9f4b51932"}
+{"at":"2026-12-16T20:12:14.935Z","key":"load|T7|r2","event":"load","stage":"T7","round":2,"load":33.94}
+{"at":"2026-12-16T20:12:14.935Z","key":"stated|T7|r2|2026-12-16T20:12:14.935Z","event":"gate","stage":"T7","round":2,"faults":["docs.amend-unsaid docs/yard/last-train/research/references/measure_refs.py","docs.amend-unsaid docs/yard/last-train/research/references/sources.json","docs.amend-unsaid docs/yard/last-train/research/references/test_measure_refs.py"],"then":"no round: the session states each in a line, and the next advance reads the end again"}
+{"at":"2026-12-16T20:12:14.935Z","key":"note-taken|LN405","event":"note","row":"LN405","state":"taken","by":["T7 r2 p0"]}
