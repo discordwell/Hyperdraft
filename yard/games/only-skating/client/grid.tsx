@@ -32,6 +32,7 @@ import { game } from "../content/index.ts";
 import { behindCount, mapWithBehind } from "./behind.ts";
 import type { GlyphName, Model, PartyId, Shape, SpotShape } from "./shape.tsx";
 import { ART, FIG, pageObs, partyGlyph, partyOfMark, spotGlyph } from "./shape.tsx";
+import { MAP_SKY } from "./standins.tsx";
 
 // ---- the run layer -------------------------------------------------------------------------------------------------------
 
@@ -90,7 +91,7 @@ export function BehindItem(props: { readonly o: Observation | null }) {
 // ---- what a stop shows ---------------------------------------------------------------------------------------------------
 
 /** A stop as the core's map holds it: the shell's facts, and the marks of the case standing there (core `MapStopView.marks`). */
-type Stop = MapStopFacts & { readonly marks?: readonly string[] };
+export type Stop = MapStopFacts & { readonly marks?: readonly string[] };
 
 const SPOTS: readonly SpotShape[] = ["stairs", "rail", "ledges", "bowl", "ramp", "gap", "floor"];
 
@@ -159,7 +160,7 @@ export function zineGeometry(map: MapFacts, w: number, h: number, g: Game = game
   const count = (row: number): number => [...at.values()].filter((q) => q.row === row).length;
   const widest = Math.max(1, ...[...at.values()].map((p) => count(p.row)));
   const keyH = w >= 560 ? 36 : 64;
-  const skyH = orient === "across" ? Math.round(h * 0.16) : 0;
+  const skyH = orient === "across" ? Math.round((h - keyH) * MAP_SKY) + GAP : 0;
   const long = orient === "across" ? w : h - keyH;
   const short = orient === "across" ? h - keyH - skyH : w;
   // The worst neighbours, every stop open: the boss beside a plain stop along the act, two hard fights anywhere.
@@ -252,6 +253,9 @@ export function ZineMap(props: ZineMapProps) {
   const shut = new Set((map.shut ?? []).map((r) => `${r.from}>${r.to}`));
   const next = new Set(map.next ?? Object.keys(props.open));
   const mapH = h - geo.keyH;
+  // The first party face a fight on this page wears, for the key's Fight beside its star.
+  const faceParty = map.stops.map((x) => marksOf(x as Stop).party).find((p) => p !== null) ?? null;
+  const faceOnMap = faceParty === null ? null : partyGlyph(faceParty);
   const unit = geo.stop / 56;
   const onCourse = (a: string, b: string) => (course.includes(b) && (course.includes(a) || a === map.at || next.has(a))) || (course.includes(a) && course.includes(b));
   return (
@@ -320,17 +324,22 @@ export function ZineMap(props: ZineMapProps) {
       })}
       <div className="row small" data-region="map-key" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: geo.keyH, alignItems: "center", alignContent: "center", justifyContent: "center", columnGap: 18, rowGap: 2, flexWrap: "wrap", background: INK.paper, color: INK.onPaper }}>
         {keyKinds(map).map((k) => (
-          <KeyItem key={k} glyph={glyphs[k] ?? "unknown"} word={map.kinds[k] ?? k} />
+          <KeyItem key={k} glyph={glyphs[k] ?? "unknown"} word={map.kinds[k] ?? k} {...(k === "fight" && faceOnMap !== null ? { also: faceOnMap } : {})} />
         ))}
       </div>
     </div>
   );
 }
 
-function KeyItem(props: { readonly glyph: string; readonly word: string }): ReactNode {
+/**
+ * A kind of stop in the map's key: its glyph and word, and for a fight a party's face beside its star, since most fights
+ * wear their party's face (the screen looker's found 4: the key named only the star).
+ */
+function KeyItem(props: { readonly glyph: string; readonly word: string; readonly also?: string }): ReactNode {
   return (
     <span className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap" }}>
       <Glyph name={props.glyph} size={20} />
+      {props.also !== undefined && <Glyph name={props.also} size={20} />}
       <span>{props.word}</span>
     </span>
   );
@@ -383,7 +392,7 @@ function ZineStop(props: {
     overflow: "visible",
   };
   const attrs: Record<string, string> = { [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
-  const face = props.here ? <HerOnTheStop size={size} /> : <StopFace stop={s} word={props.word} glyph={props.glyph} size={size} />;
+  const face = props.here ? <HerOnTheStop size={size} /> : <StopFace stop={s} word={props.word} glyph={props.glyph} size={size} open={open} />;
   if (open)
     return (
       <ActionButton actionKey={props.actionKey!} tip={tip} control={`stop-${s.id}`} attrs={attrs} style={look}>
@@ -403,12 +412,16 @@ function ZineStop(props: {
   );
 }
 
-/** What is drawn in a stop's ring: a fight's party face over its spot's shape, else its kind's glyph. */
-function StopFace(props: { readonly stop: Stop; readonly word: string; readonly glyph: GlyphName; readonly size: number }) {
+/**
+ * What is drawn in a stop's ring: a fight's party face over its spot's shape, else its kind's glyph. A Shop's rose wheel
+ * is in her pen's rose only while it is open now: rose is the ink of a way on, and a Shop not reached yet drawn in it
+ * read as one (the T7 verifier's finding 12, 2026-12-15).
+ */
+export function StopFace(props: { readonly stop: Stop; readonly word: string; readonly glyph: GlyphName; readonly size: number; readonly open: boolean }) {
   const { party, spot } = marksOf(props.stop);
   const g = Math.round(props.size * 0.6);
   const isFight = props.glyph === "fight" || props.glyph === "hard";
-  if (!isFight || party === null) return <Glyph name={props.glyph} size={g} title={props.word} {...(props.glyph === "shop" ? { style: { color: INK.pen } } : {})} />;
+  if (!isFight || party === null) return <Glyph name={props.glyph} size={g} title={props.word} {...(props.glyph === "shop" && props.open ? { style: { color: INK.pen } } : {})} />;
   return (
     <span style={{ position: "relative", width: g, height: g, display: "grid", placeItems: "center" }}>
       {spot !== null && <Glyph name={spotGlyph(spot)} size={Math.round(props.size * 0.86)} style={{ position: "absolute", color: INK.pencil, opacity: 0.55 }} />}

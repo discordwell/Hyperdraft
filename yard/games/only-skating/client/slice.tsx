@@ -6,11 +6,38 @@
 // lets go of it. The run is travelled on the map, which the observation holds, so a reload keeps nothing of its own and
 // shows a scene again.
 
-import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { Block, Log, Slice } from "../../../packages/shell/src/game.ts";
-import type { Local, Shape } from "./shape.tsx";
+import type { Action, GameEvent } from "../../../packages/core/src/index.ts";
+import type { Block, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
+import { DEBT, DEBT_EV } from "../mechanics/types.ts";
+import type { Answer, Local, Said, Shape } from "./shape.tsx";
+import { readHub } from "./shape.tsx";
 
-const NONE: Local = { aim: null, rest: null, scene: 0 };
+const NONE: Local = { aim: null, rest: null, scene: 0, said: null, answer: null };
+
+/** The debt's moments said over the stage (fight.tsx `SaidOver`), by the event's own name. */
+const SAID: Readonly<Record<string, Said["ev"]>> = { [DEBT_EV.letOff]: "letOff", [DEBT_EV.told]: "told", [DEBT_EV.paid]: "paid" };
+
+/**
+ * What a cue says over the stage (T7 r1 p1 fixer, 2026-12-15; the lookers' found 1, 2 and 7): a debt's moment starts
+ * a line, and the light moving on (a figure's turn) or the page cutting ends it; any other cue leaves it. A 720 that
+ * let a debt go held the replay for the owner's line (LN264) with nothing drawn: the line lived only in the
+ * screen reader's region.
+ */
+export function saidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats">, said: Said | null): Said | null {
+  const c = d.cue;
+  if (c.t === "event" && c.event.e === "mech" && c.event.by === DEBT) {
+    const ev = SAID[c.event.ev];
+    if (ev !== undefined) return { ev, n: c.event.n };
+  }
+  return said !== null && d.beats.some((b) => b.beat === "turn" || b.beat === "cut") ? null : said;
+}
+
+/** The gods' answer to a step on their offer: a gift taken, or walked on; null for any other step. */
+export function answerOf(action: Action, key: string): Answer | null {
+  if (action.t !== "mech") return null;
+  const h = readHub(key);
+  return h === null ? null : h.t === "take" ? "taken" : "refused";
+}
 
 /** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
 export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
@@ -39,7 +66,7 @@ export function healedBefore(shown: Log<GameEvent>): number | null {
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, answer: i.local.answer, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -59,8 +86,13 @@ export const slice: Slice<Shape> = {
     // A rest taken: a day off's, or a stop's whose step went straight on into what came next.
     const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" ? null : healedBefore(step.shown);
     // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet.
-    return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0 };
+    return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0, said: null, answer: answerOf(step.action, step.key as string) };
   },
-  onSettle: (obs, local) => (local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local : { ...local, aim: null }),
+  onCue: (d, local) => {
+    const said = saidAt(d, local.said);
+    return said === local.said ? local : { ...local, said };
+  },
+  // Once the player can act, nothing is said over the stage any more: a line said is a moment of the replay, never a word at rest.
+  onSettle: (obs, local) => ({ ...local, said: null, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
   cancel,
 };

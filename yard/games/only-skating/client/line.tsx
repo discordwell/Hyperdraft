@@ -8,7 +8,7 @@
 // - `LandMark`, at a foe's feet: a rose ring with what the line lands for on that foe, the button that lands it. Its
 //   claims (`data-says`) are the engine's own step on a copy (turn.tsx): the health it takes off each foe, and what their
 //   turn then takes off her.
-// - `Sticker`, the kicktail at the band's right: "Ride on" while a line is open, "End turn" while it is empty
+// - `Sticker`, the kicktail at the band's right: "End turn", with the ride's glyph beside it while a line is open
 //   (decision 2 of the architect's report). It shows what a ride meets (a bail, a Hold spent, the save) as a glyph, the
 //   sentence behind its hover. Off, with why, while she cannot ride with a line open: the landing marks are the way on.
 //
@@ -16,7 +16,7 @@
 
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { useId } from "react";
-import type { ActionKey, CardFace, Point, Rect } from "../../../packages/shell/src/game.ts";
+import type { ActionKey, CardFace, FigureId, Point, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -42,6 +42,12 @@ const times = (x: number): string => `×${Number(x.toFixed(2))}`;
 /** The landing ends open now, by the foe each lands on. */
 export function landings(turn: LineTurn | null): ReadonlyMap<number, End> {
   return new Map((turn?.ends ?? []).flatMap((e) => (e.kind === "land" && e.foe !== null ? [[e.foe, e] as const] : [])));
+}
+
+/** The landing the line takes when it is dropped on `target` (a foe's `data-drop`): the end on that foe, or none. */
+export function landingAt(ends: ReadonlyMap<number, End>, target: string | null): End | undefined {
+  const foe = target === null ? null : foeOfFigure(target as FigureId);
+  return foe === null ? undefined : ends.get(foe);
 }
 
 /** What the line is drawn as while it is dragged: a taped cut-out of it, its count and spin. */
@@ -96,7 +102,7 @@ function TrickChip(props: { readonly trick: TrickView; readonly w: number }) {
   const kind = t.kind === null ? "A plain trick" : `A ${t.kind}`;
   const tip = useTip({ title: t.name, line: `${kind}. It adds ${t.adds} to the line.` });
   return (
-    <span {...tip} role="img" aria-label={`${t.name}, +${t.adds}`} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2, width: props.w, minWidth: 0, height: 30, flex: "none", overflow: "hidden", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", borderRadius: 4, fontSize: "var(--fs-md)", lineHeight: 1 }}>
+    <span {...tip} role="img" aria-label={`${t.name}: adds ${t.adds} to the line`} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 2, width: props.w, minWidth: 0, height: 30, flex: "none", overflow: "hidden", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", borderRadius: 4, fontSize: "var(--fs-md)", lineHeight: 1 }}>
       <Glyph name={kindGlyph(t.kind)} size={18} />
       {props.w >= 40 && <span>+{t.adds}</span>}
     </span>
@@ -118,10 +124,10 @@ function SpinDial(props: { readonly line: LineView }) {
 function Spot(props: { readonly line: LineView }) {
   const s = props.line.spot;
   const where = SPOT_WORDS[s.shape];
-  const line = s.open ? `${KIND_PLURAL[s.kind]} add ${s.bonus} more here.` : s.ropedBy !== null ? `${s.ropedBy} has roped it off until he falls.` : "It's eaten: nothing adds more here this fight.";
-  const tip = useTip({ title: `The spot: ${where}`, line });
+  const line = s.open ? `Where this fight is skated. ${KIND_PLURAL[s.kind]} add ${s.bonus} more here.` : s.ropedBy !== null ? `Where this fight is skated. ${s.ropedBy} has roped it off until he falls.` : "Where this fight is skated. It's eaten: nothing adds more here this fight.";
+  const tip = useTip({ title: `This fight's spot: ${where}`, line });
   return (
-    <span {...tip} role="img" aria-label={`The spot: ${where}${s.open ? "" : ", closed"}`} style={{ position: "relative", display: "inline-flex", opacity: s.open ? 1 : 0.45 }}>
+    <span {...tip} role="img" aria-label={`This fight's spot: ${where}${s.open ? "" : ", roped off or eaten"}`} style={{ position: "relative", display: "inline-flex", opacity: s.open ? 1 : 0.45 }}>
       <Glyph name={spotGlyph(s.shape)} size={24} />
       {!s.open && <span aria-hidden="true" style={{ position: "absolute", left: -2, right: -2, top: "50%", borderTop: "var(--stroke-base) solid currentColor", transform: "rotate(-30deg)" }} />}
     </span>
@@ -138,7 +144,7 @@ export function Line(props: { readonly line: LineView; readonly turn: LineTurn |
   const open = v.tricks.length > 0;
   const tip = useTip({
     title: open ? `Your line: ${v.line}` : "Your line",
-    line: open ? (ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or ride on with it into their turn." : "Ride on with it into their turn.") : "Every trick you play goes in here. Nothing hits until you land it.",
+    line: open ? (ends.size > 0 ? "Drag it onto the one you want to hit to land it there, or end your turn and it rides on into theirs." : "End your turn and it rides on into theirs.") : "Every trick you play goes in here. Nothing hits until you land it.",
   });
   const lift = (e: ReactPointerEvent<HTMLDivElement>) => {
     tip.onPointerDown(e);
@@ -150,8 +156,7 @@ export function Line(props: { readonly line: LineView; readonly turn: LineTurn |
       card: designRect(e.currentTarget),
       blocked: props.blocked,
       onDrop: (_uid, target) => {
-        const foe = target === null ? null : foeOfFigure(target);
-        const end = foe === null ? undefined : ends.get(foe);
+        const end = landingAt(ends, target);
         if (end === undefined) return "none";
         props.land(end.key);
         return "taken";
@@ -168,7 +173,7 @@ export function Line(props: { readonly line: LineView; readonly turn: LineTurn |
       data-control={CONTROL.line}
       role="group"
       aria-label={open ? `Your line: ${v.line}` : "Your line"}
-      style={{ ...at(props.rect), display: "flex", alignItems: "center", gap: 10, padding: "0 10px", boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-base) solid var(--ink)", borderRadius: 4, cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", zIndex: "var(--z-live)" }}
+      style={{ ...at(props.rect), display: "flex", alignItems: "center", gap: 10, padding: "0 10px", boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-base) solid var(--ink)", borderRadius: 4, cursor: ends.size > 0 ? "grab" : "default", touchAction: "none", userSelect: "none", zIndex: "var(--z-live)", willChange: "transform" }}
     >
       <Spot line={v} />
       <span data-line-tricks="" style={{ flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: CHIP_GAP }}>
@@ -183,9 +188,9 @@ export function Line(props: { readonly line: LineView; readonly turn: LineTurn |
         <span style={{ minWidth: "2em" }} />
       )}
       {props.dealt && <SpinDial line={v} />}
-      {v.ridden > 0 && <Count glyph="ridden" n={v.ridden} valueOf={VALUE.ridden} title={`Ridden ${v.ridden}`} line={`Your line has ridden ${v.ridden === 1 ? "a turn" : `${v.ridden} turns`}. Every hit on you is ${v.closing} more until you land it.`} />}
+      {v.ridden > 0 && <Count glyph="ridden" n={v.ridden} valueOf={VALUE.ridden} title="Ridden" line={`Your line has ridden ${v.ridden === 1 ? "a turn" : `${v.ridden} turns`}. Every hit on you is ${v.closing} more until you land it.`} />}
       {v.hold + v.held > 0 && (
-        <Count glyph="hold" n={v.hold} valueOf={VALUE.hold} title={`Hold ${v.hold}`} line={`A hit that would make you bail takes a Hold instead, and the line stays.${v.held > 0 ? ` ${v.held} spent so far.` : ""}`}>
+        <Count glyph="hold" n={v.hold} valueOf={VALUE.hold} title="Hold" line={`A hit that would make you bail takes a Hold instead, and the line stays.${v.held > 0 ? ` ${v.held} spent so far.` : ""}`}>
           {held.map((i) => (
             <span key={i} aria-hidden="true" style={{ width: 9, height: 9, borderRadius: "50%", border: "var(--stroke-hair) solid currentColor", marginLeft: 2 }} />
           ))}
@@ -215,11 +220,17 @@ export function claimsOf(end: End): readonly Says[] {
   ];
 }
 
+/**
+ * What a bail while she owes brings in, as the end that bails says it: the price she weighs riding on with a debt (T7 r1
+ * p1 fixer, 2026-12-15; the first-timer's found 1: the tooltip gave the health and coin and no word of the Bailiff).
+ */
+export const BAIL_OWING = "You owe, so a Bailiff comes for your oldest debt: while he stands, its gift does not work and you draw a card fewer.";
+
 /** What their turn does after an end, in a sentence: the health and coin it takes, what a riding line meets. */
-function afterLine(end: End, name: (uid: number) => string): string {
+export function afterLine(end: End, name: (uid: number) => string, owes = false): string {
   const a = end.after;
   if (a === null) return "Their next moves are hidden, so you can't know what riding on meets.";
-  const meets = a.meets === null ? "" : a.meets.what === "bail" ? ` ${a.meets.by === null ? "A hit" : `${name(a.meets.by)}'s hit`} gets past your Block: you bail, and the line is lost.` : a.meets.what === "hold" ? ` ${a.meets.by === null ? "A hit" : `${name(a.meets.by)}'s hit`} gets past your Block, and a Hold keeps the line.` : " A hit gets past your Block, and Marble Bearings keeps the line.";
+  const meets = a.meets === null ? "" : a.meets.what === "bail" ? ` ${a.meets.by === null ? "A hit" : `${name(a.meets.by)}'s hit`} gets past your Block: you bail, and the line is lost.${owes ? ` ${BAIL_OWING}` : ""}` : a.meets.what === "hold" ? ` ${a.meets.by === null ? "A hit" : `${name(a.meets.by)}'s hit`} gets past your Block, and a Hold keeps the line.` : " A hit gets past your Block, and Marble Bearings keeps the line.";
   const takes = a.takes === 0 ? "Their turn takes none of your health" : `Their turn takes ${a.takes} of your health`;
   return `${takes}${a.coin > 0 ? ` and ${a.coin} coin` : ""}.${meets}`;
 }
@@ -232,7 +243,8 @@ export function LandMark(props: { readonly end: End; readonly at: Point; readonl
   const e = props.end;
   const took = e.took.map((t) => `${props.name(t.uid)} ${t.falls ? `takes ${t.hp} and falls` : `takes ${t.hp}`}`).join(", then ");
   const lets = e.letsGo === null ? "" : " A 720: the gods let your oldest debt go.";
-  const tip = useTip({ title: e.name, line: `${took === "" ? `It deals ${props.deals}.` : `${took}.`}${lets} ${afterLine(e, props.name)}` });
+  // Its title as a person says it (the cold read: "Land on Trooper 1 for 16" did not read cold).
+  const tip = useTip({ title: `Land on ${props.name(e.foe ?? 0)}: ${props.deals} damage`, line: `${took === "" ? `It deals ${props.deals}.` : `${took}.`}${lets} ${afterLine(e, props.name)}` });
   // Its foe first: a mark never stands at an empty spot (ui/presence.ts), as a plate and an intent wait.
   const arrived = useArrived(FIG.foe(e.foe ?? 0));
   const size = 52;
@@ -269,11 +281,6 @@ function meetsGlyph(end: End | null): GlyphName | null {
 }
 
 /**
- * The kicktail sticker: the end of the turn that is not a landing. It carries `turn.sticker` (the newest turn's: the
- * control is what is legal now), says "Ride on" while a line is open and "End turn" while it is empty, and claims the
- * health their turn takes. Off with why while she cannot ride with a line open.
- */
-/**
  * Why she cannot ride, in two or three words drawn over the sticker while it is off (Grabbed, Whistled, or the pack's own
  * refusal): a disabled control that moves the turn on says why on the screen, not only in its tooltip (L100;
  * screen.pending-choice, the integrator 2026-12-14). Her mark's chip says the same under her plate.
@@ -284,16 +291,26 @@ export function offWords(line: Pick<LineView, "grabbedBy" | "whistled"> | null):
   return "Can't ride now";
 }
 
-export function Sticker(props: { readonly turn: LineTurn | null; readonly open: boolean; readonly name: (uid: number) => string; readonly offWords?: string }) {
+/**
+ * The kicktail sticker: the end of the turn that is not a landing. It carries `turn.sticker` (the newest turn's: the
+ * control is what is legal now), says "End turn", with the ride's glyph while a line is open, and claims the
+ * health their turn takes. Off with why while she cannot ride with a line open.
+ */
+export function Sticker(props: { readonly turn: LineTurn | null; readonly open: boolean; readonly name: (uid: number) => string; readonly offWords?: string; readonly over?: boolean; readonly owes?: boolean }) {
   const whyId = useId();
   const key = props.turn?.sticker ?? null;
   const end = key === null ? null : (props.turn?.ends.find((x) => x.key === key) ?? null);
   const kind = key === null ? null : readEnd(key);
   const ride = kind?.t === "ride" || (key === null && props.open);
-  const label = ride ? "Ride on" : "End turn";
-  const off = key === null && props.open ? (props.turn?.noRide ?? "You can't ride now: land the line.") : null;
-  const line = off ?? (end === null ? "Ends your turn." : ride ? `Your line rides into their turn and stays open. ${afterLine(end, props.name)}` : `Ends your turn. ${afterLine(end, props.name)}`);
-  const tip = useTip({ title: label, line, key: "E" });
+  // 2026-12-15 (T7 r1 p1, the rules looker's found 4; L61-dress): the control that ends the turn keeps its plain words,
+  // "End turn" (the bible's `fight/end-turn`), whatever the line; a ride is drawn beside them by its glyph and said in
+  // its tooltip. "Ride on" on it read as no end of the turn to two of three cold readers.
+  const label = "End turn";
+  // While the fight's last landing replays, the newest state holds no fight: the sticker says so, not that she cannot ride.
+  const over = props.over === true && key === null;
+  const off = over ? "The fight is over." : key === null && props.open ? (props.turn?.noRide ?? "You can't ride now: land the line.") : null;
+  const line = off ?? (end === null ? "Ends your turn." : ride ? `Ends your turn with the line still open: it rides into their turn. ${afterLine(end, props.name, props.owes === true)}` : `Ends your turn. ${afterLine(end, props.name, props.owes === true)}`);
+  const tip = useTip({ title: ride ? "End turn: ride on" : label, line, key: "E" });
   const badge = meetsGlyph(end);
   const button = (
     <ActionButton
@@ -303,13 +320,14 @@ export function Sticker(props: { readonly turn: LineTurn | null; readonly open: 
       moveOn="end-turn"
       control={CONTROL.endTurn}
       attrs={off === null ? undefined : { "aria-describedby": whyId }}
-      style={{ position: "relative", width: STICKER_W, minWidth: STICKER_W, minHeight: 64, padding: "0 8px 0 24px", fontSize: "var(--fs-lg)", whiteSpace: "nowrap", borderRadius: "34px 10px 10px 34px", ...(off === null ? { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" } : { background: "var(--ink)", color: "var(--hot)", border: "var(--stroke-base) dashed var(--hot)" }) }}
+      style={{ position: "relative", width: STICKER_W, minWidth: STICKER_W, minHeight: 64, padding: "0 8px 0 24px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", borderRadius: "34px 10px 10px 34px", ...(off === null ? { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" } : { background: "var(--ink)", color: "var(--hot)", border: "var(--stroke-base) dashed var(--hot)" }) }}
     >
       {/* The kicktail's two truck bolts. */}
       <span aria-hidden="true" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", display: "flex", flexDirection: "column", gap: 10 }}>
         <span style={{ width: 6, height: 6, borderRadius: "50%", background: "currentColor" }} />
         <span style={{ width: 6, height: 6, borderRadius: "50%", background: "currentColor" }} />
       </span>
+      {ride && <Glyph name="ride" size={18} />}
       <span className="display">{label}</span>
       {badge !== null && (
         <span aria-hidden="true" style={{ position: "absolute", right: -8, top: -12, display: "inline-flex", padding: 2, borderRadius: "50%", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-base) solid var(--ink)" }}>
@@ -324,7 +342,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; readonly open: 
     <span style={{ position: "relative", display: "inline-flex" }}>
       {button}
       <span id={whyId} style={{ position: "absolute", right: 0, bottom: "calc(100% + 8px)", whiteSpace: "nowrap", padding: "2px 8px", fontSize: "var(--fs-md)", background: "var(--paper)", color: "var(--on-paper)", border: "var(--stroke-base) solid var(--ink)", borderRadius: 6 }}>
-        {props.offWords ?? "Can't ride now"}
+        {over ? "Fight over" : (props.offWords ?? "Can't ride now")}
       </span>
     </span>
   );

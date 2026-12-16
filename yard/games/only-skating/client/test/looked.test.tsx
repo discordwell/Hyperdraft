@@ -1,0 +1,374 @@
+// What the slice's lookers found, held (T7 r1 p1 fixer, 2026-12-15; runs/only-skating/results/T7/r1/p1/looker-rules.md,
+// looker-screen.md, looker-first-timer.md). Each test names the finding it holds, and fails with its fix taken out:
+//
+// - the debt's moments said over the stage: the owner's line at a let-off (rules 1, first-timer 2), a Bailiff told, a
+//   debt paid with the gift he takes (first-timer 7), clear of every intent and plate;
+// - the sticker: "End turn" always (rules 4), "Fight over" while the last landing replays (first-timer 14), and the
+//   Bailiff a bail brings while she owes (first-timer 1);
+// - a foe's intent: a plain hit headed "Hit" (first-timer 4), a forecast Ridden said (5), a foe just in marked as
+//   waiting (10), the Sisters' bell for the penance alone (12);
+// - the debt's price on the offer, the chip and the keyword (first-timer 6);
+// - the hand: a card with no foe says it is dragged (first-timer 3); a card picked up rings its targets (screen 2);
+// - offered cards with no kind word (rules 2); a part's name whole in its tile (rules 3, screen 1);
+// - each scene's speakers drawn in its picture (rules 5, screen 7, first-timer 9); parts told apart (screen 9);
+// - a map Stash titled (first-timer 13); the ending's picture and Wheels's line (rules 8, screen 8); the map key's face
+//   (screen 4); the gods' answer (rules 9).
+//
+// From yard/:
+//   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/looked.test.tsx
+
+import { createElement } from "react";
+import type { ComponentType } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { EnemyView, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
+import { foldEvents, legalAction, observe, playerEvents, playerView, statusTableOf, step } from "../../../../packages/core/src/index.ts";
+import type { GameShape, Log, ViewProps } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { SIZE_GRID } from "../../../../harness/targets.ts";
+import { seedsOf } from "../../../../packages/sim/src/seeds.ts";
+import { story } from "../../bible/story.ts";
+import { game } from "../../content/index.ts";
+import type { CardKey } from "../../content/keys.ts";
+import { FOES, STARTER, fight } from "../../content/keys.ts";
+import { OWNER_LINE } from "../../mechanics/debt/observe.ts";
+import { DEBT, DEBT_EV } from "../../mechanics/types.ts";
+import type { DebtRun } from "../../mechanics/types.ts";
+import { edit, fightOf as fightIn, play, read } from "../../test/helpers/fight.ts";
+import { handUid, plantHand } from "../../test/helpers/fixture.ts";
+import { cues } from "../beats.tsx";
+import { script } from "../facts.tsx";
+import { AIMED_LOOK, Fight, GODS, PLAY_LINE, saidLine } from "../fight.tsx";
+import client, { keywordsOf } from "../index.tsx";
+import { BAIL_OWING } from "../line.tsx";
+import { DEBT_PRICE } from "../offer.tsx";
+import type { Model, Shape, SkateObs } from "../shape.tsx";
+import { CONTROL, HUB } from "../shape.tsx";
+import { answerOf, saidAt } from "../slice.tsx";
+import { sceneSpeakers, standIn } from "../standins.tsx";
+import { JUST_IN, WAITS_CHIP, debtChip, intentOf, layoutOf, saidRect } from "../table.tsx";
+import { DISPLAY_EM, LOSS_LINE, PART_TILE, partNamePx } from "../views.tsx";
+
+const engine = client.engine;
+const SEED = seedsOf("dev", 1)[0]!;
+const STATUSES = statusTableOf(game);
+
+const boxes = SIZE_GRID.map(([w, h]) => {
+  const b = boxFor({ w, h });
+  if (!b.ok) throw new Error(`${w}x${h} has no box`);
+  return { name: `${w}x${h}`, box: b.box };
+});
+const box1024 = boxes[0]!.box;
+
+function storeOf(state: GameState): Store<Shape> {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(state as Shape["state"]);
+  store.settleNow();
+  return store;
+}
+
+const wrap = (store: Store<Shape>, el: ReturnType<typeof createElement>): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, el));
+const page = (state: GameState): string => wrap(storeOf(state), createElement(Page, { box: box1024 }));
+const view = (store: Store<Shape>, v: ComponentType<ViewProps<Shape>>, model: Model): string => wrap(store, createElement(v, { model, send: () => undefined, box: box1024 }));
+
+const tagsWith = (markup: string, attr: string): { readonly tag: string; readonly value: string }[] => [...markup.matchAll(new RegExp(`<[a-zA-Z][^>]*\\s${attr}="([^"]*)"[^>]*>`, "g"))].map((m) => ({ tag: m[0], value: m[1]! }));
+const unescape = (s: string): string => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+const words = (m: string): string => unescape(m.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim());
+
+function sticker(m: string): { readonly tag: string; readonly inner: string } {
+  const t = tagsWith(m, "data-control").find((x) => x.value === CONTROL.endTurn);
+  if (t === undefined) throw new Error("no sticker drawn");
+  const at = m.indexOf(t.tag);
+  return { tag: unescape(t.tag), inner: m.slice(at, m.indexOf("</button>", at)) };
+}
+
+function lay(s0: GameState, hand: readonly CardKey[], plays: readonly CardKey[]): GameState {
+  let s = plantHand(game, s0, hand, read(game, s0).enc.player.energy);
+  for (const k of plays) s = play(game, s, handUid(game, s, k)).state;
+  return s;
+}
+const fightOf = (key: string, deck: readonly CardKey[], opts: Parameters<typeof fightIn>[3] = {}): GameState => fightIn(game, key, deck, { seed: SEED, ...opts });
+const troopers = (opts: Parameters<typeof fightIn>[3] = {}): GameState => fightOf(fight("a1-first-boots"), STARTER, opts);
+const owing = (): GameState => troopers({ debt: (r: DebtRun): DebtRun => ({ ...r, owed: [{ id: 1, gift: "speed", from: "stash" }], nextId: 2 }) });
+
+const frame = (id: string): GameState => script().frames.find((f) => f.id === id)!.save as GameState;
+
+// ---- the debt's moments ---------------------------------------------------------------------------------------------------
+
+describe("a debt's moment", () => {
+  // Rules 1, first-timer 2: a let-off held the replay 1.4 s with the owner's line only in the screen reader's region.
+  it("starts a line said at its cue, which holds until the light moves on or the page cuts", () => {
+    const mech = (ev: string): GameEvent => ({ e: "mech", by: DEBT, ev, n: 1 }) as unknown as GameEvent;
+    const at = (e: GameEvent, beats: readonly { readonly beat: string }[] = []) => ({ cue: { t: "event" as const, event: e, within: [] }, beats: beats as never });
+    const said = saidAt(at(mech(DEBT_EV.letOff), [{ beat: "hold" }]), null);
+    expect(said).toEqual({ ev: "letOff", n: 1 });
+    expect(saidAt(at({ e: "defeated" } as unknown as GameEvent, [{ beat: "defeat" }]), said)).toBe(said);
+    expect(saidAt(at({ e: "encounterEnded" } as unknown as GameEvent, [{ beat: "cut" }]), said)).toBeNull();
+    expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn" }]), said)).toBeNull();
+    expect(saidAt(at(mech(DEBT_EV.told), [{ beat: "hold" }]), null)).toEqual({ ev: "told", n: 1 });
+    expect(saidAt(at(mech(DEBT_EV.paid), [{ beat: "hold" }]), null)).toEqual({ ev: "paid", n: 1 });
+    expect(client.slice.onSettle!(engine.observe(troopers()), { aim: null, rest: null, scene: 0, said, answer: null }).said).toBeNull();
+  });
+
+  it("is laid on a let-off's own cue in a 720 that ends the fight, before the page cuts", () => {
+    // The plan's worked fight (synthesis 9, turn 3), every foe at 1 health so the 720 ends it.
+    const deck: readonly CardKey[] = [...STARTER, "three_sixty", "kick_turn", "wind_up"];
+    let s = fightOf(fight("a1-boss"), deck, { parts: ["slate_grip_tape"], act: 1, debt: (r: DebtRun): DebtRun => ({ ...r, owed: [{ id: 1, gift: "speed", from: "stash" }], nextId: 2 }) });
+    s = lay(s, ["three_sixty", "kick_turn", "wind_up", "boneless"], ["wind_up", "kick_turn", "three_sixty"]);
+    s = edit(game, s, (es) => {
+      for (const e of es.enc.enemies) e.hp = 1;
+    });
+    const land = engine.observe(s).turn!.ends.find((x) => x.kind === "land" && x.letsGo !== null)!;
+    const l = legalAction(game, s, land.key)!;
+    const r = step(game, s, l.action);
+    if (!r.ok) throw new Error("refused");
+    const shown = playerEvents(r.events, observe(game, s), observe(game, r.state)) as unknown as Log<GameEvent>;
+    const fold = (v: ReturnType<typeof playerView>, e: GameEvent) => foldEvents(v, [{ block: "play", label: "", children: [e] }], STATUSES);
+    const skate = (o: ReturnType<typeof observe>): SkateObs => ({ ...o, turn: null, owed: { owed: [], free: [] } });
+    const laid = layoutReplay<Shape>(playerView(s), { shown, panels: [] }, { engine: { fold }, cues, obs: skate(observe(game, r.state)), before: skate(observe(game, s)), timing: { level: "light", reach: () => 0 } }, "normal").cues;
+    let said = null as ReturnType<typeof saidAt>;
+    const seen: (string | null)[] = [];
+    for (const c of laid) {
+      said = saidAt(c as never, said);
+      seen.push(said?.ev ?? null);
+    }
+    const cut = laid.findIndex((c) => c.beats.some((b) => b.beat === "cut"));
+    expect(cut).toBeGreaterThan(0);
+    expect(seen.slice(0, cut)).toContain("letOff");
+    expect(seen[cut - 1]).toBe("letOff");
+    expect(seen[cut]).toBeNull();
+  });
+
+  it("is said over the stage: the owner's line by the dark gods at a let-off, and the gift a Bailiff takes when paid", () => {
+    expect(saidLine({ ev: "letOff", n: 1 }, null)).toEqual({ by: GODS, text: OWNER_LINE });
+    const s = owing();
+    const store = storeOf(s);
+    const m = store.getSnapshot().model;
+    const markup = view(store, Fight, { ...m, said: { ev: "letOff", n: 1 } });
+    expect(tagsWith(markup, "data-said").map((t) => t.value)).toEqual(["letOff"]);
+    expect(words(markup)).toContain(OWNER_LINE);
+    expect(view(store, Fight, m)).not.toContain("data-said");
+    const mech = { line: null, debt: { owed: [{ id: 1, gift: "speed", bailiff: "standing", foe: 4 }] } } as never;
+    expect(saidLine({ ev: "paid", n: 1 }, mech).text).toContain("Speed");
+  });
+
+  it("stands clear of every foe's intent and plate and of her plate, at every size of the grid, in every room", () => {
+    const INTENT_HALF = 40;
+    for (const { name, box } of boxes)
+      for (const c of Object.values(game.content.cases)) {
+        const foes = c.enemies.map((e, i) => ({ uid: i + 1, enemy: String(e.enemy) }));
+        const l = layoutOf(box, foes);
+        const r = saidRect(l, box);
+        for (const f of l.foes) {
+          expect(r.x + r.w, `${name} ${String(c.id)} foe ${f.uid}'s intent`).toBeLessThanOrEqual(f.feet.x - INTENT_HALF);
+          expect(r.x + r.w, `${name} ${String(c.id)} foe ${f.uid}'s plate`).toBeLessThanOrEqual(f.plate.x);
+        }
+        expect(r.y + r.h, `${name} her plate`).toBeLessThanOrEqual(l.hero.plate.y);
+        expect(r.y, `${name} under the bar`).toBeGreaterThanOrEqual(l.stage.y);
+      }
+  });
+});
+
+// ---- the sticker ------------------------------------------------------------------------------------------------------------
+
+describe("the sticker", () => {
+  it('says "Fight over", not "Can\'t ride now", while the landing that won the fight replays', () => {
+    const before = edit(game, lay(troopers(), ["ollie", "ollie", "ollie", "brace", "brace"], ["ollie", "ollie"]), (es) => {
+      for (const e of es.enc.enemies) e.hp = 1;
+    });
+    const shown = storeOf(before).getSnapshot().model;
+    const land = engine.observe(before).turn!.ends.find((x) => x.kind === "land")!;
+    const r = engine.step(before, land.key);
+    if (!r.ok) throw new Error(r.reason);
+    const after = storeOf(r.state);
+    const newest = after.getSnapshot().model;
+    expect(newest.obs!.screen.view).not.toBe("encounter");
+    const m = view(after, Fight, { ...newest, shown: shown.obs, view: shown.view });
+    const t = sticker(m);
+    expect(t.tag).toContain("disabled");
+    expect(words(m)).toContain("Fight over");
+    expect(words(m)).not.toContain("Can't ride now");
+  });
+
+  // First-timer 1: riding with a debt hid its real price.
+  it("says what a bail brings while she owes, on a ride that bails", () => {
+    const s = lay(owing(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]);
+    expect(engine.observe(s).turn!.ends.find((x) => x.kind === "ride")!.after!.meets!.what).toBe("bail");
+    expect(sticker(page(s)).tag).toContain(BAIL_OWING);
+    const free = lay(troopers(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]);
+    expect(sticker(page(free)).tag).not.toContain(BAIL_OWING);
+  });
+});
+
+// ---- a foe's intent -------------------------------------------------------------------------------------------------------
+
+describe("a foe's intent", () => {
+  const base = (): EnemyView => {
+    const o = engine.observe(troopers()).screen;
+    if (o.view !== "encounter") throw new Error("not a fight");
+    return o.enemies[0]!;
+  };
+  const hitOf = (flags?: readonly string[]) => ({ part: "hit", how: "club", hits: 1, perHit: 5, byThen: [], ...(flags === undefined ? {} : { flags }) }) as never;
+
+  // First-timer 4: a plain Rifle Butt was headed "Takes coin", a Grab "Bite", a Wright's hit "Blast".
+  it("heads a plain hit of every party 'Hit', and a loot's hit 'Takes coin'", () => {
+    for (const enemy of Object.keys(FOES)) {
+      const e = { ...base(), enemy, intent: { action: "x", name: "Swing", text: "", hesitate: false, nothing: null, parts: [hitOf()] } } as unknown as EnemyView;
+      const chip = intentOf(e, { intentsHidden: false })!.chips[0]!;
+      expect(client.glyphs[chip.glyph]?.title, `${enemy}'s plain hit, as ${chip.glyph}`).toBe("Hit");
+    }
+    const loot = { ...base(), intent: { action: "x", name: "Bayonet", text: "", hesitate: false, nothing: null, parts: [hitOf(["loot"])] } } as unknown as EnemyView;
+    expect(client.glyphs[intentOf(loot, { intentsHidden: false })!.chips[0]!.glyph]?.title).toBe("Takes coin");
+    expect(client.glyphs["wheel"]?.title).toBe("Seize");
+    expect(client.glyphs["bell"]?.title).not.toBe(client.glyphs["bell_hit"]?.title);
+  });
+
+  // First-timer 5: one trooper of three read 9 after a trick and the others 7, with no word why.
+  it("says the Ridden its number counts on the foe whose hit meets a riding line", () => {
+    const s = lay(troopers(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]);
+    const o = engine.observe(s).screen;
+    if (o.view !== "encounter") throw new Error("not a fight");
+    const first = intentOf(o.enemies[0]!, o)!.chips[0]!;
+    expect(first.tip).toContain("because your line is riding");
+    expect(intentOf(o.enemies[1]!, o)!.chips[0]!.tip).not.toContain("because your line is riding");
+  });
+
+  // First-timer 10: a Bailiff just in showed a hit he would not make this turn.
+  it("marks a foe just in as waiting out their next turn, before the move it shows", () => {
+    const e = { ...base(), justIn: true };
+    const [first, ...rest] = intentOf(e, { intentsHidden: false })!.chips;
+    expect(first).toEqual(WAITS_CHIP);
+    expect(client.glyphs[WAITS_CHIP.glyph]).toBeDefined();
+    expect(rest.length).toBe(base().intent!.parts.length);
+    for (const c of rest) expect(c.tip.startsWith(JUST_IN)).toBe(true);
+    for (const c of intentOf(base(), { intentsHidden: false })!.chips) {
+      expect(c.glyph).not.toBe(WAITS_CHIP.glyph);
+      expect(c.tip.startsWith(JUST_IN)).toBe(false);
+    }
+  });
+});
+
+// ---- the debt's price -----------------------------------------------------------------------------------------------------
+
+describe("the debt's price", () => {
+  // First-timer 6: the offer said "+1 debt", the keyword no word of the Bailiff, the chip no word of the lost card.
+  it("is said on each gift, on the debt's keyword and on its chip", () => {
+    const m = page(frame("reward"));
+    const gifts = tagsWith(m, "data-gift");
+    expect(gifts.length).toBeGreaterThan(0);
+    for (const g of gifts) expect(unescape(g.tag)).toContain(DEBT_PRICE);
+    expect(keywordsOf(game)["debt"]).toContain("Bailiff");
+    expect(debtChip({ owed: [{ id: 1, gift: "speed", from: "stash" }], free: [] } as never)!.tip).toContain("costs you a card");
+  });
+});
+
+// ---- the hand ---------------------------------------------------------------------------------------------------------------
+
+describe("the hand", () => {
+  // First-timer 3: an Ollie's tip said only "PLAY OLLIE", and a click on it did nothing.
+  it("says a card with no foe to pick is dragged onto the stage", () => {
+    const m = page(troopers());
+    expect(tagsWith(m, "data-tip-line").map((t) => unescape(t.value))).toContain(PLAY_LINE);
+  });
+
+  // Screen 2: a card picked up marked no target.
+  it("rings every foe a card picked up can be played on, each saying the press plays it there", () => {
+    const s = lay(fightOf(fight("a1-first-boots"), [...STARTER, "pressure_flip"]), ["pressure_flip", "ollie", "brace", "brace", "boneless"], []);
+    const store = storeOf(s);
+    const m = store.getSnapshot().model;
+    const uid = handUid(game, s, "pressure_flip");
+    const markup = view(store, Fight, { ...m, aim: uid });
+    const rung = tagsWith(markup, "data-plate-of").filter((t) => t.tag.includes(`outline:${AIMED_LOOK.outline}`));
+    expect(rung.length).toBe(3);
+    expect(unescape(markup)).toContain("Press to play Pressure Flip on");
+    expect(tagsWith(view(store, Fight, m), "data-plate-of").filter((t) => t.tag.includes(`outline:${AIMED_LOOK.outline}`))).toEqual([]);
+  });
+});
+
+// ---- the pages between fights -----------------------------------------------------------------------------------------------
+
+describe("the pages between fights", () => {
+  // Rules 2: a trick said ATTACK on the reward, the Shop and the fix, and nothing in the hand.
+  it("draw offered cards with no kind word, as the hand does", () => {
+    for (const id of ["reward", "shop", "fix"]) expect(page(frame(id)), id).not.toMatch(/class="[^"]*card-kind/);
+  });
+
+  // Rules 3, screen 1: PATCHWORK DECK read "PATCHWOR" at the cart.
+  it("set every part's name so its longest word stands whole in its tile", () => {
+    for (const r of Object.values(game.content.relics as Readonly<Record<string, { readonly name: string }>>)) {
+      const longest = Math.max(...r.name.split(/\s+/).map((x) => x.length));
+      expect(longest * DISPLAY_EM * partNamePx(r.name), r.name).toBeLessThanOrEqual(PART_TILE.text);
+    }
+    const shop = page(frame("shop"));
+    const names = tagsWith(shop, "data-part-name");
+    expect(names.length).toBeGreaterThan(0);
+    for (const n of names) expect(n.tag).toMatch(/font-size:\d+px/);
+  });
+
+  // First-timer 13: a Stash after a fight on a one-way road read as that fight's reward.
+  it("title a Stash met on the map, and not the opening stash", () => {
+    expect(tagsWith(page(frame("stash-stop")), "data-region").map((t) => t.value)).toContain("stash-title");
+    expect(tagsWith(page(frame("stash")), "data-region").map((t) => t.value)).not.toContain("stash-title");
+  });
+
+  // Rules 8, screen 8, first-timer 16: the ending was "You lost" and TITLE on bare slate.
+  it("draw the ending over the act's place, with Wheels's line on a loss", () => {
+    const lost = page(frame("ending-lost"));
+    expect(tagsWith(lost, "data-region").map((t) => t.value)).toContain("ending-picture");
+    expect(LOSS_LINE).not.toBeNull();
+    expect(words(lost)).toContain(LOSS_LINE!);
+    expect(words(page(frame("ending-won")))).not.toContain(LOSS_LINE!);
+  });
+
+  // Screen 4: the key named Fight by a star most fights do not wear.
+  it("show a party's face beside the key's Fight", () => {
+    const run = page(frame("run"));
+    const at = run.indexOf('data-region="map-key"');
+    expect(at).toBeGreaterThan(0);
+    expect(tagsWith(run.slice(at), "data-glyph").map((t) => t.value).some((g) => g.startsWith("face-"))).toBe(true);
+  });
+
+  // Rules 9: the gods' answers were written and never shown.
+  it("say the gods' answer to a gift taken while their offer still stands", () => {
+    const s = frame("reward");
+    const store = storeOf(s);
+    const m = store.getSnapshot().model;
+    const taken = story.strings!.find((x) => x.path === `gods/taken/act-${m.obs!.run.act}`)!.text;
+    expect(words(view(store, client.views.reward, { ...m, answer: "taken" }))).toContain(taken);
+    expect(words(view(store, client.views.reward, m))).not.toContain(taken);
+    expect(answerOf({ t: "mech", id: "debt", payload: "take:speed" } as never, HUB.take("speed"))).toBe("taken");
+    expect(answerOf({ t: "mech", id: "debt", payload: "walk" } as never, HUB.walk)).toBe("refused");
+    expect(answerOf({ t: "endTurn", payload: "" } as never, "endTurn:")).toBeNull();
+  });
+});
+
+// ---- the pictures -----------------------------------------------------------------------------------------------------------
+
+describe("the stand-in pictures", () => {
+  // Rules 5, screen 7, first-timer 9: every scene's picture was the skyline and Scuff alone.
+  it("draw who speaks in a scene beside Scuff, and never the dark gods", () => {
+    expect(sceneSpeakers("a1-home")).toEqual(["villain", "mentor"]);
+    expect(sceneSpeakers("a1-mid")).toEqual(["attendant", "lord"]);
+    const nested = (svg: string | null) => (svg ?? "").match(/<svg x="/g)?.length ?? 0;
+    expect(nested(standIn("scene/a1-home", "idle"))).toBe(2);
+    expect(nested(standIn("scene/a1-mid", "idle"))).toBe(2);
+    expect(nested(standIn("panel/intro_zine", "idle"))).toBe(1);
+  });
+
+  // Screen 9: Marble and Bell-Metal Bearings were one picture, offered side by side.
+  it("tell every part of the pack apart", () => {
+    const ids = Object.keys(game.content.relics);
+    const pictures = new Map<string, string>();
+    for (const id of ids) {
+      const svg = standIn(`relic/${id}`, "idle")!;
+      expect(pictures.get(svg), `${id} drawn as ${pictures.get(svg) === undefined ? "" : "another part"}`).toBeUndefined();
+      pictures.set(svg, id);
+    }
+  });
+});

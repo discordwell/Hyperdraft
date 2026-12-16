@@ -93,7 +93,10 @@ describe("HARD", () => {
     const added = deck(hard).filter((c, i, all) => all.indexOf(c) === i && all.filter((x) => x === c).length > deck(regular).filter((x) => x === c).length);
     expect(added).toEqual([String(game.content.hardJunk)]);
     const junk = game.content.cards[game.content.hardJunk]!;
-    expect(words.hard).toContain(`You start with a ${junk.name} in your deck.`);
+    expect(words.hard).toContain(`You start with a ${junk.name} card in your deck.`);
+    // The verifier's break M52 (T7 r1, 2026-12-15): HARD's words lost that the junk stays, and no test saw it.
+    expect(junk.type === "junk" && junk.leaves).toBe("never");
+    expect(words.hard).toContain("It does nothing and can't be removed.");
     // No foe's health, no fight's waves or steps and no heal differ on Hard, so HARD says none of them.
     for (const e of Object.values(game.content.enemies)) expect(enemyMaxHp(game, hard, e), e.name).toBe(enemyMaxHp(game, regular, e));
     for (const c of Object.values(game.content.cases)) expect(effectiveCase(game, hard, c.id, false)).toEqual(effectiveCase(game, regular, c.id, false));

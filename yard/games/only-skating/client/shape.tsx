@@ -125,11 +125,21 @@ export type FightMech = { readonly line: LineView; readonly debt: DebtView };
 // ---- the views' own state -------------------------------------------------------------------------------------------------
 
 /**
+ * A moment of the gods' debt said over the stage while a step replays (slice.tsx `onCue`; T7 r1 p1 fixer, 2026-12-15):
+ * a 720 letting a debt go (the owner's line, LN264), a Bailiff told, a debt paid. `n` is the event's own (the debt's id).
+ */
+export type Said = { readonly ev: "letOff" | "told" | "paid"; readonly n: number };
+
+/** What the gods answer when the last act on their offer took a gift or walked on (the bible's `gods/taken`, `gods/refused`). */
+export type Answer = "taken" | "refused";
+
+/**
  * `aim`: a card picked up by a click, waiting for its foe (Pressure Flip, Carve). `rest`: a Rest just taken, what it
  * healed, shown on its own page until the next step. `scene`: the pictures of the scenes the run plays now that the
- * player has gone on from (views.tsx `over`).
+ * player has gone on from (views.tsx `over`). `said`: the debt's moment said over the stage now, until the light moves
+ * on or the page cuts. `answer`: the gods' answer to the step just taken on their offer, until the next step.
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly answer: Answer | null };
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" };
 
 export type Model = {
@@ -142,6 +152,8 @@ export type Model = {
   readonly aim: number | null;
   readonly rest: { readonly heal: number } | null;
   readonly scene: number;
+  readonly said?: Said | null;
+  readonly answer?: Answer | null;
   readonly shell: ShellState;
 };
 
@@ -289,6 +301,8 @@ export const GLYPHS = [
   "rattled", "slowed", "closing", "strongbox", "dues", "grabbed", "roped", "whistled", "winded",
   // intents, by the parties' wants (packet section 4) and their acts
   "sack", "jaw", "broom", "bell", "burst", "whistle", "wheel", "hammer", "armour", "mend", "cue", "fee", "net", "sign", "heave",
+  // a hit by the party's want, each titled "Hit": a loot keeps the sack, a polish the broom, the penance the bell
+  "sack_hit", "broom_hit", "bell_hit",
   // the map: each kind of stop, and each spot's shape
   "fight", "hard", "stash", "shop", "boss", "stairs", "rail", "ledges", "bowl", "ramp", "gap", "floor",
 ] as const;

@@ -27,6 +27,11 @@ export function godsLine(act: number): string | null {
   return story.strings?.find((x) => x.path === `gods/offer/act-${act}`)?.text ?? null;
 }
 
+/** What the gods say to a gift taken or the offer walked past, in an act (the bible's `gods/taken/act-<n>`, `gods/refused/act-<n>`), or null. */
+export function godsAnswer(act: number, answer: "taken" | "refused"): string | null {
+  return story.strings?.find((x) => x.path === `gods/${answer}/act-${act}`)?.text ?? null;
+}
+
 /** The offer's gifts, each by its take key, in the game's order of the gifts; and Walk on's key where it is listed. */
 export function offerParts(offer: readonly HubView[]): { readonly gifts: readonly { readonly gift: Gift; readonly view: HubView }[]; readonly walk: ActionKey | null } {
   const gifts = offer.flatMap((h) => {
@@ -73,12 +78,17 @@ function GodsSay(props: { readonly line: string }) {
   );
 }
 
+/** What a debt costs, as a gift's tooltip says it beside the gift: the Bailiff, and the 720 that lets it go. */
+export const DEBT_PRICE = "If you bail while you owe, or at the boss, a Bailiff comes for it: while he stands the gift does not work, and beating him takes it away. A 720 lets the debt go, and the gift is yours.";
+
 /** One gift shown: the control that takes it. What it gives is rules words; its price is a crack of the debt, one more owed. */
 function GiftTile(props: { readonly gift: Gift; readonly view: HubView; readonly owed: Owed; readonly row: boolean }) {
   const h = props.view;
   const gives = h.gives ?? "";
   const already = props.owed.owed.length;
-  const tip = useTip({ title: `Take ${h.name}`, line: `${gives} You owe a debt for it${already === 0 ? "" : `, and ${already} already`}.`.trim() });
+  // The whole price, on the control that takes it (T7 r1 p1 fixer, 2026-12-15; the first-timer's found 6: the offer said
+  // "+1 debt" and nothing of the Bailiff a debt brings, who switches the gift off and takes it if beaten).
+  const tip = useTip({ title: `Take ${h.name}`, line: `${gives} You owe a debt for it${already === 0 ? "" : `, and ${already} already`}. ${DEBT_PRICE}`.trim() });
   return (
     <ActionButton
       actionKey={h.key as string}
@@ -93,14 +103,14 @@ function GiftTile(props: { readonly gift: Gift; readonly view: HubView; readonly
       <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0, alignItems: "flex-start" }}>
         <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
           {h.name}
-        </span>
+        </span>{" "}
         <span data-words="rules" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
           <RulesText text={gives} size={14} tips={true} />
-        </span>
-        {/* Its price: one debt more, which the engine's step holds the page to (B5.29-page-says). */}
+        </span>{" "}
+        {/* Its price: one debt more, which the engine's step holds the page to (B5.29-page-says); "+1" alone did not read cold. */}
         <span {...saysAttrs({ what: "gains", of: VALUE.debts, n: 1, on: [h.key as string] })} role="img" aria-label={h.price} style={{ display: "inline-flex", alignItems: "center", gap: 3, color: GODS_INK }}>
           <Glyph name="debt" size={18} />
-          <span className="display">+1</span>
+          <span className="display">+1 debt</span>
         </span>
       </span>
     </ActionButton>

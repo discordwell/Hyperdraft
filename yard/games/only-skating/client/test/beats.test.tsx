@@ -173,6 +173,15 @@ describe("a landing", () => {
     expect(beatsOf(land.laid, "pose")[0]).toEqual({ beat: "pose", who: FIG.hero, pose: "boneless", as: AS.trick });
   });
 
+  // The verifier's break M41 (T7 r1, 2026-12-15): a 540 posed as seven_twenty passed; the line above held no spin.
+  it("of a 540, a half turn short of a 720, takes the pose of the line's last trick", () => {
+    const p = plays(fightOf(game, fight("a1-first-boots"), [...STARTER, "three_sixty", "frontside_180"], { seed: SEED }), ["three_sixty", "frontside_180", "brace", "brace", "brace"], ["three_sixty", "frontside_180"]);
+    const land = take(p.state, "endTurn:land:2");
+    const spun = only(land.laid.filter((c) => isMech(c, LINE, LINE_EV.spun)), "spins");
+    expect(eventOf(spun)).toMatchObject({ n: 3 });
+    expect(beatsOf(land.laid, "pose")[0]).toEqual({ beat: "pose", who: FIG.hero, pose: "frontside_180", as: AS.trick });
+  });
+
   it("of a 720 takes the pose seven_twenty, then the gods' line holds before the Bailiff walks off (section 9, turn 3)", () => {
     const t3 = section9End(3);
     const landed = only(t3.laid.filter((c) => isMech(c, LINE, LINE_EV.landed)), "landings");

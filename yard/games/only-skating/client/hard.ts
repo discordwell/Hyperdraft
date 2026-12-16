@@ -29,6 +29,7 @@ export function hardLine(c: HardPack): string {
   const harder = fights && heals ? "Harder fights, and less healing after them." : fights ? "Harder fights." : heals ? "Less healing after fights." : null;
   const junk = c.cards[c.hardJunk];
   if (junk === undefined) throw new Error(`hard.ts: the pack has no card ${String(c.hardJunk)}, its Hard junk`);
-  const stays = junk.type === "junk" && junk.leaves === "never" ? "It does nothing and never leaves." : "It does nothing.";
-  return [harder, `You start with a ${junk.name} in your deck.`, stays].filter((s) => s !== null).join(" ");
+  // The cold read (T7 r1 fixer, 2026-12-15): "Pebble" and "never leaves" did not read cold; it is a card, and it stays.
+  const stays = junk.type === "junk" && junk.leaves === "never" ? "It does nothing and can't be removed." : "It does nothing.";
+  return [harder, `You start with a ${junk.name} card in your deck.`, stays].filter((s) => s !== null).join(" ");
 }

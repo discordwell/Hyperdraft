@@ -15,6 +15,7 @@
 // `standIn(art, pose)` returns an SVG with a view box and no size: art.tsx sizes it for the stage or the page.
 
 import { hashId } from "../../../packages/shell/src/art/seed.ts";
+import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import type { PartyId, StandIn } from "./shape.tsx";
 import { PALETTE as P } from "./skin.tsx";
@@ -376,37 +377,43 @@ const WRIGHT = (h: number): Person => ({
 
 const UNBENDING = (h: number, captain: boolean): Person => ({
   h,
-  wide: 0.13,
-  hem: 0.14,
-  hemAt: captain ? 0.08 : 0.2,
-  coat: P.slate,
-  shade: P.pencil,
+  wide: 0.15,
+  hem: 0.17,
+  hemAt: captain ? 0.2 : 0.26,
+  coat: P.concrete,
+  shade: P.concrete2,
   legs: P.concrete,
   feet: P.concrete,
   skin: P.concrete,
   ownHead: true,
   stiff: true,
-  // A pillar under a bell: tall narrow plates, slim sloping shoulders, a smooth bell helm with no face (LN281).
+  // A knight of plate under a bell, as the painted Unbending stands (char.unbending): a smooth bell helm with no face and
+  // its loop on top, a long tabard over the plate, the bell-headed hammer planted at its feet (LN281: no rounded
+  // shoulder plates, no grille, no backpack). The stand-in held its hammer head up over its helm, which read as a
+  // lampshade over a slab (the T7 verifier's finding 10, 2026-12-15).
   head: (f) => {
     const [x, y] = f.head;
     const r = f.hr * 1.15;
-    const ring = captain ? circle(x, y - r * 1.55, r * 0.28, P.concrete, 2.4) : "";
+    const ring = circle(x, y - r * 1.5, r * (captain ? 0.32 : 0.24), "none", 2.6);
     return ring + path(`M${n(x - r * 1.05)} ${n(y + r * 0.9)}q${n(r * 0.1)} ${n(-r * 0.3)} ${n(r * 0.18)} ${n(-r * 1)}q0 ${n(-r * 1.2)} ${n(r * 0.87)} ${n(-r * 1.2)}q${n(r * 0.87)} 0 ${n(r * 0.87)} ${n(r * 1.2)}q${n(r * 0.08)} ${n(r * 0.7)} ${n(r * 0.18)} ${n(r * 1)}z`, P.concrete) + flat([[x + f.face * r * 0.95, y + r * 0.85], [x + f.face * r * 0.2, y + r * 0.85], [x + f.face * r * 0.3, y - r * 0.6], [x + f.face * r * 0.75, y - r * 0.4]], P.concrete2);
   },
-  // Long vertical plates over the surplice.
+  // The tabard from the collar to below the knee, its folds; the plate's seams on the legs and the knee cops.
   over: (f) => {
     const x = f.fx;
     const y0 = f.shoulder - f.h * 0.01;
-    return path(`M${n(x - f.h * 0.12)} ${n(y0)}l${n(f.h * 0.02)} ${n(f.h * 0.3)}h${n(f.h * 0.2)}l${n(f.h * 0.02)} ${n(-f.h * 0.3)}z`, P.concrete, 2.6) + stroke(`M${n(x - f.h * 0.04)} ${n(y0 + 3)}v${n(f.h * 0.27)}M${n(x + f.h * 0.04)} ${n(y0 + 3)}v${n(f.h * 0.27)}`, K, 1.4);
+    const hem = f.fy - f.h * (captain ? 0.16 : 0.2);
+    const tabard = path(`M${n(x - f.h * 0.1)} ${n(y0)}h${n(f.h * 0.2)}l${n(f.h * 0.04)} ${n(hem - y0)}h${n(-f.h * 0.28)}z`, P.pencil, 2.6) + stroke(`M${n(x - f.h * 0.03)} ${n(y0 + f.h * 0.2)}l${n(-f.h * 0.02)} ${n(hem - y0 - f.h * 0.2)}M${n(x + f.h * 0.05)} ${n(y0 + f.h * 0.24)}l${n(f.h * 0.015)} ${n(hem - y0 - f.h * 0.24)}`, K, 1.4);
+    const knees = [-1, 1].map((s) => rect(x + s * f.h * 0.05 - f.h * 0.035, f.fy - f.h * 0.17, f.h * 0.07, f.h * 0.05, P.concrete2, 2)).join("");
+    return tabard + knees;
   },
-  // The bell-headed hammer, two hands on it: planted at rest, brought down in the attack.
+  // The bell-headed hammer, two hands on its pommel: planted head down at rest, swung over and brought down in the attack.
   holdFront: (f) => {
-    const a = f.pose === "attack" ? 120 : f.pose === "contact" ? 175 : f.pose === "hit" ? 200 : 178;
+    const a = f.pose === "attack" ? 120 : f.pose === "contact" ? 175 : f.pose === "hit" ? 200 : 2;
     const [b, t] = along(f, f.front, a, f.h * 0.62, f.h * 0.12);
-    const head = at(t[0], t[1], -f.face * a + 180, path("M-12 -2q0 -18 12 -18q12 0 12 18l3 8h-30z", P.verdigris, 2.6) + circle(0, 9, 3, K, 1.4), captain ? 1.25 : 1);
+    const head = at(t[0], t[1], -f.face * a, path("M-12 -2q0 -18 12 -18q12 0 12 18l3 8h-30z", P.verdigris, 2.6) + circle(0, 9, 3, K, 1.4), captain ? 1.25 : 1);
     return limb([b, t], P.concrete2, f.h * 0.022) + head;
   },
-  arms: { idle: [6, 6], attack: [110, 100], hit: [-30, -20], contact: [160, 150], defeat: [10, 10] },
+  arms: { idle: [22, 16], attack: [110, 100], hit: [-30, -20], contact: [160, 150], defeat: [10, 10] },
 });
 
 const ATTENDANT = (h: number, hold: (f: Frame) => string, capped = true): Person => ({
@@ -636,11 +643,11 @@ const MUMMER: Person = {
   over: (f) => [0, 1, 2].map((i) => flat([[f.fx - 8 + i * 9, f.shoulder + 14 + (i % 2) * 18], [f.fx - 3 + i * 9, f.shoulder + 22 + (i % 2) * 18], [f.fx - 8 + i * 9, f.shoulder + 30 + (i % 2) * 18], [f.fx - 13 + i * 9, f.shoulder + 22 + (i % 2) * 18]], P.verdigris)).join(""),
   // A slapstick: two flat laths that clap.
   holdFront: (f) => {
-    const a = f.pose === "attack" ? 120 : f.pose === "hit" ? 170 : 60;
+    const a = f.pose === "attack" ? 120 : f.pose === "hit" ? 170 : 30;
     const [b, t] = along(f, f.front, a, f.h * 0.34, f.h * 0.05);
     return limb([b, t], P.paper3, 7) + stroke(`M${n(b[0])} ${n(b[1])}L${n(t[0])} ${n(t[1])}`, K, 1.4);
   },
-  arms: { idle: [60, 100], attack: [130, -40], hit: [-30, 160] },
+  arms: { idle: [40, 70], attack: [130, -40], hit: [-30, 160] },
 };
 
 const OATHLESS: Person = {
@@ -733,7 +740,7 @@ function shrineWalker(pose: Pose): string {
   const hem = path(`M${n(fx - 62)} ${n(fy - 60)}h124l-8 -34h-108z`, P.verdigris);
   const chapel = rect(fx - 52, fy - 170, 104, 78, P.concrete) + flat([[fx - 50, fy - 168], [fx - 20, fy - 168], [fx - 20, fy - 94], [fx - 50, fy - 94]], P.concrete2) + rect(fx - 52, fy - 170, 104, 78, "none");
   const windows = [-30, 0, 30].map((dx) => path(`M${n(fx + dx - 7)} ${n(fy - 104)}v-34q7 -10 14 0v34z`, P.lemon, 2.2)).join("");
-  const roof = poly([[fx - 60, fy - 168], [fx, fy - 214], [fx + 60, fy - 168]], P.verdigris) + poly([[fx - 8, fy - 205], [fx, fy - 236], [fx + 8, fy - 205]], P.verdigris);
+  const roof = poly([[fx - 60, fy - 168], [fx, fy - 214], [fx + 60, fy - 168]], P.verdigris) + poly([[fx - 8, fy - 205], [fx, fy - 230], [fx + 8, fy - 205]], P.verdigris);
   const swing = pose === "attack" ? -22 : pose === "hit" ? 18 : 0;
   const wheel = (x: number, y: number): string => stroke(`M${n(x)} ${n(fy - 168)}V${n(y - 9)}`, K, 1.4) + circle(x, y, 9, P.concrete, 2.2) + circle(x, y, 2.5, K, 1);
   const hung = wheel(fx - 66 + swing * 0.3, fy - 140) + wheel(fx + 66 + swing * 0.3, fy - 132) + stroke(`M${n(fx - 54)} ${n(fy - 120)}l${n(-20 + swing)} 34`, K, 1.6) + path(`M${n(fx - 81 + swing)} ${n(fy - 86)}q7 12 14 0z`, P.lemon, 2) + circle(fx - 80 + swing, fy - 96, 4, P.paper, 1.4);
@@ -756,8 +763,15 @@ function payWagon(pose: Pose): string {
   const barrel = at(fx - 60 + recoil, fy - 158, -droop, rect(-110, -12, 120, 24, P.slate, 3, 4) + rect(-120, -15, 16, 30, P.slate, 3, 3) + rect(-10, -24, 46, 48, P.concrete2, 3, 6));
   const puff = pose === "attack" ? circle(fx - 196, fy - 160, 18, P.paper, 2.4) + circle(fx - 214, fy - 176, 12, P.paper, 2.2) + circle(fx - 212, fy - 142, 10, P.paper, 2) : "";
   const wheels = wrecked ? wheel(fx - 76, 46, 20) + at(fx + 120, fy - 18, 70, `<g transform="translate(${n(-fx - 76)} ${n(-fy + 46)})">${wheel(fx + 76, 46, 0)}</g>`) : wheel(fx - 76, 46, recoil) + wheel(fx + 76, 46, recoil);
-  const body = rot(tilt + (wrecked ? 8 : 0), fx + 100, fy - 10, barrel + hull + rivets + glow + box) + wheels + puff;
-  return figureSvg(360, `<g transform="translate(20 0)">${body}</g>`);
+  // The Levy's war wagon, not a box on wheels (the T7 verifier's finding 10, 2026-12-15): two poles with the Levy's
+  // pennants, a stack smoking paper, a ram of iron spikes toward her, the pay chests chained on its flank.
+  const pole = (x: number, ink: string): string => limb([[x, fy - 140], [x, fy - 224]], P.pencil, 3) + poly([[x, fy - 224], [x - 30, fy - 214], [x, fy - 204]], ink, 2.2);
+  const flags = pole(fx + 92, P.cobalt) + pole(fx + 112, P.lemon);
+  const stack = rect(fx - 30, fy - 176, 16, 38, P.slate, 2.6) + (wrecked ? "" : circle(fx - 22, fy - 186, 8, P.paper, 2) + circle(fx - 14, fy - 200, 6, P.paper, 1.8));
+  const ram = poly([[fx - 120, fy - 50], [fx - 146, fy - 40], [fx - 120, fy - 30]], P.concrete2, 2.4) + poly([[fx - 112, fy - 76], [fx - 138, fy - 66], [fx - 114, fy - 58]], P.concrete2, 2.4);
+  const chests = rect(fx + 20, fy - 104, 30, 22, P.lemon, 2.2, 2) + rect(fx + 56, fy - 104, 30, 22, P.lemon, 2.2, 2) + stroke(`M${n(fx + 14)} ${n(fy - 96)}h78`, P.pencil, 2.4);
+  const body = rot(tilt + (wrecked ? 8 : 0), fx + 100, fy - 10, flags + stack + barrel + hull + rivets + glow + chests + ram + box) + wheels + puff;
+  return figureSvg(400, `<g transform="translate(60 0)">${body}</g>`);
 }
 
 /** Scuff, if her finals were missing: a small girl in a rose parka on her board, facing right. */
@@ -803,28 +817,35 @@ const VELVET: Person = {
   feetDraw: (f, front, back) => stroke(`M${n(front[0] + f.face * 26)} ${n(f.fy)}H${n(back[0] - f.face * 26)}`, P.uv, 3) + path(`M${n(front[0] + f.face * 24)} ${n(f.fy - 12)}H${n(back[0] - f.face * 24)}`, K, 4),
 };
 
+/**
+ * A person's box: wide enough for what each holds out toward her at rest. At 160 the Provosts', the Sisters', the Owing's,
+ * the Licensed's, the Mummers', the Forewarned's and the Bailiff's props ran past its edge and the stage drew them cut
+ * (art/spans/measure.mjs, T7 r1 fixer, 2026-12-15).
+ */
+const PERSON_W = 220;
+
 /** Every figure the client may stand, by its art key's id (`enemy/<id>`, or `hero`, `player`, `mentor`, `villain`). */
 const FIGURES: Readonly<Record<string, FigureSpec>> = {
   // ---- the Levy (conscripts) ----
-  trooper: { w: 160, draw: (p) => figureSvg(160, person(LEVY({ h: 192 }), p, 80)) },
-  sergeant: { w: 160, draw: (p) => figureSvg(160, person({ ...LEVY({ h: 205, extra: stripes }), holdBack: orderPaper }, p, 80)) },
-  front_trooper: { w: 160, draw: (p) => figureSvg(160, person(LEVY({ h: 192, extra: blanket }), p, 80)) },
-  deep_trooper: { w: 160, draw: (p) => figureSvg(160, person({ ...LEVY({ h: 186, hold: crutch }), arms: { idle: [20, -10], attack: [70, -30] } }, p, 80)) },
+  trooper: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(LEVY({ h: 192 }), p, PERSON_W / 2)) },
+  sergeant: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person({ ...LEVY({ h: 205, extra: stripes }), holdBack: orderPaper }, p, PERSON_W / 2)) },
+  front_trooper: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(LEVY({ h: 192, extra: blanket }), p, PERSON_W / 2)) },
+  deep_trooper: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person({ ...LEVY({ h: 186, hold: crutch }), arms: { idle: [20, -10], attack: [70, -30] } }, p, PERSON_W / 2)) },
   // ---- the Provosts (officers) ----
-  provost: { w: 160, draw: (p) => figureSvg(160, person(PROVOST(200, false), p, 80)) },
-  marshal: { w: 160, draw: (p) => figureSvg(160, person(PROVOST(222, true), p, 80)) },
+  provost: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(PROVOST(200, false), p, PERSON_W / 2)) },
+  marshal: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(PROVOST(222, true), p, PERSON_W / 2)) },
   // ---- the Sisters of the Stair (nuns) ----
-  sister: { w: 160, draw: (p) => figureSvg(160, person(SISTER, p, 80)) },
+  sister: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(SISTER, p, PERSON_W / 2)) },
   // ---- the Wrights (priests) ----
-  wright: { w: 160, draw: (p) => figureSvg(160, person(WRIGHT(196), p, 80)) },
+  wright: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(WRIGHT(196), p, PERSON_W / 2)) },
   shrine_walker: { w: 320, draw: shrineWalker },
   // ---- the Unbending (knights) ----
-  knight: { w: 160, draw: (p) => figureSvg(160, person(UNBENDING(220, false), p, 80)) },
-  knight_captain: { w: 160, draw: (p) => figureSvg(160, person(UNBENDING(232, true), p, 80)) },
+  knight: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(UNBENDING(198, false), p, PERSON_W / 2)) },
+  knight_captain: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(UNBENDING(206, true), p, PERSON_W / 2)) },
   // ---- the Attendants (keepers) ----
-  attendant: { w: 160, draw: (p) => figureSvg(160, person(ATTENDANT(214, (f) => broom(f, f.pose === "attack" ? 120 : f.pose === "hit" ? 200 : 178)), p, 80)) },
-  crater_attendant: { w: 160, draw: (p) => figureSvg(160, person(ATTENDANT(214, (f) => ropePost(f.front[0], f.front[1] + 26) + stroke(`M${n(f.front[0])} ${n(f.front[1] - 8)}q${n(-f.face * 30)} 24 ${n(-f.face * 50)} 10`, P.plum, 6)), p, 80)) },
-  deep_attendant: { w: 160, draw: (p) => figureSvg(160, person(ATTENDANT(220, (f) => at(f.front[0], f.front[1], 0, path("M-8 0q8 -14 16 0v14q-8 6 -16 0z", P.paper, 2.2))), p, 80)) },
+  attendant: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(ATTENDANT(214, (f) => broom(f, f.pose === "attack" ? 120 : f.pose === "hit" ? 200 : 178)), p, PERSON_W / 2)) },
+  crater_attendant: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(ATTENDANT(214, (f) => ropePost(f.front[0], f.front[1] + 26) + stroke(`M${n(f.front[0])} ${n(f.front[1] - 8)}q${n(-f.face * 30)} 24 ${n(-f.face * 50)} 10`, P.plum, 6)), p, PERSON_W / 2)) },
+  deep_attendant: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(ATTENDANT(220, (f) => at(f.front[0], f.front[1], 0, path("M-8 0q8 -14 16 0v14q-8 6 -16 0z", P.paper, 2.2))), p, PERSON_W / 2)) },
   lord: { w: 280, draw: (p) => figureSvg(280, person(LORD, p, 140)) },
   // ---- the Greedyguts (brutes) ----
   brute: { w: 320, draw: (p) => brute(p, false) },
@@ -833,21 +854,21 @@ const FIGURES: Readonly<Record<string, FigureSpec>> = {
   crawler: { w: 320, draw: (p) => teeming(p, false, "crawler") },
   swarm_mother: { w: 320, draw: (p) => teeming(p, true, "swarm_mother") },
   // ---- the Owing (debtors), the Licensed, the Huntsman, the Mummers, the Oathless, the Forewarned, the Bailiffs ----
-  owing: { w: 160, draw: (p) => figureSvg(160, person(OWING, p, 80)) },
-  privateer: { w: 160, draw: (p) => figureSvg(160, person(PRIVATEER, p, 80)) },
-  huntsman: { w: 160, draw: (p) => figureSvg(160, person(HUNTSMAN, p, 80)) },
-  mummer: { w: 160, draw: (p) => figureSvg(160, person(MUMMER, p, 80)) },
-  oathless: { w: 160, draw: (p) => figureSvg(160, person(OATHLESS, p, 80)) },
-  seer: { w: 160, draw: (p) => figureSvg(160, person(SEER, p, 80)) },
-  bailiff: { w: 160, draw: (p) => figureSvg(160, person(BAILIFF, p, 80)) },
+  owing: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(OWING, p, PERSON_W / 2)) },
+  privateer: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(PRIVATEER, p, PERSON_W / 2)) },
+  huntsman: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(HUNTSMAN, p, PERSON_W / 2)) },
+  mummer: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(MUMMER, p, PERSON_W / 2)) },
+  oathless: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(OATHLESS, p, PERSON_W / 2)) },
+  seer: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(SEER, p, PERSON_W / 2)) },
+  bailiff: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(BAILIFF, p, PERSON_W / 2)) },
   // ---- the bosses' own ----
-  pay_wagon: { w: 360, draw: payWagon },
+  pay_wagon: { w: 400, draw: payWagon },
   // ---- her side, if their finals were missing ----
-  player: { w: 160, draw: (p) => figureSvg(160, person(SCUFF, p, 80, 1)) },
-  mentor: { w: 160, draw: (p) => figureSvg(160, person(WHEELS, p, 80, 1)) },
-  villain: { w: 160, draw: (p) => figureSvg(160, person(VELVET, p, 80)) },
+  player: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(SCUFF, p, PERSON_W / 2, 1)) },
+  mentor: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(WHEELS, p, PERSON_W / 2, 1)) },
+  villain: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(VELVET, p, PERSON_W / 2)) },
   // The armoured knights' painted id, drawn as the Sentry if its final were missing.
-  unbending: { w: 160, draw: (p) => figureSvg(160, person(UNBENDING(220, false), p, 80)) },
+  unbending: { w: PERSON_W, draw: (p) => figureSvg(PERSON_W, person(UNBENDING(198, false), p, PERSON_W / 2)) },
 };
 
 /** The figure an art key names (`hero`, `player`, `enemy/<id>`, `person/<id>`, `char/<id>`), or null. */
@@ -891,22 +912,51 @@ function skyline(act: number, w: number, top: number, seed: string): string {
     out += rect(w * 0.6, top * 0.74, w * 0.22, top * 0.18, P.cyan, 3);
     for (let i = 0; i < 9; i++) out += rect(w * (0.05 + i * 0.11), top * 0.8, w * 0.012, top * 0.18, P.lemon, 2);
     out += stroke(Array.from({ length: 8 }, (_, i) => `M${n(w * (0.056 + i * 0.11))} ${n(top * 0.82)}q${n(w * 0.055)} ${n(top * 0.1)} ${n(w * 0.11)} 0`).join(""), P.plum, 5);
-  } else {
-    // The city: a cold cobalt haze, a paper searchlight, spires and bell towers in pale stone with verdigris caps and lemon windows.
-    out += `<rect width="${w}" height="${n(top)}" fill="${P.cobalt}"/>`;
-    out += flat([[w * 0.55, 0], [w * 0.62, 0], [w * 0.2, top * 0.6], [w * 0.16, top * 0.55]], P.paper);
-    const towers = 9;
-    for (let i = 0; i < towers; i++) {
-      const cx = w * ((i + 0.5) / towers) + (((h >>> i) % 11) - 5) * w * 0.004;
-      const tw = w * (0.04 + ((h >>> (i + 3)) % 4) * 0.008);
-      const th = top * (0.4 + ((h >>> (i + 7)) % 5) * 0.08);
-      out += rect(cx - tw / 2, top - th, tw, th, P.concrete, 3);
-      out += poly([[cx - tw / 2 - 2, top - th], [cx, top - th - tw * 1.4], [cx + tw / 2 + 2, top - th]], P.verdigris, 3);
-      out += path(`M${n(cx - tw * 0.18)} ${n(top - th * 0.35)}v${n(-th * 0.25)}q${n(tw * 0.18)} ${n(-tw * 0.3)} ${n(tw * 0.36)} 0v${n(th * 0.25)}z`, P.lemon, 2);
-    }
-    out += rect(0, top * 0.84, w, top * 0.16, P.concrete2, 3);
-    for (let i = 0; i < 24; i++) out += path(`M${n((i + 0.2) * (w / 24))} ${n(top)}v${n(-top * 0.1)}q${n(w / 96)} ${n(-top * 0.05)} ${n(w / 48)} 0v${n(top * 0.1)}`, P.keyDeep, 1.5);
+  } else out += cathedralCity(w, top, h);
+  return out;
+}
+
+/**
+ * Act 1's place, the cathedral city (LN314 finding 3): a cold cobalt haze and a paper searchlight over a crowd of slender
+ * spires in pale stone, each with its tall verdigris needle, and the cathedral in their middle, its two towers either
+ * side of a rose window over a pointed door; two bell towers with lemon windows; the old wall along the foot. The
+ * squat towers it was drawn with before read as a row of houses once the run page's band flattened them (the T7
+ * verifier's finding 12, 2026-12-15). Drawn at its own height, never scaled flat.
+ */
+function cathedralCity(w: number, top: number, seed: number): string {
+  let out = `<rect width="${w}" height="${n(top)}" fill="${P.cobalt}"/>`;
+  out += flat([[w * 0.55, 0], [w * 0.6, 0], [w * 0.24, top * 0.7], [w * 0.2, top * 0.64]], P.paper);
+  const foot = top * 0.86;
+  // A spire: a slender stone shaft, a lemon lancet, a verdigris needle three widths tall.
+  const spire = (cx: number, sw: number, sh: number): string =>
+    rect(cx - sw / 2, foot - sh, sw, sh, P.concrete, 2.4) + poly([[cx - sw / 2 - 1, foot - sh], [cx, foot - sh - sw * 3.2], [cx + sw / 2 + 1, foot - sh]], P.verdigris, 2.4) + path(`M${n(cx - sw * 0.18)} ${n(foot - sh * 0.45)}v${n(-sh * 0.22)}q${n(sw * 0.18)} ${n(-sw * 0.4)} ${n(sw * 0.36)} 0v${n(sh * 0.22)}z`, P.lemon, 1.6);
+  const count = Math.max(10, Math.round(w / 70));
+  for (let i = 0; i < count; i++) {
+    const cx = w * ((i + 0.5) / count) + (((seed >>> i % 24) % 9) - 4) * w * 0.002;
+    if (Math.abs(cx - w * 0.5) < w * 0.11) continue;
+    const sw = Math.max(8, w * (0.011 + ((seed >>> (i + 3) % 24) % 4) * 0.003));
+    out += spire(cx, sw, top * (0.3 + ((seed >>> (i + 7) % 24) % 5) * 0.06));
   }
+  // Two bell towers, square, a dome of verdigris each.
+  for (const x of [0.3, 0.71]) {
+    const bw = w * 0.034;
+    const bh = top * 0.5;
+    const cx = w * x;
+    out += rect(cx - bw / 2, foot - bh, bw, bh, P.concrete2, 2.4) + path(`M${n(cx - bw / 2)} ${n(foot - bh)}q${n(bw / 2)} ${n(-bw * 0.9)} ${n(bw)} 0z`, P.verdigris, 2.4) + path(`M${n(cx - bw * 0.22)} ${n(foot - bh * 0.6)}v${n(-bh * 0.22)}q${n(bw * 0.22)} ${n(-bw * 0.3)} ${n(bw * 0.44)} 0v${n(bh * 0.22)}z`, P.lemon, 1.6);
+  }
+  // The cathedral: two towers either side of the nave's gable, its rose window and its door.
+  const c = w * 0.5;
+  const nave = w * 0.12;
+  const tw = w * 0.024;
+  const rose = Math.min(nave * 0.2, top * 0.12);
+  out += spire(c - nave / 2 - tw / 2, tw, top * 0.74) + spire(c + nave / 2 + tw / 2, tw, top * 0.74);
+  out += poly([[c - nave / 2, foot], [c - nave / 2, foot - top * 0.42], [c, foot - top * 0.66], [c + nave / 2, foot - top * 0.42], [c + nave / 2, foot]], P.concrete, 2.6);
+  out += circle(c, foot - top * 0.4, rose, P.lemon, 2.4) + stroke(`M${n(c - rose)} ${n(foot - top * 0.4)}h${n(2 * rose)}M${n(c)} ${n(foot - top * 0.4 - rose)}v${n(2 * rose)}`, K, 1.6);
+  out += path(`M${n(c - nave * 0.1)} ${n(foot)}v${n(-top * 0.12)}q${n(nave * 0.1)} ${n(-top * 0.1)} ${n(nave * 0.2)} 0v${n(top * 0.12)}z`, P.keyDeep, 2);
+  // The old wall along the foot, its battlements.
+  out += rect(0, foot, w, top - foot, P.concrete2, 2.4);
+  const merlons = Math.max(12, Math.round(w / 64));
+  for (let i = 0; i < merlons; i++) out += rect((i + 0.2) * (w / merlons), foot - top * 0.04, (w / merlons) * 0.5, top * 0.04, P.concrete2, 1.6);
   return out;
 }
 
@@ -918,12 +968,66 @@ function plate(act: number, seed: string): string {
   return pictureSvg(w, h, skyline(act, w, top, seed) + `<rect y="${n(top)}" width="${w}" height="${n(h - top)}" fill="${P.key}"/>` + stroke(`M0 ${n(h * 0.72)}H${w}`, P.pencil, 3));
 }
 
-/** A picture of a scene: the act's place, the dark ground, and Scuff small on it, rolling right. */
+/**
+ * Who stands for a speaker of the story's cast in a scene's picture: the figure drawn for that person or party here.
+ * The dark gods are never drawn (they speak from the dark). A cast member with no figure is left out.
+ */
+export const CAST_FIGURE: Readonly<Record<string, string>> = {
+  mentor: "mentor",
+  villain: "villain",
+  floater: "villain",
+  chaser: "sergeant",
+  "boss-1": "marshal",
+  "boss-2": "cook",
+  "boss-3": "lord",
+  sweeper: "attendant",
+  ranker: "trooper",
+  priest: "wright",
+  nun: "sister",
+  marshal: "marshal",
+  deputy: "provost",
+  plated: "knight",
+  scout: "brute",
+  raider: "privateer",
+  restless: "owing",
+  hunter: "huntsman",
+  clown: "mummer",
+  turncoat: "oathless",
+  seer: "seer",
+  taker: "bailiff",
+};
+
+/** The figures who speak in a scene of the story, by its key, in the order they first speak: at most three. */
+export function sceneSpeakers(key: string): readonly string[] {
+  const scene = story.scenes.find((x) => x.key === key);
+  if (scene === undefined) return [];
+  const lines = [...(scene.opening === undefined ? [] : [scene.opening]), ...(scene.lines ?? []), ...(scene.close === undefined ? [] : [scene.close])];
+  const ids = lines.filter((l) => l.text !== "").flatMap((l) => (CAST_FIGURE[l.by] === undefined ? [] : [CAST_FIGURE[l.by]!]));
+  return [...new Set(ids)].slice(0, 3);
+}
+
+/** A figure drawn into a picture with its feet at (x, feet), `h` tall: its own drawing, faced as its stand-in faces. */
+function figureAt(id: string, x: number, feet: number, h: number): string {
+  const f = FIGURES[id];
+  if (f === undefined) return "";
+  const w = (f.w * h) / 240;
+  return f.draw("idle").replace(/^<svg xmlns="[^"]*"/, `<svg x="${n(x - w / 2)}" y="${n(feet - h)}" width="${n(w)}" height="${n(h)}"`);
+}
+
+/**
+ * A picture of a scene: the act's place, the dark ground, Scuff on it, and each one who speaks in it standing across
+ * from her (T7 r1 p1 fixer, 2026-12-15; the lookers' found 5, 7 and 9: a1-home's Velvet and Wheels, a1-mid's Attendant
+ * and Lord Alabaster were named and never drawn). The dark gods speak from the dark and are not drawn.
+ */
 function scenePicture(act: number, seed: string): string {
   const w = 1600;
   const h = 900;
-  const x = 300 + (hashId(seed) % 900);
-  return pictureSvg(w, h, skyline(act, w, h * 0.45, seed) + `<rect y="${n(h * 0.45)}" width="${w}" height="${n(h * 0.55)}" fill="${P.key}"/>` + at(x, h * 0.72 - 236 * 1.3, 0, person(SCUFF, "idle", 0, 1), 1.3));
+  const feet = h * 0.72;
+  const key = seed.startsWith("scene/") ? seed.slice("scene/".length) : "";
+  const who = sceneSpeakers(key);
+  const x = who.length === 0 ? 300 + (hashId(seed) % 900) : 360;
+  const people = who.map((id, i) => figureAt(id, 760 + i * 320, feet, 330)).join("");
+  return pictureSvg(w, h, skyline(act, w, h * 0.45, seed) + `<rect y="${n(h * 0.45)}" width="${w}" height="${n(h * 0.55)}" fill="${P.key}"/>` + at(x, feet - 236 * 1.3, 0, person(SCUFF, "idle", 0, 1), 1.3) + people);
 }
 
 /** A page of the zine: paper, its gutter, old pencil lines. */
@@ -951,7 +1055,9 @@ function introZine(): string {
   const digits = `<text x="${n(w * 0.785)}" y="${n(h * 0.66)}" transform="rotate(-62 ${n(w * 0.785)} ${n(h * 0.66)})" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="${n(h * 0.09)}" fill="${P.rose}">720</text>`;
   const notes = stroke(`M${n(w * 0.27)} ${n(h * 0.4)}h${n(w * 0.18)}M${n(w * 0.27)} ${n(h * 0.46)}h${n(w * 0.15)}M${n(w * 0.27)} ${n(h * 0.52)}h${n(w * 0.17)}M${n(w * 0.27)} ${n(h * 0.58)}h${n(w * 0.12)}`, P.pencil, 3);
   const hands = ellipse(w * 0.2, h * 0.72, 36, 22, P.paper) + ellipse(w * 0.8, h * 0.72, 36, 22, P.paper);
-  return pictureSvg(w, h, `<rect width="${w}" height="${h}" fill="${P.key}"/>` + shelf + counter + pages + pool + digits + notes + hands);
+  // Wheels, who speaks over it, behind her counter at the right (the rules looker's found 5: she was first drawn at the stash).
+  const wheels = figureAt("mentor", w * 0.9, h * 0.9, h * 0.62);
+  return pictureSvg(w, h, `<rect width="${w}" height="${h}" fill="${P.key}"/>` + shelf + wheels + counter + pages + pool + digits + notes + hands);
 }
 
 /** The intro's third picture: the whole road as a page of the zine, blots of ink in its margins with DON'T written over each. */
@@ -965,12 +1071,17 @@ function introRoad(): string {
   return zinePage(w, h, "intro-road", road + pool + city + blot(w * 0.1, h * 0.16, 1.3) + blot(w * 0.9, h * 0.8, 1.1) + blot(w * 0.62, h * 0.12, 0.9));
 }
 
-/** The zine's double page an act is travelled on (RunMap's backdrop): the act's skyline along the top, old pencil streets. */
-function mapPage(act: number): string {
-  const w = 1600;
-  const h = 1000;
-  const sky = `<g transform="translate(0 0) scale(1 0.5)" opacity="0.9">${skyline(act, w, h * 0.28, `map-${act}`)}</g>`;
-  return zinePage(w, h, `map-${act}`, sky);
+/** The share of the map's page its skyline's band takes, over the stops (grid.tsx keeps its stops under it). */
+export const MAP_SKY = 0.15;
+
+/**
+ * The zine's double page an act is travelled on (RunMap's backdrop), drawn at the page's own size: the act's skyline
+ * along the top at its own height, old pencil streets under it. Drawn at a fixed size and sliced to the page's shape,
+ * the band was cut off a wide page (the map over the gods' offer) and flattened on the rest (the T7 verifier's finding
+ * 12, 2026-12-15).
+ */
+export function mapPage(act: number, w = 1600, h = 1000): string {
+  return zinePage(w, h, `map-${act}`, `<g opacity="0.92">${skyline(act, w, h * MAP_SKY, `map-${act}`)}</g>`);
 }
 
 /** A card's picture: Scuff doing the trick's kind over the act's inks. */
@@ -992,14 +1103,30 @@ function cardPicture(id: string): string {
 }
 
 /** A board part by what its name says: bearings, wheels, trucks, grip tape, a deck or a kicktail, pads, a receipt. */
+/**
+ * What a part is made of, by the first word of its name, drawn on its class's shape: two bearings, two decks, two
+ * of anything were one picture (T7 r1 p1 fixer, 2026-12-15; the screen looker's found 9: Marble and Bell-Metal Bearings
+ * offered side by side as twins).
+ */
+function material(id: string): { readonly ink: string; readonly mark: string } {
+  if (id.startsWith("marble")) return { ink: P.paper, mark: stroke("M30 36q10 8 6 18t10 16M58 30q-4 12 8 20", P.pencil, 2) };
+  if (id.startsWith("bell")) return { ink: P.lemon, mark: path("M42 40h16l-2 -3v-6a6 6 0 0 0 -12 0v6z", P.lemon, 2) };
+  if (id.startsWith("hook")) return { ink: P.concrete, mark: stroke("M50 30v16a8 8 0 1 1 -8 8", K, 3) };
+  if (id.startsWith("shrine")) return { ink: P.verdigris, mark: path("M44 52v-8a6 6 0 0 1 12 0v8z", P.paper, 2) };
+  if (id.startsWith("patchwork")) return { ink: P.concrete, mark: rect(26, 42, 14, 10, P.rose, 1.5) + rect(52, 44, 16, 9, P.cobaltLight, 1.5) };
+  if (id.startsWith("cracked")) return { ink: P.concrete2, mark: "" };
+  return { ink: P.silver, mark: "" };
+}
+
 function partPicture(id: string): string {
   const s = 100;
+  const m = material(id);
   let body: string;
-  if (/bearings/.test(id)) body = circle(50, 50, 34, P.silver) + circle(50, 50, 16, P.paper3) + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => circle(50 + Math.cos((i * 45) * DEG) * 25, 50 + Math.sin((i * 45) * DEG) * 25, 5, P.paper, 2)).join("");
+  if (/bearings/.test(id)) body = circle(50, 50, 34, m.ink) + circle(50, 50, 16, P.paper3) + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => circle(50 + Math.cos((i * 45) * DEG) * 25, 50 + Math.sin((i * 45) * DEG) * 25, 5, P.paper, 2)).join("") + m.mark;
   else if (/wheels/.test(id)) body = circle(36, 52, 24, P.paper3) + circle(36, 52, 8, P.concrete2) + circle(66, 48, 24, P.paper) + circle(66, 48, 8, P.concrete2);
   else if (/trucks/.test(id)) body = path("M14 46h72l-8 12h-56z", P.concrete) + rect(42, 30, 16, 18, P.concrete2) + circle(16, 64, 10, P.paper) + circle(84, 64, 10, P.paper);
   else if (/grip/.test(id)) body = path("M18 22h64v56h-64z", P.slate) + Array.from({ length: 12 }, (_, i) => `<circle cx="${26 + (i % 4) * 16}" cy="${32 + Math.floor(i / 4) * 16}" r="1.8" fill="${P.paper3}"/>`).join("");
-  else if (/deck|kicktail|nose/.test(id)) body = path("M10 60q0 -20 20 -20h40q20 0 20 20z", /brass/.test(id) ? P.lemon : P.concrete) + crack(30, 44, 70, 58, id, /cracked/.test(id) ? 0.8 : 0);
+  else if (/deck|kicktail|nose/.test(id)) body = path("M10 60q0 -20 20 -20h40q20 0 20 20z", /brass/.test(id) ? P.lemon : m.ink) + crack(30, 44, 70, 58, id, /cracked/.test(id) ? 0.8 : 0) + m.mark;
   else if (/pads/.test(id)) body = path("M30 20h40q8 30 0 60h-40q-8 -30 0 -60z", P.concrete) + stroke("M30 40h40M30 60h40", K, 2);
   else if (/receipt/.test(id)) body = path("M30 14h40v72l-6 -5l-7 5l-7 -5l-7 5l-7 -5l-6 5z", P.paper) + stroke("M38 28h24M38 38h24M38 48h18", P.pencil, 2) + crack(52, 58, 64, 74, id, 0.5);
   else body = circle(50, 50, 30, P.concrete);

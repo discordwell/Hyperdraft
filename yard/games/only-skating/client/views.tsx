@@ -17,19 +17,22 @@ import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { ActionButton, TipButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { BAR_H, RunBar } from "./bar.tsx";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { ZineMap, layerOf, stopsOpen } from "./grid.tsx";
-import { Offer, godsLine } from "./offer.tsx";
+import { Offer, godsAnswer, godsLine } from "./offer.tsx";
 import type { Model, Shape, SkateObs } from "./shape.tsx";
 import { ART, FIG, VALUE, ZONE, offerOf, pageObs, readHub } from "./shape.tsx";
+import { canvasOf, darkKey } from "./art.tsx";
 import { faceOf, sceneOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -84,7 +87,10 @@ function BandOffer(props: Props & { readonly o: SkateObs | null }) {
   const o = props.o;
   if (o === null || bandOf(o) === undefined) return null;
   const { w, h } = props.box.size;
-  return <Offer offer={offerOf(o)} owed={o.owed} rect={{ x: 2 * PAD, y: h - PAD - OFFER_BAND, w: w - 4 * PAD, h: OFFER_BAND }} say={godsLine(o.run.act)} />;
+  // After a gift is taken with the offer still open, the gods answer it (the rules looker's found 9: their answers were
+  // written and never shown); else they make the offer.
+  const answer = props.model.answer ?? null;
+  return <Offer offer={offerOf(o)} owed={o.owed} rect={{ x: 2 * PAD, y: h - PAD - OFFER_BAND, w: w - 4 * PAD, h: OFFER_BAND }} say={(answer === null ? null : godsAnswer(o.run.act, answer)) ?? godsLine(o.run.act)} />;
 }
 
 /** Every legal action a page draws no other control for, each a button with its plain word. */
@@ -119,7 +125,8 @@ function Offered(props: { readonly cards: readonly { readonly face: CardFaceView
       {props.cards.map((c) => (
         <span key={c.uid} className="col" style={{ alignItems: "center", gap: 4 }}>
           <ActionButton actionKey={c.key} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
-            <Card face={faceOf(c.face, c.uid)} w={size.w} h={size.h} zone={props.zone} tips />
+            {/* No kind word: a trick said ATTACK on the reward and nothing in the hand (the rules looker's found 2). */}
+            <Card face={faceOf(c.face, c.uid)} w={size.w} h={size.h} zone={props.zone} tips kindWord={false} />
           </ActionButton>
           {c.price !== undefined && <Price n={c.price} on={c.key} />}
         </span>
@@ -225,6 +232,40 @@ function Choice(props: { readonly k: ActionKey; readonly glyph: string; readonly
 
 // ---- after a fight: the reward, and the offer beside it ----------------------------------------------------------------------
 
+/** The stash's two people, each by its painted pose, the share of the home's height it stands, and its side. */
+const HOME_PEOPLE = [
+  { id: "mentor", pose: "idle", tall: 0.62, side: "left" },
+  { id: "villain", pose: "sit", tall: 0.56, side: "right" },
+] as const;
+
+/**
+ * The opening stash under the rail, Act 1's home (`ART.home`; `compose:home`): its plate under the bar with the dark
+ * ground laid over (LN314), Wheels standing at its left and Velvet sitting on his rail at its right, each the art run's
+ * final, their feet on the ground over the gods' band; the parts, Leave and the offer stand on it. A picture, never a
+ * control. The page was a flat panel, the plate and both of them drawn by no view (the T7 verifier's finding 2,
+ * 2026-12-15). Each person is held to the room beside the parts, so neither stands behind them at 1024 wide.
+ */
+export function Home(props: { readonly rect: Rect; readonly feet: number; readonly middle: number }) {
+  const r = props.rect;
+  const side = Math.max(0, (r.w - props.middle) / 2 - PAD);
+  return (
+    <div data-region="home" aria-hidden="true" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, overflow: "hidden", pointerEvents: "none" }}>
+      <Art artKey={darkKey(ART.home)} w={r.w} h={r.h} fit="cover" />
+      {HOME_PEOPLE.map((p) => {
+        const c = canvasOf(p.id);
+        if (c === null) return null;
+        const h = Math.round(Math.min(props.feet * p.tall, (side * c[1]) / c[0]));
+        const w = Math.round((h * c[0]) / c[1]);
+        return (
+          <div key={p.id} data-person={p.id} style={{ position: "absolute", top: props.feet - h, width: w, height: h, ...(p.side === "left" ? { left: PAD } : { right: PAD }) }}>
+            <Art artKey={`char/${p.id}/${p.pose}`} w={w} h={h} fit="contain" />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function Reward(props: Props) {
   const m = props.model;
   const o = pageObs(m);
@@ -234,11 +275,23 @@ function Reward(props: Props) {
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
   const relics = choice !== null && choice.choice !== "card" ? choice.options : [];
   const band = bandOf(o);
+  const body = under(props, band === undefined ? {} : { bottom: band });
+  // The run's opening stash is drawn at home: the stash under the rail with its two people (`Home`).
+  const home = o?.screen.view === "reward" && o.screen.opening === true && relics.length > 0;
+  const { w, h } = props.box.size;
   return (
     <>
+      {home && <Home rect={{ x: 0, y: BAR_H, w, h: h - BAR_H }} feet={body.y + body.h - BAR_H} middle={relics.length * offerWidth(relics.length) + (relics.length - 1) * 18} />}
       <Bar {...props} />
-      <Body region="reward" rect={under(props, band === undefined ? {} : { bottom: band })}>
+      <Body region="reward" rect={body}>
         {choice?.choice === "card" && <Offered zone={ZONE.reward} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
+        {/* A Stash met on the map is titled so: after a fight on a one-way road it read as the fight's reward (the first-timer's found 13). */}
+        {choice?.choice === "prizeRelic" && !home && (
+          <h2 data-region="stash-title" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, fontSize: "var(--fs-xl)" }}>
+            <Glyph name="stash" size={28} />
+            {STASH_WORD}
+          </h2>
+        )}
         {/* A part offered (a hard fight's, a boss's, a Stash's two): its picture, name and what it does, the button that takes it. */}
         {relics.length > 0 && (
           <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
@@ -278,8 +331,10 @@ function Shop(props: Props) {
   const remove = (uid: number) => removes.find((l) => l.action.t === "removeCard" && l.action.card === uid)?.key ?? null;
   const f = o?.screen.view === "fence" ? o.screen : null;
   const r = under(props);
-  // The deck taken out from scrolls in the room the cards for sale, its price and Leave leave it.
-  const deckH = Math.max(SMALL.h + 16, r.h - (SHOP_CARD.h + 30) - 30 - 48 - 3 * 18 - 24);
+  // The deck taken out from scrolls in the room the cards for sale, its price and Leave leave it, and the line that says a
+  // removal ends the visit where it does (at 1024 by 768 it pushed the deck's last row under the window's foot).
+  const ends = o !== null && f !== null && !f.removalUsed && removalEnds(f, o.run.gold);
+  const deckH = Math.max(SMALL.h + 16, r.h - (SHOP_CARD.h + 30) - 30 - 48 - 3 * 18 - 24 - (ends ? ENDS_H : 0));
   return (
     <>
       <Bar {...props} />
@@ -299,7 +354,7 @@ function Shop(props: Props) {
         {/* A card of the deck taken out for coin: the deck drawn small, each card the button that removes it. */}
         {o !== null && f !== null && !f.removalUsed && (
           <div className="col" style={{ alignItems: "center", gap: 6 }}>
-            <RemovalPrice n={f.removalPrice} ends={removalEnds(f, o.run.gold)} on={removes.map((l) => l.key)} />
+            <RemovalPrice n={f.removalPrice} ends={ends} on={removes.map((l) => l.key)} />
             <Offered zone={ZONE.remove} size={SMALL} width={SMALL_ROW} style={{ maxHeight: deckH, overflowY: "auto" }} cards={o.run.deck.map((c) => ({ face: c, key: remove(c.uid), uid: c.uid }))} />
           </div>
         )}
@@ -309,16 +364,40 @@ function Shop(props: Props) {
   );
 }
 
+/** The room "Ends your visit" takes under a removal's price. */
+const ENDS_H = 24;
+
+/** A part for sale's tile: its width, and the room its name has beside its picture (168 less padding, picture and gap). */
+export const PART_TILE = { w: 168, text: 168 - 20 - 48 - 8 } as const;
+/**
+ * The widest a capital of the display face runs, in ems with its tracking: Arial Narrow's about 0.58 (the cut name's
+ * eight letters filled 92 px at 20), the Arial it falls back to about 0.72.
+ */
+export const DISPLAY_EM = 0.74;
+/** A part's name at its size in the tile, in px. */
+const PART_NAME_PX = 16;
+
+/**
+ * A part's name size in its tile: its longest word whole on one line (T7 r1 p1 fixer, 2026-12-15; L140, the lookers'
+ * found 3 and 1: PATCHWORK DECK read "PATCHWOR" at the cart, a word too long for the tile cut at its edge).
+ */
+export function partNamePx(name: string): number {
+  const longest = Math.max(1, ...name.split(/\s+/).map((x) => x.length));
+  return Math.min(PART_NAME_PX, Math.floor(PART_TILE.text / (longest * DISPLAY_EM)));
+}
+
 /** A part for sale: its picture, name and price, the button that buys it; what it does when pointed at. */
 function PartForSale(props: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number; readonly k: ActionKey | null }) {
   const tip = useTip({ title: `${props.name}: ${props.price} coin`, line: props.text });
   return (
-    <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-part": props.relic }} style={{ width: 168, display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
+    <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-part": props.relic }} style={{ width: PART_TILE.w, display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
       <span aria-hidden="true" style={{ width: 48, height: 48, flex: "none" }}>
         <Art artKey={ART.part(props.relic)} w={48} h={48} fit="contain" />
       </span>
-      <span className="col" style={{ gap: 2, alignItems: "flex-start" }}>
-        <span className="display">{props.name}</span>
+      <span className="col" style={{ gap: 2, alignItems: "flex-start", minWidth: 0 }}>
+        <span className="display" data-part-name="" style={{ fontSize: partNamePx(props.name), lineHeight: 1.1 }}>
+          {props.name}
+        </span>{" "}
         <Price n={props.price} on={props.k} />
       </span>
     </ActionButton>
@@ -369,13 +448,36 @@ function Fix(props: Props) {
 
 // ---- the end of the run -----------------------------------------------------------------------------------------------------
 
+/** A Stash's word, the page key's (the bible's `page/key/stash`). */
+const STASH_WORD = story.strings?.find((x) => x.path === "page/key/stash")?.text ?? "Stash";
+
+/** What Wheels says over a run lost (the bible's `loss/line`, story 8.5: she picks up the zine), or null. */
+export const LOSS_LINE: string | null = story.strings?.find((x) => x.path === "loss/line")?.text ?? null;
+const MENTOR = story.cast.find((c) => c.id === "mentor")?.name ?? "Wheels";
+
+/**
+ * The end of the run: the act's own place on its dark ground behind it, and on a loss Wheels's line from the story
+ * (T7 r1 p1 fixer, 2026-12-15; the lookers' found 8 and 16: a bare "You lost" on slate). The title and new-run pages
+ * are the shell's (ask T7-front-pages).
+ */
 function Ending(props: Props) {
   const o = pageObs(props.model);
   const won = o?.screen.view === "over" && o.screen.result === "won";
+  const { w, h } = props.box.size;
   return (
-    <Body region="ending" rect={{ x: 0, y: 0, w: props.box.size.w, h: props.box.size.h }}>
-      <h1 style={{ fontSize: "var(--fs-title)" }}>{won ? "WON" : "LOST"}</h1>
-      <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })}>
+    <Body region="ending" rect={{ x: 0, y: 0, w, h }}>
+      <div data-region="ending-picture" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+        <Art artKey={ART.plate(o?.run.act ?? 1)} w={w} h={h} fit="cover" />
+        {/* The page's own ground laid over it, so its words read as they did on the bare page. */}
+        <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
+      </div>
+      <h1 style={{ position: "relative", fontSize: "var(--fs-title)" }}>{won ? "You won" : "You lost"}</h1>
+      {!won && LOSS_LINE !== null && (
+        <div style={{ position: "relative" }}>
+          <Captions lines={[{ by: MENTOR, text: LOSS_LINE }]} words="story" />
+        </div>
+      )}
+      <TipButton words={{ title: "Title", line: won ? "Back to the title. The run is won." : "Back to the title, to start again." }} data-control="to-title" data-move-on="title" onClick={() => props.send({ kind: "title" })} style={{ position: "relative" }}>
         TITLE
       </TipButton>
     </Body>

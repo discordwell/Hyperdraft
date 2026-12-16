@@ -23,7 +23,7 @@ import { game } from "../content/index.ts";
 import type { Look } from "./shape.tsx";
 import { ART, SEVEN_TWENTY } from "./shape.tsx";
 import { GROUND, PALETTE } from "./skin.tsx";
-import { BOSS_POSES, FIGURE_POSES, figureId, posesOf, standIn, standInOrMissing } from "./standins.tsx";
+import { BOSS_POSES, FIGURE_POSES, figureId, mapPage, posesOf, standIn, standInOrMissing } from "./standins.tsx";
 
 // ---- the finals ---------------------------------------------------------------------------------------------------------
 
@@ -137,6 +137,9 @@ const heroArt = (key: string): boolean => key === "hero" || key === HERO_ART;
 type FinalsManifest = { readonly characters: Readonly<Record<string, { readonly canvas: readonly [number, number] }>> };
 const MANIFEST: FinalsManifest | undefined = Object.values(import.meta.glob<FinalsManifest>("../../../../art-runs/yard-only-skating/final/hot-rose/manifest.json", { eager: true, import: "default" }))[0];
 
+/** A painted figure's canvas in its own file's pixels (every pose of it the same), or null for one the art run has not painted. */
+export const canvasOf = (id: string): readonly [number, number] | null => MANIFEST?.characters[id]?.canvas ?? null;
+
 /** Her painted pop's own bytes, for the 720 drawn round it (an SVG drawn as an image loads nothing from outside). */
 const POP_BYTES: string | undefined = Object.values(import.meta.glob<string>("../../../../art-runs/yard-only-skating/final/hot-rose/char.player.attack.webp", { eager: true, query: "?inline", import: "default" }))[0];
 
@@ -195,6 +198,9 @@ export const art: ArtTable = {
   hero: HERO_ART,
   standIn: (key): Drawn => {
     const plain = key.endsWith(DARK) ? key.slice(0, -DARK.length) : key;
+    // The act's map page is drawn at the page's own shape, so its skyline is never cut or flattened (standins.tsx `mapPage`).
+    const map = /^map\/act([0-9]+)$/.exec(plain);
+    if (map !== null) return (size) => sized(mapPage(Number(map[1]), Math.max(1, Math.round(size.w)), Math.max(1, Math.round(size.h))), size);
     return (size) => sized(standInOrMissing(plain, "idle"), size);
   },
 };

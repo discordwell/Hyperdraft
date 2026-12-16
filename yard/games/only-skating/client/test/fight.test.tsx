@@ -2,7 +2,7 @@
 // three foes, the line and a hand of ten inside every size of the grid with no part over another, and its tallest figure
 // over half the art check's figure band; a trooper stands a head over Scuff and the big ones half again her height.
 // Every legal action of the plan's example fight has its gesture's target on the page; each landing mark's claims are
-// what the engine's own step does; the sticker says "Ride on" with a line open and "End turn" with none, and is drawn
+// what the engine's own step does; the sticker says "End turn", the ride by its glyph with a line open, and is drawn
 // off with why while she cannot ride; every glyph the fight draws is one the look draws, and a foe's hit is its party's
 // want. Run from yard/:
 //   node_modules/.bin/vitest run --config games/only-skating/client/vitest.config.ts test/fight.test.tsx
@@ -30,6 +30,7 @@ import { handUid, plantHand } from "../../test/helpers/fixture.ts";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
+import { glyphs } from "../glyphs.tsx";
 import { CONTROL, DROP, END, GLYPHS, PARTY_FACES, SEL } from "../shape.tsx";
 import { STICKER_W } from "../line.tsx";
 import { BAR_H, END_W, intentOf, layoutOf, scaleOf, slotsOf } from "../table.tsx";
@@ -253,19 +254,27 @@ describe("the sticker", () => {
     return { tag: t.tag, words: m.slice(at, m.indexOf("</button>", at)).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() };
   };
 
-  it('says "Ride on" with a line open and "End turn" with none, carrying that end', () => {
-    const open = sticker(page(troopersWithALine()));
-    expect(open.words).toBe("Ride on");
+  // 2026-12-15 (T7 r1 p1, the rules looker's found 4; L61-dress): it read "Ride on" with a line open, which two of three
+  // cold readers did not take for the end of the turn. It keeps its plain words, the ride drawn beside them by its glyph.
+  it('says "End turn" with a line open or none, carrying that end, the ride drawn by its glyph', () => {
+    const m = page(troopersWithALine());
+    const open = sticker(m);
+    expect(open.words).toBe("End turn");
     expect(open.tag).toContain(`data-action-key="${END.ride}"`);
+    const at = m.indexOf(open.tag);
+    expect(m.slice(at, m.indexOf("</button>", at))).toContain('data-glyph="ride"');
     const empty = sticker(page(troopers()));
     expect(empty.words).toBe("End turn");
     expect(empty.tag).toContain(`data-action-key="${END.empty}"`);
+    const none = page(troopers());
+    const from = none.indexOf(empty.tag);
+    expect(none.slice(from, none.indexOf("</button>", from))).not.toContain('data-glyph="ride"');
   });
 
   it("is drawn off, with why, while she cannot ride with a line open", () => {
     const s = grabbed();
     const t = sticker(page(s));
-    expect(t.words).toBe("Ride on");
+    expect(t.words).toBe("End turn");
     expect(t.tag).toContain("disabled");
     expect(t.tag).not.toContain("data-action-key");
     expect(t.tag).toContain(`data-tip-line="${turnOf(s)!.noRide!}"`);
@@ -285,7 +294,10 @@ describe("the sticker", () => {
 
 describe("the fight's glyphs", () => {
   it("draws only glyphs the look draws", () => {
-    const known = new Set<string>([...GLYPHS, ...PARTY_FACES]);
+    // The closed list, the parties' faces and the shell's own names the look draws beside them (glyphs.tsx `MORE`: a
+    // just-in foe's waiting mark, T7 r1 p1 fixer, 2026-12-15).
+    const known = new Set<string>([...GLYPHS, ...PARTY_FACES, ...Object.keys(glyphs)]);
+    for (const g of known) expect(glyphs[g], `the look draws ${g}`).toBeDefined();
     for (const s of [exampleTurnOne(), troopersWithALine(), grabbed()]) {
       const used = new Set(tagsWith(page(s), "data-glyph").map((t) => t.value));
       for (const g of used) expect(known.has(g), `the glyph ${g}`).toBe(true);

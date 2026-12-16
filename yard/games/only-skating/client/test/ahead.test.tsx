@@ -99,6 +99,41 @@ describe("the run page's view of the act ahead", () => {
     }
   });
 
+  // The verifier's breaks M49 and M50 (T7 r1, 2026-12-15): a hard fight drawn without its second ring, or at a plain
+  // stop's size, passed the suite.
+  it("draws a hard fight ringed twice and larger than a plain fight", () => {
+    const map = mapOf(hard);
+    const html = renderState(client, hard, [1440, 900]);
+    const size = (tag: string): number => Number(/width:\s*([0-9.]+)px/.exec(attr(tag, "style") ?? "")![1]);
+    const tagOf = (id: string): string => tagsWith(html, { "data-stop": id }).find((t) => t.includes("style="))!;
+    const hards = map.stops.filter((x) => x.kind === "hard");
+    const plains = map.stops.filter((x) => x.kind === "fight" && !(map.next ?? []).includes(x.id) && x.id !== map.at);
+    expect(hards.length).toBeGreaterThan(0);
+    expect(plains.length).toBeGreaterThan(0);
+    const plain = size(tagOf(plains[0]!.id));
+    for (const h of hards) {
+      const tag = tagOf(h.id);
+      expect(attr(tag, "style"), h.id).toMatch(/box-shadow:[^;]*inset 0 0 0 5px/);
+      const open = (map.next ?? []).includes(h.id);
+      expect(size(tag), h.id).toBeGreaterThanOrEqual(Math.round(plain * 1.2 * (open ? 1.1 : 1)) - 1);
+    }
+    for (const p of plains) expect(attr(tagOf(p.id), "style"), p.id).not.toMatch(/inset 0 0 0 5px/);
+  });
+
+  // The verifier's finding 12: a Shop not reached yet was drawn in her pen's rose, the ink of a way on.
+  it("draws a Shop's wheel in her rose only while it is open now", () => {
+    const html = renderState(client, ways, [1440, 900]);
+    const map = mapOf(ways);
+    const shops = map.stops.filter((x) => x.kind === "shop");
+    expect(shops.length).toBeGreaterThan(0);
+    for (const sh of shops) {
+      const at = html.indexOf(tagsWith(html, { "data-stop": sh.id }).find((t) => t.includes("style="))!);
+      const inner = html.slice(at, html.indexOf("</", at + 1) + 200);
+      const rose = /data-glyph="shop"[^>]*style="[^"]*color/.test(inner);
+      expect(rose, sh.id).toBe((map.next ?? []).includes(sh.id));
+    }
+  });
+
   it("draws a fight whose party the map shows as that party's face over its spot's shape", () => {
     const map = mapOf(ways);
     const html = renderState(client, ways, [1440, 900]);

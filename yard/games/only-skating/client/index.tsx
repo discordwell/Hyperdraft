@@ -92,7 +92,8 @@ export function keywordsOf(g: Game): Readonly<Record<string, string>> {
     Block: "A hit takes Block before it takes health. Yours is gone when your next turn starts.",
     ...(rattle === null ? {} : { Rattle: rattle }),
     ...(slow === null ? {} : { Slow: slow }),
-    debt: `The price of the dark gods' help. ${breath} A landing of ${degrees} or more lets your oldest debt go${d.letoffWhen === "standing" ? " if its Bailiff stands" : ""}.`,
+    // The first-timer (T7 r1 p1, found 6): the debt's meaning said nothing of the Bailiff it brings.
+    debt: `The price of the dark gods' help. ${breath} If your riding line is lost while you owe, or at the act's boss, a Bailiff comes for it. A landing of ${degrees} or more lets your oldest debt go${d.letoffWhen === "standing" ? " if its Bailiff stands" : ""}.`,
     gift: `A gift is help from the dark gods: ${either(GIFTS.map((x) => GIFT_NAMES[x]))}. Each one comes with a debt.`,
     Bailiff: `He comes for a debt: when a riding line is lost while you owe, and for every debt at the act's boss. While he stands, his debt's gift does not work and you draw ${cardsFewer(d.winded)}. Beat him and the debt is paid, and he takes the gift.`,
     Exhaust: "Once played, it is out of your deck until the fight ends.",
