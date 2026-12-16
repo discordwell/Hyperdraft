@@ -24,6 +24,7 @@ import type { Debt, DebtFrom, DebtRun, DebtState, Gift, LineState } from "../mec
 import { DEBT, DEBT_EV, LINE, LINE_EV, parsePayload } from "../mechanics/types.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
 import { debtTuning } from "../mechanics/debt/tuning.ts";
+import { bailiffOf } from "../mechanics/debt/fight.ts";
 import { deckHalves, routesOf } from "./decks.ts";
 
 // ---- the records ----------------------------------------------------------------------------------------------------
@@ -192,8 +193,12 @@ export type StepRead = {
   /** Bailiffs who came in, by uid. */
   readonly bailiffs: readonly number[];
   readonly lost: number;
-  /** Health taken from her by these foes' hits. */
-  readonly lostTo: (uids: ReadonlySet<number>) => number;
+  /**
+   * Health taken from her by the hits of foes of this name: the hits in each of their acts (core's `enemyAct` block,
+   * labelled by the foe's name). T5 r3 (looker-rules finding 6): it read the `hp` event's `by`, which a foe's hit never
+   * carries, so the forks job's debt cost read 0 health a Bailiff where the drafted sample's Bailiffs took 10.7.
+   */
+  readonly lostTo: (name: string) => number;
 };
 
 export function readStep(entries: readonly LogEntry[], seven20: number): StepRead {
@@ -211,8 +216,19 @@ export function readStep(entries: readonly LogEntry[], seven20: number): StepRea
     paid: countSaid(events, DEBT, DEBT_EV.paid),
     bailiffs: events.flatMap((e) => (said(e, DEBT, DEBT_EV.bailiff) && e.about?.foe !== undefined ? [e.about.foe as number] : [])),
     lost: lostIn(events),
-    lostTo: (uids) => events.reduce((n, e) => n + (e.e === "hp" && e.unit.unit === "player" && e.delta < 0 && e.cause !== "heal" && e.by?.src === "enemy" && uids.has(e.by.enemy as number) ? -e.delta : 0), 0),
+    lostTo: (name) => lostInActs(entries, name),
   };
+}
+
+/** The health she lost to hits inside the acts of foes named `name`, wherever those acts stand in the log. */
+function lostInActs(entries: readonly LogEntry[], name: string): number {
+  let n = 0;
+  for (const x of entries) {
+    if (!("block" in x)) continue;
+    if (x.block === "enemyAct" && x.label === name) n += flat(x.children).reduce((k, e) => k + (e.e === "hp" && e.unit.unit === "player" && e.delta < 0 && e.cause === "damage" ? -e.delta : 0), 0);
+    else n += lostInActs(x.children, name);
+  }
+  return n;
 }
 
 function endedIn(events: readonly GameEvent[]): "victory" | "loss" | null {
@@ -409,6 +425,8 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
   // Every Bailiff seen in the fight: those standing as it starts (a boss's first come in as the fight opens), each the
   // debt says came in, and each the debt's state holds after a step.
   const bailiffUids = new Set<number>(standingIn(start));
+  const bailiffId = bailiffOf(game);
+  const bailiffName = bailiffId === null ? null : (game.content.enemies[bailiffId]?.name ?? null);
   const turns: TurnRecord[] = [];
   let t: Turn | null = null;
   const close = (): void => {
@@ -453,7 +471,9 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
     sums.letOffs += read.letOffs;
     sums.opened += read.opened;
     sums.paid += read.paid;
-    sums.bailiffHp += read.lostTo(bailiffUids);
+    // A Bailiff's acts are labelled by his name, which the content's own Bailiffs (The Bailiffs, a3-early) share: read
+    // only in a fight where a debt's Bailiff has stood.
+    if (bailiffUids.size > 0 && bailiffName !== null) sums.bailiffHp += read.lostTo(bailiffName);
     if (t !== null) {
       const cur: Turn = t;
       cur.dealt += read.dealt;

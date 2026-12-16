@@ -1,15 +1,19 @@
 # Whether taking cards pays: only-skating
 
-hard, 200 runs an arm on dev seeds from 0, paired by seed, by strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)); content 5e164f0e59bb9e3c, engine 11ac40abdeb51a8d, players b0117ea9a21458ab. Read by act 2's boss: the run as it stood at that act's end. The table drafter's worths: the census's pay for strongest, ../../../../yard-trunk/yard/runs/only-skating/lab/census.json.
+hard, 200 runs an arm on dev seeds from 0, paired by seed, by strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)); content 9b23d0db55b5137f, engine d5212511031b9f81, players 0ca980c8b4a826bd. Read by act 2's boss: the run as it stood at that act's end. The table drafter's worths: the census's pay for strongest, ../../../../yard-trunk/yard/runs/only-skating/lab/census.json.
+
+## How these readings were made
+
+- growth: all 10 arms made on this content: the engine changed (88660d97ca1bf9b2 to d5212511031b9f81)
 
 | Drafter | By act 2's end, against taking none | Act 2's boss beaten | Against taking none | Whole run against none | Runs won |
 |---|---|---|---|---|---|
-| none |  | 56% |  |  | 10% |
-| first | +0.29 [+0.06, +0.52] | 68% | +12.0 [+4.6, +19.4] | +1.79 [+1.22, +2.35] | 51% |
-| random | +0.09 [-0.17, +0.36] | 63% | +7.0 [+0.1, +13.9] | +1.18 [+0.63, +1.72] | 40.5% |
-| table | +1.23 [+1.04, +1.42] | 95.5% | +39.5 [+32.6, +46.4] | +4.80 [+4.33, +5.28] | 94% |
+| none |  | 30.5% |  |  | 0% |
+| first | +1.58 [+1.21, +1.96] | 63% | +32.5 [+24.1, +40.9] | +3.84 [+3.17, +4.51] | 39% |
+| random | +1.19 [+0.79, +1.59] | 56.5% | +26.0 [+18.2, +33.8] | +3.16 [+2.47, +3.84] | 32.5% |
+| table | +2.77 [+2.47, +3.07] | 94.5% | +64.0 [+57.3, +70.7] | +7.52 [+7.02, +8.01] | 91% |
 
-Growing pays: first, table beat taking none.
+Growing pays: first, random, table beat taking none.
 
 ## What the next cards cost
 
@@ -17,9 +21,9 @@ The starter less the starter with cards added (live: five_forty, fifty_fifty, ha
 
 | Cards added | Dead: score | Dead: runs won | Live: score | Live: runs won |
 |---|---|---|---|---|
-| 1 | +0.63 [+0.37, +0.88] | +7.5 [+3.8, +11.2] | -0.42 [-0.78, -0.07] | -17.0 [-22.7, -11.3] |
-| 2 | +1.78 [+1.40, +2.17] | +9.5 [+5.4, +13.6] | -1.41 [-1.74, -1.09] | -24.5 [-30.6, -18.4] |
-| 5 | +7.15 [+6.64, +7.66] | +10.0 [+5.8, +14.2] | -1.91 [-2.30, -1.51] | -32.5 [-39.4, -25.6] |
+| 1 | +1.21 [+0.82, +1.60] | +0.0 [+0.0, +0.0] | -1.68 [-2.12, -1.23] | -6.0 [-9.3, -2.7] |
+| 2 | +2.81 [+2.36, +3.25] | +0.0 [+0.0, +0.0] | -3.42 [-3.91, -2.94] | -17.0 [-22.2, -11.8] |
+| 5 | +6.66 [+6.25, +7.06] | +0.0 [+0.0, +0.0] | -3.62 [-4.11, -3.14] | -15.0 [-20.0, -10.0] |
 
 ## Where the starter's engine meets
 

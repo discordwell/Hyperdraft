@@ -419,7 +419,8 @@ export function rewardActions(game: Game, state: GameState): Action[] {
   if (head === undefined) return [];
   const out: Action[] = head.choice !== "card" ? head.options.map((relic): Action => ({ t: "takeRelic", relic })) : [...head.options.map((o): Action => ({ t: "takeCard", card: o.card })), { t: "skipCard" }];
   if (mayLeave(game, head.choice)) out.push({ t: "leaveRelic" });
-  for (const h of hubOffers(game, state.run)) out.push(h.action);
+  const opening = (head.choice === "card" || head.choice === "prizeRelic") && head.opening === true;
+  for (const h of hubOffers(game, state.run, { screen: "reward", opening })) out.push(h.action);
   return out;
 }
 

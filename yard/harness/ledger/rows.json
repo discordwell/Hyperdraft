@@ -6486,5 +6486,50 @@
       "example": "every stage end whose merge changes the game's own files builds the newest play copy again, and STATUS.md opens with how to play the game now: that copy, the trunk's client by pnpm yard play --build, or the text game (harness/test/stage/play-copy.test.ts, harness/test/hz-play-now.test.ts)"
     },
     "proposed": []
+  },
+  {
+    "id": "LN384",
+    "date": "2026-12-15",
+    "quote": "The problem is you keep making builds and then throwing them the fuck away because of some stupid gate.",
+    "rule": "A build in progress or finished is never discarded because a gate failed or a stage stepped back: its result is read and kept, and what changed before it is mended on it in a later round.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/run/state.ts",
+      "example": "a stage at work when a stage before it changes keeps its round: its result is read and its gate is read, and the next round it opens starts from that result and mends it on what changed; a step back the runner would take by itself over work already done is carried as a late note and an ask on the next stop page, and pnpm yard withdraw takes back a step back already taken (harness/test/ia-rounds.test.ts, harness/test/ia-withdraw.test.ts, harness/test/lanes-run/ia-follow.test.ts)"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN385",
+    "date": "2026-12-15",
+    "quote": "Be less excessive about the gates.",
+    "rule": "A gate holds a stage only for what leaves the game unplayable, and every other finding gets at most one fix round and is then carried as a note to the stage that owns it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/checks/registry.ts",
+      "example": "every check states whether its failure holds a stage, read from the registry, and a holding one names the clause of LN385 it falls under (12 of 114 hold); a failure that holds opens fix rounds as before, every other gets one fix round and is carried to the stage that owns it (harness/test/ia-holds.test.ts, harness/test/ia-rounds.test.ts)"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN386",
+    "date": "2026-12-15",
+    "quote": "And the beast was playable.",
+    "rule": "A game that has been playable on a screen stays playable on a screen while it is reworked, so its last playable build is kept, served and named as how to play it until a newer playable build replaces it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/run/play-copy.ts",
+      "example": "a game's newest playable copy (a stop's, one registered from a commit or a tag, one kept before a send-back) is served by pnpm yard play and named first on STATUS.md with which build it is and how old, whatever the trunk holds (harness/test/stage/ia-play.test.ts)"
+    },
+    "proposed": []
   }
 ]

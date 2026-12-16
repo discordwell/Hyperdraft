@@ -24,6 +24,7 @@ const check: Check = {
   rows: [ROW],
   level: "lab",
   cls: "band",
+  holds: { stage: false, why: "a boss that idles; the fight still ends" },
   stages: ["T5", "A4", "F1", "F3"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
   target: "boss.threatens",

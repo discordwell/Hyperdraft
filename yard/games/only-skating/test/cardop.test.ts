@@ -135,7 +135,7 @@ describe("a card's word to the line", () => {
     const empty = fresh(fixture, FX.boss, deck, ["bail_out"]);
     const es = read(fixture, empty);
     const bailOut = handUid(fixture, empty, "bail_out");
-    expect(lineCanPlay(es, lineIn(fixture, empty), bailOut as never, null as never)).toBe("Your line is empty: there is nothing to take out of it.");
+    expect(lineCanPlay(es, lineIn(fixture, empty), bailOut as never, null as never)).toBe("your line is empty: there is nothing to take out of it");
     expect(legalActions(fixture, empty).some((l) => l.action.t === "play" && l.action.card === bailOut)).toBe(false);
     // 6 + 7 = 13: 6 comes out, from the Kickflip, which stays worth 1.
     let s = fresh(fixture, FX.boss, deck, ["ollie", "kickflip", "bail_out"]);
@@ -162,14 +162,17 @@ describe("a card's word to the line", () => {
   it("a grind cannot be played while Roped, and that is said", () => {
     const s = edit(fixture, fresh(fixture, FX.boss, [...STARTER, "fifty_fifty"], ["fifty_fifty", "ollie"]), (es) => void ((es.enc.mech![LINE] as unknown as LineState).roped = true));
     const grind = handUid(fixture, s, "fifty_fifty");
-    expect(lineCanPlay(read(fixture, s), lineIn(fixture, s), grind as never, null as never)).toBe("You are Roped: no grinds this turn.");
+    expect(lineCanPlay(read(fixture, s), lineIn(fixture, s), grind as never, null as never)).toBe("you are Roped: no grinds this turn");
     const plays = legalActions(fixture, s).flatMap((l) => (l.action.t === "play" ? [l.action.card as number] : []));
     expect(plays).toEqual([handUid(fixture, s, "ollie")]);
   });
 
   it("the parts the line reads as a trick is played: Shrine Nose, Trench Wheels, Brass Kicktail, Organ-Pipe Trucks", () => {
-    const shrine = fresh(fixture, FX.boss, STARTER, ["ollie", "ollie"], { parts: ["shrine_nose"] });
-    expect(addsOf(fixture, playK(fixture, playK(fixture, shrine, "ollie"), "ollie"))).toEqual([9, 6]);
+    // T5 r3 (LN139): Shrine Nose lifts a first trick of a kind, and the starter's plain Ollie is none.
+    const shrine = fresh(fixture, FX.boss, [...STARTER, "kickflip"], ["kickflip", "ollie"], { parts: ["shrine_nose"] });
+    expect(addsOf(fixture, playK(fixture, playK(fixture, shrine, "kickflip"), "ollie"))).toEqual([10, 6]);
+    const plainFirst = fresh(fixture, FX.boss, [...STARTER, "kickflip"], ["kickflip", "ollie"], { parts: ["shrine_nose"] });
+    expect(addsOf(fixture, playK(fixture, playK(fixture, plainFirst, "ollie"), "kickflip"))).toEqual([6, 7]);
     const wheels = fresh(fixture, FX.boss, STARTER, ["ollie", "ollie"], { parts: ["trench_wheels"] });
     expect(addsOf(fixture, playK(fixture, playK(fixture, wheels, "ollie"), "ollie")), "not while the line has not ridden").toEqual([6, 6]);
     const ridden = edit(fixture, wheels, (es) => void ((es.enc.mech![LINE] as unknown as LineState).ridden = 1));
@@ -190,9 +193,9 @@ describe("a card's word to the line", () => {
     expect(addsOf(fixture, playK(fixture, cracked, "ollie"))).toEqual([8]);
     const hook = fresh(fixture, FX.rail, STARTER, ["ollie", "ollie"], { parts: ["hook_bearings"] });
     expect(addsOf(fixture, playK(fixture, hook, "ollie"))).toEqual([6]);
-    const [foe] = foesOn(fixture, hook);
-    const standing = edit(fixture, hook, (es) => void ((es.enc.mech![DEBT] as unknown as DebtState).standing = [{ uid: foe!, debt: 1 }]));
-    expect(addsOf(fixture, playK(fixture, standing, "ollie"))).toEqual([8]);
+    // A Bailiff on the board, a debt's or one a fight places (T5 finding 8: Hook Bearings read the debt's alone).
+    const owing = fresh(fixture, FX.boss, STARTER, ["ollie", "ollie"], { parts: ["hook_bearings"], debt: (r: DebtRun): DebtRun => ({ ...r, owed: [{ id: 1, gift: null, from: "card" }], nextId: 2 }) });
+    expect(addsOf(fixture, playK(fixture, owing, "ollie"))).toEqual([8]);
   });
 
   it("a new line starts with Slate Grip Tape's Hold and Grip's, in the first fight's line and after a landing", () => {

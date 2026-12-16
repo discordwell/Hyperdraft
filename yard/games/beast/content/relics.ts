@@ -14,28 +14,35 @@
 import type { RelicDef, RelicRarity } from "../../../packages/core/src/index.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
 import { TROPHY_KEYS } from "../mechanics/types.ts";
-import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
+import { CAGE_TUNING, popperRule } from "../mechanics/cage/tuning.ts";
 import { trophyId } from "./keys.ts";
 
 /** A trophy's name, its words as a player reads them, and its rarity. */
 export type Trophy = { readonly name: string; readonly says: string; readonly rarity: Exclude<RelicRarity, "boss" | "fence"> };
 
 const t = CAGE_TUNING;
+/** A sentence's first letter raised. */
+const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 /** A number of health, said as a card says it. */
 const health = (n: number): string => `${n} health`;
 
 export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   // 3.1, 8.4: change which maker is best.
   indoor: { name: "Indoor Voice", says: "Cards of Loud 1 make no noise.", rarity: "uncommon" },
-  bullhorn: { name: "The Bullhorn", says: `Your first loud card each turn is Loud ${t.bullhorn} more.`, rarity: "uncommon" },
+  // T5 r9 (looker-rules finding 3; LN139, LN297): on the first loud card of any size it lifted the starter's own Surprise!
+  // every turn for no place; it now lifts the first big card, which a deck drafts.
+  bullhorn: { name: "The Bullhorn", says: `Your first card of Loud ${t.bigLoud} or more each turn is Loud ${t.bullhorn} more.`, rarity: "uncommon" },
   // 8.4: lift a limit of the cage, keeping a price (L21).
   earplugs: { name: "Earplugs", says: "Your noise never reaches what is in the cage.", rarity: "rare" },
   padlock: { name: "The Old Padlock", says: "The first door you shut each fight takes only the bars it needs.", rarity: "uncommon" },
   spare_key: { name: "Spare Key", says: `Holding the door costs ${health(t.spareKey)} for each bar short.`, rarity: "uncommon" },
   padded: { name: "The Padded Cage", says: "The first burst each fight leaves nothing Cornered.", rarity: "uncommon" },
   // 3.1, 8.4: change which maker is best.
-  chalk: { name: "The Stick of Chalk", says: `When a door shuts on two or more, every loose thing takes ${t.chalk} Fright.`, rarity: "common" },
-  popper: { name: "Party Popper", says: "Your first loud card each turn draws a card.", rarity: "common" },
+  // T5 r6: its Fright waits for his next card, so no turn's end raises Fright (Fright's sentence; promise 3).
+  chalk: { name: "The Stick of Chalk", says: `When a door shuts on two or more, your next card also gives every loose thing ${t.chalk} Fright.`, rarity: "common" },
+  // T5 r8 (looker-rules finding 1; LN139, LN297): at the first loud card of any size it drew a card every turn from the
+  // starter's own Surprise!; it now reads the Volume's big cards.
+  popper: { name: "Party Popper", says: `${cap(popperRule(t))}.`, rarity: "common" },
   // 3.2, 8.4: the Show.
   biscuit: { name: "The Biscuit Tin", says: `Start each fight with ${t.tin} Hype.`, rarity: "common" },
   ring_light: { name: "Ring Light", says: `Each time a door shuts, Hype +${t.ringLight}.`, rarity: "common" },

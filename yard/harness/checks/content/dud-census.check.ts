@@ -28,6 +28,7 @@ const check: Check = {
   gameRows: true,
   level: "lab",
   cls: "band",
+  holds: { stage: false, why: "a weak card; tuning takes it" },
   stages: ["T5", "A3", "A6", "F3"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
   target: "census.no-dud",

@@ -74,10 +74,13 @@ function filesUnder(dir: string): string[] {
  * `run-regular-<seed>.txt`), each once.
  */
 export function recordedRuns(game: Game, ctx: Ctx, walker: BotSpec): RecordedRun[] {
+  return recordedRunsIn(new Set([game.content.name, ctx.gameId]), ctx.root, join(madeRuns(ctx), ctx.gameId), walker);
+}
+
+/** `recordedRuns` for a game named `names`, whose tree is `root` (yard/) and whose run folder is `folder`. */
+export function recordedRunsIn(names: ReadonlySet<string>, root: string, folder: string, walker: BotSpec): RecordedRun[] {
   const out: RecordedRun[] = [];
-  const names = new Set([game.content.name, ctx.gameId]);
-  const folder = join(madeRuns(ctx), ctx.gameId);
-  for (const f of [...filesUnder(join(ctx.root, "playtests", "runlogs")), ...filesUnder(folder)].filter((x) => x.endsWith(".jsonl")).sort()) {
+  for (const f of [...filesUnder(join(root, "playtests", "runlogs")), ...filesUnder(folder)].filter((x) => x.endsWith(".jsonl")).sort()) {
     const head = readFileSync(f, "utf8").split("\n", 1)[0] ?? "";
     if (!head.includes('"t":"head"')) continue;
     try {
@@ -95,8 +98,39 @@ export function recordedRuns(game: Game, ctx: Ctx, walker: BotSpec): RecordedRun
   return [...out, ...walks.values()];
 }
 
+/**
+ * `sim:ends`'s arguments for the runs people and lookers played, for the gate's measures job (harness/jobs/ends-chunk.ts):
+ * the same runs the gate finds for the reading at `reading` (`<runs>/<game>/lab/fight-ends.json`), listed beside it.
+ * Regression (beast T5 round 9, 2026-12-15): the job's chunk passed no list, the gate held its reading as one that
+ * "did not read the 4 runs people and lookers played", and advance, which makes no measure in line, halted the run.
+ */
+export function recordedArgs(name: string, gameId: string, root: string, reading: string, walker: BotSpec): string[] {
+  const recorded = recordedRunsIn(new Set([name, gameId]), root, dirname(dirname(reading)), walker);
+  const list = reading.replace(/\.json$/, "-recorded.json");
+  mkdirSync(dirname(list), { recursive: true });
+  writeFileSync(list, `${JSON.stringify(recorded, null, 1)}\n`);
+  return ["--recorded", list];
+}
+
+/** Whether a reading was made before the runs people and lookers played that it should read, or before one was added. */
+const lacksRecorded = (r: FightEnds, recorded: readonly RecordedRun[]): boolean => recorded.length > 0 && JSON.stringify((r.recorded?.runs ?? []).map((x) => x.run).sort()) !== JSON.stringify(runNames(recorded));
+
+/**
+ * Whether the reading at `reading` (`<runs>/<game>/lab/fight-ends.json`) lacks runs people and lookers played that the
+ * game's folders hold now, for `advance` (cmd/advance.ts `measuresFirst`): a finished gate job's reading that does is
+ * made again by its job, since what a reading read of those runs is no part of the job's stamp. No reading: false.
+ */
+export function recordedBehind(names: ReadonlySet<string>, root: string, reading: string): boolean {
+  try {
+    const r = JSON.parse(readFileSync(reading, "utf8")) as FightEnds;
+    return r.tool === "fight-ends" && lacksRecorded(r, recordedRunsIn(names, root, dirname(dirname(reading)), { bot: "greedy" }));
+  } catch {
+    return false;
+  }
+}
+
 /** The recorded runs' names, as a reading holds them. */
-const runNames = (runs: readonly RecordedRun[]): string[] => runs.map((r) => (r.kind === "log" ? `the run ${r.file.split("/").at(-1)}` : r.name)).sort();
+export const runNames = (runs: readonly RecordedRun[]): string[] => runs.map((r) => (r.kind === "log" ? `the run ${r.file.split("/").at(-1)}` : r.name)).sort();
 
 /** Makes the reading where the gate reads it, on the check's slots of the worker lock; its log is kept beside it. */
 async function makeEnds(ctx: Ctx, recorded: readonly RecordedRun[]): Promise<string | null> {
@@ -133,7 +167,7 @@ export async function readEnds(game: Game, ctx: Ctx, recorded: readonly Recorded
     const now = contentHash(game.content);
     if (r.contentHash !== undefined && r.contentHash !== now) return { ends: null, why: `${shownPath(ctx)} was read on content ${r.contentHash}, and the game's is ${now}` };
     // A reading made before the people's and the lookers' runs it should read, or before one of them was added.
-    if (ctx.plant === null && recorded.length > 0 && JSON.stringify((r.recorded?.runs ?? []).map((x) => x.run).sort()) !== JSON.stringify(runNames(recorded)))
+    if (ctx.plant === null && lacksRecorded(r, recorded))
       return { ends: null, why: `${shownPath(ctx)} did not read the ${recorded.length} runs people and lookers played that the game's folders hold now` };
     if (ctx.plant === null) {
       const { codeStale } = await import("../content/lab-result.ts");
@@ -240,6 +274,7 @@ const check: Check = {
   rows: [ROW, SOFT],
   level: "lab",
   cls: "gate",
+  holds: { stage: true, for: "fight-ends", why: "a fight that cannot end", only: ["fights.never-ends", "fights.soft-lock"] },
   stages: ["T5", "A1", "A3", "A4", "A6", "A7", "F1", "F3", "F4", "F6"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
   plants: ["fights.both-block", "fights.only-wide-ends", "fights.taunt-lock"],

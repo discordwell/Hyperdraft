@@ -9,6 +9,8 @@ export default defineConfig({
   test: {
     root: fileURLToPath(new URL(".", import.meta.url)),
     include: ["*.test.ts"],
+    // Its own worker-lock folder, never the machine's: own-lock.ts says why.
+    setupFiles: [fileURLToPath(new URL("../../test/own-lock.ts", import.meta.url))],
     testTimeout: 120_000,
   },
 });

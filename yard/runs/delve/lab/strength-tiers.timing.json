@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:tiers",
+ "game": "delve",
+ "at": "2026-12-15T04:19:59.611Z",
+ "machine": "box",
+ "workers": 3,
+ "wallSeconds": 1164.224,
+ "chunks": {
+  "total": 6180,
+  "played": 6180,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 3447.2374986220116,
+ "perChunk": {
+  "mean": 0.5578054204889986,
+  "q1": 0.13624543750006707,
+  "median": 0.3876881794999354,
+  "q3": 0.8228339429999469,
+  "max": 13.379769117000047
+ }
+}

@@ -163,7 +163,6 @@ export function Line(props: { readonly line: LineView; readonly turn: LineTurn |
       },
     });
   };
-  const held = Array.from({ length: v.held }, (_, i) => i);
   const { shown, more } = chipsIn(props.rect.w - COUNTS_W, v.tricks);
   return (
     <div
@@ -189,13 +188,7 @@ export function Line(props: { readonly line: LineView; readonly turn: LineTurn |
       )}
       {props.dealt && <SpinDial line={v} />}
       {v.ridden > 0 && <Count glyph="ridden" n={v.ridden} valueOf={VALUE.ridden} title="Ridden" line={`Your line has ridden ${v.ridden === 1 ? "a turn" : `${v.ridden} turns`}. Every hit on you is ${v.closing} more until you land it.`} />}
-      {v.hold + v.held > 0 && (
-        <Count glyph="hold" n={v.hold} valueOf={VALUE.hold} title="Hold" line={`A hit that would make you bail takes a Hold instead, and the line stays.${v.held > 0 ? ` ${v.held} spent so far.` : ""}`}>
-          {held.map((i) => (
-            <span key={i} aria-hidden="true" style={{ width: 9, height: 9, borderRadius: "50%", border: "var(--stroke-hair) solid currentColor", marginLeft: 2 }} />
-          ))}
-        </Count>
-      )}
+      {v.hold > 0 && <Count glyph="hold" n={v.hold} valueOf={VALUE.hold} title="Hold" line="A hit that would make you bail takes a Hold instead, and the line stays." />}
       {v.sand > 0 && <Count glyph="sand" n={`−${v.sand}`} valueOf={VALUE.sand} title="Sand" line={`Your next landing deals ${v.sand} less.`} />}
     </div>
   );

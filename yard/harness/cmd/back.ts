@@ -34,7 +34,8 @@ import { appendDecisions } from "../run/decisions.ts";
 import { appendJournal, readJournal } from "../run/journal.ts";
 import { dirtyFiles, laneWorktree, readConfig, topOf } from "../run/lanes.ts";
 import { checkpoint, laneStateOf, stagePaths } from "../run/stage.ts";
-import { type BackPlan, type BackStage, type RunState, Tx, backKey, backPlan, readRun, readState, sendBack, writeState } from "../run/state.ts";
+import { keepPlayable } from "../run/keep.ts";
+import { type BackPlan, type BackStage, type RunState, Tx, backKey, backPlan, haltsRun, readRun, readState, sendBack, writeState } from "../run/state.ts";
 
 export const about = '--game <id> --to <stage>[,..] --note <row> [--keep <stage>] [--dry]: the owner\'s "go back": a done stage again, those after it following';
 
@@ -53,7 +54,9 @@ function stageLine(s: RunState, b: BackStage): string {
       : `following${b.kept ? ", kept" : ""}: ${replaces}. Its last result is its base: it changes what follows from the change and keeps the rest${panel ? "; no drafts: its synthesis seat revises the standing synthesis and its critics read the revision" : ""}${b.kept ? "; his words keep its result" : ""}.`;
   const stop = g.stop !== undefined ? ` Stop ${g.stop} is reached again.` : "";
   const st = s.stages[b.id]!;
-  const caught = ["ready", "running", "gating"].includes(b.was) && st.started !== null ? ` It was ${b.was}: its result is not read${st.run && st.run !== "job" && st.run !== "session" ? ` (stop its workflow ${st.run} if this session launched it)` : ""}.` : "";
+  const atWork = ["ready", "running", "gating"].includes(b.was) && st.started !== null;
+  // LN384: only a stage his words name to be made again has its round set aside; a following one keeps it.
+  const caught = !atWork ? "" : b.how === "again" ? ` It was ${b.was}: his words name it to be made again, so its result is not read${st.run && st.run !== "job" && st.run !== "session" ? ` (stop its workflow ${st.run} if this session launched it)` : ""}.` : ` It is ${b.was}: its round goes on, its result is read and its gate is read, and the round it opens next follows.`;
   return `  ${b.id.padEnd(3)} ${g.title}: ${how}${stop}${caught}`;
 }
 
@@ -77,7 +80,7 @@ export function planLines(s: RunState, plan: BackPlan, words: { readonly notes: 
     ...(plan.notYet.length ? [`  Not run yet, left as they are: ${plan.notYet.join(", ")}. Their briefs carry his rows when they launch.`] : []),
     `  Untouched: ${before.join(", ") || "none"}.`,
     `Launch order, as the graph's needs say: ${launchOrder(plan).map((w) => w.join(" and ")).join("; then ")}.`,
-    ...(s.halt !== null ? [`The run is halted (${s.halt.reason}): nothing launches until the halt is answered with \`advance --resume\`.`] : []),
+    ...(s.halt !== null && haltsRun(s) ? [`The run is halted (${s.halt.reason}): nothing launches until the halt is answered with \`advance --resume\`.`] : []),
   ];
 }
 
@@ -152,6 +155,9 @@ export function back(o: BackOptions): BackOut {
   const lanes = o.repo !== null && (() => { try { readConfig(o.repo); return true; } catch { return false; } })();
   for (const b of plan.stages) {
     if (!lanes || stageOf(b.id).lanes.length === 0) continue;
+    // A following stage at work keeps its lane and its round (LN384): nothing of it is committed from outside.
+    const at = s.stages[b.id]!;
+    if (b.how === "following" && ["ready", "running", "gating"].includes(at.status) && at.started !== null) continue;
     const a = { repo: o.repo!, game: run.game, stage: b.id, now: o.now };
     if (laneStateOf(a) !== "held") continue;
     const cp = checkpoint({ ...a, unit: `${b.id} r${b.from} sent back`, paths: stagePaths(a) });
@@ -235,7 +241,11 @@ export async function main(argv: readonly string[]): Promise<number> {
     repo = null;
   }
   try {
-    const out = back({ dir, repo, to, keep: list(values.keep), notes: list(values.note), stands: values.stands ?? [], why: values.why?.trim() || null, now: now.toISOString(), dry: values.dry ?? false });
+    const o = { dir, repo, to, keep: list(values.keep), notes: list(values.note), stands: values.stands ?? [], why: values.why?.trim() || null, now: now.toISOString() };
+    // A playable game stays playable (LN386): before a send-back reworks the client, the build as it stands is kept as a
+    // play copy when the run keeps none. Words already sent back send nothing, and keep nothing.
+    if (!(values.dry ?? false) && repo !== null && back({ ...o, dry: true }).done !== "already") for (const l of await keepPlayable({ repo, game, now: o.now }, dir, `the owner sent the game back to ${to.join(", ")}`)) console.log(l);
+    const out = back({ ...o, dry: values.dry ?? false });
     if (values.json) console.log(JSON.stringify(out));
     else for (const l of out.lines) console.log(l);
     return 0;

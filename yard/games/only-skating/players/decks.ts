@@ -19,7 +19,7 @@ import { mix, unit } from "../../../packages/sim/src/index.ts";
 
 // ---- the routes -------------------------------------------------------------------------------------------------------
 
-/** The plan's four archetypes and the Held Line of fork hold-reader (synthesis 7). */
+/** The plan's four archetypes and the Held Line, Hang On read on the ride with grabs to keep it (synthesis 7; T5 closed fork hold-reader on its cut). */
 export const ROUTES = ["long-line", "seven-twenty", "quick-line", "bargain", "held-line"] as const;
 export type RouteName = (typeof ROUTES)[number];
 
@@ -177,7 +177,7 @@ export function deckHalves(cards: readonly string[], parts: readonly string[]): 
 
 /**
  * The routes a deck holds (LN347): a reader with `LEAST_FEEDS` cards of what it reads (Pop Out and grinds, Roll Away
- * and flips, Hang On and Hold), the 720 at `halvesFor` half turns, the Bargain's Owe It with a gift taken in the run.
+ * and flips, Hang On and Hold that keeps a ride), the 720 at `halvesFor` half turns, the Bargain's Owe It with a gift taken in the run.
  */
 export function routesOf(cards: readonly string[], parts: readonly string[], giftsTaken: number, halvesFor: number): RouteName[] {
   const has = (c: string) => cards.includes(c);

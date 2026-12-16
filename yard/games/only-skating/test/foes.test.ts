@@ -8,7 +8,8 @@ import { changeStacks, cloneState, legalAction, observe, payloadsOf, step } from
 import { makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { STATUS } from "../content/keys.ts";
-import { lineEnemyOp, lineHitWords, settleFoes, STRONGBOX, takeLoot } from "../mechanics/line/foes.ts";
+import { lineEnemyOp, lineHitWords, settleFoes, STRONGBOX } from "../mechanics/line/foes.ts";
+import { lineAfterHit, lineBeforeBlock } from "../mechanics/line/ride.ts";
 import { line } from "../mechanics/line/index.ts";
 import { bringBailiff, debtTurnStart } from "../mechanics/debt/fight.ts";
 import { debt } from "../mechanics/debt/index.ts";
@@ -220,12 +221,18 @@ describe("the hit words do what their words say", () => {
     const { es } = theirTurn(G, start("loot"));
     es.enc.player.block = 2;
     const hit = { amount: 5, attack: true, flags: ["loot"], source: { src: "enemy", enemy: es.enc.enemies[0]!.uid } } as const;
-    takeLoot(es, hit, 5);
+    // The line's step reads what passes her Block before Block, and takes the coin once the hit has landed (T5 r2, S2).
+    const meet = (h: typeof hit | { readonly amount: 5; readonly attack: true; readonly flags: readonly string[]; readonly source: typeof hit.source }) => {
+      const s = lineOf(es)!;
+      lineBeforeBlock(es, s, h);
+      lineAfterHit(es, s, h);
+    };
+    meet(hit);
     expect(es.run.gold).toBe(99 - 3);
-    takeLoot(es, { ...hit, flags: [] }, 5);
+    meet({ ...hit, flags: [] });
     expect(es.run.gold).toBe(99 - 3);
     es.enc.player.block = 9;
-    takeLoot(es, hit, 5);
+    meet(hit);
     expect(es.run.gold).toBe(99 - 3);
   });
 

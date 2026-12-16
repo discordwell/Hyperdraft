@@ -47,88 +47,104 @@
   "every": 1
  },
  "turns": {
-  "read": 7670,
-  "beaten": 8,
-  "share": 0.0010430247718383311,
-  "meanGain": 3.25,
-  "chance": 0,
+  "read": 12151,
+  "beaten": 240,
+  "share": 0.019751460785120568,
+  "meanGain": 11.59,
+  "chance": 1412,
   "worst": [
    {
-    "seed": 1000612,
-    "fight": 3,
-    "turn": 1,
-    "gain": 3.7,
-    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
+    "seed": 1000213,
+    "fight": 13,
+    "turn": 3,
+    "gain": 164.06,
+    "made": "Cut Loose, then Armour Plate, then Flywheel, then Headbutt, then End turn: lay Whistle Stop on flatcar 6",
+    "wider": "Cut Loose, then Flywheel, then Headbutt, then Headbutt, then End turn: lay Whistle Stop on flatcar 6 and highball"
    },
    {
-    "seed": 1000633,
-    "fight": 3,
-    "turn": 1,
-    "gain": 3.7,
-    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
+    "seed": 1001004,
+    "fight": 8,
+    "turn": 9,
+    "gain": 128.81,
+    "made": "Headbutt, then Headbutt, then End turn: lay Rivet Gun on flatcar 6",
+    "wider": "Rivet Gun, then Headbutt, then Headbutt, then the fight's end"
    },
    {
-    "seed": 1001095,
-    "fight": 3,
-    "turn": 1,
-    "gain": 3.7,
-    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
+    "seed": 1000780,
+    "fight": 8,
+    "turn": 14,
+    "gain": 121.02,
+    "made": "Headbutt, then Headbutt, then End turn: lay Brace on flatcar 6",
+    "wider": "Headbutt, then Headbutt, then Steam Hammer, then the fight's end"
    },
    {
-    "seed": 1001200,
-    "fight": 3,
-    "turn": 1,
-    "gain": 3.7,
-    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
+    "seed": 1000381,
+    "fight": 8,
+    "turn": 4,
+    "gain": 39.06,
+    "made": "Brace, then Headbutt, then Headbutt, then End turn",
+    "wider": "Steam Hammer, then Headbutt, then Headbutt, then End turn"
    },
    {
-    "seed": 1001340,
-    "fight": 3,
-    "turn": 1,
-    "gain": 3.7,
-    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
+    "seed": 1000402,
+    "fight": 8,
+    "turn": 11,
+    "gain": 35.42,
+    "made": "Rivet Gun, then Headbutt, then Headbutt, then End turn: lay Ash Hopper on flatcar 6",
+    "wider": "Ash Hopper, then Headbutt, then Rivet Gun, then End turn: lay Headbutt on flatcar 6"
    },
    {
-    "seed": 1001361,
-    "fight": 3,
-    "turn": 1,
-    "gain": 3.7,
-    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
+    "seed": 1001396,
+    "fight": 8,
+    "turn": 15,
+    "gain": 31.9,
+    "made": "End turn and highball",
+    "wider": "Headbutt, then Headbutt, then Flywheel, then End turn"
    },
    {
-    "seed": 1000801,
-    "fight": 3,
-    "turn": 1,
-    "gain": 1.9,
-    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
+    "seed": 1000360,
+    "fight": 8,
+    "turn": 9,
+    "gain": 30.18,
+    "made": "Brace, then Headbutt, then Headbutt, then End turn",
+    "wider": "Ash Hopper, then Headbutt, then Headbutt, then End turn"
    },
    {
-    "seed": 1001312,
-    "fight": 3,
-    "turn": 1,
-    "gain": 1.9,
-    "made": "End turn: lay Headbutt on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
+    "seed": 1001123,
+    "fight": 8,
+    "turn": 11,
+    "gain": 28.6,
+    "made": "End turn: lay Ash Hopper on flatcar 6 and highball",
+    "wider": "Ash Hopper, then Headbutt, then Headbutt, then End turn"
+   },
+   {
+    "seed": 1001214,
+    "fight": 8,
+    "turn": 6,
+    "gain": 28.6,
+    "made": "Steam Hammer, then Headbutt, then Ash Hopper, then End turn",
+    "wider": "Ash Hopper, then Headbutt, then Steam Hammer, then End turn"
+   },
+   {
+    "seed": 1000402,
+    "fight": 8,
+    "turn": 6,
+    "gain": 28.2,
+    "made": "Headbutt, then End turn: lay Ash Hopper on flatcar 6 and highball",
+    "wider": "Steam Hammer, then Headbutt, then Rivet Gun, then Headbutt, then End turn"
    }
   ]
  },
  "headline": {
   "name": "runs won",
   "n": 200,
-  "base": 0,
-  "wider": 0,
-  "diff": 0,
-  "lo": 0,
-  "hi": 0,
-  "gained": 0,
-  "lost": 0,
+  "base": 0.245,
+  "wider": 0.24,
+  "diff": -0.005,
+  "lo": -0.04041625836792932,
+  "hi": 0.030416258367929324,
+  "gained": 6,
+  "lost": 7,
   "stalled": {
    "base": 0,
    "wider": 0
@@ -136,10 +152,27 @@
  },
  "verdict": "trusted",
  "reasons": [],
- "contentHash": "54995f7faad73ddd",
+ "contentHash": "fe1e6c245d0c1ab6",
+ "making": {
+  "version": 1,
+  "mode": "changed",
+  "whyAll": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given",
+  "made": [
+   {
+    "id": "runs",
+    "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+   }
+  ],
+  "stood": [],
+  "sample": null,
+  "replay": null,
+  "lines": [
+   "sim:cause: made whole: its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+  ]
+ },
  "code": {
-  "engineHash": "7f69becc6646372e",
-  "playerHash": "084a08389a675746",
+  "engineHash": "436a54fa91c4eb5b",
+  "playerHash": "9c9042adb4dc57f0",
   "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
  }
 }
