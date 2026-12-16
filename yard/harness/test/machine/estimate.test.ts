@@ -154,6 +154,32 @@ describe("where a job runs", () => {
     expect(unmeasured.lines.join("\n")).toContain("its speed not measured: taken as this machine's");
     expect(BUDGET_FLOOR_S).toBe(1800);
   });
+
+  // The fifth game's T5 gate, 2026-12-16: the measures were placed here ("here about 1.9 h; box about 3.0 h: here would
+  // finish first") by a speed measured on a free machine, while the bench read this machine 11 times slower than free
+  // for a load from outside. One chunk ran 2.8 h and the start was stopped at its wall budget of 3.8 h.
+  it("prices here by what the machine plays now, so a machine slowed from outside sends its measures away", () => {
+    const sp = spec([{ id: "census", cmd: ["x"], slots: "tool", measure: true, lab: "census" }, { id: "art", cmd: ["x"] }], 4);
+    const est = [
+      { id: "census", measure: true, threadSeconds: 30_000, from: "timing" as const, source: "a plant" },
+      { id: "art", measure: false, threadSeconds: 400, from: "chunk" as const, source: "a plant" },
+    ];
+    // The box plays at half this machine's free speed a worker, on 3 workers.
+    const box = { name: "box", ssh: "the-box-alias", root: "/opt/x", workers: 3, priority: ["nice"], path: null, jobs: null, speed: { seconds: 20, measured: "", by: "" } };
+    const here = { jobs: null, speed: { seconds: 10, measured: "", by: "" } };
+    const free = placeJob(sp, est, here, [box], 8, () => 0);
+    expect(free.at.name).toBe("here");
+    expect(free.at.wallSeconds).toBe(7600);
+    expect(free.lines.join("\n")).not.toContain("times slower");
+    const slowed = placeJob(sp, est, here, [box], 8, () => 0, 9);
+    expect(slowed.options[0]!.wallSeconds).toBe(9 * 7600);
+    expect(slowed.at.name).toBe("box");
+    // The chunk that may not leave this machine is played here at this machine's present speed.
+    expect(slowed.at.wallSeconds).toBe(30_000 / (0.5 * 3) + (9 * 400) / 4);
+    expect(slowed.wallBudget).toBe(BUDGET_MARGIN * slowed.at.wallSeconds);
+    expect(slowed.lines.join("\n")).toMatch(/where: here about 19\.0 h \(4 workers, 9\.0 times slower than free now by the bench; .*: box would finish first/);
+    expect(jobPlace({ repo, game: GAME, out, chunks, spec: sp, done: [], hereSlots: 8, hereSlow: 9 }).place.options[0]!.wallSeconds).toBe(9 * jobPlace({ repo, game: GAME, out, chunks, spec: sp, done: [], hereSlots: 8 }).place.options[0]!.wallSeconds);
+  });
 });
 
 describe("a machine's speed", () => {
