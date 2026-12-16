@@ -48,6 +48,8 @@ from src.cards.interceptor_helpers import (
     make_castable_from_graveyard,
     make_castable_from_exile,
     make_castable_from_library_top,
+    make_cost_reduction,
+    exile_cards_named,
     target_ids,
     topmost_spell,
 )
@@ -2406,20 +2408,34 @@ def faerie_fencing_resolve(targets: list, state: GameState) -> list[Event]:
 
 
 # --- THE END ---
+def the_end_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
+    """This spell costs {2} less to cast if your life total is 5 or less: a
+    cost reduction of its own, read from the hand as it is cast."""
+    return [make_cost_reduction(obj, applies_to=lambda card, player_id, st: st.players[player_id].life <= 5,
+                                amount=2, self_only=True)]
+
+
 def the_end_resolve(targets: list, state: GameState) -> list[Event]:
-    """Exile target creature or planeswalker.
+    """Exile target creature or planeswalker. Search its controller's
+    graveyard, hand, and library for any number of cards with the same name
+    as that permanent and exile them. That player shuffles, then draws a card
+    for each card exiled from their hand this way.
 
     The target was chosen as The End was cast, and the stack checked it as it
-    resolves (with no legal target it counters The End)."""
+    resolves (with no legal target it counters The End). The caster chooses
+    among the namesakes found (a bot takes all, ``exile_cards_named``)."""
     spell = topmost_spell(state)
     ids = target_ids(targets)
     target = state.objects.get(ids[0]) if ids else None
     if spell is None or target is None:
         return []
-    return [Event(type=EventType.ZONE_CHANGE,
-                  payload={'object_id': target.id, 'from_zone_type': ZoneType.BATTLEFIELD,
-                           'to_zone_type': ZoneType.EXILE},
-                  source=spell.id)]
+    player, name = target.controller, target.name
+    state._game.emit(Event(type=EventType.ZONE_CHANGE,
+                           payload={'object_id': target.id, 'from_zone_type': ZoneType.BATTLEFIELD,
+                                    'to_zone_type': ZoneType.EXILE},
+                           source=spell.id))
+    return exile_cards_named(state, chooser=spell.controller, player=player, name=name,
+                             source_id=spell.id, label="The End")
 
 
 # --- PLUNGE INTO WINTER ---
@@ -7457,6 +7473,7 @@ THE_END = make_instant(
     colors={Color.BLACK},
     text="This spell costs {2} less to cast if your life total is 5 or less.\nExile target creature or planeswalker. Search its controller's graveyard, hand, and library for any number of cards with the same name as that permanent and exile them. That player shuffles, then draws a card for each card exiled from their hand this way.",
     resolve=the_end_resolve,
+    setup_interceptors=the_end_setup,
     target_requirements=[TargetRequirement(
         filter=TargetFilter(types={CardType.CREATURE, CardType.PLANESWALKER}),
         count=1, label="target creature or planeswalker",

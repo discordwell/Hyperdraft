@@ -40,3 +40,61 @@ def test_disdainful_stroke_counters_the_spell_it_was_cast_at_and_only_one_of_man
     assert offered == [angel.id]  # not Shock, of mana value 1
     t.resolve()
     assert (angel.zone, shock.zone, t.life()) == (ZoneType.GRAVEYARD, ZoneType.GRAVEYARD, 18)
+
+
+def _the_end_at_a_bear(t):
+    """The opponent's Grizzly Bears, with one more in their hand, graveyard and library."""
+    bear = t.any_card("Grizzly Bears", owner=t.opp)
+    copies = {zone: t.any_card("Grizzly Bears", zone, t.opp)
+              for zone in (ZoneType.HAND, ZoneType.GRAVEYARD, ZoneType.LIBRARY)}
+    for _ in range(3):
+        t.any_card("Island", ZoneType.LIBRARY, t.opp)
+    return bear, copies
+
+
+@card_test(WOE, "The End", text_sha="d49b4e2c35ee456d8f1efd1d2121d501984ce749a7bc416e796aeab31abb1f7b")
+@covers("Exile target creature or planeswalker.",
+        "Search its controller's graveyard, hand, and library for any number of cards with the same name as that "
+        "permanent and exile them.",
+        "That player shuffles, then draws a card for each card exiled from their hand this way.")
+def test_the_end_exiles_the_namesakes_its_caster_chooses_and_their_controller_draws_for_those_from_hand():
+    t = Table()
+    bear, copies = _the_end_at_a_bear(t)
+    t.lands("Swamp", 4)
+    t.cast(t.card(WOE, "The End", ZoneType.HAND), [bear.id])
+    found, library = [], [c.id for c in t.library(t.opp)]
+    with play(t.game):
+        t.resolve(answers=[lambda c: found.extend(o["id"] for o in c.options)
+                           or [copies[ZoneType.HAND].id, copies[ZoneType.GRAVEYARD].id]])
+    assert (t.asked[0].player, sorted(found)) == (t.you.id, sorted(c.id for c in copies.values()))
+    assert [bear.zone, copies[ZoneType.HAND].zone, copies[ZoneType.GRAVEYARD].zone] == [ZoneType.EXILE] * 3
+    assert copies[ZoneType.LIBRARY].zone != ZoneType.EXILE  # not chosen
+    [drawn] = t.hand(t.opp)  # one card drawn, for the one exiled from the hand
+    assert drawn.id in library
+
+    # A bot caster exiles every copy found; none from the hand, none drawn.
+    t = Table()
+    t.game.priority_system.ai_players.add(t.you.id)
+    bear, copies = _the_end_at_a_bear(t)
+    t.state.zones[f"hand_{t.opp.id}"].objects.remove(copies[ZoneType.HAND].id)
+    t.state.zones[f"library_{t.opp.id}"].objects.append(copies[ZoneType.HAND].id)
+    copies[ZoneType.HAND].zone = ZoneType.LIBRARY
+    t.lands("Swamp", 4)
+    t.cast(t.card(WOE, "The End", ZoneType.HAND), [bear.id])
+    t.resolve()
+    assert all(c.zone == ZoneType.EXILE for c in [bear, *copies.values()]) and t.hand(t.opp) == []
+
+
+@card_test(WOE, "The End", text_sha="d49b4e2c35ee456d8f1efd1d2121d501984ce749a7bc416e796aeab31abb1f7b")
+@covers("This spell costs {2} less to cast if your life total is 5 or less.")
+def test_the_end_costs_two_less_at_five_life_or_less():
+    for life, offered in ((6, False), (5, True)):
+        t = Table()
+        t.state.players[t.you.id].life = life
+        bear = t.any_card("Grizzly Bears", owner=t.opp)
+        swamps = t.lands("Swamp", 2)
+        the_end = t.card(WOE, "The End", ZoneType.HAND)
+        assert bool(t.offered(the_end)) is offered, life
+    t.cast(the_end, [bear.id])
+    t.resolve()
+    assert bear.zone == ZoneType.EXILE and all(s.state.tapped for s in swamps)

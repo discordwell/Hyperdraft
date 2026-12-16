@@ -47,6 +47,7 @@ from src.cards.interceptor_helpers import (
     make_modal_resolve,
     normalize_target,
     counter_unless_paid,
+    exile_cards_named,
     target_ids,
     topmost_spell,
 )
@@ -3928,7 +3929,6 @@ def deadly_coverup_resolve(targets: list, state: GameState) -> list[Event]:
     card exiled from their hand.
     """
     from src.engine.pending_choice_helpers import create_choice_and_resolve
-    from src.engine.turn_state import _get_rng
 
     spell_id, caster_id = _get_spell_and_caster(state, "Deadly Cover-Up")
     events: list[Event] = []
@@ -3951,45 +3951,16 @@ def deadly_coverup_resolve(targets: list, state: GameState) -> list[Event]:
     if not theirs:
         return []
 
-    def exile(st: GameState, oid: str) -> None:
-        st._game.emit(Event(type=EventType.ZONE_CHANGE,
-                            payload={'object_id': oid, 'from_zone_type': st.objects[oid].zone,
-                                     'to_zone_type': ZoneType.EXILE},
-                            source=spell_id))
-
-    def shuffle_then_draw(st: GameState, owner: str, from_hand: int) -> list[Event]:
-        _get_rng(st).shuffle(st.zones[f"library_{owner}"].objects)
-        if from_hand:
-            return [Event(type=EventType.DRAW, payload={'player': owner, 'amount': from_hand}, source=spell_id)]
-        return []
-
     def exile_by_name(choice, selected, st: GameState) -> list[Event]:
         first = st.objects.get(selected[0]) if selected else None
         if first is None or first.zone != ZoneType.GRAVEYARD:
             return []
-        owner, name = first.owner, first.name
-        exile(st, first.id)
-        found = [oid for zone in ("graveyard", "hand", "library")
-                 for oid in st.zones[f"{zone}_{owner}"].objects if st.objects[oid].name == name]
-        if not found:
-            return shuffle_then_draw(st, owner, 0)
-
-        def exile_chosen(choice2, picked, s2: GameState) -> list[Event]:
-            chosen = [oid for oid in dict.fromkeys(p.get('id') if isinstance(p, dict) else p for p in picked or [])
-                      if oid in found]
-            from_hand = sum(1 for oid in chosen if s2.objects[oid].zone == ZoneType.HAND)
-            for oid in chosen:
-                exile(s2, oid)
-            return shuffle_then_draw(s2, owner, from_hand)
-
-        return create_choice_and_resolve(
-            st, choice_type="target", player_id=caster_id,
-            prompt=f"Deadly Cover-Up: exile any number of the cards named {name} found",
-            options=[{"id": oid, "label": f"{name} ({st.objects[oid].zone.name.lower()})", "name": name}
-                     for oid in found],
-            source_id=spell_id, min_choices=0, max_choices=len(found), handler=exile_chosen,
-            heuristic_pick=list(found),
-        )
+        st._game.emit(Event(type=EventType.ZONE_CHANGE,
+                            payload={'object_id': first.id, 'from_zone_type': first.zone,
+                                     'to_zone_type': ZoneType.EXILE},
+                            source=spell_id))
+        return exile_cards_named(st, chooser=caster_id, player=first.owner, name=first.name,
+                                 source_id=spell_id, label="Deadly Cover-Up")
 
     def copies(card) -> int:
         return sum(1 for oid in state.zones[f"hand_{card.owner}"].objects + state.zones[f"library_{card.owner}"].objects

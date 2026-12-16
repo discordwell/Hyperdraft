@@ -6211,6 +6211,50 @@ def treasure_token(controller: str, source_id: Optional[str]) -> Event:
     }, source=source_id, controller=controller)
 
 
+def exile_cards_named(state: GameState, *, chooser: str, player: str, name: str,
+                      source_id: str, label: str) -> list[Event]:
+    """Search ``player``'s graveyard, hand and library for any number of cards
+    named ``name`` and exile them; that player shuffles, then draws a card for
+    each card exiled from their hand (Deadly Cover-Up, The End).
+
+    ``chooser`` picks among the cards found (min 0, max all; a bot takes all),
+    each labelled with its zone ("Shock (hand)"). With none found nothing is
+    asked, and the library is still shuffled."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+    from src.engine.turn_state import _get_rng
+
+    def shuffle_then_draw(st: GameState, from_hand: int) -> list[Event]:
+        _get_rng(st).shuffle(st.zones[f"library_{player}"].objects)
+        if from_hand:
+            return [Event(type=EventType.DRAW, payload={'player': player, 'amount': from_hand}, source=source_id)]
+        return []
+
+    found = [oid for zone in ("graveyard", "hand", "library")
+             for oid in state.zones[f"{zone}_{player}"].objects if state.objects[oid].name == name]
+    if not found:
+        return shuffle_then_draw(state, 0)
+
+    def exile_chosen(choice, picked, st: GameState) -> list[Event]:
+        chosen = [oid for oid in dict.fromkeys(p.get('id') if isinstance(p, dict) else p for p in picked or [])
+                  if oid in found]
+        from_hand = sum(1 for oid in chosen if st.objects[oid].zone == ZoneType.HAND)
+        for oid in chosen:
+            st._game.emit(Event(type=EventType.ZONE_CHANGE,
+                                payload={'object_id': oid, 'from_zone_type': st.objects[oid].zone,
+                                         'to_zone_type': ZoneType.EXILE},
+                                source=source_id))
+        return shuffle_then_draw(st, from_hand)
+
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=chooser,
+        prompt=f"{label}: exile any number of the cards named {name} found",
+        options=[{"id": oid, "label": f"{name} ({state.objects[oid].zone.name.lower()})", "name": name}
+                 for oid in found],
+        source_id=source_id, min_choices=0, max_choices=len(found), handler=exile_chosen,
+        heuristic_pick=list(found),
+    )
+
+
 def resolving(state: GameState, name: str) -> Optional[GameObject]:
     """The spell named ``name`` on the stack, topmost first."""
     stack = state.zones.get('stack')
