@@ -6424,7 +6424,7 @@
     "holder": {
       "kind": "default",
       "path": "packages/discover/src/standing.ts",
-      "example": "after a fix round a census, growth or strength reading whose own cards and shared content are unchanged is kept and marked with the content it was read on, and only the changed content's readings are made again (packages/discover/test/standing.test.ts)"
+      "example": "after a fix round a census, growth or strength reading whose own cards and shared content are unchanged is kept and marked with the content it was read on, and only the changed content's readings are made again; a census, growth or player-cause chunk is kept under the content its arm plays and the code its runs load read without types or comments, so a card retuned leaves every other arm's chunks to be read, and what a measure spent is kept beside its chunks, so a start after a stop spends one budget (packages/discover/test/standing.test.ts, packages/discover/test/ib-stamp.test.ts, packages/discover/test/id-cause.test.ts)"
     },
     "proposed": []
   },
