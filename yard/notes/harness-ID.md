@@ -81,3 +81,14 @@ the lane's head (6d35bfcb2) on the box at about 0.8 of the Mac's speed a worker:
   20 to 40. I expect "player" by the turns once the player's arm reaches 20 or 40 runs, inside the budget, and the
   headline not settled (a 3-point difference never settles on so few runs); wall time about 30 to 40 minutes. If the
   budget ends first, "open", faulted nowhere.
+- The replay, read (stopped by me after 1,850 s, in seed 1001067's Devil fight at turn 9; the slow decisions were all
+  found by then): 39 decisions over 3 s. Steps of the player's own search, sorted: 0 (a hub decision of 35 s, its
+  rollouts), then 5,189 to 45,255 for 32 ordinary slow turns, then 199,612, 204,894, 220,967, 235,634, 404,269 and
+  464,560 for six Devil turns (4, 4, 4, 5, 7, 9; 124.6 to 495.8 s, the wider re-search's work beside them). Nothing
+  lies between 45,255 and 199,612. Where it grows: every one of the six has 87 to 180 chance plays (a card that draws
+  from the unseen pile), each valued by 3 sub-searches of 12 nodes, and every node's leaf grows its end-of-turn rows
+  under the beam until none grows (up to 2,678 rows a leaf, 4 rounds), each row one enemy turn; the enemy turns are a
+  tenth of the time, the rest the rows' making and the states' copies. Not a loop: a search whose node cap does not
+  bound what a node costs.
+- Item 4's strength measure started (box, 01:50 CET): dev 140 to 169, unbounded and at 50,000 steps, one worker each.
+  The bound's value: 50,000, the first round number above the 45,255 of the ordinary turns read.
