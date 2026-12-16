@@ -54,6 +54,9 @@ export const glyphs: GlyphSet & { readonly [N in GlyphName]: { readonly svg: str
 
   // ---- intents and statuses ----
   hit: { svg: line("M4 20L18 6M13 4h7v7M7 13l4 4"), title: "Hit" },
+  // A hit on a car: the blow coming down on a flatcar (T7 r2 first-timer 1: a hit that takes a car looked the same as one
+  // on Daisy).
+  "car-hit": { svg: `${FLATCAR}${line("M6 3l7 7M9 10h4V6")}`, title: "Hits a car" },
   guard: { svg: fill("M12 2L21 5.5V12c0 5-4 9-9 10C7 21 3 17 3 12V5.5Z"), title: "Block" },
   grit: { svg: fill("M7 21v-4.5L4 13V8.5l3-1.5V4.5a1.5 1.5 0 0 1 3 0V7h1V3.5a1.5 1.5 0 0 1 3 0V7h1V4.5a1.5 1.5 0 0 1 3 0V7h.5a1.5 1.5 0 0 1 1.5 1.5V13l-3 3.5V21Z"), title: "Strength" },
   arrive: { svg: line("M21 12H8M13 6l-6 6 6 6M3 4v16"), title: "Arrives" },

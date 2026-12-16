@@ -81,6 +81,9 @@ export type LtEvent = GameEvent | LayEvent;
  */
 export const BLOCK = { car: "car", lay: "lay" } as const;
 
+/** An act card's panel in the seam: `act/<the act's number>` (engine.tsx `actCard`; pages.tsx `panelKey` draws it over the act's place). */
+export const ACT_CARD = "act/";
+
 // ---- what a player may see -----------------------------------------------------------------------------------------
 
 /** A fight as the screen reads it beside the pack's encounter view. */
@@ -155,7 +158,15 @@ export type Local = {
   readonly lost?: readonly Lost[];
   /** A Berth's card the last step set: said in the Berth's row's place until the next step (absent elsewhere). */
   readonly berthed?: BerthSet;
+  /** The foes felled this fight whose places the layout keeps, so the rest stand still (absent for none). */
+  readonly fallen?: readonly Fallen[];
 };
+
+/**
+ * A foe felled this fight, by its uid and kind: its place is kept empty until the fight ends. Only a foe that never
+ * stands aboard (its trouble ahead or alongside) is kept, as one aboard may have stood on a car when it fell.
+ */
+export type Fallen = { readonly uid: number; readonly kind: string };
 
 /**
  * A water stop just taken: what it healed, and the fight the run went straight on to from it, or null. That fight and
@@ -218,6 +229,7 @@ export type Model = {
   readonly won?: Won;
   readonly lost?: readonly Lost[];
   readonly berthed?: BerthSet;
+  readonly fallen?: readonly Fallen[];
   readonly shell: ShellState;
 };
 
@@ -341,7 +353,7 @@ export const GLYPHS = [
   // the train's counts and acts
   "heat", "drag", "cinder", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
-  "hit", "guard", "grit", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
+  "hit", "car-hit", "guard", "grit", "arrive", "flee", "act", "board", "hook", "pull", "build", "junk",
   // the chart
   "elite", "last", "water", "shed", "shop", "on", "berth", "ahead", "alongside", "aboard", "passed", "unknown", "upgrade",
 ] as const;
@@ -434,7 +446,10 @@ export type LayoutInput = {
   readonly flatcars: number;
   /** Each flatcar's art, by flatcar as text: `car_<kind>` coupled, `car_empty` free. */
   readonly cars: Readonly<Record<string, string>>;
-  readonly foes: readonly { readonly uid: number; readonly kind: string; readonly place: FoePlace }[];
+  /** Each foe; one `gone` fell this fight: its place is kept and nothing of it is drawn (the layout's `foes` leave it out). */
+  readonly foes: readonly { readonly uid: number; readonly kind: string; readonly place: FoePlace; readonly gone?: true }[];
+  /** The flatcars whose card has no car painted yet, so its picture stands on the deck as a crate (fight.tsx `CarLoad`). */
+  readonly laden?: readonly number[];
 };
 
 /** A figure's idle picture's width over its height (art.tsx `aspectOf`), the stand-in's where it has none. */

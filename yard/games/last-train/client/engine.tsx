@@ -44,7 +44,7 @@ import { berthCards } from "../mechanics/train/runstate.ts";
 import type { TrainRun } from "../mechanics/types.ts";
 import { ASH, TRAIN } from "../mechanics/types.ts";
 import type { AshView, FightObs, Lay, LayEvent, LtAction, LtEvent, LtObs, LtState, LtView, Shape, TrainView } from "./shape.tsx";
-import { BLOCK, layKey, liftKey, readKey } from "./shape.tsx";
+import { ACT_CARD, BLOCK, layKey, liftKey, readKey } from "./shape.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -192,16 +192,36 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
 /** Events that empty the presented lays as they fold: a new turn, a fight's start or end. */
 const clearsLays = (e: GameEvent): boolean => e.e === "turnStarted" || e.e === "encounterStarted" || e.e === "encounterEnded";
 
-/** The act seam a step played: its `actEnded` panels, then its `actStarted` panels. */
-function seamOf(entries: readonly LogEntry[]): LtState["seam"] {
-  const ended: LtState["seam"][number][] = [];
-  const started: LtState["seam"][number][] = [];
+const ACT_WORD = ["One", "Two", "Three", "Four", "Five"] as const;
+
+/**
+ * The card a step that starts an act shows (core rule 186, days.ts `endDay`: the act's number and name, after the
+ * heal between acts), as a panel of the seam, with the heal said under it. Regression (T7 r2 looker-rules 1): the
+ * content declares no closing or opening, so Act 1's boss reward went straight into Act 2's first fight; no page said
+ * the act had changed, and the heal to full happened unseen.
+ */
+export function actCard(act: number, name: string, healed: number): LtState["seam"][number] {
+  const said = (says: string) => ({ name: "", says, narrated: true as const });
+  return { panel: `${ACT_CARD}${act}`, lines: [said(`Act ${ACT_WORD[act - 1] ?? act}: ${name}.`), ...(healed > 0 ? [said(`Daisy heals ${healed} on the way.`)] : [])] };
+}
+
+/** The act seam a step played: its `actEnded` panels, then the act card and the heal before it, then its `actStarted` panels. */
+export function seamOf(entries: readonly LogEntry[]): LtState["seam"] {
+  const out: LtState["seam"][number][] = [];
+  let healed: number | null = null;
   walk(entries, (e) => {
-    if (e.e === "actEnded") ended.push(...e.panels);
-    if (e.e === "actStarted") started.push(...e.panels);
+    if (e.e === "actEnded") {
+      out.push(...e.panels);
+      healed = 0;
+    }
+    if (e.e === "hp" && healed !== null && e.cause === "heal" && e.unit.unit === "player") healed += e.delta;
+    if (e.e === "actStarted") {
+      out.push(actCard(e.act, e.name, healed ?? 0), ...e.panels);
+      healed = null;
+    }
     return false;
   });
-  return [...ended, ...started];
+  return out;
 }
 
 type Train = Extract<GameEvent, { readonly e: "mech" }>;

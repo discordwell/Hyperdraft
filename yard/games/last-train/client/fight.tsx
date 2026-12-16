@@ -36,12 +36,12 @@ import { KINDS } from "../mechanics/train/cards.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { aspectOf, hasOwnCar } from "./art.tsx";
 import { BAR_LAYER, FITTING } from "./chart.tsx";
-import { NUMBER, SLOT, captionRoom } from "./layout.tsx";
+import { NUMBER, SLOT, captionRoom, crateRect } from "./layout.tsx";
 import { openingOf } from "./said.ts";
 import type { Lost, Shape } from "./shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken } from "./shape.tsx";
 import type { FlatcarCards, HandCard, TrainCard } from "./table.tsx";
-import { dropKey, dropsOf, encounterOf, endsOf, enemyPlate, flatcarCards, heroPlate, laysOf, layoutOfModel, playsOf, presentedHand, stageAim, stageDrop } from "./table.tsx";
+import { deadCar, dropKey, dropsOf, encounterOf, endsOf, enemyPlate, flatcarCards, foeRole, heroPlate, hookedLine, laysOf, layoutOfModel, playsOf, presentedHand, stageAim, stageDrop } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -83,7 +83,7 @@ function NameUnder(props: { readonly of: string; readonly name: string }) {
 }
 
 /** A glyph and its number, its name under it with Names on; a number not known yet (null) is left blank, never 0. */
-function Counter(props: { readonly glyph: string; readonly glyphInk?: string; readonly n: number | null; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone?: string; readonly style?: CSSProperties }) {
+function Counter(props: { readonly glyph: string; readonly glyphInk?: string; readonly n: number | null; readonly title: string; readonly name?: string; readonly line: string; readonly valueOf: string; readonly zone?: string; readonly style?: CSSProperties }) {
   const tip = useTip({ title: props.title, line: props.line });
   return (
     <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", ...props.style }}>
@@ -91,10 +91,16 @@ function Counter(props: { readonly glyph: string; readonly glyphInk?: string; re
         <Glyph name={props.glyph} size={24} {...(props.glyphInk === undefined ? {} : { style: { color: props.glyphInk } })} />
         {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.valueOf}>{props.n}</span>}
       </span>
-      <NameUnder of={props.glyph} name={props.title} />
+      <NameUnder of={props.glyph} name={props.name ?? props.title} />
     </span>
   );
 }
+
+/**
+ * The piles' names under their counts with Names on: one word each, so the band's left column holds both. Regression
+ * (T7 r2 looker-screen 4): "DISCARD PILE" ran under the first hand card at 1024 by 768.
+ */
+export const PILE_NAMES = { draw: "Draw", discard: "Discard" } as const;
 
 /** The gauge's dial: a half circle from 210 to -30 degrees, its needle at the share of a full boiler. */
 const DIAL = { r: 24, from: 210, to: -30 } as const;
@@ -184,14 +190,16 @@ export function playsHighball(card: string, tier: number): boolean {
  * nothing said so; T7 r1 p1, first-timer 3, a card with one play ignored a press with one foe and was picked up by it
  * with two.
  */
-export function handLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly highball: boolean; readonly coupled: number; readonly aimed: boolean }): string {
+export function handLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly highball: boolean; readonly coupled: number; readonly aimed: boolean; readonly dead?: boolean }): string {
   if (p.plays === 0 && p.lays === 0) return "It can't be played or laid now.";
   const at = p.plays === 0 ? null : p.target ?? "the open ground";
   if (p.aimed) return `Now press ${at ?? "a free flatcar"}${at !== null && p.lays > 0 ? " or a free flatcar" : ""}, or press it again to put it back.`;
   const play = at === null ? "" : p.target === null ? "Drag it up, or press it and then the open ground, to play it." : `Drag it onto ${at}, or press it and then ${at}, to play it.`;
-  const couples = "it couples on when you end the turn and fires by itself every turn.";
+  // Regression (T7 r2 first-timer 10): a Cinder's and the Ear Tag's tooltips promised a car that fires every turn.
+  const couples = p.dead === true ? "it couples on when you end the turn as a dead car. It fires nothing, and it stays out of your draw for the rest of the fight." : "it couples on when you end the turn and fires by itself every turn.";
   const lay = p.lays === 0 ? "" : at === null ? `Drag it onto a free flatcar, or press it and then the flatcar: ${couples}` : ` Or put it on a free flatcar the same way: ${couples}`;
-  const cars = p.coupled === 0 ? "no car: none is coupled yet" : `the ${p.coupled === 1 ? "car" : `${p.coupled} cars`} coupled now`;
+  // Regression (T7 r2 looker-rules 3): Open Her Up's tooltip never said the Cinder each car it runs throws.
+  const cars = p.coupled === 0 ? "no car: none is coupled yet" : `the ${p.coupled === 1 ? "car" : `${p.coupled} cars`} coupled now, and ${p.coupled === 1 ? "it throws a Cinder" : "each throws a Cinder"} onto your next draw`;
   const highball = p.highball ? ` Its highball runs ${cars}. Cards laid this turn couple on after it, when you end the turn.` : "";
   return `${play}${lay}${highball}`;
 }
@@ -205,10 +213,14 @@ function FreeFlatcar(props: { readonly flatcar: number; readonly rect: Rect; rea
   return <span {...tip} data-free-flatcar={props.flatcar} data-lit={props.lit ? "true" : undefined} style={{ ...at(props.rect), borderRadius: 4, border: props.lit ? "2px dashed var(--game-ring)" : "2px solid transparent", boxShadow: props.lit ? "0 0 8px var(--game-ring)" : undefined }} />;
 }
 
-/** What a car taken off says: how it went, by whom, and where its card is now. */
-export function lostLine(l: Lost, card: string): { readonly title: string; readonly line: string } {
+/**
+ * What a car taken off says: how it went, by whom, and where its card is now. `onHook`: a hooked card is still on the
+ * hook. Regression (T7 r2 looker-screen 10): the hook car fell in the step that hooked the car, and the mark still said
+ * the card rode with the hook.
+ */
+export function lostLine(l: Lost, card: string, onHook = true): { readonly title: string; readonly line: string } {
   const who = l.by ?? "";
-  const how = l.how === "hook" ? `${who === "" ? "Hooked" : `${who} hooked it`} off the back of the train. ${card} rides with the hook until it falls.` : l.how === "pull" ? `${who === "" ? "Pulled" : `${who} pulled it`} off the train. ${card} went to your discard pile.` : `${who === "" ? "Knocked" : `${who} knocked it`} loose: a hit got past your Block. ${card} went to your discard pile.`;
+  const how = l.how === "hook" ? `${who === "" ? "Hooked" : `${who} hooked it`} off the back of the train. ${onHook ? `${card} rides with the hook until it falls.` : `The hook fell, and ${card} dropped into your discard pile.`}` : l.how === "pull" ? `${who === "" ? "Pulled" : `${who} pulled it`} off the train. ${card} went to your discard pile.` : `${who === "" ? "Knocked" : `${who} knocked it`} loose: a hit got past your Block. ${card} went to your discard pile.`;
   return { title: `Flatcar ${l.flatcar}: car lost`, line: how };
 }
 
@@ -220,11 +232,39 @@ const LOST_GLYPH: Readonly<Record<Lost["how"], string>> = { hook: "hook", pull: 
  * behind a hover. Regression (early slice, verifier r1 finding 7): the Brand Inspector's car and the Hangman's hooked
  * car went with no cause on the screen.
  */
-function LostCar(props: { readonly lost: Lost; readonly card: string; readonly rect: Rect }) {
-  const tip = useTip(lostLine(props.lost, props.card), { focusable: false });
+function LostCar(props: { readonly lost: Lost; readonly card: string; readonly onHook: boolean; readonly rect: Rect }) {
+  const tip = useTip(lostLine(props.lost, props.card, props.onHook), { focusable: false });
   return (
     <span {...tip} data-lost-car={props.lost.flatcar} role="img" aria-label={`Flatcar ${props.lost.flatcar}: car lost`} style={{ ...at(props.rect), zIndex: "var(--z-live)", display: "grid", placeItems: "center", borderRadius: 4, background: "var(--plate)", border: "2px dashed var(--line)", opacity: 0.9 }}>
       <Glyph name={LOST_GLYPH[props.lost.how]} size={Math.max(16, Math.round(props.rect.h * 0.6))} />
+    </span>
+  );
+}
+
+/** The hook load's size: the hook's glyph and a small picture of each card on the hook, over the hook car's plate. */
+export const HOOK_LOAD = { h: 40, card: 34, gap: 4, over: 4 } as const;
+
+/** Where the cards on the hook stand: over the hook car's plate, at its left end. */
+export function hookLoadRect(plate: Rect, cards: number): Rect {
+  const w = HOOK_LOAD.gap + 22 + cards * (HOOK_LOAD.card + HOOK_LOAD.gap);
+  return { x: plate.x, y: plate.y - HOOK_LOAD.h - HOOK_LOAD.over, w: Math.min(plate.w, w), h: HOOK_LOAD.h };
+}
+
+/**
+ * The cards the Hangman's hook holds, on the hook car that holds them: the hook's glyph and each card's picture, what
+ * they do behind a hover. Regression (T7 r2 first-timer 4): the hooked card vanished, its flatcar read "free", and the
+ * Strength it gave the engine was never said (LN286: the count of cards on the hook, with a sentence).
+ */
+function HookLoad(props: { readonly names: readonly string[]; readonly kinds: readonly (string | null)[]; readonly rect: Rect }) {
+  const tip = useTip(hookedLine(props.names), { focusable: false });
+  return (
+    <span {...tip} data-hook-load={props.names.length} role="img" aria-label={hookedLine(props.names).title} className="plate" style={{ ...at(props.rect), zIndex: "var(--z-live)", display: "inline-flex", alignItems: "center", gap: HOOK_LOAD.gap, padding: `0 ${HOOK_LOAD.gap}px`, borderRadius: 6, overflow: "hidden", boxSizing: "border-box" }}>
+      <Glyph name="hook" size={22} />
+      {props.kinds.map((k, i) => (
+        <span key={i} style={{ flex: "none", width: HOOK_LOAD.card, height: HOOK_LOAD.card - 6, borderRadius: 3, overflow: "hidden", border: "1px solid var(--line)" }}>
+          {k !== null && <Art artKey={`card/${k}`} w={HOOK_LOAD.card} h={HOOK_LOAD.card - 6} fit="cover" alt="" />}
+        </span>
+      ))}
     </span>
   );
 }
@@ -238,6 +278,32 @@ function AimButton(props: { readonly card: HandCard; readonly plays: number; rea
     </UiButton>
   );
 }
+
+/**
+ * A slash over the cost disc of a hand card that can be neither played nor laid now, so it reads apart from one that
+ * can at a glance (the shell's Card only dashes the disc's ring). The disc's place is the shell's Card's (card/Card.tsx:
+ * its padding and disc, narrower under 136 px). Regression (T7 r2 looker-screen 5): at 0 energy every card kept its
+ * frame, picture and words at full strength, and only the tooltip said it could not be played.
+ */
+export function CantMark(props: { readonly w: number }) {
+  const narrow = props.w < 136;
+  const pad = narrow ? 5 : 7;
+  const disc = narrow ? 22 : 26;
+  return (
+    <svg data-cant-play="" aria-hidden="true" width={disc} height={disc} viewBox="0 0 24 24" style={{ position: "absolute", left: pad, top: pad, pointerEvents: "none", overflow: "visible", zIndex: 1 }}>
+      <line x1={3} y1={21} x2={21} y2={3} style={{ stroke: "var(--game-devil)", strokeWidth: 3.5, strokeLinecap: "round" }} />
+    </svg>
+  );
+}
+
+/**
+ * Each plate on a layer of its own for good. Its arrival fades its opacity (ui/presence.ts), and a hit that moves its
+ * figure fades it again, so the browser lifted it onto a layer for some replays and not others, and painted the health
+ * bar's rounded corners a few levels apart: two replays of one play drew different pictures (LN405, pnpm gfx:input
+ * stage-contract.spec, "the stage's picture at frame 8 differs"; the T7 r2 fixer's probe: 6 pixels, the corners of the
+ * Yard Bull's bar, 4 levels apart from frame 8 to rest).
+ */
+export const PLATE_LAYER = { willChange: "opacity" } as const;
 
 /** How far a fanned card's whole face is drawn above its spine, in design px, when it is shown (the peek). */
 const PEEK_LIFT = 44;
@@ -281,7 +347,9 @@ function ChipFace(props: { readonly card: TrainCard; readonly flatcar: number; r
       <span style={{ position: "absolute", inset: 0, overflow: "hidden", borderRadius: 2 }}>
         {card.kind !== null && <Art artKey={`card/${card.kind}`} w={rect.w} h={rect.h} fit="cover" alt={card.name} />}
       </span>
-      <span aria-hidden="true" className="display" style={{ position: "absolute", left: -NUMBER.over, bottom: -NUMBER.over, width: n, height: n, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: Math.max(11, n - 6), lineHeight: 1, background: props.next ? "var(--game-ring)" : "var(--plate)", color: props.next ? "var(--ink)" : "var(--on-plate)", border: "1px solid var(--line)" }}>
+      {/* The flatcar's number on a square plate, as a car's number is painted, never in the round disc a card's cost
+          wears. Regression (T7 r2 first-timer 14): in the disc it read as the card's cost. */}
+      <span aria-hidden="true" data-flatcar-number={props.flatcar} className="display" style={{ position: "absolute", left: -NUMBER.over, bottom: -NUMBER.over, width: n, height: n, borderRadius: 2, display: "grid", placeItems: "center", fontSize: Math.max(11, n - 6), lineHeight: 1, background: props.next ? "var(--game-ring)" : "var(--plate)", color: props.next ? "var(--ink)" : "var(--on-plate)", border: "1px solid var(--line)" }}>
         {props.flatcar}
       </span>
     </span>
@@ -380,9 +448,8 @@ function overOf(): readonly [number, string] | null {
  * `char.car_<kind>.idle` (run/art-handoff.md, "Still to paint").
  */
 function CarLoad(props: { readonly flatcar: number; readonly card: TrainCard; readonly car: Rect }) {
-  const w = Math.round(props.car.w * 0.56);
-  const h = Math.round(w * 0.62);
-  const rect: Rect = { x: props.car.x + (props.car.w - w) / 2, y: props.car.y + props.car.h * 0.35 - h, w, h };
+  const rect = crateRect(props.car);
+  const { w, h } = rect;
   return (
     <span data-car-load={props.flatcar} aria-hidden="true" style={{ ...at(rect), pointerEvents: "none", borderRadius: 3, overflow: "hidden", boxSizing: "border-box", border: `2px solid ${props.card.paint === null ? "var(--line)" : paintToken(props.card.paint)}` }}>
       <Art artKey={`card/${props.card.kind}`} w={w} h={h} fit="cover" alt="" />
@@ -550,6 +617,9 @@ export function Fight(props: Props) {
   const boarders = new Map(l.foes.flatMap((f) => (f.place.at === "aboard" ? [[f.place.flatcar, foes.get(f.uid)?.name ?? "A foe"] as const] : [])));
   const lostNow = new Map((m.lost ?? []).map((x) => [x.flatcar, x]));
   const cardName = (uid: number | null): string => (uid === null ? "Its card" : (o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)?.name ?? "Its card"));
+  // The cards on the Hangman's hook, by name (the train's view), and each one's kind for its picture.
+  const hook = fight?.train.hook ?? [];
+  const hookKinds = hook.map((name) => (o.inner.run.deck.find((c) => c.name === name)?.card as string | undefined) ?? null);
   // The flatcars a hand card pointed at could be laid on, ringed while it is pointed at (a picked card's are LAY HERE's).
   const pointed = aim === null && peek !== null && choice === null ? new Set(laysOf(m.legal, peek).map((x) => x.flatcar)) : new Set<number>();
   // The fight's opening line, said over the open ground through its first turn (said.ts; T7 r1 verifier finding 1).
@@ -581,7 +651,7 @@ export function Fight(props: Props) {
       <div data-aim="stage" aria-hidden="true" style={{ ...at(stageAim(l)), pointerEvents: "none" }} />
       {/* A picked card with no foe to aim at: a press on the open ground plays it, as a drop there does. */}
       {aimGround !== null && <PlayHere card={aimedName} actionKey={aimGround} rect={stageDrop(l)} />}
-      <Plate plate={heroPlate(o.inner, enc, v, hp)} name="Daisy" rect={l.hero.plate} />
+      <Plate plate={heroPlate(o.inner, enc, v, hp)} name="Daisy" rect={l.hero.plate} style={PLATE_LAYER} />
       {captionAt !== null && (
         <Captions
           lines={opening}
@@ -593,11 +663,12 @@ export function Fight(props: Props) {
         const e = foes.get(f.uid);
         if (e === undefined) return null;
         const key = aimPlays.find((k) => k.target === f.uid)?.key ?? null;
-        const plate = enemyPlate(e, v, enc.intentsHidden || e.intentHidden === true);
+        const plate = enemyPlate(e, v, enc.intentsHidden || e.intentHidden === true, hook);
         return (
           <div key={f.uid}>
             <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
-            <Plate plate={plate} name={e.name} rect={f.plate} actionKey={key} />
+            <Plate plate={plate} name={e.name} rect={f.plate} actionKey={key} style={PLATE_LAYER} />
+            {hook.length > 0 && foeRole(String(e.enemy)) === "hook" && <HookLoad names={hook} kinds={hookKinds} rect={hookLoadRect(f.plate, hook.length)} />}
           </div>
         );
       })}
@@ -613,7 +684,7 @@ export function Fight(props: Props) {
             {f.coupled !== null && f.coupled.kind !== null && !hasOwnCar(f.coupled.kind) && <CarLoad flatcar={f.flatcar} card={f.coupled} car={spot.box} />}
             {f.coupled !== null && f.coupled.sits !== null && <SitsOut flatcar={f.flatcar} rect={spot.box} />}
             {f.coupled !== null && <CoupledChip f={f} card={f.coupled} rect={spot.chip} boarder={boarders.get(f.flatcar) ?? null} />}
-            {f.coupled === null && f.marked === null && lostNow.get(f.flatcar) !== undefined && <LostCar lost={lostNow.get(f.flatcar)!} card={cardName(lostNow.get(f.flatcar)!.card)} rect={spot.chip} />}
+            {f.coupled === null && f.marked === null && lostNow.get(f.flatcar) !== undefined && <LostCar lost={lostNow.get(f.flatcar)!} card={cardName(lostNow.get(f.flatcar)!.card)} onHook={hook.includes(cardName(lostNow.get(f.flatcar)!.card))} rect={spot.chip} />}
             {f.marked !== null && <MarkedChip f={f} card={f.marked} rect={over} />}
           </div>
         );
@@ -634,8 +705,8 @@ export function Fight(props: Props) {
         <div className="col" style={{ position: "absolute", left: 14, top: 14, gap: 10 }}>
           <Gauge n={energy} full={enc.energyPerTurn} />
           <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
-            <Counter glyph="draw" n={held.draw} title="Draw pile" line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
-            <Counter glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
+            <Counter glyph="draw" n={held.draw} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
+            <Counter glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
           </span>
           {fight !== null && fight.ash !== null && fight.ash.cinders > 0 && <Counter glyph="cinder" glyphInk="var(--game-cinder)" n={fight.ash.cinders} title="Cinders" line="Cinders thrown onto your draw. A Cinder can't be played; it can be laid as a dead car." valueOf={VALUE.cinders} />}
         </div>
@@ -657,13 +728,14 @@ export function Fight(props: Props) {
                   {face}
                 </ActionButton>
               ) : (
-                <AimButton card={h} plays={plays.length} lays={lays.length} aimed={aim === h.uid} line={handLine({ plays: plays.length, target: targetName(plays), lays: lays.length, highball: playsHighball(String(h.card), h.tier), coupled: coupledNow, aimed: aim === h.uid })} onPick={() => pick(h.uid)} style={style} attrs={fan}>
+                <AimButton card={h} plays={plays.length} lays={lays.length} aimed={aim === h.uid} line={handLine({ plays: plays.length, target: targetName(plays), lays: lays.length, highball: playsHighball(String(h.card), h.tier), coupled: coupledNow, aimed: aim === h.uid, dead: deadCar(String(h.card)) })} onPick={() => pick(h.uid)} style={style} attrs={fan}>
                   {face}
                 </AimButton>
               );
             return (
               <div
                 key={h.uid}
+                data-cant={choice === null && plays.length + lays.length === 0 && h.cost !== null ? "true" : undefined}
                 style={place}
                 onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(h.uid)}
                 onPointerLeave={(e) => e.pointerType === "mouse" && setPeek((p) => (p === h.uid ? null : p))}
@@ -678,6 +750,7 @@ export function Fight(props: Props) {
                 }}
               >
                 {control}
+                {choice === null && plays.length + lays.length === 0 && h.cost !== null && <CantMark w={r.w} />}
               </div>
             );
           })}

@@ -794,3 +794,58 @@ describe("a junk card coupled on (T7 r1 p1, looker-screen 4)", () => {
     expect(loads).toEqual(["1"]);
   });
 });
+
+// T7 r2 looker-screen 4: with Names on, "DISCARD PILE" ran under the first hand card at 1024 by 768.
+describe("the piles' names with Names on", () => {
+  it("names each pile in one word, its tooltip keeping the whole name", () => {
+    const store = storeOf(coupledAndMarked);
+    store.setSettings({ labels: true });
+    store.settleNow();
+    const html = drawn(store, boxes.find((b) => b.name === "1024x768")!.box);
+    const names = [...html.matchAll(/data-label-of="(draw|discard)"[^>]*>([^<]*)</g)].map((m) => m[2]);
+    expect(names).toEqual(["Draw", "Discard"]);
+    expect(html).toContain('data-tip="Discard pile"');
+  });
+});
+
+// T7 r2 looker-screen 5: at 0 energy every hand card kept its frame, picture and words at full strength; only the cost
+// disc's ring turned dashed and the tooltip said it could not be played.
+describe("a hand card that can be neither played nor laid", () => {
+  it("wears a slash over its cost, and a card that can be played wears none", () => {
+    const broke = structuredClone(first);
+    if (broke.screen.screen !== "encounter") throw new Error("no fight");
+    broke.screen.enc.player.energy = 0;
+    const box = boxes.find((b) => b.name === "1440x900")!.box;
+    const none = drawn(storeOf({ inner: broke, lays: [], seam: [] }), box);
+    const cant = (none.match(/data-cant="true"/g) ?? []).length;
+    expect(cant).toBeGreaterThan(0);
+    expect((none.match(/data-cant-play=""/g) ?? []).length).toBe(cant);
+    const some = drawn(storeOf(firstTurn), box);
+    expect(some).not.toContain("data-cant-play");
+  });
+});
+
+// T7 r2 first-timer 14: a coupled car's flatcar number sat in the round disc a card's cost wears, and read as the cost.
+describe("a car's flatcar number", () => {
+  it("stands on a square plate, never in a round disc", () => {
+    const html = drawn(storeOf(coupledAndMarked), boxes.find((b) => b.name === "1440x900")!.box);
+    const numbers = [...html.matchAll(/<span[^>]*data-flatcar-number="(\d+)"[^>]*>/g)];
+    expect(numbers.length).toBeGreaterThan(0);
+    for (const n of numbers) expect(n[0]).not.toContain("border-radius:50%");
+  });
+});
+
+// LN405 (T7 r1's open defect): two replays of one card play drew different pictures from frame 8 (pnpm gfx:input
+// stage-contract.spec). The T7 r2 fixer's probe found 6 pixels, the rounded corners of the struck foe's health bar, 4
+// levels apart: its plate was lifted onto a layer of its own in one replay and not the other. Every plate now stands on
+// its own layer for good, and the probe's two replays draw the same at every frame.
+describe("every plate of a fight", () => {
+  it("stands on a layer of its own, so a replay paints it the same as the first play", () => {
+    for (const s of [firstTurn, twoFoes]) {
+      const html = drawn(storeOf(s), boxes.find((b) => b.name === "1440x900")!.box);
+      const plates = [...html.matchAll(/<div[^>]*data-plate-of="[^"]*"[^>]*>/g)].map((m) => m[0]);
+      expect(plates.length).toBeGreaterThan(1);
+      for (const p of plates) expect(p).toContain("will-change:opacity");
+    }
+  });
+});

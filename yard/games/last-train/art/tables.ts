@@ -290,8 +290,10 @@ const CARS: Readonly<Record<string, Car>> = {
 const ENGINE_LOOK =
   "The Devil's own steam locomotive and its coal tender, coupled, side-on in exact profile facing screen-left, the whole engine in frame from the tip of the cowcatcher at the left to the back of the tender at the right: a long, tall nineteenth-century American steam locomotive with a big cowcatcher at the front, a big square headlamp on the smokebox, a tall flared smokestack, a long boiler with a steam dome and a sand dome, a bell, four large spoked driving wheels in a row joined by one long connecting rod, and two small leading wheels. Behind the boiler, where a cab would be, is an open footplate: a flat, bare iron deck at the height of the top of the driving wheels, completely open on the near side from the deck up to the roof, with no wall, no door, no window and no railing on the near side, under a curved roof held up by four slim iron corner posts. The deck is long and tall enough for a cow to stand on it, and it is empty: nobody and nothing stands on it. Behind the footplate a low tender heaped with coal, on two small four-wheeled trucks. All the wheels sit on one straight line along the bottom. No face on the smokebox, no legs, no driver, no smoke, no steam, no rails";
 
+// T7 r2 looker-rules 10 (LN310, LN313): CowTrain's mark stands where the railway would paint it, on the engine Daisy
+// stole from it; until now it stood on the title page alone.
 const ENGINE_PAINT =
-  "Its iron is a glossy, muted slate: a dark greyish blue that reads as black at a distance but is never near black, its tops and curves catching long pale steel-grey highlights. Its four big driving wheels are painted a deep cool raspberry pink (a bluish crimson-pink, never scarlet, never orange-red) with pale steel rims; its connecting rod, rails, bands and cowcatcher are pale steel; its headlamp glass glows lemon-white; the tender's side carries one fine raspberry lining stripe.";
+  "Its iron is a glossy, muted slate: a dark greyish blue that reads as black at a distance but is never near black, its tops and curves catching long pale steel-grey highlights. Its four big driving wheels are painted a deep cool raspberry pink (a bluish crimson-pink, never scarlet, never orange-red) with pale steel rims; its connecting rod, rails, bands and cowcatcher are pale steel; its headlamp glass glows lemon-white; the tender's side carries one fine raspberry lining stripe and, in its middle, the railway's mark painted small in cream with a plum outline: a cow's head seen from the front with two short horns and three speed lines trailing from it, the mark of the CowTrain logo, with no lettering.";
 
 /**
  * The bosses that are machines, painted as vehicles (their words written from Codex's first pass), each with its contact
@@ -376,6 +378,19 @@ export const art: GameArt = {
       height: 0.6,
       poses: {
         idle: "standing in three-quarter view facing screen-right, leaning on the upright shovel with both hands, looking up, unimpressed",
+      },
+    },
+    // T7 r2 first-timer 17: the Cash Cow spoke the shop's line and was never pictured.
+    trader: {
+      name: "The Cash Cow",
+      kind: "the Cash Cow, a dairy cow who keeps a shop on a railway handcar",
+      noun: "cow",
+      look: "A plump, sleek, well-fed dairy cow on four legs, black and white, with a little gold ring through one ear, a bright cream apron tied round her middle and a small pair of half-moon spectacles on her nose. Beside her stands a low railway handcar heaped with wooden crates and a cash box. She is plainly a real cow drawn in a painted style: never standing upright, no hands",
+      from: "idle",
+      facing: "right",
+      height: 1,
+      poses: {
+        idle: "standing side-on facing screen-right beside her handcar, looking over her spectacles with a shrewd, friendly look",
       },
     },
     herd: {

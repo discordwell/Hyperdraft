@@ -16,7 +16,7 @@ import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { spokenName } from "../../../../packages/protocol/src/index.ts";
 import { game } from "../../content/index.ts";
-import { BAR_LAYER, FITTING_LINE, RunPage, SHUT_KEY, chartPlan, daysAhead, layerOf, overlap, paysLine } from "../chart.tsx";
+import { BAR_LAYER, FITTING_LINE, RunPage, LAST_DAY, SHUTS_TOMORROW, SHUT_KEY, chartPlan, daysAhead, layerOf, overlap, paysLine, shutsTomorrow } from "../chart.tsx";
 import { straightInto } from "../slice.tsx";
 import client from "../index.tsx";
 import { METRICS } from "../../../../packages/shell/src/theme/css.ts";
@@ -437,5 +437,52 @@ describe("a way shut on the chart (T7 r1 p1, first-timer 12)", () => {
       expect(html.includes("data-key-shut"), id).toBe(discs > 0);
       if (discs > 0) expect(html, id).toContain(SHUT_KEY);
     }
+  });
+});
+
+// Regression (T7 r2 looker-rules 5, first-timer 5): a stop today shut tomorrow's stops, and the chart said so only on the
+// day after it, so a route that took the shop on day 3 found day 4's stops shut before the boss.
+describe("a stop today on the chart", () => {
+  it("says on each stop's sign that it shuts tomorrow's stops, and on each day ahead that stops never run two days running", () => {
+    expect(game.content.economy.offDutyWhen).toBe("afterLead");
+    const m = modelOf(daysOff.s, daysOff.taken);
+    const o = m.obs!.inner;
+    expect(o.run.day + 1).toBeLessThan(game.content.economy.daysPerAct);
+    const html = draw(m);
+    for (const kind of ["water", "shed", "shop"]) {
+      const tip = new RegExp(`data-tip-line="([^"]*)"[^>]*data-way="${kind}"|data-way="${kind}"[^>]*data-tip-line="([^"]*)"`).exec(html);
+      expect(tip?.[1] ?? tip?.[2] ?? "", kind).toContain(SHUTS_TOMORROW);
+    }
+    const ahead = daysAhead(o).filter((w) => w.stops > 0);
+    expect(ahead.length).toBeGreaterThan(0);
+    for (const w of ahead) {
+      const tip = new RegExp(`data-tip-line="([^"]*)"[^>]*data-day-ways="${w.day}"|data-day-ways="${w.day}"[^>]*data-tip-line="([^"]*)"`).exec(html);
+      if (tip === null) continue;
+      expect(tip[1] ?? tip[2] ?? "", `day ${w.day}`).toContain("never two days running");
+    }
+  });
+
+  it("says nothing of tomorrow on the act's last day of ways", () => {
+    expect(shutsTomorrow(game.content.economy.daysPerAct - 1)).toBe(false);
+    expect(shutsTomorrow(3)).toBe(true);
+  });
+});
+
+// Regression (T7 r2 looker-screen 9, first-timer 12): a fight with a deadline was drawn as today's way and again by name
+// on its last day, so the act read as two fights.
+describe("a fight with a deadline that is open today", () => {
+  it("is drawn on its last day as its last day, never by its name alone", () => {
+    const b = boardWhere((o) => {
+      const sc = board(o);
+      const fixed = (sc?.ahead?.days ?? []).filter((d) => d.kind !== "boss" && d.day > o.run.day);
+      return fixed.some((d) => sc!.leads.some((l) => l.title === d.name && o.legal.some((x) => x.action.t === "follow" && x.action.lead === l.lead)));
+    });
+    const m = modelOf(b.s, b.taken);
+    const o = m.obs!.inner;
+    const sc = board(o)!;
+    const fix = sc.ahead!.days.find((d) => d.kind !== "boss" && d.day > o.run.day && sc.leads.some((l) => l.title === d.name))!;
+    const html = draw(m);
+    const label = new RegExp(`data-day-name="${fix.day}"[^>]*>([\\s\\S]*?)</span>\\s*</span>`).exec(html)?.[1] ?? "";
+    expect(label.replace(/<[^>]*>/g, "")).toContain(`${LAST_DAY} ${fix.name}`);
   });
 });

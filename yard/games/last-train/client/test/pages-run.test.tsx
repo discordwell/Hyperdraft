@@ -24,8 +24,9 @@ import { Ending, PILE_STEP, REST_OVER, Rest, Reward, Shed, Shop, deckRows, layRo
 import { FACE_LEAST } from "../faces.ts";
 import { SLOT } from "../layout.tsx";
 import { BERTH_FACE } from "../chart.tsx";
-import { engine } from "../engine.tsx";
+import { engine, seamOf } from "../engine.tsx";
 import { slice } from "../slice.tsx";
+import { backdropOf } from "../scene.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { BLOCK_WORDS, KEYWORDS, KINDS } from "../words.tsx";
@@ -83,21 +84,6 @@ function expectPage(m: Model, html: string): void {
   expect(readable(html).match(/.{0,50}\b(leads?|cases?|elites?|fence|study|relics?|gold|day off)\b.{0,50}/i)?.[0] ?? null).toBeNull();
 }
 
-/** The act seam's pictures a step's log plays: its `actEnded` panels, then its `actStarted` panels (contract 3). */
-function seamOf(log: readonly LogEntry[]): EndingPanel[] {
-  const all: GameEvent[] = [];
-  const walk = (xs: readonly LogEntry[]) => {
-    for (const x of xs) {
-      if ("children" in x) walk((x as EventBlock).children);
-      else all.push(x as GameEvent);
-    }
-  };
-  walk(log);
-  const ended = all.flatMap((e) => (e.e === "actEnded" ? e.panels : []));
-  const started = all.flatMap((e) => (e.e === "actStarted" ? e.panels : []));
-  return [...ended, ...started];
-}
-
 type Seen = {
   cardReward?: GameState;
   relicReward?: GameState;
@@ -106,7 +92,7 @@ type Seen = {
   rest?: { readonly before: GameState; readonly after: GameState };
   /** A water stop that runs straight into a fight: the next day's fight fixed (verifier r3 finding 3). */
   restIntoFight?: { readonly before: GameState; readonly after: GameState; readonly events: readonly EventBlock[] };
-  seam?: { readonly after: GameState; readonly panels: EndingPanel[] };
+  seam?: { readonly after: GameState; readonly panels: readonly EndingPanel[] };
   won?: GameState;
   encounter?: GameState;
 };
@@ -298,14 +284,27 @@ describe("the run's end", () => {
 const SEAMS = game.content.acts.some((a, i) => (i < game.content.acts.length - 1 && (a.closing?.length ?? 0) > 0) || (a.opening?.length ?? 0) > 0);
 
 describe("the act seam", () => {
-  // The seams are the content's (contract rule 1): a pack that declares none plays none, and one that does is drawn.
-  it("plays a seam only where the pack declares one", () => {
-    expect(seen.seam !== undefined).toBe(SEAMS);
+  // Regression (T7 r2 looker-rules 1): the pack declares no closing or opening, so Act 1's boss reward went straight
+  // into Act 2's first fight with nothing said. Every act a run starts shows its card (core rule 186: the act's number
+  // and name) over its own place, the heal between acts under it, before the pack's own pictures.
+  it("plays the act card as a run starts its next act: the act's number and name over its place, and the heal", () => {
+    const { after, panels } = seen.seam!;
+    const card = panels.find((p) => p.panel === "act/2");
+    expect(card, "Act 2's card").toBeDefined();
+    expect(card!.lines[0]!.says).toBe(`Act Two: ${game.content.acts[1]!.name}.`);
+    expect(panelKey(card!.panel)).toBe(backdropOf(2));
+    const at = panels.indexOf(card!);
+    const m = modelOf(after, {}, panels);
+    const o = over({ ...m, seamAt: at });
+    expect(o?.name).toBe(`scene:${at + 1}`);
+    const html = draw({ ...m, seamAt: at }, o!.view);
+    expect(html).toContain(`Act Two: ${game.content.acts[1]!.name}.`);
+    expect(html).toContain(`data-art="${backdropOf(2)}"`);
   });
 
-  it.skipIf(!SEAMS)("draws each picture of the seam over the page, its lines by who says them, until the player has gone on from each", () => {
+  it("draws each picture of the seam over the page, its lines by who says them, until the player has gone on from each", () => {
     const { after, panels } = seen.seam!;
-    expect(panels.length).toBeGreaterThan(1);
+    expect(panels.length).toBeGreaterThan(SEAMS ? 1 : 0);
     const m = modelOf(after, {}, panels);
     for (let n = 0; n < panels.length; n++) {
       const at = { ...m, seamAt: n };

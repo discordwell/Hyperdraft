@@ -18,7 +18,7 @@ import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.chec
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { art, aspectOf, paintedId, stage } from "../art.tsx";
-import { ALONG_FROM, ALONG_SEEN, BAND, EDGE, FEET_OVER_BAND, FLATCARS_MOST, FOE, HERO_HOLD, INTENT, RIDER, captionRoom, chipBox, intentRect, isRider, spread, trainLayout } from "../layout.tsx";
+import { ALONG_FROM, ALONG_SEEN, BAND, DROP_UNDER, EDGE, FEET_OVER_BAND, FLATCARS_MOST, FOE, HERO_HOLD, INTENT, RIDER, captionRoom, chipBox, crateRect, feetAlongside, intentRect, isRider, spread, trainLayout } from "../layout.tsx";
 import { figuresOf } from "../scene.tsx";
 import type { Aspect, FoePlace, LayoutInput, TrainLayout } from "../shape.tsx";
 import { ART, DROP, FIG, troubleOf } from "../shape.tsx";
@@ -149,7 +149,8 @@ function faults(l: TrainLayout, box: DesignBox): string[] {
     const want = FOE * H * (isRider(kind) ? RIDER : 1);
     if (Math.abs(f.height - want) > EPS) out.push(`${f.id} (${kind}) stands ${f.height} px, not ${want}`);
   }
-  for (const f of l.foes) if (f.place.at === "alongside" && Math.abs(f.feet.y - (l.bandTop - FEET_OVER_BAND)) > EPS) out.push(`${f.id} alongside stands off the ground's row`);
+  for (const f of l.foes) if (f.place.at === "alongside" && Math.abs(f.feet.y - feetAlongside(l.rail, l.bandTop, f.height)) > EPS) out.push(`${f.id} alongside stands off the ground's row`);
+  for (const f of l.foes) if (f.place.at === "alongside" && f.feet.y < l.bandTop - FEET_OVER_BAND - EPS) out.push(`${f.id} alongside stands over the ground's row`);
   if (l.bandTop !== H - BAND) out.push(`the band starts at ${l.bandTop}`);
   const deck = l.engine.box;
   if (l.hero.feet.x < deck.x || l.hero.feet.x > deck.x + deck.w || l.hero.feet.y < deck.y || l.hero.feet.y > deck.y + deck.h) out.push("Daisy stands off the engine");
@@ -255,22 +256,26 @@ describe("the train's layout", () => {
   });
 });
 
-// T7 r1 p1, first-timer 2 and looker-screen 1: at 1024 by 768 two Heelers stood with their heads over the flatcars'
-// wheels, and a card dropped on a dog's head was laid on flatcar 1.
-describe("a foe alongside whose figure stands up over the rail", () => {
-  it("takes a drop on its head, over a flatcar's lower half, and leaves each flatcar's middle to the flatcar", () => {
-    for (const { name, box } of boxes) {
-      const foes = [1, 2].map((uid) => ({ uid, kind: "heeler", place: { at: "alongside" } as FoePlace }));
-      const l = trainLayout(box, { flatcars: 3, cars: {}, foes }, aspectOf);
-      const drops = dropsOf(l);
-      for (const f of l.foes) {
-        if (f.box.y >= l.rail) continue;
-        const car = l.cars.find((c) => c.drop.x < f.feet.x && f.feet.x < c.drop.x + c.drop.w) ?? l.cars.find((c) => c.drop.x + c.drop.w > f.box.x && c.drop.x < f.box.x + f.box.w)!;
-        const x = Math.max(car.drop.x + 4, Math.min(car.drop.x + car.drop.w - 4, f.feet.x));
-        expect(dropUnder(drops, x, (f.box.y + l.rail) / 2), `${name}: ${f.id}'s head over ${car.id}`).toBe(DROP.foe(f.uid));
-        expect(dropUnder(drops, car.drop.x + car.drop.w / 2, car.drop.y + car.drop.h / 2), `${name}: ${car.id}'s middle`).toBe(DROP.flatcar(car.flatcar));
+// T7 r1 p1, first-timer 2: at 1024 by 768 two Heelers stood with their heads over the flatcars' wheels, and a card
+// dropped on a dog's head was laid on flatcar 1. T7 r2, looker-screen 1 and first-timer 2: the dogs' drop then reached
+// up over the flatcars' deck, so a press or a drop on a drawn flatcar played the card at the Heeler.
+describe("a foe alongside", () => {
+  it("stands clear of the train, and every point of a drawn flatcar takes a drop to that flatcar, at every size", () => {
+    const fights: readonly (readonly string[])[] = [["heeler", "heeler"], ["hangman", "hook_car"], ["heeler", "rustler"], ["yard_bull"]];
+    for (const { name, box } of boxes)
+      for (const kinds of fights) {
+        const foes = kinds.map((kind, i) => ({ uid: i + 1, kind, place: { at: "alongside" } as FoePlace }));
+        const l = trainLayout(box, { flatcars: 3, cars: {}, foes }, aspectOf);
+        const drops = dropsOf(l);
+        for (const f of l.foes) expect(f.box.y, `${name} ${kinds.join(", ")}: ${f.id}'s head`).toBeGreaterThan(l.rail + DROP_UNDER);
+        for (const car of l.cars)
+          for (let i = 1; i < 8; i++)
+            for (let j = 1; j < 4; j++) {
+              const x = car.box.x + (car.box.w * i) / 8;
+              const y = car.box.y + (car.box.h * j) / 4;
+              expect(dropUnder(drops, x, y), `${name} ${kinds.join(", ")}: ${car.id} at (${Math.round(x)}, ${Math.round(y)})`).toBe(DROP.flatcar(car.flatcar));
+            }
       }
-    }
   });
 
   it("stands as low as its plate lets it, the plate's foot on the band's edge", () => {
@@ -408,4 +413,79 @@ describe("the struck figure", () => {
         }
       expect(under).toEqual([]);
     });
+});
+
+// T7 r2 looker-screen 2: a Cinder coupled on (a card with no car painted) stood its crate up into its chip's place, two
+// copies of its picture a few pixels apart.
+describe("a card's crate on a bare flatcar", () => {
+  it("stands under its chip, the chip and its number clear of it, at every size and length of train", () => {
+    for (const { name, box } of boxes)
+      for (const flatcars of [3, 5, FLATCARS_MOST]) {
+        const cars: Record<string, string> = Object.fromEntries(Array.from({ length: flatcars }, (_, i) => [String(i + 1), ART.empty]));
+        const laden = Array.from({ length: flatcars }, (_, i) => i + 1);
+        const l = trainLayout(box, { flatcars, cars, foes: [], laden }, aspectOf);
+        for (const c of l.cars) {
+          const crate = crateRect(c.box);
+          const chip = chipBox(c.chip);
+          const clear = chip.y + chip.h <= crate.y + 0.5 || c.chip.y <= l.bar.h + 2 + 0.5;
+          expect(clear, `${name}, ${flatcars} flatcars: ${c.id}'s chip ends at ${chip.y + chip.h}, its crate starts at ${crate.y}`).toBe(true);
+        }
+      }
+  });
+});
+
+// T7 r2 looker-screen 8, first-timer 3: when a Heeler fell the Rustler moved about 300 px in one step, when the Hook Car
+// fell the Hangman's plate jumped 148 px, and when the Yard Bull (ahead) fell the whole train moved left.
+describe("a foe felled this fight", () => {
+  it("keeps its place, so the train and every foe still standing stay where they stood, and draws nothing of it", () => {
+    const fights: readonly (readonly { readonly kind: string; readonly at: FoePlace["at"] }[])[] = [
+      [{ kind: "heeler", at: "alongside" }, { kind: "rustler", at: "alongside" }],
+      [{ kind: "hangman", at: "alongside" }, { kind: "hook_car", at: "alongside" }],
+      [{ kind: "yard_bull", at: "ahead" }, { kind: "heeler", at: "alongside" }],
+    ];
+    for (const { name, box } of boxes)
+      for (const kinds of fights) {
+        const foes = kinds.map((k, i) => ({ uid: i + 1, kind: k.kind, place: { at: k.at } as FoePlace }));
+        const before = trainLayout(box, { flatcars: 3, cars: {}, foes }, aspectOf);
+        const after = trainLayout(box, { flatcars: 3, cars: {}, foes: foes.map((f) => (f.uid === 1 ? { ...f, gone: true as const } : f)) }, aspectOf);
+        const at = `${name} ${kinds.map((k) => k.kind).join(", ")}`;
+        expect(after.foes.map((f) => f.uid), at).toEqual([2]);
+        const was = before.foes.find((f) => f.uid === 2)!;
+        const is = after.foes[0]!;
+        expect([is.feet, is.plate, is.intent], at).toEqual([was.feet, was.plate, was.intent]);
+        expect(after.engine.box, at).toEqual(before.engine.box);
+        expect(after.hero.plate, at).toEqual(before.hero.plate);
+      }
+  });
+
+  it("is kept from the step that fells it to the fight's end, unless it may have stood aboard", async () => {
+    const { fallenBy } = await import("../slice.tsx");
+    const enc = (enemies: readonly { uid: number; enemy: string }[], id = "a1_rustlers") => ({ inner: { screen: { view: "encounter", case: { id }, enemies } } }) as unknown as Parameters<typeof fallenBy>[0];
+    const both = enc([{ uid: 1, enemy: "heeler" }, { uid: 2, enemy: "rustler" }]);
+    const felled = (uid: number) => [{ e: "defeated", enemy: uid, how: "killed" }] as never;
+    expect(fallenBy(both, both, felled(1), [])).toEqual([{ uid: 1, kind: "heeler" }]);
+    // A foe that boards may have stood on a car when it fell: its place is not kept.
+    expect(fallenBy(both, both, felled(2), [])).toEqual([]);
+    expect(fallenBy(both, both, [] as never, [{ uid: 1, kind: "heeler" }])).toEqual([{ uid: 1, kind: "heeler" }]);
+    expect(fallenBy(both, enc([], "a1_heelers"), [] as never, [{ uid: 1, kind: "heeler" }])).toEqual([]);
+    expect(fallenBy(both, { inner: { screen: { view: "reward" } } } as never, [] as never, [{ uid: 1, kind: "heeler" }])).toEqual([]);
+  });
+});
+
+// T7 r2 looker-screen 3: every foe alongside wore its intent across its face or chest, at every size.
+describe("a foe alongside's intent", () => {
+  it("never stands on the top half of its own figure, at every size", () => {
+    const fights: readonly (readonly string[])[] = [["heeler", "heeler"], ["hangman", "hook_car"], ["brand_inspector"], ["heeler", "rustler"]];
+    for (const { name, box } of boxes)
+      for (const kinds of fights) {
+        const foes = kinds.map((kind, i) => ({ uid: i + 1, kind, place: { at: "alongside" } as FoePlace }));
+        const l = trainLayout(box, { flatcars: 3, cars: {}, foes }, aspectOf);
+        for (const f of l.foes) {
+          const intent = intentRect(f.intent);
+          const upper = { x: f.box.x, y: f.box.y, w: f.box.w, h: f.box.h / 2 };
+          const meets = intent.x < upper.x + upper.w && upper.x < intent.x + intent.w && intent.y < upper.y + upper.h && upper.y < intent.y + intent.h;
+          expect(meets, `${name} ${kinds.join(", ")}: ${f.id}'s intent ${JSON.stringify(intent)} on its figure's top half ${JSON.stringify(upper)}`).toBe(false);
+        }
+      }
+  });
 });

@@ -16,7 +16,10 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { game } from "../../content/index.ts";
+import { trainTuning } from "../../mechanics/train/tuning.ts";
 import { handLine, playsHighball, whereTip } from "../fight.tsx";
+import { deadCar } from "../table.tsx";
 import type { Shape } from "../shape.tsx";
 import { KEYWORDS } from "../words.tsx";
 import { closingOf } from "../said.ts";
@@ -74,8 +77,30 @@ describe("a highball played from the hand", () => {
   it("says how many cars it runs now, and that cards laid this turn couple after it", () => {
     const line = (p: { target: string | null; lays: number; highball: boolean; coupled: number }) => handLine({ ...p, plays: 1, aimed: false });
     expect(line({ target: null, lays: 1, highball: true, coupled: 0 })).toContain("Its highball runs no car: none is coupled yet. Cards laid this turn couple on after it");
-    expect(line({ target: null, lays: 0, highball: true, coupled: 2 })).toContain("Its highball runs the 2 cars coupled now.");
     expect(line({ target: "Yard Bull", lays: 1, highball: false, coupled: 0 })).toBe("Drag it onto Yard Bull, or press it and then Yard Bull, to play it. Or put it on a free flatcar the same way: it couples on when you end the turn and fires by itself every turn.");
+  });
+
+  // Regression (T7 r2 looker-rules 3): the card's tooltip and its keyword left out the Cinder each car it runs throws,
+  // and the keyword gave the whistle's cost and time, which a highball from the hand does not have.
+  it("says the Cinder each car it runs throws, and its keyword says no cost or time of the whistle's for it", () => {
+    const line = (coupled: number) => handLine({ target: null, lays: 0, highball: true, coupled, plays: 1, aimed: false });
+    expect(line(2)).toContain("Its highball runs the 2 cars coupled now, and each throws a Cinder onto your next draw.");
+    expect(line(1)).toContain("Its highball runs the car coupled now, and it throws a Cinder onto your next draw.");
+    expect(KEYWORDS["highball"]).toContain("Each car that ran throws a Cinder onto your next draw.");
+    expect(KEYWORDS["highball"]).toContain(`HIGHBALL does it as you end the turn, for ${trainTuning(game).highball} energy; a card's "Highball now" does it at once.`);
+    expect(KEYWORDS["highball"]).not.toMatch(/^pay /i);
+  });
+});
+
+// Regression (T7 r2 first-timer 10): a Cinder's and the Ear Tag's tooltips said their car fires by itself every turn.
+describe("a junk card laid", () => {
+  it("says it couples on as a dead car that fires nothing", () => {
+    expect(deadCar("cinder")).toBe(true);
+    expect(deadCar("ear_tag")).toBe(true);
+    expect(deadCar("headbutt")).toBe(false);
+    const line = handLine({ target: null, lays: 1, highball: false, coupled: 0, plays: 0, aimed: false, dead: true });
+    expect(line).toBe("Drag it onto a free flatcar, or press it and then the flatcar: it couples on when you end the turn as a dead car. It fires nothing, and it stays out of your draw for the rest of the fight.");
+    expect(line).not.toContain("fires by itself");
   });
 });
 

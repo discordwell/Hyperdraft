@@ -19,7 +19,7 @@ import type { TrainRun } from "../../mechanics/types.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { engine } from "../engine.tsx";
 import type { Lay, LtEvent, LtObs, LtState, LtView } from "../shape.tsx";
-import { layKey, liftKey, readKey } from "../shape.tsx";
+import { ACT_CARD, layKey, liftKey, readKey } from "../shape.tsx";
 
 const played = (s: GameState): Game => gameForRun(game, s.run);
 
@@ -193,10 +193,13 @@ describe("a whole run by keys", () => {
       for (const v of ["encounter", "reward", "board", "over"]) expect(views, `${difficulty}: ${v}`).toContain(v);
       expect(run.steps.filter((a) => readKey(a.key)?.t === "lift").length).toBeGreaterThan(0);
       expect(whistles(run, true)).toBeGreaterThan(0);
-      // An act seam's pictures stand on the state of the step that crossed it, and only there.
+      // An act seam's pictures stand on the state of the step that crossed it, and only there: the pack's, and the
+      // card of each act it starts (engine.tsx `actCard`).
       for (const a of run.steps) {
         const crossed = events(a.log).filter((e) => e.e === "actEnded" || e.e === "actStarted").flatMap((e) => (e as { panels: readonly unknown[] }).panels);
-        expect(a.state.seam).toEqual(crossed);
+        const started = events(a.log).flatMap((e) => (e.e === "actStarted" ? [`${ACT_CARD}${(e as { act: number }).act}`] : []));
+        expect(a.state.seam.filter((p) => !p.panel.startsWith(ACT_CARD))).toEqual(crossed);
+        expect(a.state.seam.filter((p) => p.panel.startsWith(ACT_CARD)).map((p) => p.panel)).toEqual(started);
       }
       if (run.state.inner.run.act > 1) expect(run.steps.some((a) => a.state.seam.length > 0)).toBe(true);
       replays(run, seedN, difficulty);

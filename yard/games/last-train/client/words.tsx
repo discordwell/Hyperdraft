@@ -4,6 +4,8 @@
 // rules is the train module's own sentence (mechanics/train/words.ts `rulesAt`, `cinderWords`), so the page keeps no
 // rule of its own (B5.29-page-says).
 
+import { game } from "../content/index.ts";
+import { trainTuning } from "../mechanics/train/tuning.ts";
 import { cinderWords, rulesAt } from "../mechanics/train/words.ts";
 
 /** The module's rule sentence by its id, with a leading "Name:" taken off (a tooltip's title already names it). */
@@ -23,7 +25,9 @@ export const KEYWORDS: Readonly<Record<string, string>> = {
   // Early slice, verifier r1 finding 2: the words said what coupling does and never how a card is coupled.
   flatcar: "A place on the train for a card. Drag a card from your hand onto a free flatcar, and it couples on when you end the turn.",
   couple: "Drag the card onto a free flatcar instead of playing it. It couples on when you end the turn, rides as a car for the rest of the fight and fires by itself each pass, from the engine back to the caboose.",
-  highball: rule("train.highball"),
+  // Regression (T7 r2 looker-rules 3): the keyword was the whistle's rule ("pay 2 energy as you end your turn"), so
+  // Open Her Up's "Highball now", which costs its own energy and runs at once, read with a cost and a time it lacks.
+  highball: `The whole train runs again: past the Drag, and it clears the Drag. Each car that ran throws a Cinder onto your next draw. HIGHBALL does it as you end the turn, for ${trainTuning(game).highball} energy; a card's "Highball now" does it at once.`,
   whistle: rule("train.whistle"),
 };
 

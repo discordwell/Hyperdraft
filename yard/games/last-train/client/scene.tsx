@@ -41,7 +41,7 @@ export function figuresOf(l: TrainLayout, foes: LayoutInput["foes"]): StageFigur
 }
 
 /** The scene for a model at a box with the given pictures' aspects: null off a fight, and until the replay has folded the fight in. */
-export function sceneOf(m: Pick<Model, "obs" | "shown" | "view">, box: DesignBox, aspect: Aspect): StageScene | null {
+export function sceneOf(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "fallen">>, box: DesignBox, aspect: Aspect): StageScene | null {
   const input = layoutInputOf(m);
   if (input === null || m.view?.inner.encounter == null) return null;
   const l = trainLayout(box, input, aspect);

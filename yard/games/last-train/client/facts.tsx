@@ -11,7 +11,7 @@
 //   kind it meets and each act seam the content declares, a run that is lost, every case's first turn with its staging
 //   blow, and fights changed to show what the pack seldom deals (a choice from the hand, where a card asks one).
 
-import type { Action, CardInstance, CaseDef, EndingPanel, EventBlock, Game, GameState, LegalAction, LogEntry, PartView } from "../../../packages/core/src/index.ts";
+import type { Action, CardInstance, CaseDef, EndingPanel, EventBlock, Game, GameState, LegalAction, PartView } from "../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, createLog, encSim, enemyId, gameForRun, legalAction, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { FactsTable, FrameRecord, FrameSource, Log } from "../../../packages/shell/src/game.ts";
 import { cuesOf, introScreens } from "../../../packages/shell/src/game.ts";
@@ -22,6 +22,7 @@ import { payloadOf } from "../mechanics/train/payload.ts";
 import type { TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { CREDITS } from "./credits.ts";
+import { seamOf } from "./engine.tsx";
 import { INTRO } from "./intro.ts";
 import type { BerthSet, Lay, LtEvent, LtObs, LtState, Shape, Straight, Won } from "./shape.tsx";
 import { berthSetBy, straightBy, wonBy, wonOfTag, wonTag } from "./slice.tsx";
@@ -40,7 +41,7 @@ const TRAIN_GLYPH: Readonly<Record<string, string>> = { drag: "drag", hook: "hoo
 export function heldChip(p: PartView): { readonly glyph: string; readonly n: number | null; readonly times: number } {
   switch (p.part) {
     case "hit":
-      return { glyph: "hit", n: p.perHit, times: p.hits };
+      return { glyph: (p.flags ?? []).some((f) => f.startsWith("car:")) ? "car-hit" : "hit", n: p.perHit, times: p.hits };
     case "block":
       return { glyph: "guard", n: p.amount, times: 1 };
     case "status":
@@ -232,13 +233,6 @@ function policyStep(g: Game, s: GameState, most: number, look: Look = {}): { rea
   const pick = s.screen.screen === "board" ? legal.find((l) => l.action.t === "follow") : s.screen.screen === "reward" ? (legal.find((l) => l.action.t === "takeCard") ?? legal.find((l) => l.action.t === "takeRelic")) : undefined;
   const a = (pick ?? legal[0])?.action;
   return a === undefined ? null : go(g, s, a);
-}
-
-/** The act seam a step played: its `actEnded` panels, then its `actStarted` panels (the engine's `seam`). */
-function seamOf(events: readonly LogEntry[]): EndingPanel[] {
-  const flat = (xs: readonly LogEntry[]): LogEntry[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
-  const all = flat(events);
-  return [...all.flatMap((e) => ("e" in e && e.e === "actEnded" ? e.panels : [])), ...all.flatMap((e) => ("e" in e && e.e === "actStarted" ? e.panels : []))];
 }
 
 // ---- the frames ----------------------------------------------------------------------------------------------------

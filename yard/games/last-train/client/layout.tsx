@@ -89,6 +89,23 @@ export const PLATE = { w: 230, h: 76, gap: 10, least: 120 } as const;
  * one height and its plate only with the plate at the band's edge, and 20 px of the foe still over the rail.
  */
 export const FEET_OVER_BAND = PLATE.gap + PLATE.h;
+/** The least a foe alongside's feet stand over the band: they never stand in it. */
+export const FEET_LEAST = 2;
+
+/**
+ * Where a foe alongside's feet stand: on the ground's row, or lower where that row would stand the foe over the train
+ * (its head over the flatcars' drop, DROP_UNDER under the rail), and lower again, where the box lets it, so its intent
+ * fits over its head clear of the rail by INTENT.rail; never in the band. Lower than the row, its plate stands over its
+ * feet. Regression (T7 r2 looker-screen 1, first-timer 2): at 1024 by 768 and 1280 by 720 a Heeler stood 20 and 37 px
+ * over the rail, its drop over the flatcars' deck, and a press or a drop on a drawn flatcar played the card at the dog.
+ */
+export function feetAlongside(rail: number, bandTop: number, h: number): number {
+  const row = bandTop - FEET_OVER_BAND;
+  const floor = bandTop - FEET_LEAST;
+  const clear = rail + DROP_UNDER + 1 + h;
+  const intentClear = rail + INTENT.rail + INTENT.h + INTENT.gap + h;
+  return Math.max(row, Math.min(floor, intentClear > floor ? clear : intentClear));
+}
 /** Between two plates of one row. */
 const PLATE_GAP = 8;
 /**
@@ -112,6 +129,19 @@ export const NUMBER = { over: 6, share: 0.42, least: 14, most: 20 } as const;
 export function chipBox(chip: Rect): Rect {
   return { x: chip.x - NUMBER.over, y: chip.y, w: chip.w + NUMBER.over, h: chip.h + NUMBER.over };
 }
+/**
+ * A card's crate on a bare flatcar's deck (fight.tsx `CarLoad`), while its car has no picture: its width a share of the
+ * car's length, its height a share of its width, its foot this share of the car's height down from the car's top.
+ */
+export const CRATE = { w: 0.56, ratio: 0.62, deck: 0.35 } as const;
+
+/** Where a crate stands on a car's box. */
+export function crateRect(car: Rect): Rect {
+  const w = Math.round(car.w * CRATE.w);
+  const h = Math.round(w * CRATE.ratio);
+  return { x: car.x + (car.w - w) / 2, y: car.y + car.h * CRATE.deck - h, w, h };
+}
+
 /** The engine's Heat and the caboose's Drag: a glyph and a number on the vehicle. */
 export const COUNT = { w: 56, h: 26 } as const;
 /** How far under the rail a flatcar's drop box reaches. */
@@ -246,7 +276,6 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const rowFoes = foes.filter((f) => f.place.at !== "alongside");
   // Foes alongside share the ground right of Daisy's plate. Where two or more want more of it than the engine's end
   // leaves them, her plate stands left, still under her, as far as HERO_HOLD past her feet.
-  const feetAlong = bandTop - FEET_OVER_BAND;
   const to = W - EDGE;
   const alongW = alongside.map((f) => f.h * wide(f.art));
   const alongWant = alongW.reduce((n, w, i) => n + (i === 0 ? w : w * ALONG_SEEN), 0);
@@ -326,14 +355,22 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
       const plate = alongPlates[i]!;
       const w = f.h * wide(f.art);
       // Over its plate, held whole inside the box (a wide one stands a little in from its plate's middle).
-      const feet = { x: inside(at, w), y: feetAlong };
-      const x = inside(feet.x, INTENT.w);
-      // Its intent over its head, and never over the train: where the room under the rail is short, on its head, clear
-      // of the rail by INTENT.rail; under the row of plates where one there would stand over it. Regression (early
-      // slice, verifier r4 finding 4): at 1024 by 768 a Heeler's intent stood over flatcar 2's car.
+      const feet = { x: inside(at, w), y: feetAlongside(rail, bandTop, f.h) };
+      const plateRect: Rect = { x: plate.x, y: Math.min(feet.y + PLATE.gap, bandTop - PLATE.h), w: plate.w, h: PLATE.h };
+      let x = inside(feet.x, INTENT.w);
+      // Its intent over its head, and never over the train: clear of the rail by INTENT.rail; under the row of plates
+      // where one there would stand over it. Regression (early slice, verifier r4 finding 4): at 1024 by 768 a Heeler's
+      // intent stood over flatcar 2's car.
       let bottom = Math.max(feet.y - f.h - INTENT.gap, rail + INTENT.rail + INTENT.h);
       if (rowPlates.some((r) => meets(r, intentAt(x, bottom)))) bottom = rowY + PLATE.h + INTENT.gap / 2 + INTENT.h;
-      return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: standing(feet, w, f.h), uid: f.uid, place: p, plate: { x: plate.x, y: feet.y + PLATE.gap, w: plate.w, h: PLATE.h }, intent: { x, y: bottom } };
+      // Where the window leaves no room over its head (a box under 900 high, the foe at one height), on its plate's right
+      // end, over its feet, never on its face. Regression (T7 r2 looker-screen 3): every foe alongside wore its intent
+      // across its face or chest.
+      if (bottom > feet.y - f.h - INTENT.gap + 0.5) {
+        bottom = plateRect.y - INTENT.gap / 3;
+        x = inside(plateRect.x + plateRect.w - INTENT.w / 2, INTENT.w);
+      }
+      return { id: FIG.foe(f.uid), art: f.art, feet, height: f.h, box: standing(feet, w, f.h), uid: f.uid, place: p, plate: plateRect, intent: { x, y: bottom } };
     }
     // On the line past the cowcatcher, its feet on the rail.
     const i = ahead.indexOf(f);
@@ -344,9 +381,13 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   // ---- the cars' chips: each over its own car, lifted clear of any intent it would stand on, under the bar; a car a
   // foe stands on has its chip under the rail
   const intents = foeSpots.map((f) => intentAt(f.intent.x, f.intent.y));
+  const laden = new Set(input.laden ?? []);
   const cars: CarSpot[] = carSpots.map(({ n, spot }) => {
     const under = rowChip.get(n);
-    let chip: Rect = under ?? { x: spot.feet.x - chipW / 2, y: spot.box.y - CHIP.gap - chipH, w: chipW, h: chipH };
+    // Over its car, or over the crate a card with no car of its own stands on its deck. Regression (T7 r2 looker-screen
+    // 2): a Cinder's crate rose into its chip's place, two copies of its picture a few pixels apart.
+    const loadTop = laden.has(n) ? Math.min(spot.box.y, crateRect(spot.box).y) : spot.box.y;
+    let chip: Rect = under ?? { x: spot.feet.x - chipW / 2, y: loadTop - CHIP.gap - chipH, w: chipW, h: chipH };
     if (under === undefined) {
       const over = intents.filter((r) => meets(r, chipBox(chip)));
       if (over.length > 0) chip = { ...chip, y: Math.min(...over.map((r) => r.y)) - CHIP.gap - NUMBER.over - chipH };
@@ -362,6 +403,8 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   // The Drag over the caboose's roof, as a car's chip stands over its car. Regression (T7 r1 p1, looker-screen 5): on
   // its side, at ten flatcars, the count covered most of the caboose.
   const dragAt: Point = { x: caboose.feet.x, y: Math.max(bar.h + 2 + COUNT.h / 2, caboose.box.y - CHIP.gap - COUNT.h / 2) };
+  // A foe felled this fight keeps its place, and nothing of it is drawn (shape.tsx `Fallen`).
+  const gone = new Set(input.foes.flatMap((f) => (f.gone === true ? [f.uid] : [])));
   return {
     bar,
     stage: { x: 0, y: 0, w: W, h: H },
@@ -372,7 +415,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
     cars,
     caboose,
     hero: { id: FIG.hero, art: ART.hero, feet: heroFeet, height: heroH, box: heroBox, plate: heroPlate },
-    foes: foeSpots,
+    foes: gone.size === 0 ? foeSpots : foeSpots.filter((f) => !gone.has(f.uid)),
     heat: { x: heatAt.x - COUNT.w / 2, y: heatAt.y - COUNT.h / 2, w: COUNT.w, h: COUNT.h },
     drag: { x: Math.min(W - EDGE - COUNT.w, dragAt.x - COUNT.w / 2), y: dragAt.y - COUNT.h / 2, w: COUNT.w, h: COUNT.h },
     hand,

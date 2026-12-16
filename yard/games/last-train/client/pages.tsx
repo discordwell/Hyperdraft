@@ -28,7 +28,7 @@ import type { BerthItem } from "./chart.tsx";
 import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, Chart, TrainBar, berthLayout, bible } from "./chart.tsx";
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Straight, Won } from "./shape.tsx";
-import { CONTROL, ZONE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
+import { ACT_CARD, CONTROL, ZONE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
 import { castName, closingOf } from "./said.ts";
@@ -388,6 +388,8 @@ const STOKER = { w: 56, h: NOTE_H - 12 } as const;
 // ---- the Cash Cow's shop -----------------------------------------------------------------------------------------------
 
 const SHOP_GAP = 14;
+/** The Cash Cow's picture beside her line (T7 r2 first-timer 17: she spoke and was never pictured). */
+const TRADER = { w: 56, h: 44 } as const;
 /** The gap between two piles of her pick of the deck, and between two rows. */
 const DECK_GAP = 10;
 /** The most piles a row of her pick of the deck holds. */
@@ -433,7 +435,12 @@ export function Shop(props: Props) {
   const laid = deckRows(props.box, piles.map((p) => p.copies.length));
   return (
     <Page {...props} region="shop" style={{ justifyContent: "flex-start", gap: 12 }}>
-      <Lines lines={said} />
+      <div className="row" style={{ justifyContent: "center", alignItems: "center", gap: 12, flexWrap: "nowrap" }}>
+        <span data-region="shop-trader" style={{ display: "block", width: TRADER.w, height: TRADER.h, flex: "none" }}>
+          <Art artKey="char/trader/idle" w={TRADER.w} h={TRADER.h} fit="contain" alt="" />
+        </span>
+        <Lines lines={said} />
+      </div>
       <div className="row" style={{ justifyContent: "center", alignItems: "flex-start", gap: SHOP_GAP, flexWrap: "nowrap" }}>
         {s.cards.map((c, i) => {
           const k = c.sold ? null : key("buyCard", (a) => a["card"] === c.card.card);
@@ -701,6 +708,9 @@ export function route(m: Model): Route {
 const SEAM_PANELS: Readonly<Record<string, string>> = { "a3-open": "act3_open", "a2-open": "home_cab" };
 
 export function panelKey(panel: string): string {
+  // An act card (engine.tsx `actCard`) stands over the act's own place.
+  const act = panel.startsWith(ACT_CARD) ? Number(panel.slice(ACT_CARD.length)) : null;
+  if (act !== null && Number.isInteger(act)) return backdropOf(act);
   const id = panel.replace(/^(scene|panel)\//, "");
   return `panel/${SEAM_PANELS[id] ?? id.replace(/-/g, "_")}`;
 }

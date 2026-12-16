@@ -191,13 +191,15 @@ export function wayOf(o: Observation, a: Action): Stop | null {
       const s = fightStop(act, day, name, lead?.harder === true || c?.tier === "elite", troubleOfCase(c), lead === undefined ? null : paysLine(lead.pays[0]));
       return { ...s, tip: { ...s.tip, line: `${s.tip.line}${lastDayLine(board, [name, c?.name ?? name], lead?.lastDay ?? null)}` } };
     }
-    case "offDuty":
+    case "offDuty": {
+      const then = shutsTomorrow(day) ? ` ${SHUTS_TOMORROW}` : "";
       if (a.what === "rest") {
         const heal = board?.restHeals ?? 0;
-        return stop({ kind: "water", act, day, name: W.dayOffName.rest, trouble: null, pays: null, tip: { title: `${W.dayOffName.rest}: heal ${heal}`, line: "Clinker swings the spout across, and Daisy gets a long drink." } });
+        return stop({ kind: "water", act, day, name: W.dayOffName.rest, trouble: null, pays: null, tip: { title: `${W.dayOffName.rest}: heal ${heal}`, line: `Clinker swings the spout across, and Daisy gets a long drink.${then}` } });
       }
-      if (a.what === "study") return stop({ kind: "shed", act, day, name: W.dayOffName.study, trouble: null, pays: null, tip: { title: W.dayOffName.study, line: "Work one card of your deck up a tier." } });
-      return stop({ kind: "shop", act, day, name: W.dayOffName.fence, trouble: null, pays: null, tip: { title: W.dayOffName.fence, line: `The Cash Cow's handcar runs alongside: cards and ${RELIC}s to buy, and a card taken off your hands. ${FITTING_LINE}` } });
+      if (a.what === "study") return stop({ kind: "shed", act, day, name: W.dayOffName.study, trouble: null, pays: null, tip: { title: W.dayOffName.study, line: `Work one card of your deck up a tier.${then}` } });
+      return stop({ kind: "shop", act, day, name: W.dayOffName.fence, trouble: null, pays: null, tip: { title: W.dayOffName.fence, line: `The Cash Cow's handcar runs alongside: cards and ${RELIC}s to buy, and a card taken off your hands. ${FITTING_LINE}${then}` } });
+    }
     case "walkBeat":
       return stop({ kind: "on", act, day, name: cap(W.passDay), trouble: null, pays: null, tip: { title: cap(W.passDay), line: "On to the next station." } });
     case "mech": {
@@ -209,6 +211,24 @@ export function wayOf(o: Observation, a: Action): Stop | null {
       return null;
   }
 }
+
+/**
+ * Whether a stop taken today shuts tomorrow's (core days.ts `offDutyBar`, "yesterday": under the economy's
+ * `offDutyWhen: "afterLead"` no two stops run on two days running), and tomorrow is a day the ways are chosen on.
+ * Regression (T7 r2 looker-rules 5, first-timer 5): the chart said so only on the day after the stop, so a route that
+ * took the shop on day 3 found day 4's stops shut with the boss on day 6.
+ */
+export function shutsTomorrow(day: number): boolean {
+  return game.content.economy.offDutyWhen === "afterLead" && day + 1 < game.content.economy.daysPerAct;
+}
+export const SHUTS_TOMORROW = "A stop today shuts the stops tomorrow: no stopping two days running.";
+
+/**
+ * The words before a fixed day's fight that is also one of today's ways. Regression (T7 r2 looker-screen 9, first-timer
+ * 12): the Rustlers were drawn as day 4's way and again by name on day 5, and the act read as two fights. "Last day:"
+ * read cold as a day gone by (the T7 r2 cold read, 2 of 3 readers).
+ */
+export const LAST_DAY = "Last chance:";
 
 /** Whether an action ends the day (a way on), as against an act between fights (a Berth's card). */
 const endsDay = (a: Action): boolean => a.t === "follow" || a.t === "offDuty" || a.t === "walkBeat";
@@ -811,7 +831,8 @@ function waysGlyphs(w: DayWays): readonly GlyphName[] {
 function waysLine(w: DayWays): string {
   const fights = w.fights.map((f) => `${f.title}${f.harder ? `, ${W.eliteLead}` : ""} (open till day ${f.lastDay})`);
   const names = [W.dayOffName.rest, W.dayOffName.study, W.dayOffName.fence].map((x) => x.toLowerCase());
-  const stops = w.stops > 0 ? [`a ${W.dayOff ?? "stop"} at the ${names[0]}, the ${names[1]} or the ${names[2]} (${w.stops} left this act)`] : [];
+  const two = game.content.economy.offDutyWhen === "afterLead" ? ", never two days running" : "";
+  const stops = w.stops > 0 ? [`a ${W.dayOff ?? "stop"} at the ${names[0]}, the ${names[1]} or the ${names[2]} (${w.stops} left this act${two})`] : [];
   const can = [...fights, ...stops];
   return `${can.length === 0 ? "Nothing on the line yet reaches this day." : `It can still hold: ${can.join("; ")}.`} More fights may turn up by then.`;
 }
@@ -832,6 +853,8 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
   const bossName = bossDay?.name ?? boss?.name ?? "";
   const fixed = ahead.filter((d) => d.kind !== "boss");
   const open = daysAhead(o);
+  // A fixed day's fight that is also one of today's ways is drawn on its day as its last day, not as a second fight.
+  const openToday = new Set(t.open.flatMap((w) => (w.action.t === "follow" ? [w.place.name] : [])));
   const runOn = t.open.length === 1;
   // The key says each sign on the chart now: the stops passed, today's and the fixed days', and the trouble marks.
   const signs = new Set<GlyphName>([...layer.passed.map((p) => p.glyph), ...t.open.map((w) => w.place.glyph), ...fixed.map((d) => glyphOfDay(d.kind)), ...open.flatMap(waysGlyphs)]);
@@ -915,11 +938,12 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
           const s = passedOf(d);
           return <Station key={d} at={p} day={d} state="passed" glyph={s?.glyph ?? "passed"} tip={{ title: where, line: s === undefined || s.name === "" ? "Passed." : `${s.name}. ${s.tip.line}` }} />;
         }
-        if (d === today) return <Station key={d} at={p} day={d} state="today" glyph={null} tip={{ title: `${where}: today`, line: "Daisy is here. Pick a way on." }} />;
+        if (d === today) return <Station key={d} at={p} day={d} state="today" glyph={null} tip={{ title: `${where}: you are here`, line: "Daisy is here. Pick a way on." }} />;
         const fix = ahead.find((x) => x.day === d);
         const glyph = fix === undefined ? null : glyphOfDay(fix.kind);
         const ways = open.find((w) => w.day === d);
-        const line = fix === undefined ? (ways === undefined ? "More fights may turn up by then." : waysLine(ways)) : fix.kind === "boss" ? `${fix.name} waits here.` : fix.kind === "midpoint" ? `${fix.name}: it must be fought by this day.` : fix.kind === "harder" ? `${fix.name}, ${W.eliteLead}: it must be fought by this day.` : `${fix.name} comes on this day.`;
+        const already = fix !== undefined && openToday.has(fix.name) ? " It is one of today's ways: this is its last day." : "";
+        const line = fix === undefined ? (ways === undefined ? "More fights may turn up by then." : waysLine(ways)) : fix.kind === "boss" ? `${fix.name} waits here.` : fix.kind === "midpoint" ? `${fix.name}: it must be fought by this day.${already}` : fix.kind === "harder" ? `${fix.name}, ${W.eliteLead}: it must be fought by this day.${already}` : `${fix.name} comes on this day.`;
         return <Station key={d} at={p} day={d} state="ahead" glyph={glyph} tip={{ title: where, line }} />;
       })}
 
@@ -942,7 +966,7 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
         return (
           <span key={l.day} data-day-name={String(l.day)} style={{ position: "absolute", ...at(l.box), display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6, color: INK, fontFamily: "var(--font-body)", fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>
             {tr !== null && <TroubleMark trouble={tr} size={16} />}
-            <span style={SLIP}>{fix.name}</span>
+            <span style={SLIP}>{openToday.has(fix.name) ? `${LAST_DAY} ${fix.name}` : fix.name}</span>
           </span>
         );
       })}
