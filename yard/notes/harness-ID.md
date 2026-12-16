@@ -72,3 +72,12 @@ the lane's head (6d35bfcb2) on the box at about 0.8 of the Mac's speed a worker:
   so most runs come out identical; the bounded search keeps the best plan its beam found in the first levels, so the
   few changed runs move either way: fights won a run within about 0.3 of the unbounded, its interval holding 0, runs
   won the same within one or two. Wall time: the five chunk seeds from several minutes a run to about a minute.
+- Item 3, theory before delve's run (written before running it). Delve's last full reading (2026-12-15 03:34, the old
+  tool: 80 chunks of 5 runs, 24,580 thread-seconds, 307 s a chunk on the mean): verdict player, 484 of 12,225 turns
+  beaten (4.0%, line 2%), runs won 0.615 to 0.585 (no move). On the box, my branch with the trunk merged, a scratch
+  copy of delve's lab, LIMITS' 1 thread-hour at 2 workers: about 12 to 20 chunks (5 runs each) at the box's speed, so
+  the player's arm and the wider arm each get their first pass (10 runs) and one or two widenings. A run reads about
+  61 turns, so its excess over the line is about 1.2 turns with a spread of 2 or 3: open at 10 runs, settled above at
+  20 to 40. I expect "player" by the turns once the player's arm reaches 20 or 40 runs, inside the budget, and the
+  headline not settled (a 3-point difference never settles on so few runs); wall time about 30 to 40 minutes. If the
+  budget ends first, "open", faulted nowhere.
