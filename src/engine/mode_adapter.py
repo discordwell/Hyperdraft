@@ -268,17 +268,18 @@ class GameModeAdapter:
 
     def delegates_start_to_session(self) -> bool:
         """
-        If True, Game.start_game() returns early after setting the turn order;
-        the session layer drives setup (PKM.setup_game, YGO.setup_game).
-        For YGO, even setting the turn order is skipped — see start_game's
-        pre-existing branch behavior.
+        If True, Game.start_game() runs no setup of its own (no mulligans, no
+        turn manager start): the session layer drives it (the mode's
+        setup_game). Unless skips_turn_order_setup is also True, start_game
+        sets the turn order first.
         """
         return False
 
     def skips_turn_order_setup(self) -> bool:
         """
-        If True, Game.start_game() returns before even calling set_turn_order
-        (YGO: the turn manager's setup_game has already done it).
+        If True, Game.start_game() returns at once, before set_turn_order: the
+        turn manager's setup_game has already ordered the turns (Yu-Gi-Oh!'s,
+        and Pokémon's from its coin flip).
         """
         return False
 
@@ -699,6 +700,10 @@ class PokemonModeAdapter(GameModeAdapter):
         return [ZoneType.LOST_ZONE, ZoneType.STADIUM_ZONE]
 
     def delegates_start_to_session(self):
+        return True
+
+    def skips_turn_order_setup(self):
+        # PokemonTurnManager.setup_game flips the coin and sets the turn order.
         return True
 
     def uses_pokemon_card_serializer(self):
