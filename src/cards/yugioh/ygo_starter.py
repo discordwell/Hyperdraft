@@ -119,8 +119,7 @@ def picked_ignition_effect(obj, effect) -> Interceptor:
 
 def has_monster_room(state, player_id: str) -> bool:
     """``player_id``'s Monster Zone has a free slot."""
-    zone = state.zones.get(f"monster_zone_{player_id}")
-    return bool(zone) and any(i >= len(zone.objects) or zone.objects[i] is None for i in range(5))
+    return free_monster_slot(state, player_id) is not None
 
 
 def graveyard_monster_with_room(state, player_id: str, obj) -> bool:
