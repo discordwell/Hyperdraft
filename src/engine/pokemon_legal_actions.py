@@ -4,6 +4,9 @@ one function that makes a move.
 A move is an action dict in one payload form, the one ``legal_pokemon_actions``
 lists: ``{"action_type": "PKM_ATTACK", "attack_index": 1, "targets": []}``,
 ``{"action_type": "PKM_EVOLVE", "card_id": ..., "target_id": ...}`` and so on.
+An attack with a ``discard_cost`` and a retreat that costs Energy take
+``discard_energy_ids``, the Energy the move discards, where the Energy attached
+give a choice (two ways to pay that differ by name, ``discard_choices``).
 
 - ``refusal_reason(game, player_id, action)`` is the legality rule: None when
   the move is legal, else a short reason a player can read. It changes nothing.
@@ -221,6 +224,41 @@ _TRAINER_WORD = {
 }
 
 
+DISCARD_FIELD = "discard_energy_ids"
+
+
+def _discard_refusal(game, pokemon: GameObject, cost: list[dict], action: dict) -> str | None:
+    """The Energy a move discards. Where the attached Energy give a choice, the
+    move names it; named Energy are attached to ``pokemon``, each named once,
+    exactly as many as ``cost`` takes, and they pay it."""
+    named = action.get(DISCARD_FIELD) or []
+    needed = sum(req.get("count", 0) for req in cost)
+    energy = PokemonEnergySystem(game.state)
+    if not named:
+        return "Choose the Energy to discard." if len(energy.discard_choices(pokemon.id, cost)) > 1 else None
+    if needed == 0:
+        return "That move discards no Energy."
+    attached = list(getattr(pokemon.state, "attached_energy", []) or [])
+    if not isinstance(named, (list, tuple)) or any(eid not in attached for eid in named):
+        return f"Choose Energy attached to {pokemon.name}."
+    if len(set(named)) != len(named):
+        return "Choose each Energy once."
+    if len(named) != needed:
+        return f"Choose {needed} Energy to discard."
+    paid: dict[str, int] = {}
+    for eid in named:
+        etype = energy._get_energy_type(game.state.objects[eid])
+        paid[etype] = paid.get(etype, 0) + 1
+    if any(paid.get(req["type"], 0) < req.get("count", 0) for req in cost if req.get("type", "C") != "C"):
+        return "That Energy can't pay the cost."
+    return None
+
+
+def _retreat_cost(pokemon: GameObject) -> list[dict]:
+    count = (pokemon.card_def.retreat_cost or 0) if pokemon.card_def else 0
+    return [{"type": "C", "count": count}] if count else []
+
+
 def _attack_refusal(game, player_id: str, action: dict) -> str | None:
     if game.turn_manager.pkm_turn_state.is_first_players_first_turn(player_id):
         return "The player going first can't attack on turn 1."
@@ -237,7 +275,7 @@ def _attack_refusal(game, player_id: str, action: dict) -> str | None:
     attack = attacks[index]
     if not PokemonEnergySystem(game.state).can_pay_cost(active.id, attack.get("cost", [])):
         return f"{active.name} needs more Energy for {attack.get('name', 'that attack')}."
-    return None
+    return _discard_refusal(game, active, attack.get("discard_cost") or [], action)
 
 
 def _retreat_refusal(game, player_id: str, action: dict) -> str | None:
@@ -256,7 +294,7 @@ def _retreat_refusal(game, player_id: str, action: dict) -> str | None:
     cost = active.card_def.retreat_cost or 0
     if cost and not PokemonEnergySystem(game.state).can_pay_cost(active.id, [{"type": "C", "count": cost}]):
         return f"{active.name} needs {cost} Energy to retreat."
-    return None
+    return _discard_refusal(game, active, _retreat_cost(active), action)
 
 
 def _ability_refusal(game, player_id: str, action: dict) -> str | None:
@@ -404,10 +442,31 @@ def _target_label(base: str, target: GameObject, own_pokemon: list[GameObject],
     return base + " (Bench)"
 
 
+def _energy_names(game, energy_ids: list[str]) -> str:
+    """The named Energy in a sentence, a repeated name counted: "Fire Energy", "2 Water Energy"."""
+    counts: dict[str, int] = {}
+    for eid in energy_ids:
+        name = game.state.objects[eid].name
+        counts[name] = counts.get(name, 0) + 1
+    parts = [name if n == 1 else f"{n} {name}" for name, n in counts.items()]
+    return parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} and {parts[-1]}"
+
+
+def _with_discards(game, pokemon: GameObject, cost: list[dict], payload: dict[str, Any],
+                   label: str) -> list[tuple[dict[str, Any], str]]:
+    """``payload`` once with no Energy named where the attached Energy give no
+    choice; else once per way to pay, naming its Energy in the payload and the label."""
+    choices = PokemonEnergySystem(game.state).discard_choices(pokemon.id, cost) if cost else []
+    if len(choices) < 2:
+        return [(payload, label)]
+    return [({**payload, DISCARD_FIELD: ids}, f"{label}; discard {_energy_names(game, ids)}") for ids in choices]
+
+
 def legal_pokemon_actions(game, player_id: str) -> list[dict[str, Any]]:
     """Every move ``refusal_reason`` accepts for ``player_id`` now, End turn last.
 
-    Ids number the listed moves in order (``a000``, ``a001``, ...).
+    Ids number the listed moves in order (``a000``, ``a001``, ...). An attack
+    or a retreat whose Energy give a choice is listed once per way to pay.
     """
     actions: list[dict[str, Any]] = []
 
@@ -457,8 +516,10 @@ def legal_pokemon_actions(game, player_id: str) -> list[dict[str, Any]]:
 
         if active:
             for target in bench:
-                offer("PKM_RETREAT", {"bench_pokemon_id": target.id},
-                      f"Retreat {active.name}; promote {target.name}", ["stabilize", "tempo"])
+                for payload, label in _with_discards(game, active, _retreat_cost(active),
+                                                     {"bench_pokemon_id": target.id},
+                                                     f"Retreat {active.name}; promote {target.name}"):
+                    offer("PKM_RETREAT", payload, label, ["stabilize", "tempo"])
 
         for pokemon in own_pokemon:
             ability = pokemon.card_def.ability if pokemon.card_def else None
@@ -481,9 +542,10 @@ def legal_pokemon_actions(game, player_id: str) -> list[dict[str, Any]]:
                     remaining = max(0, (opp_active.card_def.hp or 0) - opp_active.state.damage_counters * 10)
                     if final_damage >= remaining > 0:
                         tags.append("lethal")
-                offer("PKM_ATTACK", {"attack_index": index, "targets": []},
-                      f"Attack with {active.name}: {attack.get('name', 'Attack')} for {attack.get('damage', 0)}",
-                      tags)
+                for payload, label in _with_discards(
+                        game, active, attack.get("discard_cost") or [], {"attack_index": index, "targets": []},
+                        f"Attack with {active.name}: {attack.get('name', 'Attack')} for {attack.get('damage', 0)}"):
+                    offer("PKM_ATTACK", payload, label, tags)
 
     offer("PKM_END_TURN", {}, "End turn", ["pass"])
     return actions
@@ -513,7 +575,8 @@ def apply_pokemon_action(game, player_id: str, action: dict) -> tuple[bool, str,
     turns = game.turn_manager
     if kind == "PKM_ATTACK":
         attacker = _active_pokemon(game, player_id)
-        events = game.combat_manager.declare_attack(attacker.id, action["attack_index"], action.get("targets") or [])
+        events = game.combat_manager.declare_attack(attacker.id, action["attack_index"], action.get("targets") or [],
+                                                    action.get(DISCARD_FIELD) or None)
     elif kind in _TRAINER_KIND:
         events = turns._play_trainer(player_id, action["card_id"], _TRAINER_KIND[kind])
     elif kind == "PKM_PLAY_BASIC":
@@ -523,7 +586,7 @@ def apply_pokemon_action(game, player_id: str, action: dict) -> tuple[bool, str,
     elif kind == "PKM_ATTACH_ENERGY":
         events = turns._attach_energy(player_id, action["energy_id"], action["target_id"])
     elif kind == "PKM_RETREAT":
-        events = turns._retreat(player_id, action["bench_pokemon_id"])
+        events = turns._retreat(player_id, action["bench_pokemon_id"], action.get(DISCARD_FIELD) or None)
     elif kind == "PKM_USE_STADIUM":
         events = turns._use_stadium(player_id)
     else:  # PKM_USE_ABILITY: refusal_reason refuses every other type

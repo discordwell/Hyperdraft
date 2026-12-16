@@ -8,6 +8,8 @@ Energy attachment system for Pokemon TCG mode:
 - Colorless cost can be satisfied by any energy type
 """
 
+from itertools import product
+
 from .types import (
     GameState, Player, Event, EventType, ZoneType, CardType, PokemonType
 )
@@ -176,6 +178,41 @@ class PokemonEnergySystem:
             selected.append(remaining.pop(0))
 
         return selected
+
+    def discard_choices(self, pokemon_id: str, cost: list[dict]) -> list[list[str]]:
+        """Every way the Energy attached to ``pokemon_id`` can pay ``cost`` that
+        differs by name: one list of ids per distinct set of names, each taking
+        the lowest ids (by name, then id) within a name, sorted by names. Empty
+        when the cost cannot be paid. A choice for a person only when it holds
+        two or more sets.
+        """
+        pokemon = self.state.objects.get(pokemon_id)
+        if not pokemon:
+            return []
+        by_name: dict[str, list[str]] = {}
+        types: dict[str, str] = {}
+        for energy_id in sorted(pokemon.state.attached_energy):
+            energy_obj = self.state.objects.get(energy_id)
+            if energy_obj:
+                by_name.setdefault(energy_obj.name, []).append(energy_id)
+                types[energy_obj.name] = self._get_energy_type(energy_obj)
+        names = sorted(by_name)
+        needed = sum(req.get('count', 0) for req in cost)
+        typed: dict[str, int] = {}
+        for req in cost:
+            if req.get('type', 'C') != 'C':
+                typed[req['type']] = typed.get(req['type'], 0) + req.get('count', 0)
+
+        choices: list[list[str]] = []
+        for counts in product(*(range(len(by_name[name]) + 1) for name in names)):
+            if sum(counts) != needed:
+                continue
+            paid: dict[str, int] = {}
+            for name, count in zip(names, counts):
+                paid[types[name]] = paid.get(types[name], 0) + count
+            if all(paid.get(etype, 0) >= count for etype, count in typed.items()):
+                choices.append([eid for name, count in zip(names, counts) for eid in by_name[name][:count]])
+        return sorted(choices, key=lambda ids: [self.state.objects[eid].name for eid in ids])
 
     def discard_energy(self, pokemon_id: str, energy_ids: list[str]) -> list[Event]:
         """Discard specific energy cards from a Pokemon."""

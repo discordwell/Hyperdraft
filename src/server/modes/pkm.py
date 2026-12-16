@@ -15,6 +15,7 @@ from src.server.models import GameLogEntry
 
 from .base import HUMAN_ACTION_TIMEOUT_S, ModeAdapter, broadcast_state, log_entry, zone_entry
 from .pkm_log import pokemon_line, turn_at
+from src.engine.pokemon_legal_actions import DISCARD_FIELD
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
@@ -135,12 +136,18 @@ class PokemonModeAdapter(ModeAdapter):
         session: "GameSession",
         request: "PlayerActionRequest",
     ) -> tuple[bool, str]:
-        """Handle a Pokemon-specific player action."""
+        """Handle a Pokemon-specific player action.
+
+        ``targets[0]`` holds a move's target (the attack's index, the retreat's
+        Benched Pokemon, an Energy's holder); ``targets[1]`` the Energy an
+        attack or a retreat discards (``discard_energy_ids``).
+        """
         active_player = session.game.get_active_player()
         if request.player_id != active_player:
             return False, "Not your turn"
 
         target_id = request.targets[0][0] if request.targets and request.targets[0] else None
+        discards = list(request.targets[1]) if request.targets and len(request.targets) > 1 and request.targets[1] else None
 
         # Build Pokemon action dict matching pokemon_turn.py expectations
         action_dict: dict = {"action_type": request.action_type}
@@ -187,12 +194,16 @@ class PokemonModeAdapter(ModeAdapter):
                 "action_type": "PKM_ATTACK",
                 "attack_index": attack_index,
             }
+            if discards:
+                action_dict[DISCARD_FIELD] = discards
 
         elif request.action_type == "PKM_RETREAT":
             action_dict = {
                 "action_type": "PKM_RETREAT",
                 "bench_pokemon_id": target_id,
             }
+            if discards:
+                action_dict[DISCARD_FIELD] = discards
 
         elif request.action_type == "PKM_EVOLVE":
             action_dict = {

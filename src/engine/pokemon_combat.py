@@ -95,14 +95,16 @@ class PokemonCombatManager:
         return available
 
     def declare_attack(self, attacker_id: str, attack_index: int,
-                       targets: list[str] = None) -> list[Event]:
+                       targets: list[str] = None,
+                       discard_energy_ids: Optional[list[str]] = None) -> list[Event]:
         """Execute an attack. Returns events for the full attack resolution.
 
         An attack dict may carry, beside ``name``, ``cost`` and ``damage``:
         ``effect_fn(attacker, state)``, run before the damage;
         ``damage_bonus(attacker, defender, state) -> int``, added to the
         damage before Weakness and Resistance; ``discard_cost``, the Energy
-        discarded after the damage; and ``after_damage(attacker, defender_id,
+        discarded after the damage (``discard_energy_ids`` where the move
+        names them, else ``select_energy_for_cost``'s pick); and ``after_damage(attacker, defender_id,
         state) -> list[Event]``, run after the damage and the discard and
         before the knockout check. Each returns its events unemitted.
         """
@@ -182,7 +184,8 @@ class PokemonCombatManager:
         if discard_cost:
             from .pokemon_energy import PokemonEnergySystem
             energy_system = PokemonEnergySystem(self.state)
-            to_discard = energy_system.select_energy_for_cost(attacker_id, discard_cost)
+            to_discard = (list(discard_energy_ids) if discard_energy_ids
+                          else energy_system.select_energy_for_cost(attacker_id, discard_cost))
             if to_discard:
                 events.extend(self._emit(energy_system.discard_energy(attacker_id, to_discard)))
 
