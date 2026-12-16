@@ -675,11 +675,101 @@ RENDERED_MIRTH = {
     "resolves-return_to_hand-floor": (
         core.Effect(core.RESOLVES, core.RETURN_TO_HAND, targets=(_T,)), "Return a target chassis of yours to your hand."),
 }
-ALL_RENDERED = RENDERED + list(RENDERED_MIRTH.values())
+_EXHAUSTED_3 = core.Check(core.IF_CONTROL, core.ADD_ON, n=3, exhausted=True)
+_THEIRS = core.Target((core.CHASSIS,), whose=core.THEIRS)
+# CLK-6: named rows, as CLK-5's are.
+RENDERED_BULWARK = {
+    "end_of_your_turn-gain_scrap-then-core_integrity": (
+        core.Effect(core.END_OF_YOUR_TURN, core.GAIN_SCRAP, 1, check=_EXHAUSTED_3, then=core.CORE_INTEGRITY,
+                    then_n=1),
+        "At the end of your turn, if you control 3 or more exhausted add-ons, gain 1 scrap and your Core gains 1 "
+        "integrity (up to its printed integrity)."),
+    "end_of_your_turn-core_integrity-if-2-exhausted": (
+        core.Effect(core.END_OF_YOUR_TURN, core.CORE_INTEGRITY, 1,
+                    check=core.Check(core.IF_CONTROL, core.ADD_ON, n=2, exhausted=True)),
+        "At the end of your turn, if you control 2 or more exhausted add-ons, your Core gains 1 integrity "
+        "(up to its printed integrity)."),
+    "host_destroys-core_integrity": (core.Effect(core.HOST_DESTROYS, core.CORE_INTEGRITY, 1),
+                                     "Whenever its host destroys a chassis, your Core gains 1 integrity "
+                                     "(up to its printed integrity)."),
+    "end_of_your_turn-draw-if-3-exhausted": (
+        core.Effect(core.END_OF_YOUR_TURN, core.DRAW, 1, check=_EXHAUSTED_3),
+        "At the end of your turn, if you control 3 or more exhausted add-ons, draw a card."),
+    "static-power-host-if-host-parts-exhausted": (
+        core.Effect(core.STATIC, core.POWER, 1, applies=core.HOST,
+                    check=core.Check(core.IF_HOST_PARTS, core.ADD_ON, n=3, exhausted=True)),
+        "While 3 or more add-ons attached to its host are exhausted, its host has +1 power."),
+    "host_blocks-power-self": (
+        core.Effect(core.HOST_BLOCKS, core.POWER, 1, applies=core.SELF, duration=core.UNTIL_END_OF_TURN),
+        "Whenever its host blocks, this gets +1 power until end of turn."),
+    "host_blocks-draw": (core.Effect(core.HOST_BLOCKS, core.DRAW, 1), "Whenever its host blocks, draw a card."),
+    "host_blocks-host_shield": (core.Effect(core.HOST_BLOCKS, core.HOST_SHIELD, 2),
+                                "Whenever its host blocks, prevent the next 2 damage that would be dealt to its host "
+                                "this combat."),
+    "static-cant_attack-host": (core.Effect(core.STATIC, core.CANT_ATTACK, applies=core.HOST),
+                                "Its host can't attack."),
+    "activated-cant_attack-theirs-exhaust_host": (
+        core.Effect(core.ACTIVATED, core.CANT_ATTACK, cost=core.Cost(compute=1, exhaust_host=True),
+                    targets=(_THEIRS,)),
+        "Pay 1 compute, exhaust its host: a target chassis of your opponent's can't attack until the end of your "
+        "opponent's next turn."),
+    "activated-ready_add_on-exhaust_host": (
+        core.Effect(core.ACTIVATED, core.READY_ADD_ON, cost=core.Cost(compute=1, exhaust_host=True)),
+        "Pay 1 compute, exhaust its host: ready an exhausted add-on of yours."),
+    "activated-ready_add_on-on_this": (
+        core.Effect(core.ACTIVATED, core.READY_ADD_ON, cost=core.Cost(scrap=1), condition=core.Condition(on_this=True)),
+        "Pay 1 scrap: ready an exhausted add-on attached to this."),
+    "resolves-ready_add_on-up-to-2": (core.Effect(core.RESOLVES, core.READY_ADD_ON, 2),
+                                      "Ready up to 2 exhausted add-ons of yours."),
+    "static-attack_tax": (
+        core.Effect(core.STATIC, core.ATTACK_TAX, 1, condition=core.Condition(kind=core.CHASSIS, min_power=4)),
+        "Your opponent pays 1 compute for each chassis with 4 or more power they attack with."),
+    "unblocked-damage_core": (core.Effect(core.UNBLOCKED, core.DAMAGE_CORE, 1),
+                              "Whenever this attacks and isn't blocked, deal 1 damage to your opponent's Core."),
+    "host_unblocked-damage_core": (core.Effect(core.HOST_UNBLOCKED, core.DAMAGE_CORE, 2),
+                                   "Whenever its host attacks and isn't blocked, deal 2 damage to your opponent's "
+                                   "Core."),
+    "host_unblocked-scrap_their_top": (
+        core.Effect(core.HOST_UNBLOCKED, core.SCRAP_THEIR_TOP, 1),
+        "Whenever its host attacks and isn't blocked, put the top card of your opponent's library into their "
+        "scrap heap."),
+    "price-play_only_if-deathclock": (
+        core.Effect(core.PRICE, core.PLAY_ONLY_IF, check=core.Check(core.IF_DEATHCLOCK)),
+        "Play this only if the deathclock has started."),
+    "resolves-extra_tick": (core.Effect(core.RESOLVES, core.EXTRA_TICK, 1),
+                            "The next deathclock tick deals its damage to your opponent's Core once more."),
+    "chassis_destroyed-add_counter-another": (
+        core.Effect(core.CHASSIS_DESTROYED, core.ADD_COUNTER, 2, counter=core.COUNTER_INTEGRITY,
+                    condition=core.Condition(other=True)),
+        "Whenever another chassis of yours is destroyed, put two +1 integrity counters on this."),
+    "end_of_your_turn-boot_compute-if": (
+        core.Effect(core.END_OF_YOUR_TURN, core.BOOT_COMPUTE, 1,
+                    check=core.Check(core.IF_PLAYED_NONE, core.TRANSIENT)),
+        "At the end of your turn, if you played no transients this turn, gain 1 compute at your next Boot."),
+    "price-discount-first-part": (
+        core.Effect(core.PRICE, core.DISCOUNT, 1, applies=core.YOURS, floor=0,
+                    condition=core.Condition(kind=core.PART, first_each_turn=True)),
+        "The first part you play each turn costs 1 less (min 0)."),
+    "activated-attach_part": (
+        core.Effect(core.ACTIVATED, core.ATTACH_PART, cost=core.Cost(scrap=1, phase=core.REASSEMBLE)),
+        "Reassemble, pay 1 scrap: attach a solo part of yours to a chassis of yours with room for it."),
+    "resolves-put_onto_floor-add-on": (
+        core.Effect(core.RESOLVES, core.PUT_ONTO_FLOOR, exhausted=True,
+                    targets=(core.Target((core.ADD_ON,), zone=core.SCRAP_HEAP),)),
+        "Put a target add-on card from your scrap heap onto your floor, exhausted."),
+    "absorbs-damage_source": (core.Effect(core.ABSORBS, core.DAMAGE_SOURCE, 1),
+                              "Whenever this prevents damage, deal 1 damage to the unit that dealt it."),
+    "host_attacks-may_exhaust": (
+        core.Effect(core.HOST_ATTACKS, core.MAY_EXHAUST, then=core.COMBAT_DAMAGE, then_n=1),
+        "Whenever its host attacks, you may exhaust a ready add-on of yours. If you do, its host deals +1 combat "
+        "damage this combat."),
+}
+ALL_RENDERED = RENDERED + list(RENDERED_MIRTH.values()) + list(RENDERED_BULWARK.values())
 
 
 @pytest.mark.parametrize("effect, text", ALL_RENDERED,  # "-if" keeps CLK-3's ids as they were
-                         ids=[f"{e.when}-{e.do}" + ("-if" if e.check else "") for e, _ in RENDERED] + list(RENDERED_MIRTH))
+                         ids=[f"{e.when}-{e.do}" + ("-if" if e.check else "") for e, _ in RENDERED] + list(RENDERED_MIRTH)
+                         + list(RENDERED_BULWARK))
 def test_an_effect_renders_as_its_rules_text(effect, text):
     assert core.effect_text(effect) == text
 
