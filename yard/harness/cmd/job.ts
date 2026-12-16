@@ -37,7 +37,7 @@ import { setPriority } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { COVER_ENV, KIND_ENV, capacity, machineSlots, withSlots } from "../../packages/lock/src/index.ts";
+import { COVER_ENV, KIND_ENV, capacity, withSlots } from "../../packages/lock/src/index.ts";
 import { LIMITS } from "../targets.ts";
 import { MB, fits, volumeAt } from "../run/disk.ts";
 import { lockText, topOf, tryLock, unlock } from "../run/lanes.ts";
@@ -379,7 +379,8 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
     if (todo.length > 0) print(`  disk: ${fits(volume, outputLeft, "the output left").lines[0]}`);
 
     // DESIGN 2.8: the harness's own process tree above its slots for 20 minutes halts the run.
-    const os = o.overSlots ?? { windowMs: LIMITS["halt.over-slots"].value * 60_000, sampleMs: 60_000, slots: machineSlots() };
+    // The slots the lock hands out (YARD_LOCK_SLOTS where set): a job on the second machine is held to the slots given there.
+    const os = o.overSlots ?? { windowMs: LIMITS["halt.over-slots"].value * 60_000, sampleMs: 60_000, slots: capacity() };
     let overSince: number | null = null;
     const sample = os.sample ?? (() => loadSplit({ roots: o.roots ?? [o.cwd] }).own);
     watch = setInterval(() => {

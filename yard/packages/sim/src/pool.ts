@@ -5,7 +5,7 @@
 
 import { Worker } from "node:worker_threads";
 import { rmSync } from "node:fs";
-import { lease, machineSlots } from "../../lock/src/index.ts";
+import { capacity, lease } from "../../lock/src/index.ts";
 import type { ProgressFile } from "./progress.ts";
 import { ChunkStuck, chunkNamed, keepChunk } from "./progress.ts";
 import type { Lease } from "../../lock/src/index.ts";
@@ -19,12 +19,14 @@ type Reply = { readonly index: number; readonly ok: true; readonly result: unkno
 export { fastCores } from "../../lock/src/index.ts";
 
 /**
- * Workers every sim tool, `pnpm game` and `pnpm game:soak` use by default (loops-game, 2026-12-05): the fast cores
- * less 4, left for the rest of the machine's work (the machine is shared; a job that took every core pushed its load
- * past 100), at least 1. On this machine's 12 performance cores, 8. `--workers N` sets another.
+ * Workers every sim tool, `pnpm game` and `pnpm game:soak` use by default (loops-game, 2026-12-05): the slots the worker
+ * lock hands out, `YARD_LOCK_SLOTS` where it is set, else the fast cores less 4, left for the rest of the machine's
+ * work (the machine is shared; a job that took every core pushed its load past 100), at least 1. On this machine's 12
+ * performance cores, 8. `--workers N` sets another. It read the fast cores alone before (harness unit ID): on the second
+ * machine, four cores, a tool given no count ran on one worker though a measure sent there sets the slots it is given.
  */
 export function defaultWorkers(): number {
-  return machineSlots();
+  return capacity();
 }
 
 /** How long a pool above its share lets a waiting job wait for one of its jobs to end before it ends a thread mid-job (YARD_POOL_YIELD_MS sets another). */
