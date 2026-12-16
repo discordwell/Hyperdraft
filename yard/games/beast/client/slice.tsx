@@ -7,22 +7,27 @@
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Block, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
-import { CAGE } from "../mechanics/types.ts";
+import { CAGE, DARE } from "../mechanics/types.ts";
 import type { BeastEvent, CageTold, Local, Shape } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
 
 /**
  * Who the cage holds as a replay's cues are delivered (shape.tsx `CageTold`): a thing that runs in is added; a burst
- * lets out everything in the cage. A door shut is the view's (`cagedOf`), and the newest observation takes over on settle.
+ * lets out everything in the cage; a dare judged is told in order. A door shut is the view's (`cagedOf`), and the newest
+ * observation takes over on settle.
  */
 export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue">): CageTold | null {
   if (d.cue.t !== "event") return told;
   const e = d.cue.event;
+  if (e.e === "mech" && e.by === DARE && (e.ev === "won" || e.ev === "lost")) {
+    const was = told ?? { ran: [], burst: false };
+    return { ...was, dares: [...(was.dares ?? []), e.ev] };
+  }
   if (e.e !== "mech" || e.by !== CAGE) return told;
   const was = told ?? { ran: [], burst: false };
   if (e.ev === "ran" && e.about?.foe !== undefined) return { ...was, ran: [...was.ran, e.about.foe as unknown as number] };
-  if (e.ev === "burst") return { ran: [], burst: true };
+  if (e.ev === "burst") return { ...was, ran: [], burst: true };
   return told;
 }
 

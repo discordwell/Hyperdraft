@@ -41,6 +41,7 @@ import {
   corridorsOf,
   courseNow,
   eitherSays,
+  faceAt,
   keyKinds,
   keyMarks,
   layerOf,
@@ -527,6 +528,28 @@ describe("the run on the Site's plan", () => {
     expect(drawn).toContain('data-key-mark="passed"');
     expect(drawn).toContain('data-key-mark="cleared"');
     expect(keyMarks(walked).left).toBe(walked.stops.some((s) => s.left !== undefined));
+    // Regression (the verifier, T7 r10, 2026-12-15): with no bar under a room walked past, while the key still named
+    // the bar, every test passed. His bar under every room walked past, his tally on every room cleared (here between
+    // fights, the room he stands in too).
+    for (const s of walked.stops) {
+      const mark = drawn.match(new RegExp(`data-chalk="(\\w+)" data-chalk-of="${s.id}"`))?.[1] ?? null;
+      expect(mark, s.id).toBe(s.been === "passed" ? "passed" : s.been === "taken" ? "cleared" : null);
+    }
+    expect(walked.stops.some((s) => s.been === "passed")).toBe(true);
+  });
+
+  // Regression (T7 r10 p1, looker-screen 8, 2026-12-15): the way taken, his solid chalk, had no line in the key and read
+  // as the key's "Walked past" bar; and his face on a room in column A covered its row's number in the map drawer.
+  it("keys the way taken apart from a room walked past, and pins his face clear of the row numbers", () => {
+    const drawn = renderPage(bare(PAGES.get("walkedHard")!));
+    expect(drawn).toContain('data-key-mark="taken"');
+    expect(drawn).toContain(`>${KEY_WORDS.taken}<`);
+    expect(drawn).toContain('data-key-mark="route"');
+    const grid = { x: 30, y: 24, w: 300, h: 600 };
+    const colA = { x: 34, y: 100, w: 40, h: 20 };
+    expect(faceAt(colA, grid, 26).x).toBeGreaterThanOrEqual(grid.x);
+    const colC = { x: 120, y: 100, w: 40, h: 20 };
+    expect(faceAt(colC, grid, 26)).toEqual({ x: 120 - 13, y: 100 - 13 });
   });
 
   it("says what an Unknown room may hold, from the act's own Unknown rooms", () => {
@@ -603,10 +626,14 @@ describe("his block between fights (synthesis 5, 12.3; LN171, LN181)", () => {
     expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.cells}"[^>]*>(<[^>]*>)*${o.block.length}<`));
   });
 
-  it("says what a cell's days are, what raises them and that they change nothing in a fight", () => {
+  // Regression (T7 r10 p1, looker-first-timer 9 and looker-rules 4, 2026-12-15): the hover said the days were "for the
+  // video, and changes nothing in a fight", the line LN207 bars for the fallen, said of the days; what they are for is
+  // the mechanic's (ask T7-days-job).
+  it("says what a cell's days are and what raises them, and never that they do nothing", () => {
     const [plain, hundred] = [cellTip(BLOCK[0]!), cellTip(BLOCK[1]!)];
     expect(plain.title).toBe("Hall Moth and Office Chair");
-    expect(plain.line).toBe("Locked up 4 days. You chalk a day on its door for each row of the plan you climb. It's for the video, and changes nothing in a fight.");
+    expect(plain.line).toBe("Locked up 4 days. You chalk a day on its door for each row of the plan you climb.");
+    for (const t of [plain, hundred]) expect(t.line).not.toMatch(/changes? nothing|no purpose|does nothing|for the video/i);
     expect(hundred.line).toMatch(/^Locked up 103 days\. A Hundred Days chalked a hundred on its door/);
     // No word of the workshop: a day is said as a day, never as a count, a tally or a row number.
     for (const t of [plain, hundred]) expect(`${t.title} ${t.line}`).not.toMatch(/\btally\b|\bcount\b|\brow \d/);
@@ -674,6 +701,19 @@ describe("the pages between fights", () => {
     const drawn = renderView(PAGES.get("fence")!, over.view as never, { ...modelOf(page("fence")), rest: { heal: 21 } });
     expect(drawn).toContain(`aria-label="${RESTED_WORDS.label(21)}"`);
     expect(drawn).toContain("+21<");
+    // Regression (T7 r10 p1, looker-first-timer 15, 2026-12-15): the way on is drawn as a control, not left unseen.
+    expect(drawn).toMatch(new RegExp(`data-go-on=""[^>]*>${RESTED_WORDS.go}<`));
+  });
+
+  // Regression (T7 r10 p1, looker-rules 9, 2026-12-15): he slept at 9B, the next row's scene played, and only then the
+  // Rest said "You slept.": the Rest happened first, so it is said first, and the scene after it.
+  it("says the Rest first when a scene of the next row plays too, then the scene", () => {
+    const base = modelOf(page("fence"));
+    const scenes = [{ id: "a1-home", panels: [{ panel: "scene/a1-home", lines: [{ name: "Nan", says: "Take one." }] }] }];
+    const withScene = (o: Observation | null) => (o === null ? null : ({ ...o, run: { ...o.run, map: { ...(o.run.map ?? {}), scenes } } } as unknown as Observation));
+    const m = { ...base, obs: withScene(base.obs), shown: withScene(base.shown) } as typeof base;
+    expect(overOf(m)).toBe("scene");
+    expect(overOf({ ...m, rest: { heal: 21 } })).toBe("rested");
   });
 
   it("gives every legal action of a reward with a trophy a control, a Hard fight's, a Stores room's and Nan's three things", () => {
@@ -750,6 +790,20 @@ describe("the pages between fights", () => {
     const rich = JSON.parse(JSON.stringify(PAGES.get("fence")!)) as GameState & { run: { gold: number } };
     rich.run.gold = 999;
     expect(renderPage(rich)).not.toContain('data-not-now=""');
+  });
+
+  // Regression (the cold read, T7 r10, 2026-12-15): a trophy's name ran into its price in the words a reader takes from
+  // its button, "The Old Padlock50", and so did the take-out's, "Take a card out15".
+  it("says each price apart from what it buys, in the words its control carries", () => {
+    const broke = JSON.parse(JSON.stringify(PAGES.get("fence")!)) as GameState & { run: { gold: number } };
+    broke.run.gold = 0;
+    const text = html2text(renderPage(broke).replace(/<[^>]+>/g, ""));
+    const parts = shopParts(modelOf(obsOf(broke)));
+    for (const t of parts.trophies.filter((x) => !x.sold)) {
+      expect(text).toContain(`${t.name}, for ${t.price}`);
+      expect(text).not.toContain(`${t.name}${t.price}`);
+    }
+    expect(text).toMatch(/Take a card out, for \d+/);
   });
 
   // Regression (the looker-screen, T7 r1 p1, 2026-12-11): a forfeit was owed between fights with nothing on any page.

@@ -224,6 +224,9 @@ const TAG_WORDS: Readonly<Record<"common" | "uncommon" | "rare", { readonly titl
 /** The tag's ink by rarity: steel, the doors' slate blue, his pink. */
 export const TAG_INK: Readonly<Record<"common" | "uncommon" | "rare", string>> = { common: PALETTE.steel, uncommon: PALETTE.door, rare: PALETTE.pink };
 
+/** How far the punched tag stands above its card's top edge: whatever lies above a card keeps this much clear. */
+export const TAG_ABOVE = 14;
+
 /**
  * The punched tag (packet section 3): a paper tag hung on its string from the card's top edge near its right corner,
  * with one, two or three holes. It hangs above the title bar, so it covers no word on the card.
@@ -237,7 +240,7 @@ function Tag(props: { readonly face: CardFace }) {
   const ink = TAG_INK[r];
   const hole = (i: number) => <circle key={i} cx={7} cy={8 + i * 5} r={1.6} fill={PALETTE.ink} />;
   return (
-    <span {...tip} data-rarity-mark={r} role="img" aria-label={words.title} style={{ position: "absolute", right: 12, top: -14, width: 14, height: 26, zIndex: 1 }}>
+    <span {...tip} data-rarity-mark={r} role="img" aria-label={words.title} style={{ position: "absolute", right: 12, top: -TAG_ABOVE, width: 14, height: 26, zIndex: 1 }}>
       <svg width={14} height={26} viewBox="0 0 14 26" style={{ display: "block", overflow: "visible" }} aria-hidden="true">
         <path d="M1 3.5L7 0.6L13 3.5V21.5L7 25.2L1 21.5Z" fill={ink} stroke={PALETTE.ink} strokeWidth={1.2} strokeLinejoin="round" />
         {Array.from({ length: holes }, (_, i) => hole(i))}

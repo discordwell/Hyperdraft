@@ -14,12 +14,13 @@ import { encounterState, makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { fallenIn } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
-import { CORNERED, PREFIX, thingId } from "../../content/keys.ts";
+import { CORNERED, PREFIX, thingId, trophyId } from "../../content/keys.ts";
 import type { ThingKey } from "../../content/keys.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
-import type { CageRun, CageState } from "../../mechanics/types.ts";
+import type { CageRun, CageState, TrophyKey } from "../../mechanics/types.ts";
+import { RUN_ENDS, endLine } from "../cage.tsx";
 import { engine } from "../engine.tsx";
 import type { BeastEvent, BeastObs, BeastState, CageView, EndOffer } from "../shape.tsx";
 import { slice } from "../slice.tsx";
@@ -33,8 +34,8 @@ const encOf = (s: GameState) => {
 const cageOf = (s: GameState): CageState => encOf(s).mech![CAGE] as unknown as CageState;
 
 /** A fight of the pack (a case by its key) on a seed and a difficulty, its first hand made of `hand` (an example's opening position). */
-function fightOf(key: string, deck: readonly KindKey[], hand: readonly KindKey[], seed = 4, difficulty: Difficulty = "regular"): BeastState {
-  const s = cloneState(encounterState(game, { caseId: caseId(`${PREFIX}${key}`), difficulty, soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [], hp: 70 }, seed));
+function fightOf(key: string, deck: readonly KindKey[], hand: readonly KindKey[], seed = 4, difficulty: Difficulty = "regular", relics: readonly TrophyKey[] = [], hp = 70): BeastState {
+  const s = cloneState(encounterState(game, { caseId: caseId(`${PREFIX}${key}`), difficulty, soured: false, deck: deck.map((k) => ({ card: kindId(k), upgraded: false })), relics: relics.map(trophyId), flags: [], hp }, seed));
   const p = encOf(s).piles;
   const unseen = [...p.unseen, ...p.hand.map((h) => h.uid)];
   p.hand = [];
@@ -105,8 +106,8 @@ function expectEndsKept(s: BeastState): readonly EndOffer[] {
 }
 
 /** Two office chairs frightened into the cage and twelve bars up against their twelve push, a night guard loose: the door shuts on two. */
-function twoChairs(): BeastState {
-  const s0 = fightOf("chairs", STARTER, ["surprise", "surprise", "hello", "put_up_bars", "put_up_bars"]);
+function twoChairs(relics: readonly TrophyKey[] = []): BeastState {
+  const s0 = fightOf("chairs", STARTER, ["surprise", "surprise", "hello", "put_up_bars", "put_up_bars"], 4, "regular", relics);
   let s = act(s0, playKey(s0, "surprise", thing(s0, "chair", 0))).state;
   s = act(s, playKey(s, "surprise", thing(s, "chair", 1))).state;
   s = act(s, playKey(s, "hello")).state;
@@ -190,6 +191,47 @@ describe("each end's offer is what its press does", () => {
     const [press] = expectEndsKept(s);
     expect(press!.does).toBe("shut");
     expect(press!.dare.won.length).toBe(1);
+  });
+
+  // Regression (T7 r10 p1, looker-first-timer 2, 2026-12-15): with The Old Padlock, END TURN said "The cell takes every
+  // bar" where the door took only the bars it needed and left the rest up.
+  it("says the bars a shut leaves standing, every bar taken or only those the cell needs under The Old Padlock", () => {
+    const shut = (relics: readonly TrophyKey[]) => {
+      const s = cloneState(twoChairs(relics));
+      cageOf(s).bars += 8;
+      const press = engine.observe(s).turn!.ends.find((e) => e.payload === "press")!;
+      const a = act(s, press.key);
+      // What stood once the door shut: the bars after the step, and any a guard cut in the things' turn after it.
+      const cut = mechOf(a.log, CAGE, "cut").reduce((n, e) => n + (e as { n: number }).n, 0);
+      return { said: press.barsLeft, stood: cageOf(a.state).bars + cut, line: endLine(press) };
+    };
+    const plain = shut([]);
+    expect(plain).toMatchObject({ said: 0, stood: 0 });
+    expect(plain.line).toContain("The cell takes every bar");
+    const lock = shut(["padlock"]);
+    expect(lock).toMatchObject({ said: 8, stood: 8 });
+    expect(lock.line).toContain("The cell takes only the bars it needs, so 8 bars stay up");
+    expect(lock.line).not.toContain("every bar");
+  });
+
+  // Regression (T7 r10 p1, looker-screen 2, 2026-12-15): the boss's last END TURN at 2 health said only "they hit you for
+  // 8, and 3 gets past your Block", and the press ended the run.
+  it("says an end that takes the last of his health ends the run, and no other", () => {
+    const burst = (hp: number) => {
+      const s = cloneState(tenantShort());
+      const past = engine.observe(s).turn!.ends.find((e) => e.payload === "press")!.hits.afterBlock;
+      s.run.hp = past + hp;
+      const press = engine.observe(s).turn!.ends.find((e) => e.payload === "press")!;
+      return { press, over: act(s, press.key).state.screen.screen === "over" };
+    };
+    const dies = burst(0);
+    expect(dies.over).toBe(true);
+    expect(dies.press.endsRun).toBe(true);
+    expect(endLine(dies.press)).toContain(RUN_ENDS);
+    const lives = burst(1);
+    expect(lives.over).toBe(false);
+    expect(lives.press.endsRun).toBe(false);
+    expect(endLine(lives.press)).not.toContain(RUN_ENDS);
   });
 });
 

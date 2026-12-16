@@ -6,7 +6,7 @@
 // cage's own view. What is shown is what happens (synthesis 2.4, 2.6). Reads the state; writes nothing.
 
 import type { Game, GameState, LegalAction, MechEvent, Observation } from "../../../packages/core/src/index.ts";
-import { createLog, encSim, endTurnPlan, observe, observeMech, step } from "../../../packages/core/src/index.ts";
+import { cloneState, createLog, encSim, endTurnPlan, observe, observeMech, runTurnEnd, step } from "../../../packages/core/src/index.ts";
 import { spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE, PAYLOADS } from "../mechanics/types.ts";
@@ -31,10 +31,35 @@ function cageStateOf(state: GameState): CageState | null {
 const said = (mech: readonly MechEvent[], by: string, ev: string): number[] => mech.flatMap((m) => (m.by === by && m.ev === ev ? [m.n] : []));
 
 /**
+ * The bars that stand once an end's door has played: the modules' own turn end (core `runTurnEnd`) run on a copy, so
+ * the cell takes what the rules make it take (every bar; only those it needs under The Old Padlock's first door or
+ * Scaffolding; none for a burst, which leaves none). Regression (T7 r10 p1, looker-first-timer 2, 2026-12-15): with The
+ * Old Padlock, END TURN said "The cell takes every bar" where the door left 8 of 12 standing.
+ */
+export function barsAfterEnd(game: Game, state: GameState, payload: DoorPayload): number {
+  const copy = cloneState(state);
+  runTurnEnd(encSim({ game, state: copy, log: createLog(false) }), payload);
+  return cageStateOf(copy)?.bars ?? 0;
+}
+
+/**
+ * Whether an end takes the last of his health, so the run ends: its press stepped on a copy and the run lost there. A
+ * part of the hits that cannot be known (a hidden move, a card not seen) never says so: the known part must end it.
+ * Regression (T7 r10 p1, looker-screen 2, 2026-12-15): the boss's last END TURN said "they hit you for 8, and 3 gets
+ * past your Block" at 2 health, and the run ended on the press with no word that it would.
+ */
+export function endsRunOf(game: Game, state: GameState, l: LegalAction, known: { readonly takes: number; readonly afterBlock: number; readonly unknown: boolean }): boolean {
+  const r = step(game, state, l.action, { events: false });
+  const lost = r.ok && r.state.screen.screen === "over" && r.state.screen.result === "lost";
+  return lost && (!known.unknown || known.takes + known.afterBlock >= state.run.hp);
+}
+
+/**
  * One end of the turn, as its press would play it (core `endTurnPlan` on a copy): what the door does (the cage's `shut`
  * or `burst` event, nothing on an empty cage), the health a held door takes (its `held` event), who it shuts in or lets
  * out (everything in the cage: nothing runs in as the turn ends, promise 9), whether it clears the room, the hits after
- * it, and the dares it judges. Null when the pack does not take this end now.
+ * it, the bars left standing, whether it ends the run, and the dares it judges. Null when the pack does not take this
+ * end now.
  */
 export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAction): EndOffer | null {
   if (l.action.t !== "endTurn" || !(PAYLOADS as readonly string[]).includes(l.action.payload)) return null;
@@ -45,18 +70,22 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
   const does = said(mech, CAGE, "shut").length > 0 ? "shut" : said(mech, CAGE, "burst").length > 0 ? "burst" : "none";
   const inside = (cageStateOf(state)?.inCage ?? []).slice();
   const key = l.key as string as ActionKey;
+  const takes = said(mech, CAGE, "held").reduce((a, n) => a + n, 0);
+  const unknown = p.unknown.length > 0;
   return {
     payload,
     key,
     // The pack's own name for it (`endTurnNames`), as the engine's `name` says it: the disc's words and its tooltip agree.
     name: spokenName(o, key),
     does,
-    takes: said(mech, CAGE, "held").reduce((a, n) => a + n, 0),
+    takes,
     caught: does === "shut" ? inside : [],
     out: does === "burst" ? inside : [],
     clears: p.closes,
     // Any part that cannot be known (a hidden intent, a card not yet seen): the numbers are then the known part.
-    hits: { total: p.total, afterBlock: p.afterBlock, unknown: p.unknown.length > 0 },
+    hits: { total: p.total, afterBlock: p.afterBlock, unknown },
+    barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : 0,
+    endsRun: !p.closes && endsRunOf(game, state, l, { takes, afterBlock: p.afterBlock, unknown }),
     dare: { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") },
   };
 }

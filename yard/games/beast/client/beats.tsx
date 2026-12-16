@@ -58,8 +58,12 @@ const HOLD = {
   volley: 200,
   /** The door locks by itself, the cage bursts: a beat before what it does lands. */
   door: 300,
-  /** The fight's last cell: its things sit in their cages a moment before the page cuts away. */
-  lastCell: 600,
+  /**
+   * The fight's last cell: the door that wins stands shut on its things in the cage a moment before the page cuts away.
+   * Regression (T7 r10 p1, the three lookers, 2026-12-15): at 600 ms the page cut to the reward about 0.3 to 0.7 s after
+   * the press, before the shut was seen.
+   */
+  lastCell: 1200,
 } as const;
 
 /** A hold of the game's own: `ms` at light and lively; at off as long as its number takes to read, and none for a moment with no number. */

@@ -317,10 +317,20 @@ function NotNow(props: { readonly title: string; readonly why: string; readonly 
   );
 }
 
-/** A price in prize money: the glyph and the number. */
+/**
+ * Words a screen reader and the cold read take as the control's, drawn nowhere: the shell's own pattern (ui/Offer.tsx),
+ * a box a pixel square, clipped to nothing.
+ */
+const UNSEEN: CSSProperties = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };
+
+/**
+ * A price in prize money: the glyph and the number, said after what it buys as "…, for 50". Regression (the cold read,
+ * T7 r10, 2026-12-15): a trophy's name ran into its price, "The Old Padlock50", and the take-out's, "Take a card out15".
+ */
 function Price(props: { readonly n: number }) {
   return (
     <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)" }}>
+      <span style={UNSEEN}>, for </span>
       <Glyph name="prize" size={16} />
       <span>{props.n}</span>
     </span>
@@ -429,7 +439,8 @@ function OfferButton(props: { readonly offer: Offer; readonly heal: number }) {
       {/* The heal as the facts give it (the template's `rest-heal`), its plus sign apart from the number. */}
       {w.n !== null && (
         <span className="display">
-          +<span data-value-of={REST_HEAL}>{w.n}</span>
+          {/* "Sleep +11", never "Sleep+11" (the cold read, T7 r10). */}
+          <span style={UNSEEN}> </span>+<span data-value-of={REST_HEAL}>{w.n}</span>
         </span>
       )}
     </ActionButton>
@@ -1216,7 +1227,7 @@ export function route(m: Model): Route {
 }
 
 /** What a Rest the run went straight on from says over the page it came to: what it healed, and the way on. */
-export const RESTED_WORDS = { title: "Go on", label: (heal: number) => `You slept and healed ${heal}. Go on`, line: (heal: number) => `You slept in the Rest room and healed ${heal}. Go on to what comes next.`, said: "You slept. Go on." } as const;
+export const RESTED_WORDS = { title: "Go on", label: (heal: number) => `You slept and healed ${heal}. Go on`, line: (heal: number) => `You slept in the Rest room and healed ${heal}. Go on to what comes next.`, said: "You slept.", go: "GO ON" } as const;
 
 /**
  * A Rest the run went straight on from (slice.tsx `healedBefore`, the template's): over the page it came to, what the
@@ -1236,14 +1247,23 @@ function RestedOver(props: Dressed) {
       <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
         {RESTED_WORDS.said}
       </span>
+      {/* The way on, drawn as a control: the whole page takes the press, and this says so. Regression (T7 r10 p1,
+          looker-first-timer 15, 2026-12-15): "YOU SLEPT. GO ON." stood with no control drawn, waiting for a click. */}
+      <span data-go-on="" className="display" style={{ display: "inline-flex", alignItems: "center", padding: "6px 22px", borderRadius: "var(--radius)", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: "var(--fs-lg)" }}>
+        {RESTED_WORDS.go}
+      </span>
     </UiButton>
   );
 }
 
-/** What stands over the page now: a scene the run plays, until gone through; else a Rest the run went straight on from, off the run page. */
+/**
+ * What stands over the page now: a Rest the run went straight on from, off the run page, first, as it happened first;
+ * then a scene the run plays as it comes to the next row, until gone through. Regression (T7 r10 p1, looker-rules 9,
+ * 2026-12-15): he slept at 9B, Cell Nine's scene of row 10 played, and only then the Rest at row 9 said "You slept."
+ */
 export function overOf(m: Model): "scene" | "rested" | null {
-  if (m.scene < scenesNow(m).length) return "scene";
-  return m.rest !== null && route(m).view !== "run" ? "rested" : null;
+  if (m.rest !== null && route(m).view !== "run") return "rested";
+  return m.scene < scenesNow(m).length ? "scene" : null;
 }
 
 /** The pages, dressed as `dress` says (dress.tsx), or plain with none. */
@@ -1264,8 +1284,8 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     ending: at(Ending),
     drawers: { deck: Deck, map: MapDrawer },
     route,
-    // A scene the run plays now, until the player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1);
-    // then a Rest the run went straight on from, over any page but the run's.
+    // A Rest the run went straight on from, over any page but the run's; then a scene the run plays now, until the
+    // player has gone on from its last picture (page.ts SCENE_OVER, `:<n>` from 1).
     over: (m) => {
       const what = overOf(m);
       return what === "scene" ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : what === "rested" ? { name: "rested", view: restedView } : null;

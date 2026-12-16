@@ -365,6 +365,9 @@ describe("the cover", () => {
     const html = cover(titleStore(client));
     expect(html).toContain(`color:${CHALK}`);
     expect(textOf(html)).toContain(COVER_LINE);
+    // 2026-12-10, beast LN17 (the owner's example, built as given): the cover's line word for word. Regression (the
+    // verifier, T7 r10, 2026-12-15): emptied, it passed every test, which read it through its own constant.
+    expect(textOf(html)).toContain("Like & shut the door");
     expect(textOf(html)).toContain(client.words.title);
   });
   // Regression (the looker-screen, T7 r1 p1, 2026-12-11): with a run saved, the big disc said NEW RUN and CONTINUE was

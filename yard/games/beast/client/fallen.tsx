@@ -3,9 +3,10 @@
 // the floor behind the fighters, each a figure of the stage lying down, with a hover over it that says who they were and their
 // viewer status. Dress and lore: nothing here is a control, takes a press or changes a step.
 //
-// - `fallenPlaces`: where each body lies (`Layout.fallen`), for table.tsx's `layoutOf`: a little up the floor from the
-//   fighters' line, so the stage draws it behind them, at its spot, moved along the floor clear of whatever stands there
-//   and of the other bodies where the floor has room.
+// - `fallenPlaces`: where each body lies (`Layout.fallen`), for table.tsx's `layoutOf`: on the fight's floor as it is
+//   for the whole fight (every thing at its home, the open cage at its largest), never in the open cage, behind the
+//   fighters' line, clear of every figure and its intent where the floor has room, further up the floor and smaller
+//   where it has none at the front (the packet, section 18).
 // - `fallenFigures`: each body as the stage's figure (`StageFigure`, kind `down`), for table.tsx's `sceneOf`.
 // - `FallenSpots`: the hover over each body (`data-fallen`), for fight.tsx, drawn before the fighters' own hovers so
 //   theirs stay on top where the two meet. It waits for its body to stand in its place, as a plate does.
@@ -32,82 +33,127 @@ void [sameRoles, samePerson, fallenIn satisfies FallenIn];
 
 /** A body is a person this share of the Beast's height, lying this share of that height long. */
 const PERSON = { tall: 0.8, long: 0.9 } as const;
-/** A body's feet lie this share of his height up the floor from the fighters' line: further back, behind them. */
-const UP = 0.1;
+/**
+ * How far up the floor a body's feet may lie, as shares of his height, the front row first: the front row a little behind
+ * the fighters' line, the last no further back than the floor reaches on both stages (the 3D Site's floor meets its back
+ * wall about half his height up, at 1440 by 900).
+ */
+export const ROWS_UP: readonly number[] = [0.1, 0.2, 0.3, 0.4];
+/** Further up the floor, smaller: the share of its size a body loses for each share of his height it lies further back. */
+const SHRINK = 1.1;
 /** Kept from the stage's sides, and the step a body is moved along the floor by, in design px. */
 const EDGE = 8;
 const STEP = 4;
 /** The farthest a body is moved from its spot, as a share of the stage's width: half the room between two spots, so the bodies keep their spread. */
 const REACH = 0.11;
+/** A body that lies partly behind a fighter shows at least this share of itself, the part a pointer rests on (LN208). */
+export const SEEN_LEAST = 0.5;
 
 /**
- * What stands on the floor of a fight, for laying the fallen: the stage, the fighters' line (`ground`, where their feet
- * stand), the Beast's height, and the box of everything standing (him, each thing, the open cage, the shut cells).
+ * The floor of a fight as it stands for the whole fight, for laying the fallen: the stage, the fighters' line (`ground`,
+ * where their feet stand), the Beast's height, the box of everything that stands on the floor at some point of the fight
+ * (him, his camera, every thing at its home and its intent over it, whether it is loose, in the cage or shut now), and
+ * the open cage at its largest, which no body lies in.
  */
-export type Floor = { readonly stage: Rect; readonly ground: number; readonly tall: number; readonly standing: readonly Rect[] };
+export type Floor = { readonly stage: Rect; readonly ground: number; readonly tall: number; readonly standing: readonly Rect[]; readonly cage: Rect };
+
+/**
+ * How a body lies, carried from the floor it was laid on to another (`fallenShares`): the share of the stage's width its
+ * middle stands at, and how far up the floor its feet lie, as a share of his height.
+ */
+export type Lain = { readonly at: number; readonly up: number };
 
 const area = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
-/**
- * Where each body lies, in design px, clear of every figure's place and the open cage where the floor has room (the
- * packet, section 18). Each lies at its spot (`Fallen.at`), moved along the floor to the nearest clear place no farther
- * than `REACH`; a body with none there takes the nearest clear place left on the whole floor; a body with none anywhere
- * lies near its spot where it covers least, behind what stands there. Pure.
- */
-export function fallenPlaces(fallen: readonly Fallen[], floor: Floor, shares?: ReadonlyMap<FigureId, number>): Placed[] {
+/** A body's size on a floor, lying `up` the floor: as long as a person lies beside him there, smaller further back. */
+function sizeAt(p: Pick<Fallen, "role">, floor: Pick<Floor, "stage" | "tall">, up: number): { readonly w: number; readonly h: number } {
+  const scale = 1 - SHRINK * (up - ROWS_UP[0]!);
+  const w = Math.max(1, Math.round(Math.min(floor.tall * PERSON.tall * PERSON.long * scale, floor.stage.w - 2 * EDGE)));
+  return { w, h: Math.max(1, Math.round(w / (2 * figureReach(ART.fallen(p.role))))) };
+}
+
+/** A body's box with its middle at `mid`, lying `up` the floor, kept inside the stage. */
+function boxAt(p: Pick<Fallen, "role">, floor: Pick<Floor, "stage" | "ground" | "tall">, mid: number, up: number): Rect {
+  const { w, h } = sizeAt(p, floor, up);
   const { stage } = floor;
-  const w = Math.round(Math.min(floor.tall * PERSON.tall * PERSON.long, stage.w - 2 * EDGE));
-  if (fallen.length === 0 || w <= 0) return [];
-  const lo = stage.x + EDGE;
-  const hi = Math.max(lo, stage.x + stage.w - EDGE - w);
-  // Laid by shares of the stage found on another floor (`fallenShares`): each body where its share puts it, no search.
-  if (shares !== undefined)
-    return fallen.map((p) => {
-      const h = Math.max(1, Math.round(w / (2 * figureReach(ART.fallen(p.role)))));
-      const y = Math.max(stage.y, Math.round(floor.ground - floor.tall * UP) - h);
-      const x = Math.min(hi, Math.max(lo, Math.round(stage.x + (shares.get(p.id) ?? p.at) * stage.w - w / 2)));
-      return { figure: p.id, box: { x, y, w, h } };
-    });
-  const taken: Rect[] = [...floor.standing];
-  const at = new Map<string, Rect>();
-  /** The place that covers least within `reach` of the body's spot: outward from it, so the nearer of two is kept. */
-  const nearest = (p: Fallen, reach: number): { readonly box: Rect; readonly cover: number } => {
-    const h = Math.max(1, Math.round(w / (2 * figureReach(ART.fallen(p.role)))));
-    const y = Math.max(stage.y, Math.round(floor.ground - floor.tall * UP) - h);
-    const want = Math.min(hi, Math.max(lo, Math.round(stage.x + p.at * stage.w - w / 2)));
-    let best = { box: { x: want, y, w, h }, cover: Infinity };
-    for (let d = 0; d <= reach; d += STEP)
-      for (const x of d === 0 ? [want] : [want - d, want + d]) {
-        if (x < lo || x > hi) continue;
-        const box: Rect = { x, y, w, h };
-        const cover = taken.reduce((a, r) => a + area(box, r), 0);
-        if (cover < best.cover) best = { box, cover };
-      }
-    return best;
-  };
-  const lay = (reach: number, clearOnly: boolean) => {
-    for (const p of fallen) {
-      if (at.has(p.id)) continue;
-      const best = nearest(p, reach);
-      if (clearOnly && best.cover > 0) continue;
-      at.set(p.id, best.box);
-      taken.push(best.box);
-    }
-  };
-  lay(REACH * stage.w, true);
-  lay(stage.w, true);
-  lay(REACH * stage.w, false);
-  return fallen.map((p) => ({ figure: p.id, box: at.get(p.id)! }));
+  const x = Math.min(Math.max(stage.x + EDGE, stage.x + stage.w - EDGE - w), Math.max(stage.x + EDGE, Math.round(mid - w / 2)));
+  return { x, y: Math.max(stage.y, Math.round(floor.ground - floor.tall * up) - h), w, h };
+}
+
+/** A box moved along the floor out of the open cage, to the nearer side of it. */
+function outOfCage(b: Rect, cage: Rect): Rect {
+  if (b.x + b.w <= cage.x || b.x >= cage.x + cage.w) return b;
+  return b.x + b.w / 2 < cage.x + cage.w / 2 ? { ...b, x: Math.round(cage.x - b.w) } : { ...b, x: Math.round(cage.x + cage.w) };
 }
 
 /**
- * Where each body lies along a floor, as the share of the stage's width its middle stands at. The page lays the bodies
- * on one reference floor and carries these shares to the window's own (table.tsx `layoutWith`), so a body moves with the
- * window and never steps from one clear place to another as it is resized. Regression (the resize spec, T7 r10,
- * 2026-12-14): laid afresh at every size, a body jumped 33 to 71 px in one frame while the window moved 20.
+ * Where each body lies, in design px (the packet, section 18: "clear of every figure's place and of the open cage").
+ * The floor is the fight's whole (`Floor`), so a body lies in one place all fight, whoever runs into the cage or is shut.
+ * Each body, in turn, takes the first of these that the floor has: a clear place within `REACH` of its spot, the front
+ * row first; a clear place anywhere on the floor, the front row first; the place where it shows most of itself, at least
+ * `SEEN_LEAST`, behind a fighter. A body with none of these is not laid in this room: never in the open cage, never under
+ * a fighter where no pointer finds it. Pure.
+ *
+ * Regressions (the verifier, T7 r10, 2026-12-15): laid clear of what stood at that moment, a body moved across the floor
+ * in the middle of a turn when things ran into the cage, onto the home a caged thing had left, over its line; and on a
+ * full floor bodies lay inside the open cage, where a person reads as caged, and under the moths.
  */
-export function fallenShares(placed: readonly Placed[], stage: Rect): ReadonlyMap<FigureId, number> {
-  return new Map(placed.map((p) => [p.figure, (p.box.x + p.box.w / 2 - stage.x) / stage.w]));
+export function fallenPlaces(fallen: readonly Fallen[], floor: Floor): Placed[] {
+  const { stage } = floor;
+  const at = new Map<FigureId, Rect>();
+  /** The body's best place of a rank no worse than `tier` (0 clear near its spot, 1 clear, 2 partly behind), or null. */
+  const bestOf = (p: Fallen, tier: number): Rect | null => {
+    const want = stage.x + p.at * stage.w;
+    let best: { readonly box: Rect; readonly rank: readonly number[] } | null = null;
+    for (const [row, up] of ROWS_UP.entries()) {
+      const { w } = sizeAt(p, floor, up);
+      for (let mid = stage.x + EDGE + w / 2; mid <= stage.x + stage.w - EDGE - w / 2; mid += STEP) {
+        const box = boxAt(p, floor, mid, up);
+        if (area(box, floor.cage) > 0 || [...at.values()].some((b) => area(box, b) > 0)) continue;
+        const cover = Math.min(1, floor.standing.reduce((a, r) => a + area(box, r), 0) / (box.w * box.h));
+        const off = Math.abs(box.x + box.w / 2 - want) / stage.w;
+        // Clear near its spot; clear anywhere; else showing most of itself, never less than `SEEN_LEAST`.
+        const rank = cover === 0 ? [off <= REACH ? 0 : 1, row, off] : cover <= 1 - SEEN_LEAST ? [2, Math.round(cover * 20), row, off] : null;
+        if (rank !== null && rank[0]! <= tier && (best === null || before(rank, best.rank))) best = { box, rank };
+      }
+    }
+    return best?.box ?? null;
+  };
+  // Every body near its spot first, then anywhere clear, then partly behind: a body never takes the place another has by its own spot.
+  for (const tier of [0, 1, 2])
+    for (const p of fallen) {
+      if (at.has(p.id)) continue;
+      const box = bestOf(p, tier);
+      if (box !== null) at.set(p.id, box);
+    }
+  return fallen.flatMap((p) => (at.has(p.id) ? [{ figure: p.id, box: at.get(p.id)! }] : []));
+}
+
+const before = (a: readonly number[], b: readonly number[]): boolean => {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i]! < b[i]!;
+  return false;
+};
+
+/**
+ * How each body lies along a floor (`Lain`). The page lays the bodies on one reference floor and carries these to the
+ * window's own (`fallenCarried`; table.tsx `layoutWith`), so a body moves with the window and never steps from one clear
+ * place to another as it is resized. Regression (the resize spec, T7 r10, 2026-12-14): laid afresh at every size, a body
+ * jumped 33 to 71 px in one frame while the window moved 20.
+ */
+export function fallenShares(placed: readonly Placed[], floor: Pick<Floor, "stage" | "ground" | "tall">): ReadonlyMap<FigureId, Lain> {
+  const { stage } = floor;
+  return new Map(placed.map((p) => [p.figure, { at: (p.box.x + p.box.w / 2 - stage.x) / stage.w, up: Math.round(((floor.ground - p.box.y - p.box.h) / floor.tall) * 100) / 100 }]));
+}
+
+/**
+ * The bodies laid on the reference floor (`fallenShares`), on this floor: each at its share of the stage and as far up the
+ * floor, sized for this floor, kept out of the open cage. A body the reference floor did not lay is not laid here.
+ */
+export function fallenCarried(fallen: readonly Fallen[], floor: Floor, shares: ReadonlyMap<FigureId, Lain>): Placed[] {
+  return fallen.flatMap((p): Placed[] => {
+    const lain = shares.get(p.id);
+    return lain === undefined ? [] : [{ figure: p.id, box: outOfCage(boxAt(p, floor, floor.stage.x + lain.at * floor.stage.w, lain.up), floor.cage) }];
+  });
 }
 
 /**

@@ -29,15 +29,18 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
-import { Fight, deadLine, dropKey, endTurnKey, fightKeys, holdKey } from "../fight.tsx";
+import { Fight, cardClick, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, oneWayTip } from "../fight.tsx";
+import { look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import { TAKE_OUT } from "../views.tsx";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, CageTold, Fallen, Model, Shape } from "../shape.tsx";
 import { slice } from "../slice.tsx";
 import { CONTROL, DROP, HERO, fallenFigure, thingFigure } from "../shape.tsx";
+import { SEEN_LEAST } from "../fallen.tsx";
 import type { FightLayout } from "../table.tsx";
-import { caughtByEvery, cardGlyph, cardNumbers, fightLayout, framedOf, intentOf, layoutFrom, sceneWith, sizeOf } from "../table.tsx";
+import { BAND_H, LOUD_CHIP_W, OUT_CARD, SPINE_PAD, caughtByEvery, cardGlyph, cardNumbers, fightLayout, framedOf, intentOf, layoutFrom, sceneWith, sizeOf, standOf } from "../table.tsx";
+import { TAG_ABOVE } from "../skin.tsx";
 
 // ---- states ----------------------------------------------------------------------------------------------------------
 
@@ -173,6 +176,20 @@ describe("the fight's layout", () => {
     }
   });
 
+  // Regression (T7 r10 p1, looker-screen 10, 2026-12-15): the top card out's tag covered the "A" of DISCARD under NAMES,
+  // and its Loud number was cut by 3 px in a spine 44 px wide.
+  it("stands the cards out a tag's height under the discard pile, each wide enough for its Loud chip", () => {
+    expect(OUT_CARD.w - 2 * SPINE_PAD).toBeGreaterThanOrEqual(LOUD_CHIP_W);
+    for (const [w, h] of SIZE_GRID) {
+      const l = render(example(), w, h).layout;
+      const at = `${w}x${h}`;
+      expect(l.piles.played.y - TAG_ABOVE, at).toBeGreaterThanOrEqual(l.piles.discard.y + l.piles.discard.h);
+      expect(l.exhausted.y, at).toBeGreaterThanOrEqual(l.piles.played.y + OUT_CARD.h);
+      // Its name under NAMES (11 px) stands in the band.
+      expect(l.exhausted.y + l.exhausted.h + 11, at).toBeLessThanOrEqual(l.bandTop + BAND_H);
+    }
+  });
+
   // Regression (the resize spec, T7 r10, 2026-12-14): the fallen were laid afresh at every size, each at the nearest
   // place clear of what stands, so dragging the window's edge made a body jump 33 to 71 px in a frame while the window
   // moved 20 (B5.13-resize). Each lies at one share of the stage's width at every size.
@@ -187,12 +204,56 @@ describe("the fight's layout", () => {
       let last: ReadonlyMap<string, number> | null = null;
       for (let w = 1440; w >= 1024; w -= STEP) {
         const l = fightLayout(DRESS, m, boxAt(w, h))!;
-        expect(l.fallen.length, `${w}x${h}`).toBe(3);
+        expect(l.fallen.length, `${w}x${h}`).toBe(fightLayout(DRESS, m, boxAt(1440, 900))!.fallen.length);
+        expect(l.fallen.length, `${w}x${h}`).toBeGreaterThan(0);
         const now = new Map(l.fallen.map((p) => [p.figure as string, p.box.x + p.box.w / 2]));
         if (last !== null) for (const [id, x] of now) expect(Math.abs(x - last.get(id)!), `${id} at ${w}x${h}`).toBeLessThanOrEqual(1 + 1.2 * STEP);
         last = now;
       }
     }
+  });
+
+  // Regression (the verifier, T7 r10, 2026-12-15): the fallen were laid clear of what stood at that moment, so when both
+  // moths of the worked example's room ran into the cage (run seed 4, 1440 by 900) the body moved 452 px across the floor
+  // in the middle of the turn, onto the first moth's empty home, its Fright and push under the body; and on a full floor
+  // a body lay inside the open cage, where a person reads as caged (LN208; the packet, section 18).
+  it("lays the fallen once for the whole fight, out of the open cage and showing at least half of each, at every size", () => {
+    let s = fightOf("boss", EXAMPLE_DECK, ["surprise", "surprise", "hello", "surprise", "duck"], 4);
+    expect((engine.observe(s) as BeastObs).fallen.length).toBeGreaterThan(0);
+    const before = render(s);
+    s = play(s, "surprise", thing(s, "moth", 0));
+    s = play(s, "surprise", thing(s, "moth", 1));
+    s = play(s, "hello");
+    const after = render(s);
+    expect(after.layout.things.filter((t) => t.stand === "cage")).toHaveLength(2);
+    expect(before.layout.fallen.length).toBeGreaterThan(0);
+    expect(after.layout.fallen).toEqual(before.layout.fallen);
+    for (const [w, h] of SIZE_GRID)
+      for (const m of [before.model, after.model]) {
+        const l = fightLayout(DRESS, m, boxAt(w, h))!;
+        const homes = fightLayout(DRESS, before.model, boxAt(w, h))!.things.map((t) => t.box);
+        for (const p of l.fallen) {
+          const b = p.box;
+          expect(b.x + b.w <= l.cage.x || b.x >= l.cage.x + l.cage.w, `${w}x${h}: ${p.figure} in the open cage`).toBe(true);
+          if (w === 1440 || w >= 1920) {
+            const cover = homes.reduce((a, r) => a + Math.max(0, Math.min(b.x + b.w, r.x + r.w) - Math.max(b.x, r.x)) * Math.max(0, Math.min(b.y + b.h, r.y + r.h) - Math.max(b.y, r.y)), 0);
+            expect(cover / (b.w * b.h), `${w}x${h}: ${p.figure} under a home`).toBeLessThanOrEqual(1 - SEEN_LEAST + 1e-9);
+          }
+        }
+      }
+  });
+
+  // Regression (the verifier, T7 r10, 2026-12-15): with a caged thing's intent left over its head, inside the cage's
+  // bars, every test passed.
+  it("lifts the intent of a thing in the cage over the cage's top, clear of its bars", () => {
+    const box = boxAt(1440, 900);
+    const l = layoutFrom({ box, framed: framedOf(DRESS, box, o), roster: [1, 2, 3], sizes: new Map(), stands: new Map([[2, "cage"]]), fallen: [] });
+    const caged = l.stands.get(thingFigure(2))!;
+    expect(caged.intent.y).toBeLessThanOrEqual(l.cage.y - 6);
+    expect(caged.intent.x).toBe(caged.feet.x);
+    // A loose thing's intent stands over its own head.
+    const loose = l.stands.get(thingFigure(1))!;
+    expect(loose.intent.y).toBe(loose.feet.y - loose.height - 12);
   });
 
   it("gives every thing one home all fight: a loose thing and its line stand where they stood before it ran in", () => {
@@ -268,6 +329,22 @@ describe("a thing that runs into the cage", () => {
     expect(scene.figures.some((x) => x.id === HERO)).toBe(true);
   });
 
+  // Regression (T7 r10 p1, looker-rules 2 and looker-first-timer 8, 2026-12-15): a thing in the cage left a line over
+  // empty floor that said nothing of whose it was, and two huddled in the cage drew their intents over each other.
+  it("marks its line at home as in the cage, and stands its intent in one row with the others' over the cage", () => {
+    const r = render(s, 1280, 720);
+    const row = r.markup.match(/<div data-caged-intents=""[^>]*>([\s\S]*?)<\/div><\/span><\/div>/)?.[0] ?? "";
+    for (const m of moths) {
+      expect(onPage(r.markup, `[data-line-in-cage="${thingFigure(m)}"]`), `${thingFigure(m)}'s line`).toBe(true);
+      expect(row, `${thingFigure(m)}'s intent in the row`).toContain(`data-intent-of="${thingFigure(m)}"`);
+      expect(r.markup.split(`data-intent-of="${thingFigure(m)}"`).length - 1, `${thingFigure(m)}'s intent once`).toBe(1);
+    }
+    // The Counting Man, loose, keeps his own over his head, and his line wears no cage.
+    const boss = encOf(s).enemies.find((e) => !moths.includes(e.uid as unknown as number))!.uid as unknown as number;
+    expect(row).not.toContain(`data-intent-of="${thingFigure(boss)}"`);
+    expect(onPage(r.markup, `[data-line-in-cage="${thingFigure(boss)}"]`)).toBe(false);
+  });
+
   // Regression (the rest spec, T7 r10, 2026-12-14): a thing was laid in the cage from the step's newest observation,
   // which the page draws only once the replay has settled, so the stage walked it in after the page reported rest, and
   // its plate and intent stood hidden on the rest's first frame. It is laid there at its own run-in cue.
@@ -324,6 +401,23 @@ describe("a thing that runs into the cage", () => {
     expect(onPage(markup, `[data-control="${CONTROL.holdDoor}"]`)).toBe(true);
   });
 
+  // Regression (T7 r10 p1, looker-screen 6, 2026-12-15): after a burst the cage's plate kept its bars short over an empty
+  // cage until the replay settled.
+  it("draws the cage empty once the replay has told its burst", () => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(s);
+    store.settleNow();
+    const box = boxAt(1440, 900);
+    const model = store.getSnapshot().model as Model;
+    const burst = engine.step(s, endTurnKey(model.legal)!);
+    if (!burst.ok) throw new Error(burst.reason);
+    const page = (mm: Model) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: mm, send: () => {}, box, dress: DRESS })));
+    const moment = { ...model, shown: model.obs, obs: engine.observe(burst.state) } as Model;
+    expect(page(moment), "before the burst is told").toMatch(/data-region="cage" data-short="/);
+    expect(page({ ...moment, told: { ran: [], burst: true } }), "once it is told").not.toMatch(/data-region="cage" data-short="/);
+  });
+
   // Regression (screen.pending-choice, T7 r10, 2026-12-14): while a held door or a burst played out, the turn shown still
   // offered HOLD DOOR, which the turn after no longer did, so it stood disabled with nothing on the screen saying why.
   it("draws no end of the turn the player cannot take now, though the turn shown offers it", () => {
@@ -373,6 +467,94 @@ describe("a door shut on the things in the cage", () => {
       const x = f!.feet.x + scene.rect.x;
       expect(x < r.layout.cage.x || x > r.layout.cage.x + r.layout.cage.w).toBe(true);
     }
+  });
+
+  // Regression (T7 r10 p1, the three lookers, 2026-12-15): on the press that shut the room's last things, they walked out
+  // of the cage to their homes and the page cut to the reward, with no door seen.
+  it("on the door that wins the fight, stands its things shut in the cage they were in, its gate drawn to", () => {
+    // The Tenant: a Hall Moth alone, frightened into the cage.
+    let s = fightOf("tenant", STARTER, ["surprise", "surprise", "put_up_bars", "duck", "duck"]);
+    const ms = encOf(s).enemies.map((e) => e.uid as unknown as number);
+    expect(ms.length).toBe(1);
+    s = play(s, "surprise", ms[0]!);
+    s = play(s, "surprise", ms[0]!);
+    s = play(s, "put_up_bars");
+    // Bars enough for whatever it pushes with: the door shuts on it, the room's last.
+    (encOf(s).mech!["cage"] as unknown as { bars: number }).bars += 30;
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(s);
+    store.settleNow();
+    const box = boxAt(1440, 900);
+    const model = store.getSnapshot().model as Model;
+    const press = model.obs!.turn!.ends.find((e) => e.payload === "press")!;
+    expect(press).toMatchObject({ does: "shut", clears: true });
+    const won = engine.step(s, press.key);
+    if (!won.ok) throw new Error(won.reason);
+    // The replay's moment after the door's cell folds in: the page still draws the step's first observation.
+    const v = model.view!;
+    const m = { ...model, obs: engine.observe(won.state), shown: model.obs, view: { ...v, encounter: { ...v.encounter!, enemies: [], caged: ms } } } as unknown as Model;
+    expect(ms.map((u) => standOf(m, u))).toEqual(ms.map(() => "cage"));
+    const scene = sceneWith(DRESS)(m, box)!;
+    const l = fightLayout(DRESS, m, box)!;
+    for (const u of ms) {
+      const f = scene.figures.find((x) => x.id === thingFigure(u))!;
+      expect(f.kind).toBe("down");
+      const x = f.feet.x + scene.rect.x;
+      expect(x >= l.cage.x && x <= l.cage.x + l.cage.w, `${thingFigure(u)} in the cage`).toBe(true);
+    }
+    const page = (mm: Model) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Fight, { model: mm, send: () => {}, box, dress: DRESS })));
+    expect(onPage(page(model), `[data-cage-shut=""]`), "open before the door").toBe(false);
+    expect(onPage(page(m), `[data-cage-shut=""]`), "shut on the door that wins").toBe(true);
+  });
+
+  // Regression (T7 r10 p1, the three lookers, 2026-12-15): the 3D stage draws a shut thing set down at its home with no
+  // cage, and the page drew a cell only where the 2D caged pose was not painted, so a shut moth, guard or drain hands lay
+  // like the fallen staff with no cell, and only the Office Chair stood in one.
+  it("draws a cell round every shut thing on the 3D stage, and on the 2D stage round one whose caged pose is not painted", () => {
+    const painted = Object.values(game.content.enemies).map((e) => look.cagePainted(look.figureArt(e.id as string)));
+    expect(painted).toContain(true);
+    for (const p of painted) expect(cellDrawn(p, true), "3D").toBe(true);
+    expect(cellDrawn(true, false), "2D, painted in its own bars").toBe(false);
+    expect(cellDrawn(false, false), "2D, a stand-in").toBe(true);
+  });
+});
+
+// ---- a card with one play, by the mouse -----------------------------------------------------------------------------------------
+
+describe("a card with one play", () => {
+  // Regression (T7 r10 p1, looker-first-timer 1 and looker-screen 3, 2026-12-15): it took no click, single or double, and
+  // only a drag or Enter played it; its tooltip said only its name.
+  const click = { keyboard: false, choosing: false, plays: 1, picked: false, spine: false, touch: false } as const;
+  it("is picked up by a click and played by the next, and Enter plays it at once", () => {
+    expect(cardClick(click)).toBe("aim");
+    expect(cardClick({ ...click, picked: true })).toBe("pass");
+    expect(cardClick({ ...click, keyboard: true })).toBe("pass");
+  });
+  it("leaves an aimed card's click to its own control, and a choice from the hand to its answer", () => {
+    expect(cardClick({ ...click, plays: 3 })).toBe("pass");
+    expect(cardClick({ ...click, plays: 3, spine: true, touch: true })).toBe("aim");
+    expect(cardClick({ ...click, choosing: true })).toBe("pass");
+    expect(cardClick({ ...click, plays: 0 })).toBe("pass");
+  });
+  it("says how a click plays it, and on what", () => {
+    expect(oneWayTip("Duck", false, null).line).toBe("Click it twice, or drag it into the room.");
+    expect(oneWayTip("Surprise!", false, "Hall Moth").line).toBe("Click it twice, or drag it onto Hall Moth.");
+    expect(oneWayTip("Duck", true, null).line).toBe("Click it again to play it.");
+  });
+  it("picked up, is played by a click on the cage or on him, which carry its key", () => {
+    const s = example();
+    const duck = cardIn(s, "duck");
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(s);
+    store.settleNow();
+    const markupOf = () => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(1440, 900) })));
+    expect(onPage(markupOf(), `[data-open-cage="0"][data-action-key="play:${duck}"]`)).toBe(false);
+    store.send({ kind: "local", msg: { t: "aim", card: duck } });
+    const picked = markupOf();
+    expect(onPage(picked, `[data-open-cage="0"][data-action-key="play:${duck}"]`)).toBe(true);
+    expect(onPage(picked, `[data-figure-tip="${HERO}"][data-action-key="play:${duck}"]`)).toBe(true);
   });
 });
 
@@ -472,6 +654,19 @@ describe("the gesture table", () => {
   it("drags a removal from the hatch's card onto the take-out control, never a click", () => {
     const removal = { key: "removeCard:7" as ActionKey, action: { t: "removeCard", card: 7 } } as unknown as Parameters<typeof gestures>[0];
     expect(gestures(removal, o)).toEqual({ kind: "drag", from: '[data-card-uid="7"][data-card-zone="remove"]', to: `[data-drop="${TAKE_OUT}"]` });
+  });
+});
+
+describe("a thing that holds a prize", () => {
+  // Regression (T7 r10 p1, looker-rules 6, 2026-12-15): the chip said "it does nothing on its next turn", while the
+  // Counting Man's Counted went from +2 to +3 on the move he lost.
+  it("loses its next move, and the Counting Man still counts it", () => {
+    const lost = (enemy: string) => intentOf({ intent: { hesitate: true, parts: [] } as never, enemy: enemy as never } as Parameters<typeof intentOf>[0])!.chips[0]!;
+    const boss = lost(thingId("counting"));
+    expect(boss.glyph).toBe("lost");
+    expect(boss.tip).toMatch(/loses its next move\. It still counts that move: its Counted goes up by \d+\./);
+    expect(lost(thingId("moth")).tip).toBe("It holds a prize, so it loses its next move.");
+    for (const t of [boss.tip, lost(thingId("moth")).tip]) expect(t).not.toMatch(/does nothing/);
   });
 });
 

@@ -28,7 +28,9 @@ import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
-import { framedOf, layoutFrom } from "../table.tsx";
+import { Peek, handTipAnchor, peekOf } from "../fight.tsx";
+import { placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { SLOT, framedOf, layoutFrom, revealed } from "../table.tsx";
 
 /** The room of two moths on Regular, its first hand the first `n` cards of the deck as the deck lists them. */
 function withHand(n: number, deck: readonly KindKey[]): GameState {
@@ -120,5 +122,58 @@ describe("a slot a played card left", () => {
     const m = markupOf(r.state, 1440, 900);
     expect(m).not.toContain("data-slot=");
     expect(m).toContain('data-card-zone="hand"');
+  });
+});
+
+// Regression (screen.hand-veiled, T7 r10, 2026-12-15): at 1024 by 768 the hand's row keeps the six places the turn was
+// dealt to, so each card is drawn narrower than a card's size, and A Hundred Days picked to aim was drawn under its own
+// peek: none of it in sight on a play turn at rest. A narrow card picked stays in sight in its slot; its whole face shows
+// while it is pointed at, and a picked card drawn by its spine alone shows it.
+describe("the peek over the hand", () => {
+  const box = boxFor({ w: 1024, h: 768 });
+  if (!box.ok) throw new Error("no box at 1024 by 768");
+  const o = engine.observe(withHand(3, DECK));
+  const l = layoutFrom({ box: box.box, framed: framedOf(DRESS, box.box, o), roster: [], sizes: new Map(), stands: new Map(), fallen: [] });
+  const inSlot = [{ uid: 11 }, undefined, { uid: 12 }, undefined, { uid: 13 }, undefined];
+  const narrow = revealed(l.slots(6), inSlot.map((x) => x !== undefined));
+
+  it("never covers a narrow card picked to aim, and shows it while pointed at", () => {
+    expect(narrow[2]!.spine).toBe(false);
+    expect(narrow[2]!.w).toBeLessThan(SLOT.w);
+    expect(peekOf(null, 12, narrow, inSlot)).toBe(-1);
+    expect(peekOf(12, 12, narrow, inSlot)).toBe(2);
+    expect(peekOf(13, 12, narrow, inSlot)).toBe(4);
+  });
+
+  it("shows a card drawn by its spine, picked or pointed at, and no card drawn whole", () => {
+    const fanned = l.slots(9);
+    const nine = Array.from({ length: 9 }, (_, i) => ({ uid: 20 + i }));
+    expect(fanned[0]!.spine).toBe(true);
+    expect(peekOf(null, 20, fanned, nine)).toBe(0);
+    expect(peekOf(20, null, fanned, nine)).toBe(0);
+    const whole = l.slots(3);
+    expect(whole[0]!.w).toBeGreaterThanOrEqual(SLOT.w);
+    expect(peekOf(null, 20, whole, nine.slice(0, 3))).toBe(-1);
+    expect(peekOf(20, null, whole, nine.slice(0, 3))).toBe(-1);
+  });
+
+  // Regression (T7 r10 p1, looker-screen 4, 2026-12-15): at 1024 a narrow card's own tooltip opened over its peek's words.
+  it("keeps the card's own tooltip off its peek", () => {
+    const card = { ...o.run.deck[0]!, uid: o.run.deck[0]!.uid as unknown as number, playable: true } as unknown as Parameters<typeof Peek>[0]["card"];
+    const slot = narrow[2]!;
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Peek, { card, slot, room: l.hand.w, o })));
+    expect(markup).toMatch(/<div data-peek="" data-tip-clear=""/);
+    // The card's tooltip stands by the peek while one is drawn, else by the card.
+    const peekEl = { tag: "peek" } as unknown as HTMLElement;
+    expect(handTipAnchor({ querySelector: (q: string) => (q === "[data-peek]" ? peekEl : null) } as Pick<Document, "querySelector">)).toBe(peekEl);
+    expect(handTipAnchor({ querySelector: () => null } as Pick<Document, "querySelector">)).toBeNull();
+    // Where the shell stands a tooltip (Tip.tsx `placeTip`) by the peek, in the page's px (the slot and the peek stand in
+    // the hand's row): off the peek; by the narrow slot under it, it stood on the peek's words.
+    const peek = { x: l.hand.x + Math.max(0, Math.min(l.hand.w - SLOT.w, slot.x)), y: l.hand.y + slot.y - 44, w: SLOT.w, h: SLOT.h };
+    const tip = { w: 300, h: 64 };
+    const meets = (at: { readonly x: number; readonly y: number }) => at.x < peek.x + peek.w && peek.x < at.x + tip.w && at.y < peek.y + peek.h && peek.y < at.y + tip.h;
+    expect(meets(placeTip(peek, tip, { w: 1024, h: 768 }, [peek]))).toBe(false);
+    expect(meets(placeTip({ x: l.hand.x + slot.x, y: l.hand.y + slot.y, w: slot.w, h: slot.h }, tip, { w: 1024, h: 768 }))).toBe(true);
   });
 });

@@ -667,7 +667,7 @@ export function keyKinds(map: MapFacts, g: Game = game): readonly { readonly kin
  * The key's words for its marks, each short enough to stand on its row beside its mark in the key's width. Regression
  * (the looker-screen, T7 r4, 2026-12-12): "Got out, waits ahead" ran 13 px past its row at every size.
  */
-export const KEY_WORDS = { route: "Your route", cleared: "Cleared", passed: "Walked past", left: "Waits ahead", pays: "Pays a trophy", open: "Open now", shut: "Door shut" } as const;
+export const KEY_WORDS = { taken: "Way taken", route: "Your route", cleared: "Cleared", passed: "Walked past", left: "Waits ahead", pays: "Pays a trophy", open: "Open now", shut: "Door shut" } as const;
 /** The most characters a key row's words take beside its mark: the key's 196 px less its padding, the mark and the gap. */
 export const KEY_ROW_CHARS = 16;
 
@@ -697,7 +697,18 @@ function Key(props: { readonly map: MapFacts; readonly glyphs: Readonly<Record<s
         {swatch({ background: INK.shut, borderColor: INK.faded })}
         <span>{KEY_WORDS.shut}</span>
       </span>
-      <span style={row}>
+      {/* The way taken, as the plan draws it: his solid chalk down a corridor; the course he plots, in chalk dashes.
+          Regression (T7 r10 p1, looker-screen 8, 2026-12-15): the way taken had no line in the key, and its solid chalk
+          read as the key's "Walked past" bar. */}
+      {marks.cleared && (
+        <span style={row} data-key-mark="taken">
+          <span aria-hidden="true" style={{ width: 26, height: 8, flex: "none", boxSizing: "border-box", borderRadius: 4, background: INK.corridor, border: `1.5px solid ${INK.print}`, display: "flex", alignItems: "center" }}>
+            <span style={{ width: "100%", height: 3, background: INK.chalk }} />
+          </span>
+          <span>{KEY_WORDS.taken}</span>
+        </span>
+      )}
+      <span style={row} data-key-mark="route">
         <span aria-hidden="true" style={{ width: 26, flex: "none", borderTop: `3px dashed ${INK.chalk}` }} />
         <span>{KEY_WORDS.route}</span>
       </span>
@@ -711,8 +722,10 @@ function Key(props: { readonly map: MapFacts; readonly glyphs: Readonly<Record<s
       )}
       {marks.passed && (
         <span style={row} data-key-mark="passed">
-          <span aria-hidden="true" style={{ width: 26, height: 14, flex: "none", display: "flex", alignItems: "flex-end" }}>
-            <span style={{ width: "100%", height: 3, borderRadius: 2, background: INK.chalk }} />
+          {/* A room walked past: its grey door with his chalk bar under it, as the plan draws it. */}
+          <span aria-hidden="true" style={{ width: 26, height: 16, flex: "none", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 2 }}>
+            <span style={{ flex: 1, background: INK.shut, border: `1.5px solid ${INK.faded}` }} />
+            <span style={{ height: 3, borderRadius: 2, background: INK.chalk }} />
           </span>
           <span>{KEY_WORDS.passed}</span>
         </span>
@@ -950,7 +963,7 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
         })}
         {/* His face, pinned on the room he stands in. */}
         {here !== null && (
-          <span aria-hidden="true" style={{ position: "absolute", left: here.box.x - face / 2, top: here.box.y - face / 2, width: face, height: face, borderRadius: "50%", overflow: "hidden", boxShadow: `0 0 0 2px ${INK.chalk}`, pointerEvents: "none" }}>
+          <span aria-hidden="true" data-here-face="" style={{ position: "absolute", left: faceAt(here.box, sheet.grid, face).x, top: faceAt(here.box, sheet.grid, face).y, width: face, height: face, borderRadius: "50%", overflow: "hidden", boxShadow: `0 0 0 2px ${INK.chalk}`, pointerEvents: "none" }}>
             <Art artKey={ART.face} w={face} h={face} fit="cover" />
           </span>
         )}
@@ -958,6 +971,16 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
       {side.block && <BlockCard block={props.block ?? []} w={BLOCK_W} h={props.h} />}
     </div>
   );
+}
+
+/**
+ * Where his face is pinned on the room he stands in: on its top left corner, or on its top right where the left would
+ * stand in the margin of row numbers. Regression (T7 r10 p1, looker-screen 8, 2026-12-15): in the map drawer at 1280 by
+ * 720 his face on a room in column A covered the row number 3.
+ */
+export function faceAt(room: Rect, grid: Rect, face: number): { readonly x: number; readonly y: number } {
+  const left = room.x - face / 2;
+  return { x: left >= grid.x ? left : room.x + room.w - face / 2, y: room.y - face / 2 };
 }
 
 /**
@@ -996,15 +1019,16 @@ export function blockFit(n: number, h: number): { readonly perRow: number; reado
 const thingName = (id: string): string => (game.content.enemies as Readonly<Record<string, { readonly name: string } | undefined>>)[id]?.name ?? id;
 
 /**
- * What a cell of his block says when pointed at (synthesis 5; LN171, LN181): who is in it, how many days, what puts a
- * day on its door, and that the days change nothing in a fight. The owner could not say what the days on the pen's door did
- * ("I still don't understand what the tallies do."): a day is a record now, and its hover says so in a breath.
+ * What a cell of his block says when pointed at (synthesis 5; LN171, LN181): who is in it, how many days, and what puts
+ * a day on its door. The owner could not say what the days on the pen's door did ("I still don't understand what the
+ * tallies do."): a day is a record now. No word says it does nothing (LN207's rule for the fallen, held for the days
+ * too: T7 r10 p1, 2026-12-15); what the days are for is the mechanic's (ask T7-days-job).
  */
 export function cellTip(c: BlockCell): { readonly title: string; readonly line: string } {
   const names = list(c.kinds.map(thingName));
   const days = `${c.days} ${c.days === 1 ? "day" : "days"}`;
   const how = c.hundred ? "A Hundred Days chalked a hundred on its door, and you chalk a day more for each row of the plan you climb." : "You chalk a day on its door for each row of the plan you climb.";
-  return { title: names === "" ? `${c.heads} locked up` : names, line: `Locked up ${days}. ${how} It's for the video, and changes nothing in a fight.` };
+  return { title: names === "" ? `${c.heads} locked up` : names, line: `Locked up ${days}. ${how}` };
 }
 
 /** One cell of his block: its door with the heads behind it, and under it the days as his chalk tally. */

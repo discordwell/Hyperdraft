@@ -57,6 +57,13 @@ export type EndOffer = {
   readonly clears: boolean;
   /** The things' hits on him after this end: all of it, what gets past his Block, and whether a part cannot be known. */
   readonly hits: { readonly total: number; readonly afterBlock: number; readonly unknown: boolean };
+  /**
+   * The bars that stand once the door has shut (`does: "shut"`): none where the cell takes every bar, more under The Old
+   * Padlock's first door or Scaffolding, whose cell takes only the bars it needs. The module's own turn end, on a copy.
+   */
+  readonly barsLeft: number;
+  /** This end takes the last of his health, so the run ends: its press stepped on a copy, never told from a hidden move. */
+  readonly endsRun: boolean;
   /** The dares this end judges: each won one's pay, each lost one's forfeit (next turn's start), each owed at the next fight. */
   readonly dare: { readonly won: readonly number[]; readonly lost: readonly number[]; readonly owed: readonly number[] };
 };
@@ -159,7 +166,16 @@ export type Local = { readonly aim: number | null; readonly rest: { readonly hea
  * T7 r10, 2026-12-14): laid from the step's newest observation, a thing walked into the cage after the page reported
  * rest, and its plate and intent were hidden on the rest's first frame.
  */
-export type CageTold = { readonly ran: readonly number[]; readonly burst: boolean };
+export type CageTold = {
+  readonly ran: readonly number[];
+  readonly burst: boolean;
+  /**
+   * The dares judged since the step began, in the order the dare told them (`won`, `lost`): the page marks its open dares
+   * so as they are judged, the fight's last door's among them. Regression (T7 r10 p1, looker-rules 7, 2026-12-15): a dare
+   * met by the door that ended the fight paid on the reward page with no word that it was won.
+   */
+  readonly dares?: readonly ("won" | "lost")[];
+};
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" };
 
 /** What the views draw from (Slice.model). */
@@ -473,7 +489,7 @@ export type EndsProps = { readonly ends: readonly EndOffer[]; readonly box: Rect
 export type CageCountsProps = { readonly cage: CageView; readonly chalk: number; readonly box: Rect; readonly preview: PlayPreview | null };
 
 /** The open dares and the forfeits due, as chips by his plate (6): the bet, the forfeit, the pay. */
-export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly number[]; readonly box: Rect };
+export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly number[]; readonly box: Rect; readonly told?: readonly ("won" | "lost")[] };
 
 // ---- the look's drawn parts (art.tsx) -----------------------------------------------------------------------------------
 
