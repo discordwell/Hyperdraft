@@ -24,3 +24,16 @@
   brief forbids it); the lane's diff is copied to the seat's scratch as wip-all.patch after each piece.
 - Done since: chart pays words (paysLine, FITTING_LINE), the shut disc in the key (SHUT_KEY), straightInto in
   slice.tsx for a day entered straight.
+- 20:53Z fourth cut (third at 19:36Z). Files intact. Done since the second: HARD's line names the Ear Tag (hard.ts,
+  index.tsx); the Drag count over the caboose's roof (layout.tsx dragAt); each fight's closing line on the reward page
+  (said.ts closingOf, pages.tsx Haul). Tests written beside each; not yet run after the cuts. Heavy runs from here: one
+  at a time, 1 worker.
+- lay-taught.test 7/7 and chart.test 18/18 pass after the cuts (1 worker).
+- fight.test 45 pass, 3 skip.
+- Reverting fixes in the lane to prove the tests fail; the fixed files are in the seat's scratch bak/ (fight, table, layout, scene, index, pages, chart): if the lane shows old code after a cut, copy them back.
+- Reversion proof done: 14 new tests fail with the fixes reverted (fight 8 incl. the stage's faces, layout 3, lay-taught 1, chart 2); fixed files restored and compared to bak/.
+- CarLoad (junk card's load on its bare flatcar, card picture as a crate): test passes, fails without (proved).
+- Intro of three screens (intro.ts), panel.devil_desk words in art/tables.ts and its stand-in (art.tsx deskPanel). Running frames/art tests next.
+- said.test 3/3 (new intro test; the old two-screen intro lacks Name?/Daisy./lot 904, so it fails without).
+- frames.test 12/12, art.test 34/34 pass.
+- tips.test 3/3. Running the whole client suite next, 1 worker.
