@@ -2,12 +2,13 @@
 // yard/notes/harness-ID-check.md). Through real lanes on the dry run's scratch repository, the real `yard job`, and a
 // stand-in measure (as harness/test/lanes-run/gate-measures.test.ts plants it):
 // - two starts of one gate's measures play under one key, though the trunk moved between them in a way that changes
-//   the key (the trunk's gate job names its measures otherwise): the lane takes no trunk between them;
+//   the key (the trunk's gate job names its measures otherwise), the first having died with no result: the lane takes
+//   no trunk between them;
 // - a stage the machine's disk halted at its gate, regated once the machine has room, starts its job again. Before, a
 //   regate read the job's old halted result and held the stage at once, with no job started, as a regate of a stuck
 //   measure did before item 5 (the same class: a stop read from before the regate).
 
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { measuresOf } from "../../cmd/status.ts";
@@ -95,9 +96,12 @@ describe("a gate's measures across their starts", () => {
       git(run.lanes.repo, ["add", "-A"]);
       git(run.lanes.repo, ["commit", "-qm", "the trunk moves under the measures' key"]);
       git(run.lanes.repo, ["push", "-q", "origin", "main"]);
-      // The machine halts the job for its slots; the next advance starts it again, on the tree it started on.
-      haltedBy(first, "over-slots", "the harness's own processes held 8.1 cores against 8 slots for 20 minutes");
+      // The job dies with no result (as a machine's restart kills it); the next advance starts it again, on the tree
+      // it started on. (A job the machine halted leaves a result naming its stamp, and the lane kept its tree for
+      // that one before this unit too.)
+      process.kill(first.pid!);
       await until(() => !jobAlive(first));
+      expect(existsSync(first.out)).toBe(false);
       await run.advance();
       expect(measures(run.journal())).toEqual(["measures|T1|r1|0123456789ab|1", "measures|T1|r1|0123456789ab|2"]);
       expect(git(lane, ["rev-parse", "HEAD"])).toBe(head);
