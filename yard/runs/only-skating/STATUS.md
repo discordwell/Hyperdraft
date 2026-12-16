@@ -5,7 +5,7 @@ Play now: `pnpm yard play --game only-skating` serves the copy registered from d
 Grade so far: complete, untuned (bands open at T5: content.counts-explained: 4 out, carried to A6; content.dud-census: no change may be made from its reading, carried to A6; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 24.5 of 250 agent-hours planned; 96 model runs (not planned); most: T7 5.6 of 8.9, T5 5.4 of 8.9, T3 4.2 of 8.9, T4 3.3 of 8.9, T6 2.7 of 8.9
+Bill: 25.5 of 250 agent-hours planned; 96 model runs (not planned); most: T7 6.5 of 8.9, T5 5.4 of 8.9, T3 4.2 of 8.9, T4 3.3 of 8.9, T6 2.7 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 59 rows; 52 taken, 7 placed, 0 open, 0 red.
@@ -20,7 +20,7 @@ Lanes: gameplay free, graphics held by T7, words free, harness not made yet.
 | T3 | done, passed | 2 | revise |  |  |  | - 05:10:19Z Report written: run/results/T3/r3/p0/draft-codex.md. Late notes re-read before finishing |
 | T4 | done, passed | 1 | first |  |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
 | T5 | done, listed | 4 | fix |  |  | would have sent the game back to T3 (asked): an ask on the next stop page; carried players.wins-through to A3, content.counts-explained to A6, content.dud-census to A6, content.pool-seen-census to F3, players.growth-use to A6 | - Report written: run/results/T5/r4/p0/fix.md. Late notes re-read before finishing: 56 rows, unchang |
-| T7 | running | 1 | first | 28 h (over 3 h) | revive wf_0922170a-751 |  | - Report updated (found 12, judge rows, late notes). Late notes re-read before finishing: 59 rows. |
+| T7 | ready | 2 | look-fix |  |  |  | - Report updated (found 12, judge rows, late notes). Late notes re-read before finishing: 59 rows. |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
