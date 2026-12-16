@@ -23,3 +23,4 @@
 - A 14-click 'no-op' was my own loop's zsh word-splitting, not the game (rechecked: Continue and End turn answer every click).
 - Browser closed (driver quit), play server stopped. Writing the report.
 - Report written: run/results/T7/r1/p1/looker-first-timer.md (17 findings). Late notes re-read before finishing: 56 rows, unchanged. Done.
+- Started again (2026-12-16) on the same brief, after the p1 fixer finished. Carried on from these notes: the look and the report stand as written; no new play. Late notes re-read: 59 rows. LN396, LN397, LN398 are new since the last read (placed at A6, F3, A6: tuning readings, not mine). No browser or server of mine is running. Returning the result.

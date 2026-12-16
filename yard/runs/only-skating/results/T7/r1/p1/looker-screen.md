@@ -6,9 +6,9 @@ the lane's root; `client/` is `yard/games/only-skating/client/`. I changed no fi
 
 **In one line.** The screen holds together at every size: no control is off the window, covered, cut by its box or
 without a tooltip on any of the 136 frames at the five grid sizes, and two runs played by mouse reach their endings with
-no page error and no refused gesture. One control is cut (a part's name in the Shop). The rest are ten smaller faults:
+no page error and no refused gesture. One control is cut (a part's name in the Shop). The rest are eleven smaller faults:
 an aimed card marks no target, one card in two type faces, a map legend that misses most stops, bare title, new-run and
-ending pages, scenes that draw no speaker, and look-alike parts.
+ending pages, scenes that draw no speaker, look-alike parts, and Act 3's fights on a pale ground.
 
 ## What I ran
 
@@ -73,6 +73,13 @@ every action was a mouse drag, a click or a key.
 11. **Still standing from p0: the sticker reads END TURN during the replay** (worst 1; L100). Frame `ride-bail-moment`:
     the trooper's bayonet is still mid-hit while the sticker already says END TURN for her next turn. The fixer kept the
     sticker live for `screen.pending-choice`.
+12. **Act 3's fights stand on a pale ground** (worst 1; LN314 finding 1, LN267). In Acts 1 and 2 the ground under the
+    figures is the dark key ink (lightness about 31 at 1024x768, frames `fight`, `encounter-a1_boss`, `encounter-a2_boss`).
+    In Act 3 it is the dome's bare concrete (lightness about 85, frames `encounter-a3_boss`, `encounter-a3_masks`,
+    `encounter-a3_first_brooms`, `encounter-a3_early`; the same at 1280x720 and 2560x1440). There the paper rim round each figure
+    vanishes against the floor, and the fight reads as the bright cartoon the T6 referee measured. `client/art.tsx`
+    `VEILED` veils the three plates of Acts 1 and 2 and leaves `bg/dome/plinth` bare on purpose ("the story's noon").
+    Added after the p1 fixer's part, from the same frame shots.
 
 Not found, on the owner's rows through this lens. L74, L60, L108: intents are a glyph and a number, statuses are chips
 under their owner, and sentences sit in tooltips. L100: a pending choice (Grabbed, Whistled) keeps the hand and draws
@@ -80,9 +87,22 @@ why the sticker is off. LN294: coin is in the bar on every page. B5.24-harder-sh
 twice and wears its pay. L57-figure-size: figures stand large at every size. LN314 finding 4: the metal dead read as
 riveted grey metal. LN281: the knights wear bell helms and tabards, with none of its cues.
 
+## The judge rows
+
+- LN267 (the fan film's finish): not met, and not the fixer's. The fights carry the zine ink of style `hot-rose`, with
+  flat fills, a hard line and flat light. There is no weight, grit or cinematic light. Which finish is kept is ask
+  `T6-finish-pick`, still open with the owner. By LN372 Codex paints the pictures.
+- LN269 (tropes at a glance): the troopers read as conscript infantry (greatcoat, steel helmet, bayonet, loot sack).
+  The knights read by their bell helms and tabards. The metal dead read as riveted grey metal. Every act's boss is a
+  flat stand-in in a second manner beside the inked finals: Act 1's Pay Wagon and the Bailiff, Act 2's Cook (a green
+  ball in a cook's hat), and Act 3's boss. The builders list these for Codex (p0 integrator).
+- LN271, LN272: no Games Workshop picture or design is copied in any frame I read.
+- LN372: the slice made no picture batch. Stand-ins and kept finals are read by key.
+
 ## Asks a fixer should file
 
-My paths are this report and my notes, so I filed none:
+My paths are this report and my notes, so I filed none. The p1 fixer has since filed all three (`T7-clip-in-tile`,
+`T7-button-face`, `T7-front-pages`) and `T7-map-drawer` for found 5:
 - To `harness`: `screen.clipping` misses a word cut inside a part's tile (found 1).
 - To `harness`: the shell's `button` rule sets a card's rules in the display face (found 3).
 - To `harness`: the shell's title and new-run pages draw nothing of the game (found 8).
@@ -97,8 +117,8 @@ My paths are this report and my notes, so I filed none:
 
 ## Late notes
 
-Read at the start, at each append to my notes, and before finishing: LN257 to LN393, 56 rows, none added while I worked.
-How each is taken is in my result.
+Read at the start, at each append to my notes, and before finishing. 59 rows at my last read: LN396, LN397 and LN398
+came in while I worked. They are T5's carried tuning, placed at A6 and F3. How each row is taken is in my result.
 
 ## Done and open
 
@@ -106,7 +126,8 @@ How each is taken is in my result.
 and Hard, title to ending. I hovered 279 tooltips. I read the aimed state, the drawers and the type faces.
 
 **Open**, worst first:
-- Found 1 to 11, for the fixer.
+- Found 1 to 12, for the fixer.
+- LN267's finish waits on the owner's answer to `T6-finish-pick` and on Codex's pictures (LN372).
 - Not done: tooltips at 2560x1440 past `fight` and `line-open` (the probe was cut off by the machine's restart);
   tooltips on pages other than the seven; a live resize filmed frame by frame (the gate's `screen.resize-sweep` holds
   it); the motion levels; touch long-press.

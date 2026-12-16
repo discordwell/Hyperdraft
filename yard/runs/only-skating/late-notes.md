@@ -467,3 +467,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: players.growth-use still failed at T5's gate after its fix round (round 4, a advisory): untrusted: no reading at runs/only-skating/lab/growth-use.json: pnpm sim:growth --game only-skating --hard --out runs/only-skating/lab/growth-use.json (with the measuring player's flags). It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
 - placed: A6
+
+## LN404
+
+- at: 2026-12-16T04:43:26.085Z
+- by: maintainer
+- rule: The trunk was merged into the T7 lane by hand at 8dc80cc0c (T5 rounds 1 to 4 came in, the run's intro kept as the lane's pictured screens, the line's spent-Hold count taken off the screen since T5 removed it), and on the merged tree 11 client tests fail in beats, engine, looked, seen and words (log: hd-scratch/yard-logs/skate-client-merged.log): round 2's fixer mends the client to the trunk's game first, and the machine is about nine times slower than usual while a game runs in the foreground, so a timeout is run again alone before it is called a failure.
+- placed: T7

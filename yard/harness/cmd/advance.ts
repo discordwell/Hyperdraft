@@ -53,8 +53,8 @@
 // --json           the outcome as one JSON object
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { homedir, loadavg } from "node:os";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir, loadavg, uptime } from "node:os";
 import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -314,6 +314,38 @@ function workflowReturn(sessions: readonly string[], runId: string): { readonly 
     return { result: rec.result ?? {}, failed: failed + notDone, hours: typeof rec.durationMs === "number" ? rec.durationMs / 3_600_000 : 0 };
   }
   return null;
+}
+
+/** When this machine started, in ms. `YARD_BOOTED_AT` (an ISO time) stands in for it in a test. */
+const bootedAt = (): number => {
+  const env = process.env["YARD_BOOTED_AT"];
+  return env !== undefined && env !== "" ? Date.parse(env) : Date.now() - uptime() * 1000;
+};
+
+/** What a run that died with the machine is said to have stopped on, in its revive line. */
+const DIED_WITH_MACHINE = "the machine was restarted under it: it left no record, and nothing of it was written since the machine started";
+
+/**
+ * A run that died with the machine: this machine holds its folder, it left no record, and nothing in its folder was
+ * written since the machine started, so no process of it is left. Such a run writes no failed row and no stopped list
+ * (the session that would have written them died too), and `advance` waited on it for ever (2026-12-15: four restarts
+ * under three games' look rounds). A run whose folder this machine does not hold is not this machine's to call dead.
+ */
+function diedWithMachine(sessions: readonly string[], runId: string): boolean {
+  if (!/^[A-Za-z0-9_.:-]+$/.test(runId)) return false;
+  const booted = bootedAt();
+  for (const session of sessions) {
+    if (existsSync(join(session, "workflows", `${runId}.json`))) return false;
+    const folder = join(session, "subagents", "workflows", runId);
+    if (!existsSync(folder)) continue;
+    try {
+      const written = [folder, ...readdirSync(folder).map((f) => join(folder, f))].map((f) => statSync(f).mtimeMs);
+      return Math.max(...written) < booted;
+    } catch {
+      return false; // being written or removed: read it at the next advance
+    }
+  }
+  return false;
 }
 
 /**
@@ -1035,7 +1067,17 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
         if (st.run === null) continue;
         sessions ??= sessionsUnder(o.claude);
         const back = workflowReturn(sessions, st.run);
-        if (back === null) continue;
+        if (back === null) {
+          // No record yet: the run is at work, unless the machine was restarted under it.
+          if (diedWithMachine(sessions, st.run)) {
+            const t = tx();
+            st.revive = { run: st.run, stopped: [{ label: "the run", why: DIED_WITH_MACHINE }], failed: 0 };
+            t.log("failed", `failed|${g.id}|r${st.round}|p${st.part}|${st.run}`, { stage: g.id, round: st.round, part: st.part, run: st.run, stopped: st.revive.stopped, failedRows: 0 });
+            commit(t);
+            moved = true;
+          }
+          continue;
+        }
         ({ result: raw, failed: failedRows, hours: wall } = back);
       }
       const res = parseResult(raw, failedRows);

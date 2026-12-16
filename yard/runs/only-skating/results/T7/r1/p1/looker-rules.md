@@ -1,165 +1,185 @@
 # T7 r1 p1: looker-rules
 
-Stage T7 (the slice) of `only-skating`, round 1, part 1. Lane: graphics, at df9abd44e with the p0 fixer's uncommitted
-work. Paths are from the lane's root; `client/` is `yard/games/only-skating/client/`. I changed no file of the lane.
+Stage T7 (the slice) of `only-skating`, round 1, part 1. Lane: graphics, at df9abd44e with the p0 and p1 fixers'
+uncommitted work. Paths are from the lane's root; `client/` is `yard/games/only-skating/client/`. I changed no file of
+the lane.
+
+This is my second look. The first (written before the p1 fixer, at the same lane head) found nine things. I was sent
+again after the fixer finished, so this look is of the lane as the fixer left it. Each of the first look's findings is
+checked again below, live where I could, and what the fix left or broke is new.
 
 **My lens.** The rules and the owner's rows: does the slice do what they say.
 
-**What I read.** The client's code against each row of the brief, the story bible (`bible/story.ts`,
-`bible/screens.json`), the style packet (`docs/yard/only-skating/style/packet-hot-rose.md`) and the mechanic synthesis.
-The drawing loop's own shots of the current client (`packages/shell/gfx/out/only-skating/shots/`, made at 23:23 after
-the last client edit, 152 frames). The p0 reports only as what the builders say they built.
+**What I read.** The fixer's client changes against each row of the brief (`slice.tsx saidAt`, `fight.tsx saidLine`,
+`line.tsx Sticker`, `views.tsx partNamePx`, `Offered`, `Ending`, the stash title, `offer.tsx godsAnswer`, `DEBT_PRICE`,
+`standins.tsx scenePicture`, `table.tsx cardGlyph`), the debt module (`mechanics/debt/fight.ts`), the bible's story and
+cast, and the drawing loop's shots of the final build (`packages/shell/gfx/out/only-skating/shots/`, 152, made at the
+build's own time). The p1 fixer's report only as what it says it built.
 
-**How I played.** The lane's build (`df9abd44-dirty`), served from my scratch, by mouse in the browser slot (Playwright
-moving the mouse to each control and dragging cards and the line, each action by the client's own gesture table):
-- 1440 by 900, Regular: title, New run, the three intro screens, the first fight (three Troopers: plays, a ride, three
-  landings), the reward with the gods' offer (took Nerve), the card, the opening stash, the a1-home scene, the map, a
-  Rest with the gods' offer (walked on), the Fix page.
-- 1024 by 768, Hard: the same path, with a ride that cost health, a 540 and Everybody Falls offered.
-- The loop's frame `boss-720` at 1440 by 900: the 720 landing dragged onto the Pay Wagon while she owes, every element
-  holding the gods' line sampled each 150 ms through the replay.
+**How I played.** The lane's shell build (`packages/shell/dist/only-skating`, made after the last client edit), copied
+to my scratch and served there, by mouse in the browser slot, each action by the client's own gesture table:
+- 1440 by 900, Regular: title, New run, the three intro screens, the first fight, the reward (took Air), the card, the
+  opening stash, the home scene, the map, a Rest, three fights, a Shop, the midpoint scene over a fight, and a loss to
+  the Unbending Captain with a Bailiff standing. YOU LOST with Wheels's line.
+- 1024 by 768, Hard: the same opening (took Speed), a Rest, fights, a Shop, a Stash, a Bailiff beaten by a fight's
+  last landing (his debt paid), the late scene with Colonel Grimshaw, and a loss at the Act 1 boss, the Pay Wagon.
+  YOU LOST with Wheels's line.
+- The loop's frame `boss-720` at 1440 by 900, the 720 landing dragged onto the Pay Wagon while she owes, every
+  `[data-said]` element sampled about every 130 ms: twice at Normal motion, once at Reduced.
+- The loop's frame `ride-bail`, a ride that bails while she owes, sampled the same way.
 
-Every gesture took (no refused drag or click), no page error. My walker then looped Fix and Back at the Rest; that is
-my script's, not the game's. The machine rebooted at 12:14 local and cut my first session; the second ran whole.
+No page error, and every gesture took, in 284 steps. The paid line I did not catch on a shot: in the Hard walk the
+Bailiff fell to the fight's last landing and the page cut to the reward.
 
-**In one line.** The slice plays and the fight reads by eye, but the owner's line at a let-off never reaches a
-sighted player, offered cards call a trick an ATTACK, a part's name is cut at the cart, and the scenes name people
-they never draw.
+**In one line.** The fixer's work holds where it says: the owner's line is drawn, the sticker says End turn, offered
+cards drop ATTACK, the part's name fits and scenes draw who speaks. What is left: the owner's line is gone before it can
+be read, three cards wear the Block glyph and give no Block, the stash scene still plays after the stash, and the
+story's act seams and the winning ending are never played.
 
 ## Found
 
 Worst first. Each says where it shows and how to see it again.
 
-1. **The owner's line at a let-off is never drawn on the screen** (LN263, LN264). A 720 that lets a debt go makes the
-   gods say "yeah, consequences are for other people." The words exist only as an event's words
-   (`mechanics/debt/observe.ts` TELLS `letOff`), and the shell puts event words in its screen-reader region alone
-   (`packages/shell/src/ui/LiveRegion.tsx`, class `sr-only`; `app/App.tsx` is its one reader). The client's beat for
-   the let-off is a bare 1.4-second hold with nothing drawn (`client/beats.tsx` `debtBeats`, `HOLD.letOff`). The game
-   has no caption (`client/dress.tsx` `DRESS = null`). So a sighted player sees a pause and never reads the line the
-   owner wrote for the game's best moment. The same is true of every debt event: "A Bailiff is coming for it", "The
-   debt is paid, and he takes its gift with him", "You owe the gods one more debt". The p0 architect's late-note answer
-   for LN264 says the line "is held on screen by the motion unit's let-off beat"; the beat holds the replay, not the
-   line. Checked live: through the whole replay the line was in the page only inside the `sr-only` region, never in a
-   drawn element; the landing mark's tooltip says "A 720: the gods let your oldest debt go" and no more. The
-   first-timer saw the same in play (their finding 2). To see it: load the loop's frame `boss-720`, land the line on
-   the Pay Wagon (28, the gods' crack on its mark), and watch the replay. Worst 3.
+1. **The owner's line is on screen too briefly to read** (LN263, LN264; promise 12). The line is now drawn: "THE DARK
+   GODS yeah, consequences are for other people.", 54 characters, in a caption at the stage's top-left corner (606 by
+   198 box at 1440 by 900). It holds for the let-off beat (`client/beats.tsx HOLD.letOff`, 1400 ms at every motion
+   level) and is cleared by the next turn beat or the settle (`slice.tsx saidAt`, `onSettle`). Measured: with motion
+   Reduced it showed from 1.16 s to 2.53 s after the drop, 1.4 s; at Normal from 0.98 s to 2.88 s in one run and to
+   the settle at 4.98 s in another. In the two shorter showings that is 28 and 39 characters a second, about twice the pace
+   subtitles are timed for. It stands in the far corner, away from the 720's landing and the Bailiff walking off at the right, where the
+   eye is, and it is never shown again. The debt's other lines hold less: a Bailiff told or paid holds 450 ms, 240 ms
+   with motion off (`HOLD.told`, `HOLD.paid`, `READ_MS`), so "Debt paid. The Bailiff takes Speed with him." at a
+   fight's last landing is cut to the reward almost at once. To see it: load the loop's frame `boss-720`, set motion to
+   Reduced, drag the line onto the Pay Wagon. In my scratch folder: shot `said720-t01211` (the line), samples
+   `said720red.json` and `said720.json`.
+   Worst 2.
 
-2. **Reward, shop and fix cards say ATTACK or SKILL on their picture** (B5.22-period-talk, B5.21-words). Every trick
-   offered after a fight, sold at Wheels's cart, listed to take out or shown at a Rest's fix reads ATTACK; every Brace
-   reads SKILL. A trick never attacks: "Nothing hits until the line lands" (synthesis 2.1), and the game calls them
-   tricks, grabs, grinds and spins. The hand and the deck drawer hide the word (`kindWord={false}` in `fight.tsx` and
-   `views.tsx Deck`), but `views.tsx Offered` and the Fix page draw `Card` without it. So the same card says ATTACK on
-   the reward and nothing in the hand. Shots `reward@1440x900`, `shop@1440x900`, `fix@1440x900`. Worst 2.
+2. **Three cards that give no Block wear the Block glyph** (B5.29-page-says, L74). A card without a trick takes the
+   `guard` glyph (`client/table.tsx cardGlyph`), and `guard` is a shield titled "Block" (`client/glyphs.tsx`). Brace,
+   Lockdown and Bail Out give Block; Wind Up, Ask Them and Scout the Spot give none and wear the same teal shield as
+   Brace on every face with no painted picture: in the hand, on a reward, in the Shop. Seen live: Ask Them offered
+   after the first fight (`v1440-019-reward`), Wind Up in the hand (`v1440-073-fight`). A player reading by eye takes
+   Ask Them, "You owe one more debt. Gain 2 energy. Draw 2 cards.", for a Block card. Worst 2.
 
-3. **A part for sale has its name cut** (L140). At Wheels's cart at 1440 by 900, PATCHWORK DECK reads "PATCHWOR": the
-   word runs past its tile's right edge (`views.tsx PartForSale`, a fixed 168 wide with `whiteSpace: normal`, so a long
-   single word cannot wrap). Shot `shop@1440x900`, the second part tile. Any part whose name holds a word longer than
-   about eight letters is cut the same way. Worst 2.
+3. **The stash's scene still plays after the stash** (B5.14-scene-shown: a scene is drawn "before the player goes
+   on"). Unchanged: the reward page offers the opening stash, and only after a part is taken does a1-home play, where
+   Velvet says "The stash is under the rail. Take one, everybody does." Seen again live at 1440 by 900 (steps 31 to
+   34 of my walk, shots `v1440-020` to `v1440-023`). It waits on ask `T7-home-order` (gameplay). Worst 2.
 
-4. **The control that ends the turn says "Ride on" whenever a trick is in the line** (L61-dress, L61). The row says the
-   control that ends the turn keeps its plain words; the check's own fix names them ("End turn",
-   `harness/checks/screen/dress.check.ts`), though its test passes any letters. With a line open, the kicktail reads
-   "Ride on" (`line.tsx Sticker`), which is most of every turn, and the turn's other end is a drag. Three cold readers
-   were asked and two flagged it (p0 fixer). The builders kept it on purpose (p0 decisions). The rule's meaning is
-   kept by "End turn" with the ride drawn on the sticker (its badge already shows what a ride meets). Shots
-   `line-open@1440x900`, `ride-bail@1440x900`. Worst 2.
+4. **No act seam and no winning ending is played** (B5.14-scene-shown). The bible's act seams (`a1-close`, the act
+   card, `a2-open`, and on) are placed by no act (`content/act1.ts`, `act2.ts`: `opening: null`, no `closing`), as
+   before. New in this look: the run's own ending (bible 8.4: `a3-end` "One Session", `a3-other-falls` or
+   `a3-other-goes`, `a3-page` "The Last Page") is placed nowhere either: `content/act3.ts` gives no `ending`, which
+   core's `ActDef.ending` holds for the last act. So a won run ends on "YOU WON" and TITLE over the Act 3 plate, with
+   none of the story's last pictures (loop shot `ending-won@1440x900`). The loss now has Wheels's line. Ask
+   `T7-act-seams` (gameplay) names the seams and not the ending; the fixer's next ask should add it. Worst 1.
 
-5. **A scene's picture shows none of the people in it** (B5.14-scene-shown, B5.21-words rule 3). Every scene with no
-   painted panel is one drawing: the act's skyline and Scuff alone on the dark ground (`standins.tsx scenePicture`).
-   At a1-home, Velvet and Wheels speak and neither is drawn; at a1-mid, an Attendant and Lord Alabaster speak and
-   neither is drawn. Both Wheels and Velvet have kept finals, and every foe and Lord Alabaster has a stand-in figure
-   the stage already draws. The intro's second screen does the same: WHEELS speaks over a zine on a counter, and she
-   is first drawn at the stash. So the run names Velvet, Wheels, Lord Alabaster and Colonel Grimshaw before it has
-   shown any of them. Only `panel.intro_city` and `panel.act1_lift` are painted. Shots `scene-a1-home@1440x900`,
-   `scene-a1-mid@1440x900`, `intro-2@1440x900`. LN372 keeps painting from the slice, so the mend is the stand-in's:
-   draw the scene's speakers by their finals or stand-ins. Worst 2.
+5. **The gods' answers are still mostly unseen, and their first-meeting line is said at every offer** (B5.21-words).
+   The taken answer is drawn only while another gift of the same offer stays open (`views.tsx`, `answer`); a reward
+   offers one gift, so taking it closes the offer and nothing answers (seen live: Air taken, `v1440-019-reward`). The
+   refused answer is never drawn, since Walk on closes the offer. And each act has one offer line, so the Rest after
+   the first reward opens with the same "We watched the first skater in this city fall down the cathedral steps..."
+   that met her at the reward, as if for the first time (seen live, step 36; loop shots `reward`, `rest-offer`).
+   Worst 1.
 
-6. **The stash's scene plays after the stash** (B5.14-scene-shown: a scene is drawn "before the player goes on"). In
-   both runs the reward page offered the gods' gift and the opening stash's two parts, and only after the part was
-   taken did a1-home play: Velvet says "The stash is under the rail. Take one, everybody does.", then the gods say
-   "Take the wrapped one. You can pay us later." The choice they speak of is already made. The bible puts the scene at
-   the stash (`bible/story.ts` a1-home, day 1.5, "the run's opening choice"). My shots `w1024-016` to `w1024-021`; the
-   first-timer's finding 11 is the same. Worst 2.
+6. **The gift's tooltip says the debt is this gift's; the engine takes the oldest** (B5.29-page-says). Each gift's tip
+   (`client/offer.tsx DEBT_PRICE`) says "If you bail while you owe, or at the boss, a Bailiff comes for it" and "A 720
+   lets the debt go, and the gift is yours." A bail tells the oldest debt not yet collected, and a 720 lets the oldest
+   go (`mechanics/debt/fight.ts debtTurnStart`, `letOffPick` with `letoffWhen: "owes"`). With one debt owed already,
+   both claims are false of a second gift. The sticker's own tip says it right ("your oldest debt", `BAIL_OWING`).
+   Worst 1.
 
-7. **The act's close and the next act's opening are not played** (B5.14-scene-shown). The story has `a1-close`
-   ("Through the Gate"), the act card "Act Two: No Man's Land" and `a2-open` ("The Dinner Pot") on the seam
-   (`bible/story.ts`, the act seams), and the row's check wants an act's closing and opening drawn as scenes. The pack
-   gives its acts none (`content/act1.ts`, `act2.ts`: `opening: null`, no `closing`), so the check finds nothing to
-   hold. The first-timer met the seam as a bare "+22 / YOU REST. GO ON." over a new fight. The content's comment says
-   the story's other voices are A1's to place. Worst 1.
+7. **The Stash's title wears a cross** (L61-dress: dress never passes for a control). A Stash met on the map is titled
+   by the map key's stash glyph, an ✕ at 28 px, beside STASH (`views.tsx`, `stash-title`). At the top of a page an ✕
+   reads as the close mark. Loop shot `stash-stop@1440x900`. Worst 1.
 
-8. **The title, New run and the ending are the shell's bare pages** (bible `screens.json`, L61). The game's own
-   documents say the title is "the zine's cover with the title lettered on it". It is a slate page with the hook in 49
-   words and two plain buttons; New run is two words and four buttons; the ending is "You won" or "You lost" and
-   TITLE. None carries a picture or a mark of the game. Shots `title@1440x900`, `new-run@1440x900`,
-   `ending-won@1440x900`. LN372 gives the title's look to Codex, so this is for the stop page to name. Worst 1.
+8. **The title and New run are the shell's bare pages** (bible `screens.json`). As before: the title is the shell's
+   slate page and New run four plain buttons, where the game's own documents have the zine's cover. It waits on ask
+   `T7-front-pages` (harness); LN372 gives the look to Codex. Worst 1.
 
-9. **The gods' answers are written and never shown.** The bible holds what the gods say when a gift is taken and when
-   it is refused, in each act (`gods/taken/act-N`, `gods/refused/act-N`). No module, view or pack reads them. Only the
-   offer's line is drawn. Worst 1.
+9. **A party's hit and its own move are one picture** (L74: an intent is read by eye). The fixer gave each plain hit
+   its own glyph name titled "Hit", but drew three of them as before (`client/glyphs.tsx`: `bell_hit` is `bell`,
+   `sack_hit` is `sack`, `broom_hit` is `broom`, the same paths). So a Sister of the Stair shows two identical bells, 1
+   and 5, one the hit and one the penance per trick, told apart only by hovering; a Trooper's hit and a hit that takes
+   coin are the same sack; an Attendant's hit and his polish the same broom. Seen live at 1024 by 768 (`v1024-032`).
+   Worst 1.
+
+## The first look's findings, now
+
+| First look | Now |
+|---|---|
+| 1. The owner's line never drawn | Drawn, but held 1.4 to 1.9 s in a corner: found 1 |
+| 2. ATTACK and SKILL on offered cards | Fixed: no kind word on any reward, Shop or Fix card (loop shots and live) |
+| 3. PATCHWORK DECK cut | Fixed: the name steps down to keep its longest word whole (loop shot `shop`) |
+| 4. "Ride on" on the sticker | Fixed: END TURN always, the ride by its glyph and in the tip (`line-open`, live) |
+| 5. Scenes without their people | Fixed: a1-home draws Velvet and Wheels, a1-mid an Attendant and Lord Alabaster; intro 2 draws Wheels (live and loop) |
+| 6. Stash scene after the stash | Open: found 3, ask `T7-home-order` |
+| 7. No act seam scenes | Open, and the ending too: found 4 |
+| 8. Bare title, New run, ending | The loss has Wheels's line over the act plate; the win and the front pages are open: found 4, 8 |
+| 9. The gods' answers never shown | Partly: found 5 |
 
 ## The owner's rows, one by one
 
 | Row | Holds? | How I read it |
 |---|---|---|
-| L20, LN22, LN361 | Yes, with one gap | Every stop's kind is drawn before choosing; a fight shows its party's face over its spot's shape and a hard fight is bigger, ringed twice, with its pay drawn. The key names Fight by a star that only the follow-up fights wear (ask `T4-follow-marks`); a face is a fight only by inference and by its tooltip. |
-| L57, L58 | Read at T6 | The kept look is the T6 pick; L58's "no one hue carries both the light and the clothes" holds: the light is paper, the fights' ground is the key ink. |
-| L60, L108 | Yes | Fight frames hold few words at rest: numbers, glyphs, card names and one line each. |
-| L74 | Yes | Intents are a glyph and a number; statuses are chips under their owner's plate; sentences sit behind hovers. |
-| L100 | Moot | No card of the pack makes a pending choice. The "Can't ride now" tag at a win's landing is the first-timer's finding 14. |
-| L140 | No | Found 3. |
-| B5.13-resize | Not run by me | The gate's `screen.resize-sweep` holds it; I played at two fixed sizes only. |
-| B5.21-words | Partly | Found 2, 5; the cold read's list is the fixer's (`T7-cold-words`, `T7-tip-cut`). |
-| B5.22-period-talk | Partly | Found 2. The names (Unbending, Levy, Greedyguts, Suet the Cook, Lord Alabaster) keep the game's own talk. |
+| L20, LN22, LN361 | Yes, with one gap | Every stop's kind is drawn before choosing; a hard fight is bigger, ringed twice, its pay drawn. The key's Fight now shows a party's face beside its star. The follow-up stops' party waits on ask `T4-follow-marks`. |
+| L57, L58 | Read at T6 | The kept look is the T6 pick; the light is paper, the fights' ground the key ink, so no one hue carries both. |
+| L60, L108 | Yes | Fight frames hold numbers, glyphs, card names and one line each. The said line is cleared on settle, so it is never a word at rest. |
+| L74 | Mostly | Intents are a glyph and a number and statuses chips under their owner; a just-in foe's intent opens with a waiting mark. A hit and a party's own move share one picture: found 9. Cards: found 2. |
+| L100 | Moot | No card of the pack makes a pending choice. |
+| L140 | Yes where I looked | The part's name fits its tile; I saw no control cut at 1440 by 900 or 1024 by 768. |
+| B5.13-resize | Not run by me | The gate's `screen.resize-sweep` holds it (the fixer's gate run passed it). |
+| B5.21-words | Partly | Found 5. The cold read's list is the fixer's (asks `T7-cold-words`, `T7-tip-cut`); the new said lines and tips are not yet read cold (the fixer did not run it). |
+| B5.22-period-talk | Yes | Offered cards no longer say ATTACK or SKILL; the names keep the game's own talk. |
 | B5.24-harder-shown, B5.21-one-way-board, LN379 | Yes | A hard fight is marked and its pay drawn on the map. |
-| B5.24-intro-pictured | Yes | Three pictured screens, a line or two each. Screens 2 and 3 are stand-ins (the packet names them). |
-| B5.26-licence | Yes | Nothing is taken under a share-alike licence: the bible names no source and there is no audio table, so no credits page. |
-| L61-dress, L61 | No | Found 4. Energy is a rose skate wheel and End turn a kicktail sticker; panels are flat. |
-| B5.14-scene-shown | Partly | Found 5, 6 and 7. |
-| L57-figure-size | Yes | Figures stand tall in the band at 1440 by 900 and at 1024 by 768 (two Troopers, my shot `w1024-012`). |
-| B5.29-page-says | Yes as far as I checked | Each landing mark and the sticker carry the engine's own priced end. |
-| B5.29-renders, B5.29-look-alike | Not mine | The gate's checks; look-alike waits on `T7-lookalike-fixture`. |
-| B5.4-tip-every-control | Yes | Every control I pointed at had a tip. |
-| B5.21-card-words | Yes | Card faces hold one short line. |
+| B5.24-intro-pictured | Yes | Three pictured screens, a line or two each; screen 2 now draws Wheels at her counter. |
+| B5.26-licence | Yes | Nothing taken under a share-alike licence; no audio table, so no credits lines. |
+| L61-dress, L61 | Mostly | The sticker says END TURN. Found 7. Energy is a rose skate wheel; panels are flat. |
+| B5.14-scene-shown | Partly | Scenes draw their speakers. Found 3 and 4. |
+| L57-figure-size | Yes | Figures stand tall in the band at 1440 by 900 and 1024 by 768. |
+| B5.29-page-says | Partly | Landing marks and the sticker carry the engine's priced end; the bail tip names the oldest debt. Found 2 and 6. |
+| B5.29-renders, B5.29-look-alike | The gate's | The fixer's gate run passed both. |
+| B5.4-tip-every-control | Yes | Every control I pointed at had a tip; an aimed foe's plate says the press plays the card there, which is what a press does. |
+| B5.21-card-words | Mostly | Most faces hold one short line; the Pebble Hard deals runs to 27 words, four lines at 1024 by 768 (`v1024-074`), with "A stone under your wheels." among them. The band is the gate's. |
 | LN266, LN270, LN274, B5.26-send-up | Yes | No Warhammer 40,000 name in the client, pack, bible or mechanics; Trazyn is never named; the collector is Lord Alabaster. |
-| LN294 | Yes | Coin is in the run bar on every page of a run, and on scenes under the panel. |
-| LN381 | Yes | The slice is built on the mechanic; tuning goes on beside it in T5's lane. |
-| B5.27-run-page | Yes | The run page is the zine's double page: her rose pen line taken, dotted pencil ahead, stops left behind scribbled out, the act's skyline along the top, the key in plain words at the foot. |
-| LN172 | Yes | Line, spin, Ridden, Hold and debts are each drawn with a sentence behind a hover. |
-| LN202 | Not yet | No audio table, so no bed under any page; held at J1 and G5. |
-| LN267 | No, by the owner's pick | The fights are clean flat ink under even light, with the dark ground and the paper rim LN314 asked for; nothing has the fan film's weight, grit or light. Waits on `T6-finish-pick` and on Codex (LN372). |
-| LN269 | Mostly | Troopers, the Greedygut, the Unbending, the Sisters and the Pay Wagon read at a glance. The Wrights read as monks. The collector and his metal dead are seen in Act 1 only as two Attendants; Lord Alabaster is never drawn in a scene (found 5). |
-| LN271, LN272, LN281 | Yes | No Games Workshop picture or design; the Unbending wear bell helms with none of LN281's cues. |
-| LN372 | Yes | No picture batch since T6; `RENDERER` stays null with the 2D stage as the fallback; the stage sample is written (`run/results/T7/r1/p0/fixer-handoff/stage-sample.json`). |
+| LN294 | Yes | Coin is in the run bar on every page of a run, scenes included. |
+| LN381 | Yes | The slice is built on the mechanic; tuning goes on beside it. |
+| B5.27-run-page | Yes | The run page is the zine's double page with the act's skyline, the way taken and the ways open. |
+| LN172 | Yes | Line, spin, Ridden, Hold and debts each have a sentence behind a hover. |
+| LN202 | Not yet | No audio table; held at J1 and G5. |
+| LN267 | No, by the owner's pick | The fights are clean flat ink under even light; nothing has the fan film's weight, grit or light. Waits on ask `T6-finish-pick` (owner) and on Codex (LN372). |
+| LN269 | Mostly | Troopers, the Greedygut, the Unbending, the Sisters, the Bailiff and the Pay Wagon read at a glance; the Attendants and Lord Alabaster read as skeletal servants. The Wrights read as monks. |
+| LN271, LN272, LN281 | Yes | No Games Workshop picture or design; the Unbending wear bell helms. |
+| LN372 | Yes | No picture batch since T6: every new picture is a stand-in drawn in code; `RENDERER` stays null with the 2D stage as the fallback; the stage sample is written (`run/results/T7/r1/p1/stage-sample.json`). |
 | P17 | Yes | This report ends with what was done and what is open. |
 
 ## Decisions
 
 | What | The other way | Evidence | To overrule |
 |---|---|---|---|
-| Found 1 at worst 3, the round's top short of a dead end | Worst 2, as a missing caption | The owner's own line for the game's best moment (LN263, LN264) reaches no sighted player; the p0 answer to LN264 claims it is held on screen | Lower it in the result |
-| "Ride on" on the sticker is a finding (4), against the p0 builders' kept decision | Accept their decision | L61-dress says the control that ends the turn keeps its plain words, and the check's own fix names "End turn"; two of three cold readers flagged "Ride on" | The owner's word that "Ride on" is this game's plain words |
-| Title, New run and ending (8) at worst 1 and for the stop page | A higher worst | LN372 gives the visuals to Codex; screens.json still describes a zine cover | Raise it |
-| I served a copy of the lane's build from my scratch, not the lane | `pnpm yard play --build` in the lane | The first-timer's server was stopped mid-look; a copy leaves the lane untouched | none needed |
+| Looked again at the lane as the p1 fixer left it, and rewrote this report | Return the first look's report unchanged | The lane changed under it: six of its nine findings are fixed | Read the first look's findings from the table above |
+| The owner's line's timing at worst 2 | Worst 1, since the line is now drawn | 54 characters held 1.4 s at Reduced; the owner wrote the line for the game's best moment | Lower it in the result |
+| The Block glyph on three non-Block cards at worst 2 | Worst 1, since the text says what each does | The glyph's own title is "Block"; L74 has the fight read by eye | Lower it in the result |
 
 ## Late notes
 
-Read at the start, at each append to my notes, and before finishing: LN257 to LN393, 56 rows, none added while I
-worked. How each is taken is in my result.
+Read at the start, at each append to my notes, and before finishing: 59 rows, LN257 to LN398. LN396, LN397 and LN398
+came in after my first look (placed at A6, F3 and A6). How each is taken is in my result.
 
 ## Done and open
 
 **Done.**
-- Read the client against every row the brief lists and the lines it carries.
-- Played the build by mouse at 1440 by 900 (Regular) and 1024 by 768 (Hard) from the title to a Rest.
-- Watched a 720 let-off's replay for the owner's line.
-- Read the drawing loop's 152 shots of the current client.
+- Read the fixer's client changes against every row the brief lists and the lines it carries.
+- Played the build by mouse at 1440 by 900 (Regular, to a loss in Act 1) and 1024 by 768 (Hard, to a loss at the Act 1
+  boss).
+- Timed the owner's line at a let-off at Normal and Reduced motion, and the Bailiff's told line.
+- Read the drawing loop's shots of the final build.
 - Stopped my play server and browser.
 
-**Open, for the fixer**, worst first: found 1 (the owner's line), 2 (ATTACK/SKILL on offered cards), 3 (a part's name
-cut), 4 (Ride on), 5 (scene pictures without their people), 6 (the stash scene after the stash), 7 (no act seam
-scenes), 8 (bare title, New run and ending, for the stop page and Codex), 9 (the gods' answers unread). None waits on
-an ask. LN267's finish waits on the owner (`T6-finish-pick`).
+**Open, for the fixer**, worst first: found 1 (the owner's line held too briefly), 2 (the Block glyph on three cards), 3
+(the stash scene, ask `T7-home-order`), 4 (seams and the winning ending, ask `T7-act-seams` to widen), 5 (the gods'
+answers), 6 (the gift tip's debt), 7 (the Stash title's cross), 8 (the front pages, ask `T7-front-pages`),
+9 (one picture for a hit and a move). LN267's finish waits on the owner (`T6-finish-pick`).
 
-**Not run by me:** the gate, the input loop, a resize sweep, a Shop or boss reached in live play (the cart and the
-boss are read from the loop's shots), the losing ending in live play (the first-timer reached it).
+**Not run by me:** the gate, the input loop, a resize sweep, the cold read, the paid line live, a won boss, an act's
+end or the winning ending in live play (read from the loop's frames).
