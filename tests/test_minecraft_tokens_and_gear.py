@@ -61,3 +61,35 @@ def test_hex_parasite_deals_2_to_a_3_toughness_mob_which_lives():
     assert result == (True, "Card played")
     assert mason.zone == ZoneType.BATTLEFIELD
     assert mason.state.damage == 2
+
+
+# ---------------------------------------------------------------------------
+# A card that may hit a mob, a front card or the avatar says "to a target"
+# ---------------------------------------------------------------------------
+
+# Each of the thirteen, with the N its play hook deals.
+DEALS_TO_A_TARGET = {
+    "Redstone Spark": 2, "Copper Oxidation": 3, "Chain Reaction": 5, "Sonic Boom": 5,
+    "Lava Bucket": 4, "Ender Pearl Toss": 3, "Dragon Breath": 6,
+    "Breeze": 2, "Ominous Captain": 2, "Chamber Champion": 3,
+    "Echo Warden": 5, "Ancient City Warden": 5, "Wither Raider": 2,
+}
+
+
+def test_each_enemy_target_card_names_its_target():
+    for name, amount in DEALS_TO_A_TARGET.items():
+        assert f"deal {amount} to a target" in MINECRAFT_CARDS[name].text.lower(), name
+        game, me, them = _new_game()
+        _, result = _play(game, me, name, target=them.id)
+        assert result[0], (name, result)
+        assert them.life == 20 - amount, name
+
+
+def test_every_card_that_may_hit_an_enemy_target_says_so():
+    # Ominous Bottle's text is MC-8's (its trial may be off).
+    silent = [
+        name for name, card in MINECRAFT_CARDS.items()
+        if getattr(card, "mc_target", None) == mc.ENEMY_TARGET
+        and "to a target" not in card.text.lower() and "to target" not in card.text.lower()
+    ]
+    assert silent == ["Ominous Bottle"]
