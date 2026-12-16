@@ -5,6 +5,12 @@
   510.2), and every hit declared at it in that step lands, with its lifelink.
   ``planeswalker.py``'s zero-loyalty interceptor destroyed it on the spot,
   twice, and a later hit in the step was lost.
+- A block the rules forbid is refused with its reason by
+  ``CombatManager.check_blocks``: one creature declared on two attackers (CR
+  509.1a), a creature that can't block, and a creature with shadow blocking
+  one without it (CR 702.28b). The base took all three (MTG-10's findings 1
+  to 3); no served seat declared one (the session offers only legal pairs and
+  refuses a blocker twice; the legacy bot declared none in 36 seeded games).
 
 Each test builds a real ``Game`` and reads what a player meets.
 """
@@ -113,3 +119,59 @@ def test_a_loyalty_cost_that_takes_a_planeswalker_to_zero_resolves_and_it_dies_a
     assert walker_def._test_log == [("-3", walker.id)]
     assert _destroyed(game, walker) == ["zero_loyalty"]
 
+
+# ---------------------------------------------------------------------------
+# Step 2: blocks the rules forbid are refused, each with its reason
+# ---------------------------------------------------------------------------
+
+def _blocks(game, defender, *pairs):
+    from src.engine.combat import BlockDeclaration
+    accepted, refused = game.combat_manager.check_blocks(
+        defender.id, [BlockDeclaration(blocker.id, attacker.id) for blocker, attacker in pairs])
+    return ([(d.blocker_id, d.blocking_attacker_id) for d in accepted],
+            [(d.blocker_id, d.blocking_attacker_id, reason) for d, reason in refused])
+
+
+def test_one_creature_declared_on_two_attackers_blocks_the_first_only():
+    """CR 509.1a. The base took both, and the blocker dealt its damage to both."""
+    from src.engine.combat import BlockDeclaration
+    game, a, b = _game()
+    left, right = _creature(game, a, "Left", 2, 2), _creature(game, a, "Right", 2, 2)
+    wall = _creature(game, b, "Wall", 2, 2)
+
+    assert _blocks(game, b, (wall, left), (wall, right)) == (
+        [(wall.id, left.id)], [(wall.id, right.id, "Wall can block only one attacker")])
+
+    game.set_attack_handler(lambda pid, legal: [AttackDeclaration(left.id, b.id), AttackDeclaration(right.id, b.id)])
+    game.set_block_handler(lambda pid, attacks, legal: [BlockDeclaration(wall.id, left.id),
+                                                        BlockDeclaration(wall.id, right.id)])
+    asyncio.run(game.combat_manager.run_combat())
+    assert (left.zone, right.zone, wall.zone) == (ZoneType.GRAVEYARD, ZoneType.BATTLEFIELD, ZoneType.GRAVEYARD)
+    assert b.life == 18
+
+
+def test_a_creature_that_cant_block_is_refused():
+    game, a, b = _game()
+    bear = _creature(game, a, "Bear", 2, 2)
+    meek = _creature(game, b, "Meek", 2, 2, "cant_block")
+
+    assert _blocks(game, b, (meek, bear)) == ([], [(meek.id, bear.id, "Meek can't block")])
+
+
+def test_a_creature_with_shadow_cannot_block_one_without_shadow():
+    """CR 702.28b. The base read the attacker's shadow only."""
+    game, a, b = _game()
+    plain = _creature(game, a, "Plain", 2, 2)
+    shade = _creature(game, b, "Shade", 2, 2, "shadow")
+
+    assert _blocks(game, b, (shade, plain)) == (
+        [], [(shade.id, plain.id, "Shade has shadow: it can block only a creature with shadow")])
+
+
+def test_a_creature_with_shadow_blocks_one_with_shadow():
+    """Guard."""
+    game, a, b = _game()
+    raider = _creature(game, a, "Raider", 2, 2, "shadow")
+    shade = _creature(game, b, "Shade", 2, 2, "shadow")
+
+    assert _blocks(game, b, (shade, raider)) == ([(shade.id, raider.id)], [])

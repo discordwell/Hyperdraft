@@ -592,6 +592,16 @@ class CombatManager:
             else:
                 accepted.append(decl)
 
+        # A creature blocks one attacker (CR 509.1a): its first legal
+        # declaration stands, and a later one is refused.
+        blocking: set[str] = set()
+        for decl in list(accepted):
+            if decl.blocker_id in blocking:
+                accepted.remove(decl)
+                name = self.state.objects[decl.blocker_id].name
+                refused.append((decl, f"{name} can block only one attacker"))
+            blocking.add(decl.blocker_id)
+
         # Menace (CR 702.110b) is a rule about the whole block: an attacker
         # with menace can't be blocked except by two or more creatures.
         blocker_count = Counter(d.blocking_attacker_id for d in accepted)
@@ -627,6 +637,9 @@ class CombatManager:
         if blocker.state.tapped:
             return f"{blocker.name} is tapped"
 
+        if has_ability(blocker, 'cant_block', self.state):
+            return f"{blocker.name} can't block"
+
         if (has_ability(attacker, 'unblockable', self.state) or
                 has_ability(attacker, 'cant_be_blocked', self.state)):
             return f"{attacker.name} can't be blocked"
@@ -636,9 +649,12 @@ class CombatManager:
                     has_ability(blocker, 'reach', self.state)):
                 return f"{attacker.name} has flying: only a creature with flying or reach can block it"
 
+        # Shadow (CR 702.28b) works both ways.
         if has_ability(attacker, 'shadow', self.state):
             if not has_ability(blocker, 'shadow', self.state):
                 return f"{attacker.name} has shadow: only a creature with shadow can block it"
+        elif has_ability(blocker, 'shadow', self.state):
+            return f"{blocker.name} has shadow: it can block only a creature with shadow"
 
         return None
 
