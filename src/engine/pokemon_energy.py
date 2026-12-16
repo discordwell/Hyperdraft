@@ -11,7 +11,7 @@ Energy attachment system for Pokemon TCG mode:
 from itertools import product
 
 from .types import (
-    GameState, Player, Event, EventType, ZoneType, CardType, PokemonType
+    GameState, Event, EventType, ZoneType, CardType, PokemonType
 )
 
 
@@ -113,10 +113,8 @@ class PokemonEnergySystem:
         attached = self.get_attached_energy(pokemon_id)
         # Copy so we can decrement
         available = dict(attached)
-        total_available = sum(available.values())
 
         # First satisfy typed costs
-        typed_needed = 0
         for req in cost:
             etype = req.get('type', 'C')
             count = req.get('count', 0)
@@ -125,7 +123,6 @@ class PokemonEnergySystem:
             if available.get(etype, 0) < count:
                 return False
             available[etype] = available.get(etype, 0) - count
-            typed_needed += count
 
         # Then check colorless (any remaining energy)
         colorless_needed = sum(
