@@ -1461,3 +1461,4 @@
 {"at":"2026-12-16T00:14:11.707Z","key":"note-taken|LN384","event":"note","row":"LN384","state":"taken","by":["T7 r10 p1"]}
 {"at":"2026-12-16T00:14:11.707Z","key":"note-taken|LN385","event":"note","row":"LN385","state":"taken","by":["T7 r10 p1"]}
 {"at":"2026-12-16T00:14:11.707Z","key":"ready|T7|r11|p0","event":"ready","stage":"T7","round":11,"part":0,"work":"solo","role":"premise"}
+{"at":"2026-12-16T00:28:13.250Z","key":"started|T7|r11|p0|wf_bb7b940e-52a","event":"started","stage":"T7","round":11,"part":0,"work":"solo","run":"wf_bb7b940e-52a"}
