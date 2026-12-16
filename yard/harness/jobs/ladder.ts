@@ -47,7 +47,7 @@ export function rungsOf(m: Manifest): { readonly rungs: readonly Rung[]; readonl
  * (`--distinct 1`; ask beast T5-search-order): with the same cards in other orders kept apart, a beam of 10 held one to
  * four different lines, and a search five times as wide beat it on 5.1% of the third game's turns, 0.5% with it. One
  * decision's work is bounded in engine steps (`--max-steps`, LIMITS `search.decision-steps`; harness unit ID): the
- * fifth game's measure stood at its gate on decisions of up to 624 s.
+ * measure of a live game (its late note LN394) stood at its gate on decisions of up to 624 s.
  */
 export const RUN_SEARCH = ["--la-kinds", "hub", "--la-beam", "4", "--la-samples", "2", "--la-horizon", "0", "--probes", "1", "--distinct", "1", "--max-steps", String(LIMITS["search.decision-steps"].value)] as const;
 
