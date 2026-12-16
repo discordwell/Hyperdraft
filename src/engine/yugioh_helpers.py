@@ -260,7 +260,7 @@ def make_ygo_equip_boost(obj: GameObject, atk_boost: int = 0, def_boost: int = 0
 # =============================================================================
 
 def destroy_all_monsters(state: GameState) -> list[Event]:
-    """Destroy all monsters on the field (Dark Hole effect)."""
+    """Destroy all monsters on the field (Dark Hole). Each slot is left empty in place."""
     events = []
     for pid in state.players:
         zone_key = f"monster_zone_{pid}"
@@ -284,14 +284,12 @@ def destroy_all_monsters(state: GameState) -> list[Event]:
                     type=EventType.YGO_DESTROY,
                     payload={'card_id': obj_id, 'card_name': obj.name}
                 ))
-        # Clean up None entries
-        while None in zone.objects:
-            zone.objects.remove(None)
     return events
 
 
 def destroy_attacking_monsters(state: GameState, controller_id: str) -> list[Event]:
-    """Destroy all attack-position monsters the opponent controls (Mirror Force)."""
+    """Destroy all attack-position monsters the opponent controls (Mirror Force). Each slot
+    is left empty in place, so a monster left standing keeps its slot."""
     events = []
     for pid in state.players:
         if pid == controller_id:
@@ -316,8 +314,6 @@ def destroy_attacking_monsters(state: GameState, controller_id: str) -> list[Eve
                     type=EventType.YGO_DESTROY,
                     payload={'card_id': obj_id, 'card_name': obj.name}
                 ))
-        while None in zone.objects:
-            zone.objects.remove(None)
     return events
 
 
@@ -366,11 +362,11 @@ def revive_from_graveyard(state: GameState, player_id: str, card_id: str) -> lis
     if not obj:
         return events
 
-    # Remove from GY
-    gy_key = f"graveyard_{obj.owner}"
-    gy = state.zones.get(gy_key)
-    if gy and card_id in gy.objects:
-        gy.objects.remove(card_id)
+    # Out of whichever graveyard holds it, its owner's or not.
+    for pid in state.players:
+        gy = state.zones.get(f"graveyard_{pid}")
+        if gy and card_id in gy.objects:
+            gy.objects.remove(card_id)
 
     # Find empty monster slot
     zone_key = f"monster_zone_{player_id}"
@@ -446,18 +442,15 @@ def make_ygo_standby_trigger(obj: GameObject, effect_fn, *, controllers_only: bo
 def make_ygo_battle_damage_trigger(obj: GameObject, effect_fn):
     """Trigger that fires when this monster inflicts battle damage.
 
-    Filters on ``EventType.YGO_BATTLE_DAMAGE`` where the payload's ``source``
-    (the attacker) equals this object's id. Used by cards like Airknight
-    Parshath (draw on battle damage) and Spirit Reaper (force discard).
+    Filters on ``EventType.YGO_BATTLE_DAMAGE`` whose ``source`` (the payload's, else the
+    event's) is this object: the monster that inflicted the damage, which is the defender's
+    when an attack on it rebounds (``yugioh_combat.py``). An ``attacker_id`` on the event is
+    not read. Used by Airknight Parshath (draw) and Spirit Reaper (force a discard).
     """
     def _filter(event: Event, state: GameState) -> bool:
         if event.type != EventType.YGO_BATTLE_DAMAGE:
             return False
-        # The attacker may be in payload['attacker_id'] or payload['source'].
-        attacker = (event.payload.get('attacker_id')
-                    or event.payload.get('source')
-                    or event.source)
-        return attacker == obj.id
+        return (event.payload.get('source') or event.source) == obj.id
 
     def _handler(event: Event, state: GameState) -> InterceptorResult:
         events = effect_fn(obj, event, state) or []

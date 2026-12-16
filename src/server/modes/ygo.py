@@ -31,6 +31,9 @@ _ICONS = {
     "activate": "cast", "attack": "attack", "damage": "damage",
 }
 
+# The slots of a Monster Zone and of a Spell & Trap Zone.
+_SLOTS = 5
+
 
 def _line(session: "GameSession", text: str, event_type: str, player: Optional[str], *,
           card_ids=(), amount: Optional[int] = None) -> GameLogEntry:
@@ -401,15 +404,13 @@ class YugiohModeAdapter(ModeAdapter):
         }
 
     def _slots(self, session: "GameSession", game_state: Any, zone_key: str, reveal: bool) -> list:
-        """A slotted zone (5 slots, ``None`` for an empty one) as client cards."""
+        """A slotted zone as its 5 slots of client cards, ``None`` for an empty one. The
+        engine's list holds only the slots it has reached (``[]`` at the start), so a slot
+        past its end is empty."""
         zone = game_state.zones.get(zone_key)
-        if not zone:
-            return []
+        entries = list(zone.objects) if zone else []
         slots = []
-        for oid in zone.objects:
-            if oid is None:
-                slots.append(None)
-            else:
-                obj = zone_entry(game_state, oid)
-                slots.append(self.serialize_card(session, obj, reveal=reveal) if obj else None)
+        for i in range(_SLOTS):
+            obj = zone_entry(game_state, entries[i]) if i < len(entries) and entries[i] is not None else None
+            slots.append(self.serialize_card(session, obj, reveal=reveal) if obj else None)
         return slots
