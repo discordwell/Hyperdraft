@@ -190,6 +190,27 @@ describe('PKMGameView', () => {
     expect(screen.getByRole('button', { name: 'Back to Draft' })).toBeInTheDocument();
   });
 
+  it('makes the board behind the end box inert and hidden', () => {
+    useGameStore.setState({ gameState: wonByNoPokemon() });
+    const { container } = renderView();
+
+    const board = container.querySelector('[data-pkm-board]')!;
+    expect(board.hasAttribute('inert')).toBe(true);
+    expect(board.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('has no sidebar, no Info tab and no toast: the log is on the board', () => {
+    useGameStore.setState({
+      gameState: pkmState({ game_log: [{ turn: 9, text: 'Turn 9: Ada.', event_type: 'turn_start', player: ME, icon: 'turn' }] }),
+    });
+    renderView();
+
+    expect(screen.queryByRole('button', { name: 'Info' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Energy Attachment/)).not.toBeInTheDocument();
+    expect(screen.getByText('Turn 9: Ada.').closest('[data-log-line]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Concede' })).toBeInTheDocument();
+  });
+
   it('Escape leaves the end box for the Draft page', () => {
     useGameStore.setState({ gameState: wonByNoPokemon() });
     renderView();
@@ -212,8 +233,8 @@ describe('PKMGameView', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Rematch' }));
 
-    // The board's own turn line: the new match's state is drawn.
-    await waitFor(() => expect(screen.getByText('Turn 1')).toBeInTheDocument());
+    // The header's turn: the new match's state is drawn.
+    await waitFor(() => expect(screen.getByText(/TURN 1\b/)).toBeInTheDocument());
     expect(bodyOf('/match/create')).toMatchObject({
       mode: 'human_vs_bot', game_mode: 'pokemon', player_name: 'Ada',
     });
@@ -230,9 +251,9 @@ describe('PKMGameView', () => {
     useGameStore.getState().setConnection('m-2', 'p-me2');
     renderView('/game/m-2/pkm');
 
-    // The board's own turn line (the old state was on turn 9): the board is
-    // drawn, from the new match's state.
-    await waitFor(() => expect(screen.getByText('Turn 1')).toBeInTheDocument());
+    // The header's turn (the old state was on turn 9): the board is drawn,
+    // from the new match's state.
+    await waitFor(() => expect(screen.getByText(/TURN 1\b/)).toBeInTheDocument());
     expect(callsTo('/match/m-2/state?player_id=p-me2')).toHaveLength(1);
     expect(screen.getAllByText('Charmander').length).toBeGreaterThan(0);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

@@ -115,37 +115,13 @@ function renderBoard(pending: PendingChoice, over: {
     match_id: 'm-1', turn_number: over.turn ?? 5, phase: 'PRECOMBAT_MAIN', step: 'MAIN',
     active_player: BOT, priority_player: BOT,
     players: { [ME]: player(ME, 'Ada'), [BOT]: player(BOT, 'AI Opponent') },
-    battlefield: [], stack: [], hand: [], graveyard: {}, legal_actions: [], combat: null,
-    is_game_over: false, winner: null, game_mode: 'pokemon', pending_choice: pending,
+    active_pokemon: { [ME]: over.active ?? null, [BOT]: pokemon('o-a', 'Charmander', BOT) },
+    bench: { [ME]: over.bench ?? [], [BOT]: [] },
+    battlefield: [], stack: [], hand: over.hand ?? [], graveyard: { [ME]: over.graveyard ?? [], [BOT]: [] },
+    legal_actions: [], combat: null, is_game_over: false, winner: null, game_mode: 'pokemon', pending_choice: pending,
+    mode_state: { actions: [], choice_cards: {} },
   } as GameState;
-  const noop = () => {};
-  render(
-    <PKMGameBoard
-      gameState={state}
-      playerId={ME}
-      isMyTurn={false}
-      myPlayer={state.players[ME]}
-      opponentPlayer={state.players[BOT]}
-      myActivePokemon={over.active ?? null}
-      opponentActivePokemon={pokemon('o-a', 'Charmander', BOT)}
-      myBench={over.bench ?? []}
-      opponentBench={[]}
-      stadiumCard={null}
-      hand={over.hand ?? []}
-      myGraveyard={over.graveyard ?? []}
-      opponentGraveyard={[]}
-      canPlayCard={() => false}
-      canAttachEnergy={() => false}
-      onPlayCard={noop}
-      onAttachEnergy={noop}
-      onAttack={noop}
-      onRetreat={noop}
-      onEvolve={noop}
-      onUseAbility={noop}
-      onEndTurn={noop}
-      onSubmitChoice={vi.fn()}
-    />,
-  );
+  render(<PKMGameBoard gameState={state} playerId={ME} send={vi.fn()} submitChoice={vi.fn()} />);
   return screen.getByRole('heading', { name: pending.prompt }).parentElement as HTMLElement;
 }
 
