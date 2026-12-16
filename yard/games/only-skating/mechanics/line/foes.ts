@@ -7,8 +7,8 @@
 //
 // As built (unit line-foes, 2026-12-13):
 // - Polish, a heave, the net and the fee act only on a line riding through their turn (`ride.ts` `riding`).
-// - Polish and a heave take the last `n` tricks played. A line left with none is a new empty line (`freshLine`): its
-//   spin, Ridden and closing in go with its tricks. Neither is a bail.
+// - Polish and a heave take the last `n` tricks played, and the spin no trick left wound (T5 r3). A line left with none
+//   is a new empty line (`freshLine`): its spin, Ridden and closing in go with its tricks. Neither is a bail.
 // - The net (`mark`) falls at the Huntsman's act on a riding line whose count is `n` or more: the line bails
 //   (`ride.ts` `bail`, so the debt hears a bail). It is no hit, so Hold does not save it. Its mark is his word's number,
 //   which the screen reads off the foes standing (`netMark`), and no count of the line (the T4 verifier's finding 21).
@@ -23,9 +23,13 @@
 //   it passes on.
 // - A squeeze (the Cook's pot, 4.1: 22 if she is grabbed, 8 otherwise) is a hit of its own, `n`, dealt only while she
 //   is Grabbed by that foe, so an all-cover turn under his grab costs her and a landing on him spares it (integrator).
+// - Wages (the Pay Wagon, T5 r4): it pays `n` of its own health for each foe the same act called in at this moment
+//   (core `loseHp`, which Block does not stop), so a Trooper it calls is its own health come out to fight and felling
+//   him is felling the wagon. Before, every round's call brought 13 more health, and a deck that felled each Trooper
+//   lost the fight with the Trooper's health coming back every round (fights.every-fight-ends, LN154).
 
 import type { CardUid, EncSim, EnemyId, EnemyUid, Game, IncomingHit, MechFault, StatusDef } from "../../../../packages/core/src/index.ts";
-import { changeStacks, dealHit, emitMech, enemyDef, gainGold, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
+import { changeStacks, dealHit, defOf, emitMech, enemyDef, gainGold, loseHp, momentOf, statusKit, statusTableOf, toDiscard, toExhausted } from "../../../../packages/core/src/index.ts";
 import type { HitFlag, LineFoeEv, LineState } from "../types.ts";
 import { HIT_FLAGS, LINE, LINE_FOE_EVS } from "../types.ts";
 import { cardLineOf, foeLineOf } from "./data.ts";
@@ -44,7 +48,7 @@ export const STRONGBOX_STATUS: StatusDef = {
   behaviour: "hitBonus",
   ticks: "never",
   name: "Strongbox",
-  note: "its hits are 1 more for each stack: the coin it has taken from you",
+  note: "Strongbox: each of its hits deals 1 more for each Strongbox, the coin it has taken from you.",
 };
 /** Coin the strongbox takes for each stack it gives (4.1: "1 more for each 5 coin in its strongbox"; the T3 simulation's `box // 5`). */
 export const STRONGBOX_PER = 5;
@@ -72,6 +76,8 @@ export const FOE_EV = {
   seized: "seized",
   /** A fallen foe let go of what it held; n: tricks back to the discard pile. */
   freed: "freed",
+  /** The Pay Wagon paid for those it called; n: the health it paid. */
+  wages: "wages",
 } as const;
 
 const isFoeEv = (ev: string): ev is LineFoeEv => (LINE_FOE_EVS as readonly string[]).includes(ev);
@@ -94,12 +100,12 @@ export const lineEnemyOp = {
       case "grab":
         if (by !== null) {
           s.grabbedBy = by;
-          emitMech(es, LINE, FOE_EV.grabbed, by, () => "She is grabbed: she cannot ride, and lands only on the grabber.");
+          emitMech(es, LINE, FOE_EV.grabbed, by, () => "You are grabbed: you cannot ride, and you land only on the one who grabbed you.");
         }
         break;
       case "whistle":
         s.whistled = true;
-        emitMech(es, LINE, FOE_EV.whistled, 1, () => "The whistle: she cannot ride next turn.");
+        emitMech(es, LINE, FOE_EV.whistled, 1, () => "The whistle: you cannot ride next turn.");
         break;
       case "mark":
         net(es, s, k, by);
@@ -110,7 +116,7 @@ export const lineEnemyOp = {
       case "sand":
         if (k > 0) {
           s.sand += k;
-          emitMech(es, LINE, FOE_EV.sanded, s.sand, () => `Sand: her next landing deals ${s.sand} less.`);
+          emitMech(es, LINE, FOE_EV.sanded, s.sand, () => `Sand: your next landing deals ${s.sand} less.`);
         }
         break;
       case "eat":
@@ -130,6 +136,9 @@ export const lineEnemyOp = {
       case "squeeze":
         if (by !== null && s.grabbedBy === by && k > 0) dealHit(es, { src: "enemy", enemy: by }, { unit: "enemy", uid: by }, { unit: "player" }, k, true);
         break;
+      case "wages":
+        if (by !== null) wages(es, k, by);
+        break;
     }
     settleFoes(es, s);
   },
@@ -143,7 +152,7 @@ export const lineEnemyOp = {
       case "rope":
         return "ropes off the spot: no grinds next turn, and the spot stays closed until it falls";
       case "grab":
-        return "grabs you: you cannot ride, and you land only on it";
+        return "grabs you: you cannot ride, and you land only on the one who grabbed you";
       case "whistle":
         return "whistles: you cannot ride next turn";
       case "mark":
@@ -157,11 +166,14 @@ export const lineEnemyOp = {
       case "seize":
         return `seizes the top ${tricksWord(n)} of your discard pile until it falls`;
       case "penance":
-        return `hits ${n} more for each trick you played this turn`;
+        // T5 r2 (looker-screen S7): it is a hit of its own before the next, and a bail is met hit by hit.
+        return `hits you ${n} for each trick you played this turn, a hit of its own,`;
       case "load":
         return `loads up to ${n} of your coin into its strongbox: its hits are 1 more for each ${STRONGBOX_PER} it takes`;
       case "squeeze":
         return `hits ${n} more if it has you grabbed`;
+      case "wages":
+        return `pays ${n} of its own health for each`;
     }
   },
 };
@@ -180,12 +192,10 @@ export function lineHitWords(game: Game, flag: string): string | null {
 }
 
 /**
- * A hit flagged `loot`, in the line's step before Block: takes as much of her coin as passes her Block (what the step
- * passes on, less her Block now). The line's `beforeBlock` calls it with what it passes on.
+ * A hit flagged `loot`: takes as much of her coin as passed her Block (`through`, read by the line's step before Block),
+ * said after the hit (ride.ts `lineAfterHit`).
  */
-export function takeLoot(es: EncSim, hit: IncomingHit, pass: number): void {
-  if (!hit.flags.includes("loot")) return;
-  const through = Math.max(0, pass - es.enc.player.block);
+export function takeLoot(es: EncSim, through: number): void {
   if (through > 0) takeCoin(es, through, (took) => `Loot: ${took} coin taken.`);
 }
 
@@ -208,7 +218,7 @@ export function settleFoes(es: EncSim, s: LineState): void {
   if (freed.length > 0) {
     s.seized = s.seized.filter((x) => standing.has(x.by));
     for (const x of freed) toDiscard(es, x.uid as CardUid);
-    emitMech(es, LINE, FOE_EV.freed, freed.length, () => `${freed.length === 1 ? "A seized trick goes" : `${freed.length} seized tricks go`} back to her discard pile.`);
+    emitMech(es, LINE, FOE_EV.freed, freed.length, () => `${freed.length === 1 ? "A seized trick goes" : `${freed.length} seized tricks go`} back to your discard pile.`);
   }
 }
 
@@ -224,13 +234,22 @@ export function netMark(es: EncSim): number {
 /**
  * What the foes' words need of the game, for the line's `check`: a foe that loads a strongbox in a game whose status
  * table lacks it; and a load said before a hit of the same act, which would deal more than its intent shows (an
- * intent's hit is read as its actor comes to act, before the load's stacks: promises 3 and 30).
+ * intent's hit is read as its actor comes to act, before the load's stacks: promises 3 and 30); and wages said in an
+ * act that calls no one, or before its call, which pay for nothing.
  */
 export function foesCheck(game: Game): readonly MechFault[] {
   const out: MechFault[] = [];
   const stated = statusKit(statusTableOf(game)).byId.has(STRONGBOX);
   for (const e of Object.values(game.content.enemies)) {
-    if (e === undefined || !saysToLine(game, e.id, "load")) continue;
+    if (e === undefined) continue;
+    for (const a of e.pattern.actions) {
+      const ops = flatOps(a.effect);
+      const pay = ops.findIndex((o) => o.op === "mech" && o.id === LINE && o.ev === "wages");
+      if (pay >= 0 && !ops.slice(0, pay).some((o) => o.op === "summon")) {
+        out.push({ code: "line.wages-no-call", path: `enemies.${e.id}.${a.id}`, message: `${e.name}'s ${a.name} pays wages with no call before them in the act, so it pays for no one: say the wages after the summon` });
+      }
+    }
+    if (!saysToLine(game, e.id, "load")) continue;
     const path = `enemies.${e.id}`;
     if (!stated) out.push({ code: "line.strongbox", path, message: `${e.name} loads a strongbox, but the game's statuses do not state ${STRONGBOX} (line/foes.ts STRONGBOX_STATUS)` });
     for (const a of e.pattern.actions) {
@@ -259,11 +278,17 @@ export function saysToLine(game: Game, enemy: EnemyId, ev: LineFoeEv): boolean {
 
 // ---- the words, one at a time ----------------------------------------------------------------------------------------
 
-/** Polish and a heave: a riding line loses its last `k` tricks; one left with none is a new empty line. */
+/**
+ * Polish and a heave: a riding line loses its last `k` tricks, and the spin no trick left in it wound; one left with
+ * none is a new empty line. T5 r3 (looker-first-timer 5): a heave took the 540 and the Frontside 180, and the line
+ * still landed "×1.75, spin 540" with no spin trick in it; the spin goes with the tricks that wound it.
+ */
 function loseLast(es: EncSim, s: LineState, k: number): void {
   if (!riding(es, s) || k <= 0) return;
   const took = Math.min(k, s.tricks.length);
   s.tricks.splice(s.tricks.length - took, took);
+  const wound = s.tricks.reduce((n, t) => n + (es.run.deck[t.uid as CardUid] === undefined ? 0 : (cardLineOf(es.game, defOf(es.game, es.run, t.uid as CardUid))?.half ?? 0)), 0);
+  s.half = Math.min(s.half, wound);
   emitMech(es, LINE, FOE_EV.lost, took, () => `The line loses its last ${tricksWord(took)}.`);
   if (s.tricks.length === 0) freshLine(es, s);
 }
@@ -296,7 +321,14 @@ function seize(es: EncSim, s: LineState, k: number, by: EnemyUid): void {
     if (uid === undefined) return;
     toExhausted(es, uid);
     s.seized.push({ by, uid });
-    emitMech(es, LINE, FOE_EV.seized, uid, () => "A trick is seized from her discard pile until its Wright falls.");
+    // T5 r2 (looker-screen S10): the line named a Wright whoever seized; it names the seizer. T5 r3 (looker-screen
+    // S10): it names him as the screen does ("Wright 1" beside a twin) and the trick he takes, and says "he".
+    const who = es.enc.enemies.find((e) => e.uid === by);
+    const nameOf = (e: (typeof es.enc.enemies)[number]): string => e.cast ?? enemyDef(es.game.content, e.enemy).name;
+    const twin = who !== undefined && es.enc.enemies.some((e) => e.uid !== who.uid && nameOf(e) === nameOf(who));
+    const name = who === undefined ? "A foe" : twin ? `${nameOf(who)} ${who.uid}` : nameOf(who);
+    const card = defOf(es.game, es.run, uid).name;
+    emitMech(es, LINE, FOE_EV.seized, uid, () => `${name} seizes ${card} from your discard pile until he falls.`);
   }
 }
 
@@ -311,9 +343,29 @@ function penance(es: EncSim, s: LineState, k: number, by: EnemyUid | null): void
 /** The Pay Wagon's load: up to `k` of her coin into its strongbox, a stack of `strongbox` for each `STRONGBOX_PER`. */
 function load(es: EncSim, k: number, by: EnemyUid): void {
   if (!statusKit(statusTableOf(es.game)).byId.has(STRONGBOX)) throw new Error(`the game states no status ${STRONGBOX}, which a load raises: add STRONGBOX_STATUS (line/foes.ts) to its table`);
-  const took = takeCoin(es, k, (t) => `${t} of her coin into the strongbox.`);
+  const took = takeCoin(es, k, (t) => `${t} of your coin into the strongbox.`);
   const stacks = Math.floor(took / STRONGBOX_PER);
   if (stacks > 0) changeStacks(es, { unit: "enemy", uid: by }, STRONGBOX, stacks);
+}
+
+/**
+ * The Pay Wagon's wages: `k` of its own health for each foe the act it is doing called in at this moment (the enemies
+ * its intent's `summon`s name, arrived now: core `arrivalOrigin`'s stem), lost as no hit (core `loseHp`). A call that
+ * brought no one (its cap stood full) costs nothing.
+ */
+function wages(es: EncSim, k: number, by: EnemyUid): void {
+  const payer = es.enc.enemies.find((e) => e.uid === by);
+  if (payer === undefined || k <= 0 || payer.intent === null) return;
+  const act = payer.intent.action;
+  const action = enemyDef(es.game.content, payer.enemy).pattern.actions.find((a) => a.id === act);
+  const kinds = new Set(flatOps(action?.effect ?? []).flatMap((o) => (o.op === "summon" ? [String((o as { readonly enemy?: unknown }).enemy)] : [])));
+  const now = momentOf(es.enc);
+  const called = es.enc.enemies.filter((e) => e.uid !== by && kinds.has(String(e.enemy)) && String(e.origin).startsWith(`${now}/${String(e.enemy)}#`)).length;
+  if (called === 0) return;
+  const paid = Math.min(payer.hp, k * called);
+  const name = payer.cast ?? enemyDef(es.game.content, payer.enemy).name;
+  loseHp(es, { unit: "enemy", uid: by }, k * called);
+  emitMech(es, LINE, FOE_EV.wages, paid, () => `${name} pays ${paid} of its own health for ${called === 1 ? "the one it called" : `the ${called} it called`}.`);
 }
 
 /** Takes up to `k` of her coin, never below 0; returns what it took. */

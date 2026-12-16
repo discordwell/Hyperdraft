@@ -192,9 +192,10 @@ function seatsFor(id: StageId, shape: Shape, role: string): Cast {
       ...GATE_FIX,
     };
   if (shape === "build" && role === "gap-briefs") return { ...all, architect: [seat("architect", "gap-briefs", "gap-briefs")] };
-  const fixing = role === "band" || role === "harness-fix" || (stageOf(id).fix.includes(role) && role !== "look-fix");
+  // A following round of any other shape mends its own last result (LN384): the fix seats, never the first round's.
+  const fixing = role === "band" || role === "harness-fix" || role === "following" || (stageOf(id).fix.includes(role) && role !== "look-fix");
   if (!fixing) return all;
-  const fix = seat(ORDER[shape][0]!, "fix", role === "harness-fix" ? "harness-fix" : "fix");
+  const fix = seat(ORDER[shape][0]!, "fix", role === "harness-fix" ? "harness-fix" : role === "following" ? "mend" : "fix");
   switch (shape) {
     case "several":
       return { synthesis: [seat("synthesis", "revise", "revise")], referee: all["referee"]!, ...GATE_FIX };

@@ -83,7 +83,7 @@ describe("cage.check on the fixture and the pack", () => {
   });
 
   it("section 9's bounds are read from the starter: the most Fright its best hand lands on one thing, and the bars its cards put up", () => {
-    // Four Surprise! at 5 and Loud 1, and Hello, Everybody!'s 4: 28. Three Put Up Bars at 6: 18.
+    // Four Surprise! at 5 and Loud 1, and Hello, Everybody!'s 2 and Loud 2 (T5 r9): 28. Three Put Up Bars at 6: 18.
     expect(undoBounds(fixture)).toEqual({ fright: 28, bars: 18 });
   });
 });

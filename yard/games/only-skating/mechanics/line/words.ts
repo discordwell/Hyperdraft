@@ -79,7 +79,8 @@ const ACTS: readonly CardAct[] = ["windUp", "bailOut", "scout", "drawIfRidden", 
 function actWords(t: LineTuning, act: CardAct, n: number): string {
   switch (act) {
     case "windUp":
-      return "If the line holds a spin trick when it lands, it turns a half turn more.";
+      // T5 r4 (ask T7-hold-word): "has", so "hold" on a card means the line's Hold alone.
+      return "If the line has a spin trick when it lands, it turns a half turn more.";
     case "bailOut":
       return "Take half the line out as Block.";
     case "scout":
@@ -133,7 +134,7 @@ export function partWords(key: PartKey, t: LineTuning = LINE_TUNING, debt: DebtT
     case "organ_pipe_trucks":
       return `Every grind that gives Block gives ${p.trucksBlock} more.`;
     case "shrine_nose":
-      return `Your first trick each turn adds ${p.shrineNose} more.`;
+      return `Your first trick each turn adds ${p.shrineNose} more, if it has a kind.`;
     case "trench_wheels":
       return `Your first trick each turn adds ${p.trenchWheels} more if the line has ridden.`;
     case "brass_kicktail":
@@ -145,7 +146,7 @@ export function partWords(key: PartKey, t: LineTuning = LINE_TUNING, debt: DebtT
     case "marble_bearings":
       return "The first bail each fight does not happen.";
     case "cracked_deck":
-      return `Every trick adds ${p.crackedDeck} more for each gift of the gods you hold.`;
+      return `Every trick adds ${p.crackedDeck} more for each gift of the gods you have.`;
     case "bailiffs_receipt":
       return `A Bailiff comes in at ${shareWord(debt.receipt) === "half" ? "half" : `${shareWord(debt.receipt)} of`} his health.`;
     case "hook_bearings":
@@ -179,7 +180,7 @@ export function rulesAt(t: LineTuning = LINE_TUNING): readonly MechRule[] {
     { id: "line.turn-end", text: "You end your turn by landing the line on a foe or riding on. While the line holds a trick you can always land it. With nothing in the line, the turn just ends." },
     {
       id: "line.landing",
-      text: "A landing hits the foe you name for the line's number, times its spin, and deals what the line showed. If that foe falls, the rest carries on to the next foe standing, left to right, through its Block. Then the line is empty.",
+      text: "A landing hits the foe you name for the line's number, times its spin, and deals what the line showed. If that foe falls, the rest carries on to the next foe standing on its right, then round from the left, through each one's Block. Then the line is empty.",
     },
     {
       id: "line.ride",
@@ -190,7 +191,7 @@ export function rulesAt(t: LineTuning = LINE_TUNING): readonly MechRule[] {
     },
     { id: "line.closing", text: `While the line rides, every hit on you is ${t.closing} more for each turn it has ridden, and their intents show that number.` },
     { id: "line.bail", text: "While the line rides, a hit bigger than the Block you have left is a bail: the whole line is lost, and the hit lands as any hit does. A line you land is never at risk." },
-    { id: "line.hold", text: "A grab gives the line Hold. A hit that would bail the line spends one Hold instead, and the line stays. You still take the hit. Hold ends with the line." },
+    { id: "line.hold", text: "A grab gives the line Hold. The first hit of their turn that would bail the line spends one Hold instead, and the line holds through the rest of that turn. You still take the hits. Hold ends with the line." },
     {
       id: "line.spin",
       text: `Spin multiplies a landing: ${below.join(", ")}. ${cap(numberWord(t.seven20))} half turns, a 720, land at ${times(spinTimes(t, t.seven20))}, and ${numberWord(t.seven20 + 1)} at ${times(spinTimes(t, t.seven20 + 1))}. Nothing caps spin.`,
@@ -201,7 +202,7 @@ export function rulesAt(t: LineTuning = LINE_TUNING): readonly MechRule[] {
       text: `Scouting takes the best of the cards you look at: the rarest, then the one that costs most. ${t.scoutTwice === "all" ? "Scouting a second time in a turn takes all 3." : "Scouting a second time in a turn also draws 1 card."}`,
     },
     { id: "line.marks", text: "Grabbed: you cannot ride, and you can land only on the foe that grabbed you; if it falls, the rest carries on. Roped: you cannot play grinds this turn. Whistled: you cannot ride this turn." },
-    { id: "line.hits", text: "A foe's hit grows only when its intent says so. The only other thing that makes a hit bigger is a riding line." },
+    { id: "line.hits", text: "A foe's hit grows only when its intent or a trait beside it says so. The only other thing that makes a hit bigger is a riding line." },
     { id: "line.first-turn", text: "No rule stops a first-turn win: a line big enough may fell any foe on your first turn, a boss too." },
     { id: "line.no-countdown", text: "Nothing counts down: no mark lasts a set number of turns, and no rule waits for a turn's number." },
     { id: "line.end", text: "A line still open when the fight is won is gone. A fight pays the same however long it ran." },

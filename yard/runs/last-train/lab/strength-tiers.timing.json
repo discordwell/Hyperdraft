@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:tiers",
+ "game": "last-train",
+ "at": "2026-12-15T17:57:05.683Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 91.587,
+ "chunks": {
+  "total": 434,
+  "played": 434,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 362.83400241400005,
+ "perChunk": {
+  "mean": 0.8360230470368665,
+  "q1": 0.37779890575000036,
+  "median": 0.5582545624999975,
+  "q3": 0.8351356454999986,
+  "max": 13.468217958
+ }
+}

@@ -22,7 +22,8 @@ import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
-import { carriedOf, hubOffers, mechCardText, mechComing, mechFellToWin, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
+import type { HubAt } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubOffers, mechCardText, mechComing, mechFellToWin, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -44,6 +45,7 @@ import { actDef, firstEliteBy, lastFreeDay, leadInfo } from "./run/leads.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { bossCase, mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
 import { endingPanels } from "./run/rewards.ts";
+import { keptNames } from "./run/fence.ts";
 import type { MapView } from "./run/map.ts";
 import { actKeepsKit, dealFind } from "./run/kit.ts";
 import { mapView, onMap } from "./run/map.ts";
@@ -624,6 +626,11 @@ export type FenceView = {
   readonly relics: readonly { readonly relic: RelicId; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean }[];
   readonly removalPrice: number;
   readonly removalUsed: boolean;
+  /**
+   * The cards of the deck whose last copy the removal never takes (content `kept`), each named once, so the shop's page
+   * says why (beast promise 14; T5 r5 triage: the text game's shop said nothing of them). Absent where the deck holds none.
+   */
+  readonly kept?: readonly string[];
 };
 
 /** `upgrades`: the upgraded face of each card Study can upgrade now, so the choice needs no wiki. */
@@ -1340,9 +1347,10 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const options = choice === undefined ? [] : choice.options.map((o) => offerView(game, o, wilds));
         const take = choice?.take === true && run.lastEncounter !== null ? takeName(game, run.lastEncounter.case) : null;
         const opening = choice?.opening === true ? { opening: true as const } : {};
-        return { view: "reward", ...opening, choice: { choice: "card", options, take }, ...hubView(game, run) };
+        return { view: "reward", ...opening, choice: { choice: "card", options, take }, ...hubView(game, run, { screen: "reward", opening: choice?.opening === true }) };
       }
-      return { view: "reward", ...(choice.choice === "prizeRelic" && choice.opening === true ? { opening: true as const } : {}), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, run) };
+      const opens = choice.choice === "prizeRelic" && choice.opening === true;
+      return { view: "reward", ...(opens ? { opening: true as const } : {}), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, run, { screen: "reward", opening: opens }) };
     }
     case "fence":
       return {
@@ -1351,6 +1359,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         relics: screen.stock.relics.map((r) => ({ ...relicView(game, r.relic), price: r.price, sold: r.sold })),
         removalPrice: screen.stock.removalPrice,
         removalUsed: screen.stock.removalUsed,
+        ...(keptNames(game, run).length === 0 ? {} : { kept: keptNames(game, run) }),
       };
     case "study": {
       const upgrades = legal.flatMap((l) => {
@@ -1422,8 +1431,8 @@ function mechView(es: EncSim): { readonly mech?: Readonly<Record<string, Json>>;
 }
 
 /** The modules' acts between fights (mechanic.ts hubOffers) as a field to spread: none for a game whose modules offer none. */
-function hubView(game: Game, run: RunState): { readonly hub?: readonly HubView[] } {
-  const hub = hubOffers(game, run).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }) }));
+function hubView(game: Game, run: RunState, at: HubAt = ON_BOARD): { readonly hub?: readonly HubView[] } {
+  const hub = hubOffers(game, run, at).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }) }));
   return hub.length === 0 ? {} : { hub };
 }
 

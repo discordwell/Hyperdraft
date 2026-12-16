@@ -44,8 +44,9 @@ const check: Check = {
   rows: [ROW],
   level: "data",
   cls: "gate",
+  holds: { stage: true, for: "run-ends", why: "a browser run that cannot reach an ending", only: ["screen.whole-run"] },
   stages: ["J1", "F6"],
-  plants: ["screen.whole-diverged", "screen.whole-replay-off", "screen.whole-blind", "screen.whole-held-short"],
+  plants: ["screen.whole-diverged", "screen.whole-replay-off", "screen.whole-blind", "screen.whole-held-short", "screen.whole-no-ending"],
   reads: ["whole"],
   least: () => 1,
   async run(_game, ctx) {

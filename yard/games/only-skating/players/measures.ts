@@ -330,11 +330,6 @@ export function ridePays(r: Records) {
   };
 }
 
-/** Fork hold-reader: the Held Line's reading three ways. */
-export function holdReader(r: Records, c: MeasureCtx) {
-  return { route: routeReading(r.dummies, "held-line", c.windows, c.line) };
-}
-
 /** Fork quick-line: the Quick Line's reading on dev and confirm seeds, and wins by route. */
 export function quickLine(r: Records, c: MeasureCtx) {
   return {
@@ -414,7 +409,6 @@ export const FORK_MEASURES: Readonly<Record<string, (r: Records, c: MeasureCtx) 
   "gift-size": giftSize,
   breath,
   "ride-pays": ridePays,
-  "hold-reader": holdReader,
   "quick-line": quickLine,
   "draw-grows": drawGrows,
   "scout-twice": scoutTwice,

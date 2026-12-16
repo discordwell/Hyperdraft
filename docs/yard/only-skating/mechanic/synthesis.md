@@ -503,7 +503,7 @@ draws one card more (`cards.ts` `drawOnFix`).
 | Melon | common | 1 | grab | +3 to the line. 1 Hold. Draw 1 | line: makes Hold |
 | Stalefish | uncommon | 1 | grab | +2 to the line. 2 Hold | line: makes Hold |
 | Hang On | uncommon | 2 | plain | +4 to the line, and 20 more for each hit this line has held through | line: pays |
-| Frontside 180 | common | 1 | spin | +3 to the line. A half turn | spin: makes |
+| Frontside 180 | common | 0 | spin | +3 to the line. A half turn (T5 r2: it cost 1, Kick Turn's work less its Block) | spin: makes |
 | Kick Turn | common | 1 | spin | +3 to the line. A half turn. 3 Block | spin: makes |
 | 360 | uncommon | 2 | spin | +4 to the line. Two half turns | spin: makes |
 | 540 | rare | 2 | spin | +5 to the line. Three half turns | spin: makes |
@@ -556,7 +556,7 @@ Speed. Act 1's boss, the Pay Wagon (120 health).
    and rides with 10 in the line behind 9 Block. The shot does nothing.
 5. **Speed, and a landing that carries on.** The line came through, so Speed gives a fourth energy. The cannon will
    fire for 12 and the trooper hit for 5: more than she can cover, so this line lands. Frontside 180 (+3, a half
-   turn), two Braces, Ollie: 19 at ×1.25 is 23. She lands on the trooper; he falls with 13 and the 10 left carries
+   turn, free), two Braces, Ollie: 19 at ×1.25 is 23, with an energy left. She lands on the trooper; he falls with 13 and the 10 left carries
    on to the wagon. The cannon gets 2 past her Block. Health 56.
 6. The wagon, 64, will armour again. She plays 50-50, Kick Turn and Stalefish (+2, 2 Hold): 9 in the line behind 7
    Block, and three Hold with the tape's. She rides; the shot, 6 with the turn ridden, is covered.

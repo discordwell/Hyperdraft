@@ -317,12 +317,12 @@ function toShop(g: Game, runSeed: number): GameState | null {
 }
 
 /**
- * Promise 14 at a shop the run reached: the kinds of the cards Nan offers to take out. The page that says why is the
- * client's (T7); the text game lists the take-outs alone.
+ * Promise 14 at a shop the run reached: the kinds of the cards Nan offers to take out, one entry a copy offered. The
+ * page that says why is the text game's shop line (core FenceView `kept`, Words `keptWhy`) and the client's (T7).
  */
 function takeOuts(g: Game, s: GameState): readonly KindKey[] {
   const offered = legalActions(g, s).flatMap((l) => (l.action.t === "removeCard" ? [defOf(g, s.run, l.action.card).id] : []));
-  return [...new Set(offered)].map((id) => id.slice(PREFIX.length) as KindKey);
+  return offered.map((id) => id.slice(PREFIX.length) as KindKey);
 }
 
 /** A copy of the game whose card of a kind is no longer kept (the break). */
@@ -332,33 +332,41 @@ function unkept(g: Game, k: KindKey): Game {
   return { ...g, content: { ...g.content, cards: { ...g.content.cards, [kindId(k)]: plain as ActionCardDef } as Readonly<Record<CardId, ActionCardDef>> } };
 }
 
-/** The first dev seed whose run reaches a shop with a take-out offered, and what it offers. */
-function shopOffers(g: Game): { readonly seed: number; readonly offers: readonly KindKey[] } {
+/** The first dev seed whose run reaches a shop with a take-out offered, the shop, and what it offers. */
+function shopOffers(g: Game): { readonly seed: number; readonly shop: GameState; readonly offers: readonly KindKey[] } {
   for (const sd of DEV) {
     const s = toShop(g, sd);
     if (s === null) continue;
     const offers = takeOuts(g, s);
-    if (offers.length > 0) return { seed: sd, offers };
+    if (offers.length > 0) return { seed: sd, shop: s, offers };
   }
   throw new Error("no run of the first twelve dev seeds reached a shop that offered a take-out");
 }
 
-/** Promise 14's example: a shop a run reached offers a take-out, and none of the kept cards. */
+/**
+ * Promise 14's example: a shop a run reached offers a take-out, never the last copy of a kept card (T5 r5, LN255: kept
+ * by kind, six of the starter's ten could never leave), and its page names the kept cards and says why.
+ */
 function promise14(g: Game): void {
-  const { offers } = shopOffers(g);
-  expect(offers.filter((k) => KEPT.includes(k))).toEqual([]);
+  const { shop, offers } = shopOffers(g);
+  const inDeck = (k: KindKey) => Object.values(shop.run.deck).filter((c) => c.card === kindId(k)).length;
+  // One card goes a visit, so every copy is offered while another of it stays, and the last copy never is.
+  for (const k of KEPT) expect([k, offers.filter((x) => x === k).length]).toEqual([k, inDeck(k) > 1 ? inDeck(k) : 0]);
   expect(offers).toContain("surprise");
+  const page = renderObservation(observe(g, shop));
+  expect(page).toMatch(/Never your last .*Duck.*: Nan keeps one of each/);
 }
 
 describe("promise 14 on the probe pack", () => {
-  it("promise 14: Put Up Bars, Duck and Hello, Everybody! are kept: a run played to a shop offers a take-out, and Nan offers none of them", () => {
+  it("promise 14: Put Up Bars, Duck and Hello, Everybody! are kept: a run played to a shop offers a take-out, never the last of a kept card, and the page says why", () => {
     for (const k of KEPT) expect([k, (cardDef(game.content, kindId(k)) as ActionCardDef).kept]).toEqual([k, true]);
     expect(KIND_KEYS.filter((k) => (cardDef(game.content, kindId(k)) as ActionCardDef).kept === true)).toEqual([...KEPT]);
     promise14(game);
   });
 
-  it("break: a shop that offers Put Up Bars for take-out, caught by promise 14", () => {
-    expect(() => promise14(unkept(game, "put_up_bars"))).toThrow();
+  // A copy beside another may go (T5 r5, LN255), so the break is the starter's one Hello, Everybody!, its last copy.
+  it("break: a shop that offers the last Hello, Everybody! for take-out, caught by promise 14", () => {
+    expect(() => promise14(unkept(game, "hello"))).toThrow();
   });
 
   it("promise 14: a deck of the kept cards alone frightens and cages a room of three moths", () => {

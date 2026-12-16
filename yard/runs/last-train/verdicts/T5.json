@@ -1,0 +1,677 @@
+{
+  "game": "last-train",
+  "ran": {
+    "stage": "T5"
+  },
+  "at": "2026-12-15T05:07:31.186Z",
+  "machine": {
+    "mechanicsHash": "870bff60a9e75aaa",
+    "contentHash": "48bbeb8a158dce89",
+    "commit": "720ca058f400",
+    "load": 9.65
+  },
+  "plan": {
+    "source": "yard/games/last-train/bible/plan.ts",
+    "counts": {
+      "acts": 3,
+      "people": 22,
+      "bosses": 3,
+      "archetypes": 4,
+      "routes": 4,
+      "scalers": 9,
+      "growth": 4,
+      "promises": 24,
+      "forks": 12,
+      "cards": 31,
+      "enemies": 16,
+      "encounters": 14,
+      "relics": 15
+    },
+    "mechanics": {
+      "defining": "train",
+      "risk": "ash"
+    },
+    "growth": [
+      "the deck: cards taken, bought and removed, each a better car than a starter",
+      "tiers: Water raises a card a tier, both faces",
+      "the train's length: one flatcar a Pick-up, three to eight",
+      "fittings: bolted on the locomotive, the caboose or a flatcar"
+    ],
+    "scalesSaid": {
+      "your Heat": {},
+      "Heat the car ahead made this pass": "if the car ahead of it made Heat this pass",
+      "repeat fires": {},
+      "cards drawn this turn past your hand": "for each card drawn this turn past your hand",
+      "cars a foe's intent names": "for each car a foe's intent names",
+      "Cinders in your hand": {},
+      "your Block": {}
+    },
+    "archetypes": [
+      "firebox",
+      "works",
+      "dining",
+      "ash"
+    ],
+    "hub": [
+      "the cab"
+    ],
+    "promises": [
+      "Every card in hand can be played, or laid on any free flatcar, for the same cost and never less than 1.",
+      "A laid card is only marked until the whistle: naming it in the end of the turn changes nothing of the fight before the whistle, and an end of the turn without it couples nothing.",
+      "At the whistle the laid cards couple and each fires once, in flatcar order.",
+      "A coupled card is out of the draw for the fight and back in the deck after it.",
+      "At each turn's start, after the draw, every coupled car fires once, from flatcar 1 to the last, and a card a car draws lands in this turn's hand.",
+      "A car a boarder stands on does not fire. The rearmost coupled cars, as many as the Drag, do not fire.",
+      "An activation fires a car at that moment; in one chain a card sets a given car firing at most once, and a car a Coupling Rod fired fires no Coupling Rod.",
+      "Heat stays between turns and costs nothing by itself; a spender with too little Heat spends none.",
+      "A highball costs 2 energy, runs the whole train again at the whistle, ignores Drag and clears it.",
+      "A highball's Cinders, one for each car that ran in it, are on top of the next draw. A Cinder in the hand at the whistle burns away and costs 2 health at the next turn's start. Cinders are gone when the fight ends.",
+      "The ash changes nothing of the train: it bills only through the draw pile, an exhaust and a loss of health.",
+      "A hit on a car meets Block; if any of it passes, the car takes up to its Hold of it and is knocked loose, its card goes to the discard pile, and Daisy takes the rest.",
+      "Dead Man's Switch fires every other car when it is knocked loose, hooked or uncoupled.",
+      "Each of the owner's eight does what his words say when coupled, and its Coupled face reads his words.",
+      "No rule fires on an announced turn, and no count on the screen counts down.",
+      "What the whistle will fire is shown before it is blown, and the whistle fires that.",
+      "Lingering earns nothing: Heat, Cinders, Drag and the cars are gone when the fight ends, and nothing pays for its length.",
+      "Every state a foe can drive the train into has an answer the player always holds: Drag, a highball; a boarder, the train's hits; a car lost, its card comes round again; the hook, its car's fall; the Company Town's models, an attack played at the Town.",
+      "A hidden intent shows once its foe is hit this turn.",
+      "Felling the Company Town ends the fight: its models leave with it.",
+      "A Berth's card starts each fight on top of the draw pile and couples free on its flatcar after the first draw, so its car runs on turn 1.",
+      "A Pick-up brings one flatcar, to the cap of eight; at the cap its riders pay scrip instead.",
+      "From the scene The Back Car until the Hangman Express is beaten, the train is a flatcar short.",
+      "The Offer pays the shop's price for the card left on the siding, and the card is gone for the run."
+    ]
+  },
+  "classes": {
+    "balance.growth-pays": "band",
+    "bold.far-stronger": "band",
+    "content.act-seams": "gate",
+    "content.board-ways": "gate",
+    "content.boss-threatens": "band",
+    "content.card-words": "band",
+    "content.count-twice": "band",
+    "content.counts-explained": "band",
+    "content.dud-census": "band",
+    "content.player-cause": "advisory",
+    "fights.every-fight-ends": "gate",
+    "fights.harder-pays": "gate",
+    "fights.safe-wait": "band",
+    "players.growth-use": "advisory",
+    "players.wins-through": "gate"
+  },
+  "verdicts": [
+    {
+      "check": "balance.growth-pays",
+      "state": "pass",
+      "examined": 10,
+      "stamp": {
+        "player": "strongest",
+        "difficulty": "hard",
+        "acts": "whole runs",
+        "seeds": "dev from 0, 200 runs an arm",
+        "mechanicsHash": "870bff60a9e75aaa",
+        "contentHash": "48bbeb8a158dce89",
+        "commit": "720ca058f400",
+        "load": 9.65
+      },
+      "faults": [],
+      "evidence": "the growth measure runs/last-train/lab/growth.json (2000 runs, 1.396 thread-hours; the table: the census's pay for strongest, ../../../../yard-trunk/yard/runs/last-train/lab/census.json); the measuring player is trusted (runs/last-train/lab/player-cause.json); read by act 2's boss (growth.act); first against none +0.83 [+0.56, +1.10], beats it; random against none +0.51 [+0.24, +0.78], beats it; table against none +1.70 [+1.40, +2.01], beats it; one dead card added costs -0.01 [-0.16, +0.15] fights a run (+0.0 points of runs won); one live card added costs -0.20 [-0.37, -0.04] fights a run (+0.0 points of runs won); five dead cards cost +0.89 [+0.66, +1.11]"
+    },
+    {
+      "check": "bold.far-stronger",
+      "state": "fail",
+      "value": 1.03,
+      "examined": 30,
+      "stamp": {
+        "player": "the lab's pilot (t2)",
+        "difficulty": "hard",
+        "acts": "14 cases at full health",
+        "seeds": "seed 1: 98 fights a card in the starter, 4 drafts",
+        "mechanicsHash": "870bff60a9e75aaa",
+        "contentHash": "48bbeb8a158dce89",
+        "commit": "720ca058f400",
+        "load": 9.65
+      },
+      "faults": [
+        {
+          "code": "bold.does-the-work",
+          "path": "headbutt",
+          "message": "Headbutt takes 86% of the health the starter takes off foes for 49% of the effort of its cards that take any (+36.8 points, at least +34.1 beyond the noise; the next of the starter's cards that take any, Brace, 2% for 51%): the starter carries it into every deck; the line is 18 points (strength.work, proposed: move it in targets.ts)",
+          "row": "LN70",
+          "fix": "make what Headbutt feeds on something the player builds or chooses, not what the starter deals, or give the starter's other cards their share of the damage; keep its height, never cap it (L125). Then run pnpm discover:strength --game last-train again"
+        },
+        {
+          "code": "bold.strength-hidden",
+          "path": "runs/last-train/lab/strength.json",
+          "message": "11% of the health the starter takes off foes is dealt in events that name no card, over the 10% the reading allows (strength.unnamed): the measure cannot say which card did that work",
+          "row": "LN70",
+          "fix": "the game's module names the card behind each hit it deals (its event's `about.card`, as the second game's course does when a card fires), then run the measure again"
+        }
+      ],
+      "evidence": "the strength measure runs/last-train/lab/strength.json (seed 1, 0.475 thread-hours); the line: 1.6 times the next strongest (strength.times†), bound 1.2 (strength.bound†), 5% of the starting health a fight (strength.share†), one card at a time (strength.group†); a starter card's damage share over its effort share by 18 points (strength.work†); the starter's work over 98 fights: Headbutt 86% of the damage for 49% of the effort, Brace 2% of the damage for 51% of the effort; in the starter: Rivet Gun +4.9 [+2.4, +7.4], Headbutt +4.7 [+2.6, +7.1], Armour Plate +4.3 [+2.7, +5.8], Cut Loose +3.3 [+2.0, +4.4]; the strongest 1.0 times the next (bound 0.4); the median card -0.4; 98 fights a card; at tier 1: Cut Loose +2.3, Rivet Gun +2.2, Coupling Rod +1.7; the strongest 1.0 times the next; in random drafts (printed; they decide nothing): Headbutt +5.1 [+2.8, +7.8], Rivet Gun +4.2 [+2.5, +6.0], Whistle Stop +3.6 [+2.0, +5.3], Dining Car +2.5 [+1.1, +4.3]; the strongest 1.2 times the next (bound 0.6); the median card +1.6; 98 fights a card; 2 faults"
+    },
+    {
+      "check": "content.act-seams",
+      "state": "pass",
+      "examined": 2,
+      "stamp": {
+        "player": "none",
+        "difficulty": "both",
+        "acts": "all",
+        "seeds": "none",
+        "mechanicsHash": "870bff60a9e75aaa",
+        "contentHash": "48bbeb8a158dce89",
+        "commit": "720ca058f400",
+        "load": 9.65
+      },
+      "faults": [],
+      "evidence": "2 seams between acts, 2 with a scene"
+    },
+    {
+      "check": "content.board-ways",
+      "state": "pass",
+      "examined": 124,
+      "stamp": {
+        "player": "greedy, the midpoint and harder fights put off, health topped up",
+        "difficulty": "both",
+        "acts": "all",
+        "seeds": "10 a difficulty",
+        "mechanicsHash": "870bff60a9e75aaa",
+        "contentHash": "48bbeb8a158dce89",
+        "commit": "720ca058f400",
+        "load": 9.65
+      },
+      "faults": [],
+      "evidence": "20 walked runs, 124 boards: 0 with one way and nothing else; 44 offer a harder way beside a plain one (84 offer one)"
+    },
+    {
+      "check": "content.boss-threatens",
+      "state": "pass",
+      "examined": 5,
+      "stamp": {
+        "player": "strongest",
+        "difficulty": "hard",
+        "acts": "whole runs",
+        "seeds": "confirm from 0, 24 runs an arm",
+        "mechanicsHash": "870bff60a9e75aaa",
+        "contentHash": "48bbeb8a158dce89",
+        "commit": "720ca058f400",
+        "load": 9.65
+      },
+      "faults": [],
+      "entries": [],
+      "evidence": "the boss reading runs/last-train/lab/boss.json (147 fights); the measuring player is trusted (runs/last-train/lab/player-cause.json); the line: after 2 turns of set-up (boss.setup†), at most 25% of a boss's turns do nothing to the player (boss.idle-line†), a set-up counting when a turn within 2 after it threatens (boss.due-within†); felled on the first turn in over 10% of a route's fights is listed as common (boss.first-turn-line†), never failed; The Brand Inspector (elite): 0% of 258 turns after set-up do nothing; waits 0; felled on the first turn 0 of 6 (Ash Hopper), 0 of 3 (Flywheel), 0 of 3 (Spark Shower), 0 of 6 (Whistle Stop), 0 of 30 (no scaler); The Hangman Express (boss): 0% of 450 turns after set-up do nothing; waits 0; felled on the first turn 0 of 3 (Armour Plate), 0 of 3 (Armour Plate + Ash Hopper + Spark Shower), 0 of 6 (Armour Plate + Spark Shower), 0 of 6 (Ash Hopper), 0 of 3 (Ash Hopper + Runaway Boiler + Whistle Stop), 0 of 6 (Ash Hopper + Spark Shower), 0 of 3 (Ash Hopper + Whistle Stop), 0 of 9 (Flywheel), 0 of 3 (Flywheel + Spark Shower + Whistle Stop), 0 of 3 (Flywheel + Whistle Stop), 0 of 6 (Spark Shower), 0 of 3 (Spark Shower + Whistle Stop), 0 of 12 (Whistle Stop), 0 of 6 (no scaler); The Company Town (boss): 0% of 224 turns after set-up do nothing; waits 0; felled on the first turn 0 of 3 (Armour Plate + Ash Hopper + Runaway Boiler + Spark Shower), 0 of 3 (Armour Plate + Runaway Boiler), 0 of 3 (Ash Hopper + Bellows + Runaway Boiler + Spark Shower), 0 of 6 (Ash Hopper + Runaway Boiler + Spark Shower), 0 of 3 (Flywheel + Runaway Boiler + Whistle Stop), 0 of 3 (Flywheel + Spark Shower), 0 of 3 (Flywheel + Whistle Stop), 0 of 3 (Runaway Boiler + Spark Shower); The Drovers (elite, read in the lab: no run reached it): 0% of 195 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab); The Devil Himself (boss, read in the lab: no run reached it): 0% of 287 turns after set-up do nothing; waits 0; felled on the first turn 0 of 12 (the starter in the lab); no route fells a boss on the first turn often"
+    },
+    {
+      "check": "content.card-words",
+      "state": "pass",
+      "value": 31,
+      "examined": 64,
+      "stamp": {
+        "player": "none",
+        "difficulty": "both",
+        "acts": "1-3",
+        "seeds": "none",
+        "mechanicsHash": "870bff60a9e75aaa",
+        "contentHash": "48bbeb8a158dce89",
+        "commit": "720ca058f400",
+        "load": 9.65
+      },
+      "faults": [],
+      "evidence": "64 card faces read (every card at tiers 0 to 1); the longest 31 words; 0 over 40"
+    },
+    {
+      "check": "content.count-twice",
+      "state": "pass",
+      "value": 0,
+      "examined": 9,
+      "stamp": {
+        "player": "greedy (G1) with a count's makers before its readers, the expert's draft",
+        "difficulty": "hard",
+        "acts": "all",
+        "seeds": "dev 0 to 23",
+        "mechanicsHash": "870bff60a9e75aaa",
+        "contentHash": "48bbeb8a158dce89",
+        "commit": "720ca058f400",
+        "load": 9.65
+      },
+      "faults": [],
+      "evidence": "24 Hard runs (greedy (G1) with a count's makers before its readers, the expert's draft; the first-time player (every card it can play)), 110 fights; 9 counts, 5 read for stand-ins: Heat (train.heat) given back by train.free on 0 of 26, train.hook on 0 of 26, ash.cinders on 0 of 26, train.free+train.hook+ash.cinders on 0 of 26; free flatcars (train.free) given back by train.hook on 4 of 171, ash.cinders on 9 of 171, train.hook+ash.cinders on 4 of 171; cards drawn past the hand (train.drawn) given back by train.free on 0 of 44, train.hook on 0 of 44, ash.cinders on 0 of 44, train.free+train.hook+ash.cinders on 0 of 44; cards on the hook (train.hook) given back by train.free on 11 of 39, ash.cinders on 11 of 39, train.free+ash.cinders on 11 of 39; Cinders (ash.cinders) given back by train.free on 0 of 16, train.hook on 0 of 16, train.free+train.hook on 0 of 16"
+    },
+    {
+      "check": "content.counts-explained",
+      "state": "fail",
+      "examined": 9,
+      "stamp": {
+        "player": "greedy (G1) with a count's makers before its readers, the expert's draft; the first-time player (every card it can play)",
+        "difficulty": "hard",
+        "acts": "all",
+        "seeds": "dev 0 to 11, each arm",
+        "mechanicsHash": "870bff60a9e75aaa",
+        "contentHash": "48bbeb8a158dce89",
+        "commit": "720ca058f400",
+        "load": 9.65
+      },
+      "faults": [
+        {
+          "code": "content.count-shows-nothing",
+          "path": "mechanic train.heat",
+          "message": "Heat (train.heat) (read on runs whose deck holds coal_shovel, runaway_boiler, bellows, firebox_blast): it stood in 24 fights of 24 runs and showed what it does in 20 (taken away on 248 steps, the step went otherwise in 20 fights): a person plays a run and does not see what it is for. It says: \"Coal in the boiler: my shovels put it in, my hammers burn it.\"",
+          "row": "LN172",
+          "fix": "make it do something a fight shows while it stands, every step it rises if it can (a reading at every point, as Shaken reads half a thing's nerve), or take it off the screen"
+        },
+        {
+          "code": "content.count-says-otherwise",
+          "path": "mechanic train.heat",
+          "message": "Heat (train.heat) (read on runs whose deck holds coal_shovel, runaway_boiler, bellows, firebox_blast): \"Coal in the boiler: my shovels put it in, my hammers burn it.\" it says it takes a foe's health as the next turn starts; play shows it as a card is played",
+          "row": "LN172",
+          "fix": "say what play shows, or make it do what it says"
+        },
+        {
+          "code": "content.count-shows-nothing",
+          "path": "mechanic train.drag",
+          "message": "Drag (train.drag): it stood in 28 fights of 24 runs and showed what it does in 6 (taken away on 513 steps, the step went otherwise in 6 fights): a person plays a run and does not see what it is for. It says: \"How many cars at the back won't fire until I open her up.\"",
+          "row": "LN172",
+          "fix": "make it do something a fight shows while it stands, every step it rises if it can (a reading at every point, as Shaken reads half a thing's nerve), or take it off the screen"
+        },
+        {
+          "code": "content.count-says-otherwise",
+          "path": "mechanic train.free",
+          "message": "free flatcars (train.free): \"Room on the train. Every Pick-up brings a flatcar.\" it says a card raises it, and no card did in 110 fights",
+          "row": "LN172",
+          "fix": "say what play shows, or make it do what it says"
+        },
+        {
+          "code": "content.count-shows-nothing",
+          "path": "mechanic train.built",
+          "message": "models built (train.built): it stood in 2 fights of 24 runs and showed what it does in 0 (taken away on 31 steps, the step went otherwise in 0 fights): a person plays a run and does not see what it is for. It says: \"How many models the Town has built: each one is bigger than the last.\"",
+          "row": "LN172",
+          "fix": "make it do something a fight shows while it stands, every step it rises if it can (a reading at every point, as Shaken reads half a thing's nerve), or take it off the screen"
+        },
+        {
+          "code": "content.count-says-otherwise",
+          "path": "mechanic train.built",
+          "message": "models built (train.built): \"How many models the Town has built: each one is bigger than the last.\" it says it keeps a foe in in the foes' turn, and taken away on 31 steps it never did",
+          "row": "LN172",
+          "fix": "say what play shows, or make it do what it says"
+        },
+        {
+          "code": "content.count-says-otherwise",
+          "path": "mechanic train.built",
+          "message": "models built (train.built): \"How many models the Town has built: each one is bigger than the last.\" it says it takes a foe's health in the foes' turn, and taken away on 31 steps it never did",
+          "row": "LN172",
+          "fix": "say what play shows, or make it do what it says"
+        },
+        {
+          "code": "content.count-unmade",
+          "path": "mechanic train.hardest",
+          "message": "the hardest car's damage last pass (train.hardest): nothing raised it in 24 runs (110 fights), and no card of the pool makes it",
+          "row": "LN172",
+          "fix": "give it a maker a deck meets: a card of the pool, or a rule of the fight"
+        }
+      ],
+      "entries": [
+        {
+          "path": "mechanic train.hook"
+        },
+        {
+          "path": "mechanic ash.cinders"
+        }
+      ],
+      "evidence": "24 Hard runs (greedy (G1) with a count's makers before its readers, the expert's draft; the first-time player (every card it can play)), 110 fights; 9 counts declared; Heat (train.heat): stood in 24 fights, raised by 15 fights' cards and 20 fights' turns, showed what it does in 20 (with coal_shovel, runaway_boiler, bellows, firebox_blast in the deck), most takes a foe's health as a card is played; Drag (train.drag): stood in 28 fights, raised by 0 fights' cards and 28 fights' turns, showed what it does in 6, most costs the hero health as the next turn starts; free flatcars (train.free): stood in 110 fights, raised by 0 fights' cards and 28 fights' turns, showed what it does in 74, most takes a foe's health at the turn's end; repeat fires this pass (train.repeats): stood in 74 fights, raised by 55 fights' cards and 55 fights' turns, showed what it does in 39 (with double_shift, dead_mans_switch, coupling_rod, flywheel in the deck), most takes a foe's health as a card is played; cards drawn past the hand (train.drawn): stood in 60 fights, raised by 56 fights' cards and 22 fights' turns, showed what it does in 52 (with salvage_crew, dining_car, mail_car, whistle_stop in the deck), most takes a foe's health at the turn's end; cards on the hook (train.hook): stood in 12 fights, raised by 0 fights' cards and 12 fights' turns, showed what it does in 12, most changes the hand at the turn's end; models built (train.built): stood in 2 fights, raised by 0 fights' cards and 2 fights' turns, showed what it does in 0; the hardest car's damage last pass (train.hardest): stood in 0 fights, raised by 0 fights' cards and 0 fights' turns, showed what it does in 0; Cinders (ash.cinders): stood in 11 fights, raised by 0 fights' cards and 11 fights' turns, showed what it does in 9, most costs the hero health at the turn's end; cards on the hook (train.hook): seldom met, in 12 fights of 24 runs; Cinders (ash.cinders): seldom met, in 11 fights of 24 runs; what its sentence claims and play did not show: it says it changes the hand as the next turn starts; play shows it at the turn's end; it says it costs the hero health as the next turn starts; play shows it at the turn's end"
+    },
+    {
+      "check": "content.dud-census",
+      "state": "untrusted",
+      "value": 0,
+      "examined": 28,
+      "stamp": {
+        "player": "strongest,expert",
+        "difficulty": "hard",
+        "acts": "whole runs",
+        "seeds": "dev from 0, 200 runs an arm",
+        "mechanicsHash": "870bff60a9e75aaa",
+        "contentHash": "48bbeb8a158dce89",
+        "commit": "720ca058f400",
+        "load": 9.65
+      },
+      "faults": [
+        {
+          "code": "content.dud-card",
+          "path": "salvage_crew",
+          "message": "Salvage Crew takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to -0.06 [-0.24, +0.12] fights a run against a card that is never played (runs won +0.0 points), and -0.22 [-0.50, +0.06] in the deck the census's table drafter grows through the run, not above the line of 0.1 (census.pay-line, proposed: move it in targets.ts); a place costs -0.01 [-0.16, +0.15]. Why, as measured: a rule deals it into the first hand in 40% of fights where an even deal gives 40%; dealt as any other card it pays -0.12 [-0.31, +0.07]; it adds -0.1 damage a turn up to turn 6 and +5.5 after, and half the fights are over by turn 6; its extra lost runs fall in act 1 (3 more than with the dead card)",
+          "row": "LN79",
+          "fix": "retune Salvage Crew from its cause (LN85): it pays only after turn 6, when half the fights are over, so Salvage Crew is made to pay sooner. Keep the card and the round: never drop it or redo the round for it. Then run pnpm discover:census --game last-train again"
+        },
+        {
+          "code": "content.dud-card",
+          "path": "dead_mans_switch",
+          "message": "Dead Man's Switch takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to -0.39 [-0.57, -0.21] fights a run against a card that is never played (runs won +0.0 points), and -0.09 [-0.35, +0.17] in the deck the census's table drafter grows through the run, not above the line of 0.1 (census.pay-line, proposed: move it in targets.ts); a place costs -0.01 [-0.16, +0.15]. Why, as measured: a rule deals it into the first hand in 39% of fights where an even deal gives 39%; dealt as any other card it pays -0.35 [-0.53, -0.17]; it adds -0.1 damage a turn up to turn 6 and +7.1 after, and half the fights are over by turn 6; its extra lost runs fall in act 1 (21 more than with the dead card)",
+          "row": "LN79",
+          "fix": "retune Dead Man's Switch from its cause (LN85): it pays only after turn 6, when half the fights are over, so Dead Man's Switch is made to pay sooner. Keep the card and the round: never drop it or redo the round for it. Then run pnpm discover:census --game last-train again"
+        },
+        {
+          "code": "content.dud-card",
+          "path": "runaway_boiler",
+          "message": "Runaway Boiler takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to -0.17 [-0.31, -0.02] fights a run against a card that is never played (runs won +0.0 points), and -0.12 [-0.33, +0.10] in the deck the census's table drafter grows through the run, not above the line of 0.1 (census.pay-line, proposed: move it in targets.ts); a place costs -0.01 [-0.16, +0.15]. Why, as measured: a rule deals it into the first hand in 39% of fights where an even deal gives 40%; dealt as any other card it pays -0.18 [-0.34, -0.03]; it adds -0.1 damage a turn up to turn 6 and -0.3 after, and half the fights are over by turn 6; its extra lost runs fall in act 1 (9 more than with the dead card)",
+          "row": "LN79",
+          "fix": "retune Runaway Boiler from its cause (LN85): over a card never played it adds -0.1 damage a turn early and -0.3 late and still costs the run, so what it does is not worth the play it takes, and its runs are lost in act 1, so give it what saves those runs. Keep the card and the round: never drop it or redo the round for it. Then run pnpm discover:census --game last-train again"
+        },
+        {
+          "code": "content.dud-card",
+          "path": "mail_car",
+          "message": "Mail Car takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to -0.22 [-0.38, -0.06] fights a run against a card that is never played (runs won +0.0 points), and +0.05 [-0.21, +0.31] in the deck the census's table drafter grows through the run, not above the line of 0.1 (census.pay-line, proposed: move it in targets.ts); a place costs -0.01 [-0.16, +0.15]. Why, as measured: a rule deals it into the first hand in 40% of fights where an even deal gives 40%; dealt as any other card it pays -0.16 [-0.32, -0.00]; it adds -0.3 damage a turn up to turn 6 and +5.3 after, and half the fights are over by turn 6; its extra lost runs fall in act 1 (12 more than with the dead card)",
+          "row": "LN79",
+          "fix": "retune Mail Car from its cause (LN85): it pays only after turn 6, when half the fights are over, so Mail Car is made to pay sooner. Keep the card and the round: never drop it or redo the round for it. Then run pnpm discover:census --game last-train again"
+        },
+        {
+          "code": "content.dud-card",
+          "path": "firebox_blast",
+          "message": "Firebox Blast takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to -0.17 [-0.33, -0.01] fights a run against a card that is never played (runs won +0.0 points), and -0.25 [-0.47, -0.03] in the deck the census's table drafter grows through the run, not above the line of 0.1 (census.pay-line, proposed: move it in targets.ts); a place costs -0.01 [-0.16, +0.15]. Why, as measured: a rule deals it into the first hand in 39% of fights where an even deal gives 39%; dealt as any other card it pays -0.21 [-0.37, -0.05]; it adds -0.1 damage a turn up to turn 6 and +5.5 after, and half the fights are over by turn 6; its extra lost runs fall in act 1 (10 more than with the dead card)",
+          "row": "LN79",
+          "fix": "retune Firebox Blast from its cause (LN85): it pays only after turn 6, when half the fights are over, so Firebox Blast is made to pay sooner. Keep the card and the round: never drop it or redo the round for it. Then run pnpm discover:census --game last-train again"
+        },
+        {
+          "code": "content.dud-card",
+          "path": "whistle_stop",
+          "message": "Whistle Stop takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to -0.13 [-0.27, +0.02] fights a run against a card that is never played (runs won +0.0 points), and -0.08 [-0.28, +0.12] in the deck the census's table drafter grows through the run, not above the line of 0.1 (census.pay-line, proposed: move it in targets.ts); a place costs -0.01 [-0.16, +0.15]. Why, as measured: a rule deals it into the first hand in 39% of fights where an even deal gives 40%; dealt as any other card it pays -0.13 [-0.27, +0.02]; it adds -0.0 damage a turn up to turn 6 and -0.3 after, and half the fights are over by turn 6; its extra lost runs fall in act 1 (7 more than with the dead card)",
+          "row": "LN79",
+          "fix": "retune Whistle Stop from its cause (LN85): over a card never played it adds -0.0 damage a turn early and -0.3 late and still costs the run, so what it does is not worth the play it takes, and its runs are lost in act 1, so give it what saves those runs. Keep the card and the round: never drop it or redo the round for it. Then run pnpm discover:census --game last-train again"
+        },
+        {
+          "code": "content.dud-card",
+          "path": "open_her_up",
+          "message": "Open Her Up takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to +0.04 [-0.10, +0.17] fights a run against a card that is never played (runs won +0.0 points), and -0.13 [-0.34, +0.08] in the deck the census's table drafter grows through the run, not above the line of 0.1 (census.pay-line, proposed: move it in targets.ts); a place costs -0.01 [-0.16, +0.15]. Why, as measured: a rule deals it into the first hand in 39% of fights where an even deal gives 39%; dealt as any other card it pays -0.04 [-0.18, +0.09]; it adds +0.1 damage a turn up to turn 6 and -0.2 after, and half the fights are over by turn 6; its extra lost runs fall in act 2 (1 more than with the dead card)",
+          "row": "LN79",
+          "fix": "retune Open Her Up from its cause (LN85): over a card never played it adds +0.1 damage a turn early and -0.2 late and still costs the run, so what it does is not worth the play it takes, and its runs are lost in act 2, so give it what saves those runs. Keep the card and the round: never drop it or redo the round for it. Then run pnpm discover:census --game last-train again"
+        },
+        {
+          "code": "content.dud-card",
+          "path": "ram",
+          "message": "Steer Into It takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to -0.13 [-0.29, +0.03] fights a run against a card that is never played (runs won +0.0 points), and -0.07 [-0.29, +0.15] in the deck the census's table drafter grows through the run, not above the line of 0.1 (census.pay-line, proposed: move it in targets.ts); a place costs -0.01 [-0.16, +0.15]. Why, as measured: a rule deals it into the first hand in 39% of fights where an even deal gives 39%; dealt as any other card it pays -0.15 [-0.30, +0.00]; it adds +0.1 damage a turn up to turn 6 and +6.5 after, and half the fights are over by turn 6; its extra lost runs fall in act 1 (8 more than with the dead card)",
+          "row": "LN79",
+          "fix": "retune Steer Into It from its cause (LN85): over a card never played it adds +0.1 damage a turn early and +6.5 late and still costs the run, so what it does is not worth the play it takes, and its runs are lost in act 1, so give it what saves those runs. Keep the card and the round: never drop it or redo the round for it. Then run pnpm discover:census --game last-train again"
+        },
+        {
+          "code": "content.dud-card",
+          "path": "stokers_pride",
+          "message": "Stoker's Pride takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to -0.17 [-0.34, -0.00] fights a run against a card that is never played (runs won +0.0 points), and -0.17 [-0.40, +0.05] in the deck the census's table drafter grows through the run, not above the line of 0.1 (census.pay-line, proposed: move it in targets.ts); a place costs -0.01 [-0.16, +0.15]. Why, as measured: a rule deals it into the first hand in 39% of fights where an even deal gives 40%; dealt as any other card it pays -0.17 [-0.34, -0.00]; it adds -0.1 damage a turn up to turn 6 and +4.8 after, and half the fights are over by turn 6; its extra lost runs fall in act 1 (10 more than with the dead card)",
+          "row": "LN79",
+          "fix": "retune Stoker's Pride from its cause (LN85): it pays only after turn 6, when half the fights are over, so Stoker's Pride is made to pay sooner. Keep the card and the round: never drop it or redo the round for it. Then run pnpm discover:census --game last-train again"
+        },
+        {
+          "code": "content.dud-card",
+          "path": "spark_shower",
+          "message": "Spark Shower takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to -0.17 [-0.31, -0.02] fights a run against a card that is never played (runs won +0.0 points), and -0.08 [-0.30, +0.14] in the deck the census's table drafter grows through the run, not above the line of 0.1 (census.pay-line, proposed: move it in targets.ts); a place costs -0.01 [-0.16, +0.15]. Why, as measured: a rule deals it into the first hand in 39% of fights where an even deal gives 40%; dealt as any other card it pays -0.18 [-0.34, -0.03]; it adds -0.1 damage a turn up to turn 6 and -0.3 after, and half the fights are over by turn 6; its extra lost runs fall in act 1 (9 more than with the dead card)",
+          "row": "LN79",
+          "fix": "retune Spark Shower from its cause (LN85): over a card never played it adds -0.1 damage a turn early and -0.3 late and still costs the run, so what it does is not worth the play it takes, and its runs are lost in act 1, so give it what saves those runs. Keep the card and the round: never drop it or redo the round for it. Then run pnpm discover:census --game last-train again"
+        },
+        {
+          "code": "content.dud-card",
+          "path": "blowdown",
+          "message": "Blowdown takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to -0.12 [-0.34, +0.11] fights a run against a card that is never played (runs won +0.0 points), and -0.43 [-0.68, -0.19] in the deck the census's table drafter grows through the run, not above the line of 0.1 (census.pay-line, proposed: move it in targets.ts); a place costs -0.01 [-0.16, +0.15]. Why, as measured: a rule deals it into the first hand in 38% of fights where an even deal gives 39%; dealt as any other card it pays -0.21 [-0.44, +0.01]; it adds -0.0 damage a turn up to turn 6 and +5.6 after, and half the fights are over by turn 6; its extra lost runs fall in act 1 (7 more than with the dead card)",
+          "row": "LN79",
+          "fix": "retune Blowdown from its cause (LN85): it pays only after turn 6, when half the fights are over, so Blowdown is made to pay sooner. Keep the card and the round: never drop it or redo the round for it. Then run pnpm discover:census --game last-train again"
+        }
+      ],
+      "entries": [
+        {
+          "path": "cut_loose"
+        },
+        {
+          "path": "clinkers_rake"
+        },
+        {
+          "path": "pressure_valve"
+        }
+      ],
+      "evidence": "the dud census runs/last-train/lab/census.json (21600 runs, 36.897 thread-hours); untrusted: the measuring player wins 0 of 200 runs by the run's end with the starter, under the 5 a measure is read on (measure.least-wins): every arm loses there, so no difference it reads is a card's or a way of growing's; a player must win through the acts the game has (players.wins-through); the measuring player is trusted (runs/last-train/lab/player-cause.json); the line: pay above 0.1 fights a run (census.pay-line†); strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)): the starter wins 0 of 200; a place costs -0.01 [-0.16, +0.15] fights a run (+0.0 points of runs won); expert (the shipped expert: the search at its own beam on the sim's run policy): the starter wins 0 of 200; a place costs -0.18 [-0.31, -0.05] fights a run (+0.0 points of runs won); 11 cards pay, 11 fail, 0 feed the run, 0 pay only beside their partners, 6 only in a grown deck; Coal Shovel pays only in a grown deck (LN79): -0.20 [-0.36, -0.05] in the bare starter, +0.58 [+0.31, +0.86] in the deck the census's table drafter grows; Dining Car pays only in a grown deck (LN79): +0.07 [-0.15, +0.29] in the bare starter, +0.49 [+0.22, +0.77] in the deck the census's table drafter grows; Bellows pays only in a grown deck (LN79): -0.18 [-0.34, -0.03] in the bare starter, +0.37 [+0.12, +0.62] in the deck the census's table drafter grows; Armour Plate pays only in a grown deck (LN79): -0.01 [-0.20, +0.18] in the bare starter, +0.56 [+0.29, +0.82] in the deck the census's table drafter grows; Cut Loose pays only in a grown deck (LN79): +0.01 [-0.16, +0.18] in the bare starter, +0.31 [+0.09, +0.53] in the deck the census's table drafter grows; Ash Hopper pays only in a grown deck (LN79): -0.03 [-0.16, +0.11] in the bare starter, +0.14 [-0.08, +0.37] in the deck the census's table drafter grows; the stage explains before any number moves: Cut Loose pays +0.01 [-0.16, +0.18] for strongest and -0.30 [-0.51, -0.09] for expert; Clinker's Rake pays +0.20 [+0.08, +0.32] for strongest and -0.20 [-0.36, -0.04] for expert; Pressure Valve pays +0.16 [+0.04, +0.28] for strongest and -0.20 [-0.36, -0.04] for expert; Runaway Boiler, Spark Shower play the same in every run, score for score: what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing); the stage finds which; a rule deals cards first, each card dealt first against dealt as any other: Brace (the starter's) +0.40 [+0.24, +0.56], Headbutt (the starter's) +0.10 [+0.01, +0.18], Coal Shovel (one added) -0.04 [-0.16, +0.08], Steam Hammer (one added) +0.06 [-0.03, +0.15], Salvage Crew (one added) +0.06 [-0.01, +0.13], Double Shift (one added) +0.06 [-0.03, +0.15], Dead Man's Switch (one added) -0.04 [-0.15, +0.07], Runaway Boiler (one added) +0.02 [-0.08, +0.12], Dining Car (one added) +0.08 [-0.06, +0.22], Coupling Rod (one added) -0.02 [-0.11, +0.07], Bellows (one added) -0.08 [-0.18, +0.02], Flywheel (one added) +0.06 [-0.03, +0.15], Armour Plate (one added) -0.08 [-0.18, +0.02], Rivet Gun (one added) +0.10 [+0.01, +0.19], Mail Car (one added) -0.06 [-0.15, +0.03], Firebox Blast (one added) +0.04 [-0.02, +0.10], Whistle Stop (one added) +0.00 [-0.11, +0.11], Cut Loose (one added) +0.00 [+0.00, +0.00], Open Her Up (one added) +0.08 [+0.00, +0.16], Ash Hopper (one added) +0.00 [-0.08, +0.08], Clinker's Rake (one added) +0.10 [-0.01, +0.20], Cowcatcher (one added) +0.18 [+0.04, +0.32], Semaphore (one added) +0.21 [+0.08, +0.34], Steer Into It (one added) +0.02 [-0.05, +0.09], Hot Box (one added) +0.04 [-0.04, +0.12], Stoker's Pride (one added) +0.00 [-0.06, +0.06], Scalding Jet (one added) +0.06 [-0.03, +0.15], Pressure Valve (one added) +0.06 [-0.06, +0.17], Spark Shower (one added) +0.02 [-0.08, +0.12], Blowdown (one added) +0.10 [-0.00, +0.20]"
+    },
+    {
+      "check": "content.player-cause",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "870bff60a9e75aaa",
+        "contentHash": "48bbeb8a158dce89",
+        "commit": "720ca058f400",
+        "load": 9.65
+      },
+      "entries": [],
+      "evidence": "the measuring player is trusted on game=last-train p4 probes=true,distinct=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199 (runs/last-train/lab/player-cause.json)"
+    },
+    {
+      "check": "fights.every-fight-ends",
+      "state": "pass",
+      "examined": 1377,
+      "stamp": {
+        "player": "game=last-train p4 probes=true,distinct=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
+        "difficulty": "hard",
+        "acts": "whole runs",
+        "seeds": "1377 fights",
+        "mechanicsHash": "870bff60a9e75aaa",
+        "contentHash": "48bbeb8a158dce89",
+        "commit": "720ca058f400",
+        "load": 9.65
+      },
+      "faults": [],
+      "entries": [
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_inspector"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a2_town"
+        },
+        {
+          "path": "a1_hangman"
+        },
+        {
+          "path": "a1_rustlers"
+        },
+        {
+          "path": "a1_hangman"
+        }
+      ],
+      "evidence": "the reading runs/last-train/lab/fight-ends.json: game=last-train p4 probes=true,distinct=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199; 1377 fights; a long fight is past 12 turns (the far fence over 882 ordinary fights: median 5, quartiles 4 and 6) or cut off at 100; 0 the game's that cannot end, 39 the game's that end slowly, 2 the player's; 0 runs people and lookers played (0 not read: none), 0 long fights in them, 0 that cannot end; 0 stop inside a fight, 0 where no player wins from where it stops; the first-time player: 30 runs, 93 fights, 30 not won, each played on from its second turn by the strongest player and a wider one: 0 soft locks, 2 lost positions, 28 won from there; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000325, its fight 9: the strongest player played 19 turns, lost; a player 5 times as wide played 15 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000605, its fight 9: the strongest player played 19 turns, lost; a player 5 times as wide played 20 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001011, its fight 9: the strongest player played 19 turns, lost; a player 5 times as wide played 19 turns, lost; cards drawn past the hand, which the player raised every turn (to 6), was back where it started by the next turn, 4 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000598, its fight 9: the strongest player played 18 turns, lost; a player 5 times as wide played 18 turns, lost; the Model #14's health climbs from 88 to 88 and comes back, 2 times over its last turns; repeat fires this pass, which the player raised every turn (to 5), was back where it started by the next turn, 3 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000850, its fight 9: the strongest player played 18 turns, lost; a player 5 times as wide played 18 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000668, its fight 5: the strongest player played 17 turns, won; a player 5 times as wide played 15 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000871, its fight 9: the strongest player played 17 turns, lost; a player 5 times as wide played 16 turns, lost; the Model #10's health climbs from 64 to 64 and comes back, 2 times over its last turns; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001312, its fight 9: the strongest player played 17 turns, lost; a player 5 times as wide played 15 turns, lost; cards drawn past the hand, which the player raised every turn (to 5), was back where it started by the next turn, 2 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001067, its fight 9: the strongest player played 16 turns, lost; a player 5 times as wide played 17 turns, lost; cards drawn past the hand, which the player raised every turn (to 4), was back where it started by the next turn, 3 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000479, its fight 9: the strongest player played 15 turns, lost; a player 5 times as wide played 15 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000640, its fight 5: the strongest player played 15 turns, won; a player 5 times as wide played 15 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000661, its fight 9: the strongest player played 15 turns, lost; a player 5 times as wide played 14 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000766, its fight 9: the strongest player played 15 turns, lost; a player 5 times as wide played 15 turns, lost; cards drawn past the hand, which the player raised every turn (to 2), was back where it started by the next turn, 2 times: every turn undoes his work; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000801, its fight 9: the strongest player played 15 turns, lost; a player 5 times as wide played 15 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000829, its fight 2: the strongest player played 15 turns, won; a player 5 times as wide played 15 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000899, its fight 9: the strongest player played 15 turns, lost; a player 5 times as wide played 16 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1000983, its fight 2: the strongest player played 15 turns, won; a player 5 times as wide played 15 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001270, its fight 5: the strongest player played 15 turns, won; a player 5 times as wide played 15 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Brand Inspector (act 1, elite), run seed 1001305, its fight 2: the strongest player played 15 turns, lost; a player 5 times as wide played 15 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000241, its fight 9: the strongest player played 14 turns, lost; a player 5 times as wide played 14 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000297, its fight 9: the strongest player played 14 turns, lost; a player 5 times as wide played 13 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000472, its fight 9: the strongest player played 14 turns, lost; a player 5 times as wide played 14 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000549, its fight 9: the strongest player played 14 turns, lost; a player 5 times as wide played 14 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000955, its fight 5: the strongest player played 14 turns, lost; a player 5 times as wide played 14 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001200, its fight 9: the strongest player played 14 turns, lost; a player 5 times as wide played 14 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000024, its fight 5: the strongest player played 13 turns, lost; a player 5 times as wide played 13 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000080, its fight 9: the strongest player played 13 turns, lost; a player 5 times as wide played 13 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000150, its fight 5: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000269, its fight 5: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000374, its fight 5: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000486, its fight 5: the strongest player played 13 turns, lost; a player 5 times as wide played 13 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000724, its fight 5: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1000773, its fight 5: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1000990, its fight 9: the strongest player played 13 turns, lost; a player 5 times as wide played 13 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001060, its fight 5: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001116, its fight 9: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Company Town (act 2, boss), run seed 1001221, its fight 9: the strongest player played 13 turns, lost; a player 5 times as wide played 15 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001326, its fight 5: the strongest player played 13 turns, won; a player 5 times as wide played 13 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Hangman Express (act 1, boss), run seed 1001368, its fight 5: the strongest player played 13 turns, lost; a player 5 times as wide played 13 turns, lost; nothing in its log says why; the player's, not the game's: The Company Town (act 2, boss), run seed 1000570, its fight 9: the strongest player played 14 turns, lost; a player 5 times as wide played 12 turns, lost; nothing in its log says why; the player's, not the game's: The Hangman Express (act 1, boss), run seed 1000871, its fight 5: the strongest player played 13 turns, won; a player 5 times as wide played 10 turns, won; nothing in its log says why; a lost position, not a soft lock: Rustlers in the first-time player's run, seed 1000087, its fight 40: from its turn 2 (the hero at 8 of the 8 health he began it with) the strongest player lost in 3 turns, and a player 5 times as wide lost in 3 turns; from the fight's start the strongest player won in 6 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Hangman Express in the first-time player's run, seed 1000164, its fight 75: from its turn 2 (the hero at 5 of the 7 health he began it with) the strongest player lost in 6 turns, and a player 5 times as wide lost in 6 turns; from the fight's start the strongest player lost in 6 turns, nothing repeating: a lost position; nothing in its log says why"
+    },
+    {
+      "check": "fights.harder-pays",
+      "state": "pass",
+      "examined": 2,
+      "stamp": {
+        "player": "none",
+        "difficulty": "both",
+        "acts": "1-3",
+        "seeds": "none",
+        "mechanicsHash": "870bff60a9e75aaa",
+        "contentHash": "48bbeb8a158dce89",
+        "commit": "720ca058f400",
+        "load": 9.65
+      },
+      "faults": [],
+      "evidence": "The Brand Inspector (act 1): spendable gold 30, relic choices 1, card choices 1; rares expected 0.45; out-pays 3 of 3 plain fights\nThe Drovers (act 3): spendable gold 30, relic choices 1, card choices 1; rares expected 0.45; out-pays 3 of 3 plain fights"
+    },
+    {
+      "check": "fights.safe-wait",
+      "state": "pass",
+      "value": 9,
+      "examined": 82,
+      "stamp": {
+        "player": "greedy (G1), the expert's draft; the waiter searches its turns (T2)",
+        "difficulty": "hard",
+        "acts": "all",
+        "seeds": "dev 0 to 19",
+        "mechanicsHash": "870bff60a9e75aaa",
+        "contentHash": "48bbeb8a158dce89",
+        "commit": "720ca058f400",
+        "load": 9.65
+      },
+      "faults": [],
+      "evidence": "20 Hard runs; the waiter holds back 4 turns; normal fights (56 the plain player won, 2 it lost left out): the plain player loses 6.3 a fight and wins 56; the waiter loses 52.3 and wins 47; waiting 4 turns costs 36.0 in the middle fight (46.0 ±9.3 on average): waiting costs; elite fights (20 the plain player won): the plain player loses 19.6 a fight and wins 20; the waiter loses 81.7 and wins 15; waiting 4 turns costs 42.0 in the middle fight (62.0 ±18.9 on average): waiting costs; boss fights (6 the plain player won, 18 it lost left out): the plain player loses 32.7 a fight and wins 6; the waiter loses 111.8 and wins 1; waiting 4 turns costs 86.0 in the middle fight (79.2 ±24.5 on average): waiting costs"
+    },
+    {
+      "check": "players.growth-use",
+      "state": "pass",
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "870bff60a9e75aaa",
+        "contentHash": "48bbeb8a158dce89",
+        "commit": "720ca058f400",
+        "load": 9.65
+      },
+      "examined": 0,
+      "evidence": "no reading at runs/last-train/lab/growth-use.json: pnpm sim:growth --game last-train --hard --out runs/last-train/lab/growth-use.json (with the measuring player's flags)"
+    },
+    {
+      "check": "players.wins-through",
+      "state": "fail",
+      "value": 0,
+      "examined": 200,
+      "stamp": {
+        "player": "strongest,expert",
+        "difficulty": "hard",
+        "acts": "whole runs",
+        "seeds": "dev from 0, 200 runs an arm",
+        "mechanicsHash": "870bff60a9e75aaa",
+        "contentHash": "48bbeb8a158dce89",
+        "commit": "720ca058f400",
+        "load": 9.65
+      },
+      "faults": [
+        {
+          "code": "players.nobody-wins",
+          "path": "last-train",
+          "message": "the measuring player (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)) wins 0 of 200 runs on Hard with the starter, under the 5 a measure is read on (measure.least-wins): every census, growth, boss and tier reading of this stage compares runs that all lose",
+          "row": "B5.29-wins-through",
+          "fix": "make a strong player win through the acts the game has before acting on any measure: read content.player-cause first; where the player is the cause, widen it (players/search.json); where the game is, tune the pack (its foes' health and hits, the starter, the heals between fights) until the measuring player wins, then read the measures again"
+        }
+      ],
+      "evidence": "the census runs/last-train/lab/census.json: the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1) wins 0 of 200 runs with the starter; a measure is read on 5 or more (measure.least-wins)"
+    }
+  ],
+  "refused": [],
+  "blocking": [
+    "players.wins-through"
+  ]
+}

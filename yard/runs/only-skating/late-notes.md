@@ -425,3 +425,45 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: T4's verifier found the weighing refuses nearly every gift (Act 1 90 of 100, Act 2 56 of 58, Act 3 10 of 10; runs/only-skating/results/T4/r1/p0/verifier.md finding 2): T5 reads why a gift is never worth taking and tunes the gifts or the weighing so a strong player takes some.
 - placed: T5
+
+## LN391
+
+- at: 2026-12-15T14:33:23.477Z
+- by: maintainer
+- rule: players.wins-through still failed at T5's gate after its one fix round (round 3), and its failure leaves the game playable: the measuring player (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)) wins 0 of 200 runs on Hard with the starter, under the 5 a measure is read on (measure.least-wins): every census, growth, boss and tier reading of thi. It was carried here (LN385), not sent round again at T5: take it with this stage's work, or say why it stands.
+- placed: A3
+
+## LN392
+
+- at: 2026-12-15T14:33:23.477Z
+- by: maintainer
+- rule: content.counts-explained still failed at T5's gate after its fix round (round 3, a band): ridden (line.ridden): it stood in 53 fights of 24 runs and showed what it does in 14 (taken away on 261 steps, the step went otherwise in 14 fights): a person plays a run and does not see what it is for. It says: "The longer I hold it, the harder they hit.". It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN393
+
+- at: 2026-12-15T14:33:23.477Z
+- by: maintainer
+- rule: T5 round 3 asked to send the game back to T3 (mechanic): Rules 1, LN350 and LN352: a ride never risks a bail. Promises 3, 8, 9 and 30 show every hit of the foes' turn before the player ends hers, and round 2's priced ends say the result in words. The one hidden move, the Forewarned's, is a cycle of two that a watcher reads. So no in-plan mend puts an unknown at the choice. The plan has to place one: a hidden move picked at random in each act, a bail tha. The game was not sent back (LN384), since T7 had run and would have gone round: it was carried here instead. Take what of it this stage can change, or say why it stands. The owner sends the game back with `pnpm yard back --game only-skating --to T3 --note <his row>`.
+- placed: A1
+
+## LN396
+
+- at: 2026-12-16T00:08:21.815Z
+- by: maintainer
+- rule: content.dud-census still failed at T5's gate after its fix round (round 4, a band): Ask Them takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to -3.44 [-3.87, -3.00] fights a run against a card that is never played (runs won +0.0 points), and -4.75 [-5.61, -3.89] in the deck the census's table drafter grows through the run, not above the line of 0.1 (census.pay-line, proposed: move it in targets.ts); a place costs +1.21 [+0.. It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN397
+
+- at: 2026-12-16T00:08:21.815Z
+- by: maintainer
+- rule: content.pool-seen-census still failed at T5's gate after its fix round (round 4, a advisory): # What a run shows of its pool: only-skating 300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops and picks by the sim's run policy; carried at 0.3 of the top (1.24 revives a run), fights closed at turn 60 (0.07 a run). Ends: won 300. The reference game's number is in brackets: Slay the Spire, middle case, four characters (yard/not. It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: F3
+
+## LN398
+
+- at: 2026-12-16T00:08:21.815Z
+- by: maintainer
+- rule: players.growth-use still failed at T5's gate after its fix round (round 4, a advisory): untrusted: no reading at runs/only-skating/lab/growth-use.json: pnpm sim:growth --game only-skating --hard --out runs/only-skating/lab/growth-use.json (with the measuring player's flags). It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: A6

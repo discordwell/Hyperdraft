@@ -1,0 +1,8 @@
+{
+  "id": "only-skating",
+  "title": "Only Skating",
+  "pack": {
+    "module": "yard/games/only-skating/content/index.ts",
+    "export": "game"
+  }
+}

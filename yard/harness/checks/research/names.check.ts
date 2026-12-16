@@ -16,6 +16,7 @@ const check: Check = {
   gameRows: true,
   level: "data",
   cls: "gate",
+  holds: { stage: true, for: "maker", why: "another work's name or title" },
   stages: ["F6"],
   plants: ["research.listed-name", "research.titled-name"],
   run: (game, ctx) => listVerdict("names", check, ctx, true, game),

@@ -12,7 +12,7 @@
 import type { Amount, CardFace, CardUid, EncSim, EnemyUid, Rarity } from "../../../../packages/core/src/index.ts";
 import { addBlock, defOf, drawCards, emitMech, faceOf, shuffleDiscardIntoDraw, toHandOrDiscard } from "../../../../packages/core/src/index.ts";
 import { part } from "../../content/keys.ts";
-import { bailiffsStanding } from "../state.ts";
+import { bailiffsOnBoard } from "../state.ts";
 import type { LineState } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { cardLineOf } from "./data.ts";
@@ -38,10 +38,13 @@ function addTrick(es: EncSim, s: LineState, uid: CardUid, n: number): void {
   const first = s.tricksThisTurn === 0;
   let adds = n;
   if (data.kind !== null && data.kind === s.spot.kind && s.spot.open) adds += t.spotBonus;
-  if (first && has(es, "shrine_nose")) adds += t.parts.shrineNose;
+  // T5 r3 (LN139, LN297; looker-rules finding 8): Shrine Nose lifted the starter's first plain trick every turn and kept
+  // no place, so the stash's pick of two was one choice in 40 runs of 40; it lifts a first trick of a kind, which the
+  // deck goes out of its way to hold.
+  if (first && data.kind !== null && has(es, "shrine_nose")) adds += t.parts.shrineNose;
   if (first && s.ridden > 0 && has(es, "trench_wheels")) adds += t.parts.trenchWheels;
   if (has(es, "cracked_deck")) adds += giftsYouHold(es) * t.parts.crackedDeck;
-  if (has(es, "hook_bearings") && bailiffsStanding(es) > 0) adds += t.parts.hookBearings;
+  if (has(es, "hook_bearings") && bailiffsOnBoard(es) > 0) adds += t.parts.hookBearings;
   let half = data.half ?? 0;
   if (data.kind === "spin") {
     s.spinsThisTurn += 1;
@@ -142,7 +145,7 @@ export const lineCardOp = {
       case "trick":
         return `+${said(() => "")} to the line`;
       case "windUp":
-        return "if the line holds a spin trick when it lands, it turns a half turn more";
+        return "if the line has a spin trick when it lands, it turns a half turn more";
       case "bailOut":
         return "take half the line out as Block";
       case "scout":
@@ -159,8 +162,8 @@ export const lineCardOp = {
 export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, _face: CardFace): string | null {
   const data = cardLineOf(es.game, defOf(es.game, es.run, card));
   if (data === null) return null;
-  if (s.roped && data.kind === "grind") return "You are Roped: no grinds this turn.";
-  if ((data.acts ?? []).includes("bailOut") && s.tricks.length === 0) return "Your line is empty: there is nothing to take out of it.";
+  if (s.roped && data.kind === "grind") return "you are Roped: no grinds this turn";
+  if ((data.acts ?? []).includes("bailOut") && s.tricks.length === 0) return "your line is empty: there is nothing to take out of it";
   return null;
 }
 
