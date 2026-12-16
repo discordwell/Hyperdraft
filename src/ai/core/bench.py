@@ -53,11 +53,10 @@ its thread (``time.thread_time``), converted to the reference machine (PLAN §4.
 through ``src.ai.core.calibration``. A run's meters share one calibration in
 the run's thread, taken at its first bot call and again once ``RECALIBRATE_MS``
 of the thread's CPU time has passed since, and each call reads through the
-latest one.
-A driver that passes each call's decision kind and turn (``meter.call(seat,
-kind, turn)``, as ``play_port`` does) also gets a seat's whole turn: its ``main``
-calls of one turn summed. The numbers sit under the result's ``timing`` key and
-reach no game, outcome or verdict.
+latest one. A driver that passes each call's decision kind and turn
+(``meter.call(seat, kind, turn)``, as ``play_port`` does) also gets a seat's
+whole turn: its ``main`` calls of one turn summed. The numbers sit under the
+result's ``timing`` key and reach no game, outcome or verdict.
 
 The result of ``run`` is JSON:
 
@@ -130,10 +129,10 @@ class Played:
 
 RECALIBRATE_MS = 250.0
 """A calibration is taken again once this much of its thread's CPU time has passed since the last, so a thread whose
-speed changes is followed within a quarter second of its work. One calibration costs 1.71 ms on the reference machine
-and as many times more as the thread is slower, so the calibrations cost 1-4% of a run's CPU (CORE-4 measured 3% on
-a Cats Hard run whose thread ran 4.6 times slower than the reference machine); they sit outside every call's
-reading."""
+speed changes is followed within a quarter second of its work. A calibration costs 1.71 ms of CPU on the reference
+machine and more, by the thread's own factor, on a slower one, so calibrating costs 0.7% of a run's CPU on a thread
+as fast as the reference machine's and more on a slower one: CORE-4 measured 3% on a Cats Hard run and 3.5-5% on an
+SCP legacy run, both on threads 4-6 times slower. It sits outside every call's reading."""
 
 
 class _Calibration:

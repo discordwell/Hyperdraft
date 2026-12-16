@@ -12,9 +12,11 @@ globals are its own module's dict in ``sys.modules`` is pickled as a reference
 to its code object and that dict, which a table of this process holds, and loads
 as a new function over the same two. Everything the closure holds of one game is
 copied by value with the rest of the game: its cells, defaults, keyword
-defaults, ``__dict__``, and any name, doc or annotations that differ from a
-fresh function's. The function is made with empty cells and filled once it is
-memoized, so a cell that leads back to the function or to the game loads. So the
+defaults and ``__dict__``. The new function takes its name, qualified name and
+doc from its code and a copy of the annotations of the first function the table
+met with that code; a function that holds others has them copied too. The
+function is made with empty cells and filled once it is memoized, so a cell that
+leads back to the function or to the game loads. So the
 copy shares with the original only what every game in the process shares
 (code, classes, module-level functions, module globals), and its closures point
 only into the copy (``closure_census``). Any other function (made by ``exec``
@@ -93,7 +95,8 @@ def _cut() -> None:
 
 # Types whose objects reducer_override leaves to the pickler without looking at
 # them: not an attachment (``_is_attachment`` judged the type), not a class, not
-# a function. Dicts, lists, tuples and every game object are among them.
+# a function. Every game object's class becomes one. (The pickler never asks
+# about dicts, lists, tuples, strings or numbers.)
 _PLAIN_TYPES: set[type] = set()
 
 # The process's table of shared code: (code, module globals, number of cells, the annotations of the first
