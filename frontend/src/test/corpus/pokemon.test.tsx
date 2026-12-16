@@ -94,7 +94,7 @@ const mine = (s: Drawn) => s.state.pending_choice?.player === s.corpus.person ? 
 
 describe('the Pokémon corpus', () => {
   it('holds states to draw', () => {
-    expect(CORPORA.map((c) => c.seed)).toEqual([0, 3]);
+    expect(CORPORA.map((c) => c.seed)).toEqual([3, 6]);
     expect(ALL.length).toBeGreaterThan(40);
   });
 });
