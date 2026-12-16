@@ -100,3 +100,12 @@ the lane's head (6d35bfcb2) on the box at about 0.8 of the Mac's speed a worker:
   slowest run 1,176 s to 557 s; the whole sample 2,007 s to 1,376 s. Where the theory was wrong: the Repo Man's turns
   never reached the bound, a Drovers turn did; the bounded Devil fight ran longer (to turn 10) with its turns cut at
   the bound, yet ended with more health. Set: LIMITS `search.decision-steps` 50,000, in the rung's flags (ade6d06dc).
+- Delve's cause, first start (box, 02:27 CET, my branch at 2aee3541c, a scratch copy of delve's lab, one worker
+  since the bounded chunk replay held the other): the estimate before it printed 3,600 s ("its budget, 1.00
+  thread-hours"); the first pass, 4 chunks, 0.062 thread-hours; the reading written whole after it (verdict open,
+  base 15 and wider 10 of 200 runs). The player won 0 of its first runs where the reading of 2026-12-15 03:34 read
+  61.5%: I stopped the start after 6 chunks (358 s spent) to see whether the bound did it. Delve dev 0 to 5,
+  unbounded with the cap's counter on: 0 of 6 won, no decision over 50,000 steps, 11 s a run. The bound binds nowhere
+  there; the trunk's delve is the harder content (the census's starter wins 7 of 200 there too).
+- The second start (02:38): its estimate printed 3,241.7 s, "its budget, 1.00 thread-hours, less 0.10 thread-hours
+  its earlier starts spent on this content, engine and players" (3,600 less 358.3): one budget over two starts.
