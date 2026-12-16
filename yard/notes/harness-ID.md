@@ -23,3 +23,8 @@ Progress log; the report is the last section once the unit ends.
   the other machine's speed; on the box (0.8) a budgeted chunk's wall time is priced a fifth long, so its wall budget
   is that much more generous. Harmless; said here.
 - LN378 binding: done at the end of item 3 (the cause on a budget is LN378's too), as IB's line with the new tests.
+- Step 2 done. harness/test/lanes-run/id-regate.test.ts (bdf6c86d3) red on the box at the unmended advance.ts: "expected
+  'regated T5: round 1's gate read agai…' not to match /T5 holds at its gate/". Mend (next commit): measuresFirst reads
+  a job's stuck stop only for a start made since the gate was last read again by hand (`starts > 0`); the regate's
+  advance then starts the job, and a start since the regate that sticks holds the stage again. Green with IC's
+  ic-alone.test.ts (2 of 2, box).
