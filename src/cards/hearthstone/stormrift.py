@@ -1201,7 +1201,11 @@ FROST_WISP = make_minion(
 
 
 def void_sprite_deathrattle(obj: GameObject, state: GameState) -> list[Event]:
-    """Deathrattle: Gain 1 Armor. If an enemy minion is damaged, Freeze one."""
+    """Deathrattle: Gain 1 Armor. Freeze a random damaged enemy minion.
+
+    A Deathrattle resolves on either player's turn and asks no one, so the
+    minion is drawn from the state's RNG, as Frost Wisp's is.
+    """
     events = [Event(
         type=EventType.ARMOR_GAIN,
         payload={'player': obj.controller, 'amount': 1},
@@ -1226,7 +1230,7 @@ VOID_SPRITE = make_minion(
     attack=1, health=3,
     mana_cost="{1}",
     subtypes={"Elemental"},
-    text="Taunt. Deathrattle: Gain 1 Armor. If an enemy minion is damaged, Freeze one.",
+    text="Taunt. Deathrattle: Gain 1 Armor. Freeze a random damaged enemy minion.",
     keywords={"taunt"},
     rarity="common",
     deathrattle=void_sprite_deathrattle,
