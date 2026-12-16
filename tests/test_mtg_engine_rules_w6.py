@@ -221,7 +221,8 @@ def test_lightning_helix_at_a_creature_that_leaves_does_nothing():
 
 
 def test_get_lost_at_a_creature_that_leaves_makes_no_maps():
-    """CR 608.2b, as above: its controller creates no Maps."""
+    """CR 608.2b, as above: its controller creates no Maps. A guard: true at
+    the base too, whose second ask found no creature left to offer."""
     from src.engine import Event
     t = _table()
     bear = t.card("src.cards.foundations", "Bear Cub", owner=t.opp)
