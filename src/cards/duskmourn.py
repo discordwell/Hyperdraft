@@ -592,10 +592,39 @@ def dashing_bloodsucker_setup(obj: GameObject, state: GameState) -> list[Interce
 
 
 def doomsday_excruciator_setup(obj: GameObject, state: GameState) -> list[Interceptor]:
-    """At the beginning of your upkeep, draw a card."""
+    """When this creature enters, if it was cast, each player exiles all but
+    the bottom six cards of their library face down. At the beginning of your
+    upkeep, draw a card.
+
+    A library's top is its first object (a draw takes ``objects[0]``), so the
+    bottom six are its last six. Each card exiled is face down
+    (``state.face_down``), so no player sees it; the flag is set as the
+    trigger resolves, before its card moves (the move to exile keeps it).
+
+    It was cast when it enters from the stack, as its spell resolves: the
+    resolution's ZONE_CHANGE names no ``was_cast`` (src/engine/stack.py)."""
+    def was_cast(event: Event, state: GameState, source_obj: GameObject) -> bool:
+        return (event.type == EventType.ZONE_CHANGE
+                and event.payload.get('to_zone_type') == ZoneType.BATTLEFIELD
+                and event.payload.get('object_id') == source_obj.id
+                and event.payload.get('from_zone_type') == ZoneType.STACK)
+
+    def exile_all_but_six(event: Event, state: GameState) -> list[Event]:
+        events = []
+        for player_id in state.players:
+            for card_id in list(state.zones[f"library_{player_id}"].objects)[:-6]:
+                state.objects[card_id].state.face_down = True
+                events.append(Event(
+                    type=EventType.ZONE_CHANGE,
+                    payload={'object_id': card_id, 'from_zone_type': ZoneType.LIBRARY,
+                             'to_zone_type': ZoneType.EXILE, 'face_down': True},
+                    source=obj.id, controller=obj.controller,
+                ))
+        return events
+
     def upkeep_effect(event: Event, state: GameState) -> list[Event]:
         return [Event(type=EventType.DRAW, payload={'player': obj.controller, 'count': 1}, source=obj.id)]
-    return [make_upkeep_trigger(obj, upkeep_effect)]
+    return [make_etb_trigger(obj, exile_all_but_six, was_cast), make_upkeep_trigger(obj, upkeep_effect)]
 
 
 def fanatic_of_the_harrowing_setup(obj: GameObject, state: GameState) -> list[Interceptor]:

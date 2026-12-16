@@ -11,10 +11,14 @@
   one without it (CR 702.28b). The base took all three (MTG-10's findings 1
   to 3); no served seat declared one (the session offers only legal pairs and
   refuses a blocker twice; the legacy bot declared none in 36 seeded games).
+- Doomsday Excruciator (UB), cast, leaves each library its bottom six cards
+  and exiles the rest face down; a bot's fork keeps them face down.
 
 Each test builds a real ``Game`` and reads what a player meets.
 """
 import asyncio
+
+import pytest
 
 from src.cards import ALL_CARDS
 from src.engine import AttackDeclaration, EventType, Game, PlayerAction
@@ -175,3 +179,66 @@ def test_a_creature_with_shadow_blocks_one_with_shadow():
     shade = _creature(game, b, "Shade", 2, 2, "shadow")
 
     assert _blocks(game, b, (shade, raider)) == ([(shade.id, raider.id)], [])
+
+
+# ---------------------------------------------------------------------------
+# Step 4: Doomsday Excruciator's exile is face down, in a bot's fork too
+# ---------------------------------------------------------------------------
+
+def _doomsday_cast():
+    """Doomsday Excruciator (UB) cast and resolved, each library 20 cards and each hand 3."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).parent / "cards" / "mtg"))
+    from mtg_card_kit import Table
+
+    t = Table()
+    for player in (t.you, t.opp):
+        for i in range(20):
+            t.any_card("Island" if i % 2 else "Swamp", ZoneType.LIBRARY, player)
+        for _ in range(3):
+            t.any_card("Forest", ZoneType.HAND, player)
+    t.lands("Swamp", 6)
+    t.cast(t.card("src.cards.duskmourn", "Doomsday Excruciator", ZoneType.HAND))
+    t.resolve()
+    return t
+
+
+def _exiled(game, owner):
+    state = game.state
+    return [state.objects[oid] for oid in state.zones["exile"].objects if state.objects[oid].owner == owner.id]
+
+
+def test_a_fork_after_doomsday_keeps_each_seats_exile_face_down():
+    from src.ai.core.fork import fork
+
+    t = _doomsday_cast()
+    world = fork(t.game)
+
+    for player in (t.you, t.opp):
+        exiled = _exiled(world, player)
+        assert len(exiled) == 14 and all(card.state.face_down for card in exiled)
+        assert len(world.state.zones[f"library_{player.id}"].objects) == 6
+
+
+@pytest.mark.xfail(strict=True, reason=(
+    "src/ai/mtg/port.py's redeal deals the opponent's face-down exiled cards with their hand and library "
+    "(redeal_pools moves cards between the slots) but moves no face_down flag with them: after a redeal "
+    "about half of the opponent's exile is face up and face-down cards sit in their hand and library. "
+    "The port is MTG-11's (src/ai/mtg/*)."))
+def test_a_fork_redealt_for_one_seat_keeps_the_other_seats_exile_face_down():
+    import random
+
+    from src.ai.core.fork import fork
+    from src.ai.mtg.port import PORT
+
+    t = _doomsday_cast()
+    PORT.adopt(t.game, "main")
+    for seed in range(5):
+        world = fork(t.game)
+        PORT.redeal(world, t.you.id, random.Random(seed))
+        exiled = _exiled(world, t.opp)
+        assert len(exiled) == 14 and all(card.state.face_down for card in exiled)
+        hidden = [world.state.objects[oid] for zone in (f"hand_{t.opp.id}", f"library_{t.opp.id}")
+                  for oid in world.state.zones[zone].objects]
+        assert not any(card.state.face_down for card in hidden)
