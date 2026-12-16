@@ -5,10 +5,10 @@ Play now: `pnpm yard play --game beast` serves the copy registered from beast-v0
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 76.8 of 250 agent-hours planned; 97 model runs (not planned); most: T7 31.4 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
+Bill: 78.7 of 250 agent-hours planned; 97 model runs (not planned); most: T7 33.3 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 126 rows; 112 taken, 14 placed, 0 open, 0 red.
+Late notes: 126 rows; 113 taken, 13 placed, 0 open, 0 red.
 Lanes: gameplay free, graphics held by T7, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -20,7 +20,7 @@ Lanes: gameplay free, graphics held by T7, words free, harness not made yet.
 | T3 | done, passed | 5 | revise |  |  |  | - Report written: run/results/T3/r5/p0/revise.md. Late notes at the last read: LN6 to LN208 (94 rows |
 | T4 | done, passed | 2 | following |  |  |  | - Report written: results/T4/r2/p0/verifier.md (16 findings; finding 1 the gate with the say's alter |
 | T5 | done, listed | 9 | look-fix |  |  | carried fights.safe-wait to A6, content.pool-seen-census to F3, players.growth-use to A6 | - Lane tree clean at b7bf2483c; no process left running. |
-| T7 | running | 11 | premise |  |  | carried screen.glyphs to G2, screen.hand-veiled to G2, screen.installed-card-seen to G2, screen.words-at-rest-fight to G2, art.screens to G1 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
+| T7 | gating | 11 | premise | 1.9 h | the machine: its end was refused by the machine, not by its work | carried screen.glyphs to G2, screen.hand-veiled to G2, screen.installed-card-seen to G2, screen.words-at-rest-fight to G2, art.screens to G1 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
@@ -61,7 +61,7 @@ Lanes: gameplay free, graphics held by T7, words free, harness not made yet.
 - T7 carried screen.words-at-rest-fight (gate, round 10) to G2 as late note LN402: a block of 5 words: A Prize Nobody Asked For
 - T7 carried art.screens (band, round 10) to G1 as late note LN403: figure band 20.2% edges, over the accepted screens' 12.1% at 1024 wide: 12.5 points where the figures stand (rows 430 to 709), 7.6 under their feet (rows 709 to
 
-## Open asks: 40 to the harness, 12 a stage must close, 12 with no stage named, 2 to the owner
+## Open asks: 42 to the harness, 12 a stage must close, 13 with no stage named, 2 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
@@ -108,6 +108,8 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-standin-wide (to harness, about yard/packages/shell/src/stage/fallback.tsx): The 2D stage's markup fallback (packages/shell/src/stage/fallback.tsx Figure, the stage a frozen page and a first frame 
 - T7-continue-won (to harness, about yard/packages/shell/src/app/Title.tsx): After a won run the cover's main control is CONTINUE ('Go back to your saved run, where you left it'). It replays the act's c
 - T7-map-skipped (to harness, about yard/packages/shell/src/app/App.tsx): A stop with one way on goes straight into the next page (core days.ts, LN379 allows the stretch), and nothing says where the run
+- T7-lane-behind (to harness, about yard/harness/run/stage.ts): A stage that builds beside another lane works on the trunk as it stood when its round began, and takes the trunk into its lane only at its
+- T7-loop-carried (to harness, about yard/loops/gfx.ts): LN385 carries a red gate check that leaves the game playable to the stage that owns it, but the stage's end runs the lane's loop itself and holds
 
 A stage must close (each blocks that stage's end):
 - T5-walked-hard (to gameplay, for A4, about yard/games/beast/content/fights.ts): A walked-past Hard room sets a flag that says what was in it 'climbs the stairs ahead of you to the front gate', which t
@@ -136,3 +138,4 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - T7-one-way-rests (to gameplay, about yard/games/beast/content/map.ts): Row 11 of the act's map deals four Rest rooms that each lead only to the boss, so the plan draws one option as four choices ('Go 
 - T7-plays-itself (to gameplay, about docs/yard/beast/mechanic/synthesis.md): Data for LN170 and LN176, read by mouse on the slice (T7 r10 p1 looker-rules 11, looker-first-timer 12 and 16): no card cost
 - T7-cold-words (to gameplay, about yard/games/beast/content/index.ts): Words a first-timer met cold in a whole act (T7 r10 p1 looker-first-timer 11): 'big noise' (Air Horn) never appears as a count on 
+- T7-example-stale (to gameplay, about docs/yard/beast/mechanic/synthesis.md): The mechanic's worked example (docs/yard/beast/mechanic/synthesis.md section 11, 'under round 5's cards') no longer plays o

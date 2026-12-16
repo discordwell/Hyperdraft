@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T7"
   },
-  "at": "2026-12-16T00:21:19.181Z",
+  "at": "2026-12-16T03:55:47.915Z",
   "machine": {
     "mechanicsHash": "f0a04d5706c7c3d1",
     "contentHash": "3a04fda60f285b64",
-    "commit": "fcf7962c52c1",
-    "load": 19.71
+    "commit": "f3deca3bf35a",
+    "load": 21.21
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
@@ -115,8 +115,7 @@
     "screen.truth": "gate",
     "screen.words-at-rest": "advisory",
     "screen.words-at-rest-fight": "gate",
-    "words.cold-read-list": "advisory",
-    "run.stage-end": "gate"
+    "words.cold-read-list": "advisory"
   },
   "holds": {
     "art.screens": false,
@@ -147,8 +146,7 @@
     "screen.truth": false,
     "screen.words-at-rest": false,
     "screen.words-at-rest-fight": false,
-    "words.cold-read-list": false,
-    "run.stage-end": true
+    "words.cold-read-list": false
   },
   "verdicts": [
     {
@@ -163,8 +161,8 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [
         {
@@ -310,56 +308,84 @@
         {
           "code": "art.screens",
           "path": "run-1024x768.png",
-          "message": "figure band 13.6% edges, over the accepted screens' 12.1% at 1024 wide",
+          "message": "figure band 13.5% edges, over the accepted screens' 12.1% at 1024 wide",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "run-1280x720.png",
-          "message": "figure band 12.6% edges, over the accepted screens' 11.4% at 1280 wide",
+          "message": "figure band 12.9% edges, over the accepted screens' 11.4% at 1280 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "run-1440x900.png",
+          "message": "figure band 11.7% edges, over the accepted screens' 11.2% at 1440 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "run-1920x1080.png",
+          "message": "figure band 11.0% edges, over the accepted screens' 10.5% at 1920 wide",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.screens",
+          "path": "run-2560x1440.png",
+          "message": "figure band 10.9% edges, over the accepted screens' 10.7% at 2560 wide",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.scenes",
           "path": "scenes/intro-1-1024x768.png",
-          "message": "holds 3.58 hues, under 4.48, the least of the picked style's own kept scenes",
+          "message": "holds 3.68 hues, under 4.48, the least of the picked style's own kept scenes",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.scenes",
           "path": "scenes/intro-1-1280x720.png",
-          "message": "holds 3.25 hues, under 4.48, the least of the picked style's own kept scenes",
+          "message": "holds 3.45 hues, under 4.48, the least of the picked style's own kept scenes",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.scenes",
           "path": "scenes/intro-1-1440x900.png",
-          "message": "holds 3.42 hues, under 4.48, the least of the picked style's own kept scenes",
+          "message": "holds 3.70 hues, under 4.48, the least of the picked style's own kept scenes",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.scenes",
           "path": "scenes/intro-1-1920x1080.png",
-          "message": "holds 3.42 hues, under 4.48, the least of the picked style's own kept scenes",
+          "message": "holds 3.69 hues, under 4.48, the least of the picked style's own kept scenes",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.scenes",
           "path": "scenes/intro-1-2560x1440.png",
-          "message": "holds 3.41 hues, under 4.48, the least of the picked style's own kept scenes",
+          "message": "holds 3.67 hues, under 4.48, the least of the picked style's own kept scenes",
+          "row": "L57",
+          "fix": null
+        },
+        {
+          "code": "art.scenes",
+          "path": "scenes/intro-2-1024x768.png",
+          "message": "holds 4.34 hues, under 4.48, the least of the picked style's own kept scenes",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.scenes",
           "path": "scenes/intro-3-1024x768.png",
-          "message": "holds 3.94 hues, under 4.48, the least of the picked style's own kept scenes",
+          "message": "holds 3.92 hues, under 4.48, the least of the picked style's own kept scenes",
           "row": "L57",
           "fix": null
         },
@@ -373,26 +399,26 @@
         {
           "code": "art.scenes",
           "path": "scenes/intro-3-1440x900.png",
-          "message": "holds 3.93 hues, under 4.48, the least of the picked style's own kept scenes",
+          "message": "holds 3.97 hues, under 4.48, the least of the picked style's own kept scenes",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.scenes",
           "path": "scenes/intro-3-1920x1080.png",
-          "message": "holds 3.93 hues, under 4.48, the least of the picked style's own kept scenes",
+          "message": "holds 3.95 hues, under 4.48, the least of the picked style's own kept scenes",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.scenes",
           "path": "scenes/intro-3-2560x1440.png",
-          "message": "holds 3.93 hues, under 4.48, the least of the picked style's own kept scenes",
+          "message": "holds 3.95 hues, under 4.48, the least of the picked style's own kept scenes",
           "row": "L57",
           "fix": null
         }
       ],
-      "evidence": "beast's composed screens (final/gloss/screens)\npictures: 45 in the batch\nreferences: docs/yard/beast/style/references.json (the game's, named by its manifest's art)\nscreens: 25 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%), strong colour at least 28.1% (the picked style's own kept screens); 22 of 25 out: fail\n  boss-1024x768.png: 5.15 hues, figure band 20.2% at 1024 wide (line 12.1%), strong colour 32.2%\n  boss-1280x720.png: 4.10 hues, figure band 19.6% at 1280 wide (line 11.4%), strong colour 29.6%\n  boss-1440x900.png: 4.57 hues, figure band 16.6% at 1440 wide (line 11.2%), strong colour 36.5%\n  boss-1920x1080.png: 4.52 hues, figure band 15.9% at 1920 wide (line 10.5%), strong colour 33.0%\n  boss-2560x1440.png: 4.52 hues, figure band 15.8% at 2560 wide (line 10.7%), strong colour 32.9%\n  caged-1024x768.png: 5.41 hues, figure band 21.9% at 1024 wide (line 12.1%), strong colour 32.2%\n  caged-1280x720.png: 4.54 hues, figure band 21.8% at 1280 wide (line 11.4%), strong colour 30.2%\n  caged-1440x900.png: 5.03 hues, figure band 20.1% at 1440 wide (line 11.2%), strong colour 37.4%\n  caged-1920x1080.png: 5.00 hues, figure band 18.7% at 1920 wide (line 10.5%), strong colour 33.7%\n  caged-2560x1440.png: 4.99 hues, figure band 18.7% at 2560 wide (line 10.7%), strong colour 33.6%\n  cells-1024x768.png: 5.44 hues, figure band 21.2% at 1024 wide (line 12.1%), strong colour 33.1%\n  cells-1280x720.png: 4.60 hues, figure band 19.4% at 1280 wide (line 11.4%), strong colour 31.3%\n  cells-1440x900.png: 5.04 hues, figure band 19.0% at 1440 wide (line 11.2%), strong colour 38.4%\n  cells-1920x1080.png: 4.99 hues, figure band 17.3% at 1920 wide (line 10.5%), strong colour 34.6%\n  cells-2560x1440.png: 5.01 hues, figure band 17.2% at 2560 wide (line 10.7%), strong colour 34.5%\n  eyes-1024x768.png: 5.09 hues, figure band 16.3% at 1024 wide (line 12.1%), strong colour 34.7%\n  eyes-1280x720.png: 3.93 hues, figure band 14.3% at 1280 wide (line 11.4%), strong colour 32.2%\n  eyes-1440x900.png: 4.67 hues, figure band 14.2% at 1440 wide (line 11.2%), strong colour 41.0%\n  eyes-1920x1080.png: 4.61 hues, figure band 13.1% at 1920 wide (line 10.5%), strong colour 37.2%\n  eyes-2560x1440.png: 4.65 hues, figure band 12.9% at 2560 wide (line 10.7%), strong colour 37.3%\n  run-1024x768.png: 4.54 hues, figure band 13.6% at 1024 wide (line 12.1%), strong colour 28.6%\n  run-1280x720.png: 4.90 hues, figure band 12.6% at 1280 wide (line 11.4%), strong colour 33.2%\n  run-1440x900.png: 4.87 hues, figure band 10.6% at 1440 wide (line 11.2%), strong colour 36.8%\n  run-1920x1080.png: 4.85 hues, figure band 10.2% at 1920 wide (line 10.5%), strong colour 32.6%\n  run-2560x1440.png: 4.85 hues, figure band 10.4% at 2560 wide (line 10.7%), strong colour 32.6%\nscenes: 20 scenes, hues at least 4.48 (the least of the picked style's own kept scenes), figure band at most the busiest accepted scene's at the same width (2560 wide 27.8%, 1920 wide 27.5%, 1440 wide 26.7%, 1280 wide 25.4%, 1024 wide 22.2%); 10 of 20 out: fail\n  scenes/act1-close-1024x768.png: 5.21 hues, figure band 21.3% at 1024 wide, strong colour 37.5%\n  scenes/act1-close-1280x720.png: 5.23 hues, figure band 20.4% at 1280 wide, strong colour 36.4%\n  scenes/act1-close-1440x900.png: 5.24 hues, figure band 20.8% at 1440 wide, strong colour 40.6%\n  scenes/act1-close-1920x1080.png: 5.27 hues, figure band 18.7% at 1920 wide, strong colour 36.4%\n  scenes/act1-close-2560x1440.png: 5.26 hues, figure band 18.9% at 2560 wide, strong colour 36.2%\n  scenes/intro-1-1024x768.png: 3.58 hues, figure band 15.6% at 1024 wide, strong colour 42.9%\n  scenes/intro-1-1280x720.png: 3.25 hues, figure band 15.9% at 1280 wide, strong colour 39.8%\n  scenes/intro-1-1440x900.png: 3.42 hues, figure band 14.7% at 1440 wide, strong colour 46.8%\n  scenes/intro-1-1920x1080.png: 3.42 hues, figure band 14.4% at 1920 wide, strong colour 42.0%\n  scenes/intro-1-2560x1440.png: 3.41 hues, figure band 14.5% at 2560 wide, strong colour 41.9%\n  scenes/intro-2-1024x768.png: 4.58 hues, figure band 10.7% at 1024 wide, strong colour 48.0%\n  scenes/intro-2-1280x720.png: 4.82 hues, figure band 12.0% at 1280 wide, strong colour 43.1%\n  scenes/intro-2-1440x900.png: 4.72 hues, figure band 10.9% at 1440 wide, strong colour 50.9%\n  scenes/intro-2-1920x1080.png: 4.71 hues, figure band 11.1% at 1920 wide, strong colour 45.6%\n  scenes/intro-2-2560x1440.png: 4.70 hues, figure band 11.1% at 2560 wide, strong colour 45.5%\n  scenes/intro-3-1024x768.png: 3.94 hues, figure band 12.0% at 1024 wide, strong colour 35.8%\n  scenes/intro-3-1280x720.png: 3.90 hues, figure band 12.0% at 1280 wide, strong colour 34.1%\n  scenes/intro-3-1440x900.png: 3.93 hues, figure band 12.0% at 1440 wide, strong colour 38.9%\n  scenes/intro-3-1920x1080.png: 3.93 hues, figure band 11.2% at 1920 wide, strong colour 34.9%\n  scenes/intro-3-2560x1440.png: 3.93 hues, figure band 11.3% at 2560 wide, strong colour 35.0%"
+      "evidence": "beast's composed screens (final/gloss/screens)\npictures: 45 in the batch\nreferences: docs/yard/beast/style/references.json (the game's, named by its manifest's art)\nscreens: 25 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%), strong colour at least 28.1% (the picked style's own kept screens); 25 of 25 out: fail\n  boss-1024x768.png: 5.15 hues, figure band 20.2% at 1024 wide (line 12.1%), strong colour 32.2%\n  boss-1280x720.png: 4.10 hues, figure band 19.6% at 1280 wide (line 11.4%), strong colour 29.6%\n  boss-1440x900.png: 4.57 hues, figure band 16.6% at 1440 wide (line 11.2%), strong colour 36.5%\n  boss-1920x1080.png: 4.52 hues, figure band 15.9% at 1920 wide (line 10.5%), strong colour 33.0%\n  boss-2560x1440.png: 4.52 hues, figure band 15.8% at 2560 wide (line 10.7%), strong colour 32.9%\n  caged-1024x768.png: 5.41 hues, figure band 21.9% at 1024 wide (line 12.1%), strong colour 32.2%\n  caged-1280x720.png: 4.54 hues, figure band 21.8% at 1280 wide (line 11.4%), strong colour 30.2%\n  caged-1440x900.png: 5.03 hues, figure band 20.1% at 1440 wide (line 11.2%), strong colour 37.4%\n  caged-1920x1080.png: 5.00 hues, figure band 18.7% at 1920 wide (line 10.5%), strong colour 33.7%\n  caged-2560x1440.png: 4.99 hues, figure band 18.7% at 2560 wide (line 10.7%), strong colour 33.6%\n  cells-1024x768.png: 5.44 hues, figure band 21.2% at 1024 wide (line 12.1%), strong colour 33.1%\n  cells-1280x720.png: 4.60 hues, figure band 19.4% at 1280 wide (line 11.4%), strong colour 31.3%\n  cells-1440x900.png: 5.04 hues, figure band 19.0% at 1440 wide (line 11.2%), strong colour 38.4%\n  cells-1920x1080.png: 4.99 hues, figure band 17.3% at 1920 wide (line 10.5%), strong colour 34.6%\n  cells-2560x1440.png: 5.01 hues, figure band 17.2% at 2560 wide (line 10.7%), strong colour 34.5%\n  eyes-1024x768.png: 5.09 hues, figure band 16.3% at 1024 wide (line 12.1%), strong colour 34.7%\n  eyes-1280x720.png: 3.93 hues, figure band 14.3% at 1280 wide (line 11.4%), strong colour 32.2%\n  eyes-1440x900.png: 4.67 hues, figure band 14.2% at 1440 wide (line 11.2%), strong colour 41.0%\n  eyes-1920x1080.png: 4.61 hues, figure band 13.1% at 1920 wide (line 10.5%), strong colour 37.2%\n  eyes-2560x1440.png: 4.65 hues, figure band 12.9% at 2560 wide (line 10.7%), strong colour 37.3%\n  run-1024x768.png: 4.51 hues, figure band 13.5% at 1024 wide (line 12.1%), strong colour 28.3%\n  run-1280x720.png: 4.84 hues, figure band 12.9% at 1280 wide (line 11.4%), strong colour 33.2%\n  run-1440x900.png: 4.86 hues, figure band 11.7% at 1440 wide (line 11.2%), strong colour 37.0%\n  run-1920x1080.png: 4.85 hues, figure band 11.0% at 1920 wide (line 10.5%), strong colour 32.7%\n  run-2560x1440.png: 4.79 hues, figure band 10.9% at 2560 wide (line 10.7%), strong colour 32.6%\nscenes: 20 scenes, hues at least 4.48 (the least of the picked style's own kept scenes), figure band at most the busiest accepted scene's at the same width (2560 wide 27.8%, 1920 wide 27.5%, 1440 wide 26.7%, 1280 wide 25.4%, 1024 wide 22.2%); 11 of 20 out: fail\n  scenes/act1-close-1024x768.png: 5.23 hues, figure band 21.3% at 1024 wide, strong colour 37.5%\n  scenes/act1-close-1280x720.png: 5.25 hues, figure band 20.4% at 1280 wide, strong colour 36.4%\n  scenes/act1-close-1440x900.png: 5.25 hues, figure band 20.8% at 1440 wide, strong colour 40.6%\n  scenes/act1-close-1920x1080.png: 5.30 hues, figure band 18.7% at 1920 wide, strong colour 36.4%\n  scenes/act1-close-2560x1440.png: 5.27 hues, figure band 18.9% at 2560 wide, strong colour 36.2%\n  scenes/intro-1-1024x768.png: 3.68 hues, figure band 17.4% at 1024 wide, strong colour 45.1%\n  scenes/intro-1-1280x720.png: 3.45 hues, figure band 16.7% at 1280 wide, strong colour 46.8%\n  scenes/intro-1-1440x900.png: 3.70 hues, figure band 16.7% at 1440 wide, strong colour 51.6%\n  scenes/intro-1-1920x1080.png: 3.69 hues, figure band 15.6% at 1920 wide, strong colour 46.4%\n  scenes/intro-1-2560x1440.png: 3.67 hues, figure band 15.8% at 2560 wide, strong colour 46.3%\n  scenes/intro-2-1024x768.png: 4.34 hues, figure band 12.4% at 1024 wide, strong colour 56.1%\n  scenes/intro-2-1280x720.png: 4.68 hues, figure band 12.6% at 1280 wide, strong colour 51.0%\n  scenes/intro-2-1440x900.png: 4.59 hues, figure band 12.0% at 1440 wide, strong colour 58.5%\n  scenes/intro-2-1920x1080.png: 4.56 hues, figure band 11.3% at 1920 wide, strong colour 52.5%\n  scenes/intro-2-2560x1440.png: 4.55 hues, figure band 11.3% at 2560 wide, strong colour 52.4%\n  scenes/intro-3-1024x768.png: 3.92 hues, figure band 12.8% at 1024 wide, strong colour 40.7%\n  scenes/intro-3-1280x720.png: 3.90 hues, figure band 12.8% at 1280 wide, strong colour 38.8%\n  scenes/intro-3-1440x900.png: 3.97 hues, figure band 12.4% at 1440 wide, strong colour 43.3%\n  scenes/intro-3-1920x1080.png: 3.95 hues, figure band 11.2% at 1920 wide, strong colour 38.9%\n  scenes/intro-3-2560x1440.png: 3.95 hues, figure band 11.3% at 2560 wide, strong colour 38.9%"
     },
     {
       "check": "content.card-words",
@@ -406,8 +432,8 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
       "evidence": "108 card faces read (every card at tiers 0 to 1); the longest 31 words; 0 over 40"
@@ -423,8 +449,8 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
       "evidence": "1 sources (1 of the bible's credit lines, 0 beds), read on the game's credits page"
@@ -432,7 +458,7 @@
     {
       "check": "page.every-card-renders",
       "state": "pass",
-      "examined": 25920,
+      "examined": 25931,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -440,11 +466,11 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
-      "evidence": "25920 pages: 54 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
+      "evidence": "25931 pages: 54 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
     },
     {
       "check": "page.look-alike",
@@ -457,8 +483,8 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "entries": [],
       "evidence": "54 card kinds read from the engine's words, 47 played by the chassis's own play; 54 card kinds drawn, 47 with their place once the turn has ended; no look-alike pair"
@@ -466,7 +492,7 @@
     {
       "check": "page.says-true",
       "state": "pass",
-      "examined": 59887,
+      "examined": 59923,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -474,16 +500,16 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
-      "evidence": "25920 pages: 54 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 59887 claims read, 59887 held to the engine's step, 0 not, 0 unread"
+      "evidence": "25931 pages: 54 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 59923 claims read, 59923 held to the engine's step, 0 not, 0 unread"
     },
     {
       "check": "research.entries-list",
       "state": "pass",
-      "examined": 6069,
+      "examined": 6057,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -491,15 +517,15 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
-      "evidence": "6069 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 109 entries of docs/yard/beast/research: no hit"
+      "evidence": "6057 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 109 entries of docs/yard/beast/research: no hit"
     },
     {
       "check": "research.names-list",
       "state": "pass",
-      "examined": 6450,
+      "examined": 6438,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -507,8 +533,8 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "entries": [
         {
@@ -536,12 +562,12 @@
           "path": "yard/games/beast/client/skin.tsx:198: Quiet is the title \"The Quiet\" (SCP-8178; the SCP Wiki, the pages SCP Series 1 - SCP Foundation, SCP Series 2 - SCP Foundation, SCP Series 3 - SCP Foundation, SCP Series 4 - SCP Foundation, SCP Series 5 - SCP Foundation, SCP Series 6 - SCP Foundation, SCP Series 7 - SCP Foundation, SCP Series 8 - SCP Foundation, SCP Series 9 - SCP Foundation, SCP Series 10 - SCP Foundation, Joke SCPs - SCP Foundation, read 2026-12-10)"
         }
       ],
-      "evidence": "6069 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 324 rows of docs/yard/beast/research: 1 hit; 381 names from yard/games/beast/game.json, yard/games/beast/bible/story.ts, yard/games/beast/content/index.ts, yard/games/beast/client, held to 10425 titles of docs/yard/beast/research: 7 hits"
+      "evidence": "6057 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 324 rows of docs/yard/beast/research: 1 hit; 381 names from yard/games/beast/game.json, yard/games/beast/bible/story.ts, yard/games/beast/content/index.ts, yard/games/beast/client, held to 10425 titles of docs/yard/beast/research: 7 hits"
     },
     {
       "check": "screen.clipping",
       "state": "pass",
-      "examined": 535,
+      "examined": 590,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -549,16 +575,16 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 00db34d391a4, walker 5ea324032f2a; no fault; 35 pages drawn with Names on read too"
+      "evidence": "590 pages (118 frames at 5 sizes), client build d643edb42308, walker 5ea324032f2a; no fault; 35 pages drawn with Names on read too"
     },
     {
       "check": "screen.covered",
       "state": "pass",
-      "examined": 535,
+      "examined": 590,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -566,16 +592,16 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "entries": [],
-      "evidence": "535 pages, client build 00db34d391a4, walker 5ea324032f2a; no control under another (advisory: a list, it blocks nothing)"
+      "evidence": "590 pages, client build d643edb42308, walker 5ea324032f2a; no control under another (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.dress",
       "state": "pass",
-      "examined": 535,
+      "examined": 590,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -583,16 +609,16 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 00db34d391a4, walker 5ea324032f2a; no fault; 535 pages drawn on the shell: 4765 dress parts and 995 lines said over a stage read; 0 pages of a game's own client, which has no frame"
+      "evidence": "590 pages (118 frames at 5 sizes), client build d643edb42308, walker 5ea324032f2a; no fault; 590 pages drawn on the shell: 5295 dress parts and 1075 lines said over a stage read; 0 pages of a game's own client, which has no frame"
     },
     {
       "check": "screen.figure-size",
       "state": "pass",
-      "examined": 370,
+      "examined": 410,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -600,16 +626,16 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 00db34d391a4, walker 5ea324032f2a; no fault; 370 fight pages read; the least tallest figure stands 36.7% of its screen's height (the line 20.8%)"
+      "evidence": "590 pages (118 frames at 5 sizes), client build d643edb42308, walker 5ea324032f2a; no fault; 410 fight pages read; the least tallest figure stands 36.7% of its screen's height (the line 20.8%)"
     },
     {
       "check": "screen.glyphs",
       "state": "fail",
-      "examined": 535,
+      "examined": 590,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -617,8 +643,8 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [
         {
@@ -657,12 +683,12 @@
           "fix": "draw a glyph and a number; put the sentence behind a hover"
         }
       ],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 00db34d391a4, walker 5ea324032f2a; 5 faults on 5 pages; 1060 intent chips and 20 status chips read"
+      "evidence": "590 pages (118 frames at 5 sizes), client build d643edb42308, walker 5ea324032f2a; 5 faults on 5 pages; 1155 intent chips and 45 status chips read"
     },
     {
       "check": "screen.hand-veiled",
       "state": "fail",
-      "examined": 535,
+      "examined": 590,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -670,8 +696,8 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [
         {
@@ -684,17 +710,24 @@
         {
           "code": "screen.hand-veiled",
           "path": "pick-hundred @1024x768",
-          "message": "card DuckGain 5 Block. Calm the cag shows 25% of itself on a play turn, under the floor of 30% (under <div in band>, <div in band>, <div in band>)",
+          "message": "card DuckGain 5 Block. Calm the cag shows 7% of itself on a play turn, under the floor of 30% (under <div in band>, <div in band>, <div in band>)",
+          "row": "L100",
+          "fix": "draw nothing over the cards in reach, or a veil that leaves them readable"
+        },
+        {
+          "code": "screen.hand-veiled",
+          "path": "pick-hundred @1280x720",
+          "message": "card A Hundred DaysShut the thing i shows 0% of itself on a play turn, under the floor of 30% (under <div in band>, <div in band>, <div in band>)",
           "row": "L100",
           "fix": "draw nothing over the cards in reach, or a veil that leaves them readable"
         }
       ],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 00db34d391a4, walker 5ea324032f2a; 2 faults on 1 pages; 25 cards in reach read under a pending choice, the least shown 1; 1540 cards in reach read on a play turn, the least shown 0"
+      "evidence": "590 pages (118 frames at 5 sizes), client build d643edb42308, walker 5ea324032f2a; 3 faults on 2 pages; 25 cards in reach read under a pending choice, the least shown 0.899; 1645 cards in reach read on a play turn, the least shown 0"
     },
     {
       "check": "screen.harder-way",
       "state": "pass",
-      "examined": 50,
+      "examined": 45,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -702,16 +735,16 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 00db34d391a4, walker 5ea324032f2a; no fault; 50 pages offer ways on; a harder way on 10 of them"
+      "evidence": "590 pages (118 frames at 5 sizes), client build d643edb42308, walker 5ea324032f2a; no fault; 45 pages offer ways on; a harder way on 10 of them"
     },
     {
       "check": "screen.installed-card-seen",
       "state": "fail",
-      "examined": 240,
+      "examined": 335,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -719,8 +752,8 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [
         {
@@ -1319,7 +1352,7 @@
           "fix": "draw every card the state stands on the board where the state places it: in the zone the place names (data-card-zone, \"car:3\"), shown, inside the window, as the stage draws the board"
         }
       ],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 00db34d391a4, walker 5ea324032f2a; 85 faults on 85 pages; 420 fight pages state where their cards are; 240 cards stand on a board"
+      "evidence": "590 pages (118 frames at 5 sizes), client build d643edb42308, walker 5ea324032f2a; 85 faults on 85 pages; 470 fight pages state where their cards are; 335 cards stand on a board"
     },
     {
       "check": "screen.intro-pictured",
@@ -1332,11 +1365,11 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 00db34d391a4, walker 5ea324032f2a; no fault; the intro: 3 screens; words a screen 1: 34, 2: 19, 3: 17"
+      "evidence": "590 pages (118 frames at 5 sizes), client build d643edb42308, walker 5ea324032f2a; no fault; the intro: 3 screens; words a screen 1: 28, 2: 19, 3: 14"
     },
     {
       "check": "screen.map-shows-ahead",
@@ -1349,16 +1382,16 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 00db34d391a4, walker 5ea324032f2a; no fault; 55 run pages declare the act's map; 1180 stops ahead read, 220 of them hidden on purpose (shown as unknown)"
+      "evidence": "590 pages (118 frames at 5 sizes), client build d643edb42308, walker 5ea324032f2a; no fault; 55 run pages declare the act's map; 1190 stops ahead read, 215 of them hidden on purpose (shown as unknown)"
     },
     {
       "check": "screen.money-always-shown",
       "state": "pass",
-      "examined": 505,
+      "examined": 555,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -1366,16 +1399,16 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 00db34d391a4, walker 5ea324032f2a; no fault; 505 pages of a run hold money"
+      "evidence": "590 pages (118 frames at 5 sizes), client build d643edb42308, walker 5ea324032f2a; no fault; 555 pages of a run hold money"
     },
     {
       "check": "screen.pending-choice",
       "state": "pass",
-      "examined": 535,
+      "examined": 590,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -1383,11 +1416,11 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 00db34d391a4, walker 5ea324032f2a; no fault; 5 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (420), Hello, Everybody!2 (Hello, Everybody!) (5), Take a card out, for 15 (Take a card out: 15 prize money) (5), The Old Padlock, for 50 (The Old Padlock: 50 prize money) (5)"
+      "evidence": "590 pages (118 frames at 5 sizes), client build d643edb42308, walker 5ea324032f2a; no fault; 5 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (470), Hello, Everybody!2 (Hello, Everybody!) (5), Take a card out, for 15 (Take a card out: 15 prize money) (5), The Bullhorn, for 50 (The Bullhorn: 50 prize money) (5), The Padded Cage, for 50 (The Padded Cage: 50 prize money) (5)"
     },
     {
       "check": "screen.resize-sweep",
@@ -1400,16 +1433,16 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
-      "evidence": "7 screens, 3219 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-16T00:18:37.104Z, client build 00db34d391a4; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
+      "evidence": "7 screens, 6753 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-16T03:15:33.472Z, client build d643edb42308; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
     },
     {
       "check": "screen.scene-shown",
       "state": "pass",
-      "examined": 35,
+      "examined": 45,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -1417,16 +1450,16 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 00db34d391a4, walker 5ea324032f2a; no fault; 4 scenes declared by row and at the acts' seams; 35 pages play one, 35 of them draw it"
+      "evidence": "590 pages (118 frames at 5 sizes), client build d643edb42308, walker 5ea324032f2a; no fault; 4 scenes declared by row and at the acts' seams; 45 pages play one, 45 of them draw it"
     },
     {
       "check": "screen.text-contrast",
       "state": "pass",
-      "examined": 535,
+      "examined": 590,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -1434,16 +1467,16 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 00db34d391a4, walker 5ea324032f2a; no fault; the faintest text 2.71:1 (\"2\", run-1a @1024x768) against a floor of 2.5:1; 3862 of 28658 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture); 15 faint runs drawn under a layer, not held to the floor: \"1\" under <path in fight> (marks @1024x768); \"1\" under <path in fight> (marks @1280x720); \"1\" under <path in fight> (marks @1440x900); ..."
+      "evidence": "590 pages (118 frames at 5 sizes), client build d643edb42308, walker 5ea324032f2a; no fault; the faintest text 2.71:1 (\"1\", run-1a @1024x768) against a floor of 2.5:1; 4301 of 31070 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture); 15 faint runs drawn under a layer, not held to the floor: \"1\" under <path in fight> (marks @1024x768); \"1\" under <path in fight> (marks @1280x720); \"1\" under <path in fight> (marks @1440x900); ..."
     },
     {
       "check": "screen.text-size",
       "state": "pass",
-      "examined": 535,
+      "examined": 590,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -1451,16 +1484,16 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 00db34d391a4, walker 5ea324032f2a; no fault; the smallest text by size: 1024x768 9 px (floor 8), 1280x720 10.09 px (floor 7.5), 1440x900 10.76 px (floor 8), 1920x1080 12.92 px (floor 9.5), 2560x1440 17.22 px (floor 13); with Names on (35 pages): 1024x768 10.79 px, 1280x720 10.12 px, 1440x900 10.79 px, 1920x1080 12.95 px, 2560x1440 17.27 px"
+      "evidence": "590 pages (118 frames at 5 sizes), client build d643edb42308, walker 5ea324032f2a; no fault; the smallest text by size: 1024x768 8.83 px (floor 8), 1280x720 8.28 px (floor 7.5), 1440x900 8.83 px (floor 8), 1920x1080 10.59 px (floor 9.5), 2560x1440 14.12 px (floor 13); with Names on (35 pages): 1024x768 10.79 px, 1280x720 10.12 px, 1440x900 10.79 px, 1920x1080 12.95 px, 2560x1440 17.27 px"
     },
     {
       "check": "screen.tip-every-control",
       "state": "pass",
-      "examined": 535,
+      "examined": 590,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -1468,16 +1501,16 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 00db34d391a4, walker 5ea324032f2a; no fault; 4945 controls read on 535 pages drawn on the shell; 0 pages of a game's own client, whose walker reads no tooltip"
+      "evidence": "590 pages (118 frames at 5 sizes), client build d643edb42308, walker 5ea324032f2a; no fault; 5245 controls read on 590 pages drawn on the shell; 0 pages of a game's own client, whose walker reads no tooltip"
     },
     {
       "check": "screen.truth",
       "state": "pass",
-      "examined": 535,
+      "examined": 590,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -1485,16 +1518,16 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 00db34d391a4, walker 5ea324032f2a; no fault; 395 pages: 980 figures and 1565 controls with an action held to the state; 0 pages whose facts say nothing of the state; 140 pages held at a step's moment, read at their step's end"
+      "evidence": "590 pages (118 frames at 5 sizes), client build d643edb42308, walker 5ea324032f2a; no fault; 450 pages: 1125 figures and 1790 controls with an action held to the state; 0 pages whose facts say nothing of the state; 140 pages held at a step's moment, read at their step's end"
     },
     {
       "check": "screen.words-at-rest",
-      "state": "fail",
-      "examined": 535,
+      "state": "pass",
+      "examined": 590,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -1502,32 +1535,16 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
-      "entries": [
-        {
-          "path": "ending-lost @1024x768: 32 words on ending over 30: The Deep Cells subscribed Route Locked up: in cells TITLE SCREEN Incident closed. The Beast is back in his cell. This time it has a "
-        },
-        {
-          "path": "ending-lost @1280x720: 33 words on ending over 30: Act The Deep Cells subscribed Route Locked up: in cells TITLE SCREEN Incident closed. The Beast is back in his cell. This time it ha"
-        },
-        {
-          "path": "ending-lost @1440x900: 33 words on ending over 30: Act The Deep Cells subscribed Route Locked up: in cells TITLE SCREEN Incident closed. The Beast is back in his cell. This time it ha"
-        },
-        {
-          "path": "ending-lost @1920x1080: 33 words on ending over 30: Act The Deep Cells subscribed Route Locked up: in cells TITLE SCREEN Incident closed. The Beast is back in his cell. This time it ha"
-        },
-        {
-          "path": "ending-lost @2560x1440: 33 words on ending over 30: Act The Deep Cells subscribed Route Locked up: in cells TITLE SCREEN Incident closed. The Beast is back in his cell. This time it ha"
-        }
-      ],
-      "evidence": "535 pages, client build 00db34d391a4, walker 5ea324032f2a; 5 over their screen's budget (advisory: a list, it blocks nothing)"
+      "entries": [],
+      "evidence": "590 pages, client build d643edb42308, walker 5ea324032f2a; 0 over their screen's budget (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.words-at-rest-fight",
-      "state": "fail",
-      "examined": 535,
+      "state": "pass",
+      "examined": 590,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -1535,87 +1552,16 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
-      "faults": [
-        {
-          "code": "screen.words-at-rest",
-          "path": "fight-hand-7 @1024x768",
-          "message": "a block of 5 words: A Prize Nobody Asked For",
-          "row": "L108",
-          "fix": "put the words behind a hover or turn them into a glyph and a number"
-        },
-        {
-          "code": "screen.words-at-rest",
-          "path": "fight-hand-7 @1024x768",
-          "message": "a block of 5 words: Never Seen Anything Like It",
-          "row": "L108",
-          "fix": "put the words behind a hover or turn them into a glyph and a number"
-        },
-        {
-          "code": "screen.words-at-rest",
-          "path": "fight-hand-7 @1280x720",
-          "message": "a block of 5 words: A Prize Nobody Asked For",
-          "row": "L108",
-          "fix": "put the words behind a hover or turn them into a glyph and a number"
-        },
-        {
-          "code": "screen.words-at-rest",
-          "path": "fight-hand-7 @1280x720",
-          "message": "a block of 5 words: Never Seen Anything Like It",
-          "row": "L108",
-          "fix": "put the words behind a hover or turn them into a glyph and a number"
-        },
-        {
-          "code": "screen.words-at-rest",
-          "path": "fight-hand-7 @1440x900",
-          "message": "a block of 5 words: A Prize Nobody Asked For",
-          "row": "L108",
-          "fix": "put the words behind a hover or turn them into a glyph and a number"
-        },
-        {
-          "code": "screen.words-at-rest",
-          "path": "fight-hand-7 @1440x900",
-          "message": "a block of 5 words: Never Seen Anything Like It",
-          "row": "L108",
-          "fix": "put the words behind a hover or turn them into a glyph and a number"
-        },
-        {
-          "code": "screen.words-at-rest",
-          "path": "fight-hand-7 @1920x1080",
-          "message": "a block of 5 words: A Prize Nobody Asked For",
-          "row": "L108",
-          "fix": "put the words behind a hover or turn them into a glyph and a number"
-        },
-        {
-          "code": "screen.words-at-rest",
-          "path": "fight-hand-7 @1920x1080",
-          "message": "a block of 5 words: Never Seen Anything Like It",
-          "row": "L108",
-          "fix": "put the words behind a hover or turn them into a glyph and a number"
-        },
-        {
-          "code": "screen.words-at-rest",
-          "path": "fight-hand-7 @2560x1440",
-          "message": "a block of 5 words: A Prize Nobody Asked For",
-          "row": "L108",
-          "fix": "put the words behind a hover or turn them into a glyph and a number"
-        },
-        {
-          "code": "screen.words-at-rest",
-          "path": "fight-hand-7 @2560x1440",
-          "message": "a block of 5 words: Never Seen Anything Like It",
-          "row": "L108",
-          "fix": "put the words behind a hover or turn them into a glyph and a number"
-        }
-      ],
-      "evidence": "535 pages (107 frames at 5 sizes), client build 00db34d391a4, walker 5ea324032f2a; 10 faults on 5 pages; 370 fight pages, the most words at rest 27 against 30"
+      "faults": [],
+      "evidence": "590 pages (118 frames at 5 sizes), client build d643edb42308, walker 5ea324032f2a; no fault; 410 fight pages, the most words at rest 25 against 30"
     },
     {
       "check": "words.cold-read-list",
       "state": "fail",
-      "examined": 332,
+      "examined": 341,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -1623,8 +1569,8 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
+        "commit": "f3deca3bf35a",
+        "load": 21.21
       },
       "faults": [],
       "entries": [
@@ -1656,55 +1602,13 @@
           "path": "new-run @1440x900: \"REGULAR: Play at normal difficulty.\" (what a control says when the player points at it): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "intro @1440x900: \"Like & subscribe\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
+          "path": "intro @1440x900: \"The Beast\" (words on the screen: a heading, a button or a note): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "intro @1440x900: \"Hi, everybody! I'm the Beast. My cell's got no lock, because I've never once wanted to ...\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+          "path": "intro @1440x900: \"That's ninety-nine days in here, and tomorrow makes a hundred!\" (a line of the story): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
-          "path": "intro @1440x900: \"The Beast\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "intro @1440x900: \"Morning. Same rules as always. No boxes, no locks, and no counting.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "intro @1440x900: \"Ruth\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "intro @1440x900: \"Ninety-nine. One more day.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "intro @1440x900: \"END TURN\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "intro @1440x900: \"SKIP\" (a button): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "intro @1440x900: \"CONTINUE\" (a button): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "intro-2 @1440x900: \"Every door in the Site just opened at once, and there's a little old man holding mine.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "intro-2 @1440x900: \"After you.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "intro-2 @1440x900: \"The Porter\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "intro-3 @1440x900: \"No, no. After you.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "intro-3 @1440x900: \"One. Two. Three.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "intro-3 @1440x900: \"The Counting Man\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "intro-3 @1440x900: \"I had one day to go!\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "intro-3 @1440x900: \"Right. Everybody back in.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+          "path": "intro-3 @1440x900: \"No, no. After you.\" (a line of the story): 2 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "reward @1440x900: \"Deck: 10 cards\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
@@ -1713,7 +1617,7 @@
           "path": "reward @1440x900: \"Map\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "reward @1440x900: \"Health 66 of 70\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "reward @1440x900: \"Health 70 of 70\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "reward @1440x900: \"Prize money 25\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
@@ -1740,13 +1644,13 @@
           "path": "reward @1440x900: \"Pick a card\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "reward @1440x900: \"Take Selfie\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "reward @1440x900: \"Take Found You!\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "reward @1440x900: \"Take You Won a House!\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "reward @1440x900: \"Take Take Cover\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "reward @1440x900: \"Take Creepy Mask\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "reward @1440x900: \"Take Double Up\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "reward @1440x900: \"Skip the card\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
@@ -1836,70 +1740,16 @@
           "path": "run-1a @1440x900: \"Go to the Unknown\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
+          "path": "run-1a @1440x900: \"Go to the Fight in the middle\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
           "path": "run-1a @1440x900: \"Go to the Fight on the right\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "run-1a @1440x900: \"You are here: Fight\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "scene-a1-home @1440x900: \"This is Nan. She's had Cell One for sixty years, and she hasn't got up all night.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "scene-a1-home @1440x900: \"Shut the door behind you, dear. There's a draught.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "scene-a1-home @1440x900: \"Nan\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "scene-a1-home-2 @1440x900: \"That was the Porter at your door. Never tell him to go first.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "scene-a1-home-2 @1440x900: \"I told him to go first.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "scene-a1-home-3 @1440x900: \"Then he'll be ahead of you all night. I've kept these for sixty years. Take one.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "run-3a @1440x900: \"Way taken\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "run-3a @1440x900: \"Cleared\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "run-3a @1440x900: \"Walked past\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "run-3a @1440x900: \"Go to the Rest\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "run-3a @1440x900: \"Go to the Stores\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "study @1440x900: \"Make one card better\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "study @1440x900: \"Upgrade Surprise!\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "study @1440x900: \"Upgrade Put Up Bars\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "study @1440x900: \"Upgrade Duck\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "study @1440x900: \"Upgrade Hello, Everybody!\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "study @1440x900: \"Upgrade Selfie\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "study @1440x900: \"Upgrade Bump in the Night\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "study @1440x900: \"Upgrade Slam the Door\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "study @1440x900: \"Go back and choose again\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "scene-a1-home @1440x900: \"Nan\" (a name the game gives: a person, an enemy, a card, a place or a step): 3 of 3 trusted readers would cut it: the screen loses nothing a player needs without it"
         },
         {
           "path": "stores @1440x900: \"The Stores: pick a trophy\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
@@ -1911,55 +1761,58 @@
           "path": "stores @1440x900: \"Take Double or Nothing\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "stores @1440x900: \"Ring Light: Each time a door shuts, Hype +1.\" (a button): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "stores @1440x900: \"Take Ring Light\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
           "path": "stores @1440x900: \"Double or Nothing\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "stores @1440x900: \"Ring Light\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
+          "path": "run-4a @1440x900: \"Double or Nothing\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "run-4b @1440x900: \"Double or Nothing\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "run-4a @1440x900: \"Way taken\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "run-4b @1440x900: \"Go to the Fight\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "run-4a @1440x900: \"Cleared\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "run-4b @1440x900: \"Go to the Shop\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "run-4a @1440x900: \"Walked past\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "run-4b @1440x900: \"You are here: Stores\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "run-4a @1440x900: \"Go to the Shop\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "run-4a @1440x900: \"Go to the Rest\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "run-4a @1440x900: \"You are here: Stores\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "shop @1440x900: \"The Shop\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "shop @1440x900: \"Buy Lean on It for 10\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "shop @1440x900: \"Buy Last One In for 15\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "shop @1440x900: \"Buy Selfie for 10\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "shop @1440x900: \"Buy Lean In Hard for 10\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
           "path": "shop @1440x900: \"Buy Hold Still for 10\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "shop @1440x900: \"The Old Padlock, for 50\" (a button): no verdict: 0 trusted readers answered it as it stands"
+          "path": "shop @1440x900: \"Buy Jump Scare for 10\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "shop @1440x900: \"Buy Stunt Mat for 30\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "shop @1440x900: \"Buy A Prize Nobody Asked For for 10\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "shop @1440x900: \"Stunt Mat\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
+          "path": "shop @1440x900: \"Buy Louder! for 15\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "shop @1440x900: \"Buy Creepy Mask for 10\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "shop @1440x900: \"The Padded Cage, for 50\" (a button): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "shop @1440x900: \"The Padded Cage\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "shop @1440x900: \"The Bullhorn, for 50\" (a button): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "shop @1440x900: \"The Bullhorn\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "shop @1440x900: \"Take a card out, for 15\" (a button): no verdict: 0 trusted readers answered it as it stands"
@@ -1986,13 +1839,13 @@
           "path": "shop @1440x900: \"Pick Hello, Everybody!\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "shop @1440x900: \"Pick Selfie\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "shop @1440x900: \"Pick Take Cover\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "shop @1440x900: \"Pick Bump in the Night\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "shop @1440x900: \"Pick Reaction Shot\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "shop @1440x900: \"Pick Slam the Door\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "shop @1440x900: \"Pick Lean In Hard\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "shop @1440x900: \"Leave the shop\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
@@ -2001,43 +1854,91 @@
           "path": "shop @1440x900: \"LEAVE\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
         },
         {
+          "path": "study @1440x900: \"Make one card better\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "study @1440x900: \"Upgrade Surprise!\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "study @1440x900: \"Upgrade Put Up Bars\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "study @1440x900: \"Upgrade Duck\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "study @1440x900: \"Upgrade Hello, Everybody!\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "study @1440x900: \"Upgrade Take Cover\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "study @1440x900: \"Upgrade Reaction Shot\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "study @1440x900: \"Upgrade Lean In Hard\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "study @1440x900: \"Go back and choose again\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
           "path": "run-6a @1440x900: \"Go to the Hard fight\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "run-8c @1440x900: \"Hard rooms walked past: 1\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "run-6a @1440x900: \"Go to the Fight\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "run-8c @1440x900: \"You are here: Unknown\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "run-8a @1440x900: \"Hard rooms walked past: 2\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "run-8c @1440x900: \"Waits ahead\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
+          "path": "run-8a @1440x900: \"Waits ahead\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "rest @1440x900: \"You are here: Rest\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "reward-trophy @1440x900: \"It's in its cell, with every eye shut tight.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+          "path": "reward-trophy @1440x900: \"It's gone into a cell and shut the door itself.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "reward-trophy @1440x900: \"Pick a trophy\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "reward-trophy @1440x900: \"Spare Key: Holding the door costs 1 health for each bar shor\" (a button): no verdict: 0 trusted readers answered it as it stands"
+          "path": "reward-trophy @1440x900: \"Earplugs: Your noise never reaches what is in the cage.\" (a button): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "reward-trophy @1440x900: \"Take Spare Key\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "reward-trophy @1440x900: \"Take Earplugs\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "reward-trophy @1440x900: \"Spare Key\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
+          "path": "reward-trophy @1440x900: \"Earplugs\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "trophy-taken @1440x900: \"Spare Key\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "trophy-taken @1440x900: \"Earplugs\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "trophy-taken @1440x900: \"Take Cool Down\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "trophy-taken @1440x900: \"Take Encore\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "block-hundred @1440x900: \"Go to the Fight in the middle\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "trophy-taken @1440x900: \"Take Last to Leave\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "trophy-taken @1440x900: \"Take Air Horn\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "run-11a @1440x900: \"Sleep +21\" (a button): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "run-11a @1440x900: \"Make a card better\" (a button): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "run-11a @1440x900: \"Read: make three cards better\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "run-11a @1440x900: \"Sleep\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "run-11a @1440x900: \"or\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "run-11a @1440x900: \"You are here: Rest\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "rest @1440x900: \"Go to the Stores\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "fight @1440x900: \"There are moths as big as dogs on my block,\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
@@ -2062,6 +1963,9 @@
         },
         {
           "path": "fight @1440x900: \"Draw pile: 5\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "fight @1440x900: \"Like & subscribe\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "fight @1440x900: \"Surprise!\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
@@ -2097,16 +2001,19 @@
           "path": "fight-aim @1440x900: \"Play Surprise! on Hall Moth 1\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "scene-a1-shut-out @1440x900: \"The drains are full of rats,\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+          "path": "scene-a1-shut-out @1440x900: \"This cupboard's full of things nobody wanted: forty left shoes,\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "scene-a1-shut-out @1440x900: \"and they all move together, like one animal.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+          "path": "scene-a1-shut-out @1440x900: \"a box of keys to nothing,\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "scene-a1-shut-out @1440x900: \"Swarm: it hits you 3 times, for 3 each.\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "scene-a1-shut-out @1440x900: \"and a cup for second place.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "scene-a1-shut-out @1440x900: \"Selfie\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "scene-a1-shut-out @1440x900: \"Roll Into: it hits you for 5.\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "scene-a1-shut-out @1440x900: \"Play Surprise! on Office Chair\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "scene-a1-shut-out @1440x900: \"This is the Director. The shelters are shut, and they stay shut. If you are not in one,...\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
@@ -2121,19 +2028,16 @@
           "path": "scene-a1-shut-out-2 @1440x900: \"She shut the shelter with me outside it.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
         },
         {
+          "path": "scene-a1-shut-out-2 @1440x900: \"Ruth\" (a name the game gives: a person, an enemy, a card, a place or a step): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
           "path": "scene-a1-shut-out-2 @1440x900: \"And you took the camera off the wall.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "scene-a1-shut-out-3 @1440x900: \"Your book says to keep a camera on me at all times.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "rested @1440x900: \"You slept and healed 12. Go on\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "rested @1440x900: \"Every shower in the staff block is running,\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "rested @1440x900: \"and grey hands are coming up through the plugholes.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+          "path": "rested @1440x900: \"You slept and healed 2. Go on\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "rested @1440x900: \"Grab: it hits you 2 times, for 3 each.\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
@@ -2142,22 +2046,28 @@
           "path": "rested @1440x900: \"You slept.\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "rested @1440x900: \"Slept, and healed 12\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "rested @1440x900: \"Slept, and healed 2\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "rested @1440x900: \"GO ON\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "scene-a1-mid @1440x900: \"Roll Into: it hits you for 5.\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "scene-a1-mid @1440x900: \"Jump Scare\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "scene-a1-mid @1440x900: \"Play Slam the Door\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "rested @1440x900: \"Play Take Cover\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "scene-a1-mid @1440x900: \"Every locker in the night shift's row is hanging open and empty, except the one on the ...\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "scene-a1-late @1440x900: \"Swarm: it hits you 3 times, for 3 each.\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "scene-a1-late @1440x900: \"Cell Nine's open, and the walls are covered in tally marks, in rows of a hundred. It's ...\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "scene-a1-late @1440x900: \"The Counting Man. Do not hide from it.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "scene-a1-late-2 @1440x900: \"I've been hiding behind you all night.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "example-1 @1440x900: \"It's at the end of the block\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
@@ -2175,49 +2085,91 @@
           "path": "example-1 @1440x900: \"Play Turn It Up\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "run-in @1440x900: \"End turn: the cage bursts (1 gets out)\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "example-1-in @1440x900: \"Batter: it hits you for 6 in all. By then it will be Cornered: it got out of your cage,...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "run-in @1440x900: \"Cards played this turn: 3\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "example-1-in @1440x900: \"6 bars short. End the turn and either hold the door for 12 health, which Block does not...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "cells @1440x900: \"Batter: it hits you for 6 in all. By then it will be Cornered: it got out of your cage,...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "example-1-in @1440x900: \"Push in your cage: 6. In your cage now: Hall Moth 2. What is in your cage pushes on the...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "cells @1440x900: \"2 bars short. End the turn and either hold the door for 4 health, which Block does not ...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "example-1-in @1440x900: \"In your cage. It's in your cage now. Its numbers stay here, where it stood.\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "cells @1440x900: \"Push in your cage: 8. In your cage now: Hall Moth 1. What is in your cage pushes on the...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "example-1-in @1440x900: \"Push: 6. In your cage it pushes on the bars with 6. That is 4 of its own and 2 for its ...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "cells @1440x900: \"In your cage. It's in your cage now. Its numbers stay here, where it stood.\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "example-1-in @1440x900: \"End turn: hold the door (take 12)\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "cells @1440x900: \"Push: 8. In your cage it pushes on the bars with 8. That is 4 of its own and 4 for its ...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "example-1-in @1440x900: \"End turn: the cage bursts (1 gets out)\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "cells @1440x900: \"End turn: hold the door (take 4)\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "example-1-in @1440x900: \"Cards played this turn: 2\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "cells @1440x900: \"HOLD DOOR\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
+          "path": "example-1-in @1440x900: \"HOLD DOOR\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "cells @1440x900: \"Holding the door takes 4 health. Block does not stop it. The door shuts on one: one cel...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "example-1-in @1440x900: \"Holding the door takes 12 health. Block does not stop it. The door shuts on one: one ce...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "cells @1440x900: \"One gets out. The bars are short, so the cage bursts: every bar is gone, and it gets ou...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "example-1-in @1440x900: \"One gets out. The bars are short, so the cage bursts: every bar is gone, and it gets ou...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "held-after @1440x900: \"Dive at the Light: it hits you for 6.\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "example-1-laid @1440x900: \"Cage. It's in the cage, and the door shuts on it when you end the turn: it's caught in ...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "shut-ready @1440x900: \"Cage. It's in the cage, and the door shuts on it when you end the turn: it's caught in ...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "example-1-laid @1440x900: \"Block 5\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "shut-ready @1440x900: \"End turn: shut the door on one\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "example-1-laid @1440x900: \"End turn: shut the door on one\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "shut-ready @1440x900: \"The door shuts on one. One cell, out of the fight. The cell takes every bar, and a new ...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "example-1-laid @1440x900: \"When the turn ends, they hit you for 10, and 5 gets past your Block.\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "example-1-laid @1440x900: \"The door shuts on one. One cell, out of the fight. The cell takes every bar, and a new ...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "example-2 @1440x900: \"Ninety-nine.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "example-2 @1440x900: \"The Counting Man\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "example-2 @1440x900: \"Seek: it hits you for 9 in all. It's Counted: every hit lands harder by the count, whic...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "example-2 @1440x900: \"Dive at the Light: it hits you for 6.\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "example-2 @1440x900: \"Counted 1. Every hit lands harder by the count, which never comes down.\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "example-2 @1440x900: \"The Unboxing\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "example-3 @1440x900: \"One hundred! Found you!\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "example-3 @1440x900: \"Peek: it hits you 2 times, for 6 each: 12 in all. It's Counted: every hit lands harder ...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "example-3 @1440x900: \"Play Found You! on The Counting Man\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "example-3 @1440x900: \"Play Surprise! on The Counting Man\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "example-3 @1440x900: \"Play Steel Bars\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "example-4 @1440x900: \"No. You're meant to hide.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "example-4 @1440x900: \"One, Two: it hits you for 17 in all. It's Counted: every hit lands harder by the count,...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "burst @1440x900: \"Cornered. It got out of your cage. It hits half again as hard for each time, until you ...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
@@ -2226,10 +2178,10 @@
           "path": "burst-after @1440x900: \"Dive at the Light: it hits you for 9 in all. It's Cornered: it got out of your cage, an...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "fight-choice @1440x900: \"Put on top Surprise!\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "fight-choice @1440x900: \"Put on top Duck\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "fight-choice @1440x900: \"Put on top Duck\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "fight-choice @1440x900: \"Put on top Surprise!\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "fight-choice @1440x900: \"Put on top Put Up Bars\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
@@ -2242,6 +2194,12 @@
         },
         {
           "path": "dare @1440x900: \"Dare: the next door shuts on two or more. If it does, you get 10 prize money. If it doe...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "hype-noise @1440x900: \"Big noise this turn: 3. The Loud of your big cards this turn, the ones of 3 or more, ad...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "hype-noise @1440x900: \"Play Air Horn\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "marks @1440x900: \"There's a coat rack following me down the block,\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
@@ -2304,28 +2262,7 @@
           "path": "guard-cut @1440x900: \"Cut the Bars: cuts 2 bars off the cage.\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "guard-cut @1440x900: \"Block 5\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
           "path": "guard-cut @1440x900: \"Push in your cage: 9. In your cage now: Night Guard 1. What is in your cage pushes on t...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "guard-cut @1440x900: \"When the turn ends, they hit you for 13, and 8 gets past your Block.\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "boss-2 @1440x900: \"Ninety-nine.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "boss-2 @1440x900: \"The Counting Man\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "boss-2 @1440x900: \"Seek: it hits you for 9 in all. It's Counted: every hit lands harder by the count, whic...\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "boss-2 @1440x900: \"Counted 1. Every hit lands harder by the count, which never comes down.\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "boss-2 @1440x900: \"Play Surprise! on The Counting Man\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "eyes-laid @1440x900: \"There's something in the isolation room\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
@@ -2346,10 +2283,10 @@
           "path": "eyes-laid @1440x900: \"Play Surprise! on The Thing with a Thousand Eyes\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "fight-hand-7 @1440x900: \"A Prize Nobody Asked For\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "fight-hand-7 @1440x900: \"Play Bump in the Night\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "fight-hand-7 @1440x900: \"Never Seen Anything Like It\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "fight-hand-7 @1440x900: \"Play The Crowd Goes Wild\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "fight-hand-7 @1440x900: \"Play Mixed Company\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
@@ -2395,6 +2332,12 @@
         },
         {
           "path": "encounter-beast_drain @1440x900: \"and they're feeling for ankles.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "encounter-beast_drains @1440x900: \"The drains are full of rats,\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "encounter-beast_drains @1440x900: \"and they all move together, like one animal.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "encounter-beast_fire_door @1440x900: \"This room's got four blank walls,\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
@@ -2454,16 +2397,10 @@
           "path": "encounter-beast_pair @1440x900: \"and the same thing's standing in both doorways.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "encounter-beast_prizes @1440x900: \"This cupboard's full of things nobody wanted: forty left shoes,\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+          "path": "encounter-beast_showers @1440x900: \"Every shower in the staff block is running,\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
         },
         {
-          "path": "encounter-beast_prizes @1440x900: \"a box of keys to nothing,\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "encounter-beast_prizes @1440x900: \"and a cup for second place.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "encounter-beast_prizes @1440x900: \"Play Surprise! on Office Chair\" (what a control says when the player points at it): no verdict: 0 trusted readers answered it as it stands"
+          "path": "encounter-beast_showers @1440x900: \"and grey hands are coming up through the plugholes.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "encounter-beast_tenant @1440x900: \"This man's been in his cell for eleven years.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
@@ -2499,6 +2436,15 @@
           "path": "encounter-beast_years @1440x900: \"and something's sitting very still in it.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
         },
         {
+          "path": "ending-won @1440x900: \"That's day one. Ninety-nine to go.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "ending-won @1440x900: \"Keter means it gets out. You keep putting things in.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
+          "path": "ending-won @1440x900: \"Ruth\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
+        },
+        {
           "path": "ending-lost @1440x900: \"Incident closed.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
         },
         {
@@ -2512,18 +2458,6 @@
         },
         {
           "path": "ending-lost @1440x900: \"TITLE SCREEN\" (a button): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "ending-lost @1440x900: \"Locked up: 16, in 11 cells\" (words on the screen: a heading, a button or a note): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "ending-won @1440x900: \"That's day one. Ninety-nine to go.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "ending-won @1440x900: \"Keter means it gets out. You keep putting things in.\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
-        },
-        {
-          "path": "ending-won @1440x900: \"Ruth\" (a line of the story): no verdict: 0 trusted readers answered it as it stands"
         },
         {
           "path": "scene:beast_moths: \"There are moths as big as dogs on my block, and they're going for every light.\" (a line of the story, spoken, augie): no verdict: 0 trusted readers answered it as it stands"
@@ -2550,40 +2484,13 @@
           "path": "scene:beast_boss: \"It's at the end of the block with its face to the wall, and it's nearly done.\" (a line of the story, spoken, augie): no verdict: 0 trusted readers answered it as it stands"
         }
       ],
-      "evidence": "332 lines on the route (107 recorded pages at 1440x900, client build 00db34d391a4, walker 5ea324032f2a; the telling, on one dealt run (seed 1): 9 scenes), 332 in the sample; 34 read by 2 or more of 3 trusted readers (claude-opus@677d17a228, codex@2b54d02759, claude-sonnet@9b9e38a4d3); 298 not passed, 9 the readers would cut, 0 the owner's kept; advisory: a list, it blocks nothing"
-    },
-    {
-      "check": "run.stage-end",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "none",
-        "difficulty": "none",
-        "acts": "none",
-        "seeds": "none",
-        "mechanicsHash": "f0a04d5706c7c3d1",
-        "contentHash": "3a04fda60f285b64",
-        "commit": "fcf7962c52c1",
-        "load": 19.71
-      },
-      "faults": [
-        {
-          "code": "loop.failed",
-          "path": "pnpm gfx",
-          "message": "pnpm gfx failed at the merged head (exit 1): FAIL ending-lost @1024x768; FAIL ending-lost @1280x720; FAIL ending-lost @1440x900; FAIL fight-hand-7 @1440x900 (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/beast/T7.pnpm-gfx.log)",
-          "row": null,
-          "fix": null
-        }
-      ],
-      "evidence": "stage end failed: loop.failed"
+      "evidence": "341 lines on the route (118 recorded pages at 1440x900, client build d643edb42308, walker 5ea324032f2a; the telling, on one dealt run (seed 1): 9 scenes), 341 in the sample; 51 read by 2 or more of 3 trusted readers (claude-opus@677d17a228, codex@2b54d02759, claude-sonnet@9b9e38a4d3); 290 not passed, 13 the readers would cut, 0 the owner's kept; advisory: a list, it blocks nothing"
     }
   ],
   "refused": [],
   "blocking": [
     "screen.glyphs",
     "screen.hand-veiled",
-    "screen.installed-card-seen",
-    "screen.words-at-rest-fight",
-    "run.stage-end"
+    "screen.installed-card-seen"
   ]
 }

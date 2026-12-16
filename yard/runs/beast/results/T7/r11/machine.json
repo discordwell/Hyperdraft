@@ -1,0 +1,11 @@
+{
+  "head": "b42a43a9dd035b0da3c3ee0b9c16cc3f7e7f73da",
+  "faults": [
+    {
+      "code": "machine.loaded",
+      "path": "pnpm gfx",
+      "message": "pnpm gfx ran past its budget of 720 s (360 s, scaled for the machine's load outside this stage) at the merged head and was stopped, while the bench read the machine as loaded past the most a budget is scaled (budget scale: 2.00 (100% of the busy cores are from outside; capped at 2)): the machine's fault, not the stage's"
+    }
+  ],
+  "at": "2026-12-16T02:19:59.314Z"
+}
