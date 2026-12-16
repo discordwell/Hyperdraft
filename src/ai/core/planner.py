@@ -15,10 +15,15 @@ answers a ``main`` decision:
    and no beam runs; otherwise it is kept as ``refused_lethal``.
 2. Beam in world 1, with the copies the lethal pass left. Depth by depth, each
    kept line is expanded in rank order and its children in prior or ``legal``
-   order, one copy each. Children are merged by ``state_digest(child,
-   port.facts(child))``, keeping the first reached; a merged child still cost
-   its copy. A line ends when the game is over or the decision passes to
-   another seat. A position scores ``WIN`` or ``-WIN`` by ``port.outcome`` (0
+   order, one copy each. Lines that reach one position (``state_digest(child,
+   port.facts(child))``) merge into one. Of two lines of one depth, the one
+   that takes its chance actions later is kept: its first chance action later,
+   on a tie its second, and so on, no chance action left counting as latest;
+   on a full tie, the one reached first. A child that reaches the position of
+   a shorter line is dropped, since that line's children carry its actions.
+   Each merge, a child dropped or a line replaced, counts once in ``merged``,
+   and the child cost its copy. A line ends when the game is over or the
+   decision passes to another seat. A position scores ``WIN`` or ``-WIN`` by ``port.outcome`` (0
    for a draw), else ``evaluate - threat``. The best ``budget.beam`` open lines
    are kept at each depth. The beam stops when world 1 has used
    ``budget.search_nodes`` copies, lethal pass included, or no open line is
@@ -116,6 +121,12 @@ def _rank(line: _Line) -> tuple[float, tuple[int, ...]]:
     return -line.score, line.key
 
 
+def _chance_places(line: tuple[Action, ...]) -> tuple[int, ...]:
+    """Where ``line`` takes its chance actions, then its length: of two lines of one length, the one whose
+    tuple is greater takes its first chance action later (then its second, and so on; none left is latest)."""
+    return tuple(i for i, action in enumerate(line) if action.chance) + (len(line),)
+
+
 def _until_chance(line: tuple[Action, ...]) -> tuple[Action, ...]:
     for i, action in enumerate(line):
         if action.chance:
@@ -197,8 +208,8 @@ class _Search:
 
     def beam(self, root: Any, cap: int, width: int) -> list[_Line]:
         """The lines the beam ended, and those still open when it stopped."""
-        seen = {state_digest(root, self.port.facts(root))}
         frontier = [_Line((), (), root, 0.0, True)]
+        reached = {state_digest(root, self.port.facts(root)): frontier[0]}  # each position's one line
         ended: list[_Line] = []
         while frontier:
             nxt: list[_Line] = []
@@ -208,12 +219,17 @@ class _Search:
                         return ended + [kept for kept in frontier[n:] if kept.actions] + nxt
                     child = self.child(line.node, action)
                     digest = state_digest(child, self.port.facts(child))
-                    if digest in seen:
+                    actions, key = line.actions + (action,), line.key + (index,)
+                    known = reached.get(digest)
+                    if known is not None:
+                        # A line of this depth is still unexpanded: the one taking its chance actions later
+                        # replaces it. A shorter one's children already carry its actions.
                         self.merged += 1
+                        if len(known.actions) == len(actions) and _chance_places(actions) > _chance_places(known.actions):
+                            known.actions, known.key, known.node, known.score = actions, key, child, self.score(child)
                         continue
-                    seen.add(digest)
                     is_open = self.port.outcome(child) is None and self.own_decision(child) is not None
-                    new = _Line(line.actions + (action,), line.key + (index,), child, self.score(child), is_open)
+                    new = reached[digest] = _Line(actions, key, child, self.score(child), is_open)
                     (nxt if is_open else ended).append(new)
             frontier = sorted(nxt, key=_rank)[:width]
         return ended
