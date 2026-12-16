@@ -248,7 +248,28 @@ def _apply_status(e: _Read) -> Line:
 
 def _coin_flip(e: _Read) -> Line:
     pokemon_id, pokemon = e.card("pokemon_id")
-    return Line(f"{pokemon} flipped {e.key('result')}.", "coin", "coin_flip", (pokemon_id,), e.turn_seat())
+    result = e.key("result")
+    if e.payload.get("reason") == "burn_cure":
+        # One line for the flip and what it did; the PKM_REMOVE_STATUS after heads writes none.
+        done = "Burn ended" if result == "heads" else "still Burned"
+        return Line(f"{pokemon} flipped {result}: {done}.", "coin", "checkup", (pokemon_id,), e.turn_seat())
+    return Line(f"{pokemon} flipped {result}.", "coin", "coin_flip", (pokemon_id,), e.turn_seat())
+
+
+def _remove_status(e: _Read) -> Optional[Line]:
+    """Only the Checkup's end of Paralysis; an evolution's, a retreat's or the Burn flip's removal writes none."""
+    if e.payload.get("reason") != "checkup" or e.payload.get("condition") != "paralyzed":
+        return None
+    pokemon_id, pokemon = e.card("pokemon_id")
+    return Line(f"{pokemon} is no longer Paralyzed.", "status", "checkup", (pokemon_id,), e.turn_seat())
+
+
+def _player_loses(e: _Read) -> Optional[Line]:
+    """A deck-out: the turn's draw found the deck empty."""
+    if e.payload.get("reason") != "deck_out":
+        return None
+    seat, name = e.seat()
+    return Line(f"{name} could not draw.", "end", "loss", player=seat)
 
 
 def _checkup_damage(condition: str) -> Callable[[_Read], Line]:
@@ -337,6 +358,8 @@ _TEMPLATES: dict[EventType, Callable[[_Read], Optional[Line]]] = {
     EventType.PKM_HEAL: _heal,
     EventType.PKM_APPLY_STATUS: _apply_status,
     EventType.PKM_COIN_FLIP: _coin_flip,
+    EventType.PKM_REMOVE_STATUS: _remove_status,
+    EventType.PLAYER_LOSES: _player_loses,
     EventType.PKM_CHECKUP_POISON: _checkup_damage("Poison"),
     EventType.PKM_CHECKUP_BURN: _checkup_damage("Burn"),
     EventType.PKM_CHECKUP_SLEEP: _checkup_sleep,

@@ -237,12 +237,12 @@ class PokemonTurnManager(TurnManager):
         library = self.state.zones.get(library_key)
 
         if not library or not library.objects:
-            # Deck-out: player loses
+            # Deck-out: the player loses, and the event log says why.
             player.has_lost = True
-            events.append(Event(
+            events.extend(self._emit([Event(
                 type=EventType.PLAYER_LOSES,
                 payload={'player': active_pid, 'reason': 'deck_out'},
-            ))
+            )]))
             return events
 
         # Draw 1 card
