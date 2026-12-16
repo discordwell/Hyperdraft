@@ -158,10 +158,19 @@ class GameModeAdapter:
         MTG / YGO: the player loses the game.
         HS: fatigue damage (1, then 2, 3, ...).
         Returns a list of follow-up events to inject (e.g. fatigue DAMAGE).
+
+        Here (Magic, Yu-Gi-Oh!, Minecraft, SCP, Depths): the draw that loses
+        the game sets ``has_lost`` and returns one ``PLAYER_LOSES`` whose
+        reason is "empty library", so the event log names the cause. A draw
+        after the loss, or with ``empty_library_draw_loses`` off, returns
+        nothing, which ends the draw handler's loop: a three-card draw from
+        an empty library writes one loss.
         """
-        if state.empty_library_draw_loses:
-            player.has_lost = True
-        return []
+        if not state.empty_library_draw_loses or player.has_lost:
+            return []
+        player.has_lost = True
+        from .types import Event, EventType
+        return [Event(type=EventType.PLAYER_LOSES, payload={"player": player.id, "reason": "empty library"})]
 
     # ---------------------------------------------------------------
     # Zone transitions
