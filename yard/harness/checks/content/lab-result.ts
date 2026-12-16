@@ -146,7 +146,8 @@ export function labStamp(ctx: Ctx, r: Stamped | null): Stamp {
 export const playerCausePath = (ctx: Ctx): string => join(madeRuns(ctx), ctx.gameId, "lab", "player-cause.json");
 
 export type Trust = {
-  readonly verdict: "trusted" | "player" | "blind";
+  /** "open": read on a budget, no reading fails on its runs and one is not settled there: said, never a fault. */
+  readonly verdict: "trusted" | "player" | "blind" | "open";
   readonly reasons: readonly string[];
   readonly arm: string;
   readonly shown: string;
@@ -219,7 +220,10 @@ export const censusPlayerFlags = async (m: Manifest): Promise<readonly string[] 
 };
 
 /** The player-cause reading's command from yard/: the census's player on Hard over the census's runs, written to `out`. */
-export const causeArgv = (gameId: string, flags: readonly string[], workers: string, out: string): string[] => ["packages/sim/bin/cause.ts", "--game", gameId, ...flags, "--hard", "--runs", String(LIMITS["census.runs"].value), "--workers", workers, "--out", out];
+export const causeArgv = (gameId: string, flags: readonly string[], workers: string, out: string): string[] => [CAUSE_BIN, "--game", gameId, ...flags, "--hard", "--runs", String(LIMITS["census.runs"].value), "--workers", workers, "--out", out];
+
+/** The player-cause reading's tool from yard/ (`pnpm sim:cause`): breadth first on a budget (harness unit ID). */
+export const CAUSE_BIN = "packages/discover/bin/cause.ts";
 
 /**
  * The reading of whether the measuring player is the cause, made first when the gate reads the game itself and the
@@ -254,7 +258,7 @@ export async function playerTrust(ctx: Ctx, game: Game): Promise<Trust | null> {
     return null;
   }
   {
-    if (r.tool !== "player-cause" || (r.verdict !== "trusted" && r.verdict !== "player" && r.verdict !== "blind")) return null;
+    if (r.tool !== "player-cause" || (r.verdict !== "trusted" && r.verdict !== "player" && r.verdict !== "blind" && r.verdict !== "open")) return null;
     const shown = join("runs", ctx.gameId, "lab", "player-cause.json");
     // A reading of other content says nothing of the player on this game: it is set aside, never held or trusted (the
     // HS check, 2026-12-11: a reading kept after the game changed held every measure untrusted, or trusted, for good).
@@ -322,4 +326,4 @@ export function nobodyWins(won: number, runs: number, point: string, full: numbe
 
 /** The player's reading in a line for a verdict's evidence. */
 export const trustSaid = (t: Trust | null): string =>
-  t === null ? "whether the measuring player is the cause: not read" : t.verdict === "player" ? `untrusted: the measuring player is the cause (${t.reasons.join("; ")}; ${t.shown})` : `the measuring player is ${t.verdict === "trusted" ? "trusted" : "not read turn by turn"} (${t.shown})`;
+  t === null ? "whether the measuring player is the cause: not read" : t.verdict === "player" ? `untrusted: the measuring player is the cause (${t.reasons.join("; ")}; ${t.shown})` : t.verdict === "open" ? `whether the measuring player is the cause is not settled on the runs read, so faulted nowhere (${t.reasons.join("; ")}; ${t.shown})` : `the measuring player is ${t.verdict === "trusted" ? "trusted" : "not read turn by turn"} (${t.shown})`;

@@ -30,7 +30,7 @@ describe("what a census chunk rests on of the code", () => {
     // The worker that plays a chunk loads every job's module and the sim's whole index.
     for (const f of ["packages/discover/src/worker.ts", "packages/discover/src/census.ts", "packages/discover/src/harvest.ts", "packages/sim/src/task.ts", "packages/sim/src/fight-ends-read.ts", "packages/core/src/observe.ts", "packages/core/src/run/fence.ts", "packages/mechanics/src/index.ts", "packages/sim/policy/run-policy.json", "packages/sim/policy/prior.json"]) expect(rel).toContain(f);
     // Not the judgement, the measures' own code, the bins, the sim's progress file, or the pack's content.
-    for (const f of ["packages/discover/src/census-read.ts", "packages/discover/src/breadth.ts", "packages/discover/bin/census.ts", "packages/sim/bin/cause.ts", "packages/sim/src/progress.ts", "harness/scaffold/content/index.ts"]) expect(rel).not.toContain(f);
+    for (const f of ["packages/discover/src/census-read.ts", "packages/discover/src/breadth.ts", "packages/discover/bin/census.ts", "packages/discover/bin/cause.ts", "packages/sim/src/progress.ts", "harness/scaffold/content/index.ts"]) expect(rel).not.toContain(f);
   });
 
   it("is left by a doc comment or a type changed alone, and moved by code a run loads", () => {
@@ -66,7 +66,7 @@ describe("what a census chunk rests on of the code", () => {
     const was = censusCodeStamp(YARD, code);
     // How a result is judged is read again from the runs at every check: a change there leaves every chunk.
     expect(censusCodeStamp(YARD, code, editing("packages/discover/src/census-read.ts", (t) => `${t}\nexport const ibProbe = 1;\n`))).toBe(was);
-    expect(censusCodeStamp(YARD, code, editing("packages/sim/bin/cause.ts", (t) => `${t}\nexport const ibProbe = 1;\n`))).toBe(was);
+    expect(censusCodeStamp(YARD, code, editing("packages/discover/bin/cause.ts", (t) => `${t}\nexport const ibProbe = 1;\n`))).toBe(was);
   });
 
   it("reads every source file it hashes without its comments, and each still parses as a module", () => {

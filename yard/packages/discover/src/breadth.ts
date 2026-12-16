@@ -25,7 +25,8 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { BotSpec } from "@yard/sim";
-import type { ArmAgg, ArmResult, CensusArm, CensusChunk, CensusJob, CensusRun } from "./census.ts";
+import type { ArmAgg, ArmResult, CensusArm, CensusChunk, CensusRun } from "./census.ts";
+import type { JobMap } from "./jobs.ts";
 import { emptyAgg, mergeAgg } from "./census.ts";
 import type { Pool } from "./pool.ts";
 import type { ReadOn, RestsOn } from "./standing.ts";
@@ -54,6 +55,11 @@ export type ArmReading = {
   readonly orAbove?: { readonly scale: string; readonly by: (r: CensusRun) => number; readonly line: number };
   /** Its settling decides a check's fault (a dud, a rule that lowers the deck, growing that does not pay): widened first. */
   readonly decides?: true;
+  /**
+   * The least spread its interval is read with, where no other arm shares its scale to give the measure's own (the
+   * player-cause reading's won-or-lost headline, cause.ts): ten runs that all came out alike do not settle it.
+   */
+  readonly least?: number;
 };
 
 /**
@@ -133,7 +139,7 @@ export function readArm(byId: ReadonlyMap<string, ArmResult>, id: string, r: Arm
   const a = byId.get(id);
   const ref = r.against === null ? null : (byId.get(r.against) ?? null);
   if (a === undefined || (r.against !== null && ref === null)) return { est: settleEst([], 0), settled: "open" };
-  const est = settleEst(differences(a, ref, r.by, r.flip === true), spreads.get(r.scale) ?? 0);
+  const est = settleEst(differences(a, ref, r.by, r.flip === true), Math.max(spreads.get(r.scale) ?? 0, r.least ?? 0));
   const main = settledAt(est, r.line);
   if (main !== "above" && r.orAbove !== undefined && settledAt(settleEst(differences(a, ref, r.orAbove.by), spreads.get(r.orAbove.scale) ?? 0), r.orAbove.line) === "above") return { est, settled: "above" };
   return { est, settled: main };
@@ -247,12 +253,17 @@ export type Stood = {
 
 export type Sampled = ArmResult & { readonly rests?: RestsOn; readonly read?: ReadOn; readonly sample: ArmSample };
 
-export type SampleIn = {
+/** The pool jobs a sampled measure's chunks are: each plays an arm's runs on its seeds and gives the census's chunk. */
+export type ChunkKind = "census" | "cause";
+
+export type SampleIn<K extends ChunkKind = "census"> = {
+  /** Its chunks' kind (default the census's). */
+  readonly kind?: K;
   readonly pool: Pool;
   readonly shape: SampleShape;
   /** The full sample's seeds, in order: an arm of n runs holds the first n. */
   readonly seeds: readonly number[];
-  readonly jobOf: (w: Want, seeds: readonly number[]) => CensusJob;
+  readonly jobOf: (w: Want, seeds: readonly number[]) => JobMap[K][0];
   /** The arms the measure wants, given the arms read so far: a measure adds arms as its readings come in. */
   readonly wants: (read: ReadonlyMap<string, ArmResult>) => readonly Want[];
   readonly reading: (id: string) => ArmReading | null;
@@ -276,7 +287,7 @@ export const WRITE_EVERY = 120_000;
 type Slot = { readonly want: Want; runs: CensusRun[]; agg: ArmAgg; readonly widen: boolean; readonly stood: Stood; order: number; live: boolean };
 
 /** Plays the arms breadth first, pass after pass, until each is settled, at the full sample, or the budget is spent. */
-export async function sampleArms(x: SampleIn): Promise<{ readonly arms: readonly Sampled[]; readonly read: BudgetRead }> {
+export async function sampleArms<K extends ChunkKind = "census">(x: SampleIn<K>): Promise<{ readonly arms: readonly Sampled[]; readonly read: BudgetRead }> {
   const per = Math.max(1, x.shape.per);
   const fullBlocks = Math.max(1, Math.floor(Math.min(x.shape.full, x.seeds.length) / per));
   const firstBlocks = Math.min(fullBlocks, Math.max(1, Math.ceil(x.shape.first / per)));
@@ -457,7 +468,8 @@ export async function sampleArms(x: SampleIn): Promise<{ readonly arms: readonly
  * cache holds is read at once and costs nothing; one that is not is played while the budget lasts. An arm's chunks are
  * asked in order, and one missed ends that arm's pass, so every arm holds its sample's first seeds.
  */
-async function playQueue(x: SampleIn, queue: readonly { readonly id: string; readonly block: number }[], wantOf: (id: string) => Want, blockSeeds: (b: number) => readonly number[], land: (id: string, block: number, c: CensusChunk) => void): Promise<void> {
+async function playQueue<K extends ChunkKind>(x: SampleIn<K>, queue: readonly { readonly id: string; readonly block: number }[], wantOf: (id: string) => Want, blockSeeds: (b: number) => readonly number[], land: (id: string, block: number, c: CensusChunk) => void): Promise<void> {
+  const kind = (x.kind ?? "census") as K;
   const ended = new Set<string>();
   const inflight = new Set<Promise<void>>();
   const cap = Math.max(1, x.pool.workers);
@@ -466,7 +478,7 @@ async function playQueue(x: SampleIn, queue: readonly { readonly id: string; rea
   for (const q of queue) {
     if (ended.has(q.id)) continue;
     const job = x.jobOf(wantOf(q.id), blockSeeds(q.block));
-    const free = x.pool.isCached("census", job);
+    const free = x.pool.isCached(kind, job);
     if (!free) {
       while (inflight.size >= cap) await Promise.race(inflight);
       if (x.budget !== null && x.budget.exhausted(inflight.size, played === 0 ? 0 : playedMs / played / 1000)) {
@@ -474,7 +486,7 @@ async function playQueue(x: SampleIn, queue: readonly { readonly id: string; rea
         continue;
       }
     }
-    const p: Promise<void> = x.pool.costed("census", job).then((r) => {
+    const p: Promise<void> = x.pool.costed(kind, job).then((r) => {
       if (!r.cached) {
         played++;
         playedMs += r.ms;

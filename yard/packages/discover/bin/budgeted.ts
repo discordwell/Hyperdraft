@@ -14,7 +14,7 @@ import type { Game } from "@yard/core";
 import type { GameRef } from "@yard/sim";
 import type { ContentParts } from "../src/standing.ts";
 import { MeasureBudget, armContent, censusCodeStamp } from "../src/index.ts";
-import type { Pool } from "../src/index.ts";
+import type { ChunkKind, Pool } from "../src/index.ts";
 import type { CensusJob } from "../src/index.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 
@@ -69,10 +69,10 @@ export function budgetKey(parts: { readonly tool: string; readonly salt: string;
  * or, where less, the full sample's chunks its cache lacks at the mean cost of the chunks it holds. Null budget: the
  * chunks the cache lacks alone, or null where the cache holds none to price them by.
  */
-export function estimate(x: { readonly budget: number | null; readonly file: string; readonly key: string; readonly cacheDir: string; readonly pool: Pool; readonly jobs: readonly CensusJob[] }): { readonly threadSeconds: number | null; readonly source: string } {
+export function estimate(x: { readonly budget: number | null; readonly file: string; readonly key: string; readonly cacheDir: string; readonly pool: Pool; readonly jobs: readonly unknown[]; readonly kind?: ChunkKind }): { readonly threadSeconds: number | null; readonly source: string } {
   const before = MeasureBudget.spentOf(x.file, x.key);
   const left = x.budget === null ? null : Math.max(0, x.budget - before);
-  const lacks = x.jobs.filter((j) => !x.pool.isCached("census", j)).length;
+  const lacks = x.jobs.filter((j) => !x.pool.isCached(x.kind ?? "census", j)).length;
   const rows = join(x.cacheDir, "cache.jsonl");
   const costs = existsSync(rows) ? readFileSync(rows, "utf8").split("\n").flatMap((l) => {
     try {

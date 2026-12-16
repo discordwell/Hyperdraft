@@ -88,9 +88,11 @@ export type HeadlineRead = {
 
 /**
  * "trusted": neither reading fails. "player": a reading fails, and `reasons` says which in words. "blind": the arm's
- * player does not search a turn (a random player, a run policy alone), so no turn could be read.
+ * player does not search a turn (a random player, a run policy alone), so no turn could be read. "open": read on a
+ * budget (discover's cause.ts), no reading fails on the runs it rests on and one is not settled there: said, never a
+ * fault.
  */
-export type PlayerCauseVerdict = "trusted" | "player" | "blind";
+export type PlayerCauseVerdict = "trusted" | "player" | "blind" | "open";
 
 /** The reading's result: what a check binds and a measure prints beside its own number. */
 export type PlayerCause = {
@@ -248,25 +250,36 @@ export function turnsRead(runs: readonly { readonly seed: number; readonly watch
   return { read, beaten: all.length, share: read === 0 ? 0 : all.length / read, meanGain: Math.round(meanGain * 100) / 100, chance, worst: all.slice(0, 10) };
 }
 
+/**
+ * How far a reading's sample went, where it is read on a budget (discover's cause.ts): its runs of the full sample's, and
+ * where its interval lies against its line. On the full sample a reading is judged as it always was; on fewer runs it
+ * fails only where its interval says so.
+ */
+export type CauseSample = { readonly runs: number; readonly of: number; readonly full: boolean; readonly settled: "above" | "below" | "open" };
+
 const pct = (x: number) => `${(100 * x).toFixed(1)}%`;
 const signed = (x: number, digits = 3) => `${x >= 0 ? "+" : ""}${x.toFixed(digits)}`;
 
 /** The verdict and its reasons, from the two readings and the lines. */
-export function judgePlayerCause(turns: TurnsRead, headline: HeadlineRead, limits: PlayerCauseLimits = PLAYER_CAUSE_LIMITS, drafts: DraftsRead | null = null): { verdict: PlayerCauseVerdict; reasons: string[] } {
+export function judgePlayerCause(turns: TurnsRead, headline: HeadlineRead, limits: PlayerCauseLimits = PLAYER_CAUSE_LIMITS, drafts: DraftsRead | null = null, sample?: { readonly base: CauseSample; readonly wider: CauseSample; readonly drafts?: CauseSample }): { verdict: PlayerCauseVerdict; reasons: string[] } {
   if (turns.read === 0) return { verdict: "blind", reasons: ["the arm's player searched no turn, so no turn could be read again by a wider search"] };
   const reasons: string[] = [];
-  if (turns.share > limits.turnShare)
+  // On fewer runs than the full sample a reading fails only where its interval settles it (harness unit ID).
+  const part = (s: CauseSample | undefined): s is CauseSample => s !== undefined && !s.full;
+  const turnsFail = part(sample?.base) ? sample.base.settled === "above" : turns.share > limits.turnShare;
+  const moves = headline.n > 1 && (headline.lo > 0 || headline.hi < 0) && (!part(sample?.wider) || sample.wider.settled !== "open");
+  if (turnsFail)
     reasons.push(
       `a search ${limits.width} times as wide, scored by the same leaf, beat the play made by more than ${limits.margin} HP in ${turns.beaten} of ${turns.read} turns (${pct(turns.share)}, over the line of ${pct(limits.turnShare)}), by ${turns.meanGain} HP on average`,
     );
-  if (headline.n > 1 && (headline.lo > 0 || headline.hi < 0))
+  if (moves)
     reasons.push(
       `${headline.name} moves from ${headline.base.toFixed(3)} to ${headline.wider.toFixed(3)} with the wider player, ${signed(headline.diff)} [${signed(headline.lo)}, ${signed(headline.hi)}] (${headline.gained} pairs gained, ${headline.lost} lost)`,
     );
   if (drafts !== null) {
     const d = drafts.headline;
     const took = (t: { readonly taken: number; readonly offered: number }) => `${t.taken} of the ${t.offered} cards offered`;
-    if (d.n > 1 && d.lo > 0)
+    if (d.n > 1 && d.lo > 0 && (!part(sample?.drafts) || sample.drafts.settled === "above"))
       reasons.push(
         `the run policy: the same player taking the first card of every reward wins ${d.name} ${d.wider.toFixed(3)} against ${d.base.toFixed(3)}, ${signed(d.diff)} [${signed(d.lo)}, ${signed(d.hi)}] (the player took ${took(drafts.took.player)}, the drafting arm ${took(drafts.took.drafts)})`,
       );
@@ -276,5 +289,12 @@ export function judgePlayerCause(turns: TurnsRead, headline: HeadlineRead, limit
         reasons: [`neither the player, one ${limits.width} times as wide, nor one that takes the first card of every reward wins a run (the player took ${took(drafts.took.player)}): no arm here tells whether the player is the cause`],
       };
   }
-  return { verdict: reasons.length === 0 ? "trusted" : "player", reasons };
+  if (reasons.length > 0) return { verdict: "player", reasons };
+  // A reading on fewer runs than its full sample that is not settled there: said, faulted nowhere.
+  const open = (["base", "wider", "drafts"] as const).flatMap((k) => {
+    const s = sample?.[k];
+    return part(s) && s.settled === "open" ? [`${k === "base" ? "the turns beaten" : k === "wider" ? headline.name : "the run policy's runs won"} on ${s.runs} of ${s.of} runs`] : [];
+  });
+  if (open.length > 0) return { verdict: "open", reasons: [`not settled on the runs read, so faulted nowhere: ${open.join("; ")}`] };
+  return { verdict: "trusted", reasons };
 }
