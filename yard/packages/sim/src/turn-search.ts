@@ -64,12 +64,27 @@ export type T2Params = {
    * players and the first game's records play as they did; the harness's measuring rungs set it.
    */
   readonly distinct?: boolean;
+  /**
+   * Engine steps (`SearchCounter.steps`: plays, choices and ends of turn) one decision's search may make; past them it
+   * expands no node and grows no payload and returns its best plan so far (harness unit ID, item 4; LIMITS
+   * `search.decision-steps`). A bound in work, never in wall time, so a measure reads the same on any machine and under
+   * any load. Absent: unbounded, so a game's own players and the first game's records play as they did; the harness's
+   * measuring rungs set it. Last-train's measure stood at its gate (late note LN394) on 37 decisions of one chunk: the
+   * worst took 624 s, every leaf growing its end-of-turn payloads round after round.
+   */
+  readonly maxSteps?: number;
 };
 
 export const T2_DEFAULTS: T2Params = { beam: 10, maxNodes: 120, chanceSamples: 3, chanceBeam: 3, chanceNodes: 12, weights: EVAL_WEIGHTS, chanceShrink: 1, habitSamples: 3 };
 
-/** Engine calls a search made: plays and choices applied, and ends of turn run. */
-export type SearchCounter = { steps: number };
+/** Engine calls a search made: plays and choices applied, and ends of turn run; `cap`, the most one decision may make (T2Params.maxSteps). */
+export type SearchCounter = { steps: number; readonly cap?: number };
+
+/** A decision's counter, bounded by the search's `maxSteps` where it states one. */
+export const decisionCounter = (p: Pick<T2Params, "maxSteps">): SearchCounter => (p.maxSteps === undefined ? { steps: 0 } : { steps: 0, cap: p.maxSteps });
+
+/** Whether a decision's search has made the steps it may. */
+export const spent = (c: SearchCounter): boolean => c.cap !== undefined && c.steps >= c.cap;
 
 // ---------------------------------------------------------------------------
 // Choices outside the tree
@@ -271,7 +286,8 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
     endTurnThroughEnemyTurn(sim, payload);
     return sim;
   };
-  const ranked = growUnderBeam(es, search, all, beam, rank);
+  const stop = (): boolean => spent(counter);
+  const ranked = growUnderBeam(es, search, all, beam, rank, undefined, stop);
   if (ranked === null) throw new Error(`leafValue: the defining module ${game.rules.mechanics.defining.id} offered no payload`);
   let best: ScoredPayload = { value: value.get(ranked.payload)!, payload: ranked.payload };
   // The kill probe (HT-a item 1): a row that ends the fight pays only once it is whole, and its first cards rank below a
@@ -287,7 +303,7 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
       // A row that loses is ranked by the foes as any other: the first cards of a row that fells the foe before its blow
       // lose like every short row (the cheaper census player's worst turns, +1,237 to +1,293 HP, were such rows).
       return -leaf.foes;
-    });
+    }, undefined, stop);
   }
   // The loss plateau in the turn's tree (harness unit HX-b; ask beast T5-end-turn-full-hand): every leaf that loses
   // valued the same (health clamped at 0), so a turn whose every line short of the whole one loses tied each of them
@@ -323,7 +339,7 @@ export const GROW_MOST = 200_000;
  * first of equals, or null when the module offered none. `found` stops the search at the first payload it accepts.
  * The growth contract's check (grow-order.ts) runs this same search on a planted leaf.
  */
-export function growUnderBeam(es: EncSim, search: EndTurnPayloads["search"], all: boolean, beam: number, score: (payload: string) => number, found?: (s: ScoredPayload) => boolean): ScoredPayload | null {
+export function growUnderBeam(es: EncSim, search: EndTurnPayloads["search"], all: boolean, beam: number, score: (payload: string) => number, found?: (s: ScoredPayload) => boolean, stop?: () => boolean): ScoredPayload | null {
   let best: ScoredPayload | null = null;
   let done = false;
   let scored = 0;
@@ -345,6 +361,8 @@ export function growUnderBeam(es: EncSim, search: EndTurnPayloads["search"], all
       const kept = [...round].sort((a, b) => b.value - a.value).slice(0, beam);
       const next: ScoredPayload[] = [];
       for (const r of kept) {
+        // A decision past its steps grows no further: the best payload scored so far stands (T2Params.maxSteps).
+        if (stop?.() === true) return best;
         for (const p of grow(es, r.payload)) {
           if (seen.has(p)) continue;
           seen.add(p);
@@ -604,13 +622,17 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
   while (level.length > 0) {
     const next: Node[] = [];
     for (const node of level) {
-      if (expanded >= params.maxNodes) {
+      if (expanded >= params.maxNodes || spent(counter)) {
         capHit = true;
         break;
       }
       expanded++;
       const es = simIn(game, node.state);
       for (const play of playActionsOf(es)) {
+        if (spent(counter)) {
+          capHit = true;
+          break;
+        }
         const child = cloneState(node.state);
         const ces = simIn(game, child);
         const mark = chanceMark(ces);

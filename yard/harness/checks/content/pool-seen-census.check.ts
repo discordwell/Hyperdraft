@@ -16,6 +16,7 @@ const check: Check = {
   gameRows: true,
   level: "lab",
   cls: "advisory",
+  holds: { stage: false, why: "a census" },
   stages: ["T5", "F3"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
   target: "pool.seen",

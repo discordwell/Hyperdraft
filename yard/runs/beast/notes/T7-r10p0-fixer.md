@@ -27,3 +27,17 @@
   3D and 2D; pick-hundred at 1024 shows A Hundred Days whole in its slot. The frozen 2D fallback draws a wide stand-in
   at half its height's width (bodies ~40 px), pre-existing in the shell: ask T7-standin-wide (harness).
 - Next: gfx:input (input-1.log).
+- input-1 green (47 passed, 11 skipped, 322 s). Stage sample written again (results/T7/r10/p0/stage-sample.json):
+  the fallen out of the cage at 1440 (was fallen:1 at x 469 in it). Next: the gate with --record.
+- gate-1 (--record, build 996518c7855d): hand-veiled passes now; fail gate: clipping 3 (T7-name-slack), glyphs 5
+  (T7-onoff-starstruck), installed-card-seen 85 (T7-moment-installed), words-at-rest-fight 10 (T7-name-five); band
+  art.screens 36 (fight band within a point of the integrator's, eyes 1 lower). Composed screens on the canvas stage show
+  the bodies at the back, out of the cage. Next: cold read for the changed lines, then the gate again.
+- coldread-1: 3 readers seated (claude-opus, codex, claude-sonnet); 360 answers asked, 38 lines left; six pages not
+  photographed (as the integrator's). coldread-2 next, then the final gate. Report drafted.
+- coldread-2: 114 answers asked, none left; FAIL only for the six unphotographed pages. gate-2: as gate-1 (20 of 24
+  gate checks pass; 4 wait on asks); words.cold-read-list: 61 not passed, 116 cuts (integrator's 57/121), 288 of 349
+  read by two or more. The prices now read "The Old Padlock, for 50" (2 of 3 still say "Buy ... for 50").
+- Late notes re-read before finishing: 118 rows, LN6..LN386. Done; report written.
+- Late notes re-read at the last append: 121 rows; LN388, LN389, LN390 new (maintainer, placed A6, F3, A6: T5's
+  tuning carried on). Not this stage's.

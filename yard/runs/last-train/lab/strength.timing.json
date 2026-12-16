@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:strength",
+ "game": "last-train",
+ "at": "2026-12-16T09:57:33.967Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 10215.961,
+ "chunks": {
+  "total": 896,
+  "played": 896,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 33326.29498608001,
+ "perChunk": {
+  "mean": 37.19452565410715,
+  "q1": 6.428269135500013,
+  "median": 14.150636270500021,
+  "q3": 47.82215440649982,
+  "max": 509.9798459999999
+ }
+}

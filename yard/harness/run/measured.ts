@@ -8,13 +8,11 @@
 //   (builder B's): each keeps the readings whose content is unchanged and makes the rest, and makes everything when the
 //   engine or its players changed, saying why.
 // - `reads`: each gate job read, with what each measure said it made again (its result's `making`).
-// - `carried`: what the stage's end carried (run/state.ts `endCarried`), each a late note filed here once the stage
-//   merges, placed at the tuning stage that owns it.
+// What the stage's end carries is the stage's own (`StageState.carried`, run/carry.ts `fileCarried`), for every stage.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { StageId } from "../graph.ts";
-import { appendLateNote, readLateNotes } from "../brief/late-notes.ts";
 import { gateJobFolder, gateJobPlanFile, readJobPlan } from "./job-start.ts";
 import { type MeasureTold, type MeasuredRead, type RunState, type StageState, type Tx, freshMeasured } from "./state.ts";
 
@@ -99,36 +97,7 @@ export function recordRead(dir: string, s: RunState, tx: Tx, id: StageId, asked:
   for (const t of told) tx.log("gate", `measured|${id}|r${st.round}|${t.lab}`, { stage: id, round: st.round, lab: t.lab, asked, made: t.mode, remade: t.made, stood: t.stood, ...(t.why === null ? {} : { said: t.why }), why });
 }
 
-/** The words of a carried check's late note. */
-const carriedRule = (id: StageId, c: { readonly check: string; readonly cls: string; readonly round: number; readonly what: string }): string =>
-  `${c.check} still failed at ${id}'s gate after its fix round (round ${c.round}, a ${c.cls}): ${c.what.replace(/\s+/g, " ").trim().slice(0, 400)}. It was carried here as open tuning (LN377), not sent round again at ${id}: take it with this stage's tuning, or say why it stands.`;
-
-/**
- * Once a measured stage merges: each check its end carried is filed as a maintainer's late note placed at the tuning
- * stage that owns it, once (the same words at the same stage are the note already there); one with no stage left is open
- * tuning on the page alone. Returns the notes filed.
- */
-export function carryMeasured(dir: string, game: string, s: RunState, tx: Tx, id: StageId): readonly string[] {
-  const st = s.stages[id]!;
-  const flat = (x: string) => x.replace(/\s+/g, " ").trim();
-  const filed: string[] = [];
-  for (const c of st.measured?.carried ?? []) {
-    if (c.note !== null || c.round !== st.round) continue;
-    if (c.to === null) {
-      tx.log("listed", `carried-page|${id}|r${c.round}|${c.check}`, { stage: id, round: c.round, check: c.check, what: "no tuning stage is left to take it: open tuning on the page" });
-      continue;
-    }
-    const rule = carriedRule(id, c);
-    const again = readLateNotes(dir).find((n) => n.by === "maintainer" && n.placed === c.to && flat(n.rule) === flat(rule));
-    const row = again ?? appendLateNote(dir, game, { at: tx.at, by: "maintainer", rule, quote: null, mark: null, binding: null, placed: c.to });
-    c.note = row.id;
-    filed.push(row.id);
-    tx.log("listed", `carried|${id}|r${c.round}|${c.check}`, { stage: id, round: c.round, check: c.check, cls: c.cls, note: row.id, placed: c.to });
-  }
-  return filed;
-}
-
-/** STATUS.md's and the stop page's lines for open tuning a measured gate carried, and how each gate was measured. */
+/** STATUS.md's and the stop page's lines for how each measured gate was measured (what every stage carried: carry.ts). */
 export function measuredLines(s: RunState): readonly string[] {
   const out: string[] = [];
   for (const [id, st] of Object.entries(s.stages)) {
@@ -136,7 +105,6 @@ export function measuredLines(s: RunState): readonly string[] {
     if (m === undefined || m === null) continue;
     const reads = m.reads.map((r) => `round ${r.round} ${r.asked === "full" ? "in full" : "changed only"}${r.told.length > 0 ? ` (${r.told.map((t) => `${t.lab}: ${t.mode === "unsaid" ? "not said" : `${t.made} made, ${t.stood} stood`}`).join("; ")})` : ""}`);
     if (reads.length > 0) out.push(`- ${id} measured ${reads.join(", ")}`);
-    for (const c of m.carried) out.push(`- ${id} carried ${c.check} (${c.cls}, round ${c.round}) to ${c.to ?? "the page"}${c.note === null ? "" : ` as late note ${c.note}`}: ${c.what.replace(/\s+/g, " ").slice(0, 160)}`);
   }
   return out;
 }

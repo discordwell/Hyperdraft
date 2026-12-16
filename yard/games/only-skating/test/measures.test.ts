@@ -191,7 +191,7 @@ describe("the forks' measures", () => {
   });
 
   it("every fork has a measure, and an unknown fork is refused", () => {
-    for (const id of ["step-720", "unwind", "letoff-when", "gift-size", "breath", "ride-pays", "hold-reader", "quick-line", "draw-grows", "scout-twice", "offer"]) expect(M.FORK_MEASURES[id], id).toBeTypeOf("function");
+    for (const id of ["step-720", "unwind", "letoff-when", "gift-size", "breath", "ride-pays", "quick-line", "draw-grows", "scout-twice", "offer"]) expect(M.FORK_MEASURES[id], id).toBeTypeOf("function");
     expect(() => M.measuresOf("no-such-fork", M.NO_RECORDS, ctx)).toThrow(/no measure for fork no-such-fork/);
     const m = M.measuresOf("unwind", records({ runs: [run(), run({ tag: "offer-never", offer: "never" })] }), ctx);
     expect(m.readings.runs).toBe(1);

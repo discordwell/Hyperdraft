@@ -48,6 +48,10 @@ export const DUTIES: Readonly<Record<string, Duty>> = {
     does: "This round follows a stage the owner sent back, and draws no drafts: the standing result is your base. Revise it for what follows from the change before it (the section above says what changed) and for what a late note asks of this stage, and keep everything else. For each part, say whether you kept it or changed it, and why. The critics and the referee read your revision.",
     fills: ["decisions"],
   },
+  mend: {
+    does: `This round follows a change in a stage before this one, and builds nothing again from nothing: this stage's last result and what its lane holds are your base. Mend them for what follows from the change (the section above says what changed) and for what a late note asks of this stage, and keep everything else. For each part, say whether you kept it or changed it, and why. ${SHRINKS}`,
+    fills: ["tests", "decisions", "shrinks"],
+  },
   critic: {
     does: "There are no drafts this round: the synthesis seat revised the standing result for what changed before this stage. Read that revision through your lens alone, wherever the stage's words above speak of drafts. Each place where the change was not carried through, where it broke something that stood, or where something was changed that neither the change nor a late note asked for, is a finding, with the line you mean.",
     finds: true,

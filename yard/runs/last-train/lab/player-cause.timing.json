@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "sim:cause",
+ "game": "last-train",
+ "at": "2026-12-16T07:07:11.528Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 2381.997,
+ "chunks": {
+  "total": 4,
+  "played": 4,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 7775.458894583,
+ "perChunk": {
+  "mean": 1943.86472364575,
+  "q1": 1700.25844412525,
+  "median": 1901.026736875,
+  "q3": 2144.6330163955004,
+  "max": 2374.368986833
+ }
+}

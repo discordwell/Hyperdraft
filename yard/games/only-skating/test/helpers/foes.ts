@@ -31,6 +31,8 @@ const SPECS: Readonly<Record<TestFoe, { readonly party: PartyId; readonly hp: nu
   penance: { party: "nuns", hp: 30, act: [hit(3), say("penance", 1)] },
   load: { party: "conscripts", hp: 60, act: [hit(4), say("load", 10)], boss: true },
   squeeze: { party: "brutes", hp: 70, act: [hit(4), say("squeeze", 6), say("grab", 1)] },
+  // T5 r4: it calls a dummy (20 health) and pays 20 of its own for each it called.
+  wages: { party: "conscripts", hp: 60, act: [{ op: "summon", enemy: enemyId("tf_dummy"), count: 1, upTo: 2 }, say("wages", 20), hit(4)] },
   cue: { party: "troupe", hp: 30, act: [hit(4, ["cue"])] },
   loot: { party: "conscripts", hp: 30, act: [hit(5, ["loot"])] },
   example: { party: "officers", hp: 30, act: [hit(9, ["example"])] },

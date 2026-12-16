@@ -6,12 +6,14 @@
     "module": "yard/games/only-skating/content/index.ts",
     "export": "game"
   },
+  "client": "yard/games/only-skating/client/index.tsx",
   "docs": "docs/yard/only-skating",
   "art": {
     "run": "art-runs/yard-only-skating",
     "style": "hot-rose",
     "references": "docs/yard/only-skating/style/references.json",
-    "table": "content"
+    "table": "content",
+    "screens": "yard/games/only-skating/art/screens.ts"
   },
   "lanes": {
     "gameplay": [
@@ -20,7 +22,13 @@
       "yard/games/only-skating/game.json"
     ],
     "graphics": [
-      "yard/games/only-skating/game.json"
+      "yard/games/only-skating/game.json",
+      "yard/games/only-skating/bible/story.ts",
+      "yard/games/only-skating/bible/screens.json",
+      "yard/games/only-skating/content/intro.ts",
+      "yard/games/only-skating/content/index.ts",
+      "yard/games/only-skating/test/story.test.ts",
+      "yard/games/only-skating/test/map.test.ts"
     ],
     "words": [
       "yard/games/only-skating/game.json"

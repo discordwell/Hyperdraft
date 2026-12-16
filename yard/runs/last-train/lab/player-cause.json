@@ -1,12 +1,13 @@
 {
  "tool": "player-cause",
  "game": "last-train",
- "arm": "game=last-train p4 probes=true,distinct=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
+ "arm": "game=last-train p4 probes=true,distinct=true,maxSteps=50000 policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
  "player": {
   "bot": "p4",
   "t2": {
    "probes": true,
-   "distinct": true
+   "distinct": true,
+   "maxSteps": 50000
   },
   "policy": "prior",
   "lookahead": {
@@ -25,6 +26,7 @@
   "t2": {
    "probes": true,
    "distinct": true,
+   "maxSteps": 250000,
    "beam": 50,
    "maxNodes": 600
   },
@@ -47,115 +49,165 @@
   "every": 1
  },
  "turns": {
-  "read": 8104,
-  "beaten": 69,
-  "share": 0.00851431391905232,
-  "meanGain": 22.11,
-  "chance": 792,
+  "read": 623,
+  "beaten": 11,
+  "share": 0.01765650080256822,
+  "meanGain": 5.13,
+  "chance": 52,
   "worst": [
    {
-    "seed": 1001270,
+    "seed": 1000045,
     "fight": 8,
-    "turn": 6,
-    "gain": 940.05,
-    "made": "End turn: lay Brace on flatcar 6 and highball",
-    "wider": "Steam Hammer, then Headbutt, then Scalding Jet, then End turn"
-   },
-   {
-    "seed": 1000927,
-    "fight": 4,
-    "turn": 11,
-    "gain": 172.84,
-    "made": "Armour Plate, then Brace, then End turn",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then the fight's end"
-   },
-   {
-    "seed": 1000668,
-    "fight": 4,
     "turn": 4,
-    "gain": 28.32,
-    "made": "Brace, then Brace, then End turn: lay Brace on flatcar 5",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn"
+    "gain": 17.32,
+    "made": "Headbutt, then Headbutt, then Steam Hammer, then End turn",
+    "wider": "Steam Hammer, then Headbutt, then Headbutt, then End turn"
    },
    {
-    "seed": 1000402,
+    "seed": 1000003,
     "fight": 8,
+    "turn": 7,
+    "gain": 12.86,
+    "made": "Brace, then Rivet Gun, then End turn: lay Headbutt on flatcar 6",
+    "wider": "Steam Hammer, then Headbutt, then Rivet Gun, then End turn"
+   },
+   {
+    "seed": 1000045,
+    "fight": 8,
+    "turn": 2,
+    "gain": 7.82,
+    "made": "End turn: lay Brace on flatcar 4, Headbutt on flatcar 5 and Headbutt on flatcar 6",
+    "wider": "Ash Hopper, then Headbutt, then Headbutt, then End turn"
+   },
+   {
+    "seed": 1000059,
+    "fight": 8,
+    "turn": 7,
+    "gain": 4.23,
+    "made": "Armour Plate, then Brace, then Headbutt, then End turn",
+    "wider": "Steam Hammer, then Headbutt, then Headbutt, then End turn"
+   },
+   {
+    "seed": 1000059,
+    "fight": 4,
+    "turn": 1,
+    "gain": 3.1,
+    "made": "End turn: lay Headbutt on flatcar 1, Brace on flatcar 2 and Brace on flatcar 3",
+    "wider": "End turn: lay Brace on flatcar 1, Brace on flatcar 2 and Brace on flatcar 3"
+   },
+   {
+    "seed": 1000038,
+    "fight": 4,
+    "turn": 1,
+    "gain": 3.08,
+    "made": "End turn: lay Headbutt on flatcar 1, Brace on flatcar 2 and Headbutt on flatcar 3",
+    "wider": "End turn: lay Brace on flatcar 1, Double Shift on flatcar 2 and Brace on flatcar 3"
+   },
+   {
+    "seed": 1000045,
+    "fight": 7,
+    "turn": 1,
+    "gain": 2.4,
+    "made": "End turn: lay Brace on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3",
+    "wider": "End turn: lay Brace on flatcar 1, Headbutt on flatcar 2 and Headbutt on flatcar 3"
+   },
+   {
+    "seed": 1000031,
+    "fight": 6,
+    "turn": 1,
+    "gain": 1.65,
+    "made": "Headbutt, then End turn: lay Ear Tag on flatcar 1, Headbutt on flatcar 2 and Dining Car on flatcar 3",
+    "wider": "End turn: lay Ear Tag on flatcar 1, Headbutt on flatcar 2, Dining Car on flatcar 3 and Headbutt on flatcar 4"
+   },
+   {
+    "seed": 1000038,
+    "fight": 3,
     "turn": 3,
-    "gain": 27.8,
-    "made": "End turn and highball",
-    "wider": "Rivet Gun, then Headbutt, then Headbutt, then End turn"
+    "gain": 1.35,
+    "made": "Brace, then End turn: lay Brace on flatcar 2 and Coupling Rod on flatcar 3",
+    "wider": "End turn: lay Brace on flatcar 2, Coupling Rod on flatcar 3 and Brace on flatcar 4"
    },
    {
-    "seed": 1000696,
-    "fight": 4,
-    "turn": 4,
-    "gain": 20.91,
-    "made": "Brace, then Brace, then Headbutt, then End turn: lay Headbutt on flatcar 4",
-    "wider": "Headbutt, then Headbutt, then Headbutt, then End turn: lay Brace on flatcar 4"
-   },
-   {
-    "seed": 1000927,
-    "fight": 8,
-    "turn": 5,
-    "gain": 20.75,
-    "made": "Rivet Gun, then Flywheel, then Clinker's Rake, then Steam Hammer, then End turn",
-    "wider": "Rivet Gun, then Clinker's Rake, then Steam Hammer, then Flywheel, then End turn"
-   },
-   {
-    "seed": 1000787,
-    "fight": 8,
-    "turn": 10,
-    "gain": 20.14,
-    "made": "Dead Man's Switch, then Flywheel, then Steam Hammer, then Clinker's Rake, then End turn: lay Headbutt on flatcar 5",
-    "wider": "Flywheel, then Headbutt, then Clinker's Rake, then Steam Hammer, then End turn: lay Dead Man's Switch on flatcar 6"
-   },
-   {
-    "seed": 1000528,
-    "fight": 4,
-    "turn": 6,
-    "gain": 19.65,
-    "made": "Brace, then Brace, then End turn: lay Headbutt on flatcar 5",
-    "wider": "Headbutt, then Ash Hopper, then Steam Hammer, then End turn"
-   },
-   {
-    "seed": 1000220,
-    "fight": 4,
-    "turn": 4,
-    "gain": 19.03,
-    "made": "Armour Plate, then Brace, then End turn: lay Rivet Gun on flatcar 5",
-    "wider": "Headbutt, then Flywheel, then Rivet Gun, then End turn"
-   },
-   {
-    "seed": 1000423,
-    "fight": 4,
-    "turn": 4,
-    "gain": 18.38,
-    "made": "Brace, then Brace, then Headbutt, then End turn: lay Rivet Gun on flatcar 5",
-    "wider": "Headbutt, then Rivet Gun, then Flywheel, then End turn: lay Brace on flatcar 5"
+    "seed": 1000066,
+    "fight": 7,
+    "turn": 1,
+    "gain": 1.29,
+    "made": "End turn: lay Headbutt on flatcar 1, Rivet Gun on flatcar 2 and Scalding Jet on flatcar 3",
+    "wider": "End turn: lay Brace on flatcar 1, Rivet Gun on flatcar 2 and Headbutt on flatcar 3"
    }
   ]
  },
  "headline": {
   "name": "runs won",
-  "n": 200,
-  "base": 0,
-  "wider": 0,
-  "diff": 0,
-  "lo": 0,
-  "hi": 0,
-  "gained": 0,
+  "n": 10,
+  "base": 0.1,
+  "wider": 0.2,
+  "diff": 0.1,
+  "lo": -0.09599999999999997,
+  "hi": 0.296,
+  "gained": 1,
   "lost": 0,
   "stalled": {
    "base": 0,
    "wider": 0
   }
  },
- "verdict": "trusted",
- "reasons": [],
- "contentHash": "48bbeb8a158dce89",
+ "verdict": "open",
+ "reasons": [
+  "not settled on the runs read, so faulted nowhere: the turns beaten on 10 of 200 runs; runs won on 10 of 200 runs"
+ ],
+ "sample": {
+  "base": {
+   "runs": 10,
+   "of": 200,
+   "full": false,
+   "settled": "open"
+  },
+  "wider": {
+   "runs": 10,
+   "of": 200,
+   "full": false,
+   "settled": "open"
+  }
+ },
+ "budget": {
+  "threadHours": 1,
+  "spent": 2.16,
+  "before": 0,
+  "passes": 1,
+  "ended": "budget",
+  "first": 10,
+  "full": 200,
+  "open": [
+   "cause:base",
+   "cause:wider"
+  ]
+ },
+ "spent": {
+  "runs": 20,
+  "threadHours": 2.16
+ },
+ "contentHash": "fe1e6c245d0c1ab6",
+ "making": {
+  "version": 1,
+  "mode": "changed",
+  "whyAll": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given",
+  "made": [
+   {
+    "id": "runs",
+    "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+   }
+  ],
+  "stood": [],
+  "sample": null,
+  "replay": null,
+  "lines": [
+   "sim:cause: made whole: its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+  ]
+ },
  "code": {
-  "engineHash": "6eff4424353470e1",
-  "playerHash": "808f12c4c54bc30f",
-  "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
+  "engineHash": "220eaaf0ac77655d",
+  "playerHash": "19163a437eeecb92",
+  "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }

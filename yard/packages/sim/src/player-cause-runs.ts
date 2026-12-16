@@ -1,13 +1,12 @@
-// The player-cause reading (player-cause.ts) on an arm of whole runs: the arm played by its player, watched, and by
-// the wider player, paired by seed on the worker pool. `pnpm sim:cause` prints it; a stage's job and any measure of
-// whole runs call `readRunsCause`.
+// What the player-cause reading (player-cause.ts) reads on an arm of whole runs: the arm, its headline, and its runs
+// played on the worker pool. The reading itself is played breadth first on a budget by discover's cause.ts (`pnpm
+// sim:cause`; harness unit ID).
 
 import type { Difficulty } from "@yard/core";
 import type { RunRow } from "./metrics.ts";
 import type { Overrides } from "./overrides.ts";
-import type { HeadlineRead, PlayerCause, PlayerCauseLimits } from "./player-cause.ts";
-import type { DraftsRead } from "./player-cause.ts";
-import { DRAFTS_BELOW, PLAYER_CAUSE_LIMITS, judgePlayerCause, pairedHeadline, turnsRead, widerSpec } from "./player-cause.ts";
+import type { HeadlineRead } from "./player-cause.ts";
+import { pairedHeadline } from "./player-cause.ts";
 import { runPool } from "./pool.ts";
 import type { ProgressFile } from "./progress.ts";
 import type { BotSpec, GameRef, Task, TaskResult } from "./task.ts";
@@ -48,32 +47,4 @@ export async function playRuns(a: RunsArm, spec: BotSpec, workers: number, size 
   for (let i = 0; i < a.seeds.length; i += size) tasks.push({ game: a.game, spec, seeds: a.seeds.slice(i, i + size), difficulty: a.difficulty, overrides: a.overrides });
   const results: (TaskResult | undefined)[] = workers === 0 ? await Promise.all(tasks.map((t) => runTask(t))) : await runPool(tasks, workers, undefined, progress);
   return results.flatMap((r) => (r === undefined ? [] : r.rows));
-}
-
-/**
- * The reading on a runs arm: its player watched (each turn it searched read again by the wider search), and the wider
- * player on the same seeds. `base` is the arm already played by its watched player, when the measure has it.
- */
-export async function readRunsCause(a: RunsArm, o: { readonly workers: number; readonly limits?: PlayerCauseLimits; readonly headline?: RunsHeadline; readonly base?: readonly RunRow[]; readonly progress?: ProgressFile | null }): Promise<PlayerCause & { readonly rows: { readonly base: readonly RunRow[]; readonly wider: readonly RunRow[]; readonly drafts?: readonly RunRow[] } }> {
-  const limits = o.limits ?? PLAYER_CAUSE_LIMITS;
-  const watched: BotSpec = { ...a.spec, watch: { width: limits.width, margin: limits.margin, ...(limits.every === undefined ? {} : { every: limits.every }) } };
-  const wider = widerSpec(a.spec, limits.width);
-  const base = o.base ?? (await playRuns(a, watched, o.workers, 5, o.progress ?? null));
-  const wide = await playRuns(a, wider, o.workers, 5, o.progress ?? null);
-  const turns = turnsRead(base);
-  const headline = runsHeadline(o.headline ?? "runs won", base, wide);
-  // Where the player wins too few runs for a measure, its run policy is read too (ask last-train T5-cause-run-policy:
-  // a five-times-wider fight search also won 0 of 200, so the reading said "trusted" of a player that skipped all 14
-  // card rewards of a run). The same player taking the first card of every reward, on the same seeds.
-  const won = base.filter((r) => r.result === "won").length;
-  let drafts: DraftsRead | null = null;
-  let draftRows: RunRow[] = [];
-  if (won < DRAFTS_BELOW && a.spec.draft === undefined) {
-    const spec: BotSpec = { ...a.spec, draft: { kind: "first" } };
-    draftRows = await playRuns(a, spec, o.workers, 5, o.progress ?? null);
-    const took = (rows: readonly RunRow[]) => ({ taken: rows.reduce((n, r) => n + (r.growth?.taken ?? 0), 0), offered: rows.reduce((n, r) => n + (r.growth?.taken ?? 0) + (r.growth?.skipped ?? 0), 0) });
-    drafts = { spec, headline: runsHeadline("runs won", base, draftRows), took: { player: took(base), drafts: took(draftRows) } };
-  }
-  const { verdict, reasons } = judgePlayerCause(turns, headline, limits, drafts);
-  return { tool: "player-cause", game: a.gameId, arm: a.arm, player: a.spec, wider, limits, turns, headline, ...(drafts === null ? {} : { drafts }), verdict, reasons, rows: { base, wider: wide, ...(drafts === null ? {} : { drafts: draftRows }) } };
 }

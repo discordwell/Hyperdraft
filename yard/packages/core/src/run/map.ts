@@ -501,8 +501,18 @@ export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop
     for (const c of bound(id)) ahead.add(c);
     todo.push(...(byId.get(id)?.to ?? []));
   }
+  // Named on the map's page anywhere (bound on any stop): a stop dealt as entered deals one of those last, since the page
+  // told the player that fight stands elsewhere (only-skating T5 r2, looker-screen S11: 15 of 16 unnamed fights entered
+  // dealt a fight the same map named at another stop).
+  const named = new Set(map.stops.flatMap((x) => bound(x.id)));
   const may = (c: CaseId) => (rules.caseRows?.[c] ?? 0) <= s.row && (rules.follows?.[c] === undefined || run.closed.includes(rules.follows[c]!));
-  return order.find((c) => may(c) && !met.has(c) && !ahead.has(c)) ?? order.find((c) => may(c) && !met.has(c)) ?? order.find(may) ?? null;
+  return (
+    order.find((c) => may(c) && !met.has(c) && !named.has(c)) ??
+    order.find((c) => may(c) && !met.has(c) && !ahead.has(c)) ??
+    order.find((c) => may(c) && !met.has(c)) ??
+    order.find(may) ??
+    null
+  );
 }
 
 /** The case at a stop: bound as the map was made, or dealt as it was entered. */
