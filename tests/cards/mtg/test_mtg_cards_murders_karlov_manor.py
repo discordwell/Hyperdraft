@@ -143,3 +143,73 @@ def test_deadly_cover_up_exiles_the_copies_its_caster_chooses_and_they_draw_for_
     t.cast(cover, ability_id="hand:additional")
     t.resolve()
     assert all(c.zone == ZoneType.EXILE for c in [named] + copies)
+
+
+def _opponents_turn(t):
+    t.state.active_player = t.opp.id
+    t.game.turn_manager.turn_state.active_player_id = t.opp.id
+
+
+@card_test(MKM, "Lightning Helix", text_sha="47dd3b2148b209d3259999b82e16ed9ecc67ea0e39b5cc6dea61087e8b602a4c")
+@covers("Lightning Helix deals 3 damage to any target and you gain 3 life.")
+def test_lightning_helix_hits_the_target_it_was_cast_at_and_asks_no_other():
+    """Its target is chosen as it is cast; it resolves with no choice asked
+    (the kit fails on an unexpected one), at a creature and at a player."""
+    t = Table()
+    theirs, mine = t.card(FDN, "Bear Cub", owner=t.opp), t.card(FDN, "Bear Cub")
+    t.lands("Mountain", 1)
+    t.lands("Plains", 1)
+    t.cast(t.card(MKM, "Lightning Helix", ZoneType.HAND), [theirs.id])
+    with play(t.game):
+        t.resolve()
+    assert (theirs.zone, mine.zone) == (ZoneType.GRAVEYARD, ZoneType.BATTLEFIELD)
+    assert (t.life(), t.life(t.opp)) == (23, 20)
+
+    t = Table()
+    t.card(FDN, "Bear Cub", owner=t.opp)
+    t.lands("Mountain", 1)
+    t.lands("Plains", 1)
+    t.cast(t.card(MKM, "Lightning Helix", ZoneType.HAND), [t.opp.id])
+    with play(t.game):
+        t.resolve()
+    assert (t.life(), t.life(t.opp)) == (23, 17)
+
+
+def _lies_against_a_bear(t, forests: int):
+    """The opponent casts Bear Cub with ``forests`` Forests; you cast No More Lies at it."""
+    _opponents_turn(t)
+    bear = t.card(FDN, "Bear Cub", ZoneType.HAND, owner=t.opp)
+    t.lands("Forest", forests, owner=t.opp)
+    t.cast(bear, player=t.opp)
+    t.lands("Plains", 1)
+    t.lands("Island", 1)
+    t.cast(t.card(MKM, "No More Lies", ZoneType.HAND), [bear.id])
+    return bear
+
+
+@card_test(MKM, "No More Lies", text_sha="2cdbeaf4ce882a9b6a5b8c970bccd08a6e7682bf2d48d78d0e6a58586e00f162")
+@covers("Counter target spell unless its controller pays {3}.",
+        "If that spell is countered this way, exile it instead of putting it into its owner's graveyard.")
+def test_no_more_lies_counters_its_target_unless_paid_and_exiles_it():
+    # The bear's controller cannot pay {3}: it is countered and exiled, and no target is asked again.
+    t = Table()
+    bear = _lies_against_a_bear(t, forests=2)
+    with play(t.game):
+        t.resolve()
+    assert bear.zone == ZoneType.EXILE
+
+    # They can pay and decline: countered and exiled.
+    t = Table()
+    bear = _lies_against_a_bear(t, forests=5)
+    asked = []
+    with play(t.game):
+        t.resolve(answers=[lambda c: asked.append((c.player, [o["id"] for o in c.options])) or ["decline"]])
+    assert asked == [(t.opp.id, ["pay", "decline"])]
+    assert bear.zone == ZoneType.EXILE
+
+    # They pay: the bear resolves.
+    t = Table()
+    bear = _lies_against_a_bear(t, forests=5)
+    t.resolve(answers=[["pay"]])
+    assert bear.zone == ZoneType.BATTLEFIELD
+    assert sum(land.state.tapped for land in t.battlefield(t.opp) if land.name == "Forest") == 5

@@ -944,6 +944,7 @@ def counter_unless_paid(
     life_cost: Optional[int] = None,
     reason: str = "countered",
     waterbend: bool = False,
+    exile: bool = False,
 ) -> list[Event]:
     """Counter the spell or ability ``spell_id`` unless ``payer`` pays.
 
@@ -954,6 +955,10 @@ def counter_unless_paid(
     a COUNTER_SPELL event. A bot seat answers through ``heuristic_pick``: it
     pays when it can, unless the life would leave it at 0 or less.
 
+    With ``exile``, a spell countered this way is exiled instead of going to
+    its owner's graveyard (No More Lies): its stack item is marked
+    ``exile_on_leave_stack`` as it is countered.
+
     With ``waterbend``, ``mana_cost`` is a waterbend cost: the payer may tap
     untapped artifacts and creatures they control to help, each paying {1}
     (``PrioritySystem.ask_waterbend_help``, asked after "pay"; a bot taps
@@ -963,36 +968,43 @@ def counter_unless_paid(
     from src.engine.pending_choice_helpers import create_choice_and_resolve
 
     source = state.objects.get(source_id)
-    counter = [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': spell_id, 'reason': reason},
-                     source=source_id, controller=source.controller if source else None)]
     game = getattr(state, '_game', None)
+
+    def countered() -> list[Event]:
+        if exile and game is not None:
+            for item in game.stack.items:
+                if getattr(item, 'card_id', None) == spell_id:
+                    item.additional_data['exile_on_leave_stack'] = True
+        return [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': spell_id, 'reason': reason},
+                      source=source_id, controller=source.controller if source else None)]
+
     player = state.players.get(payer)
     cost = ManaCost.parse(mana_cost) if mana_cost else None
     life = int(life_cost or 0)
     if game is None or player is None:
-        return counter
+        return countered()
     priority = game.priority_system
     payable = priority.waterbend_payable if waterbend else game.mana_system.can_cast
     if (cost is not None and not payable(payer, cost)) or player.life < life:
-        return counter
+        return countered()
 
     def tap_to_help(helping: list[str]) -> list[Event]:
         for oid in helping:  # tapped now, so mana pays none of it
             state.objects[oid].state.tapped = True
         rest = priority._reduce_generic_cost(cost, len(helping))
         if not rest.is_free() and not game.mana_system.pay_cost(payer, rest):
-            return counter
+            return countered()
         return [Event(type=EventType.TAP, payload={'object_id': oid}, source=source_id, controller=payer)
                 for oid in helping]
 
     def answered(choice, selected, st: GameState) -> list[Event]:
         pick = selected[0] if selected else None
         if (pick.get('id') if isinstance(pick, dict) else pick) != "pay":
-            return counter
+            return countered()
         if waterbend and cost is not None:
             return priority.ask_waterbend_help(payer, source, cost, tap_to_help)
         if cost is not None and not st._game.mana_system.pay_cost(payer, cost):
-            return counter
+            return countered()
         if life:
             return [Event(type=EventType.LIFE_CHANGE, payload={'player': payer, 'amount': -life}, source=source_id)]
         return []

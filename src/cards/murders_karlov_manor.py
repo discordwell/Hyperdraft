@@ -46,6 +46,9 @@ from src.cards.interceptor_helpers import (
     make_cost_reduction,
     make_modal_resolve,
     normalize_target,
+    counter_unless_paid,
+    target_ids,
+    topmost_spell,
 )
 from src.engine.targeting import (
     TargetRequirement, TargetFilter,
@@ -2804,48 +2807,22 @@ def assassins_trophy_resolve(targets: list, state: GameState) -> list[Event]:
     return []
 
 
-def _handle_no_more_lies_target(choice, selected: list, state: GameState) -> list[Event]:
-    """Handle No More Lies target selection - counter unless controller pays {3}."""
-    if not selected:
-        return []
-    target_id = selected[0]
-    # For now, just counter the spell (simplified - no pay 3 choice)
-    return [Event(
-        type=EventType.COUNTER,
-        payload={'spell_id': target_id, 'exile': True},
-        source=choice.source_id
-    )]
-
-
 def no_more_lies_resolve(targets: list, state: GameState) -> list[Event]:
     """
     No More Lies: Counter target spell unless its controller pays {3}.
     If that spell is countered this way, exile it instead of putting it into its owner's graveyard.
+
+    The target was chosen as No More Lies was cast, and the stack checked it
+    as it resolves (with no legal target it counters No More Lies). Its
+    controller is asked to pay ("pay {3}?" is not a target).
     """
-    spell_id, caster_id = _get_spell_and_caster(state, "No More Lies")
-
-    # Find all spells on the stack (except this one)
-    stack_zone = state.zones.get('stack')
-    legal_targets = []
-    if stack_zone:
-        for obj_id in stack_zone.objects:
-            if obj_id != spell_id:
-                legal_targets.append(obj_id)
-
-    if not legal_targets:
+    spell = topmost_spell(state)
+    ids = target_ids(targets)
+    target = state.objects.get(ids[0]) if ids else None
+    if spell is None or target is None:
         return []
-
-    choice = create_target_choice(
-        state=state,
-        player_id=caster_id,
-        source_id=spell_id,
-        legal_targets=legal_targets,
-        prompt="No More Lies: Choose a spell to counter (unless controller pays {3})"
-    )
-    choice.choice_type = "target_with_callback"
-    choice.callback_data['handler'] = _handle_no_more_lies_target
-
-    return []
+    return counter_unless_paid(state, spell_id=target.id, payer=target.controller, source_id=spell.id,
+                               mana_cost="{3}", exile=True)
 
 
 def _handle_make_your_move_target(choice, selected: list, state: GameState) -> list[Event]:
@@ -2949,67 +2926,25 @@ def not_on_my_watch_resolve(targets: list, state: GameState) -> list[Event]:
     return []
 
 
-def _handle_lightning_helix_target(choice, selected: list, state: GameState) -> list[Event]:
-    """Handle Lightning Helix target selection - deal 3 damage and gain 3 life."""
-    if not selected:
-        return []
-    target_id = selected[0]
-    events = []
-
-    # Deal damage
-    if target_id in state.players:
-        events.append(Event(
-            type=EventType.DAMAGE,
-            payload={'target': target_id, 'amount': 3, 'source': choice.source_id, 'is_combat': False},
-            source=choice.source_id
-        ))
-    else:
-        target = state.objects.get(target_id)
-        if target and target.zone == ZoneType.BATTLEFIELD:
-            events.append(Event(
-                type=EventType.DAMAGE,
-                payload={'target': target_id, 'amount': 3, 'source': choice.source_id, 'is_combat': False},
-                source=choice.source_id
-            ))
-
-    # Gain 3 life (caster gains life)
-    events.append(Event(
-        type=EventType.LIFE_CHANGE,
-        payload={'player': choice.player, 'amount': 3},
-        source=choice.source_id
-    ))
-
-    return events
-
-
 def lightning_helix_resolve(targets: list, state: GameState) -> list[Event]:
     """
     Lightning Helix: Lightning Helix deals 3 damage to any target and you gain 3 life.
+
+    The target was chosen as it was cast, and the stack checked it as it
+    resolves: with no legal target the stack counters the spell, so no life
+    is gained (CR 608.2b).
     """
-    spell_id, caster_id = _get_spell_and_caster(state, "Lightning Helix")
-
-    # Find all valid targets (creatures, planeswalkers, players)
-    legal_targets = list(state.players.keys())
-    for obj_id, obj in state.objects.items():
-        if obj.zone == ZoneType.BATTLEFIELD:
-            if (CardType.CREATURE in obj.characteristics.types or
-                CardType.PLANESWALKER in obj.characteristics.types):
-                legal_targets.append(obj_id)
-
-    if not legal_targets:
+    spell = topmost_spell(state)
+    ids = target_ids(targets)
+    if spell is None or not ids:
         return []
-
-    choice = create_target_choice(
-        state=state,
-        player_id=caster_id,
-        source_id=spell_id,
-        legal_targets=legal_targets,
-        prompt="Lightning Helix: Choose a target to deal 3 damage (and gain 3 life)"
-    )
-    choice.choice_type = "target_with_callback"
-    choice.callback_data['handler'] = _handle_lightning_helix_target
-
-    return []
+    return [
+        Event(type=EventType.DAMAGE,
+              payload={'target': ids[0], 'amount': 3, 'source': spell.id, 'is_combat': False},
+              source=spell.id, controller=spell.controller),
+        Event(type=EventType.LIFE_CHANGE, payload={'player': spell.controller, 'amount': 3},
+              source=spell.id, controller=spell.controller),
+    ]
 
 
 def _handle_out_cold_targets(choice, selected: list, state: GameState) -> list[Event]:
