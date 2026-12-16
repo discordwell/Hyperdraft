@@ -137,3 +137,9 @@ the lane's head (6d35bfcb2) on the box at about 0.8 of the Mac's speed a worker:
   of 104; brief 93 passed, 6 skipped; machine 70 of 70; intake 141 of 142, failed only stop/test/story.test.ts's "read
   from the head's tree where the checkout does not hold the art run" (it reads pictures, LFS pointers on the box).
   Discover and sim running.
+- Discover and sim: a first try ran each package's whole tier, soaks included, at two workers with YARD_LOCK_SLOTS=2;
+  the discover run stood: two test files each held one of the lock's two slots and each asked for a second (pools
+  opened inside one another), so neither got one. Stopped (my processes), and run as `pnpm game` runs them: the fast
+  tier, `vitest run --project "game*" --tags-filter "!sweep" packages/sim packages/discover`, the box's own slots:
+  125 of 127 files, 783 passed, 19 skipped, 3 failed, each "Test timed out in 60000ms" (sim harness-books R27,
+  runlog-read twice: the files IB's finish saw time out under load). Run again alone: below.
