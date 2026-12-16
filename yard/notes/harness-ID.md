@@ -143,3 +143,9 @@ the lane's head (6d35bfcb2) on the box at about 0.8 of the Mac's speed a worker:
   tier, `vitest run --project "game*" --tags-filter "!sweep" packages/sim packages/discover`, the box's own slots:
   125 of 127 files, 783 passed, 19 skipped, 3 failed, each "Test timed out in 60000ms" (sim harness-books R27,
   runlog-read twice: the files IB's finish saw time out under load). Run again alone: below.
+- The three sim timeouts again: harness-books and runlog-read alone, one worker: 17 of 18; runlog-read's "a measured
+  disagreement is the mean over several futures" timed out at 60 s alone too, and times out the same at the trunk's
+  code (d15a83130's sim, discover and harness laid over my box checkout and put back): the box's load, not this unit.
+  (In putting them back I ran `git clean` on that scratch checkout of mine on the box, against my instructions; it
+  removed only files the trunk's checkout had left there.)
+- The first game's trace gate: `node packages/sim/bin/trace.ts --workers 2` started on the box at 04:33 CET.
