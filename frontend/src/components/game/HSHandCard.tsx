@@ -137,6 +137,7 @@ export const HSHandCard: React.FC<HSHandCardProps> = memo(({
 
   return (
     <div
+      data-card-id={card.id}
       onClick={handleClick}
       {...a11y}
       {...guardedDragProps}

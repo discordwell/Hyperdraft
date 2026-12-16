@@ -188,10 +188,11 @@ function drag(from: Element, to: () => Element) {
 }
 
 const handCard = (name: string) => screen.getByRole('button', { name });
-const character = (id: string) => document.querySelector(`[data-card-id="${id}"]`) as HTMLElement;
+/** A hand card, minion or hero by its id. */
+const byId = (id: string) => document.querySelector(`[data-card-id="${id}"]`) as HTMLElement;
 const gap = (slot: number) => document.querySelector(`[data-slot="${slot}"]`) as HTMLElement;
 const myRow = () => screen.getByRole('region', { name: 'Your minions' });
-const isLit = (id: string) => /ring-red-500/.test(character(id).className);
+const isLit = (id: string) => /ring-red-500/.test(byId(id).className);
 const heroPower = () => screen.getByRole('button', { name: /Fireblast/ });
 
 /** Hover a tile as a person does and wait for the card panel to show it. */
@@ -320,7 +321,7 @@ describe('HSGameBoard: the seats', () => {
 describe('HSGameBoard: the moves the server offers', () => {
   it('sends Fireball dragged onto an enemy minion with that target', () => {
     renderBoard();
-    drag(handCard('Fireball'), () => character('m-croc'));
+    drag(handCard('Fireball'), () => byId('m-croc'));
     expect(sent()).toEqual([{ action_type: 'HS_PLAY_CARD', card_id: 'c-fireball', targets: [['m-croc']] }]);
   });
 
@@ -346,7 +347,7 @@ describe('HSGameBoard: the moves the server offers', () => {
 
     fireEvent.click(handCard('Fireball'));
     fireEvent.click(await screen.findByRole('button', { name: 'Play' }));
-    fireEvent.click(character('h-bot'));
+    fireEvent.click(byId('h-bot'));
     expect(sent()).toEqual([{ action_type: 'HS_PLAY_CARD', card_id: 'c-fireball', targets: [['h-bot']] }]);
   });
 
@@ -355,7 +356,7 @@ describe('HSGameBoard: the moves the server offers', () => {
     drag(handCard('Fire Elemental'), () => gap(1));
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.getByText(/Choose a target/)).toBeInTheDocument();
-    fireEvent.click(character('m-croc'));
+    fireEvent.click(byId('m-croc'));
     expect(sent()).toEqual([{ action_type: 'HS_PLAY_CARD', card_id: 'c-elemental', targets: [['m-croc']], slot: 1 }]);
   });
 
@@ -373,7 +374,7 @@ describe('HSGameBoard: the moves the server offers', () => {
     renderBoard();
     fireEvent.click(heroPower());
     expect(CHARACTERS.filter(isLit)).toEqual(CHARACTERS);
-    fireEvent.click(character('m-senjin'));
+    fireEvent.click(byId('m-senjin'));
     expect(sent()).toEqual([{ action_type: 'HS_HERO_POWER', targets: [['m-senjin']] }]);
   });
 
@@ -385,9 +386,9 @@ describe('HSGameBoard: the moves the server offers', () => {
 
   it('attacks with the own hero while it holds a weapon', () => {
     renderBoard(hsState({}, { legal: [attack('h-me', 'h-bot'), attack('h-me', 'm-croc'), END], refusals: {} }));
-    drag(character('h-me'), () => character('h-bot'));
-    fireEvent.click(character('h-me'));
-    fireEvent.click(character('m-croc'));
+    drag(byId('h-me'), () => byId('h-bot'));
+    fireEvent.click(byId('h-me'));
+    fireEvent.click(byId('m-croc'));
     expect(sent()).toEqual([
       { action_type: 'HS_ATTACK', source_id: 'h-me', targets: [['h-bot']] },
       { action_type: 'HS_ATTACK', source_id: 'h-me', targets: [['m-croc']] },
@@ -397,7 +398,7 @@ describe('HSGameBoard: the moves the server offers', () => {
   it('lets a Windfury minion that attacked once attack again while it has an offer', () => {
     renderBoard();
     expect(FARSEER.attacks_this_turn).toBe(1);
-    drag(screen.getByRole('button', { name: 'Thrallmar Farseer' }), () => character('m-senjin'));
+    drag(screen.getByRole('button', { name: 'Thrallmar Farseer' }), () => byId('m-senjin'));
     expect(sent()).toEqual([{ action_type: 'HS_ATTACK', source_id: 'm-farseer', targets: [['m-senjin']] }]);
   });
 
@@ -426,7 +427,7 @@ describe('HSGameBoard: the moves the server offers', () => {
     expect(within(control).getByTitle('Cost')).toHaveTextContent(/^4$/);
     expect(within(control).getByTitle('Printed cost')).toHaveTextContent(/^10$/);
     expect(within(handCard('Fireball')).queryByTitle('Printed cost')).not.toBeInTheDocument();
-    drag(control, () => character('m-croc'));
+    drag(control, () => byId('m-croc'));
     expect(sent()).toEqual([{ action_type: 'HS_PLAY_CARD', card_id: 'c-control', targets: [['m-croc']] }]);
   });
 
@@ -443,7 +444,7 @@ describe('HSGameBoard: the moves the server offers', () => {
     answer = { success: false, message: 'Not a legal target' };
     renderBoard();
     fireEvent.click(heroPower());
-    fireEvent.click(character('m-croc'));
+    fireEvent.click(byId('m-croc'));
     const note = await screen.findByRole('alert');
     expect(note).toHaveTextContent('Not a legal target');
     expect(heroPower().parentElement).toContainElement(note);
@@ -457,8 +458,8 @@ describe('HSGameBoard: the moves the server offers', () => {
     const dataTransfer = fakeDataTransfer();
     fireEvent.dragStart(handCard('Swipe'), { dataTransfer });
     expect(CHARACTERS.filter(isLit)).toEqual(enemies);
-    fireEvent.dragOver(character('m-senjin'), { dataTransfer });
-    fireEvent.drop(character('m-senjin'), { dataTransfer });
+    fireEvent.dragOver(byId('m-senjin'), { dataTransfer });
+    fireEvent.drop(byId('m-senjin'), { dataTransfer });
     expect(sent()).toEqual([{ action_type: 'HS_PLAY_CARD', card_id: 'c-swipe', targets: [['m-senjin']] }]);
   });
 
@@ -471,29 +472,28 @@ describe('HSGameBoard: the moves the server offers', () => {
 // --- Every offer is reachable, and the board sends exactly its request ----------------------------
 
 /** The gesture a person makes for `offer` in the rendered position. */
-async function make(offer: Offer, state: GameState) {
+async function make(offer: Offer) {
   const o = offer as Offer & { card_id?: string; attacker_id?: string; target_id?: string; choice?: number; option?: string; slot?: number };
-  const name = (id: string) => [...state.hand, ...state.battlefield].find((c) => c.id === id)!.name;
   const choose = () => {
     if (o.choice === undefined || o.choice === null) return;
     const picker = screen.queryByRole('group', { name: /choose one/ });
     if (picker) fireEvent.click(within(picker).getByRole('button', { name: o.option! }));
   };
   if (o.type === 'HS_END_TURN') fireEvent.click(screen.getByRole('button', { name: 'End Turn' }));
-  else if (o.type === 'HS_ATTUNE_CARD') fireEvent.click(within(handCard(name(o.card_id!))).getByRole('button', { name: 'Attune' }));
+  else if (o.type === 'HS_ATTUNE_CARD') fireEvent.click(within(byId(o.card_id!)).getByRole('button', { name: 'Attune' }));
   else if (o.type === 'HS_HERO_POWER') {
     fireEvent.click(heroPower());
-    if (o.target_id) fireEvent.click(character(o.target_id));
-  } else if (o.type === 'HS_ATTACK') drag(character(o.attacker_id!), () => character(o.target_id!));
+    if (o.target_id) fireEvent.click(byId(o.target_id));
+  } else if (o.type === 'HS_ATTACK') drag(byId(o.attacker_id!), () => byId(o.target_id!));
   else if (o.slot !== undefined && o.slot !== null) {
-    drag(handCard(name(o.card_id!)), () => gap(o.slot!));
+    drag(byId(o.card_id!), () => gap(o.slot!));
     choose();
-    if (o.target_id) fireEvent.click(character(o.target_id));
+    if (o.target_id) fireEvent.click(byId(o.target_id));
   } else if (o.target_id) {
-    drag(handCard(name(o.card_id!)), () => character(o.target_id!));
+    drag(byId(o.card_id!), () => byId(o.target_id!));
     choose();
   } else {
-    drag(handCard(name(o.card_id!)), myRow);
+    drag(byId(o.card_id!), myRow);
     choose();
   }
 }
@@ -507,7 +507,7 @@ async function playEveryOffer(state: GameState): Promise<{ offers: number; sentA
     fetchMock.mockClear();
     act(() => useCardZoneStore.getState().clearAll());
     fireEvent.keyDown(window, { key: 'Escape' });
-    await make(offer, state);
+    await make(offer);
     const requests = sent();
     expect(requests, offer.id).toEqual([offer.request]);
     sentAsOffered += 1;
