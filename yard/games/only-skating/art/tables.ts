@@ -167,6 +167,25 @@ export const art: GameArt = {
           "the picture is drawn in far fewer and larger shapes: the far city in the haze is three large flat silhouettes of cobalt and pale blue with no windows, no arcades, no stair treads and no clouds drawn inside them; the near tower at the left is one plain shape with one bell; the column of soldiers is seven larger figures, not a long line of small ones; the wall under the four giants is a few large plain blocks; the four giants, the girl on the rail and the three searchlight beams stay as they are",
       },
     },
+    // The intro's second and third pictures (T7 r1, the look unit, 2026-12-14), from the bible's `a1-intro` lines' `when`:
+    // the slice paints neither (LN372), so these are the briefs the art handoff gives Codex, and the client draws a
+    // stand-in of each until a final is kept (client/standins.tsx). Each carries the story's own hand lettering, 720 and
+    // DON'T, the one lettering in any picture of the game: the scene says it letter for letter, ahead of the no-text
+    // line every request ends on (packet, "Painted, drawn in code, built").
+    intro_zine: {
+      act: 1,
+      scene:
+        "Wheels's shop, a cramped workshop under a stair of the cathedral city, at night: racks of old skateboard decks along the back wall in pale grey and bare paper, one caged work lamp of flat cold lemon yellow, the walls and the dark the slate key ink. In the front of the picture, held open on the counter in two old hands whose sleeves are a flat cyan-teal, is a fat battered paper booklet, a hand-made skate zine, its two pages bare paper covered in old pencil notes in many hands. On the right-hand page is a hand-drawn drained swimming pool seen from the side, one deep curved bowl in pencil, and scrawled big up its curved wall in hot rose marker are the three digits 7, 2 and 0, reading 720. Beside the counter a small girl in a hot rose parka leans in to look. Nothing in the picture is violet, and the digits are the only lettering in it.",
+      cast: [
+        { file: "sheet.player.png", who: "Scuff, a small teenage girl in a hot rose parka" },
+        { file: "char.mentor.idle.png", who: "Wheels, an old woman in a cyan-teal mechanic's jacket" },
+      ],
+    },
+    intro_road: {
+      act: 1,
+      scene:
+        "A double page of a hand-made skate zine, seen flat from straight above and filling the whole picture: bare paper with its gutter down the middle and a few old pencil lines. On it the whole road is drawn in pencil as a map: from a small inked cathedral city of spires with verdigris caps in the lower left, along a winding road past a trench and a great pale dome, to a small drawn swimming pool of flat cyan in the top right corner. The first stretch of the road, out of the city, is drawn over in hot rose marker. In the margins are three blots of the slate key ink, each edged in electric ultraviolet like a crack of dark light, and over each blot the word DON'T is hand-lettered in bare paper capitals. Nothing else in the picture is violet or rose, and the three words are the only lettering in it.",
+    },
     // Act 1's midpoint, The Lift (story 7.1): the collector lifts the square out of the street with her on it.
     act1_lift: {
       act: 1,

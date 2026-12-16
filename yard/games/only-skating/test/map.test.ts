@@ -294,7 +294,7 @@ describe("the scenes by row (story 7)", () => {
 
   it("name every person who speaks in them, by the story's cast", () => {
     const names = PEOPLE.map((p) => p.name);
-    for (const n of ["Velvet", "Wheels", "the dark gods", "Lord Alabaster", "Colonel Grimshaw", "Nibs", "Gristle the Cook", "an Attendant", "a trooper"]) expect(names, n).toContain(n);
+    for (const n of ["Velvet", "Wheels", "the dark gods", "Lord Alabaster", "Colonel Grimshaw", "Nibs", "Suet the Cook", "an Attendant", "a trooper"]) expect(names, n).toContain(n);
   });
 });
 

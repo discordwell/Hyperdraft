@@ -2,22 +2,22 @@
  "version": 1,
  "tool": "discover:tiers",
  "game": "last-train",
- "at": "2026-12-15T17:57:05.683Z",
- "machine": "here",
- "workers": 4,
- "wallSeconds": 91.587,
+ "at": "2026-12-16T10:58:27.671Z",
+ "machine": "box",
+ "workers": 3,
+ "wallSeconds": 521.909,
  "chunks": {
   "total": 434,
-  "played": 434,
+  "played": 104,
   "partial": 0,
-  "cached": 0
+  "cached": 330
  },
- "threadSeconds": 362.83400241400005,
+ "threadSeconds": 1554.1283799029995,
  "perChunk": {
-  "mean": 0.8360230470368665,
-  "q1": 0.37779890575000036,
-  "median": 0.5582545624999975,
-  "q3": 0.8351356454999986,
-  "max": 13.468217958
+  "mean": 14.943542114451919,
+  "q1": 8.138996111999987,
+  "median": 11.376104845499984,
+  "q3": 16.195078265749995,
+  "max": 132.922408795
  }
 }

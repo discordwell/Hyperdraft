@@ -14,7 +14,9 @@
 // A time measured on another machine is made this machine's by the two machines' measured speeds (the machines file).
 // Each place a chunk may run (here, and each machine the file names for measures) is priced by its speed a worker and
 // the workers this job would get there beside the jobs already running (run/jobs-at.ts); the job runs where it would
-// finish first, unless that machine runs its most jobs at once, when it runs here. Its wall budget a start is
+// finish first, unless that machine runs its most jobs at once, when it runs here. This machine is priced at what it
+// plays now: on 2026-12-16 a gate's measures were placed here by a speed measured on a free machine while a load from
+// outside made it 11 times slower, and the start was stopped at its wall budget. Its wall budget a start is
 // BUDGET_MARGIN times its estimate there, at least BUDGET_FLOOR_S, once any chunk is priced from an earlier run; with
 // none, the spec's own.
 
@@ -161,12 +163,15 @@ export const shareOf = (want: number, slots: number, running: number): number =>
 /**
  * Where the job runs: each place priced, the one that would finish first chosen, and here when that one runs its most
  * jobs at once already. `hereSlots` is this machine's worker slots, `running` the jobs running at each place now.
+ * `hereSlow` is how many times slower than free this machine plays now for a load from outside the harness (the
+ * bench's reading; 1 when not read): the estimates are at its free speed, and what runs here now takes that much longer.
  */
-export function placeJob(spec: JobSpec, chunks: readonly ChunkEstimate[], here: Here, away: readonly Machine[], hereSlots: number, running: (place: string) => number): JobPlace {
+export function placeJob(spec: JobSpec, chunks: readonly ChunkEstimate[], here: Here, away: readonly Machine[], hereSlots: number, running: (place: string) => number, hereSlow = 1): JobPlace {
   const anyAway = chunks.some((c) => c.measure);
   const hereRunning = running("here");
   const hereWorkers = shareOf(spec.workers, hereSlots, hereRunning);
-  const hereWall = chunks.reduce((a, c) => a + c.threadSeconds / hereWorkers, 0);
+  const slow = Math.max(1, hereSlow);
+  const hereWall = chunks.reduce((a, c) => a + (slow * c.threadSeconds) / hereWorkers, 0);
   const option = (name: string, machine: Machine | null, factor: number, measured: boolean, workers: number, runningThere: number, jobs: number | null, wallSeconds: number): PlaceOption => ({ name, machine, factor, measured, workers, running: runningThere, jobs, full: jobs !== null && runningThere >= jobs, wallSeconds });
   const options: PlaceOption[] = [option("here", null, 1, true, hereWorkers, hereRunning, here.jobs, hereWall)];
   if (anyAway)
@@ -175,7 +180,7 @@ export function placeJob(spec: JobSpec, chunks: readonly ChunkEstimate[], here: 
       const r = running(m.name);
       const w = shareOf(spec.workers, m.workers, r);
       // A chunk that may not leave this machine runs here whichever machine takes the rest.
-      const wall = chunks.reduce((a, c) => a + (c.measure ? c.threadSeconds / (factor * w) : c.threadSeconds / hereWorkers), 0);
+      const wall = chunks.reduce((a, c) => a + (c.measure ? c.threadSeconds / (factor * w) : (slow * c.threadSeconds) / hereWorkers), 0);
       options.push(option(m.name, m, factor, measured, w, r, m.jobs, wall));
     }
   const first = [...options].sort((a, b) => a.wallSeconds - b.wallSeconds)[0]!;
@@ -184,7 +189,7 @@ export function placeJob(spec: JobSpec, chunks: readonly ChunkEstimate[], here: 
   const priced = chunks.some((c) => c.from !== "flat");
   const wallBudget = priced ? Math.max(BUDGET_FLOOR_S, BUDGET_MARGIN * at.wallSeconds) : spec.wallBudget;
   const said = (o: PlaceOption): string =>
-    `${o.name} about ${hours(o.wallSeconds)} h (${o.workers} worker${o.workers === 1 ? "" : "s"}${o.name === "here" ? "" : `, ${o.measured ? `${o.factor.toFixed(2)} of this machine's speed a worker` : "its speed not measured: taken as this machine's"}`}; ${o.running} other job${o.running === 1 ? "" : "s"} there${o.jobs === null ? "" : `, ${o.jobs} at most`})`;
+    `${o.name} about ${hours(o.wallSeconds)} h (${o.workers} worker${o.workers === 1 ? "" : "s"}${o.name === "here" ? (slow > 1 ? `, ${slow.toFixed(1)} times slower than free now by the bench` : "") : `, ${o.measured ? `${o.factor.toFixed(2)} of this machine's speed a worker` : "its speed not measured: taken as this machine's"}`}; ${o.running} other job${o.running === 1 ? "" : "s"} there${o.jobs === null ? "" : `, ${o.jobs} at most`})`;
   const why = first !== at ? `: ${first.name} would finish first, but runs ${first.running} of its ${first.jobs} jobs at once already, so the job runs here` : options.length === 1 ? "" : `: ${at.name} would finish first`;
   const lines = [
     `  estimate: ${hours(threadSeconds)} thread-hours at this machine's speed${priced ? "" : " (no chunk has an earlier run)"}`,

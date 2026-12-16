@@ -142,7 +142,7 @@ The targets those checks read. Each number is in `yard/harness/targets.ts` and n
 
 ## Late notes at launch
 
-`LN209`, `LN210`, `LN211`, `LN212`, `LN213`, `LN214`, `LN215`, `LN216`, `LN217`, `LN218`, `LN219`, `LN220`, `LN221`, `LN222`, `LN223`, `LN224`, `LN225`, `LN275`, `LN276`, `LN277`, `LN278`, `LN279`, `LN280`, `LN284`, `LN285`, `LN286`, `LN287`, `LN288`, `LN289`, `LN290`, `LN304`, `LN305`, `LN307`, `LN308`, `LN309`, `LN310`, `LN311`, `LN312`, `LN313`, `LN328`, `LN330`, `LN342`, `LN357`, `LN360`, `LN363`, `LN368`, `LN371`, `LN374`, `LN375`, `LN377`, `LN378`, `LN379`, `LN380`, `LN381`, `LN382`, `LN387`, `LN394`, `LN395` are in `run/late-notes.md` now. Read them, and every row added while you work.
+`LN209`, `LN210`, `LN211`, `LN212`, `LN213`, `LN214`, `LN215`, `LN216`, `LN217`, `LN218`, `LN219`, `LN220`, `LN221`, `LN222`, `LN223`, `LN224`, `LN225`, `LN275`, `LN276`, `LN277`, `LN278`, `LN279`, `LN280`, `LN284`, `LN285`, `LN286`, `LN287`, `LN288`, `LN289`, `LN290`, `LN304`, `LN305`, `LN307`, `LN308`, `LN309`, `LN310`, `LN311`, `LN312`, `LN313`, `LN328`, `LN330`, `LN342`, `LN357`, `LN360`, `LN363`, `LN368`, `LN371`, `LN374`, `LN375`, `LN377`, `LN378`, `LN379`, `LN380`, `LN381`, `LN382`, `LN387`, `LN394`, `LN395`, `LN405` are in `run/late-notes.md` now. Read them, and every row added while you work.
 A note adds work to the round and never narrows it: what it asks is done beside every finding, never instead of one.
 
 ## Inputs

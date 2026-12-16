@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:census",
+ "game": "last-train",
+ "at": "2026-12-16T12:27:04.257Z",
+ "machine": "box",
+ "workers": 3,
+ "wallSeconds": 5269.795,
+ "chunks": {
+  "total": 103,
+  "played": 103,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 15184.842309730006,
+ "perChunk": {
+  "mean": 147.42565349252433,
+  "q1": 57.10334004300017,
+  "median": 75.63693536899984,
+  "q3": 166.94949769749994,
+  "max": 793.887129396
+ }
+}
