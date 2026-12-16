@@ -160,10 +160,12 @@ Rules CLK-6 adds (rows 51 to 70 of its brief):
 - 65. "The first part you play each turn" counts weapons and add-ons together.
 - 66. "Ready up to N exhausted add-ons": with N or fewer exhausted it readies them
   all without asking; with more, one option per set of N, by object.
-- 67. A choosing verb behind an activated ability's cost is refused with the
-  reason when its choice would have no option, so its cost is never paid for
-  nothing (Bastion Frame, Workshop Wrench, Auxiliary Bench).
-- 68. Attach as an activated ability is row 44's attach behind a cost.
+- 67. Bastion Frame readies an add-on attached to it as an activated ability,
+  in either main phase, never as a choice inside the damage step.
+- 68. Attach as an activated ability is row 44's attach behind a cost. An
+  activated ability whose choice would have no option is refused with the
+  reason, so its cost is never paid for nothing (Auxiliary Bench, Bastion
+  Frame, Workshop Wrench).
 - 69. A target add-on card from your scrap heap enters your floor solo.
 - 70. "The unit that dealt it" is the source of the damage armor prevented; the
   effect does nothing when that source is not a unit on the floor.
@@ -1183,7 +1185,7 @@ def _activation_refusal(state: State, seat_id: str, oid: str, eff: Effect) -> Op
         return f"Costs {cost.compute} compute, you have {seat.compute}"
     if cost.scrap > seat.scrap:
         return f"Costs {cost.scrap} scrap, you have {seat.scrap}"
-    if eff.do in CHOOSES and not eff.targets:  # row 67: a choice with no option would spend the cost for nothing
+    if eff.do in CHOOSES and not eff.targets:  # row 68: a choice with no option would spend the cost for nothing
         record = {"seat": seat_id, "source": oid, "effect": all_effects(_card(state, oid)).index(eff), "info": {},
                   "seen": [], "play": None}
         if not _choice_actions(state, record):
@@ -2375,7 +2377,7 @@ def _verb_phrase(eff: Effect) -> str:
     if eff.do == ATTACH_PART:
         which = "another" if eff.condition.other else "a"
         text = f"attach {which} solo {_NOUN.get(eff.condition.kind, 'part')} of yours to a chassis of yours with room for it"
-        if eff.when == ACTIVATED:  # refused with no pair (row 67), so "if you can" says nothing
+        if eff.when == ACTIVATED:  # refused with no pair (row 68), so "if you can" says nothing
             return text
         return f"you may {text}" if eff.may else f"{text}, if you can"
     if eff.do == SCRAP_TOP:
