@@ -90,6 +90,27 @@ def test_a_fork_slower_than_a_deep_copy_or_over_15_ms_on_the_reference_machine_i
             T.assert_fork_is_cheap(costly)
 
 
+@pytest.mark.parametrize("patch", ["cloudpickle 3.1.3", "Python 3.13"])
+def test_every_reading_fails_under_another_cloudpickle_or_python_naming_the_constant(monkeypatch, patch):
+    """PLAN §4.14 item 30: the constant holds only for the cloudpickle and Python it was read with."""
+    import cloudpickle
+
+    from tests.ai.cats.seeded import game
+
+    small = game(1)
+    if patch == "cloudpickle 3.1.3":
+        monkeypatch.setattr(cloudpickle, "__version__", "3.1.3")
+    else:
+        monkeypatch.setattr(sys, "version_info", (3, 13, 0, "final", 0))
+    readings = {"fork_cost": lambda: T.fork_cost(small, n=1), "at_reference": lambda: T.at_reference([(1.0, 2.0)]),
+                "Meter.part": lambda: T.Meter().part().__enter__()}
+    for name, read in readings.items():
+        with pytest.raises(AssertionError, match="REFERENCE_CALIBRATION_MS") as refused:
+            read()
+        assert "3.1.3" in str(refused.value) if patch.startswith("cloudpickle") else "3.13" in str(refused.value)
+        assert "python -m tests.time_bounds" in str(refused.value), name
+
+
 WAIVED_GATE = '''
 from tests.time_bounds import DEEP_COPY_CLAUSE_WAIVED
 
