@@ -283,7 +283,8 @@ export function judgePlayerCause(turns: TurnsRead, headline: HeadlineRead, limit
       reasons.push(
         `the run policy: the same player taking the first card of every reward wins ${d.name} ${d.wider.toFixed(3)} against ${d.base.toFixed(3)}, ${signed(d.diff)} [${signed(d.lo)}, ${signed(d.hi)}] (the player took ${took(drafts.took.player)}, the drafting arm ${took(drafts.took.drafts)})`,
       );
-    else if (reasons.length === 0 && d.base === 0 && d.wider === 0 && headline.name === "runs won" && headline.wider === 0)
+    // Nobody wins in any arm: on the full sample no arm tells; on fewer runs, more may (below: not settled).
+    else if (reasons.length === 0 && d.base === 0 && d.wider === 0 && headline.name === "runs won" && headline.wider === 0 && !part(sample?.wider) && !part(sample?.drafts))
       return {
         verdict: "blind",
         reasons: [`neither the player, one ${limits.width} times as wide, nor one that takes the first card of every reward wins a run (the player took ${took(drafts.took.player)}): no arm here tells whether the player is the cause`],
