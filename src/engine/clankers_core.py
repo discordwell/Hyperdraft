@@ -461,9 +461,10 @@ def has_keyword(card: Card, name: str) -> bool:
 
 # ── The catalog ──────────────────────────────────────────────────────────────
 
-# Each module defines CARDS, a tuple of Card. CLK-6 adds BULWARK's here.
+# Each module defines CARDS, a tuple of Card.
 DATA_MODULES = ("src.cards.clankers.CLAN.data.common", "src.cards.clankers.CLAN.data.forge",
-                "src.cards.clankers.CLAN.data.ethos", "src.cards.clankers.CLAN.data.mirth")
+                "src.cards.clankers.CLAN.data.ethos", "src.cards.clankers.CLAN.data.mirth",
+                "src.cards.clankers.CLAN.data.bulwark")
 
 _CATALOG: dict[str, Card] = {}
 _MODULE_OF: dict[str, str] = {}

@@ -820,7 +820,7 @@ def ported_payload() -> SimpleNamespace:
 
 def test_every_ported_card_has_a_behavior_test_for_its_text_and_every_sentence_is_covered():
     payload = ported_payload()
-    assert len(payload.cards) == 120
+    assert len(payload.cards) == 151
     registrations = collect(CARD_TESTS)
     assert {r.key.name for r in registrations} == {c.key.name for c in payload.cards}
     assert census_faults(payload, registrations) == []
