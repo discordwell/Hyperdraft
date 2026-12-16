@@ -59,6 +59,7 @@ export function YGOGameView() {
     myBanished,
     oppBanished,
     ygoPhase,
+    ygoCards,
     gameLog,
     normalSummon,
     setMonster,
@@ -185,6 +186,7 @@ export function YGOGameView() {
           oppGraveyard={oppGraveyard}
           myBanished={myBanished}
           oppBanished={oppBanished}
+          ygoCards={ygoCards}
           ygoPhase={ygoPhase}
           onNormalSummon={normalSummon}
           onSetMonster={setMonster}
