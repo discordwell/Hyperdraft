@@ -8,3 +8,18 @@ Progress log; the report is the last section once the unit ends.
 ## Progress
 - 2026-12-15 ~21:00Z worktree yard-id made from origin/yard-ib 0a25ee3a1 (after two Mac restarts cut the first tries);
   pnpm install done. Read IA, IA-check, IC, IB, IB-check.
+- Step 1 done (bbc378c29, 6bea92881). IB's lines: job estimate asks a budgeted tool's bin `--estimate` (census, growth,
+  and the cause once item 3 lands) in the folder the job runs its chunks in, not `dirname(runs)` as IB's line had it (a
+  lane's job reads the trunk's runs folder, whose checkout holds other code, so the spend's key would differ), and takes
+  the least of that and the tool's last finished run (a budget is a ceiling; the stub's whole census costs seconds).
+  Census and growth lines say "not settled" and the budget's line. Share rule: lab-result.ts `fewWins` (count on the
+  full sample, Wilson 95% top under least/full on fewer), `winsUnsettled` (what a reader says of a sample too small),
+  `nobodyWins(won, runs, point, full = runs)`; dud census and wins-through pass the census's base runs with
+  `seeds.runs` as full; growth reads its best drafter's own runs. Tests: harness/test/id-share.test.ts (4) and
+  harness/test/machine/id-estimate.test.ts (2): red at the base's checks/jobs/cmd (4 of 4 and 1 of 2 failed), green at
+  the head. On the box: harness tsc clean; id-share, wins-through, dud-census, growth-pays, growth-table, route-unread,
+  no-cruise, boss-threatens 51 of 51; machine estimate, hyck-estimate, id-estimate 11 of 11; ledger check ok.
+- Note (not mended): a budget is thread-seconds spent wherever the tool runs, but estimate.ts divides every estimate by
+  the other machine's speed; on the box (0.8) a budgeted chunk's wall time is priced a fifth long, so its wall budget
+  is that much more generous. Harmless; said here.
+- LN378 binding: done at the end of item 3 (the cause on a budget is LN378's too), as IB's line with the new tests.
