@@ -493,3 +493,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Round 2's gate passed its checks and failed only at the stage's end: with the trunk merged in, the lane's changes to packages/core (mechanic.ts, ops/attack.ts, run/fence.ts) and packages/sim/src/policy.ts fail six tests that pass on the trunk, each again when run alone (packages/discover/test census, hyck-census, hzck-sample and idck-cause; packages/sim/test/players.test.ts with 'unknown card cold_feet' from fence.ts removableAt; harness/test/fights.test.ts 'the follow into scaffold_last was rejected'), so round 3 mends those at their cause in the lane's own changes and changes no content or number, and content.counts-explained is carried and not this round's work.
 - placed: T5
+
+## LN411
+
+- at: 2026-12-16T20:14:02.185Z
+- by: maintainer
+- rule: art.screens still failed at T7's gate after its fix round (round 2, a band): holds 3.77 hues, under the accepted screens' least 3.83 (the fixer: art.screens examined nothing at this build: its screens were composed from an older build; the stage's end composes them again.). It was carried here as open tuning (LN377), not sent round again at T7: take it with this stage's tuning, or say why it stands.
+- placed: G1
