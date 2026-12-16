@@ -48,8 +48,15 @@ mean pair score over the pairs whose pairing holds it; its p-value is an exact
 one-sided sign test that A is worse with it, and Holm over the served decks at
 ``ALPHA`` flags it.
 
-Time. ``Meter`` alone reads a clock, for the report. Its numbers sit under the
-result's ``timing`` key and reach no game, outcome or verdict.
+Time. ``Meter`` alone reads a clock, for the report: each bot call's CPU time in
+its thread (``time.thread_time``), converted to the reference machine (PLAN §4.2)
+through ``src.ai.core.calibration``. A meter calibrates in the call's thread at
+its first call and again once ``RECALIBRATE_MS`` of that thread's CPU time has
+passed since its last calibration, and each call reads through the latest one.
+A driver that passes each call's decision kind and turn (``meter.call(seat,
+kind, turn)``, as ``play_port`` does) also gets a seat's whole turn: its ``main``
+calls of one turn summed. The numbers sit under the result's ``timing`` key and
+reach no game, outcome or verdict.
 
 The result of ``run`` is JSON:
 
@@ -63,11 +70,20 @@ The result of ``run`` is JSON:
     decks {deck: {score, pairs, up, down, p, flagged}}
     fire {label: {played: {card: n}, never_played: {deck: [card]}}}
     set_summary, matchup, card_scores   (``scripts/play/custom_set_tournament.py``'s shape)
-    timing {labels: {label: {calls, p50_ms, p95_ms}}, cpu_s, cpu_ms_per_game}
+    timing {labels: {label: {calls, p50_ms, p95_ms}}, reference, cpu_s, cpu_ms_per_game}
+        each label's ms are CPU time on the reference machine; cpu_s and
+        cpu_ms_per_game are the process's CPU time here. A label whose calls carried
+        kind and turn also has turns, turn_p50_ms, turn_p95_ms (a seat's main
+        calls of one turn summed, over every such turn) and other_p95_ms (each call
+        of any other kind; None when there was none). reference {constant,
+        calibration_ms, read_with, running, matches}: the constant's name and value,
+        the cloudpickle and Python it was read with and the running ones; a run
+        under other versions finishes, its ms marked as not the reference machine's.
 """
 from __future__ import annotations
 
 import importlib
+import itertools
 import math
 import random
 import time
@@ -77,6 +93,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Callable, Iterator, Mapping, Optional, Sequence, Union
 
+from src.ai.core.calibration import (READ_WITH, REFERENCE_CALIBRATION_MS, calibration, cpu_ms, running_versions,
+                                     versions_match)
 from src.ai.core.seeds import seed_for
 
 if TYPE_CHECKING:
@@ -108,20 +126,53 @@ class Played:
     calls: tuple[int, ...]
 
 
+RECALIBRATE_MS = 250.0
+"""A meter calibrates again once this much of its thread's CPU time has passed since its last calibration. One
+calibration costs 1.71 ms on the reference machine, so this is under 1% of a long run, and a thread whose speed
+changes is followed within a quarter second of its work."""
+
+
+class Timings(defaultdict):
+    """What one run's meters write: ``timings[label]`` lists each call's reference ms, and ``decisions`` holds
+    ``(game, seat, label, kind, turn, ms)`` for each call whose driver gave its kind and turn."""
+
+    def __init__(self) -> None:
+        super().__init__(list)
+        self.decisions: list[tuple[int, int, str, str, int, float]] = []
+        self._games = itertools.count()
+
+    def new_game(self) -> int:
+        return next(self._games)
+
+
 class Meter:
-    """Times each bot call of one game, in ms per bot label. The only clock the bench reads."""
+    """Times each bot call of one game, in ms of CPU time on the reference machine per bot label. The only clock
+    the bench reads (see the module docstring's "Time.")."""
 
     def __init__(self, labels: Sequence[str], sink: dict[str, list[float]]):
         self._labels = labels
         self._sink = sink
+        self._game = sink.new_game() if isinstance(sink, Timings) else None
+        self._per_cpu_ms: Optional[float] = None  # reference ms per ms of CPU here, from the latest calibration
+        self._calibrated_at = 0.0  # the thread's CPU time then, in s
+
+    def _calibrate(self) -> None:
+        self._per_cpu_ms = REFERENCE_CALIBRATION_MS / cpu_ms(calibration)
+        self._calibrated_at = time.thread_time()
 
     @contextmanager
-    def call(self, seat: int) -> Iterator[None]:
-        start = time.perf_counter()
+    def call(self, seat: int, kind: Optional[str] = None, turn: Optional[int] = None) -> Iterator[None]:
+        if self._per_cpu_ms is None or (time.thread_time() - self._calibrated_at) * 1000 >= RECALIBRATE_MS:
+            self._calibrate()
+        start = time.thread_time()
         try:
             yield
         finally:
-            self._sink[self._labels[seat]].append((time.perf_counter() - start) * 1000)
+            ms = (time.thread_time() - start) * 1000 * self._per_cpu_ms
+            label = self._labels[seat]
+            self._sink[label].append(ms)
+            if self._game is not None and kind is not None and turn is not None:
+                self._sink.decisions.append((self._game, seat, label, kind, turn, ms))
 
     @staticmethod
     def cpu_s() -> float:
@@ -166,7 +217,7 @@ def play_port(game: Any, port: GamePort, bots: Mapping[str, Any], caps: Caps, me
         if sum(calls) >= caps.decisions:
             return Played(None, DECISION_CAP, turn(game), tuple(calls))
         seat = seats.index(decision.seat)
-        with meter.call(seat):
+        with meter.call(seat, decision.kind, turn(game)):
             action = bots[decision.seat].decide(game, decision, port)
         calls[seat] += 1
         result = port.apply(game, action)
@@ -195,7 +246,7 @@ def run(registry: Any, a: BotSpec, b: BotSpec, pairs: int, run_seed: int = 1) ->
     """Play ``pairs`` seed pairs of bot A against bot B and measure them (see the module docstring)."""
     bot_a, bot_b = _bot(registry, a), _bot(registry, b)
     pairings = [tuple(p) for p in registry.pairings()]
-    ms: dict[str, list[float]] = defaultdict(list)
+    ms = Timings()
     cpu_start = Meter.cpu_s()
     games = []
     for k in range(pairs):
@@ -223,13 +274,40 @@ def run(registry: Any, a: BotSpec, b: BotSpec, pairs: int, run_seed: int = 1) ->
         "decks": deck_table(scored, decks),
         "fire": _fire(registry, games),
         **_balance(registry, games, decks),
-        "timing": {
-            "labels": {label: {"calls": len(v), "p50_ms": percentile(sorted(v), 50), "p95_ms": percentile(sorted(v), 95)}
-                       for label, v in ms.items()},
-            "cpu_s": cpu_s,
-            "cpu_ms_per_game": cpu_s * 1000 / len(games) if games else None,
-        },
+        "timing": _timing(ms, cpu_s, len(games)),
     }
+
+
+def _timing(ms: Timings, cpu_s: float, games: int) -> dict[str, Any]:
+    """``run``'s ``timing`` (the module docstring)."""
+    labels = {label: {"calls": len(v), "p50_ms": percentile(sorted(v), 50), "p95_ms": percentile(sorted(v), 95)}
+              for label, v in ms.items()}
+    turns: dict[tuple[int, int, int], float] = defaultdict(float)
+    turn_label: dict[tuple[int, int, int], str] = {}
+    others: dict[str, list[float]] = defaultdict(list)
+    for game, seat, label, kind, turn, call_ms in ms.decisions:
+        if kind == "main":
+            turns[game, seat, turn] += call_ms
+            turn_label[game, seat, turn] = label
+        else:
+            others[label].append(call_ms)
+    by_label: dict[str, list[float]] = defaultdict(list)
+    for key, total in turns.items():
+        by_label[turn_label[key]].append(total)
+    for label in {label for _, _, label, _, _, _ in ms.decisions}:
+        whole = sorted(by_label[label])
+        labels[label].update(turns=len(whole), turn_p50_ms=percentile(whole, 50), turn_p95_ms=percentile(whole, 95),
+                             other_p95_ms=percentile(sorted(others[label]), 95))
+    cloudpickle_version, python = running_versions()
+    reference = {"constant": "REFERENCE_CALIBRATION_MS", "calibration_ms": REFERENCE_CALIBRATION_MS,
+                 "read_with": {"cloudpickle": READ_WITH[0], "python": ".".join(map(str, READ_WITH[1]))},
+                 "running": {"cloudpickle": cloudpickle_version, "python": ".".join(map(str, python))},
+                 "matches": versions_match()}
+    if not reference["matches"]:
+        reference["note"] = ("the running cloudpickle or Python is not what the constant was read with, so these ms "
+                             "are not the reference machine's")
+    return {"labels": labels, "reference": reference, "cpu_s": cpu_s,
+            "cpu_ms_per_game": cpu_s * 1000 / games if games else None}
 
 
 def _play_one(registry: Any, run_seed: int, x: str, y: str, index: int, which: int,
@@ -442,8 +520,16 @@ def bar(vs_legacy: dict[str, Any], vs_random: Optional[dict[str, Any]] = None,
 
     runs = [r for r in (vs_legacy, vs_random, vs_regular) if r is not None]
     errors = sum(r["outcomes"]["error"] for r in runs)
-    times = "; ".join(f"{label} p50 {t['p50_ms']:.2f} ms, p95 {t['p95_ms']:.2f} ms"
-                      for label, t in vs_legacy["timing"]["labels"].items() if t["calls"])
+    times = "; ".join(_call_and_turn_times(label, t) for label, t in vs_legacy["timing"]["labels"].items() if t["calls"])
+    reference = vs_legacy["timing"].get("reference")
+    machine = "" if reference is None or reference["matches"] else ", not the reference machine's (versions differ)"
     verdicts.append(Verdict("5 errors", status(errors == 0),
-                            f"{errors} errors in {len(runs)} runs; ms per call (not judged here): {times}"))
+                            f"{errors} errors in {len(runs)} runs; ms per call{machine} (not judged here): {times}"))
     return verdicts
+
+
+def _call_and_turn_times(label: str, t: dict[str, Any]) -> str:
+    text = f"{label} p50 {t['p50_ms']:.2f} ms, p95 {t['p95_ms']:.2f} ms"
+    if t.get("turns"):
+        text += f", a whole turn p50 {t['turn_p50_ms']:.2f} ms, p95 {t['turn_p95_ms']:.2f} ms over {t['turns']} turns"
+    return text
