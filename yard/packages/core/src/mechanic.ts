@@ -127,6 +127,10 @@ export type PayloadFire = { readonly at: number; readonly card: CardUid; readonl
  */
 export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true };
 
+/** Where a module's acts between fights are listed (`HubActs.menu`): the board, or a reward screen, the run's opening choice or another. */
+export type HubAt = { readonly screen: "board" } | { readonly screen: "reward"; readonly opening: boolean };
+export const ON_BOARD: HubAt = { screen: "board" };
+
 /**
  * A module's act between fights (X4b; delve's forge, its promise 23): listed on the board after the day's actions and
  * taken without ending the day, as the action `{ t: "mech", id, payload }` (key `mech:<id>:<payload>`), recorded and
@@ -136,7 +140,12 @@ export type HubOffer = { readonly payload: string; readonly name: string; readon
  * both run under the L62 comparison, as its fight members do.
  */
 export type HubActs<R extends Json = Json> = {
-  readonly menu: (game: Game, run: RunState, r: R | null) => readonly HubOffer[];
+  /**
+   * `at`: the screen the acts are listed on, the board or a reward screen with whether its choice is the run's opening
+   * (only-skating T5 finding 15: the dark gods' stash offer stood on the first fight's card screen, before the stash it
+   * stands beside). A module that lists the same acts everywhere ignores it.
+   */
+  readonly menu: (game: Game, run: RunState, r: R | null, at?: HubAt) => readonly HubOffer[];
   readonly apply: (sim: Sim, r: R | null, payload: string) => R;
   /**
    * The module's offers are ones a player may leave (only-skating's dark gods' gifts, each with a price; ask
@@ -285,6 +294,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly endTurn?: EndTurnPayloads;
   /** Ask 1: takes what it takes of a hit on the player before Block; says what passes on, and whether Block meets it. */
   readonly beforeBlock?: (es: EncSim, s: S, hit: IncomingHit) => HitAnswer;
+  /**
+   * After a hit on the player its `beforeBlock` met has landed (its `hit`, `block` and `hp` events said), before the
+   * fight settles: what the step decided that the hit caused, said after the hit (only-skating T5 r2, looker-screen S2:
+   * a bail and a spent Hold were told before the hit that caused them).
+   */
+  readonly afterHit?: (es: EncSim, s: S, hit: IncomingHit) => void;
   /** Ask 3: the turn's draw, from the chassis's (rule 13's draw and its statics). */
   readonly draw?: (es: EncSim, s: S, chassis: number) => number;
   /**
@@ -671,6 +686,14 @@ export function runBeforeBlock(es: EncSim, hit: IncomingHit): HitAnswer {
   return { pass, block };
 }
 
+/** After a hit on the player that `runBeforeBlock` met: each module's `afterHit`, defining then risk. */
+export function runAfterHit(es: EncSim, hit: IncomingHit): void {
+  for (const m of modulesOf(es.game)) {
+    const after = m.afterHit;
+    if (after !== undefined) guarded(es, m, "afterHit", () => after(es, mechState(es, m), hit));
+  }
+}
+
 /**
  * X4c: each module's say as a cleared room would end, defining then risk (a risk module's under the L62 comparison),
  * while it has held the room open fewer than its `most` times this fight. True when someone it brought now stands: the
@@ -896,12 +919,12 @@ export function observeMech(es: EncSim): Record<string, Json> | undefined {
 // Between fights (X4b)
 
 /** What each module offers on the board now, as actions with the offer each names, defining first; empty for a game with no hub. */
-export function hubOffers(game: Game, run: RunState): readonly { readonly action: Extract<Action, { t: "mech" }>; readonly offer: HubOffer }[] {
+export function hubOffers(game: Game, run: RunState, at: HubAt = ON_BOARD): readonly { readonly action: Extract<Action, { t: "mech" }>; readonly offer: HubOffer }[] {
   const out: { action: Extract<Action, { t: "mech" }>; offer: HubOffer }[] = [];
   for (const m of modulesOf(game)) {
     const hub = m.hub;
     if (hub === undefined) continue;
-    const offers = guardedAt(game, run, null, m, "hub.menu", () => hub.menu(game, run, mechRunState(run, m)));
+    const offers = guardedAt(game, run, null, m, "hub.menu", () => hub.menu(game, run, mechRunState(run, m), at));
     for (const offer of offers) out.push({ action: { t: "mech", id: m.id, payload: offer.payload }, offer });
   }
   return out;

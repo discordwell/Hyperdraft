@@ -131,8 +131,41 @@ const SCENE_SOURCES: readonly Scene[] = story.scenes.filter((s) => (MAP_SLOTS as
 /** Each played as the run comes to the next row of stops, whatever stop it then takes; in act and row order. */
 export const SCENES: readonly RowScene[] = SCENE_SOURCES.map((s): RowScene => ({ id: s.key, act: s.act as 1 | 2 | 3, row: rowOfDay(s.day), panels: panelsOf(s.key, spoken(s)) })).sort((a, b) => a.act - b.act || a.row - b.row);
 
-/** The people who speak in the map's scenes, keyed by role (the story's cast), for the pack's `people`. */
-export const PEOPLE: readonly PersonDef[] = [...new Set(SCENE_SOURCES.flatMap(spoken).map((l) => l.by).filter((by) => by !== "player" && by !== "narrator"))].map((role) => {
+// ---- the seams between acts ----------------------------------------------------------------------------------------
+
+/**
+ * The cutscenes the story's seams play between two acts (story 8, `seams`; B5.14-seam-shown): the ending act's closing
+ * and the next act's opening, by act, each the scene's spoken lines as pictures, two to a picture. Core plays them as
+ * the act ends (`ActDef.closing`, after the boss's rewards) and as the next begins (`ActDef.opening`, after its card).
+ */
+export const SEAM_SCENES: Readonly<Record<number, { readonly closing?: readonly EndingSlot[]; readonly opening?: readonly EndingSlot[] }>> = (() => {
+  const out: Record<number, { closing?: EndingSlot[]; opening?: EndingSlot[] }> = {};
+  for (const seam of story.seams) {
+    for (const step of seam.steps) {
+      if (step.kind !== "closing" && step.kind !== "opening") continue;
+      const act = step.kind === "closing" ? seam.from : seam.to;
+      out[act] = { ...out[act], [step.kind]: panelsOf(step.scene, spoken(sceneOf(step.scene))) };
+    }
+  }
+  return out;
+})();
+
+/**
+ * The heal between acts the story's seams ask (story 8: full on Regular, near-full on Hard), as core's share of what is
+ * missing in basis points (`Economy.bossHealMissing`). Core holds one share for every seam, so every seam must ask the same.
+ */
+export const SEAM_HEAL: { readonly regular: number; readonly hard: number } = (() => {
+  const heals = story.seams.flatMap((seam) => seam.steps.flatMap((step) => (step.kind === "heal" ? [step] : [])));
+  const first = heals[0];
+  if (first === undefined || heals.some((h) => h.regular !== first.regular || h.hard !== first.hard)) throw new Error("content/map.ts: the story's seams ask no heal, or two different heals");
+  return { regular: Math.round(first.regular * 10000), hard: Math.round(first.hard * 10000) };
+})();
+
+/** The scenes whose lines the pack plays: the map's and the seams'. */
+const SEAM_SOURCES: readonly Scene[] = story.seams.flatMap((seam) => seam.steps.flatMap((step) => (step.kind === "closing" || step.kind === "opening" ? [sceneOf(step.scene)] : [])));
+
+/** The people who speak in the map's scenes and the seams', keyed by role (the story's cast), for the pack's `people`. */
+export const PEOPLE: readonly PersonDef[] = [...new Set([...SCENE_SOURCES, ...SEAM_SOURCES].flatMap(spoken).map((l) => l.by).filter((by) => by !== "player" && by !== "narrator"))].map((role) => {
   const who = story.cast.find((c) => c.id === role);
   if (who === undefined) throw new Error(`content/map.ts: the bible's cast has no ${role}`);
   return { id: personId(personKey(role)), name: who.name };

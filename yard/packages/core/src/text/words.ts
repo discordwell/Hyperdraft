@@ -267,6 +267,12 @@ export type Words = {
    */
   readonly toldBy?: "hero";
   /**
+   * Whether the log says a cutscene picture's key before its lines ("[panel.a1.lighter] I signed ..."): "said", the
+   * first game's words table (W1, W2); "unsaid", its lines alone, where a game's keys name no picture a player reads
+   * (only-skating T5 r2, looker-screen S8: "[scene/a1-close]" on every picture of a seam). Absent: "said".
+   */
+  readonly pictureKeys?: "said" | "unsaid";
+  /**
    * How a status's count is said, by the status's id (asks beast T5-status-count, T7-shaken-count): "none", a state on
    * or off, said and drawn by its name alone ("Hall Moth 1 is Shaken.", not "has 1 Shaken"); "adds", a hit's bonus, said
    * and drawn by what it adds ("Riled +4"). Absent: its count, as the chassis says it.

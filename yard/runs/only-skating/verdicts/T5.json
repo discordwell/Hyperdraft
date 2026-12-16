@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T5"
   },
-  "at": "2026-12-15T17:40:10.042Z",
+  "at": "2026-12-16T00:08:48.594Z",
   "machine": {
     "mechanicsHash": "f0a04d5706c7c3d1",
     "contentHash": "9b23d0db55b5137f",
-    "commit": "6f73023d60f4",
-    "load": 22.56
+    "commit": "7ad1f0af9e8c",
+    "load": 21.05
   },
   "plan": {
     "source": "yard/games/only-skating/bible/plan.ts",
@@ -143,8 +143,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "faults": [],
       "evidence": "the growth measure runs/only-skating/lab/growth.json (2000 runs, 0.689 thread-hours; the table: the census's pay for strongest, ../../../../yard-trunk/yard/runs/only-skating/lab/census.json); the measuring player is trusted (runs/only-skating/lab/player-cause.json); read by act 2's boss (growth.act); first against none +1.58 [+1.21, +1.96], beats it; random against none +1.19 [+0.79, +1.59], beats it; table against none +2.77 [+2.47, +3.07], beats it; one dead card added costs +1.21 [+0.82, +1.60] fights a run (+0.0 points of runs won); one live card added costs -1.68 [-2.12, -1.23] fights a run (-6.0 points of runs won); five dead cards cost +6.66 [+6.25, +7.06]"
@@ -160,8 +160,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "faults": [],
       "evidence": "the dud census runs/only-skating/lab/census.json; the measuring player is trusted (runs/only-skating/lab/player-cause.json); the lines: runs won at or over 75% (cruise.wins-line†) and a cost curve at or under 0.33 of the starter's climb (cruise.cost-share†); strongest: the starter alone wins 0%, its fights cost 10% of the most in a run's first 3 and 22% after (2.31 times as much); Frontside 180 wins 8%, later fights 2.53 times its first (1.10 of the starter's climb); 540 wins 6%, later fights 2.11 times its first (0.91 of the starter's climb); Kick Turn wins 4%, later fights 2.33 times its first (1.01 of the starter's climb); Pressure Flip wins 2%, later fights 2.37 times its first (1.03 of the starter's climb); Boardslide wins 1%, later fights 2.67 times its first (1.16 of the starter's climb); every card's arm read"
@@ -177,8 +177,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "faults": [],
       "evidence": "no module offers what the player may leave: nothing to read"
@@ -195,8 +195,8 @@
         "seeds": "seed 1: 88 fights a card in the starter, 4 drafts",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "faults": [],
       "evidence": "the strength measure runs/only-skating/lab/strength.json (seed 1, 0.198 thread-hours); the line: 1.6 times the next strongest (strength.times†), bound 1.2 (strength.bound†), 5% of the starting health a fight (strength.share†), one card at a time (strength.group†); a starter card's damage share over its effort share by 18 points (strength.work†); the starter's work over 88 fights: Ollie 82% of the damage for 72% of the effort, Boneless 17% of the damage for 28% of the effort; in the starter: Lockdown +5.3 [+4.3, +6.0], Boneless +4.5 [+3.1, +6.2], Boardslide +4.5 [+3.7, +5.2], Frontside 180 +4.2 [+3.2, +5.2]; the strongest 1.2 times the next (bound 0.8); the median card +1.5; 88 fights a card; at tier 1: Ask Them +2.1, Lockdown +2.0, Boardslide +1.8; the strongest 1.1 times the next; in random drafts (printed; they decide nothing): Kick Turn +3.5 [+2.6, +4.5], Lockdown +3.1 [+2.2, +4.1], Boardslide +2.5 [+1.7, +3.4], Frontside 180 +2.5 [+1.7, +3.3]; the strongest 1.1 times the next (bound 0.8); the median card +1.9; 88 fights a card; no card carries a deck"
@@ -212,8 +212,8 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "faults": [],
       "evidence": "2 seams between acts, 2 with a scene"
@@ -229,8 +229,8 @@
         "seeds": "10 a difficulty",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "faults": [],
       "evidence": "the act maps of 10 runs, 781 boards: 52 offer a harder way beside a plain one (83 offer one); 0 offer one way on and nothing else, which is fine (LN379)"
@@ -246,8 +246,8 @@
         "seeds": "confirm from 0, 24 runs an arm",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "faults": [],
       "entries": [
@@ -275,8 +275,8 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "faults": [],
       "evidence": "66 card faces read (every card at tiers 0 to 1); the longest 27 words; 0 over 40"
@@ -293,8 +293,8 @@
         "seeds": "dev 0 to 23",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "faults": [],
       "evidence": "24 Hard runs (greedy (G1) with a count's makers before its readers, the expert's draft; the first-time player (every card it can play)), 214 fights; 6 counts, 5 read for stand-ins: the line (line.line) given back by line.sand on 0 of 190; Hold (line.hold) given back by line.ridden on 1 of 1; spin (line.spin) given back by line.line on 40 of 41, line.sand on 0 of 41, debt.debts on 0 of 41, line.line+line.sand+debt.debts on 28 of 41; sand (line.sand) given back by line.line on 0 of 3; cracks (debt.debts) given back by line.line on 7 of 37, line.spin on 8 of 37, line.line+line.spin on 7 of 37"
@@ -310,8 +310,8 @@
         "seeds": "dev 0 to 11, each arm",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "faults": [
         {
@@ -362,8 +362,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "faults": [
         {
@@ -402,8 +402,8 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "entries": [],
       "evidence": "the measuring player is trusted on game=only-skating p4 probes=true,distinct=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199 (runs/only-skating/lab/player-cause.json); no fight the strongest player stalls in that a wider player ends"
@@ -419,8 +419,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "faults": [],
       "evidence": "no module offers what the player may leave (the census read no arm taking or leaving every offer)"
@@ -436,8 +436,8 @@
         "seeds": "dev from 0, 300 runs an arm",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "faults": [],
       "entries": [
@@ -467,8 +467,8 @@
         "seeds": "3633 fights",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "faults": [],
       "entries": [
@@ -813,8 +813,8 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "faults": [],
       "evidence": "The Provost (act 1): spendable gold 30, relic choices 1, card choices 1; rares expected 0.75; out-pays 14 of 14 plain fights\nThe Unbending (act 1): spendable gold 30, relic choices 1, card choices 1; rares expected 0.75; out-pays 14 of 14 plain fights\nThe Walking Cathedral (act 1): spendable gold 30, relic choices 1, card choices 1; rares expected 0.75; out-pays 14 of 14 plain fights\nThe Huntsman (act 2): spendable gold 30, relic choices 1, card choices 1; rares expected 0.75; out-pays 11 of 11 plain fights\nThe Teeming, Grown (act 2): spendable gold 30, relic choices 1, card choices 1; rares expected 0.75; out-pays 11 of 11 plain fights\nThe Oathless (act 3): spendable gold 30, relic choices 1, card choices 1; rares expected 0.75; out-pays 10 of 10 plain fights"
@@ -831,8 +831,8 @@
         "seeds": "dev 0 to 19",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "faults": [],
       "evidence": "20 Hard runs; the waiter holds back 4 turns; normal fights (159 the plain player won, 2 it lost left out): the plain player loses 4.6 a fight and wins 159; the waiter loses 23.3 and wins 141; waiting 4 turns costs 6.0 in the middle fight (18.7 ±4.9 on average): waiting costs; elite fights (18 the plain player won, 1 it lost left out): the plain player loses 9.5 a fight and wins 18; the waiter loses 51.1 and wins 11; waiting 4 turns costs 14.0 in the middle fight (41.6 ±20.0 on average): waiting costs; boss fights (24 the plain player won, 14 it lost left out): the plain player loses 12.6 a fight and wins 24; the waiter loses 31.5 and wins 20; waiting 4 turns costs 7.0 in the middle fight (18.8 ±12.4 on average): waiting costs"
@@ -847,8 +847,8 @@
         "seeds": "none",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "examined": 0,
       "evidence": "untrusted: no reading at runs/only-skating/lab/growth-use.json: pnpm sim:growth --game only-skating --hard --out runs/only-skating/lab/growth-use.json (with the measuring player's flags)"
@@ -865,8 +865,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "f0a04d5706c7c3d1",
         "contentHash": "9b23d0db55b5137f",
-        "commit": "6f73023d60f4",
-        "load": 22.56
+        "commit": "7ad1f0af9e8c",
+        "load": 21.05
       },
       "faults": [
         {
