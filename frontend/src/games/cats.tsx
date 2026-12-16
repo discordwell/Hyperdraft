@@ -111,18 +111,18 @@ export const GLOSSARY: Readonly<Record<string, string>> = {
   Sleek: 'As the Pounce: the highest Value wins.',
   Fluffy: 'As the Pounce: the highest Value wins; a tie goes to fewer pile cards.',
   Scrappy: 'As the Pounce: the lowest Value wins; a tie goes to fewer pile cards.',
-  Sneaky: 'As the Pounce: the hidden Sneaky values decide, the highest winning.',
+  Sneaky: 'As the Pounce: the highest Sneaky value wins; a card with none uses its Value.',
   Cat: 'A card with a Value and a Category.',
   Mood: 'A card of Value 0; played as the Counter, it sets the rule.',
-  'Snack card': 'A trick won with your own Snack card is claimed into your Snack pile.',
-  Trinket: 'Attaches to one of your piles; playing it forfeits the trick.',
+  'Snack card': 'A card with a Value and no Category; a trick it wins for you goes to your Snack, or to Attention once Snack is full.',
+  Trinket: 'Played, it attaches to the pile it names, or goes to the discard when that pile has no room; either way it forfeits the trick.',
   Commander: 'Its effects are always on for its seat.',
   Pounce: 'The card played first; its Category sets the rule.',
   Counter: "The card played second, by the round's lead; a tie left goes to it.",
   Territory: '1 point a card, and 5 more at 6 cards or more.',
   Nap: '2 points a card.',
   Snack: '3 points a card while it holds fewer than 5, else 1 a card.',
-  Attention: 'Breaks a tie of totals; takes a claim only when no other pile has room.',
+  Attention: 'Scores nothing; breaks a tie of totals, and takes a claim only when it can go nowhere else.',
   'Attention mark': 'Counts as one Attention.',
   'Pile cards': 'The cards in your Territory, Nap and Snack.',
   'Cards in hand': 'How many cards a seat holds.',
@@ -149,6 +149,9 @@ export const GLOSSARY: Readonly<Record<string, string>> = {
   'Gain Attention': 'Gain this many Attention marks.',
   'Gain points': 'Gain this many points.',
   Peek: "Look at the other seat's hand.",
+  Category: "Sleek, Fluffy, Scrappy or Sneaky; the Pounce's sets the rule, and a Pounce with none sets Sleek.",
+  Pile: "Territory, Nap, Snack or Attention: where a claimed trick's cards go.",
+  Claim: "The trick's winner puts its cards into one of their piles.",
 };
 
 // ---------------------------------------------------------------------------
@@ -1074,6 +1077,28 @@ function CatFace({
       {tip && <RulesTip card={card} />}
     </div>
   );
+}
+
+const NO_HANDLERS: FaceHandlers = {
+  onContextMenu: () => undefined,
+  onTouchStart: () => undefined,
+  onTouchMove: () => undefined,
+  onTouchEnd: () => undefined,
+  onTouchCancel: () => undefined,
+};
+
+const STILL: BoardActions = {
+  decision: null,
+  pending: false,
+  play: () => undefined,
+  claim: () => undefined,
+  bind: () => NO_HANDLERS,
+  lit: new Set(),
+};
+
+/** A card's face as the board draws it in a hand, on its own and still: the introduction draws the person's cards with it. */
+export function CatsCardFace({ card }: { card: CatsCard }) {
+  return <CatFace card={card} variant="hand" actions={STILL} />;
 }
 
 /** The rules text on hover, below the face; mounted only while shown. Never the flavor. */
