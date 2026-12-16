@@ -84,19 +84,36 @@ def test_tribe_infecting_virus_discards_the_picked_card():
     (ARMED_DRAGON_LV7, (BATTLE_OX, CELTIC_GUARDIAN)),
     (TRIBE_INFECTING_VIRUS, (BATTLE_OX, DARK_HOLE)),
 ], ids=["lv5", "lv7", "virus"])
-def test_with_no_pick_the_first_option_pays(card, hand_defs):
-    """With no pick sent (the legacy bot sends none), the card pays with its first option: the
-    first card of its kind by name, here also the first in the hand."""
+def test_with_no_pick_the_first_card_pays_when_it_is_also_first_by_name(card, hand_defs):
+    """With no pick sent (the legacy bot sends none) and the first card of the hand also the
+    first by name, that card pays, as it did before the player picked (a guard)."""
     g, a, b = _game()
     monster = _place(g, a.id, card, ZoneType.MONSTER_ZONE)
     hand = [_place(g, a.id, d, ZoneType.HAND) for d in hand_defs]
     _place(g, b.id, FERAL_IMP, ZoneType.MONSTER_ZONE)
 
-    assert card.ygo_activation.options(g.state, a.id, monster)[0] == [hand[0].id]
     events, reason = act(g, a.id, "activate_monster_effect", monster)
 
     assert events and reason is None
     assert [c.zone for c in hand] == [ZoneType.GRAVEYARD, ZoneType.HAND]
+
+
+@pytest.mark.parametrize("card", [ARMED_DRAGON_LV5, ARMED_DRAGON_LV7, TRIBE_INFECTING_VIRUS],
+                         ids=["lv5", "lv7", "virus"])
+def test_with_no_pick_the_first_option_pays(card):
+    """With no pick sent, the card pays with its first option, the first card of its kind by
+    name (Battle Ox), not the first in the hand (Celtic Guardian)."""
+    g, a, b = _game()
+    monster = _place(g, a.id, card, ZoneType.MONSTER_ZONE)
+    celtic = _place(g, a.id, CELTIC_GUARDIAN, ZoneType.HAND)
+    ox = _place(g, a.id, BATTLE_OX, ZoneType.HAND)
+    _place(g, b.id, FERAL_IMP, ZoneType.MONSTER_ZONE)
+
+    assert card.ygo_activation.options(g.state, a.id, monster)[0] == [ox.id]
+    events, reason = act(g, a.id, "activate_monster_effect", monster)
+
+    assert events and reason is None
+    assert (ox.zone, celtic.zone) == (ZoneType.GRAVEYARD, ZoneType.HAND)
 
 
 @pytest.mark.parametrize("card, reason", [
