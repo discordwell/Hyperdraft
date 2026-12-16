@@ -276,7 +276,7 @@
       }
     },
     "T7": {
-      "status": "ready",
+      "status": "running",
       "round": 2,
       "part": 0,
       "role": "look-fix",
@@ -284,9 +284,9 @@
       "work": [
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-16T04:44:52.300Z",
+      "run": "wf_05065828-959",
+      "started": "2026-12-16T08:53:37.678Z",
+      "progress": "2026-12-16T08:53:37.678Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -1470,18 +1470,7 @@
     "halt|machine|T5|r2|2026-12-15T19:32:53.765Z",
     "halt|machine|T5|r2|2026-12-16T04:44:27.216Z"
   ],
-  "outbox": [
-    {
-      "key": "halt|machine|T5|r2|2026-12-15T19:32:53.765Z",
-      "message": "The run of last-train holds T5 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 2. Its gate's measures were not made: its job ended with no result 2 times (its log: yard/runs/last-train/jobs/T5/r2/gate/1b0103571953.log; it ends:   wall budget 12.4 h a start (2 times the estimate here, at least 0.5 h) /   done 3 of 8 chunks at 7918 thread-seconds a chunk, measured; left 5: 11.0 thread-hours, about 2.7 h /   disk: the output left: 31 MB and the floor of 5.0 GiB need 5.0 GiB; this volume has 76.5 GiB free). No check makes them in line, and no fix round is opened, since the gate has read nothing. Still moving: T7. Once the measure is mended, the session starts its job again: `pnpm yard advance --game last-train --regate T5 --why \"<what mended the measure>\"`.",
-      "at": "2026-12-15T19:32:53.765Z"
-    },
-    {
-      "key": "halt|machine|T5|r2|2026-12-16T04:44:27.216Z",
-      "message": "The run of last-train holds T5 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 2. Its gate's measures stopped on a chunk far past its fellows, so no check reads them: sim:cause: 39 of 40 chunks done; STOPPED (lab.chunk-stuck): chunk runs 30 (runs, seeds 1001053 to 1001081) ran 54 min, past the hard bound of 54 min. It plays alone with: node packages/discover/bin/chunks.ts one ../../../../yard-trunk/yard/runs/last-train/lab/player-cause.chunks/mxpe5pvh-xylvos.json No fix round is opened, since the work was not at fault. Still moving: T7. Once the measure is mended, the session reads the gate again: `pnpm yard advance --game last-train --regate T5 --why \"<what mended the measure>\"`.",
-      "at": "2026-12-16T04:44:27.216Z"
-    }
-  ],
+  "outbox": [],
   "sentBack": null,
   "finished": null
 }

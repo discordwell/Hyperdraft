@@ -1,4 +1,4 @@
-# last-train: launches printed
+# last-train: waiting
 
 Play now: `pnpm yard play --game last-train` serves the copy registered from be02a0de1cded5aa2fac9960b0d1cc4a3671da22 (be02a0de1cde), of 2026-12-15, 24 hours old; the trunk holds no client now.
 
@@ -20,7 +20,7 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T3 | done, passed | 1 | first |  |  |  | - No ask filed by this seat. No owner's number moved; no `run/changes.tsv` row. |
 | T4 | done, passed | 1 | first |  |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 39 rows (unchanged). |
 | T5 | gating | 2 | fix | 27.7 h | its gate's measures: a job makes them before its checks read them |  | - Report filled in. Late notes at last read: 56 rows, unchanged. |
-| T7 | ready | 2 | look-fix |  |  |  | - Filed ask T7-tab-commit (harness). Report written: run/results/T7/r1/p1/looker-screen.md. Late not |
+| T7 | running | 2 | look-fix |  |  |  | - Filed ask T7-tab-commit (harness). Report written: run/results/T7/r1/p1/looker-screen.md. Late not |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
@@ -49,10 +49,10 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 ## Measures running
 
 - T5's gate's measures (round 2) (process 23965, since 2026-12-16T06:25:34.627Z; its log jobs/T5/r2/gate/74aee7d00f4c.log)
-  job:T5: 1 of 8 chunks done; oldest running strength (strength, seed 0) for 105 min
+  job:T5: 1 of 8 chunks done; oldest running strength (strength, seed 0) for 106 min
     no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
-    discover:strength: 614 of 731 chunks done; oldest running lab 612 (lab, seed 0) for 28 s
-      a chunk is stuck past 3 min (the fence over 614 finished chunks, Q3 47 s), and stopped past 25 min
+    discover:strength: 620 of 737 chunks done; oldest running lab 620 (lab, seed 0) for 30 s
+      a chunk is stuck past 3 min (the fence over 620 finished chunks, Q3 47 s), and stopped past 25 min
     discover:census: 126 of 1200 chunks done (111 from the cache); oldest running census 14 (strongest:card:dead_mans_switch, seeds 1000353 to 1000416) for 13.7 h; STOPPED WITHOUT A WORD: process 58501 is gone, last heard 13.6 h ago
       a chunk is stuck past 44 min (the fence over 15 finished chunks, Q3 15 min), and stopped past 4.8 h
 
