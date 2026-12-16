@@ -62,6 +62,15 @@ const until = async (cond: () => boolean, ms = 60_000): Promise<void> => {
   }
 };
 
+/** Lets a stand-in still running end (its folder may not be there if the test failed before it started). */
+const letGo = (prog: string): void => {
+  try {
+    writeFileSync(`${prog}.go`, "");
+  } catch {
+    // no stand-in started
+  }
+};
+
 const measures = (j: readonly JournalRow[]): string[] => j.filter((r) => r.event === "gate" && String(r.key).startsWith("measures|T1|r1|")).map((r) => String(r.key));
 
 /** The job ended by the machine, leaving the result a halted job writes. */
@@ -100,7 +109,7 @@ describe("a gate's measures across their starts", () => {
       const t1 = run.state().stages["T1"]!;
       expect([t1.status, t1.outcome, t1.round]).toEqual(["done", "passed", 1]);
     } finally {
-      writeFileSync(`${prog}.go`, "");
+      letGo(prog);
     }
   });
 
@@ -130,7 +139,7 @@ describe("a gate's measures across their starts", () => {
       const t1 = run.state().stages["T1"]!;
       expect([t1.status, t1.outcome, t1.round]).toEqual(["done", "passed", 1]);
     } finally {
-      writeFileSync(`${prog}.go`, "");
+      letGo(prog);
     }
   });
 });
