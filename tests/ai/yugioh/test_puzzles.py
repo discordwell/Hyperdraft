@@ -353,9 +353,11 @@ def test_the_respond_prelude_declares_the_attack_through_the_engine():
 
 
 def test_an_unlisted_action_is_refused():
+    """A Flip Summon of a monster in the hand is no legal action."""
     built = build(_position("yugioh-set-the-virus-under-luster-dragon"))
+    virus = resolve(built, "Tribe-Infecting Virus")
     with pytest.raises(PuzzleError):
-        apply_now(built, {"kind": "enter_battle", "source": None, "targets": (), "modes": (), "placement": None,
+        apply_now(built, {"kind": "flip_summon", "source": virus, "targets": (), "modes": (), "placement": None,
                           "x": None, "attackers": frozenset(), "blocks": {}, "tributes": frozenset()})
 
 

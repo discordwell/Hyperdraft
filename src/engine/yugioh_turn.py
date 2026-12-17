@@ -66,6 +66,17 @@ def ygo_targets(card_def) -> list[YgoTarget]:
     return [t for t in (getattr(card_def, 'target_requirements', None) or []) if isinstance(t, YgoTarget)]
 
 
+def by_procedure(obj) -> bool:
+    """``obj`` is a monster summoned only by its own procedure: one that declares targets (Lava Golem)."""
+    return bool(ygo_targets(obj.card_def)) and CardType.YGO_MONSTER in obj.characteristics.types
+
+
+def tributes_needed(card_def) -> int:
+    """How many tributes a monster's Normal Summon or Set takes: 2 from Level 7, 1 from Level 5, else 0."""
+    level = getattr(card_def, 'level', 0) or 0
+    return 2 if level >= 7 else 1 if level >= 5 else 0
+
+
 @dataclass
 class YugiohTurnState:
     """Turn state for Yu-Gi-Oh! mode."""
@@ -483,14 +494,19 @@ class YugiohTurnManager(TurnManager):
                 self.state.pop_pending_choice()
         return picked
 
+    def _discards_owed(self, player_id: str) -> int:
+        """How many cards ``player_id`` is over the hand limit by, which the End Phase discards."""
+        hand = self.state.zones.get(f"hand_{player_id}")
+        return max(0, len(hand.objects) - MAX_HAND_SIZE) if hand else 0
+
     def _run_end_phase(self, player_id: str, chosen: Optional[list[str]] = None) -> list[Event]:
         """Run End Phase: discard down to the hand limit, the ``chosen`` cards first, then the
         newest cards in the hand (all of them when nothing is chosen, as a bot seat discards)."""
         hand_key = f"hand_{player_id}"
         hand = self.state.zones.get(hand_key)
-        if not hand or len(hand.objects) <= MAX_HAND_SIZE:
+        count = self._discards_owed(player_id)
+        if not count:
             return []
-        count = len(hand.objects) - MAX_HAND_SIZE
         excess = [cid for cid in dict.fromkeys(chosen or []) if cid in hand.objects][:count]
         for cid in reversed(hand.objects):
             if len(excess) >= count:
@@ -613,13 +629,11 @@ class YugiohTurnManager(TurnManager):
         if not obj:
             return self._refuse("That card is not in this game.")
         tribute_ids = list(action.get('tribute_ids') or [])
-        if ygo_targets(obj.card_def) and CardType.YGO_MONSTER in obj.characteristics.types:
+        if by_procedure(obj):
             return self._summon_procedure(player_id, obj, tribute_ids, face_down)
-        refusal = self._summon_refusal(player_id, obj) or self._tribute_refusal(player_id, obj, tribute_ids)
+        refusal = self._place_refusal(player_id, obj, tribute_ids, face_down)
         if refusal:
             return self._refuse(refusal)
-        if not tribute_ids and self._find_empty_monster_slot(player_id) is None:
-            return self._refuse("Your Monster Zone is full.")
 
         events = self._tribute(player_id, tribute_ids)
         slot = self._find_empty_monster_slot(player_id)
@@ -651,6 +665,18 @@ class YugiohTurnManager(TurnManager):
                 source=card_id, controller=player_id,
             ))
         return events
+
+    def _place_refusal(self, player_id: str, obj, tribute_ids: list[str], face_down: bool) -> Optional[str]:
+        """Why ``player_id``'s Normal Summon (or Set, ``face_down``) of ``obj`` with ``tribute_ids``
+        cannot be made now; a monster summoned by its own procedure answers by that procedure."""
+        if by_procedure(obj):
+            return self._procedure_refusal(player_id, obj, tribute_ids, face_down)
+        refusal = self._summon_refusal(player_id, obj) or self._tribute_refusal(player_id, obj, tribute_ids)
+        if refusal:
+            return refusal
+        if not tribute_ids and self._find_empty_monster_slot(player_id) is None:
+            return "Your Monster Zone is full."
+        return None
 
     def _procedure_refusal(self, player_id: str, obj, tribute_ids: list[str], face_down: bool) -> Optional[str]:
         """Why ``obj``'s own summon procedure cannot be made with ``tribute_ids``: it is made from
@@ -715,8 +741,7 @@ class YugiohTurnManager(TurnManager):
         """Why ``tribute_ids`` are not ``obj``'s tributes: a Level 5 or 6 monster takes exactly
         1 and a Level 7 or higher exactly 2, distinct monsters in ``player_id``'s Monster Zone
         under their control (face-down ones too); a Level 4 or lower one takes none."""
-        level = getattr(obj.card_def, 'level', 0) or 0
-        needed = 2 if level >= 7 else 1 if level >= 5 else 0
+        needed = tributes_needed(obj.card_def)
         if not needed:
             return f"{obj.name} needs no Tribute." if tribute_ids else None
         if len(tribute_ids) != needed:
@@ -737,6 +762,17 @@ class YugiohTurnManager(TurnManager):
 
     # === Flip Summon ===
 
+    def _flip_refusal(self, player_id: str, obj) -> Optional[str]:
+        """Why ``player_id`` cannot Flip Summon ``obj`` now: a face-down Defense Position monster of
+        theirs, Set on an earlier turn."""
+        if not self._in_own_monster_zone(player_id, obj):
+            return "That monster is not on your field."
+        if obj.state.ygo_position != 'face_down_def':
+            return "Only a face-down monster can be Flip Summoned."
+        if obj.state.turns_set < 1:
+            return "A monster Set this turn can't flip yet."
+        return None
+
     def _do_flip_summon(self, player_id: str, action: dict) -> list[Event]:
         """Flip Summon a face-down Defense Position monster."""
         events = []
@@ -745,14 +781,9 @@ class YugiohTurnManager(TurnManager):
         obj = self.state.objects.get(card_id)
         if not obj:
             return self._refuse("That card is not in this game.")
-        if not self._in_own_monster_zone(player_id, obj):
-            return self._refuse("That monster is not on your field.")
-        if obj.state.ygo_position != 'face_down_def':
-            return self._refuse("Only a face-down monster can be Flip Summoned.")
-
-        # Cannot flip summon the turn it was set
-        if obj.state.turns_set < 1:
-            return self._refuse("A monster Set this turn can't flip yet.")
+        refusal = self._flip_refusal(player_id, obj)
+        if refusal:
+            return self._refuse(refusal)
 
         obj.state.ygo_position = 'face_up_atk'
         obj.state.face_down = False
@@ -787,6 +818,22 @@ class YugiohTurnManager(TurnManager):
 
     # === Change Position ===
 
+    def _position_refusal(self, player_id: str, obj) -> Optional[str]:
+        """Why ``player_id`` cannot change ``obj``'s battle position now: a face-up monster of
+        theirs, once a turn, not the turn it arrived or attacked."""
+        if not self._in_own_monster_zone(player_id, obj):
+            return "That monster is not on your field."
+        if obj.state.ygo_position not in ('face_up_atk', 'face_up_def'):
+            return "Flip Summon a face-down monster instead."
+        if self.ygo_turn_state.attacks_declared.get(obj.id):
+            return f"{obj.name} attacked this turn."
+        locked = self.ygo_turn_state.position_changes.get(obj.id)
+        if locked == "arrived":
+            return f"{obj.name} was summoned this turn."
+        if locked:
+            return f"{obj.name} already changed position this turn."
+        return None
+
     def _do_change_position(self, player_id: str, action: dict) -> list[Event]:
         """Change a monster's battle position."""
         events = []
@@ -795,18 +842,10 @@ class YugiohTurnManager(TurnManager):
         obj = self.state.objects.get(card_id)
         if not obj:
             return self._refuse("That card is not in this game.")
-        if not self._in_own_monster_zone(player_id, obj):
-            return self._refuse("That monster is not on your field.")
+        refusal = self._position_refusal(player_id, obj)
+        if refusal:
+            return self._refuse(refusal)
         old_position = obj.state.ygo_position
-        if old_position not in ('face_up_atk', 'face_up_def'):
-            return self._refuse("Flip Summon a face-down monster instead.")
-        if self.ygo_turn_state.attacks_declared.get(card_id):
-            return self._refuse(f"{obj.name} attacked this turn.")
-        locked = self.ygo_turn_state.position_changes.get(card_id)
-        if locked == "arrived":
-            return self._refuse(f"{obj.name} was summoned this turn.")
-        if locked:
-            return self._refuse(f"{obj.name} already changed position this turn.")
 
         obj.state.ygo_position = 'face_up_def' if old_position == 'face_up_atk' else 'face_up_atk'
 
@@ -1003,6 +1042,17 @@ class YugiohTurnManager(TurnManager):
 
     # === Set Spell/Trap ===
 
+    def _set_refusal(self, player_id: str, obj) -> Optional[str]:
+        """Why ``player_id`` cannot Set ``obj`` in their Spell & Trap Zone now: a Spell or Trap from
+        their hand, into a free slot."""
+        if obj.zone != ZoneType.HAND or obj.controller != player_id:
+            return "That card is not in your hand."
+        if not ({CardType.YGO_SPELL, CardType.YGO_TRAP} & set(obj.characteristics.types)):
+            return "Only a Spell or Trap is Set there."
+        if self._find_empty_spell_trap_slot(player_id) is None:
+            return "Your Spell & Trap Zone is full."
+        return None
+
     def _do_set_spell_trap(self, player_id: str, action: dict) -> list[Event]:
         """Set a Spell or Trap card face-down in the Spell/Trap Zone."""
         events = []
@@ -1011,16 +1061,11 @@ class YugiohTurnManager(TurnManager):
         obj = self.state.objects.get(card_id)
         if not obj:
             return self._refuse("That card is not in this game.")
-        if obj.zone != ZoneType.HAND or obj.controller != player_id:
-            return self._refuse("That card is not in your hand.")
-        if not ({CardType.YGO_SPELL, CardType.YGO_TRAP} & set(obj.characteristics.types)):
-            return self._refuse("Only a Spell or Trap is Set there.")
+        refusal = self._set_refusal(player_id, obj)
+        if refusal:
+            return self._refuse(refusal)
 
-        slot = self._find_empty_spell_trap_slot(player_id)
-        if slot is None:
-            return self._refuse("Your Spell & Trap Zone is full.")
-
-        self._move_to_spell_trap_zone(card_id, player_id, slot)
+        self._move_to_spell_trap_zone(card_id, player_id, self._find_empty_spell_trap_slot(player_id))
         obj.state.face_down = True
         obj.state.turns_set = 0
 
