@@ -14,10 +14,11 @@
 // classes or more doubled under Mixed Bag); `hooks.turnStart` `turnStartRules`; `hooks.turnEnd` `endOfTurn` on the
 // payload; `cardOp.apply` `applyCardEv` through a port made for the card; `enemyOp` `cut` and `call` (A4 builds
 // `open` and `forget`); `canPlay` refuses A Hundred Days with the cage empty and Last One In with no thing to pick
-// (by the room, never by a target: 13.5, G2); `endTurn` `press` and `hold` (`hold` listed only when `canHold`), no
-// `grow` (cards are the chassis's plays; every seed is scored); no `draw` (the chassis's five); `intentHidden` a hider
-// no card has been aimed at this fight; `progress` the things caged over those the fight wrote (and every arrival),
-// never falling; `value`, `counts`, `scales`, `cardText` and the words from their files.
+// (by the room, never by a target: 13.5, G2), and a used-up card that would do nothing at all (`spentForNothing`);
+// `endTurn` `press` and `hold` (`hold` listed only when `canHold`), no `grow` (cards are the chassis's plays; every seed
+// is scored); no `draw` (the chassis's five); `intentHidden` a hider no card has been aimed at this fight; `progress`
+// the things caged over those the fight wrote (and every arrival), never falling; `value`, `counts`, `scales`,
+// `cardText` and the words from their files.
 //
 // The things a fight writes are counted as it starts: those on the board, every written wave's and the case's call list
 // (types.ts `CaseData` `calls`), each of which comes in at most once. So an arrival never lowers `progress` (promise 23).
@@ -25,10 +26,10 @@
 import type { CardFace, CardUid, EncSim, EnemyUid, Json, Mechanic } from "../../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, caseDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, RuleCtx } from "../types.ts";
-import { BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, key } from "../types.ts";
+import { BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, POWER_EVS, key } from "../types.ts";
 import { cageCounts } from "./counts.ts";
 import { cageCheck, cageOps, caseDataOf, hidersIn, trophiesOf } from "./data.ts";
-import { cagePort } from "./port.ts";
+import { cagePort, dryPort } from "./port.ts";
 import { applyCardEv, canHold, emptyCage, endOfTurn, pickLock, pickRunner, short, turnStartRules } from "./rules.ts";
 import { cageScales } from "./scales.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
@@ -82,6 +83,36 @@ function openingBlock(es: EncSim, on: boolean): void {
     pile.splice(n - 1, 0, guard!);
     return;
   }
+}
+
+/**
+ * Whether a used-up face would do nothing at all if played now (cage.picks' edge): each of its operations is the cage's
+ * and aims at nothing, and played in order on a copy of the cage through a port that changes nothing (port.ts
+ * `dryPort`), they change neither the copy nor the board. Its Loud is played with the rest, so a noise that lands, or
+ * The Stick of Chalk's Fright waiting for the next card, is something done. An aimed face is never refused here: its
+ * thing is picked after (13.5, G2).
+ *
+ * Regression (A1 r2, the verifier's finding 1): this read one face's printed operations (Go Viral's quiet face at no
+ * Hype), so Make Some Noise! with its power already down, and a card of Loud 1 under Indoor Voice, were spent for nothing.
+ */
+function spentForNothing(es: EncSim, s: CageState, face: CardFace): boolean {
+  if (!face.keywords.includes("exhaust")) return false;
+  if (!face.effect.every((o) => o.op === "mech" && o.id === CAGE && o.target === undefined)) return false;
+  const copy = structuredClone(s);
+  const dry = dryPort(es);
+  const ctx = ruleCtx(es);
+  for (const o of cageOps(face.effect)) applyCardEv(copy, dry.port, o.ev as CageCardEv, o.n, null, ctx);
+  return !dry.touched() && JSON.stringify(copy) === JSON.stringify(s);
+}
+
+/** Why a used-up face that would do nothing now is refused: its own act's reason, and its noise's where it has a Loud. */
+function nothingWhy(face: CardFace): string {
+  const ops = cageOps(face.effect);
+  const evs = ops.map((o) => o.ev);
+  const loud = ops.some((o) => o.ev === "loud" && o.n > 0);
+  if (evs.includes("doubleHype")) return REFUSED.hypeNone(loud);
+  if (POWER_EVS.some((p) => evs.includes(p))) return REFUSED.powerDown(loud);
+  return REFUSED.nothing();
 }
 
 /**
@@ -180,18 +211,17 @@ export const cage: Mechanic = {
     turnEnd: (es: EncSim, s: Json, end): void => void endOfTurn(cageOf(s), cagePort(es, null), payloadOf(end.payload), ruleCtx(es)),
   },
   // 13.5, G2: a card is refused by the room, never by a target. A Hundred Days and Squeeze In need a thing in the cage;
-  // Last One In a loose thing at half its nerve or more.
+  // Last One In a loose thing at half its nerve or more; any other used-up card something it would do.
   canPlay: (es: EncSim, s: Json, _card: CardUid, face: CardFace): string | null => {
+    const st = cageOf(s);
     const evs = cageOps(face.effect).map((o) => o.ev);
-    if (!evs.includes("lockOne") && !evs.includes("runNow") && !evs.includes("barsByPush")) return null;
-    const port = cagePort(es, null);
-    const ctx = ruleCtx(es);
-    if (evs.includes("lockOne") && pickLock(cageOf(s), port, ctx) === null) return REFUSED.lockEmpty();
+    if (evs.includes("lockOne") && pickLock(st, cagePort(es, null), ruleCtx(es)) === null) return REFUSED.lockEmpty();
     // Squeeze In, used up, reads the push in the cage: on an empty one it would be spent for nothing (T5 r9, looker-screen
     // S6), so it is refused as A Hundred Days is.
-    if (evs.includes("barsByPush") && cageOf(s).inCage.length === 0) return REFUSED.pushEmpty();
-    if (evs.includes("runNow") && pickRunner(cageOf(s), port, ctx) === null) return REFUSED.runNone();
-    return null;
+    if (evs.includes("barsByPush") && st.inCage.length === 0) return REFUSED.pushEmpty();
+    if (evs.includes("runNow") && pickRunner(st, cagePort(es, null), ruleCtx(es)) === null) return REFUSED.runNone();
+    // A used-up card that would do nothing at all is refused, so it is not spent for nothing (cage.picks' edge).
+    return spentForNothing(es, st, face) ? nothingWhy(face) : null;
   },
   cardOp: {
     apply: (es: EncSim, s: Json, ev: string, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null }): void => {

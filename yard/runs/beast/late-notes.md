@@ -1016,3 +1016,17 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: I think Beast of YouTube is fine. We don't reference YouTube all the time but people will know what I'm talking about.
 - mark: question, loose
 - placed: ask T7-hook-site
+
+## LN415
+
+- at: 2026-12-17T15:20:28.949Z
+- by: maintainer
+- rule: Round 2's cause is not in the gate, which passed: the stage end failed twice on client.over-budget, and the time is games/beast/client/test/sweep-sample.test.tsx, which draws the whole sweep twice (whole, and every place by name) and takes about 314 s of one core alone against a client budget near 120 s; make the unit test hold its claims without drawing every place at every size (the gate's page checks already read them whole), with the suite then inside its budget on a free machine.
+- placed: A1
+
+## LN416
+
+- at: 2026-12-17T15:51:51.188Z
+- by: maintainer
+- rule: art.screens still failed at G1's gate after its fix round (round 2, a band): figure band 20.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 709), 7.9 under their feet (rows 709 to 880). It was carried here as open tuning (LN377), not sent round again at G1: take it with this stage's tuning, or say why it stands.
+- placed: G3

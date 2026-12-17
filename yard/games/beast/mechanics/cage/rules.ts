@@ -9,7 +9,7 @@
 // named at its line: a Spooked thing hears every Loud number twice in the cage too, Louder!'s own Loud counts twice,
 // and Check the Locks draws for every 8 bars with no top.
 
-import type { CageCardEv, CagePort, CageState, Cell, DoorPayload, EndResult, IdleWhy, RuleCtx, ThingView, TurnMark } from "../types.ts";
+import type { CageCardEv, CagePort, CageState, CageTuning, Cell, DoorPayload, EndResult, IdleWhy, RuleCtx, ThingView, TurnMark } from "../types.ts";
 import { IDLE_WHY, key } from "../types.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
@@ -279,7 +279,13 @@ function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow
   return mark;
 }
 
-/** The cage bursts (2.6): every bar gone, everything out at `burstBps` of its nerve with no panic, Cornered once more but for The Padded Cage's first. */
+/**
+ * The Fright a thing gets out of a burst with (2.6): `burstBps` of its nerve, rounded down. cage.short says the rounding
+ * from this (words.ts `burstRounding`), so the sentence and the burst cannot part (A1 r2, the verifier's finding 3).
+ */
+export const burstFright = (nerve: number, t: CageTuning): number => Math.floor((nerve * t.burstBps) / BPS);
+
+/** The cage bursts (2.6): every bar gone, everything out at `burstFright` with no panic, Cornered once more but for The Padded Cage's first. */
 function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   const out = caged(s, port);
   const mark: TurnMark = { kind: "burst", out: out.length };
@@ -289,7 +295,7 @@ function burst(s: CageState, port: CagePort, ctx: RuleCtx): TurnMark {
   const bars = s.bars;
   s.bars = 0;
   for (const th of out) {
-    const fright = Math.floor((th.nerve * ctx.t.burstBps) / BPS);
+    const fright = burstFright(th.nerve, ctx.t);
     port.restoreNerve(th.uid, th.nerve - fright);
     delete s.panic[key(th.uid)];
     if (padded) continue;

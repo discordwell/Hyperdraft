@@ -133,8 +133,13 @@ export const gloss: Skin = {
     plate: { fill: PALETTE.paper, text: PALETTE.ink, frame: PALETTE.ink, trough: PALETTE.creamLight, back: PALETTE.paper, health: { hero: PALETTE.green, enemy: PALETTE.door, boss: PALETTE.nightLight, villain: PALETTE.dusk, fright: PALETTE.pink } },
     // A card is paper with the ink line; its back the Site's steel. A rare card's frame and tag are his pink.
     card: { fill: PALETTE.paper, text: PALETTE.ink, frame: PALETTE.ink, back: { fill: PALETTE.doorDark, text: PALETTE.paper }, rarity: { starter: PALETTE.ink, common: PALETTE.steelDark, uncommon: PALETTE.door, rare: PALETTE.pink, special: PALETTE.ink } },
-    // A struck figure flashes toward paper, never red; the light under whoever acts is the floodlight's pale cyan.
-    stage: { keyline: PALETTE.ink, flash: PALETTE.paper, pool: PALETTE.pool, dark: PALETTE.deep, rim: PALETTE.tileLight, shade: PALETTE.ink },
+    // A struck figure flashes toward paper, never red; the light under whoever acts is the floodlight's pale cyan. The
+    // pictures carry the packet's one ink line, so the stage draws no keyline of its own round them, and a figure's
+    // shadow is the steel's dark grey, not the ink (G1 r2, 2026-12-17): the stage's 1.6 px ink keyline doubled the line
+    // and darkened the ground round every figure, and with an ink shadow under the feet the ink met ink, so a figure's
+    // edge was lost on its ground (art.outline: 79 of 114 figures; the kept style's own screens draw neither). The grey
+    // holds no hue, so it takes none of the screen's hues (art.screens); a blue shadow did.
+    stage: { keyline: null, flash: PALETTE.paper, pool: PALETTE.pool, dark: PALETTE.deep, rim: PALETTE.tileLight, shade: PALETTE.steelDark },
     // His video (packet section 2): the site's paper page round the window, the window's thin line in the ink, his
     // pink for the face's ring and the Route bar's fill, plain steel for its trough, captions cream on the ink's green.
     frame: { page: PALETTE.paper, line: PALETTE.ink, mark: PALETTE.pink, trough: PALETTE.steel, caption: { fill: PALETTE.caption, text: PALETTE.paper } },

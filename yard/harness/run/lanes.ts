@@ -264,6 +264,9 @@ export type LaneConfig = {
   /** The most of a loop's wait for the machine's worker lock its budget forgives, in seconds (stage.ts; an hour when
    * absent). A test sets it short. */
   readonly lockWaitCap?: number;
+  /** The game's client suite's budget at a stage's end, in seconds, before the bench's scale (`loop.game`'s when
+   * absent; stage.ts runLoops). A test sets it short. */
+  readonly clientBudget?: number;
 };
 
 /** A push hangs past this (seconds)†. An expired art-store token loops and never ends on its own. */

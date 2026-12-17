@@ -4,8 +4,8 @@
 // the mechanic contract.
 
 import { describe, expect, it } from "vitest";
-import type { ActDef, ExampleSetup, Game, MechCheck, Mechanic, ModuleExample, RngKey } from "../../src/index.ts";
-import { buildExampleState, cardId, caseId, emitMech, rollIndex, runExample } from "../../src/index.ts";
+import type { ActDef, CardDef, ExampleAction, ExampleSetup, Game, MechAction, MechCheck, Mechanic, ModuleExample, RngKey } from "../../src/index.ts";
+import { buildExampleState, cardId, caseId, emitMech, enemyUid, rollIndex, runExample } from "../../src/index.ts";
 import { MASON, cairn, echo, fixture } from "../../../sim/test/contract/fixture.ts";
 
 const strike = cardId("scaffold_strike");
@@ -159,5 +159,102 @@ describe("the hub action", () => {
 
   it("is refused where the module does not list it: a card already at the top tier", () => {
     expect(found(fixture, example(script("{S1}"), mech)).at(-1)).toBe("rejected mech:cairn:1");
+  });
+
+  it("is read by can on the reward screen, where no fight is left", () => {
+    const can = (raise: string, is: boolean): ModuleExample["script"] => [script("{G1}")[0]!, { expect: [{ check: "can", do: { do: "hub", id: "cairn", payload: raise }, is }] }];
+    expect(found(fixture, example(can("{G1}", true), mech))).toEqual([]);
+    expect(found(fixture, example(can("{S1}", false), mech))).toEqual([]);
+    expect(found(fixture, example(can("{S1}", true), mech))).toEqual(["can mech:cairn:1 false"]);
+  });
+});
+
+// The choose action and the can check (beast A1, 2026-12-17): a card that puts a card of the hand back on the draw pile
+// pauses for the choice (core `topdeck`), and a play the defining module will not let aim is refused. The cairn refuses
+// every play, so this module is the cairn with plays let through and the second dummy kept out of reach.
+const PUT_BACK = cardId("scaffold_put_back");
+const putBackFace = { cost: 0, keywords: [], effect: [{ op: "topdeck", n: 1 }] } as const;
+const putBack: CardDef = { id: PUT_BACK, name: "Scaffold Put Back", rarity: "common", archetype: "neutral", type: "skill", symbols: [], base: putBackFace, upgraded: putBackFace };
+const { canPlay: _refusesEveryPlay, ...stacking } = cairn;
+const playing: Mechanic = { ...stacking, aimable: (_es, _s, enemy) => enemy !== enemyUid(2) };
+const plays: Game = {
+  ...fixture,
+  content: { ...fixture.content, cards: { ...fixture.content.cards, [PUT_BACK]: putBack } },
+  rules: { ...fixture.rules, mechanics: { ...fixture.rules.mechanics, defining: playing } },
+};
+
+describe("the choose action", () => {
+  // P, then three strikes and a guard in hand; S3 left on the draw pile.
+  const dealt: Partial<ExampleSetup> = {
+    deck: [
+      { label: "P", card: PUT_BACK, upgraded: false },
+      { label: "S1", card: strike, upgraded: false },
+      { label: "S2", card: strike, upgraded: false },
+      { label: "G1", card: guard, upgraded: false },
+      { label: "G2", card: guard, upgraded: false },
+      { label: "S3", card: strike, upgraded: false },
+    ],
+    shuffles: [["P", "S1", "S2", "G1", "G2", "S3"]],
+  };
+  const putBackScript = (chosen: string): ModuleExample["script"] => [{ act: { do: "play", card: "P", target: null } }, { act: { do: "choose", card: chosen } }];
+
+  it("answers a pending put-back: the card chosen goes on top of the draw pile, over what was there", () => {
+    const script: ModuleExample["script"] = [
+      ...putBackScript("G1"),
+      { expect: [{ check: "pile", pile: "draw", is: ["G1", "S3"] }, { check: "hand", is: ["S1", "S2", "G2"] }] },
+    ];
+    expect(found(plays, example(script, dealt))).toEqual([]);
+  });
+
+  it("is refused with no choice open, and for a card not in the hand", () => {
+    expect(found(plays, example([{ act: { do: "choose", card: "G1" } }], dealt))).toEqual(["rejected chooseCard:4"]);
+    expect(found(plays, example(putBackScript("S3"), dealt))).toEqual(["rejected chooseCard:6"]);
+  });
+});
+
+describe("the can check", () => {
+  const dealt: Partial<ExampleSetup> = {
+    deck: [
+      { label: "P", card: PUT_BACK, upgraded: false },
+      { label: "S1", card: strike, upgraded: false },
+      { label: "S2", card: strike, upgraded: false },
+      { label: "G1", card: guard, upgraded: false },
+      { label: "G2", card: guard, upgraded: false },
+    ],
+    shuffles: [["P", "S1", "S2", "G1", "G2"]],
+  };
+  const can = (act: ExampleAction | MechAction, is: boolean): MechCheck => ({ check: "can", do: act, is });
+
+  it("reads a pending choice: only the hand's cards are taken, and no play starts until it is answered", () => {
+    const script: ModuleExample["script"] = [
+      { expect: [can({ do: "choose", card: "G1" }, false), can({ do: "play", card: "S1", target: "D" }, true)] },
+      { act: { do: "play", card: "P", target: null } },
+      { expect: [can({ do: "choose", card: "G1" }, true), can({ do: "choose", card: "P" }, false), can({ do: "play", card: "S1", target: "D" }, false), can({ do: "endTurn", payload: "" }, false)] },
+      { act: { do: "choose", card: "G1" } },
+      { expect: [can({ do: "choose", card: "G2" }, false), can({ do: "play", card: "S1", target: "D" }, true)] },
+    ];
+    expect(found(plays, example(script, dealt))).toEqual([]);
+  });
+
+  it("reads an aimed play as the step takes or refuses it: refused at a foe the module keeps out of reach, taken at one it lets", () => {
+    const pair: Partial<ExampleSetup> = { ...dealt, case: caseId("scaffold_pair"), enemies: { D: 1, E: 2 } };
+    const aims: ModuleExample["script"] = [{ expect: [can({ do: "play", card: "S1", target: "D" }, true), can({ do: "play", card: "S1", target: "E" }, false)] }];
+    expect(found(plays, example(aims, pair))).toEqual([]);
+    // What the check reads is what the step does: the play at E is refused, the play at D strikes D.
+    expect(found(plays, example([{ act: { do: "play", card: "S1", target: "E" } }], pair))).toEqual(["rejected play:2:e2"]);
+    expect(found(plays, example([{ act: { do: "play", card: "S1", target: "D" } }, { expect: [{ check: "enemyHp", enemy: "D", is: 24 }, { check: "enemyHp", enemy: "E", is: 30 }] }], pair))).toEqual([]);
+  });
+
+  it("reads an end of the turn on a payload the module takes but does not list as the step does: taken", () => {
+    // The cairn lists the empty stack and each one-stone stack; a stack of two is taken all the same.
+    const ends = (payload: string, is: boolean) => found(fixture, example([{ expect: [can({ do: "endTurn", payload }, is)] }]));
+    expect(ends("{S1},{G1}", true)).toEqual([]);
+    expect(ends("{S1},{S2},{S3},{G1}", false)).toEqual([]);
+    expect(found(fixture, example([{ act: { do: "endTurn", payload: "{S1},{G1}" } }]))).toEqual([]);
+  });
+
+  it("names the action's key where it fails", () => {
+    expect(found(plays, example([{ expect: [can({ do: "choose", card: "G1" }, true)] }], dealt))).toEqual(["can chooseCard:4 false"]);
+    expect(found(plays, example([{ expect: [can({ do: "play", card: "S1", target: "D" }, false)] }], dealt))).toEqual(["can play:2:e1 true"]);
   });
 });

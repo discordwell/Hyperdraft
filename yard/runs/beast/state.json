@@ -693,25 +693,25 @@
       }
     },
     "A1": {
-      "status": "running",
-      "round": 1,
+      "status": "done",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "fix",
+      "why": "the gate failed: run.stage-end (fail: the beast client's typecheck and suite ran past 126 s at the merged head and were stopped)",
       "work": [
         "build"
       ],
-      "run": "wf_0c0e62d6-24a",
-      "started": "2026-12-17T11:30:42.618Z",
-      "progress": "2026-12-17T11:30:42.618Z",
-      "merged": null,
-      "outcome": null,
+      "run": null,
+      "started": "2026-12-17T15:20:47.147Z",
+      "progress": "2026-12-17T19:29:51.655Z",
+      "merged": "bbff30ec5ca83bdb0195e46846e7cbb145abb20b",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -720,35 +720,71 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-17T11:30:42.618Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
-        "advisories": []
-      }
+        "advisories": [
+          "research.names-list (7)"
+        ]
+      },
+      "measured": {
+        "full": 1,
+        "reads": [
+          {
+            "round": 1,
+            "asked": "full",
+            "told": [
+              {
+                "lab": "fight-ends",
+                "mode": "full",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          },
+          {
+            "round": 2,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          }
+        ]
+      },
+      "follow": null,
+      "carried": []
     },
     "A2": {
-      "status": "pending",
+      "status": "running",
       "round": 1,
-      "part": 0,
+      "part": 1,
       "role": "first",
       "why": "its first round",
       "work": [
         "job",
         "solo"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_8c81e164-9a6",
+      "started": "2026-12-17T19:39:49.598Z",
+      "progress": "2026-12-17T19:40:55.940Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A1",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -962,19 +998,19 @@
       }
     },
     "G1": {
-      "status": "ready",
-      "round": 1,
+      "status": "done",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "band",
+      "why": "bands open: art.outline 88 out, art.screens 36 out",
       "work": [
         "art-batch"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
-      "merged": null,
-      "outcome": null,
+      "run": "wf_35ae88e3-e39",
+      "started": "2026-12-17T15:20:47.147Z",
+      "progress": "2026-12-17T15:51:51.188Z",
+      "merged": "b5f5a616632bb89ef1434ec61d2f1ffbaf62a19b",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -985,22 +1021,38 @@
         "look": 0,
         "redo": 0,
         "amended": false,
-        "band": 0,
+        "band": 1,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-17T14:26:46.739Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
-        "bands": [],
+        "bands": [
+          "art.screens: 36 out, carried to G3"
+        ],
         "defects": [],
         "pictures": [],
-        "advisories": []
-      }
+        "advisories": [
+          "art.likeness (1)"
+        ]
+      },
+      "follow": null,
+      "carried": [
+        {
+          "check": "art.screens",
+          "cls": "band",
+          "round": 2,
+          "what": "figure band 20.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 709), 7.9 under their feet (rows 709 to 880)",
+          "to": "G3",
+          "note": "LN416"
+        }
+      ]
     },
     "G2": {
-      "status": "pending",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1009,15 +1061,15 @@
         "build",
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_c92505ec-827",
+      "started": "2026-12-17T19:40:22.523Z",
+      "progress": "2026-12-17T19:40:22.523Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs G1, A1",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1055,7 +1107,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs G1, A4",
+      "hold": "needs A4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1132,7 +1184,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A1",
+      "hold": "lane graphics (G2)",
       "loop": {
         "fix": 0,
         "premise": false,

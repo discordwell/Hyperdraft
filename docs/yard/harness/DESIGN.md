@@ -999,7 +999,7 @@ No stage has a token budget (L3).
 
 | Budget | Value | Held by |
 |---|---|---|
-| `pnpm game`, `game:soak`, `gfx` | 120 s (90 s until 2026-12-09, when the suite had grown by a quarter), 6 min, 6 min. Scaled by the bench (`yard bench`), which `stage end` reads just before each loop, for every load but the stage's own lanes' (other games' measuring jobs among it; harness unit HX), and by at most 2†. | The loop fails over its budget (L86). A loop slowed by its own tests earns no longer budget. A loop past its budget on a machine the bench did not read as loaded past its cap is read once more; past it twice on fewer workers than it asked for, or a step whose worker died with no failing test, is the machine's (`machine.lock-grant`, `machine.worker-signal`) and holds the stage (2.8). |
+| `pnpm game`, `game:soak`, `gfx` | 120 s (90 s until 2026-12-09, when the suite had grown by a quarter), 6 min, 6 min. Scaled by the bench (`yard bench`), which `stage end` reads just before each loop, for every load but the stage's own lanes' (other games' measuring jobs among it; harness unit HX), and by at most 2†. | A loop that ends green past its budget is carried as slow, with one open ask to the harness, and the end merges; one still running at its hard stop, 5† times its budget (`loop.hard-stop`), is stopped and fails (L86). A loop slowed by its own tests earns no longer budget. A loop at its hard stop on a machine the bench did not read as loaded past its cap is read once more; at it twice on fewer workers than it asked for, or a step whose worker died with no failing test, is the machine's (`machine.lock-grant`, `machine.worker-signal`) and holds the stage (2.8). |
 | A lab pass at 48 fights an arm, two seeds | Q1's bill on Four Dollars Act 1 Hard (trunk content; fight costs measured on this machine at load about 11): 5.2 to 14 thread-hours a seed, 10 to 28 for the two-seed pass, about 1.3 to 3.5 hours on 8 workers (estimate; the high figure prices search builds at 3 times and the best build at 10 times the shell's fights). The shell-level stages, from the reference runs through the second pilot's readings, cost about 3 thread-hours a seed. `pnpm discover --bill` prints it for any game. | The job's budget. Search stages run on the top claims only. |
 | An agent stage | 90 minutes expected | Not a kill switch. Past 3 hours `STATUS.md` flags it. A quiet agent is never stopped for being quiet. |
 | Phases, with stops | 14, 55 and 45 hours | Band loops end at their round, after at least two tuning rounds. |
@@ -1218,7 +1218,7 @@ that no stage started, a failing test that is not the game's) holds that stage
 alone: every other stage goes on, its result read, its gate read, the next
 launched, a stop reached and left (harness unit IC). Every other halt stops the
 whole run. A stage's end refused by the
-machine alone (a loop past its budget while the bench reads the machine as
+machine alone (a loop still running at its hard stop while the bench reads the machine as
 loaded at its cap, or twice on a thin grant; a worker that died with no failing
 test; past the wait for the worker lock a budget forgives; a lane whose packages
 do not install) halts nothing and opens no round: the stage holds at its gate
@@ -2584,7 +2584,7 @@ one of the owner's messages, for intake.
 | L78 | The scene makes sense | G4 | The staging looker | | Reader |
 | L83, L91 | A stage closes what it started | `stage end` | The process tree is listed and reaped | P | Caught |
 | L85 | A playable build and a status, unasked | 2.4 | The kept builds, served after every merge; `STATUS.md` | | Built in |
-| L86, L87 | Two loops; the whole game once | every stage | Loop budgets that fail; `pnpm full` in two places | P | Caught; built in |
+| L86, L87 | Two loops; the whole game once | every stage | Loop budgets: a green loop past one is carried, one at its hard stop fails; `pnpm full` in two places | P | Caught; built in |
 | L89 | An eval's cost and noise measured first | A5 | The bill; split-half agreement | E: the 27% labels | Caught |
 | L90 | Browser hygiene | every loop | Reap, one lock, `finally`, the guard | | Built in |
 | L92 | All acts rough before one is fine | A4 | Stage order | | Built in |

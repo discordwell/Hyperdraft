@@ -1,7 +1,7 @@
 // A stage's end refused by the machine, not by its work (HC, 2026-12-08). The second game's ends were refused for a loop
 // past its budget while other runs' long simulations held the machine, and each refusal opened a fix round whose agents
-// revised work that was not at fault. Now an end refused by the machine alone (a loop past its budget on a machine
-// loaded at the bench's cap, or past the wait for the worker lock a budget forgives) holds the stage at its gate and is
+// revised work that was not at fault. Now an end refused by the machine alone (a loop still running at its hard stop on
+// a machine loaded at the bench's cap, or past the wait for the worker lock a budget forgives) holds the stage at its gate and is
 // read again at the next advance (harness unit HX); a gate whose checks examined nothing halts the run with the one
 // command that reads the gate again. Neither opens a round. On a scratch repository with a bare remote and the dry run's
 // stub session.
@@ -33,9 +33,10 @@ describe("a stage's end refused by the machine", () => {
   it("holds the stage at its gate, opens no fix round, halts nothing, and merges at the next advance once the machine is free", async () => {
     const run = new DryRun({ name: "the machine at T1's end", stops: [], verdicts: {}, work: {} });
     made.push(run);
-    // The machine: every loop stands waiting for the worker lock past the wait its budget forgives.
-    run.lanes.config({ loops: loops(1), lockWaitCap: 1 });
-    run.lanes.loop("lockwait 2500 2500");
+    // The machine: every loop stands waiting for the worker lock past the wait its budget forgives, and is still
+    // running at its hard stop.
+    run.lanes.config({ loops: loops(0.4), lockWaitCap: 1 });
+    run.lanes.loop("lockwait 2500 60000");
     const fails: string[] = [];
     const out = await drive(run, (ok, what) => void (ok || fails.push(what)), () => held(run));
     expect(fails).toEqual([]);
@@ -58,8 +59,8 @@ describe("a stage's end refused by the machine", () => {
     expect((await run.advance()).launches.map((l) => l.stage)).toContain("T2");
   });
 
-  // HC check (2026-12-08): the halt was planted through `advance` only by a wait for the worker lock. A loop past its
-  // budget on a machine loaded at the bench's cap is the other machine fault a stage's end reads.
+  // HC check (2026-12-08): the halt was planted through `advance` only by a wait for the worker lock. A loop still
+  // running at its hard stop on a machine loaded at the bench's cap is the other machine fault a stage's end reads.
   it("a loaded bench at the cap holds the stage the same way and opens no fix round", async () => {
     const run = new DryRun({ name: "a loaded bench at T1's end", stops: [], verdicts: {}, work: {} });
     made.push(run);
@@ -69,8 +70,8 @@ describe("a stage's end refused by the machine", () => {
     await bench({ roots: [], threads: 1, units: 200_000, file, load });
     const kept = JSON.parse(readFileSync(file, "utf8")) as { best: number };
     writeFileSync(file, JSON.stringify({ ...kept, best: kept.best * 10 }));
-    run.lanes.config({ loops: loops(1), bench: { threads: 1, units: 200_000, file, load } });
-    run.lanes.loop("wait 4000");
+    run.lanes.config({ loops: loops(0.2), bench: { threads: 1, units: 200_000, file, load } });
+    run.lanes.loop("sleep");
     const fails: string[] = [];
     await drive(run, (ok, what) => void (ok || fails.push(what)), () => held(run));
     expect(fails).toEqual([]);
