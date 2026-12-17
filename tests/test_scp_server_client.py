@@ -239,6 +239,48 @@ def test_a_state_with_no_viewer_is_the_public_view():
     asyncio.run(run())
 
 
+def test_honeypot_cell_and_black_lodge_cell_carry_flavor_apart_from_their_rules():
+    """Regression (PLAN §4.14 item 44): "Dressed as a fat Euclid" and "(deny the Foundation its containment
+    supply)" were rules text, on every hover. Each is now the card's flavor, sent apart, where the card is seen."""
+    from src.cards.scp import insurgency as I
+    assert F.HONEYPOT_CELL.text == "TRAP. On access, deal 3 damage."
+    assert F.HONEYPOT_CELL.flavor == "Dressed as a fat Euclid."
+    assert I.BLACK_LODGE_CELL.text == "Identity. Begin with 1 extra Cell; your mill effects trash +1 card each."
+    assert I.BLACK_LODGE_CELL.flavor == "Deny the Foundation its containment supply."
+
+    async def run():
+        response = await create_match(
+            request=CreateMatchRequest(mode="human_vs_bot", game_mode="scp", ai_difficulty="medium",
+                                       player_name="TestHuman", ai_deck_id="SCP_black_lodge_cell"),
+            background_tasks=BackgroundTasks())
+        session = session_manager.get_session(response.match_id)
+        random.seed(2024)
+        session.game.state.rng_seed = 2024
+        await session.mode_adapter.setup_game(session)
+        session.is_started = True
+        human = response.player_id
+        bot = next(p for p in session.player_ids if p != human)
+        game = session.game
+        rec(session, human).update(ap=50, credits=50)
+        held = give(game, human, F.HONEYPOT_CELL)
+        mine = session.get_client_state(human).scp
+        card = next(c for c in mine["me"]["hand"] if c["id"] == held.id)
+        assert (card["text"], card["flavor"]) == (F.HONEYPOT_CELL.text, F.HONEYPOT_CELL.flavor)
+        placed = install(session, human, F.HONEYPOT_CELL, ("new",))
+        mine = session.get_client_state(human).scp
+        cell = next(c for c in mine["me"]["cells"] if c["id"] == placed.state.scp_cell)
+        assert cell["anomaly"]["flavor"] == F.HONEYPOT_CELL.flavor
+        for viewer in (human, bot, None):
+            state = session.get_client_state(viewer).scp
+            lodge = state["opponent"] if viewer == human else state["me"] if viewer == bot else state["opponent"]
+            assert (lodge["identity"], lodge["identity_flavor"]) == ("Black Lodge Cell", I.BLACK_LODGE_CELL.flavor)
+        theirs = session.get_client_state(bot).model_dump_json()
+        assert F.HONEYPOT_CELL.flavor not in theirs, "a face-down card's flavor reaches no one who cannot see it"
+        await session_manager.remove_session(session.id)
+
+    asyncio.run(run())
+
+
 # --- Step 2: a person's decisions wait for the person ------------------------------------------
 
 

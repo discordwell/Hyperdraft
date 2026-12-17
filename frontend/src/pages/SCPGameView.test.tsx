@@ -416,6 +416,36 @@ describe('SCPGameView regressions', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Site Director' })).toBeNull();
   });
+
+  it("keeps a card's flavor off the board and its hover, and shows it in the Inspector on right-click", () => {
+    // Regression (PLAN §4.14 item 44): Honeypot Cell's flavor was in its rules text, on every hover.
+    const flavor = 'Dressed as a fat Euclid.';
+    const lodge = 'Deny the Foundation its containment supply.';
+    const honeypot = { id: 'h9', name: 'SCP-4011 Honeypot Cell', hidden: false, kind: 'SCP_ANOMALY',
+      text: 'TRAP. On access, deal 3 damage.', flavor, cost: 1, threshold: 4, value: 0, trap: true };
+    liveMatch(scp({
+      me: { hand: [honeypot], hand_count: 1 },
+      top: { legal: [], your_turn: false, active_player: 'bot',
+        opponent: seat('insurgency', { identity: 'Black Lodge Cell', identity_flavor: lodge }) },
+    }));
+    const { container } = renderAt('/game/m1/scp');
+    expect(container.innerHTML).not.toContain(flavor);
+    expect(container.innerHTML).not.toContain(lodge);
+    fireEvent.mouseEnter(screen.getByText(honeypot.name));
+    const tips = screen.getAllByRole('tooltip').map((t) => t.textContent);
+    expect(tips).toContain(honeypot.text);
+    expect(tips.join(' ')).not.toContain(flavor);
+
+    fireEvent.contextMenu(screen.getByText(honeypot.name));
+    const inspector = screen.getByRole('dialog', { name: honeypot.name });
+    expect(inspector).toHaveTextContent(honeypot.text);
+    expect(inspector).toHaveTextContent(flavor);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(document.body.innerHTML).not.toContain(flavor);
+
+    fireEvent.contextMenu(screen.getByText('Black Lodge Cell'));
+    expect(screen.getByRole('dialog', { name: 'Black Lodge Cell' })).toHaveTextContent(lodge);
+  });
 });
 
 describe('SCPGameView log', () => {

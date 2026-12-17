@@ -110,6 +110,8 @@ export interface Face {
   hidden: boolean;
   kind: FaceKind | null;
   text?: string;
+  /** The Inspector's only: never on the face or in its tooltip. */
+  flavor?: string;
   /** Shown for a card in hand only; paid in `money`. */
   cost?: number;
   money?: 'Funding' | 'Cells';
@@ -133,7 +135,7 @@ const KIND_OF: Record<string, FaceKind> = {
 export function cardFace(card: SCPCard, money: 'Funding' | 'Cells', inHand = false): Face {
   const kind = card.kind ? KIND_OF[card.kind] ?? null : null;
   return {
-    id: card.id, name: card.name, hidden: card.hidden, text: card.text,
+    id: card.id, name: card.name, hidden: card.hidden, text: card.text, flavor: card.flavor,
     kind: kind === 'anomaly' && card.trap ? 'trap' : kind,
     cost: inHand ? card.cost : undefined, money,
     threshold: card.threshold, value: card.value,
@@ -144,7 +146,7 @@ export function cardFace(card: SCPCard, money: 'Funding' | 'Cells', inHand = fal
 
 export function anomalyFace(a: SCPCellAnomaly): Face {
   return {
-    id: a.id, name: a.name, hidden: a.hidden, text: a.text, kind: a.trap ? 'trap' : 'anomaly',
+    id: a.id, name: a.name, hidden: a.hidden, text: a.text, flavor: a.flavor, kind: a.trap ? 'trap' : 'anomaly',
     heat: a.advancement, threshold: a.threshold, value: a.value,
   };
 }
@@ -214,6 +216,7 @@ export function inspectorCard(face: Face, targets: SCPTargets): InspectorCard {
     id: face.id,
     name: face.name,
     text: face.text || undefined,
+    flavor: face.flavor || undefined,
     cost: face.cost != null && face.money ? `${face.cost} ${face.money}` : undefined,
     subtitle: face.kind ?? undefined,
     meta,
@@ -349,7 +352,7 @@ export function SCPSeatBar({ seat, targets, inspect }: {
   return (
     <div className={`flex flex-wrap items-center gap-3 border-l-2 pl-2 ${ACCENT[seat.faction]}`}>
       {seat.identity && (
-        <SCPFace face={{ id: `identity-${seat.faction}`, name: seat.identity, hidden: false, kind: 'identity' }}
+        <SCPFace face={{ id: `identity-${seat.faction}`, name: seat.identity, hidden: false, kind: 'identity', flavor: seat.identity_flavor }}
           targets={targets} inspect={inspect} />
       )}
       <Glyph term={money} icon={SCP_ICONS.money} value={seat.credits} />

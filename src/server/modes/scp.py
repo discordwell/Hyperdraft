@@ -674,6 +674,8 @@ class SCPModeAdapter(ModeAdapter):
                 "text": (cd.text or "") if cd else "",
                 "cost": int(getattr(cd, "scp_cost", 0) or 0),
             }
+            if getattr(cd, "flavor", ""):
+                dto["flavor"] = cd.flavor  # the Inspector's, never the rules text (PLAN §3.2 rule 4)
             if kind == CardType.SCP_ANOMALY:
                 dto.update(threshold=int(getattr(cd, "scp_threshold", 0) or 0),
                            value=int(getattr(cd, "scp_value", 0) or 0),
@@ -712,6 +714,8 @@ class SCPModeAdapter(ModeAdapter):
                     anomaly.update(threshold=int(getattr(cd, "scp_threshold", 0) or 0),
                                    value=int(getattr(cd, "scp_value", 0) or 0),
                                    trap=bool(getattr(cd, "scp_trap", False)), text=cd.text or "")
+                    if getattr(cd, "flavor", ""):
+                        anomaly["flavor"] = cd.flavor
                 for layer in cell["layers"]:
                     _layer_detail(layer)
             for stack in rec.get("centrals", {}).values():
@@ -738,7 +742,10 @@ class SCPModeAdapter(ModeAdapter):
                 for o in r.get("assets", []) if o in game_state.objects
             ]
             ident_id = r.get("identity")
-            rec["identity"] = game_state.objects[ident_id].name if (ident_id and ident_id in game_state.objects) else None
+            ident = game_state.objects.get(ident_id) if ident_id else None
+            rec["identity"] = ident.name if ident is not None else None
+            if ident is not None and getattr(ident.card_def, "flavor", ""):
+                rec["identity_flavor"] = ident.card_def.flavor
             return rec
 
         losers = [pid for pid, p in game_state.players.items() if getattr(p, "has_lost", False)]
