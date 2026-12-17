@@ -144,8 +144,9 @@ async function withTrunkRules<T>(wt: string, trunk: string, files: readonly stri
   }
 }
 
-/** `carried`: the stage's own red, when the stage cannot write the client and its merge goes on (carryClientRed). */
-export type ClientAtEnd = { readonly fault: Fault | null; readonly lines: readonly string[]; readonly carried?: readonly Red[] };
+/** `carried`: the stage's own red, when the stage cannot write the client and its merge goes on (carryClientRed).
+ * `slow`: the milliseconds the run at the merged head took, when it ended past its limit and before its hard stop. */
+export type ClientAtEnd = { readonly fault: Fault | null; readonly lines: readonly string[]; readonly carried?: readonly Red[]; readonly slow?: number };
 
 /** The first stage after `from` in the graph's order that holds the graphics lane: the one that can mend the client. */
 export function nextDrawingStage(from: string): string | null {
@@ -173,24 +174,34 @@ export function carryClientRed(runDir: string, game: string, from: string, reds:
  * At a stage's end, at the merged head in the lane's worktree `wt`: the client's typecheck and suite when the merge
  * changes the game's rules (above). A fault refuses the merge (`client.red`), naming what is red with the stage's rules
  * and green with the trunk's; the lines say what ran, or why nothing did.
+ *
+ * `hardStop`: the suite runs to that many times `limitMs` before it is stopped (`client.over-budget`), and one that ends
+ * past `limitMs` and before it is carried as slow (`slow`), however it ended; its red is read as any red. Without it the
+ * suite is stopped at `limitMs` (the gate's run, which the end runs again).
  */
-export async function clientAtEnd(a: { readonly wt: string; readonly game: string; readonly trunk: string; readonly gfx: boolean; readonly writes: boolean; readonly report: string; readonly limitMs: number }): Promise<ClientAtEnd> {
+export async function clientAtEnd(a: { readonly wt: string; readonly game: string; readonly trunk: string; readonly gfx: boolean; readonly writes: boolean; readonly report: string; readonly limitMs: number; readonly hardStop?: number }): Promise<ClientAtEnd> {
   const client = clientFolder(a.wt, a.game);
   if (client === null) return { fault: null, lines: [] };
   if (a.gfx) return { fault: null, lines: [] };
   const rules = rulesChanged(a.wt, a.game, a.trunk, client);
   if (rules.length === 0) return { fault: null, lines: [] };
-  const head = await runClient(a.wt, client, a.report, a.limitMs);
+  const stopMs = a.limitMs * (a.hardStop ?? 1);
+  const head = await runClient(a.wt, client, a.report, stopMs);
   const what = `the ${a.game} client's typecheck and suite`;
-  if (head.hung) return { fault: { code: "client.over-budget", path: client, message: `${what} ran past ${Math.round(a.limitMs / 1000)} s at the merged head and were stopped` }, lines: [] };
-  if (head.red.length === 0) return { fault: null, lines: [`${what}: green in ${Math.round(head.ms / 100) / 10} s at the merged head, which changes ${rules.length} of the game's rules files`] };
+  const s = (ms: number): number => Math.round(ms / 100) / 10;
+  if (head.hung) return { fault: { code: "client.over-budget", path: client, message: `${what} ran past ${a.hardStop === undefined ? `${s(a.limitMs)} s` : `their hard stop of ${s(stopMs)} s, ${a.hardStop} times their limit of ${s(a.limitMs)} s,`} at the merged head and were stopped` }, lines: [] };
+  // 2026-12-17 (BRIEF 5.47, the owner, 2026-12-15): a green loop past its budget is carried, not a failed end.
+  const slow = a.hardStop !== undefined && head.ms > a.limitMs ? { slow: head.ms } : {};
+  const carriedSlow = `past their limit of ${s(a.limitMs)} s: carried as slow, not a fault of the stage's`;
+  const slowLine = "slow" in slow ? [`${what}: ${s(head.ms)} s at the merged head, ${carriedSlow}`] : [];
+  if (head.red.length === 0) return { fault: null, lines: [`${what}: green in ${s(head.ms)} s at the merged head, which changes ${rules.length} of the game's rules files${"slow" in slow ? `, ${carriedSlow}` : ""}`], ...slow };
   // Red: read again with the game's rules as the trunk holds them, so only the stage's own red refuses its merge.
-  const base = await withTrunkRules(a.wt, a.trunk, rules, () => runClient(a.wt, client, a.report, a.limitMs));
+  const base = await withTrunkRules(a.wt, a.trunk, rules, () => runClient(a.wt, client, a.report, stopMs));
   const before = new Set(base.red.map((r) => r.id));
   const mine = head.red.filter((r) => !before.has(r.id));
   if (mine.length === 0)
-    return { fault: null, lines: [`${what}: ${head.red.length} red at the merged head, all red with the trunk's rules too: the client was red before this stage, and a screen stage mends it (its pnpm gfx refuses a red client); this merge is not refused for it. The first: ${head.red[0]!.line}`] };
-  if (!a.writes) return { fault: null, lines: [`${what}: ${mine.length} red at the merged head where the trunk's rules leave them green; this stage's lanes cannot write the client, so they are carried to the next stage that draws the game`], carried: mine };
+    return { fault: null, lines: [`${what}: ${head.red.length} red at the merged head, all red with the trunk's rules too: the client was red before this stage, and a screen stage mends it (its pnpm gfx refuses a red client); this merge is not refused for it. The first: ${head.red[0]!.line}`, ...slowLine], ...slow };
+  if (!a.writes) return { fault: null, lines: [`${what}: ${mine.length} red at the merged head where the trunk's rules leave them green; this stage's lanes cannot write the client, so they are carried to the next stage that draws the game`, ...slowLine], carried: mine, ...slow };
   const shown = mine.slice(0, 4).map((r) => r.line);
   return {
     fault: { code: "client.red", path: client, message: `${what} are red at the merged head where they are green with the trunk's rules (${mine.length} red of the stage's own${base.red.length > 0 ? `, beside ${base.red.length} the trunk had already` : ""}): ${shown.join("; ")}${mine.length > shown.length ? `; and ${mine.length - shown.length} more` : ""}. The client does not know what the stage's rules now hold: give it a line for each operation and kind the rules have` },

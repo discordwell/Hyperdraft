@@ -11,7 +11,8 @@ import { execFileSync } from "node:child_process";
 import { afterEach, describe, expect, it } from "vitest";
 import { carryClientRed, clientAtEnd, failedTests, nextDrawingStage, rulesChanged } from "../run/client-suite.ts";
 import { readLateNotes } from "../brief/late-notes.ts";
-import { MACHINE_FAULTS, clientFaultAt } from "../run/stage.ts";
+import { readAsks } from "../run/asks.ts";
+import { MACHINE_FAULTS, askSlow, clientFaultAt, processesUnder } from "../run/stage.ts";
 
 const YARD = join(import.meta.dirname, "../..");
 
@@ -62,6 +63,14 @@ function repo(ops: readonly string[], known: readonly string[]): { readonly wt: 
 }
 
 const end = (wt: string, trunk: string, gfx = false, writes = true) => clientAtEnd({ wt, game: "g", trunk, gfx, writes, report: join(root!, "report.json"), limitMs: 120_000 });
+
+/** A suite for the client whose one test takes `ms` (never ends when null), and red when `red`. */
+function suite(wt: string, ms: number | null, red = false): void {
+  // vitest keeps its cache in the client's own node_modules, which a game's checkout ignores.
+  write(wt, ".gitignore", "yard/node_modules\nnode_modules/\n");
+  write(wt, "yard/games/g/client/vitest.config.ts", `import { fileURLToPath } from "node:url";\nimport { defineConfig } from "vitest/config";\nexport default defineConfig({ test: { root: fileURLToPath(new URL(".", import.meta.url)), include: ["*.test.ts"], testTimeout: 600_000 } });\n`);
+  write(wt, "yard/games/g/client/slow.test.ts", `import { expect, it } from "vitest";\nit("takes its time", async () => {\n  await new Promise((r) => ${ms === null ? "void r" : `setTimeout(r, ${ms})`});\n  expect(${red ? 1 : 2}).toBe(2);\n});\n`);
+}
 
 describe("the client at a stage's end", () => {
   it("refuses a stage whose rules add an operation the client has no line for, naming it", async () => {
@@ -122,6 +131,63 @@ describe("the client at a stage's end", () => {
     git(wt, "commit", "-qam", "the stage: rules");
     expect(await end(wt, trunk, true)).toEqual({ fault: null, lines: [] });
   }, 180_000);
+
+  // 2026-12-17 (BRIEF 5.47, the owner, 2026-12-15): a green loop past its budget is carried, not a failed end.
+  it("carries a suite that ends green past its limit as slow, and merges", async () => {
+    const { wt, trunk } = repo(["hit", "guard"], ["hit", "guard"]);
+    suite(wt, 1500);
+    write(wt, "yard/games/g/content/more.ts", "export const MORE = 1;\n");
+    git(wt, "add", "-A");
+    git(wt, "commit", "-qm", "the stage: a rule of its own, and the client's suite");
+    const r = await clientAtEnd({ wt, game: "g", trunk, gfx: false, writes: true, report: join(root!, "report.json"), limitMs: 1000, hardStop: 120 });
+    expect(r.fault).toBeNull();
+    expect(r.slow).toBeGreaterThan(1500);
+    expect(r.lines).toHaveLength(1);
+    expect(r.lines[0]).toMatch(/^the g client's typecheck and suite: green in [\d.]+ s at the merged head, which changes 1 of the game's rules files, past their limit of 1 s: carried as slow, not a fault of the stage's$/);
+    // At the gate, with no hard stop, the suite is stopped at its limit as before: the end runs it again.
+    const gate = await clientAtEnd({ wt, game: "g", trunk, gfx: false, writes: true, report: join(root!, "report.json"), limitMs: 1000 });
+    expect(gate.fault?.code).toBe("client.over-budget");
+    expect(gate.fault?.message).toBe("the g client's typecheck and suite ran past 1 s at the merged head and were stopped");
+  }, 180_000);
+
+  it("refuses a suite red past its limit for its red, as before", async () => {
+    const { wt, trunk } = repo(["hit", "guard"], ["hit", "guard"]);
+    write(wt, "yard/games/g/content/rules.ts", OPS(["hit", "guard", "hitStanding"]));
+    git(wt, "commit", "-qam", "the stage: a new operation");
+    suite(wt, 1500);
+    git(wt, "add", "-A");
+    git(wt, "commit", "-qm", "the client's suite");
+    const r = await clientAtEnd({ wt, game: "g", trunk, gfx: false, writes: true, report: join(root!, "report.json"), limitMs: 1000, hardStop: 120 });
+    expect(r.fault?.code).toBe("client.red");
+    expect(r.fault?.message).toMatch(/"hitStanding"/);
+    expect(r.slow).toBeUndefined();
+    expect(git(wt, "status", "--porcelain")).toBe("");
+  }, 180_000);
+
+  it("stops a suite still running at its hard stop, as client.over-budget, and leaves none of its processes", async () => {
+    const { wt, trunk } = repo(["hit", "guard"], ["hit", "guard"]);
+    suite(wt, null);
+    write(wt, "yard/games/g/content/more.ts", "export const MORE = 1;\n");
+    git(wt, "add", "-A");
+    git(wt, "commit", "-qm", "the stage: a rule of its own, and a suite that never ends");
+    const r = await clientAtEnd({ wt, game: "g", trunk, gfx: false, writes: true, report: join(root!, "report.json"), limitMs: 1000, hardStop: 4 });
+    expect(r.fault).toEqual({ code: "client.over-budget", path: "yard/games/g/client", message: "the g client's typecheck and suite ran past their hard stop of 4 s, 4 times their limit of 1 s, at the merged head and were stopped" });
+    expect(r.slow).toBeUndefined();
+    expect(processesUnder([wt], [])).toEqual([]);
+    // On a machine the bench read as loaded at its cap, the same stop is the machine's.
+    expect(clientFaultAt(r.fault!, { capped: true, lines: ["load"] }).code).toBe("machine.loaded");
+  }, 180_000);
+
+  it("asks the harness once about a slow suite while the ask is open", () => {
+    root = mkdtempSync(join(tmpdir(), "yard-client-suite-"));
+    const runs = join(root, "runs");
+    const a = { repo: root, game: "g", stage: "T5" };
+    askSlow(runs, a, "client", ["the g client's typecheck and suite ran 300 s at the merged head, past their limit of 120 s"]);
+    askSlow(runs, a, "client", ["the g client's typecheck and suite ran 280 s at the merged head, past their limit of 120 s"]);
+    const asks = readAsks(join(runs, "g"));
+    expect(asks.map((x) => [x.id, x.from, x.to, x.status])).toEqual([["T5-client-slow", "stage end", "harness", "open"]]);
+    expect(asks[0]!.what).toMatch(/^g's T5 end carried as slow, not a fault of the stage's: the g client's typecheck and suite ran 300 s at the merged head, past their limit of 120 s\./);
+  });
 
   it("reads a failing test by its name and a file that fails before any test runs", () => {
     const report = JSON.stringify({
