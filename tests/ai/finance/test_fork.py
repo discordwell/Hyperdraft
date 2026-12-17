@@ -33,8 +33,9 @@ def new_game(seed: int):
 
 
 def step(g, bots) -> None:
-    d = A.decision(g)
-    assert A.apply(g, bots[d.seat].decide(g, d, R.PORT)).ok
+    """One random-legal decision over the engine's whole list (random-legal's port)."""
+    d = R.ENGINE_PORT.decision(g)
+    assert R.ENGINE_PORT.apply(g, bots[d.seat].decide(g, d, R.ENGINE_PORT)).ok
 
 
 def play_to(g, turn: int, bots) -> None:
