@@ -1,0 +1,335 @@
+import * as THREE from "three";
+
+const palettes = [
+  { deep: "#071626", steel: "#245069", light: "#4af3ff", signal: "#ff973e", label: "DEEP CELLS" },
+  { deep: "#15162e", steel: "#424275", light: "#a599ff", signal: "#ffca64", label: "OFFICES" },
+  { deep: "#111a32", steel: "#345771", light: "#61ffda", signal: "#ff7546", label: "THE YARD" },
+] as const;
+
+type Palette = (typeof palettes)[number];
+
+function randomSource(seed: number) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
+function cyclorama(palette: Palette, backdrop: string, title: boolean) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 3840;
+  canvas.height = 1080;
+  const paint = canvas.getContext("2d")!;
+  const { deep, steel, light, signal, label } = palette;
+  const outside = palette === palettes[2];
+  const offices = palette === palettes[1];
+  const random = randomSource([...backdrop].reduce((sum, char) => sum * 31 + char.charCodeAt(0) | 0, 17));
+  const tau = Math.PI * 2;
+  paint.translate(1920, 0);
+  function rect(left: number, top: number, width: number, height: number, color: string | CanvasGradient) {
+    paint.fillStyle = color;
+    paint.fillRect(left, top, width, height);
+  }
+  function shade(top: number, bottom: number, ...colors: string[]) {
+    const gradient = paint.createLinearGradient(0, top, 0, bottom);
+    colors.forEach((color, index) => gradient.addColorStop(index / (colors.length - 1), color));
+    return gradient;
+  }
+  function glow(left: number, top: number, width: number, height: number, color: string) {
+    paint.save();
+    paint.translate(left, top);
+    paint.scale(width, height);
+    const gradient = paint.createRadialGradient(0, 0, 0, 0, 0, 1);
+    gradient.addColorStop(0, color);
+    gradient.addColorStop(1, color.slice(0, 7) + "00");
+    paint.globalCompositeOperation = "lighter";
+    rect(-1, -1, 2, 2, gradient);
+    paint.restore();
+  }
+  function text(value: string, left: number, top: number, size: number, color: string) {
+    paint.fillStyle = color;
+    paint.font = `900 ${size}px Arial, sans-serif`;
+    paint.textAlign = "center";
+    paint.fillText(value, left, top);
+  }
+  function caution(left: number, top: number, width: number, height: number) {
+    paint.save();
+    paint.translate(left, top);
+    rect(0, 0, width, height, deep);
+    paint.transform(1, 0, -0.65, 1, 0, 0);
+    for (let offset = height; offset < width; offset += height * 1.55) rect(offset, 0, height * 0.8, height, signal);
+    paint.restore();
+  }
+  rect(-1920, 0, 3840, 1080, shade(0, 735, deep, steel, outside ? "#ee856b" : deep));
+  if (outside) {
+    for (let star = 0; star < 520; star++) rect(random() * 3840 - 1920, random() * 400, 2, 2, "#fff9");
+    glow(470, 216, 330, 330, "#ffe4c538");
+    paint.beginPath();
+    paint.arc(470, 216, 76, 0, tau);
+    paint.fillStyle = "#ffefd6";
+    paint.fill();
+    for (let left = -1920; left < 1920; left += 83) {
+      const top = 320 + random() * 190;
+      rect(left, top, 84, 400, "#1d3046");
+      rect(left + 31, top - 42, 3, 42, deep);
+      for (let pane = 0; pane < 12; pane++) rect(left + 10 + pane % 3 * 22, top + 15 + Math.floor(pane / 3) * 26, 14, 7, random() > 0.7 ? "#ffc385" : steel);
+    }
+  } else {
+    for (let left = -1920; left < 1920; left += 120) {
+      rect(left, 0, 117, 730, shade(0, 660, deep, steel, deep));
+      rect(left, 0, 2, 650, "#ffffff18");
+    }
+    for (const top of [93, 115, 144, 181]) {
+      rect(-1920, top, 3840, 18, shade(top, top + 18, deep, steel, deep));
+      for (let left = -1900; left < 1920; left += 178) rect(left, top - 2, 9, 22, "#08111f");
+    }
+  }
+  for (const side of [-1, 1]) {
+    for (let bay = 0; bay < 4; bay++) {
+      const center = side * (565 + bay * 430);
+      const edge = center - 198;
+      const roof = outside ? 424 : 254;
+      rect(edge, roof, 396, 490, deep);
+      rect(edge + 14, roof + 12, 368, 456, shade(roof, 719, steel, deep, "#020c1c"));
+      const tint = random() > 0.74 ? signal : light;
+      if (outside) {
+        for (let wire = 0; wire < 10; wire++) rect(edge, 360 + wire * 7, 396, 2, deep);
+        rect(edge, 324, 11, 150, deep);
+      } else {
+        for (let post = 0; post <= 6; post++) rect(edge + post * 66, 188, 6, 66, deep);
+        rect(edge, 188, 396, 6, deep);
+        rect(edge, 214, 396, 3, deep);
+      }
+      if (offices) {
+        for (let pane = 0; pane < 4; pane++) {
+          const left = edge + 23 + pane * 89;
+          const lit = random() > 0.42;
+          rect(left, 277, 82, 305, shade(277, 582, lit ? "#ffd39a" : steel, lit ? "#ad7065" : deep, deep));
+          for (let slat = 0; slat < 13; slat++) rect(left, 279 + slat * 13, 82, 5, "#19152e88");
+          rect(left + 9, 498, 55, 37, deep);
+          rect(left + 32, 534, 6, 21, deep);
+          rect(left, 554, 83, 33, deep);
+        }
+      } else {
+        const lintel = roof + 64;
+        rect(edge + 32, lintel, 332, 330, shade(lintel, 708, steel, deep, "#040f1b"));
+        glow(center, lintel, 235, 205, tint + "55");
+        for (let bar = 0; bar < 11; bar++) {
+          const left = edge + 40 + bar * 31;
+          rect(left, lintel, 13, 391, deep);
+          rect(left, lintel, 2, 350, tint + "65");
+        }
+        rect(edge + 29, lintel + 134, 338, 14, deep);
+        rect(center - 69, lintel - 10, 138, 6, tint);
+        text(`0${bay * 2 + (side === 1 ? 2 : 1)}`, edge + 54, lintel - 21, 31, "#cdf4fa99");
+      }
+      const pillar = center + side * 211;
+      rect(pillar - 29, roof - 30, 58, 516, "#060e1a");
+      rect(pillar - 19, roof - 28, 38, 505, steel);
+      rect(pillar - 14, roof - 25, 28, 490, deep);
+      rect(pillar - 4, roof + 13, 8, 103, tint);
+      glow(pillar, roof + 64, 61, 138, tint + "66");
+      caution(pillar - 23, 623, 46, 13);
+      rect(edge, 643, 396, 80, deep);
+      rect(edge, 644, 396, 4, steel);
+      for (const offset of [-128, 128]) {
+        rect(center + offset - 35, 684, 70, 5, light);
+        glow(center + offset, 684, 104, 38, light + "58");
+      }
+    }
+  }
+  paint.save();
+  paint.translate(0, 483);
+  function arc(radius: number, width: number, color: string, start = 0, end = tau) {
+    paint.beginPath();
+    paint.arc(0, 0, radius, start, end);
+    paint.strokeStyle = color;
+    paint.lineWidth = width;
+    paint.stroke();
+  }
+  glow(0, -70, 610, 488, light + "49");
+  arc(155, 310, "#060e19");
+  arc(292, 21, steel);
+  arc(300, 2, light + "66");
+  arc(257, 27, steel);
+  for (let segment = 0; segment < 80; segment++) {
+    const angle = tau * segment / 80;
+    arc(292, segment % 5 === 0 ? 20 : 9, deep, angle, angle + 0.014);
+    if (segment % 5 === 0) arc(276, 7, segment % 20 === 0 ? signal : light, angle + 0.03, angle + 0.36);
+    arc(253, 10, "#08182a", angle, angle + 0.031);
+  }
+  paint.save();
+  paint.beginPath();
+  paint.arc(0, 0, 235, 0, tau);
+  paint.clip();
+  rect(-240, -240, 480, 480, shade(-235, 230, deep, steel, deep));
+  for (let row = -222; row < 240; row += 38) {
+    rect(-240, row, 480, 4, "#020b1866");
+    rect(-240, row + 4, 480, 2, "#d4faff13");
+  }
+  text(`0${palettes.indexOf(palette) + 1}`, 0, 31, 174, "#cef7ff40");
+  rect(-8, -240, 16, 480, deep);
+  rect(-2, -240, 4, 480, light);
+  glow(0, 0, 80, 340, light + "64");
+  paint.restore();
+  for (const side of [-1, 1]) {
+    for (const top of [-140, -40, 60]) {
+      const left = side * 292 - 57;
+      rect(left, top, 114, 87, "#071523");
+      rect(left + 6, top + 6, 102, 68, shade(top, top + 74, steel, deep));
+      rect(left + 9, top + 8, 96, 3, "#bbfaff55");
+      caution(left + 29, top + 31, 56, 16);
+    }
+  }
+  rect(-158, -326, 316, 65, deep);
+  rect(-146, -318, 292, 48, title ? "#c23125" : steel);
+  text(title ? "●  ON AIR" : label, 0, -281, 35, "#fff5d8");
+  paint.restore();
+  rect(-1920, 518, 3840, 210, shade(518, 728, deep + "00", deep + "ac"));
+  glow(0, 686, 1780, 135, light + "39");
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+const vertex = `
+  varying vec2 tex;
+  varying vec3 point;
+  void main(){
+    tex = uv;
+    vec4 world = modelMatrix * vec4(position, 1.);
+    point = world.xyz;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }`;
+
+const deck = `
+  varying vec3 point;
+  uniform vec3 lightTint, signalTint;
+  uniform sampler2D reflection;
+  uniform float clock;
+  float line(float dist, float width){
+    return 1. - smoothstep(width, width + max(fwidth(dist), .001), abs(dist));
+  }
+  void main(){
+    vec2 pos = point.xz;
+    float grit = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711,.005837))));
+    float depth = 1. - smoothstep(-6.,2.,pos.y);
+    vec2 grid = pos / vec2(1.6,1.15);
+    vec2 tile = abs(fract(grid + .5) - .5) / fwidth(grid);
+    float seam = 1. - smoothstep(.0,1.15,min(tile.x,tile.y));
+    vec3 color = vec3(.006,.012,.026) + lightTint * (.014 + depth * .026);
+    vec2 mirror = vec2(.5,.5-3.36/10.8) + vec2(pos.x*10.8/38.4,1.68)/(5.-pos.y);
+    mirror += (grit-.5)*vec2(.002,.028)*(1.1-depth);
+    color += texture2D(reflection,mirror,1.2).rgb * (.16+.36*depth);
+    float shimmer = pos.x + .022 * sin(pos.y*90.) + .045 * (grit-.5);
+    float strip = abs(mod(abs(shimmer) - 5.65 + 2.15,4.3)-2.15);
+    color += lightTint * (.09 / (1. + shimmer*shimmer*2.) + .14*depth / (1.+strip*strip*4.));
+    color *= (1.-.52*seam) * (.91+.16*grit);
+    float radius = length(pos);
+    float angle = atan(pos.y,pos.x);
+    float broken = smoothstep(.1,.25,cos(angle*24.));
+    color += lightTint * (.26*line(radius-3.18,.015) + .08*line(radius-3.36,.008) + .21*line(radius-3.27,.035)*broken);
+    color += signalTint * line(pos.y+4.7,.115) * step(.5,fract((pos.x+pos.y)*1.8)) * .6;
+    color += lightTint * (.45*line(pos.y+5.55,.024) + .16*exp(-abs(pos.y+5.55)*4.));
+    float runway = abs(pos.x)-6.2;
+    color += signalTint * (line(runway,.036)+.12*exp(-abs(runway)*6.)) * (.6+.3*sin(clock*1.8+pos.y));
+    color *= 1. - .65 * smoothstep(-1.5,2.,pos.y);
+    gl_FragColor = vec4(color,1.);
+    #include <colorspace_fragment>
+  }`;
+
+const shafts = `
+  varying vec2 tex;
+  uniform vec3 lightTint;
+  uniform float clock;
+  void main(){
+    float down = 1.-tex.y;
+    float across = tex.x*2.-1.;
+    float slope = (across-.46*tex.y)/(.09+.76*down);
+    float cone = 1.-smoothstep(.4,1.,abs(slope));
+    float haze = .86+.09*sin(slope*17.+clock)+.05*sin(slope*32.-clock*.6);
+    float delta = (across-.46)*1.5;
+    float lamp = .009/(.004+delta*delta+down*down*4.);
+    gl_FragColor = vec4(lightTint, lamp + cone*haze*.32*tex.y*tex.y);
+    #include <colorspace_fragment>
+  }`;
+
+export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group; animate(time: number): void } {
+  const root = new THREE.Group();
+  const palette = /yard|a3|act.?3/i.test(backdrop) ? palettes[2] : /office|a2|act.?2/i.test(backdrop) ? palettes[1] : palettes[0];
+  const clock = { value: 0 };
+  const uniforms = { lightTint: { value: new THREE.Color(palette.light) }, signalTint: { value: new THREE.Color(palette.signal) }, clock };
+  const plane = new THREE.PlaneGeometry();
+  const wall = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ map: cyclorama(palette, backdrop, title) }));
+  wall.position.z = -5.8;
+  wall.scale.set(38.4, 10.8, 1);
+  const floor = new THREE.Mesh(plane, new THREE.ShaderMaterial({ uniforms: { ...uniforms, reflection: { value: wall.material.map } }, vertexShader: vertex, fragmentShader: deck }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.scale.set(40, 9, 1);
+  floor.position.set(0, -1.68, -1.5);
+  root.add(wall, floor);
+  const fill = new THREE.HemisphereLight(0xe4f9ff, 0x9684aa, 1.42);
+  const key = new THREE.DirectionalLight(0xffefd8, 2.05);
+  key.position.set(-3, 5, 4);
+  const rim = new THREE.DirectionalLight(palette.light, 2.7);
+  rim.position.set(2, 3, -4);
+  root.add(fill, key, rim);
+  const beamMaterial = new THREE.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: shafts, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const beams: THREE.Mesh[] = [];
+  const black = new THREE.MeshBasicMaterial({ color: "#07121e" });
+  const tube = new THREE.MeshBasicMaterial({ color: "#d7ffff" });
+  const warning = new THREE.MeshBasicMaterial({ color: palette.signal });
+  const box = new THREE.BoxGeometry();
+  function girder(left: number, top: number, depth: number, width: number, height: number, length: number, material: THREE.Material) {
+    const mesh = new THREE.Mesh(box, material);
+    mesh.scale.set(width, height, length);
+    mesh.position.set(left, top, depth);
+    root.add(mesh);
+    return mesh;
+  }
+  for (const side of [-1, 1]) {
+    for (const offset of [3.3, 7.7, 12.1]) {
+      const beam = new THREE.Mesh(plane, beamMaterial);
+      beam.scale.set(side * 5.2, 5.54, 1);
+      beam.position.set(side * (offset - 1.196), 1.05, -4);
+      beams.push(beam);
+      root.add(beam);
+      girder(side * offset, 4.03, -4, .76, .38, .49, black).rotation.z = -.35 * side;
+      girder(side * offset, 3.84, -3.74, .59, .088, .12, tube).rotation.z = -.35 * side;
+      girder(side * (offset + .29), 4.06, -3.73, .07, .07, .07, warning);
+    }
+    if (palette !== palettes[2]) {
+      for (const offset of [4.3, 9.1]) {
+        girder(offset * side, 3.72, -2.9, .36, .2, 5.4, black);
+        girder(offset * side, 3.61, -2.9, .13, .04, 5.16, tube);
+      }
+      const cable = new THREE.QuadraticBezierCurve3(new THREE.Vector3(2 * side, 5, -4.4), new THREE.Vector3(5 * side, 1.62, -4.4), new THREE.Vector3(9 * side, 4.6, -4.4));
+      root.add(new THREE.Mesh(new THREE.TubeGeometry(cable, 32, .027, 5, false), black));
+    }
+  }
+  const random = randomSource(531);
+  const dust = new THREE.BufferGeometry();
+  const motes = new Float32Array(240 * 3);
+  for (let index = 0; index < motes.length; index += 3) {
+    motes[index] = random() * 27 - 13.5;
+    motes[index + 1] = random() * 6 - 1.5;
+    motes[index + 2] = random() * 4 - 4.6;
+  }
+  dust.setAttribute("position", new THREE.BufferAttribute(motes, 3));
+  const air = new THREE.Points(dust, new THREE.PointsMaterial({ color: 0xfff1c4, size: .032, transparent: true, opacity: .56, depthWrite: false, blending: THREE.AdditiveBlending }));
+  root.add(air);
+  return {
+    root,
+    animate(time) {
+      clock.value = time;
+      warning.color.set(palette.signal).multiplyScalar(.55 + .45 * Math.sin(time * 4));
+      air.position.y = .19 * Math.sin(time * .42);
+      air.rotation.z = .03 * Math.cos(time * .29);
+      beams.forEach((beam, index) => {
+        const swing = .065 * Math.sin(time * .57 + index * 1.7);
+        beam.rotation.z = swing;
+        beam.position.x = Math.sign(beam.scale.x) * (2.104 + index % 3 * 4.4) + 2.77 * Math.sin(swing);
+      });
+    },
+  };
+}

@@ -1,0 +1,185 @@
+[
+ {
+  "question": "words",
+  "reader": "claude-opus",
+  "version": "677d17a228",
+  "kind": "model",
+  "run": "6b6d02dadf6c9b29",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"SCP- Beast. YouTube mass. Containment breach.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning partly: Someone called augie repeats the setup in broken pieces: the player is the Beast, a YouTube monster, and there has been a mass containment breach. It isn't clear who augie is or who they are talking to.; a person would say: You're SCP-9538, the Beast. Somebody tell the YouTube crowd we've got a mass containment breach."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 73 words in one mouth",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "far more than anyone would say here at once; \"augie\", \"my block\", \"the one with the felt on the walls\" is not yet known; a person would say: Something's tapping in the wall of this empty cell. It wants to know if it can have the padded room."
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 7904.234202285714,
+   "input": 3041,
+   "output": 433.14285714285717
+  },
+  "at": "2026-12-15T03:14:24.975Z",
+  "game": "beast",
+  "sig": "573349ce5c23d0335e9586618b70c985a012fe2c0e34deab9edaad53d2de2dba"
+ },
+ {
+  "question": "words",
+  "reader": "codex",
+  "version": "2b54d02759",
+  "kind": "model",
+  "run": "6b6d02dadf6c9b29",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"SCP- Beast. YouTube mass. Containment breach.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning clear: Augie appears to be the Beast on screen, introducing himself to his viewers and telling them there’s been a mass containment breach.; a person would say: I’m the Beast of YouTube, and we’ve got a mass containment breach."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"draft\", \"not measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 73 words in one mouth",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "\"my block\" is not yet known; a person would say: There are moths as big as dogs on my block, and they're going for every light. There's something very old in a cell lined with gold, and it hasn't come out. This room's got four blank walls, and a brand-new fire door standing open in one of them. Something's tapping inside the wall of this empty cell, very softly. It wants to know if it can have the one with the felt on the walls."
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 18092.983089285717,
+   "input": 12365,
+   "output": 1266.2857142857142
+  },
+  "at": "2026-12-15T03:15:09.994Z",
+  "game": "beast",
+  "sig": "9ed1614632d51ea41fb953a4ae83f55f1dd9d140bb8e37ccdcbec23fe49af5c9"
+ },
+ {
+  "question": "words",
+  "reader": "claude-sonnet",
+  "version": "9b9e38a4d3",
+  "kind": "model",
+  "run": "6b6d02dadf6c9b29",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"SCP- Beast. YouTube mass. Containment breach.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning partly: Augie, apparently the monster filming as a YouTuber, introduces itself to viewers in a choppy way: it is SCP-Beast, a YouTube mass, and there is a containment breach.; a person would say: Hey guys, it's the Beast of YouTube, and we've just had a mass containment breach!"
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; a person would say: New run"
+   },
+   {
+    "name": "a speech of 73 words in one mouth",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "far more than anyone would say here at once; \"augie\", \"the one with the felt on the walls\", \"a cell lined with gold\", \"the empty cell\", \"the brand-new fire door\" is not yet known; a person would say: Everybody's out, folks. Moths are swarming the lights, something old is locked up in a gold cell, and something in an empty cell wants the padded one. Get back in!"
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 4569.391142857144,
+   "input": 3044.714285714286,
+   "output": 308.14285714285717
+  },
+  "at": "2026-12-15T03:14:58.866Z",
+  "game": "beast",
+  "sig": "5f1d68ca2a8305ef55641bf8a0e52ca3a9afe9b18c597140406f63813672970f"
+ }
+]

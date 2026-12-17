@@ -2458,6 +2458,26 @@ on a screen as v0.5.
 How the runner changes for this is the maintainer's design (harness unit
 IA).
 
+### 5.48 The Beast's licence and its pitch line; a name in or out is no rule to make (2026-12-17)
+
+> 4.0 is fine. I think Beast of YouTube is fine. We don't reference
+> YouTube all the time but people will know what I'm talking about. I
+> think you should worry less about those sorts of scenarios and making
+> rules about "oh this name can either be in or not in." It really
+> doesn't matter either way.
+
+Said in answer to the two questions of the Beast's first stop.
+
+- **The Beast's SCP-derived text and pictures are offered under CC BY-SA
+  4.0.**
+- **"The Beast of YouTube" stays** as the game's pitch line. The game
+  does not name the site all the time, and a player knows who is meant.
+- **Whether a name is in or out is not a thing to make rules about or to
+  ask him.** The harness opens no question, round or gate over a name
+  appearing in a game's words. (The maintainer's reading: this is about
+  names in words. It does not reach copying another maker's pictures or
+  designs, which earlier rows and the maintainer's own limit still cover.)
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
