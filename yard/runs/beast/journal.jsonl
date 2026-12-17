@@ -1612,3 +1612,8 @@
 {"at":"2026-12-17T15:51:51.188Z","key":"carried|G1|r2","event":"listed","stage":"G1","round":2,"carried":[{"check":"art.screens","cls":"band","to":"G3"}],"why":"its one fix round is spent and nothing still failing holds the game (LN385): each is carried to the stage that owns it, and the stage passes"}
 {"at":"2026-12-17T15:51:51.188Z","key":"merge|G1|r2","event":"merge","stage":"G1","round":2,"commit":"b5f5a616632bb89ef1434ec61d2f1ffbaf62a19b","outcome":"listed"}
 {"at":"2026-12-17T15:51:51.188Z","key":"carried|G1|r2|art.screens","event":"listed","stage":"G1","round":2,"check":"art.screens","cls":"band","note":"LN416","placed":"G3"}
+{"at":"2026-12-17T16:16:26.511Z","key":"result|A1|r2|p0","event":"result","stage":"A1","round":2,"part":0,"work":"build","result":"results/A1/r2/p0.json"}
+{"at":"2026-12-17T16:16:26.511Z","key":"hours|A1|r2|p0","event":"agent-hours","stage":"A1","round":2,"hours":0.9277016666666666,"from":"the workflow's wall time"}
+{"at":"2026-12-17T16:16:26.511Z","key":"trunk|A1|r2|gate","event":"trunk","stage":"A1","round":2,"when":"gate","from":"6f55090b4974f98130081e550f86bc16480621f6","to":"9d1932fef8d6327dcf40505002f5c24012203508"}
+{"at":"2026-12-17T16:16:26.511Z","key":"measures|A1|r2|1edb648703fa|1","event":"gate","stage":"A1","round":2,"pid":69457,"measures":["fight-ends"],"asked":"changed","then":"its checks run once the job's process is gone"}
+{"at":"2026-12-17T16:16:26.511Z","key":"note-taken|LN415","event":"note","row":"LN415","state":"taken","by":["A1 r2 p0"]}
