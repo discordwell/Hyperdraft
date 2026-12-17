@@ -23,6 +23,13 @@ Between two decisions the whole game is data on the ``Game``: the turn's progres
 ``state.depths_turn`` (a ``DepthsTurn``) and the combat is ``game.combat_manager``'s, so
 ``src.ai.core.fork.fork`` copies a game mid-turn and ``apply`` on the copy plays on.
 
+An offer is a cost a card lets a seat pay for an effect, owed from the moment the card offers it
+(Skipjack Drone's "When this is sunk, you may pay {1T} to create a 1/1 Drone token."). A card
+records one with ``owe_offer`` (a trigger cannot wait for an answer), only while the seat can pay.
+Owed offers come before any other decision, oldest first, as a ``pay`` decision of the seat that
+may pay: ``pay`` (refused with the shortfall once the seat cannot pay) or ``decline``. A turn does
+not end while one is owed: Surface waits on it before the turn's end.
+
 ``apply`` runs every automatic step to the next decision, through Surface into the next turn, so
 ``decision`` is None only once the game is over. ``run_turn`` stops at the turn's end instead (the
 server's per-turn frame); between two of its turns ``decision`` is None and ``start`` (or the next
@@ -36,7 +43,7 @@ import itertools
 import json
 from dataclasses import dataclass, field, replace
 from enum import Enum
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from . import depths
 from .depths import DepthBand
@@ -64,7 +71,7 @@ from .mode_adapter import get_mode_adapter
 from .turn import Phase, Step
 from .types import CardType, Event, EventType, ZoneType
 
-MAIN, ATTACK, DETECT, INTERCEPT, DISCARD = "main", "attack", "detect", "intercept", "discard"
+MAIN, ATTACK, DETECT, INTERCEPT, DISCARD, PAY = "main", "attack", "detect", "intercept", "discard", "pay"
 MANEUVER, ENGAGEMENT, REGROUP, SURFACE = "maneuver", "engagement", "regroup", "surface"
 MOVES = ("deploy", "mine", "attach", "cast", "dive", "surface", "activate")
 ACTION_KINDS = {
@@ -73,11 +80,16 @@ ACTION_KINDS = {
     DETECT: ("detect", "detect_done"),
     INTERCEPT: ("intercept", "intercept_done"),
     DISCARD: ("discard",),
+    PAY: ("pay", "decline"),
 }
 MAX_LABEL_WORDS = 6
 BANDS = tuple(DepthBand)
-# ``DepthsTurn.step`` values that are not a decision: a turn's or a phase's end.
+# ``DepthsTurn.step`` values that are not a decision: a turn's or a phase's end, and Surface done but
+# for the turn's end, which waits on the owed offers.
 ENDED = "ended"
+CLOSING = "closing"
+_PHASE_OF_STEP = {MANEUVER: MANEUVER, ATTACK: ENGAGEMENT, DETECT: ENGAGEMENT, INTERCEPT: ENGAGEMENT,
+                  REGROUP: REGROUP, DISCARD: SURFACE, CLOSING: SURFACE, ENDED: SURFACE}
 
 # Today's action dicts (``DepthsTurnManager``'s, the server's and the legacy bots').
 ACTION_END_MANEUVER = "DEPTHS_END_MANEUVER"
@@ -105,8 +117,25 @@ _END_PHASE_ACTIONS = (ACTION_END_MANEUVER, ACTION_END_REGROUP, "END_PHASE")
 @dataclass(frozen=True)
 class DepthsDecision:
     seat: str    # the player id that owes it
-    kind: str    # one of MAIN, ATTACK, DETECT, INTERCEPT, DISCARD
-    phase: str   # MANEUVER or REGROUP (main), ENGAGEMENT (attack, detect, intercept), SURFACE (discard)
+    kind: str    # one of MAIN, ATTACK, DETECT, INTERCEPT, DISCARD, PAY
+    phase: str   # MANEUVER or REGROUP (main), ENGAGEMENT (attack, detect, intercept), SURFACE (discard);
+                 # a pay decision's is the phase the turn is in
+
+
+@dataclass(frozen=True)
+class DepthsOffer:
+    """A cost ``seat`` may pay for what ``effect`` makes, owed since ``source`` offered it.
+
+    ``cost`` is a charge cost as cards print it (``"{1T}"``). ``effect(state, seat, source)`` returns
+    the events paying makes; it is a module-level function, so a fork shares it. ``label`` names what
+    paying makes, in a player's words ("1/1 Drone").
+    """
+
+    seat: str
+    source: str
+    cost: str
+    effect: Callable[[Any, str, str], list]
+    label: str
 
 
 @dataclass(frozen=True)
@@ -180,12 +209,37 @@ def _turn(game) -> Optional[DepthsTurn]:
     return getattr(game.state, "depths_turn", None)
 
 
+def offers(state) -> list[DepthsOffer]:
+    """The owed offers, oldest first (``state.depths_offers``)."""
+    return getattr(state, "depths_offers", None) or []
+
+
+def owe_offer(state, offer: DepthsOffer) -> bool:
+    """Record ``offer`` as owed, if its seat can pay its cost now; whether it was recorded. A card's
+    trigger calls it: the trigger runs inside ``game.emit`` and cannot wait for the answer."""
+    game = getattr(state, "_game", None)
+    charges = depths._charge_system(game) if game is not None else depths.DepthsChargeSystem(state)
+    if charges.shortfall(offer.seat, offer.cost) is not None:
+        return False
+    state.depths_offers = [*offers(state), offer]
+    return True
+
+
+def _cost_words(cost: str) -> str:
+    return cost.strip("{}").replace(",", " ")
+
+
 # --------------------------------------------------------------------------- reading the game
 def decision(game) -> Optional[DepthsDecision]:
     """Who decides now, and what kind of decision; None before a turn, between ``run_turn``'s
     turns and once the game is over."""
     turn = _turn(game)
-    if turn is None or turn.step == ENDED or game.is_game_over():
+    if game.is_game_over():
+        return None
+    owed = offers(game.state)
+    if owed:
+        return DepthsDecision(owed[0].seat, PAY, _PHASE_OF_STEP.get(turn.step, SURFACE) if turn else SURFACE)
+    if turn is None or turn.step in (ENDED, CLOSING):
         return None
     if turn.step in (MANEUVER, REGROUP):
         return DepthsDecision(turn.seat, MAIN, turn.step)
@@ -210,8 +264,19 @@ def legal_actions(game, seat: str) -> list[DepthsAction]:
         return _detect_actions(game, seat)
     if d.kind == INTERCEPT:
         return _intercept_actions(game, seat)
+    if d.kind == PAY:
+        return _pay_actions(game, seat)
     state = game.state
     return [_labelled(game, DepthsAction(DISCARD, seat, oid)) for oid in _hand(state, seat)]
+
+
+def _pay_actions(game, seat: str) -> list[DepthsAction]:
+    """The first owed offer's ``pay`` (refused with the shortfall when the seat cannot pay now) and
+    ``decline``."""
+    offer = offers(game.state)[0]
+    shortfall = depths._charge_system(game).shortfall(seat, offer.cost)
+    return [_labelled(game, DepthsAction("pay", seat, offer.source, disabled_reason=shortfall)),
+            _labelled(game, DepthsAction("decline", seat, offer.source))]
 
 
 def _hand(state, seat: str) -> list[str]:
@@ -547,6 +612,11 @@ def _label(game, a: DepthsAction) -> str:
         return f"{name} blocks {target}"
     if kind == "attack_done":
         return "Attack" if _turn(game).volley else "No attack"
+    if kind == "pay":
+        offer = offers(state)[0]
+        return f"Pay {_cost_words(offer.cost)}: {offer.label}"
+    if kind == "decline":
+        return "Don't pay"
     return {"end_turn": "End turn", "detect_done": "Done detecting", "intercept_done": "Done intercepting"}[kind]
 
 
@@ -556,7 +626,7 @@ def start(game) -> list[Event]:
     ``setup_game`` dealt, or the turn after the one ``run_turn`` finished. Nothing while a decision
     is pending or once the game is over."""
     turn = _turn(game)
-    if game.is_game_over() or (turn is not None and turn.step != ENDED):
+    if game.is_game_over() or offers(game.state) or (turn is not None and turn.step != ENDED):
         return []
     tm = game.turn_manager
     if not tm.turn_order:
@@ -583,6 +653,8 @@ def step(game, action: DepthsAction, *, stop_at_turn_end: bool) -> tuple[bool, s
         return False, _wrong_kind(d), []
     turn = _turn(game)
     events: list[Event] = []
+    if d.kind == PAY:
+        return _answer_offer(game, turn, action, events, stop_at_turn_end)
     if d.kind == MAIN:
         if action.kind == "end_turn":
             turn.ending = True
@@ -606,6 +678,29 @@ def step(game, action: DepthsAction, *, stop_at_turn_end: bool) -> tuple[bool, s
     return True, message, events
 
 
+def _answer_offer(game, turn: Optional[DepthsTurn], a: DepthsAction, events: list,
+                  stop: bool) -> tuple[bool, str, list[Event]]:
+    """Pay or decline the first owed offer; then, with none owed, the turn goes on where it stood."""
+    state = game.state
+    offer = offers(state)[0]
+    if a.card != offer.source:
+        return False, "Answer the first offer", []
+    if a.kind == "pay":
+        charges = depths._charge_system(game)
+        shortfall = charges.shortfall(a.seat, offer.cost)
+        if shortfall is not None:
+            return False, shortfall, []
+        charges.pay_cost(a.seat, offer.cost)
+    state.depths_offers = offers(state)[1:]
+    if a.kind == "pay":
+        for event in offer.effect(state, a.seat, offer.source) or []:
+            _emit(game, event, events)
+        check_sba(game)
+    if turn is not None and turn.step == CLOSING and not offers(state) and not game.is_game_over():
+        _end_surface(game, turn, events, stop)
+    return True, ("Paid" if a.kind == "pay" else "Declined"), events
+
+
 def _wrong_kind(d: DepthsDecision) -> str:
     return {
         MAIN: "Play, move or end the phase first",
@@ -613,6 +708,7 @@ def _wrong_kind(d: DepthsDecision) -> str:
         DETECT: "Choose which attackers to detect first",
         INTERCEPT: "Choose your interceptors first",
         DISCARD: "Discard down to your hand limit first",
+        PAY: "Pay or decline first",
     }[d.kind]
 
 
@@ -905,13 +1001,22 @@ def _discard(game, seat: str, card_id: str) -> list[Event]:
 
 
 def _finish_surface(game, turn: DepthsTurn, events: list, stop: bool) -> None:
-    """Sonar Decay, the end-of-turn sweep and the checks, Surface's end; in a turn its end and the
-    next seat's turn (unless ``stop``)."""
+    """Sonar Decay, the end-of-turn sweep and the checks; then, once no offer is owed, Surface's end
+    (``_end_surface``)."""
     state, tm, seat = game.state, game.turn_manager, turn.seat
     _emit(game, Event(type=EventType.DEPTHS_PING_DECAY,
                       payload={"player": seat, "turn_number": tm.turn_state.turn_number}), events)
     sweep_eot_modifiers(state)
     check_sba(game)
+    if offers(state) and not game.is_game_over():
+        turn.step = CLOSING
+        return
+    _end_surface(game, turn, events, stop)
+
+
+def _end_surface(game, turn: DepthsTurn, events: list, stop: bool) -> None:
+    """Surface's end; in a turn the turn's end and the next seat's turn (unless ``stop``)."""
+    state, tm, seat = game.state, game.turn_manager, turn.seat
     _emit_phase(game, SURFACE, "end", seat, events)
     turn.step = ENDED
     if turn.scope == "phase":
@@ -974,7 +1079,7 @@ def state_facts(game) -> dict:
     """What a Depths game keeps that the core's ``state_digest`` does not read, as plain JSON
     values: each seat's pools and loss in seat order; the turn (active seat, number, phase, its
     progress) and the combat in progress; each battlefield object's band, detection, sickness,
-    attachments, Depths records and ability use; the turn's detection raises."""
+    attachments, Depths records and ability use; the turn's detection raises; the owed offers."""
     state, tm = game.state, game.turn_manager
     turn = _turn(game)
     combat = game.combat_manager.combat if game.combat_manager is not None else None
@@ -996,6 +1101,7 @@ def state_facts(game) -> dict:
         },
         "battlefield": [_object_facts(obj) for obj in _battlefield(state)],
         "raise": _plain(getattr(state, "depths_detection_raise", None) or {}),
+        "offers": [[o.seat, o.source, o.cost, o.label] for o in offers(state)],
     }
 
 
@@ -1240,8 +1346,11 @@ _LEGACY_MAIN = {MANEUVER: "choose_maneuver_action", REGROUP: "choose_regroup_act
 
 def legacy_call(game, adapter, d: DepthsDecision) -> Any:
     """The call ``run_turn`` makes of a legacy adapter at ``d`` (its result may be awaitable);
-    None when the adapter lacks the method. The defender is asked about the volley as named."""
+    None when the adapter lacks the method, and at an offer (no adapter has one). The defender is
+    asked about the volley as named."""
     state, turn = game.state, _turn(game)
+    if d.kind == PAY:
+        return None
     if d.kind == MAIN:
         args = (_LEGACY_MAIN[d.phase], state, d.seat)
     elif d.kind == ATTACK:
@@ -1266,10 +1375,14 @@ def legacy_actions(game, d: DepthsDecision, answer: Any) -> list[DepthsAction]:
     | detect    | ``{attacker: sonar}``                    | ``detect_done`` carrying it                    |
     | intercept | blocker specs                            | ``intercept_done`` carrying them               |
     | discard   | card ids (or nothing)                    | one ``discard`` each, topped up with the newest |
+    | pay       | (none asked)                             | ``pay`` when the seat can pay, else ``decline`` |
 
     A move no action takes gives []: the caller treats it as a refused move.
     """
     seat = d.seat
+    if d.kind == PAY:
+        pay, decline = _pay_actions(game, seat)
+        return [pay if pay.disabled_reason is None else decline]
     if d.kind == MAIN:
         a = normalise(answer)
         if a is None:
