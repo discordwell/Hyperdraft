@@ -400,13 +400,14 @@ class DepthsTurnManager(TurnManager):
         On the seat's own main decision it is a step of the turn
         (``depths_actions.step``: the state-based checks follow it). Outside a
         turn (a test or a script acting on a game) it goes straight to the
-        engine's handler (``depths_actions.perform``). Unknown action types
-        return ``(False, "Unknown Depths action", [])``.
+        engine's handler (``depths_actions.perform``). A bot seat's move drops
+        the targets the rules would refuse (``depths_actions.legacy_move``).
+        Unknown action types return ``(False, "Unknown Depths action", [])``.
         """
         game = getattr(self.state, "_game", None)
         if game is None:
             return False, "Game not attached", []
-        move = A.move_of(game, player_id, action)
+        move = (A.legacy_move if self._is_bot(game, player_id) else A.move_of)(game, player_id, action)
         if move is None:
             return False, "Unknown Depths action", []
         d = A.decision(game)

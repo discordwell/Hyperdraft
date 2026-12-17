@@ -402,11 +402,17 @@ def move_refusal(game, seat: str, a: DepthsAction) -> Optional[str]:
         obj = depths._hand_obj(state, seat, a.card)
         if obj is None:
             return "Attachment card not in hand"
+        if not obj.characteristics.types & {CardType.DEPTHS_CREW, CardType.DEPTHS_WEAPON}:
+            return depths.NOT_AN_ATTACHMENT
         host = state.objects.get(host_id)
         if host is None or host.zone != ZoneType.BATTLEFIELD:
             return "Attach target not on battlefield"
         if host.controller != seat:
             return "Cannot attach to opposing permanent"
+        if not depths.is_vessel(host):
+            return depths.HOST_NOT_A_VESSEL
+        if "Flagship" in host.characteristics.subtypes:
+            return depths.HOST_IS_FLAGSHIP
         cost = obj.characteristics.mana_cost
         return charges.shortfall(seat, cost) if cost else None
     if a.kind == "cast":
@@ -431,7 +437,9 @@ def _cast_refusal(game, seat: str, a: DepthsAction, charges) -> Optional[str]:
     if has_x and x < 1:
         return "Choose X"
     spec = getattr(obj.card_def, "depths_target", None) if obj.card_def else None
-    chosen = list(a.targets) if spec else []
+    chosen = list(a.targets)
+    if not spec and chosen:
+        return depths.TAKES_NO_TARGET
     if spec and len(chosen) > spec.get("count", 1):
         return f"At most {spec['count']} targets"
     for target_id in chosen:
@@ -484,6 +492,8 @@ def _activate_refusal(state, seat: str, a: DepthsAction, charges) -> Optional[st
         return "Already used"
     if len(a.targets) < ability.targets_required:
         return "Needs a target"
+    if len(a.targets) > ability.targets_required:
+        return depths.too_many_targets(ability.targets_required)
     for target in a.targets:
         reason = depths.target_refusal(state, seat, src, getattr(target, "object_id", target), rule=ability.target_kind)
         if reason:
@@ -1211,6 +1221,26 @@ def move_of(game, seat: str, a: dict) -> Optional[DepthsAction]:
                         index=int(index or 0))
 
 
+def legacy_move(game, seat: str, a: dict) -> Optional[DepthsAction]:
+    """A legacy bot's main move (``move_of``) with the targets the rules would refuse dropped: a
+    target sent to a card with no ``depths_target`` or to an ability that takes none. The legacy
+    medium bot aims every Action at an opposing Vessel; the engine takes what the rules let it."""
+    move = move_of(game, seat, a)
+    if move is None or not move.targets:
+        return move
+    state = game.state
+    if move.kind == "cast":
+        obj = depths._hand_obj(state, seat, move.card)
+        if obj is not None and not getattr(obj.card_def, "depths_target", None):
+            return replace(move, targets=())
+    if move.kind == "activate":
+        src = state.objects.get(move.card) if isinstance(move.card, str) else None
+        abilities = src.state.activated_abilities if src is not None else []
+        if 0 <= move.index < len(abilities) and abilities[move.index].targets_required == 0:
+            return replace(move, targets=())
+    return move
+
+
 def from_request(game, seat: str, a: Optional[dict]) -> list[DepthsAction]:
     """Today's action dict (a person's request or a legacy move) as the actions that take it, in
     order; [] for one the rules refuse whole (``read_volley``, ``read_detection``,
@@ -1374,7 +1404,8 @@ def legacy_actions(game, d: DepthsDecision, answer: Any) -> list[DepthsAction]:
 
     | Decision  | Answer                                   | Actions                                       |
     |-----------|------------------------------------------|-----------------------------------------------|
-    | main      | a move; Done, None or an end of phase    | the move; ``end_phase``; ``end_turn`` for End  |
+    | main      | a move; Done, None or an end of phase    | the move (``legacy_move``); ``end_phase``;     |
+    |           |                                          | ``end_turn`` for End                           |
     | attack    | attacker specs                           | ``attack_done`` carrying them                  |
     | detect    | ``{attacker: sonar}``                    | ``detect_done`` carrying it                    |
     | intercept | blocker specs                            | ``intercept_done`` carrying them               |
@@ -1395,7 +1426,7 @@ def legacy_actions(game, d: DepthsDecision, answer: Any) -> list[DepthsAction]:
             return [DepthsAction("end_turn", seat)]
         if a.get("action_type") in (ACTION_END_MANEUVER if d.phase == MANEUVER else ACTION_END_REGROUP, "END_PHASE"):
             return [DepthsAction("end_phase", seat)]
-        move = move_of(game, seat, a)
+        move = legacy_move(game, seat, a)
         return [move] if move is not None else []
     if d.kind == ATTACK:
         return [DepthsAction("attack_done", seat, answer=tuple(

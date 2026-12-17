@@ -438,13 +438,19 @@ def legacy_positions(seeds, pairings=PAIRINGS):
 # ---------------------------------------------------------------------------
 
 def candidates(game, d) -> list[DepthsAction]:
-    """A brute-force set at ``d``: each hand card at each band, on each host, with each target set
-    and X from 0 to 3; each own permanent's dive, surface and each ability with each target set;
-    each own Vessel firing at each Vessel and Flagship from each band; each detection; each
-    interceptor-attacker pair; each discard."""
+    """A brute-force set at ``d``: each hand card at each band and attached to each permanent in
+    play (the Flagship, a Mine, a Doctrine among them), each castable card with each target set up
+    to its count and with each single Vessel whether it takes a target or not, X from 0 to 3; each
+    own permanent's dive, surface and each ability with each target set of its count and of one
+    more; each own Vessel firing at each Vessel and Flagship from each band; each detection; each
+    interceptor-attacker pair; each discard; each answer to an offer."""
     state, seat = game.state, d.seat
     battlefield = [state.objects[oid] for oid in state.zones["battlefield"].objects]
     vessels = [obj.id for obj in battlefield if depths.is_vessel(obj)]
+    permanents = [obj.id for obj in battlefield]
+    if d.kind == A.PAY:
+        source = A.offers(state)[0].source
+        return [DepthsAction("pay", seat, source), DepthsAction("decline", seat, source)]
     own = [obj for obj in battlefield if obj.controller == seat]
     if d.kind == A.DISCARD:
         return [DepthsAction(A.DISCARD, seat, oid) for oid in state.zones[f"hand_{seat}"].objects]
@@ -460,6 +466,7 @@ def candidates(game, d) -> list[DepthsAction]:
     for oid in state.zones[f"hand_{seat}"].objects:
         card = state.objects[oid]
         types = card.characteristics.types
+        out += [DepthsAction("attach", seat, oid, (host,)) for host in permanents]
         if depths.is_vessel(card):
             out += [DepthsAction("deploy", seat, oid, band=band.name) for band in DepthBand]
         elif depths.is_mine(card):
@@ -467,16 +474,15 @@ def candidates(game, d) -> list[DepthsAction]:
         elif types & {CardType.INSTANT, CardType.SORCERY, CardType.ENCHANTMENT}:
             spec = getattr(card.card_def, "depths_target", None)
             count = spec.get("count", 1) if spec else 0
-            sets = [t for n in range(count + 1) for t in itertools.combinations(vessels, n)]
+            sets = [t for n in range(max(count, 1) + 1) for t in itertools.combinations(vessels, n)]
             xs = range(4) if depths.parse_charge_cost(card.characteristics.mana_cost).x_pool else [0]
             out += [DepthsAction("cast", seat, oid, t, x=x) for t in sets for x in xs]
-        elif types & {CardType.DEPTHS_CREW, CardType.DEPTHS_WEAPON}:
-            out += [DepthsAction("attach", seat, oid, (host,)) for host in vessels]
     for obj in own:
         out += [DepthsAction("dive", seat, obj.id), DepthsAction("surface", seat, obj.id)]
         for index, ability in enumerate(obj.state.activated_abilities or []):
             out += [DepthsAction("activate", seat, obj.id, t, index=index)
-                    for t in itertools.combinations(vessels, ability.targets_required)]
+                    for n in (ability.targets_required, ability.targets_required + 1)
+                    for t in itertools.combinations(vessels, n)]
     return out
 
 
