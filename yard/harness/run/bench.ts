@@ -17,7 +17,7 @@
 //      nothing, so a machine out of memory reads as fast here while a loop's test workers wait on the disk for their
 //      pages. On 2026-12-12 a system process held 48 GB, swap was full, the bench read a scale of 1.04, and a loop ran
 //      past four times its budget: the stage was held at fault for it. A machine the system reports as short of memory
-//      before the loop begins is the machine's fault for a loop that then runs past its budget (stage.ts).
+//      before the loop begins is the machine's fault for a loop that then runs to its hard stop (stage.ts).
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";

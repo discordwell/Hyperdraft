@@ -1359,7 +1359,7 @@
     "holder": {
       "kind": "default",
       "path": "harness/run/lanes.ts",
-      "example": "each lane has one loop of its own, `pnpm game` with no browser for gameplay, words and the harness and `pnpm gfx` for graphics, run at the merged head within its budget from LIMITS, scaled by the bench read just before the loop for load from outside the harness only and by at most 2, and stage end fails a loop that runs past it"
+      "example": "each lane has one loop of its own, `pnpm game` with no browser for gameplay, words and the harness and `pnpm gfx` for graphics, run at the merged head within its budget from LIMITS, scaled by the bench read just before the loop for load from outside the harness only and by at most 2, and stage end carries a green loop that runs past it as slow and fails one still running at its hard stop"
     },
     "proposed": []
   },
