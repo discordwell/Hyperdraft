@@ -19,7 +19,7 @@ import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
 import { mapLayout } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
-import { art as tables } from "../../art/tables.ts";
+import { REDO_ONLY, art as tables } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { PIECES } from "../../content/fights.ts";
 import { PREFIX, THING_KEYS } from "../../content/keys.ts";
@@ -190,16 +190,16 @@ describe("the finals", () => {
 
   // The restore of round 10 (decision 4 of the architect): the trunk had lost the finals round 1's look held (the rooms,
   // the drain hands, the thousand eyes, the guard caged, the intro's second), while the tables still named them. Every
-  // picture the art tables name is on disk, but for what they list for the 3D redo (the fallen, LN193).
+  // picture the art tables name is on disk, but for what they list for the 3D redo alone (the fallen, LN193; and since
+  // G1, 2026-12-17, the three stand-in things and the Counting Man's contact frame: art/tables.ts `REDO_ONLY`).
   it("keeps on disk every final the art tables name: each figure's poses and each panel", () => {
-    const redo = Object.keys(tables.cast ?? {}).filter((id) => id.startsWith("fallen_"));
     const named = [
-      ...Object.entries(tables.cast ?? {}).flatMap(([id, f]) => (redo.includes(id) ? [] : Object.keys(f.poses ?? {}).map((pose) => `char.${id}.${pose}`))),
+      ...Object.entries(tables.cast ?? {}).flatMap(([id, f]) => Object.keys(f.poses ?? {}).map((pose) => `char.${id}.${pose}`)).filter((n) => !REDO_ONLY.includes(n)),
       ...Object.keys(tables.panels ?? {}).map((id) => `panel.${id}`),
     ];
     expect(named.length).toBeGreaterThan(40);
     expect(named.filter((n) => !KEPT.includes(n))).toEqual([]);
-    for (const n of ["bg.cells.laundry", "bg.cells.nine", "char.drain_hands.idle", "char.thousand_eyes.attack", "char.office_guard.defeat", "panel.intro_2"]) expect(KEPT, n).toContain(n);
+    for (const n of ["bg.cells.laundry", "bg.cells.nine", "char.beast_hands.idle", "char.beast_eyes.attack", "char.beast_guard.defeat", "panel.intro_2"]) expect(KEPT, n).toContain(n);
   });
 
   it("draws the Beast as the art run's player and every thing of the pack by its art id or its content id", () => {
@@ -279,8 +279,8 @@ describe("the figures", () => {
       expect(s, key).toMatch(/d="M[^"]*[CQA]/);
     }
     expect(new Set(drawings.map(([, s]) => s)).size).toBe(drawings.length);
-    expect(art.standIn("enemy/rat_swarm")(STAND_IN_BOX)).toBe(art.standIn("enemy/rat_swarm")(STAND_IN_BOX));
-    expect(["office_chair", "rat_swarm", "hall_monitor", "drain_hands", "thousand_eyes"].map((id) => standInFamily(`enemy/${id}`))).toEqual(["chair", "rats", "monitor", "hands", "eyes"]);
+    expect(art.standIn("enemy/beast_rats")(STAND_IN_BOX)).toBe(art.standIn("enemy/beast_rats")(STAND_IN_BOX));
+    expect(["beast_chair", "beast_rats", "beast_monitor", "beast_hands", "beast_eyes"].map((id) => standInFamily(`enemy/${id}`))).toEqual(["chair", "rats", "monitor", "hands", "eyes"]);
   });
 
   it("sizes each thing beside the Beast as the style stood it, and a stand-in by its kind", () => {
@@ -378,7 +378,7 @@ describe("the drawings made in code", () => {
       const at = (who: string): number[] => [...drawn.matchAll(new RegExp(`data-who-painted="${who}" transform="translate\\(([\\d.]+) `, "g"))].map((m) => Number(m[1]) / w);
       expect(at("player").length).toBe(1);
       expect(at("player")[0]!).toBeLessThan(0.45);
-      const things = [...at("hall_moth"), ...at("drain_hands")];
+      const things = [...at("beast_moth"), ...at("beast_hands")];
       expect(things.length).toBe(CROWD.length);
       for (const x of things) expect(Math.abs(x - 0.83)).toBeLessThan(0.12);
     }
