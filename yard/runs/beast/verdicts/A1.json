@@ -3,12 +3,12 @@
   "ran": {
     "stage": "A1"
   },
-  "at": "2026-12-17T16:52:34.210Z",
+  "at": "2026-12-17T19:23:12.457Z",
   "machine": {
     "mechanicsHash": "06fe311fe2e3957d",
     "contentHash": "626606ad0ea005d8",
-    "commit": "2f527b1a07bd",
-    "load": 6.93
+    "commit": "ee545048bc74",
+    "load": 10.38
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
@@ -128,8 +128,8 @@
         "seeds": "10 a difficulty",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "2f527b1a07bd",
-        "load": 6.93
+        "commit": "ee545048bc74",
+        "load": 10.38
       },
       "faults": [],
       "evidence": "the act maps of 10 runs, 290 boards: 28 offer a harder way beside a plain one (34 offer one); 0 offer one way on and nothing else, which is fine (LN379)"
@@ -146,8 +146,8 @@
         "seeds": "1-500",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "2f527b1a07bd",
-        "load": 6.93
+        "commit": "ee545048bc74",
+        "load": 10.38
       },
       "faults": [],
       "evidence": "500 maps of 500 runs: 0 with faults of their own, 0 with a stop off the way to the last fight, 0 with a route of no real choice; each kind on the maps of fight 100%, hard 100%, odd 100%, stores 87%, rest 100%, shop 97%, open 100%, middle 100%, post 100% of runs (line 50%)"
@@ -163,8 +163,8 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "2f527b1a07bd",
-        "load": 6.93
+        "commit": "ee545048bc74",
+        "load": 10.38
       },
       "faults": [],
       "evidence": "the owner gave beast no number of its own; read 128 files under games/beast; each marked and pinned"
@@ -180,8 +180,8 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "2f527b1a07bd",
-        "load": 6.93
+        "commit": "ee545048bc74",
+        "load": 10.38
       },
       "faults": [],
       "evidence": "328 strings a player reads; none from the workshop"
@@ -195,8 +195,8 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "2f527b1a07bd",
-        "load": 6.93
+        "commit": "ee545048bc74",
+        "load": 10.38
       },
       "state": "pass",
       "examined": 25,
@@ -214,8 +214,8 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "2f527b1a07bd",
-        "load": 6.93
+        "commit": "ee545048bc74",
+        "load": 10.38
       },
       "faults": [],
       "entries": [
@@ -278,8 +278,8 @@
         "seeds": "1611 fights",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "2f527b1a07bd",
-        "load": 6.93
+        "commit": "ee545048bc74",
+        "load": 10.38
       },
       "faults": [],
       "entries": [
@@ -504,8 +504,8 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "2f527b1a07bd",
-        "load": 6.93
+        "commit": "ee545048bc74",
+        "load": 10.38
       },
       "faults": [],
       "evidence": "25731 pages: 54 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
@@ -521,8 +521,8 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "2f527b1a07bd",
-        "load": 6.93
+        "commit": "ee545048bc74",
+        "load": 10.38
       },
       "faults": [],
       "evidence": "25731 pages: 54 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 58998 claims read, 58998 held to the engine's step, 0 not, 0 unread"
@@ -538,8 +538,8 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "2f527b1a07bd",
-        "load": 6.93
+        "commit": "ee545048bc74",
+        "load": 10.38
       },
       "evidence": "6341 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 109 entries of docs/yard/beast/research: no hit"
     },
@@ -554,8 +554,8 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "2f527b1a07bd",
-        "load": 6.93
+        "commit": "ee545048bc74",
+        "load": 10.38
       },
       "entries": [
         {
@@ -593,11 +593,11 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "2f527b1a07bd",
-        "load": 6.93
+        "commit": "ee545048bc74",
+        "load": 10.38
       },
       "faults": [],
-      "evidence": "the beast client's typecheck and suite: green in 84.5 s at the merged head, which changes 25 of the game's rules files"
+      "evidence": "the beast client's typecheck and suite: green in 21 s at the merged head, which changes 25 of the game's rules files"
     },
     {
       "check": "run.stage-end",
@@ -610,19 +610,19 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "2f527b1a07bd",
-        "load": 6.93
+        "commit": "ee545048bc74",
+        "load": 10.38
       },
       "faults": [
         {
-          "code": "loop.over-budget",
+          "code": "loop.failed",
           "path": "pnpm game",
-          "message": "pnpm game ran past its budget of 228 s (120 s, scaled for the machine's load outside this stage) at the merged head and was stopped, read twice (L86)",
-          "row": "L86",
+          "message": "pnpm game failed at the merged head (exit 1): FAIL games/beast/art tests (6.7 s): Test Files 1 failed (1); Tests 2 failed | 19 passed (21); FAIL games/beast/art tests: art.test.ts failed under load and is not the stage's, run again alone (0.6 s): Test Files 1 failed (1); Tests 2 failed | 19 passed (21) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/beast/A1.pnpm-game.log)",
+          "row": null,
           "fix": null
         }
       ],
-      "evidence": "stage end failed: loop.over-budget"
+      "evidence": "stage end failed: loop.failed"
     }
   ],
   "refused": [],
