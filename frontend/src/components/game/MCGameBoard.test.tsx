@@ -385,7 +385,7 @@ describe('MCGameBoard targets', () => {
   it('cannot play a card with no legal target', () => {
     const onPlayCard = vi.fn();
     const refused = offer('play', { action_type: 'MC_PLAY_CARD', card_id: 'c-putrefy' }, 'No legal target for Putrefy');
-    renderBoard({ hand: [putrefy], legal: [refused], canPlayCard: () => false, onPlayCard });
+    renderBoard({ hand: [putrefy], legal: [refused], canPlayCard: () => true, onPlayCard });
 
     expect(handCard('Putrefy').closest('[draggable]')).toHaveAttribute('draggable', 'false');
     fireEvent.click(handCard('Putrefy'));
