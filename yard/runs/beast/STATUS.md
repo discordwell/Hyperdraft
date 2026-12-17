@@ -1,4 +1,4 @@
-# beast: waiting
+# beast: launches printed
 
 Play now: `pnpm yard play --game beast` serves the copy T7's end built at 94a0ef3ad29b, of 2026-12-17, 12 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
@@ -22,14 +22,14 @@ Lanes: gameplay held by A1, graphics held by G1, words free, harness not made ye
 | T5 | done, listed | 9 | look-fix |  |  | carried fights.safe-wait to A6, content.pool-seen-census to F3, players.growth-use to A6 | - Lane tree clean at b7bf2483c; no process left running. |
 | T7 | done, listed | 11 | premise |  |  | carried screen.glyphs to G2, screen.hand-veiled to G2, screen.installed-card-seen to G2, screen.words-at-rest-fight to G2, art.screens to G1 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | done, passed | 1 | first |  |  |  |  |
-| A1 | gating | 1 | first | 3.1 h | its gate's measures: a job makes them before its checks read them |  | - Report written: run/results/A1/r1/p0/verifier.md. Late notes read again at the end: no new rows (1 |
+| A1 | ready | 2 | fix |  |  |  | - Report written: run/results/A1/r1/p0/verifier.md. Late notes read again at the end: no new rows (1 |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |  |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
-| G1 | running | 1 | first | 0.2 h |  |  | - Plan: packet copy into yard/games/beast/style; tables keyed by content ids with the kept pictures  |
+| G1 | running | 1 | first | 0.2 h |  |  | - Places kept drawn in code (drawn.place): dropping it asks the packet for a stage line and a backgr |
 | G2 | pending | 1 | first |  | needs G1, A1 |  |  |
 | G3 | pending | 1 | first |  | needs G1, A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |
@@ -46,14 +46,10 @@ Lanes: gameplay held by A1, graphics held by G1, words free, harness not made ye
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
-## Measures running
-
-- A1's gate's measures (round 1) (process 21887, since 2026-12-17T14:38:34.644Z; its log jobs/A1/r1/gate/53706899b173.log)
-  job:A1: 1 of 1 chunks done; finished
-
 ## Measured gates
 
 - T5 measured round 9 changed only (player-cause: 1 made, 0 stood; strength: 53 made, 0 stood; strength-tiers: 53 made, 0 stood; census: 124 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 4 made, 0 stood; fight-ends: 1 made, 0 stood)
+- A1 measured round 1 in full (fight-ends: 1 made, 0 stood)
 
 ## Carried, open: what a stage passed with, and the step backs the runner did not take
 

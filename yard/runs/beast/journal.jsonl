@@ -1541,3 +1541,20 @@
 {"at":"2026-12-17T14:26:46.739Z","key":"started|G1|r1|p0|wf_d52a3aae-b7f","event":"started","stage":"G1","round":1,"part":0,"work":"art-batch","run":"wf_d52a3aae-b7f"}
 {"at":"2026-12-17T14:38:34.644Z","key":"measures-recorded|A1|r1|53706899b173|1","event":"gate","stage":"A1","round":1,"why":"the reading of fights that cannot end lacks runs people and lookers played that the game's folders hold now","then":"its job makes that reading again and keeps its other measures"}
 {"at":"2026-12-17T14:38:34.644Z","key":"measures|A1|r1|53706899b173|2","event":"gate","stage":"A1","round":1,"pid":21887,"measures":["fight-ends"],"asked":"full","then":"its checks run once the job's process is gone"}
+{"at":"2026-12-17T14:39:41.219Z","key":"measured|A1|r1|fight-ends","event":"gate","stage":"A1","round":1,"lab":"fight-ends","asked":"full","made":"full","remade":1,"stood":0,"said":"its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given","why":"its first full measure"}
+{"at":"2026-12-17T14:39:41.219Z","key":"load|A1|r1","event":"load","stage":"A1","round":1,"load":46.46}
+{"at":"2026-12-17T14:39:41.219Z","key":"cell|A1|r1|content.board-ways","event":"cell","stage":"A1","round":1,"check":"content.board-ways","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T14:39:41.219Z","key":"cell|A1|r1|content.map-made","event":"cell","stage":"A1","round":1,"check":"content.map-made","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T14:39:41.219Z","key":"cell|A1|r1|content.owner-numbers","event":"cell","stage":"A1","round":1,"check":"content.owner-numbers","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T14:39:41.219Z","key":"cell|A1|r1|engine.player-text-words","event":"cell","stage":"A1","round":1,"check":"engine.player-text-words","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T14:39:41.219Z","key":"cell|A1|r1|engine.promise-examples","event":"cell","stage":"A1","round":1,"check":"engine.promise-examples","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T14:39:41.219Z","key":"cell|A1|r1|engine.text-from-data","event":"cell","stage":"A1","round":1,"check":"engine.text-from-data","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T14:39:41.219Z","key":"cell|A1|r1|fights.every-fight-ends","event":"cell","stage":"A1","round":1,"check":"fights.every-fight-ends","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T14:39:41.219Z","key":"cell|A1|r1|page.every-card-renders","event":"cell","stage":"A1","round":1,"check":"page.every-card-renders","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T14:39:41.219Z","key":"cell|A1|r1|page.says-true","event":"cell","stage":"A1","round":1,"check":"page.says-true","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T14:39:41.219Z","key":"cell|A1|r1|research.entries-list","event":"cell","stage":"A1","round":1,"check":"research.entries-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-17T14:39:41.219Z","key":"cell|A1|r1|research.names-list","event":"cell","stage":"A1","round":1,"check":"research.names-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-17T14:39:41.219Z","key":"cell|A1|r1|run.stage-end","event":"cell","stage":"A1","round":1,"check":"run.stage-end","cls":"gate","state":"fail","then":"No merge. The faults go to a fix round."}
+{"at":"2026-12-17T14:39:41.219Z","key":"gate|A1|r1","event":"gate","stage":"A1","round":1,"blocking":["run.stage-end"],"bands":[],"frozen":[],"verdicts":"verdicts/A1.json"}
+{"at":"2026-12-17T14:39:41.219Z","key":"round|A1|r2","event":"round","stage":"A1","round":2,"role":"fix","why":"the gate failed: run.stage-end (fail: the beast client's typecheck and suite ran past 126 s at the merged head and were stopped)"}
+{"at":"2026-12-17T14:39:41.219Z","key":"ready|A1|r2|p0","event":"ready","stage":"A1","round":2,"part":0,"work":"build","role":"fix"}

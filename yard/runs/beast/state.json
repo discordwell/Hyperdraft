@@ -693,25 +693,25 @@
       }
     },
     "A1": {
-      "status": "gating",
-      "round": 1,
+      "status": "ready",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "fix",
+      "why": "the gate failed: run.stage-end (fail: the beast client's typecheck and suite ran past 126 s at the merged head and were stopped)",
       "work": [
         "build"
       ],
-      "run": "wf_0c0e62d6-24a",
-      "started": "2026-12-17T11:30:42.618Z",
-      "progress": "2026-12-17T14:24:43.953Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-17T14:39:41.219Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -720,15 +720,35 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-17T11:30:42.618Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
         "advisories": []
-      }
+      },
+      "measured": {
+        "full": 1,
+        "reads": [
+          {
+            "round": 1,
+            "asked": "full",
+            "told": [
+              {
+                "lab": "fight-ends",
+                "mode": "full",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          }
+        ]
+      },
+      "follow": null
     },
     "A2": {
       "status": "pending",
