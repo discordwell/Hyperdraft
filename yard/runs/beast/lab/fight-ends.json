@@ -1,12 +1,13 @@
 {
  "tool": "fight-ends",
  "game": "beast",
- "arm": "game=beast p4 probes=true,distinct=true policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
+ "arm": "game=beast p4 probes=true,distinct=true,maxSteps=50000 policy=prior lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
  "player": {
   "bot": "p4",
   "t2": {
    "probes": true,
-   "distinct": true
+   "distinct": true,
+   "maxSteps": 50000
   },
   "policy": "prior",
   "lookahead": {
@@ -25,6 +26,7 @@
   "t2": {
    "probes": true,
    "distinct": true,
+   "maxSteps": 250000,
    "beam": 50,
    "maxNodes": 600
   },
@@ -41,10 +43,10 @@
   }
  },
  "width": 5,
- "fights": 1521,
+ "fights": 1611,
  "fence": {
   "from": "ordinary",
-  "fights": 1199,
+  "fights": 1259,
   "q1": 2,
   "median": 2,
   "q3": 2,
@@ -53,100 +55,28 @@
  },
  "long": [
   {
-   "seed": 1000094,
+   "seed": 1000290,
    "fight": 8,
    "case": "beast_boss",
    "name": "The Counting Man",
    "tier": "boss",
    "act": 1,
    "player": {
-    "turns": 9,
-    "end": "lost",
-    "hpLost": 62,
-    "foeHpLost": 73
-   },
-   "wider": {
-    "turns": 9,
-    "end": "lost",
-    "hpLost": 62,
-    "foeHpLost": 73
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000094) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was lost in 9 turns, and a player 5 times as wide was lost in 9 turns"
-  },
-  {
-   "seed": 1000332,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 9,
-    "end": "lost",
-    "hpLost": 70,
-    "foeHpLost": 82
-   },
-   "wider": {
-    "turns": 9,
-    "end": "lost",
-    "hpLost": 70,
-    "foeHpLost": 82
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000332) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was lost in 9 turns, and a player 5 times as wide was lost in 9 turns"
-  },
-  {
-   "seed": 1000521,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
     "turns": 8,
     "end": "won",
-    "hpLost": 37,
+    "hpLost": 59,
     "foeHpLost": 91
    },
    "wider": {
     "turns": 8,
-    "end": "won",
-    "hpLost": 37,
-    "foeHpLost": 91
+    "end": "lost",
+    "hpLost": 67,
+    "foeHpLost": 79
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000521) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
-  },
-  {
-   "seed": 1000941,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 8,
-    "end": "lost",
-    "hpLost": 62,
-    "foeHpLost": 75
-   },
-   "wider": {
-    "turns": 8,
-    "end": "lost",
-    "hpLost": 62,
-    "foeHpLost": 75
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000941) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was lost in 8 turns, and a player 5 times as wide was lost in 8 turns"
+   "says": "The Counting Man (act 1, seed 1000290) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was lost in 8 turns"
   },
   {
    "seed": 1001053,
@@ -173,6 +103,78 @@
    "says": "The Counting Man (act 1, seed 1001053) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
   },
   {
+   "seed": 1001340,
+   "fight": 8,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 40,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 40,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1001340) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1001347,
+   "fight": 7,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 18,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 8,
+    "end": "won",
+    "hpLost": 18,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1001347) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns"
+  },
+  {
+   "seed": 1000038,
+   "fight": 7,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 34,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 34,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1000038) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
    "seed": 1000122,
    "fight": 7,
    "case": "beast_boss",
@@ -182,13 +184,13 @@
    "player": {
     "turns": 7,
     "end": "won",
-    "hpLost": 37,
+    "hpLost": 45,
     "foeHpLost": 91
    },
    "wider": {
     "turns": 7,
     "end": "won",
-    "hpLost": 37,
+    "hpLost": 45,
     "foeHpLost": 91
    },
    "why": [],
@@ -197,31 +199,7 @@
    "says": "The Counting Man (act 1, seed 1000122) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
   },
   {
-   "seed": 1000185,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 36,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 36,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000185) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
-  },
-  {
-   "seed": 1000248,
+   "seed": 1000178,
    "fight": 7,
    "case": "beast_boss",
    "name": "The Counting Man",
@@ -230,13 +208,37 @@
    "player": {
     "turns": 7,
     "end": "won",
-    "hpLost": 26,
+    "hpLost": 37,
     "foeHpLost": 91
    },
    "wider": {
     "turns": 7,
     "end": "won",
-    "hpLost": 26,
+    "hpLost": 37,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1000178) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000248,
+   "fight": 9,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 29,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 29,
     "foeHpLost": 91
    },
    "why": [],
@@ -245,31 +247,7 @@
    "says": "The Counting Man (act 1, seed 1000248) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
   },
   {
-   "seed": 1000472,
-   "fight": 8,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 21,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 24,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000472) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
-  },
-  {
-   "seed": 1000605,
+   "seed": 1000304,
    "fight": 7,
    "case": "beast_boss",
    "name": "The Counting Man",
@@ -278,13 +256,61 @@
    "player": {
     "turns": 7,
     "end": "won",
-    "hpLost": 22,
+    "hpLost": 43,
     "foeHpLost": 91
    },
    "wider": {
     "turns": 7,
     "end": "won",
-    "hpLost": 22,
+    "hpLost": 43,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1000304) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000521,
+   "fight": 9,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "lost",
+    "hpLost": 38,
+    "foeHpLost": 57
+   },
+   "wider": {
+    "turns": 7,
+    "end": "lost",
+    "hpLost": 38,
+    "foeHpLost": 57
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1000521) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was lost in 7 turns, and a player 5 times as wide was lost in 7 turns"
+  },
+  {
+   "seed": 1000605,
+   "fight": 9,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 23,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 23,
     "foeHpLost": 91
    },
    "why": [],
@@ -293,55 +319,7 @@
    "says": "The Counting Man (act 1, seed 1000605) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
   },
   {
-   "seed": 1000892,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 23,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 23,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000892) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
-  },
-  {
-   "seed": 1000990,
-   "fight": 5,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 7,
-    "end": "won",
-    "hpLost": 19,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 0,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000990) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000997,
+   "seed": 1000682,
    "fight": 8,
    "case": "beast_boss",
    "name": "The Counting Man",
@@ -350,19 +328,91 @@
    "player": {
     "turns": 7,
     "end": "won",
-    "hpLost": 20,
+    "hpLost": 42,
     "foeHpLost": 91
    },
    "wider": {
     "turns": 7,
     "end": "won",
-    "hpLost": 20,
+    "hpLost": 42,
     "foeHpLost": 91
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000997) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+   "says": "The Counting Man (act 1, seed 1000682) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000759,
+   "fight": 6,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 30,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 30,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1000759) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000906,
+   "fight": 8,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 30,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 30,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1000906) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1000941,
+   "fight": 8,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "lost",
+    "hpLost": 66,
+    "foeHpLost": 71
+   },
+   "wider": {
+    "turns": 7,
+    "end": "lost",
+    "hpLost": 66,
+    "foeHpLost": 71
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1000941) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was lost in 7 turns, and a player 5 times as wide was lost in 7 turns"
   },
   {
    "seed": 1001116,
@@ -389,6 +439,54 @@
    "says": "The Counting Man (act 1, seed 1001116) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was lost in 7 turns, and a player 5 times as wide was lost in 7 turns"
   },
   {
+   "seed": 1001123,
+   "fight": 7,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 42,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 42,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1001123) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
+   "seed": 1001179,
+   "fight": 8,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 33,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 7,
+    "end": "won",
+    "hpLost": 33,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1001179) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  },
+  {
    "seed": 1001200,
    "fight": 8,
    "case": "beast_boss",
@@ -413,8 +511,8 @@
    "says": "The Counting Man (act 1, seed 1001200) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
   },
   {
-   "seed": 1001347,
-   "fight": 7,
+   "seed": 1001277,
+   "fight": 9,
    "case": "beast_boss",
    "name": "The Counting Man",
    "tier": "boss",
@@ -422,19 +520,19 @@
    "player": {
     "turns": 7,
     "end": "won",
-    "hpLost": 18,
+    "hpLost": 38,
     "foeHpLost": 91
    },
    "wider": {
     "turns": 7,
     "end": "won",
-    "hpLost": 18,
+    "hpLost": 38,
     "foeHpLost": 91
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001347) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+   "says": "The Counting Man (act 1, seed 1001277) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
   },
   {
    "seed": 1001361,
@@ -461,8 +559,8 @@
    "says": "The Counting Man (act 1, seed 1001361) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
   },
   {
-   "seed": 1000010,
-   "fight": 6,
+   "seed": 1000199,
+   "fight": 8,
    "case": "beast_boss",
    "name": "The Counting Man",
    "tier": "boss",
@@ -470,91 +568,19 @@
    "player": {
     "turns": 6,
     "end": "won",
-    "hpLost": 14,
+    "hpLost": 38,
     "foeHpLost": 91
    },
    "wider": {
     "turns": 6,
     "end": "won",
-    "hpLost": 14,
+    "hpLost": 38,
     "foeHpLost": 91
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000010) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000178,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 14,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 14,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000178) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000192,
-   "fight": 6,
-   "case": "beast_cell_nine",
-   "name": "Cell Nine",
-   "tier": "normal",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 6,
-    "foeHpLost": 57
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 6,
-    "foeHpLost": 57
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "Cell Nine (act 1, seed 1000192) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000276,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 35,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 35,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000276) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+   "says": "The Counting Man (act 1, seed 1000199) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
   },
   {
    "seed": 1000297,
@@ -566,13 +592,13 @@
    "player": {
     "turns": 6,
     "end": "won",
-    "hpLost": 33,
+    "hpLost": 31,
     "foeHpLost": 91
    },
    "wider": {
     "turns": 6,
     "end": "won",
-    "hpLost": 33,
+    "hpLost": 31,
     "foeHpLost": 91
    },
    "why": [],
@@ -581,32 +607,32 @@
    "says": "The Counting Man (act 1, seed 1000297) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
   },
   {
-   "seed": 1000304,
-   "fight": 6,
+   "seed": 1000353,
+   "fight": 8,
    "case": "beast_boss",
    "name": "The Counting Man",
    "tier": "boss",
    "act": 1,
    "player": {
     "turns": 6,
-    "end": "won",
-    "hpLost": 37,
-    "foeHpLost": 91
+    "end": "lost",
+    "hpLost": 32,
+    "foeHpLost": 90
    },
    "wider": {
     "turns": 6,
-    "end": "won",
-    "hpLost": 37,
-    "foeHpLost": 91
+    "end": "lost",
+    "hpLost": 32,
+    "foeHpLost": 90
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000304) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+   "says": "The Counting Man (act 1, seed 1000353) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was lost in 6 turns, and a player 5 times as wide was lost in 6 turns"
   },
   {
-   "seed": 1000311,
-   "fight": 6,
+   "seed": 1000367,
+   "fight": 8,
    "case": "beast_boss",
    "name": "The Counting Man",
    "tier": "boss",
@@ -614,19 +640,19 @@
    "player": {
     "turns": 6,
     "end": "won",
-    "hpLost": 6,
+    "hpLost": 25,
     "foeHpLost": 91
    },
    "wider": {
     "turns": 6,
     "end": "won",
-    "hpLost": 6,
+    "hpLost": 25,
     "foeHpLost": 91
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000311) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+   "says": "The Counting Man (act 1, seed 1000367) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
   },
   {
    "seed": 1000374,
@@ -654,7 +680,7 @@
   },
   {
    "seed": 1000423,
-   "fight": 6,
+   "fight": 7,
    "case": "beast_boss",
    "name": "The Counting Man",
    "tier": "boss",
@@ -662,19 +688,91 @@
    "player": {
     "turns": 6,
     "end": "won",
-    "hpLost": 21,
+    "hpLost": 23,
     "foeHpLost": 91
    },
    "wider": {
     "turns": 6,
     "end": "won",
-    "hpLost": 21,
+    "hpLost": 23,
     "foeHpLost": 91
    },
    "why": [],
    "board": "",
    "fault": "slow",
    "says": "The Counting Man (act 1, seed 1000423) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+  },
+  {
+   "seed": 1000430,
+   "fight": 9,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 18,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 18,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1000430) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+  },
+  {
+   "seed": 1000472,
+   "fight": 8,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 33,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 22,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1000472) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+  },
+  {
+   "seed": 1000479,
+   "fight": 7,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 40,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 40,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1000479) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
   },
   {
    "seed": 1000528,
@@ -686,13 +784,13 @@
    "player": {
     "turns": 6,
     "end": "won",
-    "hpLost": 24,
+    "hpLost": 32,
     "foeHpLost": 91
    },
    "wider": {
     "turns": 6,
     "end": "won",
-    "hpLost": 24,
+    "hpLost": 32,
     "foeHpLost": 91
    },
    "why": [],
@@ -701,31 +799,7 @@
    "says": "The Counting Man (act 1, seed 1000528) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
   },
   {
-   "seed": 1000563,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "lost",
-    "hpLost": 32,
-    "foeHpLost": 82
-   },
-   "wider": {
-    "turns": 6,
-    "end": "lost",
-    "hpLost": 32,
-    "foeHpLost": 82
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000563) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was lost in 6 turns, and a player 5 times as wide was lost in 6 turns"
-  },
-  {
-   "seed": 1000654,
+   "seed": 1000535,
    "fight": 8,
    "case": "beast_boss",
    "name": "The Counting Man",
@@ -746,82 +820,10 @@
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000654) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+   "says": "The Counting Man (act 1, seed 1000535) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
   },
   {
-   "seed": 1000689,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 22,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 22,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000689) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000759,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 27,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 27,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000759) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000794,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 23,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 23,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000794) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000808,
+   "seed": 1000584,
    "fight": 5,
    "case": "beast_boss",
    "name": "The Counting Man",
@@ -830,13 +832,157 @@
    "player": {
     "turns": 6,
     "end": "won",
-    "hpLost": 23,
+    "hpLost": 48,
     "foeHpLost": 91
    },
    "wider": {
     "turns": 6,
     "end": "won",
-    "hpLost": 23,
+    "hpLost": 38,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1000584) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+  },
+  {
+   "seed": 1000626,
+   "fight": 7,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 20,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 20,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1000626) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+  },
+  {
+   "seed": 1000654,
+   "fight": 7,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 22,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 22,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1000654) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+  },
+  {
+   "seed": 1000689,
+   "fight": 7,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 38,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 38,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1000689) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+  },
+  {
+   "seed": 1000710,
+   "fight": 6,
+   "case": "beast_monitor",
+   "name": "The Hall Monitor",
+   "tier": "elite",
+   "act": 1,
+   "player": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 29,
+    "foeHpLost": 52
+   },
+   "wider": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 29,
+    "foeHpLost": 52
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Hall Monitor (act 1, seed 1000710) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+  },
+  {
+   "seed": 1000745,
+   "fight": 8,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 21,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 21,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1000745) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+  },
+  {
+   "seed": 1000808,
+   "fight": 6,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 28,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 28,
     "foeHpLost": 91
    },
    "why": [],
@@ -870,30 +1016,6 @@
   },
   {
    "seed": 1000878,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 27,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 27,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000878) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000885,
    "fight": 8,
    "case": "beast_boss",
    "name": "The Counting Man",
@@ -902,67 +1024,19 @@
    "player": {
     "turns": 6,
     "end": "won",
-    "hpLost": 36,
+    "hpLost": 31,
     "foeHpLost": 91
    },
    "wider": {
     "turns": 6,
     "end": "won",
-    "hpLost": 32,
+    "hpLost": 31,
     "foeHpLost": 91
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000885) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000906,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 30,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 30,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000906) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000955,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 36,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 36,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1000955) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+   "says": "The Counting Man (act 1, seed 1000878) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
   },
   {
    "seed": 1000969,
@@ -974,13 +1048,13 @@
    "player": {
     "turns": 6,
     "end": "won",
-    "hpLost": 5,
+    "hpLost": 8,
     "foeHpLost": 91
    },
    "wider": {
     "turns": 6,
     "end": "won",
-    "hpLost": 5,
+    "hpLost": 8,
     "foeHpLost": 91
    },
    "why": [],
@@ -989,8 +1063,8 @@
    "says": "The Counting Man (act 1, seed 1000969) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
   },
   {
-   "seed": 1001060,
-   "fight": 7,
+   "seed": 1001032,
+   "fight": 6,
    "case": "beast_boss",
    "name": "The Counting Man",
    "tier": "boss",
@@ -998,19 +1072,19 @@
    "player": {
     "turns": 6,
     "end": "won",
-    "hpLost": 33,
+    "hpLost": 35,
     "foeHpLost": 91
    },
    "wider": {
     "turns": 6,
     "end": "won",
-    "hpLost": 33,
+    "hpLost": 35,
     "foeHpLost": 91
    },
    "why": [],
    "board": "",
    "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001060) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+   "says": "The Counting Man (act 1, seed 1001032) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
   },
   {
    "seed": 1001081,
@@ -1022,13 +1096,13 @@
    "player": {
     "turns": 6,
     "end": "won",
-    "hpLost": 16,
+    "hpLost": 37,
     "foeHpLost": 91
    },
    "wider": {
     "turns": 6,
     "end": "won",
-    "hpLost": 16,
+    "hpLost": 37,
     "foeHpLost": 91
    },
    "why": [],
@@ -1037,32 +1111,8 @@
    "says": "The Counting Man (act 1, seed 1001081) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
   },
   {
-   "seed": 1001130,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 13,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 13,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001130) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
    "seed": 1001144,
-   "fight": 8,
+   "fight": 7,
    "case": "beast_boss",
    "name": "The Counting Man",
    "tier": "boss",
@@ -1070,13 +1120,13 @@
    "player": {
     "turns": 6,
     "end": "won",
-    "hpLost": 33,
+    "hpLost": 20,
     "foeHpLost": 91
    },
    "wider": {
     "turns": 6,
     "end": "won",
-    "hpLost": 33,
+    "hpLost": 20,
     "foeHpLost": 91
    },
    "why": [],
@@ -1085,56 +1135,8 @@
    "says": "The Counting Man (act 1, seed 1001144) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
   },
   {
-   "seed": 1001179,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 22,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 22,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001179) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1001186,
-   "fight": 6,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 32,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 28,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001186) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
    "seed": 1001256,
-   "fight": 7,
+   "fight": 8,
    "case": "beast_boss",
    "name": "The Counting Man",
    "tier": "boss",
@@ -1142,13 +1144,13 @@
    "player": {
     "turns": 6,
     "end": "won",
-    "hpLost": 24,
+    "hpLost": 30,
     "foeHpLost": 91
    },
    "wider": {
     "turns": 6,
     "end": "won",
-    "hpLost": 24,
+    "hpLost": 30,
     "foeHpLost": 91
    },
    "why": [],
@@ -1157,79 +1159,7 @@
    "says": "The Counting Man (act 1, seed 1001256) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
   },
   {
-   "seed": 1001284,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "lost",
-    "hpLost": 32,
-    "foeHpLost": 89
-   },
-   "wider": {
-    "turns": 6,
-    "end": "lost",
-    "hpLost": 32,
-    "foeHpLost": 89
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001284) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was lost in 6 turns, and a player 5 times as wide was lost in 6 turns"
-  },
-  {
-   "seed": 1001375,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 35,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 35,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001375) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1001389,
-   "fight": 7,
-   "case": "beast_boss",
-   "name": "The Counting Man",
-   "tier": "boss",
-   "act": 1,
-   "player": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 12,
-    "foeHpLost": 91
-   },
-   "wider": {
-    "turns": 6,
-    "end": "won",
-    "hpLost": 12,
-    "foeHpLost": 91
-   },
-   "why": [],
-   "board": "",
-   "fault": "slow",
-   "says": "The Counting Man (act 1, seed 1001389) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
-  },
-  {
-   "seed": 1000395,
+   "seed": 1001312,
    "fight": 6,
    "case": "beast_boss",
    "name": "The Counting Man",
@@ -1237,34 +1167,58 @@
    "act": 1,
    "player": {
     "turns": 6,
-    "end": "lost",
-    "hpLost": 44,
-    "foeHpLost": 89
+    "end": "won",
+    "hpLost": 39,
+    "foeHpLost": 91
    },
    "wider": {
-    "turns": 4,
+    "turns": 6,
     "end": "won",
-    "hpLost": 42,
+    "hpLost": 39,
+    "foeHpLost": 91
+   },
+   "why": [],
+   "board": "",
+   "fault": "slow",
+   "says": "The Counting Man (act 1, seed 1001312) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 6 turns, and a player 5 times as wide was won in 6 turns"
+  },
+  {
+   "seed": 1001193,
+   "fight": 8,
+   "case": "beast_boss",
+   "name": "The Counting Man",
+   "tier": "boss",
+   "act": 1,
+   "player": {
+    "turns": 6,
+    "end": "won",
+    "hpLost": 30,
+    "foeHpLost": 91
+   },
+   "wider": {
+    "turns": 5,
+    "end": "won",
+    "hpLost": 34,
     "foeHpLost": 91
    },
    "why": [],
    "board": "",
    "fault": "player",
-   "says": "The Counting Man (act 1, seed 1000395) ran 6 turns for the strongest player (lost in 6 turns); a player 5 times as wide was won in 4 turns, so the player dawdles"
+   "says": "The Counting Man (act 1, seed 1001193) ran 6 turns for the strongest player (won in 6 turns); a player 5 times as wide was won in 5 turns, so the player dawdles"
   }
  ],
  "verdict": "slow",
  "reasons": [
-  "The Counting Man (act 1, seed 1000094) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was lost in 9 turns, and a player 5 times as wide was lost in 9 turns",
-  "The Counting Man (act 1, seed 1000332) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was lost in 9 turns, and a player 5 times as wide was lost in 9 turns",
-  "The Counting Man (act 1, seed 1000521) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns",
-  "The Counting Man (act 1, seed 1000941) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was lost in 8 turns, and a player 5 times as wide was lost in 8 turns",
+  "The Counting Man (act 1, seed 1000290) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was lost in 8 turns",
   "The Counting Man (act 1, seed 1001053) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns",
+  "The Counting Man (act 1, seed 1001340) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns",
+  "The Counting Man (act 1, seed 1001347) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 8 turns, and a player 5 times as wide was won in 8 turns",
+  "The Counting Man (act 1, seed 1000038) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns",
   "The Counting Man (act 1, seed 1000122) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns",
-  "The Counting Man (act 1, seed 1000185) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns",
+  "The Counting Man (act 1, seed 1000178) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns",
   "The Counting Man (act 1, seed 1000248) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns",
-  "The Counting Man (act 1, seed 1000472) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns",
-  "The Counting Man (act 1, seed 1000605) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns"
+  "The Counting Man (act 1, seed 1000304) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was won in 7 turns, and a player 5 times as wide was won in 7 turns",
+  "The Counting Man (act 1, seed 1000521) ends far beyond the game's ordinary fights, which end by turn 5: the strongest player was lost in 7 turns, and a player 5 times as wide was lost in 7 turns"
  ],
  "recorded": {
   "runs": [
@@ -1278,7 +1232,7 @@
    },
    {
     "run": "the walk run-hard-1001487 (results/T5/r2/p0/looker-screen.md), by the expert",
-    "fights": 5
+    "fights": 9
    },
    {
     "run": "the walk run-hard-1001515 (results/T5/r3/p0/looker-screen.md), by the expert",
@@ -1335,12 +1289,37 @@
     "fault": "slow",
     "says": "the walk run-hard-1001410 (results/T5/r2/p0/looker-screen.md), by the expert: The Counting Man (act 1, seed 1001410) ends far beyond the game's ordinary fights, which end by turn 5: the run's own player was won in 7 turns, and a player 5 times as wide was won in 7 turns",
     "run": "the walk run-hard-1001410 (results/T5/r2/p0/looker-screen.md), by the expert"
+   },
+   {
+    "seed": 1001487,
+    "fight": 8,
+    "case": "beast_boss",
+    "name": "The Counting Man",
+    "tier": "boss",
+    "act": 1,
+    "player": {
+     "turns": 6,
+     "end": "lost",
+     "hpLost": 31,
+     "foeHpLost": 73
+    },
+    "wider": {
+     "turns": 6,
+     "end": "lost",
+     "hpLost": 31,
+     "foeHpLost": 77
+    },
+    "why": [],
+    "board": "",
+    "fault": "slow",
+    "says": "the walk run-hard-1001487 (results/T5/r2/p0/looker-screen.md), by the expert: The Counting Man (act 1, seed 1001487) ends far beyond the game's ordinary fights, which end by turn 5: the run's own player was lost in 6 turns, and a player 5 times as wide was lost in 6 turns",
+    "run": "the walk run-hard-1001487 (results/T5/r2/p0/looker-screen.md), by the expert"
    }
   ]
  },
  "first": {
   "runs": 30,
-  "fights": 216,
+  "fights": 217,
   "traps": [
    {
     "run": "the first-time player's run, seed 1000003",
@@ -1807,7 +1786,7 @@
     },
     "fault": "lost",
     "why": [],
-    "board": "Act 1, day 10 (hard). Health 3/70, prize money 21, 12 cells, the biggest of two things, deck 12, trophies: The Biscuit Tin, Mixed Bag\nThe Beast: “Cell Nine's open, and the walls are covered in tally marks, in rows of a hundred. It's been counting in here for years. I like it already.”\nRuth: “The Counting Man. Do not hide from it.”\nRuth: “I've been hiding behind you all night.”\nCell Nine, turn 1\nYou: Block 0\nEnemies:\n  Rat Swarm: nerve left 19/19, Block 0; intends Swarm 3x3\n  Drain Hands: nerve left 10/10, Block 0; intends Grab 3x2\n  Hall Moth: nerve left 8/8, Block 0; intends Batter 4\nCage the 3 standing to win the fight.\nIncoming: 19, 19 after Block\nCage: empty, 0 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Rat Swarm (class Euclid): Fright 0 of nerve 19; loose; in the cage it would push 7.\n  Drain Hands (class Euclid): Fright 0 of nerve 10; loose; in the cage it would push 4.\n  Hall Moth (class Safe): Fright 0 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Surprise! #4: Frighten a thing 5. Loud 1.\n  Lean on It #12: Gain 4 Block. Put up 4 bars. Quiet.\n  Duck #9: Gain 5 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Duck #8: Gain 5 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Put Up Bars #6: Put up 6 bars. Quiet.\nDraw pile: 7 (7 unseen). Discard: 0. Used up: 0.\nActions:\n  1. play Surprise! #4 -> Rat Swarm 1\n  2. play Surprise! #4 -> Drain Hands 2\n  3. play Surprise! #4 -> Hall Moth 3\n  4. play Lean on It #12\n  5. play Duck #9\n  6. play Duck #8\n  7. play Put Up Bars #6\n  8. End turn",
+    "board": "Act 1, day 10 (hard). Health 3/70, prize money 21, 12 cells, the biggest of two things, deck 12, trophies: The Biscuit Tin, Mixed Bag\nThe Beast: “Cell Nine's open, and the walls are covered in tally marks, in rows of a hundred. Whatever counted in here has gone, and rats and grey hands have moved in.”\nRuth: “This was the Counting Man's cell. Its page says, do not hide from it.”\nRuth: “I've been hiding behind you all night.”\nCell Nine, turn 1\nYou: Block 0\nEnemies:\n  Rat Swarm: nerve left 19/19, Block 0; intends Swarm 3x3\n  Drain Hands: nerve left 10/10, Block 0; intends Grab 3x2\n  Hall Moth: nerve left 8/8, Block 0; intends Batter 4\nCage the 3 standing to win the fight.\nIncoming: 19, 19 after Block\nCage: empty, 0 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Rat Swarm (class Euclid): Fright 0 of nerve 19; loose; in the cage it would push 7.\n  Drain Hands (class Euclid): Fright 0 of nerve 10; loose; in the cage it would push 4.\n  Hall Moth (class Safe): Fright 0 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Surprise! #4: Frighten a thing 5. Loud 1.\n  Lean on It #12: Gain 4 Block. Put up 4 bars. Quiet.\n  Duck #9: Gain 5 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Duck #8: Gain 5 Block. Calm the cage: everything in it falls back to its nerve. Quiet.\n  Put Up Bars #6: Put up 6 bars. Quiet.\nDraw pile: 7 (7 unseen). Discard: 0. Used up: 0.\nActions:\n  1. play Surprise! #4 -> Rat Swarm 1\n  2. play Surprise! #4 -> Drain Hands 2\n  3. play Surprise! #4 -> Hall Moth 3\n  4. play Lean on It #12\n  5. play Duck #9\n  6. play Duck #8\n  7. play Put Up Bars #6\n  8. End turn",
     "says": "Cell Nine in the first-time player's run, seed 1000129, its fight 134: from its turn 1 (the hero at 3 of the 3 health he began it with) the strongest player lost in 1 turns, and a player 5 times as wide lost in 1 turns; from the fight's start the strongest player lost in 1 turns, nothing repeating: a lost position"
    },
    {
@@ -1943,7 +1922,7 @@
    {
     "run": "the first-time player's run, seed 1000206",
     "seed": 1000206,
-    "fight": 215,
+    "fight": 216,
     "case": "beast_cell_nine",
     "name": "Cell Nine",
     "tier": "normal",
@@ -1952,26 +1931,26 @@
     "player": {
      "turns": 1,
      "end": "lost",
-     "hpLost": 9,
+     "hpLost": 5,
      "foeHpLost": 14
     },
     "wider": {
      "turns": 1,
      "end": "lost",
-     "hpLost": 9,
+     "hpLost": 5,
      "foeHpLost": 14
     },
     "fault": "lost",
     "why": [],
-    "board": "Act 1, day 10 (hard). Health 9/70, prize money 17, 13 cells, the biggest of two things, deck 13, trophies: The Biscuit Tin, The Bullhorn\nThe Beast: “Cell Nine's open, and the walls are covered in tally marks, in rows of a hundred. It's been counting in here for years. I like it already.”\nRuth: “The Counting Man. Do not hide from it.”\nRuth: “I've been hiding behind you all night.”\nCell Nine, turn 1\nYou: Block 0\nEnemies:\n  Rat Swarm: nerve left 19/19, Block 0; intends Swarm 3x3\n  Drain Hands: nerve left 10/10, Block 0; intends Grab 3x2\n  Hall Moth: nerve left 8/8, Block 0; intends Batter 4\nCage the 3 standing to win the fight.\nIncoming: 19, 19 after Block\nCage: empty, 0 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Rat Swarm (class Euclid): Fright 0 of nerve 19; loose; in the cage it would push 7.\n  Drain Hands (class Euclid): Fright 0 of nerve 10; loose; in the cage it would push 4.\n  Hall Moth (class Safe): Fright 0 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Surprise! #4: Frighten a thing 5. Loud 1.\n  Wait For It #12: Gain 2 Hype. Gain 4 Block. Quiet.\n  Put Up Bars #5: Put up 6 bars. Quiet.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\nDraw pile: 8 (8 unseen). Discard: 0. Used up: 0.\nActions:\n  1. play Surprise! #2 -> Rat Swarm 1\n  2. play Surprise! #2 -> Drain Hands 2\n  3. play Surprise! #2 -> Hall Moth 3\n  4. play Surprise! #4 -> Rat Swarm 1\n  5. play Surprise! #4 -> Drain Hands 2\n  6. play Surprise! #4 -> Hall Moth 3\n  7. play Wait For It #12\n  8. play Put Up Bars #5\n  9. play Hello, Everybody! #10\n  10. End turn",
-    "says": "Cell Nine in the first-time player's run, seed 1000206, its fight 216: from its turn 1 (the hero at 9 of the 9 health he began it with) the strongest player lost in 1 turns, and a player 5 times as wide lost in 1 turns; from the fight's start the strongest player lost in 1 turns, nothing repeating: a lost position"
+    "board": "Act 1, day 10 (hard). Health 5/70, prize money 48, 14 cells, the biggest of three things, deck 13, trophies: The Biscuit Tin\nThe Beast: “Cell Nine's open, and the walls are covered in tally marks, in rows of a hundred. Whatever counted in here has gone, and rats and grey hands have moved in.”\nRuth: “This was the Counting Man's cell. Its page says, do not hide from it.”\nRuth: “I've been hiding behind you all night.”\nCell Nine, turn 1\nYou: Block 0\nEnemies:\n  Rat Swarm: nerve left 19/19, Block 0; intends Swarm 3x3\n  Drain Hands: nerve left 10/10, Block 0; intends Grab 3x2\n  Hall Moth: nerve left 8/8, Block 0; intends Batter 4\nCage the 3 standing to win the fight.\nIncoming: 19, 19 after Block\nCage: empty, 0 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  Rat Swarm (class Euclid): Fright 0 of nerve 19; loose; in the cage it would push 7.\n  Drain Hands (class Euclid): Fright 0 of nerve 10; loose; in the cage it would push 4.\n  Hall Moth (class Safe): Fright 0 of nerve 8; loose; in the cage it would push 4.\nHand:\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Surprise! #4: Frighten a thing 5. Loud 1.\n  Wait For It #12: Gain 2 Hype. Gain 4 Block. Quiet.\n  Put Up Bars #5: Put up 6 bars. Quiet.\n  Hello, Everybody! #10: Frighten every loose thing 2. Loud 2.\nDraw pile: 8 (8 unseen). Discard: 0. Used up: 0.\nActions:\n  1. play Surprise! #2 -> Rat Swarm 1\n  2. play Surprise! #2 -> Drain Hands 2\n  3. play Surprise! #2 -> Hall Moth 3\n  4. play Surprise! #4 -> Rat Swarm 1\n  5. play Surprise! #4 -> Drain Hands 2\n  6. play Surprise! #4 -> Hall Moth 3\n  7. play Wait For It #12\n  8. play Put Up Bars #5\n  9. play Hello, Everybody! #10\n  10. End turn",
+    "says": "Cell Nine in the first-time player's run, seed 1000206, its fight 217: from its turn 1 (the hero at 5 of the 5 health he began it with) the strongest player lost in 1 turns, and a player 5 times as wide lost in 1 turns; from the fight's start the strongest player lost in 1 turns, nothing repeating: a lost position"
    }
   ]
  },
- "contentHash": "3a04fda60f285b64",
+ "contentHash": "626606ad0ea005d8",
  "making": {
   "version": 1,
-  "mode": "changed",
+  "mode": "full",
   "whyAll": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given",
   "made": [
    {
@@ -1987,8 +1966,8 @@
   ]
  },
  "code": {
-  "engineHash": "bb65e7cfdb8d698c",
-  "playerHash": "193a3df37ed52d01",
-  "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
+  "engineHash": "220221d85a0423a4",
+  "playerHash": "6dccd35ba6ddeac9",
+  "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }
