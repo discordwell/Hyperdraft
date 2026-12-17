@@ -134,7 +134,7 @@ export type ActKind = Act["do"];
  */
 export const SCALE_COUNTS = {
   heat: "your Heat",
-  heatAhead: "Heat the car ahead made this run",
+  heatAhead: "Heat the car ahead made this pass",
   repeats: "repeat fires",
   drawnPast: "cards drawn this turn past your hand",
   named: "cars a foe's intent names",
@@ -359,6 +359,12 @@ export type TrainTuning = {
   readonly ashPan: number;
   /** LN286: what a Pick-up's riders pay in scrip when the train is at its cap; whether the back car is taken (promise 23). */
   readonly pickUpAtCap: number;
+  /**
+   * Promise 22's Pick-ups until the chart's stops give them (A1; asks T2-scene-stop, T2-herd-count): a Pick-up as the
+   * fight that is the `after`th won in act `act` closes (T5 r1 finding 2: no Pick-up was reachable in play, so every
+   * played train kept three flatcars). A1 empties it once a stop picks up.
+   */
+  readonly pickUps: readonly { readonly act: number; readonly after: number }[];
   readonly backCar: "short" | "none";
 };
 

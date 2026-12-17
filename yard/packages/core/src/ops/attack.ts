@@ -34,9 +34,14 @@ export const attack: OpModule<"attack"> = {
   },
 };
 
-/** The hit's words from the game's modules, in brackets after its number: " (reaches past your walls)"; "" with none (T5 r1 finding F1). */
+/**
+ * The hit's words from the game's modules, in brackets after its number: " (reaches past your walls)"; "" with none
+ * (T5 r1 finding F1). On a fight's intent the modules are given the fight and the foe that hits (Mechanic.hitWords `at`).
+ */
 export function hitWordsText(tc: TextCtx, op: { readonly flags?: readonly string[] }): string {
-  const said = mechHitWords(tc.game, op.flags);
+  const actor = tc.combat === null ? null : actorOf(tc.combat.ctx);
+  const at = tc.combat !== null && actor?.unit === "enemy" ? { es: tc.combat.es, enemy: actor.uid } : undefined;
+  const said = mechHitWords(tc.game, op.flags, at);
   return said.length === 0 ? "" : ` (${said.join("; ")})`;
 }
 

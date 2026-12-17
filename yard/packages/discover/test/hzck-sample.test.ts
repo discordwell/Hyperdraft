@@ -37,16 +37,19 @@ describe("the paired sample", () => {
     const first = await census(null);
     const hash = contentParts(after(null)).hash;
     const card = (id: string) => /:card:k\d+$/.test(id);
-    // Each card arm's runs marked won, its pay as played; what every run meets marked changed on every arm.
+    // Each card arm's runs all marked the result it played least, its pay as played; what every run meets marked changed
+    // on every arm. Marked won alone, the plant moved nothing once the player won every run of the pack (T5 r3: the run
+    // policy stopped pricing a removal of Hard's junk, which never leaves, and rested where it had gone to the Fence).
+    const least = (runs: readonly { readonly result: string }[]): "won" | "lost" => (runs.filter((r) => r.result === "won").length * 2 >= runs.length ? "lost" : "won");
     const planted: Was = {
       engineHash: "e1",
       playerHash: "p1",
       contentHash: "an earlier content",
       seeds: { pool: "dev", from: 0, runs: RUNS },
       players,
-      arms: first.arms.map((a) => ({ ...a, rests: { ...a.rests!, base: "an earlier base" }, ...(card(a.arm.id) ? { runs: a.runs.map((r) => ({ ...r, result: "won" as const })) } : {}) })),
+      arms: first.arms.map((a) => ({ ...a, rests: { ...a.rests!, base: "an earlier base" }, ...(card(a.arm.id) ? { runs: a.runs.map((r) => ({ ...r, result: least(a.runs) })) } : {}) })),
     };
-    expect(first.arms.filter((a) => card(a.arm.id)).some((a) => a.runs.some((r) => r.result !== "won"))).toBe(true);
+    expect(first.arms.filter((a) => card(a.arm.id)).every((a) => a.runs.length > 0)).toBe(true);
     const again = await census(planted);
     const m = again.stand.making("arm");
     expect(m.sample).not.toBeNull();

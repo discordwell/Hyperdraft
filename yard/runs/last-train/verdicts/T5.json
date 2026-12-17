@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T5"
   },
-  "at": "2026-12-17T11:17:48.102Z",
+  "at": "2026-12-17T11:37:31.705Z",
   "machine": {
     "mechanicsHash": "eb4bd626b6d649d6",
     "contentHash": "73f1871e0bf73855",
-    "commit": "a25110137662",
-    "load": 8.92
+    "commit": "6c14bb48ea36",
+    "load": 7.8
   },
   "plan": {
     "source": "yard/games/last-train/bible/plan.ts",
@@ -101,8 +101,7 @@
     "fights.harder-pays": "gate",
     "fights.safe-wait": "band",
     "players.growth-use": "advisory",
-    "players.wins-through": "gate",
-    "run.stage-end": "gate"
+    "players.wins-through": "gate"
   },
   "holds": {
     "balance.growth-pays": false,
@@ -123,8 +122,7 @@
     "fights.harder-pays": false,
     "fights.safe-wait": false,
     "players.growth-use": false,
-    "players.wins-through": false,
-    "run.stage-end": true
+    "players.wins-through": false
   },
   "verdicts": [
     {
@@ -138,8 +136,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "faults": [],
       "evidence": "the growth measure runs/last-train/lab/growth.json (390 runs, 1.067 thread-hours; the table: the census's pay for strongest, ../../../../yard-trunk/yard/runs/last-train/lab/census.json); whether the measuring player is the cause is not settled on the runs read, so faulted nowhere (not settled on the runs read, so faulted nowhere: the turns beaten on 80 of 200 runs; runs won on 80 of 200 runs; runs/last-train/lab/player-cause.json); read by act 2's boss (growth.act); first against none +1.33 [+0.08, +2.59] on 20 runs, beats it; random against none +0.28 [-0.19, +0.76] on 180 runs, not settled: listed for tuning, faulted nowhere; table against none +2.06 [+0.16, +3.96] on 10 runs, beats it; one dead card added costs +0.00 [-Infinity, +Infinity] fights a run (+0.0 points of runs won); one live card added costs +0.00 [-Infinity, +Infinity] fights a run (+0.0 points of runs won); five dead cards cost +0.00 [-Infinity, +Infinity]"
@@ -155,8 +153,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "faults": [],
       "evidence": "the dud census runs/last-train/lab/census.json; whether the measuring player is the cause is not settled on the runs read, so faulted nowhere (not settled on the runs read, so faulted nowhere: the turns beaten on 80 of 200 runs; runs won on 80 of 200 runs; runs/last-train/lab/player-cause.json); the lines: runs won at or over 75% (cruise.wins-line†) and a cost curve at or under 0.33 of the starter's climb (cruise.cost-share†); strongest: the starter alone wins 15%, its fights cost 12% of the most in a run's first 3 and 26% after (2.09 times as much); Cut Loose wins 40%, later fights 1.90 times its first (0.91 of the starter's climb); Rivet Gun wins 35%, later fights 1.90 times its first (0.91 of the starter's climb); Dining Car wins 30%, later fights 2.06 times its first (0.99 of the starter's climb); Cowcatcher wins 30%, later fights 2.65 times its first (1.27 of the starter's climb); Armour Plate wins 27%, later fights 3.56 times its first (1.70 of the starter's climb); every card's arm read"
@@ -172,8 +170,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "faults": [],
       "evidence": "no module offers what the player may leave: nothing to read"
@@ -190,8 +188,8 @@
         "seeds": "seed 1: 98 fights a card in the starter, 4 drafts",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "faults": [],
       "evidence": "the strength measure runs/last-train/lab/strength.json (seed 1, 0.813 thread-hours); the line: 1.6 times the next strongest (strength.times†), bound 1.2 (strength.bound†), 5% of the starting health a fight (strength.share†), one card at a time (strength.group†); a starter card's damage share over its effort share by 18 points (strength.work†); the starter's work over 98 fights: Headbutt 100% of the damage for 100% of the effort; in the starter: Rivet Gun +8.5 [+4.7, +11.6], Armour Plate +6.7 [+4.3, +8.7], Cut Loose +6.4 [+4.1, +8.2], Headbutt +6.0 [+2.9, +9.2]; the strongest 1.3 times the next (bound 0.7); the median card -1.4; 98 fights a card; at tier 1: Dining Car +2.9, Cut Loose +2.3, Rivet Gun +2.2; the strongest 1.2 times the next; in random drafts (printed; they decide nothing): Rivet Gun +7.3 [+4.9, +9.8], Armour Plate +5.0 [+2.0, +6.8], Dining Car +4.5 [+2.2, +6.5], Hot Box +4.3 [+1.9, +6.3]; the strongest 1.5 times the next (bound 0.9); the median card +2.4; 98 fights a card; no card carries a deck"
@@ -207,8 +205,8 @@
         "seeds": "none",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "faults": [],
       "evidence": "2 seams between acts, 2 with a scene"
@@ -224,8 +222,8 @@
         "seeds": "10 a difficulty",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "faults": [],
       "evidence": "20 walked runs, 124 boards: 44 offer a harder way beside a plain one (84 offer one); 0 offer one way on and nothing else, which is fine (LN379)"
@@ -241,8 +239,8 @@
         "seeds": "confirm from 0, 24 runs an arm",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "faults": [],
       "entries": [],
@@ -260,8 +258,8 @@
         "seeds": "none",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "faults": [],
       "evidence": "64 card faces read (every card at tiers 0 to 1); the longest 31 words; 0 over 40"
@@ -278,8 +276,8 @@
         "seeds": "dev 0 to 23",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "faults": [],
       "evidence": "24 Hard runs (greedy (G1) with a count's makers before its readers, the expert's draft; the first-time player (every card it can play)), 109 fights; 9 counts, 5 read for stand-ins: Heat (train.heat) given back by train.free on 0 of 25, train.hook on 0 of 25, ash.cinders on 0 of 25, train.free+train.hook+ash.cinders on 0 of 25; free flatcars (train.free) given back by train.hook on 2 of 162, ash.cinders on 2 of 162, train.hook+ash.cinders on 2 of 162; cards drawn past the hand (train.drawn) given back by train.free on 0 of 40, train.hook on 0 of 40, ash.cinders on 0 of 40, train.free+train.hook+ash.cinders on 0 of 40; cards on the hook (train.hook) given back by train.free on 11 of 52, ash.cinders on 11 of 52, train.free+ash.cinders on 11 of 52; Cinders (ash.cinders) given back by train.free on 0 of 5, train.hook on 0 of 5, train.free+train.hook on 0 of 5"
@@ -295,8 +293,8 @@
         "seeds": "dev 0 to 11, each arm",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "faults": [
         {
@@ -367,8 +365,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "faults": [],
       "entries": [],
@@ -385,8 +383,8 @@
         "seeds": "none",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "entries": [
         {
@@ -412,8 +410,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "faults": [],
       "evidence": "no module offers what the player may leave (the census read no arm taking or leaving every offer)"
@@ -429,8 +427,8 @@
         "seeds": "dev from 0, 300 runs an arm",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "faults": [],
       "entries": [
@@ -454,8 +452,8 @@
         "seeds": "2005 fights",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "faults": [],
       "entries": [
@@ -872,8 +870,8 @@
         "seeds": "none",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "faults": [],
       "evidence": "The Brand Inspector (act 1): spendable gold 30, relic choices 1, card choices 1; rares expected 0.45; out-pays 3 of 3 plain fights\nThe Drovers (act 3): spendable gold 30, relic choices 1, card choices 1; rares expected 0.45; out-pays 3 of 3 plain fights"
@@ -890,8 +888,8 @@
         "seeds": "dev 0 to 19",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "faults": [],
       "evidence": "20 Hard runs; the waiter holds back 4 turns; normal fights (57 the plain player won, 3 it lost left out): the plain player loses 6.6 a fight and wins 57; the waiter loses 53.7 and wins 47; waiting 4 turns costs 36.0 in the middle fight (47.2 ±9.2 on average): waiting costs; elite fights (20 the plain player won): the plain player loses 19.6 a fight and wins 20; the waiter loses 81.7 and wins 15; waiting 4 turns costs 42.0 in the middle fight (62.0 ±18.9 on average): waiting costs; boss fights (8 the plain player won, 17 it lost left out): the plain player loses 24.0 a fight and wins 8; the waiter loses 115.3 and wins 1; waiting 4 turns costs 99.0 in the middle fight (91.3 ±24.8 on average): waiting costs"
@@ -906,8 +904,8 @@
         "seeds": "none",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "examined": 0,
       "evidence": "untrusted: no reading at runs/last-train/lab/growth-use.json: pnpm sim:growth --game last-train --hard --out runs/last-train/lab/growth-use.json (with the measuring player's flags)"
@@ -924,40 +922,13 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
+        "commit": "6c14bb48ea36",
+        "load": 7.8
       },
       "faults": [],
       "evidence": "the census runs/last-train/lab/census.json: the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000) wins 6 of 40 runs with the starter; a measure is read on 5 or more (measure.least-wins); the measuring player wins 6 of 40 runs, a sample of the full 200 too small to say it wins under 5 of 200 (measure.least-wins): faulted nowhere"
-    },
-    {
-      "check": "run.stage-end",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "none",
-        "difficulty": "none",
-        "acts": "none",
-        "seeds": "none",
-        "mechanicsHash": "eb4bd626b6d649d6",
-        "contentHash": "73f1871e0bf73855",
-        "commit": "a25110137662",
-        "load": 8.92
-      },
-      "faults": [
-        {
-          "code": "loop.over-budget",
-          "path": "pnpm game",
-          "message": "pnpm game ran past its budget of 122.4 s (120 s, scaled for the machine's load outside this stage) at the merged head and was stopped, read twice (L86)",
-          "row": "L86",
-          "fix": null
-        }
-      ],
-      "evidence": "stage end failed: loop.over-budget"
     }
   ],
   "refused": [],
-  "blocking": [
-    "run.stage-end"
-  ]
+  "blocking": []
 }

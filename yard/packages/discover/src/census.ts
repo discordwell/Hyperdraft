@@ -375,9 +375,13 @@ export async function censusJob(job: CensusJob): Promise<CensusChunk> {
     }
     games.set(gk, (game = dealShaped(g, new Set(job.arm.dealAny))));
   }
-  const bk = `${gk}|${JSON.stringify(job.bot)}`;
+  // A drafter but `own` removes no card (playCensusRun), so its player prices a Fence visit with none: priced, a card
+  // the Fence may remove and the dead card it stands beside (which never leaves) were met by different players, and a
+  // card never playable no longer paid what a card never played pays (T5 r3).
+  const spec = job.arm.draft === "own" ? job.bot : { ...job.bot, removesNone: true as const };
+  const bk = `${gk}|${JSON.stringify(spec)}`;
   let bot = bots.get(bk);
-  if (bot === undefined) bots.set(bk, (bot = makeBot(game, job.bot)));
+  if (bot === undefined) bots.set(bk, (bot = makeBot(game, spec)));
   if (games.size > 32) games.clear();
   if (bots.size > 32) bots.clear();
   const t: Tally = { fights: 0, first: {}, dealt: [], reach: [], lengths: [], movedUp: {}, reorders: 0, meet: new Map(), cost: [], costFights: [] };

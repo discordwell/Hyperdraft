@@ -18,11 +18,13 @@
 // - `enemyOpText`: each in a clause, the Town's naming both of its ways ("builds a model while fewer than 2 stand, or
 //   shells you and your rear car for 8"), so what the intent shows is what happens (promise 15).
 // - `carHit` (the module's `beforeBlock`): a hit flagged with a `CarFlag` lands on that car (`car:mine`: the car its
-//   source stands on). With no such car it lands on Daisy as any hit. Under `carHit: "loose"`, Block meets it: `pass`
-//   is what Block takes, Daisy takes none of it, and if the hit was more than her Block the car is knocked loose
-//   (`leave` to the discard pile; promise 12). Under `"hold"` the car takes what passes Block on its Hold (`s.holds`,
-//   `hold` as it couples) and is knocked loose at 0.
-// - `hitWords`: "on your rear car", "on your front car", "on your third car", "on the car it stands on".
+//   source stands on). With no such car it lands on Daisy as any hit. Block meets it first; what gets past falls on the
+//   car, which takes at most what it holds, and Daisy takes the rest (promise 12; T5 r1 finding 3). Under
+//   `carHit: "loose"` the car holds `hold` and is knocked loose if any of the hit gets past Block (`leave` to the
+//   discard pile). Under `"hold"` it takes what gets past on the Hold it has left (`s.holds`, `hold` as it couples) and
+//   is knocked loose at 0.
+// - `hitWords`: "on your rear car", "on your front car", "on your third car", "on the car it stands on"; on a fight's
+//   intent, from a foe that stands on no car, "it stands on no car, so it hits you".
 // - `smoked` (the module's `intentHidden`): a foe with `smoke` whose uid is not in `turn.hitFoes`, unless Headlamp is
 //   bolted on (promise 19).
 // - `settleFoes`, at every module call that can follow a foe's fall (the run, a played card, the whistle, an enemy op,
@@ -91,48 +93,66 @@ export function enemyOpText(ev: string, n: number): string {
     case "drag":
       return `lays ${n} Drag`;
     case "hook":
-      return "hooks your rear car";
+      // T5 r1 finding 7: three seats learned the hook's price from "Strength +4" after it was paid.
+      return `hooks your rear car; the Hangman Express gains ${TRAIN_TUNING.hangmanStep} Strength for each card on the hook`;
     case "pull":
       // With no car's hit last run the reach takes the front car, and says so (T4 r1 verifier, finding 9).
-      return "pulls off your car that hit hardest last run, or your front car if none hit";
+      return "pulls off your car that hit hardest last pass, or your front car if none hit";
     case "town":
       // The Town's move is one word: the rule's number is read from the draft tuning, as an intent's words take no game.
       return `builds a model while fewer than ${TRAIN_TUNING.townModels} stand, or shells you and your rear car for ${n}`;
     default:
-      return `boards your ${BOARD_WORDS[word]} car`;
+      // With no such car, or another boarder there, he boards the car nearest it (T5 r1 finding 13).
+      return `boards your ${BOARD_WORDS[word]} car, or the car nearest it`;
   }
 }
 
-/** A hit on Daisy at the step before Block: what passes on, and whether Block meets it. `block`: her Block now. `source`: the foe that hit, or null. */
+/**
+ * A hit on Daisy at the step before Block: what passes on, and whether Block meets it. `block`: her Block now.
+ * `source`: the foe that hit, or null. On a car: Block takes what it can, the car what gets past up to what it holds,
+ * and Daisy the rest. `pass` is Block's share and Daisy's, so Block (which meets `pass` first) takes its own and she
+ * the rest; the car's share is what core tells as taken (T5 r1 finding 3: a 1-energy car took a 26 whole).
+ */
 export function carHit(ctx: TrainCtx, hit: { readonly amount: number; readonly flags: readonly string[]; readonly source: number | null }, block: number): HitAnswer {
   const flag = hit.flags.find(isCarFlag);
   const flatcar = flag === undefined ? null : flatcarNamed(ctx.s, flag, hit.source);
   if (flatcar === null) return { pass: hit.amount, block: true };
-  // Block takes what it can and Daisy none of it: the rest falls on the car.
-  const pass = Math.min(hit.amount, Math.max(0, block));
-  const over = hit.amount - pass;
-  if (over > 0 && knocked(ctx, flatcar, over)) {
+  const blocked = Math.min(hit.amount, Math.max(0, block));
+  const over = hit.amount - blocked;
+  if (over <= 0) return { pass: hit.amount, block: true };
+  const { held, loose } = carTakes(ctx, flatcar, over);
+  if (loose) {
     leave(ctx, flatcar, "discard");
     settleFoes(ctx);
   }
-  return { pass, block: true };
+  return { pass: hit.amount - held, block: true };
 }
 
-/** Whether a car hit for `over` past Block is knocked loose: at once under `loose`; under `hold`, once its Hold is spent. */
-function knocked(ctx: TrainCtx, flatcar: number, over: number): boolean {
-  if (ctx.t.carHit === "loose") return true;
+/**
+ * What a car hit for `over` past Block takes of it, and whether it is knocked loose. Under `loose` it takes up to `hold`
+ * and is knocked loose at once; under `hold` it takes up to the Hold it has left, and is knocked loose once that is spent.
+ */
+function carTakes(ctx: TrainCtx, flatcar: number, over: number): { readonly held: number; readonly loose: boolean } {
+  if (ctx.t.carHit === "loose") return { held: Math.min(over, ctx.t.hold), loose: true };
   const k = at(flatcar);
-  const left = (ctx.s.holds[k] ?? ctx.t.hold) - over;
+  const had = ctx.s.holds[k] ?? ctx.t.hold;
+  const left = had - over;
   if (left > 0) {
     ctx.s.holds[k] = left;
-    return false;
+    return { held: over, loose: false };
   }
   delete ctx.s.holds[k];
-  return true;
+  return { held: had, loose: true };
 }
 
-/** The train's words for a car flag on an attack, or null for a word it does not read. */
-export function hitWords(flag: string): string | null {
+/**
+ * The train's words for a car flag on an attack, or null for a word it does not read. `mine`: on a fight's intent, the
+ * flatcar the hitting foe stands on, null when it stands on none (undefined: not on a fight). A hit on the car it
+ * stands on, from a foe on no car, lands on Daisy, and says so (T5 r1 finding 8: a decoy laid where the words pointed
+ * took nothing).
+ */
+export function hitWords(flag: string, mine?: number | null): string | null {
+  if (flag === "car:mine" && mine === null) return "it stands on no car, so it hits you";
   switch (flag) {
     case "car:rear":
       return "on your rear car";

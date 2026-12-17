@@ -11,7 +11,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, Game, GameState, Mechanic, RngKey } from "../../../packages/core/src/index.ts";
 import { SCHEMA, cloneState, contentHash, createLog, encSim, encounterKey, endTurnThroughEnemyTurn, initialRun, legalAction, observe, rngKeys, seed, startEncounter, startPlayerTurn, step } from "../../../packages/core/src/index.ts";
-import { makeBot, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
+import { evaluate, makeBot, publicModel, seedsOf } from "../../../packages/sim/src/index.ts";
 import contractCheck from "../../../harness/checks/mechanic/contract.check.ts";
 import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
 import { game } from "../content/index.ts";
@@ -394,6 +394,28 @@ describe("the train's value through the engine, on the probe pack", () => {
     }
     const s = hooked(game, ["steam_hammer"]);
     expect(v(game, s, 3)).toBeCloseTo(v(game, s, 1), 9);
+  });
+
+  // T5 r2: the leaf charged each of the Company Town's models its health as fight still to fight, so the search spent its
+  // attacks on models the Town replaces at once, each bigger, and the measuring player felled the Town in none of 50
+  // fights (promises 18 and 20: the models leave with the Town, and the answer to them is an attack played at it).
+  it("while the Company Town stands, a model's health is not the fight's: the leaf reads the same with a model hurt or whole, and more with the Town hurt", () => {
+    const built = act(game, fightOf("a2_town", STARTER), "endTurn:");
+    const town = (es: EncSim) => es.enc.enemies.find((e) => e.enemy === "company_town")!;
+    const model = (es: EncSim) => es.enc.enemies.find((e) => e.enemy === "town_model")!;
+    expect(model(read(game, built)).hp).toBeGreaterThan(0);
+    const leaf = (townHp: number, modelHp: number): number =>
+      evaluate(
+        read(
+          game,
+          edit(game, built, (es) => {
+            town(es).hp = townHp;
+            model(es).hp = modelHp;
+          }),
+        ),
+      );
+    expect(leaf(100, 4)).toBeCloseTo(leaf(100, 16), 6);
+    expect(leaf(84, 16)).toBeGreaterThan(leaf(100, 16) + FOE_HP * 12);
   });
 });
 

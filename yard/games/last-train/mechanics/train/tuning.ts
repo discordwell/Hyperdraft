@@ -18,16 +18,21 @@ export const TRAIN_TUNING: TrainTuning = {
   // 3.4, 14 decision 4, fork F2; 8.3's Bigger Whistle.
   highball: 2,
   biggerWhistle: 1,
-  // 3.3: the document's rule is the built arm; LN285 builds the other (the T3 referee's finding 6).
-  chain: "none",
+  // 3.3, LN285 fork chain: closed on `loop` by T5 r1 (bible/forks.json `settled`): the Works deck's best turn 76 against
+  // 40 and its late growth 1.57 against 1.52, no fight capped on either arm, a tie going to swing.
+  chain: "loop",
   // 3.7, 14 decision 6, fork F4; LN285 builds Hold as the other arm (the T3 referee's finding 4).
   carHit: "loose",
   hold: 10,
-  // 8.3 as written is the built arm; LN285 builds the priced ones (the T3 referee's finding 5).
-  flyingSwitch: "free",
-  // 10.1, 14 decision 7, fork F6.
+  // 8.3, LN285 fork flying-switch: closed on `flatcar` by T5 r1: all three arms' lifts stayed under Cowbell's, and of
+  // those the one that keeps a place (LN139); `free` paid on 30 of about 50 turns in play.
+  flyingSwitch: "flatcar",
+  // 10.1, 14 decision 7, fork F6. T5 r2 (2026-12-15): 1 Strength a card on the hook, from 3. Beside the ramp of 1 a move,
+  // 3 a card made the engine's hits climb about 2.5 a turn, and the hook, not the engine's health, killed the starter: at
+  // 3 the measuring player beat the Hangman Express in 17 of 80 bare runs, at engine health 60 in 14, at 1 in 51; at 2
+  // in 61 of 200 census runs, at 1 in 111 (run/changes.tsv). The steal is still the threat: the car leaves the train.
   hook: "fight",
-  hangmanStep: 3,
+  hangmanStep: 1,
   // 10.2; LN285's fork town (the T3 referee's finding 10).
   townModels: 2,
   overflow: "none",
@@ -41,6 +46,14 @@ export const TRAIN_TUNING: TrainTuning = {
   // LN286: a Pick-up at the cap pays a plain fight's scrip; the back car is gone from The Back Car to the Hangman's fall.
   pickUpAtCap: 15,
   backCar: "short",
+  // T5 r1 finding 2: the growth the T3 simulation and the forks' job measured, a Pick-up after the first fight won in each
+  // act and Buck's after the second in Act 1, held by the pack until A1's Pick-up stop replaces it.
+  pickUps: [
+    { act: 1, after: 1 },
+    { act: 1, after: 2 },
+    { act: 2, after: 1 },
+    { act: 3, after: 1 },
+  ],
 };
 
 /** The train's tuning in this game: the content's `tuning.mech.train` over the defaults. */

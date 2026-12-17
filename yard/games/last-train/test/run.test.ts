@@ -133,7 +133,11 @@ describe("promise 6: a boarded car and the cars the Drag holds do not fire", () 
 
 // ---- promise 7 -----------------------------------------------------------------------------------------------------
 
-/** Promise 7's example on the built arm: two Coupling Rods side by side end; two Double Shifts each fire the car before them once; a Double Shift behind a Double Shift adds nothing. */
+/**
+ * Promise 7's example on the built arm (fork chain closed on `loop` by T5 r1): two Coupling Rods side by side end, the
+ * second fired by the first firing no Coupling Rod; two Double Shifts each fire the car before them once; a Double
+ * Shift behind a Double Shift fires it, and it fires the shovel again in its own chain.
+ */
 function chainsEnd(run: Run): void {
   const rods = train([
     [1, "coal_shovel"],
@@ -163,14 +167,28 @@ function chainsEnd(run: Run): void {
     [3, "double_shift"],
   ]);
   run(stacked.ctx, "run");
-  expect([stacked.ctx.s.heat, stacked.ctx.s.run.repeats]).toEqual([4, 2]);
+  // The shovel in its turn, then in the first Double Shift's chain and again in the second's: 6 Heat, three repeat fires.
+  expect([stacked.ctx.s.heat, stacked.ctx.s.run.repeats]).toEqual([6, 3]);
 }
 
-describe("promise 7: an activation fires a car at once; a card sets a given car firing at most once a run, and a fire made by an activation activates nothing", () => {
-  it("promise 7: two Coupling Rods side by side end; two Double Shifts each fire the car before them once", () => chainsEnd(runTrain));
-  it("break: an activated fire that activates, caught by promise 7", () => {
-    const activatesAgain: Run = (ctx, how) => runTrain({ ...ctx, t: { ...ctx.t, chain: "loop" } }, how);
-    expect(() => chainsEnd(activatesAgain)).toThrow(FAILS);
+describe("promise 7: an activation fires a car at once; in one chain a card sets a given car firing at most once, and a car a Coupling Rod fired fires no Coupling Rod", () => {
+  it("promise 7: two Coupling Rods side by side end; two Double Shifts each fire the car before them once; a Double Shift behind one adds", () => chainsEnd(runTrain));
+  it("break: an activated fire that activates nothing (fork chain's arm none, the rule before T5 r1), caught by promise 7", () => {
+    const activatesNothing: Run = (ctx, how) => runTrain({ ...ctx, t: { ...ctx.t, chain: "none" } }, how);
+    expect(() => chainsEnd(activatesNothing)).toThrow(FAILS);
+  });
+  it("under chain: none a Double Shift behind a Double Shift adds nothing", () => {
+    const stacked = train(
+      [
+        [1, "coal_shovel"],
+        [2, "double_shift"],
+        [3, "double_shift"],
+      ],
+      GANG,
+      { chain: "none" },
+    );
+    runTrain(stacked.ctx, "run");
+    expect([stacked.ctx.s.heat, stacked.ctx.s.run.repeats]).toEqual([4, 2]);
   });
   it("under chain: loop a Double Shift behind a Double Shift adds, and every chain still ends", () => {
     const stacked = train(
