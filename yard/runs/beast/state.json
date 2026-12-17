@@ -693,25 +693,25 @@
       }
     },
     "A1": {
-      "status": "ready",
-      "round": 3,
+      "status": "done",
+      "round": 2,
       "part": 0,
       "role": "fix",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL games/beast/art tests (6.7 s): Test Files 1 failed (1); Tests 2 failed | 19 passed (21); FAIL games/beast/art tests: art.test.ts failed under load and is not the stage's, run again alone (0.6 s): Test Files 1 failed (1); Tests 2 failed | 19 passed (21) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/beast/A1.pnpm-game.log))",
+      "why": "the gate failed: run.stage-end (fail: the beast client's typecheck and suite ran past 126 s at the merged head and were stopped)",
       "work": [
         "build"
       ],
       "run": null,
-      "started": null,
-      "progress": "2026-12-17T19:20:49.817Z",
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-17T15:20:47.147Z",
+      "progress": "2026-12-17T19:29:51.655Z",
+      "merged": "bbff30ec5ca83bdb0195e46846e7cbb145abb20b",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 2,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -728,7 +728,9 @@
         "bands": [],
         "defects": [],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "research.names-list (7)"
+        ]
       },
       "measured": {
         "full": 1,
@@ -765,7 +767,7 @@
       "carried": []
     },
     "A2": {
-      "status": "pending",
+      "status": "ready",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -782,7 +784,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A1",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1050,7 +1052,7 @@
       ]
     },
     "G2": {
-      "status": "pending",
+      "status": "ready",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1067,7 +1069,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A1",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1182,7 +1184,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A1",
+      "hold": "lane graphics (G2)",
       "loop": {
         "fix": 0,
         "premise": false,
