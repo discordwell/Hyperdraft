@@ -963,6 +963,10 @@ def _intercept(game, turn: DepthsTurn, blocks: list, events: list, stop: bool) -
 
 
 def _close_engagement(game, turn: DepthsTurn, events: list, stop: bool) -> None:
+    """Engagement's end, on every path (an attack, none, a game that ended mid-combat): no Vessel is
+    attacking or blocking any more, as ``resolve_combat`` leaves them; then Regroup."""
+    for obj in _battlefield(game.state):
+        obj.state.attacking = obj.state.blocking = False
     # The defence prompts' context lives only while they can open.
     game.state.depths_combat_context = {}
     turn.volley, turn.named, turn.spends, turn.blocks = [], [], {}, []
