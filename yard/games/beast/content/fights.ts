@@ -18,7 +18,7 @@
 // Keys carry no word of the title (LN12; test/story.test.ts).
 
 import type { CaseDef, CaseId, EnemyId, EnemySlot, FlagDef, FlagId, Line, NonEmpty, Speaker } from "../../../packages/core/src/index.ts";
-import { caseId, flagId } from "../../../packages/core/src/index.ts";
+import { HERO, caseId, flagId } from "../../../packages/core/src/index.ts";
 import type { Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
 import type { CaseData } from "../mechanics/types.ts";
@@ -102,10 +102,10 @@ export function sceneOf(key: string): Scene {
 export const pieceCaseId = (p: Pick<Piece, "key">): CaseId => caseId(`${PREFIX}${p.key}`);
 
 /**
- * The Beast as a speaker: the core's hero speaker, which the core names after the first game's hero (ask
- * T4-hero-speaker). Every line of his in the pack says it through this one constant.
+ * The Beast as a speaker: the core's hero speaker (`HERO`), which spells no game's hero (ask T4-hero-speaker; LN161).
+ * Every line of his in the pack says it through this one constant.
  */
-export const HOST: Speaker = { by: "augie" };
+export const HOST: Speaker = HERO;
 
 /** The Beast's line to his camera, as the content says it. */
 const host = (says: string): Line => ({ who: HOST, says });

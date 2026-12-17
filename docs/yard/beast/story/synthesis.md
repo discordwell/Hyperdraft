@@ -207,8 +207,8 @@ the gate was his to be caged in. He is the villain still, the boss is SCP-3125, 
   face to the wall and its forehead on its arm. At a hundred it turns round and finds whoever is hiding.
   - Act 1's midpoint, Gus, through a locker door: "We all hid in these. It counted to a hundred, and then it found
     everyone but me." Nobody says what became of the night shift.
-  - Act 1's late scene, Ruth reading its page: "The Counting Man. Do not hide from it." Then: "I've been hiding behind
-    you all night."
+  - Act 1's late scene, in its own empty cell, Ruth reading its page: "This was the Counting Man's cell. Its page says,
+    do not hide from it." Then: "I've been hiding behind you all night." (A1 r1: the room holds what moved in, not it.)
   - At the fight, the Beast, whispering: "It's at the end of the block with its face to the wall, and it's nearly
     done."
 - **The Director.** The head of the Site for thirty years: a voice on the speakers, then a woman in a coat with a key.
@@ -652,46 +652,48 @@ is the room's kind.
 | Slot | Row | Scene | What it shows and says |
 |---|---|---|---|
 | intro | 0 | *Ninety-Nine* | Section 8 |
-| call | 0.5 | *After You* | "No, no. After you." The Counting Man, at the door the Porter is holding, with its face to the wall: "One. Two. Three." "I had one day to go!" (into the camera, in his fist) "Right. Everybody back in." |
+| call | 0.5 | *After You* | The Counting Man, at the door the Porter is holding, with its face to the wall: "One. Two. Three." (into the camera, in his fist) "I had one day to go! Right. Everybody back in." (A1 r1: two lines a picture; the Porter going first is the picture's, and Nan's scene says who told him to.) |
 | cold open, one of 3 | 1 | *Hall Moths* / *Two Guards* / *The Drain* | Below |
 | home | 1.5 | *Cell One* | "This is Nan. She's had Cell One for sixty years, and she hasn't got up all night." Nan: "Shut the door behind you, dear. There's a draught." Nan: "That was the Porter at your door. Never tell him to go first." "I told him to go first." Nan: "Then he'll be ahead of you all night. I've kept these for sixty years. Take one." |
-| on the way, at row 3 | 3 | *Shut Out* | The Director, on the speakers: "This is the Director. The shelters are shut, and they stay shut. If you are not in one, I'm sorry." "Ruth! You came back." Ruth: "She shut the shelter with me outside it." Ruth: "And you took the camera off the wall." "Your book says to keep a camera on me at all times." |
+| on the way, at row 3 | 3 | *Shut Out* | The Director, on the speakers: "This is the Director. The shelters are shut, and they stay shut. If you are not in one, I'm sorry." "Ruth! You came back." Ruth: "The Director shut the shelter with me outside it." (A1 r1) Ruth: "And you took the camera off the wall." "Your book says to keep a camera on me at all times." |
 | midpoint | 6 | *The Night Shift's Lockers* | "Every locker in the night shift's row is hanging open and empty, except the one on the end, and things are crowding round it." Gus, after the fight, through the locker door: "We all hid in these. It counted to a hundred, and then it found everyone but me." "Gus! My biggest fan! There's a cell free next to mine." Gus: "I'm paid to watch you. And you can't put me in a cell. I'm staff." Ruth, reading from the book: "Anyone who has been near an anomaly is held for observation." "You've been near me." Gus: "So has she!" "She's got the book." Its close: "Gus is back in his locker, and he's holding the door shut from the inside." |
-| late | 10 | *Cell Nine* | "Cell Nine's open, and the walls are covered in tally marks, in rows of a hundred. It's been counting in here for years. I like it already." Ruth, reading its page: "The Counting Man. Do not hide from it." Ruth: "I've been hiding behind you all night." Its close: The Counting Man, close by, in the dark: "Ninety." |
+| late | 10 | *Cell Nine* | "Cell Nine's open, and the walls are covered in tally marks, in rows of a hundred. Whatever counted in here has gone, and rats and grey hands have moved in." Ruth, reading its page: "This was the Counting Man's cell. Its page says, do not hide from it." (A1 r1: the scene names what its room deals.) Ruth: "I've been hiding behind you all night." Its close: The Counting Man, close by, in the dark: "Ninety." |
 | boss | 12 | *The Counting Man* | (whispering) "It's at the end of the block with its face to the wall, and it's nearly done." The Counting Man: "Ninety-nine." "One hundred! Found you!" The Counting Man: "No. You're meant to hide." Its close: "It's back in its cell with its face to the wall, starting again from one, very quietly." |
 | cutscene | 13 | *Ninety-Nine to Go* | Section 8 |
 
-**The cold opens** (a run sees one).
+**The cold opens** (a run sees one). In Act 1, a way out is true however its fight is won: it claims no cell shared
+or kept apart and no chalk or days on a door, and a room's lines name what it deals (A1 r1, 2026-12-17; the rows below
+are the bible's as amended then).
 
 | Scene | Way in | Way out |
 |---|---|---|
 | *Hall Moths* | "There are moths as big as dogs on my block, and they're going for every light." | "Every moth's in a cage, and they're all still looking at the light." |
-| *Two Guards* | "Two night guards have come round the corner with nets, and they want me back in my cell." "You first." | "That's two guards in one cell, with a chalk mark on the door for each of them." |
+| *Two Guards* | "Two night guards have come round the corner with nets, and they want me back in my cell." "You first." | "Both guards are shut in, and one of them wants his net back." |
 | *The Drain* | "There are grey hands coming up out of the drain in my floor, and they're feeling for ankles." | "They found my ankle and let go. The grate's back on, and I'm standing on it." |
 
 **Pool** (19).
 
 | Piece | Row | On the plan | Way in | Way out | Optional step, and its pay |
 |---|---|---|---|---|---|
-| *The Tenant* | 2 | Unknown | "This man's been in his cell for eleven years. He's reading the paper, and he says he's not going out in that." "You're my favourite." | "I've shut his door for him, and he waved." | Stay for tea: healing |
-| *The Coat Rack* | 2 | Fight | "There's a coat rack following me down the block, one step behind." | "It's in its cell, standing one step back from the door." | Cage it with the coats still on: a card |
+| *The Tenant* | 2 | Unknown | "This man's been reading the paper in his cell for eleven years. A moth as big as a dog just got in." "You're my favourite." | "The moth's in a cage. I've shut his door for him, and he waved." | Stay for tea: healing |
+| *The Coat Rack* | 2 | Fight | "There's an office chair following me down the block, one step behind, with a pile of coats on it. The coats are full of moths." | "The chair's in a cell, standing one step back from the door." | Cage it with the coats still on: a card |
 | *The Laundry* | 2 | Fight | "Every dryer in the laundry is still going round, and moths are coming out of all of them." | "The dryers are stopping, one by one." | Go through the pockets: prize money |
-| *The Drains* | 3 | Fight | "The drains are full of rats, and they all move together, like one animal." | "They're all in one cage, and not one of them will keep still." | Count every one of them: a card |
-| *Two Chairs* | 3 | Fight | "Two office chairs are rolling after me down the block, side by side." | "They're in a cell with the door shut." | Ride one to its cell: prize money |
+| *The Drains* | 3 | Fight | "The drains are full of rats, and they all move together, like one animal." | "The whole swarm's in a cage, and not one rat in it will keep still." | Count every one of them: a card |
+| *Two Chairs* | 3 | Fight | "Two office chairs are rolling after me down the block, side by side." | "Both chairs are shut in, and they've stopped rolling." | Ride one to its cell: prize money |
 | *The Third Chair* | 6, follows *Two Chairs* | Fight | "There were three chairs. This one's angry about the other two." | "It's got the cell across from them, where it can glare at them." |  |
-| *The Barricade* | 3 | Fight | "Three night guards have barricaded themselves in the boiler room, and every net they've got is pointed at the door." | "They've each got a cell of their own, and one of them asked if he could keep his helmet on." | Leave them an enormous tip: a tip |
+| *The Barricade* | 3 | Fight | "Three night guards have barricaded themselves in the boiler room, and every net they've got is pointed at the door." | "All three are shut in, and one of them wants to keep his helmet on." | Leave them an enormous tip: a tip |
 | *The Prize Cupboard* | 3 | Unknown | "This cupboard's full of things nobody wanted: forty left shoes, a box of keys to nothing, and a cup for second place." | "I'm taking the cup. Somebody down here is going to win it." | Take the lot: a card |
 | *The Showers* | 4 | Fight | "Every shower in the staff block is running, and grey hands are coming up through the plugholes." | "The hands have gone back down, and the taps are off." | Wash the night off: healing |
 | *The Room With No Door* | 4 | Unknown | "This room's got four blank walls, and a brand-new fire door standing open in one of them." Ruth: "We kept the Porter in a room with no door. Last month somebody put in a fire door. Every room has to have one." | "I've shut the fire door. It swung open again behind me." | Read the notice on the door: a tip |
 | *The Padded Cell* | 4 | Unknown | "Something's tapping inside the wall of this empty cell, very softly. It wants to know if it can have the one with the felt on the walls." | "It's got the padded cell. It tapped once, and it's gone quiet." | Fetch it a blanket: healing |
 | *A Thousand Crates* | 5 | Fight | "The deep store has a thousand crates, and something's hiding in one of them." | "It was in the last crate I looked in." | Count to ten before you start looking: a card |
-| *The Mirror* | 5 | Unknown | "In the mirror at the end of the block, I'm already locked in a cell." "Can I have that one?" | "Whatever's in there has gone to hide behind my reflection. I've turned it round to face the wall." | Have a proper look first: a tip |
-| *One Wish* | 5 | Unknown | "There's something very old in a cell lined with gold, and it hasn't come out." The thing in gold: "Name your wish, and I go free." "I wish you were back in your cell." | "It has to give me what I wished for. It's back in its cell, holding the door shut." | Ask for a second wish: a card |
+| *The Mirror* | 5 | Unknown | "In the mirror at the end of the block, I'm already locked in a cell, and there are moths all over the glass." "Can I have that one?" | "The moths are shut in, and I've turned the mirror round to face the wall." | Have a proper look first: a tip |
+| *One Wish* | 5 | Unknown | "There's a cell lined with gold. Grey hands are reaching up out of its drain." The thing in gold: "Name your wish, and I go free." "I wish you were back in your cell." | "It has to give me what I wished for. Its hands have gone back down the drain, and the grate's shut." | Ask for a second wish: a card |
 | *A Thousand Eyes* | 6 | Hard fight | "There's something in the isolation room with about a thousand eyes, and every one of them just shut." The thing with a thousand eyes: "If I can't see him, he isn't there." "I'm right here!" | "It's in its cell, with every eye shut tight." |  |
 | *The Hall Monitor* | 6 | Hard fight | "Something in a guard's cap is walking the block, shutting doors on anyone it finds." "Hey. That's my job." | "It's gone into a cell and shut the door itself." |  |
-| *Side by Side* | 7 | Hard fight | "Two cells next to each other, both open, and the same thing's standing in both doorways." | "They're shut in together, and they seem happier." |  |
-| *The Gym* | 8 | Fight | "Something in the gym is doing push-ups, and it hasn't stopped once in years." "What number are you on?" | "It's still going, in its cell, and I've chalked its count on the door." | Count them with it: a card |
-| *Ten Thousand Years* | 8 | Unknown | "At the back of the old wing there's a cell older than the Site, and something's sitting very still in it." The thing in the old wing: "I have waited in the dark for ten thousand years." "Then a hundred days will fly by!" | "I've chalked its first day on the door, and it's backed away from the bars." | Sit in with it for a minute: healing |
+| *Side by Side* | 7 | Hard fight | "Two cells next to each other, both open, and the same thing's standing in both doorways." | "They're both shut in, and they seem happier." |  |
+| *The Gym* | 8 | Fight | "There's a night guard in the gym doing push-ups, and a swarm of rats doing them with him." "What number are you on?" | "They're shut in, and they're still doing push-ups." | Count them with him: a card |
+| *Ten Thousand Years* | 8 | Unknown | "At the back of the old wing there's a cell older than the Site. Long grey hands are reaching out through its bars." The thing in the old wing: "I have waited in the dark for ten thousand years." "Then a hundred days will fly by!" | "Its hands are back inside, and it's sitting very still." | Sit in with it for a minute: healing |
 Between the first fight and the plan a run reads one home scene, *Cell One*: five lines and the opening choice. Ruth
 comes back at row 3, in *Shut Out*, which plays as he reaches that row whatever room he takes, and she is with him from
 then on; a piece of row 4 or later may give her a line, and one does. Gus is met at the midpoint, and no pool piece has
@@ -864,8 +866,9 @@ third. No picture has painted words; the tallies are marks. The shell's introduc
 1. A cell with its door ajar and no lock on it, only a handle. A huge shaggy monster grins on the bunk with a stick of
    chalk; the wall behind him is covered in tally marks. A small camera sits on a bracket high in the corner, and he is
    grinning straight up at it. A young woman stands in the doorway with a tray and a fat binder. The Beast, up at the
-   camera: "Hi, everybody! I'm the Beast. My cell's got no lock, because I've never once wanted to leave it." Ruth:
-   "Morning. Same rules as always. No boxes, no locks, and no counting." The Beast: "Ninety-nine. One more day."
+   camera: "Hi, everybody! I'm the Beast, and this is day ninety-nine in a cell with no lock. I've never once wanted to
+   leave it." Ruth: "Morning. Same rules as always. No boxes, no locks, and no counting." (A1 r1: two lines a picture,
+   Ruth named under her line where she is first shown; his count is in his first line.)
 2. Night, dim. Every cell door down the block stands open. A small old man in a porter's coat holds the Beast's door,
    smiling at it, with his back to the camera. The Beast, whispering: "Every door in the Site just opened at once, and
    there's a little old man holding mine." The Porter: "After you."

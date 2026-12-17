@@ -62,9 +62,6 @@ const find = (key: string, act: number, day: number, title: string, opening: Lin
   key, act, day, title, slot: "pool", opening, close, fight: false, ...more,
 });
 
-/** The chalk is the hook's object: every scene whose words say "chalk" carries it (default 11). */
-const CHALK = { objects: ["obj.hook"] } as const;
-
 // ---- 4. The cast ---------------------------------------------------------------------------------------------------
 
 const cast: Bible["cast"] = [
@@ -128,45 +125,46 @@ const facts: Bible["facts"] = [
 const act1: Scene[] = [
   // 8: the intro is three pictures. These are the first two; the call is the third. In the first a small camera sits on
   // a bracket in the corner of his cell, and he talks up at it. His page, with its camera rule, is in Ruth's binder.
+  // Each picture holds two lines (content/intro.ts; the shell's intro screen is a picture and a line or two). Ruth says
+  // her line under her own name where she is first shown, and his count is in his first line (A1 r1, 2026-12-17: asks
+  // T7-ruth-cold, T7-intro-lines).
   {
     key: "a1-intro", act: 1, day: 0, slot: "intro", title: "Ninety-Nine", fight: false,
     meets: meet(["player", "player"], ["keeper", "keeper"], ["villain", "villain"]),
     objects: ["obj.hook", "obj.book", "obj.camera"], states: ["hook.cell", "hook.doors"],
     lines: [
-      host("Hi, everybody! I'm the Beast. My cell's got no lock, because I've never once wanted to leave it.", { when: "up at the camera in the corner of his cell" }),
+      host("Hi, everybody! I'm the Beast, and this is day ninety-nine in a cell with no lock. I've never once wanted to leave it.", { when: "up at the camera in the corner of his cell" }),
       say("keeper", "Morning. Same rules as always. No boxes, no locks, and no counting."),
-      host("Ninety-nine. One more day."),
       host("Every door in the Site just opened at once, and there's a little old man holding mine.", { when: "that night, whispering" }),
       say("villain", "After you."),
     ],
   },
   {
     // 8, the third picture: the Porter walks away up the block and holds one more door; a big stooped shape shuffles out of
-    // it and puts its face to the wall. In the front, the Beast's hand lifts the camera off its bracket.
+    // it and puts its face to the wall. In the front, the Beast's hand lifts the camera off its bracket. The Porter went
+    // first: the picture shows it, and Nan's scene says who told him to.
     key: "a1-call", act: 1, day: 0.5, slot: "call", title: "After You", fight: false,
     meets: meet(["boss-1", "boss-1"]), names: { people: ["villain"], objects: ["obj.camera"] },
-    states: ["villain.first", "boss-1.tie", "hook.want"],
+    states: ["boss-1.tie", "hook.want"],
     lines: [
-      host("No, no. After you."),
       say("boss-1", "One. Two. Three.", { when: "at the door the Porter is holding, with its face to the wall" }),
-      host("I had one day to go!"),
-      host("Right. Everybody back in.", { when: "into the camera, in his fist" }),
+      host("I had one day to go! Right. Everybody back in.", { when: "into the camera, in his fist" }),
     ],
   },
   // Act 1's cold opens: a run sees one. Each is the first fight, on his own block, before there is a plan to choose on.
   { key: "a1-first-moths", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Hall Moths", fight: true,
     opening: host("There are moths as big as dogs on my block, and they're going for every light."), close: host("Every moth's in a cage, and they're all still looking at the light.") },
-  { key: "a1-first-guards", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Two Guards", fight: true, names: CHALK,
+  { key: "a1-first-guards", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "Two Guards", fight: true,
     opening: host("Two night guards have come round the corner with nets, and they want me back in my cell."),
     lines: [host("You first.")],
-    close: host("That's two guards in one cell, with a chalk mark on the door for each of them.") },
+    close: host("Both guards are shut in, and one of them wants his net back.") },
   { key: "a1-first-drain", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "The Drain", fight: true,
     opening: host("There are grey hands coming up out of the drain in my floor, and they're feeling for ankles."), close: host("They found my ankle and let go. The grate's back on, and I'm standing on it.") },
   {
     // 9, the reference's run start: the run's opening choice, three things Nan has kept. It is the one home scene between
     // the first fight and the plan. The guard post at the end of his block is empty, and its plan comes off the wall.
     key: "a1-home", act: 1, day: 1.5, slot: "office", title: "Cell One", fight: false,
-    meets: meet(["trader", "player"]), names: { people: ["villain"], facts: ["villain.first"] },
+    meets: meet(["trader", "player"]), names: { people: ["villain"] }, states: ["villain.first"],
     lines: [
       host("This is Nan. She's had Cell One for sixty years, and she hasn't got up all night.", { dates: [{ since: "trader.in", years: 60 }] }),
       say("trader", "Shut the door behind you, dear. There's a draught."),
@@ -183,7 +181,7 @@ const act1: Scene[] = [
     lines: [
       say("boss-2", "This is the Director. The shelters are shut, and they stay shut. If you are not in one, I'm sorry.", { when: "on the speakers" }),
       host("Ruth! You came back."),
-      say("keeper", "She shut the shelter with me outside it."),
+      say("keeper", "The Director shut the shelter with me outside it."),
       say("keeper", "And you took the camera off the wall."),
       host("Your book says to keep a camera on me at all times."),
     ],
@@ -205,12 +203,13 @@ const act1: Scene[] = [
     close: host("Gus is back in his locker, and he's holding the door shut from the inside."),
   },
   {
-    // Row 10, the last guard post below the stair, and the cell beside it.
+    // Row 10, the last guard post below the stair, and the cell beside it: the Counting Man's own, empty of it, with the
+    // room's things moved in (content/fights.ts `cell_nine`; ask T7-cell-nine-line).
     key: "a1-late", act: 1, day: 10, slot: "late", title: "Cell Nine", fight: true,
     names: { people: ["boss-1"], objects: ["obj.book"] }, states: ["boss-1.hunts"],
-    opening: host("Cell Nine's open, and the walls are covered in tally marks, in rows of a hundred. It's been counting in here for years. I like it already."),
+    opening: host("Cell Nine's open, and the walls are covered in tally marks, in rows of a hundred. Whatever counted in here has gone, and rats and grey hands have moved in."),
     lines: [
-      say("keeper", "The Counting Man. Do not hide from it.", { when: "reading its page" }),
+      say("keeper", "This was the Counting Man's cell. Its page says, do not hide from it.", { when: "reading its page" }),
       say("keeper", "I've been hiding behind you all night."),
     ],
     close: say("boss-1", "Ninety.", { when: "close by, in the dark" }),
@@ -237,23 +236,25 @@ const act1: Scene[] = [
 
   // Act 1's pool (19). Ruth is with him from row 3 on, so a piece of row 4 or later may give her a line; Gus is met at
   // the midpoint and no piece has him. A piece names only what the spine has shown by its row, or shows it itself. A way
-  // out is true whether or not the run takes the optional step.
+  // out is true whether or not the run takes the optional step, and however the fight is won: it claims no cell shared or
+  // kept apart and no days on a door (A1 r1, 2026-12-17: ask T7-close-true). A room's lines name what it deals (asks
+  // T7-tenant-moth, T7-room-lines, T5-room-story; content/fights.ts `PIECES`).
   find("a1-tenant", 1, 2, "The Tenant",
-    host("This man's been in his cell for eleven years. He's reading the paper, and he says he's not going out in that.", { dates: [{ since: "tenant.in", years: 11 }] }),
-    host("I've shut his door for him, and he waved."),
+    host("This man's been reading the paper in his cell for eleven years. A moth as big as a dog just got in.", { dates: [{ since: "tenant.in", years: 11 }] }),
+    host("The moth's in a cage. I've shut his door for him, and he waved."),
     { lines: [host("You're my favourite.")], optional: { name: "Stay for tea", pays: [{ kind: "heal" }] } }),
-  fight("a1-coat-rack", 1, 2, "The Coat Rack", host("There's a coat rack following me down the block, one step behind."), host("It's in its cell, standing one step back from the door."),
+  fight("a1-coat-rack", 1, 2, "The Coat Rack", host("There's an office chair following me down the block, one step behind, with a pile of coats on it. The coats are full of moths."), host("The chair's in a cell, standing one step back from the door."),
     { optional: { name: "Cage it with the coats still on", pays: [{ kind: "card" }] } }),
   fight("a1-laundry", 1, 2, "The Laundry", host("Every dryer in the laundry is still going round, and moths are coming out of all of them."), host("The dryers are stopping, one by one."),
     { optional: { name: "Go through the pockets", pays: [{ kind: "gold" }] } }),
-  fight("a1-drains", 1, 3, "The Drains", host("The drains are full of rats, and they all move together, like one animal."), host("They're all in one cage, and not one of them will keep still."),
+  fight("a1-drains", 1, 3, "The Drains", host("The drains are full of rats, and they all move together, like one animal."), host("The whole swarm's in a cage, and not one rat in it will keep still."),
     { optional: { name: "Count every one of them", pays: [{ kind: "card" }] } }),
-  fight("a1-chairs", 1, 3, "Two Chairs", host("Two office chairs are rolling after me down the block, side by side."), host("They're in a cell with the door shut."),
+  fight("a1-chairs", 1, 3, "Two Chairs", host("Two office chairs are rolling after me down the block, side by side."), host("Both chairs are shut in, and they've stopped rolling."),
     { optional: { name: "Ride one to its cell", pays: [{ kind: "gold" }] } }),
   { ...fight("a1-third-chair", 1, 6, "The Third Chair", host("There were three chairs. This one's angry about the other two."), host("It's got the cell across from them, where it can glare at them.")), slot: "follow-up", follows: "a1-chairs" },
   // The plan's guard posts are its first row and its tenth, so these guards hold the boiler room. Three, as the room
   // holds (content/fights.ts: four hit 44 a turn, past Act 1's rooms; T5 r1, F7).
-  fight("a1-barricade", 1, 3, "The Barricade", host("Three night guards have barricaded themselves in the boiler room, and every net they've got is pointed at the door."), host("They've each got a cell of their own, and one of them asked if he could keep his helmet on."),
+  fight("a1-barricade", 1, 3, "The Barricade", host("Three night guards have barricaded themselves in the boiler room, and every net they've got is pointed at the door."), host("All three are shut in, and one of them wants to keep his helmet on."),
     { optional: { name: "Leave them an enormous tip", pays: [{ kind: "tip" }] } }),
   find("a1-prizes", 1, 3, "The Prize Cupboard", host("This cupboard's full of things nobody wanted: forty left shoes, a box of keys to nothing, and a cup for second place."), host("I'm taking the cup. Somebody down here is going to win it."),
     { optional: { name: "Take the lot", pays: [{ kind: "card" }] } }),
@@ -268,9 +269,9 @@ const act1: Scene[] = [
   fight("a1-crates", 1, 5, "A Thousand Crates", host("The deep store has a thousand crates, and something's hiding in one of them."), host("It was in the last crate I looked in."),
     { optional: { name: "Count to ten before you start looking", pays: [{ kind: "card" }] } }),
   // The mirror shows whoever looks what they are most afraid of. Nobody says so: his answer is the joke.
-  find("a1-mirror", 1, 5, "The Mirror", host("In the mirror at the end of the block, I'm already locked in a cell."), host("Whatever's in there has gone to hide behind my reflection. I've turned it round to face the wall."),
+  find("a1-mirror", 1, 5, "The Mirror", host("In the mirror at the end of the block, I'm already locked in a cell, and there are moths all over the glass."), host("The moths are shut in, and I've turned the mirror round to face the wall."),
     { lines: [host("Can I have that one?")], optional: { name: "Have a proper look first", pays: [{ kind: "tip" }] } }),
-  find("a1-wish", 1, 5, "One Wish", host("There's something very old in a cell lined with gold, and it hasn't come out."), host("It has to give me what I wished for. It's back in its cell, holding the door shut."),
+  find("a1-wish", 1, 5, "One Wish", host("There's a cell lined with gold. Grey hands are reaching up out of its drain."), host("It has to give me what I wished for. Its hands have gone back down the drain, and the grate's shut."),
     { meets: meet(["dread-1", "player"]),
       lines: [say("dread-1", "Name your wish, and I go free."), host("I wish you were back in your cell.")],
       optional: { name: "Ask for a second wish", pays: [{ kind: "card" }] } }),
@@ -279,11 +280,11 @@ const act1: Scene[] = [
       lines: [say("dread-2", "If I can't see him, he isn't there."), host("I'm right here!")] }),
   elite("a1-monitor", 1, 6, "The Hall Monitor", host("Something in a guard's cap is walking the block, shutting doors on anyone it finds."), host("It's gone into a cell and shut the door itself."),
     { lines: [host("Hey. That's my job.")] }),
-  elite("a1-pair", 1, 7, "Side by Side", host("Two cells next to each other, both open, and the same thing's standing in both doorways."), host("They're shut in together, and they seem happier.")),
-  fight("a1-gym", 1, 8, "The Gym", host("Something in the gym is doing push-ups, and it hasn't stopped once in years."), host("It's still going, in its cell, and I've chalked its count on the door."),
-    { names: CHALK, lines: [host("What number are you on?")], optional: { name: "Count them with it", pays: [{ kind: "card" }] } }),
-  find("a1-years", 1, 8, "Ten Thousand Years", host("At the back of the old wing there's a cell older than the Site, and something's sitting very still in it."), host("I've chalked its first day on the door, and it's backed away from the bars."),
-    { meets: meet(["dread-3", "player"]), names: CHALK,
+  elite("a1-pair", 1, 7, "Side by Side", host("Two cells next to each other, both open, and the same thing's standing in both doorways."), host("They're both shut in, and they seem happier.")),
+  fight("a1-gym", 1, 8, "The Gym", host("There's a night guard in the gym doing push-ups, and a swarm of rats doing them with him."), host("They're shut in, and they're still doing push-ups."),
+    { lines: [host("What number are you on?")], optional: { name: "Count them with him", pays: [{ kind: "card" }] } }),
+  find("a1-years", 1, 8, "Ten Thousand Years", host("At the back of the old wing there's a cell older than the Site. Long grey hands are reaching out through its bars."), host("Its hands are back inside, and it's sitting very still."),
+    { meets: meet(["dread-3", "player"]),
       lines: [say("dread-3", "I have waited in the dark for ten thousand years."), host("Then a hundred days will fly by!")],
       optional: { name: "Sit in with it for a minute", pays: [{ kind: "heal" }] } }),
 ];
