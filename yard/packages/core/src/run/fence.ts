@@ -1,6 +1,7 @@
 // The Fence (rules 126-127). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
+import type { CardDef } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { FenceStock, GameState, RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
@@ -91,13 +92,17 @@ function removable(game: Game, run: RunState) {
 /**
  * Rules 126 and 135 on a deck given by its cards' ids, one entry a copy: whether the Fence's removal may take each. The
  * one rule the Fence's actions and a player's price of a Fence visit read (last-train T5 r2: the run policy priced
- * removing Hard's Ear Tag, a Junk that never leaves, at every Fence, and so took the Fence over every rest).
+ * removing Hard's Ear Tag, a Junk that never leaves, at every Fence, and so took the Fence over every rest). A card the
+ * game lacks is not removable: a player's price reads decks recorded on another game (T5 r3, late note LN395: a
+ * newcomer's deck from the first game, priced on the scaffold, threw on its Cold Feet).
  */
 export function removableAt(game: Game, deck: readonly { readonly card: string }[]): boolean[] {
-  const defs = deck.map((c) => cardDef(game.content, c.card as Parameters<typeof cardDef>[1]));
-  const attacks = defs.filter((d) => d.type === "attack").length;
-  const copies = (id: string) => defs.filter((d) => d.id === id).length;
+  const cards = game.content.cards as Readonly<Record<string, CardDef | undefined>>;
+  const defs = deck.map((c) => cards[c.card]);
+  const attacks = defs.filter((d) => d?.type === "attack").length;
+  const copies = (id: string) => defs.filter((d) => d?.id === id).length;
   return defs.map((def) => {
+    if (def === undefined) return false;
     if (def.type === "junk") return def.leaves !== "never";
     if (def.kept === true && copies(def.id) <= 1) return false;
     return def.type !== "attack" || attacks > 1;

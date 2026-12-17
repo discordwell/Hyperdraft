@@ -294,6 +294,8 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
       ],
     },
     mechanic: "the train",
+    // The Company Town's own count, read only in its fight (ask T4-counts-reading answered: core CountDef.standsIn).
+    standsIn: ["a2_town"],
   },
   {
     id: "hardest",
@@ -310,5 +312,7 @@ export const TRAIN_COUNTS: readonly CountDef<TrainState>[] = [
       does: [{ move: "count", when: "foes" }],
     },
     mechanic: "the train",
+    // The Devil's own count, read only while he stands (ask T4-counts-reading answered: core CountDef.standsIn).
+    standsIn: ["a3_devil"],
   },
 ];
