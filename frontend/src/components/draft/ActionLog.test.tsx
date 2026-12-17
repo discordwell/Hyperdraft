@@ -225,8 +225,8 @@ describe('ActionLog on any board', () => {
     const drawn = [...lines, screen.getByRole('button', { name: 'Log' }), screen.getByRole('button', { name: 'Skip' })];
     for (const el of drawn) {
       const ground = groundOf(el);
-      expect(el.style.color, el.textContent ?? '').not.toBe('');
       expect(ground, el.textContent ?? '').toBe(section);
+      expect(el.style.color, el.textContent ?? '').not.toBe('');
       expect(contrast(el.style.color, ground!.style.background), el.textContent ?? '').toBeGreaterThanOrEqual(4.5);
     }
   });
