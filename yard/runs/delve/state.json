@@ -448,26 +448,25 @@
       }
     },
     "A3": {
-      "status": "gating",
-      "round": 1,
-      "part": 1,
-      "role": "first",
-      "why": "its first round",
+      "status": "ready",
+      "round": 2,
+      "part": 0,
+      "role": "critics-revision",
+      "why": "the gate failed: fights.every-fight-ends (fail: The Great Tor (act 1, boss) in the first-time player's run, seed 1000003, its fight 4: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 11 turns, and a player 5 times as wide lost in 11 turns; from the fight's start the strongest player lost in 11 turns. No play wins it from there (nor in 4 more fights like it): the Starving Wolf #3's health climbs from 16 to 21 and comes back, 2 times over its last turns. The board where it was left: Act 1, day 7 (hard). Health 64/70, gold 69, deck 10\nThe Great Tor, turn 2\nYou: Guard 0\nEnemies:\n  The Great Tor: health 131/136, Guard 0; intends Gather: gains 10 Guard and 2 Rise\n    Moves: Slam, Gather (next), Batter, Hail over and over\n  Starving Wolf: health 16/16, Guard 0; just in, does not act this turn; next turn: intent hidden\n    Moves: picks at random from Bite, Tear, Howl\nClear the room and the fight is won.\nNote: Rise: each point adds 1 to every hit this foe makes, for the rest of the fight\nIncoming: 0, 0 after your Guard and walls, and what the hidden intents bring\nCourse (the meadow, 4 blocks): 1 free | 2 free | 3 free | 4 free\n  Tiers, low to high: wood, stone, bluesilver, lake-iron, roots-metal, then roots-metal +1 and on. A card's numbers grow with its tier.\n  Seam: dug out; 4 dug this fight, yours when the fight is won; nothing left to take.\n  The foes behind the front are in the dark. You can't see what they will do, and their hits get past your Guard, though walls still stop them. A light you set down lights them all, and a night thing still in the dark when the light reaches it loses its next move.\n  Foes, front first: The Great Tor (front, lit, night thing); Starving Wolf (in the dark, night thing).\n  The Great Tor snaps back 6 when a card you lay hits it and no wall stands, unless that hit fells it or stops it still.\n  Starving Wolf snaps back 6 when a card you lay hits it and no wall stands, unless that hit fells it or stops it still.\n  To lay several cards, type them left to right with their blocks, counted from 1: \"Work: Brace (stone) #6 on 1, Pick (bluesilver) #1 on 2\".\nNoise: 1 of 3. At 3 the dark hears you, and a Starving Wolf (26 health, each hit 4 harder) wakes.\nThe noise of your earlier fights in this act still carries here.\nA Starving Wolf (21 health, each hit 2 harder) is coming. It gets here next turn or the one after.\nHand (each card is laid on the course, and fires when you Work):\n  Brace (stone) #6: Guard 6. Width 1.\n  Pick (bluesilver) #1: Hit the front foe for 8. On the seam's face it digs 3 ore instead. Width 1.\n  Brace (stone) #8: Guard 6. Width 1.\n  Lampstone (stone) #10: Every foe is lit. Leaves its block after its Work, still shining. Width 1.\n  Brace (stone) #7: Guard 6. Width 1.\n  Drystone Wall (stone) #9: Wall 10, +5 each fire. At 0 health it breaks. Width 1.\nDraw pile: 4 (4 unseen). Discard: 0. Exhausted: 0.\nActions:\n  1. Work, laying no card\n  2. Work: Brace (stone) #6 on 1\n  3. Work: Brace (stone) #6 on 2\n  4. Work: Brace (stone) #6 on 3\n  5. Work: Brace (stone) #6 on 4\n  6. Work: Pick (bluesilver) #1 on 1\n  7. Work: Pick (bluesilver) #1 on 2\n  8. Work: Pick (bluesilver) #1 on 3\n  9. Work: Pick (bluesilver) #1 on 4\n  10. Work: Lampstone (stone) #10 on 1\n  11. Work: Lampstone (stone) #10 on 2\n  12. Work: Lampstone (stone) #10 on 3\n  13. Work: Lampstone (stone) #10 on 4\n  14. Work: Drystone Wall (stone) #9 on 1\n  15. Work: Drystone Wall (stone) #9 on 2\n  16. Work: Drystone Wall (stone) #9 on 3\n  17. Work: Drystone Wall (stone) #9 on 4); besides, failing and not holding the game: content.fire-census, page.says-true",
       "work": [
-        "several",
-        "author"
+        "several"
       ],
-      "run": "wf_f8b7e7dd-fae",
-      "started": "2026-12-12T13:33:44.656Z",
-      "progress": "2026-12-13T02:10:26.169Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-17T10:42:28.997Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -476,15 +475,77 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-12T13:33:44.656Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
         "advisories": []
-      }
+      },
+      "measured": {
+        "full": 1,
+        "reads": [
+          {
+            "round": 1,
+            "asked": "full",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "strength",
+                "mode": "changed",
+                "made": 102,
+                "stood": 0,
+                "why": "the earlier result names nothing its readings rest on (made before changed-only measures)"
+              },
+              {
+                "lab": "strength-tiers",
+                "mode": "changed",
+                "made": 102,
+                "stood": 0,
+                "why": "the engine changed (ad810ff823ab4c1a to 67cd859237e0a41d)"
+              },
+              {
+                "lab": "census",
+                "mode": "changed",
+                "made": 271,
+                "stood": 0,
+                "why": "no earlier result"
+              },
+              {
+                "lab": "pool-seen",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "no earlier result"
+              },
+              {
+                "lab": "growth",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "no earlier result"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          }
+        ]
+      },
+      "follow": null
     },
     "A4": {
       "status": "pending",

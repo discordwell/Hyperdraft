@@ -1,6 +1,6 @@
 # What each card is worth with nothing arranged: delve
 
-Every card a player can hold, the starter's included, read in the starter as dealt and in 4 random drafts (the starter and 5 cards drawn from the pool), on every case of every act (20) entered at 70 health on hard, by the lab's pilot (t2); seed 1. A card's worth is the health a fight leaves with one more copy of it against the deck without (a loss at minus 40% of the starting health), paired fight by fight. Its excess is its worth less the median card's in the same deck. 14400 fights played, 0.509 thread-hours. Content d6dd3448e131bf4a, engine ad810ff823ab4c1a.
+Every card a player can hold, the starter's included, read in the starter as dealt and in 4 random drafts (the starter and 5 cards drawn from the pool), on every case of every act (20) entered at 70 health on hard, by the lab's pilot (t2); seed 1. A card's worth is the health a fight leaves with one more copy of it against the deck without (a loss at minus 40% of the starting health), paired fight by fight. Its excess is its worth less the median card's in the same deck. 14400 fights played, 0.276 thread-hours. Content d6dd3448e131bf4a, engine 67cd859237e0a41d.
 
 The line: a card carries a deck when its excess is at least 1.6 times the next strongest card's, with the resampled bound at least 1.2, and at least 5% of the starting health a fight (3.5); at most 1 cards carry one together.
 

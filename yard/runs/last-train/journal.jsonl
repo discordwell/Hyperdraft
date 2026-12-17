@@ -465,3 +465,10 @@
 {"at":"2026-12-16T20:14:02.185Z","key":"gate|T8|r1","event":"gate","stage":"T8","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T8.json"}
 {"at":"2026-12-16T20:14:02.185Z","key":"merge|T8|r1","event":"merge","stage":"T8","round":1,"commit":"f9a7193ead6676e1f498c1ecfe3cdff2bdb024ef","outcome":"passed"}
 {"at":"2026-12-16T20:14:02.185Z","key":"stop|1|1","event":"stop","stop":1,"visit":1,"page":"stops/1/index.html"}
+{"at":"2026-12-17T02:23:39.929Z","key":"result|T5|r3|p0","event":"result","stage":"T5","round":3,"part":0,"work":"play","result":"results/T5/r3/p0.json"}
+{"at":"2026-12-17T02:23:39.929Z","key":"hours|T5|r3|p0","event":"agent-hours","stage":"T5","round":3,"hours":9.345391666666666,"from":"the workflow's wall time"}
+{"at":"2026-12-17T02:23:39.929Z","key":"trunk|T5|r3|gate","event":"trunk","stage":"T5","round":3,"when":"gate","from":"b6ed55c3e075a82003283f73a82a7d1cbe4bafd5","to":"a2511013766205ffdd335f1a2bc6f3be27569c2f"}
+{"at":"2026-12-17T02:23:39.929Z","key":"measures|T5|r3|64e4d46b61a4|1","event":"gate","stage":"T5","round":3,"pid":62925,"measures":["player-cause","strength","strength-tiers","census","pool-seen","growth","boss","fight-ends"],"asked":"changed","then":"its checks run once the job's process is gone"}
+{"at":"2026-12-17T02:23:39.929Z","key":"note-taken|LN394","event":"note","row":"LN394","state":"taken","by":["T5 r3 p0"]}
+{"at":"2026-12-17T02:23:39.929Z","key":"note-taken|LN395","event":"note","row":"LN395","state":"taken","by":["T5 r3 p0"]}
+{"at":"2026-12-17T02:23:39.929Z","key":"note-taken|LN409","event":"note","row":"LN409","state":"taken","by":["T5 r3 p0"]}
