@@ -3,12 +3,12 @@
   "ran": {
     "stage": "G1"
   },
-  "at": "2026-12-17T15:19:41.975Z",
+  "at": "2026-12-17T15:51:58.421Z",
   "machine": {
     "mechanicsHash": "eb4bd626b6d649d6",
     "contentHash": "3a04fda60f285b64",
-    "commit": "02954d256419",
-    "load": 10.81
+    "commit": "27db4cf160ce",
+    "load": 21.12
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
@@ -120,8 +120,8 @@
         "seeds": "none",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "02954d256419",
-        "load": 10.81
+        "commit": "27db4cf160ce",
+        "load": 21.12
       },
       "evidence": "beast's kept finals (final/gloss): a painted style (no built.json beside its finals), so nothing built to read"
     },
@@ -136,8 +136,8 @@
         "seeds": "none",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "02954d256419",
-        "load": 10.81
+        "commit": "27db4cf160ce",
+        "load": 21.12
       },
       "faults": [],
       "evidence": "beast's kept finals (final/gloss)\npictures: 72 in the batch\nreferences: docs/yard/beast/style/references.json (the game's, named by its manifest's art)\nconsistency: 41 figures, the manifest; 0 faults: pass"
@@ -154,8 +154,8 @@
         "seeds": "none",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "02954d256419",
-        "load": 10.81
+        "commit": "27db4cf160ce",
+        "load": 21.12
       },
       "faults": [],
       "evidence": "beast's kept finals (final/gloss)\npictures: 72 in the batch\nreferences: docs/yard/beast/style/references.json (the game's, named by its manifest's art)\nhue spread: red plus orange 0.0% of the cast's pixels, against the references' 12.5% (41 references of a comedy set in a horror place (facility, game-show set, mascot, cage and table)): pass\n  dominant hue: cyan (9.5%); bands over 1%: yellow 2.6%, emerald 4.9%, cyan 9.5%, azure 2.9%, blue 1.4%, magenta 6.5%, rose 1.0%\n  near-black 10.0% of the cast's pixels, the references' 40.3% (printed, deciding nothing)\n  every band against the references' mean plus 5 points† (advisory): cyan 9.5% > 6.8%, magenta 6.5% > 5.4%\n  red plus orange 0.0%, beside the discarded palettes: B-orange 62.3%, C 24.1%, draft-1 (Tiled) 0.2%, draft-codex (Cold Porcelain) 0.0%, draft-codex r2 (Night Wash) 0.0%"
@@ -172,8 +172,8 @@
         "seeds": "none",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "02954d256419",
-        "load": 10.81
+        "commit": "27db4cf160ce",
+        "load": 21.12
       },
       "faults": [],
       "entries": [
@@ -185,9 +185,9 @@
     },
     {
       "check": "art.outline",
-      "state": "fail",
-      "examined": 92,
-      "value": 4.9,
+      "state": "pass",
+      "examined": 114,
+      "value": 21.8,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -195,628 +195,11 @@
         "seeds": "none",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "02954d256419",
-        "load": 10.81
+        "commit": "27db4cf160ce",
+        "load": 21.12
       },
-      "faults": [
-        {
-          "code": "art.outline",
-          "path": "boss-1024x768.png@35,169,323,474",
-          "message": "a figure loses its outline on its ground: 16.1% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-1024x768.png@648,359,823,474",
-          "message": "a figure loses its outline on its ground: 28.6% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-1024x768.png@732,290,879,351",
-          "message": "a figure loses its outline on its ground: 18.4% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-1024x768.png@828,359,1003,474",
-          "message": "a figure loses its outline on its ground: 29.3% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-1280x720.png@104,158,374,444",
-          "message": "a figure loses its outline on its ground: median difference 17.5, under 17.7",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-1280x720.png@858,326,1036,444",
-          "message": "a figure loses its outline on its ground: 25.0% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-1280x720.png@913,272,1052,329",
-          "message": "a figure loses its outline on its ground: 17.1% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-1280x720.png@1042,326,1220,444",
-          "message": "a figure loses its outline on its ground: 24.4% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-1440x900.png@56,207,433,606",
-          "message": "a figure loses its outline on its ground: 17.2% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-1440x900.png@681,203,982,606",
-          "message": "a figure loses its outline on its ground: 16.0% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-1440x900.png@1036,364,1231,445",
-          "message": "a figure loses its outline on its ground: 20.2% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-1440x900.png@1040,483,1226,606",
-          "message": "a figure loses its outline on its ground: 23.9% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-1440x900.png@1232,483,1419,606",
-          "message": "a figure loses its outline on its ground: 28.6% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-1920x1080.png@163,248,616,727",
-          "message": "a figure loses its outline on its ground: 19.6% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-1920x1080.png@913,244,1274,727",
-          "message": "a figure loses its outline on its ground: 20.0% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-1920x1080.png@1340,437,1573,534",
-          "message": "a figure loses its outline on its ground: 27.1% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-1920x1080.png@1344,579,1568,727",
-          "message": "a figure loses its outline on its ground: 31.9% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-1920x1080.png@1575,579,1798,727",
-          "message": "a figure loses its outline on its ground: 33.1% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-2560x1440.png@218,331,821,970",
-          "message": "a figure loses its outline on its ground: median difference 14.1, under 17.7; 24.3% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-2560x1440.png@1218,325,1699,969",
-          "message": "a figure loses its outline on its ground: 17.0% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-2560x1440.png@1786,582,2097,712",
-          "message": "a figure loses its outline on its ground: 31.4% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-2560x1440.png@1792,772,2090,969",
-          "message": "a figure loses its outline on its ground: median difference 16.1, under 17.7; 38.0% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "boss-2560x1440.png@2100,772,2398,969",
-          "message": "a figure loses its outline on its ground: median difference 16.0, under 17.7; 37.4% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-1024x768.png@35,169,323,474",
-          "message": "a figure loses its outline on its ground: 16.1% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-1024x768.png@471,361,596,474",
-          "message": "a figure loses its outline on its ground: median difference 15.1, under 17.7; 16.6% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-1024x768.png@539,290,686,351",
-          "message": "a figure loses its outline on its ground: 13.3% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-1024x768.png@630,352,813,474",
-          "message": "a figure loses its outline on its ground: 26.9% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-1024x768.png@729,290,980,352",
-          "message": "a figure loses its outline on its ground: 14.0% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-1024x768.png@819,353,1003,474",
-          "message": "a figure loses its outline on its ground: 28.5% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-1280x720.png@104,158,374,444",
-          "message": "a figure loses its outline on its ground: median difference 17.5, under 17.7",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-1280x720.png@594,272,1220,444",
-          "message": "a figure loses its outline on its ground: 19.1% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-1440x900.png@56,207,433,606",
-          "message": "a figure loses its outline on its ground: 17.2% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-1440x900.png@665,446,841,606",
-          "message": "a figure loses its outline on its ground: median difference 13.2, under 17.7; 31.5% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-1440x900.png@764,364,959,445",
-          "message": "a figure loses its outline on its ground: 20.2% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-1440x900.png@890,434,1150,606",
-          "message": "a figure loses its outline on its ground: 19.9% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-1440x900.png@1032,364,1418,606",
-          "message": "a figure loses its outline on its ground: 22.1% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-1920x1080.png@163,248,616,727",
-          "message": "a figure loses its outline on its ground: 19.6% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-1920x1080.png@894,535,1106,727",
-          "message": "a figure loses its outline on its ground: median difference 12.3, under 17.7; 28.2% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-1920x1080.png@1013,437,1246,534",
-          "message": "a figure loses its outline on its ground: 28.6% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-1920x1080.png@1164,521,1476,727",
-          "message": "a figure loses its outline on its ground: 29.4% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-1920x1080.png@1335,437,1798,727",
-          "message": "a figure loses its outline on its ground: 30.7% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-2560x1440.png@218,331,821,970",
-          "message": "a figure loses its outline on its ground: median difference 14.1, under 17.7; 24.3% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-2560x1440.png@1192,714,1474,969",
-          "message": "a figure loses its outline on its ground: median difference 10.1, under 17.7; 49.0% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-2560x1440.png@1351,582,1662,712",
-          "message": "a figure loses its outline on its ground: median difference 15.7, under 17.7; 34.8% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-2560x1440.png@1551,694,1968,969",
-          "message": "a figure loses its outline on its ground: median difference 13.4, under 17.7; 44.9% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "caged-2560x1440.png@1780,582,2397,969",
-          "message": "a figure loses its outline on its ground: median difference 14.2, under 17.7; 41.4% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1024x768.png@35,169,323,474",
-          "message": "a figure loses its outline on its ground: 16.7% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1024x768.png@260,371,416,474",
-          "message": "a figure loses its outline on its ground: median difference 9.7, under 17.7; 51.5% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1024x768.png@539,290,686,351",
-          "message": "a figure loses its outline on its ground: 13.3% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1024x768.png@630,352,813,474",
-          "message": "a figure loses its outline on its ground: 26.9% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1024x768.png@729,290,980,352",
-          "message": "a figure loses its outline on its ground: 12.9% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1024x768.png@819,353,1003,474",
-          "message": "a figure loses its outline on its ground: 28.5% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1280x720.png@104,158,374,444",
-          "message": "a figure loses its outline on its ground: median difference 17.5, under 17.7",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1280x720.png@341,320,529,444",
-          "message": "a figure loses its outline on its ground: median difference 8.9, under 17.7; 53.8% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1280x720.png@688,272,1220,444",
-          "message": "a figure loses its outline on its ground: 20.0% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1440x900.png@56,207,433,606",
-          "message": "a figure loses its outline on its ground: 17.2% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1440x900.png@360,455,588,606",
-          "message": "a figure loses its outline on its ground: median difference 8.4, under 17.7; 56.4% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1440x900.png@764,364,959,445",
-          "message": "a figure loses its outline on its ground: 20.2% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1440x900.png@890,434,1150,606",
-          "message": "a figure loses its outline on its ground: 19.9% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1440x900.png@1032,364,1418,606",
-          "message": "a figure loses its outline on its ground: 22.1% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1920x1080.png@163,248,616,727",
-          "message": "a figure loses its outline on its ground: 19.6% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1920x1080.png@527,546,801,727",
-          "message": "a figure loses its outline on its ground: median difference 6.9, under 17.7; 60.6% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1920x1080.png@1013,437,1246,534",
-          "message": "a figure loses its outline on its ground: 28.4% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1920x1080.png@1164,521,1476,727",
-          "message": "a figure loses its outline on its ground: 29.4% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-1920x1080.png@1335,437,1798,727",
-          "message": "a figure loses its outline on its ground: 30.7% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-2560x1440.png@218,331,821,970",
-          "message": "a figure loses its outline on its ground: median difference 14.1, under 17.7; 24.3% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-2560x1440.png@703,728,1068,969",
-          "message": "a figure loses its outline on its ground: median difference 4.9, under 17.7; 66.9% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-2560x1440.png@1351,582,1662,712",
-          "message": "a figure loses its outline on its ground: median difference 15.7, under 17.7; 34.8% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-2560x1440.png@1551,694,1968,969",
-          "message": "a figure loses its outline on its ground: median difference 13.4, under 17.7; 44.9% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "cells-2560x1440.png@1780,582,2397,969",
-          "message": "a figure loses its outline on its ground: median difference 14.2, under 17.7; 41.5% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "eyes-1024x768.png@35,169,323,474",
-          "message": "a figure loses its outline on its ground: 16.2% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "eyes-1024x768.png@260,371,416,474",
-          "message": "a figure loses its outline on its ground: median difference 9.7, under 17.7; 51.5% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "eyes-1024x768.png@635,290,789,351",
-          "message": "a figure loses its outline on its ground: 14.3% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "eyes-1280x720.png@104,158,374,444",
-          "message": "a figure loses its outline on its ground: median difference 17.5, under 17.7",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "eyes-1280x720.png@341,320,529,444",
-          "message": "a figure loses its outline on its ground: median difference 8.9, under 17.7; 53.8% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "eyes-1280x720.png@799,272,943,329",
-          "message": "a figure loses its outline on its ground: 13.0% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "eyes-1440x900.png@56,207,433,606",
-          "message": "a figure loses its outline on its ground: 17.2% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "eyes-1440x900.png@360,455,588,606",
-          "message": "a figure loses its outline on its ground: median difference 8.4, under 17.7; 56.4% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "eyes-1440x900.png@716,282,859,605",
-          "message": "a figure loses its outline on its ground: median difference 17.0, under 17.7",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "eyes-1440x900.png@900,364,1103,445",
-          "message": "a figure loses its outline on its ground: 29.8% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "eyes-1920x1080.png@163,248,616,727",
-          "message": "a figure loses its outline on its ground: 19.6% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "eyes-1920x1080.png@527,546,801,727",
-          "message": "a figure loses its outline on its ground: median difference 6.9, under 17.7; 60.6% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "eyes-1920x1080.png@955,339,1126,726",
-          "message": "a figure loses its outline on its ground: median difference 15.4, under 17.7",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "eyes-1920x1080.png@1175,437,1419,534",
-          "message": "a figure loses its outline on its ground: 34.5% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "eyes-2560x1440.png@218,331,821,970",
-          "message": "a figure loses its outline on its ground: median difference 13.9, under 17.7; 24.3% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "eyes-2560x1440.png@703,728,1068,969",
-          "message": "a figure loses its outline on its ground: median difference 4.9, under 17.7; 66.9% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "eyes-2560x1440.png@1273,452,1502,969",
-          "message": "a figure loses its outline on its ground: median difference 10.7, under 17.7; 42.5% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        },
-        {
-          "code": "art.outline",
-          "path": "eyes-2560x1440.png@1567,582,1893,712",
-          "message": "a figure loses its outline on its ground: median difference 15.5, under 17.7; 33.0% of its edge under 10, over 11.9%",
-          "row": "L57",
-          "fix": null
-        }
-      ],
-      "evidence": "beast's composed screens (final/gloss/screens)\npictures: 45 in the batch\nreferences: docs/yard/beast/style/references.json (the game's, named by its manifest's art)\noutline: 92 figures on 25 screens, each with a median difference across its edge of at least 17.7 and at most 11.9% of its edge under 10 (the figures the references record); the weakest 4.9, 66.9% under; 88 out: fail"
+      "faults": [],
+      "evidence": "beast's composed screens (final/gloss/screens)\npictures: 45 in the batch\nreferences: docs/yard/beast/style/references.json (the game's, named by its manifest's art)\noutline: 114 figures on 25 screens, each with a median difference across its edge of at least 17.7 and at most 11.9% of its edge under 10 (the figures the references record); the weakest 21.8, 7.6% under; 0 out: pass"
     },
     {
       "check": "art.public-paths",
@@ -829,8 +212,8 @@
         "seeds": "none",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "02954d256419",
-        "load": 10.81
+        "commit": "27db4cf160ce",
+        "load": 21.12
       },
       "faults": [],
       "evidence": "119 JSON files under art-runs/yard-beast, yard/games/beast/art; no absolute path"
@@ -839,7 +222,7 @@
       "check": "art.screens",
       "state": "fail",
       "examined": 45,
-      "value": 3.93,
+      "value": 3.85,
       "stamp": {
         "player": "none",
         "difficulty": "none",
@@ -847,147 +230,147 @@
         "seeds": "none",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "02954d256419",
-        "load": 10.81
+        "commit": "27db4cf160ce",
+        "load": 21.12
       },
       "faults": [
         {
           "code": "art.screens",
           "path": "boss-1024x768.png",
-          "message": "figure band 20.2% edges, over the accepted screens' 12.1% at 1024 wide: 12.5 points where the figures stand (rows 430 to 709), 7.6 under their feet (rows 709 to 880)",
+          "message": "figure band 20.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 709), 7.9 under their feet (rows 709 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "boss-1280x720.png",
-          "message": "figure band 19.6% edges, over the accepted screens' 11.4% at 1280 wide: 10.1 points where the figures stand (rows 430 to 666), 9.6 under their feet (rows 666 to 880)",
+          "message": "figure band 19.1% edges, over the accepted screens' 11.4% at 1280 wide: 9.4 points where the figures stand (rows 430 to 666), 9.7 under their feet (rows 666 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "boss-1440x900.png",
-          "message": "figure band 16.6% edges, over the accepted screens' 11.2% at 1440 wide: 11.1 points where the figures stand (rows 430 to 748), 5.6 under their feet (rows 748 to 880)",
+          "message": "figure band 16.4% edges, over the accepted screens' 11.2% at 1440 wide: 10.7 points where the figures stand (rows 430 to 748), 5.7 under their feet (rows 748 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "boss-1920x1080.png",
-          "message": "figure band 15.9% edges, over the accepted screens' 10.5% at 1920 wide: 9.5 points where the figures stand (rows 430 to 727), 6.4 under their feet (rows 727 to 880)",
+          "message": "figure band 15.3% edges, over the accepted screens' 10.5% at 1920 wide: 8.9 points where the figures stand (rows 430 to 727), 6.4 under their feet (rows 727 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "boss-2560x1440.png",
-          "message": "figure band 15.8% edges, over the accepted screens' 10.7% at 2560 wide: 9.8 points where the figures stand (rows 430 to 728), 5.9 under their feet (rows 728 to 880)",
+          "message": "figure band 15.5% edges, over the accepted screens' 10.7% at 2560 wide: 9.3 points where the figures stand (rows 430 to 728), 6.2 under their feet (rows 728 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "caged-1024x768.png",
-          "message": "figure band 21.9% edges, over the accepted screens' 12.1% at 1024 wide: 15.7 points where the figures stand (rows 430 to 709), 6.2 under their feet (rows 709 to 880)",
+          "message": "figure band 21.5% edges, over the accepted screens' 12.1% at 1024 wide: 14.9 points where the figures stand (rows 430 to 709), 6.6 under their feet (rows 709 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "caged-1280x720.png",
-          "message": "figure band 21.8% edges, over the accepted screens' 11.4% at 1280 wide: 13.2 points where the figures stand (rows 430 to 666), 8.6 under their feet (rows 666 to 880)",
+          "message": "figure band 21.2% edges, over the accepted screens' 11.4% at 1280 wide: 12.4 points where the figures stand (rows 430 to 666), 8.8 under their feet (rows 666 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "caged-1440x900.png",
-          "message": "figure band 20.1% edges, over the accepted screens' 11.2% at 1440 wide: 15.2 points where the figures stand (rows 430 to 748), 4.9 under their feet (rows 748 to 880)",
+          "message": "figure band 19.7% edges, over the accepted screens' 11.2% at 1440 wide: 14.6 points where the figures stand (rows 430 to 748), 5.1 under their feet (rows 748 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "caged-1920x1080.png",
-          "message": "figure band 18.7% edges, over the accepted screens' 10.5% at 1920 wide: 12.9 points where the figures stand (rows 430 to 727), 5.8 under their feet (rows 727 to 880)",
+          "message": "figure band 17.9% edges, over the accepted screens' 10.5% at 1920 wide: 12.0 points where the figures stand (rows 430 to 727), 5.9 under their feet (rows 727 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "caged-2560x1440.png",
-          "message": "figure band 18.7% edges, over the accepted screens' 10.7% at 2560 wide: 13.4 points where the figures stand (rows 430 to 728), 5.3 under their feet (rows 728 to 880)",
+          "message": "figure band 18.1% edges, over the accepted screens' 10.7% at 2560 wide: 12.4 points where the figures stand (rows 430 to 728), 5.6 under their feet (rows 728 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "cells-1024x768.png",
-          "message": "figure band 21.2% edges, over the accepted screens' 12.1% at 1024 wide: 13.3 points where the figures stand (rows 430 to 709), 7.9 under their feet (rows 709 to 880)",
+          "message": "figure band 20.9% edges, over the accepted screens' 12.1% at 1024 wide: 12.6 points where the figures stand (rows 430 to 709), 8.3 under their feet (rows 709 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "cells-1280x720.png",
-          "message": "figure band 19.4% edges, over the accepted screens' 11.4% at 1280 wide: 11.2 points where the figures stand (rows 430 to 666), 8.1 under their feet (rows 666 to 880)",
+          "message": "figure band 18.8% edges, over the accepted screens' 11.4% at 1280 wide: 10.5 points where the figures stand (rows 430 to 666), 8.3 under their feet (rows 666 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "cells-1440x900.png",
-          "message": "figure band 19.0% edges, over the accepted screens' 11.2% at 1440 wide: 13.3 points where the figures stand (rows 430 to 748), 5.7 under their feet (rows 748 to 880)",
+          "message": "figure band 18.7% edges, over the accepted screens' 11.2% at 1440 wide: 12.7 points where the figures stand (rows 430 to 748), 5.9 under their feet (rows 748 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "cells-1920x1080.png",
-          "message": "figure band 17.3% edges, over the accepted screens' 10.5% at 1920 wide: 11.3 points where the figures stand (rows 430 to 727), 5.9 under their feet (rows 727 to 880)",
+          "message": "figure band 16.5% edges, over the accepted screens' 10.5% at 1920 wide: 10.5 points where the figures stand (rows 430 to 727), 6.0 under their feet (rows 727 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "cells-2560x1440.png",
-          "message": "figure band 17.2% edges, over the accepted screens' 10.7% at 2560 wide: 11.7 points where the figures stand (rows 430 to 728), 5.4 under their feet (rows 728 to 880)",
+          "message": "figure band 16.7% edges, over the accepted screens' 10.7% at 2560 wide: 10.9 points where the figures stand (rows 430 to 728), 5.7 under their feet (rows 728 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "eyes-1024x768.png",
-          "message": "figure band 16.3% edges, over the accepted screens' 12.1% at 1024 wide: 9.4 points where the figures stand (rows 430 to 709), 6.9 under their feet (rows 709 to 880)",
+          "message": "figure band 16.4% edges, over the accepted screens' 12.1% at 1024 wide: 9.3 points where the figures stand (rows 430 to 709), 7.1 under their feet (rows 709 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "eyes-1280x720.png",
-          "message": "figure band 14.3% edges, over the accepted screens' 11.4% at 1280 wide: 7.8 points where the figures stand (rows 430 to 666), 6.5 under their feet (rows 666 to 880)",
+          "message": "figure band 14.0% edges, over the accepted screens' 11.4% at 1280 wide: 7.5 points where the figures stand (rows 430 to 666), 6.5 under their feet (rows 666 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "eyes-1440x900.png",
-          "message": "figure band 14.2% edges, over the accepted screens' 11.2% at 1440 wide: 9.5 points where the figures stand (rows 430 to 748), 4.7 under their feet (rows 748 to 880)",
+          "message": "figure band 14.2% edges, over the accepted screens' 11.2% at 1440 wide: 9.4 points where the figures stand (rows 430 to 748), 4.8 under their feet (rows 748 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "eyes-1920x1080.png",
-          "message": "figure band 13.1% edges, over the accepted screens' 10.5% at 1920 wide: 8.2 points where the figures stand (rows 430 to 727), 4.9 under their feet (rows 727 to 880)",
+          "message": "figure band 12.8% edges, over the accepted screens' 10.5% at 1920 wide: 7.9 points where the figures stand (rows 430 to 727), 4.9 under their feet (rows 727 to 880)",
           "row": "L57",
           "fix": null
         },
         {
           "code": "art.screens",
           "path": "eyes-2560x1440.png",
-          "message": "figure band 12.9% edges, over the accepted screens' 10.7% at 2560 wide: 8.5 points where the figures stand (rows 430 to 728), 4.4 under their feet (rows 728 to 880)",
+          "message": "figure band 12.8% edges, over the accepted screens' 10.7% at 2560 wide: 8.2 points where the figures stand (rows 430 to 728), 4.7 under their feet (rows 728 to 880)",
           "row": "L57",
           "fix": null
         },
@@ -1104,7 +487,7 @@
           "fix": null
         }
       ],
-      "evidence": "beast's composed screens (final/gloss/screens)\npictures: 45 in the batch\nreferences: docs/yard/beast/style/references.json (the game's, named by its manifest's art)\nscreens: 25 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%), strong colour at least 28.1% (the picked style's own kept screens); 25 of 25 out: fail\n  boss-1024x768.png: 5.15 hues, figure band 20.2% at 1024 wide (line 12.1%), strong colour 32.2%\n  boss-1280x720.png: 4.10 hues, figure band 19.6% at 1280 wide (line 11.4%), strong colour 29.6%\n  boss-1440x900.png: 4.57 hues, figure band 16.6% at 1440 wide (line 11.2%), strong colour 36.5%\n  boss-1920x1080.png: 4.52 hues, figure band 15.9% at 1920 wide (line 10.5%), strong colour 33.0%\n  boss-2560x1440.png: 4.52 hues, figure band 15.8% at 2560 wide (line 10.7%), strong colour 32.9%\n  caged-1024x768.png: 5.41 hues, figure band 21.9% at 1024 wide (line 12.1%), strong colour 32.2%\n  caged-1280x720.png: 4.54 hues, figure band 21.8% at 1280 wide (line 11.4%), strong colour 30.2%\n  caged-1440x900.png: 5.03 hues, figure band 20.1% at 1440 wide (line 11.2%), strong colour 37.4%\n  caged-1920x1080.png: 5.00 hues, figure band 18.7% at 1920 wide (line 10.5%), strong colour 33.7%\n  caged-2560x1440.png: 4.99 hues, figure band 18.7% at 2560 wide (line 10.7%), strong colour 33.6%\n  cells-1024x768.png: 5.44 hues, figure band 21.2% at 1024 wide (line 12.1%), strong colour 33.1%\n  cells-1280x720.png: 4.60 hues, figure band 19.4% at 1280 wide (line 11.4%), strong colour 31.3%\n  cells-1440x900.png: 5.04 hues, figure band 19.0% at 1440 wide (line 11.2%), strong colour 38.4%\n  cells-1920x1080.png: 4.99 hues, figure band 17.3% at 1920 wide (line 10.5%), strong colour 34.6%\n  cells-2560x1440.png: 5.01 hues, figure band 17.2% at 2560 wide (line 10.7%), strong colour 34.5%\n  eyes-1024x768.png: 5.09 hues, figure band 16.3% at 1024 wide (line 12.1%), strong colour 34.7%\n  eyes-1280x720.png: 3.93 hues, figure band 14.3% at 1280 wide (line 11.4%), strong colour 32.2%\n  eyes-1440x900.png: 4.67 hues, figure band 14.2% at 1440 wide (line 11.2%), strong colour 41.0%\n  eyes-1920x1080.png: 4.61 hues, figure band 13.1% at 1920 wide (line 10.5%), strong colour 37.2%\n  eyes-2560x1440.png: 4.65 hues, figure band 12.9% at 2560 wide (line 10.7%), strong colour 37.3%\n  run-1024x768.png: 4.51 hues, figure band 13.5% at 1024 wide (line 12.1%), strong colour 28.3%\n  run-1280x720.png: 4.84 hues, figure band 12.9% at 1280 wide (line 11.4%), strong colour 33.2%\n  run-1440x900.png: 4.86 hues, figure band 11.7% at 1440 wide (line 11.2%), strong colour 37.0%\n  run-1920x1080.png: 4.85 hues, figure band 11.0% at 1920 wide (line 10.5%), strong colour 32.7%\n  run-2560x1440.png: 4.80 hues, figure band 10.9% at 2560 wide (line 10.7%), strong colour 32.6%\nscenes: 20 scenes, hues at least 4.48 (the least of the picked style's own kept scenes), figure band at most the busiest accepted scene's at the same width (2560 wide 27.8%, 1920 wide 27.5%, 1440 wide 26.7%, 1280 wide 25.4%, 1024 wide 22.2%); 11 of 20 out: fail\n  scenes/act1-close-1024x768.png: 5.23 hues, figure band 21.3% at 1024 wide, strong colour 37.5%\n  scenes/act1-close-1280x720.png: 5.25 hues, figure band 20.4% at 1280 wide, strong colour 36.4%\n  scenes/act1-close-1440x900.png: 5.25 hues, figure band 20.8% at 1440 wide, strong colour 40.6%\n  scenes/act1-close-1920x1080.png: 5.30 hues, figure band 18.7% at 1920 wide, strong colour 36.4%\n  scenes/act1-close-2560x1440.png: 5.27 hues, figure band 18.9% at 2560 wide, strong colour 36.2%\n  scenes/intro-1-1024x768.png: 3.68 hues, figure band 17.4% at 1024 wide, strong colour 45.1%\n  scenes/intro-1-1280x720.png: 3.45 hues, figure band 16.7% at 1280 wide, strong colour 46.8%\n  scenes/intro-1-1440x900.png: 3.70 hues, figure band 16.7% at 1440 wide, strong colour 51.6%\n  scenes/intro-1-1920x1080.png: 3.69 hues, figure band 15.6% at 1920 wide, strong colour 46.4%\n  scenes/intro-1-2560x1440.png: 3.67 hues, figure band 15.8% at 2560 wide, strong colour 46.3%\n  scenes/intro-2-1024x768.png: 4.34 hues, figure band 12.4% at 1024 wide, strong colour 56.1%\n  scenes/intro-2-1280x720.png: 4.68 hues, figure band 12.6% at 1280 wide, strong colour 51.0%\n  scenes/intro-2-1440x900.png: 4.59 hues, figure band 12.0% at 1440 wide, strong colour 58.4%\n  scenes/intro-2-1920x1080.png: 4.56 hues, figure band 11.3% at 1920 wide, strong colour 52.5%\n  scenes/intro-2-2560x1440.png: 4.55 hues, figure band 11.3% at 2560 wide, strong colour 52.4%\n  scenes/intro-3-1024x768.png: 3.92 hues, figure band 12.8% at 1024 wide, strong colour 40.7%\n  scenes/intro-3-1280x720.png: 3.90 hues, figure band 12.8% at 1280 wide, strong colour 38.8%\n  scenes/intro-3-1440x900.png: 3.97 hues, figure band 12.4% at 1440 wide, strong colour 43.3%\n  scenes/intro-3-1920x1080.png: 3.95 hues, figure band 11.2% at 1920 wide, strong colour 38.9%\n  scenes/intro-3-2560x1440.png: 3.94 hues, figure band 11.3% at 2560 wide, strong colour 38.9%"
+      "evidence": "beast's composed screens (final/gloss/screens)\npictures: 45 in the batch\nreferences: docs/yard/beast/style/references.json (the game's, named by its manifest's art)\nscreens: 25 composed screens, hues at least 3.83 (the least of the accepted screens), figure band at most their busiest at the same width (2560 wide 10.7%, 1920 wide 10.5%, 1440 wide 11.2%, 1280 wide 11.4%, 1024 wide 12.1%), strong colour at least 28.1% (the picked style's own kept screens); 25 of 25 out: fail\n  boss-1024x768.png: 5.02 hues, figure band 20.0% at 1024 wide (line 12.1%), strong colour 33.0%\n  boss-1280x720.png: 3.94 hues, figure band 19.1% at 1280 wide (line 11.4%), strong colour 30.3%\n  boss-1440x900.png: 4.50 hues, figure band 16.4% at 1440 wide (line 11.2%), strong colour 37.1%\n  boss-1920x1080.png: 4.44 hues, figure band 15.3% at 1920 wide (line 10.5%), strong colour 33.5%\n  boss-2560x1440.png: 4.43 hues, figure band 15.5% at 2560 wide (line 10.7%), strong colour 33.5%\n  caged-1024x768.png: 5.29 hues, figure band 21.5% at 1024 wide (line 12.1%), strong colour 33.1%\n  caged-1280x720.png: 4.39 hues, figure band 21.2% at 1280 wide (line 11.4%), strong colour 31.0%\n  caged-1440x900.png: 4.93 hues, figure band 19.7% at 1440 wide (line 11.2%), strong colour 38.0%\n  caged-1920x1080.png: 4.90 hues, figure band 17.9% at 1920 wide (line 10.5%), strong colour 34.3%\n  caged-2560x1440.png: 4.90 hues, figure band 18.1% at 2560 wide (line 10.7%), strong colour 34.3%\n  cells-1024x768.png: 5.32 hues, figure band 20.9% at 1024 wide (line 12.1%), strong colour 34.0%\n  cells-1280x720.png: 4.46 hues, figure band 18.8% at 1280 wide (line 11.4%), strong colour 32.1%\n  cells-1440x900.png: 4.94 hues, figure band 18.7% at 1440 wide (line 11.2%), strong colour 39.1%\n  cells-1920x1080.png: 4.89 hues, figure band 16.5% at 1920 wide (line 10.5%), strong colour 35.3%\n  cells-2560x1440.png: 4.91 hues, figure band 16.7% at 2560 wide (line 10.7%), strong colour 35.3%\n  eyes-1024x768.png: 4.99 hues, figure band 16.4% at 1024 wide (line 12.1%), strong colour 35.6%\n  eyes-1280x720.png: 3.85 hues, figure band 14.0% at 1280 wide (line 11.4%), strong colour 33.0%\n  eyes-1440x900.png: 4.60 hues, figure band 14.2% at 1440 wide (line 11.2%), strong colour 41.6%\n  eyes-1920x1080.png: 4.56 hues, figure band 12.8% at 1920 wide (line 10.5%), strong colour 37.7%\n  eyes-2560x1440.png: 4.59 hues, figure band 12.8% at 2560 wide (line 10.7%), strong colour 37.9%\n  run-1024x768.png: 4.51 hues, figure band 13.5% at 1024 wide (line 12.1%), strong colour 28.3%\n  run-1280x720.png: 4.84 hues, figure band 12.9% at 1280 wide (line 11.4%), strong colour 33.2%\n  run-1440x900.png: 4.86 hues, figure band 11.7% at 1440 wide (line 11.2%), strong colour 37.0%\n  run-1920x1080.png: 4.85 hues, figure band 11.0% at 1920 wide (line 10.5%), strong colour 32.7%\n  run-2560x1440.png: 4.80 hues, figure band 10.9% at 2560 wide (line 10.7%), strong colour 32.6%\nscenes: 20 scenes, hues at least 4.48 (the least of the picked style's own kept scenes), figure band at most the busiest accepted scene's at the same width (2560 wide 27.8%, 1920 wide 27.5%, 1440 wide 26.7%, 1280 wide 25.4%, 1024 wide 22.2%); 11 of 20 out: fail\n  scenes/act1-close-1024x768.png: 5.23 hues, figure band 21.3% at 1024 wide, strong colour 37.5%\n  scenes/act1-close-1280x720.png: 5.25 hues, figure band 20.4% at 1280 wide, strong colour 36.4%\n  scenes/act1-close-1440x900.png: 5.25 hues, figure band 20.8% at 1440 wide, strong colour 40.6%\n  scenes/act1-close-1920x1080.png: 5.30 hues, figure band 18.7% at 1920 wide, strong colour 36.4%\n  scenes/act1-close-2560x1440.png: 5.28 hues, figure band 18.9% at 2560 wide, strong colour 36.2%\n  scenes/intro-1-1024x768.png: 3.68 hues, figure band 17.4% at 1024 wide, strong colour 45.1%\n  scenes/intro-1-1280x720.png: 3.45 hues, figure band 16.7% at 1280 wide, strong colour 46.8%\n  scenes/intro-1-1440x900.png: 3.70 hues, figure band 16.7% at 1440 wide, strong colour 51.6%\n  scenes/intro-1-1920x1080.png: 3.69 hues, figure band 15.6% at 1920 wide, strong colour 46.4%\n  scenes/intro-1-2560x1440.png: 3.67 hues, figure band 15.8% at 2560 wide, strong colour 46.3%\n  scenes/intro-2-1024x768.png: 4.34 hues, figure band 12.4% at 1024 wide, strong colour 56.1%\n  scenes/intro-2-1280x720.png: 4.68 hues, figure band 12.6% at 1280 wide, strong colour 51.0%\n  scenes/intro-2-1440x900.png: 4.59 hues, figure band 12.0% at 1440 wide, strong colour 58.4%\n  scenes/intro-2-1920x1080.png: 4.56 hues, figure band 11.3% at 1920 wide, strong colour 52.5%\n  scenes/intro-2-2560x1440.png: 4.55 hues, figure band 11.3% at 2560 wide, strong colour 52.4%\n  scenes/intro-3-1024x768.png: 3.92 hues, figure band 12.8% at 1024 wide, strong colour 40.7%\n  scenes/intro-3-1280x720.png: 3.90 hues, figure band 12.8% at 1280 wide, strong colour 38.8%\n  scenes/intro-3-1440x900.png: 3.97 hues, figure band 12.4% at 1440 wide, strong colour 43.3%\n  scenes/intro-3-1920x1080.png: 3.95 hues, figure band 11.2% at 1920 wide, strong colour 38.9%\n  scenes/intro-3-2560x1440.png: 3.94 hues, figure band 11.3% at 2560 wide, strong colour 38.9%"
     },
     {
       "check": "art.vibrancy-and-busyness",
@@ -1118,8 +501,8 @@
         "seeds": "none",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "02954d256419",
-        "load": 10.81
+        "commit": "27db4cf160ce",
+        "load": 21.12
       },
       "faults": [],
       "evidence": "beast's kept finals (final/gloss)\npictures: 72 in the batch\nreferences: docs/yard/beast/style/references.json (the game's, named by its manifest's art)\nvibrancy: chroma 16.6 (references 8.7 to 26.5), strong colour 30.2% (floor 27.4%, style gloss): pass\nbusyness: the busiest plate's band 6.5% (bg.cells.laundry), against the accepted screens' 6.6%; 0 of 16 over: pass"
@@ -1135,8 +518,8 @@
         "seeds": "none",
         "mechanicsHash": "eb4bd626b6d649d6",
         "contentHash": "3a04fda60f285b64",
-        "commit": "02954d256419",
-        "load": 10.81
+        "commit": "27db4cf160ce",
+        "load": 21.12
       },
       "entries": [
         {
