@@ -14,6 +14,15 @@ Branch `hd-w6/DEP-10`, cut at `b536b3938bb97a92b379ffd7048b9f14e968a22c` (`hd-w6
 - **A card goes only where its rules let it**: a Vessel does not attach ("Not a Crew or Weapon"), a Crew does not attach to the Flagship ("Can't attach to a Flagship"), a card that takes no target is refused one ("Takes no target"), an ability is refused more targets than it takes. Nothing is spent on a refusal.
 - The bot a person meets is still the legacy one (DEP-11 seats this one).
 
+## What a caller sees now
+
+- `src/ai/depths/port.py`: `PORT` and `ENGINE_PORT`, `GamePort`s over `depths_actions` in the core's types.
+- `src/ai/depths/combat.py`: the pure combat model (`snapshot_of`, `resolve`, `best_reply`, `rank_volleys`), equal to the engine on 200 seeded positions.
+- `src/ai/depths/bot.py`: `Bot(seat, difficulty, rng)` at `regular` and `hard`, CORE-5's `PlannerBot` with Depths' evaluation (`features.py`, `weights.json`).
+- The registry's rungs: `random` (over the engine's whole list), `regular`, `hard`, `legacy`, `legacy-easy`.
+- `depths_actions`: the `pay` decision and its two actions, `owe_offer`, `offers`, `legacy_move`, the offers in `state_facts`; `depths.activate_ability` emits `ACTIVATE`.
+- The bar: Hard beats legacy 0.9325 [0.9075, 0.955] over 200 pairs with no fleet flagged, passes all 15 positions, makes no error, and reads a whole turn at p95 2.26 s.
+
 
 ## Commits (in order)
 
@@ -190,7 +199,21 @@ In `bot.py`'s docstring: per-call costs (`costs.step8.txt`, turns 4, 8 and 12 of
 
 ### Step 9: the bar
 
-Criterion 1's run is in progress on the suite box at this commit; its numbers follow in the next commit of this file.
+Played on the frozen bot `22a0deeea` on the suite box, two shards at its low priority (`remote_ladder.sh`, `shard.py` playing pairs `[lo, hi)` with `bench._play_one`, `merge.py` rebuilding `run`'s JSON with bench's own functions; proven on 4 pairs, `prove_merge.txt`). Each shard's `.sha` file names `22a0deeea32ebfb53180a96ec26202519575a841`. A Hard game against legacy costs 32.6 s of CPU on the box (30-42 s across the tuning runs), so the first run took about 2 h 20 min of wall time at two shards.
+
+| Criterion | Run | Result | Verdict |
+|---|---|---|---|
+| 1 | `hard` against `legacy`, 200 pairs, run seed 1 (`hard_legacy.json`) | 0.9325, 95% interval [0.9075, 0.955]; Hard won 373, lost 27, 0 draws, 0 errors | pass (`ladder.py bar --vs-legacy`: "pass 1 against legacy") |
+| 2 | that run's deck table | Wolfpack 0.938 (89 pairs, 78 up, 0 down), Silent Hunter 0.927 (89, 76, 0), Carrier 0.913 (86, 71, 0), Deep Strike 0.936 (86, 75, 0); no fleet flagged by Holm at 5% | pass |
+| 3a | `hard` against `random`, run seeds 1, 111-114, 1,000 pairs pooled | not played (DEP-11); on the tuning seeds 103 and 104 Hard won 39 of 40 | not judged |
+| 3b | `hard` against `regular`, 200 pairs, run seed 1 | not played (DEP-11) | not judged |
+| 4 | the positions | both blunder positions and 13 of 13 play-well, Hard over seeds 0-4 and Regular; the twin rule holds | pass |
+| 5 | every run's errors and times | 0 errors; a whole Hard turn p50 1.12 s, p95 2.26 s over 3,976 turns, any other Hard decision p95 0.11 s, read through `bench`'s meter on the suite box (which reads 0.82-0.99 of the reference machine, PLAN §4.2, so on the reference machine the turn's p95 would read at most about 2.75 s, still under 3 s) | pass on this run; the bound is near enough that DEP-11 reads it on the reference machine |
+
+Causes in the criterion-1 run: Flagship sunk 388, a draw from an empty library 12 (all 12 Hard's losses: a Hard seat that runs its library out while ahead on board, a fault for DEP-11's tuning: the `library` weight, 0.5, does not keep it from drawing out). Hard's 15 other losses were Flagships sunk. Longest game 51 turns, most bot calls 282, the mean 19.5 turns. Legacy's calls p95 0.11 ms. The fire census (cards Hard never played, by fleet): Wolfpack Admiral Dönitz, Hammerhead U-505, Pack Leader U-99, Type-VII Veteran, Wolfpack Doctrine; Silent Hunter Iron Discipline, Type-XXI Phantom; Carrier Air-Sea Coordinator, Fleet Admiral Yamamoto, Fleet Carrier "Hiryu"; Deep Strike Triton-Class. Black Demon X-7 was played twice and Crush-Depth Doctrine 12 times in 400 games: the dear finishers rarely come down in games of about 20 turns that Hard wins early.
+
+**The runs left, for DEP-11** (on `22a0deeea`, before its swap): 3a (1,000 pairs against random over run seeds 1 and 111-114; Hard games against random ran 18-26 turns, about 20 s of CPU each on the box: about 11 CPU-hours), 3b (200 pairs Hard against Regular, both seats searching: about 5 CPU-hours), the self-play floor (Regular against Regular, 200 pairs) and Regular against legacy (200 pairs). None was started; no extension was needed (criterion 1's share is far above 0.60).
+
 
 ## Recordings and corpus, by fix
 
@@ -236,7 +259,7 @@ Each from the worktree root with `PYTHONPATH=.`, under `nice -n 10` on this Mac 
 4. **The port and the redeal**: `test_port.py` (10 passed; `ENGINE_PORT: {'enabled': 37436, 'disabled': 108079, ...}` at every decision before the 4th-decision cut, `PORT: {'enabled': 5422, 'disabled': 21454, 'main': 597, 'attack': 87, 'respond': 68, 'block': 62, 'choice': 42}`), `test_redeal.py` (6 passed), `test_fork.py` (11 passed), `test_registry.py` (8 passed). Costs: above (step 3). Passed.
 5. **The combat differential**: 200 positions, 800 replies, 49 blocked, no difference, no exclusion. Passed.
 6. **The bot's tests and the positions**: `test_bot.py` 14 passed, `test_bot_puzzles.py -rA` 91 passed (`puzzles.final.txt`, the table above). Passed.
-7. **The bar**: below.
+7. **The bar**: criterion 1 run (`hard_legacy.json`, merged from two shards at `22a0deeea`) and `python3 scripts/ladder.py bar --vs-legacy <scratch>/hd/w6/DEP-10/hard_legacy.json`: `pass 1 against legacy: hard against legacy: 0.932 [0.907, 0.955] over 200 pairs`, `pass 2 every deck: no deck flagged`, `not judged 3a`, `not judged 3b`, `pass 5 errors: 0 errors in 1 runs`, exit 0. The table is in step 9 above. Passed for 1, 2, 4 and 5; 3a and 3b not played.
 8. **The tests**: the named set (`tests/test_depths*.py tests/test_subs.py tests/ai/depths tests/cards/depths tests/ai/core tests/server tests/play/test_walk_depths.py`), twice at `22a0deeea` (`proof8.run1.txt` at `c77d2abc4`, `proof8.run2.txt` at `22a0deeea`): `55 failed, 2514 passed in 481.02s` and `55 failed, 2514 passed in 375.54s`, the same 55 ids both times: the event log and corpus `[35]` (changed on purpose), corpus `[20]`, the log-lines template and the five other modes' recordings (all failing in the base run), and the 46 flips named above. Passed but for those. `npx vitest run src/games/depths.test.tsx src/test/corpus/depths.test.tsx`: `Test Files 2 passed (2) Tests 41 passed (41)`; `npx tsc --noEmit`: exit 0 (through a scratch config that moves only `cacheDir`, `--minWorkers=1 --maxWorkers=2`).
 9. **The old callers run**: `python3 -m scripts.new_set._adapters.depths_tournament_adapter --decks SUBS_deep_strike,SUBS_carrier --games 1 --out <scratch>/hd/w6/DEP-10/tournament.json`: exit 0; `meta.completed_games 1`, `meta.errored_games 0`, `raw_results[0].completed True`, `error None`. Passed.
 10. **The server imports**: `python3 -c "import src.server.main"` exit 0. Passed.
@@ -260,7 +283,7 @@ Each from the worktree root with `PYTHONPATH=.`, under `nice -n 10` on this Mac 
 
 ## What this brief asked that was not done, and why
 
-- **The bar's runs (step 9), but criterion 1's**: criteria 3a (1,000 pairs against random), 3b (Hard against Regular), the self-play floor and Regular against legacy were not played. A Hard game costs 30-42 s of CPU on the suite box (Hard against legacy, the tuning runs), so the five runs hold about 22 CPU-hours, about 11 hours at two shards; they go to DEP-11, on the frozen bot `22a0deeea`, through `<scratch>/hd/w6/DEP-10/bar/` (`remote_ladder.sh`, `shard.py`, `merge.py`, `queue.sh`; the merger proven on 4 pairs: the merged JSON without `timing` equals `bench.run`'s, `prove_merge.txt`).
+- **The bar's runs but criterion 1's** (step 9): 3a, 3b, the self-play floor and Regular against legacy were not played: a Hard game costs about 20-42 s of CPU on the suite box, so they hold about 18 CPU-hours, about 9 hours at two shards. They go to DEP-11 on the frozen bot `22a0deeea`, through `<scratch>/hd/w6/DEP-10/bar/` (`remote_ladder.sh`, `shard.py`, `merge.py`, `queue.sh`; the merger proven on 4 pairs: the merged JSON without `timing` equals `bench.run`'s). `ladder.py bar` was run with `--vs-legacy` only, since no `--vs-random` or `--vs-regular` run exists.
 - **The threat leaves out the damage the other seat's hand could deal** with its next turn's charges (the brief's step 5.2 asks it); it is the other seat's best volley only.
 - **No weight fit** (allowed) and **no `plans.py` line** (no position the search provably misses was found).
 - **The non-damage ability test uses Battery Reroute**, since Frogman Squad's tap does nothing at this engine (breaks below).
@@ -276,6 +299,7 @@ Each from the worktree root with `PYTHONPATH=.`, under `nice -n 10` on this Mac 
 - **CORE (planner)**: when a turn's copies are spent, `PlannerBot` plays "the first enabled action in `legal` order"; every port must order its list so that this is harmless (Depths lists the end of the phase first). No planner, fork or meter change was needed.
 - **HS-8 (the recorder)**: no patch; the recorded Depths game meets no offer.
 - **The integration**: re-record the Depths event log and the corpus seeds 20 and 35; apply the two flips above.
+- **DEP-11 (the bar and tuning)**: the runs left (3a, 3b, the floor, Regular against legacy) on `22a0deeea`; all 12 of Hard's empty-library losses in criterion 1's run were games it led on board, so the `library` feature (0.5 a card under 8) does not keep it from drawing out; the dear finishers (Black Demon X-7, Yamamoto, Hiryu, Pack Leader U-99) are rarely or never played.
 - **Every unit (the suite box)**: `remote_suite.sh`'s label `after` is shared; two units' runs at once share one worktree and output folder on the box.
 
 
