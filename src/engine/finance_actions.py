@@ -39,7 +39,7 @@ from typing import Any, Literal, Optional
 from .finance_turn import (
     _ACTION_LOOP_CAP, _ACTIVATION_TARGETS, _DEFAULT_HAND_LIMIT, FinancePhase, FinanceTurnManager, TurnStep,
 )
-from .types import CardType, Event
+from .types import CardType, Event, EventType
 
 Kind = Literal["main", "attack", "block", "respond", "choice"]
 
@@ -421,6 +421,11 @@ def _take(game, tm: FinanceTurnManager, a: FinAction, prepared: Any) -> None:
         ts.attackers_declared = list(a.attackers)
         tm._check_game_over()
     elif a.kind == "activate":
+        # The activation's own event, before its tap and its effects: the line a log writes for it.
+        tm._emit(Event(type=EventType.ACTIVATE,
+                       payload={"source_id": a.card, "ability_index": a.index, "controller": a.seat,
+                                "targets": _plain(a.targets), "is_finance": True},
+                       source=a.card, controller=a.seat))
         tm._activate(a.seat, a.card, a.index, _engine_targets(a.targets))
     elif a.kind == "end":
         tm._end_main()
