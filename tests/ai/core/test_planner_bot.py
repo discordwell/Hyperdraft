@@ -16,11 +16,11 @@ import pytest
 
 from src.ai.core import bench
 from src.ai.core.bench import Caps, Meter, RandomLegal
-from src.ai.core.budget import HARD, REGULAR
+from src.ai.core.budget import HARD, REGULAR, Budget
 from src.ai.core.planner import PlannerBot
 from src.ai.core.seeds import bot_rng
 from tests.ai.core.duel import EVAL, PORT, DuelRegistry, build, seats, threat
-from tests.ai.core.test_planner import GRUNTY, NARROW, lethal_on_board, wide_turn
+from tests.ai.core.test_planner import GRUNTY, NARROW, Spies, lethal_on_board, wide_turn
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -99,6 +99,62 @@ def test_re_plans_share_twice_the_plans_copies():
         given.append(budget.search_nodes)
         spent += plan.search_nodes + plan.replay_copies
     assert given[:3] == [256, 256, 96]
+
+
+def three_scouts():
+    """``test_re_plans_share_twice_the_plans_copies``' position: three Scouts, so a turn of several plans."""
+    return build(hands=[["Scout", "Scout", "Scout", "Spark", "Ember"], ["Ember"]],
+                 libraries=[["Spark", "Ember", "Bolt", "Spark", "Ember", "Grunt", "Bolt", "Spark"], ["Bolt", "Spark"]],
+                 life=(20, 30), energy=(3, 0), turn=5)
+
+
+UNDER_REGULAR = {
+    "48 nodes": Budget(search_nodes=48, beam=4, worlds=2, replay_lines=2, wall_ceiling_s=1.0),
+    "24 nodes, as SCP's Hard Foundation": Budget(search_nodes=24, beam=3, worlds=3, replay_lines=3, wall_ceiling_s=3.0),
+}
+
+
+@pytest.mark.parametrize("budget", UNDER_REGULAR.values(), ids=UNDER_REGULAR.keys())
+def test_under_regulars_search_nodes_a_turns_plans_stay_inside_twice_a_plans_copies(monkeypatch, budget):
+    spies = Spies(monkeypatch)
+    g = three_scouts()
+    bot = PlannerBot(seats(g)[0], EVAL, budget, bot_rng(1), threat=threat)
+
+    play_this_turn(g, bot)
+
+    plans = [plan for turn, _, plan in bot.record if turn == 5]
+    assert len(plans) >= 2 and played(g).count("Scout") == 3
+    spent = sum(plan.search_nodes + plan.replay_copies for plan in plans)
+    assert spies.search + spies.replays == spent <= 2 * copies(budget)  # at the base: 154 of 100, 130 of 60
+
+
+def test_once_the_turns_cap_is_spent_the_bot_deals_nothing_and_still_ends_its_turn(monkeypatch):
+    spies = Spies(monkeypatch)
+    g = three_scouts()
+    budget = UNDER_REGULAR["48 nodes"]
+    bot = PlannerBot(seats(g)[0], EVAL, budget, bot_rng(1), threat=threat)
+    answered = []
+    decide = bot.decide
+
+    def watched(game, decision, port):
+        before = (len(bot.record), len(spies.worlds), spies.search + spies.replays)
+        action = decide(game, decision, port)
+        enabled = [a.id for a in port.legal(game, decision) if a.disabled_reason is None]
+        after = (len(bot.record), len(spies.worlds), spies.search + spies.replays)
+        answered.append((decision.kind, before, after, action.id in enabled))
+        return action
+
+    bot.decide = watched
+    play_this_turn(g, bot)
+
+    plans = [plan for turn, _, plan in bot.record if turn == 5]
+    assert sum(plan.search_nodes + plan.replay_copies for plan in plans) == 2 * copies(budget)  # spent
+    assert played(g)[-1] == "End" and all(ok for *_, ok in answered)
+    mains = [(before, after) for kind, before, after, _ in answered if kind == "main"]
+    assert len(mains) > sum(len(plan.execute) for plan in plans)  # some answered with the cap spent
+    assert all(before[1:] == after[1:] for before, after in mains if before[0] == after[0])  # with no deal, no copy
+    assert len(spies.worlds) == sum(plan.worlds for plan in plans)
+    assert all(plan.search_nodes >= 1 for plan in plans if plan.worlds)  # no plan dealt a world it could not search
 
 
 # ---------------------------------------------------------------- 4k: the deadline

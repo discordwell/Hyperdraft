@@ -15,10 +15,18 @@ answers a ``main`` decision:
    and no beam runs; otherwise it is kept as ``refused_lethal``.
 2. Beam in world 1, with the copies the lethal pass left. Depth by depth, each
    kept line is expanded in rank order and its children in prior or ``legal``
-   order, one copy each. Children are merged by ``state_digest(child,
-   port.facts(child))``, keeping the first reached; a merged child still cost
-   its copy. A line ends when the game is over or the decision passes to
-   another seat. A position scores ``WIN`` or ``-WIN`` by ``port.outcome`` (0
+   order, one copy each. Lines that reach one position (``state_digest(child,
+   port.facts(child))``) and take the same chance actions in the same order
+   (by ``Action.id``) merge into one; lines whose chance actions differ in
+   order may part in the other worlds, so both stay for the replays to tell
+   apart. Of two lines of one depth that merge, the one
+   that takes its chance actions later is kept: its first chance action later,
+   on a tie its second, and so on, no chance action left counting as latest;
+   on a full tie, the one reached first. A child that reaches the position of
+   a shorter line is dropped, since that line's children carry its actions.
+   Each merge, a child dropped or a line replaced, counts once in ``merged``,
+   and the child cost its copy. A line ends when the game is over or the
+   decision passes to another seat. A position scores ``WIN`` or ``-WIN`` by ``port.outcome`` (0
    for a draw), else ``evaluate - threat``. The best ``budget.beam`` open lines
    are kept at each depth. The beam stops when world 1 has used
    ``budget.search_nodes`` copies, lethal pass included, or no open line is
@@ -54,7 +62,8 @@ otherwise each enabled option costs one copy, an apply and a score in each of
 ``PlannerBot(seat, evaluate, budget, rng, *, threat, prior, solvers, turn, clock)``
 answers ``decide(game, decision, port)``, the call ``bench.play_port`` makes.
 It queues a plan's ``execute`` and plans again when the queue is spent or no
-longer fits; the plans of one turn share a cap of twice the plan's copies.
+longer fits; the plans of one turn share a cap of twice the plan's copies,
+which a budget under Regular's search nodes never passes (see ``PlannerBot``).
 
 The true game is read only through ``port.decision``, ``port.legal`` at the
 seat's own decision, ``turn(game)`` and ``fork_for_seat``; the planner never
@@ -114,6 +123,12 @@ class _Line:
 
 def _rank(line: _Line) -> tuple[float, tuple[int, ...]]:
     return -line.score, line.key
+
+
+def _chance_places(line: tuple[Action, ...]) -> tuple[int, ...]:
+    """Where ``line`` takes its chance actions, then its length: of two lines of one length, the one whose
+    tuple is greater takes its first chance action later (then its second, and so on; none left is latest)."""
+    return tuple(i for i, action in enumerate(line) if action.chance) + (len(line),)
 
 
 def _until_chance(line: tuple[Action, ...]) -> tuple[Action, ...]:
@@ -197,8 +212,10 @@ class _Search:
 
     def beam(self, root: Any, cap: int, width: int) -> list[_Line]:
         """The lines the beam ended, and those still open when it stopped."""
-        seen = {state_digest(root, self.port.facts(root))}
         frontier = [_Line((), (), root, 0.0, True)]
+        # Each position's one line, per order of chance actions: lines that take theirs in another order
+        # reach one position here but may part in the other worlds, so they are kept apart for the replays.
+        reached = {(state_digest(root, self.port.facts(root)), ()): frontier[0]}
         ended: list[_Line] = []
         while frontier:
             nxt: list[_Line] = []
@@ -207,13 +224,18 @@ class _Search:
                     if self.search_nodes >= cap or self.out_of_time():
                         return ended + [kept for kept in frontier[n:] if kept.actions] + nxt
                     child = self.child(line.node, action)
-                    digest = state_digest(child, self.port.facts(child))
-                    if digest in seen:
+                    actions, key = line.actions + (action,), line.key + (index,)
+                    reach = (state_digest(child, self.port.facts(child)), tuple(a.id for a in actions if a.chance))
+                    known = reached.get(reach)
+                    if known is not None:
+                        # A line of this depth is still unexpanded: the one taking its chance actions later
+                        # replaces it. A shorter one's children already carry its actions.
                         self.merged += 1
+                        if len(known.actions) == len(actions) and _chance_places(actions) > _chance_places(known.actions):
+                            known.actions, known.key, known.node, known.score = actions, key, child, self.score(child)
                         continue
-                    seen.add(digest)
                     is_open = self.port.outcome(child) is None and self.own_decision(child) is not None
-                    new = _Line(line.actions + (action,), line.key + (index,), child, self.score(child), is_open)
+                    new = reached[reach] = _Line(actions, key, child, self.score(child), is_open)
                     (nxt if is_open else ended).append(new)
             frontier = sorted(nxt, key=_rank)[:width]
         return ended
@@ -326,9 +348,22 @@ class PlannerBot:
 
     ``record`` holds ``(turn, budget given, Plan)`` for each plan it made. The
     plans of one turn share a cap of ``2 × N(budget)`` copies, N being a plan's
-    search nodes plus its replays. A re-plan gets what is left of the cap once
-    its replays are set aside, never fewer than ``REGULAR.search_nodes`` (or the
-    budget's own, if smaller) and never more than the budget's own.
+    search nodes plus its replays, counted as ``Plan`` counts them (deals and
+    ``choose`` are not). The first plan gets the budget. A re-plan:
+
+    - with the budget's search nodes at least ``REGULAR.search_nodes`` (PLAN
+      §1.4 step 5): what is left of the cap once its replays are set aside,
+      never fewer search nodes than Regular's and never more than the budget's
+      own, so such a turn may pass the cap;
+    - under them, inside the cap: its replays, a refused lethal line's
+      included, are set aside first and its search nodes get the rest, up to
+      the budget's own. When that is not one copy it replays fewer lines, then
+      deals fewer worlds, down to one world and no replays. When even that
+      leaves no copy, the cap is spent: the bot deals and copies nothing more
+      that turn, and plays the rest of its last plan's line while each next
+      action is enabled, then the first enabled action in ``legal`` order
+      (the true game is never read through ``prior``).
+
     ``clock``, a zero-argument function giving seconds, is for the server only:
     each plan's and choice's deadline is then ``clock() - start >= budget.wall_ceiling_s``.
     """
@@ -344,24 +379,29 @@ class PlannerBot:
         self.clock = clock
         self.record: list[tuple[int, Budget, Plan]] = []
         self._turn: Optional[int] = None
-        self._queue: list[Action] = []
+        self._queue: list[Action] = []  # the last plan's execute, not yet played
+        self._rest: list[Action] = []  # its line after the execute
         self._plans = self._spent = 0  # this turn's
 
     def decide(self, game: Any, decision: Decision, port: GamePort) -> Action:
         now = self.turn(game)
         if now != self._turn:
-            self._turn, self._queue, self._plans, self._spent = now, [], 0, 0
+            self._turn, self._queue, self._rest, self._plans, self._spent = now, [], [], 0, 0
         enabled = _enabled(port, game, decision)
+        if decision.kind == "main" and not self._queue and self._next_budget() is None:
+            self._queue, self._rest = self._rest, []  # the cap is spent: play on along the last plan's line
         if self._queue:
             queued = self._queue.pop(0)
             match = next((a for a in enabled if a.id == queued.id), None)
             if match is not None:
                 return match
-            self._queue = []
+            self._queue, self._rest = [], []
         if decision.kind != "main":
             return choose(game, decision, port, self.evaluate, self.budget, self.rng, threat=self.threat,
                           solver=self.solvers.get(decision.kind), deadline=self._deadline())
         budget = self._next_budget()
+        if budget is None:
+            return enabled[0]
         plan = plan_turn(game, self.seat, port, self.evaluate, budget, self.rng, threat=self.threat,
                          prior=self.prior, deadline=self._deadline())
         self.record.append((now, budget, plan))
@@ -370,17 +410,25 @@ class PlannerBot:
         first = next((a for a in enabled if a.id == plan.execute[0].id), None)
         if first is None:
             raise PortError(f"the planned {plan.execute[0].id} ({plan.execute[0].label}) is not enabled in the game")
-        self._queue = list(plan.execute[1:])
+        self._queue, self._rest = list(plan.execute[1:]), list(plan.line[len(plan.execute):])
         return first
 
-    def _next_budget(self) -> Budget:
-        if not self._plans:
-            return self.budget
+    def _next_budget(self) -> Optional[Budget]:
+        """The budget of this turn's next plan, or None once the turn's cap cannot pay one search copy."""
         b = self.budget
-        replays = b.replay_lines * (b.worlds - 1)
-        left = 2 * _copies(b) - self._spent - replays
-        floor = min(REGULAR.search_nodes, b.search_nodes)
-        return dataclasses.replace(b, search_nodes=min(b.search_nodes, max(left, floor)))
+        if not self._plans:
+            return b
+        left = 2 * _copies(b) - self._spent
+        if b.search_nodes >= REGULAR.search_nodes:
+            search = left - b.replay_lines * (b.worlds - 1)
+            return dataclasses.replace(b, search_nodes=min(b.search_nodes, max(search, REGULAR.search_nodes)))
+        shapes = [(worlds, lines) for worlds in range(b.worlds, 1, -1) for lines in range(b.replay_lines, 0, -1)]
+        for worlds, lines in [*shapes, (1, 0)]:
+            search = left - (lines + 1) * (worlds - 1)  # + 1: a refused lethal line's replays
+            if search >= 1:
+                return dataclasses.replace(b, search_nodes=min(b.search_nodes, search), worlds=worlds,
+                                           replay_lines=lines)
+        return None
 
     def _deadline(self) -> Optional[Deadline]:
         if self.clock is None:
