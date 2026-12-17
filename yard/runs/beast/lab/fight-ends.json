@@ -1950,7 +1950,7 @@
  "contentHash": "626606ad0ea005d8",
  "making": {
   "version": 1,
-  "mode": "full",
+  "mode": "changed",
   "whyAll": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given",
   "made": [
    {
@@ -1966,7 +1966,7 @@
   ]
  },
  "code": {
-  "engineHash": "220221d85a0423a4",
+  "engineHash": "183a49c57983b2d1",
   "playerHash": "6dccd35ba6ddeac9",
   "measuring": "--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
