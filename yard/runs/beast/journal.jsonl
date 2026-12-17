@@ -1687,3 +1687,8 @@
 {"at":"2026-12-17T19:29:51.655Z","key":"merge|A1|r2|regate4","event":"merge","stage":"A1","round":2,"commit":"bbff30ec5ca83bdb0195e46846e7cbb145abb20b","outcome":"passed"}
 {"at":"2026-12-17T19:29:51.655Z","key":"ready|A2|r1|p0","event":"ready","stage":"A2","round":1,"part":0,"work":"job","role":"first"}
 {"at":"2026-12-17T19:29:51.655Z","key":"ready|G2|r1|p0","event":"ready","stage":"G2","round":1,"part":0,"work":"build","role":"first"}
+{"at":"2026-12-17T19:39:30.029Z","key":"ask|T7-hook-site|closed","event":"ask","ask":"T7-hook-site","to":"owner","status":"closed","by":"owner","how":"Kept as written: the owner's answer at stop 1 (S1-Q2, BRIEF 5.48), 'I think Beast of YouTube is fine.' Nothing to change."}
+{"at":"2026-12-17T19:39:40.485Z","key":"ask|T1-notice|closed","event":"ask","ask":"T1-notice","to":"owner","status":"closed","by":"owner","how":"CC BY-SA 4.0: the owner's answer at stop 1 (S1-Q1, BRIEF 5.48), '4.0 is fine.' Writing the notice is ask S1-notice-write, for W1."}
+{"at":"2026-12-17T19:39:41.299Z","key":"ask|T2-credit-wiki|stage|W1","event":"ask","ask":"T2-credit-wiki","to":"words","stage":"W1","what":"W1 must close T2-credit-wiki: it blocks W1's end until answered or declined"}
+{"at":"2026-12-17T19:39:49.068Z","key":"ask|S1-notice-write|stage|W1","event":"ask","ask":"S1-notice-write","to":"words","stage":"W1","what":"W1 must close S1-notice-write: it blocks W1's end until answered or declined"}
+{"at":"2026-12-17T19:39:49.598Z","key":"started|A2|r1|p0|job","event":"started","stage":"A2","round":1,"part":0,"work":"job","run":"job"}

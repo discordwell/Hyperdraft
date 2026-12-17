@@ -1,6 +1,6 @@
 # beast: launches printed
 
-Play now: `pnpm yard play --game beast` serves the copy A1's end built at bbff30ec5ca8, of 2026-12-17, 0 minutes old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy A1's end built at bbff30ec5ca8, of 2026-12-17, 10 minutes old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
@@ -23,7 +23,7 @@ Lanes: gameplay held by A2, graphics held by G2, words free, harness not made ye
 | T7 | done, listed | 11 | premise |  |  | carried screen.glyphs to G2, screen.hand-veiled to G2, screen.installed-card-seen to G2, screen.words-at-rest-fight to G2, art.screens to G1 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | done, passed | 1 | first |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
-| A2 | ready | 1 | first |  |  |  |  |
+| A2 | running | 1 | first |  |  |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |  |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
@@ -46,6 +46,12 @@ Lanes: gameplay held by A2, graphics held by G2, words free, harness not made ye
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
+## Measures running
+
+- A2's job (round 1) (process 19959, since 2026-12-17T19:39:49.598Z; its log results/A2/r1/p0.job.log)
+  job:A2: 0 of 2 chunks done; oldest running pilot-0 (pilot-0, seeds 0 to 49) for 0 s
+    no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
+
 ## Measured gates
 
 - T5 measured round 9 changed only (player-cause: 1 made, 0 stood; strength: 53 made, 0 stood; strength-tiers: 53 made, 0 stood; census: 124 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 4 made, 0 stood; fight-ends: 1 made, 0 stood)
@@ -63,11 +69,9 @@ Lanes: gameplay held by A2, graphics held by G2, words free, harness not made ye
 - T7 carried art.screens (band, round 10) to G1 as late note LN403: figure band 20.2% edges, over the accepted screens' 12.1% at 1024 wide: 12.5 points where the figures stand (rows 430 to 709), 7.6 under their feet (rows 709 to
 - G1 carried art.screens (band, round 2) to G3 as late note LN416: figure band 20.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 709), 7.9 under their feet (rows 709 to
 
-## Open asks: 48 to the harness, 7 a stage must close, 10 with no stage named, 3 to the owner
+## Open asks: 48 to the harness, 9 a stage must close, 9 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
-- T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
-- T7-hook-site (to owner, about yard/games/beast/game.json): The manifest's hook (yard/games/beast/game.json hook), which the shelf shows and the cover draws under the title, says 'You're SCP-9538, the 
 - G1-busy-line (to owner, about docs/yard/beast/style/references.json): art.screens holds beast's fight screens to the first game's accepted fight screens (docs/yard/beast/style/references.json accepted
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
@@ -124,15 +128,16 @@ A stage must close (each blocks that stage's end):
 - T5-walked-hard (to gameplay, for A4, about yard/games/beast/content/fights.ts): A walked-past Hard room sets a flag that says what was in it 'climbs the stairs ahead of you to the front gate', which t
 - T5-gus-early (to gameplay, for A4, about yard/games/beast/bible/story.ts): 'Gus is back in his locker' shows in the Lockers' win line before Gus is met (beast T5 r3, first-timer A[67], C[52]; r2 L15; 
 - T7-act1-wall (to gameplay, for A2, about yard/games/beast/content/fights.ts): Tuning data for A2 (LN44), read on the slice's build: Act 1 on Regular is flat until a wall. The first-timer's four fights
+- T2-credit-wiki (to words, for W1, about yard/games/beast/bible/story.ts): The game's wiki owes a credits page (docs/yard/beast/research/licence.md section 5), and it now has one entry to credit there:
 - T5-block-job (to gameplay, for A4, about yard/games/beast/mechanics/cage/words.ts): The run line's block ('9 cells, the biggest of four things') has no job a player can find: no card, trophy or screen
 - T5-second-route (to gameplay, for A3, about yard/games/beast/mechanics/cage/cards.ts): Synthesis 25, open item 2: 'A3 owes a second route' if the Volume does not clear Act 2 on the trusted player. It 
 - T5-larger-deck (to gameplay, for A2, about yard/games/beast/content/index.ts): LN77 as built (beast T5 r7, looker-rules finding 4; lab/lift.json, the trusted census): 24 of the 49 offered cards lower 
 - A1-optional-steps (to gameplay, for A4, about yard/games/beast/content/fights.ts): The bible names an optional step for most of Act 1's rooms (bible/story.ts `optional`: Stay for tea pays a heal, Go t
+- S1-notice-write (to words, for W1, about docs/yard/beast/research/licence.md): The owner chose CC BY-SA 4.0 for beast's SCP-derived text and pictures (stop 1, S1-Q1: '4.0 is fine.'; BRIEF 5.48). Write
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T7-loss-report (to gameplay, about yard/games/beast/bible/story.ts): The story's loss report (yard/games/beast/bible/story.ts strings 'loss/report': 'Incident closed. The Beast is back in his cell, an
 - T7-won-speaker (to gameplay, about yard/games/beast/bible/story.ts): The won ending's speaker, 'The Thing from the Bottom', is not named anywhere before the ending, so a player meets a name cold at th
-- T2-credit-wiki (to words, about yard/games/beast/bible/story.ts): The game's wiki owes a credits page (docs/yard/beast/research/licence.md section 5), and it now has one entry to credit there: SCP-312
 - T6-smudge-shape (to gameplay, about docs/yard/beast/story/synthesis.md): The story's synthesis gives SCP-3125 'five blunt arms' at the gate and says 'the look is ours' and 'five is the number's own' (
 - T7-name-five (to gameplay, about yard/games/beast/mechanics/cage/cards.ts): Two card names are five words: 'Never Seen Anything Like It' and 'A Prize Nobody Asked For' (mechanics/cage/cards.ts). A han
 - T7-days-job (to gameplay, about docs/yard/beast/mechanic/synthesis.md): LN171 and LN181: the days on a cell's door are a record with no job (synthesis 5: 'they pay nothing'), so a player can say what 
