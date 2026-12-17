@@ -12,6 +12,7 @@ from typing import Optional
 from .turn import TurnManager, Phase, Step
 from .types import Event, EventType, GameState
 from . import minecraft as mc
+from . import minecraft_legal_actions as rules
 
 
 # A guard against an endless line of free moves: once a person has taken this
@@ -211,13 +212,15 @@ class MinecraftTurnManager(TurnManager):
                 block_map = choose(self.state, defender_id, attackers)
             else:
                 block_map = mc.auto_blockers(self.state, defender_id, attackers)
-            ok, _message, action_events = mc.resolve_combat(
+            ok, message, action_events = mc.resolve_combat(
                 game,
                 combat.get("attacking_player"),
                 defender_id,
                 attackers,
                 block_map,
             )
+            # The person whose declaration waited is answered with the combat's result.
+            self.human_action_result = (ok, message)
             if ok:
                 events.extend(action_events)
         return events
@@ -230,38 +233,12 @@ class MinecraftTurnManager(TurnManager):
         return marker
 
     async def execute_action(self, player_id: str, action: dict) -> tuple[bool, str, list[Event]]:
+        """A person's move, as ``modes/mc.py`` hands it over, taken through
+        ``minecraft_legal_actions.apply``: ``(ok, the engine's answer, events)``.
+        A declaration waits for the defender's block, which
+        ``_run_pending_block_prompt`` asks for next."""
         game = getattr(self.state, "_game", None)
         if not game:
             return False, "Game not attached", []
-        action_type = action.get("action_type")
-        if action_type == "MC_PLAY_CARD":
-            return mc.play_card(
-                game,
-                player_id,
-                action.get("card_id"),
-                cell=action.get("cell"),
-                target_id=action.get("target_id"),
-            )
-        if action_type == "MC_ASSIGN_WORKER":
-            return mc.mine_biome(
-                game,
-                player_id,
-                int(action.get("biome_index", 0) or 0),
-                actor_id=action.get("worker_id") or action.get("source_id"),
-            )
-        if action_type == "MC_AVATAR_ACTION":
-            kind = action.get("kind") or "mine"
-            if kind == "mine":
-                return mc.mine_biome(game, player_id, int(action.get("biome_index", 0) or 0), avatar=True)
-            if kind == "explore":
-                return mc.explore_biome(game, player_id, int(action.get("biome_index", 0) or 0))
-            if kind == "attack":
-                return mc.avatar_attack(game, player_id, target_column=action.get("target_column"))
-            return False, "Unknown avatar action", []
-        if action_type == "MC_EXPLORE_BIOME":
-            return mc.explore_biome(game, player_id, int(action.get("biome_index", 0) or 0))
-        if action_type == "MC_DECLARE_ATTACKERS":
-            return mc.declare_attackers(game, player_id, action.get("attackers") or [])
-        if action_type == "MC_DECLARE_BLOCKERS":
-            return mc.declare_blockers(game, player_id, action.get("blockers") or [])
-        return False, "Unknown Minecraft action", []
+        result = rules.apply(game, rules.from_request(player_id, action))
+        return result.ok, result.reason, list(result.events)
