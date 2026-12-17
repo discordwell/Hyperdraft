@@ -1538,3 +1538,4 @@
 {"at":"2026-12-17T14:24:43.953Z","key":"measures|A1|r1|53706899b173|1","event":"gate","stage":"A1","round":1,"pid":33394,"measures":["fight-ends"],"asked":"full","then":"its checks run once the job's process is gone"}
 {"at":"2026-12-17T14:24:43.953Z","key":"note-taken|LN412","event":"note","row":"LN412","state":"taken","by":["A1 r1 p0"]}
 {"at":"2026-12-17T14:24:43.953Z","key":"trunk|G1|r1|p0|launch","event":"trunk","stage":"G1","round":1,"part":0,"when":"launch","from":"7fabe1f1547352fda54676813f4835c7e836454a","to":"5e3c89b62d3eb5e4aadf5ecd7ff30acb561b4ab7"}
+{"at":"2026-12-17T14:26:46.739Z","key":"started|G1|r1|p0|wf_d52a3aae-b7f","event":"started","stage":"G1","round":1,"part":0,"work":"art-batch","run":"wf_d52a3aae-b7f"}

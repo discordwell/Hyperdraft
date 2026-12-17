@@ -1,4 +1,4 @@
-# beast: launches printed
+# beast: waiting
 
 Play now: `pnpm yard play --game beast` serves the copy T7's end built at 94a0ef3ad29b, of 2026-12-17, 12 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
@@ -29,7 +29,7 @@ Lanes: gameplay held by A1, graphics held by G1, words free, harness not made ye
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
-| G1 | ready | 1 | first |  |  |  |  |
+| G1 | running | 1 | first |  |  |  |  |
 | G2 | pending | 1 | first |  | needs G1, A1 |  |  |
 | G3 | pending | 1 | first |  | needs G1, A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |
@@ -49,7 +49,7 @@ Lanes: gameplay held by A1, graphics held by G1, words free, harness not made ye
 ## Measures running
 
 - A1's gate's measures (round 1) (process 33394, since 2026-12-17T14:24:43.953Z; its log jobs/A1/r1/gate/53706899b173.log)
-  job:A1: 0 of 1 chunks done; oldest running fight-ends (fight-ends, seed 0) for 0 s
+  job:A1: 0 of 1 chunks done; oldest running fight-ends (fight-ends, seed 0) for 110 s
     no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
 
 ## Measured gates
