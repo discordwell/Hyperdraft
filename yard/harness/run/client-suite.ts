@@ -188,13 +188,14 @@ export async function clientAtEnd(a: { readonly wt: string; readonly game: strin
   const stopMs = a.limitMs * (a.hardStop ?? 1);
   const head = await runClient(a.wt, client, a.report, stopMs);
   const what = `the ${a.game} client's typecheck and suite`;
-  const s = (ms: number): number => Math.round(ms / 100) / 10;
-  if (head.hung) return { fault: { code: "client.over-budget", path: client, message: `${what} ran past ${a.hardStop === undefined ? `${s(a.limitMs)} s` : `their hard stop of ${s(stopMs)} s, ${a.hardStop} times their limit of ${s(a.limitMs)} s,`} at the merged head and were stopped` }, lines: [] };
+  const secs = (ms: number): number => Math.round(ms / 100) / 10;
+  if (head.hung) return { fault: { code: "client.over-budget", path: client, message: `${what} ran past ${a.hardStop === undefined ? `${secs(a.limitMs)} s` : `their hard stop of ${secs(stopMs)} s, ${a.hardStop} times their limit of ${secs(a.limitMs)} s,`} at the merged head and were stopped` }, lines: [] };
   // 2026-12-17 (BRIEF 5.47, the owner, 2026-12-15): a green loop past its budget is carried, not a failed end.
-  const slow = a.hardStop !== undefined && head.ms > a.limitMs ? { slow: head.ms } : {};
-  const carriedSlow = `past their limit of ${s(a.limitMs)} s: carried as slow, not a fault of the stage's`;
-  const slowLine = "slow" in slow ? [`${what}: ${s(head.ms)} s at the merged head, ${carriedSlow}`] : [];
-  if (head.red.length === 0) return { fault: null, lines: [`${what}: green in ${s(head.ms)} s at the merged head, which changes ${rules.length} of the game's rules files${"slow" in slow ? `, ${carriedSlow}` : ""}`], ...slow };
+  const isSlow = a.hardStop !== undefined && head.ms > a.limitMs;
+  const slow = isSlow ? { slow: head.ms } : {};
+  const carriedSlow = `past their limit of ${secs(a.limitMs)} s: carried as slow, not a fault of the stage's`;
+  const slowLine = isSlow ? [`${what}: ${secs(head.ms)} s at the merged head, ${carriedSlow}`] : [];
+  if (head.red.length === 0) return { fault: null, lines: [`${what}: green in ${secs(head.ms)} s at the merged head, which changes ${rules.length} of the game's rules files${isSlow ? `, ${carriedSlow}` : ""}`], ...slow };
   // Red: read again with the game's rules as the trunk holds them, so only the stage's own red refuses its merge.
   const base = await withTrunkRules(a.wt, a.trunk, rules, () => runClient(a.wt, client, a.report, stopMs));
   const before = new Set(base.red.map((r) => r.id));

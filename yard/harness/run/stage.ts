@@ -14,8 +14,9 @@
 //      loop that ends green past its budget is carried as slow, with one open ask to the harness, and the end goes on;
 //      one still running at its hard stop (LIMITS loop.hard-stop times its budget) is stopped and fails the end. Its
 //      claims on the worker lock are a stage end's, served before any measure's. A loop at its hard stop on a machine
-//      the bench did not read as at fault is read once more; `pnpm game` runs again alone what can be the machine's (a
-//      crashed test worker, a failing file the stage did not change), and says when only the machine failed it (exit 75).
+//      the bench did not read as at fault is read once more; `pnpm game` runs again alone what can be the machine's
+//      (a crashed test worker, a failing file the stage did not change), and says when only the machine failed it
+//      (exit 75).
 //   3. Fast-forward the trunk under a local lock. Push. A rejected push is fetched, merged and retried. A push has a
 //      time limit and fault codes of its own (push.ts). Before a push that carries pictures the art store's token is
 //      renewed.
@@ -1351,8 +1352,8 @@ function renewLine(repo: string, c: L.LaneConfig): string {
 
 /**
  * The faults of a stage's end that are the machine's and not the stage's work: a loop still running at its hard stop
- * while the bench read the machine as loaded at its cap (`machine.loaded`), or on a machine its system reported as short of memory
- * before the loop began (`machine.memory`, 2026-12-12), or past the wait for the worker lock a budget forgives
+ * while the bench read the machine as loaded at its cap (`machine.loaded`), or on a machine its system reported as short
+ * of memory before the loop began (`machine.memory`, 2026-12-12), or past the wait for the worker lock a budget forgives
  * (`machine.lock-wait`), or read twice and on fewer workers than it asked for the second time (`machine.lock-grant`); a
  * test worker killed by a signal again when its step ran alone, with no test failing (`machine.worker-signal`); a lane
  * whose packages did not install after the trunk's merge (`lane.install`); a process in its lane that the stage did not
