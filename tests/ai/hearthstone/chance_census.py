@@ -11,8 +11,13 @@ differs between the two worlds.
 - ``board``: each served minion and weapon, on either side of the board (a weapon is played, on the acting
   side only), with the probes: every attack into it or by it, a vanilla attack that kills an enemy minion,
   one that loses a friendly minion and one at the enemy hero, a Wisp played, an Arcane Shot at it and at
-  the enemy hero, and a Circle of Healing (which heals the damaged Yeti). A card is in ``board`` when a probe is chance with it there and not
-  in the same position without it.
+  the enemy hero, and a Circle of Healing (which heals the damaged Yeti). A card is in ``board`` when a probe is
+  chance with it there and not in the same position without it, unless every such probe is an attack by it or
+  into it, or a spell probe (the Arcane Shot or the Circle of Healing): then it is in ``self`` (any play, and an
+  attack that names it, are chance: Loot Hoarder's Deathrattle) or, with spell probes only, in ``on_play`` (plays
+  and Hero Powers are chance, attacks not). A card the Wisp's summon makes chance is in ``board``: a Deathrattle
+  an attack sets off may summon.
+- ``frozen``'s rule in the port is the same shape: an attack that names a frozen minion, and any play.
 - ``frozen``: each variant in which an attack that kills a frozen vanilla minion is chance.
 - ``engines`` (for ``src/ai/hearthstone/features.py``): each served minion that, on either side of the board
   (without a random effect), changes the other minions it stands beside (an aura), or changes what a probe that
@@ -24,7 +29,7 @@ The position (``position``): the deck's seat at its own turn of a seeded deal ag
 attack, the enemy's a Yeti with 2 damage, a
 River Crocolisk, an Ogre and a Wisp; the variant's modifiers installed.
 
-``python3 -m tests.ai.hearthstone.chance_census`` prints the three sets, to write into the port, and the engines,
+``python3 -m tests.ai.hearthstone.chance_census`` prints the four sets, to write into the port, and the engines,
 to write into the features.
 """
 from __future__ import annotations
@@ -226,13 +231,21 @@ def _engine(g: Any, plain: Any, seat: str, side: str, name: str) -> bool:
     return False
 
 
-def _board(label: str) -> tuple[set[str], set[str]]:
-    """``label``'s minions and weapons whose presence makes a probe chance, and its engines."""
+def _spell_probe(game: Any, action: Action) -> bool:
+    """Whether ``action`` is one of the spell probes (the Arcane Shot at any target, the Circle of Healing)."""
+    source = game.state.objects.get(action.source)
+    return action.kind == "play_card" and source is not None and source.name in ("Arcane Shot", "Circle of Healing")
+
+
+def _board(label: str) -> tuple[set[str], set[str], set[str], set[str]]:
+    """``label``'s minions and weapons by how their presence makes a probe chance: any probe that does not name
+    them (``board``), only probes that name them, as attacker or target (``self``), only the spell probes
+    (``on_play``); and its engines."""
     game, seat = position(label)
     other = opponent(game, seat)
     plain, probed = fork(game), fork(game)
     baseline = {_signature(probed, a) for a in _probes(probed, seat, None) if measured(probed, seat, a)}
-    chance, engines = set(), set()
+    chance, own, on_play, engines = set(), set(), set(), set()
     for card in {c.name: c for c in served()[label].cards}.values():
         types = card.characteristics.types
         sides = (seat, other) if CardType.MINION in types else (seat,) if CardType.WEAPON in types else ()
@@ -247,11 +260,21 @@ def _board(label: str) -> tuple[set[str], set[str]]:
                 if card.name not in _PROBE_MINIONS and card.name not in engines and _engine(g, plain, seat, side,
                                                                                             card.name):
                     engines.add(card.name)
-            if card.name not in chance and any(_signature(g, a) not in baseline and measured(g, seat, a)
-                                               for a in _probes(g, seat, watcher)):
-                chance.add(card.name)
-    return chance, engines | (chance & {c.name for c in served()[label].cards
-                                        if CardType.MINION in c.characteristics.types})
+            if card.name in chance:
+                continue
+            for a in _probes(g, seat, watcher):
+                if _signature(g, a) in baseline or not measured(g, seat, a):
+                    continue
+                if _spell_probe(g, a):
+                    on_play.add(card.name)
+                elif a.kind == "attack" and watcher in (a.source, *a.targets):
+                    own.add(card.name)
+                else:
+                    chance.add(card.name)
+                    break
+    minions = {c.name for c in served()[label].cards if CardType.MINION in c.characteristics.types}
+    own -= chance
+    return chance, own, on_play - chance - own, engines | ((chance | own | on_play) & minions)
 
 
 def _frozen(label: str) -> bool:
@@ -273,22 +296,25 @@ def _frozen(label: str) -> bool:
 
 def measure() -> dict[str, Any]:
     """The three sets, and per deck the cards the position could not play (module docstring)."""
-    plays, board, engines, frozen, unplayed = set(), set(), set(), set(), {}
+    plays, board, selves, spell, engines, frozen, unplayed = set(), set(), set(), set(), set(), set(), {}
     variants_done = set()
     for label, deck in served().items():
         chance, missed = _plays(label)
         plays |= chance
         if missed:
             unplayed[label] = sorted(missed)
-        watched, moving = _board(label)
+        watched, own, on_play, moving = _board(label)
         board |= watched
+        selves |= own
+        spell |= on_play
         engines |= moving
         if deck.variant not in variants_done:
             variants_done.add(deck.variant)
             if _frozen(label):
                 frozen.add(deck.variant)
-    return {"plays": frozenset(plays), "board": frozenset(board), "frozen": frozenset(frozen),
-            "engines": frozenset(engines), "unplayed": unplayed}
+    return {"plays": frozenset(plays), "board": frozenset(board), "self": frozenset(selves - board),
+            "on_play": frozenset(spell - board - selves),
+            "frozen": frozenset(frozen), "engines": frozenset(engines), "unplayed": unplayed}
 
 
 def _literal(name: str, values: frozenset[str]) -> str:
@@ -300,6 +326,8 @@ if __name__ == "__main__":
     result = measure()
     print(_literal("CHANCE_PLAYS", result["plays"]))
     print(_literal("CHANCE_BOARD", result["board"]))
+    print(_literal("CHANCE_SELF", result["self"]))
+    print(_literal("CHANCE_ON_PLAY", result["on_play"]))
     print(_literal("CHANCE_FROZEN", result["frozen"]))
     print("# for src/ai/hearthstone/features.py:")
     print(_literal("ENGINES", result["engines"]))

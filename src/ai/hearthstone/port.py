@@ -28,14 +28,17 @@ seat cannot see:
 
 - End turn, always: the next turn starts with a draw.
 - A play or Hero Power whose card is in ``CHANCE_PLAYS``: its resolution draws or reads the state's RNG.
-- Any play, Hero Power or attack while the opponent has a Secret in play (it may fire), while a card of
-  ``CHANCE_BOARD`` is on the battlefield (its triggers draw or read the RNG: Loot Hoarder's Deathrattle,
-  Knife Juggler), or, in a variant of ``CHANCE_FROZEN``, while a frozen minion is on the battlefield
-  (Riftclash's Frozen Tribute draws when one dies).
+- Any play or Hero Power while a card of ``CHANCE_ON_PLAY`` or ``CHANCE_SELF`` is on the battlefield, or, in a
+  variant of ``CHANCE_FROZEN``, a frozen minion: a spell, a heal or a Battlecry may set off its trigger
+  (Northshire Cleric, Volatilerift Mage, Loot Hoarder's Deathrattle, Riftclash's Frozen Tribute, which draws
+  when a frozen minion dies).
+- An attack whose attacker or target is a ``CHANCE_SELF`` card or, in a ``CHANCE_FROZEN`` variant, frozen.
+- Any play, Hero Power or attack while the opponent has a Secret in play (it may fire) or a ``CHANCE_BOARD``
+  card is on the battlefield (its trigger reads the RNG on any death or summon: Knife Juggler, Sylvanas).
 
-The three sets are measured, not listed by hand: ``tests/ai/hearthstone/chance_census.py`` plays every
-served card and Hero Power on reseeded forks and writes them; ``test_chance.py`` fails when a served
-card's measured chance differs from them.
+The five sets are measured, not listed by hand: ``tests/ai/hearthstone/chance_census.py`` plays every
+served card and Hero Power on reseeded forks, puts every served minion and weapon on the board under fixed
+probes, and writes them; ``test_chance.py`` fails when a served card's measured chance differs from them.
 """
 from __future__ import annotations
 
@@ -118,17 +121,23 @@ CHANCE_PLAYS: frozenset[str] = frozenset({
     'Wrath',
 })
 CHANCE_BOARD: frozenset[str] = frozenset({
+    'Knife Juggler',
+})
+CHANCE_SELF: frozenset[str] = frozenset({
     'Abyssal Lurker',
+    'Frost Wisp',
+    'Loot Hoarder',
+    'Sylvanas Windrunner',
+    'Void Sprite',
+})
+CHANCE_ON_PLAY: frozenset[str] = frozenset({
     'Blizzard Golem',
     'Ember Channeler',
-    'Frost Wisp',
     'Glacial Hourglass',
     'Glacial Sentinel',
     "Glaciel's Avatar",
     'Ignis Ascendant',
     'Kindling Imp',
-    'Knife Juggler',
-    'Loot Hoarder',
     'Northshire Cleric',
     'Pyroclasm Adept',
     'Pyroclasm Drake',
@@ -144,10 +153,8 @@ CHANCE_BOARD: frozenset[str] = frozenset({
     'Storm Herald',
     'Stormrift Apex Dragon',
     'Stormrift Phoenix',
-    'Sylvanas Windrunner',
     'Void Anchor',
     'Void Seer',
-    'Void Sprite',
     'Voidcrystal Golem',
     'Voidfrost Dragon',
     'Volatilerift Mage',
@@ -290,27 +297,29 @@ class _Chance:
 
     def __init__(self, game: Any, seat: str):
         board = battlefield(game)
-        self.watched = (
-            any(_is(o, CardType.SECRET) and o.controller != seat for o in board)
-            or any(o.name in CHANCE_BOARD for o in board)
-            or (variant_of(game) in CHANCE_FROZEN and any(o.state.frozen for o in board if _is(o, CardType.MINION)))
-        )
+        frozen = variant_of(game) in CHANCE_FROZEN
+        # The objects an attack is chance for naming, as attacker or target.
+        self.named = {o.id for o in board if o.name in CHANCE_SELF
+                      or (frozen and _is(o, CardType.MINION) and o.state.frozen)}
+        self.watched = (any(_is(o, CardType.SECRET) and o.controller != seat for o in board)
+                        or any(o.name in CHANCE_BOARD for o in board))
+        self.plays_watched = self.watched or bool(self.named) or any(o.name in CHANCE_ON_PLAY for o in board)
         self.state = game.state
 
-    def __call__(self, kind: str, source: Optional[str]) -> bool:
+    def __call__(self, kind: str, source: Optional[str], targets: tuple = ()) -> bool:
         if kind == "end_turn":
             return True
         if kind in ("play_card", "hero_power"):
             obj = self.state.objects.get(source)
-            return self.watched or (obj is not None and obj.name in CHANCE_PLAYS)
+            return self.plays_watched or (obj is not None and obj.name in CHANCE_PLAYS)
         if kind == "attack":
-            return self.watched
+            return self.watched or source in self.named or any(t in self.named for t in targets)
         return False
 
 
-def is_chance(game: Any, seat: str, kind: str, source: Optional[str]) -> bool:
+def is_chance(game: Any, seat: str, kind: str, source: Optional[str], targets: tuple = ()) -> bool:
     """The chance rule (module docstring) for one action of ``seat``'s."""
-    return _Chance(game, seat)(kind, source)
+    return _Chance(game, seat)(kind, source, targets)
 
 
 # ---------------------------------------------------------------------------
@@ -333,7 +342,7 @@ def _action(game: Any, seat: str, raw: dict, chance: _Chance) -> Action:
         id=raw["debug_id"], label=raw["label"], kind=kind, source=source, targets=targets,
         modes=(payload["choice"],) if payload.get("choice") is not None else (),
         placement=str(payload["slot"]) if payload.get("slot") is not None else None,
-        chance=chance(kind, source),
+        chance=chance(kind, source, targets),
     )
 
 

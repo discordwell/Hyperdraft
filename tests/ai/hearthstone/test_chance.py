@@ -1,14 +1,14 @@
 """The port's chance rule (HS-9 step 3): measured, and true in played games.
 
-- The three sets in ``src/ai/hearthstone/port.py``, and ``ENGINES`` in ``features.py``, are what
+- The four sets in ``src/ai/hearthstone/port.py``, and ``ENGINES`` in ``features.py``, are what
   ``chance_census.measure`` measures now: a served card whose measured chance or engine changes fails here.
 - Over four seeded games of the legacy bot (hard on both seats; a Vanilla pair, Riftclash, Stormrift and
   Frierenrift), every action that read the state's RNG or emitted a DRAW (a spy on ``state._rng`` and the
   events) was marked chance by ``legal``. Every action marked chance that was deterministic in each of 8
   reseeded worlds (``fork_for_seat``: the same view after it, no RNG read, no draw) is listed with -s, and is
-  one the rule marks for its board (an opposing Secret that did not fire, a ``CHANCE_BOARD`` card or, in
-  Riftclash, a frozen minion whose trigger the action did not meet) or a ``CHANCE_PLAYS`` card whose random
-  pick had one candidate here.
+  one the rule marks for its board (an opposing Secret that did not fire, a ``CHANCE_BOARD``, ``CHANCE_SELF``
+  or ``CHANCE_ON_PLAY`` card or, in Riftclash, a frozen minion whose trigger the action did not meet) or a
+  ``CHANCE_PLAYS`` card whose random pick or draw did not happen here.
 """
 from __future__ import annotations
 
@@ -22,7 +22,8 @@ from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Decision
 from src.ai.hearthstone import port as hs_port
 from src.ai.hearthstone.features import ENGINES
-from src.ai.hearthstone.port import CHANCE_BOARD, CHANCE_FROZEN, CHANCE_PLAYS, PORT, run_sync
+from src.ai.hearthstone.port import (CHANCE_BOARD, CHANCE_FROZEN, CHANCE_ON_PLAY, CHANCE_PLAYS, CHANCE_SELF, PORT,
+                                    run_sync)
 from src.ai.hearthstone.registry import deal
 from tests.ai.hearthstone.chance_census import CountingRandom, measure
 
@@ -37,6 +38,8 @@ def test_the_ports_sets_are_the_measured_ones():
     assert measured["unplayed"] == {}
     assert measured["plays"] == CHANCE_PLAYS
     assert measured["board"] == CHANCE_BOARD
+    assert measured["self"] == CHANCE_SELF
+    assert measured["on_play"] == CHANCE_ON_PLAY
     assert measured["frozen"] == CHANCE_FROZEN
     assert measured["engines"] == ENGINES
 
@@ -93,6 +96,12 @@ class _Watch:
             return "an opposing Secret"
         if any(o.name in CHANCE_BOARD for o in board):
             return "a CHANCE_BOARD card in play"
+        if action.kind in ("play_card", "hero_power") and any(o.name in CHANCE_ON_PLAY or o.name in CHANCE_SELF
+                                                              for o in board):
+            return "a CHANCE_ON_PLAY or CHANCE_SELF card in play"
+        named = [game.state.objects.get(i) for i in (action.source, *action.targets)]
+        if action.kind == "attack" and any(o is not None and o.name in CHANCE_SELF for o in named):
+            return "an attack naming a CHANCE_SELF card"
         if hs_port.variant_of(game) in CHANCE_FROZEN and any(o.state.frozen for o in board):
             return "a frozen minion in Riftclash"
         if action.kind == "end_turn":
