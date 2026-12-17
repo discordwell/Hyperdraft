@@ -19,8 +19,7 @@ sentences, and nothing the picture already shows. What somebody in the room says
 host would ("Their captain says they don't do cages."). Whoever answers him in their own voice is a person of the cast.
 
 - Right: "They found my ankle and let go. The grate's back on, and I'm standing on it."
-- Right: "This man's been in his cell for eleven years. He's reading the paper, and he says he's not going out in
-  that."
+- Right: "This man's been reading the paper in his cell for eleven years. A moth as big as a dog just got in."
 - Wrong: "You put the grate back and stand on it." (a narrator; nobody tells this video but him)
 - Wrong: "Cage full. Views up. Day one." (a run of fragments ending on a sting)
 - Wrong: "Every light on this plan is something that got out." (a line that says the map's rule; the plan shows it)
