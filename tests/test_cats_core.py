@@ -894,10 +894,26 @@ print(loaded, "src.engine.cats" in sys.modules, C.outcome(state) is not None)
 
 
 def test_the_core_runs_without_the_engine_package_and_never_loads_the_interceptor_engine():
-    # Loaded from its file, the core plays a whole game with nothing from src imported. Imported as
-    # src.engine.cats_core, src/engine/__init__.py (not this unit's file) loads game and pipeline, but
-    # src.engine.cats stays out.
+    # Loaded from its file, the core plays a whole game with nothing from src imported; imported as
+    # src.engine.cats_core, it does not load src.engine.cats.
     assert _run(_ALONE) == "[] False True"
+
+
+_IMPORTED = """
+import random, sys
+import src.engine.cats_core as C
+deck = [C.CardSpec(f"Cat {i}", C.CAT, i % 10 + 1, "Sleek") for i in range(30)]
+state, rng = C.new_game(((None, deck), (None, deck)), 3), random.Random(3)
+while C.to_move(state) is not None:
+    state = C.apply(state, rng.choice(C.legal_actions(state))).state
+print(sorted(m for m in sys.modules if m == "src" or m.startswith("src.")), C.outcome(state) is not None)
+"""
+
+
+def test_importing_the_core_and_playing_a_game_loads_no_other_module_of_src():
+    # src/engine/__init__.py loads its names when they are first read, so the core's import brings in no
+    # interceptor engine (it loaded game, pipeline and 40 more modules of src before).
+    assert _run(_IMPORTED) == "['src', 'src.engine', 'src.engine.cats_core'] True"
 
 
 def test_apply_never_changes_the_state_it_is_given():
