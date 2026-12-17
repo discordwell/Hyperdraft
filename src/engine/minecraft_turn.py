@@ -20,6 +20,18 @@ from . import minecraft as mc
 MAX_MOVES_PER_TURN = 200
 
 
+def run_sync(coro):
+    """The value of a coroutine that never suspends (the cleanup step of a
+    Minecraft game never waits). Raises if it suspends, so a turn's start and
+    end run the same inside the server's running loop and in plain code."""
+    try:
+        coro.send(None)
+    except StopIteration as done:
+        return done.value
+    coro.close()
+    raise RuntimeError("a Minecraft turn step waited on something; it must run synchronously")
+
+
 class MinecraftTurnManager(TurnManager):
     def __init__(self, state: GameState):
         super().__init__(state)
@@ -43,6 +55,26 @@ class MinecraftTurnManager(TurnManager):
         return bool(player_id and player_id in self.ai_players)
 
     async def run_turn(self, player_id: str = None) -> list[Event]:
+        """One whole turn: ``begin_turn``, the bot's turn or the person's
+        moves (with the block a declaration waits for), then ``end_turn``."""
+        events = self.begin_turn(player_id)
+        active = self.turn_state.active_player_id
+        if self._is_ai_player(active) and self.minecraft_ai_handler:
+            game = getattr(self.state, "_game", None)
+            ai_events = await self.minecraft_ai_handler.take_turn(active, self.state, game)
+            events.extend(ai_events or [])
+            events.extend(await self._run_pending_block_prompt())
+        elif self.human_action_handler:
+            events.extend(await self._run_human_turn(active))
+        events.extend(self.end_turn())
+        return events
+
+    def begin_turn(self, player_id: Optional[str] = None) -> list[Event]:
+        """The start of a turn, up to its main phase: the active seat (the
+        next in turn order, or ``player_id``), the turn number, the seat's
+        mobs, biomes and flags reset, the start-of-turn bonuses, the day or
+        night flip, the turn start, the draw, the main phase's start.
+        Synchronous, so a fork plays into the next turn with no event loop."""
         events: list[Event] = []
 
         if player_id:
@@ -86,14 +118,14 @@ class MinecraftTurnManager(TurnManager):
         if self.pipeline:
             self.pipeline.emit(phase_start)
         events.append(phase_start)
+        return events
 
-        if self._is_ai_player(active) and self.minecraft_ai_handler:
-            ai_events = await self.minecraft_ai_handler.take_turn(active, self.state, game)
-            events.extend(ai_events or [])
-            events.extend(await self._run_pending_block_prompt())
-        elif self.human_action_handler:
-            events.extend(await self._run_human_turn(active))
-
+    def end_turn(self) -> list[Event]:
+        """The end of the active seat's turn: the main phase's end, the
+        cleanup ("until end of turn" changes end; damage stays), the turn's
+        end, and the next seat in turn order. Synchronous."""
+        events: list[Event] = []
+        active = self.turn_state.active_player_id
         end = Event(type=EventType.PHASE_END, payload={"phase": "minecraft_main", "player": active})
         if self.pipeline:
             self.pipeline.emit(end)
@@ -102,7 +134,7 @@ class MinecraftTurnManager(TurnManager):
         # "Until end of turn" P/T changes, abilities and interceptors end here.
         self.turn_state.phase = Phase.ENDING
         self.turn_state.step = Step.CLEANUP
-        events.extend(await self._do_cleanup_step())
+        events.extend(run_sync(self._do_cleanup_step()))
 
         turn_end = Event(type=EventType.TURN_END, payload={"player": active, "turn_number": self.turn_state.turn_number})
         if self.pipeline:
