@@ -1,15 +1,15 @@
-# beast: at a stop
+# beast: launches printed
 
-Play now: `pnpm yard play --game beast` serves the copy T7's end built at 94a0ef3ad29b, of 2026-12-17, 0 minutes old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy T7's end built at 94a0ef3ad29b, of 2026-12-17, 9 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; the go line was not read in this run)
-Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-10T17:01:07.844Z.
+Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
 Bill: 78.7 of 250 agent-hours planned; 97 model runs (not planned); most: T7 33.3 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 126 rows; 113 taken, 13 placed, 0 open, 0 red.
-Lanes: gameplay free, graphics free, words free, harness not made yet.
+Late notes: 129 rows; 113 taken, 16 placed, 0 open, 0 red.
+Lanes: gameplay held by A1, graphics held by G1, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
@@ -22,14 +22,14 @@ Lanes: gameplay free, graphics free, words free, harness not made yet.
 | T5 | done, listed | 9 | look-fix |  |  | carried fights.safe-wait to A6, content.pool-seen-census to F3, players.growth-use to A6 | - Lane tree clean at b7bf2483c; no process left running. |
 | T7 | done, listed | 11 | premise |  |  | carried screen.glyphs to G2, screen.hand-veiled to G2, screen.installed-card-seen to G2, screen.words-at-rest-fight to G2, art.screens to G1 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | done, passed | 1 | first |  |  |  |  |
-| A1 | held | 1 | first |  | stop 1 |  |  |
+| A1 | running | 1 | first |  |  |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |  |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
-| G1 | held | 1 | first |  | stop 1 |  |  |
+| G1 | ready | 1 | first |  |  |  |  |
 | G2 | pending | 1 | first |  | needs G1, A1 |  |  |
 | G3 | pending | 1 | first |  | needs G1, A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |

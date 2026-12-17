@@ -2,22 +2,22 @@
  "version": 1,
  "tool": "discover:boss",
  "game": "last-train",
- "at": "2026-12-16T13:25:48.458Z",
- "machine": "box",
- "workers": 3,
- "wallSeconds": 367.652,
+ "at": "2026-12-17T04:40:07.120Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 164.462,
  "chunks": {
   "total": 12,
   "played": 12,
   "partial": 0,
   "cached": 0
  },
- "threadSeconds": 987.3859630169999,
+ "threadSeconds": 554.9978786239999,
  "perChunk": {
-  "mean": 82.28216358475,
-  "q1": 39.625402526749994,
-  "median": 59.12026488750003,
-  "q3": 107.81165226799992,
-  "max": 254.5809093889999
+  "mean": 46.249823218666656,
+  "q1": 19.61709535374999,
+  "median": 36.43152485399999,
+  "q3": 63.513228969250015,
+  "max": 145.28907170799997
  }
 }

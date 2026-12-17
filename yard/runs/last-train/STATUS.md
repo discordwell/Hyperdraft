@@ -1,6 +1,6 @@
-# last-train: waiting
+# last-train: launches printed
 
-Play now: `pnpm yard play --game last-train` serves the copy T7's end built at f9a7193ead66, of 2026-12-16, 6 hours old; `pnpm yard play --game last-train --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game last-train` serves the copy T7's end built at f9a7193ead66, of 2026-12-16, 15 hours old; `pnpm yard play --game last-train --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T7: art.screens: 33 out, carried to G1; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-13T20:07:54.124Z.
@@ -19,7 +19,7 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | T6 | done, passed | 1 | first |  |  |  | - The loop ended by itself: three suites timed out under load, it ran each again alone, all passed;  |
 | T3 | done, passed | 1 | first |  |  |  | - No ask filed by this seat. No owner's number moved; no `run/changes.tsv` row. |
 | T4 | done, passed | 1 | first |  |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 39 rows (unchanged). |
-| T5 | gating | 3 | fix | 9.4 h | its gate's measures: a job makes them before its checks read them | carried content.counts-explained to A6 | - Report written: run/results/T5/r3/p0/fix.md. Late notes at last read: 62 rows (LN411 the newest). |
+| T5 | ready | 4 | fix |  |  | carried content.counts-explained to A6 | - Report written: run/results/T5/r3/p0/fix.md. Late notes at last read: 62 rows (LN411 the newest). |
 | T7 | done, listed | 2 | look-fix |  |  | carried art.screens to G1 | - Report written: run/results/T7/r2/p0/looker-screen.md. Late notes at last read: 59 rows, LN209 to  |
 | T8 | done, passed | 1 | first |  |  |  |  |
 | A1 | pending | 1 | first |  | needs T5 |  |  |
@@ -46,14 +46,9 @@ Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
-## Measures running
-
-- T5's gate's measures (round 3) (process 62925, since 2026-12-17T02:23:39.929Z; its log jobs/T5/r3/gate/64e4d46b61a4.log)
-  no progress file yet
-
 ## Measured gates
 
-- T5 measured round 2 changed only (player-cause: 1 made, 0 stood; strength: 30 made, 0 stood; strength-tiers: 30 made, 0 stood; census: 109 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 5 made, 0 stood; fight-ends: 1 made, 0 stood)
+- T5 measured round 2 changed only (player-cause: 1 made, 0 stood; strength: 30 made, 0 stood; strength-tiers: 30 made, 0 stood; census: 109 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 5 made, 0 stood; fight-ends: 1 made, 0 stood), round 3 changed only (player-cause: 1 made, 0 stood; strength: 30 made, 0 stood; strength-tiers: 30 made, 0 stood; census: 112 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 5 made, 0 stood; fight-ends: 1 made, 0 stood)
 
 ## Carried, open: what a stage passed with, and the step backs the runner did not take
 
