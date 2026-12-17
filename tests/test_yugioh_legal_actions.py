@@ -24,7 +24,7 @@ from src.ai.core.fork import fork
 from src.cards.yugioh.decks import YGO_DECKS
 from src.cards.yugioh.ygo_classic import BLUE_EYES_WHITE_DRAGON
 from src.cards.yugioh.ygo_optimized import (
-    ARMED_DRAGON_LV5, GRAVITY_BIND, LAVA_GOLEM, POT_OF_GREED, PREMATURE_BURIAL, TRIBE_INFECTING_VIRUS,
+    ARMED_DRAGON_LV5, LAVA_GOLEM, POT_OF_GREED, PREMATURE_BURIAL, TRIBE_INFECTING_VIRUS,
 )
 from src.cards.yugioh.ygo_starter import (
     CALL_OF_THE_HAUNTED, DARK_HOLE, LUSTER_DRAGON, MIRROR_FORCE, MONSTER_REBORN, MYSTICAL_SPACE_TYPHOON,
