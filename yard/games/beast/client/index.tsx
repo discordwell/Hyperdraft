@@ -60,7 +60,8 @@ export const words: GameWords = {
   intro: INTRO,
   title: env["VITE_YARD_TITLE"] ?? id,
   hook: env["VITE_YARD_HOOK"] ?? null,
-  drawers: { deck: "Deck", map: "Map" },
+  // G2: the cover's two drawers (history.tsx); the history unit settles their words.
+  drawers: { deck: "Deck", map: "Map", videos: "Past videos", book: "The Site's book" },
   block: { word: "Block", line: BLOCK_LINE },
   keywords: {
     Frighten: "Gives it that much Fright. The moment a thing's Fright reaches its nerve, it runs into the cage.",
