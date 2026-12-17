@@ -26,7 +26,7 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE_COUNT_IDS } from "../../mechanics/cage/counts.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import type { CageState } from "../../mechanics/types.ts";
-import { CageCounts, CagePlate, COUNT_SAYS, DareChips, END_TURN_WORDS, Ends, ThingLine, burstClause, endClaims, endLine, judgedSoFar, statusesShown, thingPick } from "../cage.tsx";
+import { CageCounts, CagePlate, COUNT_SAYS, DareChips, END_TURN_WORDS, Ends, ThingLine, burstClause, endClaims, endLine, heldOffLine, judgedSoFar, statusesShown, thingPick } from "../cage.tsx";
 import { toldAfter } from "../slice.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { CageTurn, DareView, Shape } from "../shape.tsx";
@@ -512,3 +512,33 @@ function redOrOrange(hex: string): boolean {
   return sat > 0.35 && l > 0.15 && l < 0.92 && (hue >= 340 || hue < 45);
 }
 
+
+// Regression (T7 r11, left open; G2 r1, 2026-12-17): a hold that would cost the last of his health is not offered (the
+// door's `holdOff`, T5 r7 F5), and HOLD DOOR was gone with nothing on the page saying why. The play disc's tooltip says.
+describe("a hold not offered", () => {
+  it("is said in the play disc's tooltip, and only while it is not offered", () => {
+    const price = turn(shortCage()).cage.door.hold!;
+    expect(price).toBeGreaterThan(0);
+    const s0 = encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck: deckOf(SURPRISES), relics: [], flags: [], hp: price }, 1);
+    const moth = enemies(s0)[0]!.uid;
+    const s = play(play(s0, "surprise", moth), "surprise", moth);
+    const t = turn(s);
+    expect(t.cage.door.hold).toBeNull();
+    expect(t.cage.door.holdOff).toBe(price);
+    expect(t.ends.map((e) => e.payload)).toEqual(["press"]);
+    const draw = (state: GameState, ends: CageTurn["ends"]): string => {
+      const st = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      st.setSettings({ speed: "instant" });
+      st.loadFixture(state as Shape["state"]);
+      st.settleNow();
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: st as unknown as Store<GameShape> }, createElement(Ends, { ends, box: ENDS_BOX, send, disabled: false })));
+    };
+    const said = heldOffLine(price).replace(/'/g, "&#x27;");
+    expect(draw(s, t.ends)).toContain(said);
+    // Offered, HOLD DOOR stands beside the disc and the disc says nothing of it.
+    const offered = shortCage();
+    const markup = draw(offered, turn(offered).ends);
+    expect(markup).toContain(`data-control="${CONTROL.holdDoor}"`);
+    expect(markup).not.toContain("You can&#x27;t hold the door");
+  });
+});

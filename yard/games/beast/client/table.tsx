@@ -14,8 +14,8 @@
 // under its home all fight, so a player finds a thing's numbers in one place whatever it does; the cage's own plate
 // (bars over push) stands under the cage.
 
-import type { CardDef, CardFaceView, EncounterView, EnemyView, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
-import { cardLabel, gameForRun } from "../../../packages/core/src/index.ts";
+import type { CardDef, CardFaceView, EncounterView, EnemyDef, EnemyView, Game, IntentView, Observation, Op, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
+import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StageFigure, StageScene, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import { handRow } from "../../../packages/shell/src/ui/hand.ts";
@@ -26,6 +26,7 @@ import { COUNTED } from "../content/keys.ts";
 import { cageOps, thingDataOf } from "../mechanics/cage/data.ts";
 import { DARE } from "../mechanics/types.ts";
 import { figureReach, figureScale, look, reachDrawn } from "./art.tsx";
+import { gameAt } from "./fixtures.ts";
 import { TAG_ABOVE } from "./skin.tsx";
 import type { Dress } from "./dress.tsx";
 import type { BeastObs, CageThing, CageTurn, EncounterOf, Fallen, GlyphName, Layout, LayoutOf, Model, Placed, SceneOf, ThingStand } from "./shape.tsx";
@@ -45,8 +46,12 @@ export const pageObs = (m: Pick<Model, "obs" | "shown">): BeastObs | null => m.s
 /** The encounter the page draws, or null off a fight. */
 export const encounterOf: EncounterOf = (o) => (o !== null && o.screen.view === "encounter" ? o.screen : null);
 
-/** The game a run plays: the pack under the run's named tuning (Hard's own numbers, where a tuning changes them). */
-export const playedGame = (o: Pick<Observation, "run">) => gameForRun(game, o.run.tuning === null ? {} : { tuning: o.run.tuning.name });
+/**
+ * The game a run plays: the pack under the run's named tuning (Hard's own numbers, where a tuning changes them), with the
+ * three acts where the run is on G2's fixture (fixtures.ts `gameAt`), so a thing only the fixture has (the Director,
+ * SCP-3125) is found by its id.
+ */
+export const playedGame = (o: Pick<Observation, "run">): Game => gameAt(o);
 
 /** The fight's turn the page draws: the presented observation's, else the newest's (a step's first observation is a moment of the replay). */
 export const turnShown = (m: Pick<Model, "obs" | "shown">): CageTurn | null => m.shown?.turn ?? m.obs?.turn ?? null;
@@ -196,6 +201,12 @@ const CAGE_LEAST = 0.5;
 const CAGE_MOST = 1.08;
 /** The cage's bars and its frame round what stands in it, in design px. */
 const CAGE_PAD = 10;
+/**
+ * A figure's box is at least this far each side of its feet, as a share of its height: a standing figure's, however
+ * narrow it is drawn. Regression (G2 r1, 2026-12-17): at the front gate at 1024 by 768, SCP-3125 and two narrow things
+ * of Hard rooms walked past each stood at their style's height in a share narrower than that box, and two boxes met.
+ */
+const BOX_HALF = 0.3;
 /** How far two things in the cage overlap, as a share of the narrower one's drawing: they huddle. */
 const HUDDLE = 0.35;
 
@@ -251,19 +262,19 @@ export type FightLayout = Layout & {
 /** A figure's height beside the Beast's, and how far it reaches either side of its feet for each unit of its height. */
 export type FigureSize = { readonly scale: number; readonly reach: number; readonly keep?: boolean; readonly drawn?: boolean };
 
-/** How heavy a thing moves, by its role. */
-export function weightOf(def: string): Weight {
-  const role = game.content.enemies[def as keyof typeof game.content.enemies]?.role;
+/** How heavy a thing moves, by its role in the game the run plays (`g`, default the pack). */
+export function weightOf(def: string, g: Game = game): Weight {
+  const role = (g.content.enemies as Readonly<Record<string, { readonly role?: string } | undefined>>)[def]?.role;
   return role === "boss" ? "boss" : role === "elite" ? "heavy" : "medium";
 }
 
 /** A thing's figure's size, by its content id: its height beside the Beast's as the style stood it, and its reach (art.tsx). */
-export const sizeOf = (enemy: string): FigureSize => ({ scale: figureScale(look.figureArt(enemy)), reach: figureReach(look.figureArt(enemy)), keep: weightOf(enemy) !== "medium", drawn: reachDrawn(look.figureArt(enemy)) });
+export const sizeOf = (enemy: string, g: Game = game): FigureSize => ({ scale: figureScale(look.figureArt(enemy)), reach: figureReach(look.figureArt(enemy)), keep: weightOf(enemy, g) !== "medium", drawn: reachDrawn(look.figureArt(enemy)) });
 
 /**
  * Widths that fill `span`, one for each of `wants`: each its want, with what is left shared evenly, when they all fit;
  * else the kept ones (`keep`: an old thing, packet section 9: "the furniture gives way, never the cage and never an old
- * thing") their whole want and the rest their want times one measure, none under `least`, when that fits; else each its
+ * thing") their whole want, none under `least`, and the rest their want times one measure, none under `least`, when that fits; else each its
  * want times one measure for all, none under `least`; else the span shared evenly. Regression (the looker-rules, T7 r1
  * p1, 2026-12-11): in the boss's fight of three the Counting Man, "huge, humped and heavy", stood shorter than the Beast.
  */
@@ -271,9 +282,11 @@ export function sharesOf(span: number, wants: readonly number[], least: number, 
   const n = wants.length;
   if (n === 0) return [];
   if (least * n >= span) return wants.map(() => span / n);
-  const kept = wants.reduce((a, x, i) => a + (keep[i] === true ? x : 0), 0);
+  // A kept thing keeps its whole want, and never less than `least`: a narrow boss drawn under it stood over a line too
+  // narrow to read (G2 r1, 2026-12-17: the Director at 1024 by 768, her line 129 px).
+  const kept = wants.reduce((a, x, i) => a + (keep[i] === true ? Math.max(least, x) : 0), 0);
   const others = wants.filter((_, i) => keep[i] !== true).length;
-  const plain = (k: number) => wants.map((x, i) => (keep[i] === true ? x : Math.max(least, x * k)));
+  const plain = (k: number) => wants.map((x, i) => (keep[i] === true ? Math.max(least, x) : Math.max(least, x * k)));
   const at = keep.some((x) => x) && others > 0 && kept + least * others <= span && plain(1).reduce((a, b) => a + b, 0) > span ? plain : (k: number) => wants.map((x) => Math.max(least, x * k));
   const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
   let k = 1;
@@ -343,7 +356,7 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   const lines = new Map<number, Rect>();
   const things: (Placed & { readonly uid: number; readonly stand: ThingStand })[] = [];
   const boxOf = (s: Stand, reach: number): Rect => {
-    const half = Math.max(s.height * 0.3, reach * s.height);
+    const half = Math.max(s.height * BOX_HALF, reach * s.height);
     return { x: Math.round(s.feet.x - half), y: Math.round(s.feet.y - s.height), w: Math.round(2 * half), h: Math.round(s.height) };
   };
   // What stands on the floor at some point of the fight, whoever is loose, in the cage or shut now: every home with its
@@ -352,7 +365,8 @@ export function layoutFrom(i: LayoutInput): FightLayout {
   i.roster.forEach((uid, k) => {
     const share = widths[k]!;
     const x = starts[k]! + share / 2;
-    const whole = share / 2 / size(uid).reach;
+    // As tall as its share holds its box whole: a thing narrower than its box (`BOX_HALF`) is held by its box.
+    const whole = share / 2 / Math.max(size(uid).reach, BOX_HALF);
     const lineW = Math.min(PLATE_W, share - GAP);
     lines.set(uid, { x: Math.round(x - lineW / 2), y: ground + UNDER_FEET, w: Math.round(lineW), h: PLATE_H });
     const s = stand(thingFigure(uid), x, Math.min(styled(uid), whole));
@@ -451,7 +465,8 @@ function cameraSpot(win: Rect, ground: number, hero: Stand): Rect {
 
 /** Each place's figure's size: its height beside the Beast's as the style stood it, and its reach (art.tsx). */
 function sizesOf(m: Pick<Model, "obs" | "shown" | "view">): ReadonlyMap<number, FigureSize> {
-  return new Map(placesOf(m).map((x) => [x.uid, sizeOf(x.enemy)]));
+  const g = gameAt(pageObs(m));
+  return new Map(placesOf(m).map((x) => [x.uid, sizeOf(x.enemy, g)]));
 }
 
 /** The fallen on the page's floor (shape.tsx `BeastObs.fallen`): the presented observation's, the room the page draws. */
@@ -508,6 +523,7 @@ export function sceneWith(dress: Dress | null): SceneOf {
     const local = (p: Point): Point => ({ x: p.x - l.stage.x, y: p.y - l.stage.y });
     const enemyOf = new Map(placesOf(m).map((x) => [thingFigure(x.uid), x.enemy] as const));
     const hero = l.stands.get(HERO)!;
+    const g = gameAt(o);
     const figures: StageFigure[] = [{ id: HERO, art: "hero", faces: "right", feet: local(hero.feet), height: hero.height, weight: "medium", kind: "fighter", dark: false }];
     // Only the things the presented view holds stand as fighters; the shut stay down in their cells.
     const loose = new Set(standing(m).map((e) => thingFigure(e.uid as unknown as number)));
@@ -516,8 +532,8 @@ export function sceneWith(dress: Dress | null): SceneOf {
       const s = l.stands.get(t.figure)!;
       const enemy = enemyOf.get(t.figure) ?? "";
       // A shut thing is down in its cell; the door that wins the fight shuts it down where it stands in the cage.
-      if (t.stand === "shut" || (t.stand === "cage" && shut.has(t.figure))) figures.push({ id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy), kind: "down", dark: false });
-      else if (loose.has(t.figure)) figures.push({ id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy), kind: "fighter", dark: false });
+      if (t.stand === "shut" || (t.stand === "cage" && shut.has(t.figure))) figures.push({ id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "down", dark: false });
+      else if (loose.has(t.figure)) figures.push({ id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "fighter", dark: false });
     }
     figures.push(...fallenFigures(fallenOf(m), l));
     return { rect: l.stage, backdrop: look.backdrop(enc.case.id as string), figures, acting: null, bandTop: l.bandTop };
@@ -622,7 +638,7 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
 
 /** A card's definition in the run's game, or null (a card the pack no longer has). */
 function defOf(o: Pick<Observation, "run"> | null, card: string): CardDef | null {
-  const g = o === null ? game : playedGame(o);
+  const g = gameAt(o);
   return (g.content.cards as Readonly<Record<string, CardDef | undefined>>)[card] ?? null;
 }
 
@@ -825,12 +841,17 @@ export const statusName = (id: string): string => (game.statuses ?? []).find((d)
  */
 export const statusGlyph = (key: string): GlyphName => (key === COUNTED ? "counted" : (key as GlyphName));
 
-/** Each status a figure holds as a chip under it, by its glyph, with the game's note on it. */
+/**
+ * Each status a figure holds as a chip under it, by its glyph, with the game's note on it, its count drawn as the game's
+ * words state it (`statusCounts`, LN229): a state on or off (Starstruck) its glyph alone, a hit's bonus what it adds.
+ */
 export function statusChips(s: Statuses): StatusChip[] {
+  const counts = (game.words?.statusCounts ?? {}) as Readonly<Record<string, "none" | "adds" | undefined>>;
   return (Object.keys(s) as (keyof Statuses)[]).flatMap((k) => {
     const n = s[k];
     if (n === 0) return [];
-    return [{ glyph: statusGlyph(k as string), n: Math.abs(n), tip: statusLine(k as string) }];
+    const shown = counts[k as string];
+    return [{ glyph: statusGlyph(k as string), n: Math.abs(n), tip: statusLine(k as string), ...(shown === undefined ? {} : { shown }) }];
   });
 }
 
@@ -901,14 +922,33 @@ export const CAUGHT_TIP = "It's in the cage, and the door shuts on it when you e
  * shuts in (`caught`) shows the cage, since it never moves again; the unread stamp while it is hidden; one that loses its
  * next move (a prize: core's Hesitate) a move lost; else each part. Null for a thing with none.
  */
-export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses" | "enemy">>, caught = false): Intent | null {
+export function intentOf(e: Pick<EnemyView, "intent" | "intentHidden"> & Partial<Pick<EnemyView, "statuses" | "enemy">>, caught = false, g: Game = game): Intent | null {
   if (caught) return { chips: [{ glyph: "cage", n: null, times: 1, tip: CAUGHT_TIP }], unread: false };
   if (e.intentHidden === true) return { chips: [], unread: true };
   const i = e.intent;
   if (i === null) return null;
-  if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: lostTip(e.enemy === undefined ? 0 : (thingDataOf(game, e.enemy)?.counts ?? 0)) }], unread: false };
+  if (i.hesitate) return { chips: [{ glyph: "lost", n: null, times: 1, tip: lostTip(e.enemy === undefined ? 0 : (thingDataOf(g, e.enemy)?.counts ?? 0)) }], unread: false };
   const now = (e.statuses ?? {}) as unknown as Readonly<Record<string, number>>;
   return { chips: i.parts.flatMap((p) => chipsOf(p, i, now)), unread: false };
+}
+
+const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+
+/**
+ * A kind of thing's moves in order, as its content writes them (`PatternDef`), for its hover (G2's standing affordance:
+ * "Every enemy's hover shows its pattern"; delve's `movesLine`): its opener once, then the order it goes round, or the
+ * moves it picks among at random. The intent over its head says which comes next. Null for a kind the game lacks.
+ */
+export function movesLine(enemy: string, g: Game = game): string | null {
+  const def = (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[enemy];
+  if (def === undefined) return null;
+  const p = def.pattern;
+  const name = (id: string): string => p.actions.find((a) => a.id === id)?.name ?? id;
+  const opens = p.opener.map(name);
+  if (p.then.kind === "pick") return `${opens.length > 0 ? `It opens with ${listed(opens)}. After that it` : "It"} picks its move at random from ${listed(p.then.options.map((o) => name(o.action)))}.`;
+  const order = p.then.order.map(name);
+  const ring = order.length === 1 ? `it uses ${order[0]} every turn` : `its moves go in order: ${order.join(", then ")}, then round again`;
+  return opens.length > 0 ? `It opens with ${listed(opens)}. After that ${ring}.` : `${ring.charAt(0).toUpperCase()}${ring.slice(1)}.`;
 }
 
 /** Whether every end of the turn offered now shuts a thing in (it is caught whatever he picks): its intent is the cage. */

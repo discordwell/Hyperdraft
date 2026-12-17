@@ -450,7 +450,7 @@ export function dareSaid(d: EndOffer["dare"]): string[] {
  * What an end does, in sentences, for its control's hover: the door, its price, who it shuts in or lets out, the hits
  * after it and the dares it judges. `padded`: The Padded Cage waits, so a burst leaves nothing Cornered.
  */
-export function endLine(o: EndOffer, padded = false): string {
+export function endLine(o: EndOffer, padded = false, holdOff: number | null = null): string {
   const out: string[] = [];
   if (o.payload === "hold") out.push(`You lean on the door yourself and lose ${o.takes} health, which Block does not stop.`);
   if (o.does === "none") out.push("Nothing is in your cage, so its bars stay up.");
@@ -460,8 +460,16 @@ export function endLine(o: EndOffer, padded = false): string {
   } else out.push(`The bars are short, so ${burstClause(o.out.length, padded)}.`);
   if (!o.clears) out.push(hitsLine(o.hits, "Then they", o.endsRun));
   out.push(...dareSaid(o.dare));
+  if (o.payload === "press" && holdOff !== null) out.push(heldOffLine(holdOff));
   return out.join(" ");
 }
+
+/**
+ * Why HOLD DOOR is not beside the play disc while the bars are short: holding would cost the last of his health (the
+ * door's `holdOff`, T5 r7 F5), said in the play disc's tooltip. Regression (T7 r11, left open, mended G2 r1, 2026-12-17):
+ * with 4 health and a hold that costs 4, HOLD DOOR was gone and nothing on the page said why.
+ */
+export const heldOffLine = (price: number): string => `You can't hold the door: it would cost ${price} health, the last of yours.`;
 
 /** Each thing an end shuts in or lets out leaves the cage (page.ts `Says`), on the end's own key: the sweep holds it to the step. */
 export function endClaims(o: EndOffer): readonly Says[] {
@@ -559,7 +567,10 @@ const LABEL: CSSProperties = { display: "inline-flex", alignItems: "center", jus
 export function Ends(props: EndsProps) {
   const press = props.ends.find((o) => o.payload === "press") ?? null;
   const hold = props.ends.find((o) => o.payload === "hold") ?? null;
-  const padded = (useSnap().obs as BeastObs | null)?.turn?.cage.padded === true;
+  const cage = (useSnap().obs as BeastObs | null)?.turn?.cage ?? null;
+  const padded = cage?.padded === true;
+  // A short cage's hold not offered because it would end the run: the play disc says why (`heldOffLine`).
+  const holdOff = hold === null ? (cage?.door.holdOff ?? null) : null;
   const b = props.box;
   if (press === null && hold === null) return null;
   const discW = hold === null ? b.w : Math.round((b.w - GAP) * 0.52);
@@ -567,7 +578,7 @@ export function Ends(props: EndsProps) {
   const disc = Math.max(32, Math.min(88, discW - 8, b.h - LABEL_H - UNDER_H - 2 * GAP));
   return (
     <div data-region="ends" role="group" aria-label="The end of your turn" style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
-      {press !== null && <PlayDisc o={press} w={discW} disc={disc} padded={padded} disabled={props.disabled} />}
+      {press !== null && <PlayDisc o={press} w={discW} disc={disc} padded={padded} holdOff={holdOff} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} w={holdW} h={disc + LABEL_H + GAP} padded={padded} disabled={props.disabled} />}
     </div>
   );
@@ -576,9 +587,9 @@ export function Ends(props: EndsProps) {
 // 2026-12-10, beast LN17 (the owner's example, loose, built first as given): "You could make the next turn button look
 // like a [video site's] play, with references to like and subscribe." The control that ends the turn is the play disc
 // (dress.tsx `DiscFace`) and keeps its plain words (LN24); the joke stands by it, outside it (dress.tsx `byEndTurn`, LN27).
-function PlayDisc(props: { readonly o: EndOffer; readonly w: number; readonly disc: number; readonly padded: boolean; readonly disabled: boolean }) {
+function PlayDisc(props: { readonly o: EndOffer; readonly w: number; readonly disc: number; readonly padded: boolean; readonly holdOff: number | null; readonly disabled: boolean }) {
   const o = props.o;
-  const tip = useTip({ title: o.name, line: endLine(o, props.padded), key: PRESS_KEY });
+  const tip = useTip({ title: o.name, line: endLine(o, props.padded, props.holdOff), key: PRESS_KEY });
   return (
     <div style={{ width: props.w, display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, flex: "none" }}>
       <ActionButton actionKey={props.disabled ? null : o.key} moveOn="end-turn" control={CONTROL.endTurn} tip={tip} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP, padding: 0, minHeight: 0, background: "transparent", border: "none", textTransform: "none" }}>

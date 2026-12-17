@@ -29,14 +29,14 @@
 //   ends, the day turns or the run ends. Weights are by role: a boss, an elite heavy, every other thing and the Beast
 //   medium.
 
-import type { CardUid, EnemyDef, GameEvent, HowDone, UnitRef, Zone } from "../../../packages/core/src/index.ts";
+import type { CardDef, CardUid, EnemyDef, GameEvent, HowDone, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { readMs } from "../../../packages/shell/src/stage/timing.ts";
-import { game } from "../content/index.ts";
 import { CORNERED, COUNTED, trophyId } from "../content/keys.ts";
 import { cardDataOf } from "../mechanics/cage/data.ts";
 import type { CageEvent } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
+import { gameAt } from "./fixtures.ts";
 import type { BeastEvent, BeastObs, GlyphName, Shape } from "./shape.tsx";
 import { HERO, MARK_GLYPH, ZONE, thingFigure } from "./shape.tsx";
 
@@ -113,7 +113,8 @@ function earlier(cue: EventCue): readonly BeastEvent[] {
 // ---- who the things are ------------------------------------------------------------------------------------------
 
 const ROLE_WEIGHT: Readonly<Record<string, Weight>> = { boss: "boss", elite: "heavy" };
-const defById = (id: string): EnemyDef | undefined => game.content.enemies[id as keyof typeof game.content.enemies];
+/** A thing's definition in the game the run plays (fixtures.ts `gameAt`: the fixture's Director and SCP-3125 among them). */
+const defById = (id: string, o: BeastObs | null | undefined): EnemyDef | undefined => (gameAt(o ?? null).content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[id];
 
 /** The encounter's things as an observation shows them, or none off a fight. */
 const enemiesIn = (o: BeastObs | null | undefined) => (o?.screen.view === "encounter" ? o.screen.enemies : []);
@@ -125,7 +126,7 @@ const enemiesIn = (o: BeastObs | null | undefined) => (o?.screen.view === "encou
 function standing(uid: number, at: At): { readonly def: EnemyDef | undefined; readonly move: string | null } | null {
   for (const o of [at.before, at.obs]) {
     const e = enemiesIn(o).find((x) => (x.uid as number) === uid);
-    if (e !== undefined) return { def: defById(e.enemy), move: e.intent === null || e.intent.hesitate ? null : e.intent.action };
+    if (e !== undefined) return { def: defById(e.enemy, o), move: e.intent === null || e.intent.hesitate ? null : e.intent.action };
   }
   return null;
 }
@@ -257,8 +258,9 @@ function faceOf(play: Block<BeastEvent>, at: At): { readonly card: string; reado
  */
 function loudWritten(play: Block<BeastEvent>, at: At): number {
   const face = faceOf(play, at);
-  const def = face === null ? undefined : game.content.cards[face.card as keyof typeof game.content.cards];
-  const data = def === undefined ? null : cardDataOf(game, def);
+  const g = gameAt(at.before ?? at.obs ?? null);
+  const def = face === null ? undefined : (g.content.cards as Readonly<Record<string, CardDef | undefined>>)[face.card as string];
+  const data = def === undefined ? null : cardDataOf(g, def);
   if (face === null || data === null) return 0;
   const n = face.tier > 0 ? data.loud.upgraded : data.loud.base;
   const run = at.before?.run ?? at.obs?.run;

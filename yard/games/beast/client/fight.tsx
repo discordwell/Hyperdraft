@@ -17,7 +17,7 @@
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { Observation } from "../../../packages/core/src/index.ts";
+import type { Game, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, FigureId, Intent, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -45,12 +45,15 @@ import { CageCounts, CagePlate, DareChips, Ends, ThingLine } from "./cage.tsx";
 import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
+import { gameAt } from "./fixtures.ts";
+import type { Raised } from "./raised.tsx";
+import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageTurn, GlyphName, Keys, Model, PlayPreview, Shape } from "./shape.tsx";
 import { CONTROL, DROP, HERO, VALUE, ZONE, thingFigure } from "./shape.tsx";
 import { CHALK, Loud } from "./skin.tsx";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, betOf, cageOf, cagedOf, cardNumbers, caughtByEvery, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, heroPlate, intentOf, lineOf, loudBesideTitle, loudFace, pageObs, pickOf, presentedHand, revealed, sizeOf, spinesNamed, stageDress, standing, thingNow, turnShown } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, betOf, cageOf, cagedOf, cardNumbers, caughtByEvery, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, heroPlate, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, pageObs, pickOf, presentedHand, revealed, sizeOf, spinesNamed, stageDress, standing, thingNow, turnShown } from "./table.tsx";
 
 export { framedOf };
 
@@ -166,9 +169,10 @@ export function Held(props: { readonly o: Observation }) {
 
 /** The hard rooms walked past (behind.ts): their count in the run bar, with what it means behind a hover. */
 function LeftBehind(props: { readonly o: Observation }) {
-  const n = behindCount(game, props.o);
+  const g = gameAt(props.o);
+  const n = behindCount(g, props.o);
   if (n === null) return null;
-  return <BarItem glyph="left" n={n} valueOf={VALUE.left} label={`Hard rooms walked past: ${n}`} tip={behindTip(n, moreAhead(game, props.o))} />;
+  return <BarItem glyph="left" n={n} valueOf={VALUE.left} label={`Hard rooms walked past: ${n}`} tip={behindTip(n, moreAhead(g, props.o))} />;
 }
 
 // ---- small parts -------------------------------------------------------------------------------------------------------
@@ -318,19 +322,34 @@ export function ForfeitNote(props: { readonly landed: { readonly n: number; read
 const PEEK_LIFT = 44;
 
 /**
+ * How far a spine picked to aim rises out of the fan, in design px (`liftOf`): its title stands above its neighbours,
+ * and its top stays under the row of lines under the figures' feet, whose marks (the pick, the Fright it would make)
+ * are what the player reads while aiming it.
+ */
+export const PICK_LIFT = 24;
+
+/**
  * Which hand card shows its whole face above its slot (`Peek`), by its slot in the row, or -1: the card pointed at or
- * focused, where its slot draws it by its spine or narrower than a card's size; with none pointed at, the card picked to
- * aim, where it is drawn by its spine alone. A narrow card picked stays in sight in its own slot, drawn picked.
- * Regression (screen.hand-veiled, T7 r10, 2026-12-15): at 1024 by 768 A Hundred Days, picked, lay under its own peek,
- * none of it in sight on a play turn at rest.
+ * focused, where its slot draws it by its spine or narrower than a card's size. A card picked to aim and no longer
+ * pointed at draws no peek: a spine picked rises in its own slot (`liftOf`), and a card drawn whole stays as it is,
+ * drawn picked. Regressions (screen.hand-veiled): at 1024 by 768 A Hundred Days, picked, lay under its own peek, none of
+ * it in sight on a play turn at rest (T7 r10, 2026-12-15, for a narrow card); and a spine picked did the same, the peek
+ * over its neighbours too (LN400, G2 r1, 2026-12-17: Duck 7% in sight).
  */
 export function peekOf(pointed: number | null, aim: number | null, slots: readonly HandSlot[], inSlot: readonly ({ readonly uid: number } | undefined)[]): number {
-  const at = (uid: number | null): number => (uid === null ? -1 : inSlot.findIndex((x) => x?.uid === uid));
-  if (pointed !== null) {
-    const i = at(pointed);
-    return i >= 0 && (slots[i]?.spine === true || (slots[i]?.w ?? SLOT.w) < SLOT.w) ? i : -1;
-  }
-  const i = at(aim);
+  void aim;
+  if (pointed === null) return -1;
+  const i = inSlot.findIndex((x) => x?.uid === pointed);
+  return i >= 0 && (slots[i]?.spine === true || (slots[i]?.w ?? SLOT.w) < SLOT.w) ? i : -1;
+}
+
+/**
+ * The slot of a card picked to aim that the fan draws by its spine, or -1: it rises out of the fan by `PICK_LIFT`, so its
+ * name and the top of its face stand above its neighbours, which keep their own places and stay in sight (LN400).
+ */
+export function liftOf(aim: number | null, slots: readonly HandSlot[], inSlot: readonly ({ readonly uid: number } | undefined)[]): number {
+  if (aim === null) return -1;
+  const i = inSlot.findIndex((x) => x?.uid === aim);
   return i >= 0 && slots[i]?.spine === true ? i : -1;
 }
 
@@ -584,9 +603,9 @@ export function deadLine(h: Pick<HandCard, "type" | "why">): { readonly never: b
 export const DEAD_FADE = { filter: "grayscale(0.7) contrast(0.6) brightness(1.12)" } as const;
 
 /** A hand card that cannot be played: faded, with why behind its hover. */
-function DeadCard(props: { readonly name: string; readonly card: Pick<HandCard, "type" | "why">; readonly children: ReactNode }) {
+function DeadCard(props: { readonly name: string; readonly card: Pick<HandCard, "type" | "why">; readonly raise: Raised | null; readonly children: ReactNode }) {
   const dead = deadLine(props.card);
-  const tip = useTip({ title: props.name, line: dead.line }, { anchor: () => handTipAnchor() });
+  const tip = useTip({ title: props.name, line: raiseLine(dead.line, props.raise) }, { anchor: () => handTipAnchor() });
   return (
     <span {...tip} data-unplayable={dead.never ? "never" : "now"} style={{ display: "block", width: "100%", height: "100%", ...DEAD_FADE }}>
       {props.children}
@@ -615,8 +634,8 @@ function DareNoWin(props: { readonly bet: number; readonly left: number }) {
  * A card aimed at one of several things: a click picks it and a click on a thing plays it there, or it is dragged onto
  * the thing; its tooltip says so. Regression (screen.tip-every-control, round 1, 2026-12-12): it anchored no tooltip.
  */
-function AimCard(props: { readonly name: string; readonly disabled: boolean; readonly selected: boolean; readonly onClick: () => void; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
-  const tip = useTip({ title: `Play ${props.name}`, line: props.selected ? "Now click the thing to play it on." : "Drag it onto a loose thing, or click it and then the thing." }, { anchor: () => handTipAnchor() });
+function AimCard(props: { readonly name: string; readonly disabled: boolean; readonly selected: boolean; readonly onClick: () => void; readonly raise: Raised | null; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+  const tip = useTip({ title: `Play ${props.name}`, line: raiseLine(props.selected ? "Now click the thing to play it on." : "Drag it onto a loose thing, or click it and then the thing.", props.raise) }, { anchor: () => handTipAnchor() });
   return (
     <UiButton control="aim" label={props.name} tip={tip} disabled={props.disabled} selected={props.selected} onClick={props.onClick} style={props.style} attrs={props.attrs}>
       {props.children}
@@ -664,8 +683,9 @@ export function oneWayTip(name: string, picked: boolean, on: string | null): { r
 }
 
 /** A card with one play: a click picks it up and a second plays it (`cardClick`, the hand's click capture). */
-function OneWayCard(props: { readonly name: string; readonly actionKey: ActionKey; readonly picked: boolean; readonly on: string | null; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
-  const tip = useTip(oneWayTip(props.name, props.picked, props.on), { anchor: () => handTipAnchor() });
+function OneWayCard(props: { readonly name: string; readonly actionKey: ActionKey; readonly picked: boolean; readonly on: string | null; readonly raise: Raised | null; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+  const words = oneWayTip(props.name, props.picked, props.on);
+  const tip = useTip({ ...words, line: raiseLine(words.line, props.raise) }, { anchor: () => handTipAnchor() });
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} style={props.style} attrs={props.attrs}>
       {props.children}
@@ -725,11 +745,11 @@ export function FigureTip(props: { readonly box: Rect; readonly id: string; read
  * `sizeOf`), never narrower than a standing figure. Regression (round 1's first-timer, 2026-12-12): the Rat Swarm's heap
  * is drawn some 430 px wide at 1440 by 900 and took an aimed card on its middle 100 px alone.
  */
-export const figureWidth = (h: number, enemy: string): number => Math.max(Math.round(h * 0.6), enemy === "" ? 0 : Math.round(2 * sizeOf(enemy).reach * h));
+export const figureWidth = (h: number, enemy: string, g: Game = game): number => Math.max(Math.round(h * 0.6), enemy === "" ? 0 : Math.round(2 * sizeOf(enemy, g).reach * h));
 
 /** A figure's box on the stage for the pointer, from its stand: as tall as it stands, as wide as it reaches. */
-const figureBox = (s: Stand, enemy: string): Rect => {
-  const w = figureWidth(s.height, enemy);
+const figureBox = (s: Stand, enemy: string, g: Game = game): Rect => {
+  const w = figureWidth(s.height, enemy, g);
   return { x: s.feet.x - w / 2, y: s.feet.y - s.height, w, h: s.height };
 };
 
@@ -747,9 +767,9 @@ export const cellDrawn = (painted: boolean, theatre: boolean): boolean => theatr
  * stand-in leans its idle for the caged pose, so without it the thing stood in the room like a fighter (round 1's
  * lookers, 2026-12-11: the Office Chair shut in).
  */
-function CellOver(props: { readonly s: Stand; readonly enemy: string }) {
+function CellOver(props: { readonly s: Stand; readonly enemy: string; readonly g: Game }) {
   const h = Math.round(props.s.height * 1.1);
-  const w = Math.max(Math.round(props.s.height * 0.8), Math.min(Math.round(props.s.height * 1.4), figureWidth(props.s.height, props.enemy) + Math.round(props.s.height * 0.1)));
+  const w = Math.max(Math.round(props.s.height * 0.8), Math.min(Math.round(props.s.height * 1.4), figureWidth(props.s.height, props.enemy, props.g) + Math.round(props.s.height * 0.1)));
   return <DrawnBox svg={look.cell({ w, h })} w={w} h={h} attrs={{ "data-cell-drawn": props.s.id }} style={{ position: "absolute", left: props.s.feet.x - w / 2, top: props.s.feet.y - h, zIndex: 1 }} />;
 }
 
@@ -806,6 +826,15 @@ function OpenCage(props: { readonly rect: Rect; readonly heads: number; readonly
 
 /** Where each card of the hand stands this turn: its slot by uid, for the turn it was laid out in. */
 export type Places = { readonly turn: string; readonly at: ReadonlyMap<number, number> };
+
+/**
+ * The turn a hand's places are kept for (`keepPlaces`): the fight's room and turn in the shell's session, so a run, a
+ * save or a frame opened on the page lays its hand afresh, though it opens on the same room and turn. An undo keeps the
+ * session. Regression (LN400, G2 r1, 2026-12-17): the frames runner opens each frame on the same page, and the frame
+ * `pick-hundred`, a hand of three in the moths' room on turn 1, kept the slots an earlier frame of that room and turn
+ * had laid for seven, so at 1024 and 1280 it was drawn as a fan, A Hundred Days picked under its own peek.
+ */
+export const placesKey = (session: number, room: string, turn: number): string => `${session}:${room}:${turn}`;
 
 /** How many cards the turn's hand is being dealt to: the newest observation's hand, while it is on the turn shown; else 0. */
 export function dealtTo(newest: Pick<Observation, "screen"> | null, turn: number): number {
@@ -944,7 +973,8 @@ const REFUSAL_MS = 2600;
 export function OutCards(props: { readonly cards: readonly HandCard[]; readonly rect: Rect; readonly o: Observation | null }) {
   const n = props.cards.length;
   const words = PILE_TIPS.played;
-  const tip = useTip({ title: words.title, line: n === 0 ? words.line : `${props.cards.map((c) => c.name).join(", ")}. ${words.line}` });
+  const raise = props.cards.map((c) => raisedOf(c, c.uid, props.o)).find((r) => r !== null) ?? null;
+  const tip = useTip({ title: words.title, line: n === 0 ? words.line : raiseLine(`${props.cards.map((c) => c.name).join(", ")}. ${words.line}`, raise) });
   const step = n <= 1 ? 0 : Math.min(OUT_CARD.w * 0.5, (props.rect.w - OUT_CARD.w) / (n - 1));
   return (
     <div {...tip} data-zone={ZONE.played} role="img" aria-label={n === 0 ? words.title : `${words.title}: ${n}`} style={{ ...at(props.rect), isolation: "isolate" }}>
@@ -954,8 +984,13 @@ export function OutCards(props: { readonly cards: readonly HandCard[]; readonly 
         </span>
       ) : (
         props.cards.map((c, i) => (
-          <span key={c.uid} style={{ position: "absolute", left: Math.round(i * step), top: 0, width: OUT_CARD.w, height: OUT_CARD.h, zIndex: i + 1, pointerEvents: "none" }}>
-            <Card face={faceOf(c, c.uid, props.o)} w={OUT_CARD.w} h={OUT_CARD.h} zone={ZONE.played} kindWord={false} spine />
+          <span key={c.uid} style={{ position: "absolute", left: Math.round(i * step), top: 0, width: OUT_CARD.w, height: OUT_CARD.h, zIndex: i + 1 }}>
+            {/* Made better on a right-click or a long press, at a card's size beside the piles (raised.tsx). */}
+            <RaisedFace card={c} uid={c.uid} o={props.o} w={OUT_CARD.w} h={OUT_CARD.h} side="right" face={CARD}>
+              <span style={{ display: "block", pointerEvents: "none" }}>
+                <Card face={faceOf(c, c.uid, props.o)} w={OUT_CARD.w} h={OUT_CARD.h} zone={ZONE.played} kindWord={false} spine />
+              </span>
+            </RaisedFace>
           </span>
         ))
       )}
@@ -1020,6 +1055,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   if (o === null || enc === null || l === null) return null;
   const v = m.view?.encounter ?? null;
   const dealt = v !== null;
+  // The game the run plays: the pack under its tuning, or G2's fixture of three acts (fixtures.ts `gameAt`).
+  const played = gameAt(o);
   // The page draws the presented turn; the controls take the newest observation's keys.
   const shownTurn: CageTurn | null = turnShown(m);
   const nowTurn: CageTurn | null = m.obs?.turn ?? null;
@@ -1076,7 +1113,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   };
   const hero = l.stands.get(HERO)!;
   // The hand's places this turn (`keepPlaces`): a played card's slot stays empty, so nothing slides under the pointer.
-  const turnKey = `${enc.case.id as string}:${v?.turn ?? 0}`;
+  const turnKey = placesKey(m.shell.session, enc.case.id as string, v?.turn ?? 0);
   const kept = keepPlaces(places.current, turnKey, held.hand.map((x) => x.uid));
   places.current = kept;
   // The row is as long as the turn's hand was, so a card played at its end does not re-centre the rest; and while the
@@ -1088,6 +1125,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const slots = revealed(l.slots(slotCount), inSlot.map((x) => x !== undefined));
   const peekAt = peekOf(peek, aim, slots, inSlot);
   const peeked = peekAt < 0 ? null : { card: inSlot[peekAt]!, slot: slots[peekAt]! };
+  const liftAt = liftOf(aim, slots, inSlot);
   // A choice from the hand the engine waits on (Read Me the Rules' put-back): the hand's cards answer it.
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
@@ -1128,12 +1166,15 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const s = l.stands.get(t.figure)!;
         const e = things.find((x) => (x.uid as unknown as number) === t.uid);
         const c = caged.find((x) => x.uid === t.uid);
-        if (c !== undefined) return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, c.enemy)} id={t.figure} title={c.name} line={figureLine("shut", null)} />;
+        if (c !== undefined) return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, c.enemy, played)} id={t.figure} title={c.name} line={figureLine("shut", null)} />;
         if (t.stand === "shut") return null;
         if (e === undefined) return null;
         const x = lineOf(cage, t.uid);
         const key = t.stand === "loose" ? (aimKeys.find((k) => k.target === t.uid)?.key ?? null) : null;
-        return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid))} id={t.figure} actionKey={key} onOver={over(t.uid)} title={e.name} line={figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v)))} />;
+        // Its moves in order follow where it stands (G2: every enemy's hover shows its pattern).
+        const moves = movesLine(e.enemy as string, played);
+        const line = figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v)));
+        return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} id={t.figure} actionKey={key} onOver={over(t.uid)} title={e.name} line={moves === null ? line : `${line} ${moves}`} />;
       })}
       <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={l.heroPlate} />
       {(m.rest !== null || landed !== null) && (
@@ -1153,7 +1194,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {l.things.map((t) => {
         if (t.stand !== "shut") return null;
         const enemy = enemyOf(t.uid);
-        return cellDrawn(look.cagePainted(look.figureArt(enemy)), theatre) ? <CellOver key={`cell-${t.uid}`} s={l.stands.get(t.figure)!} enemy={enemy} /> : null;
+        return cellDrawn(look.cagePainted(look.figureArt(enemy)), theatre) ? <CellOver key={`cell-${t.uid}`} s={l.stands.get(t.figure)!} enemy={enemy} g={played} /> : null;
       })}
       <OpenCage rect={l.cage} heads={inCage} play={freeAim} shut={l.things.some((t) => t.stand === "cage" && caged.some((c) => c.uid === t.uid))} />
       {dealt && cage !== null && <CagePlate cage={cage} box={l.plate} preview={preview} />}
@@ -1170,8 +1211,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           <div key={uid}>
             {t.stand === "loose" && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, pointerEvents: "none" }} />}
             {/* The thing as drawn takes a card dropped on it too, however wide it reaches (the Rat Swarm's heap). */}
-            {t.stand === "loose" && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ ...at(figureBox(s, e.enemy as string)), pointerEvents: "none" }} />}
-            {t.stand !== "cage" && <IntentRow figure={t.figure} intent={intentOf(shown, caught)} u={1} style={{ position: "absolute", left: s.intent.x, top: s.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />}
+            {t.stand === "loose" && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ ...at(figureBox(s, e.enemy as string, played)), pointerEvents: "none" }} />}
+            {t.stand !== "cage" && <IntentRow figure={t.figure} intent={intentOf(shown, caught, played)} u={1} style={{ position: "absolute", left: s.intent.x, top: s.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />}
             {x !== null && <ThingLine thing={thingNow(x, shown)} enemy={shown} box={rect} preview={aimedAt(uid)} pick={pickOn === uid ? pick : null} />}
           </div>
         );
@@ -1181,7 +1222,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         top={Math.min(l.cage.y - 6, ...l.things.flatMap((t) => (t.stand === "cage" ? [l.stands.get(t.figure)!.intent.y] : [])))}
         rows={l.things.flatMap((t) => {
           const e = t.stand === "cage" ? things.find((x) => (x.uid as unknown as number) === t.uid) : undefined;
-          return e === undefined ? [] : [{ figure: t.figure, intent: intentOf(enemyShown(e, v), caughtByEvery(shownTurn, t.uid)) }];
+          return e === undefined ? [] : [{ figure: t.figure, intent: intentOf(enemyShown(e, v), caughtByEvery(shownTurn, t.uid), played) }];
         })}
       />
       {said.length > 0 && <Captions lines={said} style={captionSpot(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said)} />}
@@ -1200,7 +1241,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         <div data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x - l.window.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>
           {slots.map((r, i) => {
             const h = inSlot[i];
-            const spot = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, zIndex: i + 1 } as const;
+            const spot = { position: "absolute", left: r.x, top: r.y - (i === liftAt ? PICK_LIFT : 0), width: r.w, height: r.h, zIndex: i + 1 } as const;
             const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
             // An empty slot draws nothing: a dashed well where a card was played read as a missing card.
             if (h === undefined) return null;
@@ -1225,8 +1266,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             const dead = choice === null && !h.playable && plays.length === 0;
             const bet = betOf(o, h);
             const noWin = bet !== null && bet > enc.enemies.length && !r.spine ? <DareNoWin bet={bet} left={enc.enemies.length} /> : null;
+            // The card made better, on a right-click or a long press (raised.tsx); its tooltip says so.
+            const raise = raisedOf(h, h.uid, o);
             const face = dead ? (
-              <DeadCard name={h.name} card={h}>
+              <DeadCard name={h.name} card={h} raise={raise}>
                 {drawn}
               </DeadCard>
             ) : noWin === null ? (
@@ -1248,11 +1291,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 {face}
               </ActionButton>
             ) : plays.length === 1 ? (
-              <OneWayCard name={h.name} actionKey={plays[0]!.key} picked={aim === h.uid} on={plays[0]!.target === null ? null : (enc.enemies.find((e) => (e.uid as unknown as number) === plays[0]!.target)?.name ?? null)} style={style} attrs={fan}>
+              <OneWayCard name={h.name} actionKey={plays[0]!.key} picked={aim === h.uid} on={plays[0]!.target === null ? null : (enc.enemies.find((e) => (e.uid as unknown as number) === plays[0]!.target)?.name ?? null)} raise={raise} style={style} attrs={fan}>
                 {face}
               </OneWayCard>
             ) : (
-              <AimCard name={h.name} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => pickCard(h.uid)} style={style} attrs={fan}>
+              <AimCard name={h.name} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => pickCard(h.uid)} raise={raise} style={style} attrs={fan}>
                 {face}
               </AimCard>
             );
@@ -1271,13 +1314,21 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 onBlur={() => setPeek((p) => (p === h.uid ? null : p))}
                 onPointerDownCapture={(e) => (touched.current = e.pointerType === "touch")}
                 onClickCapture={(e) => {
+                  // The release of a long press that opened the card's raised face picks and plays nothing.
+                  if (tookPress()) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return;
+                  }
                   if (cardClick({ keyboard: e.detail === 0, choosing: choice !== null, plays: plays.length, picked: aim === h.uid, spine: r.spine === true, touch: touched.current }) === "pass") return;
                   e.preventDefault();
                   e.stopPropagation();
                   send({ kind: "local", msg: { t: "aim", card: h.uid } });
                 }}
               >
-                {control}
+                <RaisedFace card={h} uid={h.uid} o={o} w={r.w} h={r.h} side="above">
+                  {control}
+                </RaisedFace>
                 {r.spine && <SpineMarks face={whole} numbers={cardNumbers(o, h)} inSight={r.inSight} w={r.w} h={r.h} named={spinesNamed(held.hand.length)} />}
               </div>
             );

@@ -28,7 +28,7 @@ import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
-import { Peek, handTipAnchor, peekOf } from "../fight.tsx";
+import { PICK_LIFT, Peek, handTipAnchor, keepPlaces, liftOf, peekOf, placesKey } from "../fight.tsx";
 import { placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { SLOT, framedOf, layoutFrom, revealed } from "../table.tsx";
 
@@ -145,16 +145,50 @@ describe("the peek over the hand", () => {
     expect(peekOf(13, 12, narrow, inSlot)).toBe(4);
   });
 
-  it("shows a card drawn by its spine, picked or pointed at, and no card drawn whole", () => {
+  it("shows a card drawn by its spine while pointed at, and no card drawn whole", () => {
     const fanned = l.slots(9);
     const nine = Array.from({ length: 9 }, (_, i) => ({ uid: 20 + i }));
     expect(fanned[0]!.spine).toBe(true);
-    expect(peekOf(null, 20, fanned, nine)).toBe(0);
     expect(peekOf(20, null, fanned, nine)).toBe(0);
+    expect(peekOf(20, 20, fanned, nine)).toBe(0);
     const whole = l.slots(3);
     expect(whole[0]!.w).toBeGreaterThanOrEqual(SLOT.w);
     expect(peekOf(null, 20, whole, nine.slice(0, 3))).toBe(-1);
     expect(peekOf(20, null, whole, nine.slice(0, 3))).toBe(-1);
+  });
+
+  // Regression (LN400, screen.hand-veiled, G2 r1, 2026-12-17): a spine picked to aim lay under its own peek at rest, and
+  // the peek covered the spines beside it (Duck 7% in sight). Picked, it rises in its own slot and draws no peek.
+  it("draws no peek over a spine picked to aim, which rises in its own slot instead", () => {
+    const fanned = l.slots(9);
+    const nine = Array.from({ length: 9 }, (_, i) => ({ uid: 20 + i }));
+    expect(peekOf(null, 22, fanned, nine)).toBe(-1);
+    expect(liftOf(22, fanned, nine)).toBe(2);
+    expect(liftOf(null, fanned, nine)).toBe(-1);
+    expect(liftOf(20, l.slots(3), nine.slice(0, 3))).toBe(-1);
+    // Risen, it stays under the row of lines under the figures' feet at every size, where the pick's mark stands.
+    for (const [w, h] of SIZE_GRID) {
+      const b = boxFor({ w, h });
+      if (!b.ok) continue;
+      const at = layoutFrom({ box: b.box, framed: framedOf(DRESS, b.box, o), roster: [1, 2, 3], sizes: new Map(), stands: new Map(), fallen: [] });
+      const row = [at.heroPlate, at.plate, ...at.lines.values()];
+      expect(at.hand.y - PICK_LIFT, `${w}x${h}`).toBeGreaterThanOrEqual(Math.max(...row.map((r) => r.y + r.h)));
+    }
+  });
+
+  it("draws the fight's hand of nine at 1024 by 768 with a spine picked and no peek over the hand", () => {
+    const s = withHand(9, DECK);
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(s as Shape["state"]);
+    store.settleNow();
+    const hand = engine.observe(s).screen;
+    if (hand.view !== "encounter") throw new Error("no fight");
+    const picked = hand.hand[2]!.uid as unknown as number;
+    store.send({ kind: "local", msg: { t: "aim", card: picked } });
+    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: box.box })));
+    expect(markup).toContain(`data-card-uid="${picked}"`);
+    expect(markup).not.toContain("data-peek=");
   });
 
   // Regression (T7 r10 p1, looker-screen 4, 2026-12-15): at 1024 a narrow card's own tooltip opened over its peek's words.
@@ -175,5 +209,21 @@ describe("the peek over the hand", () => {
     const meets = (at: { readonly x: number; readonly y: number }) => at.x < peek.x + peek.w && peek.x < at.x + tip.w && at.y < peek.y + peek.h && peek.y < at.y + tip.h;
     expect(meets(placeTip(peek, tip, { w: 1024, h: 768 }, [peek]))).toBe(false);
     expect(meets(placeTip({ x: l.hand.x + slot.x, y: l.hand.y + slot.y, w: slot.w, h: slot.h }, tip, { w: 1024, h: 768 }))).toBe(true);
+  });
+});
+
+// Regression (LN400, screen.hand-veiled, G2 r1, 2026-12-17): the frames runner opens each frame on the same page, and the
+// hand's places were kept by the room and turn alone, so `pick-hundred` (three cards in the moths' room on turn 1) kept
+// the seven slots an earlier frame of that room and turn had laid: drawn as a fan at 1024 and 1280, A Hundred Days
+// picked under its own peek. A new session (a run, a save, a frame) lays its hand afresh; an undo keeps the places.
+describe("the hand's places", () => {
+  it("are laid afresh in a new session on the same room and turn, and kept through the session", () => {
+    const seven = keepPlaces(null, placesKey(1, "beast_moths", 1), [1, 2, 3, 4, 5, 6, 7]);
+    expect(seven.at.get(6)).toBe(5);
+    const fresh = keepPlaces(seven, placesKey(2, "beast_moths", 1), [5, 1, 6]);
+    expect([...fresh.at.values()].sort((a, b) => a - b)).toEqual([0, 1, 2]);
+    const same = keepPlaces(seven, placesKey(1, "beast_moths", 1), [5, 1, 6]);
+    expect(same.at.get(1)).toBe(0);
+    expect(same.at.get(6)).toBe(5);
   });
 });

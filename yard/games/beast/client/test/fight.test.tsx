@@ -9,7 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameState } from "../../../../packages/core/src/index.ts";
+import type { CaseId, GameState } from "../../../../packages/core/src/index.ts";
 import { caseId, cloneState } from "../../../../packages/core/src/index.ts";
 import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
@@ -22,7 +22,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { PREFIX, thingId } from "../../content/keys.ts";
+import { CORNERED, PREFIX, STARSTRUCK, thingId } from "../../content/keys.ts";
 import type { ThingKey } from "../../content/keys.ts";
 import { REFUSED } from "../../mechanics/cage/words.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
@@ -39,7 +39,8 @@ import { slice } from "../slice.tsx";
 import { CONTROL, DROP, HERO, fallenFigure, thingFigure } from "../shape.tsx";
 import { SEEN_LEAST } from "../fallen.tsx";
 import type { FightLayout } from "../table.tsx";
-import { BAND_H, LOUD_CHIP_W, OUT_CARD, SPINE_PAD, caughtByEvery, cardGlyph, cardNumbers, fightLayout, framedOf, intentOf, layoutFrom, sceneWith, sizeOf, standOf } from "../table.tsx";
+import { BAND_H, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, statusChips, caughtByEvery, cardGlyph, cardNumbers, fightLayout, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf } from "../table.tsx";
+import { ACTS_FIXTURE, FIXTURE, gameAt } from "../fixtures.ts";
 import { TAG_ABOVE } from "../skin.tsx";
 
 // ---- states ----------------------------------------------------------------------------------------------------------
@@ -690,5 +691,82 @@ describe("a card's face on the cage", () => {
     expect(deadLine({ type: "skill", why: REFUSED.lockEmpty() }).line).toBe(REFUSED.lockEmpty());
     expect(deadLine({ type: "skill", why: REFUSED.runNone() }).line).toBe(REFUSED.runNone());
     expect(deadLine({ type: "junk", why: null }).never).toBe(true);
+  });
+});
+
+// ---- G2's fixture: the last fights of Acts 2 and 3 ----------------------------------------------------------------------
+
+/** A fight of G2's fixture (fixtures.ts) on Regular, its case by id, with these run flags set (the gate's walked-past things). */
+function fixtureFight(c: CaseId, flags: readonly string[] = []): BeastState {
+  const fx = gameAt({ run: { flags: [ACTS_FIXTURE] } });
+  return cloneState(encounterState(fx, { caseId: c, difficulty: "regular", soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [ACTS_FIXTURE, ...flags] as never, hp: 70 }, 3));
+}
+
+/** The front gate's walked-past things, by their flags, in the order the case lists them. */
+function walkedPast(): readonly string[] {
+  const fx = gameAt({ run: { flags: [ACTS_FIXTURE] } });
+  return (fx.content.cases[FIXTURE.cases.gate as never] as { readonly enemies: readonly { readonly ifFlag?: string }[] }).enemies.flatMap((e) => (e.ifFlag === undefined ? [] : [e.ifFlag]));
+}
+
+describe("the fixture's last fights (G2)", () => {
+  // The Director with two guards; SCP-3125 at the front gate with the things of two Hard rooms walked past (the frames'
+  // `gate`, fixtures.ts `atAct(s, 3, 2)`).
+  const rooms = (): readonly (readonly [string, BeastState])[] => [
+    ["the Director's room", fixtureFight(FIXTURE.cases.director)],
+    ["the front gate", fixtureFight(FIXTURE.cases.gate, walkedPast().slice(0, 2))],
+  ];
+
+  it("lays each figure inside the window, none over another, every line readable and the tallest at least half the band", () => {
+    for (const [name, s] of rooms())
+      for (const [w, h] of SIZE_GRID) {
+        const { layout: l, box } = render(s, w, h);
+        const at = `${name} at ${w}x${h}`;
+        expect(l.things.length, at).toBe(3);
+        for (const t of l.things) expect(inside(t.box, l.window, 1), `${at}: ${t.figure} inside the window`).toBe(true);
+        for (const a of l.things) for (const b of l.things) if (a !== b) expect(overlap(a.box, b.box, 1), `${at}: ${a.figure} clear of ${b.figure}`).toBe(false);
+        for (const r of l.lines.values()) expect(r.w, `${at}: a line's width`).toBeGreaterThanOrEqual(PLATE_LEAST);
+        const tallest = Math.max(...[...l.stands.values()].map((x) => x.height));
+        expect(tallest / box.size.h, `${at}: the tallest figure`).toBeGreaterThanOrEqual(FIGURE_LEAST);
+      }
+  });
+
+  // Regression (G2 r1, 2026-12-17): a kept thing (a boss, an elite) took its whole want and no floor, so the Director,
+  // drawn narrow, stood over a line of 129 px at 1024 by 768, under the least a line reads at.
+  it("gives a narrow boss a share no narrower than a readable line", () => {
+    const shares = sharesOf(600, [100, 300, 300], PLATE_LEAST + 12, [true, false, false]);
+    for (const x of shares) expect(x).toBeGreaterThanOrEqual(PLATE_LEAST + 12);
+    expect(shares.reduce((a, x) => a + x, 0)).toBeCloseTo(600);
+  });
+
+  it("moves each boss as a boss on the stage, and names it by the fixture's name", () => {
+    for (const [name, s] of rooms()) {
+      const { model, box, markup } = render(s);
+      const scene = sceneWith(DRESS)(model, box)!;
+      const enc = encOf(s);
+      const boss = enc.enemies.find((e) => e.enemy === FIXTURE.enemies.director || e.enemy === FIXTURE.enemies.scp3125)!;
+      expect(scene.figures.find((f) => f.id === thingFigure(boss.uid as unknown as number))?.weight, name).toBe("boss");
+      expect(markup, name).toContain(boss.enemy === FIXTURE.enemies.director ? "The Director" : "SCP-3125");
+    }
+  });
+});
+
+describe("a thing's hover", () => {
+  // G2's standing affordance: every enemy's hover shows its pattern. The fixture's bosses take their moves' own names.
+  it("says its moves in the order they go round, a boss of the fixture's by its own names", () => {
+    const { markup } = render(fixtureFight(FIXTURE.cases.gate, walkedPast().slice(0, 1)));
+    expect(markup).toContain("Its moves go in order: It Comes, then Unseen, then Out of Mind, then Every Speaker, then round again.");
+    const r = render(example());
+    const moth = encOf(example()).enemies.find((e) => e.enemy === thingId("moth"))!;
+    expect(r.markup).toContain(movesLine(moth.enemy as string)!);
+  });
+});
+
+// LN399 (screen.glyphs, carried from T7): Starstruck is on or off (the words' statusCounts "none", LN229), so its chip is
+// its glyph alone, on a thing's line and on any plate; the check's want of a count waits on ask T7-onoff-starstruck.
+describe("a status that is on or off", () => {
+  it("is its glyph alone: Starstruck carries shown none, Cornered what it adds", () => {
+    const chips = statusChips({ [STARSTRUCK]: 1, [CORNERED]: 2 } as never);
+    expect(chips.find((c) => c.glyph === STARSTRUCK)?.shown).toBe("none");
+    expect(chips.find((c) => c.glyph === "cornered")?.shown).toBe("adds");
   });
 });
