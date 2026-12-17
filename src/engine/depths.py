@@ -1073,9 +1073,11 @@ def activate_ability(
     a once-per-game ability was used, fewer targets are given than the
     ability needs, or a target is not a Vessel on the battlefield or fails the
     rule its ``target_kind`` names in TARGET_RULES ("Out of range"); then
-    calls ``effect_fn(source, state, targets)``, emits
-    what it returns, and counts the activation in ``activations_this_turn``,
-    ``last_activation_turn`` and ``total_activations``.
+    counts the activation in ``activations_this_turn``,
+    ``last_activation_turn`` and ``total_activations``, emits one
+    ``ACTIVATE`` (``object_id`` the source, ``player``, ``ability_index``,
+    ``targets``: the use, which the log writes before what it did), calls
+    ``effect_fn(source, state, targets)`` and emits what it returns.
     """
     state = game.state
     if not source_id:
@@ -1117,7 +1119,15 @@ def activate_ability(
     if ability.once_per_game:
         ability.once_per_game_used = True
 
-    events: list[Event] = []
+    used = Event(
+        type=EventType.ACTIVATE,
+        payload={"object_id": src.id, "player": player_id, "ability_index": index,
+                 "targets": [getattr(t, "object_id", t) for t in targets]},
+        source=src.id,
+        controller=player_id,
+    )
+    game.emit(used)
+    events: list[Event] = [used]
     for ev in ability.effect_fn(src, state, targets) or []:
         game.emit(ev)
         events.append(ev)
