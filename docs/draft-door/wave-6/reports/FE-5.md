@@ -142,9 +142,64 @@ Flipped in a file I do not own: none at the head (the whole client suite, proof 
 The patch (`git apply` from the repository root on the merged head), proved in this worktree over the files as they stand at the cut, then reverted (`git checkout --` of the four files; `git status --short` clean):
 
 ```diff
+diff --git a/frontend/src/components/game/PKMCard.tsx b/frontend/src/components/game/PKMCard.tsx
+index 9ec1d066b..51f7d4e06 100644
+--- a/frontend/src/components/game/PKMCard.tsx
++++ b/frontend/src/components/game/PKMCard.tsx
+@@ -13,7 +13,7 @@
+ 
+ import { memo, useState, type ReactNode } from 'react';
+ import { motion } from 'framer-motion';
+-import { KeywordTip, type FaceHandlers, type InspectorCard } from '../draft';
++import { KeywordTip, useTipCovered, type FaceHandlers, type InspectorCard } from '../draft';
+ import type { CardData } from '../../types';
+ 
+ export const TYPE_NAMES: Record<string, string> = {
+@@ -168,6 +168,8 @@ export const PKMCard = memo(function PKMCard({
+   onClick, inspect, dragProps, dropProps,
+ }: PKMCardProps) {
+   const [hover, setHover] = useState(false);
++  // A DisabledReason around the face shows its reason and this text in one tooltip.
++  const covered = useTipCovered();
+   const text = rulesText(card);
+   const kind = trainerKind(card);
+   const pokemon = isPokemon(card);
+@@ -251,7 +253,7 @@ export const PKMCard = memo(function PKMCard({
+           {!kind && card.pokemon_type && <div className="relative mt-auto"><Pip type={card.pokemon_type} /></div>}
+         </>
+       )}
+-      {hover && text && (
++      {hover && text && !covered && (
+         <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-[70] mb-1 w-56 -translate-x-1/2 whitespace-pre-wrap rounded bg-gray-900 px-2 py-1 text-xs text-gray-100 shadow-lg ring-1 ring-gray-700">
+           {text}
+         </span>
+diff --git a/frontend/src/components/game/PKMGameBoard.tsx b/frontend/src/components/game/PKMGameBoard.tsx
+index 6e5b48a18..d37c4c9b1 100644
+--- a/frontend/src/components/game/PKMGameBoard.tsx
++++ b/frontend/src/components/game/PKMGameBoard.tsx
+@@ -14,7 +14,7 @@
+ 
+ import { useCallback, useEffect, useRef, useState } from 'react';
+ import { ActionLog, DisabledReason, Inspector, RefusalNote, TurnBanner, appendedCount, useInspector, useRefusal, type LogEntry, type SubmitAnswer } from '../draft';
+-import { PKMCard, isEnergy, isPokemon, pkmInspectorCard, type FaceSize } from './PKMCard';
++import { PKMCard, isEnergy, isPokemon, pkmInspectorCard, rulesText, type FaceSize } from './PKMCard';
+ import { PKMPrizeCards } from './PKMPrizeCards';
+ import { PKMActionBar } from './PKMActionBar';
+ import { PKMChoiceModal } from './PKMChoiceModal';
+@@ -393,7 +393,7 @@ function HandCard({ card, offers, faceProps, onChoose }: {
+   const reason = enabled.length ? null : offers[0]?.disabled_reason ?? null;
+   const onClick = enabled.length ? (targets.length ? hand.onClick : () => onChoose(enabled)) : undefined;
+   return (
+-    <DisabledReason reason={reason}>
++    <DisabledReason reason={reason} tip={rulesText(card) || null}>
+       <PKMCard
+         {...faceProps(card, 'hand', { lit: enabled.length > 0, dim: !enabled.length, onClick })}
+         selected={hand.isPrimed}
+diff --git a/frontend/src/components/game/SCPParts.tsx b/frontend/src/components/game/SCPParts.tsx
+index cc3dd8772..bb0c6846b 100644
 --- a/frontend/src/components/game/SCPParts.tsx
 +++ b/frontend/src/components/game/SCPParts.tsx
-@@ -247,6 +247,8 @@
+@@ -247,6 +247,8 @@ export function SCPFace({
    const show = () => setShown(true);
    const hide = () => setShown(false);
    const tip = !face.hidden && face.text ? face.text : null;
@@ -153,7 +208,7 @@ The patch (`git apply` from the repository root on the merged head), proved in t
    const name = face.hidden ? null : <span className="leading-tight">{face.name}</span>;
    const tone = face.rezzed
      ? 'border-amber-500/70 bg-amber-950/30'
-@@ -265,12 +267,12 @@
+@@ -265,12 +267,12 @@ export function SCPFace({
        } ${control?.pressed ? 'ring-2 ring-violet-400' : ''} ${className}`}
      >
        {control ? (
@@ -168,7 +223,7 @@ The patch (`git apply` from the repository root on the merged head), proved in t
              disabled={!!control.disabledReason || control.busy}
              onClick={control.onClick}
              onFocus={show}
-@@ -288,13 +290,13 @@
+@@ -288,13 +290,13 @@ export function SCPFace({
          )
        )}
        <div className="flex flex-wrap items-center gap-1.5 text-slate-300">{faceGlyphs(face, targets)}</div>
@@ -184,55 +239,8 @@ The patch (`git apply` from the repository root on the merged head), proved in t
          </span>
        )}
      </div>
---- a/frontend/src/components/game/PKMGameBoard.tsx
-+++ b/frontend/src/components/game/PKMGameBoard.tsx
-@@ -14,7 +14,7 @@
- 
- import { useCallback, useEffect, useRef, useState } from 'react';
- import { ActionLog, DisabledReason, Inspector, RefusalNote, TurnBanner, appendedCount, useInspector, useRefusal, type LogEntry, type SubmitAnswer } from '../draft';
--import { PKMCard, isEnergy, isPokemon, pkmInspectorCard, type FaceSize } from './PKMCard';
-+import { PKMCard, isEnergy, isPokemon, pkmInspectorCard, rulesText, type FaceSize } from './PKMCard';
- import { PKMPrizeCards } from './PKMPrizeCards';
- import { PKMActionBar } from './PKMActionBar';
- import { PKMChoiceModal } from './PKMChoiceModal';
-@@ -393,7 +393,7 @@
-   const reason = enabled.length ? null : offers[0]?.disabled_reason ?? null;
-   const onClick = enabled.length ? (targets.length ? hand.onClick : () => onChoose(enabled)) : undefined;
-   return (
--    <DisabledReason reason={reason}>
-+    <DisabledReason reason={reason} tip={rulesText(card) || null}>
-       <PKMCard
-         {...faceProps(card, 'hand', { lit: enabled.length > 0, dim: !enabled.length, onClick })}
-         selected={hand.isPrimed}
---- a/frontend/src/components/game/PKMCard.tsx
-+++ b/frontend/src/components/game/PKMCard.tsx
-@@ -13,7 +13,7 @@
- 
- import { memo, useState, type ReactNode } from 'react';
- import { motion } from 'framer-motion';
--import { KeywordTip, type FaceHandlers, type InspectorCard } from '../draft';
-+import { KeywordTip, useTipCovered, type FaceHandlers, type InspectorCard } from '../draft';
- import type { CardData } from '../../types';
- 
- export const TYPE_NAMES: Record<string, string> = {
-@@ -168,6 +168,8 @@
-   onClick, inspect, dragProps, dropProps,
- }: PKMCardProps) {
-   const [hover, setHover] = useState(false);
-+  // A DisabledReason around the face shows its reason and this text in one tooltip.
-+  const covered = useTipCovered();
-   const text = rulesText(card);
-   const kind = trainerKind(card);
-   const pokemon = isPokemon(card);
-@@ -251,7 +253,7 @@
-           {!kind && card.pokemon_type && <div className="relative mt-auto"><Pip type={card.pokemon_type} /></div>}
-         </>
-       )}
--      {hover && text && (
-+      {hover && text && !covered && (
-         <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-[70] mb-1 w-56 -translate-x-1/2 whitespace-pre-wrap rounded bg-gray-900 px-2 py-1 text-xs text-gray-100 shadow-lg ring-1 ring-gray-700">
-           {text}
-         </span>
+diff --git a/frontend/src/pages/SCPGameView.test.tsx b/frontend/src/pages/SCPGameView.test.tsx
+index 4ddc4730f..99e218679 100644
 --- a/frontend/src/pages/SCPGameView.test.tsx
 +++ b/frontend/src/pages/SCPGameView.test.tsx
 @@ -249,7 +249,9 @@ describe('SCPGameView placement', () => {
@@ -256,6 +264,7 @@ The patch (`git apply` from the repository root on the merged head), proved in t
 +    expect(screen.getByRole('tooltip').firstElementChild).toHaveTextContent(/^Insufficient credits$/);
    });
  });
+ 
 ```
 
 The proof (a scratch test, `<scratch>/hd/w6/FE-5/patches/zzFE5Patch.test.tsx`: an `SCPFace` with a disabled control and a Pokémon board whose Ultra Ball is refused, the face and its wrapper hovered):
