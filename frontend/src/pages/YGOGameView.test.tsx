@@ -107,3 +107,74 @@ describe('YGOGameView', () => {
     expect(JSON.parse(String((init as RequestInit).body))).toMatchObject({ choice_id: 'c-discard', selected: ['h-3', 'h-6'] });
   });
 });
+
+describe('YGOGameView concede', () => {
+  // The coordinator, 2026-12-15: one question, the layout's, and the game's end says "You conceded".
+  const made = { mode: 'human_vs_bot', game_mode: 'yugioh', player_name: 'Ada', ai_difficulty: 'hard' } as unknown as GameState['match_config'];
+  const spyOnConfirm = () => vi.spyOn(window, 'confirm').mockReturnValue(true);
+  let confirmSpy: ReturnType<typeof spyOnConfirm>;
+  const concedes = () => fetchMock.mock.calls.filter(([url]) => String(url).includes('/concede'));
+
+  beforeEach(() => {
+    confirmSpy = spyOnConfirm();
+    useGameStore.setState({ matchId: 'm-1', playerId: 'p-me', gameState: ygoState('m-1', 'p-me', { match_config: made }) });
+  });
+  afterEach(() => confirmSpy.mockRestore());
+
+  /** Concede, which asks once, then the question's answer. */
+  function concedeBy(answer: 'Leave' | 'Stay') {
+    renderView('m-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Concede' }));
+    expect(screen.getAllByRole('alertdialog', { name: 'Leave the match?' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: answer }));
+  }
+
+  it('asks "Leave the match?" once and no native question', async () => {
+    concedeBy('Leave');
+    await screen.findByRole('dialog', { name: 'You lose' });
+    expect(confirmSpy).not.toHaveBeenCalled();
+  });
+
+  it('Leave concedes this match for this person, once', async () => {
+    concedeBy('Leave');
+    await screen.findByRole('dialog', { name: 'You lose' });
+    expect(concedes().map(([url]) => String(url))).toEqual(['/api/match/m-1/concede?player_id=p-me']);
+  });
+
+  it('ends on "You lose", "You conceded", with Rematch and Back to Draft, and stays until Back to Draft', async () => {
+    concedeBy('Leave');
+    const end = await screen.findByRole('dialog', { name: 'You lose' });
+    expect(end).toHaveTextContent('You conceded');
+    expect(end).toHaveTextContent(/Your LP\s*8000/);
+    expect(end).toHaveTextContent(/AI Opponent's LP\s*8000/);
+    expect(end).toHaveTextContent(/Turn\s*6/);
+    expect(end).toContainElement(screen.getByRole('button', { name: 'Rematch' }));
+    expect(screen.queryByText('Draft page')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Draft' }));
+    expect(screen.getByText('Draft page')).toBeInTheDocument();
+  });
+
+  it('Stay sends nothing and keeps the match', () => {
+    concedeBy('Stay');
+    expect(concedes()).toHaveLength(0);
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText('Draft page')).not.toBeInTheDocument();
+  });
+
+  it('shows a refused concede\'s message, no end, and stays on the match', async () => {
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ detail: 'Match not found' }), { status: 404, headers: { 'Content-Type': 'application/json' } }));
+    concedeBy('Leave');
+    expect(await screen.findByText('Match not found')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByText('Draft page')).not.toBeInTheDocument();
+  });
+
+  it('after a game that ended without a concede, ← Lab leaves at once without the question', () => {
+    useGameStore.setState({ gameState: ygoState('m-1', 'p-me', { is_game_over: true, winner: 'p-bot' }) });
+    renderView('m-1');
+    fireEvent.click(screen.getByRole('button', { name: /← Lab/ }));
+    expect(screen.queryByRole('alertdialog', { name: 'Leave the match?' })).not.toBeInTheDocument();
+    expect(screen.getByText('Draft page')).toBeInTheDocument();
+  });
+});
