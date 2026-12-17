@@ -24,7 +24,12 @@ time with ``bench.play_port``'s loop and caps; a legacy seat there plays its who
 decision with ``take_turn`` on the true game (as the server's legacy bot does), then answers End turn, which
 is not applied when its turn has ended the game.
 
-Caps (``CAPS``): see the constant.
+Caps (``CAPS``), measured 2026-12-17 on this registry (HS-9's report, "The registry"), ``turn_number`` counting
+each seat's turn. The longest legacy game: 42 turns (legacy against legacy-medium, 39 pairs, run seed 101); 31
+over 78 pairs of each of legacy against legacy and against legacy-medium (run seed 7); HS-7's proof-6 games reached
+28. So ``turns`` is ceil(1.5 x 42) = 63. The most bot calls in one game: 175 (random against random, 78 pairs,
+run seed 7, a 54-turn game); legacy games make one call a turn, and the new bot's 8 games against legacy (run
+seed 101) at most 64. So ``decisions`` is ceil(1.5 x 175) = 263.
 """
 from __future__ import annotations
 
@@ -46,7 +51,7 @@ from src.engine.game import Game
 from src.engine.types import CardType, EventType, ZoneType
 
 GAME = "hearthstone"
-CAPS = Caps(turns=60, decisions=3000)
+CAPS = Caps(turns=63, decisions=263)
 
 VANILLA = ("Mage", "Warrior", "Hunter", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Druid")
 VARIANT_PAIRINGS = (("Riftclash Pyromancer", "Riftclash Cryomancer"),
