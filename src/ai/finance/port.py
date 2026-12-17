@@ -289,8 +289,12 @@ class FinancePort:
 
 
 def _solver_combat(game: Any, d: Decision) -> list[FinAction]:
-    """The attacks or blocks the bot's port lists (the engine's list until the combat model lands)."""
-    return A.legal_actions(game, d.seat)
+    """The attacks or blocks the bot's port lists: "No attack" or "No blocks" first, then the solver's best."""
+    from src.ai.finance import combat
+
+    if d.kind == "attack":
+        return combat.attack_actions(game, d.seat, ATTACK_CANDIDATES)
+    return combat.block_actions(game, d.seat, BLOCK_CANDIDATES)
 
 
 def _places(game: Any, seat: str) -> dict[str, str]:

@@ -331,3 +331,22 @@ def test_the_engine_port_lists_the_whole_combat_list(kind):
     for game, d in _random_games(10, 98):
         if d.kind == kind:
             assert len(ENGINE_PORT.legal(game, Decision(d.seat, kind))) == len(A.legal_actions(game, d.seat))
+
+
+@pytest.mark.parametrize("kind", ["attack", "block"])
+def test_the_bots_combat_list_is_one_list_in_every_world(kind):
+    """The attacks and blocks the bot's port lists read the public board alone, so a line's attack has one id in
+    every world it is replayed in."""
+    from src.ai.core.fork import fork_for_seat
+    from src.ai.core.seeds import bot_rng
+
+    met = 0
+    for game, d in _random_games(10, 98):
+        if d.kind != kind or len(PORT.legal(game, Decision(d.seat, kind))) < 2:
+            continue
+        ids = [a.id for a in PORT.legal(game, Decision(d.seat, kind))]
+        for s in range(3):
+            world = fork_for_seat(game, d.seat, PORT, bot_rng(s))
+            assert [a.id for a in PORT.legal(world, Decision(d.seat, kind))] == ids
+        met += 1
+    assert met >= 5
