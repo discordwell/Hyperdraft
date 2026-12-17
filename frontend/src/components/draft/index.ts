@@ -17,3 +17,5 @@ export { DisabledReason, REFUSED_WITHOUT_REASON, RefusalNote, useRefusal, useTip
 export type { DisabledReasonProps, SubmitAnswer } from './RefusalNote';
 export { TurnBanner } from './TurnBanner';
 export type { TurnBannerProps, TurnState } from './TurnBanner';
+export { CONCEDED_CAUSE, useConcede } from './useConcede';
+export type { Concede } from './useConcede';
