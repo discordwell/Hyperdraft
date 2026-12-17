@@ -171,16 +171,17 @@ def test_row_38_a_unit_kept_alive_only_by_a_gated_bonus_dies_in_the_same_state_c
 # ── Rows 39 and 40: exhausted add-ons ────────────────────────────────────────
 
 
-def test_row_39_an_exhausted_add_on_gives_no_static_to_yours():
+def test_row_39_an_exhausted_add_on_gives_its_static_to_yours():
+    """Restated by CLK-6's row 51: at the base the exhausted Coil gave nothing (power 2, then 2)."""
     pos = build(plain(floor=[CRAWLER.name, CRAWLER.name, COIL.name]), plain(), turn=5, phase=core.ATTACK)
     s, crawler, coil = pos.state, pos[CRAWLER.name], pos[COIL.name]
     assert core.effective_power(s, crawler) == 1 + 1 + 1  # Synchronize and the ready Coil
     do(s, "declare_attacker", coil)
-    do(s, "confirm_attack")  # the solo Coil attacked: exhausted, it gives nothing
-    assert s.objects[coil].exhausted and core.effective_power(s, crawler) == 2
+    do(s, "confirm_attack")  # the solo Coil attacked: exhausted, it still gives its +1
+    assert s.objects[coil].exhausted and core.effective_power(s, crawler) == 3
     attached = build(plain(floor=[{"card": CRAWLER.name, "parts": [{"card": COIL.name, "exhausted": True}]},
                                   CRAWLER.name]), plain())
-    assert core.effective_power(attached.state, attached[f"{CRAWLER.name}#2"]) == 2
+    assert core.effective_power(attached.state, attached[f"{CRAWLER.name}#2"]) == 3
 
 
 def test_row_40_a_solo_self_mobile_add_on_keeps_its_own_bonuses_when_exhausted():

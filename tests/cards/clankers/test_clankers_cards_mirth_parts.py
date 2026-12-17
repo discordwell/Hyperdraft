@@ -233,8 +233,8 @@ def test_affinity_coil_gives_synchronize_chassis_1_power_solo_ready_and_in_the_w
         assert core.apply(s, solo).ok
     assert [core.effective_power(s, o) for o in sync + [pos["Sparkbot"]]] == [3, 4, 2]  # Synchronize and the Coil
     do(s, "end_phase")
-    attack(pos, "Affinity Coil")  # the solo Coil attacked: exhausted, it gives nothing (row 39)
-    assert [core.effective_power(s, o) for o in sync] == [2, 3]
+    attack(pos, "Affinity Coil")  # the solo Coil attacked: exhausted, it still gives its +1 (rows 39, 51)
+    assert [core.effective_power(s, o) for o in sync] == [3, 4]
     attached = build(seat(hand=["Magenta Buzzer"], floor=[{"card": "Linked Crawler", "parts": ["Affinity Coil"]},
                                                           "Joyful Walker", "Crowd Marcher"]), seat())
     s = attached.state

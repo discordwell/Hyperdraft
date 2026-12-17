@@ -24,10 +24,10 @@ every hit is computed before any is dealt; each blocked pair trades power (an
 attacker deals its power plus its combat-damage bonus), each unblocked attacker
 hits the defender's Core; a hit is prevented by the target's shields first,
 then by each ready armor part on it in object-id order, which exhausts as it
-prevents and takes its integrity away; a unit is destroyed when its damage
-reaches its integrity, and its parts go with it. Armor that exhausts can drop a
-host below damage a hit without armor would leave it alive with: the core does
-this (CLK-3's pinned test), and so does the model. Each unit takes at most one
+prevents and takes away the integrity its exhausting takes (none since the
+core's row 51: an exhausted add-on keeps its bonuses, so armor never weakens its
+host); a unit is destroyed when its damage reaches its integrity, and its parts
+go with it. Each unit takes at most one
 hit, and no FORGE or ETHOS card ties one unit's numbers to another's being
 there, so each pair resolves alone; the block solver confirms its best choices
 on core clones in case a card does (CLK-5's Synchronize).
@@ -757,8 +757,9 @@ def make_attack_solver(race: Race = RACE) -> Callable[[Any, Decision, GamePort],
             if not snap.attackers:
                 _store(key, plan)
         actions = port.legal(world, decision)
-        for a in actions:
-            if a.kind == "declare_attacker" and a.source in plan.attackers and a.source not in snap.attackers:
+        for a in actions:  # a unit the core will not let attack (CLK-6's "can't attack", the attack tax) is passed
+            if a.kind == "declare_attacker" and a.disabled_reason is None and a.source in plan.attackers \
+                    and a.source not in snap.attackers:
                 return a
         return next(a for a in actions if a.kind == "confirm_attack")
     return attack_solver

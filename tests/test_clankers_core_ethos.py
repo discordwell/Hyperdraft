@@ -504,12 +504,14 @@ def test_row_33_scry_keeps_what_its_player_chooses_in_order_and_scraps_the_rest(
     assert core.pending(empty.state).kind == "main" and effects(result) == []
 
 
-def test_row_34_an_exhausted_part_triggers_but_an_exhausted_add_on_gives_no_static(cards):
+def test_row_34_an_exhausted_part_triggers_and_an_exhausted_add_on_keeps_its_static(cards):
+    """Restated by CLK-6's row 51: at the base the exhausted Frame gave no +2 and no +4 (power 3)."""
     pos = build(plain(hand=["Forge Stoke"], floor=[{"card": "Bulwark Frame", "damage": 4, "parts": [
         {"card": LAYER.name, "exhausted": True}, {"card": FRAME.name, "exhausted": True}]},
         {"card": "Workshop Prototype", "damage": 2, "parts": [FRAME.name]}]), plain())
     s = pos.state
-    assert core.effective_power(s, pos["Bulwark Frame"]) == 3  # exhausted Frame: no +2, no +4
+    assert core.effective_power(s, pos["Bulwark Frame"]) == 3 + 2  # exhausted Frame: its +2, as when ready
+    assert core.effective_integrity(s, pos["Bulwark Frame"]) == 6 + 1 + 4
     assert core.effective_power(s, pos["Workshop Prototype"]) == 2  # ready Frame, 2 damage: the condition fails
     s.objects[pos["Workshop Prototype"]].damage = 4
     assert core.effective_power(s, pos["Workshop Prototype"]) == 4

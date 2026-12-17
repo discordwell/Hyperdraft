@@ -62,7 +62,8 @@ Rules CLK-4 adds (rows 23 to 36 of its brief; CLK-11's manual reads them here):
   and puts the rest into the scrap heap. Orders that read the same by name are
   one option.
 - 34. A part's triggered and activated abilities work exhausted or ready, but
-  armor works only ready, and an exhausted add-on gives no bonus or static.
+  armor works only ready. An exhausted add-on keeps its bonuses and statics
+  (row 51).
 - 35. The verbs CLK-4 adds write their effect event only when they change the
   state: a false condition, a declined "may", a pick with nothing to pick, a
   second lock and a heal of an undamaged chassis write none. A scry writes one
@@ -81,7 +82,7 @@ Rules CLK-5 adds (rows 37 to 50 of its brief):
   count is read whenever numbers are read, so a fourth Synchronize chassis
   switches every gated bonus off at once, and a unit only a gated integrity
   bonus kept alive is destroyed in the next pass of the same state check.
-- 39. An exhausted add-on gives no static to "yours" either (row 34).
+- 39. An exhausted add-on gives its static to "yours" as a ready one does (row 51).
 - 40. A solo Self-Mobile add-on keeps its own bonuses when exhausted (row 26):
   an attacker is exhausted before it deals its damage.
 - 41. "If you control another chassis" counts the chassis on its controller's
@@ -114,6 +115,66 @@ Rules CLK-5 adds (rows 37 to 50 of its brief):
 - 50. Card names are unique across the catalog: the add-on the old engine also
   named Affection.exe is Affection Module.
 
+Rules CLK-6 adds (rows 51 to 70 of its brief):
+
+- 51. An exhausted add-on keeps its bonuses and statics. Exhausted, a part gives
+  no armor and cannot pay a cost that exhausts it. Armor stays automatic, so it
+  can only help its host: exhausting an add-on never lowers a unit's numbers.
+- 52. "You control N or more exhausted add-ons" counts the add-ons on its
+  controller's floor, solo or attached. "N or more add-ons attached to its host
+  are exhausted" counts its host's, itself included. Both are read when the
+  effect resolves, or whenever numbers are read for a static.
+- 53. Your Core gains integrity up to its printed integrity, never above; the
+  effect writes its event only when integrity rises.
+- 54. "Whenever its host blocks" queues when the defender confirms its blocks,
+  once for each part of each blocking chassis, as one step, and resolves before
+  the damage. A solo part has no host.
+- 55. "Prevent the next N damage that would be dealt to its host this combat" is
+  held by the part and ends at end of combat. It applies after shield counters
+  and before armor, so ready armor is spent only on what is left.
+- 56. A unit that "can't attack" (a static on it, or a mark until the end of its
+  controller's next turn) is offered as an attacker with the reason, which names
+  the card. Combat is skipped when the active seat can declare no attacker. The
+  mark ends at that turn's Cleanup, or when the unit leaves the floor.
+- 57. "Exhaust its host" as a cost is checked with the rest of the cost: refused
+  when the part is solo or its host is exhausted.
+- 58. The attack tax: declaring a chassis whose effective power meets a
+  Structure's condition as an attacker costs its seat that Structure's compute,
+  for each such Structure the defending seat controls, paid at the declaration.
+  Power is read at the declaration, before any host-attacks trigger. With too
+  little compute the declaration is refused with the reason. A solo part is not
+  a chassis and pays nothing.
+- 59. "Whenever this attacks and isn't blocked" queues with the host-unblocked
+  triggers of row 42. Damage to your opponent's Core names its card as its cause.
+- 60. Riot Mortar deals its 2 to your opponent's Core on top of its host's hit.
+- 61. A library that putting its top card into the scrap heap empties counts
+  toward the deathclock's start at the next deathclock step.
+- 62. "Play this only if the deathclock has started" offers the play disabled
+  with the reason before. Burnout's mark on your opponent's Core makes the next
+  deathclock tick deal its damage to that Core once more, and that tick uses
+  every such mark up.
+- 63. "Whenever another chassis of yours is destroyed" queues in the state
+  check's step that destroys it. A card destroyed in the same step gets nothing.
+- 64. Compute at your next Boot is added after Boot sets compute, may go above
+  the cap, and is used up there.
+- 65. "The first part you play each turn" counts weapons and add-ons together.
+- 66. "Ready up to N exhausted add-ons": with N or fewer exhausted it readies them
+  all without asking; with more, one option per set of N, by object.
+- 67. Bastion Frame readies an add-on attached to it as an activated ability,
+  in either main phase, never as a choice inside the damage step.
+- 68. Attach as an activated ability is row 44's attach behind a cost. An
+  activated ability whose choice would have no option is refused with the
+  reason, so its cost is never paid for nothing (Auxiliary Bench, Bastion
+  Frame, Workshop Wrench).
+- 69. A target add-on card from your scrap heap enters your floor solo.
+- 70. "The unit that dealt it" is the source of the damage armor prevented; the
+  effect does nothing when that source is not a unit on the floor.
+
+Lasting effects are `Temp` records in `state.temps`: bonuses until end of turn
+or combat, a part's prevention for this combat (row 55), a "can't attack" mark
+(row 56), Burnout's mark on a Core (row 62) and compute waiting for a seat's
+next Boot (row 64).
+
 Nothing here uses the global `random`, `uuid` or `hash()`: the deal comes from
 `state.rng`, and every collection the rules walk is a list or an
 insertion-ordered dict.
@@ -124,7 +185,7 @@ import hashlib
 import importlib
 import json
 from dataclasses import dataclass, field, replace
-from itertools import permutations
+from itertools import combinations, permutations
 from random import Random
 from typing import Iterable, Optional, Sequence
 
@@ -148,6 +209,7 @@ SYNCHRONIZE_MAX = 3  # up to this many (row 37)
 # Card kinds.
 CORE, CHASSIS, WEAPON, ADD_ON, TRANSIENT, STRUCTURE = "core", "chassis", "weapon", "add_on", "transient", "structure"
 PARTS = (WEAPON, ADD_ON)
+PART = "part"  # a Condition's kind: a weapon or an add-on (row 65)
 
 # Zones. A part attached to a chassis is on the floor, with `host` set. A card
 # being played is RESOLVING for the length of the play.
@@ -183,9 +245,12 @@ ABSORBS = "absorbs"  # whenever this part's armor prevents damage
 PART_ATTACHED = "part_attached"  # whenever a part is attached to one of your chassis (row 42)
 HOST_UNBLOCKED = "host_unblocked"  # whenever this part's host attacks and isn't blocked: after the damage
 PLAY_CHASSIS = "play_chassis"  # whenever you play a chassis: after it entered your floor (row 43)
+HOST_BLOCKS = "host_blocks"  # whenever this part's host blocks: when the blocks are confirmed (row 54)
+UNBLOCKED = "unblocked"  # whenever this attacks and isn't blocked: after the damage (row 59)
+CHASSIS_DESTROYED = "chassis_destroyed"  # whenever a chassis of yours is destroyed (row 63)
 WHENS = (STATIC, PRICE, ENTERS, CHASSIS_ENTERS, ATTACHED_TO_THIS, HOST_ATTACKS, DESTROYED, HOST_DESTROYS,
          ACTIVATED, RESOLVES, HOST_DAMAGED, PLAY_TRANSIENT, START_OF_BOOT, START_OF_REASSEMBLE, END_OF_YOUR_TURN,
-         THIS_ATTACHED, ABSORBS, PART_ATTACHED, HOST_UNBLOCKED, PLAY_CHASSIS)
+         THIS_ATTACHED, ABSORBS, PART_ATTACHED, HOST_UNBLOCKED, PLAY_CHASSIS, HOST_BLOCKS, UNBLOCKED, CHASSIS_DESTROYED)
 
 # What an effect does.
 DISCOUNT = "discount"  # PRICE: the card costs n less (per scrap with per=PER_SCRAP), not below `floor`
@@ -217,30 +282,51 @@ SCRAP_COST = "scrap_cost"  # PRICE: playing this also costs n scrap
 OWN_BONUSES = "own_bonuses"  # STATIC: while this part is solo, it is a 1/1 plus its own bonuses (Self-Mobile)
 POWER_AND_INTEGRITY = "power_and_integrity"  # +n/+n to whom `applies` names
 ATTACH_PART = "attach_part"  # attach a solo `condition.kind` part of yours to a chassis of yours with room (row 44)
+CORE_INTEGRITY = "core_integrity"  # your Core gains n integrity, up to its printed integrity (row 53)
+HOST_SHIELD = "host_shield"  # prevent the next n damage that would be dealt to this part's host this combat (row 55)
+CANT_ATTACK = "cant_attack"  # STATIC: its host can't attack; with a target: until its controller's next turn ends
+ATTACK_TAX = "attack_tax"  # STATIC: attacking with an opposing `condition` chassis costs n compute (row 58)
+DAMAGE_CORE = "damage_core"  # n damage to your opponent's Core (row 59)
+SCRAP_THEIR_TOP = "scrap_their_top"  # the top n cards of your opponent's library to their scrap heap (row 61)
+EXTRA_TICK = "extra_tick"  # the next deathclock tick deals its damage to your opponent's Core n more times (row 62)
+PLAY_ONLY_IF = "play_only_if"  # PRICE: this can be played only while `check` holds (row 62)
+BOOT_COMPUTE = "boot_compute"  # n compute at your next Boot (row 64)
+DAMAGE_SOURCE = "damage_source"  # ABSORBS: n damage to the unit that dealt the damage prevented (row 70)
+MAY_EXHAUST = "may_exhaust"  # you may exhaust a ready add-on of yours; if you do, `then`
 DOS = (DISCOUNT, GAIN_SCRAP, DRAW, ADD_COUNTER, POWER, INTEGRITY, SCRAP_TOP, PUT_ONTO_FLOOR, MOVE_SELF,
        DEAL_DAMAGE, DEAL_POWER_DAMAGE, READY_SELF, COMBAT_DAMAGE, SHIELD, ARMOR, RETURN_TO_HAND, SCRAP_FROM_HAND,
        SCRY, MAY_SCRAP_TOP, READY_ADD_ON, REMOVE_DAMAGE, GAIN_COMPUTE, DEAL_WEAPON_DAMAGE, LOCK_ADD_ONS,
-       NEXT_DISCOUNT, SCRAP_COST, OWN_BONUSES, POWER_AND_INTEGRITY, ATTACH_PART)
+       NEXT_DISCOUNT, SCRAP_COST, OWN_BONUSES, POWER_AND_INTEGRITY, ATTACH_PART, CORE_INTEGRITY, HOST_SHIELD,
+       CANT_ATTACK, ATTACK_TAX, DAMAGE_CORE, SCRAP_THEIR_TOP, EXTRA_TICK, PLAY_ONLY_IF, BOOT_COMPUTE, DAMAGE_SOURCE,
+       MAY_EXHAUST)
 # The verbs that ask their controller a choice while they resolve (row 23). RETURN_TO_HAND with a target on the
 # floor returns a chassis (row 45).
-CHOOSES = (RETURN_TO_HAND, SCRAP_FROM_HAND, SCRY, MAY_SCRAP_TOP, READY_ADD_ON, ATTACH_PART)
-# The other verbs CLK-4 adds that resolve. These and CHOOSES write their effect event only when the state changes
-# (row 35); CLK-3's verbs write it before they act.
-HONEST = (REMOVE_DAMAGE, GAIN_COMPUTE, DEAL_WEAPON_DAMAGE, LOCK_ADD_ONS, NEXT_DISCOUNT)
+CHOOSES = (RETURN_TO_HAND, SCRAP_FROM_HAND, SCRY, MAY_SCRAP_TOP, READY_ADD_ON, ATTACH_PART, MAY_EXHAUST)
+# The other verbs CLK-4 and CLK-6 add that resolve. These and CHOOSES write their effect event only when the state
+# changes (row 35); CLK-3's verbs write it before they act.
+HONEST = (REMOVE_DAMAGE, GAIN_COMPUTE, DEAL_WEAPON_DAMAGE, LOCK_ADD_ONS, NEXT_DISCOUNT, CORE_INTEGRITY, HOST_SHIELD,
+          CANT_ATTACK, DAMAGE_CORE, SCRAP_THEIR_TOP, EXTRA_TICK, BOOT_COMPUTE, DAMAGE_SOURCE)
+# The verbs whose words say their `then` ("If you do, ..."); on any other verb, `then` happens after it ("and ...").
+_THEN_INSIDE = (SCRAP_FROM_HAND, MAY_SCRAP_TOP, MAY_EXHAUST)
 
 # Whom a bonus or a discount applies to. ENTERED is the chassis that entered (a chassis-enters or a
 # play-a-chassis trigger's `chassis`).
 SELF, HOST, YOURS, TARGET, ENTERED = "self", "host", "yours", "target", "entered"
 # What a number is counted per.
 PER_SCRAP, PER_ATTACHED_WEAPON = "scrap", "attached_weapon"
-# How long a bonus lasts.
+# How long a lasting effect lasts (`Temp.until`): to the end of this turn or combat; through the end of turn
+# `Temp.n` (a "can't attack" mark); to the next deathclock tick; to its seat's next Boot.
 UNTIL_END_OF_TURN, UNTIL_END_OF_COMBAT = "end_of_turn", "end_of_combat"
+UNTIL_TURN, UNTIL_NEXT_TICK, UNTIL_NEXT_BOOT = "turn", "next_tick", "next_boot"
+# Whose a target is: `Target.whose`.
+THEIRS = "theirs"
 # What an activated ability needs of its source.
 NEEDS_ATTACHED, NEEDS_EXHAUSTED = "attached", "exhausted"
 
 # What a Check reads of its controller's game.
 IF_PLAYED, IF_PLAYED_NONE, IF_IN_HEAP, IF_HOST_DAMAGE = "played", "played_none", "in_heap", "host_damage"
 IF_CONTROL, IF_HOST_HAS = "control", "host_has"  # a count of chassis on your floor; a keyword of its host
+IF_HOST_PARTS, IF_DEATHCLOCK = "host_parts", "deathclock"  # a count of its host's parts; the deathclock has started
 
 # Keywords.
 RECLAIM, MODULAR, ARMOR_KEYWORD, RETICULATE, SELF_MOBILE = "reclaim", "modular", "armor", "reticulate", "self_mobile"
@@ -257,7 +343,7 @@ class Target:
     """What one target of an effect may be."""
 
     kinds: tuple[str, ...]  # card kinds: CHASSIS, CORE
-    whose: str = "yours"  # "yours" or "any"
+    whose: str = "yours"  # "yours", THEIRS or "any"
     zone: str = FLOOR  # FLOOR (a Core is in its own zone), HAND or SCRAP_HEAP
     room_for_source: bool = False  # a chassis with room for the source part, other than its host
 
@@ -271,19 +357,22 @@ class Condition:
     first_each_turn: bool = False  # the first card of `kind` the seat plays this turn
     max_printed_cost: Optional[int] = None  # printed, not the price paid (row 47)
     keyword: str = ""  # a card with this keyword
-    other: bool = False  # not the effect's own card (YOURS, ATTACH_PART)
+    other: bool = False  # not the effect's own card (YOURS, ATTACH_PART, CHASSIS_DESTROYED)
+    on_this: bool = False  # READY_ADD_ON: only an add-on attached to the effect's own card
+    min_power: Optional[int] = None  # effective power, read on the floor (the attack tax); a card alone never matches
 
 
 @dataclass(frozen=True)
 class Check:
     """A fact about its controller's game an effect needs: read when it resolves, or while a static applies."""
 
-    test: str  # IF_PLAYED, IF_PLAYED_NONE, IF_IN_HEAP, IF_HOST_DAMAGE, IF_CONTROL, IF_HOST_HAS
-    kind: str = ""  # the card kind played, in the scrap heap, or counted on the floor
-    n: int = 1  # at least this many (IF_PLAYED, IF_IN_HEAP, IF_HOST_DAMAGE, IF_CONTROL)
+    test: str  # IF_PLAYED, IF_PLAYED_NONE, IF_IN_HEAP, IF_HOST_DAMAGE, IF_CONTROL, IF_HOST_HAS, IF_HOST_PARTS, ...
+    kind: str = ""  # the card kind played, in the scrap heap, or counted on the floor or on its host
+    n: int = 1  # at least this many (IF_PLAYED, IF_IN_HEAP, IF_HOST_DAMAGE, IF_CONTROL, IF_HOST_PARTS)
     most: Optional[int] = None  # IF_CONTROL: at most this many
     keyword: str = ""  # IF_CONTROL: count only cards with it; IF_HOST_HAS: the keyword
     other: bool = False  # IF_CONTROL: the effect's own card does not count
+    exhausted: bool = False  # IF_CONTROL, IF_HOST_PARTS: count only exhausted cards (row 52)
 
 
 # Synchronize's window (rows 37, 38): the check its own bonus and the statics it gates hold.
@@ -297,6 +386,7 @@ class Cost:
     compute: int = 0
     scrap: int = 0
     exhaust_self: bool = False
+    exhaust_host: bool = False  # the part's host is exhausted (row 57)
     phase: Optional[str] = None  # offered only in this phase (REASSEMBLE)
 
 
@@ -316,7 +406,7 @@ class Effect:
     exhausted: bool = False  # PUT_ONTO_FLOOR: the card enters exhausted
     may: bool = False  # SCRAP_TOP: a chassis may come to the floor instead (a mode of the play); ATTACH_PART: "you may"
     needs: str = ""  # ACTIVATED: NEEDS_ATTACHED or NEEDS_EXHAUSTED
-    then: str = ""  # what happens if a "may" was done: DRAW or GAIN_COMPUTE, `then_n` of it
+    then: str = ""  # what happens if a "may" was done, or after the verb: `then_n` of DRAW, GAIN_COMPUTE, ...
     then_n: int = 0
     check: Optional[Check] = None  # without `instead`: the effect happens only if it holds
     instead: int = 0  # with `check`: the number when it holds (n otherwise)
@@ -373,9 +463,10 @@ def has_keyword(card: Card, name: str) -> bool:
 
 # ── The catalog ──────────────────────────────────────────────────────────────
 
-# Each module defines CARDS, a tuple of Card. CLK-6 adds BULWARK's here.
+# Each module defines CARDS, a tuple of Card.
 DATA_MODULES = ("src.cards.clankers.CLAN.data.common", "src.cards.clankers.CLAN.data.forge",
-                "src.cards.clankers.CLAN.data.ethos", "src.cards.clankers.CLAN.data.mirth")
+                "src.cards.clankers.CLAN.data.ethos", "src.cards.clankers.CLAN.data.mirth",
+                "src.cards.clankers.CLAN.data.bulwark")
 
 _CATALOG: dict[str, Card] = {}
 _MODULE_OF: dict[str, str] = {}
@@ -464,12 +555,15 @@ class Seat:
 
 @dataclass(frozen=True)
 class Temp:
-    """A bonus until end of turn or of combat."""
+    """A lasting effect on an object: a bonus until end of turn or of combat (POWER, INTEGRITY, COMBAT_DAMAGE), a
+    part's prevention for this combat (HOST_SHIELD, `n` left), a "can't attack" mark (CANT_ATTACK, through the end
+    of turn `n`), Burnout's mark on a Core (EXTRA_TICK) or compute for a Core's seat at its next Boot
+    (BOOT_COMPUTE)."""
 
     obj: str
-    stat: str  # POWER or COMBAT_DAMAGE
+    stat: str
     n: int
-    until: str
+    until: str  # UNTIL_END_OF_TURN, UNTIL_END_OF_COMBAT, UNTIL_TURN, UNTIL_NEXT_TICK or UNTIL_NEXT_BOOT
     source: str  # the card name that gave it
 
 
@@ -612,10 +706,11 @@ def _room_text(state: State, chassis: str, part: Card) -> str:
             f"{part.name} needs {need}")
 
 
-def _matches(cond: Condition, card: Card, seat: Optional[Seat] = None, *, played: bool = False) -> bool:
+def _matches(cond: Condition, card: Card, seat: Optional[Seat] = None, *, played: bool = False,
+             power: Optional[int] = None) -> bool:
     """Whether `card` is what `cond` looks at. "The first each turn" reads the seat's play count: 0 when a price is
     asked (the card is not played yet), 1 when `played` (a trigger of the play itself; `_play` has counted it)."""
-    if cond.kind is not None and card.kind != cond.kind:
+    if cond.kind is not None and not (card.kind in PARTS if cond.kind == PART else card.kind == cond.kind):
         return False
     if cond.min_printed_integrity is not None and card.integrity < cond.min_printed_integrity:
         return False
@@ -623,8 +718,12 @@ def _matches(cond: Condition, card: Card, seat: Optional[Seat] = None, *, played
         return False
     if cond.keyword and not has_keyword(card, cond.keyword):
         return False
-    if cond.first_each_turn and (seat is None or seat.played.get(card.kind, 0) != (1 if played else 0)):
+    if cond.min_power is not None and (power is None or power < cond.min_power):
         return False
+    if cond.first_each_turn:
+        kinds = PARTS if cond.kind == PART else (card.kind,)  # row 65: weapons and add-ons count together
+        if seat is None or sum(seat.played.get(k, 0) for k in kinds) != (1 if played else 0):
+            return False
     return True
 
 
@@ -642,10 +741,17 @@ def _holds(state: State, check: Check, src: str) -> bool:
         return obj.host is not None and state.objects[obj.host].damage >= check.n
     if check.test == IF_CONTROL:  # rows 37, 41: a solo part is not a chassis
         count = sum(1 for o in seat.floor if not (check.other and o == src) and _card(state, o).kind == check.kind
-                    and (not check.keyword or has_keyword(_card(state, o), check.keyword)))
+                    and (not check.keyword or has_keyword(_card(state, o), check.keyword))
+                    and (not check.exhausted or state.objects[o].exhausted))
         return check.n <= count and (check.most is None or count <= check.most)
     if check.test == IF_HOST_HAS:
         return obj.host is not None and has_keyword(_card(state, obj.host), check.keyword)
+    if check.test == IF_HOST_PARTS:  # row 52: its host's parts of the kind, itself included
+        return obj.host is not None and check.n <= sum(
+            1 for p in state.objects[obj.host].parts
+            if _card(state, p).kind == check.kind and (not check.exhausted or state.objects[p].exhausted))
+    if check.test == IF_DEATHCLOCK:
+        return state.deathclock is not None
     raise ValueError(f"unknown check {check.test!r}")
 
 
@@ -680,18 +786,14 @@ def _stats(state: State, oid: str) -> _Stats:
                 stats.integrity_from.append(card.name)
     else:
         stats = _Stats(card.power, card.integrity, [], [])
-        for pid in obj.parts:
-            part = state.objects[pid]
+        for pid in obj.parts:  # row 51: a part gives its bonuses exhausted or ready; a weapon gives no integrity
             pc = _card(state, pid)
-            if pc.kind == WEAPON:
-                stats.power += pc.power_bonus
-            elif not part.exhausted:
-                stats.power += pc.power_bonus
+            stats.power += pc.power_bonus
+            if pc.kind == ADD_ON:
                 stats.integrity += pc.integrity_bonus
-            if pc.kind == WEAPON or not part.exhausted:  # a part's own bonus this turn goes to its host (row 29)
-                for t in state.temps:
-                    if t.obj == pid and t.stat in (POWER, INTEGRITY):
-                        _add(stats, t.stat, t.n, t.source)
+            for t in state.temps:  # a part's own bonus this turn goes to its host (row 29)
+                if t.obj == pid and t.stat in (POWER, INTEGRITY):
+                    _add(stats, t.stat, t.n, t.source)
         stats.integrity += obj.counters.get(COUNTER_INTEGRITY, 0)
     for seat_id in state.order:
         seat = state.seats[seat_id]
@@ -703,11 +805,11 @@ def _stats(state: State, oid: str) -> _Stats:
                     continue
                 if eff.applies == SELF:
                     reaches = sid == oid
-                elif eff.applies == HOST:
-                    reaches = src.host == oid and not (sc.kind == ADD_ON and src.exhausted)
-                elif eff.applies == YOURS:  # row 39: an exhausted add-on gives "yours" nothing either
+                elif eff.applies == HOST:  # row 51: exhausted or ready
+                    reaches = src.host == oid
+                elif eff.applies == YOURS:
                     reaches = (src.owner == obj.owner and _matches(eff.condition, card)
-                               and not (eff.condition.other and sid == oid) and not (sc.kind == ADD_ON and src.exhausted))
+                               and not (eff.condition.other and sid == oid))
                 else:
                     reaches = False
                 if not reaches or (eff.check is not None and not _holds(state, eff.check, sid)):
@@ -937,8 +1039,13 @@ def legal_actions(state: State, seat: str) -> list[Action]:
     if p.kind == "main":
         return _main_actions(state, seat)
     if p.kind == "attack":
-        acts = [_act("declare_attacker", f"Attack with {_card(state, o).name}", o)
-                for o in _ready_units(state, seat) if o not in state.attackers]
+        acts = []
+        for o in _ready_units(state, seat):
+            if o in state.attackers:
+                continue
+            tax, _ = _attack_tax(state, seat, o)
+            label = f"Attack with {_card(state, o).name}" + (f", paying {tax} compute" if tax else "")
+            acts.append(_act("declare_attacker", label, o, reason=_attack_refusal(state, seat, o)))
         n = len(state.attackers)
         acts.append(_act("confirm_attack", f"Confirm the attack ({n})" if n else "No attack"))
         return acts
@@ -948,6 +1055,41 @@ def legal_actions(state: State, seat: str) -> list[Action]:
             for b in _ready_units(state, seat) if b not in blocking for a in open_attackers]
     acts.append(_act("confirm_blocks", "Confirm the blocks" if state.blocks else "No blocks"))
     return acts
+
+
+def _attack_tax(state: State, seat_id: str, oid: str) -> tuple[int, list[str]]:
+    """What declaring `oid` as an attacker costs its seat in compute, and the cards that ask it (row 58)."""
+    card = _card(state, oid)
+    if card.kind != CHASSIS:
+        return 0, []
+    defender = state.seats[_other(state, seat_id)]
+    tax, by, power = 0, [], None
+    for sid in [defender.core] + defender.floor:
+        sc = _card(state, sid)
+        for eff in all_effects(sc):
+            if eff.when == STATIC and eff.do == ATTACK_TAX:
+                power = effective_power(state, oid) if power is None else power
+                if _matches(eff.condition, card, power=power):
+                    tax += eff.n
+                    by.append(sc.name)
+    return tax, by
+
+
+def _attack_refusal(state: State, seat_id: str, oid: str) -> Optional[str]:
+    """Why a ready unit cannot be declared as an attacker, or None (rows 56, 58)."""
+    for t in state.temps:
+        if t.obj == oid and t.stat == CANT_ATTACK:
+            return f"Can't attack this turn: {t.source}"
+    seat = state.seats[seat_id]
+    for sid in [seat.core] + seat.floor:
+        for eff in all_effects(_card(state, sid)):
+            if eff.when == STATIC and eff.do == CANT_ATTACK and (
+                    sid == oid if eff.applies == SELF else state.objects[sid].host == oid):
+                return f"Can't attack: {_name(state, sid)}"
+    tax, by = _attack_tax(state, seat_id, oid)
+    if tax > seat.compute:
+        return f"Costs {tax} compute to attack ({', '.join(dict.fromkeys(by))}), you have {seat.compute}"
+    return None
 
 
 def _main_actions(state: State, seat_id: str) -> list[Action]:
@@ -961,6 +1103,9 @@ def _main_actions(state: State, seat_id: str) -> list[Action]:
         short = None if cost <= seat.compute else f"Costs {cost} compute, you have {seat.compute}"
         if short is None and scrap > seat.scrap:
             short = f"Costs {scrap} scrap, you have {seat.scrap}"
+        if short is None:
+            short = next((f"Only if {_check_phrase(e.check)}" for e in all_effects(card)
+                          if e.when == PRICE and e.do == PLAY_ONLY_IF and not _holds(state, e.check, oid)), None)
         head = f"Play {card.name} ({cost})" if not scrap else f"Play {card.name} ({cost} + {scrap} scrap)"
         if card.kind == CHASSIS:
             if any(e.when == ENTERS and e.do == SCRAP_TOP and e.may for e in all_effects(card)):
@@ -1032,15 +1177,33 @@ def _activation_refusal(state: State, seat_id: str, oid: str, eff: Effect) -> Op
         return "Already ready"
     if cost.exhaust_self and obj.exhausted:
         return "Already exhausted"
+    if cost.exhaust_host and obj.host is None:  # row 57
+        return "Not attached to a chassis"
+    if cost.exhaust_host and state.objects[obj.host].exhausted:
+        return "Its host is exhausted"
     if cost.compute > seat.compute:
         return f"Costs {cost.compute} compute, you have {seat.compute}"
     if cost.scrap > seat.scrap:
         return f"Costs {cost.scrap} scrap, you have {seat.scrap}"
+    if eff.do in CHOOSES and not eff.targets:  # row 68: a choice with no option would spend the cost for nothing
+        record = {"seat": seat_id, "source": oid, "effect": all_effects(_card(state, oid)).index(eff), "info": {},
+                  "seen": [], "play": None}
+        if not _choice_actions(state, record):
+            return _no_option_reason(eff)
     return None
 
 
+def _no_option_reason(eff: Effect) -> str:
+    if eff.do == READY_ADD_ON:
+        return "No exhausted add-on attached to this" if eff.condition.on_this else "No exhausted add-on of yours"
+    if eff.do == ATTACH_PART:
+        return "No solo part of yours has a chassis of yours with room"
+    return "Nothing to choose"
+
+
 def _candidates(state: State, seat_id: str, t: Target, source: str) -> list[str]:
-    seats = [seat_id] if t.whose == "yours" else [seat_id, _other(state, seat_id)]
+    seats = ([seat_id] if t.whose == "yours" else [_other(state, seat_id)] if t.whose == THEIRS
+             else [seat_id, _other(state, seat_id)])
     out: list[str] = []
     for s in seats:
         seat = state.seats[s]
@@ -1065,6 +1228,8 @@ def _no_target_reason(t: Target) -> str:
         return f"No {noun} card in your hand"
     if t.zone == SCRAP_HEAP:
         return f"No {noun} card in your scrap heap"
+    if t.whose == THEIRS:
+        return f"No {noun} of your opponent's on the floor"
     return f"No {noun} of yours on the floor" if t.whose == "yours" else f"No {noun} on the floor"
 
 
@@ -1145,9 +1310,13 @@ def _perform(state: State, ctx: _Ctx, seat_id: str, a: Action) -> None:
         ctx.events.append({"kind": "end_phase", "seat": seat_id, "phase": state.phase})
         state.phase = BEGIN_COMBAT if state.phase == ASSEMBLE else TURN_END
     elif a.kind == "declare_attacker":
+        tax, by = _attack_tax(state, seat_id, a.source)  # read before anything changes (row 58)
         state.attackers.append(a.source)
         ctx.events.append({"kind": "declare_attacker", "seat": seat_id, "obj": a.source,
                            "card": _name(state, a.source)})
+        if tax:
+            seat.compute -= tax
+            ctx.events.append({"kind": "attack_tax", "seat": seat_id, "obj": a.source, "paid": tax, "cards": by})
     elif a.kind == "confirm_attack":
         _confirm_attack(state, ctx, seat_id)
     elif a.kind == "declare_blocker":
@@ -1156,6 +1325,9 @@ def _perform(state: State, ctx: _Ctx, seat_id: str, a: Action) -> None:
                            "card": _name(state, a.source), "attacker": a.targets[0]})
     elif a.kind == "confirm_blocks":
         ctx.events.append({"kind": "blocks", "seat": seat_id, "blocks": dict(state.blocks)})
+        _push(state, ctx, [_trig(p, i, host=b, attacker=atk) for atk, b in state.blocks.items() if is_unit(state, b)
+                           for p in state.objects[b].parts for i, eff in enumerate(all_effects(_card(state, p)))
+                           if eff.when == HOST_BLOCKS])  # row 54: they resolve before the damage step
         state.phase = DAMAGE
     elif a.kind == "choose":
         _answer(state, ctx, a)
@@ -1244,6 +1416,8 @@ def _activate(state: State, ctx: _Ctx, seat_id: str, a: Action) -> None:
     seat.scrap -= eff.cost.scrap
     if eff.cost.exhaust_self:
         state.objects[oid].exhausted = True
+    if eff.cost.exhaust_host:
+        state.objects[state.objects[oid].host].exhausted = True
     ctx.events.append({"kind": "activate", "seat": seat_id, "obj": oid, "card": card.name, "index": index,
                        "targets": list(a.targets), "compute": eff.cost.compute, "scrap": eff.cost.scrap})
     _resolve(state, ctx, _trig(oid, all_effects(card).index(eff), targets=list(a.targets)))
@@ -1386,6 +1560,16 @@ def _deal(state: State, ctx: _Ctx, source: str, target: str, amount: int, *, cau
         else:
             del tobj.counters[COUNTER_SHIELD]
         ctx.events.append({"kind": "prevent", "target": target, "amount": stop, "by": COUNTER_SHIELD})
+    if remaining > 0 and any(t.stat == HOST_SHIELD for t in state.temps):  # row 55: after shields, before armor
+        for pid in sorted(tobj.parts, key=_num):
+            for i, t in enumerate(state.temps):
+                if remaining > 0 and t.obj == pid and t.stat == HOST_SHIELD and t.n > 0:
+                    stop = min(t.n, remaining)
+                    remaining -= stop
+                    state.temps[i] = replace(t, n=t.n - stop)
+                    ctx.events.append({"kind": "prevent", "target": target, "amount": stop, "by": HOST_SHIELD,
+                                       "obj": pid, "card": t.source})
+        state.temps = [t for t in state.temps if not (t.stat == HOST_SHIELD and t.n <= 0)]
     absorbed: list[dict] = []
     for pid in sorted(tobj.parts, key=_num):
         if remaining <= 0:
@@ -1401,7 +1585,8 @@ def _deal(state: State, ctx: _Ctx, source: str, target: str, amount: int, *, cau
                 part.exhausted = True
                 ctx.events.append({"kind": "prevent", "target": target, "amount": stop, "by": ARMOR,
                                    "obj": pid, "card": pc.name})
-                absorbed += [_trig(pid, i, prevented=stop) for i, e in enumerate(all_effects(pc)) if e.when == ABSORBS]
+                absorbed += [_trig(pid, i, prevented=stop, dealt_by=source)
+                             for i, e in enumerate(all_effects(pc)) if e.when == ABSORBS]
     if absorbed:
         _push(state, ctx, absorbed)
     event["amount"] = remaining
@@ -1433,8 +1618,8 @@ def _combat_damage(state: State, ctx: _Ctx) -> None:
     for src, tgt, amount, sources in hits:
         _deal(state, ctx, src, tgt, amount, cause="combat", combat=True, power_from=sources)
     _push(state, ctx, [_trig(p, i, host=a) for a in state.attackers if a not in state.blocks and is_unit(state, a)
-                       for p in state.objects[a].parts for i, eff in enumerate(all_effects(_card(state, p)))
-                       if eff.when == HOST_UNBLOCKED])
+                       for p in [a] + state.objects[a].parts for i, eff in enumerate(all_effects(_card(state, p)))
+                       if eff.when == (UNBLOCKED if p == a else HOST_UNBLOCKED)])  # rows 42, 59
 
 
 # ── The resolver ─────────────────────────────────────────────────────────────
@@ -1478,7 +1663,7 @@ def _resolve(state: State, ctx: _Ctx, trig: dict) -> None:
         return
     event = {"kind": "effect", "card": card.name, "source": src, "do": eff.do, "when": eff.when, "seat": owner}
     if eff.do in HONEST:
-        _resolve_honest(state, ctx, event, eff, n, obj, targets)
+        _resolve_honest(state, ctx, event, eff, n, obj, targets, info)
         return
     ctx.events.append(event)
     if eff.do == GAIN_SCRAP:
@@ -1538,13 +1723,17 @@ def _resolve(state: State, ctx: _Ctx, trig: dict) -> None:
             counters[COUNTER_SHIELD] = counters.get(COUNTER_SHIELD, 0) + eff.n
     else:  # pragma: no cover - the data holds no other verb (proof 8)
         raise ValueError(f"{card.name}: no resolver for {eff.do!r}")
+    if eff.then:  # "and ...": the verb asks nothing, so its `then` always happens
+        _do(state, ctx, owner, eff.then, eff.then_n, card.name, src, info)
 
 
 def _resolve_honest(state: State, ctx: _Ctx, event: dict, eff: Effect, n: int, obj: Obj,
-                    targets: tuple[str, ...]) -> None:
-    """The verbs CLK-4 adds that ask no choice. Each writes its effect event only when it changes the state."""
+                    targets: tuple[str, ...], info: dict) -> None:
+    """The verbs CLK-4 and CLK-6 add that ask no choice. Each writes its effect event only when it changes the
+    state."""
     owner = obj.owner
     seat = state.seats[owner]
+    their = state.seats[_other(state, owner)]
     if eff.do == REMOVE_DAMAGE:
         target = state.objects[targets[0]]
         if target.zone == FLOOR and target.damage > 0:
@@ -1566,6 +1755,43 @@ def _resolve_honest(state: State, ctx: _Ctx, event: dict, eff: Effect, n: int, o
         ctx.events.append(event)
         seat.discounts.append({"card": event["card"], "kind": eff.condition.kind or TRANSIENT, "n": n,
                                "floor": eff.floor})
+    elif eff.do == CORE_INTEGRITY:
+        if seat.integrity < _card(state, seat.core).core_integrity:
+            ctx.events.append(event)
+            _do(state, ctx, owner, CORE_INTEGRITY, n, event["card"])
+    elif eff.do == HOST_SHIELD:
+        if obj.zone == FLOOR and obj.host is not None:
+            ctx.events.append({**event, "host": obj.host})
+            state.temps.append(Temp(obj.id, HOST_SHIELD, n, UNTIL_END_OF_COMBAT, event["card"]))
+    elif eff.do == CANT_ATTACK:  # a mark on the target; the static is read by `_attack_refusal`
+        target = targets[0]
+        owner_of = state.objects[target].owner
+        last = state.turn + (1 if state.active != owner_of else 2)  # through its controller's next turn
+        mark = Temp(target, CANT_ATTACK, last, UNTIL_TURN, event["card"])
+        if is_unit(state, target) and mark not in state.temps:
+            ctx.events.append({**event, "target": target, "through_turn": last})
+            state.temps.append(mark)
+    elif eff.do == DAMAGE_CORE:
+        ctx.events.append(event)
+        _deal(state, ctx, obj.id, their.core, n, cause=event["card"])
+    elif eff.do == SCRAP_THEIR_TOP:
+        for _ in range(n):
+            if not their.library:
+                break
+            top = their.library[0]
+            ctx.events.append({**event, "scrapped": _name(state, top), "from": their.id})
+            _to_heap(state, top)
+    elif eff.do == EXTRA_TICK:
+        ctx.events.append({**event, "on": their.id})
+        state.temps.append(Temp(their.core, EXTRA_TICK, n, UNTIL_NEXT_TICK, event["card"]))
+    elif eff.do == BOOT_COMPUTE:
+        ctx.events.append(event)
+        state.temps.append(Temp(seat.core, BOOT_COMPUTE, n, UNTIL_NEXT_BOOT, event["card"]))
+    elif eff.do == DAMAGE_SOURCE:  # row 70: nothing when what dealt the damage is not a unit on the floor
+        dealt_by = info.get("dealt_by")
+        if dealt_by in state.objects and is_unit(state, dealt_by):
+            ctx.events.append({**event, "target": dealt_by})
+            _deal(state, ctx, obj.id, dealt_by, n, cause=event["card"])
     else:  # pragma: no cover - HONEST lists the verbs above
         raise ValueError(f"{event['card']}: no resolver for {eff.do!r}")
 
@@ -1625,9 +1851,16 @@ def _choice_actions(state: State, record: dict) -> list[Action]:
             return []
         return [choose("Keep your top card", modes=(0,)), choose("Scrap your top card", modes=(1,))]
     if eff.do == READY_ADD_ON:
-        return [choose(f"Ready {_name(state, o)}" + (f" on {_name(state, state.objects[o].host)}"
-                                                     if state.objects[o].host else " (solo)"), (o,))
-                for o in seat.floor if _card(state, o).kind == ADD_ON and state.objects[o].exhausted]
+        spent = [o for o in seat.floor if _card(state, o).kind == ADD_ON and state.objects[o].exhausted
+                 and (not eff.condition.on_this or state.objects[o].host == src)]
+        if eff.n <= 1:
+            return [choose(f"Ready {_part_label(state, o)}", (o,)) for o in spent]
+        sets = [tuple(spent)] if len(spent) <= eff.n else list(combinations(spent, eff.n))  # row 66
+        return [choose("Ready " + _and([_part_label(state, o) for o in s]), s) for s in sets if s]
+    if eff.do == MAY_EXHAUST:
+        ready = [o for o in seat.floor if _card(state, o).kind == ADD_ON and not state.objects[o].exhausted]
+        return ([choose("Exhaust nothing")] if ready else []) + [
+            choose(f"Exhaust {_part_label(state, o)}", (o,)) for o in ready]
     if eff.do == SCRY:
         if not record["seen"]:
             return []
@@ -1639,6 +1872,11 @@ def _choice_actions(state: State, record: dict) -> list[Action]:
                  for ch in _chassis_on_floor(state, seat.id) if _has_room(state, ch, _card(state, p))]
         return ([choose("Attach nothing")] if eff.may and pairs else []) + pairs
     raise ValueError(f"{eff.do!r} asks no choice")  # pragma: no cover - CHOOSES lists the verbs above
+
+
+def _part_label(state: State, oid: str) -> str:
+    host = state.objects[oid].host
+    return _name(state, oid) + (f" on {_name(state, host)}" if host else " (solo)")
 
 
 def _and(names: list[str]) -> str:
@@ -1681,14 +1919,26 @@ def _answer(state: State, ctx: _Ctx, a: Action) -> None:
         _resolve_transient(state, ctx, record["seat"], record["source"], play["targets"], play["next"])
 
 
-def _do(state: State, ctx: _Ctx, seat_id: str, verb: str, n: int, card: str) -> None:
-    """A plain verb with its event: an effect's own, or what it does after its choice ("If you do, draw a card")."""
+def _do(state: State, ctx: _Ctx, seat_id: str, verb: str, n: int, card: str, src: Optional[str] = None,
+        info: Optional[dict] = None) -> None:
+    """A plain verb with its event: an effect's own, or what it does after its choice ("If you do, draw a card") or
+    after its verb ("gain 1 scrap and ...")."""
     if verb == DRAW:
         drawn = _draw(state, seat_id, n)
         ctx.events.append({"kind": "draw", "seat": seat_id, "drew": len(drawn), "card": card})
     elif verb == GAIN_COMPUTE:
         state.seats[seat_id].compute += n
         ctx.events.append({"kind": "compute", "seat": seat_id, "gained": n, "card": card})
+    elif verb == CORE_INTEGRITY:  # row 53: up to the Core's printed integrity; an event only when it rises
+        seat = state.seats[seat_id]
+        gained = max(0, min(_card(state, seat.core).core_integrity, seat.integrity + n) - seat.integrity)
+        if gained:
+            seat.integrity += gained
+            ctx.events.append({"kind": "integrity", "seat": seat_id, "gained": gained, "card": card})
+    elif verb == COMBAT_DAMAGE:
+        host = state.objects[src].host or (info or {}).get("host")
+        if host is not None and state.objects[host].zone == FLOOR:
+            state.temps.append(Temp(host, COMBAT_DAMAGE, n, UNTIL_END_OF_COMBAT, card))
     else:  # pragma: no cover - the data's `then` holds no other verb
         raise ValueError(f"{card}: no resolver for {verb!r} after a choice")
 
@@ -1751,11 +2001,18 @@ def _finish(state: State, ctx: _Ctx, record: dict, targets: tuple[str, ...], mod
         if _matches(eff.condition, _card(state, top)):
             _do(state, ctx, owner, eff.then, eff.then_n, card)
     elif eff.do == READY_ADD_ON:
-        part = state.objects[targets[0]]
-        if part.zone != FLOOR or not part.exhausted:
+        for oid in targets:  # one event per add-on readied
+            part = state.objects[oid]
+            if part.zone == FLOOR and part.exhausted:
+                ctx.events.append({**event, "readied": _name(state, oid)})
+                part.exhausted = False
+    elif eff.do == MAY_EXHAUST:
+        part = state.objects[targets[0]] if targets else None
+        if part is None or part.zone != FLOOR or part.exhausted:  # "Exhaust nothing"
             return
-        ctx.events.append({**event, "readied": _name(state, targets[0])})
-        part.exhausted = False
+        ctx.events.append({**event, "exhausted": _name(state, part.id)})
+        part.exhausted = True
+        _do(state, ctx, owner, eff.then, eff.then_n, card, src, record["info"])
     elif eff.do == SCRY:  # the look is the effect: it writes its event whenever it saw a card
         seat = state.seats[owner]
         seen = record["seen"]
@@ -1795,6 +2052,13 @@ def _state_check(state: State, ctx: _Ctx) -> None:
             doomed += [(p, oid) for p in state.objects[oid].parts]
         for oid, cascade in doomed:
             found += [_trig(oid, i) for i, eff in enumerate(all_effects(_card(state, oid))) if eff.when == DESTROYED]
+        gone = {oid for oid, _ in doomed}
+        for oid in lethal:  # row 63: from its controller's Core and floor; a card destroyed in this step gets nothing
+            if _card(state, oid).kind != CHASSIS:
+                continue
+            seat = state.seats[state.objects[oid].owner]
+            found += [_trig(sid, i, chassis=oid) for sid in [seat.core] + seat.floor if sid not in gone
+                      for i, eff in enumerate(all_effects(_card(state, sid))) if eff.when == CHASSIS_DESTROYED]
         for oid in lethal:
             by = ctx.hits.get(oid)
             if _card(state, oid).kind != CHASSIS or by is None or state.objects[by].zone != FLOOR:
@@ -1849,6 +2113,12 @@ def _boot(state: State, ctx: _Ctx) -> None:
     if locked:
         ctx.events.append({"kind": "locked", "seat": state.active,
                            "kept_exhausted": [o for o in seat.floor if state.objects[o].exhausted]})
+    waiting = [t for t in state.temps if t.obj == seat.core and t.stat == BOOT_COMPUTE]  # row 64
+    if waiting:
+        state.temps = [t for t in state.temps if not (t.obj == seat.core and t.stat == BOOT_COMPUTE)]
+        for t in waiting:
+            seat.compute += t.n
+            ctx.events.append({"kind": "compute", "seat": seat.id, "gained": t.n, "card": t.source})
     _moment(state, ctx, state.active, START_OF_BOOT)
     if len(seat.hand) < HAND_SIZE and seat.library:
         state.phase = ALLOCATE
@@ -1868,11 +2138,19 @@ def _deathclock(state: State, ctx: _Ctx) -> None:
         for s in state.order:
             core = state.seats[s].core
             _deal(state, ctx, core, core, amount, cause="deathclock")
+        marks = [t for t in state.temps if t.stat == EXTRA_TICK]  # row 62: once more per mark, then used up
+        state.temps = [t for t in state.temps if t.stat != EXTRA_TICK]
+        for t in marks:
+            for _ in range(t.n):
+                ctx.events.append({"kind": "extra_tick", "seat": state.objects[t.obj].owner, "card": t.source,
+                                   "damage": amount})
+                _deal(state, ctx, t.obj, t.obj, amount, cause=t.source)
     state.phase = ASSEMBLE
 
 
 def _begin_combat(state: State, ctx: _Ctx) -> None:
-    if state.turn <= NO_COMBAT_TURNS or not _ready_units(state, state.active):
+    if state.turn <= NO_COMBAT_TURNS or all(_attack_refusal(state, state.active, o) is not None
+                                            for o in _ready_units(state, state.active)):
         ctx.events.append({"kind": "combat_skipped", "seat": state.active})
         _enter_reassemble(state, ctx)
     else:
@@ -1907,7 +2185,8 @@ def _turn_end(state: State, ctx: _Ctx) -> None:
 
 
 def _cleanup(state: State, ctx: _Ctx) -> None:
-    state.temps = [t for t in state.temps if t.until != UNTIL_END_OF_TURN]
+    state.temps = [t for t in state.temps
+                   if t.until != UNTIL_END_OF_TURN and not (t.until == UNTIL_TURN and t.n <= state.turn)]
     for s in state.order:
         state.seats[s].played = {}
         state.seats[s].discounts = []
@@ -1922,9 +2201,10 @@ _AUTOMATIC = {BOOT: _boot, DEATHCLOCK: _deathclock, BEGIN_COMBAT: _begin_combat,
 # ── Rules text, rendered from the effects ────────────────────────────────────
 
 _NOUN = {CHASSIS: "chassis", WEAPON: "weapon", ADD_ON: "add-on", TRANSIENT: "transient", STRUCTURE: "structure",
-         CORE: "Core"}
+         CORE: "Core", PART: "part"}
 _PLURAL = {CHASSIS: "chassis", WEAPON: "weapons", ADD_ON: "add-ons", TRANSIENT: "transients",
-           STRUCTURE: "structures", CORE: "Cores"}
+           STRUCTURE: "structures", CORE: "Cores", PART: "parts"}
+_COUNT_WORDS = {2: "two", 3: "three", 4: "four", 5: "five"}
 _DURATION = {UNTIL_END_OF_TURN: " until end of turn", UNTIL_END_OF_COMBAT: " until end of combat", "": ""}
 
 
@@ -1938,6 +2218,8 @@ def _cond_suffix(cond: Condition) -> str:
         bits.append(f"printed integrity {cond.min_printed_integrity} or more")
     if cond.max_printed_cost is not None:
         bits.append(f"printed cost {cond.max_printed_cost} or less")
+    if cond.min_power is not None:
+        bits.append(f"{cond.min_power} or more power")
     return " with " + " and ".join(bits) if bits else ""
 
 
@@ -1949,6 +2231,8 @@ def _target_phrase(t: Target) -> str:
         return f"a target {noun} card from your scrap heap"
     if t.room_for_source:
         return f"another target {noun} of yours with room for it"
+    if t.whose == THEIRS:
+        return f"a target {noun} of your opponent's"
     return f"a target {noun} of yours" if t.whose == "yours" else f"a target {noun}"
 
 
@@ -1975,13 +2259,20 @@ def _check_phrase(check: Check) -> str:
         return f"its host has {check.n} or more damage"
     if check.test == IF_CONTROL:
         what = f" with {_KEYWORD_NAMES[check.keyword]}" if check.keyword else ""
+        spent = "exhausted " if check.exhausted else ""
         if check.other and check.n == 1 and check.most is None:
-            return f"you control another {noun}{what}"
+            return f"you control another {spent}{noun}{what}"
         count = (f"{check.n} or more" if check.most is None else
                  f"{check.n} or {check.most}" if check.most == check.n + 1 else f"{check.n} to {check.most}")
-        return f"you control {count}{' other' if check.other else ''} {plural}{what}"
+        return f"you control {count}{' other' if check.other else ''} {spent}{plural}{what}"
     if check.test == IF_HOST_HAS:
         return f"its host has {_KEYWORD_NAMES[check.keyword]}"
+    if check.test == IF_HOST_PARTS:
+        if check.exhausted:
+            return f"{check.n} or more {plural} attached to its host are exhausted"
+        return f"its host has {check.n} or more {plural} attached"
+    if check.test == IF_DEATHCLOCK:
+        return "the deathclock has started"
     raise ValueError(f"no words for the check {check.test!r}")
 
 
@@ -1994,6 +2285,12 @@ def _moment_words(eff: Effect) -> str:
         return f"Whenever a {_NOUN.get(eff.condition.kind, 'part')} is attached to one of your chassis, "
     if eff.when == HOST_UNBLOCKED:
         return "Whenever its host attacks and isn't blocked, "
+    if eff.when == UNBLOCKED:
+        return "Whenever this attacks and isn't blocked, "
+    if eff.when == HOST_BLOCKS:
+        return "Whenever its host blocks, "
+    if eff.when == CHASSIS_DESTROYED:
+        return f"Whenever {'another' if eff.condition.other else 'a'} chassis of yours is destroyed, "
     if eff.when == START_OF_BOOT:
         return "At the start of your Boot, "
     if eff.when == START_OF_REASSEMBLE:
@@ -2020,6 +2317,7 @@ def _moment_words(eff: Effect) -> str:
         c = eff.cost
         bits = ([c.phase.capitalize()] if c.phase else []) + ([f"pay {c.compute} compute"] if c.compute else [])
         bits += ([f"pay {c.scrap} scrap"] if c.scrap else []) + (["exhaust this"] if c.exhaust_self else [])
+        bits += ["exhaust its host"] if c.exhaust_host else []
         return _cap(", ".join(bits)) + ": "
     return ""
 
@@ -2056,18 +2354,31 @@ def _discount_sentence(eff: Effect) -> str:
 
 
 def _effect_phrase(eff: Effect) -> str:
-    """The effect's own words, starting in lower case; the trigger's words go before it."""
+    """The effect's own words, starting in lower case; the trigger's words go before it. A `then` on a verb that
+    asks nothing follows it ("gain 1 scrap and your Core gains 1 integrity ...")."""
+    phrase = _verb_phrase(eff)
+    if eff.then and eff.do not in _THEN_INSIDE:
+        phrase += " and " + _then_phrase(eff)
+    return phrase
+
+
+def _verb_phrase(eff: Effect) -> str:
     if eff.do == GAIN_SCRAP:
         return f"gain {eff.n} scrap"
     if eff.do == DRAW:
         return "draw a card" if eff.n == 1 else f"draw {eff.n} cards"
-    if eff.do == ADD_COUNTER:
-        return f"put a +{eff.n} {eff.counter} counter on {'it' if eff.applies == ENTERED else 'this'}"
+    if eff.do == ADD_COUNTER:  # each counter adds 1
+        what = "it" if eff.applies == ENTERED else "this"
+        if eff.n == 1:
+            return f"put a +1 {eff.counter} counter on {what}"
+        return f"put {_COUNT_WORDS.get(eff.n, str(eff.n))} +1 {eff.counter} counters on {what}"
     if eff.do in _STATS_OF:
         return _bonus_phrase(eff)
     if eff.do == ATTACH_PART:
         which = "another" if eff.condition.other else "a"
         text = f"attach {which} solo {_NOUN.get(eff.condition.kind, 'part')} of yours to a chassis of yours with room for it"
+        if eff.when == ACTIVATED:  # refused with no pair (row 68), so "if you can" says nothing
+            return text
         return f"you may {text}" if eff.may else f"{text}, if you can"
     if eff.do == SCRAP_TOP:
         text = "put the top card of your library into your scrap heap"
@@ -2101,7 +2412,35 @@ def _effect_phrase(eff: Effect) -> str:
         return ("you may put the top card of your library into your scrap heap. "
                 f"If it is a {_NOUN[eff.condition.kind or TRANSIENT]}, " + _then_phrase(eff))
     if eff.do == READY_ADD_ON:
-        return "ready an exhausted add-on of yours"
+        if eff.n > 1:
+            return f"ready up to {eff.n} exhausted add-ons of yours"
+        return "ready an exhausted add-on " + ("attached to this" if eff.condition.on_this else "of yours")
+    if eff.do == MAY_EXHAUST:
+        return "you may exhaust a ready add-on of yours. If you do, " + _then_phrase(eff)
+    if eff.do == CORE_INTEGRITY:
+        return f"your Core gains {eff.n} integrity (up to its printed integrity)"
+    if eff.do == HOST_SHIELD:
+        return f"prevent the next {eff.n} damage that would be dealt to its host this combat"
+    if eff.do == CANT_ATTACK:
+        if eff.targets:
+            whose = "your opponent's" if eff.targets[0].whose == THEIRS else "its controller's"
+            return f"{_target_phrase(eff.targets[0])} can't attack until the end of {whose} next turn"
+        return ("this" if eff.applies == SELF else "its host") + " can't attack"
+    if eff.do == ATTACK_TAX:
+        noun = _NOUN[eff.condition.kind or CHASSIS] + _cond_suffix(eff.condition)
+        return f"your opponent pays {eff.n} compute for each {noun} they attack with"
+    if eff.do == DAMAGE_CORE:
+        return f"deal {eff.n} damage to your opponent's Core"
+    if eff.do == SCRAP_THEIR_TOP:
+        top = "the top card" if eff.n == 1 else f"the top {eff.n} cards"
+        return f"put {top} of your opponent's library into their scrap heap"
+    if eff.do == EXTRA_TICK:
+        times = "once more" if eff.n == 1 else f"{eff.n} more times"
+        return f"the next deathclock tick deals its damage to your opponent's Core {times}"
+    if eff.do == BOOT_COMPUTE:
+        return f"gain {eff.n} compute at your next Boot"
+    if eff.do == DAMAGE_SOURCE:
+        return f"deal {eff.n} damage to the unit that dealt it"
     if eff.do == REMOVE_DAMAGE:
         return f"remove all damage from {_target_phrase(eff.targets[0])}"
     if eff.do == GAIN_COMPUTE:
@@ -2129,6 +2468,8 @@ def effect_text(eff: Effect) -> str:
         return f"When damage would be dealt to its host while this is ready, prevent up to {eff.n} of it and exhaust this."
     if eff.do == SCRAP_COST:
         return f"As you play this, pay {eff.n} scrap."
+    if eff.do == PLAY_ONLY_IF:
+        return f"Play this only if {_check_phrase(eff.check)}."
     if eff.do == OWN_BONUSES:
         return "While this is solo, it is a 1/1 plus its own bonuses."
     prefix = _prefix(eff)

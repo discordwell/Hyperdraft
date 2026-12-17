@@ -132,12 +132,13 @@ def test_shields_prevent_first_then_armor_in_object_id_order():
     assert dict(model.damage)[pos["Bulwark Frame"]] == 0 and not model.destroyed
 
 
-def test_armor_that_exhausts_can_destroy_its_host_as_the_core_does():
-    """CLK-3's pinned rule: Workshop Prototype with Thick Hide (2/6) blocks 5 power, takes 3, and is then a 2/3."""
+def test_armor_that_exhausts_leaves_its_host_alive_as_the_core_does():
+    """The core's row 51 (CLK-6): Workshop Prototype with Thick Hide (2/6) blocks 5 power, takes 3, and is still a
+    2/6. At the base it was then a 2/3, destroyed."""
     pos = build(seat(floor=["Heavy Assembly"]),
                 seat(floor=[{"card": "Workshop Prototype", "parts": ["Thick Hide"]}]), turn=5, phase=core.ATTACK)
     model, real = model_and_core(pos, [pos["Heavy Assembly"]], [(pos["Workshop Prototype"], pos["Heavy Assembly"])])
-    assert model == real and pos["Workshop Prototype"] in model.destroyed and pos["Thick Hide"] in model.destroyed
+    assert model == real and not model.destroyed and dict(model.damage)[pos["Workshop Prototype"]] == 3
 
 
 def test_every_hit_is_computed_before_any_is_dealt_so_a_dying_blocker_still_hits_back():
@@ -148,8 +149,9 @@ def test_every_hit_is_computed_before_any_is_dealt_so_a_dying_blocker_still_hits
 
 
 def test_marked_damage_counts_and_a_cascade_takes_the_parts():
+    # 3 marked + 5 of the Hulk's 7 past the Lattice reach the Frame's 6 + 2 (the exhausted Lattice keeps its +2).
     pos = build(seat(floor=["Apex Hulk"]),
-                seat(floor=[{"card": "Bulwark Frame", "damage": 2, "parts": ["Logic Lance", "Containment Lattice"]}]),
+                seat(floor=[{"card": "Bulwark Frame", "damage": 3, "parts": ["Logic Lance", "Containment Lattice"]}]),
                 turn=5, phase=core.ATTACK)
     model, real = model_and_core(pos, [pos["Apex Hulk"]], [(pos["Bulwark Frame"], pos["Apex Hulk"])])
     assert model == real
@@ -219,18 +221,20 @@ def test_an_attack_triggers_numbers_are_counted_foundry_bracer_makes_lethal():
     assert best.wins and best.attackers == (pos["Heavy Assembly"],)
 
 
-def test_armor_that_exhausts_is_counted_thick_hides_host_does_not_block_a_5():
-    """Workshop Prototype with Thick Hide is 2/6, but its armor exhausts on a 5-power hit and leaves it a 2/3 with
-    3 damage: a chump, so out of lethal range it does not block."""
+def test_armor_takes_nothing_from_its_host_thick_hides_host_blocks_a_5():
+    """The core's row 51 (CLK-6): Workshop Prototype with Thick Hide is 2/6, and its armor exhausting takes nothing
+    (`loss` 0). Blocking a 5 marks 3 and keeps 5 off the Core, so the solver's fourth rule blocks. At the base the
+    armor took 3 integrity, the block was a chump, and the solver did not block."""
     pos, g = blocking(seat(floor=["Heavy Assembly"]),
                       seat("ETHOS-7", floor=[{"card": "Workshop Prototype", "parts": ["Thick Hide"]}], integrity=20),
                       ["Heavy Assembly"])
     snap = C.snapshot(g.state)
     prototype = snap.unit(pos["Workshop Prototype"])
-    assert prototype.integrity == 6 and prototype.armor == (C.Armor(pos["Thick Hide"], 2, 3),)
-    assert C.rank_blocks(snap, "p2")[0].blocks == ()
+    assert prototype.integrity == 6 and prototype.armor == (C.Armor(pos["Thick Hide"], 2, 0),)
     block = ((pos["Workshop Prototype"], pos["Heavy Assembly"]),)
-    assert C.block_score(snap, "p2", C.resolve(snap, snap.attackers, block), block).chump == prototype.value
+    assert C.rank_blocks(snap, "p2")[0].blocks == block
+    score = C.block_score(snap, "p2", C.resolve(snap, snap.attackers, block), block)
+    assert (score.chump, score.gain, score.cost) == (0, 0, 3)
 
 
 def test_the_block_solver_steps_through_its_declaration_and_confirms():
@@ -308,3 +312,22 @@ def test_the_solvers_draw_no_random_number(monkeypatch):
             asked[d.kind] += 1
         assert PORT.apply(g, rng.choice(enabled(g, d))).ok
     assert asked["attack"] > 0 and asked["block"] > 0
+
+
+def test_the_attack_solver_declares_only_an_enabled_attacker():
+    """CLK-6: the plan's model does not know "can't attack", so it names Heavy Assembly with Heavy Watchpost, whose
+    declaration the core offers disabled. The solver passes it and declares the Prototype, then confirms; at the base
+    it returned the disabled declaration, which the port refuses."""
+    pos = build(seat(floor=[{"card": "Heavy Assembly", "parts": ["Heavy Watchpost"]}, "Workshop Prototype"]),
+                seat(integrity=9), turn=5, phase=core.ATTACK)
+    g = ClankersGame(pos.state)
+    heavy, proto = pos["Heavy Assembly"], pos["Workshop Prototype"]
+    d = PORT.decision(g)
+    assert C.best_attack(C.snapshot(g.state), "p1").attackers == (heavy, proto)  # 7 + 2 is lethal, by the model
+    assert next(a for a in PORT.legal(g, d) if a.source == heavy).disabled_reason == "Can't attack: Heavy Watchpost"
+    steps = []
+    while PORT.decision(g) is not None and PORT.decision(g).kind == "attack":
+        a = C.attack_solver(g, PORT.decision(g), PORT)
+        steps.append((a.kind, a.source))
+        assert PORT.apply(g, a).ok, a
+    assert steps == [("declare_attacker", proto), ("confirm_attack", None)]
