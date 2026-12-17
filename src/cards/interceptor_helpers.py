@@ -944,6 +944,7 @@ def counter_unless_paid(
     life_cost: Optional[int] = None,
     reason: str = "countered",
     waterbend: bool = False,
+    exile: bool = False,
 ) -> list[Event]:
     """Counter the spell or ability ``spell_id`` unless ``payer`` pays.
 
@@ -954,6 +955,10 @@ def counter_unless_paid(
     a COUNTER_SPELL event. A bot seat answers through ``heuristic_pick``: it
     pays when it can, unless the life would leave it at 0 or less.
 
+    With ``exile``, a spell countered this way is exiled instead of going to
+    its owner's graveyard (No More Lies): its stack item is marked
+    ``exile_on_leave_stack`` as it is countered.
+
     With ``waterbend``, ``mana_cost`` is a waterbend cost: the payer may tap
     untapped artifacts and creatures they control to help, each paying {1}
     (``PrioritySystem.ask_waterbend_help``, asked after "pay"; a bot taps
@@ -963,36 +968,43 @@ def counter_unless_paid(
     from src.engine.pending_choice_helpers import create_choice_and_resolve
 
     source = state.objects.get(source_id)
-    counter = [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': spell_id, 'reason': reason},
-                     source=source_id, controller=source.controller if source else None)]
     game = getattr(state, '_game', None)
+
+    def countered() -> list[Event]:
+        if exile and game is not None:
+            for item in game.stack.items:
+                if getattr(item, 'card_id', None) == spell_id:
+                    item.additional_data['exile_on_leave_stack'] = True
+        return [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': spell_id, 'reason': reason},
+                      source=source_id, controller=source.controller if source else None)]
+
     player = state.players.get(payer)
     cost = ManaCost.parse(mana_cost) if mana_cost else None
     life = int(life_cost or 0)
     if game is None or player is None:
-        return counter
+        return countered()
     priority = game.priority_system
     payable = priority.waterbend_payable if waterbend else game.mana_system.can_cast
     if (cost is not None and not payable(payer, cost)) or player.life < life:
-        return counter
+        return countered()
 
     def tap_to_help(helping: list[str]) -> list[Event]:
         for oid in helping:  # tapped now, so mana pays none of it
             state.objects[oid].state.tapped = True
         rest = priority._reduce_generic_cost(cost, len(helping))
         if not rest.is_free() and not game.mana_system.pay_cost(payer, rest):
-            return counter
+            return countered()
         return [Event(type=EventType.TAP, payload={'object_id': oid}, source=source_id, controller=payer)
                 for oid in helping]
 
     def answered(choice, selected, st: GameState) -> list[Event]:
         pick = selected[0] if selected else None
         if (pick.get('id') if isinstance(pick, dict) else pick) != "pay":
-            return counter
+            return countered()
         if waterbend and cost is not None:
             return priority.ask_waterbend_help(payer, source, cost, tap_to_help)
         if cost is not None and not st._game.mana_system.pay_cost(payer, cost):
-            return counter
+            return countered()
         if life:
             return [Event(type=EventType.LIFE_CHANGE, payload={'player': payer, 'amount': -life}, source=source_id)]
         return []
@@ -6199,6 +6211,133 @@ def treasure_token(controller: str, source_id: Optional[str]) -> Event:
     }, source=source_id, controller=controller)
 
 
+MAP_TEXT = "{1}, {T}, Sacrifice this token: Target creature you control explores. Activate only as a sorcery."
+
+
+def explore(creature: GameObject, state: GameState, *, source_id: str) -> list[Event]:
+    """``creature`` explores (CR 701.44): its controller reveals the top card
+    of their library. A land goes to their hand. Otherwise the creature gets a
+    +1/+1 counter, and they choose whether to put the card into their
+    graveyard (a bot leaves it on top); with an empty library the creature
+    gets the counter. The EXPLORE event that follows names the creature and
+    the card revealed, for what triggers on an explore; no handler moves a
+    card on it."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+    controller = creature.controller
+    library = state.zones[f"library_{controller}"].objects
+    top = state.objects.get(library[0]) if library else None
+    explored = Event(type=EventType.EXPLORE,
+                     payload={'object_id': creature.id, 'player': controller, 'revealed': top.id if top else None},
+                     source=source_id, controller=controller)
+    if top is not None and CardType.LAND in top.characteristics.types:
+        return [Event(type=EventType.ZONE_CHANGE,
+                      payload={'object_id': top.id, 'from_zone_type': ZoneType.LIBRARY,
+                               'to_zone_type': ZoneType.HAND},
+                      source=source_id, controller=controller), explored]
+    events = [Event(type=EventType.COUNTER_ADDED,
+                    payload={'object_id': creature.id, 'counter_type': '+1/+1', 'amount': 1},
+                    source=source_id, controller=controller)]
+    if top is None:
+        return events + [explored]
+
+    def answered(choice, selected, st: GameState) -> list[Event]:
+        pick = selected[0] if selected else None
+        if (pick.get('id') if isinstance(pick, dict) else pick) != "graveyard":
+            return []
+        return [Event(type=EventType.ZONE_CHANGE,
+                      payload={'object_id': top.id, 'from_zone_type': ZoneType.LIBRARY,
+                               'to_zone_type': ZoneType.GRAVEYARD},
+                      source=source_id, controller=controller)]
+
+    return events + create_choice_and_resolve(
+        state, choice_type="explore", player_id=controller,
+        prompt=f"{creature.name} explores: {top.name} is on top of your library",
+        options=[{"id": "top", "label": f"Leave {top.name} on top"},
+                 {"id": "graveyard", "label": f"Put {top.name} into your graveyard"}],
+        source_id=source_id, handler=answered, heuristic_pick=["top"],
+    ) + [explored]
+
+
+def _map_rules(token: GameObject, state: GameState) -> list[Interceptor]:
+    """A Map token's rules text and its ability, run as the token is created."""
+    from src.engine import CardDefinition, Characteristics
+    from src.engine.targeting import target_creature
+    token.card_def = CardDefinition(
+        name="Map", mana_cost="", text=MAP_TEXT,
+        characteristics=Characteristics(types={CardType.ARTIFACT}, subtypes={"Map"}),
+    )
+
+    def target_explores(map_token: GameObject, st: GameState, targets: list) -> list[Event]:
+        ids = target_ids(targets)
+        creature = st.objects.get(ids[0]) if ids else None
+        if creature is None or creature.zone != ZoneType.BATTLEFIELD:
+            return []
+        return explore(creature, st, source_id=map_token.id)
+
+    make_activated_ability(
+        token, "{1}, {T}, Sacrifice this token", target_explores,
+        description="{1}, {T}, Sacrifice this token: Target creature you control explores.",
+        sorcery_speed=True, target_requirements=[target_creature(controller='you')],
+    )
+    return []
+
+
+def map_token(controller: str, source_id: Optional[str]) -> Event:
+    """Create a Map token for ``controller``: an artifact with "{1}, {T},
+    Sacrifice this token: Target creature you control explores. Activate only
+    as a sorcery." (Get Lost)."""
+    return Event(type=EventType.CREATE_TOKEN, payload={
+        'controller': controller, 'name': 'Map',
+        'token_data': {'name': 'Map', 'types': {CardType.ARTIFACT}, 'subtypes': {'Map'},
+                       'colors': set(), 'mana_cost': '', 'is_token': True, 'text': MAP_TEXT,
+                       'setup_interceptors': _map_rules},
+    }, source=source_id, controller=controller)
+
+
+def exile_cards_named(state: GameState, *, chooser: str, player: str, name: str,
+                      source_id: str, label: str) -> list[Event]:
+    """Search ``player``'s graveyard, hand and library for any number of cards
+    named ``name`` and exile them; that player shuffles, then draws a card for
+    each card exiled from their hand (Deadly Cover-Up, The End).
+
+    ``chooser`` picks among the cards found (min 0, max all; a bot takes all),
+    each labelled with its zone ("Shock (hand)"). With none found nothing is
+    asked, and the library is still shuffled."""
+    from src.engine.pending_choice_helpers import create_choice_and_resolve
+    from src.engine.turn_state import _get_rng
+
+    def shuffle_then_draw(st: GameState, from_hand: int) -> list[Event]:
+        _get_rng(st).shuffle(st.zones[f"library_{player}"].objects)
+        if from_hand:
+            return [Event(type=EventType.DRAW, payload={'player': player, 'amount': from_hand}, source=source_id)]
+        return []
+
+    found = [oid for zone in ("graveyard", "hand", "library")
+             for oid in state.zones[f"{zone}_{player}"].objects if state.objects[oid].name == name]
+    if not found:
+        return shuffle_then_draw(state, 0)
+
+    def exile_chosen(choice, picked, st: GameState) -> list[Event]:
+        chosen = [oid for oid in dict.fromkeys(p.get('id') if isinstance(p, dict) else p for p in picked or [])
+                  if oid in found]
+        from_hand = sum(1 for oid in chosen if st.objects[oid].zone == ZoneType.HAND)
+        for oid in chosen:
+            st._game.emit(Event(type=EventType.ZONE_CHANGE,
+                                payload={'object_id': oid, 'from_zone_type': st.objects[oid].zone,
+                                         'to_zone_type': ZoneType.EXILE},
+                                source=source_id))
+        return shuffle_then_draw(st, from_hand)
+
+    return create_choice_and_resolve(
+        state, choice_type="target", player_id=chooser,
+        prompt=f"{label}: exile any number of the cards named {name} found",
+        options=[{"id": oid, "label": f"{name} ({state.objects[oid].zone.name.lower()})", "name": name}
+                 for oid in found],
+        source_id=source_id, min_choices=0, max_choices=len(found), handler=exile_chosen,
+        heuristic_pick=list(found),
+    )
+
+
 def resolving(state: GameState, name: str) -> Optional[GameObject]:
     """The spell named ``name`` on the stack, topmost first."""
     stack = state.zones.get('stack')
@@ -6230,6 +6369,29 @@ def target_ids(targets) -> list[str]:
 def target_id_groups(targets) -> list[list[str]]:
     """The ids chosen for a spell's targets, one list per target requirement."""
     return [[getattr(t, 'id', t) for t in (group or []) if t is not None] for group in (targets or [])]
+
+
+def legal_target_ids(state: GameState, spell: Optional[GameObject], targets) -> list[str]:
+    """The ids of ``spell``'s chosen targets that its card's own
+    ``target_requirements`` still accept as it resolves (CR 608.2b), in order.
+
+    The stack makes this check only for an item that carries the
+    requirements, and a cast spell's item carries none
+    (``StackManager.cast_spell``, src/engine/stack.py), so a resolve that acts
+    on its targets reads them through this: a target that has left the
+    battlefield or the stack, or become illegal, is not in the list."""
+    from src.engine.targeting import Target, TargetingSystem, resolve_target_requirement_spec
+    if spell is None or spell.card_def is None:
+        return []
+    system = TargetingSystem(state)
+    legal: list[str] = []
+    prior: list[list[str]] = []
+    for spec, group in zip(spell.card_def.target_requirements or [], target_id_groups(targets)):
+        requirement = resolve_target_requirement_spec(spec, state, spell.controller, prior)
+        legal.extend(oid for oid in group if system.is_target_legal(
+            Target(id=oid, is_player=oid in state.players), requirement, spell, spell.controller))
+        prior.append(group)
+    return legal
 
 
 def left_battlefield(event: Event, state: GameState, obj: GameObject) -> bool:

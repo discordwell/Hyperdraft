@@ -62,6 +62,26 @@ The gaps:
   src/engine/spree.py) asks each chosen mode's targets as it is cast; it has
   no gap when each mode whose text says "target" takes a target
   (`targets_required`).
+- `target_at_resolution`: an instant or sorcery with `target_requirements`
+  that asks for a target again as it resolves. Its targets are chosen as it
+  is cast (CR 601.2c) and checked as it resolves (CR 608.2b; the stack
+  counters it with none legal, src/engine/stack.py), so a second ask lets
+  another answer win. Cast on a fixed table with a legal target for each
+  requirement and resolved (`resolution_choice`), it opens a pending choice
+  of type `target` or `target_with_callback` one of whose options its
+  requirements accept. A choice that is not a target (No More Lies' "pay
+  {3}?", a discard, a search of a graveyard, hand or library) is not the
+  gap. The table: the caster's precombat main phase, six untapped lands of
+  each basic type for the caster and three Islands for the opponent, a
+  Grizzly Bears on each side and an Island in each hand and library, and,
+  for a spell that targets a spell, the opponent's Serra Angel and Negate on
+  the stack. The spell is cast through `PrioritySystem._execute_action` (the
+  call a session or a bot makes) with the opponent's object, or the
+  opponent, as each target where one is legal (as `Target`s, as the port and
+  the cast's own target choice hand them); each choice the cast asks (an
+  additional cost) takes its first options; then the top of the stack
+  resolves (`StackManager.resolve_top`, with `HYPERDRAFT_STRICT_STACK` set,
+  so a resolve that raises fails the census instead of hiding its ask).
 - `mana_condition`: a text mana ability whose "Activate only if" clause is not
   one of the three forms the engine reads ("you control a(n) X [or a(n) Y]",
   "you control N or more [untapped] Xs", "there is a(n) X card in your
@@ -89,9 +109,9 @@ card is also judged by `unwired`. A setup that wraps another
 (`make_warp_setup`'s `inner_setup`) has its inner setup's shape when that is
 not live: the wrapper's own code is the cast keyword's, not the card's text.
 
-The census reads the engine only through public paths: `Game`,
-`create_object`, `emit`, `PrioritySystem.get_legal_actions` and the card
-definitions.
+The census reads the engine through public paths: `Game`, `create_object`,
+`emit`, `PrioritySystem.get_legal_actions` and the card definitions; for
+`target_at_resolution`, also the cast and resolution calls named there.
 """
 
 from __future__ import annotations
@@ -99,6 +119,7 @@ from __future__ import annotations
 import ast
 import asyncio
 import inspect
+import os
 import re
 import textwrap
 from collections import Counter
@@ -324,6 +345,8 @@ def card_gaps(key: str, card_def) -> dict:
         if re.search(r"\btarget\b", plain_text(card_def), re.IGNORECASE) and not card_def.target_requirements \
                 and not modal_declares_its_targets(card_def) and not spree_declares_its_targets(card_def):
             gaps["untargeted"] = 'says "target" and declares no target_requirements'
+        if card_def.target_requirements and (asked := target_asked_at_resolution(card_def)):
+            gaps["target_at_resolution"] = asked
     elif not has_live_code(card_def):
         unread = [words for words, kind in units if kind in ("activated", "other")]
         if unread:
@@ -392,6 +415,92 @@ def optional_cost_offered(card_def, words: str) -> bool:
                for la in game.priority_system.get_legal_actions(you.id))
 
 
+def _requirements(card_def, state, caster_id: str, prior: list) -> list:
+    """The spell's target requirements, each builder built for what was picked before it."""
+    from src.engine.targeting import resolve_target_requirement_spec
+    return [resolve_target_requirement_spec(spec, state, caster_id, prior[:i])
+            for i, spec in enumerate(card_def.target_requirements)]
+
+
+def resolution_choice(card_def):
+    """Cast ``card_def`` on `target_at_resolution`'s table with a legal target
+    for each requirement, resolve it, and return the choice pending then (or
+    None) with the ids its requirements accept at that moment."""
+    from src.engine.stack import StackItem, StackItemType
+    from src.engine.targeting import Target, TargetingSystem
+    from src.engine.turn import Phase, Step
+    game, you, opponent = _bare_game()
+    game.turn_manager.turn_state.phase, game.turn_manager.turn_state.step = Phase.PRECOMBAT_MAIN, Step.MAIN
+    game.state.turn_start_timestamp = game.state.next_timestamp()
+    for land in ("Plains", "Island", "Swamp", "Mountain", "Forest"):
+        for _ in range(6):
+            _put(game, you.id, land)
+    for _ in range(3):
+        _put(game, opponent.id, "Island")
+    for player in (you, opponent):
+        _put(game, player.id, "Grizzly Bears")
+        _put(game, player.id, "Island", ZoneType.HAND)
+        _put(game, player.id, "Island", ZoneType.LIBRARY)
+    if any(ZoneType.STACK in getattr(getattr(r, "filter", None), "zones", ()) for r in card_def.target_requirements):
+        for name in ("Serra Angel", "Negate"):
+            spell = _put(game, opponent.id, name, ZoneType.STACK)
+            game.stack.push(StackItem(id="", type=StackItemType.SPELL, source_id=spell.id,
+                                      controller_id=opponent.id, card_id=spell.id))
+    card = game.create_object(name=card_def.name, owner_id=you.id, zone=ZoneType.HAND,
+                              characteristics=card_def.characteristics, card_def=card_def)
+    targeting = TargetingSystem(game.state)
+
+    def theirs_first(oid):
+        obj = game.state.objects.get(oid)
+        return 0 if oid == opponent.id or (obj is not None and obj.controller == opponent.id) else 1
+
+    chosen: list = []
+    for i in range(len(card_def.target_requirements)):
+        req = _requirements(card_def, game.state, you.id, chosen)[i]
+        legal = sorted(targeting.get_legal_targets(req, card, you.id), key=theirs_first)
+        assert legal or req.min_targets() == 0, f"{card_def.name}: the table gives {req.label} no legal target"
+        chosen.append(legal[:max(1, req.min_targets())])
+    offers = [la for la in game.priority_system.get_legal_actions(you.id)
+              if la.type == ActionType.CAST_SPELL and la.card_id == card.id]
+    assert offers, f"{card_def.name}: the table offers no cast of it"
+    players = game.state.players
+    asyncio.run(game.priority_system._execute_action(PlayerAction(
+        type=ActionType.CAST_SPELL, player_id=you.id, card_id=card.id, ability_id=offers[0].ability_id,
+        targets=[[Target(id=oid, is_player=oid in players) for oid in group] for group in chosen])))
+    for _ in range(5):  # the cast's own choices: an additional cost
+        choice = game.state.pending_choice
+        if choice is None:
+            break
+        picked = [o.get("id") if isinstance(o, dict) else o for o in choice.options][:max(1, choice.min_choices or 1)]
+        game.submit_choice(choice.id, choice.player, picked)
+    top = game.stack.items[-1] if game.stack.items else None
+    assert top is not None and getattr(top, "card_id", None) == card.id, f"{card_def.name} did not reach the stack"
+    strict = os.environ.get("HYPERDRAFT_STRICT_STACK")
+    os.environ["HYPERDRAFT_STRICT_STACK"] = "1"  # a resolve that raises would hide its ask: fail on it
+    try:
+        game.stack.resolve_top()
+    finally:
+        if strict is None:
+            del os.environ["HYPERDRAFT_STRICT_STACK"]
+        else:
+            os.environ["HYPERDRAFT_STRICT_STACK"] = strict
+    choice = game.state.pending_choice
+    accepted = {oid for req in _requirements(card_def, game.state, you.id, chosen)
+                for oid in targeting.get_legal_targets(req, card, you.id)}
+    return choice, accepted
+
+
+def target_asked_at_resolution(card_def):
+    """The `target_at_resolution` gap's text, or None."""
+    choice, accepted = resolution_choice(card_def)
+    if choice is None or choice.choice_type not in ("target", "target_with_callback"):
+        return None
+    asked = [o.get("id") if isinstance(o, dict) else o for o in choice.options]
+    if not accepted & set(asked):
+        return None
+    return f'its resolution asks a {choice.choice_type} choice of the targets it was cast with: "{choice.prompt}"'
+
+
 def modal_declares_its_targets(card_def) -> bool:
     """Whether a `make_modal_resolve` spell declares a target requirement for
     each mode whose bullet says "target". Its modes are read from the
@@ -441,8 +550,10 @@ def otj_known_failures() -> dict:
     raise AssertionError("tests/test_otj_interceptors.py has no KNOWN_FAILURES")
 
 
-def computed_gaps() -> set:
-    return {(key, gap) for key, card_def in served_cards().items() for gap in card_gaps(key, card_def)}
+@lru_cache(maxsize=None)
+def computed_gaps() -> frozenset:
+    """Every served card's (key, gap), computed once: `target_at_resolution` casts each targeted spell."""
+    return frozenset((key, gap) for key, card_def in served_cards().items() for gap in card_gaps(key, card_def))
 
 
 # ---------------------------------------------------------------------------
@@ -457,6 +568,7 @@ KNOWN_GAPS: dict = {
 GAP_KINDS = {
     "unwired", "partial", "text_fallback", "untargeted", "mana_condition",
     "unpayable_cost", "otj_xfail", "custom_inert", "optional_cost",
+    "target_at_resolution",
 }
 
 
@@ -713,6 +825,61 @@ def test_a_spell_whose_optional_cost_no_cast_offers_has_the_optional_cost_gap():
 def test_a_kicker_spell_has_no_optional_cost_gap():
     card_def = _test_burn("Test Burn", "Kicker {1} (You may pay an additional {1} as you cast this spell.)")
     assert "optional_cost" not in card_gaps("MTG::Test Burn", card_def)
+
+
+def test_no_served_spell_asks_its_target_again_as_it_resolves():
+    """The class of Lightning Helix, No More Lies, Get Lost, Bitter Triumph,
+    The End and Disdainful Stroke at the wave-6 base: each asked its target
+    again as it resolved and acted on that answer (MTG-21)."""
+    checked = [key for key, cd in served_cards().items() if is_spell(cd) and cd.target_requirements]
+    assert len(checked) >= 20
+    assert sorted(key for key, gap in computed_gaps() if gap == "target_at_resolution") == []
+
+
+def _test_helix(resolve):
+    from src.cards.card_factories import make_instant
+    from src.engine.targeting import target_any
+    return make_instant(name="Test Helix", mana_cost="{R}{W}", colors=set(),
+                        text="Test Helix deals 3 damage to any target and you gain 3 life.",
+                        resolve=resolve, target_requirements=[target_any()])
+
+
+def test_a_spell_that_asks_its_target_again_as_it_resolves_has_the_gap():
+    """Lightning Helix's resolve at the wave-6 base, planted on a test card."""
+    from src.cards.interceptor_helpers import create_target_choice, topmost_spell
+
+    def ask_again(targets, state):
+        spell = topmost_spell(state)
+        legal = list(state.players) + [
+            oid for oid, obj in state.objects.items() if obj.zone == ZoneType.BATTLEFIELD
+            and ({CardType.CREATURE, CardType.PLANESWALKER} & obj.characteristics.types)]
+        choice = create_target_choice(state=state, player_id=spell.controller, source_id=spell.id,
+                                      legal_targets=legal, prompt="Test Helix: Choose a target to deal 3 damage")
+        choice.choice_type = "target_with_callback"
+        choice.callback_data["handler"] = lambda choice, selected, state: []
+        return []
+
+    assert "target_at_resolution" in card_gaps("MTG::Test Helix", _test_helix(ask_again))
+
+
+def test_a_spell_whose_resolution_asks_only_to_pay_has_no_target_gap():
+    """No More Lies' "pay {3}?" is asked of the targeted spell's controller,
+    and it is not a target."""
+    from src.cards.card_factories import make_instant
+    from src.cards.interceptor_helpers import counter_unless_paid, target_ids, topmost_spell
+    from src.engine.targeting import target_spell
+
+    def pay_or_counter(targets, state):
+        spell, [target] = topmost_spell(state), target_ids(targets)
+        return counter_unless_paid(state, spell_id=target, payer=state.objects[target].controller,
+                                   source_id=spell.id, mana_cost="{3}")
+
+    card_def = make_instant(name="Test Lies", mana_cost="{W}{U}", colors=set(),
+                            text="Counter target spell unless its controller pays {3}.",
+                            resolve=pay_or_counter, target_requirements=[target_spell()])
+    choice, _accepted = resolution_choice(card_def)
+    assert choice is not None and choice.choice_type == "counter_unless_paid"
+    assert "target_at_resolution" not in card_gaps("MTG::Test Lies", card_def)
 
 
 def test_a_warp_card_whose_inner_setup_does_nothing_is_unwired():
