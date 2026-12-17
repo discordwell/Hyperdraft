@@ -1,0 +1,334 @@
+"""Finance's evaluation, its threat and its prior (PLAN §1.5, §1.7; ``finance.md`` §2 and §4).
+
+Every number is read from the seat's side, in the world being scored, into a ``Snap``; each feature is a
+function of the snap, and the score is their weighted sum (``weights.json``, whose ``"fit"`` gives each
+weight's reason). The opponent's hand and staged Dark Pool Order are read by count and presence alone, so two
+true states with one view of the seat score alike in one world.
+
+    capital      ``utility(own Capital) - utility(theirs)``: ``utility`` is concave, so a point is dearer
+                 near 0 (12 ln(1 + c / 6): 0.46 a point at 20, 1.1 at 5, 1.7 at 1)
+    clock        the race: ``10 / turns to kill them - 10 / turns to kill the seat``. Each side's damage a
+                 turn is its Traders' power past the other's blockers (the defender stops its biggest
+                 attackers, one blocker each) plus the other side's own Leverage tick
+    board        ``trader_value`` summed over the seat's Traders less the opponent's: power and the
+                 toughness left (damage persists, so a hurt Trader is worth less)
+    leverage     the opponent's Leverage counters less the seat's: each is a point lost at its owner's
+                 Market Close
+    income       the seat's Liquidity maximum less the opponent's (unspent Liquidity is worth nothing)
+    hand         the seat's hand, each card at half what playing it does (``card_value``, from the effect
+                 table), less the opponent's hand count times the mean card's half
+    staged       the seat's staged Dark Pool Order's ``card_value`` less the mean Order's when the opponent
+                 has one staged
+    structures   the seat's Structures and Derivatives Desk cards less the opponent's
+    portfolio    ``(own Portfolio Value / 20) ** 2 - (theirs / 20) ** 2``, toward Monopoly Position's win
+
+``threat`` is the opponent's best next attack (``combat.rank_attacks`` with its Traders all ready and the
+seat's untapped Traders blocking) priced as Capital the seat loses, plus the burn its hand can pay for next
+turn (in the world being scored), so a line that leaves the seat open scores lower. ``leaf`` is what the
+planner scores: at the opponent's ``block``, the combat model's best blocks are applied on a copy and the
+position after combat is scored; at its ``respond`` with a real answer, the worst of its answers, one copy
+each; anywhere else, the position itself; each as evaluation less threat.
+"""
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Optional
+
+from src.ai.core.evaluate import LinearEval
+from src.ai.core.fork import fork_world
+from src.ai.core.port import Action
+from src.ai.finance import combat as C
+from src.ai.finance import effects as E
+from src.engine import finance
+from src.engine.queries import get_power, get_toughness
+from src.engine.types import CardType
+
+WEIGHTS = Path(__file__).with_name("weights.json")
+FEATURE_NAMES = ("capital", "clock", "board", "leverage", "income", "hand", "staged", "structures", "portfolio")
+HAND_SHARE = 0.5
+"""A card in hand is worth this share of what playing it does: the search plays it when that is worth more."""
+MONOPOLY = 20
+DECIDED = 1e6
+"""A game decided inside a leaf's own copy (the opponent's blocks or answer ended it): far beyond any evaluation,
+short of the planner's WIN for a line whose own position is over."""
+
+
+@dataclass(frozen=True)
+class Side:
+    capital: int
+    traders: tuple[C.Unit, ...]
+    untapped: tuple[C.Unit, ...]
+    alpha: frozenset[str]
+    leverage: int
+    liquidity_max: int
+    hand: tuple[str, ...]  # names, the seat's own; the opponent's is its count alone (``hand_count``)
+    hand_count: int
+    staged: Optional[str]  # the seat's own staged Order's name; the opponent's only as "staged"
+    structures: int
+    portfolio: int
+    liquidity: int
+
+
+@dataclass(frozen=True)
+class Snap:
+    me: Side
+    them: Side
+
+
+def _side(game: Any, seat: str, viewer: str) -> Side:
+    from src.cards.finance.fina.rules import has_alpha_strike
+
+    state = game.state
+    board = state.zones["battlefield"].objects
+    traders, untapped, alpha = [], [], set()
+    leverage = portfolio = 0
+    for oid in board:
+        obj = state.objects[oid]
+        if obj.controller != seat:
+            continue
+        portfolio += int(obj.state.counters.get("portfolio_value", 0) or 0)
+        if CardType.FIN_TRADER not in obj.characteristics.types:
+            continue
+        unit = C.Unit(oid, obj.name, int(get_power(obj, state) or 0), int(get_toughness(obj, state) or 0),
+                      int(obj.state.damage or 0), 0, False, 0)
+        traders.append(unit)
+        if not obj.state.tapped:
+            untapped.append(unit)
+        if has_alpha_strike(obj, state):
+            alpha.add(oid)
+        leverage += int(obj.state.counters.get("leverage", 0) or 0)
+    player = state.players[seat]
+    hand = state.zones[f"hand_{seat}"].objects
+    staged = finance.get_dark_pool(state)
+    staged_name = None
+    if staged is not None and state.objects[staged].controller == seat:
+        staged_name = state.objects[staged].name if seat == viewer else "staged"
+    desk = len(finance.get_deriv_desk(state, seat))
+    return Side(player.life, tuple(traders), tuple(untapped), frozenset(alpha), leverage, player.mana_crystals,
+                tuple(state.objects[o].name for o in hand) if seat == viewer else (), len(hand), staged_name,
+                finance.get_structure_count(state, seat) + desk, portfolio, player.mana_crystals_available)
+
+
+def snap_of(game: Any, seat: str) -> Snap:
+    them = next(pid for pid in game.state.players if pid != seat)
+    return Snap(_side(game, seat, seat), _side(game, them, seat))
+
+
+# ---------------------------------------------------------------------------
+# Card values, from the effect table
+# ---------------------------------------------------------------------------
+
+@lru_cache(maxsize=1)
+def _table() -> dict[str, Any]:
+    return E.load()
+
+
+def _effect_value(effect: dict[str, float]) -> float:
+    return (effect["capital"] - effect["capital_opp"] + 0.5 * effect["liquidity"] + 1.5 * effect["cards"]
+            + effect["power"] + 0.5 * effect["toughness"] + effect["traders"]
+            - effect["power_opp"] - 0.5 * effect["toughness_opp"] - effect["traders_opp"]
+            - 0.5 * effect["leverage"] + 0.5 * effect["leverage_opp"] + 0.25 * effect["portfolio"]
+            + 0.5 * effect["structures"] + 0.5 * effect["derivatives"] + 1.5 * effect["staged"])
+
+
+@lru_cache(maxsize=None)
+def card_value(name: str) -> float:
+    """What playing ``name`` does, in Capital: the mean over the probe boards of its measured effect."""
+    entry = _table().get(name)
+    if entry is None:
+        return 1.0
+    boards = [b for b in entry["boards"].values() if b is not None]
+    return sum(_effect_value(b) for b in boards) / len(boards) if boards else 0.0
+
+
+@lru_cache(maxsize=1)
+def mean_card_value() -> float:
+    values = [card_value(name) for name in _table()]
+    return sum(values) / len(values)
+
+
+@lru_cache(maxsize=1)
+def mean_order_value() -> float:
+    from src.cards.finance import FINANCE_CARDS
+
+    values = [card_value(n) for n in _table() if getattr(FINANCE_CARDS.get(n), "_dark_pool", False)]
+    return sum(values) / len(values)
+
+
+# ---------------------------------------------------------------------------
+# Features
+# ---------------------------------------------------------------------------
+
+def utility(capital: int) -> float:
+    return 12.0 * math.log1p(max(0, capital) / 6.0)
+
+
+def _through(attackers: tuple[C.Unit, ...], blockers: int) -> int:
+    powers = sorted((u.power for u in attackers if u.power > 0), reverse=True)
+    return sum(powers[blockers:])
+
+
+def _turns_to_kill(capital: int, damage: int) -> float:
+    return max(1.0, capital / damage) if damage > 0 else 50.0
+
+
+def feature_values(s: Snap) -> dict[str, float]:
+    me, them = s.me, s.them
+    mine_per_turn = _through(me.traders, len(them.traders)) + them.leverage
+    theirs_per_turn = _through(them.traders, len(me.traders)) + me.leverage
+    def portfolio(n: int) -> float:
+        return (min(n, MONOPOLY) / MONOPOLY) ** 2
+    return {
+        "capital": utility(me.capital) - utility(them.capital),
+        "clock": 10.0 / _turns_to_kill(them.capital, mine_per_turn) - 10.0 / _turns_to_kill(me.capital, theirs_per_turn),
+        "board": sum(C.trader_value(u.power, u.toughness, u.damage) for u in me.traders)
+        - sum(C.trader_value(u.power, u.toughness, u.damage) for u in them.traders),
+        "leverage": float(them.leverage - me.leverage),
+        "income": float(me.liquidity_max - them.liquidity_max),
+        "hand": HAND_SHARE * (sum(max(0.5, card_value(n)) for n in me.hand) - them.hand_count * mean_card_value()),
+        "staged": (card_value(me.staged) if me.staged else 0.0) - (mean_order_value() if them.staged else 0.0),
+        "structures": float(me.structures - them.structures),
+        "portfolio": portfolio(me.portfolio) - portfolio(them.portfolio),
+    }
+
+
+def _feature(name: str):
+    return lambda game, seat: feature_values(snap_of(game, seat))[name]
+
+
+class Evaluation:
+    """The static evaluation (a ``LinearEval`` over ``FEATURE_NAMES``), its threat and its leaf."""
+
+    def __init__(self, weights: dict[str, float]):
+        self.linear = LinearEval({name: _feature(name) for name in FEATURE_NAMES}, weights)
+
+    @classmethod
+    def load(cls, plan: str = "default") -> Evaluation:
+        data = json.loads(WEIGHTS.read_text())
+        return cls(data["weights"][plan])
+
+    def static(self, game: Any, seat: str) -> float:
+        values = feature_values(snap_of(game, seat))
+        return sum(self.linear.weights[name] * values[name] for name in FEATURE_NAMES)
+
+    def threat(self, game: Any, seat: str) -> float:
+        return threat(game, seat)
+
+    def leaf(self, game: Any, seat: str, port: Any) -> float:
+        d = port.decision(game)
+        if d is not None and d.seat != seat:
+            if d.kind == "block":
+                copy = fork_world(game)
+                if not port.apply(copy, block_answer(copy, d.seat)).ok:
+                    raise RuntimeError("the combat model's blocks were refused")
+                return self._settled(copy, seat, port)
+            if d.kind == "respond":
+                answers = [a for a in port.legal(game, d) if a.disabled_reason is None]
+                if any(a.kind != "pass" for a in answers):
+                    scores = []
+                    for answer in answers:
+                        copy = fork_world(game)
+                        port.apply(copy, answer)
+                        scores.append(self._settled(copy, seat, port))
+                    return min(scores)
+        return self.static(game, seat) - self.threat(game, seat)
+
+    def _settled(self, game: Any, seat: str, port: Any) -> float:
+        outcome = port.outcome(game)
+        if outcome is not None:
+            return 0.0 if outcome.winner is None else (DECIDED if outcome.winner == seat else -DECIDED)
+        return self.static(game, seat) - self.threat(game, seat)
+
+
+def block_answer(game: Any, defender: str) -> Action:
+    """The combat model's best blocks for ``defender`` at its block decision, as the port's action."""
+    from src.ai.finance.port import action_of
+
+    tm = game.turn_manager
+    snap = C.snapshot_of(game, tm.fin_turn_state.active_player_id)
+    blocks = C.best_blocks(snap, tuple(u.id for u in snap.attackers))
+    return action_of(game, C.block_action(game, defender, snap, blocks))
+
+
+# ---------------------------------------------------------------------------
+# The threat
+# ---------------------------------------------------------------------------
+
+def _burn(game: Any, seat: str) -> int:
+    """The Capital the opponent's hand (in this world) can take from ``seat`` next turn: its cards' measured
+    Capital damage, cheapest first, within its next turn's Liquidity."""
+    state = game.state
+    them = next(pid for pid in state.players if pid != seat)
+    budget = min(finance.LIQUIDITY_MAX, state.players[them].mana_crystals + 1)
+    burns = []
+    for oid in state.zones[f"hand_{them}"].objects:
+        entry = _table().get(state.objects[oid].name)
+        if entry is None:
+            continue
+        hit = max((-(b["capital_opp"]) for b in entry["boards"].values() if b), default=0)
+        if hit > 0:
+            burns.append((game.turn_manager._price(them, state.objects[oid]), hit))
+    total = 0
+    for cost, hit in sorted(burns):
+        if cost <= budget:
+            budget -= cost
+            total += hit
+    return int(total)
+
+
+def threat(game: Any, seat: str) -> float:
+    """The Capital ``seat`` would lose to the opponent's best next attack and burn, at ``seat``'s price
+    (``combat.capital_cost``), and the Traders it would lose there."""
+    s = snap_of(game, seat)
+    me, them = s.me, s.them
+    attackers = tuple(C.Unit(u.id, u.name, u.power, u.toughness, u.damage, 0, False,
+                             u.power + (3 if u.id in them.alpha else 0)) for u in them.traders)
+    if not attackers:
+        burn = _burn(game, seat)
+        return C.capital_cost(me.capital, burn, burn + me.leverage) if burn else 0.0
+    danger = sum(max(0, u.power) for u in them.traders) + me.leverage
+    snap = C.Snapshot(attackers, (), me.untapped, (), (), me.capital, them.capital, danger, 0, False)
+    best, _score = C.rank_attacks(snap)[0]
+    out = C.resolve(snap, best, C.best_blocks(snap, best) if best else ())
+    lost = -C._value_change(snap.blockers, out)
+    burn = _burn(game, seat)
+    return C.capital_cost(me.capital, out.through + burn, danger) + lost
+
+
+# ---------------------------------------------------------------------------
+# The prior
+# ---------------------------------------------------------------------------
+
+def prior(game: Any, seat: str, action: Action) -> float:
+    """Children in the order a strong player tries them (``finance.md`` §2), with no copy: removal while the
+    opponent has a Trader; bodies, the ones without Arbitrage first; other permanents; Orders and Strategies
+    that do something now; Dark Pool Orders (staged last); activations; ending last. A card's measured
+    ``card_value`` breaks ties within a group."""
+    from src.cards.finance import FINANCE_CARDS
+
+    if action.kind == "end":
+        return -100.0
+    if action.kind not in ("play", "respond") or action.source is None:
+        return 0.0
+    obj = game.state.objects.get(action.source)
+    if obj is None:
+        return 0.0
+    cd = FINANCE_CARDS.get(obj.name, obj.card_def)
+    value = card_value(obj.name)
+    types = obj.characteristics.types
+    entry = _table().get(obj.name, {}).get("boards", {})
+    removal = any(b and b["traders_opp"] < 0 for b in entry.values())
+    if removal:
+        return 60.0 + value
+    if CardType.FIN_TRADER in types:
+        arbitrage = "Arbitrage" in (cd.text or "")
+        return (40.0 if arbitrage else 50.0) + value
+    if getattr(cd, "_dark_pool", False):
+        return 5.0 + value
+    if types & {CardType.FIN_ASSET, CardType.FIN_STRUCTURE, CardType.FIN_DERIVATIVE}:
+        return 30.0 + value
+    return 20.0 + value

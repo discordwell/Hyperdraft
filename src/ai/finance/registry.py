@@ -67,9 +67,16 @@ def _legacy(tier: str):
     return lambda seed, deck: FinanceAIAdapter(tier, rng=bot_rng(seed))
 
 
+def _planner(tier: str):
+    from src.ai.finance.bot import Bot
+
+    return lambda seed, deck: lambda seat: Bot(seat, tier, bot_rng(seed))
+
+
 BOTS = {
     "random": lambda seed, deck: lambda seat: RandomLegal(seat, bot_rng(seed)),
     "legacy": _legacy("hard"), "legacy-medium": _legacy("medium"), "legacy-easy": _legacy("easy"),
+    "regular": _planner("regular"), "hard": _planner("hard"),
 }
 
 
