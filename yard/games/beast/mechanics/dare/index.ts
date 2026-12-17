@@ -299,9 +299,11 @@ export type DareView = {
   /**
    * Where a forfeit booked now lands, as the door at this turn's end leaves the room (T5 r8, looker-screen S3: a dare lost
    * in the middle of a turn said it lands next turn, though the turn's end cleared the room): `turn` at the next turn's
-   * start; `fight` owed at the next fight, the room cleared; `now` as the run's last fight closes.
+   * start; `fight` owed at the next fight, the room cleared; `now` as the run's last fight closes. `heldFight` and
+   * `heldNow`: a short cage whose held door would clear the room, so the forfeit lands next turn if the cage bursts, and
+   * as `fight` or `now` if he holds the door.
    */
-  readonly lands?: "turn" | "fight" | "now";
+  readonly lands?: "turn" | "fight" | "now" | "heldFight" | "heldNow";
 };
 
 /**
@@ -322,11 +324,17 @@ function dareEnd(es: EncSim, bet: number): DareEnd {
   return f.heads >= bet ? "held" : "either";
 }
 
-/** Where a forfeit booked now lands: the door at this turn's end clears the room when it shuts on every thing on the board. */
-function landsNow(es: EncSim): "turn" | "fight" | "now" {
+/**
+ * Where a forfeit booked now lands: the door at this turn's end clears the room when it shuts on every thing on the
+ * board. A short cage ends two ways, so where its held door would clear the room the forfeit lands by the end he takes
+ * (A1, unit examples-dare's finding: it said "next turn" where the hold made it owed at the next fight).
+ */
+function landsNow(es: EncSim): NonNullable<DareView["lands"]> {
   const f = endForecast(es);
-  const clears = f !== null && f.press === "shut" && f.heads > 0 && f.heads >= es.enc.enemies.length;
-  return !clears ? "turn" : lastFight(es) ? "now" : "fight";
+  if (f === null || f.heads === 0 || f.heads < es.enc.enemies.length) return "turn";
+  const last = lastFight(es);
+  if (f.press === "shut") return last ? "now" : "fight";
+  return f.hold === null ? "turn" : last ? "heldNow" : "heldFight";
 }
 
 const END_SAID: Readonly<Record<Exclude<DareEnd, null>, string>> = {
@@ -342,6 +350,8 @@ const LANDS_SAID: Readonly<Record<NonNullable<DareView["lands"]>, string>> = {
   turn: "lands at the start of next turn",
   fight: "is owed at the next fight, for the door at this turn's end clears the room",
   now: "lands as the fight closes, for the door at this turn's end clears the last room",
+  heldFight: "lands at the start of next turn if the cage bursts, and is owed at the next fight if you hold the door, which clears the room",
+  heldNow: "lands at the start of next turn if the cage bursts, and as the fight closes if you hold the door, which clears the last room",
 };
 
 /** The text game's lines for the dare's view. */

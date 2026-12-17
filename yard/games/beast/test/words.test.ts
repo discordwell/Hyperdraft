@@ -207,7 +207,7 @@ describe("the rules, one an entry, as section 2 says them", () => {
     expect(text("cage.short")).toContain("at half its nerve");
     expect(text("cage.big-noise")).toContain(`Loud ${CAGE_TUNING.bigLoud} or more`);
     expect(text("cage.cornered")).toContain("half again as hard");
-    expect(text("cage.hand")).toContain("the last Put Up Bars, Duck or Hello, Everybody!");
+    expect(text("cage.kept")).toContain("the last Put Up Bars, Duck or Hello, Everybody!");
     expect(text("cage.door")).toContain("The cell takes every bar");
   });
 });
@@ -393,7 +393,7 @@ describe("the text game's lines for the view", () => {
     const lines = cageNarrate(view({ bars: 4, push: 7, door: { heads: 1, short: 3, press: "burst", hold: 6, holdOff: null, takes: 0 }, things: [moth] }) as never, { ...CHASSIS_WORDS, health: "nerve" });
     expect(lines).toEqual([
       "Cage: Hall Moth 1, pushing 7 against 4 bars: 3 short.",
-      "  End of turn: hold the door (take 6), or the cage bursts: 1 gets out at half its nerve, Cornered, and every bar goes.",
+      "  End of turn: hold the door (take 6), and the cell takes every bar, or the cage bursts: 1 gets out at half its nerve, Cornered, and every bar goes.",
       "  Hall Moth 1 (class Safe): Fright 11 of nerve 8, panic 3; in the cage, pushing 7.",
     ]);
     // T5 r7, looker-first-timer F5: a hold its price would end the run is not offered, and the line says why.

@@ -294,9 +294,19 @@ const t0 = CAGE_TUNING;
 /** One rule an entry, as section 2 says it (13.1 `rules`), at the cage's draft numbers. */
 export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.nerve", text: "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts." },
-  { id: "cage.push", text: "Once in the cage, a thing pushes the bars with its push. Its class sets it: Safe things push least and Keter things most." },
+  // Each thing's push is its own (`ThingData.push`): Drain Hands (Euclid) push as hard as a Hall Moth (Safe).
+  { id: "cage.push", text: "Once in the cage, a thing pushes the bars with its own push, shown on it. Keter things push hardest." },
   { id: "cage.panic", text: "Fright past a thing's nerve is panic. In the cage every point of it pushes the bars one harder. Calming the cage takes it off." },
-  { id: "cage.hand", text: "You draw five cards a turn. There is no energy: every card is free, and no card is played twice in a turn. Nan never takes the last Put Up Bars, Duck or Hello, Everybody! out of your deck." },
+  { id: "cage.hand", text: "You draw five cards a turn. There is no energy: every card is free, and no card is played twice in a turn." },
+  // Promise 14 (core `kept`, run/fence.ts `removable`), said as Nan's page says why (content/index.ts `keptWhy`).
+  { id: "cage.kept", text: "Nan never takes the last Put Up Bars, Duck or Hello, Everybody! out of your deck: every cage needs bars, a calm and a noise." },
+  // Promise 13: index.ts `openingBlock`, under the tuning's switch.
+  {
+    id: "cage.first-hand",
+    text: t0.firstHandBlock ? "The first hand of a fight holds a quiet Block card when your deck has one." : "The first hand of a fight is drawn as your deck was shuffled.",
+  },
+  // Promise 12's put-back (core `topdeck`) and L26's stacking: a card's draw takes from below it (port.ts `drawBelowPutBack`).
+  { id: "cage.put-back", text: "A card you put back goes on top of your draw pile. A card that draws takes from below it while it can, so it waits for your next hand. Put back another, and it goes on top of the first." },
   { id: "cage.loud", text: "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too. A quiet card frightens nothing." },
   { id: "cage.run-in", text: "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. No card can aim at a thing in the cage." },
   { id: "cage.door", text: "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight. The cell takes every bar, and a new cage stands. An empty cage keeps its bars." },
@@ -306,9 +316,13 @@ export const CAGE_RULES: readonly MechRule[] = [
   },
   { id: "cage.cornered", text: `A Cornered thing hits ${t0.cornerBps === 5000 ? "half again" : `${t0.cornerBps / 100}% more`} as hard for each time it got out of the cage, until it is caged.` },
   { id: "cage.their-turn", text: "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move." },
+  // Promise 9's boss that counts (rules.ts `turnStartRules`, LN249): the count is the status Counted (content/statuses.ts).
+  { id: "cage.count", text: "A thing that counts raises its count after each of its moves, a move a prize takes too. Each of its hits lands harder by its count, which never comes down." },
   { id: "cage.hype", text: "Hype is yours. It never falls but by a card that spends it, and only the cards that name it read it." },
   { id: "cage.big-noise", text: `The big noise is the Loud of every card of Loud ${t0.bigLoud} or more played this turn, as it landed. It is gone when the turn ends.` },
   { id: "cage.hider", text: "A hider's intent shows from the moment a card is aimed at it. A card's Loud alone does not find it." },
+  // Promise 18 (13.5, G2: no card is refused by its target; index.ts `canPlay`, rules.ts `pickLock`, `pickRunner`).
+  { id: "cage.picks", text: "A card you aim can go on any loose thing. A card that says which thing it takes picks that thing itself, and it cannot be played while no thing fits." },
   { id: "cage.win", text: "The fight is won when the last thing is shut in. As it closes, each cell pays prize money by the square of its head count." },
 ];
 
@@ -770,7 +784,9 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
     const off = v.door.holdOff === null ? "" : `; holding the door would cost ${v.door.holdOff}, the last of your health`;
     // Spare Key named where it sets the price (T5 r9, looker-screen S5).
     const key = v.spareKey === null ? "" : `, ${v.spareKey} a bar under Spare Key`;
-    lines.push(`  End of turn: ${v.door.hold === null ? burst : `hold the door (take ${v.door.hold}${key}), or ${burst}`}${off}.`);
+    // A held door shuts with the bars short, so its cell takes every bar (rules.ts `short`, `door`), said as a burst's is.
+    const held = `hold the door (take ${v.door.hold}${key})${v.bars === 0 ? "" : ", and the cell takes every bar"}`;
+    lines.push(`  End of turn: ${v.door.hold === null ? burst : `${held}, or ${burst}`}${off}.`);
   }
   if (v.hype !== null) lines.push(`  Hype: ${v.hype}.`);
   // What makes it, said beside it (T5 r9, looker-first-timer F3; LN172).

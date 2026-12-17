@@ -61,6 +61,27 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
 }
 
 /**
+ * A card's draw (cage.put-back; L26, beast A1 2026-12-17): it takes the cards below the ones put back on top of the draw
+ * pile (core's `window`, which only `topdeck` fills in this game) first, the discard shuffled in beneath them when nothing
+ * else is left, and takes the cards put back only when nothing is below them. So a card put back waits for the next hand,
+ * and a second card put back goes on top of the first. Before, the second Read Me the Rules drew the card the first put
+ * back, so putting back twice undid the first put-back (the reordering L26 asks never to be).
+ */
+export function drawBelowPutBack(es: EncSim, n: number): number {
+  const piles = es.enc.piles;
+  const putBack = piles.window.splice(0);
+  let got = 0;
+  try {
+    got = drawCards(es, n);
+  } finally {
+    // Anything put back during the draw (none of this game's cards does) is newer, so it stays above.
+    piles.window.push(...putBack);
+  }
+  if (got >= n || putBack.length === 0 || es.enc.outcome !== null || piles.hand.length >= es.game.content.economy.handCap) return got;
+  return got + drawCards(es, n - got);
+}
+
+/**
  * The real port, for one card (the source of its Fright, LN115: core's `loseHp` names it, so the strength measure and
  * the balance page credit the card and not Bleeding) or for none (the turn's end and start, an enemy's word). Its
  * events are the cage's (`emitMech`), about the thing they name and the card where there is one, worded by the cage's
@@ -102,7 +123,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     count: (uid, n) => {
       if (n > 0 && find(uid) !== undefined) changeStacks(es, enemyUnit(uid), COUNTED, n);
     },
-    draw: (n) => (n > 0 ? drawCards(es, n) : 0),
+    draw: (n) => (n > 0 ? drawBelowPutBack(es, n) : 0),
     block: (n) => addBlock(es, PLAYER, n),
     hurt: (n) => {
       if (n > 0) loseHp(es, PLAYER, n);
