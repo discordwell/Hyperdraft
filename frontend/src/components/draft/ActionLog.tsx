@@ -14,6 +14,10 @@
  *
  * At rest the log shows at most its last `LOG_LINES_AT_REST` revealed lines (PLAN §3.2 rule 7);
  * older lines are not in the DOM.
+ *
+ * The log paints its own ground, so it reads on a light board and a dark one alike: every colour it
+ * draws, the ground included, is an inline style from `LOG_COLORS`, and a board's own background or
+ * text class on it does not show.
  */
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -71,6 +75,20 @@ export interface ActionLogProps {
   icons?: Readonly<Record<string, ReactNode>>;
   className?: string;
 }
+
+/**
+ * The log's ground and the colours of its text, each at least 4.5:1 against the ground (WCAG AA):
+ * the section's text, a line of the viewer, of the other seat and of neither, and the Log and Skip
+ * buttons. The ground is the kit's gray-900, which the inspector and the tooltips use.
+ */
+export const LOG_COLORS = {
+  ground: '#111827',
+  text: '#e5e7eb',
+  you: '#bae6fd',
+  other: '#fef3c7',
+  none: '#9ca3af',
+  control: '#d1d5db',
+} as const;
 
 /** The most lines the log shows: the last ones revealed. */
 export const LOG_LINES_AT_REST = 6;
@@ -158,13 +176,17 @@ export function ActionLog({ entries, viewer, stepMs = 400, onStep, icons, classN
   const iconMap: Readonly<Record<string, ReactNode>> = { ...LOG_ICONS, ...icons };
 
   return (
-    <section className={`flex min-h-0 flex-col text-sm text-gray-200 ${className}`}>
+    <section
+      className={`flex min-h-0 flex-col text-sm ${className}`}
+      style={{ background: LOG_COLORS.ground, color: LOG_COLORS.text }}
+    >
       <div className="flex items-center justify-between gap-2 px-2 py-1">
         <button
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
-          className="font-semibold text-gray-300 hover:text-white"
+          className="font-semibold hover:underline"
+          style={{ color: LOG_COLORS.control }}
         >
           Log
         </button>
@@ -172,7 +194,8 @@ export function ActionLog({ entries, viewer, stepMs = 400, onStep, icons, classN
           <button
             type="button"
             onClick={() => setLog((l) => ({ ...l, hidden: 0 }))}
-            className="rounded px-2 py-0.5 text-xs text-gray-300 ring-1 ring-gray-600 hover:bg-gray-700"
+            className="rounded px-2 py-0.5 text-xs ring-1 ring-gray-600 hover:bg-gray-700"
+            style={{ color: LOG_COLORS.control }}
           >
             Skip
           </button>
@@ -189,7 +212,8 @@ export function ActionLog({ entries, viewer, stepMs = 400, onStep, icons, classN
                 data-log-line=""
                 data-seat={seat}
                 data-card-ids={entry.card_ids?.length ? entry.card_ids.join(' ') : undefined}
-                className={`flex items-baseline gap-2 py-0.5 ${seat === 'you' ? 'text-sky-200' : seat === 'other' ? 'text-amber-100' : 'text-gray-400'}`}
+                className="flex items-baseline gap-2 py-0.5"
+                style={{ color: LOG_COLORS[seat] }}
               >
                 {glyph != null && entry.icon && (
                   <span role="img" aria-label={iconName(entry.icon)} title={iconName(entry.icon)} className="w-5 shrink-0 text-center">
