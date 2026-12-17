@@ -375,7 +375,7 @@
       "round": 2,
       "part": 0,
       "role": "fix",
-      "why": "the gate failed: page.every-card-renders (fail: threw: Failed to load url ../../../../art-runs/yard-delve/final/voxel/manifest.json (resolved id: ../../../../art-runs/yard-delve/final/voxel/manifest.json) in /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay/yard/games/delve/client/table.tsx. Does the file exist?); page.says-true (fail: threw: Failed to load url ../../../../art-runs/yard-delve/final/voxel/manifest.json (resolved id: ../../../../art-runs/yard-delve/final/voxel/manifest.json) in /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-trunk-lanes/gameplay/yard/games/delve/client/table.tsx. Does the file exist?)",
+      "why": "the gate failed: page.every-card-renders (fail: threw: Failed to load url ../../../../art-runs/yard-delve/final/voxel/manifest.json (resolved id: ../../../../art-runs/yard-delve/final/voxel/manifest.json) in lane:yard/games/delve/client/table.tsx. Does the file exist?); page.says-true (fail: threw: Failed to load url ../../../../art-runs/yard-delve/final/voxel/manifest.json (resolved id: ../../../../art-runs/yard-delve/final/voxel/manifest.json) in lane:yard/games/delve/client/table.tsx. Does the file exist?)",
       "work": [
         "build"
       ],
@@ -465,7 +465,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": "a stuck measure: its gate's measure stopped on a chunk far past its fellows",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1308,9 +1308,24 @@
   },
   "goLine": null,
   "steps": {},
-  "halt": null,
-  "messages": [],
-  "outbox": [],
+  "halt": {
+    "reason": "machine",
+    "stage": "A3",
+    "round": 1,
+    "message": "The run of delve holds A3 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at A3 round 1. Its gate's measures stopped on a chunk far past its fellows, so no check reads them: sim:cause: 14 of 16 chunks done; STOPPED (lab.chunk-stuck): chunk cause 12 (cause, seeds 1000213 to 1000241) ran 2.1 h, past the hard bound of 115 min. It plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/player-cause.chunks/mxql6yat-49t6fi.json No fix round is opened, since the work was not at fault. Once the measure is mended, the session reads the gate again: `pnpm yard advance --game delve --regate A3 --why \"<what mended the measure>\"`.",
+    "at": "2026-12-17T02:14:16.765Z",
+    "alone": true
+  },
+  "messages": [
+    "halt|machine|A3|r1|2026-12-17T02:14:16.765Z"
+  ],
+  "outbox": [
+    {
+      "key": "halt|machine|A3|r1|2026-12-17T02:14:16.765Z",
+      "message": "The run of delve holds A3 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at A3 round 1. Its gate's measures stopped on a chunk far past its fellows, so no check reads them: sim:cause: 14 of 16 chunks done; STOPPED (lab.chunk-stuck): chunk cause 12 (cause, seeds 1000213 to 1000241) ran 2.1 h, past the hard bound of 115 min. It plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/player-cause.chunks/mxql6yat-49t6fi.json No fix round is opened, since the work was not at fault. Once the measure is mended, the session reads the gate again: `pnpm yard advance --game delve --regate A3 --why \"<what mended the measure>\"`.",
+      "at": "2026-12-17T02:14:16.765Z"
+    }
+  ],
   "finished": null,
   "sentBack": null
 }
