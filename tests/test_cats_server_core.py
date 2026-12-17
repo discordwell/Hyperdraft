@@ -17,6 +17,7 @@ import pytest
 from fastapi import BackgroundTasks
 
 import src.engine.cats_core as C
+import src.server.modes.cats as cats_mode
 from src.cards.cats.CATS.decks import CATS_DECKS
 from src.server.models import CreateMatchRequest, PlayerActionRequest
 from src.server.modes.base import fits_log_line
@@ -49,17 +50,16 @@ def recorded(monkeypatch):
 
     async def play(seed: int, deck0: str, deck1: str):
         steps: list = []  # (state before, step, log length before its lines)
-        real = C.apply
+        real = cats_mode._take
 
-        def apply(state, action):
-            step = real(state, action)
-            if step.ok:
-                steps.append((state, step, len(session._game_log)))
-            return step
+        def take(session, action):  # every taken move goes through _take; a bot's what-ifs call C.apply too
+            before, start = session._cats_state, len(session._game_log)
+            real(session, action)
+            steps.append((before, C.apply(before, action), start))
 
         session, human, bot = await _new_match(seed, deck0, deck1)
         sessions.append(session)
-        monkeypatch.setattr(C, "apply", apply)
+        monkeypatch.setattr(cats_mode, "_take", take)
         views: list = []
 
         def snap():
@@ -74,7 +74,7 @@ def recorded(monkeypatch):
                 break
             snap()
         snap()
-        monkeypatch.setattr(C, "apply", real)
+        monkeypatch.setattr(cats_mode, "_take", real)
         return session, human, bot, views, steps
 
     yield play
@@ -304,9 +304,9 @@ async def test_after_mister_whiskers_wins_the_cards_it_saw_are_sent_face_up_whil
         assert [c["id"] for c in before] == ["hidden-0", "hidden-1", "hidden-2"]
         ok, reason = await session.handle_action(_play(human, "Mister Whiskers", session))
         assert ok, reason
+        state = cats_state(session)
         seen = session.get_client_state(human).cats["opponent"]["hand"]
-        known = {"Tabitha", "The Disputed Slice of Cheese", "Catnip Mouse"}
-        assert [c["name"] for c in seen] == ["Tabitha", "The Disputed Slice of Cheese", "Catnip Mouse"]
+        assert [c["name"] for c in seen] == [state.spec(cid).name for cid in state.seats[1].hand] and len(seen) == 3
         assert all(re.fullmatch(r"s1c\d\d", c["id"]) and "flavor" in c for c in seen)
         peek = next(line for line in session._game_log if line.event_type == "Peeked")
         assert peek.text == "Scripted looked at AI Opponent's hand." and peek.icon == "peek"
@@ -316,11 +316,13 @@ async def test_after_mister_whiskers_wins_the_cards_it_saw_are_sent_face_up_whil
         assert ok, reason
         ok, reason = await session.handle_action(_play(human, "Tabitha", session))
         assert ok, reason
-        # Round 2: the bot Countered with Catnip Mouse, drew a card nobody saw and
-        # Pounced it in round 3. The two cards seen and still held stay face up.
+        # Round 2 is played and the bot has Pounced in round 3. Each card seen that the bot still holds stays
+        # face up; a card it drew since is hidden.
+        state = cats_state(session)
+        hand, known = state.seats[1].hand, state.seats[0].known
         left = session.get_client_state(human).cats["opponent"]["hand"]
-        assert [c["name"] for c in left] == ["Tabitha", "The Disputed Slice of Cheese"]
-        assert not any(c["id"].startswith("hidden-") for c in left) and set(c["name"] for c in left) <= known
+        assert [c["id"] for c in left] == [cid if cid in known else f"hidden-{i}" for i, cid in enumerate(hand)]
+        assert set(known) & set(hand) and {cid for cid in known if cid in hand} <= {c["id"] for c in seen}
     finally:
         await session_manager.remove_session(session.id)
 

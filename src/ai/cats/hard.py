@@ -38,6 +38,13 @@ At a Pounce or a Counter whose hand holds cards of two or more names, while the 
 
 A claim is Regular's claim, and a play with one card is that card.
 
+**The wall ceiling.** Hard measures no time: a measured run (the ladder, the tests) spends steps and worlds only,
+so it replays. Only the server passes a deadline (`SERVER_CEILING_S` after the decision starts, `bot.Bot`'s
+`ceiling`). It is read between worlds, of the search and of the reading of the other seat's plays: past it, a
+reading counts the hands it dealt, and the search decides on the worlds it rolled out, or plays Regular's choice
+with fewer than `min_worlds`. A search's generators are drawn before its first world, so a cut leaves `rng` where
+the whole search would.
+
 Rollouts read the world itself, not a canonical view of it: Regular chooses the same on a world as on the seat's
 canonical view of it (it counts the other seat's hidden cards by name, and a claim reads only the claimer's own
 cards), and a claim's state after it is the one Regular priced, so a rollout reuses it (`plans.claim_values`).
@@ -46,7 +53,9 @@ from __future__ import annotations
 
 import math
 import random
+import time
 from dataclasses import dataclass, field
+from typing import Iterator
 
 from src.ai.cats import plans
 from src.ai.cats.port import PORT, SEATS, canonical, deck_index, redealt
@@ -77,6 +86,12 @@ HARD = Budget(steps=600, min_worlds=4, max_worlds=20, candidates=3)
 
 STEPS_PER_ROUND = 3
 FLOOR = 0.05  # a play no dealt hand explains still counts this much, so one odd play is not proof
+
+# The server's wall ceiling on one Hard decision, in seconds (PLAN §1.4). A guess, five times criterion 5's 50 ms
+# at p95 on the reference machine: Hard's own work reads 40-50 ms of wall time at p95 on this Mac at load 12-17
+# (CATS-7's runs) and 81-90 ms at load 10-15 (its verifier), so 0.25 s binds only on a host several times slower
+# than that, where a person would otherwise wait on the search.
+SERVER_CEILING_S = 0.25
 
 
 @dataclass
@@ -206,18 +221,20 @@ class Hard:
         self.budget = budget
         self.memory = Memory()
 
-    def choose(self, game) -> tuple[str, str]:
+    def choose(self, game, deadline: float | None = None) -> tuple[str, str]:
+        """The seat's choice. `deadline`, a `time.perf_counter()` reading, is the server's wall ceiling; None
+        everywhere else."""
         me = self.me
         view = canonical(game.state, me)
         for play in observe(self.memory, view, me):
             if play.position is not None:
-                self.memory.evidence += self.read(game, play)
-        kind, choice = self._choose(game, view)
+                self.memory.evidence += self.read(game, play, deadline)
+        kind, choice = self._choose(game, view, deadline)
         if view.phase == C.POUNCE:
             after_pounce(self.memory, view, me, choice)
         return kind, choice
 
-    def _choose(self, game, view: C.CatsState) -> tuple[str, str]:
+    def _choose(self, game, view: C.CatsState, deadline: float | None = None) -> tuple[str, str]:
         me = self.me
         if view.phase != C.CLAIM and len(view.seats[me].hand) == 1:
             return C.PLAY, view.seats[me].hand[0]
@@ -227,19 +244,21 @@ class Hard:
         options = self.candidates(view, regular)
         if len(options) == 1:
             return kind, regular
-        return kind, self.search(game, options)
+        return kind, self.search(game, options, deadline)
 
-    def read(self, game, play: _Play) -> float:
+    def read(self, game, play: _Play, deadline: float | None = None) -> float:
         """How much more likely the play is from Regular than from random play: the share of hands dealt now
-        (with the cards it played since put back) whose Regular plays that card, against one card in `held`."""
+        (with the cards it played since put back) whose Regular plays that card, against one card in `held`.
+        Past `deadline`, the share of the hands dealt so far; nothing when none was."""
         other, plays = 1 - self.me, self.memory.plays
         later = [p.card for p in plays[plays.index(play):]]
         name = play.position.spec(play.card).name
-        hits = 0
-        for world in self.worlds(game, self.budget.hands):
+        hits = dealt = 0
+        for world in self._deal(game, self._seeds(self.budget.hands), deadline):
             position = _with_hand(play.position, other, list(world.seats[other].hand) + later)
             hits += name in {position.spec(c).name for c in plans.play_choices(canonical(position, other), other)}
-        return math.log((hits / self.budget.hands + FLOOR) * play.held)
+            dealt += 1
+        return math.log((hits / dealt + FLOOR) * play.held) if dealt else 0.0
 
     def candidates(self, view: C.CatsState, regular: str) -> list[str]:
         """Regular's choice, then the hand's other names by Regular's worth of them (the first card of each name)."""
@@ -250,16 +269,35 @@ class Hard:
 
     def worlds(self, game, n: int) -> list[C.CatsState]:
         """`n` worlds: one from `fork_for_seat`, the others that world dealt again, each generator from `rng`."""
-        me = self.me
-        first = fork_for_seat(game, SEATS[me], PORT, random.Random(self.rng.getrandbits(32))).state
-        return [first] + [redealt(first, me, random.Random(self.rng.getrandbits(32))) for _ in range(n - 1)]
+        return list(self._deal(game, self._seeds(n)))
 
-    def search(self, game, options: list[str]) -> str:
+    def _seeds(self, n: int) -> list[int]:
+        return [self.rng.getrandbits(32) for _ in range(n)]
+
+    def _deal(self, game, seeds: list[int], deadline: float | None = None) -> Iterator[C.CatsState]:
+        """A world per seed, one at a time: the first from `fork_for_seat`, the others that world dealt again.
+        It stops once `deadline` has passed."""
+        me, first = self.me, None
+        for seed in seeds:
+            if deadline is not None and time.perf_counter() >= deadline:
+                return
+            if first is None:
+                first = fork_for_seat(game, SEATS[me], PORT, random.Random(seed)).state
+                yield first
+            else:
+                yield redealt(first, me, random.Random(seed))
+
+    def search(self, game, options: list[str], deadline: float | None = None) -> str:
         """Regular's choice (`options[0]`), unless another option's mean gain over it, world by world, clears 0 by
-        `sure` standard errors; then the one with the largest mean gain."""
+        `sure` standard errors; then the one with the largest mean gain. Past `deadline`, on the worlds rolled out
+        so far, or Regular's choice with fewer than `min_worlds`."""
         me = self.me
-        worlds = self.worlds(game, worlds_for(game.state, len(options), self.budget))
-        values = [[rollout(C.apply(w, C.Action(C.PLAY, me, card=o)).state, me) for w in worlds] for o in options]
+        values: list[list[float]] = [[] for _ in options]
+        for w in self._deal(game, self._seeds(worlds_for(game.state, len(options), self.budget)), deadline):
+            for value, o in zip(values, options):
+                value.append(rollout(C.apply(w, C.Action(C.PLAY, me, card=o)).state, me))
+        if len(values[0]) < self.budget.min_worlds:
+            return options[0]
         best, gain = 0, 0.0
         for i in range(1, len(options)):
             diffs = [a - b for a, b in zip(values[i], values[0])]

@@ -140,7 +140,7 @@ async def _play_game(seed: int, *, empty_bot_library: bool = False, difficulty: 
             "rounds": round_outcomes(session),
             "tricks": [line for line in session._game_log if line.event_type == "TrickResolved"],
             "waiting": "" if session.is_finished else _waiting_on(session.get_client_state(human).cats),
-            "bot_logic": {pid: ai.difficulty for pid, ai in session._cats_ai_adapters.items()},
+            "bot_logic": {pid: bot.difficulty for pid, bot in session._cats_bots.items()},
             "digest": digest(session),
         }
     finally:
