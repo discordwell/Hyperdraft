@@ -6531,5 +6531,20 @@
       "example": "a game's newest playable copy (a stop's, one registered from a commit or a tag, one kept before a send-back) is served by pnpm yard play and named first on STATUS.md with which build it is and how old, whatever the trunk holds (harness/test/stage/ia-play.test.ts)"
     },
     "proposed": []
+  },
+  {
+    "id": "LN412",
+    "date": "2026-12-17",
+    "quote": "I think you should worry less about those sorts of scenarios and making rules about \"oh this name can either be in or not in.\" It really doesn't matter either way.",
+    "rule": "Whether a real name (a site, a product) appears in a game's words does not matter either way, so no stage makes a rule, a finding, a round or an owner's question of a name being in or out (BRIEF 5.48; it loosens LN24 and B5.26-send-up for names in words, and leaves copied pictures and designs where earlier rows put them).",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "brief",
+      "line": "Whether a real name appears in a game's words does not matter either way: open no question, finding, round or gate over a name being in or out, and ask the owner nothing about it.",
+      "observation": "a stop's page asks no question about a name being in or out, and no open item gives a name in a game's words as its fault"
+    },
+    "proposed": []
   }
 ]
