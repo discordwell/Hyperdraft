@@ -82,7 +82,10 @@ Print the inferred game in the discovery block.
 
 ### Engine sanity check
 
-Confirm the engine actually exists. Required files:
+Confirm the engine actually exists. A game with a bot registry
+(`src/ai/<game>/registry.py`) needs that file and `src/cards/<game>/`: its
+bots, decks and harness are the registry's (`BOTS`, `pairings()`, `play`),
+driven through `scripts/ladder.py`. Every other game needs these files:
 
 - `src/cards/<game>/` directory has at least one set module
 - `src/ai/<game>_adapter.py` exists
@@ -111,7 +114,7 @@ Print before starting:
 ═══════════════════════════════════════════════
 game:           <game>
 iterations:     <N>  (clamped: yes|no)
-harness:        scripts/play/<...>.py
+harness:        scripts/play/<...>.py  (a registry game: scripts/ladder.py)
 strategy doc:   docs/strategy/<game>.md  (exists|will create)
 prior punchlist:  docs/games/<game>_polish_punchlist.md  (yes|absent)
 prior drift:    docs/games/<game>_plan_drift.md  (yes|absent)
@@ -315,6 +318,13 @@ Invoke `/build-decks --game <game> --num-decks <polish-num-decks>
 --bias balanced --games 4`. Read `.claude/commands/build-decks.md`
 and follow it.
 
+For a game with a bot registry, `/build-decks` evaluates with the
+ladder's balance mode (its step 2); this iteration's fire census is that
+run's `fire.hard.never_played`, and a winning deck is registered in the
+served deck table its registry's `pairings()` reads, not in
+`<UPPER>_STARTER_DECKS`. A ladder run that exits 1 had an error in a game:
+that is over the error gate's threshold below.
+
 The starters are the benchmark pool. Winners (decks that beat all
 starters, or beat the field on overall winrate) get their JSON spec
 saved at `logs/<game>_decks_polish_iter<iter>.json` for later
@@ -374,7 +384,10 @@ compounds toward the actual strongest play.
 
 Procedure:
 
-1. Check the variant tournament harness:
+1. A game with a bot registry (`src/ai/<game>/registry.py`) has no bias
+   presets and no variant tournament: skip P1.5 with the note
+   `"<game>'s bot is tuned in src/ai/<game>/ and measured with scripts/ladder.py"`.
+   For any other game, check the variant tournament harness:
    - `scripts/play/variant_tournament.py` exists.
    - The engine appears in its `ENGINES` registry.
    - The engine has ≥3 bias presets in `<UPPER>_BIAS_PRESETS`.
@@ -411,6 +424,9 @@ Procedure:
    Continue.
 
 ### P2 — AI tuning via /ultra-loop (single + double)
+
+A game with a bot registry has no bias preset for `/ultra-loop` to patch:
+skip P2 with P1.5's note. For any other game:
 
 Use `<meta-preset>` from P1.5 as the `--ai-bias` in both sub-stages.
 If P1.5 was skipped, drop `--ai-bias` and `/ultra-loop` falls back to
