@@ -21,11 +21,44 @@ early units). Brief: `docs/draft-door/wave-6/HS-9.md`.
 
 ## Commits, in order
 
-RESULT_COMMITS
+- `526608683` step 1: the start and end of a turn are synchronous steps that `run_turn` and `end_turn` call.
+- `48d55d280` step 2: the port and the ladder's deal and loops (`test_port.py`).
+- `8ba966ded` step 3: the chance rule, measured (`chance_census.py`, `test_chance.py`).
+- `7ccaf3acf` step 4: the fork, redeal and replay tests.
+- `883c336b5` step 5: the evaluation, its threat, the engines and the hard-removal hints.
+- `af83a858e` step 6: the bot at Regular and Hard (`test_bot.py`; the new bot in `test_replay.py`).
+- `bb2350e56` step 7: the registry's caps and tests.
+- `72d48dbab` step 8: the bot on every position; the attack-first position added.
+- `bcf527078` step 3 again: the chance rule reads what sets a board card off (after step 9's first reading).
+- `0ddcfbf8c` this report, before the suite run.
+- `a925fd47b` step 1's fix: every step the cut awaited stays awaitable (found by the first suite run).
+- `84e93cae9` this report, the turn steps as kept (the suite's commit).
+- The last commit: this report's suite result (documentation only).
 
 ## Files changed (added / removed lines, cut to head)
 
-RESULT_NUMSTAT
+| File | Added | Removed |
+|---|---|---|
+| `src/engine/hearthstone_turn.py` | 62 | 26 |
+| `src/ai/hearthstone/__init__.py` | 1 | 0 |
+| `src/ai/hearthstone/port.py` | 610 | 0 |
+| `src/ai/hearthstone/features.py` | 408 | 0 |
+| `src/ai/hearthstone/weights.json` | 47 | 0 |
+| `src/ai/hearthstone/hints.json` | 35 | 0 |
+| `src/ai/hearthstone/bot.py` | 186 | 0 |
+| `src/ai/hearthstone/registry.py` | 280 | 0 |
+| `tests/ai/hearthstone/chance_census.py` | 334 | 0 |
+| `tests/ai/hearthstone/puzzles.yaml` | 38 | 0 |
+| `tests/ai/hearthstone/test_port.py` | 258 | 0 |
+| `tests/ai/hearthstone/test_chance.py` | 181 | 0 |
+| `tests/ai/hearthstone/test_fork.py` | 177 | 0 |
+| `tests/ai/hearthstone/test_redeal.py` | 212 | 0 |
+| `tests/ai/hearthstone/test_replay.py` | 80 | 0 |
+| `tests/ai/hearthstone/test_hints.py` | 113 | 0 |
+| `tests/ai/hearthstone/test_bot.py` | 217 | 0 |
+| `tests/ai/hearthstone/test_registry.py` | 69 | 0 |
+| `tests/ai/hearthstone/test_bot_puzzles.py` | 88 | 0 |
+| `docs/draft-door/wave-6/reports/HS-9.md` | this file | |
 
 ## Proofs
 
@@ -65,7 +98,16 @@ Each run from the worktree root with `PYTHONPATH=.`, at `nice -n 10`, on this Ma
    `src/ai/hearthstone` and every new test file: the same 6 F401 findings as at the cut (step 0.5), all in
    `hearthstone_turn.py`'s imports (`new_id`, `TurnState`, `PrioritySystem`, `CombatManager`, `EventPipeline`,
    `Game` at line 576, was 540); none in a new file.
-10. **suite_diff.** RESULT_SUITE
+10. **suite_diff.** On the suite box at `84e93cae9`, exactly as the run's prompt gives it:
+    `SUITE_TOOLS=<scratch>/hd/base6b <scratch>/hd/remote_suite.sh <worktrees>/hd-w6/HS-9 <scratch>/hd/w6/HS-9 after`
+    (`after.head` = `84e93cae922d6b410b28e90bebfc2a88fd70232c`, the box's `wt/after` at the same commit), then
+    `python3 <scratch>/hd/base6b/suite_diff.py <scratch>/hd/base6b/base.xml <scratch>/hd/w6/HS-9/after.xml --direct <scratch>/hd/base6b/base_direct.txt <scratch>/hd/w6/HS-9/after_direct.txt`
+    (no `--deleted`: no test is deleted). The suite: `350 failed, 20276 passed, 223 skipped, 155 xfailed in
+    2997.02s`. suite_diff: `20846 base ids, 21004 after, 158 differences`, every one `NEW ...: passed`: this unit's
+    153 ids and `tests/ai/hearthstone/test_puzzles.py`'s 5 ids of the added position (`test_builds`,
+    `test_citation`, `test_deterministic`, `test_expected_action_is_legal`, `test_avoided_actions_are_real`). No id
+    changed outcome, no direct-run file changed its exit code. No differing id exists at the base, so there was
+    nothing to rerun there.
 
 ## As built
 
@@ -426,7 +468,15 @@ refactor proved by unchanged digests, recording and legacy ladder JSON; everythi
 - **Hard against random-legal** ran 20 pairs, which at 39 pairings reach only Vanilla pairings.
 - **The place rule's saving** is counted on 4 pairs on this Mac, not on the box runs.
 - **Proof 1's pytest** shows the five recording failures the cut has.
-- **suite_diff** RESULT_SUITE_NOTE
+- **suite_diff** ran twice. The first run (at `0ddcfbf8c`) found 5 tests of
+  `tests/test_hearthstone_codex_playtest.py` passing at the base and failing at the head: step 1 had made
+  `_emit_turn_start`, `_emit_turn_end` and `_run_main_phase_start` synchronous, and the codex harness awaits them.
+  `a925fd47b` fixed it; the second run (above) has no changed id. Both runs' local `ssh` sat on a connection after
+  the box had finished (the box showed no process of the run); I stopped that `ssh` by its process id and copied
+  the three files with `rsync`, and wrote `after.head` with the prompt's `git rev-parse HEAD`.
+- **Step 9** ran twice: at `72d48dbab` (`<scratch>/hd/w6/HS-9/box1/`: Hard against legacy 0.802 [0.729, 0.875],
+  against random-legal 1.000, against Regular 0.531 [0.458, 0.604], Riftclash and Stormrift turns 3.46 s at p95),
+  then at `bcf527078` after the chance rule's second measurement (the tables above).
 
 ## Breaks for others
 
@@ -439,4 +489,4 @@ refactor proved by unchanged digests, recording and legacy ladder JSON; everythi
 - `game.py` (no unit this wave): a synchronous `Game.attune_card` would replace the port's `run_sync` of a
   coroutine that awaits nothing; I would have used one.
 - The coordinator: `tests/ai/hearthstone/test_chance.py` takes 101 s on this Mac at `nice -n 10` (the census
-  plays every served card); its time on the box is in the suite run (RESULT_CHANCE_TIME).
+  plays every served card); its time on the box is in the suite run (155 s for `test_the_ports_sets_are_the_measured_ones` in the first box run; under five minutes, so not `slow`).
