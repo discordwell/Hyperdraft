@@ -1703,3 +1703,14 @@
 {"at":"2026-12-17T22:01:38.065Z","key":"result|A2|r1|p1","event":"result","stage":"A2","round":1,"part":1,"work":"solo","result":"results/A2/r1/p1.json"}
 {"at":"2026-12-17T22:01:38.065Z","key":"hours|A2|r1|p1","event":"agent-hours","stage":"A2","round":1,"hours":2.3433116666666667,"from":"the workflow's wall time"}
 {"at":"2026-12-17T22:01:38.065Z","key":"measures|A2|r1|aa0417e7852e|1","event":"gate","stage":"A2","round":1,"pid":47303,"measures":["player-cause"],"asked":"full","then":"its checks run once the job's process is gone"}
+{"at":"2026-12-17T22:09:08.722Z","key":"measured|A2|r1|player-cause","event":"gate","stage":"A2","round":1,"lab":"player-cause","asked":"full","made":"full","remade":1,"stood":0,"said":"its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given","why":"its first full measure"}
+{"at":"2026-12-17T22:09:08.722Z","key":"load|A2|r1","event":"load","stage":"A2","round":1,"load":35.04}
+{"at":"2026-12-17T22:09:08.722Z","key":"cell|A2|r1|content.count-twice","event":"cell","stage":"A2","round":1,"check":"content.count-twice","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-17T22:09:08.722Z","key":"cell|A2|r1|content.counts-explained","event":"cell","stage":"A2","round":1,"check":"content.counts-explained","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-17T22:09:08.722Z","key":"cell|A2|r1|content.player-cause","event":"cell","stage":"A2","round":1,"check":"content.player-cause","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-17T22:09:08.722Z","key":"cell|A2|r1|fights.safe-wait","event":"cell","stage":"A2","round":1,"check":"fights.safe-wait","cls":"band","state":"pass","then":"Recorded."}
+{"at":"2026-12-17T22:09:08.722Z","key":"cell|A2|r1|players.growth-use","event":"cell","stage":"A2","round":1,"check":"players.growth-use","cls":"advisory","state":"untrusted","then":"Listed."}
+{"at":"2026-12-17T22:09:08.722Z","key":"cell|A2|r1|players.pilot","event":"cell","stage":"A2","round":1,"check":"players.pilot","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T22:09:08.722Z","key":"gate|A2|r1","event":"gate","stage":"A2","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/A2.json"}
+{"at":"2026-12-17T22:09:08.722Z","key":"merge|A2|r1","event":"merge","stage":"A2","round":1,"commit":"be1a998f6b9344662c58a531b3dae46cc56dfac0","outcome":"passed"}
+{"at":"2026-12-17T22:09:08.722Z","key":"ready|A3|r1|p0","event":"ready","stage":"A3","round":1,"part":0,"work":"several","role":"first"}

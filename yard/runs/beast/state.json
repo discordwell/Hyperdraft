@@ -767,7 +767,7 @@
       "carried": []
     },
     "A2": {
-      "status": "gating",
+      "status": "done",
       "round": 1,
       "part": 1,
       "role": "first",
@@ -778,13 +778,13 @@
       ],
       "run": "wf_8c81e164-9a6",
       "started": "2026-12-17T19:39:49.598Z",
-      "progress": "2026-12-17T22:01:38.065Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-17T22:09:08.722Z",
+      "merged": "be1a998f6b9344662c58a531b3dae46cc56dfac0",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -795,18 +795,39 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-17T19:39:49.598Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "players.growth-use"
+        ]
+      },
+      "measured": {
+        "full": 1,
+        "reads": [
+          {
+            "round": 1,
+            "asked": "full",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "full",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          }
+        ]
       }
     },
     "A3": {
-      "status": "pending",
+      "status": "ready",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -823,7 +844,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A2",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
