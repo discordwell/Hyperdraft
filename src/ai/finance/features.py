@@ -26,8 +26,8 @@ true states with one view of the seat score alike in one world.
 ``threat`` is the opponent's best next attack (``combat.rank_attacks`` with its Traders all ready and the
 seat's untapped Traders blocking) priced as Capital the seat loses, plus the burn its hand can pay for next
 turn (in the world being scored), so a line that leaves the seat open scores lower. ``leaf`` is what the
-planner scores: at the opponent's ``block``, the worst for the seat of the blocks the port lists (no blocks
-and the combat model's best four), each applied on a copy with the combat resolved; at its ``respond`` with a
+planner scores: at the opponent's ``block``, the worst for the seat of no blocks and the combat model's best
+blocks (``block_replies``), each applied on a copy with the combat resolved; at its ``respond`` with a
 real answer, the worst of its answers, one copy each; anywhere else, the position itself; each as evaluation
 less threat. Every position is read as it will stand when the turn in progress has passed (``snap_of``).
 """
@@ -45,6 +45,7 @@ from src.ai.core.fork import fork_world
 from src.ai.core.port import Action
 from src.ai.finance import combat as C
 from src.ai.finance import effects as E
+from src.engine import finance_actions as A
 from src.engine import finance
 from src.engine.finance_turn import FinancePhase
 from src.engine.queries import get_power, get_toughness
@@ -56,6 +57,8 @@ HAND_SHARE = 0.5
 """A card in hand is worth this share of what playing it does: the search plays it when that is worth more."""
 MONOPOLY = 20
 DECIDED = 1e6
+THREAT_ATTACKS = 32
+"""The most attacks the threat tries one by one (``combat.rank_attacks``): it runs at every leaf."""
 """A game decided inside a leaf's own copy (the opponent's blocks or answer ended it): far beyond any evaluation,
 short of the planner's WIN for a line whose own position is over."""
 
@@ -256,10 +259,10 @@ class Evaluation:
         if d is not None and d.seat != seat:
             if d.kind == "block":
                 scores = []
-                for answer in [a for a in port.legal(game, d) if a.disabled_reason is None]:
+                for answer in block_replies(game, d.seat):
                     copy = fork_world(game)
                     if not port.apply(copy, answer).ok:
-                        raise RuntimeError(f"the opponent's listed block {answer.id} was refused")
+                        raise RuntimeError(f"the opponent's block {answer.id} was refused")
                     scores.append(self._settled(copy, seat, port))
                 return min(scores)
             if d.kind == "respond":
@@ -278,6 +281,16 @@ class Evaluation:
         if outcome is not None:
             return 0.0 if outcome.winner is None else (DECIDED if outcome.winner == seat else -DECIDED)
         return self.static(game, seat) - self.threat(game, seat)
+
+
+def block_replies(game: Any, defender: str) -> list[Action]:
+    """The defender's two replies a line's leaf weighs: no blocks, and the combat model's best blocks (when they
+    are blocks). A racing defender takes the hit to keep its attackers; a careful one blocks."""
+    from src.ai.finance.port import action_of
+
+    best = block_answer(game, defender)
+    none = action_of(game, A.FinAction("block", defender, label="No blocks"))
+    return [none] if best.id == none.id else [none, best]
 
 
 def block_answer(game: Any, defender: str) -> Action:
@@ -328,7 +341,7 @@ def threat_loss(game: Any, seat: str) -> tuple[int, float]:
         return burn, 0.0
     danger = sum(max(0, u.power) for u in them.traders) + me.leverage
     snap = C.Snapshot(attackers, (), me.untapped, (), (), me.capital, them.capital, danger, 0, False)
-    best, _score = C.rank_attacks(snap)[0]
+    best, _score = C.rank_attacks(snap, THREAT_ATTACKS)[0]
     out = C.resolve(snap, best, C.best_blocks(snap, best) if best else ())
     return out.through + burn, C._value_change(snap.attackers, out) - C._value_change(snap.blockers, out)
 

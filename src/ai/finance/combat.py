@@ -18,8 +18,8 @@ an attacker that died in an earlier fight is no longer attacking when a later on
 Arbitrageur's "attacks alone" extra damage (``extra``) counts only the attackers still alive. A defender at
 0 Capital has lost. One blocker blocks one attacker. Alpha Strike's bonus holds only for a lone attacker
 (``rules.alpha_strike_bonus``, revoked on a second attacker): before the attack is declared, a Unit's
-``lone_power`` is its power if it attacks alone (read on a fork, so the card's own bonus and Direct Market
-Access are in it); once declared, its ``power`` already holds it. Momentum Ignition's forced attackers join
+``lone_power`` is its power if it attacks alone (its bonus read once per card name on a fork, so the card's own
+bonus and Direct Market Access are in it); once declared, its ``power`` already holds it. Momentum Ignition's forced attackers join
 every attack (``FinanceTurnManager._attack``). The model does not see attack, block, damage or death triggers
 other than these, nor a toughness that changes as a lord dies mid-combat; the differential's pool leaves out
 the served Traders whose combat shows one (none today).
@@ -57,7 +57,8 @@ from __future__ import annotations
 
 import itertools
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any, Optional
 
 from src.engine import finance_actions as A
@@ -173,19 +174,30 @@ def _unit(state: Any, oid: str, lone_power: Optional[int] = None) -> Unit:
                 _text_number(_EXTRA, obj))
 
 
+_LONE_BONUS: dict[tuple[str, bool], int] = {}
+
+
 def _lone_power(game: Any, seat: str, oid: str) -> int:
-    """``oid``'s power once it attacks alone, read on a fork: its Alpha Strike bonus and any pump its attack
-    gives itself."""
+    """``oid``'s power once it attacks alone: its power and the bonus its attack gives it alone, read once per
+    card name (with and without a Direct Market Access of its seat's, which raises a +3 to +4) on a fork, where it
+    attacks alone, and kept for the process: the bonus is the card's own attack trigger."""
     from src.ai.core.fork import fork
 
-    copy = fork(game)
-    run_sync(copy.turn_manager.finance_combat_manager.declare_attackers(seat, [oid]))
-    return int(get_power(copy.state.objects[oid], copy.state) or 0)
+    state = game.state
+    obj = state.objects[oid]
+    dma = any(getattr(state.objects[o].card_def, "_raises_alpha_strike_bonus", False)
+              and state.objects[o].controller == seat for o in state.zones["battlefield"].objects)
+    key = (obj.name, dma)
+    if key not in _LONE_BONUS:
+        copy = fork(game)
+        run_sync(copy.turn_manager.finance_combat_manager.declare_attackers(seat, [oid]))
+        _LONE_BONUS[key] = int(get_power(copy.state.objects[oid], copy.state) or 0) - int(get_power(obj, state) or 0)
+    return int(get_power(obj, state) or 0) + _LONE_BONUS[key]
 
 
 def snapshot_of(game: Any, attacking_seat: str) -> Snapshot:
     """The combat ``attacking_seat`` declares now (at its attack decision) or has declared (at the defender's
-    block decision). Before the declaration, each ready Trader with Alpha Strike has its lone power read on a
+    block decision). Before the declaration, each ready Trader with Alpha Strike has its lone power (``_lone_power``) on a
     fork."""
     from src.cards.finance.fina.rules import has_alpha_strike
 
@@ -322,14 +334,33 @@ def block_score(snap: Snapshot, attack: tuple[str, ...], blocks: Blocks) -> floa
 def _fight(snap: Snapshot, attacker: Unit, blocker: Unit, attacking: int) -> tuple[float, int, bool]:
     """One fight alone, in an attack of ``attacking`` Traders: (the defender's worth change, the Capital the
     block stops, whether it is a chump)."""
-    power = _attack_power(snap, attacker, attacking)
-    fighter = replace(attacker, power=power, lone_power=power)
-    one = Snapshot((fighter,), (), (blocker,), (), (), snap.defender_life, snap.attacker_life,
-                   snap.defender_danger, snap.attacker_danger, True)
-    out = resolve(one, (fighter.id,), ((blocker.id, fighter.id),))
-    worth = _value_change(one.blockers, out) - _value_change(one.attackers, out)
-    chump = blocker.id in out.liquidated and fighter.id not in out.liquidated
-    return worth, max(0, power) - out.through, chump
+    return _fight_of(attacker, blocker, _attack_power(snap, attacker, attacking))
+
+
+def _hit(amount: int, unit: Unit, blocking: bool) -> int:
+    """``unit``'s damage after a hit of ``amount`` in its fight, as ``resolve`` deals it."""
+    if amount <= 0:
+        return unit.damage
+    amount = max(0, amount - unit.armor - (unit.guard if blocking else 0))
+    if amount > 0 and unit.hedge:
+        amount = max(0, amount - unit.hedge)
+    return unit.damage + amount
+
+
+@lru_cache(maxsize=1 << 16)
+def _fight_of(attacker: Unit, blocker: Unit, power: int) -> tuple[float, int, bool]:
+    """``attacker`` hitting with ``power`` into ``blocker``, alone: what ``resolve`` gives one blocked fight."""
+    def worth(unit: Unit, damage: int) -> float:
+        dead = unit.toughness <= 0 or damage >= unit.toughness
+        after = 0.0 if dead else trader_value(unit.power, unit.toughness, damage)
+        return after - trader_value(unit.power, unit.toughness, unit.damage)
+
+    blocker_damage, attacker_damage = _hit(power, blocker, True), _hit(blocker.power, attacker, False)
+    attacker_dead = attacker.toughness <= 0 or attacker_damage >= attacker.toughness
+    blocker_dead = blocker.toughness <= 0 or blocker_damage >= blocker.toughness
+    through = power - blocker.toughness if attacker.trample and power > blocker.toughness else 0
+    return (worth(blocker, blocker_damage) - worth(attacker, attacker_damage), max(0, power) - through,
+            blocker_dead and not attacker_dead)
 
 
 def _assign(weights: list[list[Optional[float]]]) -> list[Optional[int]]:
@@ -377,14 +408,10 @@ def _assign(weights: list[list[Optional[float]]]) -> list[Optional[int]]:
     return out
 
 
-def _solve_at(snap: Snapshot, attack: tuple[Unit, ...], rate: float, allow_chumps: bool) -> Blocks:
-    weights = []
-    for a in attack:
-        row = []
-        for b in snap.blockers:
-            worth, stopped, chump = _fight(snap, a, b, len(attack))
-            row.append(None if chump and not allow_chumps else worth + rate * stopped)
-        weights.append(row)
+def _solve_at(snap: Snapshot, attack: tuple[Unit, ...], fights: list[list[tuple[float, int, bool]]], rate: float,
+              allow_chumps: bool) -> Blocks:
+    weights = [[None if chump and not allow_chumps else worth + rate * stopped for worth, stopped, chump in row]
+               for row in fights]
     picks = _assign(weights)
     return tuple((snap.blockers[j].id, a.id) for a, j in zip(attack, picks) if j is not None)
 
@@ -399,12 +426,15 @@ def block_candidates(snap: Snapshot, attack: tuple[str, ...], most: int = 4) -> 
     always among them unless ``most`` leaves it out."""
     units = _attacking(snap, attack)
     ids = tuple(u.id for u in units)
-    safe = _solve_at(snap, units, SAFE, False)
+    if not snap.blockers or not units:
+        return [((), block_score(snap, ids, ()))][:most]
+    fights = [[_fight(snap, a, b, len(units)) for b in snap.blockers] for a in units]
+    safe = _solve_at(snap, units, fights, SAFE, False)
     nochump = resolve(snap, ids, safe)
     allow = nochump.defender_life <= snap.defender_danger
     found: list[Blocks] = [()]
     for rate, chumps in ((SAFE, False), (NEAR, allow), (LETHAL, allow), (LOSE, True)):
-        blocks = safe if (rate, chumps) == (SAFE, False) else _solve_at(snap, units, rate, chumps)
+        blocks = safe if (rate, chumps) == (SAFE, False) else _solve_at(snap, units, fights, rate, chumps)
         if blocks not in found:
             found.append(blocks)
     scored = [(blocks, block_score(snap, ids, blocks)) for blocks in found]
@@ -440,9 +470,9 @@ def attack_score(snap: Snapshot, attack: tuple[str, ...]) -> float:
     return _value_change(snap.attackers, out) - _value_change(snap.blockers, out) + hit - back
 
 
-def _attacks(snap: Snapshot) -> list[tuple[str, ...]]:
-    """The attacks tried: every count per profile when there are at most ``SUBSETS``, else the bounded family
-    of the module docstring. Each is the ids of its attackers in the engine's order; the forced ones join it."""
+def _attacks(snap: Snapshot, most: int = SUBSETS) -> list[tuple[str, ...]]:
+    """The attacks tried: every count per profile when there are at most ``most``, else the bounded family of the
+    module docstring. Each is the ids of its attackers in the engine's order; the forced ones join it."""
     free = [u for u in snap.attackers if u.id not in snap.forced]
     groups: dict[tuple, list[Unit]] = {}
     for u in free:
@@ -452,7 +482,7 @@ def _attacks(snap: Snapshot) -> list[tuple[str, ...]]:
     total = 1
     for s in sizes:
         total *= s + 1
-    if total <= SUBSETS:
+    if total <= most:
         counts = list(itertools.product(*(range(s + 1) for s in sizes)))
     else:
         rank = sorted(range(len(profiles)), key=lambda k: (-profiles[k][1], -profiles[k][2], k))
@@ -471,10 +501,10 @@ def _attacks(snap: Snapshot) -> list[tuple[str, ...]]:
     return attacks
 
 
-def rank_attacks(snap: Snapshot) -> list[tuple[tuple[str, ...], float]]:
-    """Every attack tried, with its ``attack_score``, best first; ties go to the smaller attack, then the
-    earlier one."""
-    scored = [(attack, attack_score(snap, attack)) for attack in _attacks(snap)]
+def rank_attacks(snap: Snapshot, most: int = SUBSETS) -> list[tuple[tuple[str, ...], float]]:
+    """Every attack tried (``_attacks``), with its ``attack_score``, best first; ties go to the smaller attack,
+    then the earlier one."""
+    scored = [(attack, attack_score(snap, attack)) for attack in _attacks(snap, most)]
     order = sorted(range(len(scored)), key=lambda k: (-scored[k][1], len(scored[k][0]), k))
     return [scored[k] for k in order]
 

@@ -16,7 +16,21 @@ bot's port (``src.ai.finance.port.PORT``):
 
 Budgets (``BUDGETS``; PLAN §1.4: a whole Hard turn under 3 s at p95 on the reference machine, re-plans
 included, any other Hard decision under 1 s). Each number is copies a plan spends: ``search_nodes`` in its
-search world plus ``replay_lines`` in each other world. How each was set is in ``BUDGETS``' comment.
+search world plus ``replay_lines`` in each other world; a turn's plans share twice that (``PlannerBot``; both
+tiers stay under Regular's 96 search nodes, so the cap holds).
+
+- Per-call costs on the reference machine (``tests/time_bounds.py``'s ``fork_cost`` and ``Meter``, median of 15,
+  turns 4, 8 and 12 of three seeded games of three pairings, this Mac at load 14 to 16; FIN-9's report has the
+  table): a fork 2.2 to 3.0 ms, ``fork_world`` 2.3 to 3.1 ms, a redeal 0.05 ms, ``apply`` 0.1 to 0.5 ms,
+  ``legal`` at a main step 0.1 to 0.2 ms and at an attack 0.2 to 5.8 ms (Alpha Strike's lone bonus is read on a
+  fork once per card name), ``state_digest`` with facts 0.26 to 0.30 ms, the evaluation 0.07 to 0.18 ms, the
+  threat 0.15 to 1.1 ms, and the leaf at the opponent's block (two replies, a copy each) 5.8 to 7.5 ms. So a copy
+  costs 3 to 4 ms, and a line that attacks about 10.
+- 48/4/4/3 (57 copies a plan): a Hard turn 1.04 s at p95 against random (4 pairs, run seed 101).
+- 88/6/6/4 (108 copies, the numbers below): 2.08 s at p95 against random and 2.12 s against legacy (4 pairs each,
+  run seed 101), every other decision 0.16 s at p95, after the combat model's fights were cached (a 17-Trader
+  board had taken 8 s a plan). FIN-9's report has step 12's readings on the suite box.
+- Regular is the same bot with about a third of the Hard budget (32/3/3/2, 36 copies a plan).
 """
 from __future__ import annotations
 
@@ -31,8 +45,8 @@ from src.ai.finance.port import PORT, decode
 
 TIERS = ("regular", "hard")
 BUDGETS = {
-    "regular": Budget(search_nodes=24, beam=3, worlds=2, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
-    "hard": Budget(search_nodes=48, beam=4, worlds=4, replay_lines=3, wall_ceiling_s=HARD.wall_ceiling_s),
+    "regular": Budget(search_nodes=32, beam=3, worlds=3, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
+    "hard": Budget(search_nodes=88, beam=6, worlds=6, replay_lines=4, wall_ceiling_s=HARD.wall_ceiling_s),
 }
 EVALUATION = Evaluation.load()
 

@@ -121,9 +121,9 @@ def test_the_evaluation_stays_far_below_win():
 
 
 def test_a_line_that_attacks_scores_at_the_block_as_after_the_opponents_worst_listed_blocks():
-    """The leaf at the opponent's block decision is the position after the worst for the seat of the blocks the
-    port lists, combat resolved, so an attack and a turn that runs on are scored on one footing; the combat
-    model's best blocks are among them."""
+    """The leaf at the opponent's block decision is the position after the worst for the seat of no blocks and
+    the combat model's best blocks, combat resolved, so an attack and a turn that runs on are scored on one
+    footing."""
     match = R.build_match(52, "FINA_high_frequency", "FINA_quant", R.BOTS["random"](1, ""), R.BOTS["random"](2, ""))
     game, bots = match.game, match.bots
     met = 0
@@ -133,7 +133,7 @@ def test_a_line_that_attacks_scores_at_the_block_as_after_the_opponents_worst_li
             world = fork_for_seat(game, seat, PORT, bot_rng(met))
             at_block = evaluate(world, seat)
             after = []
-            for answer in PORT.legal(world, PORT.decision(world)):
+            for answer in F.block_replies(world, d.seat):
                 copy = fork(world)
                 assert PORT.apply(copy, answer).ok
                 after.append(EVALUATION.static(copy, seat) - EVALUATION.threat(copy, seat))
