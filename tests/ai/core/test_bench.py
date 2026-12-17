@@ -21,6 +21,7 @@ import pytest
 
 from src.ai.core import bench
 from src.ai.core.bench import DECISION_CAP, TURN_CAP, Caps, RandomLegal
+from src.ai.core.calibration import REFERENCE_CALIBRATION_MS
 from src.ai.core.port import Action, Decision, Outcome, Result
 from src.ai.core.seeds import bot_rng
 from src.ai.scp_adapter import SCPAIAdapter
@@ -83,13 +84,14 @@ def test_the_same_run_twice_gives_the_same_json_but_for_timing():
 # ---------------------------------------------------------------- Proof 3: no clock in the path
 def test_clocks_jumping_an_hour_per_call_change_no_game(monkeypatch):
     plain = bench.run(SCP, "legacy", "legacy-easy", 5)
-    for name in ("perf_counter", "time", "monotonic"):
+    for name in ("perf_counter", "time", "monotonic", "thread_time"):
         hours = itertools.count(0.0, 3600.0)
         monkeypatch.setattr(time, name, lambda hours=hours: next(hours))
     jumped = bench.run(SCP, "legacy", "legacy-easy", 5)
 
     assert _games(jumped) == _games(plain)
-    assert jumped["timing"]["labels"]["legacy"]["p50_ms"] == 3_600_000  # the meter did read the jumping clock
+    # The meter did read the jumping thread clock: a call and the calibration before it each read one hour.
+    assert jumped["timing"]["labels"]["legacy"]["p50_ms"] == pytest.approx(REFERENCE_CALIBRATION_MS)
 
 
 # ---------------------------------------------------------------- Proof 4: a planted inversion fails

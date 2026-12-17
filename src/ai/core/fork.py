@@ -1,11 +1,29 @@
 """Forks of a live game for search, and an id-free digest of a game's state.
 
-``fork`` copies a whole ``Game`` by a cloudpickle round trip. Card closures come
-along re-bound to the copy, so stepping the copy never touches the original.
+``fork`` copies a whole ``Game`` by a pickle round trip inside this process.
 What the server and the event loop hang on a game (the ``GameSession`` and its
 bound methods, asyncio futures, events and loops, ``contextvars.Context``,
 sockets) loads as ``None`` in the copy: the planner steps a fork only through
 its port's ``apply``, never through a turn manager's handlers.
+
+What a fork shares and what it copies. A card's interceptors are closures, made
+per card from code that every game in the process runs. A function whose
+globals are its own module's dict in ``sys.modules`` is pickled as a reference
+to its code object and that dict, which a table of this process holds, and loads
+as a new function over the same two. Everything the closure holds of one game is
+copied by value with the rest of the game: its cells, defaults, keyword
+defaults and ``__dict__``. The new function takes its name, qualified name and
+doc from its code and a copy of the annotations of the first function the table
+met with that code; a function that holds others has them copied too. The
+function is made with empty cells and filled once it is memoized, so a cell that
+leads back to the function or to the game loads. So the
+copy shares with the original only what every game in the process shares
+(code, classes, module-level functions, module globals), and its closures point
+only into the copy (``closure_census``). Any other function (made by ``exec``
+into its own namespace, in ``__main__``, in a module no longer imported) is
+pickled by value, as cloudpickle pickles it. A reference names the table's
+process by a token, so a blob loaded in another process, or in a child forked
+after the dump, fails instead of binding other code.
 
 A plain fork still holds the true hidden future (both libraries' order and the
 state RNG). ``fork_for_seat`` re-deals it from the seat's view first, and is the
@@ -19,9 +37,12 @@ import functools
 import hashlib
 import io
 import json
+import os
 import pickle
 import random
 import re
+import sys
+import threading
 import types
 from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING, Any
@@ -72,14 +93,163 @@ def _cut() -> None:
     return None
 
 
+# Types whose objects reducer_override leaves to the pickler without looking at
+# them: not an attachment (``_is_attachment`` judged the type), not a class, not
+# a function. Every game object's class becomes one. (The pickler never asks
+# about dicts, lists, tuples, strings or numbers.)
+_PLAIN_TYPES: set[type] = set()
+
+# The process's table of shared code: (code, module globals, number of cells, the annotations of the first
+# function shared under the entry, which a new function over it gets a copy of).
+_SHARED: list[tuple[types.CodeType, dict[str, Any], int, dict[str, Any]]] = []
+_SHARED_KEYS: dict[tuple[int, int], int] = {}
+_SHARED_LOCK = threading.Lock()
+# A script's functions stay cloudpickle's: a script is no module the table should hold.
+_MAIN_MODULES = ("__main__", "__mp_main__")
+_TOKEN = os.urandom(8)
+
+
+def _new_token() -> None:
+    global _TOKEN
+    _TOKEN = os.urandom(8)
+
+
+if hasattr(os, "register_at_fork"):
+    # A child keeps the parent's table as it was, but the parent's table grows on its own after the fork.
+    os.register_at_fork(after_in_child=_new_token)
+
+
+class _EmptyCell:
+    """Stands in a function's state for a cell with nothing in it."""
+
+
+def _share(func: types.FunctionType) -> int:
+    """The table key of ``func``'s code over its globals. The table holds both, so their ids stay theirs."""
+    code, module_globals = func.__code__, func.__globals__
+    pair = (id(code), id(module_globals))
+    key = _SHARED_KEYS.get(pair)
+    if key is None:
+        with _SHARED_LOCK:
+            key = _SHARED_KEYS.get(pair)
+            if key is None:
+                _SHARED.append((code, module_globals, len(code.co_freevars), dict(func.__annotations__)))
+                key = _SHARED_KEYS[pair] = len(_SHARED) - 1
+    return key
+
+
+def _shared_function(token: bytes, key: int) -> types.FunctionType:
+    """A new function over a table entry's code and module globals, its cells empty until its state fills them."""
+    if token != _TOKEN:
+        raise pickle.UnpicklingError(
+            "this fork was dumped by another process: its functions refer to that process's table of code, "
+            "so it loads only in the process that dumped it")
+    code, module_globals, cells, annotations = _SHARED[key]
+    func = types.FunctionType(code, module_globals, None, None,
+                              tuple([types.CellType() for _ in range(cells)]) if cells else None)
+    if annotations:
+        func.__annotations__ = annotations.copy()
+    return func
+
+
+def _fill_cells(func: types.FunctionType, values: tuple[Any, ...]) -> None:
+    for cell, value in zip(func.__closure__, values):
+        if value is not _EmptyCell:
+            cell.cell_contents = value
+
+
+def _fill_function(func: types.FunctionType, state: tuple[Any, dict[str, Any]]) -> None:
+    values, attributes = state
+    if values is not None:
+        _fill_cells(func, values)
+    for name, value in attributes.items():
+        if name == "__dict__":
+            func.__dict__.update(value)
+        else:
+            setattr(func, name, value)
+
+
+def _cell_values(closure: tuple[types.CellType, ...]) -> tuple[Any, ...]:
+    values = []
+    for cell in closure:
+        try:
+            values.append(cell.cell_contents)
+        except ValueError:
+            values.append(_EmptyCell)
+    return tuple(values)
+
+
+def _own_attributes(func: types.FunctionType, annotations: dict[str, Any]) -> dict[str, Any]:
+    """What ``func`` holds that ``_shared_function`` would not give a new function over its code and globals."""
+    code = func.__code__
+    consts = code.co_consts
+    attributes: dict[str, Any] = {}
+    if func.__defaults__ is not None:
+        attributes["__defaults__"] = func.__defaults__
+    if func.__kwdefaults__ is not None:
+        attributes["__kwdefaults__"] = func.__kwdefaults__
+    if func.__dict__:
+        attributes["__dict__"] = func.__dict__
+    if func.__annotations__ != annotations:
+        attributes["__annotations__"] = func.__annotations__
+    if getattr(func, "__type_params__", ()):
+        attributes["__type_params__"] = func.__type_params__
+    if func.__name__ is not code.co_name:
+        attributes["__name__"] = func.__name__
+    if func.__qualname__ is not code.co_qualname:
+        attributes["__qualname__"] = func.__qualname__
+    if func.__module__ is not func.__globals__.get("__name__"):
+        attributes["__module__"] = func.__module__
+    if func.__doc__ is not (consts[0] if consts and isinstance(consts[0], str) else None):
+        attributes["__doc__"] = func.__doc__
+    return attributes
+
+
+def _dispatch_table() -> dict[type, Any]:
+    """cloudpickle's reducers over copyreg's, in one dict. cloudpickle's ``ChainMap`` answers each lookup in
+    Python, and the pickler looks up every object that reaches it."""
+    table: dict[type, Any] = {}
+    for reducers in reversed(cloudpickle.Pickler.dispatch_table.maps):
+        table.update(reducers)
+    return table
+
+
 class _ForkPickler(cloudpickle.Pickler):
     # reducer_override, not persistent_id: cloudpickle already calls it once per
     # non-atomic object, while persistent_id adds a Python call for every object
     # (38,508 per MTG fork at turn 8, +2.3 ms of a 5.9 ms fork).
+    @property
+    def dispatch_table(self) -> dict[type, Any]:  # read once, when the pickler is made
+        return _dispatch_table()
+
     def reducer_override(self, obj: Any) -> Any:
+        kind = type(obj)
+        if kind in _PLAIN_TYPES:
+            return NotImplemented
         if _is_attachment(obj):
             return _cut, ()
+        if kind is types.FunctionType and "<locals>" in obj.__qualname__:
+            # cloudpickle would look the name up and fail: pickle refuses a <locals> path.
+            return self._dynamic_function_reduce(obj)
+        if _type_verdicts.get(kind) is False and not issubclass(kind, type):
+            _PLAIN_TYPES.add(kind)
         return super().reducer_override(obj)
+
+    def _dynamic_function_reduce(self, func: types.FunctionType) -> Any:
+        """A function cloudpickle would pickle by value: by reference to its code and module, when they are exact."""
+        name = func.__module__
+        module = None if name in _MAIN_MODULES else sys.modules.get(name)  # type: ignore[arg-type]
+        if module is None or getattr(module, "__dict__", None) is not func.__globals__:
+            return super()._dynamic_function_reduce(func)
+        key = _share(func)
+        args = (_TOKEN, key)
+        closure = func.__closure__
+        values = None if closure is None else _cell_values(closure)
+        attributes = _own_attributes(func, _SHARED[key][3])
+        if attributes:
+            return _shared_function, args, (values, attributes), None, None, _fill_function
+        if values is not None:
+            return _shared_function, args, values, None, None, _fill_cells
+        return _shared_function, args
 
 
 def _dumps(game: Game) -> bytes:

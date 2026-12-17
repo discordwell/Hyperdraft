@@ -2,11 +2,8 @@
 session, its round trip recorded at turns 4, 8 and 12, and a fork taken mid-turn plays on through
 ``finance_actions.apply``.
 
-At turn 8 the fork is read through ``tests.time_bounds``: it holds PLAN §5's 15 ms of CPU on the reference
-machine, and the gate test, ``assert_fork_is_cheap``, carries PLAN §4.13's waiver of its first clause (no slower
-than a deep copy). ``Game.create_object`` registers every card's interceptors in every zone, so a fork at turn 8
-pickles 166 interceptors' closures by value, 126 of them from cards in a library or a hand, while a deep copy
-shares them. CORE-4 makes the fork cheap and removes the waiver."""
+At turn 8 the fork is read through ``tests.time_bounds``: the gate test, ``assert_fork_is_cheap``, holds it to no
+more than a deep copy of the same game and PLAN §5's 15 ms of CPU on the reference machine."""
 from __future__ import annotations
 
 import asyncio
@@ -20,7 +17,7 @@ from src.ai.core.fork import closure_census, fork, state_digest
 from src.ai.finance import registry as R
 from src.engine import finance_actions as A
 from tests.ai.core.test_fork import reachable
-from tests.time_bounds import DEEP_COPY_CLAUSE_WAIVED, FORK_LIMIT_MS, assert_fork_is_cheap, fork_cost
+from tests.time_bounds import FORK_LIMIT_MS, assert_fork_is_cheap, fork_cost
 
 TIMED_TURNS = (4, 8, 12)
 
@@ -94,7 +91,6 @@ def test_the_round_trip_is_recorded_and_under_the_limit_at_turn_8(played):
     assert times[8].fork_reference_ms <= FORK_LIMIT_MS, times[8]
 
 
-@DEEP_COPY_CLAUSE_WAIVED
 def test_the_fork_is_cheap_at_turn_8(played):
     """PLAN §5: at turn 8 a fork is no slower than a deep copy of the same game and costs at most 15 ms of CPU on
     the reference machine."""
