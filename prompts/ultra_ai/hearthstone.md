@@ -60,7 +60,7 @@ curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/action" \
 
 | `action_type`         | Required fields                                | Notes |
 |-----------------------|------------------------------------------------|-------|
-| `HS_PLAY_CARD`        | `card_id`; `targets:[[target_id]]` when the card names a target | Play a minion/spell/weapon from hand. Sent with no target, a card that names one is refused "Choose a target"; a Choose One card is refused "Choose an option" (the request carries no option yet). |
+| `HS_PLAY_CARD`        | `card_id`; `targets:[[target_id]]` when the card names a target; `choice` (0-based, in printed order) for a Choose One card; `slot` (0 to your minion count) for a minion's place | Play a minion/spell/weapon from hand. Sent with no target, a card that names one is refused "Choose a target"; a Choose One card sent with no `choice` is refused "Choose an option". A minion sent with no `slot` goes to the right end. |
 | `HS_ATTUNE_CARD`      | `card_id`                                      | Attune (variant-specific resource generation). |
 | `HS_ATTACK`           | `source_id` (your minion/hero), `targets:[[target_id]]` | Attack a minion or the opp's hero. Required to specify both attacker and target. |
 | `HS_HERO_POWER`       | `targets:[[target_id]]` when the Hero Power names a target | Use your hero power (costs `hero_power_cost`, usually 2). Sent with no target, one that names a target is refused "Choose a target". |

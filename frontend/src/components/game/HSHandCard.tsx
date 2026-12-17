@@ -16,31 +16,35 @@ function hsIntent(card: CardData): CardIntent {
 
 interface HSHandCardProps {
   card: CardData;
-  isPlayable: boolean;
+  /** Where the card may be dropped: the targets and board places its offers name. Empty: unplayable. */
+  validZones: string[];
+  /** What the server charges for the card now; the printed cost when it does not say. */
+  cost?: number | null;
   onClick: () => void;
   variant?: string | null;
-  showAttune?: boolean;
-  canAttune?: boolean;
+  /** Attune it (Frierenrift): shown only while the server offers it. */
   onAttune?: () => void;
 }
 
 export const HSHandCard: React.FC<HSHandCardProps> = memo(({
   card,
-  isPlayable,
+  validZones,
+  cost = null,
   onClick,
   variant,
-  showAttune = false,
-  canAttune = false,
   onAttune,
 }) => {
-  // Parse mana cost from "{3}" format
+  // The printed cost, from "{3}"; the gem shows what the server charges, and the printed cost
+  // beside it only when the two differ.
   const parseMana = (manaCost: string | null): number => {
     if (!manaCost) return 0;
     const match = manaCost.match(/\{(\d+)\}/);
     return match ? parseInt(match[1], 10) : 0;
   };
 
-  const manaValue = parseMana(card.mana_cost);
+  const printedCost = parseMana(card.mana_cost);
+  const manaValue = cost ?? printedCost;
+  const isPlayable = validZones.length > 0;
   const isMinion = card.types.includes('MINION') || card.types.includes('CREATURE');
   const isWeapon = card.types.includes('WEAPON');
 
@@ -72,7 +76,7 @@ export const HSHandCard: React.FC<HSHandCardProps> = memo(({
     cardName: card.name,
     engineId: HS_ENGINE_ID,
     accent: HS_ACCENT,
-    validZones: isPlayable ? ['hs-battlefield-me'] : [],
+    validZones,
     intent: hsIntent(card),
     disabled: !isPlayable,
   });
@@ -133,6 +137,7 @@ export const HSHandCard: React.FC<HSHandCardProps> = memo(({
 
   return (
     <div
+      data-card-id={card.id}
       onClick={handleClick}
       {...a11y}
       {...guardedDragProps}
@@ -155,33 +160,29 @@ export const HSHandCard: React.FC<HSHandCardProps> = memo(({
         ${card.foil ? 'card-foil-host' : ''}
       `}
     >
-      {/* Mana Cost Gem */}
-      <div className="absolute -top-2 -left-2 w-10 h-10 rounded-full bg-blue-600 border-2 border-blue-400 flex items-center justify-center shadow-md z-10">
-        <span className="text-white font-bold text-lg">{manaValue}</span>
+      {/* Mana Cost Gem: the cost the server charges */}
+      <div title="Cost" className="absolute -top-2 -left-2 w-10 h-10 rounded-full bg-blue-600 border-2 border-blue-400 flex items-center justify-center shadow-md z-10">
+        <span className={`font-bold text-lg ${manaValue < printedCost ? 'text-green-300' : manaValue > printedCost ? 'text-red-300' : 'text-white'}`}>{manaValue}</span>
       </div>
+      {manaValue !== printedCost && (
+        <span title="Printed cost" className="absolute top-0 left-9 z-10 text-[10px] font-bold text-gray-400 line-through">
+          {printedCost}
+        </span>
+      )}
 
       {/* Card Type Label */}
       <div className="absolute top-1 right-1 px-2 py-0.5 bg-gray-900/80 rounded text-[10px] font-bold text-gray-300">
         {cardTypeLabel}
       </div>
 
-      {showAttune && (
+      {onAttune && (
         <button
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            if (canAttune) {
-              onAttune?.();
-            }
+            onAttune();
           }}
-          disabled={!canAttune}
-          className={`
-            absolute top-1 left-8 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase z-20
-            ${canAttune
-              ? 'bg-emerald-700/90 text-emerald-100 hover:bg-emerald-600'
-              : 'bg-gray-700/70 text-gray-400 cursor-not-allowed'
-            }
-          `}
+          className="absolute top-1 left-8 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase z-20 bg-emerald-700/90 text-emerald-100 hover:bg-emerald-600"
         >
           Attune
         </button>

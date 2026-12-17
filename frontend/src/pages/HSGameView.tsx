@@ -2,7 +2,7 @@
  * HSGameView Page
  *
  * Dedicated game view for Hearthstone-engine games (vanilla HS, Stormrift, etc).
- * Uses the useHSGame hook for HS-specific action types.
+ * The board plays the moves the useHSGame hook reads from the server's offers.
  */
 
 import { useEffect, useCallback, useState, useMemo, useRef } from 'react';
@@ -117,16 +117,8 @@ export function HSGameView() {
     isConnected,
     myPlayer,
     isMyTurn,
-    canPlayCard,
-    canAttuneCard,
-    canAttack,
-    canUseHeroPower,
-    getAttackableTargets,
-    playCard,
-    attuneCard,
-    attack,
-    useHeroPower,
-    endTurn,
+    moves,
+    send,
     setError,
     error,
   } = useHSGame();
@@ -263,16 +255,8 @@ export function HSGameView() {
           gameState={gameState}
           playerId={playerId}
           isMyTurn={isMyTurn()}
-          canPlayCard={canPlayCard}
-          canAttuneCard={canAttuneCard}
-          canAttack={canAttack}
-          canUseHeroPower={canUseHeroPower}
-          getAttackableTargets={getAttackableTargets}
-          onPlayCard={playCard}
-          onAttuneCard={attuneCard}
-          onAttack={attack}
-          onHeroPower={useHeroPower}
-          onEndTurn={endTurn}
+          moves={moves}
+          send={send}
         />
       </div>
 

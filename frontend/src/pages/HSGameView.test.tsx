@@ -1,7 +1,8 @@
 /**
  * HSGameView on the real click path: hero power, the end overlay and the
  * header turn. The socket is stubbed; every REST call goes through a mocked
- * fetch so the request bodies the server would receive can be read.
+ * fetch so the request bodies the server would receive can be read. The
+ * person's moves are the offers the state carries (`mode_state.legal`).
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -49,6 +50,14 @@ function hsState(over: Partial<GameState> = {}): GameState {
     winner: null,
     game_mode: 'hearthstone',
     variant: 'riftclash',
+    mode_state: {
+      legal: [
+        { id: 'hero_power', type: 'HS_HERO_POWER', label: 'Use hero power: Fireblast', request: { action_type: 'HS_HERO_POWER' } },
+        { id: 'end_turn', type: 'HS_END_TURN', label: 'End turn', request: { action_type: 'HS_END_TURN' } },
+      ],
+      costs: {},
+      refusals: {},
+    },
     ...over,
   } as GameState;
 }
@@ -113,20 +122,26 @@ afterEach(() => {
 });
 
 describe('HSGameView', () => {
-  it('sends the hero power with no DOM event and no targets', async () => {
+  it('sends the hero power as its offer’s request, with no DOM event in it', async () => {
     renderView();
     fireEvent.click(screen.getByRole('button', { name: /Fireblast/ }));
-    // At the base the click event rode along as a target and JSON.stringify
-    // threw "Converting circular structure to JSON" before any request.
+    // Once the click event rode along as a target and JSON.stringify threw
+    // "Converting circular structure to JSON" before any request.
     expect(useGameStore.getState().ui.error).toBeNull();
 
     await waitFor(() => expect(bodyOf('/match/m-1/action')).toBeDefined());
-    const body = bodyOf('/match/m-1/action');
-    expect(body.action_type).toBe('HS_HERO_POWER');
-    expect(body.targets).toEqual([]);
-    for (const value of Object.values(body)) {
-      expect(value === null || typeof value !== 'object' || (Array.isArray(value) && value.length === 0)).toBe(true);
-    }
+    expect(bodyOf('/match/m-1/action')).toEqual({ action_type: 'HS_HERO_POWER', player_id: ME });
+  });
+
+  it('shows a refused move’s reason at its control, not in the sidebar', async () => {
+    fetchMock.mockImplementation(async () => jsonResponse({ success: false, message: 'Hero Power already used this turn', events: [] }));
+    renderView();
+    fireEvent.click(screen.getByRole('button', { name: /Fireblast/ }));
+
+    const note = await screen.findByRole('alert');
+    expect(note).toHaveTextContent('Hero Power already used this turn');
+    expect(screen.getByRole('button', { name: /Fireblast/ }).parentElement).toContainElement(note);
+    expect(useGameStore.getState().ui.error).toBeNull();
   });
 
   it('shows the turn number in the header', () => {
@@ -135,7 +150,8 @@ describe('HSGameView', () => {
   });
 
   it('ends with Rematch and Back to Draft, and Escape goes to the Draft page', async () => {
-    useGameStore.setState({ gameState: hsState({ is_game_over: true, winner: ME }) });
+    // The server offers nothing once the game is over.
+    useGameStore.setState({ gameState: hsState({ is_game_over: true, winner: ME, mode_state: { legal: [] } }) });
     renderView();
 
     const dialog = screen.getByRole('dialog', { name: 'Victory!' });
