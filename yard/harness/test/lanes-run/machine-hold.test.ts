@@ -3,18 +3,20 @@
 // green: a test worker killed by SIGILL, a loop past its budget behind three games' measuring jobs that held seven of
 // the eight worker slots (twice), the harness's own stuck-chunk test failing under load; each opened a round, and the
 // session read the gate again by hand. Here, on the dry run's scratch repository: a busy measuring job of another game
-// beside a stage's end, a worker killed by a signal, a loop past its budget once, and one past it twice on a free
-// machine, which is still the stage's (L86).
+// beside a stage's end, a worker killed by a signal, a loop at its hard stop once, and one at it twice on a free
+// machine, which is still the stage's (L86); and a loop that ends green past its budget, which is carried.
 
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { parseSpec, runJob } from "../../cmd/job.ts";
+import { readAsks } from "../../run/asks.ts";
 import type { JournalRow } from "../../run/journal.ts";
 import { LANES } from "../../run/lanes.ts";
 import { reapStage } from "../../run/reap.ts";
 import { MACHINE_HOLD } from "../../run/state.ts";
+import { LIMITS } from "../../targets.ts";
 import { holders } from "../../../packages/lock/src/index.ts";
 import { DryRun, drive } from "../dryrun/session.ts";
 import { CONFIG_DIR } from "../stage/scratch.ts";
@@ -42,6 +44,9 @@ const ofKind = (j: readonly JournalRow[], event: string) => j.filter((r) => r.ev
 const loops = (budget: number) => Object.fromEntries(LANES.map((l) => [l, { cmd: ["node", "loop.mjs"], budget, what: `the ${l} loop` }]));
 const t1Rounds = (run: DryRun) => ofKind(run.journal(), "round").filter((r) => r.stage === "T1");
 const held = (run: DryRun) => run.journal().some((r) => r.event === "gate" && String(r.key).startsWith("machine-hold|T1|"));
+const HARD_STOP = LIMITS["loop.hard-stop"].value;
+/** A stage end's words for a loop's hard stop on a budget of `budget` s, as a pattern that matches them literally. */
+const hardStop = (budget: number): string => `its hard stop of ${Math.round(budget * HARD_STOP * 10) / 10} s, ${HARD_STOP} times its budget of ${budget} s`.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 async function untilTrue(ok: () => boolean, ms = 20_000): Promise<void> {
   const t0 = Date.now();
@@ -76,6 +81,8 @@ describe("a stage's end beside the machine's other work", () => {
       expect([st.stages["T1"]!.status, st.stages["T1"]!.round, st.stages["T1"]!.loop.fix]).toEqual(["done", 1, 0]);
       expect(t1Rounds(run)).toEqual([]);
       expect(st.halt).toBeNull();
+      // Within its budget, not carried as slow: the lock gave the loop what it asked for.
+      expect(readAsks(run.dir).filter((a) => a.id.startsWith("T1-"))).toEqual([]);
     } finally {
       await reapStage({ roots: [], recorded: [join(chunks, "started")] });
       await job;
@@ -116,27 +123,48 @@ describe("a stage's end the machine refuses", () => {
     expect(t1Rounds(run)).toEqual([]);
   }, 300_000);
 
-  it("reads a loop past its budget once more, and merges on the second reading with no round", async () => {
-    const run = new DryRun({ name: "a loop past its budget once at T1's end", stops: [], verdicts: {}, work: {} });
+  it("reads a loop at its hard stop once more, and merges on the second reading with no round", async () => {
+    const run = new DryRun({ name: "a loop at its hard stop once at T1's end", stops: [], verdicts: {}, work: {} });
     made.push(run);
-    run.lanes.config({ loops: loops(3) });
-    run.lanes.loop(`over-once ${join(run.root, "over-once")} 6000`);
+    run.lanes.config({ loops: loops(1) });
+    // Past its hard stop the first time it runs, by 3 s.
+    run.lanes.loop(`over-once ${join(run.root, "over-once")} ${(HARD_STOP + 3) * 1000}`);
     const fails: string[] = [];
     await drive(run, (ok, what) => void (ok || fails.push(what)), () => ofKind(run.journal(), "merge").some((r) => r.stage === "T1") || t1Rounds(run).length > 0);
     expect(fails).toEqual([]);
     expect([run.state().stages["T1"]!.status, run.state().stages["T1"]!.loop.fix]).toEqual(["done", 0]);
     expect(t1Rounds(run)).toEqual([]);
-    expect(readFileSync(join(run.dir, "results", "T1", "r1", "stage-end.log"), "utf8")).toMatch(/ran past its budget of 3 s on a machine the bench did not read as loaded past its cap; read once more/);
+    expect(readFileSync(join(run.dir, "results", "T1", "r1", "stage-end.log"), "utf8")).toMatch(new RegExp(`ran past ${hardStop(1)}, on a machine the bench did not read as loaded past its cap; read once more`));
   }, 300_000);
 
-  it("calls a loop past its budget twice on a machine with room and every worker it asked for the stage's (L86)", async () => {
-    const run = new DryRun({ name: "a slow loop at T1's end", stops: [], verdicts: {}, work: {} });
+  it("calls a loop at its hard stop twice on a machine with room and every worker it asked for the stage's (L86)", async () => {
+    const run = new DryRun({ name: "a loop that never ends at T1's end", stops: [], verdicts: {}, work: {} });
     made.push(run);
-    run.lanes.config({ loops: loops(2) });
-    run.lanes.loop("wait 5000");
+    run.lanes.config({ loops: loops(0.2) });
+    run.lanes.loop("sleep");
     const fails: string[] = [];
     await drive(run, (ok, what) => void (ok || fails.push(what)), () => t1Rounds(run).length > 0);
     expect(fails).toEqual([]);
-    expect(t1Rounds(run)[0]!["why"]).toMatch(/run\.stage-end .*ran past its budget of 2 s at the merged head and was stopped, read twice \(L86\)/);
+    expect(t1Rounds(run)[0]!["why"]).toMatch(new RegExp(`run\\.stage-end .*ran at the merged head past ${hardStop(0.2)}, and was stopped, read twice \\(L86\\)`));
+  }, 300_000);
+});
+
+// 2026-12-17 (BRIEF 5.47, the owner, 2026-12-15): a green loop past its budget is carried, not a failed end. Last
+// Train's T5 and the Beast's A1 ends failed three times that day with their gates passed and their loops green when run
+// to the end, the load rising during the loop where the bench before it had not seen it.
+describe("a stage's end whose loop ends green past its budget", () => {
+  it("merges with no round and no hold, and asks the harness once", async () => {
+    const run = new DryRun({ name: "a slow green loop at T1's end", stops: [], verdicts: {}, work: {} });
+    made.push(run);
+    run.lanes.config({ loops: loops(1) });
+    run.lanes.loop("wait 2500");
+    const fails: string[] = [];
+    await drive(run, (ok, what) => void (ok || fails.push(what)), () => ofKind(run.journal(), "merge").some((r) => r.stage === "T1") || t1Rounds(run).length > 0 || held(run));
+    expect(fails).toEqual([]);
+    const st = run.state();
+    expect([st.stages["T1"]!.status, st.stages["T1"]!.round, st.stages["T1"]!.loop.fix, st.stages["T1"]!.hold ?? null, st.halt]).toEqual(["done", 1, 0, null, null]);
+    expect(t1Rounds(run)).toEqual([]);
+    expect(readFileSync(join(run.dir, "results", "T1", "r1", "stage-end.log"), "utf8")).toMatch(/: green in [\d.]+ s at \w+, past its budget of 1 s: carried as slow, not a fault of the stage's/);
+    expect(readAsks(run.dir).filter((a) => a.id.startsWith("T1-")).map((a) => [a.id, a.to, a.status])).toEqual([["T1-loop-slow", "harness", "open"]]);
   }, 300_000);
 });
