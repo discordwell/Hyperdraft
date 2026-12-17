@@ -6,8 +6,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
-import { RULES, fromBible, linesOf } from "../../../packages/lint/src/story/index.ts";
+import { RULES, fromBible, linesOf, sampleRuns } from "../../../packages/lint/src/story/index.ts";
+import type { Scene } from "../../../packages/lint/src/story/types.ts";
 import { chart, story } from "../bible/story.ts";
+import { FIGHTS } from "../content/keys.ts";
 
 const manifest = JSON.parse(readFileSync(new URL("../game.json", import.meta.url), "utf8")) as { readonly title: string; readonly hook?: string };
 const ownerWords = JSON.parse(readFileSync(new URL("../bible/owner-words.json", import.meta.url), "utf8")) as readonly { readonly text: string; readonly said: string }[];
@@ -97,10 +99,6 @@ describe("the pool", () => {
     for (const act of [1, 2, 3]) expect(pool(act).some((s) => s.follows !== undefined)).toBe(true);
   });
 
-  it("stands no piece on the water towers' row, after the late scene", () => {
-    expect(story.scenes.filter((s) => ["pool", "follow-up", "elite"].includes(s.slot) && s.day > 9).map((s) => s.key)).toEqual([]);
-  });
-
   it("marks every case on the chart, and every fight with where its trouble comes from", () => {
     const cases = story.scenes.filter((s) => ["cold-open", "pool", "follow-up", "elite"].includes(s.slot));
     expect(cases.filter((s) => chart[s.key] === undefined).map((s) => s.key)).toEqual([]);
@@ -110,6 +108,65 @@ describe("the pool", () => {
       expect(c.trouble !== undefined, s.key).toBe(s.fight === true);
       expect(c.stop === "hard-fight", s.key).toBe(s.slot === "elite");
     }
+  });
+});
+
+// LN275 (T2 referee findings 1 and 2): a pool piece's row is only the lowest it can stand on, and a row's scene plays
+// before that row's stop, so these read the runs as they are dealt (the story lint's sampler, which deals a row's stop
+// after a row scene with no fight, as the core plays it), never a piece's own row.
+describe("the rows a run deals", () => {
+  const runs = sampleRuns(fromBible(story), 1000);
+
+  /** The scenes each run shows after `from` and before `to`, with the runs that show each, where `test` holds. */
+  function shownBetween(from: string, to: string, test: (s: Scene) => boolean): readonly string[] {
+    const n = new Map<string, number>();
+    for (const run of runs) {
+      const keys = run.scenes.map((s) => s.key);
+      const [a, b] = [keys.indexOf(from), keys.indexOf(to)];
+      expect(a >= 0 && b > a, `run ${run.seed} shows ${from} before ${to}`).toBe(true);
+      for (const s of run.scenes.slice(a + 1, b)) if (test(s)) n.set(s.key, (n.get(s.key) ?? 0) + 1);
+    }
+    return [...n].map(([k, c]) => `${k} in ${c} of ${runs.length} runs`);
+  }
+
+  it("has Buck speak in no scene shown while the hook has him, from The Back Car to the boss", () => {
+    expect(shownBetween("a1-late", "a1-boss", (s) => linesOf(s).some((l) => l.by === "ox"))).toEqual([]);
+  });
+
+  it("names the back car in no scene shown after the hook has taken it, until the boss", () => {
+    const words = (s: Scene) => [s.title, ...linesOf(s).map((l) => l.text), ...(s.optional === undefined ? [] : [s.optional.name])];
+    expect(shownBetween("a1-late", "a1-boss", (s) => words(s).some((w) => /\bback car\b/i.test(w)))).toEqual([]);
+  });
+
+  it("has the Devil speak in no scene shown after the intro leaves him on foot and before he rides up", () => {
+    expect(shownBetween("a1-intro", "a1-mid", (s) => linesOf(s).some((l) => l.by === "villain"))).toEqual([]);
+  });
+});
+
+// LN276 (T2 referee finding 4): his hands call the Devil the Boss, so no word of the chart calls a stop that.
+describe("the Boss", () => {
+  it("is the Devil alone: the chart's key names the act's last stop by the end of the line", () => {
+    expect((story.strings ?? []).filter((s) => s.path.startsWith("chart/") && /\bBoss\b/.test(s.text)).map((s) => `${s.path}: ${s.text}`)).toEqual([]);
+    expect(story.strings?.find((s) => s.path === "chart/key/boss")?.text).toBe("End of the line");
+  });
+});
+
+// LN304, LN308, LN310, LN313: CowTrain is the railway and CowTrans the authority over the roads and rails, named in play
+// and not only on the title. Regression (T7 r1 verifier finding 2): no line of the bible named either, so a run showed
+// them only as two small marks on the title.
+describe("CowTrain and CowTrans", () => {
+  /** What a run of Act 1 is told: each dealt fight's opening line, and the shop's line. */
+  const act1 = [
+    ...Object.values(FIGHTS).filter((f) => f.act === 1).map((f) => story.scenes.find((s) => s.key === f.scene)?.opening?.text ?? ""),
+    story.strings?.find((s) => s.path === "shop/act-1")?.text ?? "",
+  ];
+  it("are each said in Act 1, in a fight's opening line or at the shop", () => {
+    expect(act1.some((t) => /\bCowTrain\b/.test(t))).toBe(true);
+    expect(act1.some((t) => /\bCowTrans\b/.test(t))).toBe(true);
+  });
+  it("are said by the first fight every run meets, the cold open", () => {
+    const gate = story.scenes.find((s) => s.key === FIGHTS.a1_gate.scene);
+    expect(gate?.opening?.text ?? "").toMatch(/\bCowTrans\b/);
   });
 });
 

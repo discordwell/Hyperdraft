@@ -4,12 +4,12 @@
 seven families were measured for hue, chroma and edges with the art check's own `measure.py`, and looked at for light,
 line, figures and interface: 21 games from 126 store screenshots, 19 sets of paintings, prints and engravings and 9
 sets of photographs from 90 Wikimedia Commons files [counted]. The list is `references/sources.json`; the measures are
-`references/references.json`, written by `references/measure_refs.py` from the list alone [read: docs/yard/last-train/research/references/measure_refs.py]. It serves
+`references/references.json`, written by `yard/tools/research/refs.py` from the list alone [read: yard/tools/research/refs.py]. It serves
 LN221 (supernatural Western meets industrial Gothic, a side-on locomotive through the underworld) and LN222 (each
 installed card seen on the drawn train) [read R63]. Research informs and does not decide: the style is T6's [read R57].
 
 **Tags.** Every claim carries one. `[read Rn]`: a source states it or a picture shows it (References, at the end).
-`[counted]`: measured or counted by `measure_refs.py`, on the population its table names. `[inferred]`: it follows
+`[counted]`: measured or counted by `refs.py`, on the population its table names. `[inferred]`: it follows
 from the claims it names. `[judged]`: my opinion. These are the architect's four tags [read R65].
 
 ## 1. Findings
@@ -87,7 +87,7 @@ from the claims it names. `[judged]`: my opinion. These are the architect's four
 
 ## 3. The measures
 
-Printed by `measure_refs.py table`. Shares are of all measured pixels; "Top three" is the share of the saturated
+Printed by `refs.py table`. Shares are of all measured pixels; "Top three" is the share of the saturated
 pixels; a reference with under 1% of its pixels saturated is led by no hue and reads "grey". Each row's population is
 its pictures as `references/sources.json` lists them: for a game, the store's first six as listed on 2026-12-13; for a
 set, the Commons files under "The pictures by file name" [counted].
@@ -148,7 +148,7 @@ Over the 49 references, each weighed alike: red plus orange 13% (median 11%, p10
 
 A * after the picture count: at least one picture is enlarged by more than 5% to cover 1920 x 1080, so its plate and band edges read low [counted].
 
-**The hue groups the directions lead with**, as a share of all pixels, printed by `measure_refs.py hues` [counted]:
+**The hue groups the directions lead with**, as a share of all pixels, printed by `refs.py hues` [counted]:
 
 | Family | Reference | yellow | lime | green + emerald | cyan + azure | violet | magenta + rose | red + orange |
 |---|---|---|---|---|---|---|---|---|
@@ -202,7 +202,7 @@ A * after the picture count: at least one picture is enlarged by more than 5% to
 | The table | Cobalt Core [R48] | 0 | 0 | 0 | 8 | 2 | 5 | 2 |
 | The table | Inscryption [R49] | 6 | 1 | 1 | 1 | 0 | 0 | 9 |
 
-**Where the orange comes from** [counted: `measure_refs.py table --orange`]. In the old paintings it is brown and tan:
+**Where the orange comes from** [counted: `refs.py table --orange`]. In the old paintings it is brown and tan:
 Bosch's hell panels 27 brown and 7 tan of 37 points; Bell Scott's yard 19 brown of 23; Charles M. Russell's range 11
 brown and 14 tan of 28; Signorelli and Memling 15 tan of 27. Vivid orange is fire: Loutherbourg's furnace 14 of 27
 [counted] [read R8, R10, R17, R21, R23, words mine]. Remington, Doré, A. J. Russell's photographs and the trestle
@@ -301,7 +301,7 @@ above [counted].
 ## 5. Fire without orange on black
 
 The theme's fire, furnaces and Hell pull toward the barred look (finding 1). Caption for the table: each picture that
-carries fire, a furnace, Hell or a Western night, measured alone, printed by `measure_refs.py pictures`; the table
+carries fire, a furnace, Hell or a Western night, measured alone, printed by `refs.py pictures`; the table
 before it gives each set's means [counted].
 
 | Reference | Picture | Dominant | Red + orange | Near-black | Saturated | Mean L* | Chroma |
@@ -355,7 +355,7 @@ Caption for this list: the readings of the table above and of Hard West 2's firs
 
 ## 6. Five look directions
 
-Caption for this section: each direction is my proposal [judged]; its figures are from `measure_refs.py counts` and
+Caption for this section: each direction is my proposal [judged]; its figures are from `refs.py counts` and
 `hues` on the references it cites [counted]. None is led by orange or near-black (T6's rule) [read R57]. A direction
 gives a dominant hue, a light, and the references that carry it; T6 seats take one each [read R57].
 

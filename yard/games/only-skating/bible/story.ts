@@ -65,7 +65,9 @@ const cast: Bible["cast"] = [
   // The Levy's sergeant. He never jokes and never catches her.
   { id: "chaser", name: "Sergeant Tolley", role: "recurring", want: "to hand in one full sack, once", fear: "going back with nothing again", voice: ["And I have an order for your booty, miss."] },
   { id: "boss-1", name: "Colonel Grimshaw", role: "boss", gone: "a1-close", want: "his men paid before they turn on him", fear: "his own men", voice: ["My men haven't been paid since they were drafted. You're their wages."] },
-  { id: "boss-2", name: "Gristle the Cook", role: "boss", gone: "a2-close", want: "dinner in the pot before the camp eats the cook", fear: "an empty pot", voice: ["The quick ones always taste best."] },
+  // Renamed from "Gristle the Cook" at T7 (LN282; the T2 referee's finding 7: a 2016 animated film's King Gristle leads
+  // a kind that eats the small heroes). Both names are searched and judged in the research's names/searched.json.
+  { id: "boss-2", name: "Suet the Cook", role: "boss", gone: "a2-close", want: "dinner in the pot before the camp eats the cook", fear: "an empty pot", voice: ["The quick ones always taste best."] },
   // The collector (LN261, LN270): a name and a design of his own. He keeps ground, and nothing alive.
   { id: "boss-3", name: "Lord Alabaster", role: "boss", want: "nothing he keeps ever touched", fear: "a mark", voice: ["Off the floor, please."] },
   // Several, rival, never named, numbered or coloured. They sell, and never chase.
@@ -100,7 +102,7 @@ const facts: Bible["facts"] = [
   { id: "boss-1.harm", says: "By Colonel Grimshaw's order the Levy took Wheels's shop as the regiment's back pay.", harm: { by: "boss-1", to: "mentor" } },
   { id: "boss-1.why", says: "The Colonel has told his unpaid men that her loot is their back pay, and has parked the Pay Wagon in the only gate out of the city." },
   { id: "boss-1.tie", says: "The Pay Wagon runs on the gods' power, which Velvet sold the Colonel.", tie: { from: "boss-1", to: "villain", how: "staked by" } },
-  { id: "boss-2.why", says: "Gristle the Cook has promised his whole camp that she is dinner, and the camp sits across the only road to the dome." },
+  { id: "boss-2.why", says: "Suet the Cook has promised his whole camp that she is dinner, and the camp sits across the only road to the dome." },
   { id: "boss-2.harm", says: "The Cook has hung Nibs over the pot for refusing to bring her in.", harm: { by: "boss-2", to: "tagalong" } },
   { id: "boss-2.tie", says: "Velvet sold the Cook his glowing cleaver.", tie: { from: "boss-2", to: "villain", how: "staked by" } },
   { id: "boss-3.harm", says: "Lord Alabaster is filling the Deep End with sand sooner than see it skated.", harm: { by: "boss-3", to: "player" } },
@@ -112,13 +114,14 @@ const facts: Bible["facts"] = [
 // ---- 7.1 Act 1, Holy Ground ------------------------------------------------------------------------------------------
 
 const act1: Scene[] = [
-  // 8.1: three pictures. Wheels says the owner's "never ends well" (LN262, 2026-12-13).
+  // 8.1: three pictures. Wheels says the owner's "never ends well" (LN262, 2026-12-13). The armoured knights stand in
+  // the first, which every run sees (LN281; the T2 referee's finding 4), as the painted picture has them.
   {
     key: "a1-intro", act: 1, day: 0, slot: "intro", title: "The Zine", fight: false,
     meets: meet(["player", "narrator"], ["mentor", "player"], ["sellers", "mentor"]),
     objects: ["obj.hook"], states: ["hook.goal"],
     lines: [
-      say("narrator", "Everybody in this city is at war. Scuff would rather be skating.", { when: "the first picture: the city, and one small figure on a handrail high above the marching columns" }),
+      say("narrator", "Everybody in this city is at war. Scuff would rather be skating.", { when: "the first picture: the city at war, a column of the Levy marching over a bridge, a row of the Unbending standing on the wall as still as pillars, and high above them all one small figure on a handrail" }),
       say("mentor", "That's the Deep End, the oldest pool there is. Every skater who had this zine drew in it, and not one of us got there.", { when: "the second picture: her shop, the zine held open on a hand-drawn pool with 720 scrawled up its wall" }),
       say("player", "I'm going to skate it, Wheels."),
       say("mentor", "Everyone between here and there will want something off you. And if something in the dark offers to help, don't take it. It never ends well.", { when: "the third picture: the whole road as a page of the zine, with blots of black ink in its margins and DON'T written over each" }),
@@ -191,7 +194,7 @@ const act1: Scene[] = [
     names: { people: ["boss-1"] },
     opening: say("boss-1", "My men haven't been paid since they were drafted. You're their wages.", { when: "from the hatch" }),
     lines: [
-      say("player", "I've got four coins and a zine."),
+      say("player", "I've got a board and a zine."),
       say("boss-1", "Then they'll have the board."),
       say("ranker", "There's nothing in it, sir.", { when: "as it closes, looking into the strongbox of the wagon on its side" }),
     ],
@@ -278,7 +281,7 @@ const act2: Scene[] = [
     lines: [
       say("tagalong", "I'm Nibs. I'm not going to eat you. I just want a go on your board.", { when: "a young brute, twice her size, climbing out of a trench; far off a pot as big as a house is being banged like a gong, and a whole crater hangs in the sky on chains" }),
       say("player", "Who's banging that?"),
-      say("tagalong", "That's Gristle the Cook, ringing his pot. He's told the whole camp you're dinner."),
+      say("tagalong", "That's Suet the Cook, ringing his pot. He's told the whole camp you're dinner."),
       say("mentor", "Greedyguts. Don't stand still out here."),
     ],
   },
@@ -328,7 +331,7 @@ const act2: Scene[] = [
     close: shown("The Cook hangs Nibs over the pot by his bib, and the camp lays a long table across the road with a napkin at the head."),
   },
   {
-    key: "a2-boss", act: 2, day: 12, slot: "boss", title: "Gristle the Cook", fight: true,
+    key: "a2-boss", act: 2, day: 12, slot: "boss", title: "Suet the Cook", fight: true,
     names: { people: ["boss-2"] },
     opening: say("boss-2", "The quick ones always taste best.", { when: "testing the cleaver's edge on his thumb" }),
     lines: [say("player", "Then you'll have to catch me.")],
@@ -356,7 +359,7 @@ const act2: Scene[] = [
     { meets: meet(["raider", "raider"]), lines: [say("player", "Who signed it?"), say("raider", "Never you mind.")] }),
   after("a2-seal", fight("a2-bigger", 2, 7, "More Licences",
     say("raider", "We've got a new licence. It's bigger."),
-    say("player", "Still not signing it."),
+    say("player", "Who signed this one?"),
     { meets: meet(["raider", "raider"]) })),
   // The collector's people, out on the front: they lift what she skates.
   fight("a2-bowl", 2, 3, "The Crater",
@@ -370,7 +373,8 @@ const act2: Scene[] = [
     { meets: meet(["floater", "floater"]), optional: trick("Get high enough to hand him a can", "heal") }),
   after("a2-air", fight("a2-debt", 2, 4, "The Owing",
     say("restless", "They're offering again. I'd say no, but I never did.", { when: "a skater who cannot stop moving, circling her" }),
-    say("player", "I'm all right as I am."),
+    // A way out true whether or not the run owes (the T2 referee's finding 6): the picture shows his price.
+    shown("He goes off round the crater, still circling, and cannot stop."),
     { meets: meet(["restless", "restless"]) })),
   fight("a2-larder", 2, 4, "The Larder",
     say("scout", "Cook says nobody eats till she's caught. So hold still."),
@@ -392,7 +396,7 @@ const act2: Scene[] = [
     { lines: [say("player", "I know.")], optional: trick("Jump the gap", "gold") }),
   hard("a2-road", 2, 9, "The Teeming, Grown",
     note("The swarm's been eating here for weeks. There isn't much road left."),
-    shown("This is what is left of the road.")),
+    shown("All that is left of the road is a strip one board wide, with her wheel marks down it.")),
 ];
 
 // ---- 7.3 Act 3, the Deep End ----------------------------------------------------------------------------------------
@@ -449,13 +453,14 @@ const act3: Scene[] = [
     ],
     close: shown("The Attendants tip the first cart, and Scuff drops in."),
   },
-  // The lord buys what she would not, in front of her. His glove is dress, and the scuff on it is the story's.
+  // The lord buys what she would not, in front of her. His glove is dress, and the scuff on it is the story's. He asks as
+  // a man who has heard of a salesman would, and knows of no other buyer (the T2 referee's finding 5).
   {
     key: "a3-boss", act: 3, day: 12, slot: "boss", title: "Lord Alabaster", fight: true,
     names: { people: ["boss-3", "villain"] }, states: ["boss-3.tie"],
-    opening: say("boss-3", "Whatever you sold the others, sir, sell it to me.", { when: "to Velvet, across the pool" }),
+    opening: say("boss-3", "You, sir. I am told you sell things.", { when: "to Velvet, across the pool" }),
     lines: [
-      say("villain", "You pay later."),
+      say("villain", "Anything you like. You pay later."),
       say("boss-3", "Off the floor, please.", { when: "as the pool's floor cracks with dark light and heaves under her" }),
       say("player", "It's a pool. It wants skating."),
     ],
@@ -516,7 +521,7 @@ const act3: Scene[] = [
   hard("a3-oath", 3, 4, "The Oathless",
     say("turncoat", "They made us strong. They'd do the same for you.", { when: "his armour split with dark light" }),
     shown("The knight's crack glows brighter, and he is on his knees."),
-    { meets: meet(["turncoat", "turncoat"]), lines: [say("player", "No thanks.")] }),
+    { meets: meet(["turncoat", "turncoat"]), lines: [say("player", "Look what it did to you.")] }),
   // It reads whether or not the run owes: either they are collecting, or they are early.
   fight("a3-early", 3, 5, "The Bailiffs",
     say("taker", "We're here about what you owe.", { when: "in a long coat, with a hook for taking things" }),
@@ -536,8 +541,8 @@ const act3: Scene[] = [
     { optional: trick("Go down them in one", "card") }),
 ];
 
-/** She carries the zine in her bag in every scene, and it is the page the run is planned on (default 11: its word names only it). */
-const withTheZine = (s: Scene): Scene => ({ ...s, names: { ...s.names, objects: [...new Set([...(s.names?.objects ?? []), "obj.hook"])] } });
+/** She carries the hook's object in her bag in every scene, and it is the page the run is planned on (default 11: its word names only it). */
+const withHookObject = (s: Scene): Scene => ({ ...s, names: { ...s.names, objects: [...new Set([...(s.names?.objects ?? []), "obj.hook"])] } });
 
 export const story: Bible = {
   game: "only-skating",
@@ -556,7 +561,7 @@ export const story: Bible = {
   },
   cast,
   facts,
-  scenes: [...act1, ...act2, ...act3].map(withTheZine),
+  scenes: [...act1, ...act2, ...act3].map(withHookObject),
   // Rule 9's table waits for G1: no person or kind has a picture yet.
   pictures: [],
   // 8: the order between acts, as the shell plays it. The heal's share is A6's; the story asks for full on Regular and
@@ -592,7 +597,8 @@ export const story: Bible = {
     { path: "gods/let-off", text: "yeah, consequences are for other people.", story: true },
     // 6.5: the dark gods' offer, one an act, with what they say when it is taken and when it is refused. They make it
     // at the stash and wherever she rests.
-    { path: "gods/offer/act-1", text: "We watched the first skater in this city fall down those stairs. You're better than her. Want to be better still?", story: true },
+    // Said at the stash and at every Rest of Act 1, so it names the stair it means (the T2 referee's finding 6).
+    { path: "gods/offer/act-1", text: "We watched the first skater in this city fall down the cathedral steps. You're better than she was. Want to be better still?", story: true },
     { path: "gods/taken/act-1", text: "Lovely. Now we've both got something to look forward to.", story: true },
     { path: "gods/refused/act-1", text: "Suit yourself. We've got forever.", story: true },
     { path: "gods/offer/act-2", text: "We can give you a little more air. We'll take it out of you later.", story: true },
@@ -643,7 +649,9 @@ export const parties = {
   officers: { name: "the Provosts", trope: "the political officers", acts: [1], want: "to make an example of her, so that no trooper thinks of skating off", glance: "peaked caps, black coats, a whistle and a pistol" },
   nuns: { name: "the Sisters of the Stair", trope: "the warrior nuns", acts: [1], want: "her back up the holy stair on her knees", glance: "armoured nuns in tall starched white headdresses, with door-shaped shields and hand bells" },
   priests: { name: "the Wrights", trope: "the machine priests", acts: [1], want: "her wheels: every wheel is holy, and hers are unblessed", glance: "hooded robes, brass hands, censers on chains, a shrine of hung wheels" },
-  knights: { name: "the Unbending", trope: "the armoured knights of a fanatic empire", acts: [1], want: "her standing still: nothing in the city moves without orders", glance: "huge plate armour, great helms, tabards, two-handed hammers; they cannot turn fast" },
+  // The glance is the trope's free parts (research grimdark.md, the armoured knights' row: a giant in plate with the face
+  // hidden, a squad that moves as one) and none of LN281's cues (the T2 referee's finding 4).
+  knights: { name: "the Unbending", trope: "the armoured knights of a fanatic empire", acts: [1], want: "her standing still: nothing in the city moves without orders", glance: "giants in plate as tall and narrow as a cathedral's pillars, under smooth bell helms that hide their faces, with bell-headed hammers; they move as one and cannot turn fast" },
   keepers: { name: "the Attendants", trope: "the skeletal metal undead", acts: [1, 2, 3], want: "her off whatever their lord has acquired, and her wheel marks polished out", glance: "tall silver skeletons in museum guards' coats, with brooms, cloths, brass stoppers and velvet rope" },
   brutes: { name: "the Greedyguts", trope: "the green brutes", acts: [2], want: "to eat her", glance: "huge, green and wide-jawed, in scrap and bibs, with forks and spits" },
   swarm: { name: "the Teeming", trope: "the devouring swarm", acts: [2], want: "the ground she is standing on, and her with it", glance: "pale grey crawling things in their thousands, chewing the concrete" },

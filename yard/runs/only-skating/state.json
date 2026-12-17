@@ -479,25 +479,26 @@
       ]
     },
     "T7": {
-      "status": "ready",
-      "round": 3,
-      "part": 0,
-      "role": "look-fix",
-      "why": "the gate failed: run.stage-end (fail: is outside T7's declared paths (the graphics lane)); carried, not this round's work: screen.glyphs, art.screens",
+      "status": "done",
+      "round": 2,
+      "part": 1,
+      "role": "rerun",
+      "why": "reopened: T5 stepped back to T3",
       "work": [
+        "build",
         "look-fix"
       ],
       "run": null,
-      "started": null,
-      "progress": "2026-12-16T13:26:31.969Z",
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-16T04:43:44.930Z",
+      "progress": "2026-12-16T20:08:01.197Z",
+      "merged": "11025c1bdd768066e012b180358858b1ba246c88",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 2,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -511,10 +512,31 @@
         "read": 1
       },
       "listed": {
-        "bands": [],
-        "defects": [],
+        "bands": [
+          "art.screens: 39 out, carried to G1"
+        ],
+        "defects": [
+          "The cold read's list (advisory, 224): the client's own lines that did not read cold (a hit's '2 of it because your line is riding', 'This fight's spot: a rail', the debt and Bailiff chips' sentences, a trick chip's label, 'Sand: -6'); not reworded this round since both loops and the gate are of this build",
+          "Scenes draw the cast as flat stand-ins beside the fights' inked finals (looker-screen 6); Codex paints by LN372",
+          "The fight's place stands as a strip at 16:9 sizes (looker-screen 9)",
+          "Act 3's fights stand on their bare ground (looker-screen 8), kept as the story's noon: a decision",
+          "The gods' offer line is said again at every offer of an act (looker-rules 13, part)",
+          "The intro shows no villain (first-timer 13); card pictures pop in on a reward (first-timer 15); the Shop untitled and a one-way road's fight unnamed (first-timer 12, part); Pebble's small words and Air's quarter unsaid on a landing mark (first-timer 11, part)",
+          "screen.glyphs (gate) fails 75 on/off status chips the shell draws by glyph alone (Winded, a Bailiff's gift, Whistled, Roped, Grabbed, Rattled, Slowed): the facts walker reads a status's count as the first number in its text; the same 75 as round 1 (waits on ask T7-onoff-count)",
+          "The home scene a1-home plays after the opening stash it speaks of (looker-rules 7, first-timer 4) (waits on ask T7-home-order)",
+          "The Sisters' Penance chip shows its rate, not what it hits for now (first-timer 6) (waits on ask T7-penance-sum)",
+          "A hit's number holds a ride's Ridden on the first hit only, so it does not add up by eye with the Ridden chip under the foe (first-timer 5) (waits on ask T7-ridden-forecast)",
+          "The pack's foe words and its part and gift words a reader could not say ('a hit of its own,.', 'Whistle: whistles', 'The first bail each fight does not happen.') (waits on ask T7-foe-words, T7-part-words, T7-cold-words)",
+          "Act 3 places no ending, so a won run ends on 'You won' (the client draws ending pictures once placed) (waits on ask T7-act3-ending)",
+          "screen.scene-shown cannot read a seam between acts: core keeps it in the step's log alone; the client draws each seam and can state none (waits on ask T7-seam-facts)",
+          "The title and new-run pages are the shell's bare pages (waits on ask T7-front-pages)",
+          "The Map drawer turns the act's map; a card in a button takes the display face; the clipping check misses words past a box that does not hide them (waits on ask T7-map-drawer, T7-button-face, T7-clip-in-tile)",
+          "The film finish (LN267) waits on the owner's pick of the kept look (waits on ask T6-finish-pick)"
+        ],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "words.cold-read-list (224)"
+        ]
       },
       "contract": {
         "stamp": "31995f1501a3",
@@ -748,25 +770,25 @@
       ]
     },
     "T8": {
-      "status": "pending",
-      "round": 1,
+      "status": "done",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "fix",
+      "why": "the gate failed on what leaves the game playable: stop.page (fail: the first screen holds 395 words, over the 300 its screen holds)",
       "work": [
         "page"
       ],
       "run": null,
-      "started": null,
-      "progress": null,
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-16T20:08:01.197Z",
+      "progress": "2026-12-16T20:08:01.197Z",
+      "merged": "11025c1bdd768066e012b180358858b1ba246c88",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T7",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -775,18 +797,30 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-16T20:08:01.197Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
         "advisories": []
-      }
+      },
+      "follow": null,
+      "carried": [
+        {
+          "check": "stop.page",
+          "cls": "gate",
+          "round": 2,
+          "what": "the first screen holds 395 words, over the 300 its screen holds",
+          "to": "J2",
+          "note": "LN410"
+        }
+      ]
     },
     "A1": {
-      "status": "pending",
+      "status": "held",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -802,7 +836,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8",
+      "hold": "stop 1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1055,7 +1089,7 @@
       }
     },
     "G1": {
-      "status": "pending",
+      "status": "held",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1071,7 +1105,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8",
+      "hold": "stop 1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1687,10 +1721,10 @@
   },
   "stops": {
     "1": {
-      "reached": null,
+      "reached": "2026-12-16T20:08:01.197Z",
       "left": null,
-      "visits": 0,
-      "page": null
+      "visits": 1,
+      "page": "stops/1/index.html"
     },
     "2": {
       "reached": null,

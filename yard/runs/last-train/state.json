@@ -238,25 +238,25 @@
       }
     },
     "T5": {
-      "status": "gating",
-      "round": 2,
+      "status": "running",
+      "round": 3,
       "part": 0,
       "role": "fix",
-      "why": "the gate failed: players.wins-through (fail: the measuring player (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)) wins 0 of 200 runs on Hard with the starter, under the 5 a measure is read on (measure.least-wins): every census, growth, boss and tier reading of this stage compares runs that all lose)",
+      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL story check tests (14.0 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL screen check tests (16.2 s): Test Files 1 failed | 29 passed (30); Tests 263 passed | 2 skipped (265); FAIL intake, stop page, restart job (42.5 s): Test Files 1 failed | 18 passed (19); Tests 129 passed | 13 skipped (142); FAIL harness tests (80.7 s): Test Files 1 failed | 106 passed (107); Tests 1 failed | 705 passed (706) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/last-train/T5.pnpm-game.log)); carried, not this round's work: content.counts-explained",
       "work": [
         "play"
       ],
-      "run": "wf_71c3bf77-f5c",
-      "started": "2026-12-15T05:09:51.414Z",
-      "progress": "2026-12-15T08:29:26.607Z",
+      "run": "wf_794c056f-021",
+      "started": "2026-12-16T17:02:37.780Z",
+      "progress": "2026-12-16T17:02:37.780Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": null,
       "loop": {
-        "fix": 1,
+        "fix": 2,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -266,17 +266,96 @@
         "flat": 0,
         "gap": null,
         "since": "2026-12-13T17:52:05.115Z",
-        "cost": null
+        "cost": null,
+        "read": 0
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
         "advisories": []
-      }
+      },
+      "measured": {
+        "full": null,
+        "reads": [
+          {
+            "round": 2,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "strength",
+                "mode": "changed",
+                "made": 30,
+                "stood": 0,
+                "why": "the engine changed (436a54fa91c4eb5b to 220eaaf0ac77655d)"
+              },
+              {
+                "lab": "strength-tiers",
+                "mode": "changed",
+                "made": 30,
+                "stood": 0,
+                "why": "the engine changed (436a54fa91c4eb5b to 220eaaf0ac77655d)"
+              },
+              {
+                "lab": "census",
+                "mode": "changed",
+                "made": 109,
+                "stood": 0,
+                "why": "the engine changed (6eff4424353470e1 to 220eaaf0ac77655d)"
+              },
+              {
+                "lab": "pool-seen",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "no earlier result"
+              },
+              {
+                "lab": "growth",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (6eff4424353470e1 to 220eaaf0ac77655d)"
+              },
+              {
+                "lab": "boss",
+                "mode": "changed",
+                "made": 5,
+                "stood": 0,
+                "why": "the engine changed (6eff4424353470e1 to 220eaaf0ac77655d)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          }
+        ]
+      },
+      "carried": [
+        {
+          "check": "content.counts-explained",
+          "cls": "band",
+          "round": 2,
+          "what": "Heat (train.heat) (read on runs whose deck holds coal_shovel, runaway_boiler, bellows, firebox_blast): it stood in 24 fights of 24 runs and showed what it does in 20 (taken away on 248 steps, the step went otherwise in 20 fights): a person plays a run and does not see what it is for. It says: \"Coal in the boiler: my shovels put it in, my hammers burn it.\"",
+          "to": "A6",
+          "note": "LN408"
+        }
+      ],
+      "follow": null
     },
     "T7": {
-      "status": "running",
+      "status": "done",
       "round": 2,
       "part": 0,
       "role": "look-fix",
@@ -286,9 +365,9 @@
       ],
       "run": "wf_05065828-959",
       "started": "2026-12-16T08:53:37.678Z",
-      "progress": "2026-12-16T08:53:37.678Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-16T20:14:02.185Z",
+      "merged": "f9a7193ead6676e1f498c1ecfe3cdff2bdb024ef",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -308,24 +387,34 @@
         "read": 1
       },
       "listed": {
-        "bands": [],
+        "bands": [
+          "art.screens: 33 out, carried to G1"
+        ],
         "defects": [
-          "First-timer 1: a foe's hit on a car is not named before it lands, so the player cannot tell which car to guard. (waits on ask T7-early-named)",
-          "Looker-rules 1: the story's scenes between fights never play (The Devil Rides Up, The Back Car, Who's Driving?), so Clinker is never introduced. (waits on ask T7-scene-days)",
-          "Looker-rules 3: Coupling Rod's car says it swaps two carriages and swaps nothing on flatcar 1. (waits on ask T7-car-words, T7-early-rod-ends)",
-          "Looker-rules 4: the chart cannot be planned on: days ahead show only the days the rules fix. (waits on ask T7-early-ahead-days)",
-          "Looker-rules 5, first-timer 9: the train stands still on a still ground (LN221). (waits on ask T6-moving-ground)",
-          "Tuning: Drag in every run's first fight switches the train off, and Act 1 on starters has turns where the train does nothing (looker-rules 6, first-timer 10). (waits on ask T7-expert-loses)",
-          "Looker-screen 11: the intro's picture runs under the run bar. (waits on ask T7-intro-bar-room)",
-          "Looker-rules 9: at 1024 by 768 the intro's last CONTINUE stands on END TURN, and a second press ends turn 1. (waits on ask T7-intro-continue-press)",
-          "Looker-screen 9 (rest): with Names on, the run bar's money, day and deck glyphs keep no name. (waits on ask T7-names-bar)",
-          "First-timer 14 and 15: the card words mix carriage, car and flatcar, and the Ear Tag's face names the difficulty. (waits on ask T7-cold-words, T7-ear-tag-words)",
-          "Input loop: start.spec reads 0 frames of a fight when the click lands after its recorder's 400 ms of quiet (all six alone; motion off passed in the full run), and at light and lively the hero's entry fails as at p0. (waits on ask T7-start-click-race, T7-early-hero-entry)",
-          "Input loop: play.spec's first test times out while loops/play-plan.ts plays seeds with the sim's expert (about 39 minutes of its 20). (waits on ask T7-play-plan-time)",
-          "Input loop: wide-card.spec throws on a face with no .card-text, as at p0. (waits on ask T7-early-chip-text)"
+          "Two Heelers still overlap each other at 1024 by 768 and 1280 by 720: two dogs at one foe height are wider than the ground (looker-screen 7, the rest).",
+          "The Cash Cow's removal row draws faces at 120 px at 1024 by 768 once the deck has five kinds (looker-screen 6).",
+          "The Devil's rose, the Devil's desk and the Cash Cow are Codex's to paint, from the handoff (looker-rules 11, first-timer 6 and 17).",
+          "The story's scenes between fights never play, so Clinker is met only by his first caption (looker-rules 4, first-timer 7). (waits on ask T7-scene-days)",
+          "The acts' closing and opening scenes are not declared, so the seam shows only the act card (looker-rules 1, the rest). (waits on ask T7-seam-scenes)",
+          "No car is bracketed on the train for the hit that names it (first-timer 1, the rest; the hit's glyph and words now say which car). (waits on ask T7-early-named)",
+          "Coupling Rod's car words say it swaps on flatcar 1, where nothing swaps (looker-rules 6). (waits on ask T7-car-words, T7-early-rod-ends)",
+          "Drag switches the train off in every first fight, and Act 1 on starters is dull (looker-rules 8, first-timer 8): tuning data. (waits on ask T7-expert-loses)",
+          "The train and the ground stand still (looker-rules 7, first-timer 9, LN221). (waits on ask T6-moving-ground)",
+          "The days ahead beyond the fixed ones cannot all be read from the board (looker-rules 5, the rest). (waits on ask T7-early-ahead-days)",
+          "Open Her Up's face leaves out its Cinder (looker-rules 3, the rest). (waits on ask T7-highball-cinder, T7-early-highball-words)",
+          "The intro's last CONTINUE stands on END TURN at 1024 by 768 (looker-rules 9). (waits on ask T7-intro-continue-press)",
+          "The intro's picture starts under the run bar (first-timer 19). (waits on ask T7-intro-bar-room)",
+          "The Hangman's and the Rustlers' closing lines read cold as nothing (looker-rules 12, first-timer 16). (waits on ask T7-closing-lines)",
+          "Long Siding names a cap of eight the player has never seen (first-timer 11). (waits on ask T7-siding-cap)",
+          "The card words mix car and carriage, fire and activate (first-timer 15) and the cold read's content lines. (waits on ask T7-cold-words, T7-car-words)",
+          "The Ear Tag's face shows no cost and its words (first-timer 10, the rest). (waits on ask T7-ear-tag-words)",
+          "The title's mark is still the bolt and the engine has no CowTrain mark: the handoff cannot ask Codex to paint them again (looker-rules 10, first-timer 18). (waits on ask T7-handoff-stale-final)",
+          "start.spec fails four times on the hero's entry from the right, and wide-card.spec on a face with no card text. (waits on ask T7-early-hero-entry, T7-start-click-race, T7-early-chip-text)"
         ],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "words.cold-read-list (196)"
+        ]
       },
       "contract": {
         "stamp": "0192ea40dd89",
@@ -499,10 +588,20 @@
           }
         }
       },
-      "follow": null
+      "follow": null,
+      "carried": [
+        {
+          "check": "art.screens",
+          "cls": "band",
+          "round": 2,
+          "what": "holds 3.77 hues, under the accepted screens' least 3.83 (the fixer: art.screens examined nothing at this build: its screens were composed from an older build; the stage's end composes them again.)",
+          "to": "G1",
+          "note": "LN411"
+        }
+      ]
     },
     "T8": {
-      "status": "pending",
+      "status": "done",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -511,14 +610,14 @@
         "page"
       ],
       "run": null,
-      "started": null,
-      "progress": null,
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-16T20:14:02.185Z",
+      "progress": "2026-12-16T20:14:02.185Z",
+      "merged": "f9a7193ead6676e1f498c1ecfe3cdff2bdb024ef",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T7",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -529,8 +628,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-16T20:14:02.185Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
@@ -556,7 +656,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8, T5",
+      "hold": "needs T5",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -809,7 +909,7 @@
       }
     },
     "G1": {
-      "status": "pending",
+      "status": "held",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -825,7 +925,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8",
+      "hold": "stop 1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1441,10 +1541,10 @@
   },
   "stops": {
     "1": {
-      "reached": null,
+      "reached": "2026-12-16T20:14:02.185Z",
       "left": null,
-      "visits": 0,
-      "page": null
+      "visits": 1,
+      "page": "stops/1/index.html"
     },
     "2": {
       "reached": null,

@@ -556,6 +556,58 @@ words, listed by the integrator].
 The names check finds no hit in this section [counted: `python3 yard/tools/research/belongs.py check --dir docs/yard/only-skating/research docs/yard/only-skating/research/research.md --section "4.4"`, exit 0, at the join, 2026-12-13]. A planted held name in the parties' line fails it
 (`test_research.py`) [counted: the test, below].
 
+### 4.5 Every name proposed, searched
+
+The names later stages propose for the game (its cards, foes and parts at T4, the Cook's at T7) are searched against
+existing works in five sources by `yard/tools/research/names.py` and judged, row by row, in `names/searched.json`
+(LN358). This table is that file as `names.py table` prints it [counted: `python3 yard/tools/research/names.py lint --dir
+docs/yard/only-skating/research --research`, exit 0, 2026-12-14].
+
+Caption: each name the research or the story proposes, searched on 2026-12-14 to 2026-12-15 in five sources through each one's API (English Wikipedia, Wikidata, Open Library, MusicBrainz, Steam), one request at a time; "What exists" lists the works whose title holds the name [counted: `python3 yard/tools/research/names.py search`, 40 names; judged: the column "Taken as"].
+
+| Name | What exists | Taken as |
+|---|---|---|
+| Dues | Light dues; Union dues; Sound Dues; Everybody's Gotta Pay Some Dues; Paid My Dues; San Francisco Dues; Paid Dues; Dues (family name); and 53 more | as proposed |
+| Sign Here | Sign Here, Here and Here; Sign Here (article published in Word Ways magazine); Sign Here (2024 film directed by Enrique Vázquez); Sign Here: _________ (2018 video game); Sign Here! : Handwriting in the Age of New Media (book); Sign Here, Here and Here (extended play by The Company Band); Sign Here: How to Conduct Informed Consent With Deaf Individuals (clinical trial); Sign Here!: Handwriting in the Age of New Media (book 2006); and 54 more | as proposed |
+| Unbending Sentry | nothing in the five | as proposed |
+| Unbending Captain | nothing in the five | as proposed |
+| Provost's Man | nothing in the five | as proposed |
+| Gun Crew | Gun Crew (painting by Henry Lamb (1883–1960), York Art Gallery); Navy Gun Crew (Lt. John F. Childs, 2019); Navy gun crew (John Farnsworth Childs, 1943); GUN CREW'S MARCH (recording, 長嶌寛幸) | as proposed |
+| Pebble | Pebble Mill Studios; Pebble Beach, California; Pebble; AT&T Pebble Beach Pro-Am; The Pebble and the Penguin; Pebble-bed reactor; Pebble (watch); Pebble Beach Concours d'Elegance; and 97 more | as proposed |
+| Bless the Wheels | nothing in the five | as proposed |
+| Grab at the Wheels | nothing in the five | as proposed |
+| Load the Strongbox | nothing in the five | as proposed |
+| Call the Watch | Call the watch (John Batten, 1944); Boatswain Call the Watch (Recitation & Song) & Narrative (recording, Tom Cornealy) | as proposed |
+| Organ Blast | nothing in the five | as proposed |
+| Door Shields | nothing in the five | as proposed |
+| Plate Wall | Under the Plate (Wall Market) - Final Fantasy VII (Playstation) (recording, Low Legend) | as proposed |
+| Armour Plates | Report on various experiments carried out under the direction of the ordnance Selection Committee relative to the penetration of iron armour plates by steel shot, to which is added a memorandum on the penetration of iron-clad ships by steel and other projectiles (W. H. Noble, 1866); Banana Shaped Armour Plates (recording, Jam Baxter); Clashings on Armour Plates (recording, Van Canto) | as proposed |
+| Great Hammer | The Great Hammer (recording, David King) | as proposed |
+| Turning Round | Turning round: multipotent stromal cells, a three-dimensional revolution? (scientific article published on 22 June 2011); Turning round NHS deficits: ...is more difficult for PCTs (scientific article published in February 2006); Turning round a general practice (scholarly article published on 9 June 2010); Turning round NHS deficits: who says there are surplus hospital beds? (scientific article published in February 2006); Turning round NHS deficits: clinical governance, 1998-2006: RIP. (scientific article published in February 2006); Turning round NHS deficits: deficits are not for turning (scientific article published in February 2006); Turning round the Ashgrove (Melanie Swift, 2000); Turning Round / You Can Be My Baby (release group, The Red Squares); and 18 more | as proposed |
+| Rope Off | Rope Off the Tigers (release group, Soft Plastics); Rope off the Tigers (recording, Soft Plastics); Rope Off the Tigers (recording, Soft Plastics) | as proposed |
+| Hand Bell | Hand Bell (bell at the Metropolitan Museum of Art (MET, 1987.142.243)); Hand Bell (bell at the Metropolitan Museum of Art (MET, 1987.142.26)); Hand Bell (bell at the Metropolitan Museum of Art (MET, 1987.142.237)); Hand Bell (bell at the Metropolitan Museum of Art (MET, 1987.142.242)); Hand Bell (bell at the Metropolitan Museum of Art (MET, 1987.142.236)); The A.B.C. of musical hand-bell ringing, or the hand-bell ringers' instructor (Samuel B. Goslin, 1879); The Abc. of Musical Hand-Bell Ringing, or the Hand-Bell Ringers' Instructor (Samuel B Goslin, 2018); Hand-Bell Catalogue, Jubilee Year, A. D. 1887 (John Taylor & Co, 2018); and 24 more | as proposed |
+| Rifle Butt | Rifle Butt Rhinoplasty (recording, xsavagex) | as proposed |
+| Shakedown | Shakedown cruise; Shakedown: Return of the Sontarans; Shakedown (testing); Shakedown Street (vending area); Shakedown Street; Nervous Shakedown; Shakedown (Bob Seger song); Las Vegas Shakedown; and 106 more | as proposed |
+| Stained Glass | Stained glass; Conservation and restoration of stained glass; Medieval stained glass; British and Irish stained glass (1811–1918); stained glass (colored glass used as an art material); stained-glass window (window with a image created by pieces of stained glass); stained-glass artist (artist active in (flat, window) glass); Stained Glass (South Korea television drama series); and 101 more | as proposed |
+| Call a Trooper | nothing in the five | as proposed |
+| Sister of the Stair | nothing in the five; MusicBrainz did not answer (HTTP 503) | as proposed |
+| Greedygut | nothing in the five | as proposed |
+| Crawler | Web crawler; Crawler-transporter; Bottom crawler; Kerb Crawler; Night Crawler (album); Focused crawler; Crawler (1986 - Amstrad Computer User); Crawler (Sinclair ZX Spectrum Soft. ; 1983 CRL Group PLC London, England); and 80 more | as proposed |
+| Owing Skater | nothing in the five | as proposed |
+| Licensed Privateer | nothing in the five | as proposed |
+| Front Trooper | nothing in the five | as proposed |
+| Crater Attendant | nothing in the five | as proposed |
+| Gorged Crawler | nothing in the five | as proposed |
+| Gallery Attendant | nothing in the five | as proposed |
+| Long Mask | nothing in the five | as proposed |
+| Footsore Trooper | nothing in the five | as proposed |
+| Oathless Knight | nothing in the five | as proposed |
+| Glowing Cleaver | nothing in the five | as proposed |
+| Patience | Patience (opera); Patience; Echoes, Silence, Patience & Grace; Patience Worth; Olivier Patience; Patience (Take That song); The Clock (patience); German Patience; and 106 more | as proposed |
+| Strongbox | The Strongbox; Strongbox; StrongBox (scientific article published on 07 November 2022); StrongBox (scientific article published on 22 March 2018); StrongBox (scientific article published in 2018); Strongbox (Terry Sue Harms, 2020); Saratoga strongbox (Stephen Dobyns, 1998); Saratoga Strongbox (Stephen Dobyns, 1998); and 16 more | as proposed |
+| Gristle the Cook | nothing in the five | renamed Suet the Cook (near a 2016 animated film's King Gristle, whose kind eat the small heroes; T2 referee finding 7) |
+| Suet the Cook | nothing in the five | as proposed |
+
 ## 5. The look
 
 ### 5.1 The two candidates

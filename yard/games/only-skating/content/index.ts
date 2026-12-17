@@ -6,7 +6,7 @@
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
-import type { ActDef, CardDef, Content, Economy, Game, IntroData, JunkCardDef, Mechanic, StatusTable, Words } from "../../../packages/core/src/index.ts";
+import type { ActDef, CardDef, Content, Economy, Game, JunkCardDef, Mechanic, StatusTable, Words } from "../../../packages/core/src/index.ts";
 import { cardId, indexById } from "../../../packages/core/src/index.ts";
 import { rules } from "../../../packages/mechanics/src/index.ts";
 import { DUES, DUES_STATUS, SIGN_HERE_DEF } from "../mechanics/debt/fight.ts";
@@ -21,9 +21,9 @@ import { act1 } from "./act1.ts";
 import { act2 } from "./act2.ts";
 import { act3 } from "./act3.ts";
 import { STARTER, STATUS, card, part } from "./keys.ts";
+import { INTRO } from "./intro.ts";
 import { MAP, PEOPLE, SEAM_HEAL, SEAM_SCENES } from "./map.ts";
 import { RELICS } from "./parts.ts";
-import { story } from "../bible/story.ts";
 
 /** The content's name. */
 export const PACK_NAME = "only-skating-probe";
@@ -131,23 +131,11 @@ export const STATUSES: StatusTable = [
   DUES_STATUS,
 ];
 
-/**
- * The run's introduction (core `IntroData`): the story's opening scenes, the zine and the call (7.1 `a1-intro`,
- * `a1-call`), said line by line before the first fight. T5 r2 (looker-first-timer 3): the run opened on "Boots on the
- * Stair, turn 1" and a first-timer met the gods' offer with no warning and learned the goal at the Act 2 close.
- */
-const INTRO: IntroData = (() => {
-  const name = (by: string): string => (by === "player" ? "Scuff" : (story.cast.find((c) => c.id === by)?.name ?? by));
-  const lines = ["a1-intro", "a1-call"].flatMap((key) => {
-    const s = story.scenes.find((x) => x.key === key);
-    if (s === undefined) throw new Error(`content: the bible has no scene ${key}`);
-    return (s.lines ?? []).filter((l) => l.text !== "").map((l) => (l.by === "narrator" ? l.text : `${name(l.by)}: “${l.text}”`));
-  });
-  return { who: "Scuff, a skater in a city at war", doing: "skating to the Deep End, the oldest pool there is, with the army, the brutes and the dark gods in the way", lines };
-})();
-
 const content: Content = {
   name: PACK_NAME,
+  // The run's introduction: the story's opening scene as pictured screens (content/intro.ts; T7, LN282). T5 r2 had
+  // said the same scene as lines here (looker-first-timer 3: a run opened with no goal and no warning of the gods'
+  // offer); the screens say both, and the text game prints them, so the one in intro.ts stands.
   intro: INTRO,
   economy,
   tuning,
