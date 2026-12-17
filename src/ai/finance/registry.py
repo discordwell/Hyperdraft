@@ -167,6 +167,15 @@ class _Counted:
     def choose_discard(self, *args):
         return self._call("choose_discard", *args)
 
+    def __reduce__(self):
+        """A fork of the game holds the adapter alone: the meter and the counts are the true game's run's, and a
+        run's ``Timings`` does not pickle."""
+        return _uncounted, (self.bot,)
+
+
+def _uncounted(bot: Any) -> Any:
+    return bot
+
 
 def play(match: Match, caps: Caps, meter: Meter) -> Played:
     if any(_is_port(bot) for bot in match.bots.values()):
