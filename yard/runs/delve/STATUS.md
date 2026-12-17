@@ -1,10 +1,8 @@
-# delve: halted
+# delve: waiting
 
 Play now: `pnpm yard play --game delve --build` builds the trunk's client as it stands; no stage has left a copy yet.
 
-Grade so far: not done (held at its gate: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at A3)
-
-HELD: The run of delve holds A3 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at A3 round 1. Its gate's measures stopped on a chunk far past its fellows, so no check reads them: sim:cause: 14 of 16 chunks done; STOPPED (lab.chunk-stuck): chunk cause 12 (cause, seeds 1000213 to 1000241) ran 2.1 h, past the hard bound of 115 min. It plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/player-cause.chunks/mxql6yat-49t6fi.json No fix round is opened, since the work was not at fault. Once the measure is mended, the session reads the gate again: `pnpm yard advance --game delve --regate A3 --why "<what mended the measure>"`.
+Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-14T09:22:42.398Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
 Bill: 104.9 of 250 agent-hours planned; 117 model runs (not planned); most: T7 21.9 of 8.9, T3 17.5 of 8.9, A3 12.6 of 8.9, T5 12.2 of 8.9, G2 11.3 of 8.9
@@ -26,7 +24,7 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 | T8 | done, passed | 3 | following |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
-| A3 | gating | 1 | first | 108.7 h | a stuck measure: its gate's measure stopped on a chunk far past its fellows |  | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
+| A3 | gating | 1 | first | 108.8 h | its gate's measures: a job makes them before its checks read them |  | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
@@ -50,11 +48,13 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 
 ## Measures running
 
-- discover:census: 128 of 3920 chunks done; oldest running census 126 (strongest:card:delve_prop, seeds 1000423 to 1000486) for 43.8 h; STOPPED WITHOUT A WORD: process 34178 is gone, last heard 43.3 h ago (lab/census.progress.json)
-    a chunk is stuck past 9 min (the fence over 128 finished chunks, Q3 3 min), and stopped past 118 min
-    STUCK: chunk census 126 (strongest:card:delve_prop, seeds 1000423 to 1000486) running 43.8 h; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxobi3g6-72ixel.json
-    STUCK: chunk census 128 (strongest:card:delve_prop, seeds 1000563 to 1000626) running 43.6 h; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxobw0kl-037ufj.json
-- sim:cause: 14 of 16 chunks done; STOPPED (lab.chunk-stuck): chunk cause 12 (cause, seeds 1000213 to 1000241) ran 2.1 h, past the hard bound of 115 min. It plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/player-cause.chunks/mxql6yat-49t6fi.json (lab/player-cause.progress.json)
+- A3's gate's measures (round 1) (process 54906, since 2026-12-17T02:22:28.116Z; its log jobs/A3/r1/gate/271f78a852e1.log)
+  job:A3: 0 of 7 chunks done; FAILED: 0 of 7 chunks done when this start ended
+    sim:cause: 14 of 16 chunks done; STOPPED (lab.chunk-stuck): chunk cause 12 (cause, seeds 1000213 to 1000241) ran 2.1 h, past the hard bound of 115 min. It plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/player-cause.chunks/mxql6yat-49t6fi.json
+    discover:census: 128 of 3920 chunks done; oldest running census 126 (strongest:card:delve_prop, seeds 1000423 to 1000486) for 43.9 h; STOPPED WITHOUT A WORD: process 34178 is gone, last heard 43.5 h ago
+      a chunk is stuck past 9 min (the fence over 128 finished chunks, Q3 3 min), and stopped past 118 min
+      STUCK: chunk census 126 (strongest:card:delve_prop, seeds 1000423 to 1000486) running 43.9 h; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxobi3g6-72ixel.json
+      STUCK: chunk census 128 (strongest:card:delve_prop, seeds 1000563 to 1000626) running 43.8 h; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxobw0kl-037ufj.json
 
 ## Open asks: 22 to the harness, 3 a stage must close, 11 with no stage named, 0 to the owner
 
