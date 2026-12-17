@@ -135,29 +135,30 @@ describe("the client at a stage's end", () => {
   // 2026-12-17 (BRIEF 5.47, the owner, 2026-12-15): a green loop past its budget is carried, not a failed end.
   it("carries a suite that ends green past its limit as slow, and merges", async () => {
     const { wt, trunk } = repo(["hit", "guard"], ["hit", "guard"]);
-    suite(wt, 1500);
+    // Past the 1 s a run of the suite is given at the least, so the gate's run below is stopped.
+    suite(wt, 1100);
     write(wt, "yard/games/g/content/more.ts", "export const MORE = 1;\n");
     git(wt, "add", "-A");
     git(wt, "commit", "-qm", "the stage: a rule of its own, and the client's suite");
-    const r = await clientAtEnd({ wt, game: "g", trunk, gfx: false, writes: true, report: join(root!, "report.json"), limitMs: 1000, hardStop: 120 });
+    const r = await clientAtEnd({ wt, game: "g", trunk, gfx: false, writes: true, report: join(root!, "report.json"), limitMs: 300, hardStop: 120 });
     expect(r.fault).toBeNull();
-    expect(r.slow).toBeGreaterThan(1500);
+    expect(r.slow).toBeGreaterThan(1100);
     expect(r.lines).toHaveLength(1);
-    expect(r.lines[0]).toMatch(/^the g client's typecheck and suite: green in [\d.]+ s at the merged head, which changes 1 of the game's rules files, past their limit of 1 s: carried as slow, not a fault of the stage's$/);
+    expect(r.lines[0]).toMatch(/^the g client's typecheck and suite: green in [\d.]+ s at the merged head, which changes 1 of the game's rules files, past their limit of 0\.3 s: carried as slow, not a fault of the stage's$/);
     // At the gate, with no hard stop, the suite is stopped at its limit as before: the end runs it again.
-    const gate = await clientAtEnd({ wt, game: "g", trunk, gfx: false, writes: true, report: join(root!, "report.json"), limitMs: 1000 });
+    const gate = await clientAtEnd({ wt, game: "g", trunk, gfx: false, writes: true, report: join(root!, "report.json"), limitMs: 300 });
     expect(gate.fault?.code).toBe("client.over-budget");
-    expect(gate.fault?.message).toBe("the g client's typecheck and suite ran past 1 s at the merged head and were stopped");
+    expect(gate.fault?.message).toBe("the g client's typecheck and suite ran past 0.3 s at the merged head and were stopped");
   }, 180_000);
 
   it("refuses a suite red past its limit for its red, as before", async () => {
     const { wt, trunk } = repo(["hit", "guard"], ["hit", "guard"]);
     write(wt, "yard/games/g/content/rules.ts", OPS(["hit", "guard", "hitStanding"]));
     git(wt, "commit", "-qam", "the stage: a new operation");
-    suite(wt, 1500);
+    suite(wt, 400);
     git(wt, "add", "-A");
     git(wt, "commit", "-qm", "the client's suite");
-    const r = await clientAtEnd({ wt, game: "g", trunk, gfx: false, writes: true, report: join(root!, "report.json"), limitMs: 1000, hardStop: 120 });
+    const r = await clientAtEnd({ wt, game: "g", trunk, gfx: false, writes: true, report: join(root!, "report.json"), limitMs: 300, hardStop: 120 });
     expect(r.fault?.code).toBe("client.red");
     expect(r.fault?.message).toMatch(/"hitStanding"/);
     expect(r.slow).toBeUndefined();
@@ -170,8 +171,8 @@ describe("the client at a stage's end", () => {
     write(wt, "yard/games/g/content/more.ts", "export const MORE = 1;\n");
     git(wt, "add", "-A");
     git(wt, "commit", "-qm", "the stage: a rule of its own, and a suite that never ends");
-    const r = await clientAtEnd({ wt, game: "g", trunk, gfx: false, writes: true, report: join(root!, "report.json"), limitMs: 1000, hardStop: 4 });
-    expect(r.fault).toEqual({ code: "client.over-budget", path: "yard/games/g/client", message: "the g client's typecheck and suite ran past their hard stop of 4 s, 4 times their limit of 1 s, at the merged head and were stopped" });
+    const r = await clientAtEnd({ wt, game: "g", trunk, gfx: false, writes: true, report: join(root!, "report.json"), limitMs: 300, hardStop: 4 });
+    expect(r.fault).toEqual({ code: "client.over-budget", path: "yard/games/g/client", message: "the g client's typecheck and suite ran past their hard stop of 1.2 s, 4 times their limit of 0.3 s, at the merged head and were stopped" });
     expect(r.slow).toBeUndefined();
     expect(processesUnder([wt], [])).toEqual([]);
     // On a machine the bench read as loaded at its cap, the same stop is the machine's.
@@ -182,10 +183,10 @@ describe("the client at a stage's end", () => {
     root = mkdtempSync(join(tmpdir(), "yard-client-suite-"));
     const runs = join(root, "runs");
     const a = { repo: root, game: "g", stage: "T5" };
-    askSlow(runs, a, "client", ["the g client's typecheck and suite ran 300 s at the merged head, past their limit of 120 s"]);
-    askSlow(runs, a, "client", ["the g client's typecheck and suite ran 280 s at the merged head, past their limit of 120 s"]);
+    askSlow(runs, a, "client", ["the g client's typecheck and suite ran 300 s at the merged head, past their limit of 120 s"], "2026-12-17T12:00:00.000Z");
+    askSlow(runs, a, "client", ["the g client's typecheck and suite ran 280 s at the merged head, past their limit of 120 s"], "2026-12-17T13:00:00.000Z");
     const asks = readAsks(join(runs, "g"));
-    expect(asks.map((x) => [x.id, x.from, x.to, x.status])).toEqual([["T5-client-slow", "stage end", "harness", "open"]]);
+    expect(asks.map((x) => [x.id, x.from, x.to, x.status, x.at])).toEqual([["T5-client-slow", "stage end", "harness", "open", "2026-12-17T12:00:00.000Z"]]);
     expect(asks[0]!.what).toMatch(/^g's T5 end carried as slow, not a fault of the stage's: the g client's typecheck and suite ran 300 s at the merged head, past their limit of 120 s\./);
   });
 

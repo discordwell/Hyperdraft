@@ -35,7 +35,7 @@ describe("a stage's end refused by the machine", () => {
     made.push(run);
     // The machine: every loop stands waiting for the worker lock past the wait its budget forgives, and is still
     // running at its hard stop.
-    run.lanes.config({ loops: loops(1), lockWaitCap: 1 });
+    run.lanes.config({ loops: loops(0.4), lockWaitCap: 1 });
     run.lanes.loop("lockwait 2500 60000");
     const fails: string[] = [];
     const out = await drive(run, (ok, what) => void (ok || fails.push(what)), () => held(run));
@@ -70,7 +70,7 @@ describe("a stage's end refused by the machine", () => {
     await bench({ roots: [], threads: 1, units: 200_000, file, load });
     const kept = JSON.parse(readFileSync(file, "utf8")) as { best: number };
     writeFileSync(file, JSON.stringify({ ...kept, best: kept.best * 10 }));
-    run.lanes.config({ loops: loops(1), bench: { threads: 1, units: 200_000, file, load } });
+    run.lanes.config({ loops: loops(0.2), bench: { threads: 1, units: 200_000, file, load } });
     run.lanes.loop("sleep");
     const fails: string[] = [];
     await drive(run, (ok, what) => void (ok || fails.push(what)), () => held(run));

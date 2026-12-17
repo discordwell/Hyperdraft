@@ -35,7 +35,7 @@ export const write = (root: string, path: string, text: string): void => {
 /** What the lane's loop does, read from a file the test writes: pass, fail, fail-test|<step>|<config>|<file>|<test> (a
  * failed step naming one test, as \`pnpm game\` prints it), sleep, wait <ms> (its own tests take that
  * long), fail-after <ms> (red after that long), slots <asked> <ms> (a step under the worker lock N2_LOCK_MODULE names), over-once <marker> <ms> (past its budget
- * once), machine (only the machine failed it: exit 75), race (another session pushes once), race-runs (another game's advance pushes its run folder once, and each
+ * once), alone <ms> <work> (a step run again alone for <ms>, then <work> ms of its own), machine (only the machine failed it: exit 75), race (another session pushes once), race-runs (another game's advance pushes its run folder once, and each
  * run of the loop is counted), or litter and litter-fail (it leaves a process of a group of its own working in the lane,
  * changes a tracked file and writes an untracked one, then passes or fails). */
 const LOOP = `import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -71,6 +71,15 @@ if (mode.startsWith("lockwait ")) {
   if (waits) appendFileSync(waits, "+ " + Date.now() + "\\n");
   await new Promise((r) => setTimeout(r, Number(wait)));
   if (waits) appendFileSync(waits, "- " + Date.now() + "\\n");
+  await new Promise((r) => setTimeout(r, Number(work)));
+}
+if (mode.startsWith("alone ")) {
+  // A step run again alone to ask whether the machine failed it, then work: it notes the run as loops/steps.ts does.
+  const [, alone, work] = mode.split(" ");
+  const waits = process.env.YARD_LOOP_WAITS;
+  if (waits) appendFileSync(waits, "a+ " + Date.now() + "\\n");
+  await new Promise((r) => setTimeout(r, Number(alone)));
+  if (waits) appendFileSync(waits, "a- " + Date.now() + "\\n");
   await new Promise((r) => setTimeout(r, Number(work)));
 }
 if (mode.startsWith("slots ")) {

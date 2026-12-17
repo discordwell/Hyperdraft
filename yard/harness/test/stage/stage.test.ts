@@ -28,6 +28,7 @@ import { startedDir } from "../../run/reap.ts";
 import { checkpoint, dropStage, endStage, laneLines, loopFor, loopSaid, machineOnly, movePin, onlyRunFolders, processesUnder, stagePaths, startStage, statedOnly, trunkIntoHeld, withStageEnd } from "../../run/stage.ts";
 import { readVerdicts } from "../../run/state.ts";
 import type { VerdictFile } from "../../run/verdict.ts";
+import { LIMITS } from "../../targets.ts";
 import { CONFIG_DIR, type Scratch, leave, run, scratch, snapshot, write } from "./scratch.ts";
 
 const YARD = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
@@ -49,6 +50,13 @@ const yard = (args: readonly string[]) => {
 const unit = (s: Scratch, stage: string, name: string, paths: readonly string[], shrinks?: readonly (readonly [string, string])[]) =>
   checkpoint({ ...at(s, stage), unit: name, paths, ...(shrinks ? { shrinks } : {}) });
 const sha = (cwd: string, rev: string) => run(cwd, ["rev-parse", rev]).trim();
+/** A stage end's words for a loop's hard stop (LIMITS loop.hard-stop) on a budget of `budget` s, scaled from `base`. */
+const hardStop = (budget: number, base = budget): string => {
+  const n = LIMITS["loop.hard-stop"].value;
+  return `its hard stop of ${Math.round(budget * n * 10) / 10} s, ${n} times its budget of ${budget === base ? `${base} s` : `${budget} s (${base} s, scaled for the machine's load outside this stage)`}`;
+};
+/** `text` as a pattern that matches it literally. */
+const literally = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const gone = async (pid: number) => {
   for (let i = 0; i < 40; i++) {
     try {
@@ -334,7 +342,7 @@ describe("processes", () => {
 
   it("a loop still running at its hard stop fails the end, read twice, and leaves no process of its own", async () => {
     const s = fresh();
-    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 1, what: "the slow loop" } } });
+    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 0.2, what: "the slow loop" } } });
     s.loop("sleep");
     startStage(at(s, "A3"));
     write(s.lanes["gameplay"]!, "yard/packages/sim/src/slow.ts", "export const slow = 1;\n");
@@ -342,8 +350,8 @@ describe("processes", () => {
     const r = await end(s, "A3");
     expect(r.state).toBe("failed");
     expect(codes(r.faults)).toEqual(["loop.over-budget"]);
-    expect(r.faults[0]!.message).toBe("the slow loop ran at the merged head past its hard stop of 5 s, 5 times its budget of 1 s, and was stopped, read twice (L86)");
-    expect(r.lines).toContain("the slow loop: ran past its hard stop of 5 s, 5 times its budget of 1 s, on a machine the bench did not read as loaded past its cap; read once more");
+    expect(r.faults[0]!.message).toBe(`the slow loop ran at the merged head past ${hardStop(0.2)}, and was stopped, read twice (L86)`);
+    expect(r.lines).toContain(`the slow loop: ran past ${hardStop(0.2)}, on a machine the bench did not read as loaded past its cap; read once more`);
     expect(processesUnder([s.lanes["gameplay"]!], [])).toEqual([]);
     expect(sha(s.repo, "main")).not.toBe(sha(s.lanes["gameplay"]!, "HEAD"));
   });
@@ -451,13 +459,13 @@ describe("the bench before the loop", () => {
   // revised work that was not at fault. Such an end is the machine's: its fault says so, and `advance` halts on it.
   it("a loop still running at the hard stop of its scaled budget on a machine loaded from outside at the cap is the machine's fault", async () => {
     const s = fresh();
-    await slowMachine(s, { total: 12, own: 0, outside: 12, ownProcs: 0 }, ROOM, 1);
+    await slowMachine(s, { total: 12, own: 0, outside: 12, ownProcs: 0 }, ROOM, 0.2);
     s.loop("sleep");
     slowStage(s);
     const r = await end(s, "A3");
     expect(r.state).toBe("failed");
     expect(codes(r.faults)).toEqual(["machine.loaded"]);
-    expect(r.faults[0]!.message).toMatch(/^the loop ran at the merged head past its hard stop of 10 s, 5 times its budget of 2 s \(1 s, scaled for the machine's load outside this stage\), and was stopped, while the bench read .*the machine's fault, not the stage's$/);
+    expect(r.faults[0]!.message).toMatch(new RegExp(`^the loop ran at the merged head past ${literally(hardStop(0.4, 0.2))}, and was stopped, while the bench read .*the machine's fault, not the stage's$`));
     expect(r.lines.join("\n")).not.toMatch(/read once more/);
     expect(machineOnly(r)).toBe(true);
     expect(processesUnder([s.lanes["gameplay"]!], [])).toEqual([]);
@@ -468,29 +476,29 @@ describe("the bench before the loop", () => {
   // budget, and the stage was held at fault. Short of memory by the system's own report, the end is the machine's.
   it("a loop still running at its hard stop on a machine its system reports as short of memory is the machine's fault", async () => {
     const s = fresh();
-    await slowMachine(s, { total: 12, own: 12, outside: 0, ownProcs: 9 }, { pressure: 2, swapUsedMb: 38899, swapTotalMb: 39936 }, 1);
+    await slowMachine(s, { total: 12, own: 12, outside: 0, ownProcs: 9 }, { pressure: 2, swapUsedMb: 38899, swapTotalMb: 39936 }, 0.2);
     s.loop("sleep");
     slowStage(s);
     const r = await end(s, "A3");
     expect(r.state).toBe("failed");
     expect(codes(r.faults)).toEqual(["machine.memory"]);
-    expect(r.faults[0]!.message).toMatch(/ran at the merged head past its hard stop of 5 s, 5 times its budget of 1 s, and was stopped, on a machine its system reported as short of memory before the loop began \(the memory: the system's pressure level is warning \(2\), swap 38\.0 of 39\.0 GB in use\): the machine's fault, not the stage's/);
+    expect(r.faults[0]!.message).toContain(`ran at the merged head past ${hardStop(0.2)}, and was stopped, on a machine its system reported as short of memory before the loop began (the memory: the system's pressure level is warning (2), swap 38.0 of 39.0 GB in use): the machine's fault, not the stage's`);
     expect(machineOnly(r)).toBe(true);
     expect(r.lines.join("\n")).toMatch(/the loop: the memory: the system's pressure level is warning/);
   });
 
   it("a loop still running at its hard stop that waited for the worker lock past the wait a budget forgives is the machine's fault", async () => {
     const s = fresh();
-    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 1, what: "the loop" } }, lockWaitCap: 1 });
+    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 0.4, what: "the loop" } }, lockWaitCap: 1 });
     s.loop("lockwait 2500 60000");
     slowStage(s);
     const r = await end(s, "A3");
     expect(r.state).toBe("failed");
     expect(codes(r.faults)).toEqual(["machine.lock-wait"]);
-    expect(r.faults[0]!.message).toMatch(/past its hard stop of 5 s, 5 times its budget of 1 s, with 1 s more spent waiting for the machine's worker lock, which the budget does not count, and was stopped, after waiting [\d.]+ s for the machine's worker lock, past the 1 s a budget forgives/);
+    expect(r.faults[0]!.message).toMatch(new RegExp(`past ${literally(hardStop(0.4))}, with 1 s more spent waiting for the machine's worker lock, which the budget does not count, and was stopped, after waiting [\\d.]+ s for the machine's worker lock, past the 1 s a budget forgives`));
     // Under the forgiven wait, the same work that never ends is the loop's own.
     const t = fresh();
-    t.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 1, what: "the loop" } }, lockWaitCap: 5 });
+    t.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 0.2, what: "the loop" } }, lockWaitCap: 5 });
     t.loop("lockwait 500 60000");
     slowStage(t);
     const own = await end(t, "A3");
@@ -528,6 +536,19 @@ describe("the bench before the loop", () => {
     expect(processesUnder([t.lanes["gameplay"]!], [])).toEqual([]);
   });
 
+  // A step run again alone (loops/steps.ts rerunUnderLoad) asks whether the machine failed the loop, not how fast it is.
+  it("a loop's runs of a step again alone are not counted in its budget, and it is not carried as slow for them", async () => {
+    const s = fresh();
+    const runs = join(s.root, "runs");
+    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 2, what: "the loop" } } });
+    s.loop("alone 2500 300");
+    slowStage(s);
+    const r = await end(s, "A3", runs);
+    expect(r.state, JSON.stringify(r.faults)).toBe("merged");
+    expect(r.lines.join("\n")).toMatch(/the loop: green in [\d.]+ s at \w+, within 2 s, with [\d.]+ s more spent running failed tests again alone, which the budget does not count/);
+    expect(readAsks(join(runs, "demo"))).toEqual([]);
+  });
+
   // 2026-12-09: the lock's patience started a loop's tests on two workers where it asked for six; they took 113 s
   // against 119 s of budget and the stage's end failed for the machine's sharing.
   it("a loop whose step ran on fewer workers than it asked for has its budget stretched by that much, and no more", async () => {
@@ -551,14 +572,14 @@ describe("the bench before the loop", () => {
 
   it("a loop still running at its hard stop, stretched for fewer workers, and on fewer workers again when read twice is the machine's fault", async () => {
     const s = fresh();
-    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 1, what: "the loop" } } });
+    s.config({ loops: { gameplay: { cmd: ["node", "loop.mjs"], budget: 0.4, what: "the loop" } } });
     s.loop("thin 3 2 60000");
     slowStage(s);
     const r = await end(s, "A3");
     expect(r.state).toBe("failed");
     // The lock did not grant what it asked for: the machine's fault and no round's (harness unit HX, gap 1).
     expect(codes(r.faults)).toEqual(["machine.lock-grant"]);
-    expect(r.faults[0]!.message).toMatch(/past its hard stop of 5 s, 5 times its budget of 1 s, the budget stretched 1\.5 times .*, and was stopped, read twice, and the second time a step still ran on 1\.5 times fewer workers than it asked for/);
+    expect(r.faults[0]!.message).toMatch(new RegExp(`past ${literally(hardStop(0.4))}, the budget stretched 1\\.5 times .*, and was stopped, read twice, and the second time a step still ran on 1\\.5 times fewer workers than it asked for`));
     expect(machineOnly(r)).toBe(true);
     expect(processesUnder([s.lanes["gameplay"]!], [])).toEqual([]);
   });

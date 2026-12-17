@@ -809,10 +809,11 @@ const hardStopText = (base: number, budget: number): string => `its hard stop of
 /**
  * A loop or the client suite that ended past its budget, carried as slow: one open ask to the harness in the run folder,
  * `<stage>-loop-slow` or `<stage>-client-slow`, written once while it is open (asks.ts `askOnce`), naming each slow one.
+ * `at`: the end's own time.
  */
-export function askSlow(runs: string, a: StageArgs, kind: "loop" | "client", slow: readonly string[]): void {
+export function askSlow(runs: string, a: StageArgs, kind: "loop" | "client", slow: readonly string[], at: string): void {
   const what = `${a.game}'s ${a.stage} end carried as slow, not a fault of the stage's: ${slow.join("; ")}. A loop is stopped only at ${HARD_STOP} times its budget (LIMITS loop.hard-stop), so a slow one that ends green merges. Find what made it slow, its own tests or load the bench before it did not see, and make it fast again or set its budget from a measure.`;
-  askOnce(join(runs, a.game), `${a.stage}-${kind}-slow`, { from: "stage end", to: "harness", what, path: "yard/harness/targets.ts", at: new Date().toISOString() });
+  askOnce(join(runs, a.game), `${a.stage}-${kind}-slow`, { from: "stage end", to: "harness", what, path: "yard/harness/targets.ts", at });
 }
 
 /** Whether the game's manifest, as the worktree holds it, names a client. */
@@ -876,15 +877,17 @@ async function afterLoop(c: GameConfig, lanes: readonly Lane[], wt: string, bega
   if (removed.length > 0) lines.push(`${what}: removed ${removed.length} file${removed.length > 1 ? "s" : ""} the loop wrote that git does not ignore (${removed.slice(0, 3).join(", ")}${removed.length > 3 ? ", ..." : ""})`);
 }
 
-/** Step 2's loop, and for a harness: stage selftest and backtest where they exist. A fault, or null when green. */
-async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt: string, head: string, runs: string | null, lines: string[]): Promise<Fault | null> {
+/**
+ * Step 2's loop, and for a harness: stage selftest and backtest where they exist. A fault, or null when green; what ended
+ * green past its budget is added to `slow`, which the end asks the harness about once it merged (endStage).
+ */
+async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt: string, head: string, runs: string | null, lines: string[], slow: { loop: string[]; client: string[] }): Promise<Fault | null> {
   const cwd = join(wt, "yard");
   // What the stage changed, from the repository's root: `pnpm game` runs again alone a failing file not among them.
   const changed = L.gitTry(wt, ["diff", "--name-only", "--no-renames", mergeBase(a.repo, c.trunk, head), head]).out.split("\n").filter(Boolean);
   const changedFile = `${leftFile(a, "ending").replace(/\.pid$/, "")}.changed`;
   mkdirSync(dirname(changedFile), { recursive: true });
   writeFileSync(changedFile, `${changed.join("\n")}\n`);
-  const slow: string[] = [];
   for (const loop of loopsOf(c, lanes)) {
     const run = loopFor(loop, a.game, hasClient(wt, a.game), changedFile);
     if ("skip" in run) {
@@ -946,10 +949,9 @@ async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt:
     if (r.past) {
       const past = `${green}, past its budget of ${budgetText(loop.budget, budget)}${waited}`;
       lines.push(`${loop.what}: ${past}: carried as slow, not a fault of the stage's`);
-      slow.push(`${loop.what} ${past}`);
+      slow.loop.push(`${loop.what} ${past}`);
     } else lines.push(`${loop.what}: ${green}, within ${budgetText(loop.budget, budget)}${waited}`);
   }
-  if (slow.length > 0 && runs !== null) askSlow(runs, a, "loop", slow);
   // The game's client, when the merge changes the game's rules and no loop of the stage's lanes ran it (client-suite.ts).
   const trunkAt = L.sha(a.repo, c.trunk);
   if (!L.isHarnessStage(a.stage) && trunkAt !== null) {
@@ -960,12 +962,13 @@ async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt:
     // second game's rules stage, 2026-12-12: its client's 385 tests passed in 466 s at a load of 44 to 71 on 16 cores,
     // and its end was refused at a flat 120 s, which opened a fix round with nothing to fix).
     const reading = await benchBefore(c, lanes);
-    const limit = L.scaledBudget(LIMITS["loop.game"].value, reading.scale);
+    const base = c.clientBudget ?? LIMITS["loop.game"].value;
+    const limit = L.scaledBudget(base, reading.scale);
     const cl = await clientAtEnd({ wt, game: a.game, trunk: trunkAt, gfx, writes: lanes.includes("graphics") || stageOf(a.stage).clientFollows === true || runs === null, report: join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage.replace(":", "-")}.json`), limitMs: limit * 1000, hardStop: HARD_STOP });
     if (cl.lines.length > 0 || cl.fault !== null) await afterLoop(c, lanes, wt, began, "client suite", lines);
     lines.push(...cl.lines);
     if (cl.fault !== null) return clientFaultAt(cl.fault, reading);
-    if (cl.slow !== undefined && runs !== null) askSlow(runs, a, "client", [`the ${a.game} client's typecheck and suite ran ${Math.round(cl.slow / 100) / 10} s at the merged head, past their limit of ${budgetText(LIMITS["loop.game"].value, limit)}`]);
+    if (cl.slow !== undefined) slow.client.push(`the ${a.game} client's typecheck and suite ran ${Math.round(cl.slow / 100) / 10} s at the merged head, past their limit of ${budgetText(base, limit)}`);
     if (cl.carried !== undefined && runs !== null) {
       const carried = carryClientRed(join(runs, a.game), a.game, a.stage, cl.carried, new Date().toISOString());
       if (carried === null) return { code: "client.red", path: a.game, message: `the ${a.game} client is red where the trunk's rules leave it green (${cl.carried.length} lines), and no later stage draws the game to mend it` };
@@ -1134,6 +1137,7 @@ export async function endStage(a: StageArgs & { readonly runs: string | null }):
   const limit = c.push?.limit ?? L.PUSH_LIMIT;
   const tries = c.push?.tries ?? L.PUSH_TRIES;
   let done: { readonly merged: string; readonly pushed: boolean | null; readonly fault: Fault | null } | null = null;
+  let slow: { loop: string[]; client: string[] } = { loop: [], client: [] };
   for (let attempt = 1; done === null; attempt++) {
     if (attempt > tries + 2) return out("failed", null, null, [{ code: "trunk.busy", path: c.trunk, message: `the trunk moved under ${a.stage} ${attempt - 1} times while it merged` }]);
     // 2. Fetch; merge the trunk, and the remote's trunk, into the lane; the loop at the merged head.
@@ -1146,7 +1150,8 @@ export async function endStage(a: StageArgs & { readonly runs: string | null }):
     else if (looped !== undefined && onlyRunFolders(wt, looped, head))
       lines.push(`the loop passed at ${looped.slice(0, 12)}; the trunk merged since changed only run folders (${L.RUNS_DIR}), which no loop reads`);
     else {
-      const f = await runLoops(a, c, lanes, wt, head, a.runs, lines);
+      slow = { loop: [], client: [] };
+      const f = await runLoops(a, c, lanes, wt, head, a.runs, lines, slow);
       if (f !== null) return out("failed", null, null, [f], r1.checkFiles);
       L.writeRecord(a.repo, { ...held, looped: head });
     }
@@ -1179,6 +1184,8 @@ export async function endStage(a: StageArgs & { readonly runs: string | null }):
     done = step.kind === "done" ? { merged: step.merged, pushed: step.pushed, fault: null } : { merged: step.merged!, pushed: false, fault: step.fault };
   }
   const { merged, pushed, fault } = done;
+  // Asked once the trunk holds the stage: an end that fails after its loops carried nothing.
+  if (a.runs !== null) for (const kind of ["loop", "client"] as const) if (slow[kind].length > 0) askSlow(a.runs, a, kind, slow[kind], now);
   lines.push(`the trunk is at ${merged.slice(0, 12)}${pushed === true ? `, pushed to ${c.remote}` : pushed === null ? " (no remote)" : `; the push is pending (${fault?.code}): \`yard stage end\` run again, or the next stage end, pushes it`}`);
 
   // 4. The lanes follow the trunk; the play copy of a stop, built while the lane holds the merged tree; reap; the
