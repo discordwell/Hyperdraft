@@ -1617,3 +1617,21 @@
 {"at":"2026-12-17T16:16:26.511Z","key":"trunk|A1|r2|gate","event":"trunk","stage":"A1","round":2,"when":"gate","from":"6f55090b4974f98130081e550f86bc16480621f6","to":"9d1932fef8d6327dcf40505002f5c24012203508"}
 {"at":"2026-12-17T16:16:26.511Z","key":"measures|A1|r2|1edb648703fa|1","event":"gate","stage":"A1","round":2,"pid":69457,"measures":["fight-ends"],"asked":"changed","then":"its checks run once the job's process is gone"}
 {"at":"2026-12-17T16:16:26.511Z","key":"note-taken|LN415","event":"note","row":"LN415","state":"taken","by":["A1 r2 p0"]}
+{"at":"2026-12-17T16:17:12.148Z","key":"measured|A1|r2|fight-ends","event":"gate","stage":"A1","round":2,"lab":"fight-ends","asked":"changed","made":"changed","remade":1,"stood":0,"said":"its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given","why":"after its fix round, only what the round changed (LN378)"}
+{"at":"2026-12-17T16:17:12.148Z","key":"load|A1|r2","event":"load","stage":"A1","round":2,"load":14.27}
+{"at":"2026-12-17T16:17:12.148Z","key":"cell|A1|r2|content.board-ways","event":"cell","stage":"A1","round":2,"check":"content.board-ways","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T16:17:12.148Z","key":"cell|A1|r2|content.map-made","event":"cell","stage":"A1","round":2,"check":"content.map-made","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T16:17:12.148Z","key":"cell|A1|r2|content.owner-numbers","event":"cell","stage":"A1","round":2,"check":"content.owner-numbers","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T16:17:12.148Z","key":"cell|A1|r2|engine.player-text-words","event":"cell","stage":"A1","round":2,"check":"engine.player-text-words","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T16:17:12.148Z","key":"cell|A1|r2|engine.promise-examples","event":"cell","stage":"A1","round":2,"check":"engine.promise-examples","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T16:17:12.148Z","key":"cell|A1|r2|engine.text-from-data","event":"cell","stage":"A1","round":2,"check":"engine.text-from-data","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T16:17:12.148Z","key":"cell|A1|r2|fights.every-fight-ends","event":"cell","stage":"A1","round":2,"check":"fights.every-fight-ends","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T16:17:12.148Z","key":"cell|A1|r2|page.every-card-renders","event":"cell","stage":"A1","round":2,"check":"page.every-card-renders","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T16:17:12.148Z","key":"cell|A1|r2|page.says-true","event":"cell","stage":"A1","round":2,"check":"page.says-true","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T16:17:12.148Z","key":"cell|A1|r2|research.entries-list","event":"cell","stage":"A1","round":2,"check":"research.entries-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-17T16:17:12.148Z","key":"cell|A1|r2|research.names-list","event":"cell","stage":"A1","round":2,"check":"research.names-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-17T16:17:12.148Z","key":"cell|A1|r2|run.client-suite","event":"cell","stage":"A1","round":2,"check":"run.client-suite","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-17T16:17:12.148Z","key":"cell|A1|r2|run.stage-end","event":"cell","stage":"A1","round":2,"check":"run.stage-end","cls":"gate","state":"fail","then":"No merge. The faults go to a fix round."}
+{"at":"2026-12-17T16:17:12.148Z","key":"gate|A1|r2","event":"gate","stage":"A1","round":2,"blocking":["run.stage-end"],"bands":[],"frozen":[],"verdicts":"verdicts/A1.json"}
+{"at":"2026-12-17T16:17:12.148Z","key":"round|A1|r3","event":"round","stage":"A1","round":3,"role":"fix","why":"the gate failed: run.stage-end (fail: pnpm game ran past its budget of 148.8 s (120 s, scaled for the machine's load outside this stage), with 4 s more spent waiting for the machine's worker lock, which the budget does not count at the merged head and was stopped, read twice (L86))"}
+{"at":"2026-12-17T16:17:12.148Z","key":"ready|A1|r3|p0","event":"ready","stage":"A1","round":3,"part":0,"work":"build","role":"fix"}
