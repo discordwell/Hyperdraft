@@ -10,7 +10,10 @@ Decisions: ``main`` (plays in the Trading Session before combat, or in Settlemen
 ``attack`` (the attack declaration) and ``block`` (the defender's blocks). A block
 position's attackers are declared in the prelude by ``game.combat_manager``, the
 ``FinanceCombatManager`` that ``Game`` wires to its pipeline and the server hands the turn
-manager, so Alpha Strike triggers fire as in play.
+manager, so Alpha Strike triggers fire as in play. A built game waits at its position's
+decision as ``finance_actions.decision`` reads it: ``fin_turn_state.step`` is ``MAIN`` while
+the prelude plays (as a turn's main step is), then ``ATTACK`` or ``BLOCK`` for those
+positions, so a bot is asked through its port and ``finance_actions.apply`` takes its answer.
 
 An action is legal when the engine accepts it:
 
@@ -23,7 +26,8 @@ An action is legal when the engine accepts it:
 - ``declare_blockers``: any map of ``get_legal_blockers`` onto the declared attackers, one
   blocker per attacker, no blocks included.
 
-No activation is legal: the activation path has never activated anything (PUZ-fin.md).
+Activations are legal since FIN-7 (``finance_actions``), but no position holds a card with an
+activated ability, so the loader offers none.
 """
 from __future__ import annotations
 
@@ -40,7 +44,7 @@ import yaml
 from src.ai.core.fork import fork
 from src.cards.finance import FINANCE_DECKS
 from src.engine import finance
-from src.engine.finance_turn import FinancePhase
+from src.engine.finance_turn import FinancePhase, TurnStep
 from src.engine.game import Game
 from src.engine.queries import get_power, get_toughness
 from src.engine.turn_state import _get_rng
@@ -148,6 +152,8 @@ def build(position: dict) -> Built:
             built.where[found[0]["source"]] = _zone_word(game.state, found[0]["source"])
 
     _check_zones(built)
+    if decision != "main":
+        game.turn_manager.fin_turn_state.step = TurnStep.ATTACK if decision == "attack" else TurnStep.BLOCK
     declared = bool(game.turn_manager.fin_turn_state.attackers_declared)
     if declared != (decision == "block"):
         raise PuzzleError(f"a {decision} decision with {'an' if declared else 'no'} attack declared")
@@ -287,6 +293,12 @@ def _set_turn(built: Built, setup: dict) -> None:
     tm.fin_turn_state.turn_number = tm.turn_state.turn_number = state.turn_number = turn
     tm.fin_turn_state.active_player_id = tm.turn_state.active_player_id = state.active_player = active
     tm.fin_turn_state.phase = PHASES[setup["phase"]]
+    # The turn's main step, as FinanceTurnManager._open_main leaves it: no seat holds priority, no Dark Pool
+    # Order is firing, no ask spent. ``build`` moves on to the attack or the block after the prelude.
+    tm.fin_turn_state.step = TurnStep.MAIN
+    tm.fin_turn_state.priority_player = None
+    tm.fin_turn_state.dark_pool_at_open = None
+    tm.fin_turn_state.main_asks = 0
     # As FinanceModeAdapter.setup_game (src/server/modes/finance.py) wires it.
     tm.finance_combat_manager = game.combat_manager
 
@@ -453,7 +465,7 @@ def _apply(built: Built, pid: str, action: dict) -> None:
         return
     if kind == "declare_attackers":
         attackers = sorted(action["attackers"])
-        # As FinanceTurnManager._run_combat: declare, then record the
+        # As FinanceTurnManager._attack: declare, then record the
         # attackers the combat manager took.
         events = _run(combat.declare_attackers(pid, attackers))
         tm.fin_turn_state.attackers_declared = [
