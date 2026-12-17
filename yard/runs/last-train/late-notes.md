@@ -500,3 +500,17 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: art.screens still failed at T7's gate after its fix round (round 2, a band): holds 3.77 hues, under the accepted screens' least 3.83 (the fixer: art.screens examined nothing at this build: its screens were composed from an older build; the stage's end composes them again.). It was carried here as open tuning (LN377), not sent round again at T7: take it with this stage's tuning, or say why it stands.
 - placed: G1
+
+## LN413
+
+- at: 2026-12-17T11:35:56.444Z
+- by: maintainer
+- rule: content.pool-seen-census still failed at T5's gate after its fix round (round 3, a advisory): # What a run shows of its pool: last-train 300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops and picks by the sim's run policy; carried at 0.3 of the top (3.85 revives a run), fights closed at turn 60 (1.79 a run). Ends: won 300. The reference game's number is in brackets: Slay the Spire, middle case, four characters (yard/notes. It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: F3
+
+## LN414
+
+- at: 2026-12-17T11:35:56.444Z
+- by: maintainer
+- rule: players.growth-use still failed at T5's gate after its fix round (round 3, a advisory): untrusted: no reading at runs/last-train/lab/growth-use.json: pnpm sim:growth --game last-train --hard --out runs/last-train/lab/growth-use.json (with the measuring player's flags). It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: A6

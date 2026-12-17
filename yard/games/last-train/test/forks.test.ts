@@ -274,6 +274,22 @@ describe("on the pack", async () => {
     expect(reads.map((r) => (r as { seed: number }).seed)).toEqual([5, 5]);
   });
 
+  // T5 r1 fixer: made to highball only with what the reference player left, it highballed on no turn of a traced Ash fight.
+  it("gives up the highball player's play that would leave too little for the highball, and highballs instead", () => {
+    const s = start({ berths: { berth_1: "rivet_gun" } });
+    // Spend down to the highball's energy first, so the next play leaves too little for it.
+    let low = s;
+    while (low.screen.screen === "encounter" && low.screen.enc.player.energy > TRAIN_TUNING.highball) {
+      const play = observe(pack, low).legal.find((l) => l.action.t === "play")!;
+      low = (step(pack, low, play.action) as { state: GameState }).state;
+    }
+    const next = observe(pack, low).legal.find((l) => l.action.t === "play");
+    expect(next, "a card to play with the highball's energy left").toBeDefined();
+    const inner: Bot = { name: "plays", reset: () => {}, decide: () => ({ key: next!.key, steps: 0, search: null }) };
+    const d = new Highballer(pack, inner).decide(observe(pack, low), publicModel(pack, low));
+    expect(parsePayload(d.key.slice("endTurn:".length))?.highball).toBe(true);
+  });
+
   it("makes the highball player's end a highball where the energy pays for it", () => {
     const s = start();
     const inner: Bot = { name: "plain", reset: () => {}, decide: () => ({ key: "endTurn:" as ActionKey, steps: 0, search: null }) };

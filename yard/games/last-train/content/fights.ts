@@ -27,6 +27,7 @@ import type { CaseData } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { FightKey, FoeKey } from "./keys.ts";
 import { FIGHTS, FIGHT_KEYS, fight, foe } from "./keys.ts";
+import { seamsOf } from "./seams.ts";
 
 /** The foes in each fight's room, in board order: the simulation's (sim.mjs `ENC`) where it fights them. */
 export const ROOMS: Readonly<Record<FightKey, NonEmpty<FoeKey>>> = {
@@ -112,9 +113,10 @@ export const LEADS: readonly LeadDef[] = BOARDS.flatMap((b) => [lead(b.pool, "po
 
 const one = (key: FightKey): NonEmpty<CaseId> => [fight(key)];
 
-/** The three acts. */
+/** The three acts, each with the scenes the story plays at its seams (seams.ts). */
 export const ACTS: NonEmpty<ActDef> = BOARDS.map(
   (b): ActDef => ({
+    ...seamsOf(b.act),
     act: b.act,
     name: b.name,
     coldOpens: one(b.open),

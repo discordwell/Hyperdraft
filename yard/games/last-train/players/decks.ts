@@ -7,7 +7,7 @@
 // can pay for).
 
 import type { Game, GameState, LegalAction, Observation } from "../../../packages/core/src/index.ts";
-import { legalAction } from "../../../packages/core/src/index.ts";
+import { legalAction, step } from "../../../packages/core/src/index.ts";
 import type { Bot, Decision, PublicModel } from "../../../packages/sim/src/index.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";
 import { STARTER } from "../content/keys.ts";
@@ -155,7 +155,9 @@ export class TrainOnly implements Bot {
 
 /**
  * The highball player (fork hopper; the T3 referee's finding 7): the reference player, made to highball each turn it
- * can pay for: its end of the turn with the highball added where the energy left pays for it.
+ * can pay for: its end of the turn with the highball added where the energy left pays for it, and a play that would
+ * leave too little for the highball given up for the highball now. T5 r1 fixer: made to highball only with what the
+ * reference player left, it highballed on no turn of a traced Ash fight, as the reference player spends every energy.
  */
 export class Highballer implements Bot {
   readonly name: string;
@@ -173,10 +175,20 @@ export class Highballer implements Bot {
 
   decide(obs: Observation, model: PublicModel): Decision {
     const d = this.inner.decide(obs, model);
-    if (obs.screen.view !== "encounter" || obs.screen.pending !== null || !d.key.startsWith("endTurn:")) return d;
+    if (obs.screen.view !== "encounter" || obs.screen.pending !== null) return d;
+    const state = model.sample(0);
+    const highball = (s: GameState, lays: readonly { readonly card: number; readonly flatcar: number }[]): LegalAction | null => legalAction(this.game, s, `endTurn:${payloadOf({ lays, highball: true })}`);
+    if (!d.key.startsWith("endTurn:")) {
+      const cars = state.screen.screen === "encounter" ? Object.keys((state.screen.enc.mech?.[TRAIN] as unknown as TrainState | undefined)?.cars ?? {}).length : 0;
+      const now = cars === 0 ? null : highball(state, []);
+      const play = legalAction(this.game, state, d.key);
+      if (now === null || play === null) return d;
+      const after = step(this.game, state, play.action);
+      return after.ok && after.state.screen.screen === "encounter" && highball(after.state, []) === null ? { ...d, key: now.key } : d;
+    }
     const w = parsePayload(d.key.slice("endTurn:".length));
     if (w === null || w.highball) return d;
-    const hb = legalAction(this.game, model.sample(0), `endTurn:${payloadOf({ lays: w.lays, highball: true })}`);
+    const hb = highball(state, w.lays);
     return hb === null ? d : { ...d, key: hb.key };
   }
 }

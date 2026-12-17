@@ -113,6 +113,46 @@ describe("the run policy reads what things do", () => {
     expect(at(1000, never)).toBe(0);
   });
 
+  // last-train T5 r2: the Fence was priced as if its removal could take Hard's junk that never leaves (core rule 135
+  // refuses it), worth about 20, so last-train's measuring player took the Fence over every rest and every Study.
+  it("prices no removal of a card the Fence cannot remove: a junk card that never leaves is worth nothing to the Fence, one that leaves is", () => {
+    const fence: Action = { t: "offDuty", what: "fence" };
+    // A table under which only taking a junk card out pays: nothing is bought, and removing a card that does something costs.
+    const removing: RunPolicy = { weights: { ...PRIOR_WEIGHTS, buyCard: -1000, buyRelic: -1000, removeCard: 0, price: 0, fence: 0 }, rates: RUN_POLICY.rates };
+    const deck = boardObs.run.deck;
+    const plus = (card: string) => withRun(boardObs, { gold: 1000, deck: [...deck, { ...deck[0]!, card: card as never, upgraded: false }] });
+    expect(noir.content.cards["hangover" as never]).toMatchObject({ type: "junk", leaves: "never" });
+    expect(noir.content.cards["chalked_palm" as never]).toMatchObject({ type: "junk", leaves: "act" });
+    expect(scoreOf(noir, plus("hangover"), fence, removing)).toBe(0);
+    expect(scoreOf(noir, plus("chalked_palm"), fence, removing)).toBeGreaterThan(0);
+  });
+
+  // T5 r3 (late note LN395): a player's price reads decks recorded on another game, and the removal rule threw on a card
+  // the scored game lacks (the newcomer's deck from the first game, priced on the scaffold: "unknown card cold_feet").
+  it("prices a Fence visit on a deck that holds a card the game lacks: that card is not removable, and nothing throws", () => {
+    const fence: Action = { t: "offDuty", what: "fence" };
+    const removing: RunPolicy = { weights: { ...PRIOR_WEIGHTS, buyCard: -1000, buyRelic: -1000, removeCard: 0, price: 0, fence: 0 }, rates: RUN_POLICY.rates };
+    const deck = boardObs.run.deck;
+    const plus = (card: string) => withRun(boardObs, { gold: 1000, deck: [...deck, { ...deck[0]!, card: card as never, upgraded: false }] });
+    expect(noir.content.cards["no_such_card" as never]).toBeUndefined();
+    expect(scoreOf(noir, plus("no_such_card"), fence, removing)).toBe(scoreOf(noir, plus("hangover"), fence, removing));
+    expect(scoreOf(noir, plus("chalked_palm"), fence, removing)).toBeGreaterThan(0);
+  });
+
+  // T5 r3: the dud census's drafters remove no card, but its player priced a removal into every Fence visit, so a card
+  // the Fence may remove and the census's dead card, which never leaves, were met by players that priced the Fence
+  // apart, and a card never playable no longer paid what a card never played pays (discover census.test.ts).
+  it("prices a Fence visit with no removal for a player that removes none", () => {
+    const fence: Action = { t: "offDuty", what: "fence" };
+    const removing: RunPolicy = { weights: { ...PRIOR_WEIGHTS, buyCard: -1000, buyRelic: -1000, removeCard: 0, price: 0, fence: 0 }, rates: RUN_POLICY.rates };
+    const deck = boardObs.run.deck;
+    const junked = withRun(boardObs, { gold: 1000, deck: [...deck, { ...deck[0]!, card: "chalked_palm" as never, upgraded: false }] });
+    expect(scoreOf(noir, junked, fence, removing)).toBeGreaterThan(0);
+    expect(scoreOf(noir, junked, fence, { ...removing, removesNone: true })).toBe(0);
+    expect(botOptions({ bot: "greedy", removesNone: true }).run.removesNone).toBe(true);
+    expect(botOptions({ bot: "greedy" }).run.removesNone).toBeUndefined();
+  });
+
   // Elites as chosen risk (act1-rulings item 10; game2-players, 2026-12-04): no fixed HP line. An elite lead is worth its
   // relic to the build against what its fight risks at the HP the run has, read from the census's elite fights.
   describe("takes an elite as a chosen risk", () => {

@@ -13,9 +13,8 @@
 //   - a payback fight: the example card coupled or played the first turn it is in hand, and the value (foes' health
 //     taken less Daisy's health lost) by turn from then (synthesis 13.2's first number).
 //
-// The run's growth the chart will give (A1's; asks T2-scene-stop, T2-herd-count) stands in here as the T3 simulation
-// played it: a Pick-up after the first fight won in each act, and Buck's after the second in Act 1 (runstate.ts
-// `pickUp`); and, for fork plays-itself's second arm, a Berth after each boss beaten.
+// The run's Pick-ups are the pack's own (the train's tuning `pickUps`, runstate.ts; T5 r1 finding 2: this runner granted
+// four the game did not give). For fork plays-itself's second arm the runner gives a Berth after each boss beaten.
 
 import type { Action, CardId, CaseId, Difficulty, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { SCHEMA, caseDef, cloneState, contentHash, createLog, finishEndedEncounters, initialRun, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
@@ -25,9 +24,7 @@ import type { Build, Slot } from "../../../packages/discover/src/types.ts";
 import { fightStart as labFightStart, playOut as labPlayOut } from "../../../packages/discover/src/lab.ts";
 import type { CaseData, TrainRun, TrainState } from "../mechanics/types.ts";
 import { TRAIN } from "../mechanics/types.ts";
-import { trainTuning } from "../mechanics/train/tuning.ts";
 import { parsePayload, payloadOf } from "../mechanics/train/payload.ts";
-import { pickUp } from "../mechanics/train/runstate.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";
 import { BERTHS, CARD_KEYS, fitting } from "../content/keys.ts";
@@ -400,26 +397,17 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
 // ---- whole runs -------------------------------------------------------------------------------------------------------
 
 /**
- * How a run grows where the chart is not yet built: a Pick-up after the `n`th fight won in an act (the T3 simulation's
- * stops: Buck and one Pick-up in Act 1, one Pick-up in each later act); a Berth after each boss beaten (fork
- * plays-itself's second arm); the fittings bolted on from the start (fork flying-switch); the run stopped after Act
- * `acts` (fork hook: Act 1 with health carried).
+ * How a run differs from the pack's own: a Berth after each boss beaten (fork plays-itself's second arm); the fittings
+ * bolted on from the start (fork flying-switch); the run stopped after Act `acts` (fork hook: Act 1 with health
+ * carried). Its Pick-ups are the pack's (the train's tuning `pickUps`).
  */
 export type RunPlan = {
-  readonly pickUps: readonly { readonly act: number; readonly after: number }[];
   readonly berthABoss: boolean;
   readonly loadout: readonly FittingKey[];
   readonly acts: number;
 };
 
-export const PICK_UPS: RunPlan["pickUps"] = [
-  { act: 1, after: 1 },
-  { act: 1, after: 2 },
-  { act: 2, after: 1 },
-  { act: 3, after: 1 },
-];
-
-export const PLAIN_PLAN: RunPlan = { pickUps: PICK_UPS, berthABoss: false, loadout: [], acts: 3 };
+export const PLAIN_PLAN: RunPlan = { berthABoss: false, loadout: [], acts: 3 };
 
 /** Of the deck, the card a Berth takes: the best non-starter, non-junk card by tier, then rarity, then kind (the T3 simulation's choice). */
 export function bestCar(run: RunState, taken: ReadonlySet<number>): number | null {
@@ -432,28 +420,17 @@ export function bestCar(run: RunState, taken: ReadonlySet<number>): number | nul
 
 const BERTH_ORDER: readonly FittingKey[] = ["berth_1", "berth_2", "berth_3"];
 
-/** The run after a fight won: the plan's Pick-up, and its Berth after a boss. On a copy. */
-function grown(game: Game, state: GameState, plan: RunPlan, act: number, wonInAct: number, boss: boolean, berths: string[]): GameState {
-  const pick = plan.pickUps.some((p) => p.act === act && p.after === wonInAct);
+/** The run after a fight won: the plan's Berth after a boss. On a copy. */
+function grown(state: GameState, plan: RunPlan, boss: boolean, berths: string[]): GameState {
   const berth = plan.berthABoss && boss ? (BERTH_ORDER.find((b) => !state.run.relics.includes(fitting(b))) ?? null) : null;
-  if (!pick && berth === null) return state;
+  if (berth === null) return state;
   const next = cloneState(state);
-  const train = trainRunOf(next.run) ?? fail("a run with no train");
-  let r: TrainRun = train;
-  if (pick) {
-    const p = pickUp(trainTuning(game), r);
-    r = p.r;
-    next.run.gold += p.scrip;
-  }
-  if (berth !== null) {
-    const uid = bestCar(next.run, new Set(Object.values(r.berths).filter((x): x is number => x !== null)));
-    if (uid !== null) {
-      next.run.relics.push(fitting(berth));
-      r = { ...r, berths: { ...r.berths, [berth]: uid } };
-      berths.push(kindOf(next.run, uid));
-    }
-  }
-  next.run.mech = { ...next.run.mech, [TRAIN]: r };
+  const r: TrainRun = trainRunOf(next.run) ?? fail("a run with no train");
+  const uid = bestCar(next.run, new Set(Object.values(r.berths).filter((x): x is number => x !== null)));
+  if (uid === null) return state;
+  next.run.relics.push(fitting(berth));
+  berths.push(kindOf(next.run, uid));
+  next.run.mech = { ...next.run.mech, [TRAIN]: { ...r, berths: { ...r.berths, [berth]: uid } } };
   return next;
 }
 
@@ -477,7 +454,6 @@ export function playRun(seat: Seat, plan: RunPlan, runSeed: number, meta: RunMet
   const offers: Offer[] = [];
   const berths: string[] = [];
   let result: RunRecord["result"] = "capped";
-  const wonIn: Record<number, number> = {};
   for (let i = 0; i < RUN_DECISION_CAP; i++) {
     const screen = state.screen;
     if (screen.screen === "over") {
@@ -496,8 +472,7 @@ export function playRun(seat: Seat, plan: RunPlan, runSeed: number, meta: RunMet
         state = end;
         continue;
       }
-      wonIn[act] = (wonIn[act] ?? 0) + 1;
-      state = grown(game, end, plan, act, wonIn[act]!, record.tier === "boss", berths);
+      state = grown(end, plan, record.tier === "boss", berths);
       if (record.tier === "boss" && act >= plan.acts) {
         result = "won";
         break;

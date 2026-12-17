@@ -22,5 +22,11 @@
     "why": "the job is placed by what this machine plays now (dc98fec1e): the last start ran here 11 times slower than free and was stopped at its wall budget",
     "at": "2026-12-16T10:49:00.281Z",
     "trunk": "5d191d6d9f2939816dccad7c97a67fd17757cac7"
+  },
+  {
+    "round": 3,
+    "why": "the stage end failed only on pnpm game's 120 s budget while another project's checks held the Mac at load 50 to 75; run by hand at the same merged head the loop is green in 425 s under that load, every suite ok",
+    "at": "2026-12-17T11:35:56.444Z",
+    "trunk": "efd60f5c67c9ac3b1424bd616cfe052a35a1ce84"
   }
 ]

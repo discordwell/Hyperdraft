@@ -163,6 +163,10 @@ export function fireCar(
   }
   s.run.fired[at(flatcar)] = (s.run.fired[at(flatcar)] ?? 0) + 1;
   chain.cars.add(uid);
+  // A quiet `firing` names the car before its acts, so each hit after it is that card's (T5 r2, the strength measure's
+  // `bold.strength-hidden`: 11% of the starter's damage named no card, a car's hits being told only after them; ask
+  // T7-early-firing: the screen cannot tell a car's hits before its `fire`). It says no line (words.ts `TRAIN_TELLS`).
+  port.emit("firing", 0, { card: uid, flatcar });
   const dealt = doActs(ctx, card.data.coupled[card.tier], { face: "coupled", card: uid, flatcar, activated: fire.activated, by: fire.by, root, heard: false }, chain);
   port.emit("fire", dealt, { card: uid, flatcar });
   if (dealt > 0) hear(ctx, "carHit", flatcar, chain);
