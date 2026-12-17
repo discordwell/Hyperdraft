@@ -5,6 +5,8 @@
  * Uses useDepthsGame for depths-specific action types and state derivations.
  * Mirrors FinanceGameView in structure. The game's end is the kit's EndScreen,
  * naming the winner and the cause from the server's `mode_state.depths_end`.
+ * "← Lab" concedes after the layout's one question, and the end shows "You
+ * conceded" as soon as the server takes it (the coordinator, 2026-12-15).
  */
 
 import { useCallback, useEffect } from 'react';
@@ -16,7 +18,7 @@ import { DepthsGameBoard, phaseWord } from '../games/depths';
 import { matchAPI } from '../services/api';
 import { GameViewLayout } from '../components/brand';
 import { getMode } from '../components/brand/modes';
-import { EndScreen, type EndNumber, type Outcome } from '../components/draft';
+import { CONCEDED_CAUSE, EndScreen, useConcede, type EndNumber, type Outcome } from '../components/draft';
 import { useDiscoveryStore } from '../stores/discoveryStore';
 import { DRAFT } from '../routes';
 import type { CardData, GameState, PlayerData } from '../types';
@@ -47,7 +49,7 @@ export function endCause(end: DepthsEnd | null, viewer: string, names: Record<st
     case 'empty_deck':
       return viewerLost ? 'You drew from an empty deck' : `${loser} drew from an empty deck`;
     case 'conceded':
-      return viewerLost ? 'You conceded' : `${loser} conceded`;
+      return viewerLost ? CONCEDED_CAUSE : `${loser} conceded`;
     default:
       return null;
   }
@@ -111,16 +113,7 @@ export function DepthsGameView() {
     }
   }, [matchId, storeMatchId, storePlayerId, gameState, navigate, setGameState, setError]);
 
-  const handleConcede = useCallback(async () => {
-    if (!matchId || !playerId) return;
-    if (!confirm('Concede?')) return;
-    try {
-      await matchAPI.concede(matchId, playerId);
-      navigate(DRAFT);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to concede');
-    }
-  }, [matchId, playerId, navigate, setError]);
+  const concede = useConcede(matchId, () => matchAPI.concede(matchId!, playerId!), setError);
 
   const leaveToDraft = useCallback(() => navigate(DRAFT), [navigate]);
 
@@ -158,11 +151,13 @@ export function DepthsGameView() {
   const opponentName = opponentPlayer?.name;
   const phase = phaseWord(gameState.depths_phase);
 
+  // A concede the server took ends the game here, before its final state arrives.
+  const over = gameState.is_game_over || concede.conceded;
   let ending = null;
-  if (gameState.is_game_over) {
+  if (over) {
     const end = readEnd(gameState);
     const winner = end?.winner ?? gameState.winner;
-    const outcome: Outcome = !winner ? 'none' : winner === playerId ? 'win' : 'loss';
+    const outcome: Outcome = concede.conceded ? 'loss' : !winner ? 'none' : winner === playerId ? 'win' : 'loss';
     const numbers: EndNumber[] = [
       { label: 'Your hull', value: hullLeft(myFlagship) },
       { label: `${opponentName ?? 'Opponent'}'s hull`, value: hullLeft(opponentFlagship) },
@@ -171,7 +166,7 @@ export function DepthsGameView() {
     ending = (
       <EndScreen
         outcome={outcome}
-        cause={endCause(end, playerId, names)}
+        cause={concede.conceded ? CONCEDED_CAUSE : endCause(end, playerId, names)}
         numbers={numbers}
         onRematch={matchConfig ? handleRematch : null}
         onBack={leaveToDraft}
@@ -187,8 +182,8 @@ export function DepthsGameView() {
       phase={isConnected ? phase ?? undefined : 'offline'}
       opponentName={opponentName}
       playerName={myPlayer?.name}
-      onExit={handleConcede}
-      live={!gameState.is_game_over}
+      onConcede={concede.concede}
+      live={!over}
     >
       <div className="h-[calc(100vh-3.5rem)] bg-slate-950">
         <DepthsGameBoard

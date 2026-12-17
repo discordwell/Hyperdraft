@@ -266,3 +266,90 @@ describe('DepthsGameView fire', () => {
     expect(screen.getByRole('status').textContent).toBe('Pick a target');
   });
 });
+
+describe('DepthsGameView concede', () => {
+  // The coordinator, 2026-12-15: one question, the layout's, and the game's end says "You conceded".
+  const config = { mode: 'human_vs_bot', game_mode: 'depths', player_deck_id: 'SUBS_carrier' };
+  const live = () => ({ ...state(), match_config: config }) as unknown as GameState;
+  const spyOnConfirm = () => vi.spyOn(window, 'confirm').mockReturnValue(true);
+  let confirmSpy: ReturnType<typeof spyOnConfirm>;
+
+  beforeEach(() => {
+    confirmSpy = spyOnConfirm();
+  });
+  afterEach(() => confirmSpy.mockRestore());
+
+  /** "← Lab", which asks once, then the question's answer. */
+  async function concedeBy(answer: 'Leave' | 'Stay') {
+    fireEvent.click(screen.getByRole('button', { name: /← Lab/ }));
+    expect(screen.getAllByRole('alertdialog', { name: 'Leave the match?' })).toHaveLength(1);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: answer }));
+    });
+  }
+
+  it('asks "Leave the match?" once and no native question', async () => {
+    api.concede.mockResolvedValueOnce({ status: 'conceded', winner: 'bob' });
+    renderView(live());
+    await concedeBy('Leave');
+    expect(confirmSpy).not.toHaveBeenCalled();
+  });
+
+  it('Leave concedes this match for this person, once', async () => {
+    api.concede.mockResolvedValueOnce({ status: 'conceded', winner: 'bob' });
+    renderView(live());
+    await concedeBy('Leave');
+    expect(api.concede).toHaveBeenCalledTimes(1);
+    expect(api.concede).toHaveBeenCalledWith('m1', 'alice');
+  });
+
+  it('ends on "You lose", "You conceded", with Rematch and Back to Draft, and stays until Back to Draft', async () => {
+    api.concede.mockResolvedValueOnce({ status: 'conceded', winner: 'bob' });
+    renderView(live());
+    await concedeBy('Leave');
+
+    const end = screen.getByRole('dialog', { name: 'You lose' });
+    expect(within(end).getByText('You conceded')).toBeTruthy();
+    expect(within(end).getByText('Turn').nextSibling?.textContent).toBe('5');
+    expect(within(end).getByRole('button', { name: 'Rematch' })).toBeTruthy();
+    expect(screen.queryByText('The Draft page')).toBeNull();
+    fireEvent.click(within(end).getByRole('button', { name: 'Back to Draft' }));
+    expect(screen.getByText('The Draft page')).toBeTruthy();
+  });
+
+  it('Stay sends nothing and keeps the match', async () => {
+    renderView(live());
+    await concedeBy('Stay');
+    expect(api.concede).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByText('The Draft page')).toBeNull();
+  });
+
+  it('shows a refused concede\'s message, no end, and stays on the match', async () => {
+    api.concede.mockRejectedValueOnce(new Error('Match not found'));
+    renderView(live());
+    await concedeBy('Leave');
+    expect(screen.getByRole('alert').textContent).toBe('Match not found');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByText('The Draft page')).toBeNull();
+  });
+
+  it('a rematch from the conceded end opens the new match\'s board, with no end on it', async () => {
+    api.concede.mockResolvedValueOnce({ status: 'conceded', winner: 'bob' });
+    api.create.mockResolvedValueOnce({ match_id: 'm2', player_id: 'alice' });
+    api.start.mockResolvedValueOnce({ status: 'started', match_id: 'm2' });
+    api.getState.mockResolvedValueOnce({ ...state(), match_id: 'm2', turn_number: 1 });
+    renderView(live());
+    await concedeBy('Leave');
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Rematch' }));
+    });
+    expect(api.create).toHaveBeenCalledWith(config);
+    expect(useGameStore.getState().matchId).toBe('m2');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText(/MATCH M2/)).toBeTruthy();
+    expect(screen.getByText('Coastal Raider', { selector: 'div' })).toBeTruthy();
+  });
+});

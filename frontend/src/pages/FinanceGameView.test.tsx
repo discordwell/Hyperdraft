@@ -390,3 +390,72 @@ describe('FinanceGameView at the end', () => {
     expect(screen.getByRole('dialog', { name: 'You win' })).toHaveTextContent('Bot conceded');
   });
 });
+
+describe('FinanceGameView concede', () => {
+  // The coordinator, 2026-12-15: one question, the layout's, and the game's end says "You conceded".
+  const config = { mode: 'human_vs_bot', game_mode: 'finance', player_name: 'You', ai_difficulty: 'hard' };
+  const spyOnConfirm = () => vi.spyOn(window, 'confirm').mockReturnValue(true);
+  let confirmSpy: ReturnType<typeof spyOnConfirm>;
+
+  beforeEach(() => {
+    confirmSpy = spyOnConfirm();
+    mockState = state({ match_config: config } as Partial<GameState>);
+  });
+  afterEach(() => confirmSpy.mockRestore());
+
+  /** "← Lab", which asks once, then the question's answer. */
+  async function concedeBy(answer: 'Leave' | 'Stay') {
+    fireEvent.click(screen.getByRole('button', { name: /← Lab/ }));
+    expect(screen.getAllByRole('alertdialog', { name: 'Leave the match?' })).toHaveLength(1);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: answer }));
+    });
+  }
+
+  it('asks "Leave the match?" once and no native question', async () => {
+    api.concede.mockResolvedValueOnce({ status: 'conceded', winner: 'p2' });
+    renderView();
+    await concedeBy('Leave');
+    expect(confirmSpy).not.toHaveBeenCalled();
+  });
+
+  it('Leave concedes this match for this person, once', async () => {
+    api.concede.mockResolvedValueOnce({ status: 'conceded', winner: 'p2' });
+    renderView();
+    await concedeBy('Leave');
+    expect(api.concede).toHaveBeenCalledTimes(1);
+    expect(api.concede).toHaveBeenCalledWith('m1', 'p1');
+  });
+
+  it('ends on "You lose", "You conceded", with Rematch and Back to Draft, and stays until Back to Draft', async () => {
+    api.concede.mockResolvedValueOnce({ status: 'conceded', winner: 'p2' });
+    renderView();
+    await concedeBy('Leave');
+
+    const end = screen.getByRole('dialog', { name: 'You lose' });
+    expect(end).toHaveTextContent('You conceded');
+    expect(end).toHaveTextContent(/Your Capital\s*30/);
+    expect(within(end).getByRole('button', { name: 'Rematch' })).toBeInTheDocument();
+    expect(screen.queryByTestId('draft')).toBeNull();
+    fireEvent.click(within(end).getByRole('button', { name: 'Back to Draft' }));
+    expect(screen.getByTestId('draft')).toBeInTheDocument();
+  });
+
+  it('Stay sends nothing and keeps the match', async () => {
+    renderView();
+    await concedeBy('Stay');
+    expect(api.concede).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.queryByTestId('draft')).toBeNull();
+  });
+
+  it('shows a refused concede\'s message, no end, and stays on the match', async () => {
+    api.concede.mockRejectedValueOnce(new Error('Match not found'));
+    renderView();
+    await concedeBy('Leave');
+    expect(screen.getByRole('alert')).toHaveTextContent('Match not found');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByTestId('draft')).toBeNull();
+  });
+});
