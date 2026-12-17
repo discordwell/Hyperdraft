@@ -587,3 +587,41 @@ positions:
       - {kind: attack, source: tactician, targets: [sentinel]}
     avoid:
       - {kind: attack, source: tactician, targets: [frozen-sentinel]}
+
+  - id: hearthstone-attack-before-execute-past-a-damaged-minion
+    class: play_well
+    source:
+      note: reader
+      line: 28
+      quote: "Attack before casting a spell when the attack sets it up: Cruel Taskmaster or Whirlwind damage enables Execute"
+    seat: p1
+    decision: main
+    why: "Execute already has a target, the damaged River Crocolisk. Kor'kron Elite hits the Taunt Ironbark Protector first, and Execute then destroys the 8/8, not a 2/3."
+    tags: [trade, removal, order]
+    setup:
+      seed: 2829
+      turn: 15
+      active: p1
+      players:
+        p1:
+          hero: Warrior
+          deck: Warrior
+          mana: 8
+          mana_available: 1
+          hero_power_used: true
+          hand: [{card: Execute, label: execute}]
+          board:
+            - {card: "Kor'kron Elite", label: korkron}
+        p2:
+          hero: Druid
+          deck: Druid
+          life: 25
+          mana: 8
+          hand_random: 3
+          board:
+            - {card: Ironbark Protector, label: ironbark}
+            - {card: River Crocolisk, label: crocolisk, damage: 1}
+    expect:
+      - {kind: attack, source: korkron, targets: [ironbark]}
+    avoid:
+      - {kind: play_card, source: execute}

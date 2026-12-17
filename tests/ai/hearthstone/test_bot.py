@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import copy
 
+import pytest
+
 from src.ai.core.bench import Caps, Meter, play_port
 from src.ai.core.fork import fork
 from src.ai.core.seeds import bot_rng
@@ -162,10 +164,12 @@ def test_the_same_view_gets_the_same_choice():
         assert chosen[0] == chosen[1], (bot_seed, chosen)
 
 
-def test_it_attacks_the_ironbark_before_it_executes_it():
-    """hearthstone-attack-before-execute: Kor'kron Elite hits the 8/8, then Execute destroys it (PLAN §4.14
-    item 41: the legacy bot plays its cards before it attacks)."""
-    position = next(p for p in load_positions() if p["id"] == "hearthstone-attack-before-execute")
+@pytest.mark.parametrize("position_id", ["hearthstone-attack-before-execute",
+                                         "hearthstone-attack-before-execute-past-a-damaged-minion"])
+def test_it_attacks_the_ironbark_before_it_executes_it(position_id):
+    """Kor'kron Elite hits the 8/8, then Execute destroys it (PLAN §4.14 item 41: the legacy bot plays its cards
+    before it attacks; in the second position Execute already has a damaged 2/3 to hit)."""
+    position = next(p for p in load_positions() if p["id"] == position_id)
     built = build(position)
     game = built.game
     korkron, ironbark, execute = (built.labels[k] for k in ("korkron", "ironbark", "execute"))
