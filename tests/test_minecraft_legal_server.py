@@ -153,16 +153,17 @@ def test_a_persons_block_writes_a_line_naming_the_blocker():
                    and (session.game.state.minecraft_combat or {}).get("phase") == "declare_blockers"):
             assert loop.time() < deadline and not loop_task.done(), "the bot never attacked"
             await asyncio.sleep(0.005)
-        offers = [o for o in _legal(session, human) if o["kind"] == "block" and o["disabled_reason"] is None
-                  and o["request"]["blockers"] == [{"attacker_id": raider.id, "blocker_id": golem.id}]]
-        assert len(offers) == 1
+        offered = session.get_client_state(human).mode_state.get("legal") or []
+        pair = [{"attacker_id": raider.id, "blocker_id": golem.id}]
 
-        answer = await session.handle_action(_request(human, offers[0]))
+        answer = await session.handle_action(
+            PlayerActionRequest(action_type="MC_DECLARE_BLOCKERS", player_id=human, blockers=pair))
 
         assert answer == (True, "Combat resolved")
         line = session._game_log[-1]
         assert line.text == "Human blocked Zombie with Iron Golem."
         assert (line.icon, line.card_ids) == ("block", [golem.id])
+        assert [o["disabled_reason"] for o in offered if o["request"].get("blockers") == pair] == [None]
 
     _live(check)
 
