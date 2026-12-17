@@ -693,7 +693,7 @@
       }
     },
     "A1": {
-      "status": "running",
+      "status": "gating",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -703,13 +703,13 @@
       ],
       "run": "wf_0c0e62d6-24a",
       "started": "2026-12-17T11:30:42.618Z",
-      "progress": "2026-12-17T11:30:42.618Z",
+      "progress": "2026-12-17T14:24:43.953Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "its gate's measures: a job makes them before its checks read them",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -962,7 +962,7 @@
       }
     },
     "G1": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -970,9 +970,9 @@
       "work": [
         "art-batch"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_d52a3aae-b7f",
+      "started": "2026-12-17T14:26:46.739Z",
+      "progress": "2026-12-17T14:26:46.739Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
