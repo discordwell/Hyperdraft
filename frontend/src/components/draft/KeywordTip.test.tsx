@@ -101,6 +101,30 @@ describe('KeywordTip inside a control', () => {
     });
   }
 
+  it('drops the link when the face around it becomes a control, and links again when it stops being one', () => {
+    // A Cats hand card or a Finance tile turns into a control after its terms mounted (FE-5 round 2).
+    const face = (control: boolean) => (
+      <div data-face="" {...(control ? { role: 'button', tabIndex: 0 } : {})}>
+        <KeywordTip game="cats" term="Sneaky" meaning={SNEAKY}>🎭7</KeywordTip>
+      </div>
+    );
+    const { container, rerender } = render(face(false));
+    const tip = () => container.querySelector('[data-face]')!.firstElementChild!;
+    expect(tip().querySelector('a')).toHaveAttribute('href', '/draft/cats/wiki#glossary-sneaky');
+
+    rerender(face(true));
+    expect(container.querySelector('[role="button"] a[href]')).toBeNull();
+    expect(tip().querySelector('[tabindex]')).toBeNull();
+    expect(tip().textContent).toBe('🎭7');
+    fireEvent.mouseEnter(tip());
+    expect(screen.getAllByRole('tooltip')).toHaveLength(1);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(`Sneaky ${SNEAKY}`);
+    fireEvent.mouseLeave(tip());
+
+    rerender(face(false));
+    expect(tip().querySelector('a')).toHaveAttribute('href', '/draft/cats/wiki#glossary-sneaky');
+  });
+
   it('is a link again beside a control, not in it', () => {
     render(
       <div>

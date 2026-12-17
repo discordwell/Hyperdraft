@@ -7,8 +7,12 @@
  *   tooltip on hover, since a control may not hold a link. There the glossary link is in the face's
  *   inspector (right-click), whose keyword list links each term (`Inspector.tsx`).
  * It renders the plain form first and switches to the link once a layout effect finds no control
- * around it, so a control never holds a link, even for one frame. While a `DisabledReason` around it
- * shows its reason, its own tooltip stays closed: the control shows one tooltip.
+ * around it, so a control never holds a link, even for one frame. The effect checks again after each
+ * of its renders, so a face that becomes a control (a hand card once it is the person's turn) drops
+ * the link in that same commit, and gets it back when it stops being one. A board that sets a control's
+ * role around a subtree that does not render with it (a memo'd face whose props did not change) must
+ * re-render that subtree. While a `DisabledReason` around it shows its reason, its own tooltip stays
+ * closed: the control shows one tooltip.
  */
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -53,8 +57,9 @@ export function KeywordTip({ game, term, meaning, children, className = '' }: Ke
   const open = shown && !covered;
 
   useLayoutEffect(() => {
-    setLinked(!rootRef.current?.parentElement?.closest(CONTROL));
-  }, []);
+    const next = !rootRef.current?.parentElement?.closest(CONTROL);
+    if (next !== linked) setLinked(next);
+  });
 
   const look = 'underline decoration-dotted underline-offset-2';
   const describedBy = open ? id : undefined;
