@@ -165,3 +165,27 @@ def test_a_seeded_hard_game_with_the_new_bots_on_both_seats_plays_through_the_po
 
     assert played.calls[0] > 0 and played.calls[1] > 0 and bots[fid].record and bots[iid].record
     assert played.cause in ("turn cap", "containment", "burnout", "liberation", "total_breach", "foundation_collapse")
+
+
+def test_the_foundation_contains_the_anomaly_it_advanced_to_its_threshold_before_its_turn_ends():
+    """Regression (SCP-8 step 10): on the ladder's deal (hard against random, run seed 101, pair 30) the Hard
+    Foundation advanced SCP-2451 to its threshold with three actions and took Gain with the fourth, once the
+    turn's cap of copies was spent, and the next run freed it. It now contains the moment it can."""
+    from src.ai.core.seeds import seed_for
+
+    x, y = R.pairings()[30 % len(R.pairings())]
+    matchup = f"scp:{x}|{y}"
+    seed = seed_for(101, matchup, 30 // len(R.pairings()))
+    bot_seeds = [seed_for(101, f"{matchup}:{slot}", 30 // len(R.pairings())) for slot in ("a", "b")]
+    match = R.build_match(seed, x, y, R.BOTS["hard"](bot_seeds[0], x), R.BOTS["random"](bot_seeds[1], y))
+    game = match.game
+    fid = scp.foundation_id(game.state)
+    assert A.start(game)[0]
+    while (d := PORT.decision(game)) is not None:
+        contains = [a for a in PORT.legal(game, d) if a.kind == "contain" and a.disabled_reason is None]
+        action = match.bots[d.seat].decide(game, d, PORT)
+        if d.seat == fid and d.kind == "main" and contains:
+            assert action.kind == "contain", (game.state.turn_number, action.id)
+            return
+        assert PORT.apply(game, action).ok
+    raise AssertionError("the Foundation never had a contain to make")

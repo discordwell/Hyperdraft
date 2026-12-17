@@ -15,7 +15,8 @@ the same minimax over several dealt worlds, since the layers further in may be f
 the targets a strong player runs first (``insurgency_prior``). It plans with ``plans.TrapGuard``, which
 disables a run on a face-down anomaly that a trap the belief allows would burn it out on.
 
-Both factions' end-of-turn discard is ``planner.choose``: each card scored in each world.
+Both factions' end-of-turn discard is ``planner.choose``: each card scored in each world. The Foundation
+contains an anomaly with Value the moment it can, before it plans (``plans.contain_first``).
 
 Budgets (``BUDGETS``, by faction and tier; PLAN §1.4: a whole Hard turn under 3 s at p95 on the suite box,
 re-plans included). Each number is copies a plan spends: ``search_nodes`` in its search world plus
@@ -29,9 +30,12 @@ re-plans included). Each number is copies a plan spends: ``search_nodes`` in its
   suite box runs about three times slower per core (a shard there gets a whole core: CPU time equals wall).
 - PLAN's presets (Hard 298 copies, beam 16): a Hard Foundation turn took 15.7 s and a Hard Insurgency turn
   27.0 s at p95 on the box (hard against random, run seed 101, 4 pairs), about 25 ms a copy, and the
-  Insurgency plans again after every run, so its turn is several plans. Since the plans of a turn share a cap
-  that never falls below the plan's own search nodes when those are under 96 (``PlannerBot._next_budget``),
-  each re-plan here gets the whole budget.
+  Insurgency plans again after every run, so its turn is several plans. With PLAN's presets (256 search
+  nodes, at or above Regular's 96) a re-plan never gets fewer than 96 search nodes, so such a turn may pass
+  its cap of twice a plan's copies. With the budgets below, all under 96, the cap holds (CORE-5,
+  ``PlannerBot._next_budget``): a turn is the full plan, a re-plan with what is left once its replays are set
+  aside, at most one more plan of a node or two on one world, and then the rest of the last plan's line, then
+  Gain.
 - Foundation 48/4/4/4 and Insurgency 24/3/4/3 (60 and 33 copies): 6.0 s and 4.5 s at p95 (hard against
   random, 10 pairs, CPU time equal to wall time). Halved again to the numbers below. A beam of 3 or 4 reaches
   a 4-action turn's second action; the Insurgency's ``opportunity`` prices the rest, and all 18 puzzle
@@ -49,7 +53,7 @@ from src.ai.core.planner import WIN, PlannerBot, PortError
 from src.ai.core.port import Action, Decision, GamePort
 from src.ai.scp.features import Evaluation
 from src.ai.scp.insurgency import InsurgencyEvaluation
-from src.ai.scp.plans import TrapGuard
+from src.ai.scp.plans import TrapGuard, contain_first
 from src.ai.scp.port import PORT
 from src.engine import scp
 from src.engine.types import CardType
@@ -249,4 +253,6 @@ class Bot:
             self.planner = self._build(game)
         if scp.faction_of(game.state, self.seat) == scp.INSURGENCY:
             port = TrapGuard(port)
+        elif (contain := contain_first(game, decision, port)) is not None:
+            return contain
         return self.planner.decide(game, decision, port)
