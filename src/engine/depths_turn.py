@@ -14,7 +14,8 @@ order:
                     1. Declare Attackers
                     2. Detection Resolution (defender spends Sonar)
                     3. Declare Interceptors (only on detected attackers)
-                    4. Damage (simultaneous, depth-modifier reduction)
+                    4. Damage (shot by shot in declaration order,
+                       depth-modifier reduction)
     REGROUP     — Same action loop as Maneuver (post-engagement main).
     SURFACE     — Cleanup: discard down to the hand limit (8),
                   Sonar Decay (``DEPTHS_PING_DECAY``),
