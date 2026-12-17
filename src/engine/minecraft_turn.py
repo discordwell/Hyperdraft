@@ -176,8 +176,6 @@ class MinecraftTurnManager(TurnManager):
             if ok:
                 taken += 1
                 events.extend(action_events)
-            game.check_state_based_actions()
-            events.extend(mc.handle_avatar_deaths(game))
             events.extend(await self._run_pending_block_prompt())
         return events
 

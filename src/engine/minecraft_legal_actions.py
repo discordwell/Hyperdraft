@@ -320,9 +320,12 @@ def apply(game, action: MCAction) -> MCResult:
 
     Taken: ``end`` ends the turn and starts the next seat's (its draw and start-of-turn bonuses done), as
     ``run_turn`` does around a bot's turn, and returns at that seat's ``main``; the End Turn event a
-    person's request writes (``_run_human_turn``) is not this path's. Any other action is its engine call, then the state-based check and
-    avatar deaths (a burn to 0 respawns at a Bed), as a person's move has always had. A ``declare`` waits at
-    the defender's ``block`` decision; a ``block`` resolves the combat and returns to the active seat.
+    person's request writes (``_run_human_turn``) is not this path's. Any other action is its engine call, then
+    the state-based check and avatar deaths (a burn to 0 respawns at a Bed), as a person's move has always had,
+    but a ``declare``: it waits at the defender's ``block`` decision with its deaths unchecked, and the
+    ``block`` resolves the combat and returns to the active seat. ``resolve_combat`` checks a declaration's
+    deaths once, after every attack, its attack triggers included, so an avatar its trigger takes to 0 does not
+    respawn at a Bed its combat destroys.
 
     A game no turn has begun in (one set up by hand, with no active seat) has no decision: its moves go to
     the engine's own checks alone, as they always have."""
@@ -335,8 +338,9 @@ def apply(game, action: MCAction) -> MCResult:
     ok, message, events = _engine_call(game, action)
     if not ok:
         return MCResult(False, message, ())
-    game.check_state_based_actions()
-    events = [*events, *mc.handle_avatar_deaths(game)]
+    if action.kind != "declare":
+        game.check_state_based_actions()
+        events = [*events, *mc.handle_avatar_deaths(game)]
     return MCResult(True, message, tuple(events))
 
 

@@ -10,10 +10,13 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
+
 from src.ai.minecraft_adapter import MinecraftAIAdapter
 from src.cards.minecraft import MINECRAFT_CARDS
+from src.engine import minecraft_legal_actions as rules
 from src.engine.game import Game
-from src.engine.types import ZoneType
+from src.engine.types import EventType, ZoneType
 
 
 def _duel(*, bot_defends: bool):
@@ -85,6 +88,64 @@ def test_a_persons_attack_on_a_bot_is_blocked_by_the_bot_and_answered_with_the_c
     assert asked[1][1] == (True, "Combat resolved")
     assert game.state.minecraft_combat["phase"] == "complete"
     assert d.life == 18
+
+
+def _fog_at_the_last_bed(game, a, d):
+    """The attacker's The Man From The Fog (when it attacks, 2 to the defending avatar) and the defender's only
+    Bed, alone in column 0, with the defender at 2 life: one declaration takes both the avatar and the Bed."""
+    fog, bed = _put(game, a, "The Man From The Fog"), _put(game, d, "Bed")
+    grid = game.state.minecraft_grid[d.id]
+    for y in range(3):
+        for x in range(3):
+            grid[y][x] = None
+    bed.state.mc_grid_x, bed.state.mc_grid_y = 0, 2
+    grid[2][0] = bed.id
+    d.life = 2
+    return fog, bed
+
+
+def _deaths(game):
+    return [e.type for e in game.state.event_log if e.type in (EventType.MC_RESPAWN, EventType.PLAYER_LOSES)]
+
+
+@pytest.mark.parametrize("bot_defends", [True, False], ids=["bot defends", "person defends"])
+def test_a_persons_attack_that_kills_the_avatar_and_its_last_bed_gives_no_respawn(bot_defends):
+    """``resolve_combat``'s rule: avatar deaths are checked once, after every attack of a declaration, its attack
+    triggers included. The trigger's 2 and the Bed the attack destroys are one declaration's, so the defender
+    loses, as when the engine blocked inside ``declare_attackers``. Checked between the trigger and the combat,
+    the avatar respawned at the Bed the combat then destroyed."""
+    game, a, d = _duel(bot_defends=bot_defends)
+    fog, bed = _fog_at_the_last_bed(game, a, d)
+    tm = game.turn_manager
+    answers = {a.id: [_attack(fog), {"action_type": "MC_END_TURN"}]}
+    if not bot_defends:
+        answers[d.id] = [{"action_type": "MC_DECLARE_BLOCKERS", "blockers": []}]
+    _scripted(tm, answers)
+
+    asyncio.run(tm._run_human_turn(a.id))
+
+    assert bed.zone != ZoneType.BATTLEFIELD
+    assert d.has_lost
+    assert _deaths(game) == [EventType.PLAYER_LOSES]
+
+
+def test_apply_checks_avatar_deaths_after_the_combat_a_declaration_waits_for():
+    """The ladder's and a fork's path: ``apply`` of a declaration leaves the avatar at 0 and unchecked while
+    the block is owed; ``apply`` of the block resolves the combat and the defender loses."""
+    game, a, d = _duel(bot_defends=False)
+    fog, bed = _fog_at_the_last_bed(game, a, d)
+
+    declared = rules.apply(game, rules.MCAction("declare", a.id, attackers=((fog.id, 0),)))
+    assert (declared.ok, declared.reason) == (True, "Awaiting blockers")
+    assert (d.life, d.has_lost, _deaths(game)) == (0, False, [])
+    assert rules.decision(game).seat == d.id
+
+    blocked = rules.apply(game, rules.MCAction("block", d.id))
+    assert blocked.ok
+    assert bed.zone != ZoneType.BATTLEFIELD
+    assert d.has_lost
+    assert _deaths(game) == [EventType.PLAYER_LOSES]
+    assert rules.decision(game) is None
 
 
 # ---------------------------------------------------------------------------
