@@ -767,7 +767,7 @@
       "carried": []
     },
     "A2": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 1,
       "role": "first",
@@ -776,9 +776,9 @@
         "job",
         "solo"
       ],
-      "run": null,
+      "run": "wf_8c81e164-9a6",
       "started": "2026-12-17T19:39:49.598Z",
-      "progress": "2026-12-17T19:40:22.523Z",
+      "progress": "2026-12-17T19:40:55.940Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,

@@ -1,4 +1,4 @@
-# beast: launches printed
+# beast: waiting
 
 Play now: `pnpm yard play --game beast` serves the copy A1's end built at bbff30ec5ca8, of 2026-12-17, 11 minutes old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
@@ -23,14 +23,14 @@ Lanes: gameplay held by A2, graphics held by G2, words free, harness not made ye
 | T7 | done, listed | 11 | premise |  |  | carried screen.glyphs to G2, screen.hand-veiled to G2, screen.installed-card-seen to G2, screen.words-at-rest-fight to G2, art.screens to G1 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | done, passed | 1 | first |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
-| A2 | ready | 1 | first |  |  |  |  |
+| A2 | running | 1 | first | 0 h |  |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |  |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
 | G1 | done, listed | 2 | band |  |  | carried art.screens to G3 | - Report written: run/results/G1/r2/p0/pilot.md. Late notes read again before finishing: 130 rows, n |
-| G2 | running | 1 | first |  |  |  |  |
+| G2 | running | 1 | first | 0 h |  |  | - 2026-12-17 start. Lane: graphics (lane folder printed by `pnpm yard stage where G2 --game beast`). |
 | G3 | pending | 1 | first |  | needs A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |
 | G5 | pending | 1 | first |  | lane graphics (G2) |  |  |
