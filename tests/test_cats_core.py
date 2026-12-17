@@ -198,6 +198,57 @@ def test_a_forced_claim_with_snack_full_goes_to_attention():
     assert (claimed.pile, claimed.forced, claimed.points) == (C.ATTENTION, C.FORCED_SNACK_FULL, 0)
 
 
+# ── forced_claim: where a win would be claimed, asked before the card is played ──
+
+
+def _counter_with(pounce: str, snack_pile: list[str] = (), hand: str = "Catnip Mouse") -> C.CatsState:
+    """Round 1 at the Counter: seat 1 Pounced `pounce`; seat 0 holds `hand` and a filler."""
+    return table(({"hand": [hand, FILLER], "snack": list(snack_pile)}, {"hand": [FILLER]}), pounce=pounce)
+
+
+@pytest.mark.parametrize("snack_pile, pile", [([], C.SNACK), (["A Single Crumb"] * 4, C.SNACK),
+                                              (["A Single Crumb"] * 6, C.ATTENTION)])
+def test_forced_claim_of_a_counter_that_wins_is_the_claim_apply_makes(snack_pile, pile):
+    state = _counter_with("Tabitha", snack_pile)  # Sleek 2 against Catnip Mouse 2: the Counter wins the tie
+    mouse = card(state, 0, "Catnip Mouse")
+    claimed = first(play(state, 0, "Catnip Mouse").events, C.Claimed)
+    assert C.forced_claim(state, 0, mouse) == (claimed.pile, claimed.cards) == (pile, (state.trick.pounce, mouse))
+
+
+def test_forced_claim_of_a_counter_that_loses_is_the_win_it_would_be_with_the_pounce_on_the_table():
+    state = _counter_with("The Brigadier")  # Sleek 9: Catnip Mouse 2 loses the real trick
+    mouse = card(state, 0, "Catnip Mouse")
+    assert first(play(state, 0, "Catnip Mouse").events, C.TrickResolved).winner == 1
+    assert C.forced_claim(state, 0, mouse) == (C.SNACK, (state.trick.pounce, mouse))
+
+
+def test_forced_claim_after_a_trinket_pounce_claims_the_card_alone():
+    state = play(table(({"hand": ["Catnip Mouse", FILLER]}, {"hand": ["Yarn Ball", FILLER]})), 1, "Yarn Ball").state
+    mouse = card(state, 0, "Catnip Mouse")
+    claimed = first(play(state, 0, "Catnip Mouse").events, C.Claimed)
+    assert C.forced_claim(state, 0, mouse) == (claimed.pile, claimed.cards) == (C.SNACK, (mouse,))
+
+
+def test_forced_claim_at_a_pounce_counts_a_second_copy_of_the_card_and_other_names_the_other_card():
+    state = table(({"hand": [FILLER]}, {"hand": ["Catnip Mouse", "Tabitha"], "snack": ["A Single Crumb"] * 5}))
+    mouse, tabitha = card(state, 1, "Catnip Mouse"), card(state, 1, "Tabitha")
+    assert C.to_move(state) == (1, C.POUNCE)
+    assert C.forced_claim(state, 1, mouse) == (C.ATTENTION, (mouse, mouse))  # Snack full: Attention
+    assert C.forced_claim(state, 1, mouse, other=tabitha) == (C.ATTENTION, (mouse, tabitha))
+    counter = _counter_with("Tabitha")
+    assert C.forced_claim(counter, 0, card(counter, 0, "Catnip Mouse"), other=card(counter, 0, "Catnip Mouse")) == (
+        C.SNACK, (card(counter, 0, "Catnip Mouse"),) * 2)
+
+
+def test_forced_claim_of_a_card_that_is_not_a_snack_is_none_while_two_piles_have_room():
+    state = _counter_with("Tabitha", hand="Mister Whiskers")
+    assert C.forced_claim(state, 0, card(state, 0, "Mister Whiskers")) is None
+    full = table(({"hand": ["Mister Whiskers", FILLER], "territory": ["Tabitha"] * 8, "snack": ["Tuna Can"] * 4},
+                  {"hand": [FILLER]}), pounce="Tabitha")
+    whiskers = card(full, 0, "Mister Whiskers")
+    assert C.forced_claim(full, 0, whiskers) == (C.NAP, (full.trick.pounce, whiskers))  # only Nap has room
+
+
 def test_no_room_anywhere_offers_only_attention_and_claims_it_at_once():
     seats = ({**FULL, "snack": ["Tuna Can"] * 4}, {})
     state = table(({**seats[0], "hand": ["Mister Whiskers", FILLER]}, {"hand": [FILLER]}), pounce="Tabitha")

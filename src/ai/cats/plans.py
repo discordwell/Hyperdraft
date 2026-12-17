@@ -219,15 +219,15 @@ def _draws(spec: C.CardSpec, when: str) -> bool:
 
 
 def _forced_gain(world: C.CatsState, me: int, cid: str) -> int | None:
-    """The points a trick won with `cid` adds when the core forces its claim into one pile; None when it is free."""
-    seats = world.seats
-    piles, forced = C.claim_piles(C.CatsState(world.round, C.CLAIM, seats, C.Trick(cid, cid, None, me, (cid, cid)), 0, 0))
+    """The points a trick won with `cid` adds when the core forces its claim into one pile; None when it is free.
+    The trick's other card is priced as a second copy of `cid`, at a Counter too."""
+    forced = C.forced_claim(world, me, cid, other=cid)
     if forced is None:
         return None
-    s = seats[me]
-    i = C.PILES.index(piles[0])
+    pile, cards = forced
+    seats, s, i = world.seats, world.seats[me], C.PILES.index(pile)
     grown = C.SeatState(s.commander, s.deck, s.hand, s.library, s.discard,
-                        s.piles[:i] + (s.piles[i] + (cid, cid),) + s.piles[i + 1:], s.attached, s.marks, s.bonus, s.known)
+                        s.piles[:i] + (s.piles[i] + cards,) + s.piles[i + 1:], s.attached, s.marks, s.bonus, s.known)
     after = C.CatsState(world.round, world.phase, (grown, seats[1]) if me == 0 else (seats[0], grown), world.trick, 0, 0)
     return C.score(after, me).total - C.score(world, me).total
 

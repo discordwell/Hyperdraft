@@ -339,33 +339,17 @@ def _laid(state: C.CatsState, seat: int, pile: str, cards: tuple[str, ...]) -> d
 def _forced_claim(state: C.CatsState, seat: int, cid: str) -> dict:
     """Where a trick the seat wins with its own Snack ``cid`` is claimed, and what that claim adds to its total.
 
-    A win with an own Snack is always forced (``claim_piles``: Snack while it
-    has room, else Attention). As ``src/ai/cats/plans.py``'s ``_forced_gain``
-    does, the claim's cards are laid into that pile and the score is read
-    before and after: the pile's points and every standing effect, not the
+    A win with an own Snack is always forced (rule 6: Snack while it has room,
+    else Attention). The pile and the cards are ``cats_core.forced_claim``'s:
+    at a Counter, the real Pounce card and ``cid`` (``cid`` alone after a
+    Trinket Pounce), which is exact; at a Pounce, where the Counter is not
+    known, two copies of ``cid``. As ``src/ai/cats/plans.py``'s
+    ``_forced_gain`` does, those cards are laid into that pile and the score is
+    read before and after: the pile's points and every standing effect, not the
     claimed cards' own effects as they enter.
-
-    - At a Counter whose card wins the real trick, the pile and the cards are
-      the ones ``apply`` claims (with the real Pounce card, or ``cid`` alone
-      after a Trinket Pounce), so the number is exact.
-    - At a Counter whose card loses, the claim of a win is the real Pounce
-      card and ``cid``.
-    - At a Pounce the Counter card is not known yet, so the claim is counted
-      as two copies of ``cid``: exact for the points a pile gives by its card
-      count, off only where the unknown card's Category or in-pile effects
-      would count.
     """
-    if state.phase == C.COUNTER:
-        step = _what_if(state, C.Action(C.PLAY, seat, card=cid))
-        won = next((e for e in step.events if isinstance(e, C.Claimed) and e.seat == seat), None)
-        if won is not None:
-            return _laid(state, seat, won.pile, won.cards)
-        claim = (state.trick.pounce, cid)
-    else:
-        claim = (cid, cid)
-    trick = C.Trick(pounce=claim[0], counter=claim[1], winner=seat, claim=claim)
-    pile = C.claim_piles(dataclasses.replace(state, phase=C.CLAIM, trick=trick))[0][0]
-    return _laid(state, seat, pile, claim)
+    pile, cards = C.forced_claim(state, seat, cid)
+    return _laid(state, seat, pile, cards)
 
 
 def _claim_preview(state: C.CatsState, seat: int) -> Optional[dict]:
