@@ -39,7 +39,8 @@ _VERBS = ("give", "deal", "destroy", "silence", "transform", "freeze", "restore"
 _NOUNS = r"(?:minion|character|beast|murloc|demon|pirate|dragon|soldier|elemental|totem|mech)"
 _NAMED = re.compile(rf"\b(?:a|an|another)\s+(?:[\w-]+\s+){{0,3}}?{_NOUNS}\b", re.I)
 _BARE = re.compile(r"^(?:deal \d+ damage|restore \d+ health)[.,;]?$", re.I)
-_NOT_CHOSEN = re.compile(r"\b(?:random|all|each|adjacent)\b|your hero|the enemy hero|the highest-attack", re.I)
+# "for each" counts an amount (Shield Slam's "for each Armor you have"); it does not choose the object.
+_NOT_CHOSEN = re.compile(r"\b(?:random|all|(?<!for )each|adjacent)\b|your hero|the enemy hero|the highest-attack", re.I)
 
 
 def _sentences(text: str) -> list[str]:
@@ -113,13 +114,13 @@ FLAGGED = sorted(name for name, card_def in {**served_cards(), **served_hero_pow
 
 
 def test_the_text_rule_flags_the_known_cards():
-    """The rule reads the census the brief counted: 54 served cards and two Hero Powers."""
+    """The rule reads the census the briefs counted: 55 served cards (HS-7's 54 and Shield Slam) and two Hero Powers."""
     flagged_cards = [n for n in FLAGGED if n in served_cards()]
-    assert len(flagged_cards) == 54, flagged_cards
+    assert len(flagged_cards) == 55, flagged_cards
     assert sorted(n for n in FLAGGED if n in served_hero_powers()) == ["Fireblast", "Lesser Heal"]
-    for name in ("Slam", "Execute", "Druid of the Claw", "SI:7 Agent", "Stark, Vanguard Guardian"):
+    for name in ("Slam", "Execute", "Druid of the Claw", "SI:7 Agent", "Stark, Vanguard Guardian", "Shield Slam"):
         assert name in FLAGGED
-    for name in ("Armorsmith", "Cinder Lance", "Knife Juggler", "Steady Shot", "Freezing Trap"):
+    for name in ("Armorsmith", "Cinder Lance", "Knife Juggler", "Steady Shot", "Freezing Trap", "Swipe"):
         assert name not in FLAGGED
 
 

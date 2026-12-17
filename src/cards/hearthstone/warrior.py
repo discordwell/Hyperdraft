@@ -428,28 +428,23 @@ BRAWL = make_spell(
 )
 
 def shield_slam_effect(obj, state, targets):
-    """Deal 1 damage for each Armor you have."""
+    """Deal 1 damage to the minion the move names for each Armor you have."""
     player = state.players.get(obj.controller)
-    if not player or player.armor <= 0:
+    target = target_in_play(targets, state)
+    if not player or player.armor <= 0 or target is None:
         return []
+    return [Event(
+        type=EventType.DAMAGE,
+        payload={'target': target.id, 'amount': player.armor, 'source': obj.id, 'from_spell': True},
+        source=obj.id
+    )]
 
-    enemies = get_enemy_minions(obj, state)
-    if enemies:
-        target = _get_rng(state).choice(enemies)
-        return [Event(
-            type=EventType.DAMAGE,
-            payload={'target': target, 'amount': player.armor, 'source': obj.id, 'from_spell': True},
-            source=obj.id
-        )]
-
-    return []
-
-SHIELD_SLAM = make_spell(
+SHIELD_SLAM = declare(make_spell(
     name="Shield Slam",
     mana_cost="{1}",
-    text="Deal 1 damage for each Armor you have.",
+    text="Deal 1 damage to a minion for each Armor you have.",
     spell_effect=shield_slam_effect
-)
+), PlaySpec(target=TargetSpec()))
 
 def battle_rage_effect(obj, state, targets):
     """Draw a card for each damaged friendly character."""

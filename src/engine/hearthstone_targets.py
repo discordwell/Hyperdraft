@@ -12,6 +12,9 @@ The rules, held here once:
   or a minion or hero when ``heroes``) and side, passing ``where``, and never
   the card itself. An enemy minion in Stealth is never a legal target; a
   friendly one is.
+- A minion that "can't be targeted by spells or Hero Powers" (the ability
+  ``elusive``: Faerie Dragon, Laughing Sister) is never a target of a spell or
+  a Hero Power; a Battlecry may name it. Silence removes the ability.
 - ``when`` (SI:7 Agent's Combo) gates the whole target: while it is false the
   card has no legal target.
 - An option (Choose One) may carry its own target spec, which replaces the
@@ -30,7 +33,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Literal, NamedTuple
 
-from .queries import get_power
+from .queries import get_power, has_ability
 from .types import CardType, Event, EventType, GameObject, GameState, ZoneType
 
 Side = Literal["any", "friendly", "enemy"]
@@ -103,6 +106,7 @@ def legal_targets(state: GameState, player_id: str, card: GameObject, choice: in
     battlefield = state.zones.get("battlefield")
     if battlefield is None:
         return []
+    spell_or_power = bool(card.characteristics.types & {CardType.SPELL, CardType.HERO_POWER})
     minions, heroes = [], []
     for oid in battlefield.objects:
         obj = state.objects.get(oid)
@@ -121,6 +125,9 @@ def legal_targets(state: GameState, player_id: str, card: GameObject, choice: in
         if (spec.side == "friendly" and not friendly) or (spec.side == "enemy" and friendly):
             continue
         if spec.where is not None and not spec.where(obj, state):
+            continue
+        # Last, as it is the dearest check: it reads every live query.
+        if bucket is minions and spell_or_power and has_ability(obj, "elusive", state):
             continue
         bucket.append(oid)
     return minions + heroes
