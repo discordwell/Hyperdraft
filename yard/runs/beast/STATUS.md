@@ -1,6 +1,6 @@
 # beast: launches printed
 
-Play now: `pnpm yard play --game beast` serves the copy A1's end built at bbff30ec5ca8, of 2026-12-17, 10 minutes old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy A1's end built at bbff30ec5ca8, of 2026-12-17, 11 minutes old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
@@ -23,14 +23,14 @@ Lanes: gameplay held by A2, graphics held by G2, words free, harness not made ye
 | T7 | done, listed | 11 | premise |  |  | carried screen.glyphs to G2, screen.hand-veiled to G2, screen.installed-card-seen to G2, screen.words-at-rest-fight to G2, art.screens to G1 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | done, passed | 1 | first |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
-| A2 | running | 1 | first |  |  |  |  |
+| A2 | ready | 1 | first |  |  |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |  |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
 | G1 | done, listed | 2 | band |  |  | carried art.screens to G3 | - Report written: run/results/G1/r2/p0/pilot.md. Late notes read again before finishing: 130 rows, n |
-| G2 | ready | 1 | first |  |  |  |  |
+| G2 | running | 1 | first |  |  |  |  |
 | G3 | pending | 1 | first |  | needs A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |
 | G5 | pending | 1 | first |  | lane graphics (G2) |  |  |
@@ -45,12 +45,6 @@ Lanes: gameplay held by A2, graphics held by G2, words free, harness not made ye
 | F6 | pending | 1 | first |  | needs F4, F5 |  |  |
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
-
-## Measures running
-
-- A2's job (round 1) (process 19959, since 2026-12-17T19:39:49.598Z; its log results/A2/r1/p0.job.log)
-  job:A2: 0 of 2 chunks done; oldest running pilot-0 (pilot-0, seeds 0 to 49) for 0 s
-    no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
 
 ## Measured gates
 

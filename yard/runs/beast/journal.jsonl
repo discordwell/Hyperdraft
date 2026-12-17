@@ -1692,3 +1692,7 @@
 {"at":"2026-12-17T19:39:41.299Z","key":"ask|T2-credit-wiki|stage|W1","event":"ask","ask":"T2-credit-wiki","to":"words","stage":"W1","what":"W1 must close T2-credit-wiki: it blocks W1's end until answered or declined"}
 {"at":"2026-12-17T19:39:49.068Z","key":"ask|S1-notice-write|stage|W1","event":"ask","ask":"S1-notice-write","to":"words","stage":"W1","what":"W1 must close S1-notice-write: it blocks W1's end until answered or declined"}
 {"at":"2026-12-17T19:39:49.598Z","key":"started|A2|r1|p0|job","event":"started","stage":"A2","round":1,"part":0,"work":"job","run":"job"}
+{"at":"2026-12-17T19:40:22.523Z","key":"started|G2|r1|p0|wf_c92505ec-827","event":"started","stage":"G2","round":1,"part":0,"work":"build","run":"wf_c92505ec-827"}
+{"at":"2026-12-17T19:40:22.523Z","key":"result|A2|r1|p0","event":"result","stage":"A2","round":1,"part":0,"work":"job","result":"results/A2/r1/p0.json"}
+{"at":"2026-12-17T19:40:22.523Z","key":"hours|A2|r1|p0","event":"agent-hours","stage":"A2","round":1,"hours":0,"from":"no agents"}
+{"at":"2026-12-17T19:40:22.523Z","key":"ready|A2|r1|p1","event":"ready","stage":"A2","round":1,"part":1,"work":"solo","role":"first"}
