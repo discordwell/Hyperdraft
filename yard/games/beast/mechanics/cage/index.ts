@@ -274,7 +274,9 @@ export const cage: Mechanic = {
       if (/^(the cage bursts|let it burst|burst)\b/.test(w)) return "burst";
       return null;
     },
-    search: { seeds: (es: EncSim): readonly string[] => menuOf(es) },
+    // The plays' order matters past the turn search's beam (core `search.reorder`; A2 r1): Duck's calm after the noise
+    // that panics the cage, Hello, Everybody! before a thing is in it, Double Take after the Fright it doubles.
+    search: { seeds: (es: EncSim): readonly string[] => menuOf(es), reorder: true },
   },
   // 10, promise 15: a hider's intent is hidden until a card is aimed at it this fight.
   intentHidden: (es: EncSim, s: Json, enemy: EnemyUid): boolean => {

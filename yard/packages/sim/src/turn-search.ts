@@ -657,7 +657,163 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
     if (line !== null) plans.push({ plays: line.plays, end: null, value: evaluate(simIn(game, line.state), w), chance: false, kind: outcomeKey(simIn(game, line.state)) });
   }
   plans.sort((a, b) => b.value - a.value);
+  // A module whose plays' order matters past the beam (core `search.reorder`): the best line played again in other
+  // orders, in the turn's own search and in a chance node's small one (the rest of the turn after a draw), never in G1's.
+  if (payloadsOf(game).search.reorder === true && params.maxNodes > 1 && !spent(counter)) {
+    const better = polish(game, root, plans[0]!, params, counter, leafCtx);
+    if (better !== null) plans.unshift(better);
+  }
   const best = plans[0]!.kind;
   const other = plans.find((p) => p.kind !== best);
   return { plans, second: other === undefined ? null : other.value, greedy, capHit };
+}
+
+/** Rounds of `polish`: each keeps the best neighbour that rates higher, and stops when none does. */
+const POLISH_ROUNDS = 4;
+
+/**
+ * The best line made better by its neighbours (core `search.reorder`; A2 r1, beast): the line played again on the
+ * search's sample with one play moved to another place, two plays swapped, one play left out, or an aimed play at
+ * another thing, each ended by the leaf as the search ends a line. The beam ranks a depth's lines by ending the turn
+ * there, so a card worth more after the others (Duck's calm after the noise that panics the cage) is played first in
+ * every line it keeps.
+ *
+ * A line that stops at a chance play (a draw) is weighed against the same line with its draw played first, and against
+ * the whole turn it starts on this sample polished (its plays, the rest of the turn as a search that knows the sample's
+ * draw plays it, then the same neighbours) up to its first chance play: each on the chance node's samples, each sample's
+ * rest of the turn played by a search of the turn's own size that knows that sample's draw. The chance nodes' small
+ * searches play the rest of a turn with a few nodes, so a line that draws first and leaves more to them ranked below
+ * one that drew last (A2 r1: Party Popper's draw on Jump Scare played after Last One In ran the rats in, so its noise
+ * panicked them and the door was held for 2 more). The best of them is kept where it beats the line, ranked above the
+ * line by what it gained.
+ *
+ * Null when no neighbour rates higher than the line.
+ */
+function polish(game: Game, root: GameState, best: Plan, params: T2Params, counter: SearchCounter, ctx: LeafContext): Plan | null {
+  if (best.plays.length === 0 || (best.end === null && !best.chance)) return null;
+  if (!best.chance) return polishLine(game, root, best, params, counter, ctx, false);
+  const deterministic: T2Params = { ...params, chanceSamples: 0 };
+  // The rest of the turn after `prefix` on a sample, played by a search that knows its draws: the value it reaches.
+  const restOn = (sample: GameState, prefix: readonly Action[]): { value: number; plays: Action[]; end: string | null } | null => {
+    const es = simOf(game, sample);
+    for (const play of prefix) {
+      if (!playActionsOf(es).some((a) => a.t === "play" && play.t === "play" && a.card === play.card && a.target === play.target)) return null;
+      applyInPlace(es, play);
+      counter.steps++;
+      resolvePending(es, counter);
+      if (es.enc.outcome !== null) return { value: evaluate(es, params.weights), plays: [], end: null };
+    }
+    const rest = searchTurn(game, es.state, deterministic, counter, ctx).plans[0]!;
+    return { value: rest.value, plays: [...rest.plays], end: rest.end };
+  };
+  const draw = best.plays[best.plays.length - 1]!;
+  // The draw played first, the rest left to the search after it.
+  const tries: (readonly Action[])[] = [[draw]];
+  // The whole turn on this sample, polished, up to its first chance play.
+  const here = restOn(root, best.plays);
+  if (here !== null) {
+    const whole: Plan = { plays: [...best.plays, ...here.plays], end: here.end, value: here.value, chance: false, kind: "" };
+    const better = polishLine(game, root, whole, params, counter, ctx, true);
+    if (better !== null) {
+      const at = firstChance(game, root, better.plays);
+      if (at !== null) tries.push(better.plays.slice(0, at + 1));
+    }
+  }
+  const samples = Math.max(1, params.chanceSamples);
+  const salt = mix(root.run.seed, simIn(game, root).enc.turn, 0x9011);
+  const worth = (prefix: readonly Action[]): number | null => {
+    let sum = 0;
+    for (let k = 0; k < samples; k++) {
+      const got = restOn(determinize(game, root, mix(salt, k + 1)), prefix);
+      if (got === null) return null;
+      sum += got.value;
+    }
+    return sum / samples;
+  };
+  const kept = tries.filter((t) => t.length > 0 && !sameLine(t, best.plays));
+  if (kept.length === 0) return null;
+  const base = worth(best.plays);
+  if (base === null) return null;
+  let chosen: { plays: readonly Action[]; gain: number } | null = null;
+  for (const t of kept) {
+    const v = worth(t);
+    if (v !== null && v > base + 1e-9 && (chosen === null || v - base > chosen.gain)) chosen = { plays: t, gain: v - base };
+  }
+  if (chosen === null) return null;
+  return { plays: chosen.plays, end: null, value: best.value + chosen.gain, chance: true, kind: `${best.kind}|polished` };
+}
+
+/** Whether two lines are the same plays in the same order. */
+function sameLine(a: readonly Action[], b: readonly Action[]): boolean {
+  return a.length === b.length && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i]));
+}
+
+/** The place of the first play of `plays` that meets hidden information on `root`, or null when none does. */
+function firstChance(game: Game, root: GameState, plays: readonly Action[]): number | null {
+  const es = simOf(game, root);
+  for (let i = 0; i < plays.length; i++) {
+    const mark = chanceMark(es);
+    applyInPlace(es, plays[i]!);
+    if (metChance(mark, es)) return i;
+    resolvePending(es, { steps: 0 });
+    if (es.enc.outcome !== null) return null;
+  }
+  return null;
+}
+
+/** `polish`'s hill climb on one line on `root`; with `draws`, a play that meets hidden information is played as the sample has it. */
+function polishLine(game: Game, root: GameState, best: Plan, params: T2Params, counter: SearchCounter, ctx: LeafContext, draws: boolean): Plan | null {
+  const replay = (plays: readonly Action[]): Plan | null => {
+    const state = cloneState(root);
+    const es = simIn(game, state);
+    const done: Action[] = [];
+    for (const play of plays) {
+      if (spent(counter)) return null;
+      if (play.t !== "play") return null;
+      const legal = playActionsOf(es).some((a) => a.t === "play" && a.card === play.card && a.target === play.target);
+      if (!legal) return null;
+      const mark = chanceMark(es);
+      applyInPlace(es, play);
+      counter.steps++;
+      if (!draws && metChance(mark, es)) return null;
+      resolvePending(es, counter);
+      done.push(play);
+      if (es.enc.outcome !== null) return { plays: done, end: null, value: evaluate(es, params.weights), chance: false, kind: outcomeKey(es) };
+    }
+    const leaf = leafValue(game, state, params.weights, counter, params.fullSpends === true, ctx, params.beam, params.probes === true);
+    return { plays: done, end: leaf.payload, value: leaf.value, chance: false, kind: leaf.kind };
+  };
+  const targets = simIn(game, root).enc.enemies.map((e) => e.uid);
+  let line: Plan = best;
+  let improved = false;
+  for (let round = 0; round < POLISH_ROUNDS; round++) {
+    const plays = line.plays;
+    const tries: Action[][] = [];
+    for (let i = 0; i < plays.length; i++) {
+      for (let j = 0; j < plays.length; j++) {
+        if (j === i) continue;
+        const moved = [...plays];
+        const [p] = moved.splice(i, 1);
+        moved.splice(j, 0, p!);
+        tries.push(moved);
+        if (j > i + 1) {
+          const swapped = [...plays];
+          [swapped[i], swapped[j]] = [plays[j]!, plays[i]!];
+          tries.push(swapped);
+        }
+      }
+      tries.push(plays.filter((_, x) => x !== i));
+      const p = plays[i]!;
+      if (p.t === "play" && p.target !== null) for (const t of targets) if (t !== p.target) tries.push(plays.map((q, x) => (x === i ? { ...p, target: t } : q)));
+    }
+    let next: Plan | null = null;
+    for (const t of tries) {
+      const got = replay(t);
+      if (got !== null && got.value > (next ?? line).value + 1e-9) next = got;
+    }
+    if (next === null) break;
+    line = next;
+    improved = true;
+  }
+  return improved ? line : null;
 }
