@@ -1,14 +1,14 @@
 # beast: launches printed
 
-Play now: `pnpm yard play --game beast` serves the copy T7's end built at 94a0ef3ad29b, of 2026-12-17, 12 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy T7's end built at 94a0ef3ad29b, of 2026-12-17, 13 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 81.6 of 250 agent-hours planned; 97 model runs (not planned); most: T7 33.3 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
+Bill: 82.3 of 250 agent-hours planned; 97 model runs (not planned); most: T7 33.3 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 129 rows; 114 taken, 15 placed, 0 open, 0 red.
+Late notes: 129 rows; 115 taken, 14 placed, 0 open, 0 red.
 Lanes: gameplay held by A1, graphics held by G1, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -29,7 +29,7 @@ Lanes: gameplay held by A1, graphics held by G1, words free, harness not made ye
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
-| G1 | running | 1 | first | 0.2 h |  |  | - Places kept drawn in code (drawn.place): dropping it asks the packet for a stage line and a backgr |
+| G1 | ready | 2 | band |  |  |  | - sweep-sample run alone: passed in 221 s (the suite's timeout was load). Late notes read again befo |
 | G2 | pending | 1 | first |  | needs G1, A1 |  |  |
 | G3 | pending | 1 | first |  | needs G1, A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |
@@ -62,7 +62,7 @@ Lanes: gameplay held by A1, graphics held by G1, words free, harness not made ye
 - T7 carried screen.words-at-rest-fight (gate, round 10) to G2 as late note LN402: a block of 5 words: A Prize Nobody Asked For
 - T7 carried art.screens (band, round 10) to G1 as late note LN403: figure band 20.2% edges, over the accepted screens' 12.1% at 1024 wide: 12.5 points where the figures stand (rows 430 to 709), 7.6 under their feet (rows 709 to
 
-## Open asks: 44 to the harness, 7 a stage must close, 10 with no stage named, 2 to the owner
+## Open asks: 45 to the harness, 7 a stage must close, 10 with no stage named, 2 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-notice (to owner, about docs/yard/beast/research/licence.md): The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the sam
@@ -113,6 +113,7 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-loop-carried (to harness, about yard/loops/gfx.ts): LN385 carries a red gate check that leaves the game playable to the stage that owns it, but the stage's end runs the lane's loop itself and holds
 - A1-loops-press (to harness, about yard/packages/sim/src/loops.ts): The loop finder (pnpm sim:loops --game beast) throws 'no way to end the turn' on its first deck and reads nothing: its policy (packag
 - A1-map-tries (to harness, about yard/harness/checks/content/map-made.check.ts): The check's header says the core retries a faulty map forty times. Beast's A1 raised the budget to 120 and named it MAP_
+- G1-handoff-words (to harness, about yard/tools/art/handoff.ts): The art handoff (tools/art/handoff.ts findKeys) drops words the art tables give, so the 3D redo's agent (LN193) is not told them. (1) Pl
 
 A stage must close (each blocks that stage's end):
 - T5-walked-hard (to gameplay, for A4, about yard/games/beast/content/fights.ts): A walked-past Hard room sets a flag that says what was in it 'climbs the stairs ahead of you to the front gate', which t

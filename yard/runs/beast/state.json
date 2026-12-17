@@ -697,13 +697,13 @@
       "round": 2,
       "part": 0,
       "role": "fix",
-      "why": "the gate failed: run.stage-end (fail: the beast client's typecheck and suite ran past 126 s at the merged head and were stopped)",
+      "why": "the gate failed: run.stage-end (fail: the beast client's typecheck and suite ran past 121 s at the merged head and were stopped)",
       "work": [
         "build"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-17T14:39:41.219Z",
+      "progress": "2026-12-17T14:59:54.501Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -982,17 +982,17 @@
       }
     },
     "G1": {
-      "status": "running",
-      "round": 1,
+      "status": "ready",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "band",
+      "why": "bands open: art.outline 88 out, art.screens 36 out",
       "work": [
         "art-batch"
       ],
-      "run": "wf_d52a3aae-b7f",
-      "started": "2026-12-17T14:26:46.739Z",
-      "progress": "2026-12-17T14:26:46.739Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-17T14:59:54.501Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -1005,19 +1005,23 @@
         "look": 0,
         "redo": 0,
         "amended": false,
-        "band": 0,
+        "band": 1,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-17T14:26:46.739Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
-        "advisories": []
-      }
+        "advisories": [
+          "art.likeness (1)"
+        ]
+      },
+      "follow": null
     },
     "G2": {
       "status": "pending",
