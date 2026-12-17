@@ -866,7 +866,9 @@ export function keptWhy(card: Pick<CardFaceView, "card">, k: ActionKey | null, a
 }
 
 /** The line under his deck's row where Nan keeps some of it, so why is said at rest and not only behind a hover. */
-export const KEPT_LINE = "Nan keeps the greyed cards in: every deck needs them.";
+// G2 r1 (integrator, 2026-12-17): "Nan keeps the greyed cards in" lost its first words. With Nan's Act 2 line over the
+// same page, the first hatch of the Offices read 41 words at rest at 1440 by 900 against the service budget of 40.
+export const KEPT_LINE = "Greyed cards stay in: every deck needs them.";
 
 /**
  * The key the take-out control sends: the removal of the card picked, or null while none is (a card of the deck is
@@ -1068,15 +1070,24 @@ function Study(props: Dressed) {
   );
 }
 
+/**
+ * The least width a face on Ruth's page draws its rules at: under it, the face is drawn as the deck drawer draws one
+ * (`SmallFace`), its rules behind its hover, where the button's tooltip already says what it does now and made better.
+ * A face as tall as `TALL` holds the longest rules at 96 ("I Bet I Can"). Regression (G2 r1 integrator, 2026-12-17):
+ * a deck of 23 on Ruth's page at 1024 by 768 laid its cards 72 wide, and Duck's rules stood 28 px past their box.
+ */
+export const STUDY_WORDS_LEAST = 96;
+
 /** A card on Ruth's page as it will be, the button that makes it so, with what it is now behind its hover. */
 function StudyCard(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation; readonly k: ActionKey | null; readonly w: number; readonly h: number; readonly was: { readonly title: string; readonly line: string } | null }) {
   const face = faceOf(props.card, props.uid, props.o);
   const tip = useTip(props.was === null ? { title: face.title, line: face.text } : { title: props.was.title, line: `${props.was.line} Made better: ${face.text}` });
+  const bare = props.w < STUDY_WORDS_LEAST;
   return (
-    <ActionButton actionKey={props.k} tip={tip} attrs={props.was === null ? {} : { "data-was": props.was.title }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+    <ActionButton actionKey={props.k} tip={tip} attrs={{ ...(props.was === null ? {} : { "data-was": props.was.title }), ...(bare ? { "data-rules-hover": "" } : {}) }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
       <RaisedFace card={props.card} uid={props.uid} o={props.o} w={props.w} h={props.h}>
-        <LoudOver face={small(face, props.w)} w={props.w} h={props.h}>
-          <Card face={small(face, props.w)} w={props.w} h={props.h} zone="study" tips={false} />
+        <LoudOver face={small(face, props.w)} w={props.w} h={props.h} under={bare}>
+          <Card face={bare ? { ...small(face, props.w), text: "" } : small(face, props.w)} w={props.w} h={props.h} zone="study" tips={false} {...(bare ? { kindWord: false } : {})} />
         </LoudOver>
       </RaisedFace>
     </ActionButton>

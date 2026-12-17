@@ -28,7 +28,7 @@ import { RUTH_HELD } from "../fixtures.ts";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, BlockCell, Model, Shape } from "../shape.tsx";
 import { ART, CONTROL } from "../shape.tsx";
-import { HELD_TIP, WON_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, viewsOf } from "../views.tsx";
+import { HELD_TIP, STUDY_WORDS_LEAST, WON_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, viewsOf } from "../views.tsx";
 
 vi.mock("../raised.tsx", () => ({
   raisedOf: (c: CardFaceView, uid: number) =>
@@ -166,6 +166,27 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
     expect(count(reading, "data-was=")).toBeGreaterThan(0);
     // His reading is no control.
     expect(/<button[^>]*data-reading/.test(reading)).toBe(false);
+  });
+
+  // Regression (G2 r1 integrator, 2026-12-17): a deck of 23 on Ruth's page at 1024 by 768, under his reading, laid its
+  // cards 72 wide and Duck's rules stood 28 px past their box (screen.clipping, frame study-held).
+  it("draws a crowded page's faces with their rules behind the hover where a face is too narrow for them", () => {
+    const state = PAGES.get("study")!;
+    const o = obsOf(state);
+    if (o.screen.view !== "study") throw new Error("no study page");
+    const ups = o.screen.upgrades;
+    const crowded = { ...held(o), screen: { ...o.screen, upgrades: Array.from({ length: 23 }, (_, i) => ({ ...ups[i % ups.length]!, uid: 5000 + i })) } } as unknown as BeastObs;
+    const study = viewsOf(null).services["study"]!;
+    const widths = (markup: string) => [...markup.matchAll(/data-card-zone="study"[^>]*style="[^"]*width:(\d+)px/g)].map((m) => Number(m[1]));
+    for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
+      const markup = renderView(state, study, modelOf(crowded), w, h);
+      const each = widths(markup);
+      expect(each.length, `${w}`).toBe(23);
+      expect(count(markup, "data-rules-hover"), `${w}`).toBe(each.filter((x) => x < STUDY_WORDS_LEAST).length);
+    }
+    expect(widths(renderView(state, study, modelOf(crowded), 1024, 768)).every((x) => x < STUDY_WORDS_LEAST)).toBe(true);
+    // A page of a smaller deck keeps its words at rest.
+    expect(count(renderView(state, study, modelOf(held(o)), 1024, 768), "data-rules-hover")).toBe(0);
   });
 
   it("says on the Rest room's choice that he reads it himself, and never that Ruth reads it", () => {

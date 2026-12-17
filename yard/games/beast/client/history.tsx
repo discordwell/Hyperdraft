@@ -274,18 +274,19 @@ function PastRoom(props: { readonly stop: MapStopFacts; readonly word: string; r
  * tally on every door he shut, and his arrow by each hard room he walked past. A picture: nothing on it is pressed, and
  * nothing carries the run page's stop or path attributes.
  */
-export function PastPlan(props: { readonly plan: KeptPlan; readonly result: PastVideo["result"]; readonly last: boolean; readonly w: number; readonly h: number }) {
+export function PastPlan(props: { readonly plan: KeptPlan; readonly result: PastVideo["result"]; readonly last: boolean; readonly w: number; readonly h: number; readonly game?: Game }) {
   const { map } = props.plan;
+  const g = props.game ?? gameAt(null);
   const sheet = sheetOf(map, props.w, props.h);
   const lines = corridorsOf(map, sheet);
   const cw = corridorWidths(lines);
   const byId = new Map(map.stops.map((s) => [s.id, s] as const));
   const taken = (id: string) => byId.get(id)?.been === "taken";
-  const glyphs = mapGlyphs();
+  const glyphs = mapGlyphs(g, props.plan.act);
   const p = sheet.paper;
   return (
     <div data-past-plan={props.plan.act} style={{ position: "relative", width: props.w, height: props.h, flex: "none" }}>
-      <img alt="" aria-hidden="true" draggable={false} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheetSvg(sheet, props.plan.act))}`} style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, display: "block" }} />
+      <img alt="" aria-hidden="true" draggable={false} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheetSvg(sheet, props.plan.act, g))}`} style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, display: "block" }} />
       <svg width={props.w} height={props.h} viewBox={`0 0 ${props.w} ${props.h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
         {corridorOrder(map.paths, (a, b) => !taken(a) || !taken(b)).map(([a, b]) => {
           const pts = lines.get(`${a}>${b}`);
@@ -416,7 +417,7 @@ function VideoPage(props: { readonly video: PastVideo; readonly box: ViewProps<S
           ))}
         </div>
       )}
-      {plan !== null && <PastPlan plan={plan} result={v.result} last={at === v.plans.length - 1} w={COLUMN} h={h} />}
+      {plan !== null && <PastPlan plan={plan} result={v.result} last={at === v.plans.length - 1} w={COLUMN} h={h} game={videoGame(v)} />}
       <Caught video={v} g={g} />
     </div>
   );
@@ -448,6 +449,16 @@ export function Videos(props: ViewProps<Shape>) {
 
 /** The game the book reads its pages from: the pack, and the three acts' things where the frames' fixture caged them. */
 const bookGame = (): Game => gameAt({ run: { flags: [ACTS_FIXTURE] } });
+
+/**
+ * The game a video's plans are drawn in: the fixture's acts where the video reached past the pack's, else the pack.
+ * Regression (G2 r1 integrator, 2026-12-17): drawn on the pack, the three-act video's Act 1 sheet read "SHEET 1 OF 1",
+ * and its Act 3 sheet named no place and drew the stair where the front gate stands.
+ */
+export const videoGame = (v: Pick<PastVideo, "plans">): Game => {
+  const pack = gameAt(null);
+  return v.plans.some((p) => p.act > pack.content.acts.length) ? bookGame() : pack;
+};
 
 /** A thing of `g` by its content id, or undefined for an id it has none of (a kind kept by an older build). */
 const enemyIn = (g: Game, id: string): EnemyDef | undefined => (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[id];
@@ -482,25 +493,48 @@ export function moveLine(m: BookMove): string {
   return m.times === 1 ? `It hits for ${m.hit}.` : `It hits for ${m.hit}, ${m.times === 2 ? "twice" : `${m.times} times`}.`;
 }
 
+/**
+ * How the book's pages stand in the drawer, so every page is in sight at every size of the grid with no scroll.
+ * Regression (G2 r1 integrator, 2026-12-17): nine pages at their full 79 px ran past the drawer's foot at 1024 by 768
+ * and 1280 by 720, and screen.clipping read the last two pages' moves and class marks as cut by the drawer.
+ */
+export type BookFit = { readonly page: number; readonly gap: number; readonly pad: number; readonly picture: number; readonly compact: boolean };
+
+/** What the drawer's title, its padding and the book's top margin take of the box's height, in design px. */
+const BOOK_HEAD = 80;
+/** A page at its full size: a 60 px picture inside 8 px of padding and its border; the gap between two pages. */
+const BOOK_PAGE = 79;
+const BOOK_GAP = 8;
+
+/** The book's pages fitted to `h`, the box's height: at full size where they fit, else each page shorter, and closer. */
+export function bookFit(n: number, h: number): BookFit {
+  const room = h - BOOK_HEAD;
+  if (n * BOOK_PAGE + Math.max(0, n - 1) * BOOK_GAP <= room) return { page: BOOK_PAGE, gap: BOOK_GAP, pad: 8, picture: 60, compact: false };
+  const gap = 4;
+  const page = Math.max(48, Math.floor((room - (n - 1) * gap) / n));
+  return { page, gap, pad: 4, picture: page - 2 * 4 - 3, compact: true };
+}
+
 /** One page of the book: a thing's picture, its name, its class mark, and its moves as hits. */
-function BookPage(props: { readonly enemy: EnemyDef }) {
+function BookPage(props: { readonly enemy: EnemyDef; readonly fit: BookFit }) {
   const e = props.enemy;
+  const f = props.fit;
   const cls = classOf(e);
   const clsTip = useTip(cls === null ? { title: "No class", line: "The Site gives it no class." } : { title: CLASS_WORD[cls], line: CLASS_LINE[cls] });
-  const page: CSSProperties = { position: "relative", display: "flex", gap: 10, alignItems: "center", width: COLUMN, padding: "8px 10px", boxSizing: "border-box", background: INK.sheet, color: INK.pencil, border: `1.5px solid ${INK.print}`, borderRadius: 3 };
+  const page: CSSProperties = { position: "relative", display: "flex", gap: 10, alignItems: "center", width: COLUMN, height: f.page, padding: `${f.pad}px 10px`, boxSizing: "border-box", background: INK.sheet, color: INK.pencil, border: `1.5px solid ${INK.print}`, borderRadius: 3, flex: "none" };
   return (
     <div data-book-page={e.id} style={page}>
       <span style={{ display: "inline-flex", flex: "none", background: PALETTE.steel, borderRadius: 2 }}>
-        <Picture enemy={e.id} size={60} />
+        <Picture enemy={e.id} size={f.picture} />
       </span>
-      <div className="col" style={{ gap: 6, minWidth: 0, flex: 1 }}>
+      <div className="col" style={{ gap: f.compact ? 3 : 6, minWidth: 0, flex: 1 }}>
         <div className="row" style={{ gap: 6, alignItems: "flex-start", flexWrap: "nowrap", justifyContent: "space-between" }}>
-          <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.1, color: INK.pencil }}>
+          <span className="display" style={{ fontSize: f.compact ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.1, color: INK.pencil }}>
             {e.name}
           </span>
           {cls !== null && (
             <span {...clsTip} role="img" aria-label={CLASS_WORD[cls]} data-book-class={cls} style={{ flex: "none", display: "inline-flex" }}>
-              <Glyph name={CLASS_GLYPH[cls]} size={22} title={CLASS_WORD[cls]} />
+              <Glyph name={CLASS_GLYPH[cls]} size={f.compact ? 18 : 22} title={CLASS_WORD[cls]} />
             </span>
           )}
         </div>
@@ -525,10 +559,11 @@ export function Book(props: ViewProps<Shape>) {
     const e = enemyIn(g, id);
     return e === undefined ? [] : [e];
   });
+  const fit = bookFit(kinds.length, props.box.size.h);
   return (
-    <div className="col" data-book={kinds.length} style={{ gap: 8, marginTop: 8, width: COLUMN }}>
+    <div className="col" data-book={kinds.length} style={{ gap: fit.gap, marginTop: 8, width: COLUMN }}>
       {kinds.map((e) => (
-        <BookPage key={e.id} enemy={e} />
+        <BookPage key={e.id} enemy={e} fit={fit} />
       ))}
     </div>
   );

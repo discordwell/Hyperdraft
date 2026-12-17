@@ -15,7 +15,7 @@ import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { engine } from "../engine.tsx";
 import { endingLost, endingWon } from "../facts.tsx";
-import { Book, NO_HISTORY, PastPlan, SEED_UNREAD, Videos, doorShut, historyAfter, historyOf, keepPlan, movesOf, plansAfter, readHistory, readPlans, videoOf, writeHistory } from "../history.tsx";
+import { Book, NO_HISTORY, PastPlan, bookFit, SEED_UNREAD, Videos, doorShut, historyAfter, historyOf, keepPlan, movesOf, plansAfter, readHistory, readPlans, videoOf, writeHistory } from "../history.tsx";
 import client from "../index.tsx";
 import { slice } from "../slice.tsx";
 import type { BeastObs, History, KeptPlan, Local, Shape } from "../shape.tsx";
@@ -203,6 +203,14 @@ describe("the drawers", () => {
     expect(html).toContain('data-tip="The Counting Man"');
   });
 
+  // Regression (G2 r1 integrator, 2026-12-17): a video that reached a later act drew its sheets on the pack's one act,
+  // so the three-act video's Act 1 sheet read "SHEET 1 OF 1".
+  it("number a video's sheets by the acts its run had", () => {
+    const sheet = (html: string) => decodeURIComponent(/src="data:image\/svg\+xml;charset=utf-8,([^"]+)"/.exec(html)?.[1] ?? "");
+    expect(sheet(drawn(Videos, h(), 1))).toContain("SHEET 1 OF 3");
+    expect(sheet(drawn(Videos, h(), 0))).toContain("SHEET 1 OF 1");
+  });
+
   it("give a lost video of one act no sheet tabs: a page of one plan offers no choice", () => {
     const html = drawn(Videos, h(), 0);
     expect(html).toContain('data-past-plan="1"');
@@ -237,6 +245,21 @@ describe("the drawers", () => {
     expect([...html.matchAll(/data-past-left="([^"]+)"/g)].map((m) => m[1]).sort()).toEqual(left.sort());
     expect(html).toContain('data-tip-line="The video ends here."');
     expect(html).not.toMatch(MAP_AHEAD);
+  });
+
+  // Regression (G2 r1 integrator, 2026-12-17): the book's nine pages at full size ran past the drawer's foot at 1024 by
+  // 768 and 1280 by 720 (screen.clipping, frame book), so the last pages' moves stood out of sight.
+  it("stand every page of a full book in the drawer at every height of the grid", () => {
+    const nine = ["beast_moth", "beast_chair", "beast_hands", "beast_guard", "beast_monitor", "beast_rats", "beast_counting", "beast_eyes", "beast_fx_scp3125"];
+    for (const h of [768, 900]) {
+      const f = bookFit(nine.length, h);
+      expect(nine.length * f.page + (nine.length - 1) * f.gap, `at ${h}`).toBeLessThanOrEqual(h - 80);
+      expect(f.picture).toBeGreaterThanOrEqual(40);
+    }
+    expect(bookFit(2, 768)).toMatchObject({ page: 79, compact: false });
+    const html = drawn(Book, { videos: [], book: nine });
+    const f = bookFit([...html.matchAll(/data-book-page="/g)].length, 768);
+    expect([...html.matchAll(/data-book-page="[^"]+" style="[^"]*height:(\d+)px/g)].map((m) => Number(m[1]))).toEqual(Array.from({ length: [...html.matchAll(/data-book-page="/g)].length }, () => f.page));
   });
 
   it("draw a kind an older build kept and this one has no thing for as nothing", () => {

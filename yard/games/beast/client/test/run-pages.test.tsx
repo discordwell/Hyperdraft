@@ -26,6 +26,7 @@ import { trophyId } from "../../content/keys.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import { behindCount, behindOf, behindTip, moreAhead } from "../behind.ts";
+import { RUTH_HELD } from "../fixtures.ts";
 import { DRESS, FIGHT_CLOSES } from "../dress.tsx";
 import { gestures } from "../gestures.tsx";
 import {
@@ -569,6 +570,17 @@ describe("a Rest room, one thing or the other (LN125, LN126)", () => {
     expect(said).toMatch(/^sleep, and heal up to \d+, or Ruth makes \w+ of your cards better$/);
     expect(said).not.toMatch(/sleep, or/);
     expect(eitherSays(o, ["rest", "study", "fence"])).toMatch(/^sleep, and heal up to \d+, Ruth makes \w+ of your cards better, or buy cards and trophies, or pay to take a card out$/);
+  });
+
+  // Regression (G2 r1 integrator, 2026-12-17): while Ruth is held in Act 2 (story 6.4) the Rest room's choice said he
+  // reads her book himself (views.tsx `offerWords`), and the plan's tooltip for the same room still said Ruth made the
+  // card better.
+  it("says he reads Ruth's book himself while she is held, on the plan as in the room", () => {
+    const o = page("board");
+    const held = { ...o, run: { ...o.run, act: 2, flags: [...o.run.flags, RUTH_HELD] } } as BeastObs;
+    const said = eitherSays(held, ["rest", "study"]);
+    expect(said).toMatch(/^sleep, and heal up to \d+, or you read Ruth's book, and make \w+ of your cards better$/);
+    expect(said).not.toMatch(/Ruth makes/);
   });
 
   it("waits on the run page with a control for each thing, its heal the core's, and no room open until one is taken", () => {

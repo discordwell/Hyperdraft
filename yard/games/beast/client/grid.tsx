@@ -46,7 +46,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { look } from "./art.tsx";
 import { behindCount, behindTip, mapWithBehind, moreAhead } from "./behind.ts";
-import { gameAt } from "./fixtures.ts";
+import { gameAt, ruthHeld } from "./fixtures.ts";
 import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -163,7 +163,8 @@ export function stopSays(o: Observation, s: MapStopFacts, g: Game = gameAt(o)): 
 function doesSays(o: Observation, does: "rest" | "study" | "fence", g: Game = game): string {
   const e = g.content.economy;
   if (does === "rest") return `sleep, and heal up to ${mulBps(o.run.maxHp, e.restHeal)}`;
-  if (does === "study") return `Ruth makes ${word(e.studyUpgrades)} of your cards better`;
+  // While Ruth is held (story 6.4) he reads her book himself, as the Rest room's own choice says (views.tsx `offerWords`).
+  if (does === "study") return ruthHeld(o) ? `you read Ruth's book, and make ${word(e.studyUpgrades)} of your cards better` : `Ruth makes ${word(e.studyUpgrades)} of your cards better`;
   return "buy cards and trophies, or pay to take a card out";
 }
 
