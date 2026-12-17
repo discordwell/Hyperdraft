@@ -210,7 +210,7 @@ def _mine_offers(game, seat: str) -> list[MCAction]:
         if mc.attacker_refusal(state, seat, worker) is not None or not unmined:
             # The Worker's own reason, at a biome the engine checks it on.
             offer = MCAction("mine", seat, card=worker.id, biome=unmined[0] if unmined else 0)
-            offers.append(_refused(game, offer, f"{worker.name} mines"))
+            offers.append(_refused(game, offer, _words(f"{worker.name} mines")))
             continue
         for i, biome in enumerate(biomes):
             offer = MCAction("mine", seat, card=worker.id, biome=i, label=_words(f"{worker.name} mines {biome['name']}"))
