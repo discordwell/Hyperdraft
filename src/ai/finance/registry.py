@@ -1,4 +1,5 @@
-"""Finance on the ladder (``src.ai.core.bench``): the 11 served decks, random-legal and the legacy bots.
+"""Finance on the ladder (``src.ai.core.bench``): the 11 served decks, random-legal, the legacy bots and the
+planner bot at Regular and Hard.
 
 Caps. PLAN §1.10 sets the turn cap at 1.5 times the longest game measured.
 Measured 2026-12-14 through this registry with uncapped play, run seed 1:
@@ -8,6 +9,12 @@ games). Every game ended by bankruptcy. The longest legacy game was 85 turns
 (the longest random one 41), so ``turns`` is ceil(1.5 x 85) = 128. The most
 bot calls in one game (each legacy adapter call; each port decision) was 323
 (legacy) and 226 (random), so ``decisions`` is ceil(1.5 x 323) = 485.
+Checked again 2026-12-17 with the planner bot (FIN-9), which answers every
+response and choice itself: over its games on run seed 101 (16 games against
+random and legacy before its step 12 runs, whose counts FIN-9's report gives)
+the most bot calls in one game was 149 and the longest game 30 turns. 1.5 x 149
+is under 485 and 30 under 85, so both caps stay: a lower decision cap would
+end legacy games the ladder plays today.
 
 Bots.
 
@@ -16,6 +23,8 @@ Bots.
   ``rng=bot_rng(seed)``, so a ladder run replays.
 - ``random`` chooses uniformly among the enabled actions of the engine's whole
   list, on either seat: it is asked through ``ENGINE_PORT``.
+- ``regular`` and ``hard`` are ``src.ai.finance.bot.Bot`` at those tiers, each
+  with ``bot_rng(seed)``, asked through ``PORT``.
 
 Play. A game whose bots are all legacy runs as the server runs it:
 ``run_turn`` with each seat's ``FinanceAIAdapter`` registered on the turn
