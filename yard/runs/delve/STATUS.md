@@ -24,7 +24,7 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 | T8 | done, passed | 3 | following |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
-| A3 | gating | 2 | critics-revision | 10.5 h | its gate's measures: a job makes them before its checks read them |  | - Routes (final content, 79 min): bold.routes PASS (4 arranged routes), bold.spike-proved PASS (Stru |
+| A3 | gating | 2 | critics-revision | 11.9 h | its gate's measures: a job makes them before its checks read them |  | - Routes (final content, 79 min): bold.routes PASS (4 arranged routes), bold.spike-proved PASS (Stru |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
@@ -49,7 +49,11 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 ## Measures running
 
 - A3's gate's measures (round 2) (process 42754, since 2026-12-17T22:01:03.444Z; its log jobs/A3/r2/gate/c3d8fcd43145.log)
-  no progress file yet
+  job:A3: 3 of 7 chunks done; oldest running census (census, seed 0) for 35 min
+    no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
+    discover:census: 130 of 134 chunks done; oldest running census 130 (strongest:route:mason:delve_buttress:dead, seeds 1000003 to 1000066) for 4 min
+      a chunk is stuck past 4 min (the fence over 130 finished chunks, Q3 78 s), and stopped past 26 min
+      STUCK: chunk census 130 (strongest:route:mason:delve_buttress:dead, seeds 1000003 to 1000066) running 4 min; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxs6pz38-1d0qb3.json
 
 ## Measured gates
 

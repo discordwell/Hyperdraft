@@ -2,22 +2,22 @@
  "version": 1,
  "tool": "sim:cause",
  "game": "delve",
- "at": "2026-12-15T02:34:42.360Z",
+ "at": "2026-12-17T22:22:22.586Z",
  "machine": "here",
  "workers": 4,
- "wallSeconds": 9300.81,
+ "wallSeconds": 1263.629,
  "chunks": {
-  "total": 80,
-  "played": 80,
+  "total": 20,
+  "played": 20,
   "partial": 0,
   "cached": 0
  },
- "threadSeconds": 24579.656,
+ "threadSeconds": 3863.189137793,
  "perChunk": {
-  "mean": 307.2457,
-  "q1": 133.72325,
-  "median": 183.585,
-  "q3": 367.04150000000004,
-  "max": 1538.097
+  "mean": 193.15945688965002,
+  "q1": 136.303881073,
+  "median": 193.4041620619999,
+  "q3": 249.6427311255,
+  "max": 374.183128042
  }
 }
