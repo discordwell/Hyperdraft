@@ -353,6 +353,38 @@ def test_a_declaration_with_one_exhausted_mob_is_refused_whole_with_its_reason()
     assert _digest(game) == before and not ready.state.tapped
 
 
+def test_a_declarations_avatar_deaths_are_checked_after_the_combat_its_block_resolves():
+    """``resolve_combat``'s rule on the ladder's and a fork's path: The Man From The Fog's attack trigger (2 to
+    the defending avatar) takes the defender to 0 while the declaration waits for its block, unchecked; the
+    block resolves the combat, which destroys the defender's only Bed, and the defender loses, with no
+    respawn between."""
+    game = deal(7, "builder", "raider")
+    seat = _seat(game)
+    defender = game.state.players[mc.opponent(game.state, seat)]
+    fog = _card(game, seat, "The Man From The Fog", ZoneType.BATTLEFIELD)
+    bed = _card(game, defender.id, "Bed", ZoneType.BATTLEFIELD)
+    grid = game.state.minecraft_grid[defender.id]
+    for row in grid:
+        row[:] = [None] * len(row)
+    bed.state.mc_grid_x, bed.state.mc_grid_y = 0, 2
+    grid[2][0] = bed.id
+    defender.life = 2
+
+    def deaths():
+        return [e.type.name for e in game.state.event_log if e.type.name in ("MC_RESPAWN", "PLAYER_LOSES")]
+
+    declared = L.apply(game, _offers(game, seat, "declare", attackers=((fog.id, 0),))[0])
+    assert (declared.ok, declared.reason) == (True, "Awaiting blockers")
+    assert (defender.life, defender.has_lost, deaths()) == (0, False, [])
+    assert L.decision(game).kind == "block"
+
+    blocked = L.apply(game, _offers(game, defender.id, "block", blocks=())[0])
+    assert blocked.ok
+    assert bed.zone != ZoneType.BATTLEFIELD
+    assert defender.has_lost and deaths() == ["PLAYER_LOSES"]
+    assert L.decision(game) is None
+
+
 def test_a_haste_worker_is_offered_a_mine_the_turn_it_is_played():
     game = deal(7, "builder", "raider")
     seat = _seat(game)

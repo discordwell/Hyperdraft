@@ -14,7 +14,6 @@ import pytest
 
 from src.ai.minecraft_adapter import MinecraftAIAdapter
 from src.cards.minecraft import MINECRAFT_CARDS
-from src.engine import minecraft_legal_actions as rules
 from src.engine.game import Game
 from src.engine.types import EventType, ZoneType
 
@@ -127,25 +126,6 @@ def test_a_persons_attack_that_kills_the_avatar_and_its_last_bed_gives_no_respaw
     assert bed.zone != ZoneType.BATTLEFIELD
     assert d.has_lost
     assert _deaths(game) == [EventType.PLAYER_LOSES]
-
-
-def test_apply_checks_avatar_deaths_after_the_combat_a_declaration_waits_for():
-    """The ladder's and a fork's path: ``apply`` of a declaration leaves the avatar at 0 and unchecked while
-    the block is owed; ``apply`` of the block resolves the combat and the defender loses."""
-    game, a, d = _duel(bot_defends=False)
-    fog, bed = _fog_at_the_last_bed(game, a, d)
-
-    declared = rules.apply(game, rules.MCAction("declare", a.id, attackers=((fog.id, 0),)))
-    assert (declared.ok, declared.reason) == (True, "Awaiting blockers")
-    assert (d.life, d.has_lost, _deaths(game)) == (0, False, [])
-    assert rules.decision(game).seat == d.id
-
-    blocked = rules.apply(game, rules.MCAction("block", d.id))
-    assert blocked.ok
-    assert bed.zone != ZoneType.BATTLEFIELD
-    assert d.has_lost
-    assert _deaths(game) == [EventType.PLAYER_LOSES]
-    assert rules.decision(game) is None
 
 
 # ---------------------------------------------------------------------------
