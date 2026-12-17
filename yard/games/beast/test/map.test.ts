@@ -57,6 +57,19 @@ describe("Act 1's plan is made on every dev seed", () => {
     }
   });
 
+  // Regression (A1 r1, 2026-12-17): `content.map-made` read seeds 1 and 466 faulty, "a route meets 3 forks, fewer
+  // than 4". About one try in six meets this plan, and those two seeds are met first at the core's tries 40 and 52, past
+  // its old budget of 40 (core run/map.ts MAP_ATTEMPTS).
+  it("with no fault on every seed the gate reads, seeds 1 and 466 among them", () => {
+    const gate = Array.from({ length: LIMITS["map.seeds"].value }, (_, i) => i + 1);
+    expect(gate).toEqual(expect.arrayContaining([1, 466]));
+    const faulty = gate.flatMap((n) => {
+      const faults = mapFaults(game, mapOf(n));
+      return faults.length === 0 ? [] : [`seed ${n}: ${faults[0]}`];
+    });
+    expect(faulty).toEqual([]);
+  });
+
   it("asks nothing a run cannot meet: each scene on a row of the act, each follow-up after a piece some stop deals", () => {
     expect(unmetRules(game)).toEqual([]);
   });
