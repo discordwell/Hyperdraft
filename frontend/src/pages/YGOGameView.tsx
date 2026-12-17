@@ -58,8 +58,7 @@ export function YGOGameView() {
     oppGraveyard,
     myBanished,
     oppBanished,
-    myExtraDeckSize,
-    oppExtraDeckSize,
+    ygoCards,
     ygoPhase,
     gameLog,
     normalSummon,
@@ -164,11 +163,11 @@ export function YGOGameView() {
       opponentName={opponentNameYgo}
       playerName={meYgo?.name}
     >
-    <div className="min-h-[calc(100vh-3.5rem)] flex"
+    <div className="h-[calc(100vh-3.5rem)] flex"
       style={{ background: 'linear-gradient(to bottom, #0a0e1a, #0f1425, #0a0e1a)' }}
     >
-      {/* Main Game Area */}
-      <div className="flex-1 relative">
+      {/* Main Game Area: the board fills the layout's body, below its header */}
+      <div className="flex-1 min-w-0 relative">
         <DragHintOverlay />
         <YGOGameBoard
           gameState={gameState}
@@ -187,8 +186,7 @@ export function YGOGameView() {
           oppGraveyard={oppGraveyard}
           myBanished={myBanished}
           oppBanished={oppBanished}
-          myExtraDeckSize={myExtraDeckSize}
-          oppExtraDeckSize={oppExtraDeckSize}
+          ygoCards={ygoCards}
           ygoPhase={ygoPhase}
           onNormalSummon={normalSummon}
           onSetMonster={setMonster}
@@ -313,8 +311,6 @@ export function YGOGameView() {
                   <span className="text-gray-300 text-right">{myGraveyard.length}</span>
                   <span className="text-gray-400">Banished</span>
                   <span className="text-gray-300 text-right">{myBanished.length}</span>
-                  <span className="text-gray-400">Extra Deck</span>
-                  <span className="text-purple-400 text-right">{myExtraDeckSize}</span>
                 </div>
               </div>
 

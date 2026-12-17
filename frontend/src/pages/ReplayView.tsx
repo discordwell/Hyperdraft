@@ -146,8 +146,6 @@ function ReplayBoardSwitch({ gameState, playerId }: ReplayBoardSwitchProps) {
     const oppGraveyard = opponentId ? gameState.graveyard?.[opponentId] ?? [] : [];
     const myBanished = gameState.banished?.[playerId] ?? [];
     const oppBanished = opponentId ? gameState.banished?.[opponentId] ?? [] : [];
-    const myExtraDeckSize = gameState.extra_deck_sizes?.[playerId] ?? 0;
-    const oppExtraDeckSize = opponentId ? gameState.extra_deck_sizes?.[opponentId] ?? 0 : 0;
 
     return (
       <YGOGameBoard
@@ -167,8 +165,6 @@ function ReplayBoardSwitch({ gameState, playerId }: ReplayBoardSwitchProps) {
         oppGraveyard={oppGraveyard}
         myBanished={myBanished}
         oppBanished={oppBanished}
-        myExtraDeckSize={myExtraDeckSize}
-        oppExtraDeckSize={oppExtraDeckSize}
         ygoPhase={gameState.ygo_phase ?? 'MAIN1'}
         onNormalSummon={noop}
         onSetMonster={noop}
