@@ -1,6 +1,6 @@
 {
- "build": "packages/shell/dist/beast (index.html 157b147d9891)",
- "at": "2026-12-16T03:17:02.308Z",
+ "build": "packages/shell/dist/beast (index.html 3a0f91565673)",
+ "at": "2026-12-17T15:49:14.527Z",
  "screens": [
   {
    "file": "intro-1-1024x768.png",

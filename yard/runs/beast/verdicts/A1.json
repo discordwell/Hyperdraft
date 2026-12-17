@@ -3,12 +3,12 @@
   "ran": {
     "stage": "A1"
   },
-  "at": "2026-12-17T14:42:24.373Z",
+  "at": "2026-12-17T15:02:20.655Z",
   "machine": {
     "mechanicsHash": "06fe311fe2e3957d",
     "contentHash": "626606ad0ea005d8",
-    "commit": "8aa9fad6f70c",
-    "load": 21.38
+    "commit": "b6d7600e8626",
+    "load": 8.35
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
@@ -98,6 +98,7 @@
     "page.says-true": "gate",
     "research.entries-list": "advisory",
     "research.names-list": "advisory",
+    "run.client-suite": "gate",
     "run.stage-end": "gate"
   },
   "holds": {
@@ -112,6 +113,7 @@
     "page.says-true": false,
     "research.entries-list": false,
     "research.names-list": false,
+    "run.client-suite": true,
     "run.stage-end": true
   },
   "verdicts": [
@@ -126,8 +128,8 @@
         "seeds": "10 a difficulty",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "8aa9fad6f70c",
-        "load": 21.38
+        "commit": "b6d7600e8626",
+        "load": 8.35
       },
       "faults": [],
       "evidence": "the act maps of 10 runs, 290 boards: 28 offer a harder way beside a plain one (34 offer one); 0 offer one way on and nothing else, which is fine (LN379)"
@@ -144,8 +146,8 @@
         "seeds": "1-500",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "8aa9fad6f70c",
-        "load": 21.38
+        "commit": "b6d7600e8626",
+        "load": 8.35
       },
       "faults": [],
       "evidence": "500 maps of 500 runs: 0 with faults of their own, 0 with a stop off the way to the last fight, 0 with a route of no real choice; each kind on the maps of fight 100%, hard 100%, odd 100%, stores 87%, rest 100%, shop 97%, open 100%, middle 100%, post 100% of runs (line 50%)"
@@ -161,8 +163,8 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "8aa9fad6f70c",
-        "load": 21.38
+        "commit": "b6d7600e8626",
+        "load": 8.35
       },
       "faults": [],
       "evidence": "the owner gave beast no number of its own; read 128 files under games/beast; each marked and pinned"
@@ -178,8 +180,8 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "8aa9fad6f70c",
-        "load": 21.38
+        "commit": "b6d7600e8626",
+        "load": 8.35
       },
       "faults": [],
       "evidence": "328 strings a player reads; none from the workshop"
@@ -193,8 +195,8 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "8aa9fad6f70c",
-        "load": 21.38
+        "commit": "b6d7600e8626",
+        "load": 8.35
       },
       "state": "pass",
       "examined": 25,
@@ -212,8 +214,8 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "8aa9fad6f70c",
-        "load": 21.38
+        "commit": "b6d7600e8626",
+        "load": 8.35
       },
       "faults": [],
       "entries": [
@@ -276,8 +278,8 @@
         "seeds": "1611 fights",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "8aa9fad6f70c",
-        "load": 21.38
+        "commit": "b6d7600e8626",
+        "load": 8.35
       },
       "faults": [],
       "entries": [
@@ -502,8 +504,8 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "8aa9fad6f70c",
-        "load": 21.38
+        "commit": "b6d7600e8626",
+        "load": 8.35
       },
       "faults": [],
       "evidence": "25731 pages: 54 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
@@ -519,8 +521,8 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "8aa9fad6f70c",
-        "load": 21.38
+        "commit": "b6d7600e8626",
+        "load": 8.35
       },
       "faults": [],
       "evidence": "25731 pages: 54 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 59398 claims read, 59398 held to the engine's step, 0 not, 0 unread"
@@ -536,8 +538,8 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "8aa9fad6f70c",
-        "load": 21.38
+        "commit": "b6d7600e8626",
+        "load": 8.35
       },
       "evidence": "6341 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 109 entries of docs/yard/beast/research: no hit"
     },
@@ -552,8 +554,8 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "8aa9fad6f70c",
-        "load": 21.38
+        "commit": "b6d7600e8626",
+        "load": 8.35
       },
       "entries": [
         {
@@ -581,6 +583,23 @@
       "evidence": "6341 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 324 rows of docs/yard/beast/research: no hit; 381 names from yard/games/beast/game.json, yard/games/beast/bible/story.ts, yard/games/beast/content/index.ts, yard/games/beast/client, held to 10425 titles of docs/yard/beast/research: 7 hits"
     },
     {
+      "check": "run.client-suite",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "06fe311fe2e3957d",
+        "contentHash": "626606ad0ea005d8",
+        "commit": "b6d7600e8626",
+        "load": 8.35
+      },
+      "faults": [],
+      "evidence": "the beast client's typecheck and suite: green in 212.2 s at the merged head, which changes 23 of the game's rules files"
+    },
+    {
       "check": "run.stage-end",
       "state": "fail",
       "examined": 1,
@@ -591,14 +610,14 @@
         "seeds": "none",
         "mechanicsHash": "06fe311fe2e3957d",
         "contentHash": "626606ad0ea005d8",
-        "commit": "8aa9fad6f70c",
-        "load": 21.38
+        "commit": "b6d7600e8626",
+        "load": 8.35
       },
       "faults": [
         {
           "code": "client.over-budget",
           "path": "yard/games/beast/client",
-          "message": "the beast client's typecheck and suite ran past 126 s at the merged head and were stopped",
+          "message": "the beast client's typecheck and suite ran past 121 s at the merged head and were stopped",
           "row": null,
           "fix": null
         }

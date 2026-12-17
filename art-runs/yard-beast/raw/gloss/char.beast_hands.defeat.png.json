@@ -1,0 +1,20 @@
+{
+ "out": "art-runs/yard-beast/raw/gloss/char.drain_hands.defeat.png",
+ "prompt": "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.\nOne full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas height, with clear margins.\nPose: caught: the drain and its four arms together on the cage's floor, the arms drooping limp over the drain's rim like wilted stems, sulking, inside a small square cage that fits closely round it. The cage is a flat steel base, a flat steel top and four thick upright bars of pale silver-grey steel across its front, with wide gaps between the bars so the figure shows whole between them, and one thick ink line round every bar and round the base. A hot magenta pink paper tag (a cool bluish pink, never red, never coral) hangs on a string from the top of the cage. The cage is part of this picture and is drawn whole; three-quarter view facing screen-left.\nA character from a comic horror game set in a secret site that keeps monsters in cells: drain hands, long grey arms that reach up out of a round drain in the floor. Four long, thin, boneless-looking arms rise out of one round floor drain like weeds swaying up out of water, each ending in a big hand with five long thin fingers. There is no body, no head and no face: only the arms and the drain they come out of. The drain is a flat round iron rim seen a little from above, with deep dark inside it, and its round grate lies tipped up against the rim. No floor is drawn round the drain. It is read by its silhouette: four long swaying arms rising from one round drain. Its long arms and hands are a cold, wet grey with a strong slate-teal cast, the colour of deep drain water, smooth, with pale grey nails. The drain is a flat round rim of slate-blue iron with its round grate tipped up against it, and the dark inside the drain is a deep bottle green. Nothing on it is pink.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade: fur, feathers and cloth are drawn as a few big shapes, never as many small locks or folds, and no hatching. Mouths, tongues and the insides of ears are a pale mauve-grey.\nBackground: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection, glow, smoke, dust or motion lines.",
+ "transparent": true,
+ "refs": [
+  {
+   "path": "art-runs/yard-beast/raw/gloss/char.drain_hands.idle.png",
+   "sha256": "ccb5b389a972641ac6add8db6fd40c26c517c40bfbd5e95112663ccfd5308e21"
+  }
+ ],
+ "width": 1312,
+ "height": 1199,
+ "mode": "RGBA",
+ "sha256": "99e6e01a197fc9b307a374ffbc0d6c19c90db262521d66cebbca6ca93e555451",
+ "generation_id": "b1cf9cee-d236-40ba-952a-cdcb06e01c88",
+ "session_rollout": "~/.codex/sessions/2026/12/11/rollout-2026-12-11T06-34-21-01a26518-ea34-7880-a0e0-875522f3df90.jsonl",
+ "raw_saved_path": "~/.codex/generated_images/01a26518-ea34-7880-a0e0-875522f3df90/exec-7fa97450-d015-4f1b-832c-f9dc8ca9b2fd.png",
+ "wall_seconds": 67.0,
+ "tool_seconds": 40.9
+}

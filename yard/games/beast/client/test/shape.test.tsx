@@ -21,4 +21,9 @@ describe("beast's client contract", () => {
   it("draws every thing of the pack", () => {
     expect(Object.keys(THING_ART).sort()).toEqual([...THING_KEYS].sort());
   });
+  // G1 (2026-12-17): the art tables, the catalog, the handoff and the art checks key each thing by its content id, and
+  // its kept pictures moved there, so the client draws it by that id too.
+  it("draws each thing by its content id, the id its pictures stand under", () => {
+    for (const [k, id] of Object.entries(THING_ART)) expect(id, k).toBe(`beast_${k}`);
+  });
 });

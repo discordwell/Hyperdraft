@@ -4,7 +4,11 @@
 // - A frame tagged `compose:<name>` is a composed screen, with the mechanic's furniture on it, written to
 //   `screens/<name>-<w>x<h>.png`. Each screen gets its figure mask in `screens/masks/<same name>` (white figures on
 //   black): each figure's picture, cut to its alpha box, drawn into the box the stage says it stands in
-//   (`__yard.stage()`), so the outline check can read the slice's screens too. A screen is drawn on the shell's 2D
+//   (`__yard.stage()`) with the lean and the turn the stage draws it at, less what the page draws over the stage (a
+//   cage's bars and door, a plate), so the outline check reads each figure's edge where a player sees it on its
+//   ground. Regression (G1 r2, 2026-12-17): the mask stood every figure upright and whole, so a fallen body leaning 3 px
+//   and a moth behind the open cage's bars read their edges off the figure, on the floor and on the bars: 9 of the 88
+//   `art.outline` faults of G1 r1 were the mask's alone. A screen is drawn on the shell's 2D
 //   stage, with WebGL2 taken from the page, even where the game has its own 3D stage (client/skin/theatre.tsx, LN367):
 //   the 2D stage draws the kept style's pictures, which the masks are made from and the references were read on, and
 //   a cube of the 3D stage's probe fits no picture (T7 r10, the screens unit).
@@ -72,8 +76,41 @@ type Browser = Awaited<ReturnType<typeof launch>>;
 type Page = Awaited<ReturnType<Browser["newPage"]>>;
 type Size = { readonly width: number; readonly height: number };
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
-/** A figure as the stage stands it, in the page's pixels. */
-type Placed = Box & { readonly id: string; readonly pose: string };
+/**
+ * A figure as the stage stands it, in the page's pixels: its box as drawn upright, where its feet stand, and its lean
+ * and turn in radians (packages/shell/src/page.ts `StageProbe`).
+ */
+type Placed = Box & { readonly id: string; readonly pose: string; readonly feet: { readonly x: number; readonly y: number }; readonly skew: number; readonly rotation: number };
+
+/**
+ * How the stage draws a figure about its feet (packages/shell/src/stage/actors.ts `draw`: the root's rotation, and its
+ * lean as a skew on x of minus the lean), as a canvas transform's linear part `[a, b, c, d]`: a point `(x, y)` from the
+ * feet lands at `(a x + c y, b x + d y)` from them. Pixi turns `(x, 0)` by the rotation and `(0, y)` by the rotation
+ * less the skew (actors.ts `crown`).
+ */
+export function leanMatrix(skew: number, rotation: number): readonly [number, number, number, number] {
+  return [Math.cos(rotation), Math.sin(rotation), -Math.sin(rotation + skew), Math.cos(rotation + skew)];
+}
+
+/**
+ * The colour the stage's own canvas stands on while the page is photographed bare (`hiddenCut`): a pure green no
+ * picture of the gloss holds (skin.tsx `PALETTE`), so a pixel the canvas draws always differs from it.
+ */
+export const BARE = "#00ff00";
+/** How far apart two photographs of a pixel may be, summed over red, green and blue, and still be one pixel. */
+export const SAME_BY = 12;
+
+/**
+ * Cuts from a mask (RGBA, figures white over alpha 127) each pixel the page draws over the stage: where the photograph
+ * of the page and the same page with its stage's canvas hidden on `BARE` (`bare`) agree, what the player sees there is
+ * the page's (a cage's bars, a plate), not a figure. Runs in node for the tests and in the page, as `__hiddenCut`.
+ */
+export function hiddenCut(mask: Uint8ClampedArray, photo: Uint8ClampedArray, bare: Uint8ClampedArray, same: number): void {
+  for (let i = 0; i < mask.length; i += 4) {
+    if (mask[i + 3]! <= 127) continue;
+    if (Math.abs(photo[i]! - bare[i]!) + Math.abs(photo[i + 1]! - bare[i + 1]!) + Math.abs(photo[i + 2]! - bare[i + 2]!) <= same) mask[i + 3] = 0;
+  }
+}
 /** One picture to compose: its name, its kind, and the frame it is photographed from. */
 type Job = { readonly name: string; readonly kind: Kind; readonly frame: Frame };
 type Written = { readonly file: string; readonly mask: string | null; readonly frame: string; readonly size: string; readonly figures: readonly Placed[]; readonly problems: readonly string[] };
@@ -196,7 +233,9 @@ function standing(): { readonly stage: Box | null; readonly figures: readonly Pl
   const r = canvas.getBoundingClientRect();
   const k = canvas.offsetWidth > 0 ? r.width / canvas.offsetWidth : 1;
   const region = (canvas.parentElement ?? canvas).getBoundingClientRect();
-  const figures = probe.figures.flatMap((f) => (f.box === null || f.alpha <= 0 ? [] : [{ id: f.id, pose: f.pose, x: r.left + f.box.x * k, y: r.top + f.box.y * k, w: f.box.w * k, h: f.box.h * k }]));
+  const figures = probe.figures.flatMap((f) =>
+    f.box === null || f.alpha <= 0 ? [] : [{ id: f.id, pose: f.pose, x: r.left + f.box.x * k, y: r.top + f.box.y * k, w: f.box.w * k, h: f.box.h * k, feet: { x: r.left + f.x * k, y: r.top + f.y * k }, skew: f.skew, rotation: f.rotation }],
+  );
   return { stage: { x: region.left, y: region.top, w: region.width, h: region.height }, figures, cinema };
 }
 
@@ -214,9 +253,19 @@ function pictures(): Record<string, string> {
  * Run in the page: the figure mask, white figures on black at the page's size. Each picture is cut to its alpha box
  * as the stage measures it (packages/shell/src/stage/actors.ts `raster` and `measure`: a drawing rasterized at twice
  * its size, the box read from a copy at most 256 px long, alpha over 16) and drawn into the box the stage stands it
- * in, inside the stage. A pixel is a figure's where that alpha is over half.
+ * in, inside the stage, leaned and turned about its feet as the stage draws it (`leanMatrix`, handed in per figure). A
+ * pixel is a figure's where that alpha is over half and the page draws nothing over the stage there (`hiddenCut`, put
+ * on the window as `__hiddenCut`, between the photograph and the bare page).
  */
-async function drawMask(a: { readonly width: number; readonly height: number; readonly stage: Box; readonly figures: readonly (Box & { readonly src: string })[] }): Promise<string> {
+async function drawMask(a: {
+  readonly width: number;
+  readonly height: number;
+  readonly stage: Box;
+  readonly figures: readonly (Box & { readonly src: string; readonly feet: { readonly x: number; readonly y: number }; readonly m: readonly [number, number, number, number] })[];
+  readonly photo: string;
+  readonly bare: string;
+  readonly same: number;
+}): Promise<string> {
   const raster = (src: string) =>
     new Promise<HTMLCanvasElement>((done, fail) => {
       const img = new Image();
@@ -268,11 +317,31 @@ async function drawMask(a: { readonly width: number; readonly height: number; re
   for (const f of a.figures) {
     const c = await raster(f.src);
     const b = alphaBox(c);
-    g.drawImage(c, b.left, b.top, b.right - b.left, b.bottom - b.top, f.x, f.y, f.w, f.h);
+    g.save();
+    g.transform(f.m[0], f.m[1], f.m[2], f.m[3], f.feet.x, f.feet.y);
+    g.drawImage(c, b.left, b.top, b.right - b.left, b.bottom - b.top, f.x - f.feet.x, f.y - f.feet.y, f.w, f.h);
+    g.restore();
   }
   g.restore();
   const px = g.getImageData(0, 0, a.width, a.height);
   const d = px.data;
+  const pixels = (src: string) =>
+    new Promise<Uint8ClampedArray>((done, fail) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = a.width;
+        c.height = a.height;
+        const cg = c.getContext("2d", { willReadFrequently: true });
+        if (cg === null) return fail(new Error("no 2D canvas in the page"));
+        cg.drawImage(img, 0, 0);
+        done(cg.getImageData(0, 0, a.width, a.height).data);
+      };
+      img.onerror = () => fail(new Error("a photograph of the page would not load"));
+      img.src = src;
+    });
+  const cut = (window as unknown as { __hiddenCut: (mask: Uint8ClampedArray, photo: Uint8ClampedArray, bare: Uint8ClampedArray, same: number) => void }).__hiddenCut;
+  cut(d, await pixels(a.photo), await pixels(a.bare), a.same);
   for (let i = 0; i < d.length; i += 4) {
     const v = d[i + 3]! > 127 ? 255 : 0;
     d[i] = v;
@@ -298,15 +367,21 @@ async function composeScreen(gl: Gl, job: Job, size: Size, srcs: Readonly<Record
   const said = await load(gl.page, job.frame, size);
   const shot = await gl.page.screenshot();
   const at = await gl.page.evaluate(standing);
+  // The same page with the stage's canvas hidden on a colour no picture holds: what still stands there is the page's.
+  const bareCss = await gl.page.addStyleTag({ content: `[data-region="stage"] canvas { visibility: hidden !important; } [data-region="stage"] { background: ${BARE} !important; }` });
+  const bare = await gl.page.screenshot();
+  await bareCss.evaluate((el) => (el as Element).remove());
+  await gl.page.addScriptTag({ content: `window.__hiddenCut = ${hiddenCut.toString()};` });
   const problems = problemsOf(gl, said);
   if (at.cinema) problems.push("stage: the game's own 3D stage drew where the shell's 2D stage was asked for, so no mask fits its figures");
   const drawn = at.figures.flatMap((f) => {
     const src = srcs[f.id];
     if (src === undefined) problems.push(`mask: figure ${f.id} stands on the stage and the stage's fallback draws no picture of it`);
-    return src === undefined ? [] : [{ x: f.x, y: f.y, w: f.w, h: f.h, src }];
+    return src === undefined ? [] : [{ x: f.x, y: f.y, w: f.w, h: f.h, src, feet: f.feet, m: leanMatrix(f.skew, f.rotation) }];
   });
   const stage = at.stage ?? { x: 0, y: 0, w: 0, h: 0 };
-  const url = await gl.page.evaluate(drawMask, { width: size.width, height: size.height, stage, figures: drawn });
+  const png = (b: Buffer) => `data:image/png;base64,${b.toString("base64")}`;
+  const url = await gl.page.evaluate(drawMask, { width: size.width, height: size.height, stage, figures: drawn, photo: png(shot), bare: png(bare), same: SAME_BY });
   if (!PNG.test(url)) throw new Error(`${file}: the page gave no PNG for the mask`);
   writeFileSync(join(dir, file), shot);
   writeFileSync(join(dir, "masks", file), Buffer.from(url.replace(PNG, ""), "base64"));

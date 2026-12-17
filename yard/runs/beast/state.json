@@ -693,17 +693,17 @@
       }
     },
     "A1": {
-      "status": "ready",
+      "status": "running",
       "round": 2,
       "part": 0,
       "role": "fix",
-      "why": "the gate failed: run.stage-end (fail: the beast client's typecheck and suite ran past 126 s at the merged head and were stopped)",
+      "why": "the gate failed: run.stage-end (fail: the beast client's typecheck and suite ran past 121 s at the merged head and were stopped)",
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-17T14:39:41.219Z",
+      "run": "wf_27551be3-f79",
+      "started": "2026-12-17T15:20:47.147Z",
+      "progress": "2026-12-17T15:20:47.147Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -982,19 +982,19 @@
       }
     },
     "G1": {
-      "status": "running",
-      "round": 1,
+      "status": "done",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "band",
+      "why": "bands open: art.outline 88 out, art.screens 36 out",
       "work": [
         "art-batch"
       ],
-      "run": "wf_d52a3aae-b7f",
-      "started": "2026-12-17T14:26:46.739Z",
-      "progress": "2026-12-17T14:26:46.739Z",
-      "merged": null,
-      "outcome": null,
+      "run": "wf_35ae88e3-e39",
+      "started": "2026-12-17T15:20:47.147Z",
+      "progress": "2026-12-17T15:51:51.188Z",
+      "merged": "b5f5a616632bb89ef1434ec61d2f1ffbaf62a19b",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -1005,19 +1005,35 @@
         "look": 0,
         "redo": 0,
         "amended": false,
-        "band": 0,
+        "band": 1,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-17T14:26:46.739Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
-        "bands": [],
+        "bands": [
+          "art.screens: 36 out, carried to G3"
+        ],
         "defects": [],
         "pictures": [],
-        "advisories": []
-      }
+        "advisories": [
+          "art.likeness (1)"
+        ]
+      },
+      "follow": null,
+      "carried": [
+        {
+          "check": "art.screens",
+          "cls": "band",
+          "round": 2,
+          "what": "figure band 20.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 709), 7.9 under their feet (rows 709 to 880)",
+          "to": "G3",
+          "note": "LN416"
+        }
+      ]
     },
     "G2": {
       "status": "pending",
@@ -1037,7 +1053,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs G1, A1",
+      "hold": "needs A1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1075,7 +1091,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs G1, A4",
+      "hold": "needs A4",
       "loop": {
         "fix": 0,
         "premise": false,

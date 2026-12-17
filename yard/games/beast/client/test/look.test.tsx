@@ -8,7 +8,7 @@
 // near-black, and the guards' red pencil on the Hard room's mark alone. Run from yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/look.test.tsx
 
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -18,8 +18,9 @@ import * as core from "../../../../packages/core/src/index.ts";
 import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
 import { mapLayout } from "../../../../packages/shell/src/ui/RunMap.tsx";
+import { SHADOW_ALPHA } from "../../../../packages/shell/src/stage/effects.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
-import { art as tables } from "../../art/tables.ts";
+import { REDO_ONLY, art as tables } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { PIECES } from "../../content/fights.ts";
 import { PREFIX, THING_KEYS } from "../../content/keys.ts";
@@ -29,6 +30,7 @@ import { glyphs } from "../glyphs.tsx";
 import type { FallenRole } from "../shape.tsx";
 import { ART, GLYPHS, HERO_ART, THING_ART } from "../shape.tsx";
 import { CHALK, PALETTE, TAG_HOLES, gloss, skins, speakerSvg } from "../skin.tsx";
+import { INKS as INKS_DRESS } from "../dress.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { cast } from "../skin/theatre.tsx";
 
@@ -190,16 +192,16 @@ describe("the finals", () => {
 
   // The restore of round 10 (decision 4 of the architect): the trunk had lost the finals round 1's look held (the rooms,
   // the drain hands, the thousand eyes, the guard caged, the intro's second), while the tables still named them. Every
-  // picture the art tables name is on disk, but for what they list for the 3D redo (the fallen, LN193).
+  // picture the art tables name is on disk, but for what they list for the 3D redo alone (the fallen, LN193; and since
+  // G1, 2026-12-17, the three stand-in things and the Counting Man's contact frame: art/tables.ts `REDO_ONLY`).
   it("keeps on disk every final the art tables name: each figure's poses and each panel", () => {
-    const redo = Object.keys(tables.cast ?? {}).filter((id) => id.startsWith("fallen_"));
     const named = [
-      ...Object.entries(tables.cast ?? {}).flatMap(([id, f]) => (redo.includes(id) ? [] : Object.keys(f.poses ?? {}).map((pose) => `char.${id}.${pose}`))),
+      ...Object.entries(tables.cast ?? {}).flatMap(([id, f]) => Object.keys(f.poses ?? {}).map((pose) => `char.${id}.${pose}`)).filter((n) => !REDO_ONLY.includes(n)),
       ...Object.keys(tables.panels ?? {}).map((id) => `panel.${id}`),
     ];
     expect(named.length).toBeGreaterThan(40);
     expect(named.filter((n) => !KEPT.includes(n))).toEqual([]);
-    for (const n of ["bg.cells.laundry", "bg.cells.nine", "char.drain_hands.idle", "char.thousand_eyes.attack", "char.office_guard.defeat", "panel.intro_2"]) expect(KEPT, n).toContain(n);
+    for (const n of ["bg.cells.laundry", "bg.cells.nine", "char.beast_hands.idle", "char.beast_eyes.attack", "char.beast_guard.defeat", "panel.intro_2"]) expect(KEPT, n).toContain(n);
   });
 
   it("draws the Beast as the art run's player and every thing of the pack by its art id or its content id", () => {
@@ -279,8 +281,8 @@ describe("the figures", () => {
       expect(s, key).toMatch(/d="M[^"]*[CQA]/);
     }
     expect(new Set(drawings.map(([, s]) => s)).size).toBe(drawings.length);
-    expect(art.standIn("enemy/rat_swarm")(STAND_IN_BOX)).toBe(art.standIn("enemy/rat_swarm")(STAND_IN_BOX));
-    expect(["office_chair", "rat_swarm", "hall_monitor", "drain_hands", "thousand_eyes"].map((id) => standInFamily(`enemy/${id}`))).toEqual(["chair", "rats", "monitor", "hands", "eyes"]);
+    expect(art.standIn("enemy/beast_rats")(STAND_IN_BOX)).toBe(art.standIn("enemy/beast_rats")(STAND_IN_BOX));
+    expect(["beast_chair", "beast_rats", "beast_monitor", "beast_hands", "beast_eyes"].map((id) => standInFamily(`enemy/${id}`))).toEqual(["chair", "rats", "monitor", "hands", "eyes"]);
   });
 
   it("sizes each thing beside the Beast as the style stood it, and a stand-in by its kind", () => {
@@ -378,7 +380,7 @@ describe("the drawings made in code", () => {
       const at = (who: string): number[] => [...drawn.matchAll(new RegExp(`data-who-painted="${who}" transform="translate\\(([\\d.]+) `, "g"))].map((m) => Number(m[1]) / w);
       expect(at("player").length).toBe(1);
       expect(at("player")[0]!).toBeLessThan(0.45);
-      const things = [...at("hall_moth"), ...at("drain_hands")];
+      const things = [...at("beast_moth"), ...at("beast_hands")];
       expect(things.length).toBe(CROWD.length);
       for (const x of things) expect(Math.abs(x - 0.83)).toBeLessThan(0.12);
     }
@@ -514,4 +516,33 @@ describe("the skin", () => {
     }
     expect(slot(gloss.card!.rarity!(face(1, "rare")))).toContain(PALETTE.pink);
   });
+
+  // Regression (G1 r2, 2026-12-17; art.outline): the 2D stage drew its own 1.6 px ink keyline round every figure, an ink
+  // shadow under its feet and the video's foot darkened to half the ink over them, so the pictures' one ink line met
+  // ink at every foot, and the moths' slate legs met the keyline on a slate floor.
+  it("keeps a figure's ink line apart from the ground its feet stand on, as the outline check reads it", () => {
+    expect(gloss.tokens.stage.keyline).toBeNull();
+    const refs = JSON.parse(readFileSync(join(import.meta.dirname, "../../../../../docs/yard/beast/style/references.json"), "utf8")) as { accepted: { outline: { median: number } } };
+    const over = (top: RGB, alpha: number, under: RGB): RGB => top.map((v, i) => v * alpha + under[i]! * (1 - alpha)) as unknown as RGB;
+    // The ground under the feet: the plate's floor, the figure's shadow over it on the stage, the video's foot over both.
+    const shadow = over(rgbOf(gloss.tokens.stage.shade), SHADOW_ALPHA, rgbOf(PALETTE.floor));
+    const foot = INKS_DRESS.shade;
+    const ground = over(rgbOf(foot.slice(0, 7)), parseInt(foot.slice(7, 9), 16) / 255, shadow);
+    expect(cie76(rgbOf(PALETTE.ink), ground)).toBeGreaterThanOrEqual(refs.accepted.outline.median);
+  });
 });
+
+/** CIE76: the distance between two colours in CIELAB (D65), as tools/art/check/screen.py `outline` reads an edge. */
+function cie76(a: RGB, b: RGB): number {
+  const labOf = (c: RGB): readonly number[] => {
+    const [r, g, bl] = c.map((v) => {
+      const s = v / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    }) as unknown as RGB;
+    const xyz = [(0.4124 * r + 0.3576 * g + 0.1805 * bl) / 0.95047, 0.2126 * r + 0.7152 * g + 0.0722 * bl, (0.0193 * r + 0.1192 * g + 0.9505 * bl) / 1.08883];
+    const f = xyz.map((t) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116));
+    return [116 * f[1]! - 16, 500 * (f[0]! - f[1]!), 200 * (f[1]! - f[2]!)];
+  };
+  const [p, q] = [labOf(a), labOf(b)];
+  return Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!);
+}
