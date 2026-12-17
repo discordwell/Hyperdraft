@@ -19,16 +19,25 @@
 // - The fallen (LN203 to LN208): a person of the Site lying on a room's floor, `fallen/<role>`, drawn in code until the
 //   3D redo paints them (LN193; art/tables.ts lists them): on the 2D stage a figure lying, in the 3D cast a plain person
 //   rig laid flat (skin/cast.ts `makeFallen`).
+// - What the three acts' fixture names (G2, the unit "look", 2026-12-17; fixtures.ts), each stood in on the nearest
+//   picture the game has (LN193, LN200: no new picture is painted): Act 2's and Act 3's grounds on the style's plates of
+//   the Offices and the Yard, their scenes on those plates with whoever is there, the Director on the Site's guard,
+//   SCP-3125 as the packet draws it (a smudge with no line), the boss trophies on the three trophies painted ahead of the
+//   pool, the end card on his block, his own reading on the Offices. `STAND_INS` lists every key, for G3 and the redo.
 //
 // Every ink is the skin's (skin.tsx `PALETTE`); nothing here is a literal colour (the colour lint).
 
+import type { Game } from "../../../packages/core/src/index.ts";
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { preloadArt } from "../../../packages/shell/src/art/resolve.ts";
 import { hashId } from "../../../packages/shell/src/art/seed.ts";
 import type { FallenRole, Look } from "./shape.tsx";
 import { ART, HERO_ART, THING_ART } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
+import { DIRECTOR, SMUDGE } from "./skin/cast.ts";
 import { Theatre } from "./skin/theatre.tsx";
+import { ACTS_FIXTURE, FIXTURE, gameAt } from "./fixtures.ts";
+import { game as pack } from "../content/index.ts";
 import { story } from "../bible/story.ts";
 
 // ---- the finals -------------------------------------------------------------------------------------------------------
@@ -86,11 +95,25 @@ const MANIFEST = Object.values(import.meta.glob("../../../../art-runs/yard-beast
  */
 const INLINE: Readonly<Record<string, string>> = Object.fromEntries(
   // Him with his camera and his thumb up, him sulking, Nan, Ruth, and the moth and the drain's hands that crowd round
-  // the shut locker (story a1-mid): the glob names each, so no other picture is held.
-  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.defeat,trader.idle,keeper.idle,beast_moth.idle,beast_hands.idle}.webp", { eager: true, query: "?inline", import: "default" }) as Record<string, string>).map(
+  // the shut locker (story a1-mid) and Cell Nine (a1-late): the glob names each, so no other picture is held. G2 adds
+  // the Porter holding his door, the Thing from the Bottom and the Site's guard, standing and caught (the Director, the
+  // office security and Gus in Acts 2 and 3), and him waving (the end card, his own reading).
+  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.idle,player.defeat,trader.idle,keeper.idle,villain.idle,runner.idle,beast_guard.idle,beast_guard.defeat,beast_moth.idle,beast_hands.idle}.webp", { eager: true, query: "?inline", import: "default" }) as Record<string, string>).map(
     ([path, url]) => [path.split("/").at(-1)!.replace(/\.webp$/, ""), url] as const,
   ),
 );
+
+/**
+ * The style's plates a story picture of a later act stands on, held whole (packet section 6): Act 2's filing room, Act
+ * 3's yard at the gate, and his block (the end card's cell). Each is 1672 by 941 (`PLATE`), as compose/grounds.py makes
+ * every plate.
+ */
+const PLATES: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/bg.{offices.filing,yard.gate,block.home}.png", { eager: true, query: "?inline", import: "default" }) as Record<string, string>).map(
+    ([path, url]) => [path.split("/").at(-1)!.replace(/\.png$/, ""), url] as const,
+  ),
+);
+export const PLATE = { w: 1672, h: 941 } as const;
 
 /** The art run's id of a fallen person's figure, by role: `char.fallen_<role>.<pose>` (art/tables.ts `cast`). */
 const FALLEN_PREFIX = "fallen/";
@@ -221,7 +244,7 @@ function stream(seed: string): () => number {
 
 // ---- figures with no final: organic silhouettes in the packet's inks (packet sections 5, 7 and 9) ------------------------
 
-type Family = "beast" | "chair" | "rats" | "monitor" | "hands" | "eyes" | "guard" | "moth" | "heap" | "fallen";
+type Family = "beast" | "chair" | "rats" | "monitor" | "hands" | "eyes" | "guard" | "moth" | "heap" | "fallen" | "smudge" | "director";
 type Drawing = { readonly box: string; readonly body: string };
 type FigureLook = { readonly family: Family; readonly scale: number; readonly main: string; readonly second: string; readonly accent: string };
 
@@ -387,6 +410,43 @@ function heap(l: FigureLook): Drawing {
 }
 
 /**
+ * SCP-3125 as the packet draws it ("The last boss and the ending", decided in the style's third round): the one thing
+ * with no ink line and no colour of its own, a soft-edged oval like a thumbprint on glass, with no arm, finger, limb,
+ * eye, face or joint and no count of five. Cream going to nothing at its edge, so the picture under it goes pale and
+ * soft; a thumbprint's ridges in paper, fainter still, and never a line of the ink. `id` keeps two smudges of one
+ * picture apart.
+ */
+function smudge(id = "smudge"): Drawing {
+  const defs = `<defs><radialGradient id="${id}" cx="0.48" cy="0.44" r="0.56"><stop offset="0" stop-color="${PALETTE.creamLight}" stop-opacity="0.94"/><stop offset="0.6" stop-color="${PALETTE.cream}" stop-opacity="0.62"/><stop offset="1" stop-color="${PALETTE.paper}" stop-opacity="0"/></radialGradient></defs>`;
+  const oval = `<path d="M62 4C98 2 120 42 120 90C120 140 98 172 60 172C22 172 2 138 2 90C2 40 26 6 62 4Z" fill="url(#${id})"/>`;
+  // A whorl of closed loops, each a little off the last, as a thumb leaves them: never arcs in a row, which read as a signal.
+  const ridges = [14, 26, 38].map((r, i) => `<path d="M${n(60 - r)} ${n(92 + i * 2)}C${n(60 - r)} ${n(92 - r * 1.3)} ${n(60 + r)} ${n(92 - r * 1.3)} ${n(60 + r)} ${n(92 + i * 2)}C${n(60 + r)} ${n(92 + r * 1.4)} ${n(60 - r)} ${n(92 + r * 1.4)} ${n(60 - r)} ${n(92 + i * 2)}Z" fill="none" stroke="${PALETTE.paper}" stroke-opacity="0.32" stroke-width="2.4"/>`).join("");
+  return { box: "0 0 122 176", body: defs + oval + ridges };
+}
+
+/**
+ * The Director (story 7.2; art/tables.ts `beast_boss_2`: a tall, straight-backed woman in her sixties, short neat
+ * iron-grey hair, a calm, tired, unsmiling face, a long plain coat of deep slate blue buttoned to the throat over a cream
+ * blouse, a heavy old steel key on a cord round her neck, nothing pink), drawn in code as the Hall Monitor is, whose
+ * numbers she fights with (fixtures.ts), until the 3D redo paints her. Faces left, her key held out on its cord. Not the
+ * night guard's picture: she stands between two of her guards, and a boss drawn as one of them reads as a third guard.
+ */
+function director(l: FigureLook): Drawing {
+  const shoes = inked(ellipse(40, 222, 10, 4), PALETTE.night, 2.4) + inked(ellipse(60, 222, 10, 4), PALETTE.night, 2.4);
+  const coat = inked("M36 74C32 110 30 160 26 218L74 218C70 160 68 110 64 74C60 66 40 66 36 74Z", l.main);
+  const fold = flat("M50 100C51 150 52 190 53 216L62 216C60 180 57 140 54 100Z", l.second);
+  const buttons = [88, 106, 124, 142, 160].map((y) => flat(ellipse(50, y, 1.9, 1.9), l.accent)).join("");
+  const collar = inked("M42 70L50 80L58 70L56 64H44Z", PALETTE.cream, 2);
+  const armDown = inked("M62 80C68 104 70 130 68 150L61 150C61 128 59 104 55 88Z", l.main);
+  const armOut = inked("M38 80C26 92 16 104 10 118L17 121C23 109 32 98 44 90Z", l.main) + inked(ellipse(13, 121, 5, 5), PALETTE.creamLight, 2);
+  const cord = stroke("M46 72C40 92 28 110 12 126", PALETTE.steelDark, 1.4);
+  const key = inked(ellipse(11, 131, 5, 5), l.accent, 2) + inked("M9 135C9 140 9 146 9 150L13 150C13 148 16 148 16 146C16 144 13 144 13 142C13 140 13 138 13 135Z", l.accent, 1.8);
+  const head = inked(ellipse(50, 50, 11, 14), PALETTE.creamLight) + flat(ellipse(45, 50, 1.6, 1.8), PALETTE.ink) + flat(ellipse(53, 50, 1.6, 1.8), PALETTE.ink) + stroke("M45 59C47 58 50 58 52 59", PALETTE.ink, 1.4);
+  const hair = inked("M38 47C36 32 62 28 62 46C60 40 55 37 50 37C45 37 40 40 38 47Z", PALETTE.steelDark, 2);
+  return { box: "0 0 100 228", body: shoes + coat + fold + buttons + collar + armDown + cord + armOut + key + head + hair };
+}
+
+/**
  * Each figure by its art id: its family, its size beside the Beast and its inks (packet "Character colours"; an old
  * thing is pale with one strong cold colour, LN19 and LN28; the guards slate blue with a net, section 7). A figure the
  * packet's batch paints keeps this until its final is kept.
@@ -400,6 +460,10 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
   beast_eyes: { family: "eyes", scale: 0.9, main: PALETTE.creamLight, second: PALETTE.grey, accent: PALETTE.nightLight },
   beast_guard: { family: "guard", scale: 0.66, main: PALETTE.door, second: PALETTE.doorDark, accent: PALETTE.sage },
   beast_moth: { family: "moth", scale: 0.56, main: PALETTE.lemon, second: PALETTE.door, accent: PALETTE.creamLight },
+  // The Director, Act 2's boss: tall, a little under the Hall Monitor whose numbers she fights with.
+  [DIRECTOR.slice("enemy/".length)]: { family: "director", scale: 0.96, main: PALETTE.doorDark, second: PALETTE.door, accent: PALETTE.steel },
+  // SCP-3125 at the front gate (packet: "as tall as the gatehouse, behind everything that crosses the yard").
+  [SMUDGE.slice("enemy/".length)]: { family: "smudge", scale: 1.2, main: PALETTE.creamLight, second: PALETTE.cream, accent: PALETTE.paper },
 };
 
 /** A figure's look by its key: a fallen person's by role, its art id's own, else a heap of its key's hash. */
@@ -428,7 +492,21 @@ function drawingOf(key: string): Drawing {
   const l = lookOf(key);
   const role = fallenRoleOf(key);
   if (role !== null) return fallen(l, role);
-  return l.family === "beast" ? beast() : l.family === "chair" ? chair(l) : l.family === "rats" ? rats(l) : l.family === "monitor" ? monitor(l) : l.family === "hands" ? hands(l) : l.family === "eyes" ? eyes(l) : l.family === "guard" ? guard(l) : l.family === "moth" ? moth(l) : heap(l);
+  return l.family === "beast" ? beast() : l.family === "chair" ? chair(l) : l.family === "rats" ? rats(l) : l.family === "monitor" ? monitor(l) : l.family === "hands" ? hands(l) : l.family === "eyes" ? eyes(l) : l.family === "guard" ? guard(l) : l.family === "moth" ? moth(l) : l.family === "smudge" ? smudge() : l.family === "director" ? director(l) : heap(l);
+}
+
+/**
+ * A figure's stand-in drawn inside a story picture drawn in code: its drawing's box `tall` high, the box's middle at
+ * `x` and its foot at `foot`, turned toward screen-left when `left` (every stand-in but his faces left as drawn).
+ */
+function drawnFigure(key: string, x: number, foot: number, tall: number, left: boolean): string {
+  const d = drawingOf(key);
+  const [bx, by, bw, bh] = d.box.split(" ").map(Number) as [number, number, number, number];
+  const k = tall / bh;
+  const facesLeft = lookOf(key).family !== "beast";
+  const flip = left !== facesLeft;
+  const body = `<g transform="translate(${n(-(bx + bw / 2))} ${n(-(by + bh))})">${d.body}</g>`;
+  return `<g data-who-drawn="${finalOf(key) ?? key}" transform="translate(${n(x)} ${n(foot)}) scale(${n(flip ? -k : k)} ${n(k)})">${body}</g>`;
 }
 
 // ---- the places: each plate, and the Deep Cells' hall drawn where no plate is kept (packet section 6) -------------------
@@ -615,13 +693,32 @@ function porter(x: number, foot: number, s: number): string {
 }
 
 /**
- * A person of the cast in a scene's stand-in, drawn as the Porter is (a coat, a head, the hair), in their own colours
- * (packet "Character colours"): Nan's lavender-grey cardigan and white bun, Ruth's slate-blue cardigan and night-blue hair.
+ * A person of the cast in a scene's stand-in where the style painted none, drawn as the Porter is (a coat, a head, the
+ * hair), in their own colours (packet "Character colours"): Nan's lavender-grey cardigan and white bun, Ruth's slate-blue
+ * cardigan and night-blue hair, the Porter's blue-violet coat.
  */
 const PEOPLE_INKS: Readonly<Record<string, { readonly coat: string; readonly hair: string }>> = {
   trader: { coat: PALETTE.lilac, hair: PALETTE.creamLight },
   keeper: { coat: PALETTE.slate, hair: PALETTE.night },
+  villain: { coat: PALETTE.dusk, hair: PALETTE.dusk },
 };
+
+/**
+ * Who of the bible's cast a story picture stands where its scene gives them lines (story.ts cast ids), in the order they
+ * stand from him, each as the figure the style painted for them: Nan, Ruth and the Porter as themselves; G2, for the
+ * later acts, the Director as her fight draws her (`ROLE_ART`, in code), the office security and Gus as the Site's night
+ * guard, and the Thing from the Bottom as itself. Regression class (the lookers, T7 r1 p1): a scene that draws its
+ * speaker reads its lines as his.
+ */
+const IN_SCENES: readonly { readonly who: string; readonly id: string }[] = [
+  { who: "trader", id: "trader" },
+  { who: "keeper", id: "keeper" },
+  { who: "villain", id: "villain" },
+  { who: "boss-2", id: DIRECTOR.slice("enemy/".length) },
+  { who: "sentry", id: "beast_guard" },
+  { who: "guard", id: "beast_guard" },
+  { who: "runner", id: "runner" },
+];
 
 function person(who: string, x: number, foot: number, s: number): string {
   const ink = PEOPLE_INKS[who]!;
@@ -661,16 +758,82 @@ function loudspeaker(x: number, y: number, s: number): string {
   return `<g data-who="speaker">${inked(`M${n(x - 10 * s)} ${n(y - 6 * s)}h${n(8 * s)}l${n(12 * s)} ${n(-8 * s)}v${n(28 * s)}l${n(-12 * s)} ${n(-8 * s)}h${n(-8 * s)}Z`, PALETTE.steel, 2)}</g>`;
 }
 
+type Scene = (typeof story.scenes)[number];
+
+/**
+ * The bible's scene a story picture's key draws: `scene/<key>` (a row's scene, content/map.ts), or an act's seam or the
+ * ending by a panel's name (`panel/act2_close` is a2-close, `panel/act3_open` a3-open, `panel/day_one` a3-end), as the
+ * fixture's acts may name them (fixtures.ts). Undefined: no scene (the intro's pictures, a key of no story).
+ */
+export function sceneOf(key: string): Scene | undefined {
+  const seam = /^panel\/act(\d)_(open|close)$/.exec(key);
+  const id = seam !== null ? `a${seam[1]}-${seam[2]}` : key === "panel/day_one" || key === "panel/ending" ? "a3-end" : /^(scene|panel)\//.test(key) ? key.replace(/^(scene|panel)\//, "") : null;
+  return id === null ? undefined : story.scenes.find((x) => x.key === id);
+}
+
+/**
+ * Whether a voice of a scene is heard there and not seen, so the picture puts the Site's loudspeaker on its wall: the
+ * Director over the speakers, but at her lift and in her cell she is there (a2-boss, a2-close); the Porter over her open
+ * microphone (a2-call); SCP-3125 when its line comes from the speakers. `whens` are the voice's lines' stage words.
+ */
+function heard(who: string, scene: string, whens: readonly string[]): boolean {
+  if (who === "boss-2") return scene !== "a2-boss" && scene !== "a2-close";
+  if (who === "villain") return scene === "a2-call";
+  if (who === "boss-3") return whens.some((w) => /speaker/.test(w));
+  return false;
+}
+
 /**
  * Who is in a story picture: the people the bible's scene of that key gives lines to before its fight (the lines the
  * run plays on its row, content/map.ts), its voice over the wall, and him.
  */
 function presentIn(key: string): { readonly people: readonly string[]; readonly voice: boolean } {
-  const scene = story.scenes.find((x) => key === `scene/${x.key}`);
+  const scene = sceneOf(key);
   const lines = scene?.lines ?? [];
   const after = lines.findIndex((l) => /^after the fight/i.test(l.when ?? ""));
-  const by = new Set((after < 0 ? lines : lines.slice(0, after)).map((l) => l.by as string));
-  return { people: Object.keys(PEOPLE_INKS).filter((p) => by.has(p)), voice: by.has("boss-2") };
+  const before = after < 0 ? lines : lines.slice(0, after);
+  const by = new Set(before.map((l) => l.by as string));
+  const whens = (who: string): string[] => before.filter((l) => l.by === who).map((l) => l.when ?? "");
+  const id = scene?.key ?? "";
+  return { people: IN_SCENES.map((c) => c.who).filter((p) => by.has(p) && !heard(p, id, whens(p))), voice: [...by].some((p) => heard(p, id, whens(p))) };
+}
+
+/**
+ * Where SCP-3125 is in a story picture (packet "The last boss and the ending", "It keeps its place"): on his lens from
+ * the Offices' control room on (a2-late, day 10 of Act 2) in every shot, standing in the yard at the gate (a3-boss),
+ * small under a cage in the ending (a3-end); before the control room, in no shot.
+ */
+export function smudgeIn(scene: Scene | undefined): "lens" | "standing" | "caged" | null {
+  if (scene === undefined) return null;
+  if (scene.key === "a3-boss") return "standing";
+  if (scene.key === "a3-end") return "caged";
+  return scene.act === 3 || (scene.act === 2 && scene.day >= 10) ? "lens" : null;
+}
+
+/**
+ * The style's plate a story picture of a later act stands on (packet section 6), or null for the Deep Cells' hall drawn
+ * in code: Act 2's Offices, Act 3's Yard; his block between fights (`*-home`) is in the Deep Cells in every act.
+ */
+export function groundOf(scene: Scene | undefined): string | null {
+  if (scene === undefined || scene.act === 1 || /-home$/.test(scene.key)) return null;
+  const plate = scene.act === 2 ? "bg.offices.filing" : "bg.yard.gate";
+  return PLATES[plate] === undefined ? null : plate;
+}
+
+/** A plate held whole, laid over a picture of `size` from its foot: the floor stays at the foot at every shape. */
+const plateOver =
+  (plate: string): Drawn =>
+  (size) =>
+    svg(size, `<image data-plate="${plate}" href="${PLATES[plate]}" x="0" y="0" width="${n(size.w)}" height="${n(size.h)}" preserveAspectRatio="xMidYMax slice"/>`, `0 0 ${n(size.w)} ${n(size.h)}`, "none");
+
+/** A drawing's SVG body alone, to lay inside another. */
+const inner = (s: string): string => s.replace(/^<svg[^>]*>|<\/svg>$/g, "");
+
+/** SCP-3125's smudge, its box's foot at (`x`, `foot`) and `tall` high (`smudge`), with its own gradient's id. */
+function smudgeAt(id: string, x: number, foot: number, tall: number): string {
+  const d = smudge(id);
+  const k = tall / 176;
+  return `<g data-smudge="${id}" transform="translate(${n(x - 61 * k)} ${n(foot - tall)}) scale(${n(k)})">${d.body}</g>`;
 }
 
 /**
@@ -679,52 +842,162 @@ function presentIn(key: string): { readonly people: readonly string[]; readonly 
  * back. Where the lockers stand is `roomProps`' (the row ends at 0.855 of the width). Regression (the looker-screen and
  * the first-timer, T7 r7, 2026-12-12): the picture held the lockers and him alone.
  */
-export const CROWD: readonly { readonly id: string; readonly x: number; readonly left: boolean }[] = [
+type CrowdThing = { readonly id: string; readonly x: number; readonly left: boolean };
+export const CROWD: readonly CrowdThing[] = [
   { id: "beast_moth", x: 0.74, left: false },
   { id: "beast_moth", x: 0.79, left: false },
   { id: "beast_hands", x: 0.93, left: true },
 ];
 
-function crowd(w: number, h: number, s: number): string {
-  return CROWD.map((c) => `<g data-crowd="">${painted(c.id, "idle", w * c.x, h * 0.9, s * 0.8, c.left) ?? ""}</g>`).join("");
+/**
+ * Who has moved into Cell Nine (story a1-late: "Whatever counted in here has gone, and rats and grey hands have moved
+ * in"): the rats on its floor and the drain's hands past them, both turned toward Ruth and him at its door. The rats are
+ * not painted, so their drawing in code stands for them. Regression (ask A1-nine-crowd, G2 2026-12-17): the scene's
+ * words named rats and hands and its picture drew the tally marks, Ruth and him alone.
+ */
+export const NINE_CROWD: readonly CrowdThing[] = [
+  { id: "beast_rats", x: 0.8, left: true },
+  { id: "beast_hands", x: 0.93, left: true },
+];
+
+/** The things each room a story picture stands in holds beside its people: the lockers' crowd, Cell Nine's. */
+const CROWDS: Readonly<Record<RoomProps, readonly CrowdThing[]>> = { lockers: CROWD, tally: NINE_CROWD };
+
+/**
+ * A room's crowd, each a little back (`s * 0.8`): painted where the style kept the thing, else its drawing in code at
+ * the size the style stands it beside him (`figureScale`).
+ */
+function crowd(room: RoomProps, w: number, h: number, s: number): string {
+  const hero = MANIFEST?.characters?.[HERO_ART]?.height ?? 0;
+  return CROWDS[room].map((c) => `<g data-crowd="${c.id}">${painted(c.id, "idle", w * c.x, h * 0.9, s * 0.8, c.left) ?? drawnFigure(`enemy/${c.id}`, w * c.x, h * 0.9, figureScale(`enemy/${c.id}`) * hero * s * 0.8, c.left)}</g>`).join("");
 }
 
 /**
- * A story picture not painted yet (`panel/<id>`, `scene/<id>`): the Deep Cells' hall, with the Porter holding a cell
- * door open for the intro's second (story 8: "After you."), and the Beast's figure at the side for any other, with the
- * people who speak in the scene beside him and a voice from the shelters on the wall's loudspeaker. Regression (the
- * lookers, T7 r1 p1, 2026-12-11): every scene drew his figure alone, so Nan's and Ruth's lines read as his figure's.
+ * A story picture not painted yet (`panel/<id>`, `scene/<id>`): the Deep Cells' hall, or a later act's plate (Act 2's
+ * Offices, Act 3's Yard; `groundOf`), with the Porter holding a cell door open for the intro's second (story 8: "After
+ * you."), and the Beast's figure at the side for any other, with the people who speak in the scene beside him, a voice
+ * from the shelters on the wall's loudspeaker, a room's crowd, and SCP-3125 where the packet puts it (`smudgeIn`).
+ * Regression (the lookers, T7 r1 p1, 2026-12-11): every scene drew his figure alone, so Nan's and Ruth's lines read as
+ * his figure's.
  */
 function panel(key: string): Drawn {
   if (key === ART.lost) return lostPanel;
-  const ground = hall(`panel-${hashId(key)}`, roomPropsOf(key));
+  if (key === ART.endCard) return endCard;
+  if (key === ART.reading) return reading;
+  const scene = sceneOf(key);
+  const plate = groundOf(scene);
+  const room = roomPropsOf(key);
+  const ground = plate === null ? hall(`panel-${hashId(key)}`, room) : plateOver(plate);
   const him = beast();
   const here = presentIn(key);
+  const it = smudgeIn(scene);
   return (size) => {
     const { w, h } = size;
-    const inner = (s: string): string => s.replace(/^<svg[^>]*>|<\/svg>$/g, "");
     let out = inner(ground(size));
+    // At the gate it stands in the yard, behind everything that crosses it, as tall as the gatehouse.
+    if (it === "standing") out += smudgeAt("smudge-gate", w * 0.64, h * 0.92, h * 0.86);
     if (key === ART.intro(2)) out += porter(w * 0.36, h * 0.86, h / 160);
-    // The people who speak, painted where the style kept them (Nan in her armchair, Ruth with the book), turned to him.
-    // Regression (the lookers, T7 r2, 2026-12-11): Nan was a lilac trapezoid and Ruth a blue one, though both are painted.
+    // The people who speak, painted where the style kept them (Nan in her armchair, Ruth with the book, the Porter
+    // holding his door), turned to him. Regression (the lookers, T7 r2, 2026-12-11): Nan was a lilac trapezoid and Ruth a
+    // blue one, though both are painted.
     const s = storyScale(h, 0.56);
+    // Beaten, the thing's cage stands between him and the people (a3-end), so they stand a little further off.
+    const step = here.people.length > 2 || it === "caged" ? 0.16 : 0.18;
+    const first = it === "caged" ? 0.68 : here.people.length > 2 ? 0.52 : 0.6;
     here.people.forEach((p, i) => {
-      const x = w * (0.6 + i * 0.18);
-      out += `<g data-who="${p}">${painted(p, "idle", x, h * 0.92, s, true) ?? person(p, x, h * 0.9, h / 150)}</g>`;
+      const x = w * (first + i * step);
+      const id = IN_SCENES.find((c) => c.who === p)!.id;
+      const pic = painted(id, "idle", x, h * 0.92, s, true);
+      const hero = MANIFEST?.characters?.[HERO_ART]?.height ?? 0;
+      const stood = pic ?? (lookOf(`enemy/${id}`).family === "heap" ? null : drawnFigure(`enemy/${id}`, x, h * 0.92, figureScale(`enemy/${id}`) * hero * s, true));
+      out += stood === null ? (PEOPLE_INKS[p] === undefined ? "" : person(p, x, h * 0.9, h / 150)) : `<g data-who="${p}">${stood}</g>`;
+      // The Director in her cell at the close of Act 2 ("You can't hold me"): the shut cell over her.
+      if (p === "boss-2" && scene?.key === "a2-close") {
+        const ch = figureScale(DIRECTOR) * hero * s * 1.06;
+        out += `<g data-lock="" transform="translate(${n(x - ch * 0.3)} ${n(h * 0.92 - ch)})">${inner(cell({ w: ch * 0.6, h: ch }))}</g>`;
+      }
     });
     if (here.voice) out += loudspeaker(w * 0.86, h * 0.2, h / 160);
-    const room = roomPropsOf(key);
-    if (room === "lockers") out += crowd(w, h, s);
+    if (room !== null) out += crowd(room, w, h, s);
+    // Beaten, small enough for a cage: the cage keeps its line, what lies under it has none.
+    if (it === "caged") {
+      const cw = h * 0.3;
+      out += smudgeAt("smudge-caged", w * 0.5, h * 0.9, h * 0.22);
+      out += `<g data-lock="" transform="translate(${n(w * 0.5 - cw / 2)} ${n(h * 0.9 - cw * 1.04)})">${inner(cell({ w: cw, h: cw * 1.04 }))}</g>`;
+    }
     const fh = h * 0.56;
     // In the lockers' room he stands left of the row, so the shut one on the end stands clear of him. Regression (the
     // first-timer, T7 r7, 2026-12-12): the shut end locker stood behind his head and his camera.
-    const fx = key === ART.intro(2) ? w * 0.68 : here.people.length > 0 || room === "lockers" ? w * 0.28 : w * (0.2 + (hashId(key) % 60) / 100);
+    const beside = here.people.length > 0 || room !== null || it === "standing" || it === "caged";
+    const fx = key === ART.intro(2) ? w * 0.68 : beside ? w * 0.28 : w * (0.2 + (hashId(key) % 60) / 100);
     // Him as the packet stands him in scenes (section 7: "holding his camera on himself with a thumbs-up"), painted.
     const host = key === ART.intro(2) ? null : painted(HERO_ART, "host", fx, h * 0.92, s);
     out += `<g data-who="player">${host ?? `<g transform="translate(${n(fx - (fh * 124) / 400)} ${n(h * 0.92 - fh)}) scale(${n(fh / 200)})">${him.body}</g>`}</g>`;
+    // On his lens, the picture's upper left over the wall or the sky, about as wide as a card in the hand, on no figure.
+    if (it === "lens") out += smudgeAt("smudge-lens", w * 0.15, h * 0.3, h * 0.2);
     return svg(size, out, `0 0 ${n(w)} ${n(h)}`, "none");
   };
 }
+
+/**
+ * The video's end card until it is painted (screens.json "Death and victory": "the video's end card, which offers the
+ * next one: the same cell with one mark on the wall"): his block's plate, his cell wall's ninety-nine marks washed off
+ * to the board's own green and one mark of his chalk where the first stood, the camera on its bracket, and him waving
+ * at whoever watches. In the plate's own measure, held to its left edge, so the wall stays whole at every shape.
+ */
+const endCard: Drawn = (size) => {
+  const { w, h } = PLATE;
+  const home = PLATES["bg.block.home"];
+  let out = home === undefined ? inner(hall("end-card")(PLATE)) : `<image data-plate="bg.block.home" href="${home}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
+  // The plate's tally board runs 70 to 616 across and 106 to 561 down (its marks inside it): its own green over them.
+  if (home !== undefined) out += flat(box(72, 108, 542, 451), PALETTE.wallDark);
+  // One mark, bolder than the ninety-nine were: the whole wall is for it now.
+  out += `<g data-tally="1">${chalk("M124 130L114 226", 10)}</g>`;
+  const him = painted(HERO_ART, "idle", w * 0.52, h * 0.92, storyScale(h, 0.56));
+  out += `<g data-who="player">${him ?? ""}</g>`;
+  return svg(size, out, `0 0 ${w} ${h}`, "xMinYMax slice");
+};
+
+/**
+ * An open book held up the wrong way (story 6.4: "While she is held in Act 2 he reads it himself, with the book upside
+ * down"): Ruth's cream binder open on its rings, its page's lines and its picture of a thing turned over, its foot
+ * at (`x`, `y`), `bw` wide.
+ */
+function upsideDownBook(x: number, y: number, bw: number): string {
+  const bh = bw * 0.6;
+  const x0 = x - bw / 2;
+  const y0 = y - bh;
+  const lw = Math.max(1.4, bw * 0.02);
+  const pages = inked(`M${n(x0)} ${n(y0 + bh * 0.08)}C${n(x0 + bw * 0.2)} ${n(y0)} ${n(x - bw * 0.06)} ${n(y0)} ${n(x)} ${n(y0 + bh * 0.08)}C${n(x + bw * 0.06)} ${n(y0)} ${n(x0 + bw * 0.8)} ${n(y0)} ${n(x0 + bw)} ${n(y0 + bh * 0.08)}L${n(x0 + bw)} ${n(y)}C${n(x0 + bw * 0.8)} ${n(y - bh * 0.08)} ${n(x + bw * 0.06)} ${n(y - bh * 0.08)} ${n(x)} ${n(y)}C${n(x - bw * 0.06)} ${n(y - bh * 0.08)} ${n(x0 + bw * 0.2)} ${n(y - bh * 0.08)} ${n(x0)} ${n(y)}Z`, PALETTE.cream, lw);
+  const spine = stroke(`M${n(x)} ${n(y0 + bh * 0.08)}V${n(y)}`, PALETTE.ink, lw) + [0.3, 0.7].map((f) => inked(ellipse(x, y0 + bh * f, bw * 0.025, bw * 0.025), PALETTE.steel, lw * 0.6)).join("");
+  let text = "";
+  for (let i = 0; i < 4; i++) text += `M${n(x0 + bw * 0.08)} ${n(y0 + bh * (0.66 - i * 0.14))}h${n(bw * 0.32)}`;
+  const lines = stroke(text, PALETTE.steelDark, lw * 0.8);
+  // The page's picture of a thing, upside down: its head and its two eyes at the page's foot.
+  const cx = x + bw * 0.25;
+  const cy = y0 + bh * 0.5;
+  const thing = `<g transform="rotate(180 ${n(cx)} ${n(cy)})">${inked(`M${n(cx - bw * 0.12)} ${n(cy + bh * 0.28)}C${n(cx - bw * 0.14)} ${n(cy - bh * 0.1)} ${n(cx - bw * 0.06)} ${n(cy - bh * 0.3)} ${n(cx)} ${n(cy - bh * 0.3)}C${n(cx + bw * 0.06)} ${n(cy - bh * 0.3)} ${n(cx + bw * 0.14)} ${n(cy - bh * 0.1)} ${n(cx + bw * 0.12)} ${n(cy + bh * 0.28)}Z`, PALETTE.steel, lw * 0.8)}${flat(ellipse(cx - bw * 0.04, cy - bh * 0.14, bw * 0.018, bw * 0.018), PALETTE.ink)}${flat(ellipse(cx + bw * 0.04, cy - bh * 0.14, bw * 0.018, bw * 0.018), PALETTE.ink)}</g>`;
+  return `<g data-book="upside-down">${pages + spine + lines + thing}</g>`;
+}
+
+/**
+ * His own reading at a Rest room while Ruth is held (screens.json "Rest site"; story 6.4), until it is painted: the
+ * Offices' plate (she is held in Act 2 alone), and him presenting the book on his open palm, upside down. The palm of his
+ * painted idle stands 451 across and 491 up from his feet in its canvas (`char.player.idle`, measured 2026-12-17); the
+ * book's foot rests a little below its middle.
+ */
+const reading: Drawn = (size) => {
+  const { w, h } = size;
+  const plate = PLATES["bg.offices.filing"];
+  let out = plate === undefined ? inner(hall("reading")(size)) : inner(plateOver("bg.offices.filing")(size));
+  const s = storyScale(h, 0.56);
+  const fx = w * 0.36;
+  const him = painted(HERO_ART, "idle", fx, h * 0.92, s);
+  const k = s / (MANIFEST?.stage?.spritePxPerUnit ?? 1);
+  out += `<g data-who="player">${him ?? ""}</g>`;
+  out += upsideDownBook(fx + 451 * k, h * 0.92 - 456 * k, 340 * k);
+  return svg(size, out, `0 0 ${n(w)} ${n(h)}`, "none");
+};
 
 /**
  * The lost ending's picture until it is painted: the hall, and him behind a shut cage with a padlock on it, sulking (story
@@ -733,7 +1006,6 @@ function panel(key: string): Drawn {
  */
 const lostPanel: Drawn = (size) => {
   const { w, h } = size;
-  const inner = (s: string): string => s.replace(/^<svg[^>]*>|<\/svg>$/g, "");
   let out = inner(hall("panel-loss")(size));
   const fh = h * 0.56;
   const fx = w * 0.5;
@@ -767,7 +1039,9 @@ function cardStandIn(key: string): Drawn {
  * cage's has a picture of its own: two that look alike in the bar read as one control (the looker-screen, T7 r3).
  */
 function trophy(key: string): Drawn {
-  const id = key.slice("relic/".length).replace(/^beast_/, "");
+  const named = trophyName(key).toLowerCase();
+  // The boss trophies the fixture's acts offer (fixtures.ts), from the Counting Man's room, by what each is named for.
+  const id = /\bbrick\b/.test(named) ? "brick" : /peephole/.test(named) ? "peephole" : /thermos/.test(named) ? "thermos" : key.slice("relic/".length).replace(/^beast_/, "");
   const ribbon = inked("M50 64L40 80L50 76L60 80Z", PALETTE.pink, 2);
   const body =
     id === "padlock"
@@ -813,6 +1087,15 @@ function trophy(key: string): Drawn {
                               : id === "double"
                                 ? // Double or Nothing: a coin with his two on it.
                                   inked(ellipse(50, 52, 34, 34), PALETTE.steel) + inked(ellipse(50, 52, 26, 26), PALETTE.creamLight, 2) + stroke("M38 40c0-8 16-8 16 0 0 8-16 14-16 24h16M60 46l12 14M72 46L60 60", PALETTE.ink, 4)
+                                : id === "brick"
+                                    ? // A Brick off Its Wall: a brick of his block's wall, its face in the wall's green gloss, the Counting Man's tally scratched on it.
+                                      inked(poly([[12, 46], [32, 30], [90, 30], [70, 46]]), PALETTE.wallDark) + inked(poly([[70, 46], [90, 30], [90, 66], [70, 82]]), PALETTE.ceiling) + inked(poly([[12, 46], [70, 46], [70, 82], [12, 82]]), PALETTE.wall) + stroke("M22 54v20M28 54v20M34 54v20M40 54v20M18 70L46 58", PALETTE.ink, 2) + flat(ellipse(56, 88, 3, 2), PALETTE.steel) + flat(ellipse(80, 86, 2.4, 1.6), PALETTE.steel)
+                                    : id === "peephole"
+                                      ? // The Peephole: a cell door's spyhole, its steel ring and its lens of night blue, on a square of the door.
+                                        inked(poly([[14, 14], [86, 14], [86, 86], [14, 86]]), PALETTE.door) + inked(ellipse(50, 50, 26, 26), PALETTE.steel) + inked(ellipse(50, 50, 15, 15), PALETTE.night) + flat(ellipse(45, 45, 4.4, 4.4), PALETTE.nightLight) + flat(ellipse(76, 24, 3, 3), PALETTE.steel) + flat(ellipse(24, 76, 3, 3), PALETTE.steel)
+                                      : id === "thermos"
+                                        ? // The Night Shift's Thermos: a tall flask, its cup for a lid, a cream band round it and the steam off the tea.
+                                          inked("M34 30H66V84C66 88 63 90 60 90H40C37 90 34 88 34 84Z", PALETTE.sage) + flat(box(34, 52, 32, 12), PALETTE.cream) + inked("M31 18H69V30H31Z", PALETTE.steel) + stroke("M66 40C76 40 76 62 66 62", PALETTE.ink, 3) + stroke("M44 12C40 8 48 6 44 2M56 12C52 8 60 6 56 2", PALETTE.steel, 2.4)
                                 : id === "mixed_bag"
                                   ? // Mixed Bag: a sack tied at the neck.
                                     inked("M30 30C20 50 14 70 22 86C40 94 60 94 78 86C86 70 80 50 70 30Z", PALETTE.cream) + inked("M32 22h36l-4 10H36Z", PALETTE.cream) + stroke("M34 32h32", PALETTE.pink, 4)
@@ -926,8 +1209,92 @@ const camera: Drawn = (size) => {
 
 // ---- the tables -------------------------------------------------------------------------------------------------------
 
+// ---- what the fixture's acts name (fixtures.ts), on the nearest picture the game has (G2; LN193, LN200) ---------------
+
+/** The three acts' fixture game, read when first asked: fixtures.ts may come to import what imports this file. */
+let fixtureGame: Game | undefined;
+const fixtureOf = (): Game => (fixtureGame ??= gameAt({ run: { flags: [ACTS_FIXTURE] } }));
+
+const plainName = (s: string): string => s.trim().toLowerCase().replace(/^the\s+/, "");
+
+/**
+ * The figure each of the story's people with no picture stands in as, by their role in the bible's cast, found by the
+ * name the fixture gives their enemy (fixtures.ts writes them; their ids are its own):
+ * - the Director (art/tables.ts `beast_boss_2`) drawn in code (`director`), as the Hall Monitor is; in the 3D cast the
+ *   Hall Monitor's rig, tall and long-coated (skin/theatre.tsx);
+ * - SCP-3125 as the packet draws it, a smudge with no line and no colour, drawn in code (`smudge`); in the 3D cast a pale
+ *   shape with no line (skin/cast.ts `makeSmudge`).
+ */
+export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, "boss-3": SMUDGE };
+
+/** The fixture's own enemies of each role (fixtures.ts `FIXTURE.enemies`); an enemy of another id is found by its name. */
+const ROLE_OF_ENEMY: Readonly<Record<string, string>> = { [FIXTURE.enemies.director]: "boss-2", [FIXTURE.enemies.scp3125]: "boss-3" };
+
+/**
+ * The figure an enemy the pack does not hold stands in as: its role's (`ROLE_ART`), or the pack's thing of the same
+ * name (the fixture stands Act 1's pieces in at Acts 2 and 3). Null for the pack's own and for an enemy of no fixture.
+ */
+function stoodIn(enemy: string): string | null {
+  if (enemy in pack.content.enemies) return null;
+  const def = (fixtureOf().content.enemies as Readonly<Record<string, { readonly name: string } | undefined>>)[enemy];
+  if (def === undefined) return null;
+  const name = plainName(def.name);
+  const role = ROLE_OF_ENEMY[enemy] ?? story.cast.find((c) => plainName(c.name) === name)?.id;
+  if (role !== undefined && ROLE_ART[role] !== undefined) return ROLE_ART[role]!;
+  const same = Object.values(pack.content.enemies).find((e) => plainName(e.name) === name);
+  return same === undefined ? null : look.figureArt(same.id as string);
+}
+
+/** Each later act's ground (packet section 6): the style's plates of the Offices and the Yard. */
+export const ACT_PLATE: Readonly<Record<number, string>> = { 2: "bg/offices/filing", 3: "bg/yard/gate" };
+
+/** A fixture case's ground by its act, where the style has the act's plate; null for the pack's own. */
+function actPlateOf(caseId: string): string | null {
+  if (caseId in pack.content.cases) return null;
+  const c = (fixtureOf().content.cases as Readonly<Record<string, { readonly act: number } | undefined>>)[caseId];
+  const plate = c === undefined ? undefined : ACT_PLATE[c.act];
+  return plate === undefined || FINALS[plate.replaceAll("/", ".")] === undefined ? null : plate;
+}
+
+/**
+ * A story picture the fixture names by its scene that the style painted under another name: Act 1's close, which the
+ * fixture's seam tells as `scene/a1-close` (fixtures.ts `cutscene`) and the pack's won ending draws as `panel/act1_close`.
+ */
+const PICTURE_OF: Readonly<Record<string, string>> = { "scene/a1-close": ART.close(1) };
+
+/** A trophy's name by its id, in the fixture's game (which holds the pack's): its drawing is the object it is named for. */
+const trophyName = (key: string): string => (fixtureOf().content.relics as Readonly<Record<string, { readonly name: string } | undefined>>)[key.slice("relic/".length)]?.name ?? "";
+
+/** A stand-in the fixture's acts draw, and the picture or drawing it stands on (the report's list, for G3 and the 3D redo). */
+export type StandIn = { readonly key: string; readonly on: string };
+
+/**
+ * Every stand-in the fixture's acts draw, read off the fixture's game: its plans; the pictures of its later acts' row
+ * scenes and of every act's seams and ending (`MapRules.scenes`, `ActDef.closing`, `opening`, `ending`); the end card and
+ * his own reading; its trophies; the figures of its enemies and the grounds of its cases that the pack does not hold.
+ */
+export function standIns(): readonly StandIn[] {
+  const g = fixtureOf();
+  type Slots = readonly (readonly { readonly panel: string }[])[] | undefined;
+  const panels = (slots: Slots): string[] => (slots ?? []).flatMap((slot) => slot.map((c) => c.panel));
+  const rows = (g.content.map?.scenes ?? []).filter((r) => r.act >= 2).flatMap((r) => panels(r.panels));
+  const seams = g.content.acts.flatMap((a) => [...panels(a.closing), ...panels(a.opening), ...panels(a.ending)]);
+  const pictures = [...new Set([...rows, ...seams])];
+  const enemies = Object.keys(g.content.enemies).filter((e) => !(e in pack.content.enemies));
+  const cases = Object.keys(g.content.cases).filter((c) => !(c in pack.content.cases));
+  return [
+    ...[2, 3].map((a) => ({ key: ART.plan(a), on: `the plan drawn in code, sheet ${a} of 3` })),
+    ...pictures.map((key) => ({ key, on: PICTURE_OF[key]?.replace("/", ".") ?? groundOf(sceneOf(key)) ?? "the Deep Cells' hall drawn in code" })),
+    { key: ART.endCard, on: "bg.block.home" },
+    { key: ART.reading, on: "bg.offices.filing" },
+    ...FIXTURE.trophies.map((id) => ({ key: `relic/${id}`, on: `drawn in code as what it is named for (${trophyName(`relic/${id}`)})` })),
+    ...enemies.map((e) => ({ key: `enemy/${e}`, on: look.figureArt(e) })),
+    ...cases.map((c) => ({ key: `backdrop of ${c}`, on: look.backdrop(c) })),
+  ];
+}
+
 export const art: ArtTable = {
-  picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
+  picture: (key) => FINALS[(PICTURE_OF[key] ?? key).replaceAll("/", ".")] ?? null,
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key) => {
@@ -1000,10 +1367,12 @@ export const LIFTS: Readonly<Record<string, Readonly<Record<string, number>>>> =
 export const look: Look = {
   figureArt: (enemy) => {
     const key = enemy.startsWith("beast_") ? enemy.slice("beast_".length) : enemy;
-    return `enemy/${(THING_ART as Readonly<Record<string, string>>)[key] ?? enemy}`;
+    const own = (THING_ART as Readonly<Record<string, string>>)[key];
+    return own !== undefined ? `enemy/${own}` : (stoodIn(enemy) ?? `enemy/${enemy}`);
   },
-  // Act 1's fights stand in the Deep Cells' hall, or in the room the story names, where the style has a plate of it.
-  backdrop: (caseId) => roomOf(caseId) ?? ART.hall,
+  // Act 1's fights stand in the Deep Cells' hall, or in the room the story names, where the style has a plate of it;
+  // the fixture's later acts on their act's plate.
+  backdrop: (caseId) => roomOf(caseId) ?? actPlateOf(caseId) ?? ART.hall,
   cardArt: (card) => {
     const fin = CARD_FINAL[card] ?? card;
     return FINALS[`card.${fin}`] === undefined ? null : `card/${fin}`;

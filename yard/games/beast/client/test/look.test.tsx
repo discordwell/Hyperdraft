@@ -5,7 +5,8 @@
 // laid flat in the 3D cast, and the tables list them and every fight's damaged room for the 3D redo; the drawings made
 // in code (a place, the plan, the host's face, the open cage, the shut cell, his tally) draw in the skin's inks; the plan
 // numbers the rows the map draws; and the skin reads (its text on its fills), with no lead ink red, orange or
-// near-black, and the guards' red pencil on the Hard room's mark alone. Run from yard/:
+// near-black, and the guards' red pencil on the Hard room's mark alone. G2 (2026-12-17): what the three acts' fixture
+// names stands in on the nearest picture the game has (LN200), and Cell Nine shows who moved in. Run from yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/look.test.tsx
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -13,7 +14,7 @@ import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as core from "../../../../packages/core/src/index.ts";
 import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
@@ -24,14 +25,15 @@ import { REDO_ONLY, art as tables } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { PIECES } from "../../content/fights.ts";
 import { PREFIX, THING_KEYS } from "../../content/keys.ts";
-import { CROWD, FINAL_NAMES, PLAN_ROWS, ROOMS, art, figureReach, figureScale, look, planRowY, stage, standInFamily } from "../art.tsx";
+import { ACT_PLATE, CROWD, FINAL_NAMES, NINE_CROWD, PLATE, PLAN_ROWS, ROLE_ART, ROOMS, art, figureReach, figureScale, groundOf, look, planRowY, sceneOf, smudgeIn, stage, standIns, standInFamily } from "../art.tsx";
 import { story } from "../../bible/story.ts";
 import { glyphs } from "../glyphs.tsx";
 import type { FallenRole } from "../shape.tsx";
 import { ART, GLYPHS, HERO_ART, THING_ART } from "../shape.tsx";
 import { CHALK, PALETTE, TAG_HOLES, gloss, skins, speakerSvg } from "../skin.tsx";
 import { INKS as INKS_DRESS } from "../dress.tsx";
-import { makeCast } from "../skin/cast.ts";
+import { DIRECTOR, SMUDGE, makeCast } from "../skin/cast.ts";
+import { ACTS_FIXTURE, FIXTURE, gameAt } from "../fixtures.ts";
 import { cast } from "../skin/theatre.tsx";
 
 /** The file a URL of the client's names, as vitest serves it: vite's `/@fs/` path, a file URL, or a path under the root. */
@@ -274,7 +276,7 @@ describe("the figures", () => {
   });
 
   it("stands in for a figure with an organic silhouette of its own, never one built from boxes", () => {
-    const keys = [...THINGS.map((id) => look.figureArt(id)), "hero", "enemy/nobody_known"];
+    const keys = [...THINGS.map((id) => look.figureArt(id)), "hero", "enemy/nobody_known", SMUDGE];
     const drawings = keys.map((key) => [key, art.standIn(key)(STAND_IN_BOX)] as const);
     for (const [key, s] of drawings) {
       expect(s, key).not.toMatch(/<rect\b/);
@@ -293,8 +295,9 @@ describe("the figures", () => {
   });
 
   it("stands every thing upright in the 3D cast, each its own rig", () => {
-    const sizes = THINGS.map((id) => extentOf(cast(look.figureArt(id)).root).getSize(new THREE.Vector3()));
-    for (const [i, s] of sizes.entries()) expect(s.y, THINGS[i]).toBeCloseTo(1, 3);
+    const keys = [...THINGS.map((id) => look.figureArt(id)), ...Object.values(ROLE_ART)];
+    const sizes = keys.map((key) => extentOf(cast(key).root).getSize(new THREE.Vector3()));
+    for (const [i, s] of sizes.entries()) expect(s.y, keys[i]).toBeCloseTo(1, 3);
   });
 });
 
@@ -384,7 +387,19 @@ describe("the drawings made in code", () => {
       expect(things.length).toBe(CROWD.length);
       for (const x of things) expect(Math.abs(x - 0.83)).toBeLessThan(0.12);
     }
-    expect(art.standIn("scene/a1-late")({ w: 640, h: 400 })).not.toContain("data-crowd");
+    // Regression (ask A1-nine-crowd, G2 2026-12-17): Cell Nine's words say "rats and grey hands have moved in", and its
+    // picture drew the tally marks, Ruth and him alone. The rats stand on its floor in their drawing (not painted), the
+    // hands painted past them, both right of Ruth and turned toward her and him.
+    expect(story.scenes.find((x) => x.key === "a1-late")!.opening!.text).toMatch(/rats and grey hands/);
+    for (const [w, h] of [[640, 400], [1280, 560]] as const) {
+      const drawn = art.standIn("scene/a1-late")({ w, h });
+      expect([...drawn.matchAll(/data-crowd="([a-z_]+)"/g)].map((m) => m[1]).sort()).toEqual(NINE_CROWD.map((c) => c.id).sort());
+      expect(drawn).toMatch(/data-who-drawn="beast_rats"/);
+      expect(drawn).toMatch(/data-who-painted="beast_hands"/);
+      const ruth = Number(/data-who-painted="keeper" transform="translate\(([\d.]+) /.exec(drawn)![1]) / w;
+      for (const c of NINE_CROWD) expect(c.x, c.id).toBeGreaterThan(ruth + 0.1);
+    }
+    expect(NINE_CROWD.every((c) => c.left)).toBe(true);
   });
 
   // Regression (the lookers, T7 r2, 2026-12-11): the scenes drew Nan and Ruth as trapezoids and him as a code doll, and the
@@ -414,7 +429,7 @@ describe("the drawings made in code", () => {
   it("draws every stand-in, place, plan, face and mark in the skin's inks alone", () => {
     const drawn: string[] = [
       ...[...THINGS.map((id) => look.figureArt(id)), "hero", "enemy/nobody_known", ...ROLES.map((r) => ART.fallen(r))].map((k) => art.standIn(k)(STAND_IN_BOX)),
-      ...["bg/offices/filing", "bg/nowhere/known", ART.plan(1), ART.face, ART.intro(2), ART.lost, "scene/a1-home", "card/beast_surprise", ...Object.keys(game.content.relics).map((id) => `relic/${id}`), "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
+      ...["bg/offices/filing", "bg/nowhere/known", ART.plan(1), ART.plan(2), ART.plan(3), ART.face, ART.intro(2), ART.lost, ART.endCard, ART.reading, "scene/a1-home", "scene/a1-late", "scene/a2-late", "scene/a2-close", "scene/a3-boss", "scene/a3-end", SMUDGE, "card/beast_surprise", ...Object.keys(game.content.relics).map((id) => `relic/${id}`), "nothing/here"].map((k) => draw(art.standIn(k), 640, 360)),
       draw(look.cage, 300, 260),
       draw(look.cell, 160, 220),
       draw(look.tally(12), 120, 40),
@@ -473,6 +488,197 @@ describe("the drawings made in code", () => {
     for (let r = 1; r <= PLAN_ROWS; r++) expect(sheet).toContain(`>${r}</text>`);
     for (const c of "ABCDEFG") expect(sheet).toContain(`>${c}</text>`);
     expect(sheet).toContain("THE DEEP CELLS");
+  });
+});
+
+describe("what the three acts' fixture names (G2), on the nearest picture the game has (LN193, LN200)", () => {
+  const at = (key: string, w = 640, h = 400): string => art.standIn(key)({ w, h });
+  const plateOf = (svg: string): string | null => /data-plate="([a-z.]+)"/.exec(svg)?.[1] ?? null;
+  const smudges = (svg: string): string[] => [...svg.matchAll(/data-smudge="([a-z-]+)"/g)].map((m) => m[1]!);
+  const who = (svg: string): string[] => [...svg.matchAll(/data-who="([a-z0-9-]+)"/g)].map((m) => m[1]!).sort();
+
+  it("stands a later act's scenes on its act's plate, the style's own, and his block in the Deep Cells' hall", () => {
+    expect(plateOf(at("scene/a2-mid"))).toBe("bg.offices.filing");
+    expect(plateOf(at("scene/a2-close"))).toBe("bg.offices.filing");
+    expect(plateOf(at("scene/a3-open"))).toBe("bg.yard.gate");
+    expect(plateOf(at("scene/a3-end"))).toBe("bg.yard.gate");
+    for (const key of ["scene/a1-home", "scene/a1-late", "scene/a2-home", "scene/a3-home"]) {
+      expect(plateOf(at(key)), key).toBeNull();
+      expect(at(key), key).toContain(PALETTE.tile);
+    }
+    // Each plate is held whole, as the style kept it, at the size the stand-ins measure it by.
+    for (const plate of ["bg.offices.filing", "bg.yard.gate", "bg.block.home"]) {
+      const png = readFileSync(join(FINAL_DIR, `${plate}.png`));
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)], plate).toEqual([PLATE.w, PLATE.h]);
+    }
+    expect(Object.values(ACT_PLATE).every((k) => art.picture(k) !== null)).toBe(true);
+  });
+
+  it("reads an act's seam and the ending by their panels' names as their scenes", () => {
+    expect(sceneOf("panel/act2_close")?.key).toBe("a2-close");
+    expect(sceneOf("panel/act3_open")?.key).toBe("a3-open");
+    expect(sceneOf("panel/day_one")?.key).toBe("a3-end");
+    expect(sceneOf("scene/a2-late")?.key).toBe("a2-late");
+    expect(sceneOf(ART.intro(1))).toBeUndefined();
+    expect(groundOf(sceneOf("panel/act2_close"))).toBe("bg.offices.filing");
+  });
+
+  // Regression class (the lookers, T7 r1 p1, 2026-12-11): a scene that does not draw its speaker reads its lines as his.
+  it("draws in a later act's scene who is there, painted, and a voice over the speakers", () => {
+    expect(who(at("scene/a2-open"))).toEqual(["keeper", "player", "speaker"]);
+    // The control room: the office security, and the Thing from the Bottom behind him ("Don't let him near me").
+    expect(who(at("scene/a2-late"))).toEqual(["player", "runner", "sentry"]);
+    expect(at("scene/a2-late")).toMatch(/data-who-painted="runner"/);
+    // The Director over the speakers, and the Porter over her open microphone: heard, not seen.
+    expect(who(at("scene/a2-call"))).toEqual(["player", "speaker"]);
+    // At the close of Act 2 she is in her cell: her own drawing, the shut cell over her.
+    const close = at("scene/a2-close");
+    expect(who(close)).toEqual(["boss-2", "keeper", "player"]);
+    expect(close).toMatch(/data-who="boss-2"><g data-who-drawn="beast_director"/);
+    expect(close).toContain("data-lock");
+    expect(who(at("scene/a3-boss"))).toEqual(["keeper", "player", "speaker", "villain"]);
+    expect(at("scene/a3-boss")).toMatch(/data-who-painted="villain"/);
+  });
+
+  // Packet "The last boss and the ending": no shot before the control room; then on his lens in every shot; standing in
+  // the yard at the gate; small under a cage once beaten. It wears no ink line and no colour of its own.
+  it("puts SCP-3125 where the packet puts it, with no line and no colour of its own", () => {
+    for (const key of ["scene/a1-late", "scene/a1-shut-out", "scene/a2-open", "scene/a2-mid", "scene/a2-home"]) expect(smudges(at(key)), key).toEqual([]);
+    for (const key of ["scene/a2-late", "scene/a2-close", "scene/a3-open", "scene/a3-home", "scene/a3-room"]) expect(smudges(at(key)), key).toEqual(["smudge-lens"]);
+    expect(smudges(at("scene/a3-boss"))).toEqual(["smudge-gate"]);
+    expect(smudges(at("scene/a3-end"))).toEqual(["smudge-caged"]);
+    expect(at("scene/a3-end")).toContain("data-lock");
+    expect(smudgeIn(sceneOf("scene/a2-late"))).toBe("lens");
+    const it3125 = art.standIn(SMUDGE)(STAND_IN_BOX);
+    expect(it3125).not.toContain(`stroke="${PALETTE.ink}"`);
+    expect(it3125).not.toContain(PALETTE.pink);
+    expect(standInFamily(SMUDGE)).toBe("smudge");
+    expect(stage.poses(SMUDGE)).toEqual(["idle", "attack", "hit", "defeat"]);
+    expect(figureScale(SMUDGE)).toBeGreaterThan(figureScale(look.figureArt("beast_counting")));
+  });
+
+  // The Director fights between two of her guards (fixtures.ts): drawn as the guard's picture she read as a third guard.
+  it("stands the Director in a drawing of her own, never a guard's, and SCP-3125 as its smudge, in 2D and in the 3D cast", () => {
+    expect(ROLE_ART["boss-2"]).toBe(DIRECTOR);
+    expect(ROLE_ART["boss-2"]).not.toBe(look.figureArt("beast_guard"));
+    expect(standInFamily(DIRECTOR)).toBe("director");
+    expect(stage.poses(DIRECTOR)).toEqual(["idle", "attack", "hit", "defeat"]);
+    expect(figureScale(DIRECTOR)).toBeGreaterThan(figureScale(look.figureArt("beast_guard")));
+    expect(art.standIn(DIRECTOR)(STAND_IN_BOX)).not.toContain(PALETTE.pink);
+    expect(ROLE_ART["boss-3"]).toBe(SMUDGE);
+    // Neither stands up in the 3D cast as the Counting Man, the cast's fallback for a key it does not know.
+    const verts = (root: THREE.Object3D): number => {
+      let count = 0;
+      root.traverse((o) => void (o instanceof THREE.Mesh && (count += (o.geometry as THREE.BufferGeometry).getAttribute("position").count)));
+      return count;
+    };
+    const fallback = verts(makeCast("enemy/nobody_known").root);
+    for (const key of Object.values(ROLE_ART)) expect(verts(cast(key).root), key).not.toBe(fallback);
+    // In 3D the Director stands on the Hall Monitor's rig, tall and long-coated.
+    expect(verts(cast(DIRECTOR).root)).toBe(verts(makeCast(look.figureArt("beast_monitor")).root));
+    // The smudge: pale shells lit by nothing, writing no depth, so what stands behind it shows through; no ink.
+    const smudge = cast(SMUDGE).root;
+    const materials: THREE.Material[] = [];
+    smudge.traverse((o) => void (o instanceof THREE.Mesh && materials.push(o.material as THREE.Material)));
+    expect(materials.length).toBeGreaterThan(0);
+    for (const m of materials) {
+      expect(m).toBeInstanceOf(THREE.MeshBasicMaterial);
+      expect(m.transparent).toBe(true);
+      expect(m.depthWrite).toBe(false);
+    }
+  });
+
+  it("finds the fixture's Director, SCP-3125, Act 1's things at later acts and the later acts' grounds by the fixture's own words", async () => {
+    // A fixture game written as the fixtures unit writes it (its ids are its own): the pack, with a Director, SCP-3125
+    // and a moth under new ids, a case in Act 2 and the gate in Act 3.
+    const base = gameAt(null);
+    const counting = base.content.enemies[core.enemyId("beast_counting")]!;
+    const moth = base.content.enemies[core.enemyId("beast_moth")]!;
+    const anyCase = Object.values(base.content.cases)[0]!;
+    const enemies = {
+      ...base.content.enemies,
+      [core.enemyId("beast_fx_d")]: { ...counting, id: core.enemyId("beast_fx_d"), name: "The Director" },
+      [core.enemyId("beast_fx_s")]: { ...counting, id: core.enemyId("beast_fx_s"), name: "SCP-3125" },
+      [core.enemyId("beast_fx_m")]: { ...moth, id: core.enemyId("beast_fx_m") },
+    };
+    const cases = {
+      ...base.content.cases,
+      [core.caseId("beast_fx_office")]: { ...anyCase, id: core.caseId("beast_fx_office"), act: 2 },
+      [core.caseId("beast_fx_yard")]: { ...anyCase, id: core.caseId("beast_fx_yard"), act: 3 },
+    };
+    const fixture = { ...base, content: { ...base.content, enemies, cases } } as typeof base;
+    vi.resetModules();
+    vi.doMock("../fixtures.ts", async (original) => ({ ...(await original<typeof import("../fixtures.ts")>()), gameAt: () => fixture }));
+    try {
+      const { look: seen } = await import("../art.tsx");
+      expect(seen.figureArt("beast_fx_d")).toBe(ROLE_ART["boss-2"]);
+      expect(seen.figureArt("beast_fx_s")).toBe(SMUDGE);
+      expect(seen.figureArt("beast_fx_m")).toBe(seen.figureArt("beast_moth"));
+      expect(seen.figureArt("beast_nobody_known")).toBe("enemy/beast_nobody_known");
+      expect(seen.backdrop("beast_fx_office")).toBe(ACT_PLATE[2]);
+      expect(seen.backdrop("beast_fx_yard")).toBe(ACT_PLATE[3]);
+      expect(seen.backdrop("beast_moths")).toBe(ART.hall);
+    } finally {
+      vi.doUnmock("../fixtures.ts");
+      vi.resetModules();
+    }
+  });
+
+  // Whatever the fixtures unit names: every enemy and case its acts add draws a final or the smudge, on its act's ground.
+  it("draws every enemy and case the fixture's acts add on a picture of the game's, never the heap of a key it does not know", () => {
+    const g = gameAt({ run: { flags: [ACTS_FIXTURE] } });
+    const added = Object.keys(g.content.enemies).filter((id) => !(id in game.content.enemies));
+    for (const e of added) {
+      const key = look.figureArt(e);
+      expect(art.figure(key, "idle") !== null || standInFamily(key) !== "heap", `${e} as ${key}`).toBe(true);
+    }
+    // The contract's two bosses, by their ids (fixtures.ts `FIXTURE.enemies`), wherever the fixture holds them.
+    if (FIXTURE.enemies.director in g.content.enemies) expect(look.figureArt(FIXTURE.enemies.director)).toBe(DIRECTOR);
+    if (FIXTURE.enemies.scp3125 in g.content.enemies) expect(look.figureArt(FIXTURE.enemies.scp3125)).toBe(SMUDGE);
+    for (const c of Object.values(g.content.cases).filter((x) => !(x.id in game.content.cases))) {
+      const b = look.backdrop(c.id as string);
+      expect(b, c.id).toBe(c.act === 1 ? (ROOMS[c.id] === undefined ? ART.hall : `bg/cells/${ROOMS[c.id]}`) : ACT_PLATE[c.act]);
+      expect(art.picture(b), c.id).not.toBeNull();
+    }
+    expect(standIns().length).toBeGreaterThan(20);
+  });
+
+  // As every trophy of the pack not painted yet is drawn (`trophy`): the object it is named for, each its own, never
+  // the plain cup, and none like a trophy of the pack's.
+  it("draws each boss trophy as what it is named for, each its own, none the plain cup", () => {
+    const g = gameAt({ run: { flags: [ACTS_FIXTURE] } });
+    const named = FIXTURE.trophies.filter((id) => id in g.content.relics);
+    const pics = named.map((id) => draw(art.standIn(`relic/${id}`), 96, 96));
+    const cup = draw(art.standIn("relic/beast_no_such_thing"), 96, 96);
+    const pack = Object.keys(game.content.relics).map((id) => draw(art.standIn(`relic/${id}`), 96, 96));
+    expect(new Set(pics).size).toBe(named.length);
+    for (const [i, p] of pics.entries()) {
+      expect(art.picture(`relic/${named[i]}`), named[i]).toBeNull();
+      expect(p, named[i]).not.toBe(cup);
+      expect(pack, named[i]).not.toContain(p);
+    }
+    // The fixture's three today: a brick off the Counting Man's wall, a cell door's peephole, the night shift's thermos.
+    expect(named.map((id) => g.content.relics[id]!.name)).toEqual(["A Brick off Its Wall", "The Peephole", "The Night Shift's Thermos"]);
+    // Act 1's close, which the fixture's seam names by its scene, is the painting the pack's ending draws.
+    expect(art.picture("scene/a1-close")).toBe(art.picture(ART.close(1)));
+  });
+
+  it("draws the end card as his cell with one mark on the wall, and his own reading with the book upside down", () => {
+    const card = at(ART.endCard, 1280, 720);
+    expect(plateOf(card)).toBe("bg.block.home");
+    expect(card).toContain(`fill="${PALETTE.wallDark}"`);
+    expect(card.split(`stroke="${PALETTE.pink}"`).length - 1).toBe(1);
+    expect(card).toMatch(/data-who-painted="player"/);
+    const reading = at(ART.reading, 1280, 720);
+    expect(plateOf(reading)).toBe("bg.offices.filing");
+    expect(reading).toContain('data-book="upside-down"');
+    expect(reading).toMatch(/data-book="upside-down">.*rotate\(180 /s);
+    expect(reading).toMatch(/data-who-painted="player"/);
+  });
+
+  it("titles each later act's plan with its place and its sheet", () => {
+    expect(draw(art.standIn(ART.plan(2)), 1000, 640)).toMatch(/THE OFFICES.*SHEET 2 OF 3/s);
+    expect(draw(art.standIn(ART.plan(3)), 1000, 640)).toMatch(/THE YARD.*SHEET 3 OF 3/s);
   });
 });
 
