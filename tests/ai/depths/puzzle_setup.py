@@ -6,21 +6,24 @@ is particular to Depths. ``p1`` and ``p2`` are the first and second players adde
 
 Decisions: ``main`` (deploy, attach, cast, depth moves, in MANEUVER or REGROUP),
 ``attack`` (the attack declaration, each attacker with a target and a firing band),
-``respond`` (the defender's Sonar spends) and ``block`` (interceptions). A combat
-position's attackers are declared by a ``DepthsCombatManager`` the loader makes
-itself, never ``game.combat_manager`` (at the base that is MTG's manager).
+``respond`` (the defender's Sonar spends) and ``block`` (interceptions). The loader sets
+the turn's record (``state.depths_turn``) at the position's step and plays a combat
+position's prelude through ``depths_actions.apply``, so the declared attack is
+``game.combat_manager``'s and ``depths_actions.decision(game)`` is the position's decision:
+a bot is asked through its port.
 
-An action is legal when the engine accepts it:
+An action is legal when the engine lists it enabled, as one shape (PUZ-schema's normalized
+action), from ``depths_actions.legal_actions`` (PUZ-dep: DEP-10 moves ``legal_now`` onto it):
 
-- main kinds: the ``depths`` function ``DepthsTurnManager.execute_action`` dispatches
-  the kind to accepts it on a fork of the game (it returns ok, raises nothing and
-  makes the change it should);
-- ``declare_attackers``: each attacker passes ``_validate_attacker`` and its target is
-  in ``legal_targets_for``;
-- ``detect``: the Sonar on each attacker is its ``detection_cost`` and the seat holds
-  the total;
-- ``declare_interceptors``: each pair passes ``can_intercept``, one interceptor per
-  attacker and one attacker per interceptor.
+- main kinds: each enabled main action (a cast with each target set and X it takes, an
+  ability with its targets; End of phase and End of turn as ``end_turn``);
+- ``declare_attackers``: every whole volley, each attacker refused by ``attack_refusal``
+  left out;
+- ``detect``: every set of the attackers the engine lists detectable, at their price,
+  within the seat's Sonar;
+- ``declare_interceptors``: each 1:1 matching of pairs ``can_intercept`` takes.
+
+``apply_now`` applies the action as the engine's actions in order (``depths_actions.apply``).
 """
 from __future__ import annotations
 
@@ -33,17 +36,19 @@ from typing import Any, Optional
 
 import yaml
 
-from src.ai.core.fork import fork
+import re
+
 from src.cards.depths.submarine_fleet.decks import SUBS_STARTER_DECKS, make_subs_flagship
 from src.engine import depths
+from src.engine import depths_actions as A
 from src.engine.depths import DepthBand, DepthsChargeSystem
+from src.engine.depths_actions import DepthsAction, DepthsTurn
 from src.engine.depths_combat import (
     AttackerSpec,
-    BlockerSpec,
-    DepthsCombatManager,
+    attack_refusal,
     can_intercept,
     detection_cost,
-    is_detected,
+    detection_refusal,
     legal_targets_for,
 )
 from src.engine.game import Game
@@ -93,9 +98,13 @@ class Built:
     labels: dict[str, str]
     seat: str
     decision: str
-    combat: DepthsCombatManager = field(default_factory=DepthsCombatManager)
     names: dict[str, list[str]] = field(default_factory=dict)  # card name -> ids the setup placed
     where: dict[str, str] = field(default_factory=dict)        # placed id -> where the setup put it
+
+    @property
+    def combat(self):
+        """The game's combat manager, which the prelude's attack is declared through."""
+        return self.game.combat_manager
 
 
 def load_document(path: Path = PUZZLES) -> dict:
@@ -266,7 +275,9 @@ def _build_seat(built: Built, seat: str, spec: dict, rng: random.Random, turn: i
 
 
 def _set_turn(built: Built, setup: dict) -> None:
-    """The active seat in its phase, as DepthsTurnManager.run_turn leaves it (depths_turn.py)."""
+    """The active seat in its phase, as ``depths_actions`` leaves it: the turn manager's counters and
+    phase, and the turn's record (``state.depths_turn``) at the position's step (a combat position's
+    at the attack, which its prelude moves on)."""
     state, tm = built.game.state, built.game.turn_manager
     active = built.seats[setup["active"]]
     other = next(pid for pid in built.seats.values() if pid != active)
@@ -279,6 +290,8 @@ def _set_turn(built: Built, setup: dict) -> None:
     tm.turn_state.active_player_id = state.active_player = state.priority_player = active
     tm.current_player_index = tm.turn_order.index(active)
     tm.turn_state.phase, tm.turn_state.step = PHASES[setup["phase"]]
+    step = {"maneuver": A.MANEUVER, "regroup": A.REGROUP, "engagement": A.ATTACK}[setup["phase"]]
+    state.depths_turn = DepthsTurn(seat=active, step=step, defender=other if step == A.ATTACK else None)
 
 
 def _zone_word(state: Any, oid: str) -> str:
@@ -319,6 +332,10 @@ def _check_invariants(built: Built, setup: dict) -> None:
     declared = bool(built.combat.combat.attackers)
     if declared != (built.decision in ("respond", "block")):
         raise PuzzleError(f"a {built.decision} decision with {'an' if declared else 'no'} attack declared")
+    d = A.decision(built.game)
+    want = {"main": A.MAIN, "attack": A.ATTACK, "respond": A.DETECT, "block": A.INTERCEPT}[built.decision]
+    if d is None or (d.seat, d.kind) != (built.seat, want):
+        raise PuzzleError(f"the engine's decision is {d}, not the position's {built.decision}")
 
 
 # ---------------------------------------------------------------------------
@@ -342,77 +359,53 @@ def _own(state: Any, pid: str, zone: str) -> list[Any]:
             if state.objects[oid].controller == pid]
 
 
-def _main_candidates(game: Any, pid: str) -> list[dict]:
-    state = game.state
-    fleet = _own(state, pid, "battlefield")
-    vessels = [obj for obj in fleet if depths.is_vessel(obj)]
+_INDEX = re.compile(r":#(\d+)")
+_MAIN_KIND = {"deploy": "deploy_vessel", "surface": "surface_vessel", "mine": "lay_mine", "cast": "cast_spell",
+              "activate": "activate_ability", "dive": "dive", "attach": "attach", "end_phase": "end_turn",
+              "end_turn": "end_turn"}
+_ENGINE_KIND = {v: k for k, v in _MAIN_KIND.items() if k != "end_phase"}
+
+
+def normalised(action: Any, game: Any = None) -> dict:
+    """An engine main action (``DepthsAction``) or a port's ``Action`` (``src.ai.core.port``) as the
+    loader's shape (PUZ-schema's normalized action). A port's whole volley, detection or
+    interception, and an engine ``attack_done``, ``detect_done`` or ``intercept_done`` with nothing
+    chosen, are the whole declaration; a detection's prices are read from ``game``."""
+    kind = action.kind
+    source = getattr(action, "card", None) if isinstance(action, DepthsAction) else action.source
+    band = getattr(action, "band", None) if isinstance(action, DepthsAction) else action.placement
+    if kind == "volley":
+        bands = (action.placement or "").split(",")
+        specs = [AttackerSpec(a, t, DepthBand[b]) for a, t, b in zip(action.attackers, action.targets, bands)]
+        return _attack_action(specs)
+    if kind == "attack_done":
+        return _attack_action([])
+    if kind in ("detections", "detect_done"):
+        state = game.state if game is not None else None
+        return _action("detect", sonar={a: detection_cost(state.objects[a], state) for a in action.targets})
+    if kind in ("interceptions", "intercept_done"):
+        out = _action("declare_interceptors")
+        out["blocks"] = dict(action.blocks)
+        return out
+    if kind not in _MAIN_KIND:
+        raise PuzzleError(f"no normalized kind for {kind!r}")
+    if _MAIN_KIND[kind] == "end_turn":
+        return _action("end_turn")
+    index = action.index if isinstance(action, DepthsAction) else (
+        int(m.group(1)) if (m := _INDEX.search(action.id)) else 0)
+    x = index if kind == "activate" else (action.x or None)
+    return _action(_MAIN_KIND[kind], source, targets=tuple(action.targets), placement=band, x=x)
+
+
+def _main_actions(game: Any, pid: str) -> list[dict]:
+    """Each enabled main action ``depths_actions.legal_actions`` lists, in the loader's shape, once."""
     out = []
-    for card in [state.objects[oid] for oid in state.zones[f"hand_{pid}"].objects]:
-        types = card.characteristics.types
-        if depths.is_vessel(card):
-            out += [_action("deploy_vessel", card.id, placement=band) for band in BANDS]
-        elif depths.is_mine(card):
-            out += [_action("lay_mine", card.id, placement=band) for band in BANDS]
-        elif types & ATTACHMENT_TYPES:
-            out += [_action("attach", card.id, targets=(host.id,)) for host in vessels]
-        elif types & CASTABLE_TYPES:
-            # One cast per card, with no target: a targeted card makes its own pick. A cast per
-            # legal target (cast_spell takes them since DEP-6) is DEP-10's, with the abilities' targets.
-            out.append(_action("cast_spell", card.id))
-    for vessel in vessels:
-        out += [_action("dive", vessel.id), _action("surface_vessel", vessel.id)]
-    for obj in fleet:
-        for index, _ability in enumerate(getattr(obj.state, "activated_abilities", None) or []):
-            out.append(_action("activate_ability", obj.id, x=index))
-    out.append(_action("end_turn"))
+    for a in A.legal_actions(game, pid):
+        if a.disabled_reason is None:
+            action = normalised(a)
+            if action not in out:
+                out.append(action)
     return out
-
-
-def _call(game: Any, pid: str, action: dict) -> tuple[bool, str, list]:
-    """The depths function DepthsTurnManager.execute_action dispatches this kind to."""
-    kind, source = action["kind"], action["source"]
-    if kind == "deploy_vessel":
-        return depths.deploy_vessel(game, pid, card_id=source, depth_band=action["placement"])
-    if kind == "dive":
-        return depths.dive_vessel(game, pid, vessel_id=source)
-    if kind == "surface_vessel":
-        return depths.surface_vessel(game, pid, vessel_id=source)
-    if kind == "lay_mine":
-        return depths.lay_mine(game, pid, card_id=source, depth_band=action["placement"])
-    if kind == "attach":
-        return depths.attach(game, pid, attachment_id=source, target_id=action["targets"][0])
-    if kind == "cast_spell":
-        return depths.cast_spell(game, pid, card_id=source, targets=list(action["targets"]),
-                                 modes=list(action["modes"]))
-    if kind == "activate_ability":
-        return depths.activate_ability(game, pid, source_id=source, ability_index=action["x"] or 0,
-                                       targets=list(action["targets"]))
-    raise PuzzleError(f"no depths function for {kind!r}")
-
-
-def _made_its_change(before: Any, after: Any, pid: str, action: dict) -> bool:
-    """The accepted action changed what it should: a card left the hand, a band moved."""
-    kind, source = action["kind"], action["source"]
-    obj, was = after.objects[source], before.objects[source]
-    if kind in ("deploy_vessel", "lay_mine"):
-        return obj.zone == ZoneType.BATTLEFIELD and obj.state.depth_band == DepthBand[action["placement"]]
-    if kind == "dive":
-        return (obj.state.depth_band.value == was.state.depth_band.value + 1
-                and after.players[pid].sc == before.players[pid].sc - 1)
-    if kind == "surface_vessel":
-        return obj.state.depth_band.value == was.state.depth_band.value - 1
-    if kind in ("attach", "cast_spell"):
-        return obj.zone != ZoneType.HAND
-    return True
-
-
-def _accepted(game: Any, pid: str, action: dict) -> bool:
-    copy = fork(game)
-    try:
-        ok, _reason, _events = _call(copy, pid, action)
-    except Exception:  # noqa: BLE001 - a handler that raises has not accepted the action
-        return False
-    return ok and _made_its_change(game.state, copy.state, pid, action)
 
 
 def _declarations(built: Built, pid: str) -> list[dict]:
@@ -425,7 +418,7 @@ def _declarations(built: Built, pid: str) -> list[dict]:
         for band in DepthBand:
             for target in legal_targets_for(vessel, state):
                 spec = AttackerSpec(vessel_id=vessel.id, target_id=target, firing_depth_band=band)
-                if built.combat._validate_attacker(state, spec)[0]:
+                if attack_refusal(state, spec) is None:
                     mine.append(spec)
         options.append(mine)
     count = 1
@@ -449,12 +442,12 @@ def _attack_action(specs: list[AttackerSpec]) -> dict:
 
 
 def _detections(built: Built, pid: str) -> list[dict]:
+    """Every set of the attackers the engine lists detectable now, at their price, within the Sonar."""
     state = built.game.state
     costs = {}
-    for spec in built.combat.combat.attackers:
-        attacker = state.objects[spec.vessel_id]
-        if not is_detected(attacker):
-            costs[spec.vessel_id] = detection_cost(attacker, state)
+    for a in A.legal_actions(built.game, pid):
+        if a.kind == "detect" and detection_refusal(state.objects[a.card], state) is None:
+            costs[a.card] = detection_cost(state.objects[a.card], state)
     sonar = state.players[pid].sc
     out = []
     for size in range(len(costs) + 1):
@@ -482,8 +475,7 @@ def _interceptions(built: Built, pid: str) -> list[dict]:
 
 def _legal_for(built: Built, pid: str, decision: str) -> list[dict]:
     if decision == "main":
-        game = built.game
-        return [a for a in _main_candidates(game, pid) if a["kind"] == "end_turn" or _accepted(game, pid, a)]
+        return _main_actions(built.game, pid)
     if decision == "attack":
         return _declarations(built, pid)
     if decision == "respond":
@@ -497,34 +489,32 @@ def legal_now(built: Built) -> list[dict]:
     return _legal_for(built, built.seat, built.decision)
 
 
-def _apply(built: Built, pid: str, action: dict) -> None:
-    state, kind = built.game.state, action["kind"]
-    if kind == "end_turn":
-        raise PuzzleError("end_turn runs the turn manager; the loader applies single actions only")
+def _engine_actions(built: Built, pid: str, action: dict) -> list[DepthsAction]:
+    """The engine's actions, in order, that take ``action``."""
+    kind, state = action["kind"], built.game.state
     if kind == "declare_attackers":
-        specs = [AttackerSpec(vessel_id=a, target_id=action["attack_targets"][a],
-                              firing_depth_band=DepthBand[action["fire_from"][a]])
-                 for a in sorted(action["attackers"])]
-        _ok, reason, accepted = built.combat.declare_attackers(state, specs)
-        if len(accepted) != len(specs):
-            raise PuzzleError(f"declare_attackers took {len(accepted)} of {len(specs)}: {reason}")
-        return
+        order = [oid for oid in state.zones["battlefield"].objects if oid in action["attackers"]]
+        fires = [DepthsAction("fire", pid, a, (action["attack_targets"][a],), action["fire_from"][a]) for a in order]
+        return [DepthsAction("end_phase", pid)] * (A.decision(built.game).kind == A.MAIN) + fires + [
+            DepthsAction("attack_done", pid)]
     if kind == "detect":
-        results = built.combat.resolve_detection(state, pid, action["sonar"])
-        if not all(results[a] for a in action["sonar"]):
-            raise PuzzleError(f"detection failed: {results}")
-        return
+        return [*(DepthsAction("detect", pid, a) for a in action["sonar"]), DepthsAction("detect_done", pid)]
     if kind == "declare_interceptors":
-        specs = [BlockerSpec(interceptor_id=b, attacker_id=a) for b, a in action["blocks"].items()]
-        _ok, reason, accepted = built.combat.declare_interceptors(state, specs)
-        if len(accepted) != len(specs):
-            raise PuzzleError(f"declare_interceptors took {len(accepted)} of {len(specs)}: {reason}")
-        return
-    if not _accepted(built.game, pid, action):
-        raise PuzzleError(f"the engine refuses {action}")
-    ok, reason, _events = _call(built.game, pid, action)
-    if not ok:
-        raise PuzzleError(reason)
+        return [*(DepthsAction("intercept", pid, b, (a,)) for b, a in action["blocks"].items()),
+                DepthsAction("intercept_done", pid)]
+    engine = _ENGINE_KIND[kind]
+    return [DepthsAction(engine, pid, action["source"], tuple(action["targets"]), action["placement"],
+                         index=(action["x"] or 0) if engine == "activate" else 0,
+                         x=(action["x"] or 0) if engine == "cast" else 0)]
+
+
+def _apply(built: Built, pid: str, action: dict) -> None:
+    if action["kind"] == "end_turn":
+        raise PuzzleError("end_turn runs into the next turn; the loader applies single actions only")
+    for step in _engine_actions(built, pid, action):
+        ok, reason, _events = A.apply(built.game, step)
+        if not ok:
+            raise PuzzleError(f"the engine refuses {step.id}: {reason}")
 
 
 def apply_now(built: Built, action: dict) -> None:
