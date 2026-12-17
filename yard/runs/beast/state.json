@@ -693,7 +693,7 @@
       }
     },
     "A1": {
-      "status": "ready",
+      "status": "running",
       "round": 2,
       "part": 0,
       "role": "fix",
@@ -701,9 +701,9 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-17T14:59:54.501Z",
+      "run": "wf_27551be3-f79",
+      "started": "2026-12-17T15:20:47.147Z",
+      "progress": "2026-12-17T15:20:47.147Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -982,7 +982,7 @@
       }
     },
     "G1": {
-      "status": "ready",
+      "status": "running",
       "round": 2,
       "part": 0,
       "role": "band",
@@ -990,9 +990,9 @@
       "work": [
         "art-batch"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-17T14:59:54.501Z",
+      "run": "wf_35ae88e3-e39",
+      "started": "2026-12-17T15:20:47.147Z",
+      "progress": "2026-12-17T15:20:47.147Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,

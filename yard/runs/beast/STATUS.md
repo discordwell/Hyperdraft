@@ -1,4 +1,4 @@
-# beast: launches printed
+# beast: waiting
 
 Play now: `pnpm yard play --game beast` serves the copy T7's end built at 94a0ef3ad29b, of 2026-12-17, 13 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
@@ -8,7 +8,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 82.3 of 250 agent-hours planned; 97 model runs (not planned); most: T7 33.3 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 129 rows; 115 taken, 14 placed, 0 open, 0 red.
+Late notes: 130 rows; 115 taken, 15 placed, 0 open, 0 red.
 Lanes: gameplay held by A1, graphics held by G1, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -22,14 +22,14 @@ Lanes: gameplay held by A1, graphics held by G1, words free, harness not made ye
 | T5 | done, listed | 9 | look-fix |  |  | carried fights.safe-wait to A6, content.pool-seen-census to F3, players.growth-use to A6 | - Lane tree clean at b7bf2483c; no process left running. |
 | T7 | done, listed | 11 | premise |  |  | carried screen.glyphs to G2, screen.hand-veiled to G2, screen.installed-card-seen to G2, screen.words-at-rest-fight to G2, art.screens to G1 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | done, passed | 1 | first |  |  |  |  |
-| A1 | ready | 2 | fix |  |  |  | - Report written: run/results/A1/r1/p0/verifier.md. Late notes read again at the end: no new rows (1 |
+| A1 | running | 2 | fix |  |  |  | - Report written: run/results/A1/r1/p0/verifier.md. Late notes read again at the end: no new rows (1 |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |  |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
-| G1 | ready | 2 | band |  |  |  | - sweep-sample run alone: passed in 221 s (the suite's timeout was load). Late notes read again befo |
+| G1 | running | 2 | band |  |  |  | - sweep-sample run alone: passed in 221 s (the suite's timeout was load). Late notes read again befo |
 | G2 | pending | 1 | first |  | needs G1, A1 |  |  |
 | G3 | pending | 1 | first |  | needs G1, A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |

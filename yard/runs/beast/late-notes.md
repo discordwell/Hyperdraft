@@ -1016,3 +1016,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: I think Beast of YouTube is fine. We don't reference YouTube all the time but people will know what I'm talking about.
 - mark: question, loose
 - placed: ask T7-hook-site
+
+## LN415
+
+- at: 2026-12-17T15:20:28.949Z
+- by: maintainer
+- rule: Round 2's cause is not in the gate, which passed: the stage end failed twice on client.over-budget, and the time is games/beast/client/test/sweep-sample.test.tsx, which draws the whole sweep twice (whole, and every place by name) and takes about 314 s of one core alone against a client budget near 120 s; make the unit test hold its claims without drawing every place at every size (the gate's page checks already read them whole), with the suite then inside its budget on a free machine.
+- placed: A1
