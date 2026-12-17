@@ -159,7 +159,7 @@ const act1: Scene[] = [
     lines: [host("You first.")],
     close: host("Both guards are shut in, and one of them wants his net back.") },
   { key: "a1-first-drain", act: 1, day: 1, slot: "cold-open", group: "a1-first", title: "The Drain", fight: true,
-    opening: host("There are grey hands coming up out of the drain in my floor, and they're feeling for ankles."), close: host("They found my ankle and let go. The grate's back on, and I'm standing on it.") },
+    opening: host("There are grey hands coming up out of the drain in my floor, and they're feeling for ankles."), close: host("One of them found my ankle. They're all shut in now, and I've put the grate back on.") },
   {
     // 9, the reference's run start: the run's opening choice, three things Nan has kept. It is the one home scene between
     // the first fight and the plan. The guard post at the end of his block is empty, and its plan comes off the wall.
@@ -237,7 +237,8 @@ const act1: Scene[] = [
   // Act 1's pool (19). Ruth is with him from row 3 on, so a piece of row 4 or later may give her a line; Gus is met at
   // the midpoint and no piece has him. A piece names only what the spine has shown by its row, or shows it itself. A way
   // out is true whether or not the run takes the optional step, and however the fight is won: it claims no cell shared or
-  // kept apart and no days on a door (A1 r1, 2026-12-17: ask T7-close-true). A room's lines name what it deals (asks
+  // kept apart, no days on a door, and nothing got away, for a fight is won only by shutting every thing in (A1 r1,
+  // 2026-12-17: ask T7-close-true; the verifier's finding 3). A room's lines name what it deals (asks
   // T7-tenant-moth, T7-room-lines, T5-room-story; content/fights.ts `PIECES`).
   find("a1-tenant", 1, 2, "The Tenant",
     host("This man's been reading the paper in his cell for eleven years. A moth as big as a dog just got in.", { dates: [{ since: "tenant.in", years: 11 }] }),
@@ -258,7 +259,7 @@ const act1: Scene[] = [
     { optional: { name: "Leave them an enormous tip", pays: [{ kind: "tip" }] } }),
   find("a1-prizes", 1, 3, "The Prize Cupboard", host("This cupboard's full of things nobody wanted: forty left shoes, a box of keys to nothing, and a cup for second place."), host("I'm taking the cup. Somebody down here is going to win it."),
     { optional: { name: "Take the lot", pays: [{ kind: "card" }] } }),
-  fight("a1-showers", 1, 4, "The Showers", host("Every shower in the staff block is running, and grey hands are coming up through the plugholes."), host("The hands have gone back down, and the taps are off."),
+  fight("a1-showers", 1, 4, "The Showers", host("Every shower in the staff block is running, and grey hands are coming up through the plugholes."), host("The hands are shut in, and I've turned the taps off."),
     { optional: { name: "Wash the night off", pays: [{ kind: "heal" }] } }),
   find("a1-fire-door", 1, 4, "The Room With No Door", host("This room's got four blank walls, and a brand-new fire door standing open in one of them."), host("I've shut the fire door. It swung open again behind me."),
     { names: { people: ["villain"] },
@@ -271,7 +272,7 @@ const act1: Scene[] = [
   // The mirror shows whoever looks what they are most afraid of. Nobody says so: his answer is the joke.
   find("a1-mirror", 1, 5, "The Mirror", host("In the mirror at the end of the block, I'm already locked in a cell, and there are moths all over the glass."), host("The moths are shut in, and I've turned the mirror round to face the wall."),
     { lines: [host("Can I have that one?")], optional: { name: "Have a proper look first", pays: [{ kind: "tip" }] } }),
-  find("a1-wish", 1, 5, "One Wish", host("There's a cell lined with gold. Grey hands are reaching up out of its drain."), host("It has to give me what I wished for. Its hands have gone back down the drain, and the grate's shut."),
+  find("a1-wish", 1, 5, "One Wish", host("There's a cell lined with gold. Grey hands are reaching up out of its drain."), host("It has to give me what I wished for. It's back in a cell, hands and all."),
     { meets: meet(["dread-1", "player"]),
       lines: [say("dread-1", "Name your wish, and I go free."), host("I wish you were back in your cell.")],
       optional: { name: "Ask for a second wish", pays: [{ kind: "card" }] } }),

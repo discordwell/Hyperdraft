@@ -1,9 +1,9 @@
 // The cage's examples (unit examples-door, A1): a thing's nerve and push, Loud, the run-in, the door, the short cage
 // (held or burst), Cornered, the things' turn, what the end-turn control says before the end, and the fight won.
 // Owed, by id: past-nerve, push-by-class, panic-duck, loud-everything, run-in, door-shuts, empty-keeps, hold-door,
-// hold-not-offered, burst, cornered-twice (played twice: a second burst beside what the first left), tenant-burst (the
-// owner's fight, LN155, LN156), their-turn, prize-move, forecast-shut, forecast-hold, forecast-burst, last-bursts,
-// last-shut, cells-pay. Which rule each plays and which promise each shows is bible/rules.json's.
+// hold-not-offered, burst, burst-odd (half an odd nerve, rounded down), cornered-twice (played twice: a second burst
+// beside what the first left), tenant-burst (the owner's fight, LN155, LN156), their-turn, prize-move, forecast-shut,
+// forecast-hold, forecast-burst, last-bursts, last-shut, cells-pay. Which rule each plays and which promise each shows is bible/rules.json's.
 //
 // Each plays a fight of the pack (content/fights.ts, keys.ts `fightId`) through the real `step`, at the pack's numbers:
 // a hall moth's nerve and push are 8 and 4, its moves Batter 4 then Dive at the Light 6; a night guard's are 14 and 5;
@@ -270,6 +270,26 @@ export const DOOR_EXAMPLES: readonly ModuleExample[] = [
       // Frightened again, 5 and Loud 1, it runs back in.
       play("SurpriseC", "Moth"),
       { expect: [...thing(0, { fright: 10, panic: 2, inCage: true })] },
+    ],
+  },
+  // A1 r1, the verifier's finding 5: every burst above lets out a Hall Moth of nerve 8, so a burst that rounded half an
+  // odd nerve up passed them all. A Rat Swarm's nerve is 19: it gets out at 9.
+  {
+    id: "burst-odd",
+    title: "A burst lets a thing out at half its nerve rounded down: a Rat Swarm of nerve 19 gets out at 9",
+    teaches: [],
+    setup: fight(fightId("drains"), [card("Jump", "jump_scare"), card("Found", "found_you"), card("Cover", "take_cover"), card("Bars", "put_up_bars"), card("Duck", "duck")], {
+      enemies: { Rats: 1, Moth: 2 },
+    }),
+    script: [
+      // 12 and Loud 3: the swarm at 15 of 19, the moth at 3.
+      play("Jump", "Rats"),
+      // 9 more runs the swarm in at 24, and Loud 2 takes it to 26: 7 past its nerve, pushing 7 and 7 against no bars.
+      play("Found", "Rats"),
+      play("Cover"),
+      { expect: [...thing(0, { fright: 26, panic: 7, push: 14, inCage: true }), ...thing(1, { fright: 5, inCage: false }), seen("door.press", "burst")] },
+      end(),
+      { expect: [...thing(0, { fright: 9, panic: 0, inCage: false, out: 1 })] },
     ],
   },
   {

@@ -255,7 +255,9 @@ export function cageCardText(game: Game, card: CardDef, tier: number): string | 
   let named = false;
   for (const op of face.effect) {
     if (op.op !== "mech") {
-      body.push({ ev: op.op, text: coreClause(tc, op) });
+      // A card put back waits for the next hand, for a card's draw takes from below it (cage.put-back): said on the card,
+      // where the draw it skips is played (A1 r1, the verifier's finding 2).
+      body.push({ ev: op.op, text: op.op === "topdeck" ? `${coreClause(tc, op)}, where ${op.n === 1 ? "it waits" : "they wait"} for your next hand` : coreClause(tc, op) });
       continue;
     }
     if (!isCage(op)) {
@@ -312,7 +314,7 @@ export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.door", text: "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight. The cell takes every bar, and a new cage stands. An empty cage keeps its bars." },
   {
     id: "cage.short",
-    text: `If the bars are short, you choose. Hold the door: you lose ${t0.doorPrice} health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: every bar is gone, and everything in it gets out at ${shareOf(t0.burstBps / 100, "its nerve")} with no panic, Cornered.`,
+    text: `If the bars are short, you choose. Hold the door: you lose ${t0.doorPrice} health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: every bar is gone, and everything in it gets out at ${shareOf(t0.burstBps / 100, "its nerve")}, rounded down, with no panic, Cornered.`,
   },
   { id: "cage.cornered", text: `A Cornered thing hits ${t0.cornerBps === 5000 ? "half again" : `${t0.cornerBps / 100}% more`} as hard for each time it got out of the cage, until it is caged.` },
   { id: "cage.their-turn", text: "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move." },
@@ -566,6 +568,7 @@ export const REFUSED = {
   lockEmpty: (): string => "the cage is empty: there is nothing to shut in a cell of its own",
   pushEmpty: (): string => "the cage is empty: there is no push to read",
   runNone: (): string => "no loose thing is at half its nerve or more",
+  hypeNone: (): string => "you have no Hype to double",
   /**
    * A bare "End turn" typed where the control offers two ends, a burst and a hold (T5 r7, looker-screen S1: it played the
    * burst; round 4's S29): it names both.

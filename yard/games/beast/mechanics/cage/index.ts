@@ -14,10 +14,11 @@
 // classes or more doubled under Mixed Bag); `hooks.turnStart` `turnStartRules`; `hooks.turnEnd` `endOfTurn` on the
 // payload; `cardOp.apply` `applyCardEv` through a port made for the card; `enemyOp` `cut` and `call` (A4 builds
 // `open` and `forget`); `canPlay` refuses A Hundred Days with the cage empty and Last One In with no thing to pick
-// (by the room, never by a target: 13.5, G2); `endTurn` `press` and `hold` (`hold` listed only when `canHold`), no
-// `grow` (cards are the chassis's plays; every seed is scored); no `draw` (the chassis's five); `intentHidden` a hider
-// no card has been aimed at this fight; `progress` the things caged over those the fight wrote (and every arrival),
-// never falling; `value`, `counts`, `scales`, `cardText` and the words from their files.
+// (by the room, never by a target: 13.5, G2), and a used-up card that would do nothing at all; `endTurn` `press` and
+// `hold` (`hold` listed only when `canHold`), no `grow` (cards are the chassis's plays; every seed is scored); no `draw`
+// (the chassis's five); `intentHidden` a hider no card has been aimed at this fight; `progress` the things caged over
+// those the fight wrote (and every arrival), never falling; `value`, `counts`, `scales`, `cardText` and the words from
+// their files.
 //
 // The things a fight writes are counted as it starts: those on the board, every written wave's and the case's call list
 // (types.ts `CaseData` `calls`), each of which comes in at most once. So an arrival never lowers `progress` (promise 23).
@@ -82,6 +83,12 @@ function openingBlock(es: EncSim, on: boolean): void {
     pile.splice(n - 1, 0, guard!);
     return;
   }
+}
+
+/** A used-up, quiet face whose only act is to double the Hype (Go Viral's better face): at no Hype it does nothing at all. */
+function doublesNothing(face: CardFace, evs: readonly string[]): boolean {
+  const quiet = cageOps(face.effect).every((o) => o.ev !== "loud" || o.n === 0);
+  return face.keywords.includes("exhaust") && quiet && face.effect.every((o) => o.op === "mech" && o.id === CAGE) && evs.includes("doubleHype") && evs.every((e) => e === "doubleHype" || e === "loud");
 }
 
 /**
@@ -180,9 +187,13 @@ export const cage: Mechanic = {
     turnEnd: (es: EncSim, s: Json, end): void => void endOfTurn(cageOf(s), cagePort(es, null), payloadOf(end.payload), ruleCtx(es)),
   },
   // 13.5, G2: a card is refused by the room, never by a target. A Hundred Days and Squeeze In need a thing in the cage;
-  // Last One In a loose thing at half its nerve or more.
+  // Last One In a loose thing at half its nerve or more; Go Viral's quiet better face some Hype.
   canPlay: (es: EncSim, s: Json, _card: CardUid, face: CardFace): string | null => {
     const evs = cageOps(face.effect).map((o) => o.ev);
+    // A used-up card that would do nothing at all is refused, so it is not spent for nothing (cage.picks' edge). Go Viral
+    // at its better face is quiet and only doubles the Hype: at none it was used up for nothing (A1 r1, the verifier's
+    // finding 1).
+    if (doublesNothing(face, evs) && cageOf(s).hype === 0) return REFUSED.hypeNone();
     if (!evs.includes("lockOne") && !evs.includes("runNow") && !evs.includes("barsByPush")) return null;
     const port = cagePort(es, null);
     const ctx = ruleCtx(es);

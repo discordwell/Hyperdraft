@@ -148,8 +148,11 @@ describe("a way out", () => {
   // whatever the fight did, so a run that caged two guards one at a time read "two guards in one cell, with a chalk mark
   // on the door for each of them". The door shuts on whatever is in the cage, one cell a shut, and the days on a door are
   // the cage's own count. So a close of a room the pack deals claims no cell shared or kept apart and no chalk or days.
-  it("is true however the fight is won: no cell shared or kept apart, no chalk or days on a door", () => {
-    const claims = /\b(one cell|one cage|together|of (its|their|his) own|each got|a cell with)\b|\bchalk|\bdays?\b|\b(they're|they are|both|all)\b[^.]*\bin a (cell|cage)\b/i;
+  // A1 r1, the verifier's finding 3: The Showers, One Wish and The Drain closed on hands gone back down the drain, where
+  // the fight is won only by shutting every thing in. So a close claims nothing got away either.
+  it("is true however the fight is won: no cell shared or kept apart, no chalk or days on a door, nothing got away", () => {
+    const claims =
+      /\b(one cell|one cage|together|of (its|their|his) own|each got|a cell with)\b|\bchalk|\bdays?\b|\b(they're|they are|both|all)\b[^.]*\bin a (cell|cage)\b|\b(gone|went|going|got|crawled|slid) back (down|out|under)\b|\blet go\b|\b(got|ran|crawled) (away|off)\b|\bescaped?\b/i;
     const wrong = PIECES.map((p) => [p.key, sceneOf(p.scene).close?.text ?? ""] as const).filter(([, t]) => claims.test(t));
     expect(wrong.map(([key, t]) => `${key}: ${t}`)).toEqual([]);
   });

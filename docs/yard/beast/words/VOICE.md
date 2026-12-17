@@ -18,9 +18,9 @@ last: he walks into a room and says what is in it, in the present tense, as it h
 sentences, and nothing the picture already shows. What somebody in the room says, he can pass on in his own words, as a
 host would ("Their captain says they don't do cages."). Whoever answers him in their own voice is a person of the cast.
 
-- Right: "They found my ankle and let go. The grate's back on, and I'm standing on it."
+- Right: "One of them found my ankle. They're all shut in now, and I've put the grate back on."
 - Right: "This man's been reading the paper in his cell for eleven years. A moth as big as a dog just got in."
-- Wrong: "You put the grate back and stand on it." (a narrator; nobody tells this video but him)
+- Wrong: "You shut them in and put the grate back on." (a narrator; nobody tells this video but him)
 - Wrong: "Cage full. Views up. Day one." (a run of fragments ending on a sting)
 - Wrong: "Every light on this plan is something that got out." (a line that says the map's rule; the plan shows it)
 

@@ -6,7 +6,9 @@
 // - Every room is built from the probe's eight things (keys.ts `THING_KEYS`, content/things.ts). The eight measured
 //   fights stand under keys.ts `fightId` with the things keys.ts writes for them; the forks unit reads those eight.
 // - The other pieces take things that fit their story, two or three heads a room as Act 1 holds (synthesis 12.5).
-//   Unknown rooms are plain fights of one or two small things; their optional steps are A1's.
+//   Unknown rooms are plain fights of one or two small things. The optional step the bible names for a room
+//   (bible/story.ts `optional`) is not built: every case's `optional` is null, so no page offers one. Building them is
+//   the acts' (A4; ask A1-optional-steps), each behind a hard fight or as one of two, as LN325 asks.
 // - A piece whose story hides a thing says which: `mech.cage.hides` on the case (mechanics/types.ts `CaseData`), the
 //   enemy ids of the things that hide in it (synthesis 10: the coat rack among the coats; *A Thousand Crates*, hide and
 //   seek at scale, story 12).

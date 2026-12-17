@@ -669,7 +669,7 @@ are the bible's as amended then).
 |---|---|---|
 | *Hall Moths* | "There are moths as big as dogs on my block, and they're going for every light." | "Every moth's in a cage, and they're all still looking at the light." |
 | *Two Guards* | "Two night guards have come round the corner with nets, and they want me back in my cell." "You first." | "Both guards are shut in, and one of them wants his net back." |
-| *The Drain* | "There are grey hands coming up out of the drain in my floor, and they're feeling for ankles." | "They found my ankle and let go. The grate's back on, and I'm standing on it." |
+| *The Drain* | "There are grey hands coming up out of the drain in my floor, and they're feeling for ankles." | "One of them found my ankle. They're all shut in now, and I've put the grate back on." |
 
 **Pool** (19).
 
@@ -683,12 +683,12 @@ are the bible's as amended then).
 | *The Third Chair* | 6, follows *Two Chairs* | Fight | "There were three chairs. This one's angry about the other two." | "It's got the cell across from them, where it can glare at them." |  |
 | *The Barricade* | 3 | Fight | "Three night guards have barricaded themselves in the boiler room, and every net they've got is pointed at the door." | "All three are shut in, and one of them wants to keep his helmet on." | Leave them an enormous tip: a tip |
 | *The Prize Cupboard* | 3 | Unknown | "This cupboard's full of things nobody wanted: forty left shoes, a box of keys to nothing, and a cup for second place." | "I'm taking the cup. Somebody down here is going to win it." | Take the lot: a card |
-| *The Showers* | 4 | Fight | "Every shower in the staff block is running, and grey hands are coming up through the plugholes." | "The hands have gone back down, and the taps are off." | Wash the night off: healing |
+| *The Showers* | 4 | Fight | "Every shower in the staff block is running, and grey hands are coming up through the plugholes." | "The hands are shut in, and I've turned the taps off." | Wash the night off: healing |
 | *The Room With No Door* | 4 | Unknown | "This room's got four blank walls, and a brand-new fire door standing open in one of them." Ruth: "We kept the Porter in a room with no door. Last month somebody put in a fire door. Every room has to have one." | "I've shut the fire door. It swung open again behind me." | Read the notice on the door: a tip |
 | *The Padded Cell* | 4 | Unknown | "Something's tapping inside the wall of this empty cell, very softly. It wants to know if it can have the one with the felt on the walls." | "It's got the padded cell. It tapped once, and it's gone quiet." | Fetch it a blanket: healing |
 | *A Thousand Crates* | 5 | Fight | "The deep store has a thousand crates, and something's hiding in one of them." | "It was in the last crate I looked in." | Count to ten before you start looking: a card |
 | *The Mirror* | 5 | Unknown | "In the mirror at the end of the block, I'm already locked in a cell, and there are moths all over the glass." "Can I have that one?" | "The moths are shut in, and I've turned the mirror round to face the wall." | Have a proper look first: a tip |
-| *One Wish* | 5 | Unknown | "There's a cell lined with gold. Grey hands are reaching up out of its drain." The thing in gold: "Name your wish, and I go free." "I wish you were back in your cell." | "It has to give me what I wished for. Its hands have gone back down the drain, and the grate's shut." | Ask for a second wish: a card |
+| *One Wish* | 5 | Unknown | "There's a cell lined with gold. Grey hands are reaching up out of its drain." The thing in gold: "Name your wish, and I go free." "I wish you were back in your cell." | "It has to give me what I wished for. It's back in a cell, hands and all." | Ask for a second wish: a card |
 | *A Thousand Eyes* | 6 | Hard fight | "There's something in the isolation room with about a thousand eyes, and every one of them just shut." The thing with a thousand eyes: "If I can't see him, he isn't there." "I'm right here!" | "It's in its cell, with every eye shut tight." |  |
 | *The Hall Monitor* | 6 | Hard fight | "Something in a guard's cap is walking the block, shutting doors on anyone it finds." "Hey. That's my job." | "It's gone into a cell and shut the door itself." |  |
 | *Side by Side* | 7 | Hard fight | "Two cells next to each other, both open, and the same thing's standing in both doorways." | "They're both shut in, and they seem happier." |  |

@@ -46,7 +46,8 @@
       "kind": "behaviour",
       "examples": [
         "kept-alone"
-      ]
+      ],
+      "edge": "No example plays Nan's take-out, for an example is a fight: test/pack.test.ts 'promise 14' plays runs to a shop and holds that the last copy of each is never offered. kept-alone plays why they are kept: the three cage a thing alone."
     },
     {
       "id": "cage.first-hand",
@@ -105,12 +106,13 @@
     {
       "id": "cage.short",
       "by": "cage",
-      "text": "If the bars are short, you choose. Hold the door: you lose 2 health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: every bar is gone, and everything in it gets out at half its nerve with no panic, Cornered.",
+      "text": "If the bars are short, you choose. Hold the door: you lose 2 health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: every bar is gone, and everything in it gets out at half its nerve, rounded down, with no panic, Cornered.",
       "kind": "exact",
       "examples": [
         "hold-door",
         "hold-not-offered",
         "burst",
+        "burst-odd",
         "tenant-burst",
         "forecast-hold",
         "forecast-burst"
@@ -188,7 +190,7 @@
         "hundred-empty",
         "last-one-in"
       ],
-      "edge": "On an empty cage A Hundred Days is refused, while Slam the Door, Peer Pressure, Head Count, Mixed Company and Reaction Shot play and do nothing but their Loud. A card that is used up and would do nothing at all is refused, so it is not spent for nothing; Squeeze In is refused there for the same reason."
+      "edge": "On an empty cage A Hundred Days is refused, while Slam the Door, Peer Pressure, Head Count, Mixed Company and Reaction Shot play and do nothing but their Loud. A card that is used up and would do nothing at all is refused, so it is not spent for nothing: Squeeze In on an empty cage, and Go Viral's better face, which is quiet, at no Hype."
     },
     {
       "id": "cage.win",
@@ -204,7 +206,7 @@
     {
       "id": "dare.bet",
       "by": "dare",
-      "text": "A dare card bets that the next door he shuts holds a number of things or more. It is used up when played.",
+      "text": "A dare card bets that the next door you shut holds a number of things or more. It is used up when played.",
       "kind": "behaviour",
       "examples": [
         "dare-met",
@@ -214,7 +216,7 @@
     {
       "id": "dare.door",
       "by": "dare",
-      "text": "A dare is judged by the next door that shuts after he takes it, held or not, in the middle of a turn or at its end. Of two doors after it in one turn the first judges it, and a door shut before he took it never does.",
+      "text": "A dare is judged by the next door that shuts after you take it, held or not, in the middle of a turn or at its end. Of two doors after it in one turn the first judges it, and a door shut before you took it never does.",
       "kind": "exact",
       "examples": [
         "dare-held",
@@ -246,7 +248,7 @@
     {
       "id": "dare.lost",
       "by": "dare",
-      "text": "Lost, its forfeit of 7 health lands on him at the start of the next turn.",
+      "text": "Lost, its forfeit of health lands on you at the start of the next turn.",
       "kind": "exact",
       "examples": [
         "dare-burst",
@@ -256,7 +258,7 @@
     {
       "id": "dare.step",
       "by": "dare",
-      "text": "Each dare still open when he takes another raises the new one's forfeit by 3. Nothing refuses a dare.",
+      "text": "A dare's forfeit is 7 health, and 3 more for each dare still open when you take it. Nothing refuses a dare.",
       "kind": "stacks",
       "examples": [
         "dare-three"
@@ -266,7 +268,7 @@
     {
       "id": "dare.cleared",
       "by": "dare",
-      "text": "As the room clears, the door that cleared it judges every dare still open. Lost then, its forfeit is owed and lands at the start of his next fight's first turn; in the run's last fight it lands at once, but never takes his last health. Nothing forgives a forfeit.",
+      "text": "As the room clears, the door that cleared it judges every dare still open. Lost then, its forfeit is owed and lands at the start of your next fight's first turn; in the run's last fight it lands at once, but never takes your last health. Nothing forgives a forfeit.",
       "kind": "exact",
       "examples": [
         "dare-clears-met",
@@ -279,7 +281,7 @@
     {
       "id": "dare.cage",
       "by": "dare",
-      "text": "A dare never touches the cage: it costs him health, or pays him prize money.",
+      "text": "A dare never touches the cage: it costs you health, or pays you prize money.",
       "kind": "behaviour",
       "examples": [
         "forfeit-bars"
@@ -363,6 +365,7 @@
       ],
       "examples": [
         "burst",
+        "burst-odd",
         "tenant-burst"
       ]
     },

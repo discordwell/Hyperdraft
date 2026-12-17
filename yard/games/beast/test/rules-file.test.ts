@@ -66,6 +66,14 @@ describe("bible/rules.json", () => {
     expect(rulesJson(out.file)).toBe(raw);
   });
 
+  // Regression (A1 r1, the verifier's finding 7): the rules reach the player through the wiki, and the dare's said "he",
+  // "him" and "his" where the cage's speak to "you"; dare.lost named a forfeit of 7, which a dare taken while another is
+  // open does not cost (10, 13: dare.step).
+  it("speaks to the player as you, and says the forfeit's size in dare.step alone", () => {
+    expect(file().rules.filter((r) => /\b(he|him|his|himself)\b/i.test(r.text)).map((r) => `${r.id}: ${r.text}`)).toEqual([]);
+    expect(file().rules.filter((r) => r.id !== "dare.step" && /\bforfeit\b[^.]*\b\d+\b/.test(r.text)).map((r) => `${r.id}: ${r.text}`)).toEqual([]);
+  });
+
   // The brief's two traps for player text (A1): it says what is true now, and no sentence runs over the target's length.
   it("says what is true now, in sentences no longer than text.rule-sentence", () => {
     const most = TARGETS["text.rule-sentence"].value;
