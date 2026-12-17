@@ -275,10 +275,11 @@ both(
   "Temper set before the worked edges it lifts (promise 29)",
   {
     what: "a deck of worked edges against the Great Tor at full health, gathering, with a wall standing",
-    at: { fight: 7, deck: ["temper", ["pick", 2], ["pick", 2], "wall"], built: [{ kind: "wall", at: 0, health: 6 }], foes: [{ does: "Gather" }] },
+    // A3 r2 (bold R1): Keld's Heirlooms are the worked edges, since under the bar "card" no metal works an edge.
+    at: { fight: 7, deck: ["temper", ["heirloom", 2], ["heirloom", 2], "wall"], built: [{ kind: "wall", at: 0, health: 6 }], foes: [{ does: "Gather" }] },
     holds: (row) => {
       expect(kinds(row)).toContain("temper");
-      for (const b of blocksOf(row, "pick")) expect(blockOf(row, "temper")).toBeLessThan(b);
+      for (const b of blocksOf(row, "heirloom")) expect(blockOf(row, "temper")).toBeLessThan(b);
     },
   },
   {

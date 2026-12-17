@@ -19,6 +19,7 @@ import { COURSE, NOISE } from "../types.ts";
 import { holds, keepsakeId } from "./keepsakes.ts";
 import type { NoiseTuningAll } from "./tuning.ts";
 import { NOISE_TUNING, noiseNumber, noiseTuning } from "./tuning.ts";
+import { noiseCounts } from "./counts.ts";
 
 /** The pack's status an arrival gains for each level above the first (a `hitBonus`: each of its hits deals that much more). */
 export const RISE = "rise";
@@ -33,7 +34,7 @@ export type Came = { readonly uid: number; readonly level: number };
  * `enc.mech.noise` as A3 r1 widens it (types.ts `NoiseState`, the contract's): each arrival that came, and the noise of
  * rings heard this fight in units (Sacking Cloth). Both absent in a fight saved before the pool: none.
  */
-export type NoiseFight = NoiseState & { came?: Came[]; rung?: number };
+export type NoiseFight = NoiseState & { came?: Came[]; rung?: number; alone?: number };
 
 const st = (s: Json): NoiseFight => s as unknown as NoiseFight;
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -159,6 +160,23 @@ export function towardNext(es: EncSim, n: NoiseFight): number {
 function ownFoesLeft(es: EncSim, n: NoiseFight): boolean {
   const came = new Set((n.came ?? []).map((c) => c.uid));
   return es.enc.enemies.some((e) => !came.has(e.uid));
+}
+
+/**
+ * The A3 r2 fixer (the referee's F3; LN291, B5.29-fights-end, LN154): while only foes the noise woke stand, at the start
+ * of each turn each of them gains Rise, one more each turn: 1, then 2, then 3, so by the k-th turn alone a hit is
+ * k(k+1)/2 harder. Once the fight's own foes were down a mark woke nothing (the A3 r1 fixer), so nothing in the fight grew
+ * with its length: on the growth measure's dev seed 1001200 one King's Folk at 99 health stood behind a drystone wall
+ * mended to 113,127 by turn 183, which no hit of its could pass, while the player laid no hit. A foe that grows to meet
+ * the wall, never a turn limit: a wall that mends as much each Work falls in time, and a player who hits wins sooner.
+ */
+function bolderAlone(es: EncSim, n: NoiseFight): void {
+  if (es.enc.outcome !== null) return;
+  const woke = new Set((n.came ?? []).map((c) => c.uid as number));
+  const standing = es.enc.enemies.filter((e) => woke.has(e.uid as number));
+  if (standing.length === 0 || ownFoesLeft(es, n)) return;
+  n.alone = (n.alone ?? 0) + 1;
+  for (const e of standing) changeStacks(es, { unit: "enemy", uid: e.uid }, RISE, n.alone);
 }
 
 /**
@@ -388,7 +406,8 @@ const RULES: readonly MechRule[] = [
     text: "A Work that passes a mark owes a tell. It shows at the start of the next turn: \"Something stirs out in the dark, and it is coming.\" One thing of the place comes in at the start of the turn after the tell, or the one after that. It shows its intent at once, unless the place's dark hides it (on the meadow it comes in behind the front, unread unless a light stands), and first acts in the foes' turn after the turn it came in.",
   },
   // The A3 r1 fixer (2026-12-12; fights.every-fight-ends): while only the noise's arrivals stand, nothing more wakes.
-  { id: "noise.one-a-work", text: "One Work wakes one arrival, however many marks it passed. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes." },
+  // The A3 r2 fixer (LN291): and they grow bolder each turn they stand alone (`bolderAlone`).
+  { id: "noise.one-a-work", text: "One Work wakes one arrival, however many marks it passed. While only foes the noise woke stand, a mark wakes nothing, and what was told still comes. At the start of each turn they stand alone, each gains Rise, one more each turn: 1, then 2, then 3." },
   { id: "noise.level", text: `An arrival comes at the fight's noise level when its tell was owed. Each level above the first gives it ${T.hpPerLevel / 100}% more health and ${T.hitPerLevel} more on each hit.` },
   {
     id: "noise.won",
@@ -412,6 +431,8 @@ export const noise: Mechanic = {
   writes: [NOISE, "arrivals", "statuses", "block", "gold"],
   tuning: NOISE_TUNING,
   rules: RULES,
+  // A3 r2 (the buildable critic's B4; LN226): the count the fight's screen shows.
+  counts: noiseCounts(),
   check: (game) => {
     const out: MechFault[] = [...tuningFaults(noiseTuning(game))];
     const rise = statusTableOf(game).find((d) => d.id === RISE);
@@ -498,6 +519,7 @@ export const noise: Mechanic = {
         emit(es, "told", n.owed);
         n.owed = null;
       }
+      bolderAlone(es, n);
     },
     // After the course's Work (ask 8), on a turn end that won the fight too: everything heard counts.
     turnEnd: (es, s, end) => {
@@ -550,6 +572,8 @@ export const noise: Mechanic = {
   // Minus each arrival told or owed; nothing once the fight is won, since what was told never comes (2.10). The A3 r1
   // fixer (2026-12-12; fights.every-fight-ends): minus too the noise heard toward the next mark, at its share of what that
   // mark would wake (`towardNext`).
+  // A3 r2 fixer (LN291): a won fight holds none of the noise's worth: what was told never comes (2.10).
+  wonValue: () => 0,
   value: (es, s) => {
     if (es.enc.outcome === "victory") return 0;
     const n = st(s);

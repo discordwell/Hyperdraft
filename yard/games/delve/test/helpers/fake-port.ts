@@ -2,7 +2,17 @@
 // and the course's state, rows and rules built from the twenty kinds at the draft tuning. No engine: the Work is one
 // pure function of the course, a row and this port (types.ts `WorkFn`).
 
-import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
+import { COURSE_TUNING as SHIPPED } from "../../mechanics/course/tuning.ts";
+
+/**
+ * The course's tuning the unit tests run on: the shipped tuning with an edge worked by its metal (`temperBar` "worked")
+ * and Temper's step of 1 (`temperPer`), the arm the unit tests' numbers were written on.
+ * A3 r2 (bold R1) ships the bar "card", where only a card works an edge; the unit tests of Temper's lift, the Work's
+ * order and the leaf were written with bluesilver edges as the worked ones, and the lift's arithmetic is the same under
+ * both bars. The shipped bar is held by test/pool/revise-r2.test.ts, the examples (examples/spikes.ts) and the tests that
+ * play the pack (`game`).
+ */
+export const COURSE_TUNING: CourseTuning = { ...SHIPPED, temperBar: "worked", temperPer: 1 };
 import { KINDS, kindId, type KindKey } from "../../mechanics/course/kinds.ts";
 import type { About, CourseCardData, CourseEvent, CourseState, CourseTuning, FoeRef, HandCard, LaidCard, Place, PoolPort, RowView, StatusUnit, StatusWord, Tier, WorkPort, WorkRules } from "../../mechanics/types.ts";
 import { placeIndex } from "../../mechanics/types.ts";

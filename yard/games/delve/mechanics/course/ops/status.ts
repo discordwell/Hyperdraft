@@ -10,10 +10,11 @@
 // that stands (Quarryman's Bar, Brittle Ground) at the tier its own block fires at this Work.
 
 import type { CardUid, EncSim, EnemyUid, StatusStacks, UnitRef } from "../../../../../packages/core/src/index.ts";
-import { RULE_FACTORS, applyStatus, changeStacks, differentStatuses, enemyByUid, loseHp, statusKit, statusNameIn, statusesOf } from "../../../../../packages/core/src/index.ts";
+import { RULE_FACTORS, applyStatus, changeStacks, differentStatuses, enemyByUid, loseBlock, loseHp, statusKit, statusNameIn, statusesOf } from "../../../../../packages/core/src/index.ts";
 import { STATUSES, STATUS_ID } from "../../../content/statuses.ts";
 import type { Built, FoeRef, OpOf, StatusUnit, StatusWord, Who } from "../../types.ts";
 import type { ScaleWord } from "../scales.ts";
+import { SCALES } from "../scales.ts";
 import { sizeAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
 import { SCALE_OF, countAtLeaf, countWords } from "./counts.ts";
@@ -280,25 +281,36 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     },
     words: (op) => `hit ${SUBJECT[op.who]} for as much Guard as you have, and that Guard is spent`,
     worth: () => 0,
-    scales: () => [],
+    // A3 r2 fixer (the referee's F15; bold R8): it grows with the Guard Wren holds, which Dig In keeps and a Rampart's
+    // mends give, so the routes measure reads it as a scaler.
+    scales: () => [SCALES.guard],
   },
   // S8, a rider (Quarryman's Bar by an edge's hits, Brittle Ground by any card's; bold B6): it does nothing as it fires;
   // while it stands on the course, each hit a card to its right lands gives its foe, if it still stands, its size at the
   // tier the rider fired at this Work.
   statusOnHits: {
     part: "P-quarry",
-    fields: { at: is.word("right"), by: is.oneOf(["edge", "hit"]), status: is.status, stacks: is.size },
+    fields: { at: is.word("right"), by: is.oneOf(["edge", "hit"]), status: is.status, stacks: is.size, from: is.opt(is.count) },
     fire: () => undefined,
+    // A3 r2 (bold R5; B5.24-routes, L124, LN297): with `from`, a hit gives its foe the status only when the foe already
+    // holds `from` of it, so the starter's own hits feed nothing until a card the player takes has cracked the foe.
     onHit: (op, x, hit) => {
       const t = x.thing;
       if (t.at < 0 || hit.block <= t.at + t.width - 1 || (op.by === "edge" && !hit.edge) || !x.port.foes().includes(hit.foe)) return;
+      if (op.from !== undefined && x.port.stacks(hit.foe, op.status) < op.from) return;
       const n = sizeAt(x.r.t, op.stacks, standingTier(x, t));
       if (n > 0) x.port.status(hit.foe, op.status, n, t.uid);
     },
-    words: (op, s) => `each hit ${op.by === "edge" ? "an edge" : "a card"} to its right lands gives its foe ${s.n(op.stacks)} ${statusName(op.status)}`,
-    // Each block to its right a hit at each Work, an edge on about half of them, each giving its size to one foe.
-    worth: (op, _n, thing, r) => (thing.at < 0 ? 0 : stacksWorth(op.status, sizeAt(r.t, op.stacks, thing.tier) * Math.max(0, r.c.len - (thing.at + thing.width)) * (op.by === "edge" ? 0.5 : 1), Math.min(1, r.b.foes), false, r)),
-    scales: () => [],
+    words: (op, s) =>
+      op.from === undefined
+        ? `each hit ${op.by === "edge" ? "an edge" : "a card"} to its right lands gives its foe ${s.n(op.stacks)} ${statusName(op.status)}`
+        : `each hit ${op.by === "edge" ? "an edge" : "a card"} to its right lands on a foe with ${statusName(op.status)} gives it ${s.n(op.stacks)} more`,
+    // Each block to its right a hit at each Work, an edge on about half of them, each giving its size to one foe; with
+    // `from`, on a foe already cracked, which the leaf cannot see (ops/counts.ts `countAtLeaf`), so at half the hits.
+    worth: (op, _n, thing, r) =>
+      thing.at < 0 ? 0 : stacksWorth(op.status, sizeAt(r.t, op.stacks, thing.tier) * Math.max(0, r.c.len - (thing.at + thing.width)) * (op.by === "edge" ? 0.5 : 1) * (op.from === undefined ? 1 : 0.5), Math.min(1, r.b.foes), false, r),
+    // A3 r2 (bold R5): it grows with the Cracks on the foes, so the routes measure reads it as a scaler.
+    scales: (op) => cracksScale(op.status),
   },
   // S8, a rider (Fault Line): while it stands, a foe that falls in the Work (to a card's hit or tick) holding the status
   // gives the new front foe its stacks. A foe its own turn-start tick fells falls outside the Work, and its words say so.
@@ -307,7 +319,8 @@ export const STATUS_OPS: Family<"status" | "statusPer" | "tick" | "double" | "co
     fields: { status: is.status, to: is.word("front") },
     fire: () => undefined,
     onFall: (op, x, foe, held) => carryFall(x, op, foe, held),
-    words: (op) => `when your Work fells a foe that holds ${statusName(op.status)}, the new front foe gains them`,
+    // A3 r2 (the true-text C12): the front foe gains them, also when a foe behind it fell.
+    words: (op) => `when your Work fells a foe that holds ${statusName(op.status)}, the front foe gains them`,
     // What it carries waits on a foe falling with the status on it while another stands: a share of one foe's worth.
     worth: (op, _n, _thing, r) => (r.b.foes > 1 ? stacksWorth(op.status, r.b.m, 1, false, r) / 2 : 0),
     scales: () => [],
@@ -334,8 +347,8 @@ export const statusPort = (es: EncSim): PortSlice<"status" | "stacks" | "statuse
     if (amount > 0) loseHp(es, unitRef(foe), amount, { src: "card", card: card as CardUid, attack: false });
   },
   strip: (unit, what) => {
-    // Core has no verb that lowers Guard (addBlock refuses less than 1): ask A3-block-strip. No card the pack deals strips it.
-    if (what === "guard") throw new Error("course: taking a unit's Guard waits on ask A3-block-strip: no core verb lowers Guard");
+    // A3 r2 (the critics B1 and R8; ask A3-block-strip answered, LN359): core's `loseBlock` takes it all.
+    if (what === "guard") return here(es, unit) ? loseBlock(es, unitRef(unit), Number.MAX_SAFE_INTEGER) : 0;
     const had = stacksOf(es, unit, what);
     if (had > 0) changeStacks(es, unitRef(unit), STATUS_ID[what], -had);
     return had;

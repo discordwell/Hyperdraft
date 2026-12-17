@@ -72,7 +72,14 @@ describe("P-quarry: the status ops (synthesis 12.2 S1 to S8)", () => {
     expect(f.stacks.get(stackKey(100, "rise")) ?? 0).toBe(0);
   });
 
-  it.todo("S8 strip guard and hitGuard: Break Guard and Counterweight wait on ask A3-block-strip");
+  it("S8 strip guard and hitGuard: Break Guard leaves the front foe no Guard and hits it; Counterweight hits for Wren's Guard and spends it", () => {
+    const breakGuard = move("breakguard", { op: "strip", who: "front", what: "guard" }, { op: "hit", who: "front", size: size(1) });
+    const broke = workOnce([laid(1, breakGuard, 0)], { foes: [{ hp: 999 }] });
+    expect([callsOf(broke.f.calls, "pool").filter((c) => c.verb === "strip").map((c) => c.args[1]), hitsBy(broke.f.calls, 1)]).toEqual([["guard"], [M()]]);
+    const counter = move("counterweight", { op: "hitGuard", who: "front" });
+    const spent = workOnce([laid(1, counter, 0)], { foes: [{ hp: 999 }], fight: (x) => void (x.guard = 9) });
+    expect(hitsBy(spent.f.calls, 1)).toEqual([9]);
+  });
 
   it("S8 statusOnHits: Quarryman's Bar gives each foe an edge to its right strikes this Work Cracks M", () => {
     const bar = stands("bar", { op: "statusOnHits", at: "right", by: "edge", status: "cracks", stacks: size(1) });
@@ -122,23 +129,26 @@ describe("P-quarry: each quarry card does what its words say (the pack's cards o
     expect([hitsBy(f.calls, 1), cracksOn(f, 100), cracksOn(f, 101)]).toEqual([[M()], 0, 0]);
   });
 
-  it("Quarryman's Bar: each hit an edge to its right lands gives its foe M Cracks; a move's hit, and an edge to its left, give none", () => {
+  // A3 r2 (bold R5): the standing appliers give 2M Cracks, and only to a foe already cracked.
+  it("Quarryman's Bar: each hit an edge to its right lands on a cracked foe gives it 2M more; a move's hit, an edge to its left and an uncracked foe give none", () => {
     // Pick (an edge) on block 2 right of the Bar on block 1; Shatter (a move that hits) on block 3; a Pick on block 0, left of the Bar.
-    const { f } = packWork([lay(1, "pick", 0), lay(2, "bar", 1), lay(3, "pick", 2), lay(4, "shatter", 3)], { foes: [{ hp: 999 }] });
-    // The left Pick's hit gives none; the right Pick gives M; Shatter hits for twice that and spends it.
-    expect([hitsBy(f.calls, 1), hitsBy(f.calls, 3), hitsBy(f.calls, 4), cracksOn(f, 100)]).toEqual([[M()], [M()], [2 * M()], 0]);
+    const { f } = packWork([lay(1, "pick", 0), lay(2, "bar", 1), lay(3, "pick", 2), lay(4, "shatter", 3)], { foes: [{ hp: 999 }], stacks: { [stackKey(100, "cracks")]: 1 } });
+    // The left Pick's hit gives none; the right Pick gives 2M on the 1; Shatter hits for twice that and spends it.
+    expect([hitsBy(f.calls, 1), hitsBy(f.calls, 3), hitsBy(f.calls, 4), cracksOn(f, 100)]).toEqual([[M()], [M()], [2 * (1 + 2 * M())], 0]);
+    const clean = packWork([lay(2, "bar", 1), lay(3, "pick", 2)], { foes: [{ hp: 999 }] });
+    expect(cracksOn(clean.f, 100)).toBe(0);
   });
 
-  it("Brittle Ground gives M Cracks for every hit a card to its right lands, a move's too, and a card fired twice gives twice", () => {
-    // The Pick fires twice (Swing Through): 2M Cracks. Shatter, a move, spends them in one hit of twice that, and its own
-    // hit gives M more.
-    const { f } = packWork([lay(1, "brittle", 0), lay(2, "swing", 1), lay(3, "pick", 2), lay(4, "shatter", 3)], { foes: [{ hp: 999 }] });
-    expect([hitsBy(f.calls, 3), hitsBy(f.calls, 4), cracksOn(f, 100)]).toEqual([[M(), M()], [4 * M()], M()]);
+  it("Brittle Ground gives 2M Cracks for every hit a card to its right lands on a cracked foe, a move's too, and a card fired twice gives twice", () => {
+    // The Pick fires twice (Swing Through) on a foe with 1 Crack: 4M more. Shatter, a move, spends them in one hit of
+    // twice that, and its own hit gives none, since the foe has no Cracks left as it lands.
+    const { f } = packWork([lay(1, "brittle", 0), lay(2, "swing", 1), lay(3, "pick", 2), lay(4, "shatter", 3)], { foes: [{ hp: 999 }], stacks: { [stackKey(100, "cracks")]: 1 } });
+    expect([hitsBy(f.calls, 3), hitsBy(f.calls, 4), cracksOn(f, 100)]).toEqual([[M(), M()], [2 * (1 + 4 * M())], 0]);
   });
 
   it("a standing rider gives Cracks at the tier its own block fires at this Work: Read the Grain to its left lifts the Bar", () => {
-    const { f } = packWork([lay(1, "grain", 0), lay(2, "bar", 1), lay(3, "pick", 2)], { foes: [{ hp: 999 }] });
-    expect(cracksOn(f, 100)).toBe(M(STONE_TIER + 1));
+    const { f } = packWork([lay(1, "grain", 0), lay(2, "bar", 1), lay(3, "pick", 2)], { foes: [{ hp: 999 }], stacks: { [stackKey(100, "cracks")]: 1 } });
+    expect(cracksOn(f, 100)).toBe(1 + 2 * M(STONE_TIER + 1));
   });
 
   it("a hit that fells its foe gives the fallen foe no Cracks", () => {
@@ -186,12 +196,12 @@ describe("P-quarry: the quarry cards' words, from their effects (L52)", () => {
   it("each says its numbers at its tier and its one rule, the status by its name in the game's table", () => {
     expect(text("wedge")).toBe(`The front foe gains ${M()} Cracks.`);
     expect(text("wedge", BLUESILVER)).toBe(`The front foe gains ${M(BLUESILVER)} Cracks.`);
-    expect(text("bar")).toContain(`Each hit an edge to its right lands gives its foe ${M()} Cracks`);
-    expect(text("brittle")).toContain(`Each hit a card to its right lands gives its foe ${M()} Cracks`);
+    expect(text("bar")).toContain(`Each hit an edge to its right lands on a foe with Cracks gives it ${2 * M()} more`);
+    expect(text("brittle")).toContain(`Each hit a card to its right lands on a foe with Cracks gives it ${2 * M()} more`);
     expect(text("split")).toBe("Every foe loses health equal to its Cracks now, as it does when its turn starts.");
     expect(text("shatter")).toBe("Hit the front foe once for twice its Cracks. It loses them all.");
     expect(text("runcrack")).toBe("Every other foe gains as many Cracks as the front foe holds.");
-    expect(text("faultline")).toContain("When your Work fells a foe that holds Cracks, the new front foe gains them");
+    expect(text("faultline")).toContain("When your Work fells a foe that holds Cracks, the front foe gains them");
   });
 });
 
@@ -266,7 +276,9 @@ describe("P-quarry: the statuses in the real engine", () => {
     expect([st["exposed"], st["cracks"], st["rise"], es.enc.enemies[0]!.exposedFresh, port.stacks("wren", "rise"), port.statuses(a!), port.statuses(b!)]).toEqual([1, 4, 3, true, 2, 3, 0]);
     expect([port.strip(a!, "rise"), port.stacks(a!, "rise")]).toEqual([3, 0]);
     expect(port.wrenGuard()).toBe(es.enc.player.block);
-    expect(() => port.strip("wren", "guard")).toThrow(/A3-block-strip/);
+    // A3 r2 (ask A3-block-strip answered): core's loseBlock takes a unit's Guard, all of it.
+    es.enc.player.block = 12;
+    expect([port.strip("wren", "guard"), es.enc.player.block]).toEqual([12, 0]);
   });
 
   it("a fallen foe's stacks read 0 and a status put on it does nothing", () => {

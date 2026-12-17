@@ -76,6 +76,16 @@ describe("P-rules: B12, the distinct-reward draw", () => {
   });
 });
 
+// A3 r2 (bold R12; LN298, LN303): the found cards may widen the course as a fight opens; off (0) as built.
+describe("A3 r2: the course grows with the deck's found cards (widthPerFound)", () => {
+  it("off as built; at two, four different found cards open the meadow two blocks longer, and copies count once", () => {
+    expect(courseTuning(game).widthPerFound).toBe(0);
+    const found: readonly Entry[] = ["drive", "drive", "cairn", "swing", "grain", "brace", "brace", "brace"];
+    const len = (widthPerFound: number) => courseIn(fightOf("tor", found, { game: withTuning({ widthPerFound }) }), withTuning({ widthPerFound })).len;
+    expect([len(0), len(2), len(4)]).toEqual([4, 6, 5]);
+  });
+});
+
 describe("P-rules: the course a fight opens on (cap 1)", () => {
   it("cap 1 (bold B8): with no top (cap 0) a course opens at its place's length, never at no blocks", () => {
     const g = withTuning({ cap: 0 });

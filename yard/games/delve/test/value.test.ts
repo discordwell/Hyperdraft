@@ -657,9 +657,11 @@ describe("the smith's road at the leaf: a Temper standing is worth the worked ed
     expect(chosen(fixture, temperFirst()).split(",")[0]).toBe(`${inHand(temperFirst(), "temper")[0]}@0`);
   }, 60_000);
 
-  it("break: the leaf with no Temper term and its road bonus kept, caught by Struck Lode set on the first block where Temper goes", () => {
-    const planted = leafed({ ...LEAF, temperTerm: 0 }, fixture);
-    expect(laid(planted, temperFirst(planted))).toEqual(["lode", "temper"]);
+  // A3 r2 fixer (F1): the turn search now seeds every two staying things side by side (row.ts `standPairs`), so with the
+  // road bonus kept the search finds Temper first even without the term; the break takes both away.
+  it("break: the leaf with no Temper term and no road bonus for the edge, caught by Struck Lode set on the first block where Temper goes", () => {
+    const planted = leafed({ ...LEAF, temperTerm: 0, roadBonus: { ...LEAF.roadBonus, edge: 0 } }, fixture);
+    expect(laid(planted, temperFirst(planted))[0]).toBe("lode");
   }, 60_000);
 });
 

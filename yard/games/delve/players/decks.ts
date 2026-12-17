@@ -151,9 +151,11 @@ export const BEST_DECKS: Readonly<Record<DelveArchetype, BestDeck>> = {
     forgeFirst: ["fold", "wall", "turf", "hurdle", "rampart"],
     keepsakes: ["crook", "masonplumb", "annex"],
   },
+  // A3 r2 fixer (the referee's F11): under the card bar only a card works an edge, so the Anvil, a maker that stands, takes
+  // the Hatchet's place; the census reads the edge road with it (players/census.ts).
   edge: {
-    cards: ["temper", ...times("pick", 3), "mattock", "chisel", "hammer", "hatchet", "crowbar", "hone", "drawedge", "edgeonedge", "heirloom", "mark", "brace"],
-    forgeFirst: ["mattock", "chisel", "hammer", "hatchet", "crowbar", "heirloom", "pick"],
+    cards: ["temper", ...times("pick", 3), "mattock", "chisel", "hammer", "anvil", "crowbar", "hone", "drawedge", "edgeonedge", "heirloom", "mark", "brace"],
+    forgeFirst: ["mattock", "chisel", "hammer", "crowbar", "heirloom", "pick"],
     keepsakes: ["stamp", "file", "bellows"],
   },
   lamplight: {

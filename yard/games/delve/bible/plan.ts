@@ -68,17 +68,21 @@ export const PROMISES = [
   "The dark hides a foe's next move and never the order of its moves.",
   // T5 r10 (2026-12-11, the fixer; LN111): the Fold that does not count rings nothing, as a second Temper does not.
   "While Raise the Fold stands, every wall mends (w-1)w/2 times the Fold's size more, w the walls standing, and strikes the front foe for what it mends; a wall built while the Fold stands strikes at once for the mend it will make; every Fold standing counts, what each gives adds up, and each rings.",
-  "Temper stands on its block for the fight; at every Work, the one it is set in among them, every edge to its right fires k(k+1)/2 tiers higher, k the worked edges to its right (an edge above the starter's tier, Keld's Heirloom, an edge laid with Keld's Mark, or one Hone lifted past it); no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it raises an edge.",
+  // A3 r2 (bold R1; LN297, LN301): a card works an edge and no metal does.
+  "Temper stands on its block for the fight; at every Work, the one it is set in among them, every edge to its right fires k(k+1) tiers higher, k the worked edges to its right (Keld's Heirloom, an edge laid with Keld's Mark, an edge laid to the right of an Anvil, or one Hone lifted); no metal works an edge; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it raises an edge.",
   "The forecast shows each edge at the tier it will fire, Temper's lift in it, before Work.",
-  "On the first morning Keld offers three things and Wren takes one: a Drive Home; Raise the Fold; Temper.",
+  // A3 r2 (2026-12-17; LN334, LN362, ask A3-seeds): three of the six roads' scalers, drawn by the run.
+  "On the first morning Keld offers three things and Wren takes one: three of the six roads' scalers (Drive Home, Raise the Fold, Temper, Light the Room, Burst the Vein, Feather and Plug), drawn by the run.",
   "Doing a thing twice is better than doing it once: the Cairns', the walls', the worked edges' and the lights' counts rise, so the second of a kind adds more than the first, and the third more again.",
   // The A3 r1 fixer (2026-12-12; bold.spike-proved): Light the Room is no light, so it counts only the lights beside it.
-  "Light the Room and Struck Lode are offered as rewards; Light the Room holds its block only for the Work it is set, then stands beside the course, where it rings at every Work and lifts every card laid a tier for each step of the lights set this fight, from the second; it is no light, so it never counts itself or another Light the Room.",
+  // A3 r2 fixer (the referee's F18): it reads the lights standing (the true-text C10), not those set this fight.
+  "Light the Room and Struck Lode are offered as rewards; Light the Room holds its block only for the Work it is set, then stands beside the course, where it rings at every Work and lifts every card laid a tier for each step of the lights standing, from the second; it is no light, so it never counts itself or another Light the Room.",
   "A road is built during the run: for each road, a deck that takes rewards other than copies of its own kind wins more Hard runs than its first-morning card with no reward taken; no test fails a road because more copies of its own kind do not lift it.",
   // A3 r1 (the integrator, 2026-12-12; synthesis 12.4's added promises, L52-examples): the pool's own, each shown by
   // the test its title names.
   "Cracks never fall by themselves: each foe loses its Cracks in health as its turn starts, and its Guard does not stop it.",
-  "A light counts where it stands, on the course or beside it, for every card that counts the lights set this fight.",
+  // A3 r2 (the true-text C10): the count reads the lights standing, not a tally of those set.
+  "A light counts where it stands, on the course or beside it, for every card that counts the lights standing.",
   "A thing that counts two counts two, and a footing counts as one of its kind for the cards to its right in the Work it is laid in.",
   "Landslide throws every Cairn standing down to the discard pile and frees their blocks.",
   "No reward offer holds a card of the starter's kinds.",
@@ -102,14 +106,17 @@ export const plan: Plan = {
     roads: 6,
     // The spikes: Raise the Fold, Temper, Light the Room, Struck Lode.
     spikes: 4,
-    // The first morning's offers (content/seeds.ts). The pool decides three of the six scalers drawn by the run's key
-    // (bold B10); core's first choice is one fixed list (ask A3-seeds), so three fixed seeds stand until it lands.
+    // The first morning's offers (content/seeds.ts): three of the six scalers, drawn by the run's key (bold B10; ask
+    // A3-seeds, A3 r2). The players' measured seeds stay the three roads' (content/seeds.ts `SEEDS`).
     seeds: 3,
     seamsPerFight: 1,
     promises: PROMISES.length,
-    // Reward cards, the starter's six kinds and Hard's Rubble not among them.
-    cards: 100,
-    relics: 54,
+    // Reward cards, the starter's six kinds and Hard's Rubble not among them. A3 r2: three of the four that waited on asks
+    // are in (LN359: Dig In, Counterweight, Break Guard) and Hook is held out (`unfired`), and the Anvil is added (bold R2):
+    // 100 dealt and Hook, 101 (the A3 r2 referee's F18).
+    cards: 101,
+    // A3 r2 fixer (the referee's F7; LN362): Frost Wedge, the eleventh boss keepsake: 55.
+    relics: 55,
     // Rise (foes and Wren), Ravenous, Cracks, Undermined, Blinded.
     statuses: 5,
   },
@@ -130,22 +137,31 @@ export const plan: Plan = {
     "the course's length: four, five, six blocks by place, and props and keepsakes in a fight, with no top",
     "the ladder: a card's tier, raised at the forge, the last step a jump",
     "the row: next and to the right, fire twice and gain a tier",
-    "what a road counts: the Cairns standing for Drive Home, the walls standing for Raise the Fold, the worked edges to Temper's right, the lights set for Light the Room, the ore dug for Burst the Vein, the Cracks that Feather and Plug doubles, each count rising",
+    // A3 r2 fixer (the referee's F18): the counts as the pool now reads them.
+    "what a road counts: the Cairns standing for Drive Home, the walls standing for Raise the Fold, the worked edges to Temper's right, the lights standing for Light the Room, the ore dug beyond the seam's own for Burst the Vein, the Cracks that Feather and Plug doubles, each count rising",
     "the statuses: Rise on every hit, Undermined on every hit taken, Cracks at every foe's turn and never falling",
     "the draw: one card more each turn for every four different found cards in the deck",
     "keepsakes and the house",
   ],
+  // A3 r2 fixer (the referee's F5; B5.24-routes, LN44): the roads the routes measure reads with no arranged route, and
+  // why. The lode's route is Struck Lode's, which starts by itself and is kept as built (LN80, `kept`): Burst the Vein
+  // rides it, since the ore beyond the seam's own comes a dig or two a Work. The quarry's Feather and Plug and the lode's
+  // diggers make noise, and the routes measure's fights scale the foes the noise wakes with the rest (every foe's health
+  // ten times), so a mark costs its pilot ten times what it costs in play and it lays no noisy card: Feather and Plug laid
+  // in 0 of 70 hands that held it, and in 34 of 70 with the woken foes at their own health (ask A3-stress-arrivals).
   archetypes: ["cairn", "edge", "mason", "lamplight", "lode", "quarry"],
   // The house's services (story 6.2): the bunk, Keld's forge, Tansy at the door, and one thing built on the house an act.
   hub: ["the bunk", "the forge", "Tansy at the door", "the thing built on the house"],
   promises: [...PROMISES],
+  // LN80 (the owner, 2026-12-11): "Struck Lode stays as it is: weak in a fight and sound as a source of ore". LN226 and
+  // ask A3-kept-verdict (2026-12-17, A3 r2): the bold checks list its faults apart with the row.
+  kept: { delve_lode: "LN80" },
   // The integrator (A3 r1, 2026-12-12; the referee's finding 16): the decided cards and keepsakes held out of the pack
   // until a harness ask lands, each with the ask; no player is offered one, so none fires. content.fire-census reads it.
   unfired: {
-    delve_digin: "held out until ask A3-guard-stays: core drops Wren's Guard as her turn starts, before any module hook",
-    delve_counterweight: "held out until ask A3-block-strip: no core verb takes Guard off a unit",
-    delve_breakguard: "held out until ask A3-block-strip: no core verb takes Guard off a unit",
-    delve_hook: "held out until ask A3-move-foe: no core verb moves a foe in the line",
+    // A3 r2: core's moveEnemy (ask A3-move-foe, answered) moves a foe with no event, and the fire census's Tier 0 check
+    // read a step's events not adding up to its state on 85 of 114 steps that laid Hook.
+    delve_hook: "held out until ask A3-move-foe-event: core moveEnemy moves a foe with no event, so a step's events do not add up",
     delve_stick: "held out until ask A1-bread: nothing in the run counts bread",
     delve_luckystone: "held out until ask A3-run-keepsakes: no relic hook leans a card offer",
     delve_ledger: "held out until ask A3-run-keepsakes: no relic hook prices the trader's removal",

@@ -32,8 +32,12 @@ export const QUARRY_KINDS = {
   },
   // B6: the standing appliers, each on the hits laid to its right: the Bar on an edge's, Brittle Ground on any card's
   // (Drive Home's separate hits each give Cracks). Brittle Ground is sized by M (the referee's finding 1).
-  bar: { name: "Quarryman's Bar", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "quarry", ops: [{ op: "statusOnHits", at: "right", by: "edge", status: "cracks", stacks: s(1) }] } },
-  brittle: { name: "Brittle Ground", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "quarry", ops: [{ op: "statusOnHits", at: "right", by: "hit", status: "cracks", stacks: s(1) }] } },
+  // A3 r2 (bold R5; B5.24-routes, LN297): each gives Cracks only to a foe already cracked, at 2M, so the starter's own hits
+  // feed neither until a Wedge, a Plug Drill or a keepsake has cracked the foe: a count the player arranges, the height
+  // kept by doubling the stacks. Alone in the starter, Brittle Ground cleared the growth line at 8.32 and the Bar at 7.67
+  // at tier 2, and four scalers rode them (run/results/A3/r2/p0/judge-bold.md section 4).
+  bar: { name: "Quarryman's Bar", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "quarry", ops: [{ op: "statusOnHits", at: "right", by: "edge", status: "cracks", stacks: s(2), from: 1 }] } },
+  brittle: { name: "Brittle Ground", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "quarry", ops: [{ op: "statusOnHits", at: "right", by: "hit", status: "cracks", stacks: s(2), from: 1 }] } },
   split: { name: "Split the Stone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "quarry", ops: [{ op: "tick", who: "every", status: "cracks" }] } },
   shatter: { name: "Shatter", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", arch: "quarry", ops: [{ op: "hitStatus", who: "front", status: "cracks", per: 2, clear: true }] } },
   runcrack: { name: "Run the Crack", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "quarry", ops: [{ op: "copyStatus", from: "front", to: "every", status: "cracks" }] } },

@@ -419,13 +419,18 @@ function runOre(es: EncSim): { readonly ore: number; readonly free: number } {
   return { ore: Object.values(r?.ore ?? {}).reduce((a, n) => a + n, 0), free: r?.free ?? 0 };
 }
 
+/** What the pack's ore and the raises Keld owes are worth at the leaf, `orePrice` an ore: the run carries them out of any fight. */
+function packWorth(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number): number {
+  const run = runOre(es);
+  const metal = t.seamMetal[placeIndex(c.place)]!;
+  const forge = t.forgeOre[Math.max(0, t.seamMetal.findIndex((x) => x >= metal))] ?? t.forgeOre.at(-1)!;
+  return orePrice * (run.ore + run.free * forge);
+}
+
 /** The pool's terms (`LODE_TERM`'s note): read whether or not anything stands. `orePrice` is the leaf's price of an ore. */
 function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number, data: (card: string) => CourseCardData, leaf: Leaf): number {
   const pi = placeIndex(c.place);
-  const run = runOre(es);
-  const metal = t.seamMetal[pi]!;
-  const forge = t.forgeOre[Math.max(0, t.seamMetal.findIndex((x) => x >= metal))] ?? t.forgeOre.at(-1)!;
-  let v = statusAtLeaf(es) + orePrice * (run.ore + run.free * forge);
+  let v = statusAtLeaf(es) + packWorth(es, c, t, orePrice);
   if (es.enc.outcome !== null || es.enc.enemies.length === 0) return v;
   const m = magnitudeAt(t, placeTier(c.place));
   let foeHp = 0;
@@ -446,6 +451,21 @@ function poolTerms(es: EncSim, c: CourseState, t: CourseTuning, orePrice: number
     v += kept * step * FOE_HP * horizon * share;
   }
   return v;
+}
+
+/**
+ * The course's `wonValue` (core mechanic.ts; the A3 r2 fixer, the referee's F3, LN291): what a won leaf now would hold of
+ * the course's worth, the ore the run carries out of the fight (the ore dug and the pack's ore, at the run's price). The
+ * leaf bends an open state under the win with it. With the open state's own worth instead, the fight yet to come (Wren's
+ * Rise on hits to come, what stands) ranked an open state above the win itself: on the fire census (Regular dev seed
+ * 1002124) the census's T2, and the measuring player at the same turn, laid Shim and Braces behind a drystone wall for a
+ * hundred turns at the Lake Serpent's 201 health, the course's worth 255 open and 31 won, the open leaf 351.9 against
+ * the win three Picks gave at 300.8.
+ */
+export function courseWonValue(es: EncSim, c: CourseState, oreShare = 1): number {
+  const t = courseTuning(es.game);
+  const ore = oreShare * orePrice(es.game, es.run, c.place, t);
+  return ore * orePaid(c, t) + packWorth(es, c, t, ore);
 }
 
 export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf = LEAF): number {
@@ -521,7 +541,13 @@ export function courseValue(es: EncSim, c: CourseState, oreShare = 1, leaf: Leaf
   // are what a hand holds of each, at most the blocks to the Temper's right (`temperRoom`); under `temperCopies` "add"
   // every Temper's lift adds (cap 4), under "largest" the largest counts.
   const starter = starterTier(es.game);
-  const worked = (cd: CourseCardData, tier: number): boolean => isWorked({ kind: cd.kind, tier }, t, starter, c.seam.metal);
+  // A3 r2 (bold R1): a card worked at any metal (Keld's Heirloom) counts. Under `temperBar` "card" no metal works an
+  // edge, so the cards that work one (Hone's kept tier, Keld's Mark) stand for the worked edge they make in a hand.
+  const makesWorked = (cd: CourseCardData): boolean => cd.ops.some((o) => o.op === "tierKeep" || o.op === "worked");
+  // An Anvil standing on the course works every edge laid to its right (bold R2).
+  const grinding = c.built.some((b) => onCourse(b) && data(b.card).ops.some((o) => o.op === "worked" && o.at === "right"));
+  const worked = (cd: CourseCardData, tier: number): boolean =>
+    (cd.kind === "edge" && (grinding || cd.worked === true || isWorked({ kind: cd.kind, tier }, t, starter, c.seam.metal))) || (t.temperBar === "card" && makesWorked(cd));
   const tempers = c.built.filter((x) => data(x.card).ops.some((o) => o.op === "edgeTier"));
   if (leaf.temperTerm > 0 && tempers.length > 0) {
     const draws = drawShare(es, c, t, worked);

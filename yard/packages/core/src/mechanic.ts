@@ -353,11 +353,20 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly value?: (es: EncSim, s: S, runWorth?: number) => number;
   /**
+   * What `value` would be at a won leaf now: the part of the module's worth the run carries out of the fight (delve's ore
+   * dug and pack), not the fight yet to come (what stands yields past the leaf, a status on hits to come), which a win
+   * makes moot. The leaf bends an open state under the win with this (sim eval.ts `evaluate`), so an open state that
+   * holds a large worth of the fight to come never outranks winning now (A3 r2, delve's fixer, 2026-12-17: on delve's
+   * fire census the open state's worth 255 against 31 won left a Lake Serpent standing a hundred turns). Absent: `value`,
+   * the whole worth counted at the win as at the open leaf (X4c 7).
+   */
+  readonly wonValue?: (es: EncSim, s: S, runWorth?: number) => number;
+  /**
    * The words of a card this module fires, at a tier (X4b), or null for a card it leaves to the chassis (whose text is
    * read from the face's operations). The one place a game words such a card: the observation's every face (hand, deck,
    * reward, the Fence, Study), the text game, the wiki's card page and the client's card read it.
    */
-  readonly cardText?: (game: Game, card: CardDef, tier: number) => string | null;
+  readonly cardText?: (game: Game, card: CardDef, tier: number, held?: readonly string[]) => string | null;
   /**
    * The words of a relic this module reads by its id, from its data (RelicDef.mech; ask delve A3-relic-words), or null
    * for a relic it leaves to the chassis. Every screen that words a relic reads them in place of its passives' words.
@@ -832,10 +841,14 @@ export function mechHitWords(game: Game, flags: readonly string[] | undefined): 
   return out;
 }
 
-/** A card's words at a tier from the first module that words it (X4b), or null: the chassis renders it from its face. */
-export function mechCardText(game: Game, card: CardDef, tier: number): string | null {
+/**
+ * A card's words at a tier from the first module that words it (X4b), or null: the chassis renders it from its face.
+ * `held`: the relics the run holds, where the words are read for a run (a relic may change what a card does: delve's
+ * Keld's Stamp, Mason's Plumb, Dovetail Gauge; the A3 r2 referee's F8); absent, the card as printed.
+ */
+export function mechCardText(game: Game, card: CardDef, tier: number, held?: readonly string[]): string | null {
   const { defining, risk } = game.rules.mechanics;
-  return defining.cardText?.(game, card, tier) ?? risk?.cardText?.(game, card, tier) ?? null;
+  return defining.cardText?.(game, card, tier, held) ?? risk?.cardText?.(game, card, tier, held) ?? null;
 }
 
 /** A relic's words from the module that reads it (Mechanic.relicText), the defining module's first, or null. */
@@ -854,6 +867,21 @@ export function mechTierWord(game: Game, tier: number): string | null {
  * The modules' worth at a search's leaf: the sum of each `value` (X4b), 0 when none states one, with what a fight carries
  * into the run priced at the game's `Tuning.runWorth` (1 when unset) times the module's own price.
  */
+/**
+ * The modules' worth as a won leaf now would hold it (`Mechanic.wonValue`, else `value`), or null where no module states
+ * a `wonValue` (the leaf then reads `mechValue`, which it holds already).
+ */
+export function mechWonValue(es: EncSim): number | null {
+  if (!modulesOf(es.game).some((m) => m.wonValue !== undefined)) return null;
+  const runWorth = es.game.content.tuning.runWorth ?? 1;
+  let v = 0;
+  for (const m of modulesOf(es.game)) {
+    const f = m.wonValue ?? m.value;
+    if (f !== undefined) v += f(es, mechState(es, m), runWorth);
+  }
+  return v;
+}
+
 export function mechValue(es: EncSim): number {
   const { defining, risk } = es.game.rules.mechanics;
   const runWorth = es.game.content.tuning.runWorth ?? 1;

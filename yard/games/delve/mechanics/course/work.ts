@@ -175,6 +175,11 @@ export const work: WorkFn = (c, row, port, r) => {
       }
     }
   };
+  /**
+   * Who a thing in block `b` strikes: every foe after Cast the Light in the block before it, else `who` (A3 r2, the
+   * true-text C1: Topple's and a wall's strikes named their foes past the Work's spread).
+   */
+  const spreadAt = (b: number, who: Who): Who => (b >= 0 && w.spread[b] === true ? "every" : who);
   /** A wall stands on the course now: built, in a block, not flat. */
   const wallStands = (): boolean => c.built.some((b) => b.at >= 0 && !b.flat && b.health > 0 && r.data(b.card).wall !== undefined);
   /**
@@ -344,7 +349,7 @@ export const work: WorkFn = (c, row, port, r) => {
       w.health = sizeAt(t, wall.health, tier) + (per === undefined ? 0 : x.count(per.count, { built: w, end }) * sizeAt(t, per.per, tier));
       if (fold !== null && r.data(w.card).feeds === fold.count && t.foldFresh !== "none") {
         const strikes = sizeAt(t, wall.mend, tier) + (t.foldFresh === "whole" ? fold.more : 0);
-        strike(w.uid, foesOf(fold.who), () => strikes);
+        strike(w.uid, foesOf(spreadAt(w.at, fold.who)), () => strikes, { block: w.at });
       }
       return;
     }
@@ -355,7 +360,7 @@ export const work: WorkFn = (c, row, port, r) => {
       port.emit("stood", w.health, { card: w.uid, block: w.at });
     } else port.emit("mended", mend, { card: w.uid, block: w.at });
     if (wall.guards === true && mend > 0) port.guard(mend);
-    if (fold !== null) strike(w.uid, foesOf(fold.who), () => mend);
+    if (fold !== null) strike(w.uid, foesOf(spreadAt(w.at, fold.who)), () => mend, { block: w.at });
   };
 
   /**
@@ -375,7 +380,9 @@ export const work: WorkFn = (c, row, port, r) => {
       port.toppled(w.uid);
     }
     port.emit("toppled", walls.length, { card: uid, block: b });
-    strike(uid, foesOf(who), () => sum * times);
+    // A3 r2 (the true-text C1, C2): its foes by the Work's spread at its block, and its block named, so a standing
+    // applier to its left reads its hit.
+    strike(uid, foesOf(spreadAt(b, who)), () => sum * times, { block: b });
   };
 
   /**

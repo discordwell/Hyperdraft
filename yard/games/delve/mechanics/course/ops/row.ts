@@ -17,7 +17,7 @@
 // when a card fires, is said or is priced, so it never reads one of them while the registry is still loading.
 
 import type { CardUid, EncSim, EffectSource } from "../../../../../packages/core/src/index.ts";
-import { emitMech, healPlayer, toDrawTop, toExhausted, zoneOf } from "../../../../../packages/core/src/index.ts";
+import { emitMech, healPlayer, moveEnemy, toDrawTop, toExhausted, zoneOf } from "../../../../../packages/core/src/index.ts";
 import type { CourseOp, CourseRun, CourseState, OpOf, OreByMetal, Size, Who } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { withFree } from "../forge.ts";
@@ -183,7 +183,8 @@ export const ROW_OPS: Family<RowOp> = {
       }
       if (x.b >= 0) x.port.emit("alone", 0, about(x));
     },
-    () => "the first card past an empty block to its right fires twice, a tier higher for each empty block before it",
+    // A3 r2 (the true-text C4): it works only from an empty block just right of it, and the words say so.
+    () => "if the block to its right is empty, the first card past the empty blocks fires twice, a tier higher for each of them",
   ),
 
   // S34 Second Wind, and Glowworm Jar as it is built.
@@ -261,8 +262,7 @@ export const ROW_OPS: Family<RowOp> = {
     (o, _n, thing, r) => FOE_HP * sizeAt(r.t, o.size, thing.tier) * (typeof o.times === "number" ? o.times : sizeAt(r.t, o.times, thing.tier)) * targets(o.who, r),
   ),
 
-  // S39 Hook: the farthest foe comes to the front. No core verb moves a foe (ask A3-move-foe), so the real port refuses
-  // and no card of the pack holds it until the ask lands.
+  // S39 Hook: the farthest foe comes to the front, by core's `moveEnemy` (ask A3-move-foe, answered).
   pull: op<"pull">(
     { who: is.word("farthest") },
     (o, x) => {
@@ -289,8 +289,7 @@ export const ROW_OPS: Family<RowOp> = {
     () => "every frozen block thaws, and no block freezes before your next Work",
   ),
 
-  // S41 Dig In: Wren's Guard stays to her next turn (ask A3-guard-stays: the chassis drops Guard as a turn starts before
-  // any module is asked).
+  // S41 Dig In: Wren's Guard stays to her next turn, through the course's `keepsBlock` (ask A3-guard-stays, answered).
   guardStays: op<"guardStays">(
     {},
     (_op, x) => x.port.guardStays(),
@@ -428,9 +427,8 @@ export const rowPort = (es: EncSim): PortSlice<"drawNext" | "keep" | "returnNext
   returnNext: (card) => {
     if (holdForNextTurn(es, card as CardUid)) drawLater(es, 1);
   },
-  pull: () => {
-    throw new Error("course: no verb of the chassis moves a foe in the line yet (ask A3-move-foe); Hook waits on it");
-  },
+  // A3 r2 (the critics B1 and R8; ask A3-move-foe answered, LN359): core's `moveEnemy` puts the foe at the front.
+  pull: (foe) => moveEnemy(es, foe as EncSim["enc"]["enemies"][number]["uid"], 0),
   mend: (n) => {
     const healed = healPlayer(es.run, n);
     if (healed <= 0) return;

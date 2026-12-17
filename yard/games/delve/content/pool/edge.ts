@@ -26,6 +26,11 @@ export const EDGE_KINDS = {
   // Work it is set (`temperSet`), its step (`temperPer`) and whether two add (`temperCopies`) are the tuning's, P-roads's.
   // The smith's road's scaler.
   temper: { name: "Temper", width: 1, type: "skill", rarity: "rare", course: { kind: "spike", arch: "edge", ops: [{ op: "edgeTier", count: "worked" }], spike: { grows: 0, ring: "ring" } } },
+  // A3 r2 (bold R2, which named it Grindstone; Temper's picture is a grindstone, so it is the Anvil here; LN190: the edge
+  // road is short of the cards that make its count): a maker that stands. Every edge
+  // laid to its right is worked while it stands, so the smith's late decision is the Cairn's: Anvil, Temper and the
+  // edges, in that order, for the fight. Its price is its block, as a Cairn's is (LN147).
+  anvil: { name: "Anvil", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "edge", ops: [{ op: "worked", at: "right" }] } },
   // Every edge laid in its Work is worked, whatever its metal: the whole row counts for a Temper at once. Two rings.
   mark: { name: "Keld's Mark", width: 1, type: "skill", rarity: "rare", course: { kind: "move", arch: "edge", ops: [{ op: "worked", at: "laid" }, { op: "noise", n: 2 }] } },
   // The next card gains a tier, and fires twice if it is a worked edge (the tier it gives does not work it).

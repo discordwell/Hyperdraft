@@ -439,32 +439,35 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
     id: "first-hand-shuffle",
     title: "Temper opens the first hand of a deck with more worked edges than walls, the Lampstone waits against one foe, and a later shuffle deals in its own order",
     teaches: [],
-    // Two bluesilver Picks are worked edges, which Temper counts; one drystone wall is what the Fold counts.
+    // Two bluesilver Keld's Heirlooms are worked edges, which Temper counts (A3 r2: under the bar "card" a card works an
+    // edge and no metal does); one drystone wall is what the Fold counts.
     setup: fight(
       4,
-      [card("PickA", "pick", 2), card("PickB", "pick", 2), card("PickC", "pick"), card("Mattock", "mattock"), card("BraceA", "brace"), card("BraceB", "brace"), card("Lamp", "lamp"), card("Cairn", "cairn"), card("WallA", "wall"), card("Fold", "fold"), card("Temper", "temper")],
+      [card("PickA", "heirloom", 2), card("PickB", "heirloom", 2), card("PickC", "pick"), card("Mattock", "mattock"), card("BraceA", "brace"), card("BraceB", "brace"), card("Lamp", "lamp"), card("Cairn", "cairn"), card("WallA", "wall"), card("Fold", "fold"), card("Temper", "temper")],
       {
         shuffles: [
           ["PickC", "BraceA", "Mattock", "BraceB", "Lamp", "Cairn", "PickA", "Fold", "WallA", "PickB", "Temper"],
-          ["BraceA", "Mattock", "BraceB", "PickC", "Cairn"],
+          ["BraceA", "Mattock", "BraceB", "PickC", "Cairn", "Lamp"],
         ],
         enemies: { Bear: 1 },
       },
     ),
     script: [
-      // Temper, then the first thing that stands in the shuffle's order, the Lampstone passed over: the Cairn.
+      // Temper, then the first thing that stands in the shuffle's order, the Lampstone passed over: the Cairn. The two
+      // Heirlooms, the Cairn, the Fold and Temper are five different found cards, so the hand draws one more (B12): the
+      // Lampstone comes seventh, in the shuffle's order.
       {
         expect: [
-          { check: "hand", is: ["Temper", "Cairn", "PickC", "BraceA", "Mattock", "BraceB"] },
-          { check: "pile", pile: "draw", is: ["Lamp", "PickA", "Fold", "WallA", "PickB"] },
+          { check: "hand", is: ["Temper", "Cairn", "PickC", "BraceA", "Mattock", "BraceB", "Lamp"] },
+          { check: "pile", pile: "draw", is: ["PickA", "Fold", "WallA", "PickB"] },
         ],
       },
       work("{Temper}@0,{PickC}@1"),
-      // Five cards from the draw pile, then one from the second shuffle; the Cairn lies where that shuffle put it.
+      // Four cards from the draw pile, then three from the second shuffle; the Cairn lies where that shuffle put it.
       {
         expect: [
-          { check: "hand", is: ["Lamp", "PickA", "Fold", "WallA", "PickB", "BraceA"] },
-          { check: "pile", pile: "draw", is: ["Mattock", "BraceB", "PickC", "Cairn"] },
+          { check: "hand", is: ["PickA", "Fold", "WallA", "PickB", "BraceA", "Mattock", "BraceB"] },
+          { check: "pile", pile: "draw", is: ["PickC", "Cairn", "Lamp"] },
         ],
       },
     ],

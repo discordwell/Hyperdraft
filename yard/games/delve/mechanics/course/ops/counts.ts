@@ -236,9 +236,10 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
     case "wall":
       return [`${FED_WORDS[count][0]} standing on the course`, `${FED_WORDS[count][1]} standing on the course`];
     case "light":
-      return ["light set this fight", "lights set this fight"];
+      // A3 r2 (the true-text C10): it reads the lights standing, on the course or beside it, not a tally of those set.
+      return ["light standing", "lights standing"];
     case "worked": {
-      if (say === undefined) return ["worked edge laid this Work", "worked edges laid this Work"];
+      if (say === undefined || say.t.temperBar === "card") return ["worked edge laid this Work", "worked edges laid this Work"];
       const bar = barWords(say.t, say.starter);
       return [`${say.edges} laid this Work that is ${bar}`, `${say.edges} laid this Work that are ${bar}`];
     }

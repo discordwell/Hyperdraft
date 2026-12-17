@@ -435,12 +435,13 @@ function tuningFaults(game: Game, t: CourseTuning): MechFault[] {
   if (!(t.toppleFold >= 0)) at("toppleFold", "toppleFold is 0 or more");
   if (!(t.temperPer > 0)) at("temperPer", "temperPer is more than 0: Temper has no top, and a step of nothing is no Temper");
   if (typeof t.temperRings !== "boolean") at("temperRings", "temperRings is true or false");
-  if (!["worked", "place"].includes(t.temperBar)) at("temperBar", `temperBar is "worked" or "place"`);
+  if (!["worked", "place", "card"].includes(t.temperBar)) at("temperBar", `temperBar is "worked", "place" or "card"`);
   if (!["fewer", "waits", "whole"].includes(t.temperSet)) at("temperSet", `temperSet is "fewer", "waits" or "whole"`);
   // A3 r1's switches (types.ts CourseTuning).
   if (!["add", "largest"].includes(t.temperCopies)) at("temperCopies", `temperCopies is "add" or "largest"`);
   if (!["add", "largest"].includes(t.foldCopies)) at("foldCopies", `foldCopies is "add" or "largest"`);
   if (!(Number.isInteger(t.drawPerFound) && t.drawPerFound >= 0)) at("drawPerFound", "drawPerFound is a whole number, 0 or more");
+  if (!(Number.isInteger(t.widthPerFound) && t.widthPerFound >= 0)) at("widthPerFound", "widthPerFound is a whole number, 0 or more");
   if (t.ravenous > 0 && !statusTableOf(game).some((d) => d.id === RAVENOUS && d.behaviour === "hitBonus"))
     at("ravenous", `the caves' dark gives Ravenous, and the game states no status ${RAVENOUS} that adds to hits`);
   return out;

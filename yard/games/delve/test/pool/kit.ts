@@ -3,7 +3,7 @@
 // test (test/pool/<part>.test.ts) plays each of its ops this way; the cards of the pack it writes are held by
 // test/pool/contract.test.ts. The contract's; no part writes it.
 
-import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
+import { COURSE_TUNING } from "../helpers/fake-port.ts";
 import { work } from "../../mechanics/course/work.ts";
 import { dataOf } from "../helpers/fake-port.ts";
 import type { FakeFight } from "../helpers/fake-port.ts";

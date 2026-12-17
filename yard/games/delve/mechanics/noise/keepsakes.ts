@@ -21,7 +21,8 @@ export const keepsakeId = (key: NoiseKeepsake | NoiseSide): RelicId => `delve_${
 export const holds = (run: RunState, key: NoiseKeepsake | NoiseSide): boolean => run.relics.includes(keepsakeId(key));
 
 const T = NOISE_TUNING;
-const levels = (n: number): string => (n === 1 ? "a step" : `${noiseNumber(n)} steps`);
+// A3 r2 (the true-text K5): a level, as rule noise.level, Bottomless Sack and Night's Bargain say it.
+const levels = (n: number): string => (n === 1 ? "a level" : `${noiseNumber(n)} levels`);
 
 /** Each noise keepsake's name, rarity and words. The words say what the noise does with the number it reads. */
 const WORDS: Readonly<Record<NoiseKeepsake, { readonly name: string; readonly rarity: "common" | "uncommon"; readonly says: string }>> = {
@@ -31,7 +32,8 @@ const WORDS: Readonly<Record<NoiseKeepsake, { readonly name: string; readonly ra
   loudhammer: { name: "Loud Hammer", rarity: "uncommon", says: `Each time the dark hears you, gain ${T.loudGuard} Guard.` },
   crackedbell: { name: "Cracked Bell", rarity: "uncommon", says: `Each time the dark hears you, every foe gains ${T.bellCracks} Cracks.` },
   listening: { name: "Listening Stick", rarity: "uncommon", says: `Everything the dark wakes comes ${levels(T.stickLower)} lighter, and you see the next two things it would wake.` },
-  toll: { name: "Toll Jar", rarity: "uncommon", says: `Each foe your noise woke pays ${T.tollGold} gold when you win the fight, and ${T.tollGold} more for each step heavier it came.` },
+  // A3 r2 (the true-text K5): a level, as rule noise.level and the other keepsakes say it.
+  toll: { name: "Toll Jar", rarity: "uncommon", says: `Each foe your noise woke pays ${T.tollGold} gold when you win the fight, and ${T.tollGold} more for each level heavier it came.` },
   felt: { name: "Rings of Felt", rarity: "uncommon", says: "In a Work with a Muffle laid, cards make no noise as they fire. Dug ore still does." },
 };
 

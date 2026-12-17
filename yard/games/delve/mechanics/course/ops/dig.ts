@@ -107,7 +107,7 @@ function take(x: FireCtx, got: number, along: boolean): void {
   if (extra > 0) c.extra = (c.extra ?? 0) + extra * got;
   port.emit(quietHere(x) ? "quiet" : "dug", got, { card: x.s.uid, block: x.b });
   for (const lode of [...c.built])
-    for (const op of x.r.data(lode.card).ops) if (op.op === "oreHits") x.strike(lode.uid, x.foes(op.who), () => op.per * got);
+    for (const op of x.r.data(lode.card).ops) if (op.op === "oreHits") x.strike(lode.uid, x.foes(op.who), () => op.per * got, { block: lode.at });
 }
 
 /**
@@ -207,7 +207,8 @@ export const DIG_OPS: Family<"faceAt" | "digAll" | "seamAdd" | "oreExtra" | "ore
       x.c.seam.ore += n;
       x.port.emit("seamed", n, { card: x.s.uid, block: x.b });
     },
-    words: (op, s) => `the seam gains ${ore(op.d * digAt(s.t, s.tier))}. Ore dug after the seam's own is gone counts as ore beyond the seam's own`,
+    // A3 r2: one sentence, so Mother Lode's face, which says it beside its own, keeps within the words a card holds.
+    words: (op, s) => `the seam gains ${ore(op.d * digAt(s.t, s.tier))}; ore dug past the seam's own counts as beyond it`,
     worth: () => 0,
     scales: () => [],
   },

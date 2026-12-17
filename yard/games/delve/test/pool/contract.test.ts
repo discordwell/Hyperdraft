@@ -54,9 +54,10 @@ function missingByPart(): Record<string, string[]> {
 }
 
 describe("the skeleton itself: the decided pool, whole and consistent", () => {
-  it("holds the plan's counts: 100 reward cards (39 common, 40 uncommon, 21 rare), the starter's six kinds, 54 keepsakes, 5 statuses, 6 archetypes", () => {
+  // A3 r2 (bold R2): the Anvil, an uncommon, makes 101.
+  it("holds the plan's counts: 101 reward cards (39 common, 41 uncommon, 21 rare), the starter's six kinds, 54 keepsakes, 5 statuses, 6 archetypes", () => {
     const by = (r: string) => REWARDS.filter(([, c]) => c.rarity === r).length;
-    expect([REWARDS.length, by("common"), by("uncommon"), by("rare")]).toEqual([plan.counts["cards"], 39, 40, 21]);
+    expect([REWARDS.length, by("common"), by("uncommon"), by("rare")]).toEqual([plan.counts["cards"], 39, 41, 21]);
     expect(CARDS.length - REWARDS.length).toBe(6);
     expect(Object.keys(KEEPSAKE_POOL)).toHaveLength(plan.counts["relics"]!);
     expect(Object.keys(STATUS_POOL)).toHaveLength(plan.counts["statuses"]!);
@@ -251,7 +252,9 @@ describe("each archetype has the spike the pool names (L124, B5.24-routes)", () 
     expect(off).toEqual([]);
   });
 
-  it("the first morning offers the seeds the pool names until ask A3-seeds lands", () => {
+  it("the first morning draws three of the six roads' scalers the pool names (B10, ask A3-seeds)", () => {
     expect(game.content.firstChoice?.cards).toEqual(RUN_POOL.seeds.map((k) => kindId(k as Parameters<typeof kindId>[0])));
+    expect(game.content.firstChoice?.draw).toBe(RUN_POOL.seedsDraw);
+    expect(RUN_POOL.seeds.map((k) => Object.values(ROAD_POOL).some((r) => r.scaler === k))).toEqual(RUN_POOL.seeds.map(() => true));
   });
 });

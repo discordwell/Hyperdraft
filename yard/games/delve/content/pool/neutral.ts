@@ -5,11 +5,10 @@
 // unchanged (2026-12-12); P-neutral wrote the rest of the archetype's skeleton entries here (2026-12-12).
 //
 // Every number is the synthesis's draft, sized by M where a peer scales (cap 6); Undermined's stacks count turns, so
-// Sap's and Find the Grain's stay flat (the referee's finding 1, the contract's decision). Four skeleton cards are not
-// written, each waiting on a harness ask, so no card of the pack holds an op the chassis cannot do yet: Counterweight and
-// Break Guard (A3-block-strip: no verb takes Guard off a unit), Hook (A3-move-foe: no verb moves a foe), and Dig In
-// (A3-guard-stays: the chassis drops Wren's Guard as her turn starts before any module is asked). Their ops are built
-// and tested in mechanics/course/ops/row.ts and test/pool/neutral.test.ts; each comes in here once its ask lands.
+// Sap's and Find the Grain's stay flat (the referee's finding 1, the contract's decision). A3 r2 (the critics B1 and R8,
+// LN359): Dig In, Counterweight and Break Guard come in as decided, on core's keepsBlock and loseBlock. Hook stays out:
+// core's moveEnemy moves a foe with no event, so a step's events no longer add up to its state (the fire census's Tier 0
+// invariant failed on 85 of 114 steps that laid it; ask A3-move-foe-event). Its op is built and tested.
 
 import type { Kind } from "../../mechanics/course/kinds.ts";
 
@@ -29,7 +28,9 @@ export const NEUTRAL_KINDS = {
   // 16%, winning 12 and 21, Swing Through's 13 and 21 (fights 1, 3, 5, 8, 10, 11, 15, 17 on Hard, seeds 1000001 to
   // 1000003; the part's report). The ring stays its own bill (P1).
   doubleshift: { name: "Double Shift", width: 2, type: "skill", rarity: "rare", course: { kind: "move", ops: [{ op: "twice", at: "right" }, { op: "noise", n: 1 }] } },
-  longshift: { name: "Long Shift", width: 1, type: "skill", rarity: "rare", course: { kind: "move", usedUp: true, ops: [{ op: "again" }] } },
+  // A3 r2 (bold R11; B13, B1.4-risk-relics): not used up, two rings a play: once a fight was the last spelling of a cap
+  // the pool removed, and the late choice it leaves (fire the board twice, or lay another card in its block) is LN137's.
+  longshift: { name: "Long Shift", width: 1, type: "skill", rarity: "rare", course: { kind: "move", ops: [{ op: "again" }, { op: "noise", n: 2 }] } },
   gap: { name: "Leave a Gap", width: 2, type: "skill", rarity: "rare", course: { kind: "move", ops: [{ op: "acrossGap" }] } },
   // L28: a tier for each kind laid or standing this Work, of five; a bounded count, a limit that stays (the referee's 2.2).
   // 2026-12-12, P-neutral (B5.24-routes, LN70): counted from the third kind. The starter alone lays or keeps three of the
@@ -44,7 +45,9 @@ export const NEUTRAL_KINDS = {
   // LN139 and the referee's finding 13: a power-up that keeps no place, at the draft's size; `bold.far-stronger` reads it
   // in the starter as dealt and in random drafts before its number moves.
   spit: { name: "Spit on Your Hands", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "status", who: "self", status: "rise", stacks: s(1) }] } },
-  hail: { name: "Hail of Stones", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "hits", who: "front", size: s(1), times: 2 }] } },
+  // A3 r2 (the sameness judge's M3: two hits on the front foe was Hammer's act as a move): two hits on every foe, an
+  // act of its own, each lifted by Rise.
+  hail: { name: "Hail of Stones", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "hits", who: "every", size: s(1), times: 2 }] } },
   getbehind: { name: "Get Behind the Wall", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "reachToWalls" }] } },
   salt: { name: "Sand the Blocks", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "thaw" }] } },
   peg: { name: "Take Down a Peg", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "strip", who: "front", what: "rise" }] } },
@@ -60,4 +63,9 @@ export const NEUTRAL_KINDS = {
   commission: { name: "Keld's Commission", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", usedUp: true, ops: [{ op: "forgeFree", n: 1 }] } },
   crust: { name: "Crust of Bread", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", usedUp: true, ops: [{ op: "mend", size: s(2) }] } },
   clear: { name: "Clear the Rubble", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "exhaustJunk" }] } },
+  // A3 r2 (the critics B1 and R8; LN141): Guard kept and Guard spent. Dig In keeps Wren's Guard to her next turn;
+  // Counterweight spends it on a hit, so defence pays once, not twice. Break Guard answers a foe's Guard.
+  digin: { name: "Dig In", width: 1, type: "skill", rarity: "common", course: { kind: "move", ops: [{ op: "guard", size: s(1) }, { op: "guardStays" }] } },
+  counterweight: { name: "Counterweight", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", ops: [{ op: "hitGuard", who: "front" }] } },
+  breakguard: { name: "Break Guard", width: 1, type: "attack", rarity: "common", course: { kind: "move", ops: [{ op: "strip", who: "front", what: "guard" }, { op: "hit", who: "front", size: s(1) }] } },
 } as const satisfies Record<string, Kind>;

@@ -121,8 +121,9 @@ describe("F4: a spike's ring is said as the noise tuning sets it", () => {
 
   it("F4: under ring-and-a-half, Struck Lode's falling ore is not said to be heard as dug ore is", () => {
     const lode = pack.content.cards[kindId("lode")] as CardDef;
-    expect(cardText(pack, lode, 1)).toContain("Its loose ore makes 1 noise.");
-    expect(cardText(ring, lode, 1)).toContain("Its loose ore makes 1.5 noise.");
+    // A3 r2 (the true-text C5): the loose ore's noise is said with the loose ore.
+    expect(cardText(pack, lode, 1)).toContain("loose each fire, which makes 1 noise.");
+    expect(cardText(ring, lode, 1)).toContain("loose each fire, which makes 1.5 noise.");
     expect(cardText(ring, lode, 1)).not.toContain("as dug ore");
   });
 });

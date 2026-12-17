@@ -263,10 +263,26 @@ describe("P-neutral: the real port's row and run verbs (over core)", () => {
     expect([marked, guardKept(c), reachMeetsWalls(c)]).toEqual([[true, true], false, false]);
   });
 
-  it("pull: no verb of the chassis moves a foe yet, so the real port refuses by name (ask A3-move-foe)", () => {
+  // A3 r2 (the critics B1 and R8; ask A3-move-foe answered, LN359): Hook through the real port, on core's moveEnemy.
+  it("pull: the real port brings the foe it names to the front, the others keeping their order", () => {
     const s = cloneState(fightWith("pack", FILL));
-    const { port } = real(s);
-    expect(() => port.pull(foeAt(s, 1))).toThrow(/A3-move-foe/);
+    const { port, es } = real(s);
+    const before = es.enc.enemies.map((e) => e.uid);
+    if (before.length < 2) throw new Error("the pack fight holds one foe");
+    const far = before[before.length - 1]!;
+    port.pull(far);
+    expect(es.enc.enemies.map((e) => e.uid)).toEqual([far, ...before.slice(0, -1)]);
+  });
+
+  // A3 r2 (ask A3-guard-stays answered): Dig In laid keeps Wren's Guard through her next turn's start, and not past it.
+  it("Dig In laid: Wren's Guard is still there as her next turn starts, and gone the turn after", () => {
+    const s = dealt("tor", ["digin", ...FILL], ["digin"]);
+    const digin = inHand(s, "digin")[0]!;
+    const once = work(s, `${digin}@0`).state;
+    const kept = read(once).enc.player.block;
+    const twice = work(once, "").state;
+    const plain = work(s, "").state;
+    expect([kept > 0, read(plain).enc.player.block, read(twice).enc.player.block]).toEqual([true, 0, 0]);
   });
 });
 
@@ -299,25 +315,27 @@ describe("P-neutral: the course reads the row's marks where the foes act", () =>
 
 describe("P-neutral: the neutral cards", () => {
   /** The skeleton's cards that wait on a harness ask, each held out of the pack until it lands (content/pool/neutral.ts). */
-  const WAITING = ["digin", "counterweight", "breakguard", "hook"];
-
-  it("every card the skeleton gives P-neutral is written (content/pool/neutral.ts), but those that wait on an ask", () => {
-    expect(unwritten("P-neutral")).toEqual(WAITING);
+  // A3 r2 (LN359): three of the four that waited on asks are written; Hook waits on ask A3-move-foe-event.
+  it("every card the skeleton gives P-neutral is written (content/pool/neutral.ts), but Hook, which waits on an ask", () => {
+    expect(unwritten("P-neutral")).toEqual(["hook"]);
   });
 
   it("each written card's words at stone say what it does: the row's own ops", () => {
     const text = (key: keyof typeof NEUTRAL_KINDS) => cardText(game, game.content.cards[kindId(key as KindKey)]!, 1);
     expect([text("longshift"), text("gap"), text("barrow"), text("aside"), text("wind"), text("hail"), text("salt"), text("getbehind"), text("commission"), text("crust"), text("clear")]).toEqual([
-      "After this Work, everything standing fires once more. Once it fires, it is gone for the rest of the fight. Width 1.",
-      "The first card past an empty block to its right fires twice, a tier higher for each empty block before it. Width 2.",
+      // A3 r2 (bold R11; the true-text C4 and C11): Long Shift is not used up and rings twice; Leave a Gap says it needs the
+      // block to its right empty; what is used up says so first.
+      "After this Work, everything standing fires once more. It makes 2 noise as it fires. Width 1.",
+      "If the block to its right is empty, the first card past the empty blocks fires twice, a tier higher for each of them. Width 2.",
       "After this Work, the next card comes back to your hand next turn instead of going to your discard pile. Width 1.",
       "After this Work, the first 2 cards left in your hand stay there for next turn. Width 1.",
       "Draw 2 cards more next turn. Width 1.",
-      `Hit the front foe for ${M()}, twice, each time whichever foe is in front. Width 1.`,
+      // A3 r2 (the sameness judge's M3): Hail of Stones hits every foe twice.
+      `Hit every foe for ${M()}, twice. Width 1.`,
       "Every frozen block thaws, and no block freezes before your next Work. Width 1.",
       "Until your next turn, hits that reach past walls meet your walls. Width 1.",
-      "The forge's next raise costs no ore. Once it fires, it is gone for the rest of the fight. Width 1.",
-      `Mend ${2 * M()} health. Once it fires, it is gone for the rest of the fight. Width 1.`,
+      "Once it fires, it is gone for the rest of the fight. The forge's next raise costs no ore. Width 1.",
+      `Once it fires, it is gone for the rest of the fight. Mend ${2 * M()} health. Width 1.`,
       "Every Rubble in your hand leaves the fight, and you draw that many more cards next turn. Width 1.",
     ]);
   });

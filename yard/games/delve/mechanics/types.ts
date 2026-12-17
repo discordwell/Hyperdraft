@@ -206,7 +206,7 @@ export type PoolOp =
    * S8, a standing rider: while this stands, each hit landed this Work by a card to its right gives its foe `stacks` of
    * the status: `by` "edge" only an edge's hits, "hit" any card's (Quarryman's Bar, Brittle Ground; bold B6).
    */
-  | { readonly op: "statusOnHits"; readonly at: "right"; readonly by: "edge" | "hit"; readonly status: StatusWord; readonly stacks: Size }
+  | { readonly op: "statusOnHits"; readonly at: "right"; readonly by: "edge" | "hit"; readonly status: StatusWord; readonly stacks: Size; readonly from?: number }
   /** S8, a standing rider: while this stands, when a foe holding the status falls, the front foe gains its stacks (Fault Line). */
   | { readonly op: "carryStatus"; readonly status: StatusWord; readonly to: "front" }
   // ---- counts (family `counts`, part P-counts: S11 to S13) ----
@@ -229,7 +229,7 @@ export type PoolOp =
   | { readonly op: "cairnfall"; readonly who: Who; readonly size: Size }
   // ---- edges (family `edges`, part P-edge: S15) ----
   /** S15: every edge laid this Work is worked for this Work (Keld's Mark). */
-  | { readonly op: "worked"; readonly at: "laid" }
+  | { readonly op: "worked"; readonly at: "laid" | "right" }
   /** S15: the card there gains `n` tiers for the rest of the fight, and an edge it lifts above the starter's tier is worked (Hone). */
   | { readonly op: "tierKeep"; readonly at: "next"; readonly n: number }
   /** S15: the card there, if an edge, fires once more for each of `count` laid this Work (Edge on Edge: worked edges). */
@@ -297,8 +297,11 @@ export type PoolOp =
   /** S45: every junk card in hand leaves the fight, and Wren draws that many next turn (Clear the Rubble). */
   | { readonly op: "exhaustJunk" }
   // ---- the noise (family `noise`, part P-noise: S36, S42, S43) ----
-  /** S36: the card there fires once more for each of `count` (Deep Echo: the dark's marks this fight). */
-  | { readonly op: "repeat"; readonly at: "next"; readonly count: Count }
+  /**
+   * S36: the card there fires once more for each of `count` (Deep Echo: the dark's marks this fight). With `climb`, each
+   * fire more needs one more of the count than the last: one fire at one, two at three, three at six (A3 r2 fixer, F4).
+   */
+  | { readonly op: "repeat"; readonly at: "next"; readonly count: Count; readonly climb?: true }
   /** S42: `n` rings, heard as a spike's are (Set a Prop, Staggered Stones, Double Shift, Keld's Mark, Feather and Plug, Cave-In). */
   | { readonly op: "noise"; readonly n: number }
   /** S43: the fight's noise falls by `n` (Hush). */
@@ -363,6 +366,11 @@ export type CourseCardData = {
   readonly feedsAs?: number;
   /** S14: a move that counts as one of this kind standing for the Work it is laid in (Set the Foot). Family `counts`. */
   readonly footing?: FeedKind;
+  /**
+   * Words only (A3 r2 fixer, the referee's F8): what a footing counts as under the keepsakes the run holds (Dovetail
+   * Gauge: two), set by words.ts `heldFace` for a card's face; the Work reads the keepsake at its point `footing`.
+   */
+  readonly footingAs?: number;
   /** S34: ops that fire once, as the thing is built, and not at later Works (Glowworm Jar's draw). Family of each op. */
   readonly onBuild?: readonly CourseOp[];
   /** S30: on the face it digs from a seam of any metal (Auger). Family `dig`. */
@@ -811,8 +819,13 @@ export type CourseTuning = {
   readonly temperPer: number;
   /** Temper rings in each Work it raises an edge, beside the ring as it is set (as decided); false: only as set (arm quiet). */
   readonly temperRings: boolean;
-  /** An edge is worked above the starter's tier ("worked", as decided) or at the place's own metal or better ("place", arm bar-by-place). */
-  readonly temperBar: "worked" | "place";
+  /**
+   * An edge is worked above the starter's tier ("worked"), at the place's own metal or better ("place", arm
+   * bar-by-place), or by a card alone ("card", A3 r2: bold R1, LN297, LN301, LN302): Hone's kept tier, Keld's Mark,
+   * Keld's Heirloom and Keld's Stamp work an edge, and no metal does, so the forge's raises of the starter's own edges
+   * feed no Temper.
+   */
+  readonly temperBar: "worked" | "place" | "card";
   /**
    * What Temper lifts in the Work it is set, k the worked edges to its right (LN92 (4); LN74: a first-Work kill is
    * allowed, stays rare, and no rule forbids it): "fewer" one step fewer, rise(k - 1) (as decided, between the two
@@ -832,6 +845,11 @@ export type CourseTuning = {
    * fight opens (a found card: not a starter kind), the first morning's included; 0 is off. The course's own draw.
    */
   readonly drawPerFound: number;
+  /**
+   * A3 r2 (bold R12; LN298, LN303): one block more on the course as a fight opens for every this many different found
+   * cards in the deck, counted as `drawPerFound` counts them; 0 is off, as built until LN303's measure sets it.
+   */
+  readonly widthPerFound: number;
 };
 
 export type NoiseTuning = {

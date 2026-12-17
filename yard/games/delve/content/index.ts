@@ -26,7 +26,7 @@ import { CASES } from "./fights.ts";
 import { ENEMIES } from "./foes.ts";
 import { KIT_FLAGS } from "./kit.ts";
 import { MAP } from "./map.ts";
-import { SEEDS } from "./seeds.ts";
+import { OPENING, OPENING_DRAW } from "./seeds.ts";
 import { STATUSES } from "./statuses.ts";
 import { KEEPSAKES } from "./keepsakes/index.ts";
 import { words } from "./words.ts";
@@ -118,6 +118,9 @@ const tuning: DelveTuning = {
   // lane's strong player does". Ore is the run's resource the course keeps, and a raise at the forge pays on every later
   // fight, so the players price it at three times the leaf's own price (core Mechanic.value's runWorth).
   runWorth: 3,
+  // A3 r2 (the critics B3 and R6; L122, ask A3-tick-credit): each Cracks tick is credited to the cards that put its stacks
+  // on, so the quarry's damage is its cards' own in every measure that reads damage by card.
+  tickCredit: "stacks",
   // 2026-12-12, B12 (the synthesis 3, the distinct-reward draw; LN77: "the game holds a means that lessens what a
   // larger deck costs"): one card more each turn for every four different found cards in the deck as the fight opens,
   // the first morning's included (course/index.ts `foundDraw`). The pack's own switch over the course's default of 0.
@@ -149,9 +152,9 @@ const content: Content = {
   // The run on its map (A1; mechanic synthesis 12.1; LN28, LN46): each act a layer dug down from the house, in place of
   // the lead board.
   map: MAP,
-  // LN122 (2026-12-12, the maintainer): "The run opens on the first morning as the chassis's own first choice:
-  // content.firstChoice at start names content/seeds.ts's three cards". Promise 31: a Drive Home, Raise the Fold or Temper.
-  firstChoice: { at: "start", cards: SEEDS.flatMap((s) => s.cards).map(kindId) },
+  // LN122 (2026-12-12, the maintainer): "The run opens on the first morning as the chassis's own first choice". A3 r2
+  // (LN362, LN334): three of the six roads' scalers, drawn by the run's key (content/seeds.ts `OPENING`; promise 31).
+  firstChoice: { at: "start", cards: OPENING.map(kindId), draw: OPENING_DRAW },
 };
 
 /**

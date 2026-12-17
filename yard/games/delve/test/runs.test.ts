@@ -189,11 +189,15 @@ describe("a Work's record", () => {
     expect(w.walls).toBe(2);
   });
 
-  it("worked edges: an edge laid above the starter's tier counts, one at it does not", () => {
+  // A3 r2 (bold R1): under the bar "card" a card works an edge and no metal does, so a Pick raised above the starter's
+  // tier is no worked edge, and Keld's Heirloom is one at any tier.
+  it("worked edges: Keld's Heirloom counts at any tier, a Pick raised above the starter's tier does not", () => {
     const s = cloneState(start);
     const picks = Object.values(s.run.deck).filter((c) => c.card === kindId("pick")).map((c) => c.uid as number);
     expect(picks).toHaveLength(count(STARTER, "pick"));
     (s.run.deck[picks[0]! as never] as { tier: number }).tier = 2;
+    expect(workOf(pack, s, `${picks[0]}@0,${picks[1]}@1`).worked).toBe(0);
+    (s.run.deck[picks[1]! as never] as { card: string }).card = kindId("heirloom");
     expect(workOf(pack, s, `${picks[0]}@0,${picks[1]}@1`).worked).toBe(1);
   });
 });

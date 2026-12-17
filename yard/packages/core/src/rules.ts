@@ -69,6 +69,12 @@ export type TextCtx = {
    */
   readonly combat: { readonly es: EncSim; readonly ctx: EffectCtx; readonly countsUnknown?: boolean; readonly landed?: readonly LandedHit[] } | null;
   /**
+   * The relics the run holds, where the text is read for a run outside a fight (its deck, an offer, the forge): a module
+   * that words a card by the relics held (Mechanic.cardText's `held`; delve's keepsakes that change a card) reads them.
+   * In a fight they are `combat.es.run.relics`.
+   */
+  readonly relics?: readonly string[];
+  /**
    * Who the text speaks about: card, relic and Habit text speaks to the player
    * ("deal 6 damage"), intent text describes the actor ("gains 10 Block").
    * Unset: an enemy or Scene source in combat means "it", anything else "you".

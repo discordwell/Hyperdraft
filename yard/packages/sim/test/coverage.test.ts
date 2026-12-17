@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 import type { CardId, CaseId, RelicId } from "@yard/core";
 import { createLog, legalActions, parseSpendPayload, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { censusT2, encounterState, manifestOf, neverFired, newCoverage, recordStart, recordStep, tableOf } from "../src/index.ts";
+import { encounterState, manifestOf, neverFired, newCoverage, recordStart, recordStep, tableOf } from "../src/index.ts";
+import { censusT2 } from "../src/census-bot.ts";
 
 const setup = (relics: string[]) => ({
   caseId: "ninth_street_shakedown" as CaseId,

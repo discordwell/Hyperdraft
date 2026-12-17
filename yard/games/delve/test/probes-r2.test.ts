@@ -81,7 +81,7 @@ describe("looker-first-timer F4 and F9: a spike's ring and a foe's rime say what
     const g = withTuning({});
     expect(course.cardText!(g, g.content.cards["delve_fold" as never]!, 1)).toMatch(/ Noise 1\. Width 1\.$/);
     expect(course.cardText!(g, g.content.cards["delve_temper" as never]!, 1)).toMatch(/ Noise 1 when laid and each Work it lifts\. Width 1\.$/);
-    expect(course.cardText!(g, g.content.cards["delve_lode" as never]!, 1)).toMatch(/ Its loose ore makes 1 noise\. Width 1\.$/);
+    expect(course.cardText!(g, g.content.cards["delve_lode" as never]!, 1)).toMatch(/ It shakes 1 ore loose each fire, which makes 1 noise\. /);
   });
   it("F9: rime says which blocks and for how long", () => {
     expect(course.enemyOp!.text("rime", 2)).toBe("freezes the 2 rightmost blocks of the course with nothing built on them for your next turn");

@@ -42,7 +42,9 @@ export const LAMPLIGHT_KINDS = {
   glowworm: { name: "Glowworm Jar", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "lamplight", beside: true, ops: [{ op: "light" }], onBuild: [{ op: "drawNext", n: 1 }] } },
   // A light that keeps its block, and blinds the front foe at every Work. Blinded counts the foe's turns, so a flat stack
   // fired at every Work keeps the front foe blinded while it stands (types.ts PoolOp: Undermined and Blinded may be flat).
-  moonstone: { name: "Moonstone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "lamplight", ops: [{ op: "light" }, { op: "status", who: "front", status: "blinded", stacks: s(0, 1) }] } },
+  // A3 r2 (bold R10; LN85, LN88, content.dud-census: -2.90 fights a run, a block held where a hit would stand): it
+  // counts as two lights, as Heaped Cairn counts as two Cairns, so it pays for its block in a deck of lights.
+  moonstone: { name: "Moonstone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "lamplight", feeds: "light", feedsAs: 2, ops: [{ op: "light" }, { op: "status", who: "front", status: "blinded", stacks: s(0, 1) }] } },
   // A light that keeps its block and lifts the card after it a tier at every Work.
   niche: { name: "Lamp Niche", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "lamplight", ops: [{ op: "light" }, { op: "tier", at: "next", n: 1 }] } },
   // Every light counts twice while it stands; it is not a light. A second Mirror Stone doubles again (R3: copies add;

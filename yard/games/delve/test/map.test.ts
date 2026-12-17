@@ -27,7 +27,7 @@ import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, MIDPOINT, fightId } from "../content/fights.ts";
 import { COLD_OPENS, MIDDLES } from "../content/map.ts";
-import { SEEDS } from "../content/seeds.ts";
+import { OPENING, OPENING_DRAW } from "../content/seeds.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { flat } from "./helpers/course-fixture.ts";
 import { intoFirstFight } from "./helpers/first-fight.ts";
@@ -222,13 +222,17 @@ describe("the run's price of ore (LN112)", () => {
 });
 
 describe("promise 31 and the first morning (LN122)", () => {
-  it("the run opens on the first morning's choice, before any fight: the three seeds in order, at the starter's tier", () => {
+  it("the run opens on the first morning's choice, before any fight: three of the six roads' scalers, in the list's order, at the starter's tier", () => {
     for (const difficulty of ["regular", "hard"] as const) {
       const s = newRun(game, { seed: seed(4), difficulty });
       if (s.screen.screen !== "reward") throw new Error(`${difficulty}: the run did not open on its first choice`);
       expect(s.screen.opening).toBe(true);
       const choice = s.screen.queue[0]!;
-      expect(choice).toEqual({ choice: "card", options: SEEDS.flatMap((x) => x.cards).map((k) => ({ card: kindId(k), tier: foundTier(game) })), opening: true });
+      const listed = OPENING.map(kindId);
+      const offered = choice.choice === "card" ? choice.options.map((o) => o.card) : [];
+      expect(offered).toEqual(listed.filter((c) => offered.includes(c)));
+      expect(choice).toEqual({ choice: "card", options: offered.map((card) => ({ card, tier: foundTier(game) })), opening: true });
+      expect(offered).toHaveLength(OPENING_DRAW);
     }
   });
 });

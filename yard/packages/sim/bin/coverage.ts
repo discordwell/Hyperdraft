@@ -24,10 +24,10 @@ import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_GAME, createLog, defaultTuning, gameArg, withNamedTuning, withoutGame } from "@yard/core";
 import type { Counters, Coverage, Policy, Task } from "../src/index.ts";
+import { censusT2 } from "../src/census-bot.ts";
 import {
   InvariantError,
   addCounters,
-  censusT2,
   chunk,
   defaultWorkers,
   encounterState,

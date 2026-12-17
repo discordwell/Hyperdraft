@@ -56,7 +56,7 @@ const FALLS = "It loses a point at the end of each of its turns, but not the fir
 
 const DELVE: readonly StatusDef[] = [
   // In a person's words (T5 r4 looker-rules R8, looker-screen S32): "adds 1 to each of its owner's hits a stack".
-  { id: RISE, behaviour: "hitBonus", ticks: "never", name: "Rise", note: "Rise: each point adds 1 to every hit this foe makes, for the rest of the fight" },
+  { id: RISE, behaviour: "hitBonus", ticks: "never", name: "Rise", note: "Rise: each point adds 1 to every hit its holder makes, for the rest of the fight" },
   { id: RAVENOUS, behaviour: "hitBonus", ticks: "never", name: "Ravenous", note: "Ravenous: each point adds 1 to every hit this foe makes while it stands unlit in the caves' dark" },
   // A3 r1 (synthesis 5; L122): core's damage over time with no drop (`ticks` never), so it carries a build.
   { id: CRACKS, behaviour: "overTime", ticks: "never", name: "Cracks", note: "Cracks: as its turn starts, this foe loses 1 health for each point, and Guard does not stop it. Cracks never wear off" },

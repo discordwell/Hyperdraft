@@ -206,7 +206,7 @@ describe("P-counts: the words, the measure's words and the lines", () => {
   it("each op says its count in its numbers at the card's tier", () => {
     expect(text({ kind: "move", ops: [{ op: "tierPer", at: "right", count: "cairn", per: 1 }] })).toBe("Every card to the right gains a tier for each Cairn standing on the course.");
     expect(text({ kind: "move", ops: [{ op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }] })).toBe(
-      "Every card to the right gains a tier with two lights set this fight, 3 with three, 6 with four, and so on.",
+      "Every card to the right gains a tier with two lights standing, 3 with three, 6 with four, and so on.",
     );
     expect(text({ kind: "move", ops: [{ op: "tierPer", at: "next", count: "cairn", per: 2, from: 3 }] })).toBe("The next card gains 2 tiers for each Cairn standing on the course after the first two.");
     expect(text({ kind: "move", ops: [{ op: "guardPer", count: "foes", size: size(1) }] })).toBe(`Guard ${M()} for each foe standing.`);

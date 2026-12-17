@@ -15,6 +15,7 @@ import { FED_WORDS, countWords } from "./ops/counts.ts";
 import { isPoolOp, poolWords } from "./ops/index.ts";
 import { driveTimes, foldSteps, goesBeside, temperTiers } from "./standing.ts";
 import { courseTuning } from "./tuning.ts";
+import { atPoint, keptData } from "./keepsakes.ts";
 import { digAt, sizeAt } from "./tiers.ts";
 
 /** A tier's name: wood to roots-metal, then "roots-metal +N" past it. */
@@ -92,7 +93,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
     // Guard): every hit names the foe it lands on.
     case "hit":
       // A3 r1 S38: what a hit deals past its foe's health goes on to the foe behind (Crowbar).
-      return `hit ${whoObject(op.who)} for ${n(op.size)}${op.overflow === true ? ". What it deals past that foe's health hits the next foe" : ""}`;
+      // A3 r2 (the true-text C8): it carries what is past health and Guard, foe after foe.
+      return `hit ${whoObject(op.who)} for ${n(op.size)}${op.overflow === true ? ". What it deals past that foe's health and Guard hits the next foe, and so on" : ""}`;
     case "hitStanding": {
       // T3 round 5 (promise 25; synthesis 2.4, section 3): its count is the Cairns standing as it fires. A3 r1 B2 and the
       // true-text judge's T5: its hits are separate, so it says one hit's size and how many it makes (1, 2, 4, 7, 11 for
@@ -106,7 +108,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
     case "hitPer": {
       // A3 r1 S15b: `per` may be a Size at the card's tier, and every count but a spike's own is said by ops/counts.ts.
       const per = typeof op.per === "number" ? op.per : n(op.per);
-      if (op.count !== "own") return `for each ${countWords(op.count)}, hit ${whoObject(op.who)} for ${per}`;
+      // A3 r2 (the true-text C3): one hit of the count times its size, said as one hit, since a rider reads each hit.
+      if (op.count !== "own") return `hit ${whoObject(op.who)} once, for ${per} for each ${countWords(op.count)}`;
       // A spike that grows (Light the Room, Struck Lode): its hit at each fire, as a person counts them (T7-spike-words:
       // "It hits harder every time it fires", not "its number", which no card shows as a thing).
       // A3 r1 (LN159: Struck Lode's words were 58, over the 40 a card holds): its first hit and what each fire adds.
@@ -180,7 +183,8 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // course.fold-strike's, and the walls it counts are named, so it is not one of them (T5 r10 F3).
       const hits = op.who === "front" ? "hit" : `hit ${who}`;
       // The counted word is "wall" (the true-text judge's T4): every card that feeds `wall`, the Fold not among them.
-      const counted = op.count === "wall" ? "other walls" : FED_WORDS[op.count][1];
+      // A3 r2 fixer (F8): under Mason's Plumb the count is from one, said in the singular.
+      const counted = op.count === "wall" ? (ws[0] === 1 ? "other wall" : "other walls") : ws[0] === 1 ? FED_WORDS[op.count][0] : FED_WORDS[op.count][1];
       // That it counts only while it stands, not flat, is rule course.fold-strike's and the keyword "flat"'s; looker-rules
       // R4: the count has no top, so the words go on past four.
       const out = [`walls ${hits} for what they gain, and gain ${step(ws[0]!)} more with ${numberWord(ws[0]!)} ${counted}, ${step(ws[1]!)} with ${numberWord(ws[1]!)}, ${step(ws[2]!)} with ${numberWord(ws[2]!)}, and more after`];
@@ -188,10 +192,12 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       if (t.toppleFold > 0) out.push(`While it stands, Topple hits for the walls' health ${timesWord(t.toppleFold)} more for each wall it throws down`);
       return out.join(". ");
     }
+    // A3 r2 (the true-text C5): loose ore rings once a fire while `lodeHeard` holds, and the card says so.
     case "loose":
-      return `it shakes ${op.n} ore loose each fire`;
+      return `it shakes ${op.n} ore loose each fire${t.lodeHeard ? `, which makes ${say.ring ?? 1} noise` : ""}`;
+    // A3 r2 (the true-text C3): each dig from the seam makes one hit of its ore times the number.
     case "oreHits":
-      return `ore dug from the seam also hits ${whoObject(op.who)} for ${op.per}`;
+      return `each dig from the seam hits ${whoObject(op.who)} once, for ${op.per} an ore`;
   }
 }
 
@@ -222,7 +228,8 @@ function standsText(data: CourseCardData, beside: boolean): string {
 function ringText(data: CourseCardData, t: CourseTuning, noise: NoiseWords): string | null {
   if (data.kind !== "spike" || data.spike === undefined) return null;
   const ring = noiseNumber(noise.ring);
-  if (data.spike.ring === "ore") return `Its loose ore makes ${ring} noise`;
+  // A3 r2 (the true-text C5): the `loose` op's words say the noise its ore makes, so the spike says it no more.
+  if (data.spike.ring === "ore") return t.lodeHeard ? null : `Its loose ore makes ${ring} noise`;
   // T5 r9 looker-first-timer F5 (b): "and at each Work it lifts a card" read as a second effect; it is when it rings.
   // A3 r1 (LN159): "noise" is a keyword whose tooltip says what noise does, so the face says how much and when.
   if (data.ops.some((o) => o.op === "edgeTier")) return t.temperRings ? `Noise ${ring} when laid and each Work it lifts` : `Noise ${ring} when laid`;
@@ -314,7 +321,12 @@ export function courseText(data: CourseCardData, tier: number, t: CourseTuning, 
   if (data.digs !== undefined && data.onFace !== undefined && data.onFace.length > 0) parts.push(`As it digs, ${data.onFace.map((o) => opText(o, tier, t, say)).join(", and ")}`);
   const ring = ringText(data, t, noise);
   if (ring !== null) parts.push(ring);
-  if (data.usedUp === true) parts.push("Once it fires, it is gone for the rest of the fight");
+  // A3 r2 (the true-text C11; B5.29-look-alike): what leaves opens the face, so a card used up never opens like one that
+  // stays (Cave-In beside Sledge).
+  if (data.usedUp === true) parts.unshift("Once it fires, it is gone for the rest of the fight");
+  // A3 r2 (the true-text C7): every edge says it is one, since Temper, Keld's Mark, Quarryman's Bar and the rest read the
+  // word, and no face said which cards are edges.
+  if (data.kind === "edge") parts.unshift("Edge");
   return `${parts.join(". ")}.`;
 }
 
@@ -329,7 +341,7 @@ function fieldText(data: CourseCardData, tier: number, t: CourseTuning, say: Say
   if (data.feeds !== undefined && data.feedsAs !== undefined && data.feedsAs !== 1) out.push(`It counts as ${numberWord(data.feedsAs)} ${FED_WORDS[data.feeds][1]}`);
   else if (data.feeds !== undefined && data.wall === undefined && name !== undefined && name !== FED_WORDS[data.feeds][0]) out.push(`It counts as a ${FED_WORDS[data.feeds][0]}`);
   // S14: a move that counts as one of its kind standing, for the Work it is laid in (to the cards on its right).
-  if (data.footing !== undefined) out.push(`For this Work it counts as a ${FED_WORDS[data.footing][0]} standing to the cards on its right`);
+  if (data.footing !== undefined) out.push(`For this Work it counts as ${(data.footingAs ?? 1) === 1 ? `a ${FED_WORDS[data.footing][0]}` : `${numberWord(data.footingAs!)} ${FED_WORDS[data.footing][1]}`} standing to the cards on its right`);
   // S34: ops that fire once, as the thing is built.
   if (data.onBuild !== undefined && data.onBuild.length > 0) out.push(`As you lay it, ${data.onBuild.map((o) => opText(o, tier, t, say)).join(", and ")}`);
   // An edge worked at any metal (Keld's Heirloom; the keyword "worked").
@@ -356,13 +368,28 @@ export function edgeNames(game: Game): string {
  * words, T5 r1 finding F9): every card opened "Width N." and read alike (ask T7-width-opening), and the face draws the
  * width first.
  */
-export function cardText(game: Game, card: CardDef, tier: number): string | null {
+export function cardText(game: Game, card: CardDef, tier: number, held: readonly string[] = []): string | null {
   // Hard's Rubble is junk: never laid, and on no screen did it say what it does (T5 r3, LN32 (3)).
   if (card.type === "junk") return junkText(game, card);
-  const data = cardData(game, card.id);
-  if (data === null) return null;
+  const printed = cardData(game, card.id);
+  if (printed === null) return null;
+  const data = heldFace(held, printed, card.id);
   const t = courseTuning(game);
   return `${courseText(data, tier, t, edgeNames(game), starterTier(game), noiseWords(game), card.name)}${unseenKind(game, data)} Width ${cardWidth(card, data, t)}.`;
+}
+
+/**
+ * A card's data as its face says it under the keepsakes the run holds (A3 r2 fixer, the referee's F8; L52): what the Work
+ * reads through them (keepsakes.ts `keptData`: Mason's Plumb's Fold from the first wall, Keld's Stamp's Picks worked and
+ * digging no more), and Dovetail Gauge's footing as two Cairns, which the Work reads at its point `footing`. Before it
+ * the face was the card as printed, and those three keepsakes made it false.
+ */
+export function heldFace(held: readonly string[], data: CourseCardData, card: string): CourseCardData {
+  if (held.length === 0) return data;
+  const kept = keptData(held, data, card);
+  if (kept.footing === undefined) return kept;
+  const as = atPoint("footing", { held, c: null, n: 1, data: kept });
+  return as === 1 ? kept : { ...kept, footingAs: as };
 }
 
 /**
@@ -383,7 +410,8 @@ function unseenKind(game: Game, data: CourseCardData): string {
  */
 function junkText(game: Game, card: Extract<CardDef, { type: "junk" }>): string {
   const hard = card.id === game.content.hardJunk ? "Hard adds it to your deck. " : "";
-  const leaves = card.leaves === "never" ? "nothing removes it" : card.leaves === "act" ? "it leaves your deck when the act's boss falls" : "it leaves your deck when the fight ends";
+  // A3 r2 (the true-text C9): Clear the Rubble takes it out of a fight, so "never" is said of the deck.
+  const leaves = card.leaves === "never" ? "nothing removes it from your deck" : card.leaves === "act" ? "it leaves your deck when the act's boss falls" : "it leaves your deck when the fight ends";
   return `${hard}It takes up a place in your hand, and ${leaves}.`;
 }
 

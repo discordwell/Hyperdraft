@@ -28,11 +28,12 @@ export function foldSteps(op: FoldOp, c: CourseState, data: (card: string) => Co
 
 /**
  * Whether a laid card is a worked edge (Temper's count, round 5): an edge whose instance tier is above the starter's,
- * or under `temperBar` "place" at the place's own metal or better (`seamMetal`, the fight's seam). Its instance tier,
+ * or under `temperBar` "place" at the place's own metal or better (`seamMetal`, the fight's seam); under "card" no tier
+ * works an edge (ops/edges.ts `workedNow`: only a card does). Its instance tier,
  * not the tier it fires at: a tier gained in the Work does not work an edge.
  */
 export function isWorked(card: { readonly kind: CourseCardData["kind"]; readonly tier: Tier }, t: CourseTuning, starterTier: Tier, seamMetal: Tier): boolean {
-  if (card.kind !== "edge") return false;
+  if (card.kind !== "edge" || t.temperBar === "card") return false;
   return t.temperBar === "place" ? card.tier >= seamMetal : card.tier > starterTier;
 }
 

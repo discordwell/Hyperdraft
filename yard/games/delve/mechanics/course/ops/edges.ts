@@ -58,7 +58,8 @@ function keepsToCome(x: WorkCtx, l: LaidCard): number {
  */
 export function workedCard(cd: CourseCardData, tier: Tier, t: CourseTuning, starterTier: Tier, seamMetal: Tier, kept = 0): boolean {
   if (cd.kind !== "edge") return false;
-  return cd.worked === true || isWorked({ kind: cd.kind, tier: tier + kept }, t, starterTier, seamMetal);
+  // Under "card" a tier kept for the fight (Hone) works the edge whatever its metal (A3 r2, bold R1).
+  return cd.worked === true || (t.temperBar === "card" && kept > 0) || isWorked({ kind: cd.kind, tier: tier + kept }, t, starterTier, seamMetal);
 }
 
 /**
@@ -70,9 +71,12 @@ export function workedCard(cd: CourseCardData, tier: Tier, t: CourseTuning, star
 export function workedNow(x: WorkCtx, l: LaidCard): boolean {
   if (l.data.kind !== "edge") return false;
   if (l.data.worked === true) return true;
-  if (x.w.markWorked || x.row.some((m) => m.data.ops.some((op) => op.op === "worked"))) return true;
+  if (x.w.markWorked || x.row.some((m) => m.data.ops.some((op) => op.op === "worked" && op.at === "laid"))) return true;
+  // A3 r2 (bold R2): an Anvil standing on the course to its left works it.
+  if (x.c.built.some((b) => b.at >= 0 && !b.flat && b.at + b.width <= l.at && x.r.data(b.card).ops.some((op) => op.op === "worked" && op.at === "right"))) return true;
   const kept = (x.c.kept?.[String(l.uid)] ?? 0) + keepsToCome(x, l);
-  return kept > 0 && isWorked({ kind: l.data.kind, tier: l.tier + kept }, x.r.t, x.r.starterTier, x.c.seam.metal);
+  // Under `temperBar` "card" (A3 r2, bold R1) a kept tier works the edge whatever its metal: the card did it.
+  return kept > 0 && (x.r.t.temperBar === "card" || isWorked({ kind: l.data.kind, tier: l.tier + kept }, x.r.t, x.r.starterTier, x.c.seam.metal));
 }
 
 /** Whether a laid card is a worked edge in this Work, by every way there is (Temper's, Edge on Edge's and Draw the Edge's count). */
@@ -89,7 +93,7 @@ export function keptTiers(x: WorkCtx, s: Slot): number {
 }
 
 /** The bar an edge's tier clears to be worked, as a card says it (standing.ts `isWorked` under `temperBar`). */
-const barWords = (t: CourseTuning, starter: Tier): string => (t.temperBar === "place" ? "to the seam's metal or harder" : `past ${TIER_NAMES[starter] ?? "the starter's metal"}`);
+const barWords = (t: CourseTuning, starter: Tier): string => (t.temperBar === "place" ? "to the seam's metal or harder" : t.temperBar === "card" ? "" : `past ${TIER_NAMES[starter] ?? "the starter's metal"}`);
 
 /** The worked edges as the measure reads them (scales.ts `SCALES.worked`; test/pool/edge.test.ts holds the two equal). */
 const WORKED_SCALE: ScaleWord = "course:worked edges laid this Work";
@@ -98,7 +102,8 @@ const WORKED_SCALE: ScaleWord = "course:worked edges laid this Work";
 const scaleOf = (count: Count): readonly ScaleWord[] => (count === "worked" ? [WORKED_SCALE] : []);
 
 /** The words of the count an op reads after "for each": the worked edges as this family says them, the rest as counts.ts says them. */
-const perWords = (count: Parameters<typeof countWords>[0]): string => (count === "worked" ? "worked edge you lay this Work, this one too" : countWords(count));
+// A3 r2 (the true-text C12): "this one too" read as Edge on Edge itself, which is no edge.
+const perWords = (count: Parameters<typeof countWords>[0]): string => (count === "worked" ? "worked edge you lay this Work, itself included" : countWords(count));
 
 const SMALL = ["no", "one", "two", "three", "four", "five", "six"] as const;
 
@@ -119,8 +124,10 @@ export function edgeFieldWords(d: CourseCardData): string[] {
  * one sentence, from the tuning's bar and the starter's tier.
  */
 export function workedRuleWords(t: CourseTuning, starter: Tier): string {
+  const { heirloom, mark, hone, anvil } = EDGE_KINDS;
+  // Under "card" no metal works an edge: only the cards do (A3 r2, bold R1 and R2; LN297).
+  if (t.temperBar === "card") return `A worked edge is ${heirloom.name}, every edge laid in a Work with ${mark.name}, every edge laid to the right of an ${anvil.name}, or an edge ${hone.name} has lifted for the fight; no metal works an edge`;
   const metal = t.temperBar === "place" ? "as hard as the seam here or harder" : `${TIER_NAMES[starter + 1] ?? "harder than the starter's"} or better`;
-  const { heirloom, mark, hone } = EDGE_KINDS;
   return `A worked edge is an edge ${metal}, ${heirloom.name} at any metal, every edge laid in a Work with ${mark.name}, or an edge ${hone.name} has lifted ${barWords(t, starter)} for the fight`;
 }
 
@@ -128,11 +135,13 @@ export const EDGE_OPS: Family<"worked" | "tierKeep" | "timesPer" | "twiceIf"> = 
   // Keld's Mark (S15): every edge laid in its Work is worked, whatever its metal, to its left as well as its right.
   worked: {
     part: "P-edge",
-    fields: { at: is.word("laid") },
-    fire: (_op, x) => {
-      x.w.markWorked = true;
+    // A3 r2 (bold R2): "right", a thing that stands (the Anvil): every edge laid to its right is worked, at every
+    // Work it stands (`workedNow` reads it); "laid", Keld's Mark: every edge laid in its Work.
+    fields: { at: is.oneOf(["laid", "right"]) },
+    fire: (op, x) => {
+      if (op.at === "laid") x.w.markWorked = true;
     },
-    words: () => "every edge you lay this Work is worked, whatever its metal",
+    words: (op) => (op.at === "right" ? "every edge you lay to its right is worked, whatever its metal" : "every edge you lay this Work is worked, whatever its metal"),
     worth: () => 0,
     scales: () => [],
   },
@@ -153,7 +162,7 @@ export const EDGE_OPS: Family<"worked" | "tierKeep" | "timesPer" | "twiceIf"> = 
         x.port.emit("kept", op.n, { card: s.uid, block: b });
       }
     },
-    words: (op, s) => `the next card fires ${op.n === 1 ? "a tier" : `${op.n} tiers`} higher for the rest of the fight. An edge it lifts ${barWords(s.t, s.starter)} is worked`,
+    words: (op, s) => `the next card fires ${op.n === 1 ? "a tier" : `${op.n} tiers`} higher for the rest of the fight. An edge it lifts ${s.t.temperBar === "card" ? "" : `${barWords(s.t, s.starter)} `}is worked`,
     // As `tier` is priced at the leaf (value.ts `opYield`): its tiers on the block it reaches, at one Work.
     worth: (op, _n, thing, r) => FOE_HP * op.n * r.b.step * nextAtLeaf(thing.at, thing.width, r.c.len),
     scales: () => [],

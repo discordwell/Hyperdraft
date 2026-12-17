@@ -16,12 +16,26 @@ import type { About } from "../../types.ts";
 import { COURSE } from "../../types.ts";
 import { arrivedOf, marksOf } from "../../noise/index.ts";
 import { NOISE_TUNING, noiseNumber } from "../../noise/tuning.ts";
-import { countWords } from "./counts.ts";
+import { countWords, rise } from "./counts.ts";
 import { SCALES } from "../scales.ts";
 import { is } from "./family.ts";
 import type { Family, PortSlice } from "./family.ts";
 
 const aboutAt = (card: number, b: number): About => (b < 0 ? { card } : { card, block: b });
+
+/**
+ * The fires a climbing repeat gives for `n` of its count: the most k whose `rise` (1, 3, 6, 10) is at most n (A3 r2
+ * fixer, the referee's F4). Deep Echo read the marks its own repeats raised: laid before Read the Grain, Dowsing and a
+ * Pick, it lifted them a tier for each mark, the Pick dug ore by that tier, the ore's noise made the marks, and the marks
+ * doubled every Work (1, 2, 4, 9, 18, 36, 73) until a step took 15 s and the engine's stack overflowed. Each fire more
+ * needing one more mark than the last, what repeats costs more each time it repeats (B5.29-fights-end), and the marks
+ * grow as the square of the Works, never doubling.
+ */
+export function climbed(n: number): number {
+  let k = 0;
+  while (rise(k + 1) <= n) k++;
+  return k;
+}
 
 /**
  * The noise `n` rings make, as the card says it. A card's words are given no game (words.ts `Say`), so a ring is said at
@@ -33,14 +47,18 @@ const ringsSaid = (n: number): string => noiseNumber((n * NOISE_TUNING.ring) / N
 export const NOISE_OPS: Family<"repeat" | "noise" | "hush"> = {
   repeat: {
     part: "P-noise",
-    fields: { at: is.word("next"), count: is.counted },
+    fields: { at: is.word("next"), count: is.counted, climb: is.opt((v) => v === true) },
     // The extra fires are the Work's (`WorkScratch.extra`), as a Swing Through's are, so they stack with one.
     fire: (op, x) => {
-      const k = x.count(op.count, { built: x.self, end: x.end });
+      const n = x.count(op.count, { built: x.self, end: x.end });
+      const k = op.climb === true ? climbed(n) : n;
       if (k <= 0) return;
       for (const b of x.reach(op.at, x.end)) x.w.extra[b]! += k;
     },
-    words: (op) => `the next card fires once more for each ${countWords(op.count)}`,
+    words: (op) =>
+      op.climb === true
+        ? `the next card fires once more with one ${countWords(op.count)}, twice more with ${rise(2)}, ${3} times more with ${rise(3)}, and more after`
+        : `the next card fires once more for each ${countWords(op.count)}`,
     // No card that stands holds it: a move's worth is what its Work did, which the leaf already reads.
     worth: () => 0,
     // `own` is a spike's own number, which no move holds: a repeat of it grows with the turns, as the spike does.

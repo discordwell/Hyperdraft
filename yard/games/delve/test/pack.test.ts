@@ -16,7 +16,7 @@ import { FIGHTS, fightId } from "../content/fights.ts";
 import type { FoeKey } from "../content/foes.ts";
 import { FOE_KEYS, foeId } from "../content/foes.ts";
 import { KIT, PIECES } from "../content/kit.ts";
-import { SEEDS } from "../content/seeds.ts";
+import { OPENING, OPENING_DRAW, SEEDS } from "../content/seeds.ts";
 import { isNight } from "../mechanics/course/data.ts";
 import { forgeMenu } from "../mechanics/course/forge.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
@@ -363,16 +363,24 @@ describe("the roads' seeds and the growing spikes' offer (T4 round 4; T3 rounds 
     expect(foundTier(game)).toBe(game.content.tuning.starterTier);
   });
 
-  // LN122 (2026-12-12, the maintainer): "The run opens on the first morning as the chassis's own first choice:
-  // content.firstChoice at start names content/seeds.ts's three cards".
-  it("promise 31: the run opens on the first morning: Keld offers the three seeds, Wren takes one, and its card is in the deck at the first fight", () => {
-    for (const sd of SEEDS)
+  // LN122 (2026-12-12, the maintainer): "The run opens on the first morning as the chassis's own first choice". A3 r2
+  // (LN334, LN362): Keld lays out three of the six roads' scalers, drawn by the run's key.
+  it("promise 31: the run opens on the first morning: Keld offers three of the six roads' scalers, drawn by the run, Wren takes one, and its card is in the deck at the first fight", () => {
+    const shown = new Map<string, number>(OPENING.map((k) => [kindId(k), 0]));
+    const RUNS = 60;
+    for (let n = 0; n < RUNS; n++)
       for (const difficulty of ["regular", "hard"] as const) {
-        const s = newRun(game, { seed: seed(31), difficulty });
+        const s = newRun(game, { seed: seed(31 + n), difficulty });
         if (s.screen.screen !== "reward" || s.screen.opening !== true) throw new Error("the run did not open on the first morning");
         const head = s.screen.queue[0]!;
-        expect(head.choice === "card" ? head.options.map((o) => o.card) : []).toEqual(SEEDS.flatMap((x) => x.cards).map(kindId));
-        const card = kindId(sd.cards[0]!);
+        const offered = head.choice === "card" ? head.options.map((o) => o.card) : [];
+        // Three different cards of the list, in the list's order.
+        expect(offered).toHaveLength(OPENING_DRAW);
+        expect(new Set(offered).size).toBe(OPENING_DRAW);
+        expect(offered).toEqual(OPENING.map(kindId).filter((c) => offered.includes(c)));
+        if (difficulty === "hard") for (const c of offered) shown.set(c, (shown.get(c) ?? 0) + 1);
+        if (n >= 3) continue;
+        const card = offered[n % OPENING_DRAW]!;
         const l = legalAction(game, s, `takeCard:${card}`);
         if (l === null) throw new Error(`${card} cannot be taken`);
         const r = step(game, s, l.action);
@@ -381,8 +389,10 @@ describe("the roads' seeds and the growing spikes' offer (T4 round 4; T3 rounds 
         const enc = r.state.screen.enc;
         const pile = [...enc.piles.hand.map((h) => h.uid), ...enc.piles.window, ...enc.piles.unseen, ...enc.piles.discard];
         const held = pile.filter((uid) => r.state.run.deck[uid]!.card === card).map((uid) => r.state.run.deck[uid]!.tier);
-        expect([sd.road, difficulty, held]).toEqual([sd.road, difficulty, [foundTier(game)]]);
+        expect([card, difficulty, held]).toEqual([card, difficulty, [foundTier(game)]]);
       }
+    // Every scaler opens some runs, and none opens every run (LN334: no card a player counts on).
+    for (const [c, k] of shown) expect([c, k > 0, k < RUNS]).toEqual([c, true, true]);
   });
 
   it(`promise 33: over ${OFFER_ROLLS} reward rolls on each difficulty, Light the Room and Struck Lode are each offered (LN92 (1), LN78, LN80)`, () => {

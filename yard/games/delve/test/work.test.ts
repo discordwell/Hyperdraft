@@ -846,7 +846,8 @@ describe("the Work's rules beside the promises", () => {
   });
 
   it("spikeWidth 2: a spike keeps two blocks, and its right is the blocks after them", () => {
-    const t = { ...COURSE_TUNING, spikeWidth: 2 };
+    // A3 r2: the bluesilver Pick below is worked by its metal (the bar "worked"; the shipped bar is "card").
+    const t = { ...COURSE_TUNING, spikeWidth: 2, temperBar: "worked" as const, temperPer: 1 };
     // The Fold keeps blocks 1 and 2; a wall laid on block 3 is to its right and strikes as it stands.
     const r = rulesOf("salt", t);
     const c = plain("salt");

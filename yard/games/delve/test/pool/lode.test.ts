@@ -291,7 +291,7 @@ describe("P-lode: the words and the leaf of the dig's ops, and the lode's term (
   it("each op says what it does at its tier, Dowsing its ore by D", () => {
     expect(words({ op: "faceAt", at: "next" })).toBe("if the next card digs, it digs as if it were on the seam's face, even a covered one. That ore counts as ore beyond the seam's own");
     expect(words({ op: "digAll" })).toBe("dig all the ore left in the seam, whatever its metal. It counts as ore beyond the seam's own");
-    expect([words({ op: "seamAdd", d: 1 }, 1), words({ op: "seamAdd", d: 1 }, 4)].map((w) => w.split(".")[0])).toEqual(["the seam gains 2 ore", "the seam gains 7 ore"]);
+    expect([words({ op: "seamAdd", d: 1 }, 1), words({ op: "seamAdd", d: 1 }, 4)].map((w) => w.split(";")[0])).toEqual(["the seam gains 2 ore", "the seam gains 7 ore"]);
     expect(words({ op: "oreExtra", n: 1 })).toContain("puts one more in your pack");
     expect(words({ op: "oreTwice" })).toContain("counts once more, as ore beyond the seam's own");
   });

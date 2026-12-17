@@ -117,14 +117,19 @@ describe("P-noise: the ops fire on the pack's fight through the real port", () =
     expect(noiseIn(r.state).heard).toBe(0);
   });
 
-  it("Deep Echo: the next card fires once more for each time the dark has heard you, read through the port", () => {
+  // A3 r2 fixer (the referee's F4): each fire more needs one more mark than the last (ops/noise.ts `climbed`): two marks
+  // give one fire more, three give two.
+  it("Deep Echo: the next card fires once more with one time the dark has heard you, twice more with three, read through the port", () => {
     const { s, uid } = packFight(["delve_echo", "delve_echo", "delve_echo", "delve_pick", "delve_pick", "delve_pick", "delve_pick", "delve_brace"], ["delve_echo", "delve_pick"]);
-    const heard = cloneState(s);
-    noiseIn(heard).marks = 2;
-    noiseIn(heard).heard = 2 * NOISE_TUNING.mark * NOISE_TUNING.unit;
     const pick = uid("delve_pick");
-    const r = packWork(heard, `${uid("delve_echo")}@0,${pick}@1`);
-    expect(flatOf(r.events).filter((e) => e.e === "mech" && e.ev === "fired" && e.about?.card === pick).length).toBe(3);
+    const fires = (marks: number): number => {
+      const heard = cloneState(s);
+      noiseIn(heard).marks = marks;
+      noiseIn(heard).heard = marks * NOISE_TUNING.mark * NOISE_TUNING.unit;
+      const r = packWork(heard, `${uid("delve_echo")}@0,${pick}@1`);
+      return flatOf(r.events).filter((e) => e.e === "mech" && e.ev === "fired" && e.about?.card === pick).length;
+    };
+    expect([fires(1), fires(2), fires(3)]).toEqual([2, 2, 3]);
   });
 });
 

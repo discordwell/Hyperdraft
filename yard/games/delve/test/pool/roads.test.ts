@@ -6,7 +6,8 @@
 // of these rules are held by client/test/words.test.tsx.
 
 import { describe, expect, it } from "vitest";
-import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
+// A3 r2: the Work here runs on the unit fixture's tuning (an edge worked by its metal, Temper's step 1).
+import { COURSE_TUNING } from "../helpers/fake-port.ts";
 import { KINDS, kindId } from "../../mechanics/course/kinds.ts";
 import { coursePort } from "../../mechanics/course/port.ts";
 import type { FellRead } from "../../mechanics/course/work.ts";
@@ -186,7 +187,7 @@ describe("P-roads: the words and the lines of the roads' rules", () => {
     expect(courseText(hurdle, STONE, t)).toBe("Wall 7, +5 each fire. A foe that hits it gains 1 Blinded. At 0 health it breaks.");
     const rampart = { kind: "stands" as const, feeds: "wall" as const, ops: [], wall: { health: size(3), mend: size(1), guards: true as const, fall: "flat" as const } };
     expect(courseText(rampart, STONE, t)).toBe("Wall 15, +5 each fire. You gain Guard equal to each gain. At 0 health it lies flat.");
-    expect(courseText(crowbar.data, STONE, t)).toBe("Hit the front foe for 15. What it deals past that foe's health hits the next foe.");
+    expect(courseText(crowbar.data, STONE, t)).toBe("Edge. Hit the front foe for 15. What it deals past that foe's health and Guard hits the next foe, and so on.");
   });
 
 });

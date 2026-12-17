@@ -5,7 +5,10 @@
 // Temper's rule (B1, LN167 R1) is P-roads's; its data here.
 
 import { describe, expect, it } from "vitest";
-import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
+// A3 r2: the Work's unit tests run on the unit fixture's tuning (an edge worked by its metal, Temper's step 1); the
+// shipped bar "card" and step 2 are read as SHIPPED where a test says so.
+import { COURSE_TUNING as SHIPPED } from "../../mechanics/course/tuning.ts";
+import { COURSE_TUNING } from "../helpers/fake-port.ts";
 import { KINDS } from "../../mechanics/course/kinds.ts";
 import { EDGE_OPS, edgeFieldWords, workedCard, workedRuleWords } from "../../mechanics/course/ops/edges.ts";
 import { SCALES } from "../../mechanics/course/scales.ts";
@@ -112,20 +115,24 @@ describe("P-edge: what makes an edge worked, in every way there is", () => {
     expect(firedAt(f.calls, 2)).toHaveLength(1);
   });
 
-  it("outside a Work (the first hand, the leaf): Keld's Heirloom is worked at stone, a Pick by its metal or a kept tier, a move never", () => {
-    const at = (key: keyof typeof KINDS, tier: number, kept = 0) => workedCard(KINDS[key].course, tier, COURSE_TUNING, STONE, 2, kept);
+  it("outside a Work (the first hand, the leaf): Keld's Heirloom is worked at stone, a Pick by its metal (the bar worked) or a kept tier, a move never", () => {
+    const metal: CourseTuning = { ...COURSE_TUNING, temperBar: "worked" };
+    const at = (key: keyof typeof KINDS, tier: number, kept = 0, t: CourseTuning = metal) => workedCard(KINDS[key].course, tier, t, STONE, 2, kept);
     expect([at("heirloom", STONE), at("pick", STONE), at("pick", STONE + 1), at("pick", STONE, 1), at("hone", STONE + 3)]).toEqual([true, false, true, true, false]);
+    // A3 r2 (bold R1): the shipped bar "card": no metal works a Pick, a kept tier still does.
+    expect([at("heirloom", STONE, 0, SHIPPED), at("pick", STONE + 1, 0, SHIPPED), at("pick", STONE, 1, SHIPPED)]).toEqual([true, false, true]);
   });
 });
 
 describe("P-edge: the smith's words, lines and counts", () => {
-  const say = (data: Parameters<typeof courseText>[0]) => courseText(data, STONE, COURSE_TUNING);
+  const say = (data: Parameters<typeof courseText>[0]) => courseText(data, STONE, SHIPPED);
 
   it("each smith op says what it does: Hone for the fight and worked, Keld's Mark worked, Draw the Edge and Edge on Edge by the worked edge", () => {
-    expect(say(KINDS.hone.course)).toBe("The next card fires a tier higher for the rest of the fight. An edge it lifts past stone is worked.");
+    // A3 r2 (bold R1): under the shipped bar "card" any edge Hone lifts is worked, whatever its metal.
+    expect(say(KINDS.hone.course)).toBe("The next card fires a tier higher for the rest of the fight. An edge it lifts is worked.");
     expect(say({ kind: "move", ops: [{ op: "worked", at: "laid" }] })).toBe("Every edge you lay this Work is worked, whatever its metal.");
     expect(say(KINDS.drawedge.course)).toBe("The next card gains a tier. If the next card is a worked edge, it fires twice.");
-    expect(say(KINDS.edgeonedge.course)).toBe("The next card, if it is an edge, fires once more for each worked edge you lay this Work, this one too.");
+    expect(say(KINDS.edgeonedge.course)).toBe("The next card, if it is an edge, fires once more for each worked edge you lay this Work, itself included.");
   });
 
   it("Edge on Edge grows with the count Temper reads, in the measure's own word (scales.ts SCALES.worked)", () => {
@@ -138,7 +145,11 @@ describe("P-edge: the smith's words, lines and counts", () => {
   });
 
   it("the rule's sentence of a worked edge names every way there is, by the pack's names", () => {
-    expect(workedRuleWords(COURSE_TUNING, STONE)).toBe(
+    // A3 r2 (bold R1, R2): the shipped bar "card", with the Anvil; and the bar "worked", by metal.
+    expect(workedRuleWords(SHIPPED, STONE)).toBe(
+      "A worked edge is Keld's Heirloom, every edge laid in a Work with Keld's Mark, every edge laid to the right of an Anvil, or an edge Hone has lifted for the fight; no metal works an edge",
+    );
+    expect(workedRuleWords({ ...SHIPPED, temperBar: "worked" }, STONE)).toBe(
       "A worked edge is an edge bluesilver or better, Keld's Heirloom at any metal, every edge laid in a Work with Keld's Mark, or an edge Hone has lifted past stone for the fight",
     );
   });
