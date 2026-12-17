@@ -237,12 +237,12 @@ class PokemonTurnManager(TurnManager):
         library = self.state.zones.get(library_key)
 
         if not library or not library.objects:
-            # Deck-out: player loses
+            # Deck-out: the player loses, and the event log says why.
             player.has_lost = True
-            events.append(Event(
+            events.extend(self._emit([Event(
                 type=EventType.PLAYER_LOSES,
                 payload={'player': active_pid, 'reason': 'deck_out'},
-            ))
+            )]))
             return events
 
         # Draw 1 card
@@ -574,8 +574,11 @@ class PokemonTurnManager(TurnManager):
             self.state.interceptors[interceptor.id] = interceptor
             stadium.interceptor_ids.append(interceptor.id)
 
-    def _retreat(self, player_id: str, bench_pokemon_id: str) -> list[Event]:
-        """Retreat active Pokemon and replace with bench Pokemon."""
+    def _retreat(self, player_id: str, bench_pokemon_id: str,
+                 discard_energy_ids: Optional[list[str]] = None) -> list[Event]:
+        """Retreat active Pokemon and replace with bench Pokemon. The cost is
+        paid with ``discard_energy_ids`` where the move names them, else with
+        ``select_energy_for_cost``'s pick."""
         player = self.state.players.get(player_id)
         if not player or player.retreated_this_turn:
             return []
@@ -617,7 +620,8 @@ class PokemonTurnManager(TurnManager):
             cost = [{'type': 'C', 'count': retreat_cost}]
             if not energy_system.can_pay_cost(active_id, cost):
                 return []
-            to_discard = energy_system.select_energy_for_cost(active_id, cost)
+            to_discard = (list(discard_energy_ids) if discard_energy_ids
+                          else energy_system.select_energy_for_cost(active_id, cost))
             if not to_discard:
                 return []
             events.extend(self._emit(energy_system.discard_energy(active_id, to_discard)))

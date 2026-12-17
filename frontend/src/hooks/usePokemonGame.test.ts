@@ -4,7 +4,7 @@
  */
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CardData, GameState } from '../types';
+import type { GameState } from '../types';
 
 vi.mock('./useSocket', () => ({
   useSocket: () => ({ isConnected: true }),
@@ -60,7 +60,6 @@ describe('usePokemonGame', () => {
     const { result } = renderHook(() => usePokemonGame());
 
     expect(result.current.gameState).toBeNull();
-    expect(result.current.gameLog).toEqual([]);
     expect(result.current.isMyTurn).toBe(false);
     await waitFor(() => expect(useGameStore.getState().gameState).toBeNull());
   });
@@ -85,17 +84,25 @@ describe('usePokemonGame', () => {
     expect(result.current.isMyTurn).toBe(true);
   });
 
-  it('lets the viewer play a Pokémon Tool on their turn', () => {
+  it('sends an offered request as it is and resolves to the engine\'s answer', async () => {
     const live = { ...finishedState('m-1'), is_game_over: false, winner: null };
     useGameStore.setState({ matchId: 'm-1', playerId: 'p-old', gameState: live });
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({
+      success: false, message: 'Choose the Energy to discard.', new_state: null, events: [],
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetchMock);
     const { result } = renderHook(() => usePokemonGame());
-    const belt = {
-      id: 'h-belt', name: 'Choice Belt', mana_cost: null, types: ['TRAINER', 'POKEMON_TOOL'], subtypes: [],
-      power: null, toughness: null, text: '', tapped: false, counters: {}, damage: 0,
-      controller: 'p-old', owner: 'p-old',
-    } as CardData;
 
-    expect(result.current.isMyTurn).toBe(true);
-    expect(result.current.canPlayCard(belt)).toBe(true);
+    let answer: unknown;
+    await act(async () => {
+      answer = await result.current.send({
+        action_type: 'PKM_RETREAT', card_id: null, source_id: null, targets: [['b-1'], ['e-water']],
+      });
+    });
+
+    expect(answer).toEqual({ ok: false, reason: 'Choose the Energy to discard.' });
+    const body = JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(body).toMatchObject({ action_type: 'PKM_RETREAT', player_id: 'p-old', targets: [['b-1'], ['e-water']] });
+    vi.unstubAllGlobals();
   });
 });

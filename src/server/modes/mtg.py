@@ -54,7 +54,7 @@ class MTGModeAdapter(ModeAdapter):
     # --- Game log -----------------------------------------------------------
     def log_line(self, session: "GameSession", event: Any) -> Optional["GameLogEntry"]:
         """One line for each spell cast, land played, attack, block, damage,
-        creature death and life change, for both seats. A prevented event did
+        creature death, life change and loss (its cause named), for both seats. A prevented event did
         not happen and gets none; mana abilities, cost taps and counters get
         none. The number of a line is in its text, never in ``amount``.
 
@@ -145,6 +145,20 @@ class MTGModeAdapter(ModeAdapter):
             text = _fitted(f"{_seat(session, player)} {verb} {abs(amount)} life.", f"Life {verb}: {abs(amount)}.")
             return log_entry(session, text, kind, player, icon=icon,
                              card_ids=[source.id if source else None])
+
+        if event.type == EventType.PLAYER_LOSES:
+            player = payload.get("player")
+            if player not in state.players:
+                return None
+            name = _seat(session, player)
+            reason = payload.get("reason")
+            if reason == "empty library":
+                text = f"{name} lost: no cards to draw."
+            elif reason == "life":
+                text = f"{name} lost at {state.players[player].life} life."
+            else:
+                text = f"{name} lost."
+            return log_entry(session, _fitted(text, f"{name} lost."), kind, player, icon="death")
 
         return None
 

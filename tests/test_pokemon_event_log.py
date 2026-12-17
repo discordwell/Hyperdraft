@@ -43,17 +43,6 @@ from src.engine.types import EventType, ZoneType
 MAX_TURNS = 120
 
 
-def _left_out(event) -> bool:
-    """The events the contract leaves out of the log: a deck-out's PLAYER_LOSES
-    (the pipeline has a handler for it and the end screen names the cause), and
-    the checkup's Burn flip and status removals (``pokemon_status.py``)."""
-    if event.type == EventType.PLAYER_LOSES:
-        return event.payload.get("reason") == "deck_out"
-    if event.type == EventType.PKM_COIN_FLIP:
-        return event.payload.get("reason") == "burn_cure"
-    return event.type == EventType.PKM_REMOVE_STATUS
-
-
 def _bot_game(seed: int, difficulty: str) -> Game:
     """Fire against Water, a bot on both seats, as ``play_transcript`` builds it."""
     game = Game(mode="pokemon")
@@ -90,7 +79,7 @@ def test_every_event_a_bot_game_returns_is_logged_once(difficulty):
             if logged[id(event)] > 1:
                 doubled[event.type.name] += 1
         for event in returned:
-            if id(event) not in logged and not _left_out(event):
+            if id(event) not in logged:
                 missing[event.type.name] += 1
     assert not missing, f"returned but never logged: {dict(missing.most_common())}"
     assert not doubled, f"logged more than once: {dict(doubled.most_common())}"
