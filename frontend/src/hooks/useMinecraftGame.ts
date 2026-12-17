@@ -6,26 +6,54 @@ import { useRefusal } from '../components/draft/RefusalNote';
 import type { ActionType, CardData, GameState, PlayerData } from '../types';
 
 /**
- * The numbers the server sends in `mode_state` (`src/server/modes/mc.py`
+ * The fields of a Minecraft move request (`PlayerActionRequest`, the player id
+ * aside), as an offer's `request` holds them.
+ */
+export interface MinecraftRequest {
+  action_type: ActionType;
+  card_id?: string;
+  cell?: { x: number; y: number };
+  targets?: string[][];
+  source_id?: string;
+  biome_index?: number;
+  action_kind?: string;
+  target_column?: number;
+  attackers?: MinecraftAttack[];
+  blockers?: { attacker_id: string; blocker_id: string }[];
+}
+
+/**
+ * One move the server offers the seat that decides now
+ * (`src/engine/minecraft_legal_actions.py`): a play, a Worker's or the
+ * avatar's mine, an explore, an avatar attack on a column, one mob's attack
+ * on a column, one block pair, or end. `disabled_reason` is null for a move
+ * the engine takes, else the reason it refuses it; `request` is what to send.
+ */
+export interface MinecraftOffer {
+  id: string;
+  kind: 'play' | 'mine' | 'explore' | 'avatar_attack' | 'declare' | 'block' | 'end';
+  label: string;
+  disabled_reason: string | null;
+  request: MinecraftRequest;
+}
+
+/**
+ * What the server sends in `mode_state` (`src/server/modes/mc.py`
  * client_fields): oil counters by seat and the count that loses, each mob's
  * ATK now (what it deals in combat, attacking or blocking), each avatar's
- * hit and armor, and what each hand card may target. `oil_to_lose` is null
- * when the state carries none.
+ * hit and armor, and `legal`, every move of the viewer's seat while it
+ * decides (empty otherwise). `oil_to_lose` is null when the state carries
+ * none.
  */
 export interface MinecraftModeState {
   oil: Record<string, number>;
   oil_to_lose: number | null;
   attack: Record<string, number>;
   avatar: Record<string, { attack: number; armor: number }>;
-  /**
-   * For each card in your hand that names a target, the ids it may target
-   * now (a card or a seat's avatar). A card absent takes no target; an empty
-   * list means it cannot be played now.
-   */
-  targets: Record<string, string[]>;
+  legal: MinecraftOffer[];
 }
 
-/** `mode_state` narrowed, with empty maps for any key the state lacks. */
+/** `mode_state` narrowed, with empty maps and lists for any key the state lacks. */
 export function readMinecraftModeState(gameState: GameState | null): MinecraftModeState {
   const sent = (gameState?.mode_state ?? {}) as Partial<MinecraftModeState>;
   return {
@@ -33,9 +61,17 @@ export function readMinecraftModeState(gameState: GameState | null): MinecraftMo
     oil_to_lose: sent.oil_to_lose ?? null,
     attack: sent.attack ?? {},
     avatar: sent.avatar ?? {},
-    targets: sent.targets ?? {},
+    legal: sent.legal ?? [],
   };
 }
+
+/** The offers that play `cardId` from the hand. */
+export function playOffers(legal: MinecraftOffer[], cardId: string): MinecraftOffer[] {
+  return legal.filter((o) => o.kind === 'play' && o.request.card_id === cardId);
+}
+
+/** True when the offer is a move the engine takes now. */
+export const isEnabled = (offer: MinecraftOffer) => offer.disabled_reason === null;
 
 /** One attacker of a declaration and the column it attacks (0 to 2). */
 export interface MinecraftAttack {
@@ -126,42 +162,16 @@ export function useMinecraftGame() {
     (c) => c.controller !== playerId && c.types.includes('MC_MOB'),
   ), [gameState?.battlefield, playerId]);
 
-  const canPayCost = useCallback((cost: Record<string, number>) => {
-    const materials = myPlayer?.mc_materials || {};
-    return Object.entries(cost).every(([key, value]) => (materials[key] || 0) >= value);
-  }, [myPlayer]);
+  // What a card or a mob may do comes from the server's offers: the client
+  // keeps no copy of the rules.
+  const canPlayCard = useCallback((card: CardData) => (
+    isMyTurn() && playOffers(modeState.legal, card.id).some(isEnabled)
+  ), [isMyTurn, modeState.legal]);
 
-  const discountedCost = useCallback((card: CardData) => {
-    const cost = { ...(card.mc_cost || {}) };
-    if (
-      gameState?.minecraft_day_phase === 'day'
-      && (card.types.includes('MC_STRUCTURE') || card.types.includes('MC_BLOCK'))
-    ) {
-      for (const material of ['wood', 'stone']) {
-        if ((cost[material] || 0) > 0) {
-          cost[material] = Math.max(0, (cost[material] || 0) - 1);
-          if (cost[material] === 0) delete cost[material];
-          break;
-        }
-      }
-    }
-    return cost;
-  }, [gameState?.minecraft_day_phase]);
-
-  const canPay = useCallback((card: CardData) => (
-    canPayCost(card.mc_cost || {}) || canPayCost(discountedCost(card))
-  ), [canPayCost, discountedCost]);
-
-  const canPlayCard = useCallback((card: CardData) => isMyTurn() && canPay(card), [isMyTurn, canPay]);
-
-  const canUseMob = useCallback((card: CardData) => (
-    isMyTurn()
-    && card.controller === playerId
-    && card.types.includes('MC_MOB')
-    && !card.tapped
-    && !card.mc_exhausted
-    && !card.summoning_sickness
-  ), [isMyTurn, playerId]);
+  const canUseMob = useCallback((card: CardData) => isMyTurn() && modeState.legal.some((o) => isEnabled(o) && (
+    (o.kind === 'declare' && o.request.attackers?.[0]?.attacker_id === card.id)
+    || (o.kind === 'mine' && o.request.source_id === card.id)
+  )), [isMyTurn, modeState.legal]);
 
   const canBlockMob = useCallback((card: CardData) => (
     card.controller === playerId

@@ -5,7 +5,9 @@ import { useCardInspector } from '../../hooks/useCardInspector';
 import { useHandCard } from '../../hooks/useHandCard';
 import { useCardZone } from '../../hooks/useCardZone';
 import { useCardZoneStore } from '../../stores/cardZoneStore';
-import { readMinecraftModeState, type MinecraftAttack, type MinecraftModeState } from '../../hooks/useMinecraftGame';
+import {
+  isEnabled, playOffers, readMinecraftModeState, type MinecraftAttack, type MinecraftModeState, type MinecraftOffer,
+} from '../../hooks/useMinecraftGame';
 import ZoneHighlight from '../cards/ZoneHighlight';
 import { RefusalNote } from '../draft/RefusalNote';
 
@@ -463,16 +465,15 @@ function MCHandCard({
 
 function BiomeRow({
   biomes,
-  canAvatarAct,
-  isMyTurn,
+  offers,
   workers,
   onAvatarMine,
   onAvatarExplore,
   onMineWorker,
 }: {
   biomes: { name: string; yields: Record<string, number>; mined?: boolean; level?: number }[];
-  canAvatarAct: boolean;
-  isMyTurn: boolean;
+  /** The server's offers (`mode_state.legal`): each button is lit by an enabled offer for its biome. */
+  offers: MinecraftOffer[];
   /** The Workers that can mine now, each with a label unique on the board. */
   workers: { card: CardData; label: string }[];
   onAvatarMine: (idx: number) => void;
@@ -483,21 +484,34 @@ function BiomeRow({
   // A Worker that has tapped leaves `workers`, so the pick drops with it;
   // a lone ready Worker is picked without asking.
   const picked = workers.find((w) => w.card.id === pickedId) ?? (workers.length === 1 ? workers[0] : null);
+  const offerAt = (idx: number, match: (o: MinecraftOffer) => boolean) => (
+    offers.find((o) => o.request.biome_index === idx && match(o))
+  );
+  // A button is off without an enabled offer; a refused offer's reason shows on hover.
+  const control = (offer: MinecraftOffer | undefined) => ({
+    disabled: !offer || !isEnabled(offer),
+    title: offer?.disabled_reason ?? undefined,
+  });
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(94px,1fr))] gap-2">
-      {biomes.map((b, idx) => (
-        <div key={`${b.name}-${idx}`} className={`border p-2 ${b.mined ? 'border-slate-700 bg-slate-900/70' : 'border-emerald-700 bg-emerald-950/50'}`}>
-          <div className="text-sm font-bold text-emerald-100">{b.name}</div>
-          <div className="mt-1 text-[11px] text-slate-300">
-            {Object.entries(b.yields || {}).map(([k, v]) => `${k} ${v}`).join(' / ')}
+      {biomes.map((b, idx) => {
+        const avatar = offerAt(idx, (o) => o.kind === 'mine' && o.request.action_type === 'MC_AVATAR_ACTION');
+        const worker = picked ? offerAt(idx, (o) => o.kind === 'mine' && o.request.source_id === picked.card.id) : undefined;
+        const explore = offerAt(idx, (o) => o.kind === 'explore');
+        return (
+          <div key={`${b.name}-${idx}`} className={`border p-2 ${b.mined ? 'border-slate-700 bg-slate-900/70' : 'border-emerald-700 bg-emerald-950/50'}`}>
+            <div className="text-sm font-bold text-emerald-100">{b.name}</div>
+            <div className="mt-1 text-[11px] text-slate-300">
+              {Object.entries(b.yields || {}).map(([k, v]) => `${k} ${v}`).join(' / ')}
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1">
+              <button {...control(avatar)} onClick={() => onAvatarMine(idx)} className="bg-emerald-700 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40">Avatar</button>
+              <button {...control(worker)} onClick={() => picked && onMineWorker(picked.card.id, idx)} className="bg-sky-700 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40">Worker</button>
+              <button {...control(explore)} onClick={() => onAvatarExplore(idx)} className="bg-violet-700 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40">Explore</button>
+            </div>
           </div>
-          <div className="mt-2 flex flex-wrap gap-1">
-            <button disabled={!canAvatarAct || b.mined} onClick={() => onAvatarMine(idx)} className="bg-emerald-700 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40">Avatar</button>
-            <button disabled={!isMyTurn || b.mined || !picked} onClick={() => picked && onMineWorker(picked.card.id, idx)} className="bg-sky-700 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40">Worker</button>
-            <button disabled={!canAvatarAct} onClick={() => onAvatarExplore(idx)} className="bg-violet-700 px-2 py-1 text-[11px] font-bold text-white disabled:opacity-40">Explore</button>
-          </div>
-        </div>
-      ))}
+        );
+      })}
       {workers.length > 0 && (
         <select value={picked?.card.id ?? ''} onChange={(e) => setPickedId(e.target.value)} className="col-span-full bg-slate-900 border border-slate-700 px-2 py-1 text-xs text-slate-100">
           {!picked && <option value="">Select worker</option>}
@@ -551,11 +565,15 @@ export function MCGameBoard({
   const oppBiomes = opponentId ? (gameState.minecraft_biomes?.[opponentId] || []) : [];
   const emptyCellZones = myGrid.flatMap((row, y) => row.flatMap((card, x) => (card ? [] : [MC_CELL_ZONE_ME(x, y)])));
   const modeState = useMemo(() => readMinecraftModeState(gameState), [gameState]);
-  // A card that names a target and has none it may name now cannot be played.
-  const hasNoTarget = (card: CardData) => modeState.targets[card.id]?.length === 0;
+  // A card's plays as the server offers them: each target and each cell it
+  // may take now, or one refused play with the engine's reason.
+  const enabledPlays = (card: CardData) => playOffers(modeState.legal, card.id).filter(isEnabled);
+  const targetsOf = (card: CardData) => enabledPlays(card).flatMap((o) => o.request.targets?.[0] ?? []);
   const zonesFor = (card: CardData) => {
-    if (!canPlayCard(card) || hasNoTarget(card)) return [];
-    return isGridCard(card) ? emptyCellZones : MC_COLUMN_ZONES;
+    if (!canPlayCard(card) || enabledPlays(card).length === 0) return [];
+    if (!isGridCard(card)) return MC_COLUMN_ZONES;
+    const cells = new Set(enabledPlays(card).map((o) => (o.request.cell ? MC_CELL_ZONE_ME(o.request.cell.x, o.request.cell.y) : '')));
+    return emptyCellZones.filter((zone) => cells.has(zone));
   };
   // The grid card waiting for a cell: the primed hand card, when it is one.
   const armedGridCard = gameState.hand.find((c) => c.id === primedCardId && isGridCard(c)) ?? null;
@@ -586,11 +604,13 @@ export function MCGameBoard({
   }, [oppGrid]);
 
   const myAvatar = modeState.avatar[playerId];
+  // The avatar attacks a column; every column's offer is refused for one reason or none is.
+  const avatarAttackOffer = modeState.legal.find((o) => o.kind === 'avatar_attack');
 
   // While a card waits for its target, each listed card or avatar the board
   // draws is lit; a click on one plays the card there.
   const targetingCard = gameState.hand.find((c) => c.id === targetingCardId) ?? null;
-  const targetIds = new Set(targetingCard ? modeState.targets[targetingCard.id] ?? [] : []);
+  const targetIds = new Set(targetingCard ? targetsOf(targetingCard) : []);
   const playAt = (targetId: string) => {
     if (!targetingCard) return;
     onPlayCard(targetingCard.id, undefined, targetId);
@@ -668,12 +688,14 @@ export function MCGameBoard({
   // cell places it; a card that names a target waits for one on the board;
   // any other card plays at once, with no target.
   const startPlay = (card: CardData) => {
+    // A card that waited for its target stops waiting: this play replaces it.
+    setTargetingCardId(null);
     if (isGridCard(card)) {
-      primeCard(card.id, MC_ENGINE_ID, emptyCellZones, MC_ACCENT);
+      primeCard(card.id, MC_ENGINE_ID, zonesFor(card), MC_ACCENT);
       return;
     }
     unprime();
-    if ((modeState.targets[card.id] ?? []).length > 0) {
+    if (targetsOf(card).length > 0) {
       setAttackingMobId(null);
       setAvatarTargeting(false);
       setTargetingCardId(card.id);
@@ -703,9 +725,8 @@ export function MCGameBoard({
       return;
     }
     const playable = zonesFor(card).length > 0;
-    const blockedReason = !canPlayCard(card)
-      ? 'Cannot play this card right now'
-      : hasNoTarget(card) ? 'No legal target' : 'No empty cell in your 3x3';
+    const refused = playOffers(modeState.legal, card.id).find((o) => !isEnabled(o));
+    const blockedReason = refused?.disabled_reason ?? 'Cannot play this card right now';
     const stats =
       card.power !== null || card.toughness !== null
         ? `${card.power ?? '-'} / ${card.toughness ?? '-'}`
@@ -969,8 +990,7 @@ export function MCGameBoard({
               <div className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-300">Biomes</div>
               <BiomeRow
                 biomes={myBiomes}
-                canAvatarAct={isMyTurn && !myPlayer?.mc_avatar_action_used}
-                isMyTurn={isMyTurn}
+                offers={modeState.legal}
                 workers={readyWorkers}
                 onAvatarMine={onAvatarMine}
                 onAvatarExplore={onAvatarExplore}
@@ -1058,7 +1078,8 @@ export function MCGameBoard({
                 })}
               </div>
               <button
-                disabled={!isMyTurn || !!myPlayer?.mc_avatar_action_used}
+                disabled={!avatarAttackOffer || !isEnabled(avatarAttackOffer)}
+                title={avatarAttackOffer?.disabled_reason ?? undefined}
                 onClick={() => {
                   setAttackingMobId(null);
                   setTargetingCardId(null);

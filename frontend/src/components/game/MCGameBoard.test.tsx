@@ -21,6 +21,7 @@ import CardInspector from '../cards/CardInspector';
 import { useCardInspectorStore } from '../../hooks/useCardInspector';
 import { useCardZoneStore } from '../../stores/cardZoneStore';
 import type { CardData, GameState, PlayerData } from '../../types';
+import type { MinecraftOffer, MinecraftRequest } from '../../hooks/useMinecraftGame';
 
 function makeCard(overrides: Partial<CardData> & { id: string; name: string }): CardData {
   return {
@@ -183,21 +184,23 @@ type BoardOverrides = Partial<ComponentProps<typeof MCGameBoard>> & {
   hand?: CardData[];
   mobs?: CardData[];
   biomes?: Biome[];
-  /** `mode_state.targets`: what each hand card may target now. */
-  targets?: Record<string, string[]>;
+  /** `mode_state.legal`: the moves the server offers the viewer now. */
+  legal?: MinecraftOffer[];
+  /** Any other `mode_state` key, as a state may carry it. */
+  extraModeState?: Record<string, unknown>;
   /** Bob's 3x3; row 2 is the front. */
   bobGrid?: (CardData | null)[][];
 };
 
 function boardProps(overrides: BoardOverrides = {}): ComponentProps<typeof MCGameBoard> {
-  const { hand = [], mobs = [], biomes = [], targets = {}, bobGrid, ...props } = overrides;
+  const { hand = [], mobs = [], biomes = [], legal = [], extraModeState = {}, bobGrid, ...props } = overrides;
   const gameState = {
     ...baseState,
     hand,
     battlefield: mobs,
     minecraft_biomes: { alice: biomes, bob: [] },
     minecraft_grid: { ...baseState.minecraft_grid, ...(bobGrid ? { bob: bobGrid } : {}) },
-    mode_state: { oil: {}, oil_to_lose: 5, attack: {}, avatar: {}, targets },
+    mode_state: { oil: {}, oil_to_lose: 5, attack: {}, avatar: {}, legal, ...extraModeState },
   } as GameState;
   return {
     gameState,
@@ -246,6 +249,20 @@ function fakeDataTransfer() {
   };
 }
 
+function offer(kind: MinecraftOffer['kind'], request: MinecraftRequest, reason: string | null = null): MinecraftOffer {
+  return { id: JSON.stringify(request), kind, label: '', disabled_reason: reason, request };
+}
+
+const EVERY_CELL = [0, 1, 2].flatMap((y) => [0, 1, 2].map((x) => ({ x, y })));
+
+/** The card's plays: one per cell for a grid card, one per target, or one with neither. */
+function plays(card: CardData, { cells, targets }: { cells?: { x: number; y: number }[]; targets?: string[] } = {}) {
+  const base: MinecraftRequest = { action_type: 'MC_PLAY_CARD', card_id: card.id };
+  if (cells) return cells.map((cell) => offer('play', { ...base, cell }));
+  if (targets) return targets.map((t) => offer('play', { ...base, targets: [[t]] }));
+  return [offer('play', base)];
+}
+
 const wall = makeCard({
   id: 'c-wall',
   name: 'Cobblestone Wall',
@@ -269,7 +286,7 @@ const zombie = makeCard({
 describe('MCGameBoard grid placement', () => {
   it('places a grid card on the first click on an empty cell after Play', () => {
     const onPlayCard = vi.fn();
-    renderBoard({ hand: [wall], canPlayCard: () => true, onPlayCard });
+    renderBoard({ hand: [wall], legal: plays(wall, { cells: EVERY_CELL }), canPlayCard: () => true, onPlayCard });
 
     fireEvent.click(screen.getByText('Cobblestone Wall'));
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
@@ -281,7 +298,7 @@ describe('MCGameBoard grid placement', () => {
 
   it('places a grid card dropped on an empty cell', () => {
     const onPlayCard = vi.fn();
-    renderBoard({ hand: [wall], canPlayCard: () => true, onPlayCard });
+    renderBoard({ hand: [wall], legal: plays(wall, { cells: EVERY_CELL }), canPlayCard: () => true, onPlayCard });
 
     const dataTransfer = fakeDataTransfer();
     fireEvent.dragStart(screen.getByText('Cobblestone Wall'), { dataTransfer });
@@ -294,7 +311,7 @@ describe('MCGameBoard grid placement', () => {
 
   it('leaves no zone lit after a mob is played from the card dialog', () => {
     const onPlayCard = vi.fn();
-    renderBoard({ hand: [zombie], canPlayCard: () => true, onPlayCard });
+    renderBoard({ hand: [zombie], legal: plays(zombie), canPlayCard: () => true, onPlayCard });
 
     fireEvent.click(screen.getByText('Zombie'));
     fireEvent.click(screen.getByRole('button', { name: 'Play' }));
@@ -328,7 +345,7 @@ describe('MCGameBoard targets', () => {
     const onPlayCard = vi.fn();
     renderBoard({
       hand: [putrefy], mobs: [myZombie], opponentMobs: [enemyZombie],
-      targets: { 'c-putrefy': ['z-enemy', 'z-mine'] }, canPlayCard: () => true, onPlayCard,
+      legal: plays(putrefy, { targets: ['z-enemy', 'z-mine'] }), canPlayCard: () => true, onPlayCard,
     });
 
     play('Putrefy');
@@ -353,7 +370,7 @@ describe('MCGameBoard targets', () => {
     } as Partial<CardData> & { id: string; name: string });
     renderBoard({
       hand: [tnt], bobGrid: [[null, null, null], [null, null, null], [bobWall, null, null]],
-      targets: { 'c-tnt': ['c-wall', 'bob'] }, canPlayCard: () => true, onPlayCard,
+      legal: plays(tnt, { targets: ['c-wall', 'bob'] }), canPlayCard: () => true, onPlayCard,
     });
 
     play('TNT Blast');
@@ -367,14 +384,15 @@ describe('MCGameBoard targets', () => {
 
   it('cannot play a card with no legal target', () => {
     const onPlayCard = vi.fn();
-    renderBoard({ hand: [putrefy], targets: { 'c-putrefy': [] }, canPlayCard: () => true, onPlayCard });
+    const refused = offer('play', { action_type: 'MC_PLAY_CARD', card_id: 'c-putrefy' }, 'No legal target for Putrefy');
+    renderBoard({ hand: [putrefy], legal: [refused], canPlayCard: () => false, onPlayCard });
 
     expect(handCard('Putrefy').closest('[draggable]')).toHaveAttribute('draggable', 'false');
     fireEvent.click(handCard('Putrefy'));
     const playButton = screen.getByRole('button', { name: 'Play' });
 
     expect(playButton).toBeDisabled();
-    expect(playButton).toHaveAttribute('title', 'No legal target');
+    expect(playButton).toHaveAttribute('title', 'No legal target for Putrefy');
     expect(onPlayCard).not.toHaveBeenCalled();
   });
 
@@ -382,7 +400,7 @@ describe('MCGameBoard targets', () => {
     const onPlayCard = vi.fn();
     renderBoard({
       hand: [putrefy], opponentMobs: [enemyZombie],
-      targets: { 'c-putrefy': ['z-enemy'] }, canPlayCard: () => true, onPlayCard,
+      legal: plays(putrefy, { targets: ['z-enemy'] }), canPlayCard: () => true, onPlayCard,
     });
     play('Putrefy');
     expect(screen.getByTitle('Target Zombie')).toBeInTheDocument();
@@ -398,7 +416,7 @@ describe('MCGameBoard targets', () => {
     const onPlayCard = vi.fn();
     renderBoard({
       hand: [putrefy, zombie], opponentMobs: [enemyZombie],
-      targets: { 'c-putrefy': ['z-enemy'] }, canPlayCard: () => true, onPlayCard,
+      legal: [...plays(putrefy, { targets: ['z-enemy'] }), ...plays(zombie)], canPlayCard: () => true, onPlayCard,
     });
     const column = screen.getByLabelText('Column 2 drop zone');
     const drop = (name: string) => {
@@ -416,6 +434,25 @@ describe('MCGameBoard targets', () => {
     drop('Zombie');
     expect(onPlayCard).toHaveBeenCalledTimes(1);
     expect(onPlayCard).toHaveBeenCalledWith('c-zombie');
+  });
+
+  it('leaves no card lit when a card is played after a targeted one', () => {
+    const onPlayCard = vi.fn();
+    renderBoard({
+      hand: [putrefy, zombie], opponentMobs: [enemyZombie],
+      legal: [...plays(putrefy, { targets: ['z-enemy'] }), ...plays(zombie)], canPlayCard: () => true, onPlayCard,
+      // What the client read before MC-9, so this test meets the bug itself at the cut.
+      extraModeState: { targets: { 'c-putrefy': ['z-enemy'] } },
+    });
+    play('Putrefy');
+    expect(screen.getByTitle('Target Zombie')).toBeInTheDocument();
+
+    play('Zombie');
+
+    expect(onPlayCard).toHaveBeenCalledTimes(1);
+    expect(onPlayCard).toHaveBeenCalledWith('c-zombie');
+    expect(screen.queryByTitle(/^Target /)).not.toBeInTheDocument();
+    expect(screen.queryByText('Pick a target')).not.toBeInTheDocument();
   });
 });
 
@@ -440,6 +477,14 @@ const biomes: Biome[] = [
 
 const readyMob = (card: CardData) => !card.tapped;
 
+/** Each untapped Worker's mine at each unmined biome, as the server offers them. */
+function mines(workers: CardData[], at: Biome[] = biomes): MinecraftOffer[] {
+  return workers.filter((w) => !w.tapped).flatMap((w) => at.map((b, idx) => offer(
+    'mine', { action_type: 'MC_ASSIGN_WORKER', source_id: w.id, biome_index: idx },
+    b.mined ? 'Biome already mined this turn' : null,
+  )));
+}
+
 function workerButtons(): HTMLButtonElement[] {
   return screen.getAllByRole('button', { name: 'Worker' }) as HTMLButtonElement[];
 }
@@ -457,6 +502,7 @@ describe('MCGameBoard Worker list', () => {
     const onMineWorker = vi.fn();
     const { rerender } = renderBoard({
       mobs: [worker('w1'), worker('w2')], biomes, canUseMob: readyMob, onMineWorker,
+      legal: mines([worker('w1'), worker('w2')]),
     });
 
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'w1' } });
@@ -465,17 +511,20 @@ describe('MCGameBoard Worker list', () => {
 
     // The server's answer: w1 is now tapped and Forest is mined.
     const minedForest = biomes.map((b, i) => (i === 0 ? { ...b, mined: true } : b));
-    rerender({ mobs: [worker('w1', true), worker('w2')], biomes: minedForest, canUseMob: readyMob, onMineWorker });
+    rerender({
+      mobs: [worker('w1', true), worker('w2')], biomes: minedForest, canUseMob: readyMob, onMineWorker,
+      legal: mines([worker('w1', true), worker('w2')], minedForest),
+    });
     fireEvent.click(workerButtons()[1]);
 
     expect(onMineWorker).not.toHaveBeenLastCalledWith('w1', 1);
   });
 
   it('turns the Worker buttons off once the only Worker has tapped', () => {
-    const { rerender } = renderBoard({ mobs: [worker('w1')], biomes, canUseMob: readyMob });
+    const { rerender } = renderBoard({ mobs: [worker('w1')], biomes, canUseMob: readyMob, legal: mines([worker('w1')]) });
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'w1' } });
 
-    rerender({ mobs: [worker('w1', true)], biomes, canUseMob: readyMob });
+    rerender({ mobs: [worker('w1', true)], biomes, canUseMob: readyMob, legal: [] });
 
     expect(workerButtons().every((b) => b.disabled)).toBe(true);
   });
@@ -488,6 +537,29 @@ describe('MCGameBoard Worker list', () => {
       .map((o) => o.textContent);
     expect(labels).toContain("Steve's Helper 1");
     expect(labels).toContain("Steve's Helper 2");
+  });
+});
+
+describe('MCGameBoard biome buttons', () => {
+  it('disables Explore on a level-3 biome, with the reason on hover', () => {
+    const onAvatarExplore = vi.fn();
+    const mansion: Biome = { name: 'Woodland Mansion', yields: { wood: 2, redstone: 1 }, mined: false, level: 3 };
+    const explore = (idx: number, reason: string | null = null) => offer(
+      'explore', { action_type: 'MC_AVATAR_ACTION', action_kind: 'explore', biome_index: idx }, reason,
+    );
+    renderBoard({
+      biomes: [mansion, biomes[1]], onAvatarExplore,
+      legal: [explore(0, 'Biome cannot be upgraded further'), explore(1)],
+    });
+    const [onMansion, onHills] = screen.getAllByRole('button', { name: 'Explore' }) as HTMLButtonElement[];
+
+    expect(onMansion).toBeDisabled();
+    expect(onMansion).toHaveAttribute('title', 'Biome cannot be upgraded further');
+    expect(onHills).toBeEnabled();
+    fireEvent.click(onMansion);
+    fireEvent.click(onHills);
+    expect(onAvatarExplore).toHaveBeenCalledTimes(1);
+    expect(onAvatarExplore).toHaveBeenCalledWith(1);
   });
 });
 

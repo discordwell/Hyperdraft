@@ -49,6 +49,15 @@ const mob = {
   mc_cost: { wood: 1 },
 } as unknown as CardData;
 
+/** The moves the server offers alice: the card in hand and the mob's attack, both enabled. */
+const offers = [
+  { id: 'p', kind: 'play', label: '', disabled_reason: null, request: { action_type: 'MC_PLAY_CARD', card_id: 'in-hand' } },
+  {
+    id: 'd', kind: 'declare', label: '', disabled_reason: null,
+    request: { action_type: 'MC_DECLARE_ATTACKERS', attackers: [{ attacker_id: 'mob', target_column: 0 }] },
+  },
+];
+
 function state(isGameOver: boolean): GameState {
   return {
     match_id: 'm1',
@@ -68,6 +77,7 @@ function state(isGameOver: boolean): GameState {
     winner: isGameOver ? 'alice' : null,
     game_mode: 'minecraft',
     minecraft_day_phase: 'day',
+    mode_state: { legal: isGameOver ? [] : offers },
   } as unknown as GameState;
 }
 
@@ -103,7 +113,25 @@ describe('useMinecraftGame', () => {
     useGameStore.setState({ matchId: 'm1', playerId: 'alice', gameState: { ...state(false), mode_state: sent } });
     const { result } = renderHook(() => useMinecraftGame());
 
-    expect(result.current.modeState).toEqual({ ...sent, avatar: {}, targets: {} });
+    expect(result.current.modeState).toEqual({ ...sent, avatar: {}, legal: [] });
+  });
+
+  it('cannot play a card the list offers disabled', () => {
+    // Day: the second Block's discounted price is 1 stone, all alice has, but the day's discount is spent.
+    const block = { ...mob, id: 'block-2', name: 'Cobblestone Wall', types: ['MC_BLOCK'], mc_cost: { stone: 2 } };
+    const refused = {
+      id: 'b', kind: 'play', label: '', disabled_reason: 'Not enough materials',
+      request: { action_type: 'MC_PLAY_CARD', card_id: 'block-2', cell: { x: 0, y: 0 } },
+    };
+    const alice = { ...player('alice'), mc_materials: { wood: 0, stone: 1, iron: 0, redstone: 0, diamond: 0 } };
+    const gameState = {
+      ...state(false), hand: [block], players: { ...state(false).players, alice }, mode_state: { legal: [refused] },
+    } as unknown as GameState;
+    useGameStore.setState({ matchId: 'm1', playerId: 'alice', gameState });
+    const { result } = renderHook(() => useMinecraftGame());
+
+    expect(result.current.isMyTurn()).toBe(true);
+    expect(result.current.canPlayCard(block as unknown as CardData)).toBe(false);
   });
 
   it('sends a play with its target and no column', async () => {
