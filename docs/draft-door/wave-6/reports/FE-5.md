@@ -9,7 +9,7 @@ Unit FE-5, branch `hd-w6/FE-5`, cut `b536b3938bb97a92b379ffd7048b9f14e968a22c` (
 - After any end in Hearthstone, Pokémon and Yu-Gi-Oh!, "← Lab" leaves at once (they passed no `live` before).
 - Pokémon's Rematch replays `match_config` (the decks and the difficulty), as Hearthstone's does.
 - The action log paints its own dark ground, so it reads on a light board.
-- A `KeywordTip` inside a control (a face that is a button) is plain text with its tooltip on hover, never a link. The glossary link for such a term is in the face's inspector, where the inspector lists the term (step 7 lists the terms it does not list).
+- A `KeywordTip` inside a control (a face that is a button) is plain text with its tooltip on hover, never a link, also when the face becomes a control after the term was drawn (a Cats hand card once it is the person's turn, a Finance tile once it is selectable). The glossary link for such a term is in the face's inspector, where the inspector lists the term (step 7 lists the terms it does not list).
 - A disabled control shows one tooltip: no kit tooltip inside it opens while its reason shows, and a board can fold the control's own hover text into that tooltip (`tip`).
 
 ## Commits
@@ -26,7 +26,10 @@ Unit FE-5, branch `hd-w6/FE-5`, cut `b536b3938bb97a92b379ffd7048b9f14e968a22c` (
 | `b98440210` fix(pokemon): Concede asks once and ends on "You conceded"; Rematch replays match_config | 6 |
 | `6973cf8aa` fix(yugioh): Concede asks once and ends on "You conceded", with a Rematch | 6 |
 | `0d7f7180d` test(draft-kit): the log's mounted contrast case checks its ground before its colour | 3 |
-| (this report) | report |
+| `ea9959b3e` docs(draft-door): FE-5's report | report |
+| `2b0392491` fix(draft-kit): a KeywordTip checks for a control after each render, so a face that becomes one drops the link | round 2, 1 |
+| `29ac4cf34` docs(draft-door): FE-5's report carries the board patch exactly as proved, so git apply takes it | round 2, report |
+| (this section) | round 2, report |
 
 ## Files changed (added / removed)
 
@@ -36,8 +39,8 @@ Unit FE-5, branch `hd-w6/FE-5`, cut `b536b3938bb97a92b379ffd7048b9f14e968a22c` (
 | `frontend/src/components/brand/GameViewLayout.tsx` | 18 | 12 |
 | `frontend/src/components/draft/ActionLog.test.tsx` | 66 | 1 |
 | `frontend/src/components/draft/ActionLog.tsx` | 28 | 4 |
-| `frontend/src/components/draft/KeywordTip.test.tsx` | 37 | 0 |
-| `frontend/src/components/draft/KeywordTip.tsx` | 51 | 17 |
+| `frontend/src/components/draft/KeywordTip.test.tsx` | 61 | 0 |
+| `frontend/src/components/draft/KeywordTip.tsx` | 56 | 17 |
 | `frontend/src/components/draft/RefusalNote.test.tsx` | 39 | 0 |
 | `frontend/src/components/draft/RefusalNote.tsx` | 31 | 6 |
 | `frontend/src/components/draft/index.ts` | 3 | 1 |
@@ -84,7 +87,7 @@ Each open item reproduced at the cut in scratch tests (`<scratch>/hd/w6/FE-5/rep
 
 ## The kit as built
 
-- **`KeywordTip`'s two forms.** Outside a control: today's `<a>` to the glossary in a new tab, `aria-describedby`, the tooltip on hover and on focus. Inside a control: a `<span>` with no `href`, no `tabindex` and no focus handlers; the tooltip (term and sentence) on hover. It renders the plain form first; a layout effect switches to the link when `rootRef.parentElement.closest(CONTROL)` finds nothing, so a control never holds a link. `CONTROL` (exported from `KeywordTip.tsx`): `a[href], button, summary, label, select, textarea, [role="button"], [role="link"], [role="menuitem"], [role="option"], [role="tab"], [role="checkbox"], [role="switch"]`. The header comment says both forms and that such a term's glossary link is in the face's inspector.
+- **`KeywordTip`'s two forms.** Outside a control: today's `<a>` to the glossary in a new tab, `aria-describedby`, the tooltip on hover and on focus. Inside a control: a `<span>` with no `href`, no `tabindex` and no focus handlers; the tooltip (term and sentence) on hover. It renders the plain form first; a layout effect switches to the link when `rootRef.parentElement.closest(CONTROL)` finds nothing, so a control never holds a link. The effect runs after each of its renders and sets the state only on a change, so a face that becomes a control drops the link in that commit and gets it back when it stops being one. A board that sets a control's role around a subtree that does not render with it (a memo'd face whose props did not change) must re-render that subtree; no board at the cut does (round 2). `CONTROL` (exported from `KeywordTip.tsx`): `a[href], button, summary, label, select, textarea, [role="button"], [role="link"], [role="menuitem"], [role="option"], [role="tab"], [role="checkbox"], [role="switch"]`. The header comment says both forms and that such a term's glossary link is in the face's inspector.
 - **`DisabledReason`'s `tip` and the context.** `DisabledReason` provides a context that is true while its reason's tooltip shows; `useTipCovered()` reads it, and `KeywordTip` keeps its own tooltip closed while it is true. `tip?: ReactNode` is the control's own hover text, drawn in the same `role="tooltip"` under the reason (two blocks: the reason, then the tip). With no `tip`, the tooltip is the reason alone, as FE-1 built it.
 - **`LOG_COLORS`** (inline styles on the log; its section paints `ground`), contrast against the ground: `ground #111827` (the kit's gray-900), `text #e5e7eb` 14.33:1, `you #bae6fd` 13.37:1, `other #fef3c7` 15.93:1, `none #9ca3af` 6.99:1, `control #d1d5db` (Log and Skip) 12.04:1. Today's `text-gray-200` on white is 1.24:1. Nothing else in the log changed.
 - **`useConcede(matchId, send, onError?) → { conceded, pending, error, concede }`.** `concede()` sends once per match: a call while one runs, or after one was taken, sends nothing; it never rejects. A failure sets `error` (cleared by the next try) and calls `onError` (a view passes its store's `setError`). A new `matchId` resets all of it, since a view stays mounted across a rematch. `CONCEDED_CAUSE = 'You conceded'`, its comment naming the coordinator's decision of 2026-12-15.
@@ -96,7 +99,7 @@ Each open item reproduced at the cut in scratch tests (`<scratch>/hd/w6/FE-5/rep
 
 ## Each view
 
-In every view `over = gameState.is_game_over || concede.conceded` and the layout gets `live={!over}`. The conceded end shows as soon as the server answers, before the pushed final state, with `outcome="loss"` and `cause={CONCEDED_CAUSE}`.
+In every view `over = gameState.is_game_over || concede.conceded` and the layout gets `live={!over}`. The conceded end shows once the server answers the concede, with `outcome="loss"` and `cause={CONCEDED_CAUSE}`. The server pushes the final state just before that answer (`concede_match`, `src/server/routes/match.py:1404-1406`), so in Hearthstone, Pokémon, Magic and Yu-Gi-Oh! the game's own end may show in between (read, not run; round 2).
 
 | View | The question | A failure shows | The conceded end's numbers | Rematch |
 |---|---|---|---|---|
@@ -113,7 +116,7 @@ Depths' `endCause` writes `CONCEDED_CAUSE` for the server's `conceded` cause; Fi
 
 Added (each passes at the head):
 
-- `KeywordTip.test.tsx`, "KeywordTip inside a control": `in a <button>, …`, `in a div with role="button", …`, `in a link, adds no link and no tab stop, and names itself on hover`; `is a link again beside a control, not in it`.
+- `KeywordTip.test.tsx`, "KeywordTip inside a control": `in a <button>, …`, `in a div with role="button", …`, `in a link, adds no link and no tab stop, and names itself on hover`; `drops the link when the face around it becomes a control, and links again when it stops being one` (round 2); `is a link again beside a control, not in it`.
 - `RefusalNote.test.tsx`, "DisabledReason shows one tooltip": `a disabled button holding a KeywordTip shows only the reason, on a hover of the wrapper and of the term`; `draws the control's own text in the same tooltip, under the reason`; `leaves the term its own tooltip while the control has no reason, and shows no text of its own`.
 - `ActionLog.test.tsx`, "ActionLog on any board": `draws every colour at 4.5:1 or more against its own ground`; `reads on a white board: …` and `reads on a black board: each line, Log and Skip on the log's own ground`.
 - `useConcede.test.tsx` (new, 7): the words; conceded once the server answers and pending until then; a second call sends nothing; a failure keeps its message and a retry succeeds; a new match id starts over; a new match id clears a failure; nothing without a match.
@@ -297,6 +300,7 @@ With the patch, a disabled `SCPFace` shows its rules text only while its control
 ## What happy-dom could not check (for the BROWSER units)
 
 - The log's ground on each board: Cats' brown panel is now gray-900; whether it still sits well in Cats' cozy palette (BROWSER-cats), and on Pokémon, Depths, Finance and SCP.
+- Whether the game's own end shows for a moment before the conceded `EndScreen` (Hearthstone's `HSEndOverlay`, Pokémon's end box, the Magic and Yu-Gi-Oh! board panels): the server pushes the final state before it answers the concede, and the conceded end waits on that answer. If it shows, the fix is in the six views: draw the conceded `EndScreen` while `concede.pending` and `is_game_over` are both true (BROWSER-hs, BROWSER-pkm, BROWSER-mtg, BROWSER-ygo).
 - Whether Magic's (`GameBoard.tsx` end panel, `z-50`) and Yu-Gi-Oh!'s (`YGOGameBoard.tsx`, `z-50`) own end panels show through `EndScreen`'s `bg-black/70` scrim once the final state arrives under a conceded end (BROWSER-mtg, BROWSER-ygo).
 - A hover tooltip on a face that is a control: that the plain `KeywordTip` opens on a real pointer hover inside Cats' and Finance's faces, and that a click on its icon now reaches the face where the board removes its wrapper.
 - Where a native `title` sits beside a `DisabledReason` on a non-disabled element (Hearthstone's hero portrait), whether the browser shows both.
@@ -309,12 +313,14 @@ Client commands run from `frontend/` with `--config <scratch>/hd/w6/FE-5/vitest.
 
 | Step | Source reversed | At the cut | At the head |
 |---|---|---|---|
-| 1 | `KeywordTip.tsx` | `× KeywordTip inside a control > in a <button>, adds no link and no tab stop, and names itself on hover → expected <a …(4)></a> to be null` (and the `role="button"` and link cases); `Tests  3 failed \| 12 passed (15)` | `Tests  15 passed (15)` |
+| 1 | `KeywordTip.tsx` | `× KeywordTip inside a control > in a <button>, adds no link and no tab stop, and names itself on hover → expected <a …(4)></a> to be null` (and the `role="button"` and link cases, and round 2's `drops the link when the face around it becomes a control, …`); `Tests  4 failed \| 12 passed (16)` | `Tests  16 passed (16)` |
 | 2 | `KeywordTip.tsx`, `RefusalNote.tsx` | `× … a disabled button holding a KeywordTip shows only the reason, on a hover of the wrapper and of the term → expected [ …(2) ] to have a length of 1 but got 2`; `× … draws the control's own text in the same tooltip, under the reason → expected [] to deeply equal [ 'Not your turn', …(1) ]`; `Tests  2 failed \| 11 passed (13)` | `Tests  13 passed (13)` |
 | 3 | `ActionLog.tsx` | `× … reads on a white board: … → 🂠You played Biscuit2: expected <div style="background: #ffffff;">…(1)</div> to be <section …(1)>…(2)</section>` (the same on black; `LOG_COLORS` undefined in the first case); `Tests  3 failed \| 14 passed (17)` | `Tests  17 passed (17)` |
 | 6 | the six views and `GameViewLayout.tsx` | every view's first case: Depths and Finance `→ expected "get" to not be called at all, but actually been called 1 times` (the `confirm` spy), the four others `→ Unable to find an accessible element with the role "alertdialog" and name "Leave the match?"`; every third case `→ Unable to find an accessible element with the role "dialog" and name "You lose"` (or the question not found first); the sixth, in Hearthstone, Pokémon and Yu-Gi-Oh!, `→ expect(element).not.toBeInTheDocument()` (the question shows after the end); `Test Files  6 failed (6)`, `Tests  31 failed \| 55 passed (86)` | the six files: Depths 19, Finance 14, Magic 16, Hearthstone 13, Pokémon 16, Yu-Gi-Oh! 8, all passed |
 
-**2. The kit and the views** and **3. every board still renders**: run inside the whole client suite at the head (proof 6), which holds every file of both lists: `src/components/draft` 93 tests, `src/components/brand` 14, `src/pages` 201 (every file passed), `src/test/corpus` 142 passed and 1 left pending by a worker timeout (proof 6), `src/games` 103, `src/components/game` 113, `src/draft` 50, all passed. No test in a file I do not own changed. `games/cats.test.tsx:184` (`closest('a')` on a held number) passes: the held number sits in no control, so it is still a link.
+**2. The kit and the views.** `npx vitest run … src/components/draft src/components/brand src/pages`: `Test Files  31 passed (31)`, `Tests  309 passed (309)`.
+
+**3. Every board still renders as before.** `npx vitest run … src/test/corpus src/games src/components/game src/draft`: `Test Files  24 passed (24)`, `Tests  409 passed (409)`. No test in a file I do not own changed. `games/cats.test.tsx:184` (`closest('a')` on a held number) passes: the held number sits in no control, so it is still a link.
 
 **4. No native dialog and no navigation on a concede.**
 
@@ -322,20 +328,20 @@ Client commands run from `frontend/` with `--config <scratch>/hd/w6/FE-5/vitest.
 - `git grep -n "onExit" <rev> -- frontend/src`: at the cut, `GameViewLayout.tsx:40`, `:65`, `:75`, `DepthsGameView.tsx:190`, `FinanceGameView.tsx:177` and 19 lines of `GameViewLayout.test.tsx`; at the head, nothing.
 - `git grep -n "matchAPI.concede" <rev> -- frontend/src/pages ':!*.test.tsx'`: at the cut, six `await matchAPI.concede(matchId, playerId);` lines, each followed by `navigate(DRAFT)`; at the head, six lines, each the `send` its view passes to `useConcede` (`DepthsGameView.tsx:116`, `FinanceGameView.tsx:128`, `GameView.tsx:390`, `HSGameView.tsx:179`, `PKMGameView.tsx:148`, `YGOGameView.tsx:130`).
 
-**5. Types and build.** `npx tsc --noEmit`: exit 0. `npm run build -- --config <scratch>/hd/w6/FE-5/vite.config.ts --outDir <scratch>/hd/w6/FE-5/dist --emptyOutDir`: exit 0, `✓ built in 2m 17s`.
+**5. Types and build.** `npx tsc --noEmit`: exit 0. `npm run build -- --config <scratch>/hd/w6/FE-5/vite.config.ts --outDir <scratch>/hd/w6/FE-5/dist --emptyOutDir`: exit 0 (`✓ 661 modules transformed.`, `✓ built in 1.54s`).
 
-**6. The whole client suite.** `npx vitest run --config … --minWorkers=1 --maxWorkers=2`: `Test Files  85 passed (86)`, `Tests  977 passed (978)`, `Errors  2 errors`, no test failed. The two errors are `[vitest-worker]: Timeout calling "onTaskUpdate"` during `src/test/corpus/finance.test.tsx`, whose one test was left pending (load average 25 to 30 on this Mac). That file alone, twice at the head: `Tests  1 passed (1)` both times; it passed at the cut in step 0 too. Flaky under load, as HS-8 found it; not counted. Outcomes changed against the cut: the tests added above (all pass) and the two `GameViewLayout.test.tsx` cases changed on purpose; no other test changed outcome (every file passes, and the step-0 set passed whole at the cut).
+**6. The whole client suite.** `npx vitest run --config … --minWorkers=1 --maxWorkers=2`: `Test Files  86 passed (86)`, `Tests  979 passed (979)`, no errors. Outcomes changed against the cut: the tests added above (all pass) and the two `GameViewLayout.test.tsx` cases changed on purpose; no other test changed outcome (every file passes, and the step-0 set passed whole at the cut). Round 1's run of this proof left `src/test/corpus/finance.test.tsx` pending after two `[vitest-worker]: Timeout calling "onTaskUpdate"` errors at load 25 to 30; it passed alone twice then, and passes in this run.
 
-**7. hd-bots' Vite cache.** `ls -laR <worktrees>/hd-bots/frontend/node_modules/.vite` before step 0 and after the last run: `diff` prints nothing.
+**7. hd-bots' Vite cache.** `ls -laR <worktrees>/hd-bots/frontend/node_modules/.vite` before step 0, before round 2's first run and after its last: `diff` prints nothing.
 
-**8. `ci_quick.sh`: not passed as worded, for two failures the cut already has.** `scripts/ci_quick.sh --base b536b3938 --plan depths`: `domain: depths`, the 30 depths test files, `frontend: vitest and build` (no file of mine is in the shared list, so nothing escalated). The run (from the two-worker copy, below) stopped at its backend step, before the frontend step: `FAILED tests/play/test_walk_depths.py::test_the_committed_corpus_is_a_fresh_walk[20]` (`.states[110].state.game_log[0].text: 'Walker deployed U-Boat Wolf-cub.' != "Walker's U-Boat Wolf-cub do…`), `FAILED tests/test_depths_log_lines.py::test_each_template_writes_its_line` (`Left contains one more item: ('Human lost: empty deck.', 'end', None, None)`), `2 failed, 2132 passed in 466.39s`, exit 1. No file under `src/`, `tests/` or `scripts/` differs from the cut (proof 9), and the box's base run at the cut (`<scratch>/hd/base6b/base.xml`, `base.head` = `b536b3938…`) lists both ids as failed, so `ci_quick.sh depths` cannot exit 0 at the cut either. Its frontend step is vitest and the build, which proofs 5 and 6 ran at the head. For the wave's integration, a guess from the lines' words: the second failure is the empty-library loss line PKM-7 added to the base `handle_empty_library_draw` (§4.3), which Depths now also writes; the first is a Depths corpus that a merged unit changed and the integration re-walks (§4.2).
+**8. `ci_quick.sh`: exits 1 on the cut's two known failures, so its frontend step does not run.** `scripts/ci_quick.sh --base b536b3938 --plan depths`: `domain: depths`, the 30 depths test files, `frontend: vitest and build` (no file of mine is in the shared list, so nothing escalated). The run (from the two-worker copy, below) stops at its backend step: `FAILED tests/play/test_walk_depths.py::test_the_committed_corpus_is_a_fresh_walk[20]`, `FAILED tests/test_depths_log_lines.py::test_each_template_writes_its_line` (`Left contains one more item: ('Human lost: empty deck.', 'end', None, None)`), `2 failed, 2132 passed in 85.88s`, exit 1. Both ids are `failure` in the box's base run at the cut (`<scratch>/hd/base6b/base.xml`, `base.head` = `b536b3938…`), and no file under `src/`, `tests/` or `scripts/` differs from the cut (proof 9), so this unit cannot change either outcome. The frontend step it skips is vitest and the build, which proofs 5 and 6 ran at the head. For the wave's integration, a guess from the lines' words: the second failure is the empty-library loss line PKM-7 added to the base `handle_empty_library_draw` (§4.3), which Depths now also writes; the first is a Depths corpus that a merged unit changed and the integration re-walks (§4.2).
 
 **9. Python untouched.** `git diff --name-only b536b3938..HEAD | grep -v -E '^(frontend/|docs/draft-door/wave-6/reports/FE-5.md$)'` prints nothing (grep exit 1). No recording, corpus file or Python test changed, so `suite_diff` was not run.
 
 ## What this brief asked that I did not do
 
 - Proof 8 ran from a copy of `scripts/ci_quick.sh` in `<scratch>/hd/w6/FE-5/ci_quick_2w.sh` whose one difference is `--maxWorkers=2` for `--maxWorkers=4` in the frontend step (`diff` prints only line 208), with `TMPDIR` in the scratch folder: this run's rule for this Mac is at most 2 workers. Every other step of the script ran as written.
-- Proof 8 does not exit 0: `ci_quick.sh depths` stops at two Depths test failures the cut already has (proof 8), before its frontend step; that step's vitest and build ran as proofs 5 and 6.
+- Proof 8 does not exit 0: `ci_quick.sh depths` stops at two Depths test failures the cut already has (proof 8), before its frontend step; that step's vitest and build ran as proofs 5 and 6. The wave's integration or DEP-10 settles the two tests.
 - `suite_diff` was not run: no file under `src/`, `tests/` or `scripts/` changed (proof 9).
 - The board patches (step 2) are not applied: the brief gives them to the wave's integration.
 
@@ -349,3 +355,28 @@ Client commands run from `frontend/` with `--config <scratch>/hd/w6/FE-5/vitest.
 - **HS-10:** the hero portrait's native `title`s beside a `DisabledReason`; the detail panel opening beside a disabled card's reason (HS-8's note) is a panel, not a tooltip, so the kit does not cover it.
 - **The wave's integration (Depths):** at the cut `tests/test_depths_log_lines.py::test_each_template_writes_its_line` fails (an extra `'Human lost: empty deck.'` line) and `tests/play/test_walk_depths.py::test_the_committed_corpus_is_a_fresh_walk[20]` fails (the corpus differs from a fresh walk), both in the box's base run; so `ci_quick.sh depths` cannot exit 0 on `hd-w6-all` until they are settled (DEP-10 holds `depths_mode.py`'s lines this wave).
 - **`components/brand/index.ts` (no unit this wave):** it does not re-export `LeaveMatchDialog`; the views import it from `GameViewLayout.tsx`.
+
+## Round 2
+
+The verifier's round-1 report (`<scratch>/hd/w6/FE-5/verify-r1.md`) had four findings. Outputs are in `<scratch>/hd/w6/FE-5/r2/`.
+
+**1. Blocks: a face that becomes a control after its terms mounted kept the link. Fixed.**
+
+- Reproduced at `ea9959b3e` with the verifier's scratch test (`<scratch>/hd/w6/FE-5/v/repro/zzFE5Verify.test.tsx`, copied into `src/components/draft/`, run, deleted): `verify kit after role=button: <a href="/draft/cats/wiki#glossary-value" …`, `verify cats person to move: hand controls 1 link in control <a href="/draft/cats/wiki#glossary-value" …`, `verify finance after selectable: <a href="/draft/finance/wiki#glossary-alpha-strike" …`; `Tests  3 failed (3)` (`repro-head-before.txt`).
+- Cause: `KeywordTip`'s layout effect had `[]` deps, so it looked for a control around it once, on mount. Cats' `CatFace` (`cats.tsx:919-931`) and Finance's `pressable` (`finance/faces.tsx:376-391`) add `role="button"` to the same element later.
+- Fix (`2b0392491`): the layout effect has no deps and sets `linked` only when the answer changes. It runs after every render of the tip, in the commit that changed the ancestor's role, before paint.
+- Regression test: `KeywordTip inside a control > drops the link when the face around it becomes a control, and links again when it stops being one`. With round 1's `KeywordTip.tsx`: `→ expected <a …(4)></a> to be null`, `Tests  1 failed | 15 passed (16)` (`kt-r1.txt`). At the head: `Tests  16 passed (16)` (`kt-head.txt`). The verifier's three cases at the head: `verify kit after role=button: null`, `verify cats person to move: hand controls 1 link in control null`, `verify finance after selectable: null`, `Tests  3 passed (3)` (`repro-head-after.txt`).
+- Where the fix does not reach, read from the code: a control's role set on an ancestor in a commit where the tip does not render (a memo'd subtree whose props did not change). No board at the cut does this: `grep -n "role=\|role:\|tabIndex"` over `games/cats.tsx`, `games/finance/*.tsx`, `components/game/PKMCard.tsx`, `PKMGameBoard.tsx` and `SCPParts.tsx` finds the role only on a face's own root (`CatFace`, `pressable`, `PKMCard`'s `onClick`), and each renders its tips itself. `PKMCard` is memo'd, but its role comes from its own `onClick` prop, so a role change re-renders it. The header comment says what such a board must do.
+- No new `act` warning: the head's proofs 2 and 3 name no `KeywordTip` in any warning.
+
+**2. Should-fix: the report's inline patch did not apply. Fixed.**
+
+- Reproduced: the ```` ```diff ```` block extracted from the report, `git apply --check` → `error: corrupt patch at line 115`; the proved `<scratch>/hd/w6/FE-5/patches/boards-and-tests.patch` → exit 0. The inline copy had lost its `diff --git` and `index` lines, its hunk headers' context, and part of the `SCPGameView.test.tsx` section.
+- Fix (`29ac4cf34`): the block is now that patch, byte for byte (`cmp` of the extracted block and the patch prints nothing; `git apply --check` of the extracted block exits 0).
+- Proved again at round 2's head, since `KeywordTip.tsx` changed: patch applied with the scratch test `zzFE5Patch.test.tsx`, then `src/components/game/zzFE5Patch.test.tsx`, `src/test/corpus/scp.test.tsx`, `src/test/corpus/pokemon.test.tsx`, `src/components/game/PKMGameBoard.test.tsx`, `src/pages/PKMGameView.test.tsx`, `src/pages/SCPGameView.test.tsx`: `patch-proof SCP disabled: ["No actions leftMoves when unobserved."]`, `patch-proof PKM disabled: ["You need 2 other cards in hand to discardDiscard 2 cards. Search your deck for a Pokemon."]`, `Test Files  6 passed (6)`, `Tests  165 passed (165)` (`patch-proof-head.txt`); the four files restored, `git status --short` clean.
+
+**3. Note: proof 8 cannot pass at the cut.** True. Proof 8's wording now says it exits 1 on the cut's two known failures, which `base.xml` lists, and that its skipped frontend step is proofs 5 and 6. Rerun at round 2's head: the same two failures, `2132 passed`, exit 1 (`p8-ci_quick.txt`). No change here: the wave's integration or DEP-10 settles the two Depths tests.
+
+**4. Note: the game's own end may show for a moment before the conceded end.** Read, not run, and left for the BROWSER passes as the verifier advised. The server does push the final state before it answers (`src/server/routes/match.py:1404-1406`, `await broadcast_state(session)` then `return`), so round 1's sentence "before the pushed final state" was wrong; "Each view" now says what the order is, and "What happy-dom could not check" names the check and the fix (draw the conceded `EndScreen` while `concede.pending` and `is_game_over` are both true). Depths and Finance show the same end either way, since the server's own cause there is `conceded`.
+
+All nine proofs were rerun at round 2's head (the table and numbers above). No file outside the brief's "Files you own" changed (proof 9), so no whole-suite run on the box was needed.
