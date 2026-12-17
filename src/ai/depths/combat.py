@@ -41,6 +41,7 @@ from src.engine import depths
 from src.engine.depths_combat import attack_refusal, detection_cost, detection_refusal, is_detected
 from src.engine.depths_combat import AttackerSpec
 from src.engine.queries import get_power, has_ability
+from src.engine.types import ZoneType
 
 # Matchings are enumerated exactly up to this many attackers and interceptors (PLAN §1.6).
 EXACT = 6
@@ -131,6 +132,15 @@ def snapshot_of(game, attacking_seat: str) -> Snapshot:
         )
         order.append(oid)
     return Snapshot(attacking_seat, defender, units, tuple(order), int(state.players[defender].sc))
+
+
+def declared_volley(game) -> tuple:
+    """The volley the engine took (``combat_manager.combat.attackers``), as shots in declaration order; an
+    attacker no longer in play (Crash-Boat Pilot sacrificed as it attacks) deals nothing and is left out."""
+    objects = game.state.objects
+    return tuple((spec.vessel_id, spec.target_id, int(spec.firing_depth_band.value))
+                 for spec in game.combat_manager.combat.attackers
+                 if spec.vessel_id in objects and objects[spec.vessel_id].zone == ZoneType.BATTLEFIELD)
 
 
 def firing_band(attacker: Unit, target: Unit) -> int:
