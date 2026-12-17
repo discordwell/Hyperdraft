@@ -136,6 +136,34 @@ brute, an Attendant and one of the Unbending about half again her height.
 The hand, Energy and End turn sit under the band where figures stand, at every size. Only the plates and their chips
 stand in it under the feet, and a plate has no box of its own.
 
+### As built in the slice (T7)
+
+The slice's client draws the fight on the shell (`yard/games/only-skating/client/`). Its inks are the skin's
+(`skin.tsx`: `PALETTE` is `compose/frame.py`'s inks, value for value) and its symbols the glyph table's (`glyphs.tsx`).
+
+- **The ground is dark** (LN314, the T6 referee's finding 1). Each Act 1 and Act 2 plate and the stash keep their
+  painted place; from the place's foot down, the ground is laid over in the key ink at nine tenths (`art.tsx` `VEILED`:
+  the stair from 0.392 of the plate's height, the trench from 0.456, the stash from 0.475, under its violet spill). The
+  dome's ground stays the story's sun-bleached noon. Every figure has a rim of bare paper round it (the stage's
+  keyline), as a cut-out taped to a page. A hit prints the figure one frame in paper; a beaten foe prints out of
+  register and is gone; the light under whoever acts is two rings of paper.
+- **The line** lies under her feet: one chip a trick, its kind's glyph (`flip`, `grind`, `grab`, `spin`, `plain`) and
+  what it adds, the count, the spin dial with its half turns and a 720 marked, Ridden, Hold as pips, the sand it will
+  lose, and the spot's shape (`line`, `spin`, `ridden`, `hold`, `sand` and the seven spot glyphs). The fight unit
+  draws it (`line.tsx`); dragged onto a foe, it lands.
+- **A landing mark** stands on each foe the line can land on: a rose ring with what the landing deals there. A 720 that
+  lets a debt go shows the gods' crack opening (`debt`).
+- **The sticker** is the kicktail cut in hot rose with its two truck bolts, lettered "Ride on" while a line is open
+  and "End turn" while it is empty, its words in paper (`hot` in the skin).
+- **Plates** are paper on the dark ground: health in rose for Scuff and in the key ink for a foe, Block a cyan shield,
+  statuses as paper chips under the plate. A debt's chip is the crack edged in ultraviolet with its count.
+- **The gods' offer** puts each gift in its own place, its glyph edged in ultraviolet (`speed`, `air`, `grip`, `nerve`,
+  `luck`), what it gives and "a debt" as its price, and Walk on apart; the gods' line is a caption, never a control.
+- **Controls** are paper cut-outs with a key line round each (`button` in the skin); the focus of what she is about to
+  touch is rose.
+- **Type.** The shell's faces stand in for League Gothic and Courier Prime, which no shell game can load yet (ask
+  `T7-faces`): a narrow sans for the cut letters, a serif for the words, a typewriter face for numbers set apart.
+
 ## 5. The run page
 
 The zine's double page fills the screen under the run bar, its gutter down the middle.
@@ -172,6 +200,14 @@ A painted pose stands its lowest row on the figure's baseline. So a pose painted
 and the hero's air is made in code from the pop. A pose's own height off its baseline is asked of the harness (ask
 `T6-pose-lift`).
 
+**The poses the slice's beats name** (LN331; `poses.json` lists each as made in code). Before a blow, a `pose` beat
+names the card she played by its art slug (its id: `kickflip`, `fifty_fifty`), and a landing of four half turns or more
+names `seven_twenty`. A 3D stage animates each. The 2D stage draws `pop` and `seven_twenty` as her painted attack lifted
+off the ground (`art.tsx` `LIFTS`: 0.28 and 0.5 of her height), her shadow on the floor; the 720 with its four half
+turns of paper climbing round her, two in front and two behind. Any other slug is drawn as the pose its beat falls back
+to. Every card she can play has its slug in the plan; a card added to the pack adds its own
+(`client/test/look.test.tsx` holds it).
+
 **Contact.** A figure touches its ground by its wheels or its soles, on one level line, in every pose. Sheet and poses
 share one facing and one scale.
 
@@ -180,7 +216,8 @@ share one facing and one scale.
 - **Painted**, through `pnpm art:catalog`, `yard/tools/art/codex_image.py batch` and `pnpm art:finals`, and no other
   route: the model sheets, every figure, the places, the cards, the board parts and the story pictures.
 - **Drawn in code:** every frame, plate, intent, chip, icon, the wheel, the sticker, the cut letters, the tape, and
-  the whole run page.
+  the whole run page; and, until a final is kept, a stand-in for every figure and picture the art run has not painted
+  (section 12).
 - **Built:** nothing. No model is rendered for this game.
 
 Finals are in `art-runs/yard-only-skating/final/hot-rose/`, each named as the catalog names it. The art tables are
@@ -239,6 +276,58 @@ drawn in code costs none.
 - **It leaves a green brute's hands and feet paper,** by the rule for faces and hands. His line says all his skin is green.
 - **It gives every figure a skateboard** if the world's line names one before the figure. The board is in Scuff's and
   Velvet's own lines only.
+
+## 12. The slice's stand-ins, and what it hands Codex
+
+The slice paints nothing (LN372). It draws the 33 finals by their names and, for every figure and picture with none, a
+stand-in made in code in this packet's inks (`client/standins.tsx`), the same for a key and pose every time. A stand-in
+is a cut-out: a heavy key line round flat inks, the front one flat shade (the light is behind), faces and hands paper.
+Each figure has its own idle, attack and hit; a boss adds its contact and its defeat.
+
+**Figures painted** (finals): Scuff (`player`), a trooper of the Levy (`trooper`), one of the Unbending (`unbending`,
+which draws the Unbending Sentry, `knight`), a Greedygut (`brute`), an Attendant (`attendant`); Wheels and Velvet
+(idle, and his seat) for the pages that stand them.
+
+**Figures drawn as stand-ins**, each by its party's silhouette and prop:
+
+| Foe | Party | Drawn as |
+|---|---|---|
+| Sergeant, Front Trooper, Footsore Trooper | the Levy | the greatcoat, pot helmet, rifle and empty sack; the sergeant taller with his order in hand and stripes, the front's man with a rolled blanket and mud, the footsore one on a stick |
+| Provost's Man, The Provost | the Provosts | a slate long coat, a plain peaked cap, a whistle on a chain blown in the blow, a baton; the Provost taller, in a cape |
+| Sister of the Stair | the Sisters | a long habit, a breastplate, a white cornette with stiff wings, a door for a shield, a verdigris hand bell |
+| Wright, The Walking Cathedral | the Wrights | a verdigris hooded robe, lemon hands, a smoking censer, a shrine of hung wheels on a pole; the Cathedral a chapel with a spire on robed bearers' legs, hung with wheels |
+| Unbending Captain | the Unbending | the pillar under a bell, taller, a ring on the helm's crown, a bigger bell on the hammer |
+| Crater Attendant, Gallery Attendant, Lord Alabaster | the Attendants | silver skulls of plates with a seam, rivets and a bolted jaw, plum coats with lemon buttons, paper gloves; a velvet rope on a lemon post, a polishing cloth; the lord bare-headed and taller, a white cravat, a lens on a chain, sand thrown in a blow |
+| Suet the Cook | the Greedyguts | the round green body, letterbox jaw and bib, a cook's toque and a ladle |
+| Crawler, Gorged Crawler | the Teeming | a heap of pale crawling things; the Gorged one a grub rearing out of it |
+| Owing Skater | the Owing | a skater who cannot stop, her board a hand off the ground on a violet line, cracks of the gods' light through her |
+| Licensed Privateer | the Licensed | a long coat, a wide plain hat, a lemon seal on a ribbon, the licence waved |
+| The Huntsman | the Huntsman | a tall mask, a fur collar, a belt of trophies with one hook empty, a net thrown wide |
+| Mummer | the Mummers | a painted mask with a grin, a cap of points with lemon bells, a patched tunic, a slapstick |
+| Oathless Knight | the Oathless | a rounded great helm and plate split by cracks of the gods' light, a cracked long sword |
+| Long Mask | the Forewarned | a pale robe, a long mask with its eyeholes too high, a finger pointing where she will fall |
+| Bailiff | the Bailiffs | curled horns, pale violet skin, hooves, a long coat, a hook glinting violet and a list |
+| The Pay Wagon | the Levy (the boss) | an armoured wagon on spoked wheels, its cannon toward her, a lemon-banded strongbox, the gods' light in its seams |
+
+**Pictures drawn as stand-ins:** the intro's second and third pictures (`panel.intro_zine`, the zine open on the pool
+with 720 up its wall; `panel.intro_road`, the road as a page of the zine with DON'T over its blots: their briefs are in
+the art tables), the map's page for each act (`map/act<n>`: the act's skyline across the top of the zine's double
+page), a case's plate where one is asked (its act's place over the dark ground), a scene's picture, a card's picture
+(Scuff doing its trick's kind) and a board part's.
+
+**For Codex, from the T6 referee (LN314),** to carry into any finish:
+
+- **Finding 1, the dark.** The fights of Acts 1 and 2 stand on a dark ground with a rim of bare paper round each figure;
+  the slice lays it in code over the kept plates. A painted finish carries the dark in the plate itself: the city's deep
+  stone and black marble, the trench's dark floor. The dome stays the noon.
+- **Finding 3, the run page.** Each stop is drawn over its spot's shape, the cathedral city is the skyline, and no word
+  crosses a stop, a line or the skyline.
+- **Finding 4, the metal dead.** The kept Attendant reads as bone. Its metal is a cool silver (`PALETTE.silver`, CIELAB
+  b* under 0) with paper for its shine and the key ink in its joints, as the stand-ins draw it; Lord Alabaster the same.
+- **Finding 5, the home.** At 1024 by 768 the stash with Wheels and Velvet stands over the busy line: fewer and larger
+  shapes in Wheels's cart and Velvet's rail.
+- **The finish** (ask `T6-finish-pick`) is the owner's. The skin's inks and the dark ground (`skin.tsx` `PALETTE`,
+  `GROUND`, the stage's tokens) are the one place a pick changes. LN281 holds whichever is picked.
 
 ## Belongs to one work, and how each is held off
 

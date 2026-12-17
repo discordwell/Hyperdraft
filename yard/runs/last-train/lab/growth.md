@@ -1,15 +1,23 @@
 # Whether taking cards pays: last-train
 
-hard, 200 runs an arm on dev seeds from 0, paired by seed, by strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)); content 48bbeb8a158dce89, engine 6eff4424353470e1, players 808f12c4c54bc30f. Read by act 2's boss: the run as it stood at that act's end. The table drafter's worths: the census's pay for strongest, ../../../../yard-trunk/yard/runs/last-train/lab/census.json.
+hard, 200 runs an arm on dev seeds from 0, paired by seed, by strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000)); content 73f1871e0bf73855, engine 3c395eb4e32e5cdb, players 484594b4f7ee6378. Read by act 2's boss: the run as it stood at that act's end. The table drafter's worths: the census's pay for strongest, ../../../../yard-trunk/yard/runs/last-train/lab/census.json.
 
-| Drafter | By act 2's end, against taking none | Act 2's boss beaten | Against taking none | Whole run against none | Runs won |
-|---|---|---|---|---|---|
-| none |  | 0% |  |  | 0% |
-| first | +0.83 [+0.56, +1.10] | 1.5% | +1.5 [-0.2, +3.2] | +0.85 [+0.58, +1.13] | 0% |
-| random | +0.51 [+0.24, +0.78] | 2.5% | +2.5 [+0.3, +4.7] | +0.56 [+0.27, +0.84] | 0% |
-| table | +1.70 [+1.40, +2.01] | 1% | +1.0 [-0.4, +2.4] | +1.73 [+1.42, +2.04] | 0% |
+## How these readings were made
 
-Growing pays: first, random, table beat taking none.
+- growth: all 10 arms made on this content: the engine changed (220eaaf0ac77655d to 3c395eb4e32e5cdb)
+
+## How far it went
+
+6 passes this start, 10 runs an arm first and up to 200; 1.067 of 1 thread-hours spent; it ended at the budget, 7 arms not settled: read as far as their runs go, listed for tuning and faulted nowhere.
+
+| Drafter | Runs | By act 2's end, against taking none | Act 2's boss beaten | Against taking none | Whole run against none | Runs won |
+|---|---|---|---|---|---|---|
+| none | 180 |  | 33.9% |  |  | 9.4% |
+| first | 20 | +1.33 [+0.08, +2.59] | 50% | +25.0 [-0.7, +50.7] | +2.60 [+0.61, +4.58] | 25% |
+| random | 180 | +0.28 [-0.19, +0.76], not settled | 40.6% | +6.7 [-2.4, +15.8] | +0.82 [+0.07, +1.57] | 20.6% |
+| table | 10 | +2.06 [+0.16, +3.96] | 60% | +30.0 [-4.5, +64.5] | +4.37 [+1.50, +7.24] | 30% |
+
+Growing pays: first, table beat taking none.
 
 ## What the next cards cost
 
@@ -17,9 +25,9 @@ The starter less the starter with cards added (live: clinkers_rake, runaway_boil
 
 | Cards added | Dead: score | Dead: runs won | Live: score | Live: runs won |
 |---|---|---|---|---|
-| 1 | -0.01 [-0.16, +0.15] | +0.0 [+0.0, +0.0] | -0.20 [-0.37, -0.04] | +0.0 [+0.0, +0.0] |
-| 2 | -0.26 [-0.46, -0.06] | +0.0 [+0.0, +0.0] | +0.07 [-0.13, +0.26] | +0.0 [+0.0, +0.0] |
-| 5 | +0.89 [+0.66, +1.11] | +0.0 [+0.0, +0.0] | -0.10 [-0.40, +0.19] | +0.0 [+0.0, +0.0] |
+| 1 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] |
+| 2 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] |
+| 5 | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] | +0.00 [-Infinity, +Infinity] | +0.0 [-Infinity, +Infinity] |
 
 ## Where the starter's engine meets
 

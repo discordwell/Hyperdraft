@@ -1,6 +1,6 @@
 # Last Train: the art handoff
 
-Written 2026-12-15 at commit `9e8fb33ca`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
+Written 2026-12-16 at commit `0ffc3a445`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
 
 ## Where things are
 
@@ -9,12 +9,12 @@ Written 2026-12-15 at commit `9e8fb33ca`, from the game's content and its art ta
 - Or a painted picture goes in `art-runs/yard-last-train/raw/night-line/` as `<file>.png` on the canvas below; `pnpm art:finals --game last-train` then cuts it out, stands a figure on its baseline and writes its final and the manifest entry the stage reads.
 - The art tables: yard/games/last-train/art/tables.ts (artTables). Each key's full prompt, where the tables have words for it, is in the data.
 
-## What changed since the handoff of 2026-12-15 (`../scratch/T7/r1/p0/integrator/art-handoff.architect.json`, commit `e063f71d3`)
+## What changed since the handoff of 2026-12-16 (`../scratch/T7/r2/p0/fixer/art-handoff.r1p1.json`, commit `a7c251fd7`)
 
-- Added: `char.car_armour_plate.attack`, `char.car_armour_plate.idle`, `char.car_ash_hopper.attack`, `char.car_ash_hopper.idle`, `char.car_bellows.attack`, `char.car_bellows.idle`, `char.car_blowdown.attack`, `char.car_blowdown.idle`, `char.car_brace.attack`, `char.car_brace.idle`, `char.car_cinder.idle`, `char.car_clinkers_rake.attack`, `char.car_clinkers_rake.idle`, `char.car_coupling_rod.attack`, `char.car_cowcatcher.attack`, `char.car_cowcatcher.idle`, `char.car_cut_loose.attack`, `char.car_cut_loose.idle`, `char.car_dead_mans_switch.attack`, `char.car_double_shift.attack`, `char.car_ear_tag.idle`, `char.car_firebox_blast.attack`, `char.car_firebox_blast.idle`, `char.car_flywheel.attack`, `char.car_flywheel.idle`, `char.car_headbutt.attack`, `char.car_headbutt.idle`, `char.car_hot_box.attack`, `char.car_hot_box.idle`, `char.car_mail_car.attack`, `char.car_mail_car.idle`, `char.car_open_her_up.attack`, `char.car_open_her_up.idle`, `char.car_pressure_valve.attack`, `char.car_pressure_valve.idle`, `char.car_ram.attack`, `char.car_ram.idle`, `char.car_rivet_gun.attack`, `char.car_rivet_gun.idle`, `char.car_runaway_boiler.attack`, `char.car_scalding_jet.attack`, `char.car_scalding_jet.idle`, `char.car_semaphore.attack`, `char.car_semaphore.idle`, `char.car_spark_shower.attack`, `char.car_spark_shower.idle`, `char.car_stokers_pride.attack`, `char.car_stokers_pride.idle`, `char.car_whistle_stop.attack`, `char.car_whistle_stop.idle`, `logo.cowtrain`, `logo.cowtrans`, `logo.last_train`, `panel.a1_close`, `panel.a2_close`
+- Added: `char.trader.idle`
 - Dropped: none
 - Renamed: none
-- Its words changed: `bg.case.a1_gate`, `bg.case.a1_hangman`, `bg.case.a1_heelers`, `bg.case.a1_inspector`, `bg.case.a1_rustlers`, `bg.case.a2_committee`, `bg.case.a2_gang`, `bg.case.a2_repo`, `bg.case.a2_town`, `bg.case.a3_coyotes`, `bg.case.a3_devil`, `bg.case.a3_drovers`, `bg.case.a3_outriders`, `bg.case.a3_ties`, `bg.low_country.line`, `bg.over_the_moon.trestles`, `bg.steerworks.flats`, `char.company_town.attack`, `char.company_town.contact`, `char.company_town.hit`, `char.company_town.idle`, `char.devil.attack`, `char.devil.contact`, `char.devil.hit`, `char.devil.idle`, `char.devil_rider.attack`, `char.devil_rider.hit`, `char.devil_rider.idle`, `char.hangman.attack`, `char.hangman.contact`, `char.hangman.hit`, `char.hangman.idle`, `char.hook_car.attack`, `char.hook_car.contact`, `char.hook_car.hit`, `char.hook_car.idle`, `panel.act3_open`, `panel.devil_rides_up`, `panel.home_cab`, `panel.intro_road`
+- Its words changed: none
 - Finals added: none
 - Finals gone: none
 
@@ -24,9 +24,9 @@ Written 2026-12-15 at commit `9e8fb33ca`, from the game's content and its art ta
 |---|---|---|---|---|---|
 | card | 32 | 32 | 0 | 0 | 0 |
 | relic | 17 | 17 | 0 | 0 | 0 |
-| pose | 136 | 130 | 0 | 0 | 6 |
+| pose | 137 | 130 | 0 | 0 | 7 |
 | place | 17 | 3 | 0 | 0 | 14 |
-| panel | 6 | 4 | 0 | 0 | 2 |
+| panel | 7 | 4 | 0 | 0 | 3 |
 | logo | 3 | 3 | 0 | 0 | 0 |
 
 20 keys the art checks ask a picture of have no final yet.
@@ -55,12 +55,14 @@ Written 2026-12-15 at commit `9e8fb33ca`, from the game's content and its art ta
 | `char.devil.contact` | a foe's pose (contact), checked | The Devil Himself | 1536x1024, clear ground | A very tall, lean gentleman, a head taller than any man, long-legged and narrow, with a long lean face, a neat moustache and a thin, poli... |
 | `char.hangman.contact` | a foe's pose (contact), checked | The Hangman Express | 1536x1024, clear ground | The Hangman Express, a rival steam locomotive and its coal tender, side-on in exact profile facing screen-left: a long Gothic nineteenth-... |
 | `char.hook_car.contact` | a foe's pose (contact), checked | Hook Car | 1536x1024, clear ground | The Hangman Express's crane car: a flatcar with a tall pale steel lattice crane at its back end, its long jib raised toward screen-left, ... |
+| `char.trader.idle` | a figure's pose (idle) | The Cash Cow | 1024x1536, clear ground | A plump, sleek, well-fed dairy cow on four legs, black and white, with a little gold ring through one ear, a bright cream apron tied roun... |
 | `panel.a1_close` | a story picture |  | 1672x941 | Side-on at night, a long slate-blue steam locomotive with raspberry-pink driving wheels and its train of cars runs toward screen-left acr... |
 | `panel.a2_close` | a story picture |  | 1672x941 | Side-on at night on the pale slag flats under an iron-blue sky full of white steam. At the right of the picture the Company Town, a whole... |
+| `panel.devil_desk` | a story picture |  | 1672x941 | The second picture of the story, the foot of the road down. Night, under a violet sky paling to a cold blue low down. At the bottom of th... |
 
 ## Named by the art tables alone
 
-The content does not name these; the art tables paint them (the hero, a vehicle, a place, a sample painted ahead of the content): `bg.low_country.line`, `bg.over_the_moon.trestles`, `bg.steerworks.flats`, `char.brand_hand.attack`, `char.brand_hand.hit`, `char.brand_hand.idle`, `char.car_caboose.idle`, `char.car_empty.idle`, `char.devil_rider.attack`, `char.devil_rider.hit`, `char.devil_rider.idle`, `char.engine.idle`, `char.engine_gothic.idle`, `char.herd.idle`, `char.hound.attack`, `char.hound.hit`, `char.hound.idle`, `char.model_one.attack`, `char.model_one.hit`, `char.model_one.idle`, `char.player.attack`, `char.player.hit`, `char.player.idle`, `char.stoker.idle`, `char.villain.idle`, `logo.cowtrain`, `logo.cowtrans`, `logo.last_train`, `panel.a1_close`, `panel.a2_close`, `panel.act3_open`, `panel.devil_rides_up`, `panel.home_cab`, `panel.intro_road`, `relic.bell`, `relic.big_whistle`.
+The content does not name these; the art tables paint them (the hero, a vehicle, a place, a sample painted ahead of the content): `bg.low_country.line`, `bg.over_the_moon.trestles`, `bg.steerworks.flats`, `char.brand_hand.attack`, `char.brand_hand.hit`, `char.brand_hand.idle`, `char.car_caboose.idle`, `char.car_empty.idle`, `char.devil_rider.attack`, `char.devil_rider.hit`, `char.devil_rider.idle`, `char.engine.idle`, `char.engine_gothic.idle`, `char.herd.idle`, `char.hound.attack`, `char.hound.hit`, `char.hound.idle`, `char.model_one.attack`, `char.model_one.hit`, `char.model_one.idle`, `char.player.attack`, `char.player.hit`, `char.player.idle`, `char.stoker.idle`, `char.trader.idle`, `char.villain.idle`, `logo.cowtrain`, `logo.cowtrans`, `logo.last_train`, `panel.a1_close`, `panel.a2_close`, `panel.act3_open`, `panel.devil_desk`, `panel.devil_rides_up`, `panel.home_cab`, `panel.intro_road`, `relic.bell`, `relic.big_whistle`.
 
 ## Finals no key names
 

@@ -14,7 +14,8 @@
 // - `heat` adds to `s.heat` and, coupled, to `run.heatBy[flatcar]`, with `ifAhead` when the car ahead (the next car
 //   toward the locomotive) made Heat this run; the first car's in a run with Big Stack makes `bigStack` more; then each
 //   other awake car that hears `carHeat` does its `then` (Stoker's Pride). Heat made while hearing is credited to the
-//   hearing car's flatcar and sets off no hearing. A Played face's Heat is no car's.
+//   hearing car's flatcar and sets off no hearing. A Played face's Heat is no car's. Heat made, or doubled, is told
+//   (port `emit` "heat", n the Heat added, about the card).
 // - `spend`: with `s.heat` at least `heat`, take it and do `then`; else do `else`. `blast`: spend all (or half, rounded
 //   down) and deal `per` for each spent. `doubleHeat` doubles `s.heat` and makes no car's Heat (only `heat` does, as
 //   the T3 simulation read it); `boiler` adds 1 to `turn.boilers`.
@@ -72,6 +73,16 @@ export function playCard(ctx: TrainCtx, card: number, target: number | null): vo
   const c = dataOfCard(ctx, card);
   if (c === null) return;
   doActs(ctx, c.data.played[c.tier], { face: "played", card, target }, newChain(ctx, "hand"));
+}
+
+/**
+ * The turn's opening draw, heard as the turn's run hears it: once 3 cards are drawn, each car that hears `thirdDraw` and
+ * does not sit out the run (Drag, a boarder) does its `then` (promise 6; T5 r1 finding 5: a Dining Car the screen said
+ * sat out for Drag paid its energy, as the opening draw was heard outside the run). Its chain is the run's own pace and
+ * makes no Big Stack Heat: the run that follows has its own.
+ */
+export function hearOpeningDraw(ctx: TrainCtx): void {
+  if (ctx.s.turn.drawn >= 3) hear(ctx, "thirdDraw", null, { ...newChain(ctx, "run"), bigStack: false });
 }
 
 /** Every awake coupled car that hears `hears` does its `then` (in flatcar order), the car at `from` excluded; a car sitting out a run hears nothing but `lost`. */
@@ -150,6 +161,7 @@ function doOne(ctx: TrainCtx, act: Act, d: Doing): void {
       makeHeat(ctx, d, act.n, act.ifAhead);
       return;
     case "doubleHeat":
+      if (s.heat > 0) ctx.port.emit("heat", s.heat, d.at.face === "coupled" ? { card: d.at.card, flatcar: d.at.flatcar } : { card: d.at.card });
       s.heat *= 2;
       return;
     case "boiler":
@@ -359,6 +371,8 @@ function makeHeat(ctx: TrainCtx, d: Doing, base: number, ifAhead: number | undef
   }
   if (n <= 0) return;
   s.heat += n;
+  // T5 r1 finding 9: a played Coal Shovel printed no Heat line, and a Heat car's fire said only "Car 1 fires."
+  ctx.port.emit("heat", n, d.at.face === "coupled" ? { card: d.at.card, flatcar: d.at.flatcar } : { card: d.at.card });
   if (d.at.face !== "coupled") return;
   const k = at(d.at.flatcar);
   s.run.heatBy[k] = (s.run.heatBy[k] ?? 0) + n;

@@ -40,7 +40,7 @@ describe("audio.report, as registered", () => {
     const check = registry.checks.get("audio.report");
     const plant = registry.plants.get("audio.silent-event");
     expect(check?.rows).toEqual(["L47"]);
-    expect(check?.plants).toEqual(["audio.silent-event"]);
+    expect(check?.plants).toEqual(["audio.silent-event", "audio.bed-not-cc0"]);
     const stamp = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "", contentHash: "", commit: "", load: 0 };
     const ctx: AudioCtx = { gameId: "lantern-river", plan: { source: "test", counts: {} }, root: HARNESS, stamp, workers: 1, plant: null, audio: madeUp(), loudness: () => ({ integrated: -18, truePeak: -1.2 }) };
     const pass = await check!.run(probe1, ctx);

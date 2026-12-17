@@ -21,6 +21,7 @@ import { lineTuning } from "../line/tuning.ts";
 import { bailiffsStanding, debtRunOf, giftSizes, giftWorks, lineOf } from "../state.ts";
 import type { Bailiff, Debt, DebtFrom, DebtState, Gift, PartyId } from "../types.ts";
 import { DEBT, DEBT_EV, DEBT_FOE_EVS, LINE, LINE_EV } from "../types.ts";
+import { OWNER_LINE } from "./observe.ts";
 import { debtTuning } from "./tuning.ts";
 
 // ---- what the debt adds to the pack ----------------------------------------------------------------------------------
@@ -112,9 +113,14 @@ function letOffPick(es: EncSim, s: DebtState): Debt | undefined {
 
 /** Whether the line's events of a turn end hold a landing of 720 or more (the bar rises a half turn a let-off under fork gift-size's `rise`). */
 function landed720(es: EncSim, s: DebtState, heard: readonly MechEvent[]): boolean {
+  return spun720(es, s, heard) > 0;
+}
+
+/** The half turns of the turn end's landing when it is 720 or more (`landed720`), else 0. */
+function spun720(es: EncSim, s: DebtState, heard: readonly MechEvent[]): number {
   const bar = lineTuning(es.game).seven20 + (debtTuning(es.game).bar === "rise" ? s.letOff : 0);
-  const landed = heard.some((e) => e.by === LINE && e.ev === LINE_EV.landed);
-  return landed && heard.some((e) => e.by === LINE && e.ev === LINE_EV.spun && e.n >= bar);
+  if (!heard.some((e) => e.by === LINE && e.ev === LINE_EV.landed)) return 0;
+  return heard.reduce((most, e) => (e.by === LINE && e.ev === LINE_EV.spun && e.n >= bar ? Math.max(most, e.n) : most), 0);
 }
 
 /** A foe's party, as its `mech.line` names it, or null. */
@@ -155,7 +161,10 @@ export function bringBailiff(es: EncSim, s: DebtState, debt: number): EnemyUid {
   const id = bailiffOf(es.game);
   if (id === null) throw new Error('debt: the content has no Bailiff, an enemy whose mech.line.role is "bailiff" (debt.check)');
   const size = bailiffSize(es.game, es.run, s.owed.filter((d) => d.id !== debt).length);
-  const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, hp: size.hp });
+  // T5 r2 (looker-first-timer 4): no foe row said whose debt a Bailiff collects, and beating Luck's loses Luck; a gift's
+  // Bailiff is named by it on the board.
+  const gift = s.owed.find((d) => d.id === debt)?.gift ?? null;
+  const uid = addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: gift === null ? "Debt's Bailiff" : `${GIFT_NAMES[gift]}'s Bailiff`, ownStep: null, from: null, hp: size.hp });
   const dues = size.hit - faceHit(es.game, id);
   if (dues > 0) changeStacks(es, { unit: "enemy", uid }, DUES, dues);
   s.told = drop(s.told, debt);
@@ -176,12 +185,14 @@ function payFallen(es: EncSim, s: DebtState): void {
     s.told = drop(s.told, debt.id);
     s.queued = drop(s.queued, debt.id);
     s.paid.push(debt.id);
-    emitMech(es, DEBT, DEBT_EV.paid, debt.id, undefined, { foe: b.uid as EnemyUid });
+    // T5 r2 (looker-screen S13): a debt with no gift has no gift for him to take.
+    const said = debt.gift === null ? "The Bailiff is beaten. The debt is paid." : `${GIFT_NAMES[debt.gift]}'s Bailiff is beaten. The debt is paid, and he takes ${GIFT_NAMES[debt.gift]} with him.`;
+    emitMech(es, DEBT, DEBT_EV.paid, debt.id, () => said, { foe: b.uid as EnemyUid });
   }
 }
 
-/** A 720 lets a debt go (promise 12): its gift hers for good, its Bailiff walks off if he stands (or stays fallen), and if he had not come he never does. */
-function letGo(es: EncSim, s: DebtState): void {
+/** A 720 lets a debt go (promise 12): its gift hers for good, its Bailiff walks off if he stands (or stays fallen), and if he had not come he never does. `half`: the landing's half turns. */
+function letGo(es: EncSim, s: DebtState, half: number): void {
   const debt = letOffPick(es, s);
   if (debt === undefined) return;
   s.owed = s.owed.filter((d) => d.id !== debt.id);
@@ -192,7 +203,9 @@ function letGo(es: EncSim, s: DebtState): void {
   s.letOffNow += 1;
   const his = standsFor(s, debt.id);
   if (his !== undefined) s.standing = s.standing.filter((b) => b !== his);
-  emitMech(es, DEBT, DEBT_EV.letOff, debt.id, undefined, his === undefined ? undefined : { foe: his.uid as EnemyUid });
+  // T5 r2 (looker-first-timer 4, looker-rules 12): the let-off named no debt, and said "A 720." of a 900.
+  const what = debt.gift === null ? "a debt with no gift" : `${GIFT_NAMES[debt.gift]}'s debt`;
+  emitMech(es, DEBT, DEBT_EV.letOff, debt.id, () => `A ${half * 180}. The dark gods let ${what} go: “${OWNER_LINE}”`, his === undefined ? undefined : { foe: his.uid as EnemyUid });
   if (his !== undefined && onBoard(es, his.uid)) defeatEnemies(es, [his.uid as EnemyUid], "fled");
 }
 
@@ -265,7 +278,8 @@ export function debtAfterDraw(es: EncSim, _s: DebtState): void {
 
 export function debtTurnEnd(es: EncSim, s: DebtState, end: TurnEnd): void {
   // The 720 first, whether its Bailiff stands or has just fallen to it (5); then the rest that fell are beaten.
-  if (s.owed.length > 0 && landed720(es, s, end.heard)) letGo(es, s);
+  const half = s.owed.length > 0 ? spun720(es, s, end.heard) : 0;
+  if (half > 0) letGo(es, s, half);
   payFallen(es, s);
   s.hpAtEnd = es.run.hp;
   s.owedAtEnd = s.owed.length > 0;

@@ -119,13 +119,8 @@ const MOVES: Readonly<Record<Id, readonly (() => { readonly s: GameState; readon
   hold: [
     // A Tail Grab's Hold rides into the Trooper's 6 with no Block: it keeps the line (taken away, the line bails).
     () => ({ s: line(FX.rail, ["tail_grab", "ollie"]), key: "endTurn:ride", shows: "count at foes" }),
-  ],
-  held: [
-    // Hang On landed with one hit held through: 20 more.
-    () => {
-      const s = change(line(FX.rail, ["hang_on", "ollie"]), (t) => void (t.held = 1));
-      return { s, key: `endTurn:land:${foe(s)}`, shows: "hurts at turn-end" };
-    },
+    // Owing Grip, the new line's Hold takes a third off the Trooper's hit that spends it (taken away, all of it lands).
+    () => ({ s: line(FX.rail, ["ollie"], { debt: (r) => ({ ...r, owed: [{ id: 1, gift: "grip", from: "rest" }], nextId: 2 }) }), key: "endTurn:ride", shows: "guards at foes" }),
   ],
   sand: [
     // An Ollie and a Boneless landed through the lord's 6 of sand: 4 of the 10 (taken away, the landing takes all 10).
@@ -149,7 +144,7 @@ const MOVES: Readonly<Record<Id, readonly (() => { readonly s: GameState; readon
 };
 
 describe("the line's counts: one for each count a fight shows", () => {
-  it("six counts, in 13.6's order, each with the sentence a player would say, claims in core's terms, and a core mechanic of 13.1 but sand", () => {
+  it("five counts, in 13.6's order, each with the sentence a player would say, claims in core's terms, and a core mechanic of 13.1 but sand", () => {
     expect(lineCounts().map((c) => c.id)).toEqual([...LINE_COUNT_IDS]);
     expect(game.rules.mechanics.defining.counts!.map((c) => c.id)).toEqual([...LINE_COUNT_IDS]);
     for (const c of lineCounts()) {
@@ -163,7 +158,8 @@ describe("the line's counts: one for each count a fight shows", () => {
       }
       if (c.id === "sand") expect(c.mechanic).toBeUndefined();
       else expect(CORE_MECHANICS as readonly string[]).toContain(c.mechanic);
-      expect(c.empties).toBeUndefined();
+      // T5: the turn's end empties the line, land or ride, and nothing else (counts.ts header).
+      expect([c.id, c.empties]).toEqual([c.id, c.id === "line" ? "turn-end" : undefined]);
     }
     expect(def("spin").mechanic).toBe("spin");
   });
@@ -181,7 +177,7 @@ describe("the line's counts: one for each count a fight shows", () => {
         let s = fightOf(game, fight, deck);
         for (let i = 0; i < 80 && s.screen.screen === "encounter" && s.screen.enc.outcome === null; i++) {
           const v = viewOf(s);
-          expect([count(s, "line"), count(s, "ridden"), count(s, "hold"), count(s, "held"), count(s, "spin"), count(s, "sand")]).toEqual([v.line, v.ridden, v.hold, v.held, v.half, v.sand]);
+          expect([count(s, "line"), count(s, "ridden"), count(s, "hold"), count(s, "spin"), count(s, "sand")]).toEqual([v.line, v.ridden, v.hold, v.half, v.sand]);
           seen++;
           s = act(game, s, player.decide(observe(game, s), publicModel(game, s)).key).state;
         }
@@ -246,10 +242,6 @@ describe("the line's counts: one for each count a fight shows", () => {
     // ...and with Slate Grip Tape, a line that spent its Hold lands and the new line starts with one.
     const spent = change(line(FX.rail, ["ollie"], { parts: [part("slate_grip_tape")] }), (t) => void (t.hold = 0));
     step1("hold", spent, `endTurn:land:${foe(spent)}`);
-    // Held: the hit the Hold took is a spent pip, in their turn; a landing ends the line and its pips.
-    step1("held", line(FX.rail, ["tail_grab", "ollie"]), "endTurn:ride");
-    const pips = change(line(FX.rail, ["tail_grab", "ollie"]), (t) => void (t.held = 1));
-    step1("held", pips, `endTurn:land:${foe(pips)}`);
     // Spin: a spin trick raises it; a landing ends it, and a riding line unwinds as she comes through.
     const turn = hand(["frontside_180"]);
     step1("spin", turn, playKey(turn, "frontside_180"));
@@ -271,11 +263,11 @@ describe("the line's counts: one for each count a fight shows", () => {
     }
   });
 
-  it("the turn raises the line once, by a rule its sentence does not claim: Hang On's count when a hit spends a Hold (no plain run of the pack showed it)", () => {
-    // Hang On in a line whose Tail Grab's Hold takes the Trooper's 6: 20 more for the pip.
+  it("the turn raises the line once, by a rule its sentence does not claim: Hang On's count when the line rides (no plain run of the pack showed it)", () => {
+    // Hang On in a line whose Tail Grab's Hold takes the Trooper's 6: its step more for the turn ridden.
     const hang = line(FX.rail, ["hang_on", "tail_grab"]);
     const through = act(game, hang, "endTurn:ride").state;
-    expect(count(through, "held")).toBe(1);
+    expect(count(through, "ridden")).toBe(1);
     expect(count(through, "line") - count(hang, "line")).toBe(lineDataOf("hang_on")!.reader!.per[0]);
     expect(def("line").claims.raisedBy).toEqual(["card"]);
   });

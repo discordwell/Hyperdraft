@@ -6424,7 +6424,7 @@
     "holder": {
       "kind": "default",
       "path": "packages/discover/src/standing.ts",
-      "example": "after a fix round a census, growth or strength reading whose own cards and shared content are unchanged is kept and marked with the content it was read on, and only the changed content's readings are made again (packages/discover/test/standing.test.ts)"
+      "example": "after a fix round a census, growth or strength reading whose own cards and shared content are unchanged is kept and marked with the content it was read on, and only the changed content's readings are made again; a census, growth or player-cause chunk is kept under the content its arm plays and the code its runs load read without types or comments, so a card retuned leaves every other arm's chunks to be read, and what a measure spent is kept beside its chunks, so a start after a stop spends one budget (packages/discover/test/standing.test.ts, packages/discover/test/ib-stamp.test.ts, packages/discover/test/id-cause.test.ts)"
     },
     "proposed": []
   },
@@ -6496,9 +6496,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "none",
-      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players and T7's lookers read their stage's result against it, row by row",
-      "told": "A build in progress or finished is never discarded because a gate failed or a stage stepped back: its result is read and kept, and what changed before it is mended on it in a later round."
+      "kind": "default",
+      "path": "harness/run/state.ts",
+      "example": "a stage at work when a stage before it changes keeps its round: its result is read and its gate is read, and the next round it opens starts from that result and mends it on what changed; a step back the runner would take by itself over work already done is carried as a late note and an ask on the next stop page, and pnpm yard withdraw takes back a step back already taken (harness/test/ia-rounds.test.ts, harness/test/ia-withdraw.test.ts, harness/test/lanes-run/ia-follow.test.ts)"
     },
     "proposed": []
   },
@@ -6511,9 +6511,9 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "none",
-      "proxy": "a judge, no check: T5's players, T7's lookers, A3's fixer and A6's mid-check read their stage's result against it, row by row",
-      "told": "A gate holds a stage only for what leaves the game unplayable, and every other finding gets at most one fix round and is then carried as a note to the stage that owns it."
+      "kind": "default",
+      "path": "harness/checks/registry.ts",
+      "example": "every check states whether its failure holds a stage, read from the registry, and a holding one names the clause of LN385 it falls under (12 of 114 hold); a failure that holds opens fix rounds as before, every other gets one fix round and is carried to the stage that owns it (harness/test/ia-holds.test.ts, harness/test/ia-rounds.test.ts)"
     },
     "proposed": []
   },
@@ -6526,9 +6526,24 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "none",
-      "proxy": "a judge, no check: T3's referee, T4's verifier, T7's lookers and the owner at T8's stop read their stage's result against it, row by row",
-      "told": "A game that has been playable on a screen stays playable on a screen while it is reworked, so its last playable build is kept, served and named as how to play it until a newer playable build replaces it."
+      "kind": "default",
+      "path": "harness/run/play-copy.ts",
+      "example": "a game's newest playable copy (a stop's, one registered from a commit or a tag, one kept before a send-back) is served by pnpm yard play and named first on STATUS.md with which build it is and how old, whatever the trunk holds (harness/test/stage/ia-play.test.ts)"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN412",
+    "date": "2026-12-17",
+    "quote": "I think you should worry less about those sorts of scenarios and making rules about \"oh this name can either be in or not in.\" It really doesn't matter either way.",
+    "rule": "Whether a real name (a site, a product) appears in a game's words does not matter either way, so no stage makes a rule, a finding, a round or an owner's question of a name being in or out (BRIEF 5.48; it loosens LN24 and B5.26-send-up for names in words, and leaves copied pictures and designs where earlier rows put them).",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "brief",
+      "line": "Whether a real name appears in a game's words does not matter either way: open no question, finding, round or gate over a name being in or out, and ask the owner nothing about it.",
+      "observation": "a stop's page asks no question about a name being in or out, and no open item gives a name in a game's words as its fault"
     },
     "proposed": []
   }

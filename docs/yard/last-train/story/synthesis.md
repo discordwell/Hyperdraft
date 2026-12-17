@@ -1,12 +1,12 @@
-# The Last Train Out of Hell: the story, decided
+# Last Train: the story, decided
 
 Story, cast and world for the fourth YARD game (id `last-train`). Stage T2, round 1, the synthesis, written on
 2026-12-13 from the five drafts beside this file (`draft-1.md` to `draft-4.md`, `draft-codex.md`), the three judges'
 reports (`run/results/T2/r1/p0/`), the owner's words (BRIEF 5.37; late notes LN209 to LN225) and the research
 (`docs/yard/last-train/research/`). Every line a player reads is held to `docs/yard/harness/WORDS.md`.
 
-The story as data is `yard/games/last-train/bible/story.ts`. The tables of lines in section 7 are printed from it, so
-the two cannot differ. The hook is `hook` in `yard/games/last-train/game.json`. The voice page is
+The story as data is `yard/games/last-train/bible/story.ts`. The tables of lines in section 7 are copied from it, and
+where the two differ the bible holds. The hook is `hook` in `yard/games/last-train/game.json`. The voice page is
 `docs/yard/last-train/words/VOICE.md`. The screen marks are `bible/screens.json`, and the lines the owner worded are
 `bible/owner-words.json`. Sections 14 and 15 say what came from each draft and where the judges were overruled.
 
@@ -17,7 +17,8 @@ the two cannot differ. The hook is `hook` in `yard/games/last-train/game.json`. 
 - **As a player would say it.** "You're a dead cow, you've stolen the Devil's train, and you're driving it out of Cow
   Hell, picking up every cow who'll jump on. The Devil rides next to you the whole way on a black horse, making cow
   puns and offering you deals. Then in the last act he stops joking."
-- **The title.** *The Last Train Out of Hell*, the owner's own, kept.
+- **The title.** *Last Train*, the owner's (LN311). The railway is CowTrain, and the authority over Cow Hell's
+  roads and rails is CowTrans (LN304, LN308).
 - **The villain.** The Devil, a courteous cattleman who bought every head in Cow Hell at the sale and wrote each one
   in his book under a number. He says "ma'am", never raises his voice, and thinks his cow puns are a kindness. He is
   at his desk in the intro's second picture and has a hand on the cab rail in the third. He rides beside the train in
@@ -54,7 +55,8 @@ the two cannot differ. The hook is `hook` in `yard/games/last-train/game.json`. 
 the only train that ever leaves, and he's noticed.
 
 It is the owner's plot (LN210) with the pitch's "He's noticed." (BRIEF 5.37) as its last words. It is `hook` in the
-manifest, beside `title`. No identifier carries either.
+manifest, beside `title`. No key of the bible carries either, and a test holds that. The game's id, `last-train`,
+is the base's from `yard new` and names the folders, the run and the lanes, so it carries the title's two words.
 
 **The owner's words, and where each is.**
 
@@ -79,9 +81,11 @@ engine cold in the yards again.
 
 ## 2. The title
 
-*The Last Train Out of Hell* is the owner's, the manifest's `title` already, and all five drafts kept it. The research
-found no work of that name (research 4.3). The story makes it literal: one engine has ever crossed the guard, and
-once it is out, nothing else will.
+*Last Train* is the owner's (LN311): the manifest's `title`, drawn on the title screen as a transit agency's wordmark
+(LN312). The drafts were written under his earlier *The Last Train Out of Hell*, and the research found no work of
+that name (research 4.3). The story makes it literal: one engine has ever crossed the guard, and once it is out,
+nothing else will. CowTrain, the railway, and CowTrans, the authority over the roads and rails, are the world's names
+(LN304, LN308, LN313), each with a mark of its own.
 
 The drafts searched six other titles on 2026-12-13 and ranked each below it: a cowcatcher title and a range title
 (draft-2), two idiom titles (drafts 1, 3 and 4) and two more that existing works hold. None is taken.
@@ -223,7 +227,7 @@ sign for it, and the key in the corner says each in the game's own plain words.
 | Find | a siding with a car left on it | a car the hands forgot, taken on the fly: its fitting taken or left | Treasure |
 | Water | a water tower | a rest or a better card, one or the other (6.3) | Rest site |
 | Shop | a handcar drawn on the next track | the Cash Cow (6.3) | Merchant |
-| Boss | the end of the line, with the boss drawn there | the act's boss | Boss |
+| End of the line | the end of the line, with the boss drawn there and named | the act's boss | Boss |
 
 **Where the trouble comes from (L23, LN219).** Every Fight and Hard fight carries one of three marks: **Ahead** (the
 line itself: a gate, a lifted rail, slag, burning ties), **Alongside** (riders, hounds and other trains beside her)
@@ -253,6 +257,10 @@ How many stops of each kind a chart holds is A1's. The story asks for this shape
 | 7 to 9 | Stops of every kind | |
 | 10 | The last junction: the late scene plays as the train reaches it | As row 6 |
 | 11 | Water towers on every line, and no pool piece | The boss is met rested or with a card made better. In Act 1 Buck is gone by now, and no piece has him speak |
+
+A row's scene plays before that row's stop, so a run can deal a pool piece on row 10 after the late scene, and on any
+row from its own. So no piece of Act 1's pool has Buck speak or names the back car, and the Devil's own crews come
+from row 7 (7.1). The cast's `away` says who is away between which scenes, and the story check holds it.
 | 12 | The boss, at the end of the line | |
 
 The midpoint and the late scene are scenes, not fixed fights: each plays as the train comes to its row, whichever stop
@@ -332,7 +340,7 @@ for a fight, its mark.
 | Scene | On the chart | Way in | Way out |
 |---|---|---|---|
 | *The Yard Gate* | Fight, Ahead | Clinker: "They're swinging the yard gate shut across the line. Don't you dare stop!" | Daisy: "Tell him it was open." |
-| *Heelers* | Fight, Alongside | Clinker: "Heelers! They go for the back wheels, the way they'd go for a cow's heels." | Clinker: "They've never chased anything that didn't stop." |
+| *Heelers* | Fight, Alongside | Clinker: "Heelers! They're going for the back wheels." | Clinker: "They've never chased anything that didn't stop." |
 | *The Brand Crew* | Fight, Aboard | Clinker: "Brand crew on the roof! They'll put the Boss's iron on every car we've got." | Picture: The brand crew walk home along the line with their irons gone cold. |
 
 **The pool** (16).
@@ -340,13 +348,13 @@ for a fight, its mark.
 | Piece | Row | On the chart | Way in | Way out | Optional step, and its pay |
 |---|---|---|---|---|---|
 | *Fence Riders* | 2 | Fight, Alongside | Clinker: "Those are the fence riders. They ride the Boss's fences all night looking for strays, and we're the biggest stray they've ever seen." | Picture: They turn back along their fence. | *Cut the Boss's wire as you pass*: scrip |
-| *Rustlers* | 2 | Fight, Aboard | Clinker: "Rustlers, climbing on at the back. They'll take anything that isn't bolted down." Daisy: "So did I." | Clinker: "They've jumped off with our fire bucket. They always get something." | *Chase them off the back car*: scrip |
-| *Cow Tippers* | 2 | Fight, Aboard | The Devil: "My Cow Tippers, ma'am. I'd hold on to something." | Clinker: "Nobody tips this engine's cars." | *Right the leaning car*: healing |
-| *Pasture Due* | 3 | Fight, Aboard | Buck: "That imp's stuck a notice on the back car. It says we're pasture due. Nobody's shown us a pasture yet." | Picture: The notice peels off the car and blows away down the line. |  |
-| *Steer Clear* | 3 | Fight, Ahead | Clinker: "They've lifted a rail up ahead and left a sign that says Steer Clear. That's the Boss's idea of a warning." | Buck: "They've put the rail back. I'd have laid it straighter." |  |
-| *Rodeo Clowns* | 4 | Fight, Alongside | The Devil: "I've hired some clowns, ma'am. I thought you could use a laugh." Clinker: "Don't look at the clowns." | Picture: The clowns sit in the dust, and the riders who came in behind them go home. |  |
+| *Rustlers* | 2 | Fight, Aboard | Clinker: "Rustlers, climbing aboard. They'll take anything that isn't bolted down." Daisy: "So did I." | Clinker: "They've jumped off with our fire bucket. They always get something." | *Chase them off the cars*: scrip |
+| *Cow Tippers* | 7 | Fight, Aboard | The Devil: "My Cow Tippers, ma'am. I'd hold on to something." | Clinker: "Nobody tips this engine's cars." | *Right the leaning car*: healing |
+| *Pasture Due* | 3 | Fight, Aboard | Clinker: "That imp's sticking notices on the cars. They say we're pasture due. Nobody's shown us a pasture yet." | Picture: The notices peel off the cars and blow away down the line. |  |
+| *Steer Clear* | 3 | Fight, Ahead | Clinker: "They've lifted a rail up ahead and left a sign that says Steer Clear. That's the Boss's idea of a warning." | Clinker: "They've put the rail back. Buck would have laid it straighter." |  |
+| *Rodeo Clowns* | 7 | Fight, Alongside | The Devil: "I've hired some clowns, ma'am. I thought you could use a laugh." Clinker: "Don't look at the clowns." | Picture: The clowns sit in the dust, and the riders who came in behind them go home. |  |
 | *The Brand Inspector* | 5 | Hard fight, Aboard | The Brand Inspector: "Brand inspection. Every head on this train shows me the Boss's mark." Daisy: "I haven't got one." The Brand Inspector: "Then I shall have to give you one." | Clinker: "He's off the train, and he's written every one of us up." |  |
-| *The Ramrod* | 7 | Hard fight, Alongside | Buck: "That's the Ramrod on the big grey. He runs the Boss's hands, and he's never lost a head." | Clinker: "The Ramrod's gone back to explain himself to the Boss." |  |
+| *The Ramrod* | 7 | Hard fight, Alongside | Clinker: "That's the Ramrod on the big grey. He runs the Boss's hands, and he's never lost a head." | Clinker: "The Ramrod's gone back to explain himself to the Boss." |  |
 | *Lost and Herd* | 3 | Unknown | Clinker: "They sent me to Lost and Herd once. I stood at the counter all day, and nobody found me." | Picture: The imp at the counter goes back to his filing. | *Ask at the counter*: a tip. An imp at the counter: "Take the next switch for Right of Whey. The milk train's due through, and it's carrying its takings." |
 | *Right of Whey* | 4, follows *Lost and Herd* | Hard fight, Ahead | Clinker: "That crossing's Right of Whey. The Boss's milk train comes through it and doesn't slow for anybody." Daisy: "Neither do we." | Picture: The milk train lies on its side, and the crossing runs white. |  |
 | *Lot Nine Hundred and Five* | 2 | Pick-up | Mabel: "You were right in front of me in the line! Wait for me!" Daisy: "What's your name?" | Mabel: "Mabel. They had me down as nine hundred and five." | *Give her a hoof up*: healing |
@@ -354,11 +362,12 @@ for a fight, its mark.
 | *A Cow on the Line* | 2 | Pick-up | Clinker: "There's a cow on the line." Daisy: "I see her." | Clinker: "She's sitting on the cowcatcher. That's the first cow it ever caught." | *Ask her how she got that far*: a card pick |
 | *The Tally Office* | 2 | Unknown | A tally clerk: "Sign here, please, for one engine, the Boss's, stolen." | Picture: The clerk leans out of his signal box, waving the form after the train. | *Sign your own name*: scrip. A tally clerk: "That's not a lot number." |
 | *The Bum Steer* | 2 | Unknown | The Bum Steer: "Left track's clear all the way. You can trust a steer." | Clinker: "Never trust a steer at a switch." | *Take the scrip he was paid*: scrip |
-| *The Bum Steer, Sorry* | 7, follows *The Bum Steer* | Unknown | The Bum Steer: "The Boss paid me scrip to send you wrong. Here's a true one." | Buck: "It takes all kinds." | *Hear him out*: a tip |
+| *A Sorry Steer* | 7, follows *The Bum Steer* | Unknown | The Bum Steer: "The Boss paid me scrip to send you the wrong way. Let me tell you the right one." | Clinker: "It takes all kinds." | *Hear him out*: a tip |
 
 The tip at *Lost and Herd* is the owner's (B5.14-optional-list): it names a harder fight just ahead, which pays more
-if it is taken next and is gone if it is not. Buck speaks only in pieces of row 3 and later, and in none after row
-10, where he is taken.
+if it is taken next and is gone if it is not. Buck speaks in no piece of this pool: a run can deal any of them after
+row 10's scene, where he is taken, and the back car is named in none. The Devil speaks in two, *Cow Tippers* and
+*Rodeo Clowns*, from row 7, once he has ridden up beside the train.
 
 ### 7.2 Act 2, *The Steerworks*
 
@@ -370,7 +379,7 @@ if it is taken next and is gone if it is not. Buck speaks only in pieces of row 
 | 0.5 | call | *A Week Off* | The Company Town: "The worker who stops that engine gets a week off." Daisy: "Do you want the week off?" Clinker: "More than anything in Hell. But I'd have to stop a train to get it, and I don't stop trains. I fire them." Buck: "They've had Bright walking one of its wheels since the day we came down." |
 | 6 | midpoint | *The Second Offer* | Clinker: "Here he comes again." The Devil: "Ma'am, I'm not trying to butter you up. Set the herd down at the next siding, and I'll take you out myself the next time I go up." Daisy: "No." Clinker: "He's counting us." The Devil: "They say the cream rises to the top. Not down here, it doesn't. My Company Town will see to you." Picture: He spurs ahead toward the smoke. |
 | 10 | late | *Company Property* | The Company Town: "Attention, please. Everything on that train is company property. Kindly return it." Buck: "That's Bright, in the wheel by the line. He's still got the other half of my yoke on." Bright: "Buck? You took your time." Buck: "I had to wait for a train." The Company Town: "The Company Town is pleased to announce a new model." |
-| 12 | boss | *The Company Town* | The Company Town: "The Company Town is pleased to present its newest model, built for you. Every model is an improvement on the last." Daisy: "Then stop building." Bright (as it closes, stepping out of the stopped wheel): "Is it over? I've been walking that wheel since the day we came down." Buck: "Come and sit at the back with me." |
+| 12 | boss | *The Company Town* | The Company Town: "The Company Town is pleased to present its newest model, built for you. Every model is an improvement on the last." Daisy: "Then stop building." Bright (as it closes, stepping out of the stopped wheel): "Is it over?" Buck: "Come and sit at the back with me." |
 | 13 | cutscene | *Shift's Over* | The Company Town: "The Company Town is closed until further notice." Clinker: "He's sore about his town." |
 
 **The cold opens** (row 1; a run sees one).
@@ -385,12 +394,12 @@ if it is taken next and is gone if it is not. Buck speaks only in pieces of row 
 | Piece | Row | On the chart | Way in | Way out | Optional step, and its pay |
 |---|---|---|---|---|---|
 | *The Steering Committee* | 2 | Fight, Alongside | The Devil: "Ma'am, my Steering Committee would like a word." A committee man: "All in favour of the third car?" | Buck: "They've adjourned." |  |
-| *Bob Wire* | 2 | Fight, Ahead | Clinker: "That's a wire-stringer. It'll have the line fenced off before we get there." | Buck: "I never saw a fence lose before." |  |
+| *Haywire* | 2 | Fight, Ahead | Clinker: "That's a wire-stringer. It'll have the line fenced off before we get there." | Buck: "I never saw a fence lose before." |  |
 | *Repossession* | 3 | Fight, Aboard | A company man: "I have a paper here for the third car back." | Buck: "Tell him the third car's full." | *Take his ledger*: scrip |
 | *The Slag Run* | 2 | Fight, Ahead | Clinker: "They're pouring slag across the line ahead, and it's still white-hot." | Picture: The train comes through with its wheels hissing. | *Scoop up the cold slag for ballast*: a card pick |
 | *The Company Band* | 7 | Fight, Aboard | The Devil: "A little moosic for the journey, ma'am." Clinker: "He's been saving that one." | Daisy: "They've stopped playing. The tuba's still on the back car." | *Keep the tuba*: scrip |
 | *Model Two* | 7, follows *Model One* | Hard fight, Alongside | The Company Town: "The Company Town thanks you for your feedback on Model One. Here is Model Two." | Clinker: "If there's a Model Three, I don't want to see it." |  |
-| *The Auditor* | 5 | Hard fight, Aboard | The Auditor: "Every car's a charge, ma'am." | Picture: The Auditor sits on the slag, still adding up the train as it goes. |  |
+| *The Auditor* | 5 | Hard fight, Aboard | The Auditor: "There's a charge on every car, ma'am." | Picture: The Auditor sits on the slag, still adding up the train as it goes. |  |
 | *The Turntable* | 7 | Hard fight, Ahead | Clinker: "Turntable! Hold on to something!" | Buck: "I was at the back when we went on." |  |
 | *Shift Change* | 3 | Pick-up | A cow off the shift: "Is it true? Is there really a way out?" Daisy: "Get on and see." | Picture: The whole shift rides on the roofs. | *Blow the whistle for the stragglers*: a card pick |
 | *Out to Pasture* | 4 | Pick-up | Buck: "That's old Ezra up on the slag heap. They put him out to pasture." Ezra: "Out to pasture, they said. There isn't any pasture." | Buck: "Ezra's on the back car with us. He says it's the best seat he's ever had." | *Ask him the way through the works*: a tip |
@@ -407,9 +416,9 @@ place the player, not Daisy, answers the Devil. Bright is named from the opening
 
 | Row | Slot | Scene | Its words, in order |
 |---|---|---|---|
-| 0 | cutscene | *The Last Offer* | The Devil: "It was never personal, ma'am. You came up for sale, and I bought you." The Devil: "Now give me back what's mine." Daisy: "No." Clinker: "He's not joking any more." |
+| 0 | cutscene | *The Last Offer* | The Devil: "It was never personal, ma'am. You came up for sale, and I bought you." The Devil: "Now give me back what's mine." Daisy: "No." |
 | 0.5 | call | *Somebody Has To* | Clinker: "It's too quiet. He's always had a joke for everything." Bright: "Then somebody else had better make them. Buck, you're the funny one." Buck: "I'm an ox." |
-| 6 | midpoint | *At the Rim* | Daisy: "They're just standing there." Buck: "Every one of them walked all the way up here, and not one will step on it." |
+| 6 | midpoint | *The Rim in Sight* | Daisy: "They're just standing there." Buck: "Every one of them walked all the way up there, and not one will step on it." |
 | 10 | late | *The Burning Trestle* | Clinker: "He's set the trestle alight. We'll have to go across flat out." Daisy: "Then open her up." Clinker: "I've waited my whole life to hear that." |
 | 12 | boss | *The Devil Himself* | Clinker: "Sixty miles an hour, and that horse isn't even breathing hard." Buck: "He bought every one of us. Don't let him have us back." Clinker: "There's the rim!" |
 | 13 | ending | *You Can Stop Now* | Clinker (the rim: the cows at the guard climb aboard at a walk): "Slow her down. Don't stop." Clinker (the third picture: the line ends in a field): "You can stop now." Buck (the fourth picture: the herd steps down, and the brands fade in the sun): "Well, the cows came home." Clinker: "The fire's going out. I've never once let it go out." Daisy: "Let it." The Devil (the last picture: across the guard, on foot, looking at his coat on its last post): "Ma'am, that is adding insult to injury." |
@@ -491,7 +500,8 @@ guard. Everything else is a handful of the pool, and each piece reads alone.
 ## 8. The intro, the seams, the ending and the loss
 
 Words on these screens are few. A cutscene's budget, its lines and its act card together, is 50 words (`limits`), and
-each is under it.
+each cutscene is under it. The intro is three pictures, not a cutscene, and runs to 59 words with the owner's
+sentence.
 
 ### 8.1 The intro: three pictures
 
@@ -547,7 +557,7 @@ place), then the chart. No fight comes before the call (B5.14-seams).
   lime-green moon hangs below it. The Devil rides in close to the cab. The Devil: "It was never personal, ma'am. You
   came up for sale, and I bought you." The Devil: "Now give me back what's mine." Daisy: "No." Then the picture
   changes: he stops smiling, settles his hat, and rides on beside the train without a word, and he and his horse are
-  as tall as the engine. Clinker: "He's not joking any more." (31 words with the card)
+  as tall as the engine. Nobody says so here; Clinker says it in the call that follows. (26 words with the card)
 
 ### 8.4 The ending, *You Can Stop Now*
 
@@ -587,7 +597,7 @@ not. So the puns come from all five, and the bar on kinds is lifted (section 15)
 **In names.** The Devil named everything, and a name is read once and then seen many times.
 
 - The acts: *The Low Country* (cows low, and it is the bottom), *The Steerworks*, *Over the Moon*.
-- The pool: Pasture Due, Steer Clear, Lost and Herd, Right of Whey, Cow Tippers, Heelers, The Bum Steer, Bob Wire,
+- The pool: Pasture Due, Steer Clear, Lost and Herd, Right of Whey, Cow Tippers, Heelers, The Bum Steer, Haywire,
   The Steering Committee, Out to Pasture, The Night Herd, Till the Cows Come Home, The Cash Cow.
 - Station names for the chart's stops, for A1 and A3 to draw on (draft-1's, each run through the names check): Pen
   Ultimate, Cud Junction, Brand Crossing, Lowing Bend, Hornswoggle Siding, Tally Point; Whey Station, Haystack Row,
@@ -602,7 +612,7 @@ crews as they come. In Act 3 it is the crew's.
 | Act 1 midpoint | The Devil: "Evening, ma'am. You're livestock, you know, not rolling stock." | livestock, rolling stock |
 | Act 1 close | The Devil: "I can ride beside you till the cows come home. And they don't come home." | the idiom |
 | Act 1 pool | The Devil: "My Cow Tippers, ma'am. I'd hold on to something." | cow tipping |
-| Act 1 pool | Buck: "It says we're pasture due. Nobody's shown us a pasture yet." | past due |
+| Act 1 pool | Clinker: "They say we're pasture due. Nobody's shown us a pasture yet." | past due |
 | Act 1 pool | Clinker: "She's sitting on the cowcatcher. That's the first cow it ever caught." | the cowcatcher |
 | Act 2 midpoint | The Devil: "Ma'am, I'm not trying to butter you up." | butter |
 | Act 2 midpoint | The Devil: "They say the cream rises to the top. Not down here, it doesn't." | cream; the top of Hell |
@@ -646,15 +656,18 @@ fifteen lines are marked. The marks are `bible/screens.json`; `parity.screen-lis
 The names check was run on this file, the voice page and the bible on 2026-12-13
 (`python3 yard/tools/research/belongs.py check --dir docs/yard/last-train/research <file>`). It exits 0 on this file, the voice page, the bible's story and the owner's words. On `bible/screens.json` it lists one line: the reference table's own name for its run-start row, which a mark has to spell as the table does (ask `T2-names-parity-row`).
 
-- **The owner's, used as given** (`belongs/own.txt`): The Last Train Out of Hell, Cow Hell, the Hangman Express, the
-  Company Town, the Devil Himself, and his eight card names.
+- **The owner's, used as given** (`belongs/own.txt`): Last Train, The Last Train Out of Hell, Cow Hell, the Hangman
+  Express, the Company Town, the Devil Himself, and his eight card names. CowTrain and CowTrans (LN304) are his too,
+  and that list does not hold them yet.
 - **People:** Daisy, the Devil (the Boss), Clinker, Buck, Bright, the Cash Cow, the Hangman, Mabel, Ezra, the Brand
   Inspector, the Ramrod, the Auditor, the Bum Steer, Death.
 - **Places:** the Low Country, the Steerworks, Over the Moon, and the station names of section 9.
-- **Things:** Model One, Model Two, Heelers, Cow Tippers, Bob Wire, Pasture Due, Lost and Herd, Right of Whey, Steer
+- **Things:** Model One, Model Two, Heelers, Cow Tippers, Haywire, Pasture Due, Lost and Herd, Right of Whey, Steer
   Clear, the Steering Committee, the Turntable, the Night Herd, the Drovers.
 
-"Buck and Bright" is a traditional pair of names for a team of oxen. The drafts searched their new names on the web
+*Haywire* was *Bob Wire*, a working country musician's stage name (the T2 referee's search, 2026-12-13); a search on
+2026-12-14 found bands that use the common word and no person's stage name spelled so. "Buck and Bright" is a
+traditional pair of names for a team of oxen. The drafts searched their new names on the web
 (drafts 1, 3 and 4 give their searches). The few scene titles new to this file were held to the research's rows only. "Double Shift" (LN217) is also the first game's card (research 4.3): a fact
 for A3, and the owner's word, not renamed here.
 
@@ -678,7 +691,7 @@ friend fetched back (one act's reason), and a paper, which this story does not u
 | B5.14-seams | Each seam closes one act and sets up the next, heals fully or nearly, and no fight comes before the cab (8.2, 8.3) |
 | B5.14-outline, B5.14-villain | A written outline; one villain behind both other bosses, in his own words; a recurring cast with wants and fears |
 | B5.14-boss-reason | Each boss's harm is seen before its fight (3.3) |
-| B5.14-pieces | A piece names only who the spine has brought aboard by its row; the ending shows this run's own herd |
+| B5.14-pieces | A piece names only who the spine has brought aboard by its row, and nobody speaks in one while away, on any row a run deals it; the ending shows this run's own herd |
 | B5.14-tease | The turn is teased once, twice and three times (7.4) |
 | B5.14-optional-pays, B5.14-optional-list | 23 optional steps; each pays scrip, a card pick, a tip or healing at once. The tip is the owner's |
 | B5.14-hook | A comic premise over a straight stake; the engine carries the run (section 1) |
@@ -801,7 +814,7 @@ marks as three kinds of fight stop, each with its own pool, at the cost of three
 - Taken: "Name?" "Daisy." "Not down here. Down here you're lot nine hundred and four.", and the number again at the
   loss; its split of the owner's sentence; "Slow's all right. Slow's not stopped."; the stop for picking up the
   damned as a kind on the chart; the form of its facts table, which is the bible's `facts`; *The Offer*; *The Bum
-  Steer* and its follow-up; Mabel, the Tally Office, Bob Wire, Repossession, the Big Moon; "Tell him it was open.";
+  Steer* and its follow-up; Mabel, the Tally Office, Bob Wire (now *Haywire*), Repossession, the Big Moon; "Tell him it was open.";
   hints counted one, two, three; no kit, and why; nobody speaks in a piece while away.
 - Dropped: the Final Sale as a sale still to come. Its stake took a run of speeches to set up and was never
   collected, and the story has one sale already, the one he bought them at. The river he cannot cross; Tuck and
@@ -839,7 +852,8 @@ marks as three kinds of fight stop, each with its own pool, at the cost of three
 **draft-codex (the Stockyard Line): the theft, and the names.**
 
 - Taken: the Devil's hand on the cab rail during the theft; the names Pasture Due, Lost and Herd, Right of Whey and
-  Steer Clear; two of the clerk's dry jokes, given to Clinker and Buck and said again in this session's words (LN209); a tip that opens a
+  Steer Clear; two of the clerk's dry jokes, both Clinker's now: the pasture one said again in this session's words, and the
+  other keeping its first sentence word for word, "They sent me to Lost and Herd once." (LN209); a tip that opens a
   hard fight on the next row and is left behind otherwise; the brake, handed to T3; no dates in any line.
 - Dropped: an intro with no words, which leaves the owner's sentence out; a train with no stoker; three named riders
   as all of the damned; harms that are near misses; the car promised back; going back out of a stop; a score and a
@@ -856,7 +870,7 @@ codex (boldness). Draft-2 is the only one no judge put below second.
 | The stop for the damned | rows and bold: a kind of its own. buildable: fold it into a one-step stop, since the engine has neither | A kind of its own on the chart, built as a one-step stop, with two asks filed | Decline the asks: a Pick-up is then a prize stop with a line |
 | The kit (default 6) | rows: take draft-4's crew. buildable: drop it, as the most pictures. bold: keep it without its floor | Dropped. The herd is the count (7.5) | Take draft-4's section 7.4, without the floor |
 | The turn | rows: draft-1's silence. bold: that, and draft-2's size | One turn that is both: he drops the cattleman and is drawn as tall as the engine | Drop the size: the last clause of `turn.mask` and two `drawn` entries |
-| A last act with no punster | rows: drop the silence, for LN211. bold: keep it, as a price paid | Kept. The crew take over the jokes, and the names still pun | Give the Devil lines in Act 3 |
+| A last act with no punster | rows: drop the silence, for LN211. bold: keep it, as a price paid | Kept. The crew take over the jokes. Act 3's names do not pun yet: LN278 gives them pun names at A4 | Give the Devil lines in Act 3 |
 | The bill | rows and bold: take it, from the first picture to the loss | Dropped from the spine. The intro has one insult, his number for her name, and the chase has one face, his. A bill would put a clerk in front of him for two acts | Restore draft-3's bookkeeper at Act 1's midpoint, Act 3's late scene and the loss |
 | The Final Sale's stake | bold: the biggest bet. rows: good, and nine speeches to set up | Dropped. "Don't stop" is at stake in every picture without it | Restore draft-2's pens scene at Act 1's midpoint |
 | How the Devil is stopped | rows: the guard and his rule can stand together. bold: the rule is said three times | The guard alone. Buck says once that nobody has gone out but him | Add draft-4's rule at Act 3's opening |

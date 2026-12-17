@@ -16,10 +16,12 @@
 //   card, foes.ts), where the simulation read the hook in its attack (`perHeld`).
 // - The Company Town's move is one word to the train whose words say both ways (synthesis 10.2, the architect's
 //   decision): fewer than two of its models standing, it builds the next; else it shells Daisy and the rearmost car,
-//   for 8 each, the simulation's 9 and 6 as one number. A model is 16 health and 6 more for each built before it (the
-//   simulation's 10 + 6 a model, from the first), by the number built, never by a turn (L75). Its hits stay at 7, the
-//   simulation's first model's 6 and second's 8 between: the module brings a model in at a health (port `addFoe`) and
-//   no Strength.
+//   for 6 each (T5 r2; the simulation's 9 and 6 as one number, 8 before). A model is 16 health and 6 more for each built
+//   before it (the simulation's 10 + 6 a model, from the first), by the number built, never by a turn (L75). Its hits
+//   stay at 5 (T5 r2; 7 before, the simulation's first model's 6 and second's 8 between): the module brings a model in
+//   at a health (port `addFoe`) and no Strength.
+// - T5 r2 moved the Town, the Tie Burner, the Drovers and the Devil from the simulation's numbers where the measuring
+//   player died to them with any deck (run/changes.tsv): each says so above its numbers.
 // - A model stands Ahead: the train's hits land on a boarder, then a foe Ahead, then the first foe Alongside (aim.ts),
 //   and the Town stands first Alongside, so a model Ahead is where the train's hits land, as 10.2 has it ("Models ride
 //   where the train's hits land, so the hand, or a Semaphore, must reach the Town"). It lays no Drag.
@@ -128,22 +130,29 @@ export const FOES: Readonly<Record<FoeKey, Foe>> = {
     first: move("Serve Papers", null, [word("board:third")], 1),
     cycle: [move("Tag the Car", "hook", [onCar(9, "car:mine")], 1), move("Collect", "fist", [hit(9)], 1)],
   },
-  // sim `company_town`: 120 health, no ramp; its move is one word to the train (the header).
+  // sim `company_town`: 120 health, no ramp; its move is one word to the train (the header). T5 r2 (2026-12-15): 75
+  // health and a shelling of 6, from 120 and 8: two models standing and the shelling put about 30 a turn on a train the
+  // starter's hand meets with 10 Block, so the Town killed 100 of 112 drafting runs and every bare one; at 75 and 6 the
+  // measuring player fells it in 64% of the bare runs that meet it and 69% of the drafting ones (run/changes.tsv).
   company_town: {
-    name: "The Company Town", act: 2, role: "boss", hp: 120, data: { at: "alongside", role: "town", town: { model: MODEL, hp: 16, step: 6, shell: 8 } },
-    cycle: [move("Production Line", null, [word("town", 8)])],
+    name: "The Company Town", act: 2, role: "boss", hp: 75, data: { at: "alongside", role: "town", town: { model: MODEL, hp: 16, step: 6, shell: 6 } },
+    cycle: [move("Production Line", null, [word("town", 6)])],
   },
-  // sim `model`, at a fixed hit (the header). Its health is the Town's to set as it builds it.
+  // sim `model`, at a fixed hit (the header). Its health is the Town's to set as it builds it. T5 r2 (2026-12-15): hits of
+  // 5, from 7, with the Town's shelling (above).
   town_model: {
     name: "Model", act: 2, role: "regular", hp: 16, data: { at: "ahead", role: "model" },
-    cycle: [move("Stamp", "club", [hit(7)]), move("Crush the Back Car", "club", [onCar(7, "car:rear")])],
+    cycle: [move("Stamp", "club", [hit(5)]), move("Crush the Back Car", "club", [onCar(5, "car:rear")])],
   },
 
   // ---- Act 3, Over the Moon
-  // The sim's `night_herd` (the header): 70 health, ramp 1. Burning Ties is a race (LN277).
+  // The sim's `night_herd` (the header): 70 health, ramp 1. Burning Ties is a race (LN277). T5 r2 (2026-12-15): 1 Drag
+  // a Torch, from 3, 56 health from 70 and a Fire Brand of 12 from 14. Drag piles up with no bound, so 3 a Torch stopped
+  // a train of six by the fourth Torch, the hand held only what was not coupled, and a highball's price was a Cinder a
+  // car: a hallway foe killed 18 of 24 bare runs in 16 to 19 turns (dev seed 1000059). At 1 a Torch it costs 10 health.
   tie_burner: {
-    name: "Tie Burner", act: 3, role: "regular", hp: 70, data: { at: "ahead" },
-    cycle: [move("Torch the Ties", "flame", [drag(3), hit(7)], 1), move("Fire Brand", "flame", [hit(14)], 1)],
+    name: "Tie Burner", act: 3, role: "regular", hp: 56, data: { at: "ahead" },
+    cycle: [move("Torch the Ties", "flame", [drag(1), hit(7)], 1), move("Fire Brand", "flame", [hit(12)], 1)],
   },
   // The sim's `hound` (the header): 22 health, ramp 1.
   outrider: {
@@ -156,19 +165,23 @@ export const FOES: Readonly<Record<FoeKey, Foe>> = {
     first: move("Leap Aboard", null, [word("board:rear")], 1),
     cycle: [move("Gnaw the Coupling", "bite", [onCar(9, "car:mine")], 1), move("Bite", "bite", [hit(10)], 1)],
   },
-  // sim `drover`: 100 health, ramp 2. In the smoke (3.9).
+  // sim `drover`: 100 health, ramp 2. In the smoke (3.9). T5 r2 (2026-12-15): Drag 1 and a ramp of 1, from 2 and 2: the
+  // Drag piled as the Tie Burner's did, and with a ramp of 2 a move the hard fight killed 47 of 57 bare runs and 24 of 55
+  // drafting ones that took it; now 7 of 55 drafting ones.
   drover: {
     name: "The Drovers", act: 3, role: "elite", hp: 100, data: { at: "alongside", smoke: true },
-    cycle: [move("Stampede", "club", [hit(14)], 2), move("Turn the Herd", "club", [drag(2), hit(8)], 2), move("Crack the Whip", "reach", [onCar(16, "car:front")], 2)],
+    cycle: [move("Stampede", "club", [hit(14)], 1), move("Turn the Herd", "club", [drag(1), hit(8)], 1), move("Crack the Whip", "reach", [onCar(16, "car:front")], 1)],
   },
-  // sim `devil`: 170 health, ramp 2; Reach is the train's `pull` (the header).
+  // sim `devil`: 170 health, ramp 2; Reach is the train's `pull` (the header). T5 r2 (2026-12-15): 140 health, Drag 1 and
+  // a ramp of 1, from 170, 2 and 2: at 187 health on Hard and 2 Strength a move he felled all 49 bare runs that met him by
+  // turn 9; now bare runs fell him in about a third of their meetings and drafting ones in about three in five.
   devil: {
-    name: "The Devil Himself", act: 3, role: "boss", hp: 170, data: { at: "alongside", role: "devil" },
+    name: "The Devil Himself", act: 3, role: "boss", hp: 140, data: { at: "alongside", role: "devil" },
     cycle: [
-      move("Ride", "reach", [hit(10)], 2),
-      move("Hand on the Brake", "reach", [drag(2), hit(6)], 2),
-      move("Reach", "reach", [word("pull"), hit(7)], 2),
-      move("Sixty Miles an Hour", "reach", [hit(8, 2)], 2),
+      move("Ride", "reach", [hit(10)], 1),
+      move("Hand on the Brake", "reach", [drag(1), hit(6)], 1),
+      move("Reach", "reach", [word("pull"), hit(7)], 1),
+      move("Sixty Miles an Hour", "reach", [hit(8, 2)], 1),
     ],
   },
 };

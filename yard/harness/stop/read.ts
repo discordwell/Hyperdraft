@@ -47,6 +47,7 @@ import { LIMITS } from "../targets.ts";
 import { type IntakeEntry, readIntakeLog } from "../intake/apply.ts";
 import { noteStates } from "../brief/late-notes.ts";
 import { ownerBacks } from "../brief/back.ts";
+import { backLine } from "../run/carry.ts";
 import { packUrl, readManifest } from "../../packages/core/node/manifest.ts";
 import type { Game } from "../../packages/core/src/index.ts";
 import { variantsOf } from "../../packages/core/src/variant.ts";
@@ -361,12 +362,27 @@ export function verdictQuestions(rows: readonly LedgerRow[], game: string, reach
     .map((r) => ({ id: "", ask: `On ${dayOf(r.date)} you said: “${r.quote.trim()}” ${r.rule} Is it still so?`, plain: `On ${dayOf(r.date)} you said: “${r.quote.trim()}” Is it still so?`, default: "it still is", why: `Row ${r.id}: your verdict, asked again at each stop.`, from: `row ${r.id}` }));
 }
 
-function questionsOf(dir: string, n: StopNo, since: string, unread: string[], verdicts: readonly Question[] = []): { questions: Question[]; overflow: Question[] } {
+/**
+ * Each step back the runner carried instead of taking (LN384), still open: an ask to the owner in plain words with the
+ * one command that sends the game back. Its default is the game going on as built.
+ */
+export function carriedBackQuestions(s: RunState): readonly Question[] {
+  return STAGES.flatMap((g) =>
+    (s.stages[g.id]!.backs ?? [])
+      .filter((b) => b.closed === null)
+      .map((b) => {
+        const line = backLine(s.game, b);
+        return { id: "", ask: line, plain: line, default: `the game goes on as built${b.at === null ? "" : `, and ${b.at} takes what it can`}`, why: `${b.from} round ${b.round}: the runner does not send a game back by itself when that would undo work.`, from: `${b.from} round ${b.round}` };
+      }),
+  );
+}
+
+function questionsOf(dir: string, n: StopNo, since: string, unread: string[], verdicts: readonly Question[] = [], backs: readonly Question[] = []): { questions: Question[]; overflow: Question[] } {
   if (n === 3) return { questions: [], overflow: [] };
   // An ask to the owner is a choice only the owner makes (the third game's licence notice, T1-notice, 2026-12-10). Before,
   // the page read no ask, so a stage that wrote "the choice is the owner's: carry it to stop 1" reached nobody. First,
   // so the theme's cap on questions never drops one into "Decided in your seat".
-  const found: Question[] = [...ownerAsks(readAsks(dir)).map((a) => ({ id: "", ask: a.what.trim(), default: a.default?.trim() || NO_DEFAULT, why: `Ask ${a.id}, from ${a.from || "a stage"}${a.path ? `, about ${a.path}` : ""}.`, from: `ask ${a.id}`, ...(a.plain ? { plain: a.plain } : {}) })), ...verdicts];
+  const found: Question[] = [...backs, ...ownerAsks(readAsks(dir)).map((a) => ({ id: "", ask: a.what.trim(), default: a.default?.trim() || NO_DEFAULT, why: `Ask ${a.id}, from ${a.from || "a stage"}${a.path ? `, about ${a.path}` : ""}.`, from: `ask ${a.id}`, ...(a.plain ? { plain: a.plain } : {}) })), ...verdicts];
   const add = (x: Record<string, unknown>, from: string) => {
     const ask = str(x["ask"]).trim();
     const plain = str(x["plain"]).trim();
@@ -574,12 +590,12 @@ export async function readStop(i: StopInput): Promise<StopData> {
   // A measured gate's open tuning (LN377): its bands are listed with where each was carried; its advisories carried too.
   const open = STAGES.flatMap((g) => [
     ...s.stages[g.id]!.listed.bands.map((b) => `${g.id}: ${b}`),
-    ...(s.stages[g.id]!.measured?.carried ?? []).filter((c) => c.cls === "advisory").map((c) => `${g.id}: ${c.check}, open tuning carried to ${c.to ?? "this page"}`),
+    ...(s.stages[g.id]!.carried ?? []).filter((c) => c.cls !== "band").map((c) => `${g.id}: ${c.check}, ${c.cls === "advisory" ? "open tuning" : "a gate that leaves the game playable"} carried to ${c.to ?? "this page"}`),
   ]);
   const { changes, easing } = n === 1 ? { changes: [], easing: { eases: 0, hardens: 0, total: 0 } } : changesOf(i.dir, since);
   const entries = readIntakeLog(i.dir);
   const readAs = readAsOf(entries, rows, registry, since, n);
-  const { questions, overflow } = questionsOf(i.dir, n, since, unread, verdictQuestions(rows, run.game, i.now));
+  const { questions, overflow } = questionsOf(i.dir, n, since, unread, verdictQuestions(rows, run.game, i.now), carriedBackQuestions(s));
   const decided = [
     ...readDecisions(i.dir).filter((d) => d.at >= since),
     ...overflow.map((q): Decision => ({ at: i.now, stage: q.from, kind: "owner-seat", what: `${q.ask} Taken: ${q.default}.`, alternative: "ask the owner", evidence: "", overrule: `say the answer: "${q.ask}"`, key: `q|${q.ask}` })),

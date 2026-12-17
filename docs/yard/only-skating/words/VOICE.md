@@ -40,7 +40,7 @@ skating: her bag, her wheels, her knees on a stair, her wheel marks off a floor.
   still stands, miss."
 - **Colonel Grimshaw** shouts at his own men through a speaking trumpet. Everything he says is a promise about pay.
 - **The Levy** talk like soldiers who have not been paid: back pay, drafted, by order, fall in.
-- **Gristle the Cook and the Greedyguts** talk about food, simply and cheerfully, and about nothing else. "The quick
+- **Suet the Cook and the Greedyguts** talk about food, simply and cheerfully, and about nothing else. "The quick
   ones always taste best."
 - **Lord Alabaster and his Attendants** are perfectly polite, like the keepers of a great museum. They say "miss",
   "young lady", "sir" and "please". He never raises his voice, and he never says why. "Off the floor, please."
@@ -92,7 +92,7 @@ can, coin, line, spot. T3 and T7 take off the list any word they put on a contro
 A grim gothic far future at war, seen by a kid with a skateboard and a hand-drawn zine: a skater among unpaid conscripts and their officers, priests and nuns, armoured knights, licensed privateers, hungry green brutes, an ancient collector's museum staff and the dark gods' salesman.
 
 - zine
-- drop in, bail, slam
+- drop in, slam
 - grind, carve, ollie, kickflip, manual
 - seven-twenty
 - coping, vert, half-pipe, quarter pipe, bowl, ditch, ledge, stair set, flyover

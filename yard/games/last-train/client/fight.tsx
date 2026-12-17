@@ -1,0 +1,785 @@
+// The fight's table (packages/shell/src/game.ts `Views.fight`), drawn over the stage scene.tsx stands: the run bar,
+// Daisy's plate under the engine, each foe's plate and its intent over its head, the train's parts over its cars (each
+// card coupled there as a small face of its card, each card marked to lay there as a small face that takes it back,
+// the next car to fire ringed), the engine's Heat and the caboose's Drag, and the hand's band: the energy as the
+// boiler's pressure gauge, the piles, the Cinders, the hand, UNDO, HIGHBALL and END TURN on the whistle's disc.
+//
+// A hand card is played or laid by the gesture table (gestures.tsx): a card with one way to play it is a button that
+// plays it; a card is dragged onto a foe, onto the stage, or onto a flatcar to lay it there at the whistle; a card
+// with several ways is picked up, and then a foe's plate or a flatcar takes it. Words at rest are few (the owner, BRIEF
+// 5.4): numbers and glyphs, their words in tooltips. Every rule of what may be laid is the engine's (its legal
+// actions); the page keeps none of its own (B5.29-page-says).
+
+import type { CSSProperties, PointerEvent, ReactNode } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
+import type { ActionKey, Rect, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import type { Says } from "../../../packages/shell/src/page.ts";
+import { saysAttrs } from "../../../packages/shell/src/page.ts";
+import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { Art } from "../../../packages/shell/src/ui/Art.tsx";
+import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { DragLayer } from "../../../packages/shell/src/ui/DragLayer.tsx";
+import { designRect, drags, startDrag } from "../../../packages/shell/src/ui/drag.ts";
+import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
+import { at } from "../../../packages/shell/src/ui/place.ts";
+import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
+import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
+import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
+import type { Observation } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
+import { KINDS } from "../mechanics/train/cards.ts";
+import { trainTuning } from "../mechanics/train/tuning.ts";
+import { aspectOf, hasOwnCar } from "./art.tsx";
+import { BAR_LAYER, FITTING } from "./chart.tsx";
+import { NUMBER, SLOT, captionRoom, crateRect } from "./layout.tsx";
+import { openingOf } from "./said.ts";
+import type { Lost, Shape } from "./shape.tsx";
+import { CONTROL, DROP, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken } from "./shape.tsx";
+import type { FlatcarCards, HandCard, TrainCard } from "./table.tsx";
+import { deadCar, dropKey, dropsOf, encounterOf, endsOf, enemyPlate, flatcarCards, foeRole, heroPlate, hookedLine, laysOf, layoutOfModel, playsOf, presentedHand, stageAim, stageDrop } from "./table.tsx";
+
+type Props = ViewProps<Shape>;
+
+/** A hand card's whole face, as its peek draws it: the hand slot's size. */
+const CARD = { w: SLOT.w, h: SLOT.h } as const;
+
+/**
+ * What a hand card's cost mark says its play takes (page.ts `Says`): its cost, of the energy the page counts, on each
+ * of its plays. A lay's cost is the engine's and is shown in the energy it reserves, so the mark claims no lay. None
+ * for a card with no play now or no cost.
+ */
+export function costSays(h: HandCard, plays: readonly { readonly key: ActionKey }[]): Says | null {
+  if (h.cost === null || plays.length === 0) return null;
+  return { what: "costs", of: "energy", n: h.cost, on: plays.map((p) => p.key) };
+}
+
+/** What a marked card's chip says its lift does: the card leaves its flatcar (back to the hand). None with no lift now. */
+export function liftSays(uid: number, lift: ActionKey | null): Says | null {
+  return lift === null ? null : { what: "leaves", of: `card:${uid}`, n: null, on: [lift] };
+}
+
+/** What a hand card says while the engine waits on a choice from the hand: the card picked leaves the hand. */
+export function choiceSays(uid: number, chosen: ActionKey | null): Says | null {
+  return chosen === null ? null : { what: "leaves", of: `card:${uid}`, n: null, on: [chosen] };
+}
+
+/**
+ * A count's name under it while Settings > Names is on, as the shell writes an intent's or a status's. Regression (T7
+ * r1 p1, looker-screen 9): with Names on only the foes' chips were named; the Heat, the gauge, the piles, the Cinders,
+ * the Drag and the highball kept none.
+ */
+function NameUnder(props: { readonly of: string; readonly name: string }) {
+  if (!useSnap().shell.settings.labels) return null;
+  return (
+    <span className="small" data-label-of={props.of} style={{ fontSize: 11, lineHeight: 1.1, whiteSpace: "nowrap", fontFamily: "var(--font-body)" }}>
+      {props.name}
+    </span>
+  );
+}
+
+/** A glyph and its number, its name under it with Names on; a number not known yet (null) is left blank, never 0. */
+function Counter(props: { readonly glyph: string; readonly glyphInk?: string; readonly n: number | null; readonly title: string; readonly name?: string; readonly line: string; readonly valueOf: string; readonly zone?: string; readonly style?: CSSProperties }) {
+  const tip = useTip({ title: props.title, line: props.line });
+  return (
+    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", ...props.style }}>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
+        <Glyph name={props.glyph} size={24} {...(props.glyphInk === undefined ? {} : { style: { color: props.glyphInk } })} />
+        {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.valueOf}>{props.n}</span>}
+      </span>
+      <NameUnder of={props.glyph} name={props.name ?? props.title} />
+    </span>
+  );
+}
+
+/**
+ * The piles' names under their counts with Names on: one word each, so the band's left column holds both. Regression
+ * (T7 r2 looker-screen 4): "DISCARD PILE" ran under the first hand card at 1024 by 768.
+ */
+export const PILE_NAMES = { draw: "Draw", discard: "Discard" } as const;
+
+/** The gauge's dial: a half circle from 210 to -30 degrees, its needle at the share of a full boiler. */
+const DIAL = { r: 24, from: 210, to: -30 } as const;
+
+/**
+ * The energy as the boiler's pressure gauge (packet section 5, L61): a dial whose needle stands at the energy left of a
+ * full boiler, and the count beside it. Blank until the fight's first turn has folded in.
+ *
+ * The needle is drawn once, pointing right, in a layer of its own that a CSS rotation turns (T7 r1 integrator): when
+ * the needle's line was drawn again at each energy, the browser painted the dial's edges a few pixels differently on a
+ * replay than on the first play (pnpm gfx:input stage-contract.spec, "the stage's picture at frame 0 differs"), with the
+ * page's markup the same; the dial now is never painted again, and a turned layer draws the same every time.
+ */
+function Gauge(props: { readonly n: number | null; readonly full: number }) {
+  const tip = useTip({ title: props.n === null ? "Energy" : `Energy ${props.n}`, line: "The boiler's pressure: what you have left this turn to play cards and lay them on flatcars." });
+  const share = props.n === null ? 0 : Math.max(0, Math.min(1, props.n / Math.max(1, props.full)));
+  const deg = DIAL.from + (DIAL.to - DIAL.from) * share;
+  const c = 28;
+  const arc = (d: number) => `${c + Math.cos((d * Math.PI) / 180) * DIAL.r} ${c - Math.sin((d * Math.PI) / 180) * DIAL.r}`;
+  return (
+    <span {...tip} role="img" aria-label={props.n === null ? "Energy" : `Energy ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)" }}>
+      <span style={{ position: "relative", flex: "none", width: 56, height: 44 }}>
+        <svg width={56} height={44} viewBox="0 0 56 44" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+          <circle cx={c} cy={c} r={DIAL.r + 3} style={{ fill: "var(--game-gauge)", stroke: "var(--game-gauge-rim)", strokeWidth: 3 }} />
+          <path d={`M ${arc(DIAL.from)} A ${DIAL.r} ${DIAL.r} 0 1 1 ${arc(DIAL.to)}`} style={{ fill: "none", stroke: "var(--game-needle)", strokeWidth: 2, opacity: 0.45 }} />
+        </svg>
+        <svg data-needle="" width={56} height={56} viewBox="0 0 56 56" aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", transformOrigin: `${c}px ${c}px`, transform: `rotate(${-deg}deg)`, willChange: "transform" }}>
+          <line x1={c} y1={c} x2={c + DIAL.r - 6} y2={c} style={{ stroke: "var(--game-needle)", strokeWidth: 3, strokeLinecap: "round" }} />
+          <circle cx={c} cy={c} r={3.5} style={{ fill: "var(--game-needle)" }} />
+        </svg>
+      </span>
+      {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={VALUE.energy}>{props.n}</span>}
+      <NameUnder of="energy" name="Energy" />
+    </span>
+  );
+}
+
+/** The pending choice's prompt, drawn in the band over END TURN and never over the hand: what to pick and how many are left. */
+function ChoicePrompt(props: { readonly choice: { readonly choice: string; readonly remaining: number } }) {
+  const what = props.choice.choice === "topdeck" ? "ON TOP" : "EXHAUST";
+  return (
+    <span data-region="choice" data-words="prompt" className="display" style={{ position: "absolute", right: 20, bottom: 118, fontSize: "var(--fs-lg)" }}>
+      {what} <span data-value-of={VALUE.choiceLeft}>{props.choice.remaining}</span>
+    </span>
+  );
+}
+
+/** The fittings the run holds, in the run bar: each a small picture that says its name and what it does when pointed at. */
+export function Held(props: { readonly o: Observation }) {
+  if (props.o.run.relics.length === 0) return null;
+  return (
+    <span data-region="relics" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
+      {props.o.run.relics.map((r) => (
+        <ThingHeld key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} size={FITTING} />
+      ))}
+    </span>
+  );
+}
+
+
+/** The days of an act: its last is the boss's. */
+const DAYS = game.content.economy.daysPerAct;
+
+/**
+ * Where the fight stands on the line, behind the run bar's day: the act's place, the day, today's fight. Regression
+ * (early slice, verifier r1 finding 5): a day with one way on goes straight into its fight (core days.ts `goStraightOn`),
+ * so the chart is never shown that day, and nothing on the fight said where the player was.
+ */
+export function whereTip(act: number, day: number, fight: string): { readonly title: string; readonly line: string } {
+  const place = game.content.acts[act - 1]?.name ?? "";
+  return { title: `Day ${day} of ${DAYS}${place === "" ? "" : `, ${place}`}`, line: `Today: ${fight}. The act ends on day ${DAYS}; a day with one way on runs straight into its fight.` };
+}
+
+/** Whether a card's played face, at its tier, is a highball from the hand (Open Her Up's "Highball now"). */
+export function playsHighball(card: string, tier: number): boolean {
+  const kind = (KINDS as Readonly<Record<string, (typeof KINDS)[keyof typeof KINDS] | undefined>>)[card];
+  const face = kind?.played[Math.min(tier, kind.played.length - 1)] ?? [];
+  return face.some((a) => a.do === "highball");
+}
+
+/**
+ * What a hand card says when pointed at: how it is played (a drag onto its foe, or up onto the open ground for a card
+ * with no foe to aim at; or a press on it, then a press there) and laid (the same onto a free flatcar), and once it is
+ * picked up, where to press. A highball from the hand says how many cars it runs now. Regressions: early slice, verifier
+ * r1 finding 2, the tooltip said only "Play Headbutt on Yard Bull" and nothing on the screen said how a card is laid;
+ * finding 3, Open Her Up played with two cards laid that turn ran no car (they couple at the whistle, after it), and
+ * nothing said so; T7 r1 p1, first-timer 3, a card with one play ignored a press with one foe and was picked up by it
+ * with two.
+ */
+export function handLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly highball: boolean; readonly coupled: number; readonly aimed: boolean; readonly dead?: boolean }): string {
+  if (p.plays === 0 && p.lays === 0) return "It can't be played or laid now.";
+  const at = p.plays === 0 ? null : p.target ?? "the open ground";
+  if (p.aimed) return `Now press ${at ?? "a free flatcar"}${at !== null && p.lays > 0 ? " or a free flatcar" : ""}, or press it again to put it back.`;
+  const play = at === null ? "" : p.target === null ? "Drag it up, or press it and then the open ground, to play it." : `Drag it onto ${at}, or press it and then ${at}, to play it.`;
+  // Regression (T7 r2 first-timer 10): a Cinder's and the Ear Tag's tooltips promised a car that fires every turn.
+  const couples = p.dead === true ? "it couples on when you end the turn as a dead car. It fires nothing, and it stays out of your draw for the rest of the fight." : "it couples on when you end the turn and fires by itself every turn.";
+  const lay = p.lays === 0 ? "" : at === null ? `Drag it onto a free flatcar, or press it and then the flatcar: ${couples}` : ` Or put it on a free flatcar the same way: ${couples}`;
+  // Regression (T7 r2 looker-rules 3): Open Her Up's tooltip never said the Cinder each car it runs throws.
+  const cars = p.coupled === 0 ? "no car: none is coupled yet" : `the ${p.coupled === 1 ? "car" : `${p.coupled} cars`} coupled now, and ${p.coupled === 1 ? "it throws a Cinder" : "each throws a Cinder"} onto your next draw`;
+  const highball = p.highball ? ` Its highball runs ${cars}. Cards laid this turn couple on after it, when you end the turn.` : "";
+  return `${play}${lay}${highball}`;
+}
+
+/**
+ * A free flatcar: what it is for when pointed at, and ringed while a card that can be laid there is pointed at in the
+ * hand (early slice, verifier r1 finding 2: a flatcar had no tooltip, and with one foe a card's flatcars were never shown).
+ */
+function FreeFlatcar(props: { readonly flatcar: number; readonly rect: Rect; readonly lit: boolean }) {
+  const tip = useTip({ title: `Flatcar ${props.flatcar}: free`, line: "Drag a card from your hand onto it. The card couples on when you end the turn, then fires by itself as each turn starts, from the engine back." }, { focusable: false });
+  return <span {...tip} data-free-flatcar={props.flatcar} data-lit={props.lit ? "true" : undefined} style={{ ...at(props.rect), borderRadius: 4, border: props.lit ? "2px dashed var(--game-ring)" : "2px solid transparent", boxShadow: props.lit ? "0 0 8px var(--game-ring)" : undefined }} />;
+}
+
+/**
+ * What a car taken off says: how it went, by whom, and where its card is now. `onHook`: a hooked card is still on the
+ * hook. Regression (T7 r2 looker-screen 10): the hook car fell in the step that hooked the car, and the mark still said
+ * the card rode with the hook.
+ */
+export function lostLine(l: Lost, card: string, onHook = true): { readonly title: string; readonly line: string } {
+  const who = l.by ?? "";
+  const how = l.how === "hook" ? `${who === "" ? "Hooked" : `${who} hooked it`} off the back of the train. ${onHook ? `${card} rides with the hook until it falls.` : `The hook fell, and ${card} dropped into your discard pile.`}` : l.how === "pull" ? `${who === "" ? "Pulled" : `${who} pulled it`} off the train. ${card} went to your discard pile.` : `${who === "" ? "Knocked" : `${who} knocked it`} loose: a hit got past your Block. ${card} went to your discard pile.`;
+  return { title: `Flatcar ${l.flatcar}: car lost`, line: how };
+}
+
+/** The glyph a car taken off is marked with: the hook, the pull, or the blow that knocked it loose. */
+const LOST_GLYPH: Readonly<Record<Lost["how"], string>> = { hook: "hook", pull: "pull", loose: "hit" };
+
+/**
+ * A car the last step took off, marked on its empty flatcar until the next step: the glyph of how it went, the words
+ * behind a hover. Regression (early slice, verifier r1 finding 7): the Brand Inspector's car and the Hangman's hooked
+ * car went with no cause on the screen.
+ */
+function LostCar(props: { readonly lost: Lost; readonly card: string; readonly onHook: boolean; readonly rect: Rect }) {
+  const tip = useTip(lostLine(props.lost, props.card, props.onHook), { focusable: false });
+  return (
+    <span {...tip} data-lost-car={props.lost.flatcar} role="img" aria-label={`Flatcar ${props.lost.flatcar}: car lost`} style={{ ...at(props.rect), zIndex: "var(--z-live)", display: "grid", placeItems: "center", borderRadius: 4, background: "var(--plate)", border: "2px dashed var(--line)", opacity: 0.9 }}>
+      <Glyph name={LOST_GLYPH[props.lost.how]} size={Math.max(16, Math.round(props.rect.h * 0.6))} />
+    </span>
+  );
+}
+
+/** The hook load's size: the hook's glyph and a small picture of each card on the hook, over the hook car's plate. */
+export const HOOK_LOAD = { h: 40, card: 34, gap: 4, over: 4 } as const;
+
+/** Where the cards on the hook stand: over the hook car's plate, at its left end. */
+export function hookLoadRect(plate: Rect, cards: number): Rect {
+  const w = HOOK_LOAD.gap + 22 + cards * (HOOK_LOAD.card + HOOK_LOAD.gap);
+  return { x: plate.x, y: plate.y - HOOK_LOAD.h - HOOK_LOAD.over, w: Math.min(plate.w, w), h: HOOK_LOAD.h };
+}
+
+/**
+ * The cards the Hangman's hook holds, on the hook car that holds them: the hook's glyph and each card's picture, what
+ * they do behind a hover. Regression (T7 r2 first-timer 4): the hooked card vanished, its flatcar read "free", and the
+ * Strength it gave the engine was never said (LN286: the count of cards on the hook, with a sentence).
+ */
+function HookLoad(props: { readonly names: readonly string[]; readonly kinds: readonly (string | null)[]; readonly rect: Rect }) {
+  const tip = useTip(hookedLine(props.names), { focusable: false });
+  return (
+    <span {...tip} data-hook-load={props.names.length} role="img" aria-label={hookedLine(props.names).title} className="plate" style={{ ...at(props.rect), zIndex: "var(--z-live)", display: "inline-flex", alignItems: "center", gap: HOOK_LOAD.gap, padding: `0 ${HOOK_LOAD.gap}px`, borderRadius: 6, overflow: "hidden", boxSizing: "border-box" }}>
+      <Glyph name="hook" size={22} />
+      {props.kinds.map((k, i) => (
+        <span key={i} style={{ flex: "none", width: HOOK_LOAD.card, height: HOOK_LOAD.card - 6, borderRadius: 3, overflow: "hidden", border: "1px solid var(--line)" }}>
+          {k !== null && <Art artKey={`card/${k}`} w={HOOK_LOAD.card} h={HOOK_LOAD.card - 6} fit="cover" alt="" />}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** A hand card, picked up by a press and then played on its foe or the open ground or laid on its flatcar, or dragged there, with the tooltip that says so. */
+function AimButton(props: { readonly card: HandCard; readonly plays: number; readonly lays: number; readonly aimed: boolean; readonly line: string; readonly onPick: () => void; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+  const tip = useTip({ title: props.card.name, line: props.line });
+  return (
+    <UiButton control="aim" label={props.card.name} disabled={props.plays === 0 && props.lays === 0} selected={props.aimed} onClick={props.onPick} style={props.style} attrs={props.attrs} tip={tip}>
+      {props.children}
+    </UiButton>
+  );
+}
+
+/**
+ * A slash over the cost disc of a hand card that can be neither played nor laid now, so it reads apart from one that
+ * can at a glance (the shell's Card only dashes the disc's ring). The disc's place is the shell's Card's (card/Card.tsx:
+ * its padding and disc, narrower under 136 px). Regression (T7 r2 looker-screen 5): at 0 energy every card kept its
+ * frame, picture and words at full strength, and only the tooltip said it could not be played.
+ */
+export function CantMark(props: { readonly w: number }) {
+  const narrow = props.w < 136;
+  const pad = narrow ? 5 : 7;
+  const disc = narrow ? 22 : 26;
+  return (
+    <svg data-cant-play="" aria-hidden="true" width={disc} height={disc} viewBox="0 0 24 24" style={{ position: "absolute", left: pad, top: pad, pointerEvents: "none", overflow: "visible", zIndex: 1 }}>
+      <line x1={3} y1={21} x2={21} y2={3} style={{ stroke: "var(--game-devil)", strokeWidth: 3.5, strokeLinecap: "round" }} />
+    </svg>
+  );
+}
+
+/**
+ * Each plate on a layer of its own for good. Its arrival fades its opacity (ui/presence.ts), and a hit that moves its
+ * figure fades it again, so the browser lifted it onto a layer for some replays and not others, and painted the health
+ * bar's rounded corners a few levels apart: two replays of one play drew different pictures (LN405, pnpm gfx:input
+ * stage-contract.spec, "the stage's picture at frame 8 differs"; the T7 r2 fixer's probe: 6 pixels, the corners of the
+ * Yard Bull's bar, 4 levels apart from frame 8 to rest).
+ */
+export const PLATE_LAYER = { willChange: "opacity" } as const;
+
+/** How far a fanned card's whole face is drawn above its spine, in design px, when it is shown (the peek). */
+const PEEK_LIFT = 44;
+
+/** A fanned card's whole face, drawn above its slot over the row while it is pointed at, focused or picked. */
+export function Peek(props: { readonly card: HandCard; readonly slot: { readonly x: number; readonly y: number }; readonly room: number }) {
+  const left = Math.max(0, Math.min(props.room - CARD.w, props.slot.x));
+  return (
+    <div data-peek="" aria-hidden="true" style={{ position: "absolute", left, top: props.slot.y - PEEK_LIFT, width: CARD.w, height: CARD.h, zIndex: 100, pointerEvents: "none", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
+      <Card face={faceOf(props.card, -1)} w={CARD.w} h={CARD.h} zone="peek" playable={props.card.playable} kindWord={false} />
+    </div>
+  );
+}
+
+// ---- the train's parts ---------------------------------------------------------------------------------------------
+
+/** A card's small face over its car: its picture framed in its paint, its flatcar's number, the ring of the next to fire. */
+function ChipFace(props: { readonly card: TrainCard; readonly flatcar: number; readonly zone: string; readonly rect: Rect; readonly next: boolean; readonly marked: boolean; readonly says?: Says | null }) {
+  const { rect, card } = props;
+  const n = Math.max(NUMBER.least, Math.min(NUMBER.most, Math.round(rect.h * NUMBER.share)));
+  return (
+    <span
+      {...(props.says == null ? {} : saysAttrs(props.says))}
+      data-card-uid={card.uid}
+      data-card-zone={props.zone}
+      data-next-to-fire={props.next ? "true" : undefined}
+      style={{
+        position: "relative",
+        display: "block",
+        width: rect.w,
+        height: rect.h,
+        boxSizing: "border-box",
+        borderRadius: 4,
+        overflow: "visible",
+        background: "var(--plate)",
+        border: `2px ${props.marked ? "dashed" : "solid"} ${card.paint === null ? "var(--line)" : paintToken(card.paint)}`,
+        boxShadow: props.next ? "0 0 0 2px var(--game-ring), 0 0 8px var(--game-ring)" : undefined,
+        opacity: card.sits !== null ? 0.45 : 1,
+      }}
+    >
+      <span style={{ position: "absolute", inset: 0, overflow: "hidden", borderRadius: 2 }}>
+        {card.kind !== null && <Art artKey={`card/${card.kind}`} w={rect.w} h={rect.h} fit="cover" alt={card.name} />}
+      </span>
+      {/* The flatcar's number on a square plate, as a car's number is painted, never in the round disc a card's cost
+          wears. Regression (T7 r2 first-timer 14): in the disc it read as the card's cost. */}
+      <span aria-hidden="true" data-flatcar-number={props.flatcar} className="display" style={{ position: "absolute", left: -NUMBER.over, bottom: -NUMBER.over, width: n, height: n, borderRadius: 2, display: "grid", placeItems: "center", fontSize: Math.max(11, n - 6), lineHeight: 1, background: props.next ? "var(--game-ring)" : "var(--plate)", color: props.next ? "var(--ink)" : "var(--on-plate)", border: "1px solid var(--line)" }}>
+        {props.flatcar}
+      </span>
+    </span>
+  );
+}
+
+/** A card coupled on its flatcar: its small face over its car, its name and what its car does as its tooltip. */
+function CoupledChip(props: { readonly f: FlatcarCards; readonly card: TrainCard; readonly rect: Rect; readonly boarder: string | null }) {
+  const { f, card } = props;
+  const on = props.boarder === null ? "" : ` ${props.boarder} stands on it: a hit on this car that gets past your Block knocks it loose.`;
+  const line = `${card.line === "" ? `Coupled on flatcar ${f.flatcar}.` : `Flatcar ${f.flatcar}. ${card.line}`}${on}`;
+  const tip = useTip({ title: card.name, line: f.next ? `${line} It fires next.` : line }, { focusable: false });
+  return (
+    <span {...tip} style={{ ...at(props.rect), zIndex: "var(--z-live)" }}>
+      <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.car(f.flatcar)} rect={props.rect} next={f.next} marked={false} />
+    </span>
+  );
+}
+
+/**
+ * A marked card's tooltip: where it couples, what its car does there once the whistle has coupled every marked card
+ * (the train's words read where it will stand: table.tsx `flatcarCards`), and how to take it back. Regression (early
+ * slice, verifier r4 finding 1): Coupling Rod marked on flatcar 1 beside Brace on 2 said only where it couples while
+ * its face said "Swap two carriages. Activate both."; at the whistle it swapped nothing and activated car 2 alone.
+ */
+export function markedLine(flatcar: number, does: string): string {
+  return `Couples on flatcar ${flatcar} when you end the turn.${does === "" ? "" : ` Once coupled: ${does}`} Press it to take it back.`;
+}
+
+/** A card marked to lay on its flatcar at the whistle: its small face, which takes it back to the hand when pressed. */
+function MarkedChip(props: { readonly f: FlatcarCards; readonly card: TrainCard & { readonly lift: ActionKey | null }; readonly rect: Rect }) {
+  const { f, card } = props;
+  const tip = useTip({ title: card.name, line: markedLine(f.flatcar, card.line) });
+  return (
+    <ActionButton actionKey={card.lift} tip={tip} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, border: "none", background: "transparent", zIndex: "var(--z-live)" }}>
+      <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={props.rect} next={f.next} marked says={liftSays(card.uid, card.lift)} />
+    </ActionButton>
+  );
+}
+
+/** A picked-up card's lay on a flatcar, by a press on the flatcar: what a drag onto it does. */
+function LayHere(props: { readonly name: string; readonly uid: number; readonly flatcar: number; readonly actionKey: ActionKey; readonly rect: Rect }) {
+  const tip = useTip({ title: `Flatcar ${props.flatcar}`, line: `Lay ${props.name} here. It couples on when you end the turn.` });
+  // The press takes the card out of the hand onto its flatcar (page.says-true named this control with no claim).
+  const says = saysAttrs({ what: "leaves", of: `card:${props.uid}`, n: null, on: [props.actionKey] });
+  return <ActionButton actionKey={props.actionKey} tip={tip} control="lay-here" attrs={says} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "2px dashed var(--game-ring)", borderRadius: 4 }}>{null}</ActionButton>;
+}
+
+/**
+ * A picked-up card's play at a foe, by a press on the foe: its figure and its plate, its drop's whole box, ringed while
+ * the card is picked. Regression (early slice, verifier r2 finding 3): the picked card's tip said "pick a foe", and a
+ * press on the foe's figure did nothing; only its plate took the card.
+ */
+function AimAt(props: { readonly card: string; readonly foe: string; readonly actionKey: ActionKey; readonly rect: Rect }) {
+  const tip = useTip({ title: props.foe, line: `Play ${props.card} at ${props.foe}.` });
+  return <ActionButton actionKey={props.actionKey} tip={tip} control="aim-at" style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "2px dashed var(--game-ring)", borderRadius: 6 }}>{null}</ActionButton>;
+}
+
+/** A picked-up card with no foe to aim at, played by a press on the open ground: what a drag up onto the stage does. */
+function PlayHere(props: { readonly card: string; readonly actionKey: ActionKey; readonly rect: Rect }) {
+  const tip = useTip({ title: props.card, line: `Press here to play ${props.card}.` }, { focusable: true });
+  return <ActionButton actionKey={props.actionKey} tip={tip} control="play-here" style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "2px dashed var(--game-ring)", borderRadius: 6 }}>{null}</ActionButton>;
+}
+
+/**
+ * The drop a dragged card would land on, ringed while the drag is over it and the drop takes the card: the flatcar it
+ * would be laid on, or the foe it would be played at. Regression (T7 r1 p1, looker-screen 3): no plate, figure or
+ * flatcar was marked under a drag, and with two Heelers overlapping no one could tell which a drop would hit.
+ */
+function DropRing(props: { readonly legal: Props["model"]["legal"]; readonly drops: readonly { readonly name: string; readonly rect: Rect }[] }) {
+  const over = useSyncExternalStore(drags.subscribe, overOf, overOf);
+  if (over === null) return null;
+  const [uid, name] = over;
+  const d = props.drops.find((x) => x.name === name);
+  if (d === undefined || name === DROP.stage || dropKey(props.legal, uid, name) === null) return null;
+  return <span data-drop-ring={name} aria-hidden="true" style={{ ...at(d.rect), pointerEvents: "none", zIndex: "var(--z-live)", borderRadius: 6, border: "3px solid var(--game-ring)", boxShadow: "0 0 10px var(--game-ring)" }} />;
+}
+
+/** The drag now as a hand card's uid and the drop under it, one string apiece so a move that keeps both redraws nothing. */
+let overKey = "";
+let overVal: readonly [number, string] | null = null;
+function overOf(): readonly [number, string] | null {
+  const s = drags.get();
+  const key = s === null || s.from !== ZONE.hand || s.over === null ? "" : `${s.uid}@${s.over}`;
+  if (key !== overKey) {
+    overKey = key;
+    overVal = s === null || key === "" ? null : [s.uid, s.over!];
+  }
+  return overVal;
+}
+
+/**
+ * A junk card's load on its bare flatcar, while its car has no painted picture: the card's own picture as a crate on
+ * the deck, framed in its paint, so a laid card never looks like a free flatcar. Regression (T7 r1 p1, looker-screen
+ * 4): a Cinder coupled on drew a bare flatcar, only the chip over it saying otherwise. Gone once the art run paints
+ * `char.car_<kind>.idle` (run/art-handoff.md, "Still to paint").
+ */
+function CarLoad(props: { readonly flatcar: number; readonly card: TrainCard; readonly car: Rect }) {
+  const rect = crateRect(props.car);
+  const { w, h } = rect;
+  return (
+    <span data-car-load={props.flatcar} aria-hidden="true" style={{ ...at(rect), pointerEvents: "none", borderRadius: 3, overflow: "hidden", boxSizing: "border-box", border: `2px solid ${props.card.paint === null ? "var(--line)" : paintToken(props.card.paint)}` }}>
+      <Art artKey={`card/${props.card.kind}`} w={w} h={h} fit="cover" alt="" />
+    </span>
+  );
+}
+
+/**
+ * A car that sits out this pass, veiled on the train as well as on its chip. Regression (T7 r1 p1, looker-screen 6,
+ * first-timer 7): with Drag 2 both coupled cars sat out and only their chips dimmed, so by eye the train ran whole.
+ */
+function SitsOut(props: { readonly flatcar: number; readonly rect: Rect }) {
+  return <span data-sits-out={props.flatcar} aria-hidden="true" style={{ ...at(props.rect), pointerEvents: "none", zIndex: 1, borderRadius: 4, background: "var(--ink)", opacity: 0.55 }} />;
+}
+
+/**
+ * The Drag's words: what it does and what clears it, as the train's own step keeps it (run.ts, foes.ts): it counts the
+ * cars coupled now, from the back. Regression (T7 r1 p1, first-timer 7): it said "your rearmost cars", and with one card
+ * on flatcar 1 Drag 2 stopped that car, behind the tender, which read as a fault.
+ */
+export const DRAG_LINE = "That many of your coupled cars, counted from the back, sit out every pass, turn after turn, until a highball clears it.";
+
+/** A count the train keeps on its vehicle: the engine's Heat, the caboose's Drag. */
+function TrainCount(props: { readonly glyph: string; readonly n: number; readonly valueOf: string; readonly rect: Rect; readonly title: string; readonly line: string; readonly ink: string }) {
+  const tip = useTip({ title: `${props.title} ${props.n}`, line: props.line }, { focusable: false });
+  return (
+    <span {...tip} role="img" aria-label={`${props.title} ${props.n}`} className="plate display" style={{ ...at(props.rect), display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4, borderRadius: 13, fontSize: "var(--fs-md)", zIndex: "var(--z-live)" }}>
+      <Glyph name={props.glyph} size={18} style={{ color: props.ink }} />
+      <span data-value-of={props.valueOf}>{props.n}</span>
+      <span style={{ position: "absolute", top: "100%", left: "50%", transform: "translateX(-50%)" }}>
+        <NameUnder of={props.glyph} name={props.title} />
+      </span>
+    </span>
+  );
+}
+
+// ---- the ends of the turn ------------------------------------------------------------------------------------------
+
+/** Whether a card coupled at the whistle fires there once (the train's tuning, whistle.ts step 2). */
+const FIRES_AT_COUPLING = trainTuning(game).firesAtCoupling;
+
+/**
+ * What END TURN does, in the whistle's own order (whistle.ts; mechanic synthesis 3.3 and 3.4): the laid cards couple on
+ * (and fire once), the foes act, and the whole train runs when the next turn starts, after the draw. Regression (early
+ * slice, verifier r3 finding 2): it said the cars fire in order and then the foes act, so a Brace car's Block was looked
+ * for before a hit that came first.
+ */
+export const END_TURN_LINE = `Blow the whistle: the cards you laid couple on${FIRES_AT_COUPLING ? " and fire once" : ""}, then the foes act. The whole train runs as your next turn starts, after the draw.`;
+
+/** What HIGHBALL does, in the same order: the lays, then the whole train again now, ignoring the Drag and clearing it, then the foes. */
+export const HIGHBALL_LINE = `End the turn flat out: the cards you laid couple on${FIRES_AT_COUPLING ? " and fire" : ""}, then the whole train runs again before the foes act, and the Drag is gone. It can throw Cinders onto your next draw.`;
+
+/** END TURN: the engine's whistle on a flat disc, its plain words under it (L61). */
+function EndTurn(props: { readonly actionKey: ActionKey | null }) {
+  const tip = useTip({ title: "End turn", line: END_TURN_LINE, key: "E" });
+  return (
+    <ActionButton actionKey={props.actionKey} tip={tip} moveOn="end-turn" control={CONTROL.endTurn} style={{ minWidth: 120, minHeight: 104, padding: "6px 10px", display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 4, fontSize: "var(--fs-lg)" }}>
+      <span aria-hidden="true" style={{ width: 58, height: 58, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--game-whistle)", color: "var(--paper)", border: "3px solid var(--game-whistle-rim)" }}>
+        <Glyph name="whistle" size={36} />
+      </span>
+      <span>END TURN</span>
+    </ActionButton>
+  );
+}
+
+/**
+ * HIGHBALL beside END TURN while the engine offers it: its glyph, its plain word and its cost in energy. Regression (T7
+ * r1 p1, looker-rules 8, L61-dress): it ends the turn as END TURN does and had no words at rest, so a flag pressed as an
+ * ability ended the turn.
+ */
+function Highball(props: { readonly actionKey: ActionKey; readonly cost: number }) {
+  const tip = useTip({ title: `Highball: ${props.cost} energy`, line: HIGHBALL_LINE });
+  return (
+    <ActionButton actionKey={props.actionKey} tip={tip} control={CONTROL.highball} style={{ minWidth: 96, minHeight: 52, padding: "4px 10px", display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)" }}>
+      <Glyph name="highball" size={26} />
+      <span>HIGHBALL</span>
+      <Glyph name="energy" size={18} />
+      <span>{props.cost}</span>
+    </ActionButton>
+  );
+}
+
+/**
+ * Whether the page shows the turn the engine's legal actions are for: the replay has folded in the newest turn. A
+ * control of the next turn waits for it. Regression (T7 r1 p1, looker-screen 10): after END TURN at 0 energy the next
+ * turn's HIGHBALL (cost 2) stood beside a gauge that still read 0, while the foes' turn played.
+ */
+export function onNewestTurn(m: Pick<Props["model"], "obs" | "view">): boolean {
+  const newest = encounterOf(m.obs);
+  const shown = m.view?.inner.encounter ?? null;
+  return newest !== null && shown !== null && newest.turn === shown.turn;
+}
+
+/** DONE, in END TURN's place while the engine lets the player stop a choice. */
+function Done(props: { readonly actionKey: ActionKey }) {
+  const tip = useTip({ title: "Done", line: "Stop choosing and go on." });
+  return (
+    <ActionButton actionKey={props.actionKey} tip={tip} moveOn="done" control={CONTROL.done} style={{ minWidth: 120, minHeight: 64, fontSize: "var(--fs-xl)" }}>
+      DONE
+    </ActionButton>
+  );
+}
+
+// ---- the page ------------------------------------------------------------------------------------------------------
+
+export function Fight(props: Props) {
+  const { model: m, send, box } = props;
+  const [peek, setPeek] = useState<number | null>(null);
+  const touched = useRef(false);
+  const o = pageObs(m);
+  const enc = encounterOf(o);
+  const l = layoutOfModel(m, box, aspectOf);
+  const held = presentedHand(m);
+  if (o === null || enc === null || l === null || held === null) return null;
+  const v = m.view?.inner.encounter ?? null;
+  const run = o.inner.run;
+  /** The deck the run keeps: the Cinders a highball throws are gone when the fight ends. */
+  const deck = keptDeck(run.deck).length;
+  const fight = o.fight;
+  const aim = m.aim;
+  const aimPlays = aim === null ? [] : playsOf(m.legal, aim);
+  const aimLays = aim === null ? [] : laysOf(m.legal, aim);
+  const ends = endsOf(m.legal);
+  const hp = m.view?.inner.hp ?? run.hp;
+  const act = (key: ActionKey) => send({ kind: "act", key });
+  const pick = (uid: number) => {
+    const plays = playsOf(m.legal, uid);
+    if (plays.length + laysOf(m.legal, uid).length > 0) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
+  };
+  const drag = (uid: number) => (e: PointerEvent<HTMLElement>) => {
+    startDrag({
+      uid,
+      from: ZONE.hand,
+      event: e.nativeEvent,
+      card: designRect(e.currentTarget),
+      blocked: () => m.shell.replayKind === "other",
+      onDrop: (card, target) => {
+        const key = dropKey(m.legal, card, target);
+        if (key === null) return "none";
+        act(key);
+        return "taken";
+      },
+    });
+  };
+  const slots = l.slots(held.hand.length);
+  const peekUid = peek ?? aim;
+  const peekAt = peekUid === null ? -1 : held.hand.findIndex((x) => x.uid === peekUid);
+  const peeked = peekAt < 0 || slots[peekAt]?.spine !== true ? null : { card: held.hand[peekAt]!, slot: slots[peekAt]! };
+  // A choice from the hand the engine waits on (a card to put on top, to exhaust): the hand's cards answer it.
+  const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
+  const done = m.legal.find((x) => x.action.t === "inner" && x.action.action.t === "doneChoosing")?.key ?? null;
+  const cars = flatcarCards(m);
+  const foes = new Map(enc.enemies.map((e) => [e.uid as unknown as number, e]));
+  const drops = dropsOf(l);
+  const energy = v === null || v.turn === 0 || fight === null ? null : Math.max(0, v.energy - fight.reserved);
+  const aimedName = aim === null ? "" : (held.hand.find((h) => h.uid === aim)?.name ?? "the card");
+  const aimGround = aimPlays.find((p) => p.target === null)?.key ?? null;
+  /** Who a card's plays aim at, by name: its one foe; "a foe" for several; null for a card with no foe to aim at. */
+  const targetName = (plays: readonly { readonly target: number | null }[]): string | null => {
+    const ts = [...new Set(plays.flatMap((p) => (p.target === null ? [] : [p.target])))];
+    return ts.length === 0 ? null : ts.length === 1 ? (foes.get(ts[0]!)?.name ?? "the foe") : "a foe";
+  };
+  const coupledNow = cars.filter((f) => f.coupled !== null).length;
+  // Who stands on which car, and the cars the last step took off.
+  const boarders = new Map(l.foes.flatMap((f) => (f.place.at === "aboard" ? [[f.place.flatcar, foes.get(f.uid)?.name ?? "A foe"] as const] : [])));
+  const lostNow = new Map((m.lost ?? []).map((x) => [x.flatcar, x]));
+  const cardName = (uid: number | null): string => (uid === null ? "Its card" : (o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid)?.name ?? "Its card"));
+  // The cards on the Hangman's hook, by name (the train's view), and each one's kind for its picture.
+  const hook = fight?.train.hook ?? [];
+  const hookKinds = hook.map((name) => (o.inner.run.deck.find((c) => c.name === name)?.card as string | undefined) ?? null);
+  // The flatcars a hand card pointed at could be laid on, ringed while it is pointed at (a picked card's are LAY HERE's).
+  const pointed = aim === null && peek !== null && choice === null ? new Set(laysOf(m.legal, peek).map((x) => x.flatcar)) : new Set<number>();
+  // The fight's opening line, said over the open ground through its first turn (said.ts; T7 r1 verifier finding 1).
+  const opening = v !== null && v.turn === 1 ? openingOf(enc.case.id as string) : [];
+  const captionAt = opening.length === 0 ? null : captionRoom(l);
+  return (
+    // No drag selects the page's text (T7 r1 p1, first-timer 18: a drag from the gap between two hand cards did).
+    <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" }}>
+      <RunBar
+        style={{ ...at(l.bar), zIndex: BAR_LAYER }}
+        left={
+          <>
+            <BarItem glyph="gold" n={run.gold} valueOf={VALUE.gold} label={`Money ${run.gold}`} tip={{ title: `Money: ${run.gold}`, line: "Spent at the Cash Cow between fights." }} />
+            <BarItem glyph="on" n={`${run.day}/${DAYS}`} valueOf={undefined} label={`Day ${run.day} of ${DAYS}`} tip={whereTip(run.act, run.day, enc.case.name)} />
+          </>
+        }
+        right={
+          <>
+            <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} />
+            <Held o={o.inner} />
+          </>
+        }
+        variant={run.tuning?.name ?? null}
+      />
+      {/* Where a card is dropped: the stage (a play with no target), each flatcar (a lay), each foe (a play at it). Drawn in this order: the last drawn takes a point two share. */}
+      {drops.map((d) => (
+        <div key={d.name} data-drop={d.name} aria-hidden="true" style={{ ...at(d.rect), pointerEvents: "none" }} />
+      ))}
+      <div data-aim="stage" aria-hidden="true" style={{ ...at(stageAim(l)), pointerEvents: "none" }} />
+      {/* A picked card with no foe to aim at: a press on the open ground plays it, as a drop there does. */}
+      {aimGround !== null && <PlayHere card={aimedName} actionKey={aimGround} rect={stageDrop(l)} />}
+      <Plate plate={heroPlate(o.inner, enc, v, hp)} name="Daisy" rect={l.hero.plate} style={PLATE_LAYER} />
+      {captionAt !== null && (
+        <Captions
+          lines={opening}
+          words="line"
+          style={{ position: "absolute", left: captionAt.x, top: captionAt.y, width: captionAt.w, alignItems: "flex-start", zIndex: "var(--z-live)", ["--fs-lg" as string]: "var(--fs-md)" } as CSSProperties}
+        />
+      )}
+      {l.foes.map((f) => {
+        const e = foes.get(f.uid);
+        if (e === undefined) return null;
+        const key = aimPlays.find((k) => k.target === f.uid)?.key ?? null;
+        const plate = enemyPlate(e, v, enc.intentsHidden || e.intentHidden === true, hook);
+        return (
+          <div key={f.uid}>
+            <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
+            <Plate plate={plate} name={e.name} rect={f.plate} actionKey={key} style={PLATE_LAYER} />
+            {hook.length > 0 && foeRole(String(e.enemy)) === "hook" && <HookLoad names={hook} kinds={hookKinds} rect={hookLoadRect(f.plate, hook.length)} />}
+          </div>
+        );
+      })}
+      {/* The train's parts: each card on its car, the next to fire ringed; a picked card's flatcars, each a press that lays it. */}
+      {cars.map((f) => {
+        const spot = l.cars[f.flatcar - 1];
+        if (spot === undefined) return null;
+        // A card marked over a coupled one stands over its chip, its number clear of the chip under it.
+        const over = f.coupled !== null && f.marked !== null ? { ...spot.chip, y: Math.max(l.bar.h + 2, spot.chip.y - spot.chip.h - NUMBER.over - 4) } : spot.chip;
+        return (
+          <div key={f.flatcar}>
+            {f.coupled === null && f.marked === null && aim === null && <FreeFlatcar flatcar={f.flatcar} rect={spot.drop} lit={pointed.has(f.flatcar)} />}
+            {f.coupled !== null && f.coupled.kind !== null && !hasOwnCar(f.coupled.kind) && <CarLoad flatcar={f.flatcar} card={f.coupled} car={spot.box} />}
+            {f.coupled !== null && f.coupled.sits !== null && <SitsOut flatcar={f.flatcar} rect={spot.box} />}
+            {f.coupled !== null && <CoupledChip f={f} card={f.coupled} rect={spot.chip} boarder={boarders.get(f.flatcar) ?? null} />}
+            {f.coupled === null && f.marked === null && lostNow.get(f.flatcar) !== undefined && <LostCar lost={lostNow.get(f.flatcar)!} card={cardName(lostNow.get(f.flatcar)!.card)} onHook={hook.includes(cardName(lostNow.get(f.flatcar)!.card))} rect={spot.chip} />}
+            {f.marked !== null && <MarkedChip f={f} card={f.marked} rect={over} />}
+          </div>
+        );
+      })}
+      {aimLays.map((x) => {
+        const spot = l.cars[x.flatcar - 1];
+        return spot === undefined ? null : <LayHere key={x.flatcar} name={aimedName} uid={aim!} flatcar={x.flatcar} actionKey={x.key} rect={spot.drop} />;
+      })}
+      {fight !== null && v !== null && <TrainCount glyph="heat" n={fight.train.heat} valueOf={VALUE.heat} rect={l.heat} ink="var(--game-heat)" title="Heat" line="The firebox's heat. Some cars make it, and some spend it to hit harder." />}
+      {/* A picked card's foes, each a press that plays it there. */}
+      {aim !== null &&
+        drops.flatMap((d) => {
+          const p = aimPlays.find((x) => x.target !== null && DROP.foe(x.target) === d.name);
+          return p === undefined ? [] : [<AimAt key={d.name} card={aimedName} foe={foes.get(p.target!)?.name ?? "the foe"} actionKey={p.key} rect={d.rect} />];
+        })}
+      {fight !== null && v !== null && fight.train.drag > 0 && <TrainCount glyph="drag" n={fight.train.drag} valueOf={VALUE.drag} rect={l.drag} ink="var(--game-drag)" title="Drag" line={DRAG_LINE} />}
+      <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--game-band)", borderTop: "var(--stroke-hair) solid var(--line)" }}>
+        <div className="col" style={{ position: "absolute", left: 14, top: 14, gap: 10 }}>
+          <Gauge n={energy} full={enc.energyPerTurn} />
+          <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
+            <Counter glyph="draw" n={held.draw} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
+            <Counter glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
+          </span>
+          {fight !== null && fight.ash !== null && fight.ash.cinders > 0 && <Counter glyph="cinder" glyphInk="var(--game-cinder)" n={fight.ash.cinders} title="Cinders" line="Cinders thrown onto your draw. A Cinder can't be played; it can be laid as a dead car." valueOf={VALUE.cinders} />}
+        </div>
+        {/* Its own stacking context: the fan's order and the peek over it stay under the page's panels, drawers and tips. */}
+        <div data-zone={ZONE.hand} style={{ position: "absolute", left: l.hand.x, top: l.hand.y - l.bandTop, width: l.hand.w, height: l.hand.h, isolation: "isolate" }}>
+          {slots.map((r, i) => {
+            const h = held.hand[i];
+            if (h === undefined) return null;
+            const place = { position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, zIndex: i + 1 } as const;
+            const style = { position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
+            const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "inner" && x.action.action.t === "chooseCard" && x.action.action.card === (h.uid as never))?.key ?? null);
+            const plays = choice === null ? playsOf(m.legal, h.uid) : [];
+            const lays = choice === null ? laysOf(m.legal, h.uid) : [];
+            const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable || lays.length > 0 : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={r.inSight} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length + lays.length > 0 ? drag(h.uid) : undefined} />;
+            const fan = { "data-fan": "hand" };
+            const control =
+              choice !== null ? (
+                <ActionButton actionKey={chosen} style={style} attrs={fan}>
+                  {face}
+                </ActionButton>
+              ) : (
+                <AimButton card={h} plays={plays.length} lays={lays.length} aimed={aim === h.uid} line={handLine({ plays: plays.length, target: targetName(plays), lays: lays.length, highball: playsHighball(String(h.card), h.tier), coupled: coupledNow, aimed: aim === h.uid, dead: deadCar(String(h.card)) })} onPick={() => pick(h.uid)} style={style} attrs={fan}>
+                  {face}
+                </AimButton>
+              );
+            return (
+              <div
+                key={h.uid}
+                data-cant={choice === null && plays.length + lays.length === 0 && h.cost !== null ? "true" : undefined}
+                style={place}
+                onPointerEnter={(e) => e.pointerType === "mouse" && setPeek(h.uid)}
+                onPointerLeave={(e) => e.pointerType === "mouse" && setPeek((p) => (p === h.uid ? null : p))}
+                onFocus={() => setPeek(h.uid)}
+                onBlur={() => setPeek((p) => (p === h.uid ? null : p))}
+                onPointerDownCapture={(e) => (touched.current = e.pointerType === "touch")}
+                onClickCapture={(e) => {
+                  if (e.detail === 0 || !r.spine || !touched.current || aim === h.uid || choice !== null) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  send({ kind: "local", msg: { t: "aim", card: h.uid } });
+                }}
+              >
+                {control}
+                {choice === null && plays.length + lays.length === 0 && h.cost !== null && <CantMark w={r.w} />}
+              </div>
+            );
+          })}
+          {peeked !== null && <Peek card={peeked.card} slot={peeked.slot} room={l.hand.w} />}
+        </div>
+        {choice !== null && <ChoicePrompt choice={choice} />}
+        <div style={{ position: "absolute", right: 16, top: 12 }}>{ends.highball !== null && fight !== null && done === null && onNewestTurn(m) && <Highball actionKey={ends.highball} cost={fight.highballCost} />}</div>
+        <div className="row" style={{ position: "absolute", right: 16, bottom: 16, alignItems: "flex-end", gap: 10 }}>
+          <UndoButton />
+          {done !== null ? <Done actionKey={done} /> : <EndTurn actionKey={ends.endTurn} />}
+        </div>
+      </div>
+      <DropRing legal={m.legal} drops={drops} />
+      <DragLayer
+        faceOf={(uid) => {
+          const h = held.hand.find((x) => x.uid === uid);
+          return h === undefined ? null : faceOf(h);
+        }}
+      />
+    </div>
+  );
+}
+
+/** E ends the turn (the marked lays couple on); a page with no END TURN takes no key. */
+export const fightKeys: Views<Shape>["keys"] = (e, m, send) => {
+  if (e.key.toLowerCase() !== "e" || e.ctrlKey || e.metaKey || e.altKey) return false;
+  if (encounterOf(pageObs(m)) === null) return false;
+  const end = endsOf(m.legal).endTurn;
+  if (end === null) return false;
+  send({ kind: "act", key: end });
+  return true;
+};

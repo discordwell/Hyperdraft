@@ -35,6 +35,7 @@ import {
   addBlock,
   addEnemy,
   arrivalOrigin,
+  cardLabel,
   changeStacks,
   dealHit,
   defOf,
@@ -48,6 +49,7 @@ import {
   intentHidden,
   loseHp,
   statusTableOf,
+  tierMark,
   toDiscard,
   toExhausted,
   toHandOrDiscard,
@@ -196,7 +198,12 @@ export function portOf(es: EncSim): TrainPort {
     emit: (ev, n, about) => {
       const a = aboutOf(about);
       const card = about?.card;
-      const say = card === undefined || es.run.deck[card as CardUid] === undefined ? undefined : () => trainTell(a === undefined ? { by: TRAIN, ev, n } : { by: TRAIN, ev, n, about: a }, wordsOf(es.game), defOf(es.game, es.run, card as CardUid).name);
+      // The card at its tier, as every screen names it (T5 r1 finding 9: "Scalding Jet couples" for Scalding Jet+).
+      const named = (uid: CardUid): string => {
+        const def = defOf(es.game, es.run, uid);
+        return cardLabel({ name: def.name, tierMark: tierMark(es.game, def, es.run.deck[uid]!.tier) });
+      };
+      const say = card === undefined || es.run.deck[card as CardUid] === undefined ? undefined : () => trainTell(a === undefined ? { by: TRAIN, ev, n } : { by: TRAIN, ev, n, about: a }, wordsOf(es.game), named(card as CardUid));
       emitMech(es, TRAIN, ev, n, say, a);
     },
     foeHit: (foe, n, flags) => dealHit(es, { src: "enemy", enemy: foe as EnemyUid }, enemy(foe), player, n, true, flags),

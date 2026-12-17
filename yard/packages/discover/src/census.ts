@@ -375,9 +375,13 @@ export async function censusJob(job: CensusJob): Promise<CensusChunk> {
     }
     games.set(gk, (game = dealShaped(g, new Set(job.arm.dealAny))));
   }
-  const bk = `${gk}|${JSON.stringify(job.bot)}`;
+  // A drafter but `own` removes no card (playCensusRun), so its player prices a Fence visit with none: priced, a card
+  // the Fence may remove and the dead card it stands beside (which never leaves) were met by different players, and a
+  // card never playable no longer paid what a card never played pays (T5 r3).
+  const spec = job.arm.draft === "own" ? job.bot : { ...job.bot, removesNone: true as const };
+  const bk = `${gk}|${JSON.stringify(spec)}`;
   let bot = bots.get(bk);
-  if (bot === undefined) bots.set(bk, (bot = makeBot(game, job.bot)));
+  if (bot === undefined) bots.set(bk, (bot = makeBot(game, spec)));
   if (games.size > 32) games.clear();
   if (bots.size > 32) bots.clear();
   const t: Tally = { fights: 0, first: {}, dealt: [], reach: [], lengths: [], movedUp: {}, reorders: 0, meet: new Map(), cost: [], costFights: [] };
@@ -450,12 +454,14 @@ export function sourceHash(yardRoot: string, paths: readonly string[], ends: rea
 }
 
 /**
- * Who played the runs: the sim's players, the census's own run (this file, and what it reads of a game and of an
+ * Who played the runs: the sim's players and the run policy tables they read (packages/sim/policy: run-policy.json,
+ * which they import, and prior.json and the others, which they read by name; named by no stamp before 2026-12-15, so a
+ * refit there left every result standing), the census's own run (this file, and what it reads of a game and of an
  * action), and a game's own players (its fitted run policy, `games/<id>/players/`). A result read by other players is
  * stale; a change to how a result is judged is not, since a check judges the runs again.
  */
 export const playerHash = (yardRoot: string, gameDir: string | null): string =>
-  sourceHash(yardRoot, [join(yardRoot, "packages/sim/src"), ...["census.ts", "game.ts", "harvest.ts"].map((f) => join(yardRoot, "packages/discover/src", f)), ...(gameDir === null ? [] : [join(gameDir, "players")])], [".ts", ".json"], PLAY_SILENT);
+  sourceHash(yardRoot, [join(yardRoot, "packages/sim/src"), join(yardRoot, "packages/sim/policy"), ...["census.ts", "game.ts", "harvest.ts"].map((f) => join(yardRoot, "packages/discover/src", f)), ...(gameDir === null ? [] : [join(gameDir, "players")])], [".ts", ".json"], PLAY_SILENT);
 
 /**
  * The sim's files no play reads: a measure's progress and timing files (progress.ts). A change there leaves every

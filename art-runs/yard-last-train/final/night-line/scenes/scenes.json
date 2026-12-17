@@ -1,0 +1,126 @@
+{
+ "build": "packages/shell/dist/last-train (index.html 7e0fcc212c9a)",
+ "at": "2026-12-16T20:12:43.742Z",
+ "screens": [
+  {
+   "file": "intro-1-1024x768.png",
+   "frame": "intro",
+   "size": "1024x768",
+   "picture": "panel/intro_road",
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "intro-1-1280x720.png",
+   "frame": "intro",
+   "size": "1280x720",
+   "picture": "panel/intro_road",
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "intro-1-1440x900.png",
+   "frame": "intro",
+   "size": "1440x900",
+   "picture": "panel/intro_road",
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "intro-1-1920x1080.png",
+   "frame": "intro",
+   "size": "1920x1080",
+   "picture": "panel/intro_road",
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "intro-1-2560x1440.png",
+   "frame": "intro",
+   "size": "2560x1440",
+   "picture": "panel/intro_road",
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "intro-2-1024x768.png",
+   "frame": "intro-2",
+   "size": "1024x768",
+   "picture": "panel/devil_desk",
+   "standIn": true,
+   "problems": []
+  },
+  {
+   "file": "intro-2-1280x720.png",
+   "frame": "intro-2",
+   "size": "1280x720",
+   "picture": "panel/devil_desk",
+   "standIn": true,
+   "problems": []
+  },
+  {
+   "file": "intro-2-1440x900.png",
+   "frame": "intro-2",
+   "size": "1440x900",
+   "picture": "panel/devil_desk",
+   "standIn": true,
+   "problems": []
+  },
+  {
+   "file": "intro-2-1920x1080.png",
+   "frame": "intro-2",
+   "size": "1920x1080",
+   "picture": "panel/devil_desk",
+   "standIn": true,
+   "problems": []
+  },
+  {
+   "file": "intro-2-2560x1440.png",
+   "frame": "intro-2",
+   "size": "2560x1440",
+   "picture": "panel/devil_desk",
+   "standIn": true,
+   "problems": []
+  },
+  {
+   "file": "intro-3-1024x768.png",
+   "frame": "intro-3",
+   "size": "1024x768",
+   "picture": "panel/devil_rides_up",
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "intro-3-1280x720.png",
+   "frame": "intro-3",
+   "size": "1280x720",
+   "picture": "panel/devil_rides_up",
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "intro-3-1440x900.png",
+   "frame": "intro-3",
+   "size": "1440x900",
+   "picture": "panel/devil_rides_up",
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "intro-3-1920x1080.png",
+   "frame": "intro-3",
+   "size": "1920x1080",
+   "picture": "panel/devil_rides_up",
+   "standIn": false,
+   "problems": []
+  },
+  {
+   "file": "intro-3-2560x1440.png",
+   "frame": "intro-3",
+   "size": "2560x1440",
+   "picture": "panel/devil_rides_up",
+   "standIn": false,
+   "problems": []
+  }
+ ]
+}

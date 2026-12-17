@@ -578,7 +578,7 @@ column "Taken as"].
 
 ### 5.1 The seven families, measured
 
-Caption: `measure_refs.py counts` on `references/references.json`, references weighed alike; 49 references, 216
+Caption: `refs.py counts` on `references/references.json`, references weighed alike; 49 references, 216
 pictures, none failed [counted: look section 3].
 
 | Family | References | Led by | Mean L* | Near-black | Chroma | Red + orange |

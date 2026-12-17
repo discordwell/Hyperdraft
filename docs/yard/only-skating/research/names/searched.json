@@ -1342,6 +1342,34 @@
    },
    "failed": {},
    "taken": "as proposed"
+  },
+  {
+   "name": "Gristle the Cook",
+   "proposed": "bible/story.ts cast boss-2 (T2 synthesis); renamed at T7 for LN282 finding 7",
+   "read": "2026-12-15",
+   "found": {
+    "English Wikipedia": [],
+    "Wikidata": [],
+    "Open Library": [],
+    "MusicBrainz": [],
+    "Steam": []
+   },
+   "failed": {},
+   "taken": "renamed Suet the Cook (near a 2016 animated film's King Gristle, whose kind eat the small heroes; T2 referee finding 7)"
+  },
+  {
+   "name": "Suet the Cook",
+   "proposed": "bible/story.ts cast boss-2, renamed from Gristle the Cook at T7 (LN282, T2 referee finding 7)",
+   "read": "2026-12-15",
+   "found": {
+    "English Wikipedia": [],
+    "Wikidata": [],
+    "Open Library": [],
+    "MusicBrainz": [],
+    "Steam": []
+   },
+   "failed": {},
+   "taken": "as proposed"
   }
  ]
 }

@@ -12,7 +12,7 @@
 // relics.
 
 import type { ActNo, Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, MapView, Observation, Passives, RelicDef, StaticMod, StopDoes, Sym } from "@yard/core";
-import { LAST_STOP, SYMBOLS, kindPools, modulesOf } from "@yard/core";
+import { LAST_STOP, SYMBOLS, kindPools, modulesOf, removableAt } from "@yard/core";
 
 /** A sparse feature vector. */
 export type Features = Record<string, number>;
@@ -51,8 +51,11 @@ export type PolicyTable = {
   readonly rates: PlayRates;
 };
 
-/** The policy a bot plays: the table's weights (with any overrides) and rates. */
-export type RunPolicy = { readonly weights: RunWeights; readonly rates: PlayRates; readonly deckOverrides?: RunWeights };
+/**
+ * The policy a bot plays: the table's weights (with any overrides) and rates. `removesNone`: the player removes no card
+ * at the Fence (BotSpec.removesNone), so a Fence visit is priced with no removal.
+ */
+export type RunPolicy = { readonly weights: RunWeights; readonly rates: PlayRates; readonly deckOverrides?: RunWeights; readonly removesNone?: boolean };
 
 // ---------------------------------------------------------------------------
 // Features of what a card, a Habit or a relic does
@@ -340,14 +343,27 @@ function faceFeatures(def: CardDef, upgraded: boolean, rates: PlayRates): Featur
 }
 
 /**
- * A card its module fires: a face with no effect and data under `mech` (the second game's course lays every card through
- * its turn's end). Its face says nothing a feature can read, so it carries a feature of its own, `moduleCardKey`, which
- * the fit values (`priorWeights`) and a table without it leaves at 0. A2 (2026-12-12; ledger LN164): read by its face
+ * A card its module fires: data under `mech`, and a face whose every operation is a `mech` operation of a module that
+ * holds that data, or no operation at all (the second game's course lays every card through its turn's end; the fourth
+ * game's train plays every card through one `mech` operation, T5 r1 finding 1). Its face says nothing a feature can
+ * read, so it carries a feature of its own, `moduleCardKey`, which the fit values (`priorWeights`) and a table without
+ * it leaves at 0, and the worth its module states (Mechanic.cardWorth). A2 (2026-12-12; ledger LN164): read by its face
  * alone, every delve card scored its width's cost and the take below a skip, so every harness player skipped every
  * reward, the run's first choice included.
  */
 export function firedByModule(def: CardDef): boolean {
-  return def.type !== "junk" && def.base.effect.length === 0 && def.mech !== undefined && Object.keys(def.mech).length > 0;
+  if (def.type === "junk" || def.mech === undefined || Object.keys(def.mech).length === 0) return false;
+  const data = def.mech;
+  return def.base.effect.every((op) => op.op === "mech" && data[op.id] !== undefined);
+}
+
+/**
+ * What the game's modules say one play of a card is worth (Mechanic.cardWorth), in the policy's `misc`; 0 for Junk and
+ * where none says.
+ */
+export function moduleCardWorth(game: Game, def: CardDef, upgraded: boolean): number {
+  if (def.type === "junk") return 0;
+  return modulesOf(game).reduce((n, m) => n + (m.cardWorth?.(game, def.id, upgraded) ?? 0), 0);
 }
 
 /** The feature that values a card its module fires (`firedByModule`). */
@@ -366,9 +382,9 @@ export function cardFeatures(game: Game, card: string, upgraded: boolean, rates:
   const x = { ...faceFeatures(def, upgraded, rates) };
   if (def.type !== "junk") for (const s of def.symbols) if (s !== "wild") add(x, "symFit", shares[s]);
   if (firedByModule(def)) x[moduleCardKey(def.id)] = 1;
-  // What its module operations do, as the module prices a play (Mechanic.cardWorth; ask beast T5-run-blind), weighed as
-  // a relic's worth is.
-  const worth = def.type === "junk" ? 0 : modulesOf(game).reduce((n, m) => n + (m.cardWorth?.(game, def.id, upgraded) ?? 0), 0);
+  // What its module operations do, as the module prices a play (Mechanic.cardWorth; ask beast T5-run-blind; last-train
+  // T5 r1 finding 1), weighed as a relic's worth is.
+  const worth = moduleCardWorth(game, def, upgraded);
   if (worth !== 0) add(x, "misc", worth);
   return x;
 }
@@ -833,10 +849,14 @@ export function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features
     const x = buyRelicFeatures(game, b.deck.length, b.day, r, price, p.rates);
     buys.push({ x, v: dot(p.weights, x), group: "relic" });
   }
-  // Removal at its base price (the board does not show how many removals were bought).
-  if (eco.removal.base <= gold) {
+  // Removal at its base price (the board does not show how many removals were bought), of a card the Fence may remove
+  // (core `removableAt`): priced on Hard's Ear Tag, which never leaves, every Fence read as worth a junk card's removal
+  // and last-train's measuring player took the Fence over every rest (T5 r2). None for a player that removes none.
+  if (p.removesNone !== true && eco.removal.base <= gold) {
     let worst: Buy | null = null;
-    for (const c of b.deck) {
+    const may = removableAt(game, b.deck);
+    for (const [i, c] of b.deck.entries()) {
+      if (!may[i]) continue;
       const x = removeFeatures(game, c.card, c.upgraded, eco.removal.base, p.rates, shares);
       const v = dot(p.weights, x);
       if (worst === null || v > worst.v) worst = { x, v, group: "remove" };

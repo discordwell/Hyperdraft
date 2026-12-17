@@ -3,7 +3,7 @@
 // step's events and the observations before and after it, so it names only
 // what the player could see.
 
-import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
+import type { BlockKind, CardUid, EncounterView, EndingPanel, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
 import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, moneyWord, playerEvents, relicWord, ruleCited, statusKit, statusNameIn, statusSaid } from "@yard/core";
 import { endingLine, heldText } from "./text.ts";
 import { foeName, vocabularyOf } from "./names.ts";
@@ -366,6 +366,16 @@ function lossLine(e: Extract<GameEvent, { e: "hp" }>, n: Names, overTime: string
 }
 
 /**
+ * A picture of a cutscene as the log says it, one line a picture: its key, then its lines; under the game's
+ * `pictureKeys: "unsaid"` its lines alone, and nothing for a picture with none (Words.pictureKeys).
+ */
+function pictureLine(lines: string[], p: EndingPanel, w: Words): void {
+  const said = p.lines.map(endingLine).join("");
+  if (w.pictureKeys !== "unsaid") lines.push(`[${p.panel}]${said}`);
+  else if (said !== "") lines.push(said.trimStart());
+}
+
+/**
  * The line a screen's log draws as a rule between turns (`narrate`'s `turns: "rule"`): the owner, 2026-12-04, "I don't
  * want a timer", so a log a player looks at says when a turn starts without its number. The text game keeps "Turn 6.".
  */
@@ -501,7 +511,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         // "Goon 2: you have 2 Exposed." The line opens with a capital when no actor comes before it.
         if (e.delta !== 0) {
           // HG: a foe's own status is not led by its name again ("Salt-Eel 2 has 2 Rise.") where its acts are led by name.
-          const lead = w.actorLead === "name" && e.unit.unit === "enemy" && n.unit(e.unit) === actor ? "" : by;
+          // A foe's state that ends is said as that foe's alone, never after another's colon (only-skating T5 r2,
+          // looker-screen S2: "Sister of the Stair 1: Sister of the Stair 2's Ridden ends.").
+          const endsOnFoe = e.after === 0 && w.statusEnds === "ends" && e.unit.unit === "enemy";
+          const lead = endsOnFoe || (w.actorLead === "name" && e.unit.unit === "enemy" && n.unit(e.unit) === actor) ? "" : by;
           // A status that ends, said as a person says a state that is over, where the game says so (Words.statusEnds).
           if (e.after === 0 && w.statusEnds === "ends") lines.push(`${lead}${e.unit.unit === "player" ? (lead === "" ? "Your" : "your") : `${n.unit(e.unit)}'s`} ${statusNameIn(statuses, e.status)} ends.`);
           else if (e.after > 0 && w.statusCounts?.[e.status] === "none") {
@@ -653,15 +666,15 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "actEnded":
         // Rule 186: the closing cutscene of the act that ended, one line a picture, as the ending's.
-        for (const p of e.panels) lines.push(`[${p.panel}]${p.lines.map(endingLine).join("")}`);
+        for (const p of e.panels) pictureLine(lines, p, w);
         break;
       case "actStarted":
         // Rule 186: the act card, its number and name, then its opening cutscene.
         lines.push(`ACT ${["ONE", "TWO", "THREE"][e.act - 1] ?? e.act}${w.actNames === false ? "" : `: ${e.name.toUpperCase()}`}.`);
-        for (const p of e.panels) lines.push(`[${p.panel}]${p.lines.map(endingLine).join("")}`);
+        for (const p of e.panels) pictureLine(lines, p, w);
         break;
       case "ending":
-        for (const p of e.panels) lines.push(`[${p.panel}]${p.lines.map(endingLine).join("")}`);
+        for (const p of e.panels) pictureLine(lines, p, w);
         break;
       case "block":
         // A loss of Block is a hit's "(n into Block)" or the turn's reset, which the screen shows.
@@ -705,8 +718,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       }
       case "mech":
-        // A module's public event (core mechanic.ts emitMech), in the module's own words where it gives some (`tell`).
-        lines.push(e.told ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`);
+        // A module's public event (core mechanic.ts emitMech), in the module's own words where it gives some (`tell`). An
+        // event its module tells as "" is a quiet mark for the log's readers and says no line (last-train's `firing`, T5 r2).
+        if (e.told !== "") lines.push(e.told ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`);
         break;
       case "piece":
         // Rules 190-192: a piece goes into the kit (a case's find, the carried chalk, the boss's top-up), and an elite's

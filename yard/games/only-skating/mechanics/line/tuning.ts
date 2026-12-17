@@ -24,7 +24,6 @@ export const LINE_TUNING: LineTuning = {
   // Section 8: a fix adds 3 to a trick, 1 to a reader's step, 3 Block to a cover card.
   fix: { adds: 3, per: 1, block: 3 },
   // 13.3's forks, each at its built arm.
-  holdReader: "spent",
   quickLine: "six",
   scoutTwice: "all",
   drawGrows: "flat",

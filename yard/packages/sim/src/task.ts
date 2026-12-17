@@ -73,6 +73,12 @@ export type BotSpec = {
   readonly draft?: DraftSpec;
   /** An offer a module lets the player leave: taken every time, or left every time (offers.ts). Absent: the player weighs it. */
   readonly offers?: OfferRule;
+  /**
+   * The player removes no card at the Fence (the dud census's drafters but `own`: the deck changes only as the drafter
+   * says), and prices a Fence visit with no removal. Absent: it prices the removal the Fence may make (core
+   * `removableAt`).
+   */
+  readonly removesNone?: true;
 };
 
 /** Where a worker finds the game: a module, its export, and the named tuning to play it under (absent: the export's own). */
@@ -116,7 +122,7 @@ export function botOptions(spec: BotSpec): BotOptions {
   return {
     ...BOT_DEFAULTS,
     t2: { ...BOT_DEFAULTS.t2, ...spec.t2, weights: withNumbers(EVAL_WEIGHTS, spec.eval) },
-    run: { weights: withNumbers(table.weights, spec.run), rates: table.rates, ...(spec.policy === undefined ? { deckOverrides: spec.run ?? {} } : {}) },
+    run: { weights: withNumbers(table.weights, spec.run), rates: table.rates, ...(spec.policy === undefined ? { deckOverrides: spec.run ?? {} } : {}), ...(spec.removesNone === true ? { removesNone: true } : {}) },
     variant: { archetype: spec.archetype ?? null, omit: new Set(spec.omit ?? []), prefer: new Set(spec.prefer ?? []), upgradeFirst: new Set(spec.upgradeFirst ?? []) },
     fallible: spec.fallible ?? null,
     spread: spec.spread ?? null,

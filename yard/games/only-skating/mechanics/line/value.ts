@@ -23,7 +23,7 @@
 // `relicWorth`: each part the line reads by its id, in health a fight, from its own number in the tuning and how often
 // a fight meets what it reads. Cracked Deck, Hook Bearings and Bailiff's Receipt are the debt's to price (debt/value.ts).
 
-import type { CardUid, EncSim, Game, RelicId } from "../../../../packages/core/src/index.ts";
+import type { CardId, CardUid, EncSim, Game, RelicId } from "../../../../packages/core/src/index.ts";
 import { caseDef, defOf, enemyDef, enemyMaxHp, faceOf } from "../../../../packages/core/src/index.ts";
 import { PART_KEYS, type PartKey } from "../../content/keys.ts";
 import { giftSizes, giftWorks } from "../state.ts";
@@ -31,7 +31,7 @@ import type { CardLine, LineCount, LineState, LineTuning, TrickKind } from "../t
 import { TRICK_KINDS } from "../types.ts";
 import { cardLineOf } from "./data.ts";
 import { countOf, landingHalf, lineCount, spinTimes } from "./landing.ts";
-import { unwound } from "./ride.ts";
+import { afterUnwind } from "./ride.ts";
 import { readerAt } from "./scales.ts";
 import { newLineHold } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -139,8 +139,8 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   // lands it for a quarter more. At a search's leaf their turn has run and hers has not started; read in her turn, it
   // has unwound already. A line Wire Pads kept from a bail has not ridden: it starts again (ride.ts).
   const through = s.ridden > 0;
-  const kept = through && !air && es.enc.phase === "enemy" ? unwound(t, s.half) : s.half;
-  const rode = timesAt(t, kept + landingHalf(s) - s.half + next.half);
+  const kept = through && !air && es.enc.phase === "enemy" ? landingHalf({ ...s, ...afterUnwind(t, s) }) : landingHalf(s);
+  const rode = timesAt(t, kept + next.half);
   const fresh = timesAt(t, next.half);
   // A reader in the line reads the next hand's tricks of its kind; a reader the next hand brings reads what the line holds.
   let readers = 0;
@@ -199,6 +199,8 @@ export const A_FIGHT = {
   /** Turns of a fight a second spin trick is played on. */
   twoSpins: 0.5,
 } as const;
+/** The share of turns whose first trick has a kind (Shrine Nose), in a deck that holds a route's cards beside the starter's plain ones. */
+export const KINDED_FIRST = 0.5;
 /** A point of her Block in health: about half of it meets a hit (the leaf's own share, eval.ts `effectWorth`'s 0.9 a card's Block over two). */
 const BLOCK = 0.5;
 
@@ -212,7 +214,8 @@ function partsWorth(t: LineTuning): Readonly<Record<PartKey, number>> {
     // A Hold on every new line.
     slate_grip_tape: p.slateGrip * HOLD * f.rides * f.turns,
     organ_pipe_trucks: p.trucksBlock * f.grinds * BLOCK,
-    shrine_nose: p.shrineNose * f.turns * FOE_HP,
+    // Its 3 on a first trick of a kind: about one turn in two once a route's cards are in the deck.
+    shrine_nose: p.shrineNose * f.turns * KINDED_FIRST * FOE_HP,
     trench_wheels: p.trenchWheels * f.turns * f.rides * FOE_HP,
     brass_kicktail: p.kicktailBlock * f.half * BLOCK,
     patchwork_deck: p.patchworkMore * f.line * f.fourKinds * f.turns * FOE_HP,
@@ -229,4 +232,55 @@ function partsWorth(t: LineTuning): Readonly<Record<PartKey, number>> {
 export function lineRelicWorth(game: Game, relic: RelicId): number {
   const key = PART_KEYS.find((k) => k === (relic as string));
   return key === undefined ? 0 : partsWorth(lineTuning(game))[key];
+}
+
+// ---- the cards -----------------------------------------------------------------------------------------------------------
+
+/**
+ * What a reader's count is at a landing in the deck the reader is meant for (its route's: synthesis 15.4), on the same
+ * reading of a fight as `A_FIGHT`: a route deck lands about one and a half tricks of its kind, two kinds, a spinning
+ * line one landing in two; the line has ridden a fifth of a turn, bailed once in twenty landings, and holds half a gift.
+ */
+const COUNT_AT_LANDING: Readonly<Record<LineCount, number>> = { grinds: 1.5, flips: 1.5, ridden: 0.2, spinning: 0.5, kinds: 2, bails: 0.05, gifts: 0.5 };
+/** The share of a spin trick's landings that its half turns help turn into a 720. */
+const SEVEN20_SHARE = 0.25;
+/** A card drawn, in foe health: the leaf's 3 health a card (debt/value.ts `CARD_WORTH`) at the leaf's price of foe health. */
+const DRAW_WORTH = 3 / FOE_HP;
+
+/**
+ * What one play of a card does through the line, in foe health: the unit the run policy weighs a face's damage in (its
+ * `misc` weight is `dmg`'s), since what a trick adds the landing deals (T5 r3, looker-rules finding 2, ask
+ * T5-card-worth-check: the line gave no `cardWorth`, so the run policy scored a trick's "+N to the line" as nothing,
+ * fixed Brace 74 times of 84 and no trick, and removed a 540 at a shop 52 times of 82). A trick: its number at the
+ * landing's usual spin, and a reader its step at the count a landing of its route holds; each half turn it winds: a
+ * quarter more of a landing's line, and its share of the 720's jump; a Hold: what a Hold left is worth at the leaf, on
+ * the share of turns a line rides; Wind Up its half turn on a line that holds a spin trick one landing in two; Scout the
+ * Spot a card drawn; Crooked Grind's draw on a ridden line. Block, draws, energy and statuses on its face are core's,
+ * weighed by the policy as any face's.
+ */
+export function lineCardWorth(game: Game, card: CardId, upgraded: boolean): number {
+  const def = game.content.cards[card];
+  if (def === undefined) return 0;
+  const d = cardLineOf(game, def);
+  if (d === null) return 0;
+  const t = lineTuning(game);
+  const tier = upgraded ? 1 : 0;
+  const f = A_FIGHT;
+  const times = timesAt(t, f.half / f.turns);
+  const jump = Math.max(0, spinTimes(t, t.seven20) - spinTimes(t, t.seven20 - 1) - t.spinStep);
+  const perHalf = t.spinStep * f.line + (jump * f.line * SEVEN20_SHARE) / t.seven20;
+  let worth = 0;
+  if (d.trick) {
+    const r = readerAt(t, d, tier);
+    const read = r === null ? 0 : r.once ? r.per * Math.min(1, COUNT_AT_LANDING[d.reader!.count]) : r.per * COUNT_AT_LANDING[d.reader!.count];
+    worth += (d.adds[tier] + read) * times;
+  }
+  worth += (d.half ?? 0) * perHalf;
+  worth += ((d.hold ?? 0) * HOLD * f.rides) / FOE_HP;
+  for (const act of d.acts ?? []) {
+    if (act === "windUp") worth += 0.5 * perHalf;
+    else if (act === "scout") worth += DRAW_WORTH;
+    else if (act === "drawIfRidden") worth += f.rides * DRAW_WORTH;
+  }
+  return worth;
 }

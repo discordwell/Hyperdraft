@@ -1,0 +1,157 @@
+// A car taken off the train says why, and a boarded car's chip stands under its own car (early slice, verifier r1
+// finding 7: the Brand Inspector's car 1 had its chip pushed out under the tender, beside Daisy's plate, and a turn
+// later the car was gone with no cause on the screen; the Hangman's hook took a car the same way). And a fight won says
+// what it paid (finding 6: the reward's page said nothing of the scrip, the healing or the flatcar).
+// From yard/:
+//   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/car-lost.test.tsx --maxWorkers 2
+
+import { describe, expect, it } from "vitest";
+import type { Block, Log } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { TRAIN } from "../../mechanics/types.ts";
+import { aspectOf } from "../art.tsx";
+import type { EnemyView } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
+import { STRENGTH } from "../../content/foes.ts";
+import { trainTuning } from "../../mechanics/train/tuning.ts";
+import { hookLoadRect, lostLine } from "../fight.tsx";
+import { enemyPlate, hookedLine, trainLine } from "../table.tsx";
+import { trainLayout } from "../layout.tsx";
+import type { LtEvent, Shape } from "../shape.tsx";
+import { ART } from "../shape.tsx";
+import { lostBy, slice, wonBy } from "../slice.tsx";
+
+const mech = (ev: string, flatcar: number, card: number, n = 0): LtEvent => ({ e: "mech", by: TRAIN, ev, n, about: { block: flatcar - 1, card } }) as unknown as LtEvent;
+const act = (label: string, children: Log<LtEvent>): Block<LtEvent> => ({ block: "enemyAct", label, children });
+
+describe("a car the last step took off", () => {
+  it("is read from the step's log with the foe whose act took it", () => {
+    const log: Log<LtEvent> = [{ block: "turn", label: "", children: [act("The Brand Inspector", [mech("loose", 1, 7)]), act("Hook Car", [mech("hook", 4, 9)])] }, mech("couple", 2, 5)];
+    expect(lostBy(log)).toEqual([
+      { flatcar: 1, card: 7, how: "loose", by: "The Brand Inspector" },
+      { flatcar: 4, card: 9, how: "hook", by: "Hook Car" },
+    ]);
+  });
+
+  it("says how it went and where its card is", () => {
+    expect(lostLine({ flatcar: 1, card: 7, how: "loose", by: "The Brand Inspector" }, "Headbutt")).toEqual({ title: "Flatcar 1: car lost", line: "The Brand Inspector knocked it loose: a hit got past your Block. Headbutt went to your discard pile." });
+    expect(lostLine({ flatcar: 4, card: 9, how: "hook", by: "Hook Car" }, "Brace").line).toMatch(/^Hook Car hooked it off the back of the train\. Brace rides with the hook/);
+  });
+});
+
+// Regression (T7 r2 looker-rules 2, first-timer 4, looker-screen 10): the Hook Car's intent said only that it takes the
+// rear car, the card on the hook vanished, the Hangman's engine gained 3 Strength a card with no word why, and the
+// hooked car's mark still said the card rode the hook after the hook car fell.
+describe("the Hangman's hook", () => {
+  const step = trainTuning(game).hangmanStep;
+
+  it("says on its intent what the cards it holds do to the engine, by the train's tuning", () => {
+    expect(trainLine("hook", 0, "hooks your rear car")).toBe(`takes your rear car off the train. The Hangman Express hits ${step} harder for each car it takes, until the Hook Car falls`);
+  });
+
+  it("says on the engine's Strength how much of it the hook gives", () => {
+    const hangman = { uid: 2, enemy: "hangman", name: "The Hangman Express", hp: 75, maxHp: 75, block: 0, statuses: { [STRENGTH]: 1 + step }, intent: null } as unknown as EnemyView;
+    const tips = enemyPlate(hangman, null, false, ["Brace"]).statuses.map((c) => c.tip);
+    expect(tips).toEqual([`Each of its hits deals that much more. ${step} of it is for the car its hook took.`]);
+    expect(enemyPlate(hangman, null, false, []).statuses.map((c) => c.tip)).toEqual(["Each of its hits deals that much more."]);
+    const hookCar = { ...hangman, uid: 3, enemy: "hook_car", name: "Hook Car" } as unknown as EnemyView;
+    expect(enemyPlate(hookCar, null, false, ["Brace"]).statuses.map((c) => c.tip)).toEqual(["Each of its hits deals that much more."]);
+  });
+
+  it("shows the cards it holds over the hook car's plate, and says what they do", () => {
+    expect(hookedLine(["Brace"])).toEqual({ title: "Taken by the hook: Brace", line: `The Hangman Express hits ${step} harder for each car the hook has taken. Fell the Hook Car, and the card drops into your discard pile.` });
+    const plate = { x: 900, y: 600, w: 230, h: 76 };
+    const r = hookLoadRect(plate, 2);
+    expect(r.y + r.h).toBeLessThanOrEqual(plate.y);
+    expect(r.x).toBeGreaterThanOrEqual(plate.x);
+    expect(r.x + r.w).toBeLessThanOrEqual(plate.x + plate.w);
+  });
+
+  it("marks a hooked car's card as dropped once the hook car has fallen", () => {
+    expect(lostLine({ flatcar: 4, card: 9, how: "hook", by: "Hook Car" }, "Brace", false).line).toBe("Hook Car hooked it off the back of the train. The hook fell, and Brace dropped into your discard pile.");
+  });
+});
+
+describe("a car's mark", () => {
+  const fight = { inner: { screen: { view: "encounter", case: { id: "a1_heelers" }, enemies: [] }, run: { act: 1, day: 2, hp: 50 } } } as unknown as Shape["obs"];
+  const step = (action: unknown, shown: Log<LtEvent>) => ({ key: "k", action, before: fight, after: fight, shown, lines: [], ended: null }) as never;
+  const lost = { flatcar: 1, card: 7, how: "loose" as const, by: "The Brand Inspector" };
+  const local = { aim: null, rest: null, seamAt: 0, taken: [], lost: [lost] };
+
+  it("stays through the turn it is seen in, a card played after it included", () => {
+    expect(slice.onStep!(step({ t: "inner", action: { t: "play", card: 3, target: null } }, []), local).lost).toEqual([lost]);
+  });
+
+  it("goes at the whistle, and a new loss takes its place", () => {
+    expect(slice.onStep!(step({ t: "inner", action: { t: "endTurn", payload: "" } }, []), local).lost).toBeUndefined();
+    expect(slice.onStep!(step({ t: "inner", action: { t: "endTurn", payload: "" } }, [act("Hook Car", [mech("hook", 4, 9)])]), local).lost).toEqual([{ flatcar: 4, card: 9, how: "hook", by: "Hook Car" }]);
+  });
+});
+
+describe("a boarded car's chip", () => {
+  it("stands under its own car at every size, not under the tender", () => {
+    for (const [w, h] of [[1024, 768], [1280, 720], [1440, 900], [1920, 1080]] as const) {
+      const b = boxFor({ w, h });
+      if (!b.ok) throw new Error(`${w}x${h}`);
+      const cars: Record<string, string> = { "1": ART.car("headbutt"), "2": ART.empty, "3": ART.empty, "4": ART.empty };
+      const l = trainLayout(b.box, { flatcars: 4, cars, foes: [{ uid: 1, kind: "brand_inspector", place: { at: "aboard", flatcar: 1 } }] }, aspectOf);
+      const car = l.cars[0]!;
+      const mid = car.chip.x + car.chip.w / 2;
+      expect(mid, `${w}x${h}`).toBeGreaterThanOrEqual(car.box.x);
+      expect(mid, `${w}x${h}`).toBeLessThanOrEqual(car.box.x + car.box.w);
+    }
+  });
+});
+
+describe("a fight won", () => {
+  const obs = (screen: unknown): Shape["obs"] => ({ inner: { screen } }) as unknown as Shape["obs"];
+  const ev = (e: unknown): LtEvent => e as LtEvent;
+
+  it("pays what its log says after the fight ends: the scrip, the healing, a Pick-up's flatcar", () => {
+    const log: Log<LtEvent> = [
+      ev({ e: "hp", unit: { unit: "player" }, delta: -5, after: 60, cause: "damage" }),
+      ev({ e: "encounterEnded", result: "victory", way: null, turn: 4 }),
+      ev({ e: "gold", delta: 15, after: 114 }),
+      ev({ e: "hp", unit: { unit: "player" }, delta: 6, after: 66, cause: "heal" }),
+      mech("pickUp", 1, 0, 5),
+    ];
+    expect(wonBy(obs({ view: "encounter", case: { name: "Heelers" } }), obs({ view: "reward" }), log)).toEqual({ fight: "Heelers", gold: 15, heal: 6, pickUp: 5 });
+  });
+
+  it("is no fight won on a step that stays in the fight or ends on a loss", () => {
+    expect(wonBy(obs({ view: "encounter", case: { name: "Heelers" } }), obs({ view: "encounter" }), [])).toBeNull();
+    expect(wonBy(obs({ view: "encounter", case: { name: "Heelers" } }), obs({ view: "over" }), [])).toBeNull();
+  });
+});
+
+// T7 r2 first-timer 13: after a hard fight the fitting's page and the card's page after it had no heading.
+describe("a fight's pay as its reward's heading", () => {
+  it("stays through every page of the reward, and goes once the reward is done", () => {
+    const won = { fight: "The Brand Inspector", gold: 30, heal: 6, pickUp: null };
+    const reward = { inner: { screen: { view: "reward" }, run: { act: 1, day: 4, hp: 50 } } } as unknown as Shape["obs"];
+    const board = { inner: { screen: { view: "board" }, run: { act: 1, day: 5, hp: 50 } } } as unknown as Shape["obs"];
+    const local = { aim: null, rest: null, seamAt: 0, taken: [], won };
+    const take = (after: Shape["obs"]) => ({ key: "k", action: { t: "inner", action: { t: "takeRelic", relic: "x" } }, before: reward, after, shown: [], lines: [], ended: null }) as never;
+    expect(slice.onStep!(take(reward), local).won).toEqual(won);
+    expect(slice.onStep!(take(board), local).won).toBeUndefined();
+  });
+});
+
+// T7 r2 first-timer 1: a hit that took a car looked the same as a hit on Daisy, so a turn that cost no health read as a
+// lucky one until the car was gone.
+describe("a hit aimed at a car", () => {
+  it("wears the car's hit glyph, says which car, and says the train's rule, as the facts state it", async () => {
+    const { intentOf } = await import("../table.tsx");
+    const { heldChip } = await import("../facts.tsx");
+    const part = { part: "hit", how: "bite", hits: 1, perHit: 8, byThen: [], flags: ["car:rear"] } as const;
+    const intent = { name: "Nip the Heels", text: "", parts: [part] } as never;
+    const chip = intentOf(intent, false)!.chips[0]!;
+    expect(chip.glyph).toBe("car-hit");
+    expect(chip.tip).toContain("Nip the Heels: 8 damage to your rear car.");
+    expect(chip.tip).toContain("A hit on a car meets your Block.");
+    expect(heldChip(part as never).glyph).toBe("car-hit");
+    const onDaisy = intentOf({ name: "Snap", text: "", parts: [{ ...part, flags: undefined }] } as never, false)!.chips[0]!;
+    expect(onDaisy.glyph).toBe("hit");
+    expect(onDaisy.tip).toBe("Snap: 8 damage.");
+  });
+});

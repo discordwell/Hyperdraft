@@ -13,7 +13,7 @@
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Verdict } from "../types.ts";
-import { labStamp, readOrMake } from "../content/lab-result.ts";
+import { fewWins, labStamp, readOrMake, winsUnsettled } from "../content/lab-result.ts";
 
 const ROW = "B5.29-wins-through";
 
@@ -22,6 +22,7 @@ const check: Check = {
   rows: [ROW],
   level: "lab",
   cls: "gate",
+  holds: { stage: false, why: "the measuring player loses; a person may win" },
   stages: ["T5", "A3", "A6", "F3"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
   plants: ["players.nobody-wins"],
@@ -35,11 +36,15 @@ const check: Check = {
     const least = LIMITS["measure.least-wins"].value;
     const first = m === null ? undefined : judgeCensus(m, { pay: LIMITS["census.pay-line"].value, flips: true }).players[0];
     const faults = [...r.faults];
-    if (first !== undefined && first.won < least)
+    // A census on a budget reads fewer runs than its full sample: it says the player wins too little only where the
+    // runs it read can bear it (lab-result.ts `fewWins`; harness unit ID).
+    const few = first === undefined ? null : fewWins(first.won, first.runs, m!.seeds.runs);
+    const unsettled = first === undefined ? null : winsUnsettled(first.won, first.runs, m!.seeds.runs);
+    if (first !== undefined && few !== null)
       faults.push({
         code: "players.nobody-wins",
         path: m!.game,
-        message: `the measuring player (${first.what}) wins ${first.won} of ${first.runs} runs on Hard with the starter, under the ${least} a measure is read on (measure.least-wins): every census, growth, boss and tier reading of this stage compares runs that all lose`,
+        message: `the measuring player (${first.what}) wins ${few} on Hard with the starter, under the ${least} a measure is read on (measure.least-wins): every census, growth, boss and tier reading of this stage compares runs that all lose`,
         row: ROW,
         fix: "make a strong player win through the acts the game has before acting on any measure: read content.player-cause first; where the player is the cause, widen it (players/search.json); where the game is, tune the pack (its foes' health and hits, the starter, the heals between fights) until the measuring player wins, then read the measures again",
       });
@@ -50,7 +55,7 @@ const check: Check = {
       examined: first?.runs ?? 0,
       stamp: labStamp(ctx, m),
       faults,
-      evidence: first === undefined ? `no census at ${r.shown}` : `the census ${r.shown}: ${first.what} wins ${first.won} of ${first.runs} runs with the starter; a measure is read on ${least} or more (measure.least-wins)`,
+      evidence: first === undefined ? `no census at ${r.shown}` : `the census ${r.shown}: ${first.what} wins ${first.won} of ${first.runs} runs with the starter; a measure is read on ${least} or more (measure.least-wins)${unsettled === null ? "" : `; ${unsettled}`}`,
     };
   },
 };

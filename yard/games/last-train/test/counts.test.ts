@@ -205,6 +205,9 @@ describe("the train's counts: one for each count a fight shows", () => {
     }
     // LN286's three are declared with their sentences.
     expect(["hook", "built", "hardest"].every((id) => TRAIN_COUNT_IDS.includes(id as Id))).toBe(true);
+    // A boss's own count names the one fight it stands in, so a reading no run took there lists it apart.
+    expect(Object.fromEntries(TRAIN_COUNTS.filter((c) => c.standsIn !== undefined).map((c) => [c.id, c.standsIn]))).toEqual({ built: ["a2_town"], hardest: ["a3_devil"] });
+    for (const c of TRAIN_COUNTS) for (const k of c.standsIn ?? []) expect(game.content.cases[k as never], k).toBeDefined();
   });
 
   it("each count reads what the screen shows, at every state of the fights the greedy player plays", () => {

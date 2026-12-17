@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:pool-seen",
+ "game": "delve",
+ "at": "2026-12-17T04:03:35.378Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 267.413,
+ "chunks": {
+  "total": 30,
+  "played": 30,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 1031.0939653389999,
+ "perChunk": {
+  "mean": 34.36979884463333,
+  "q1": 26.657665615000003,
+  "median": 31.671391833999994,
+  "q3": 38.82953490675,
+  "max": 77.14448445800001
+ }
+}

@@ -33,6 +33,14 @@ export function bailiffsStanding(es: EncSim): number {
   return d.standing.filter((b) => on.has(b.uid)).length;
 }
 
+/**
+ * Every Bailiff on the board: a debt's, and those a fight places (Act 3's *The Bailiffs*), each a foe whose line data
+ * names the Bailiff's role. Hook Bearings reads it ("While a Bailiff stands"; T5 finding 8: it read a debt's alone).
+ */
+export function bailiffsOnBoard(es: EncSim): number {
+  return es.enc.enemies.filter((e) => e.hp > 0 && (es.game.content.enemies[e.enemy]?.mech?.[LINE] as { readonly role?: string } | undefined)?.role === "bailiff").length;
+}
+
 /** Whether a gift works now: held, and its Bailiff not standing (promise 15). A gift held twice works while either copy does. */
 export function giftWorks(es: EncSim, gift: Gift): boolean {
   const d = debtOf(es);

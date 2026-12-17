@@ -13,7 +13,7 @@ import type { RunPolicy } from "./policy.ts";
 import type { RunVariant, Scored } from "./run-policy.ts";
 import { NO_VARIANT, RUN_POLICY, runChoice } from "./run-policy.ts";
 import type { Plan, SearchCounter, SearchResult, T2Params } from "./turn-search.ts";
-import { T2_DEFAULTS, pendingChoice, resolvePending, searchTurn } from "./turn-search.ts";
+import { T2_DEFAULTS, decisionCounter, pendingChoice, resolvePending, searchTurn } from "./turn-search.ts";
 
 /** What a search decision reports for the per-turn metrics (auto-balance rec 8). */
 export type SearchInfo = {
@@ -207,7 +207,7 @@ export class SearchBot implements Bot {
     if (es.enc.pending !== null) return { key: legalFor(obs, pendingChoice(es, this.params.exactScry === true)).key, steps: 0, search: null };
     const next = followPlan(this.rest, this.game, sample);
     if (next !== null) return { key: legalFor(obs, next).key, steps: 0, search: null };
-    const counter: SearchCounter = { steps: 0 };
+    const counter: SearchCounter = decisionCounter(this.params);
     const result = searchTurn(this.game, sample, this.params, counter);
     const chosen = pickNear(result.plans, (p) => p.value, this.o.fallible, model.key);
     this.last = { plan: chosen, sample };

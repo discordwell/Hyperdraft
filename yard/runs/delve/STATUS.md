@@ -11,49 +11,44 @@ First run: 32 stages have never completed under the harness.
 Late notes: 192 rows; 145 taken, 47 placed, 0 open, 0 red.
 Lanes: gameplay held by A3, graphics free, words not made yet, harness not made yet.
 
-| Stage | Status | Round | Role | Age | Waits on | Last notes line |
-|---|---|---|---|---|---|---|
-| T0 | done, passed | 1 | first |  |  |  |
-| T1 | done, passed | 2 | gap-briefs |  |  | - Done: 58 breaks, 29 caught, 29 missed. M19-M25 survive (look.md printers, orange-split saturation  |
-| T2 | done, passed | 3 | again |  |  | - Report written: run/results/T2/r3/p0/synthesis.md. Late notes at the last read: LN1 to LN56. |
-| T6 | done, passed | 5 | amend-packet |  |  | - Done. Open: only the two harness asks (T6-screens-strong, T6-built-skip). |
-| T3 | done, passed | 6 | revise |  |  |   (every arm), `out/runs`, the routes cache and the batch scripts. |
-| T4 | done, passed | 4 | again |  |  | - report written: run/results/T4/r4/p0/verifier.md |
-| T5 | done, listed | 10 | look-fix |  |  | - Final late-notes read: LN1..LN110, nothing new. Lane still c50265e35, clean. Scratch copies left i |
-| T7 | done, listed | 11 | look-fix |  |  | - 10:55 report written to results/T7/r9/p1/looker-screen.md; server stopped; late notes 114 at last  |
-| T8 | done, passed | 3 | following |  |  |  |
-| A1 | done, passed | 2 | fix |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
-| A2 | done, passed | 1 | first |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
-| A3 | gating | 1 | first | 65.4 h | its gate's measures: a job makes them before its checks read them | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
-| A4 | pending | 1 | first |  | needs A3 |  |
-| A5 | pending | 1 | first |  | needs A4 |  |
-| A6 | pending | 1 | first |  | needs A5, A4 |  |
-| A7 | pending | 1 | first |  | needs A6 |  |
-| G1 | done, passed | 1 | first |  |  | - Report: run/results/G1/r1/p0/pilot.md. Left: the 20 fights' plates (G3). Asks: G1-story-pictures,  |
-| G2 | done, listed | 2 | look-fix |  |  |   none new since the start. |
-| G3 | pending | 1 | first |  | needs A4 |  |
-| G4 | pending | 1 | first |  | needs G3 |  |
-| G5 | done, passed | 1 | first |  |  | - Report written: results/G5/r1/p0/solo.md. Late notes at last read: 146 rows (LN1..LN191), none pla |
-| W1 | pending | 1 | first |  | needs A4 |  |
-| J1 | pending | 1 | first |  | needs A7, G4, W1 |  |
-| J2 | pending | 1 | first |  | needs J1 |  |
-| F1 | pending | 1 | first |  | needs J2 |  |
-| F2 | pending | 1 | first |  | needs F1 |  |
-| F3 | pending | 1 | first |  | needs F2 |  |
-| F4 | pending | 1 | first |  | needs F3 |  |
-| F5 | pending | 1 | first |  | needs F3 |  |
-| F6 | pending | 1 | first |  | needs F4, F5 |  |
-| F7 | pending | 1 | first |  | needs F6 |  |
-| F8 | pending | 1 | first |  | needs F7 |  |
+| Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
+|---|---|---|---|---|---|---|---|
+| T0 | done, passed | 1 | first |  |  |  |  |
+| T1 | done, passed | 2 | gap-briefs |  |  |  | - Done: 58 breaks, 29 caught, 29 missed. M19-M25 survive (look.md printers, orange-split saturation  |
+| T2 | done, passed | 3 | again |  |  |  | - Report written: run/results/T2/r3/p0/synthesis.md. Late notes at the last read: LN1 to LN56. |
+| T6 | done, passed | 5 | amend-packet |  |  |  | - Done. Open: only the two harness asks (T6-screens-strong, T6-built-skip). |
+| T3 | done, passed | 6 | revise |  |  |  |   (every arm), `out/runs`, the routes cache and the batch scripts. |
+| T4 | done, passed | 4 | again |  |  |  | - report written: run/results/T4/r4/p0/verifier.md |
+| T5 | done, listed | 10 | look-fix |  |  |  | - Final late-notes read: LN1..LN110, nothing new. Lane still c50265e35, clean. Scratch copies left i |
+| T7 | done, listed | 11 | look-fix |  |  |  | - 10:55 report written to results/T7/r9/p1/looker-screen.md; server stopped; late notes 114 at last  |
+| T8 | done, passed | 3 | following |  |  |  |  |
+| A1 | done, passed | 2 | fix |  |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
+| A2 | done, passed | 1 | first |  |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
+| A3 | running | 2 | critics-revision |  |  |  | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
+| A4 | pending | 1 | first |  | needs A3 |  |  |
+| A5 | pending | 1 | first |  | needs A4 |  |  |
+| A6 | pending | 1 | first |  | needs A5, A4 |  |  |
+| A7 | pending | 1 | first |  | needs A6 |  |  |
+| G1 | done, passed | 1 | first |  |  |  | - Report: run/results/G1/r1/p0/pilot.md. Left: the 20 fights' plates (G3). Asks: G1-story-pictures,  |
+| G2 | done, listed | 2 | look-fix |  |  |  |   none new since the start. |
+| G3 | pending | 1 | first |  | needs A4 |  |  |
+| G4 | pending | 1 | first |  | needs G3 |  |  |
+| G5 | done, passed | 1 | first |  |  |  | - Report written: results/G5/r1/p0/solo.md. Late notes at last read: 146 rows (LN1..LN191), none pla |
+| W1 | pending | 1 | first |  | needs A4 |  |  |
+| J1 | pending | 1 | first |  | needs A7, G4, W1 |  |  |
+| J2 | pending | 1 | first |  | needs J1 |  |  |
+| F1 | pending | 1 | first |  | needs J2 |  |  |
+| F2 | pending | 1 | first |  | needs F1 |  |  |
+| F3 | pending | 1 | first |  | needs F2 |  |  |
+| F4 | pending | 1 | first |  | needs F3 |  |  |
+| F5 | pending | 1 | first |  | needs F3 |  |  |
+| F6 | pending | 1 | first |  | needs F4, F5 |  |  |
+| F7 | pending | 1 | first |  | needs F6 |  |  |
+| F8 | pending | 1 | first |  | needs F7 |  |  |
 
-## Measures running
+## Measured gates
 
-- A3's gate's measures (round 1) (process 76203, since 2026-12-15T06:55:34.384Z; its log jobs/A3/r1/gate/69ecbad83960.log)
-  no progress file yet
-- discover:census: 128 of 3920 chunks done; oldest running census 126 (strongest:card:delve_prop, seeds 1000423 to 1000486) for 30 min (lab/census.progress.json)
-    a chunk is stuck past 9 min (the fence over 128 finished chunks, Q3 3 min), and stopped past 118 min
-    STUCK: chunk census 126 (strongest:card:delve_prop, seeds 1000423 to 1000486) running 30 min; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxobi3g6-72ixel.json
-    STUCK: chunk census 128 (strongest:card:delve_prop, seeds 1000563 to 1000626) running 19 min; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxobw0kl-037ufj.json
+- A3 measured round 1 in full (player-cause: 1 made, 0 stood; strength: 102 made, 0 stood; strength-tiers: 102 made, 0 stood; census: 271 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; fight-ends: 1 made, 0 stood)
 
 ## Open asks: 22 to the harness, 3 a stage must close, 11 with no stage named, 0 to the owner
 

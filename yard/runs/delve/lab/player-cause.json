@@ -1,12 +1,13 @@
 {
  "tool": "player-cause",
  "game": "delve",
- "arm": "game=delve p4 probes=true,distinct=true policy=games/delve/players/run-policy.json lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
+ "arm": "game=delve p4 probes=true,distinct=true,maxSteps=50000 policy=games/delve/players/run-policy.json lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
  "player": {
   "bot": "p4",
   "t2": {
    "probes": true,
-   "distinct": true
+   "distinct": true,
+   "maxSteps": 50000
   },
   "policy": "games/delve/players/run-policy.json",
   "lookahead": {
@@ -25,6 +26,7 @@
   "t2": {
    "probes": true,
    "distinct": true,
+   "maxSteps": 250000,
    "beam": 50,
    "maxNodes": 600
   },
@@ -47,10 +49,10 @@
   "every": 1
  },
  "turns": {
-  "read": 12225,
-  "beaten": 484,
-  "share": 0.039591002044989776,
-  "meanGain": 27.53,
+  "read": 1765,
+  "beaten": 62,
+  "share": 0.03512747875354107,
+  "meanGain": 37.95,
   "chance": 0,
   "worst": [
    {
@@ -60,54 +62,6 @@
     "gain": 304.98,
     "made": "Work: Brace on 1, Draw the Edge on 4, Mattock on 5, Pick on 7, Chisel on 8",
     "wider": "Work: Tinker's Kit on 1, Draw the Edge on 4, Mattock on 5, Lampstone on 7, Standing Stone on 8"
-   },
-   {
-    "seed": 1000934,
-    "fight": 12,
-    "turn": 1,
-    "gain": 284.45,
-    "made": "Work: Drystone Wall on 1, Temper on 2, Mattock on 3, Pick on 5, Set Aside on 6",
-    "wider": "Work: Temper on 1, Mattock on 2, Pick on 4, Raise the Fold on 5, Drystone Wall on 6"
-   },
-   {
-    "seed": 1001228,
-    "fight": 12,
-    "turn": 4,
-    "gain": 277.88,
-    "made": "Work: Drive Home on 4, Dowsing on 5, Adze on 7",
-    "wider": "Work: Dowsing on 4, Chisel on 5, Plug Drill on 7"
-   },
-   {
-    "seed": 1000262,
-    "fight": 12,
-    "turn": 1,
-    "gain": 252.63,
-    "made": "Work: Chisel on 1, Mattock on 2, Pick on 4, Pick on 5, Drystone Wall on 6",
-    "wider": "Work: Chisel on 1, Mattock on 2, Pick on 4, Raise the Fold on 5, Drystone Wall on 6"
-   },
-   {
-    "seed": 1001235,
-    "fight": 11,
-    "turn": 2,
-    "gain": 249.3,
-    "made": "Work: Cairn on 2, Temper on 4, Wedge on 5, Plug Drill on 6",
-    "wider": "Work: Temper on 2, Chisel on 4, Pick on 5, Plug Drill on 6"
-   },
-   {
-    "seed": 1000997,
-    "fight": 11,
-    "turn": 2,
-    "gain": 223.82,
-    "made": "Work: Counting Stones on 3, Behind the Wall on 4",
-    "wider": "Work: Draw the Edge on 3, Brittle Ground on 4, Pick on 5, Struck Lode on 6"
-   },
-   {
-    "seed": 1000416,
-    "fight": 12,
-    "turn": 2,
-    "gain": 219.34,
-    "made": "Work: Keld's Commission on 3, Tinker's Kit on 4, Shim on 5, Chisel on 6, Lampstone on 7",
-    "wider": "Work: Ore Cart on 3, Keld's Commission on 4, Chisel on 5, Mattock on 6"
    },
    {
     "seed": 1000010,
@@ -126,38 +80,133 @@
     "wider": "Work: Tinker's Kit on 1, Chisel on 4, Mattock on 5, Pick on 7, Standing Stone on 8"
    },
    {
-    "seed": 1001011,
+    "seed": 1000059,
+    "fight": 12,
+    "turn": 9,
+    "gain": 173.15,
+    "made": "Work: Brace on 4, Brace on 6",
+    "wider": "Work: Raise the Fold on 4, Pick on 6, Pick on 7"
+   },
+   {
+    "seed": 1000010,
+    "fight": 7,
+    "turn": 3,
+    "gain": 130.66,
+    "made": "Work: Mattock on 1, Tinker's Kit on 3, Hatchet on 4, Tailings Heap on 5, Pick on 6",
+    "wider": "Work: Tinker's Kit on 1, Pick on 2, Mattock on 3, Hatchet on 5, Tailings Heap on 6"
+   },
+   {
+    "seed": 1000164,
+    "fight": 10,
+    "turn": 2,
+    "gain": 111.23,
+    "made": "Work: Mattock on 1",
+    "wider": "Work: Cairn on 1, Chisel on 2, Pick on 6"
+   },
+   {
+    "seed": 1000129,
+    "fight": 8,
+    "turn": 5,
+    "gain": 102.4,
+    "made": "Work: Temper on 1, Chisel on 4, Pick on 5",
+    "wider": "Work: Temper on 1, Pick on 4, Pick on 5"
+   },
+   {
+    "seed": 1000010,
+    "fight": 10,
+    "turn": 2,
+    "gain": 102.37,
+    "made": "Work: Keld's Commission on 1, Tinker's Kit on 2, Chisel on 6, Landslide on 7, Lampstone on 8",
+    "wider": "Work: Tinker's Kit on 1, Lampstone on 2, Chisel on 6, Landslide on 7, Hatchet on 8"
+   },
+   {
+    "seed": 1000010,
+    "fight": 5,
+    "turn": 2,
+    "gain": 102.19,
+    "made": "Work: Tinker's Kit on 1, Lampstone on 2, Hatchet on 4, Mattock on 6",
+    "wider": "Work: Tinker's Kit on 1, Lampstone on 2, Hatchet on 4, Pick on 6, Pick on 7"
+   },
+   {
+    "seed": 1000073,
     "fight": 10,
     "turn": 1,
-    "gain": 190.39,
-    "made": "Work: Pen Them In on 2, Mattock on 3, Chisel on 5, Pay Dirt on 6",
-    "wider": "Work: Raise the Fold on 2, Drystone Wall on 3, Pen Them In on 4, Mattock on 5"
+    "gain": 83.84,
+    "made": "Work: Keld's Commission on 1, Keld's Commission on 2, Mattock on 3, Raise the Fold on 5, Drystone Wall on 6",
+    "wider": "Work: Raise the Fold on 1, Keld's Commission on 2, Keld's Commission on 3, Drystone Wall on 4, Mattock on 5"
    }
   ]
  },
  "headline": {
   "name": "runs won",
-  "n": 200,
-  "base": 0.615,
-  "wider": 0.585,
-  "diff": -0.03,
-  "lo": -0.08364983058321845,
-  "hi": 0.023649830583218463,
-  "gained": 12,
-  "lost": 18,
+  "n": 30,
+  "base": 0.5666666666666667,
+  "wider": 0.7,
+  "diff": 0.13333333333333333,
+  "lo": -0.022033295232876643,
+  "hi": 0.2886999618995433,
+  "gained": 5,
+  "lost": 1,
   "stalled": {
    "base": 0,
-   "wider": 1
+   "wider": 0
   }
  },
  "verdict": "player",
  "reasons": [
-  "a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 484 of 12225 turns (4.0%, over the line of 2.0%), by 27.53 HP on average"
+  "a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 62 of 1765 turns (3.5%, over the line of 2.0%), by 37.95 HP on average"
  ],
+ "sample": {
+  "base": {
+   "runs": 30,
+   "of": 200,
+   "full": false,
+   "settled": "above"
+  },
+  "wider": {
+   "runs": 30,
+   "of": 200,
+   "full": false,
+   "settled": "open"
+  }
+ },
+ "budget": {
+  "threadHours": 1,
+  "spent": 1.253,
+  "before": 1.253,
+  "passes": 3,
+  "ended": "budget",
+  "first": 10,
+  "full": 200,
+  "open": [
+   "cause:wider"
+  ]
+ },
+ "spent": {
+  "runs": 60,
+  "threadHours": 0
+ },
  "contentHash": "d6dd3448e131bf4a",
+ "making": {
+  "version": 1,
+  "mode": "changed",
+  "whyAll": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given",
+  "made": [
+   {
+    "id": "runs",
+    "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+   }
+  ],
+  "stood": [],
+  "sample": null,
+  "replay": null,
+  "lines": [
+   "sim:cause: made whole: its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+  ]
+ },
  "code": {
-  "engineHash": "ad810ff823ab4c1a",
-  "playerHash": "566e1b7c1a20586a",
-  "measuring": "--bot p4 --policy games/delve/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1"
+  "engineHash": "67cd859237e0a41d",
+  "playerHash": "e859630163a1e256",
+  "measuring": "--bot p4 --policy games/delve/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }

@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "discover:census",
+ "game": "delve",
+ "at": "2026-12-17T03:59:06.986Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 3750.997,
+ "chunks": {
+  "total": 254,
+  "played": 254,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 14671.637871048999,
+ "perChunk": {
+  "mean": 57.76235382302755,
+  "q1": 26.46540045850014,
+  "median": 44.10608012499998,
+  "q3": 83.80902810449979,
+  "max": 212.29892587499995
+ }
+}

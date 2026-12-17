@@ -13,7 +13,7 @@ import { debtCounts, debtNarrate, debtObserve, debtRules, debtTell } from "./obs
 import { debtCarried, debtRunClose, debtRunInit } from "./run.ts";
 import { lineTuning } from "../line/tuning.ts";
 import { DEBT_TUNING, debtTuning } from "./tuning.ts";
-import { debtRelicWorth, debtValue } from "./value.ts";
+import { debtCardWorth, debtRelicWorth, debtValue } from "./value.ts";
 
 export const debt: Mechanic<DebtState, DebtRun> = {
   id: DEBT,
@@ -34,6 +34,7 @@ export const debt: Mechanic<DebtState, DebtRun> = {
   hub: debtHub,
   hooks: { turnStart: debtTurnStart, afterDraw: debtAfterDraw, turnEnd: debtTurnEnd },
   relicWorth: debtRelicWorth,
+  cardWorth: debtCardWorth,
   enemyOp: debtEnemyOp,
   cardOp: debtCardOp,
   draw: debtDraw,
