@@ -1,6 +1,6 @@
 # What each card is worth with nothing arranged: last-train
 
-Every card a player can hold, the starter's included, read in the starter as dealt and in 4 random drafts (the starter and 5 cards drawn from the pool), on every case of every act (14) entered at 80 health on hard, by the lab's pilot (t2); seed 1. A card's worth is the health a fight leaves with one more copy of it against the deck without (a loss at minus 40% of the starting health), paired fight by fight. Its excess is its worth less the median card's in the same deck. 6272 fights played, 9.257 thread-hours. Content fe1e6c245d0c1ab6, engine 220eaaf0ac77655d.
+Every card a player can hold, the starter's included, read in the starter as dealt and in 4 random drafts (the starter and 5 cards drawn from the pool), on every case of every act (14) entered at 80 health on hard, by the lab's pilot (t2); seed 1. A card's worth is the health a fight leaves with one more copy of it against the deck without (a loss at minus 40% of the starting health), paired fight by fight. Its excess is its worth less the median card's in the same deck. 6272 fights played, 0.813 thread-hours. Content 73f1871e0bf73855, engine 3c395eb4e32e5cdb.
 
 The line: a card carries a deck when its excess is at least 1.6 times the next strongest card's, with the resampled bound at least 1.2, and at least 5% of the starting health a fight (4.0); at most 1 cards carry one together.
 

@@ -2,22 +2,22 @@
  "version": 1,
  "tool": "discover:growth",
  "game": "last-train",
- "at": "2026-12-16T13:08:05.625Z",
- "machine": "box",
- "workers": 3,
- "wallSeconds": 1830.811,
+ "at": "2026-12-17T04:32:40.617Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 1553.433,
  "chunks": {
-  "total": 20,
-  "played": 20,
+  "total": 39,
+  "played": 39,
   "partial": 0,
   "cached": 0
  },
- "threadSeconds": 3788.156132036,
+ "threadSeconds": 3842.487243626,
  "perChunk": {
-  "mean": 189.40780660180002,
-  "q1": 53.47997125800001,
-  "median": 166.061458911,
-  "q3": 267.44347752400006,
-  "max": 607.908121861
+  "mean": 98.5253139391282,
+  "q1": 27.358403624999948,
+  "median": 66.96997729199997,
+  "q3": 139.493867812,
+  "max": 320.98917437500006
  }
 }

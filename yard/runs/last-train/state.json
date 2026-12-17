@@ -238,25 +238,25 @@
       }
     },
     "T5": {
-      "status": "gating",
-      "round": 3,
+      "status": "ready",
+      "round": 4,
       "part": 0,
       "role": "fix",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL story check tests (14.0 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL screen check tests (16.2 s): Test Files 1 failed | 29 passed (30); Tests 263 passed | 2 skipped (265); FAIL intake, stop page, restart job (42.5 s): Test Files 1 failed | 18 passed (19); Tests 129 passed | 13 skipped (142); FAIL harness tests (80.7 s): Test Files 1 failed | 106 passed (107); Tests 1 failed | 705 passed (706) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/last-train/T5.pnpm-game.log)); carried, not this round's work: content.counts-explained",
+      "why": "the gate failed: run.stage-end (fail: pnpm game ran past its budget of 122.4 s (120 s, scaled for the machine's load outside this stage) at the merged head and was stopped, read twice (L86)); carried, not this round's work: content.counts-explained",
       "work": [
         "play"
       ],
-      "run": "wf_794c056f-021",
-      "started": "2026-12-16T17:02:37.780Z",
-      "progress": "2026-12-17T02:23:39.929Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-17T11:16:12.994Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": null,
       "loop": {
-        "fix": 2,
+        "fix": 3,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -330,6 +330,68 @@
                 "made": 5,
                 "stood": 0,
                 "why": "the engine changed (6eff4424353470e1 to 220eaaf0ac77655d)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          },
+          {
+            "round": 3,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "strength",
+                "mode": "changed",
+                "made": 30,
+                "stood": 0,
+                "why": "the engine changed (220eaaf0ac77655d to 3c395eb4e32e5cdb)"
+              },
+              {
+                "lab": "strength-tiers",
+                "mode": "changed",
+                "made": 30,
+                "stood": 0,
+                "why": "the engine changed (220eaaf0ac77655d to 3c395eb4e32e5cdb)"
+              },
+              {
+                "lab": "census",
+                "mode": "changed",
+                "made": 112,
+                "stood": 0,
+                "why": "the engine changed (220eaaf0ac77655d to 3c395eb4e32e5cdb)"
+              },
+              {
+                "lab": "pool-seen",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "the engine changed (220eaaf0ac77655d to 3c395eb4e32e5cdb)"
+              },
+              {
+                "lab": "growth",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (220eaaf0ac77655d to 3c395eb4e32e5cdb)"
+              },
+              {
+                "lab": "boss",
+                "mode": "changed",
+                "made": 5,
+                "stood": 0,
+                "why": "the engine changed (220eaaf0ac77655d to 3c395eb4e32e5cdb)"
               },
               {
                 "lab": "fight-ends",
