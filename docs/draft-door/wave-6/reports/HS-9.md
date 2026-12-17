@@ -31,7 +31,7 @@ RESULT_NUMSTAT
 
 Each run from the worktree root with `PYTHONPATH=.`, at `nice -n 10`, on this Mac unless named.
 
-1. **The turn steps changed nothing.**
+1. **The turn steps changed nothing.** (Read again at `a925fd47b`.)
    - The seeded legacy game (Mage against Warrior, seed 7, legacy hard on both seats, `_play_case`'s build;
      `<scratch>/hd/w6/HS-9/probes/legacy_game.py`): its 30 per-half-turn digests (`state_digest`, the players'
      scalars, the id-free event log) at the cut and at the head: `half-turn digests identical: True 30`.
@@ -57,14 +57,14 @@ Each run from the worktree root with `PYTHONPATH=.`, at `nice -n 10`, on this Ma
    under "The positions".
 6. **The first reading and the time.** Under "The first reading".
 7. **No legacy game moved.** `python3 scripts/ladder.py run --game hearthstone --a legacy --b legacy-medium --pairs 10 --run-seed 101`
-   at the head, then again with `git diff b536b3938..HEAD -- src/engine/hearthstone_turn.py | git apply -R`
+   at the head (`a925fd47b`), then again with `git diff b536b3938..HEAD -- src/engine/hearthstone_turn.py | git apply -R`
    (restored after with `git checkout --`, status clean): `identical, timing aside: True {'share': 0.6, 'low':
    0.5, 'high': 0.75, 'pairs': 10} {'win': 12, 'loss': 8, 'draw': 0, 'error': 0} 20`.
 8. **Imports.** `python3 -c "import src.server.main"` exit 0; `python3 -c "import src.ai.hearthstone.bot, src.ai.hearthstone.registry"` exit 0.
 9. **No new lint.** `ruff check --select F --output-format concise` on `src/engine/hearthstone_turn.py`,
    `src/ai/hearthstone` and every new test file: the same 6 F401 findings as at the cut (step 0.5), all in
    `hearthstone_turn.py`'s imports (`new_id`, `TurnState`, `PrioritySystem`, `CombatManager`, `EventPipeline`,
-   `Game` at line 564, was 540); none in a new file.
+   `Game` at line 576, was 540); none in a new file.
 10. **suite_diff.** RESULT_SUITE
 
 ## As built
@@ -82,10 +82,13 @@ async def run_turn(self, player_id=None)                      # begin_turn, then
 async def end_turn(self)                                      # finish_turn
 ```
 
-The draw and end phases' bodies are `_draw_phase` and `_end_phase` (synchronous); `_run_draw_phase` and
-`_run_end_phase` stay as async wrappers because tests await them (`test_hearthstone_fatigue.py`,
-`test_hearthstone_play.py`, `test_hearthstone_cost.py`). `_emit_turn_start`, `_emit_turn_end` and
-`_run_main_phase_start` are synchronous (only these steps call them).
+The steps' bodies are synchronous: `_turn_start`, `_draw_phase`, `_main_phase_start`, `_end_phase`, `_turn_end`.
+Every method that was a coroutine at the cut is one still, with its name, over its body (`_emit_turn_start`,
+`_run_draw_phase`, `_run_main_phase_start`, `_run_end_phase`, `_emit_turn_end`), because callers await them:
+`test_hearthstone_fatigue.py`, `test_hearthstone_play.py`, `test_hearthstone_cost.py` and the codex harness
+(`scripts/play/hearthstone_codex_match.py`, HS-13's). The first suite run (at `0ddcfbf8c`) found the harness's 5
+tests failing on `await turn_manager._emit_turn_start()`, which step 1 had made synchronous; `a925fd47b` keeps the
+three awaitable (a mistake of this unit's, caught before merge; the harness's tests hold it).
 
 ### The port (`src/ai/hearthstone/port.py`)
 
@@ -318,7 +321,8 @@ attacks, then Executes the Ironbark (`test_bot.py::test_it_attacks_the_ironbark_
 
 On the suite box at its low priority (`nice -n 19 ionice -c3`), one run at a time, through
 `<scratch>/hd/w6/HS-9/remote_ladder.sh` (a copy of `remote_suite.sh` whose run line is `scripts/ladder.py run
---game hearthstone ...`), at `bcf527078` (the code head). Times are ms of CPU on the reference machine through
+--game hearthstone ...`), at `bcf527078`. The code head `a925fd47b` changes only which names of the turn
+manager's step bodies are coroutines; the port and the bots call the same bodies, so these games are its games. Times are ms of CPU on the reference machine through
 `bench`'s meter (`timing.reference.matches: true`: cloudpickle 3.1.2 and Python 3.12 on the box). Results in
 `<scratch>/hd/w6/HS-9/box/`; the first reading, at `72d48dbab` before the chance rule's second measurement, in
 `<scratch>/hd/w6/HS-9/box1/`.
