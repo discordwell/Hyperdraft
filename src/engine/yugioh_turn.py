@@ -16,7 +16,6 @@ Turn structure:
 Per-turn limits: 1 Normal Summon/Set, position changes tracked per monster.
 """
 
-import random
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
@@ -24,6 +23,7 @@ from .types import (
     GameState, GameObject, Event, EventStatus, EventType, ZoneType, CardType, PendingChoice
 )
 from .turn import TurnManager
+from .turn_state import _get_rng
 from .yugioh_types import YGOPhase, STARTING_HAND_SIZE, MAX_HAND_SIZE
 
 # A monster these events bring to the field cannot change its battle position the same turn.
@@ -126,25 +126,29 @@ class YugiohTurnManager(TurnManager):
         2. Both draw 5 cards
         3. Coin flip for first player (winner chooses, we default to winner goes first)
         4. First player skips their Draw Phase on turn 1
+
+        The shuffles and the coin flip draw from the game's own RNG (``_get_rng``), so one
+        ``state.rng_seed`` gives one deal whatever the global ``random`` holds.
         """
         events = []
         player_ids = list(self.state.players.keys())
         if len(player_ids) < 2:
             return events
+        rng = _get_rng(self.state)
 
         # Shuffle decks
         for pid in player_ids:
             library_key = f"library_{pid}"
             if library_key in self.state.zones:
                 zone = self.state.zones[library_key]
-                random.shuffle(zone.objects)
+                rng.shuffle(zone.objects)
 
         # Draw starting hands (5 cards each)
         for pid in player_ids:
             self._draw_cards(pid, STARTING_HAND_SIZE)
 
         # Coin flip — random first player
-        first_player = random.choice(player_ids)
+        first_player = rng.choice(player_ids)
         second_player = next(pid for pid in player_ids if pid != first_player)
 
         self.ygo_turn_state.first_player_id = first_player
