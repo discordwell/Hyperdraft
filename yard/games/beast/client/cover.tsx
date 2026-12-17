@@ -9,6 +9,10 @@
 // shell's controls as the shell's title page has them (packages/shell/src/app/Title.tsx): CONTINUE when the slot holds a
 // run this build loads, NEW RUN to the new-run page, SETTINGS, CREDITS for a game with credits, and the line that says
 // a save was not loaded.
+//
+// G2 (the history unit, 2026-12-17; screens.json "Run history and compendium"): PAST VIDEOS and THE BOOK open this
+// device's past videos and the Site's book (history.tsx), each drawn only once the device holds something for it, so
+// neither opens a page with nothing on it.
 
 import type { CSSProperties } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -20,8 +24,9 @@ import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "../../../packages/shell/src/ui/Credits.tsx";
 import { SETTINGS_TIP } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { DiscFace } from "./dress.tsx";
+import { NO_HISTORY } from "./history.tsx";
 import type { Shape } from "./shape.tsx";
-import { ART, HERO_ART } from "./shape.tsx";
+import { ART, CONTROL, DRAWER, HERO_ART } from "./shape.tsx";
 import { CHALK } from "./skin.tsx";
 import { Broadcast } from "./skin/theatre.tsx";
 
@@ -34,6 +39,8 @@ export const COVER_TIPS = {
   newRun: { title: "New run", line: "Choose how hard, then start a run from the beginning." },
   settings: SETTINGS_TIP,
   credits: CREDITS_TIP,
+  videos: { title: "Past videos", line: "Your finished runs on this device: how each ended, and the plans he chalked." },
+  book: { title: "The Site's book", line: "A page for every kind of thing you have shut in." },
 } as const;
 
 /** The cover's tagline, in his chalk (packet section 2: "*Like & shut the door* in his chalk"; LN17, 2026-12-10). */
@@ -58,6 +65,7 @@ export function Cover(props: ViewProps<Shape>) {
   const words = store.game.words;
   const save = snap.shell.save;
   const credited = (words.credits ?? []).length > 0;
+  const history = props.model.history ?? NO_HISTORY;
   const { w: W, h: H } = props.box.size;
   const edge = Math.round(Math.max(16, W * 0.03));
   const cardW = Math.min(560, Math.round(W * 0.5));
@@ -124,6 +132,16 @@ export function Cover(props: ViewProps<Shape>) {
             {credited && (
               <TipButton words={COVER_TIPS.credits} data-control="credits" onClick={() => props.send({ kind: "drawer", open: CREDITS_DRAWER })}>
                 CREDITS
+              </TipButton>
+            )}
+            {history.videos.length > 0 && (
+              <TipButton words={COVER_TIPS.videos} data-control={CONTROL.videos} onClick={() => props.send({ kind: "drawer", open: DRAWER.videos })}>
+                PAST VIDEOS
+              </TipButton>
+            )}
+            {history.book.length > 0 && (
+              <TipButton words={COVER_TIPS.book} data-control={CONTROL.book} onClick={() => props.send({ kind: "drawer", open: DRAWER.book })}>
+                THE BOOK
               </TipButton>
             )}
           </div>

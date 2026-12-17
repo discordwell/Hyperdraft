@@ -4,10 +4,17 @@
 // taken, shown on its own page until the next step (or over the page the run went straight on to, until it is
 // pressed); and how far the player has gone through the scenes the run plays now. A step clears the pick and the
 // scenes gone through; a pick whose card left the hand goes; Escape lets go of it. A reload shows a scene again.
+//
+// G2 (the architect, 2026-12-17): a step that ends an act keeps its seam (seam.ts `seamOf`), drawn before the row's
+// scenes and gone through by the same count; the deck drawer's raised toggle and the past video open are the page's
+// own; the plans of the acts a run has left ride its save (`kept`, history.tsx `plansAfter`), and the device keeps its
+// past videos and the Site's book (`device`, history.tsx `historyAfter`), written once a run ends.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Block, Delivered, Log, Slice } from "../../../packages/shell/src/game.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
+import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, writeHistory } from "./history.tsx";
+import { seamAt, seamOf } from "./seam.ts";
 import type { BeastEvent, CageTold, Local, Shape } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
@@ -58,8 +65,22 @@ export function healedBefore(shown: Log<GameEvent>): number | null {
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, told: i.local.told, shell: i.shell }),
-  update: (local, msg) => {
+  model: (i) => ({
+    obs: i.obs,
+    shown: i.shown,
+    view: i.view,
+    legal: i.legal,
+    aim: i.local.aim,
+    rest: i.local.rest,
+    scene: i.local.scene,
+    told: i.local.told,
+    shell: i.shell,
+    seam: i.local.seam ?? null,
+    raised: i.local.raised ?? false,
+    history: i.local.history ?? NO_HISTORY,
+    video: i.local.video ?? null,
+  }),
+  update: (local, msg, obs) => {
     switch (msg.t) {
       case "aim":
         return { ...local, aim: msg.card };
@@ -71,14 +92,38 @@ export const slice: Slice<Shape> = {
         return { ...local, rest: null };
       case "scene":
         return { ...local, scene: local.scene + 1 };
+      case "raised":
+        return { ...local, raised: !(local.raised ?? false) };
+      case "video":
+        return { ...local, video: msg.n };
+      case "seamAt":
+        return { ...local, seam: seamAt(obs), scene: 0 };
+      case "history":
+        return { ...local, history: msg.history, video: null };
     }
   },
   // A rest taken opens the rest page with what it healed: the Rest room's sleep (core `offDuty` rest, the map's either
   // stop, LN125), or a step that went straight on through a rest into what came next. The scenes a step comes to are the
   // step's own: none of their pictures has been gone on from yet.
-  onStep: (step) => {
+  // G2: a step that ends an act keeps its seam, over the scenes of the row it comes to; the plans of the acts left and,
+  // once the run ends, the device's history move on with the step (history.tsx). The deck's toggle stays as it was.
+  onStep: (step, local) => {
     const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" ? null : healedBefore(step.shown);
-    return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0, told: null };
+    const seam = seamOf(step.shown);
+    const plans = plansAfter(local.plans ?? [], step);
+    const history = historyAfter(local.history ?? NO_HISTORY, step, plans);
+    // Each G2 field is set only where it holds something, so a step with none leaves the slice's four fields alone.
+    const { seam: _seam, plans: _plans, history: _history, ...kept } = local;
+    return {
+      ...kept,
+      aim: null,
+      rest: healed === null ? null : { heal: healed },
+      scene: 0,
+      told: null,
+      ...(seam === null ? {} : { seam }),
+      ...(plans.length === 0 ? {} : { plans }),
+      ...(local.history === undefined && history === NO_HISTORY ? {} : { history }),
+    };
   },
   onCue: (d, local) => {
     const told = toldAfter(local.told, d);
@@ -87,4 +132,15 @@ export const slice: Slice<Shape> = {
   // The page draws the newest observation from here, which holds who is in the cage.
   onSettle: (obs, local) => ({ ...local, told: null, aim: local.aim !== null && obs.screen.view === "encounter" && obs.screen.hand.some((h) => h.uid === local.aim) ? local.aim : null }),
   cancel,
+  // G2: the plans of the acts this run has left, over a reload (`Local.plans`); a save with none reads as none, and a
+  // plan that does not read whole is dropped (history.tsx `readPlans`).
+  kept: {
+    write: (local) => ({ plans: local.plans ?? [] }),
+    read: (raw) => ({ ...NONE, plans: readPlans(typeof raw === "object" && raw !== null ? (raw as { readonly plans?: unknown }).plans : undefined) }),
+  },
+  // G2: this device's past videos and the Site's book (`Local.history`).
+  device: {
+    write: (local) => writeHistory(local.history ?? NO_HISTORY),
+    read: (raw, local) => ({ ...local, history: readHistory(raw) }),
+  },
 };
