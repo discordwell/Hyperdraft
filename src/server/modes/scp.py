@@ -270,8 +270,12 @@ async def _wait_for_person(session: "GameSession") -> None:
 
 
 async def _pause(session: "GameSession") -> None:
-    """Before a bot action: ``BOT_ACTION_PAUSE_S`` when a person is sent the states, else one yield.
-    Either way the End Turn request answers before the bot's first action."""
+    """Before a bot action: ``BOT_ACTION_PAUSE_S`` when a person is sent the states, the match's
+    ``spectator_delay_ms`` bot against bot (so a watcher can follow), else one yield. Either way the
+    End Turn request answers before the bot's first action."""
+    if session.mode == "bot_vs_bot":
+        await asyncio.sleep(max(session.spectator_delay_ms, 0) / 1000.0)
+        return
     watched = session.human_players and session.on_state_change is not None
     await asyncio.sleep(BOT_ACTION_PAUSE_S if watched else 0)
 
@@ -581,6 +585,8 @@ class SCPModeAdapter(ModeAdapter):
                     "action_type": "SCP_TURN_COMPLETE",
                     "turn": turn,
                 })
+        if not session.is_finished:
+            session.finish_match()  # past MAX_TURNS: a draw, so the Watch lobby stops listing it as running
 
     # ─── Action dispatch ────────────────────────────────────────────────
     async def handle_action(

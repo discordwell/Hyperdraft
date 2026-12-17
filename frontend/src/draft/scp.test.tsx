@@ -83,3 +83,17 @@ describe('SCP decks on the Draft page', () => {
     expect(matchAPI.start).not.toHaveBeenCalled();
   });
 });
+
+describe('SCP bot against bot on the Draft page', () => {
+  it('offers Watch Bot vs Bot, and its click starts an SCP bot game with the two picks', async () => {
+    const { mine, theirs } = openSCP();
+    fireEvent.change(mine, { target: { value: 'SCP_dr_light' } });
+    fireEvent.change(theirs, { target: { value: 'SCP_black_lodge_cell' } });
+    fireEvent.click(screen.getByRole('button', { name: /Watch Bot vs Bot/ }));
+    await waitFor(() =>
+      expect(botGameAPI.start).toHaveBeenCalledWith(expect.objectContaining({
+        mode: 'scp', bot1_deck_id: 'SCP_dr_light', bot2_deck_id: 'SCP_black_lodge_cell',
+      })),
+    );
+  });
+});

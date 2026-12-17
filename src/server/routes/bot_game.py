@@ -331,16 +331,23 @@ async def start_bot_game(
                 session.deck_id_by_player[pid] = deck_blurb_id
 
     elif request.mode == "scp":
-        # SCP bot-vs-bot: asymmetric Foundation (seat 0) vs Chaos Insurgency
-        # (seat 1). Record a faction-appropriate deck id per seat; the actual
-        # scp.setup_scp_game call is deferred to SCPModeAdapter.setup_game(),
-        # which reads session.deck_id_by_player.
+        # SCP bot-vs-bot: seat 0 the Foundation, seat 1 the Chaos Insurgency.
+        # Each seat takes the pick of its faction, whichever bot it was asked
+        # for (the Draft page sends the person's pick as bot 1), or a deck of
+        # its faction drawn from deck_rng; two picks of one faction are
+        # refused, as /match/create refuses them. SCPModeAdapter.setup_game()
+        # seats each faction by its recorded deck.
         from src.cards.scp.decks import SCP_FOUNDATION_DECKS, SCP_INSURGENCY_DECKS
 
-        fkeys = list(SCP_FOUNDATION_DECKS)
-        ikeys = list(SCP_INSURGENCY_DECKS)
-        b1_key = request.bot1_deck_id if request.bot1_deck_id in SCP_FOUNDATION_DECKS else deck_rng().choice(fkeys)
-        b2_key = request.bot2_deck_id if request.bot2_deck_id in SCP_INSURGENCY_DECKS else deck_rng().choice(ikeys)
+        picks = (request.bot1_deck_id, request.bot2_deck_id)
+        f_picks = [d for d in picks if d in SCP_FOUNDATION_DECKS]
+        i_picks = [d for d in picks if d in SCP_INSURGENCY_DECKS]
+        if len(f_picks) > 1 or len(i_picks) > 1:
+            await session_manager.remove_session(session.id)
+            raise HTTPException(status_code=400, detail=(
+                "Pick one Foundation deck and one Insurgency deck"))
+        b1_key = f_picks[0] if f_picks else deck_rng().choice(list(SCP_FOUNDATION_DECKS))
+        b2_key = i_picks[0] if i_picks else deck_rng().choice(list(SCP_INSURGENCY_DECKS))
 
         player_ids = list(session.game.state.players.keys())
         if len(player_ids) >= 1:
@@ -544,12 +551,13 @@ async def run_bot_game(session: GameSession):
     try:
         await session.start_game()
 
-        # Clankers and Cats drive their own bot_vs_bot loop in the mode
+        # Clankers, Cats and SCP drive their own bot_vs_bot loop in the mode
         # adapter (Clankers' run_turn is synchronous; Cats plays rounds, not
-        # turn-manager turns), recording replay frames as they go. Delegate
-        # to it rather than the generic ``await turn_manager.run_turn()``
-        # driver below.
-        if session.game.state.game_mode in ("clankers", "cats"):
+        # turn-manager turns; SCP asks each seat's own bot each decision of
+        # that seat's), recording replay frames as they go. Delegate to it
+        # rather than the generic ``await turn_manager.run_turn()`` driver
+        # below.
+        if session.game.state.game_mode in ("clankers", "cats", "scp"):
             await session.mode_adapter.run_game_loop(session)
             completed_replays[session.id] = ReplayResponse(
                 game_id=session.id,
@@ -566,7 +574,7 @@ async def run_bot_game(session: GameSession):
             # For non-MTG modes, the priority system loop is bypassed so
             # _on_action_processed never fires.  Record a frame per turn
             # so that replays capture the game progression.
-            if session.game.state.game_mode in ("hearthstone", "yugioh", "pokemon", "minecraft", "depths", "finance", "scp", "clankers") and session.record_actions_for_replay:
+            if session.game.state.game_mode in ("hearthstone", "yugioh", "pokemon", "minecraft", "depths", "finance", "clankers") and session.record_actions_for_replay:
                 active = session.game.get_active_player()
                 session._record_frame(action={
                     "kind": "action_processed",

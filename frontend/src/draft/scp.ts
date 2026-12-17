@@ -30,7 +30,7 @@ export const SCP: DraftGame = {
   },
   rulesSheet: 'scp',
   difficulties: ['medium', 'hard'],
-  watchBot: false,
+  watchBot: true,
   decks: {
     kind: 'fixed',
     choice: {
