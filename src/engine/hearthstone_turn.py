@@ -89,7 +89,7 @@ class HearthstoneTurnManager(TurnManager):
         self.state.turn_number = self.hs_turn_state.turn_number
         self.turn_state.turn_number = self.hs_turn_state.turn_number
 
-        events.extend(self._emit_turn_start())
+        events.extend(self._turn_start())
 
         # Draw Phase
         self.hs_turn_state.phase = HearthstonePhase.DRAW
@@ -101,7 +101,7 @@ class HearthstoneTurnManager(TurnManager):
 
         # Main Phase (actions handled by player/AI, not automatic)
         self.hs_turn_state.phase = HearthstonePhase.MAIN
-        events.extend(self._run_main_phase_start())
+        events.extend(self._main_phase_start())
         return events
 
     def finish_turn(self) -> list[Event]:
@@ -117,7 +117,7 @@ class HearthstoneTurnManager(TurnManager):
         # Final SBA check before ending turn
         self.check_state_based_actions()
 
-        events.extend(self._emit_turn_end())
+        events.extend(self._turn_end())
 
         # Move to next player
         self.current_player_index = (self.current_player_index + 1) % len(self.turn_order)
@@ -271,7 +271,11 @@ class HearthstoneTurnManager(TurnManager):
 
         return events
 
-    def _run_main_phase_start(self) -> list[Event]:
+    async def _run_main_phase_start(self) -> list[Event]:
+        """The main phase's start, for callers that await it."""
+        return self._main_phase_start()
+
+    def _main_phase_start(self) -> list[Event]:
         """
         Start of main phase.
         Emit phase start event.
@@ -433,7 +437,11 @@ class HearthstoneTurnManager(TurnManager):
 
         return events
 
-    def _emit_turn_start(self) -> list[Event]:
+    async def _emit_turn_start(self) -> list[Event]:
+        """The turn start, for callers that await it."""
+        return self._turn_start()
+
+    def _turn_start(self) -> list[Event]:
         """Emit turn start event."""
         events = []
         turn_start = Event(
@@ -448,7 +456,11 @@ class HearthstoneTurnManager(TurnManager):
         events.append(turn_start)
         return events
 
-    def _emit_turn_end(self) -> list[Event]:
+    async def _emit_turn_end(self) -> list[Event]:
+        """The turn end, for callers that await it."""
+        return self._turn_end()
+
+    def _turn_end(self) -> list[Event]:
         """Emit turn end event."""
         events = []
         turn_end = Event(
