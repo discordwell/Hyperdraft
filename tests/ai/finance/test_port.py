@@ -9,8 +9,8 @@ finds.
   lists equal the engine's, mapped, and ``ENGINE_PORT``'s lists equal the engine's at every decision.
 - The chance census: each served card is played (or activated) from the hand of a fixed mid-game
   position on a fork, with its seat's own choices answered by the first option, while a spy counts the
-  game's RNG draws; the card is a chance card when that drew from the RNG, drew a card, moved a card out
-  of a library or showed its seat a card of a library in a choice.
+  game's RNG draws; the card is a chance card when that drew from the RNG, drew a card, took a card out of a
+  library (with or without an event) or showed its seat a card of a library in a choice.
 """
 from __future__ import annotations
 
@@ -281,6 +281,7 @@ def _try(position, seat, name, zone, kinds, *, respond=False):
     spy = _CountingRandom(5)
     game.state._rng = spy
     begin = len(game.state.event_log)
+    libraries = {pid: list(game.state.zones[f"library_{pid}"].objects) for pid in game.state.players}
     assert PORT.apply(game, actions[0]).ok
     shown = False
     for _ in range(30):
@@ -292,7 +293,9 @@ def _try(position, seat, name, zone, kinds, *, respond=False):
     events = game.state.event_log[begin:]
     moved = any(e.type == EventType.ZONE_CHANGE and e.payload.get("from_zone_type") == ZoneType.LIBRARY
                 for e in events)
-    return shown or spy.calls > 0 or moved or any(e.type in CHANCE_EVENTS for e in events)
+    # A card can leave a library with no event (Quant Signal pops the top into the hand).
+    left = any(set(ids) - set(game.state.zones[f"library_{pid}"].objects) for pid, ids in libraries.items())
+    return shown or spy.calls > 0 or moved or left or any(e.type in CHANCE_EVENTS for e in events)
 
 
 def chance_census():

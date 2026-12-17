@@ -60,7 +60,7 @@ CHANCE_CARDS: frozenset[str] = frozenset({
     "Buyback Fairness Opinion", "Buyback Merger Model", "Buyback Term Sheet", "Correlation Matrix",
     "Coupon Bond Ladder", "Covenant Lien Search", "Covenant Rescue Facility", "Dark Inventory Position",
     "Factor Model Analyst", "Hedge Limit Check", "Hedge Tail Event Map", "Information Advantage",
-    "Liquidity Provision", "Lit-Market Decoy", "Rebalancing Halt", "Restructure Claim Diligence",
+    "Liquidity Provision", "Lit-Market Decoy", "Quant Signal", "Rebalancing Halt", "Restructure Claim Diligence",
     "Restructure Liquidation Trust", "Restructure Plan Sponsor", "Rho Opportunist",
 })
 
