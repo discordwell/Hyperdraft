@@ -1,7 +1,8 @@
 """A seeded Hearthstone game replays the same in any process (HS-9 step 4; PLAN §2.1).
 
-One seeded game, a bot on both seats, played through the port in two processes under ``PYTHONHASHSEED`` 1 and 2,
-gives the same id-free ``state_digest`` (with the port's facts) after every half-turn. In one process, the same
+One seeded game, a bot on both seats (random-legal to the end, and the new bot at Regular to turn 10), played
+through the port in two processes under ``PYTHONHASHSEED`` 1 and 2, gives the same id-free ``state_digest`` (with
+the port's facts) after every half-turn. In one process, the same
 deal and the same bot seeds give the same choices: each action's label and the digest after it.
 
 Run as a module, this file plays the game and writes what it saw:
@@ -26,7 +27,12 @@ from src.ai.hearthstone.registry import deal
 REPO = Path(__file__).resolve().parents[3]
 SEED = 41
 DECKS = ("Hunter", "Priest")
-BOTS = {"random": (lambda seat, rng: RandomLegal(seat, rng), 60)}
+BOTS = {"random": (lambda seat, rng: RandomLegal(seat, rng), 60), "regular": (lambda seat, rng: _bot(seat, rng), 10)}
+
+
+def _bot(seat, rng):
+    from src.ai.hearthstone.bot import Bot
+    return Bot(seat, "regular", rng)
 
 
 def play(bot: str) -> dict[str, list]:
@@ -59,14 +65,14 @@ def test_one_game_replays_the_same_in_two_processes(bot, tmp_path):
         _, err = proc.communicate(timeout=900)
         assert proc.returncode == 0, f"PYTHONHASHSEED={hash_seed} failed:\n{err[-3000:]}"
     one, two = (json.loads((tmp_path / f"{h}.json").read_text()) for h in ("1", "2"))
-    assert len(one["halves"]) > 10
+    assert len(one["halves"]) >= 9
     assert one["halves"] == two["halves"]
 
 
 @pytest.mark.parametrize("bot", sorted(BOTS))
 def test_the_same_seeds_give_the_same_choices(bot):
     first, second = play(bot), play(bot)
-    assert len(first["choices"]) > 20
+    assert len(first["choices"]) > 15
     assert first["choices"] == second["choices"]
 
 
