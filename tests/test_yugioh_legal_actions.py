@@ -421,7 +421,10 @@ def _universe(g, seat: str) -> list[tuple[tuple, dict]]:
     or controls, each kind that card could be, with no target, each card on the field or in a Graveyard as its
     one target (and, for a card with an activation rule, each card in the hand and each ordered pair of
     monsters), every tribute set of monsters on either field up to the count it needs (2 for a Level 7 or a
-    declaration of 2); in a Battle Phase, each attacker at nothing and at each card on the field."""
+    declaration of 2); in a Battle Phase, each attacker at nothing and at each card on the field.
+
+    An activation that names no target (a card with no declaration and no activation rule, a monster effect with
+    no rule) takes any ids as the same move (``_same_move``), so it is tried with no target and with one."""
     state = g.state
     opp = g.turn_manager._get_opponent(seat)
     field = [o for p in (seat, opp) for k in ("monster_zone", "spell_trap_zone", "field_spell_zone")
@@ -453,8 +456,10 @@ def _universe(g, seat: str) -> list[tuple[tuple, dict]]:
                 else None if cid in hand else "activate_monster_effect")
         if kind is None:
             continue
-        lists = [()] + [(o,) for o in singles]
-        if getattr(card_def, "ygo_activation", None) is not None:
+        rule = getattr(card_def, "ygo_activation", None) is not None
+        aims = rule or (bool(declared) and kind != "activate_monster_effect")
+        lists = [()] + [(o,) for o in (singles if aims else singles[:1])]
+        if rule:
             lists += [(o,) for o in hand if o != cid] + list(itertools.permutations(monsters, 2))
         elif any(t.count == 2 for t in declared):
             lists += list(itertools.combinations(singles, 2))
