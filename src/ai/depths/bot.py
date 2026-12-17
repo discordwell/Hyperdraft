@@ -27,7 +27,26 @@ The prior (``prior``): children in a cheap order with no copy: a Vessel deployed
 seat's best power, a dive with Sonar to spare of a Vessel that then fires undiminished, a cast or an ability,
 other deploys, a volley in the chooser's order before no attack, the end of a phase last.
 
-Budgets (``BUDGETS``): see the docstring's "Budgets" section below, set in step 8 from measured costs.
+Budgets (``BUDGETS``; PLAN §1.4: a whole Hard turn under 3 s at p95 on the reference machine, re-plans
+included, any other Hard decision under 1 s). Each number is copies a plan spends: ``search_nodes`` in its
+search world plus ``replay_lines`` in each other world.
+
+- Per-call costs, ms of CPU on the reference machine (turns 4, 8 and 12 of three seeded games, median of 7):
+  a fork 1.6 to 2.1, ``fork_world`` 1.6 to 2.6, a redeal under 0.1, ``PORT.apply`` about 0.1, ``PORT.legal``
+  0.3 to 0.5 at a main decision and 0.2 to 1.6 at an attack (the chooser's volleys), ``state_digest`` with
+  facts 0.2 to 0.3, the evaluation 0.2 to 0.5, the threat 0.2 to 0.9, a leaf 0.3 to 2.2, a leaf at the
+  defender's reply 6 to 9 (its own fork, the reply and the volley's damage). Under cProfile a 64-node plan
+  spends about two thirds of its time forking.
+- So a search node costs about 3 ms, 8 at an attack, and a plan of N nodes about 4N ms with its replays.
+  The first plan of a turn plays Maneuver and the attack; Regroup plans again; the turn's plans share the
+  planner's cap.
+- Hard 128/8/3/3 (134 copies): a whole Hard turn read p50 1.09 s and p95 2.22 s, any other decision p95
+  0.12 s, over 988 turns of 96 games against legacy on the suite box (run seeds 101 and 102, 24 pairs each),
+  read through ``bench``'s meter. Hard 64/6/3/3 won as often there (84 of 96 against 86 of 96) at half the
+  cost; 128 is kept for its lead over Regular, which plans with a fifth of its copies.
+- Your own turn is a perfect-information subgame (``depths.md`` §4): worlds matter only for the seat's own
+  draws and the threat, so both tiers deal few worlds (3 and 2) and spend their copies on search.
+- Regular is the same bot with 24 search nodes, a beam of 4, 2 worlds and 2 replays (26 copies).
 """
 from __future__ import annotations
 
@@ -47,7 +66,7 @@ from src.engine import depths_actions as A
 TIERS = ("regular", "hard")
 BUDGETS = {
     "regular": Budget(search_nodes=24, beam=4, worlds=2, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
-    "hard": Budget(search_nodes=64, beam=6, worlds=3, replay_lines=3, wall_ceiling_s=HARD.wall_ceiling_s),
+    "hard": Budget(search_nodes=128, beam=8, worlds=3, replay_lines=3, wall_ceiling_s=HARD.wall_ceiling_s),
 }
 EVALUATION = Evaluation.load()
 # How far ``leaf`` plays the other seat's answers on before it scores: a reply, then a pay offer at most.

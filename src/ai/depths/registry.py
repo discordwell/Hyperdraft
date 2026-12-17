@@ -5,7 +5,11 @@ through this registry with no cap in reach: 100 legacy-against-legacy games (50 
 pairings, run seed 1; 82 ended with a Flagship sunk, 18 with a draw from an empty library) and 32
 random-against-random games (16 pairs). The longest legacy game ran 52 turns (each seat's turn
 counts one), so ``turns`` is ceil(1.5 x 52) = 78. The most bot calls in one game was 336 (random
-against random; 249 in the legacy games), so ``decisions`` is ceil(1.5 x 336) = 504.
+against random; 249 in the legacy games), so ``decisions`` is ceil(1.5 x 336) = 504. Measured again
+2026-12-17 with the new bot, on the tuning seeds: Hard against legacy (288 games, run seeds 101 and
+102, three candidates) ran at most 45 turns and 271 bot calls in one game, and Hard against random
+(40 games, run seeds 103 and 104) at most 26 turns and 159 calls; under 52 turns and 1.5 x 271 = 407
+calls, so both caps stand.
 
 Bots, each given ``bot_rng(seed)``.
 
