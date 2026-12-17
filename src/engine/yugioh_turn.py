@@ -652,25 +652,24 @@ class YugiohTurnManager(TurnManager):
             ))
         return events
 
+    def _procedure_refusal(self, player_id: str, obj, tribute_ids: list[str], face_down: bool) -> Optional[str]:
+        """Why ``obj``'s own summon procedure cannot be made with ``tribute_ids``: it is made from
+        its summoner's hand, never as a Set, with exactly the declared tributes, each legal."""
+        if obj.zone != ZoneType.HAND or obj.controller != player_id:
+            return "That card is not in your hand."
+        declared = ygo_targets(obj.card_def)
+        if face_down or not self._declared_take(declared, player_id, tribute_ids):
+            return f"Tribute {'; '.join(t.what for t in declared)}."
+        return None
+
     def _summon_procedure(self, player_id: str, obj, tribute_ids: list[str], face_down: bool) -> list[Event]:
         """A monster that declares targets is summoned only by its own procedure: it tributes
         the declared monsters (Lava Golem: 2 the opponent controls) and is Special Summoned
         face-up in Attack Position to the opponent's field, under the opponent's control (its
         owner unchanged). It does not use the turn's Normal Summon, and it cannot be Set."""
-        if obj.zone != ZoneType.HAND or obj.controller != player_id:
-            return self._refuse("That card is not in your hand.")
-        declared = ygo_targets(obj.card_def)
-        how = f"{obj.name} is summoned by tributing {'; '.join(t.what for t in declared)}."
-        count = sum(t.count for t in declared)
-        if face_down or len(tribute_ids) != count or len(set(tribute_ids)) != count:
-            return self._refuse(how)
-        start = 0
-        for t in declared:
-            for tid in tribute_ids[start:start + t.count]:
-                tribute = self.state.objects.get(tid)
-                if tribute is None or not t.legal(self.state, player_id, tribute):
-                    return self._refuse(how)
-            start += t.count
+        refusal = self._procedure_refusal(player_id, obj, tribute_ids, face_down)
+        if refusal:
+            return self._refuse(refusal)
 
         events = self._tribute(player_id, tribute_ids)
         opponent = self._get_opponent(player_id)
@@ -828,32 +827,71 @@ class YugiohTurnManager(TurnManager):
 
     # === Targets ===
 
+    def _declared_take(self, declared: list[YgoTarget], player_id: str, ids: list[str],
+                       card_id: Optional[str] = None) -> bool:
+        """``ids`` are exactly what the ``declared`` targets take: each declaration's ``count``
+        distinct ids in turn, each an object its ``legal`` accepts, never the card ``card_id``."""
+        count = sum(t.count for t in declared)
+        if len(ids) != count or len(set(ids)) != count:
+            return False
+        start = 0
+        for t in declared:
+            for tid in ids[start:start + t.count]:
+                candidate = self.state.objects.get(tid)
+                if candidate is None or tid == card_id or not t.legal(self.state, player_id, candidate):
+                    return False
+            start += t.count
+        return True
+
     def _target_refusal(self, obj, player_id: str, targets: list[str]) -> Optional[str]:
-        """Why ``targets`` are not legal targets for ``obj``'s activation, or ``None``."""
+        """Why ``targets`` are not legal targets for ``obj``'s activation, or ``None``. A card that
+        declares no ``YgoTarget`` takes any ``targets``."""
         declared = ygo_targets(obj.card_def)
         if not declared:
             return None
-        what = "; ".join(t.what for t in declared)
         if not targets:
-            return f"Choose a target for {obj.name}: {what}."
-        count = sum(t.count for t in declared)
-        if len(targets) != count or len(set(targets)) != count:
-            return f"{obj.name} targets {what}."
-        start = 0
-        for t in declared:
-            for tid in targets[start:start + t.count]:
-                candidate = self.state.objects.get(tid)
-                if candidate is None or tid == obj.id or not t.legal(self.state, player_id, candidate):
-                    return f"{obj.name} targets {what}."
-            start += t.count
+            return f"Pick {'; '.join(t.what for t in declared)}."
+        if not self._declared_take(declared, player_id, targets, obj.id):
+            return f"{obj.name} can't target that."
         return None
+
+    def _activation_refusal(self, obj, player_id: str, targets: list[str]) -> Optional[str]:
+        """Why ``obj``'s activation with ``targets`` cannot be made: the reason of the card's
+        activation rule (``card_def.ygo_activation``, YGO-14's, read by name) when it has one,
+        else the target refusal."""
+        rule = getattr(obj.card_def, 'ygo_activation', None)
+        if rule is not None:
+            return rule.refusal(self.state, player_id, obj, list(targets))
+        return self._target_refusal(obj, player_id, targets)
 
     # === Activate Spell ===
 
+    def _spell_refusal(self, player_id: str, obj, targets: list[str]) -> Optional[str]:
+        """Why ``player_id`` cannot activate the Spell ``obj`` with ``targets`` now, before it moves.
+        From the hand or set on the field; a set Quick-Play Spell waits a turn; a set Normal
+        Spell may be activated the turn it is set; a face-up Spell on the field is already active."""
+        card_def = obj.card_def
+        if not card_def or CardType.YGO_SPELL not in obj.characteristics.types:
+            if CardType.YGO_TRAP in obj.characteristics.types and self._in_zone(obj, f"hand_{player_id}"):
+                return "Set a Trap first; it activates from your next turn."
+            return "That card can't be activated."
+        in_hand = self._in_zone(obj, f"hand_{player_id}")
+        on_field = obj.controller == player_id and (
+            self._in_zone(obj, f"spell_trap_zone_{player_id}")
+            or self._in_zone(obj, f"field_spell_zone_{player_id}"))
+        if not (in_hand or on_field):
+            return "Activate a Spell from your hand or your field."
+        spell_type = getattr(card_def, 'ygo_spell_type', None)
+        if on_field and not obj.state.face_down:
+            return f"{obj.name} is already active."
+        if on_field and spell_type == 'Quick-Play' and getattr(obj.state, 'turns_set', 0) < 1:
+            return "A Quick-Play Spell set this turn can't be activated yet."
+        if spell_type in ('Continuous', 'Equip') and in_hand and self._find_empty_spell_trap_slot(player_id) is None:
+            return "Your Spell & Trap Zone is full."
+        return self._activation_refusal(obj, player_id, targets)
+
     def _do_activate_spell(self, player_id: str, action: dict) -> list[Event]:
-        """Activate a Spell from the hand or the field. A set Quick-Play Spell waits a turn; a
-        set Normal Spell may be activated the turn it is set; a face-up Spell on the field is
-        already active."""
+        """Activate a Spell from the hand or the field (``_spell_refusal`` says when)."""
         events = []
         card_id = action.get('card_id')
         targets = list(action.get('targets') or [])
@@ -861,29 +899,11 @@ class YugiohTurnManager(TurnManager):
         obj = self.state.objects.get(card_id)
         if not obj:
             return self._refuse("That card is not in this game.")
-        card_def = obj.card_def
-        if not card_def or CardType.YGO_SPELL not in obj.characteristics.types:
-            if CardType.YGO_TRAP in obj.characteristics.types and self._in_zone(obj, f"hand_{player_id}"):
-                return self._refuse("Set a Trap first; it activates from your next turn.")
-            return self._refuse("That card can't be activated.")
-        in_hand = self._in_zone(obj, f"hand_{player_id}")
-        on_field = obj.controller == player_id and (
-            self._in_zone(obj, f"spell_trap_zone_{player_id}")
-            or self._in_zone(obj, f"field_spell_zone_{player_id}"))
-        if not (in_hand or on_field):
-            return self._refuse("Activate a Spell from your hand or your field.")
-
-        spell_type = getattr(card_def, 'ygo_spell_type', None)
-        if on_field and not obj.state.face_down:
-            return self._refuse(f"{obj.name} is already active.")
-        if on_field and spell_type == 'Quick-Play' and getattr(obj.state, 'turns_set', 0) < 1:
-            return self._refuse("A Quick-Play Spell set this turn can't be activated yet.")
-        if spell_type in ('Continuous', 'Equip') and in_hand:
-            if self._find_empty_spell_trap_slot(player_id) is None:
-                return self._refuse("Your Spell & Trap Zone is full.")
-        refusal = self._target_refusal(obj, player_id, targets)
+        refusal = self._spell_refusal(player_id, obj, targets)
         if refusal:
             return self._refuse(refusal)
+        card_def = obj.card_def
+        spell_type = getattr(card_def, 'ygo_spell_type', None)
 
         # Resolve spell effect
         if card_def.resolve:
@@ -924,8 +944,23 @@ class YugiohTurnManager(TurnManager):
 
     # === Activate Trap ===
 
+    def _trap_refusal(self, player_id: str, obj, targets: list[str]) -> Optional[str]:
+        """Why ``player_id`` cannot activate the Trap ``obj`` with ``targets`` now: only a Trap its
+        controller set on an earlier turn activates, before it turns face-up."""
+        if not obj.card_def or CardType.YGO_TRAP not in obj.characteristics.types:
+            return "That card can't be activated."
+        if self._in_zone(obj, f"hand_{player_id}"):
+            return "Set a Trap first; it activates from your next turn."
+        if obj.controller != player_id or not self._in_zone(obj, f"spell_trap_zone_{player_id}"):
+            return "Activate a Trap you have set."
+        if not obj.state.face_down:
+            return f"{obj.name} is already active."
+        if getattr(obj.state, 'turns_set', 0) < 1:
+            return "A Trap set this turn activates from your next turn."
+        return self._activation_refusal(obj, player_id, targets)
+
     def _do_activate_trap(self, player_id: str, action: dict) -> list[Event]:
-        """Activate a Trap its controller set on an earlier turn."""
+        """Activate a Trap its controller set on an earlier turn (``_trap_refusal`` says when)."""
         events = []
         card_id = action.get('card_id')
         targets = list(action.get('targets') or [])
@@ -933,20 +968,10 @@ class YugiohTurnManager(TurnManager):
         obj = self.state.objects.get(card_id)
         if not obj:
             return self._refuse("That card is not in this game.")
-        card_def = obj.card_def
-        if not card_def or CardType.YGO_TRAP not in obj.characteristics.types:
-            return self._refuse("That card can't be activated.")
-        if self._in_zone(obj, f"hand_{player_id}"):
-            return self._refuse("Set a Trap first; it activates from your next turn.")
-        if obj.controller != player_id or not self._in_zone(obj, f"spell_trap_zone_{player_id}"):
-            return self._refuse("Activate a Trap you have set.")
-        if not obj.state.face_down:
-            return self._refuse(f"{obj.name} is already active.")
-        if getattr(obj.state, 'turns_set', 0) < 1:
-            return self._refuse("A Trap set this turn activates from your next turn.")
-        refusal = self._target_refusal(obj, player_id, targets)
+        refusal = self._trap_refusal(player_id, obj, targets)
         if refusal:
             return self._refuse(refusal)
+        card_def = obj.card_def
 
         obj.state.face_down = False
         if card_def.resolve:
@@ -1025,50 +1050,62 @@ class YugiohTurnManager(TurnManager):
 
         Per-turn limits are tracked by setting
         ``obj.state.ignition_used_turn = self.ygo_turn_state.turn_number``
-        after activation. The legality gate in ``yugioh_legal_actions.py``
-        checks this counter.
+        after activation; ``_effect_refusal`` reads it.
         """
-        events: list[Event] = []
         card_id = action.get('card_id') or action.get('monster_id')
         targets = action.get('targets') or []
-        effect_index = action.get('effect_index', 0)
 
         obj = self.state.objects.get(card_id)
         if not obj:
             return self._refuse("That card is not in this game.")
-        # Only a face-up monster its controller controls activates its effect.
-        if not self._in_own_monster_zone(player_id, obj) or getattr(obj.state, 'face_down', False):
-            return self._refuse(f"{obj.name} is not a face-up monster you control.")
-        # Once-per-turn gate.
-        last_used = getattr(obj.state, 'ignition_used_turn', None)
-        if last_used == self.ygo_turn_state.turn_number:
-            return self._refuse(f"{obj.name}'s effect was used this turn.")
+        activation = self._effect_activation(player_id, obj, targets, action.get('effect_index', 0))
+        refusal = self._effect_refusal(player_id, obj, targets, activation)
+        if refusal:
+            return self._refuse(refusal)
 
-        activation = Event(
+        # The once-per-turn mark, set only on an accepted activation.
+        obj.state.ignition_used_turn = self.ygo_turn_state.turn_number
+
+        return [activation]
+
+    def _effect_activation(self, player_id: str, obj, targets: list[str], effect_index: int = 0) -> Event:
+        """The ``YGO_ACTIVATE_MONSTER_EFFECT`` event of ``player_id``'s activation of ``obj``'s effect."""
+        return Event(
             type=EventType.YGO_ACTIVATE_MONSTER_EFFECT,
             payload={
-                'monster_id': card_id,
-                'card_id': card_id,  # alias for any legacy listeners
+                'monster_id': obj.id,
+                'card_id': obj.id,  # alias for any legacy listeners
                 'card_name': obj.name,
                 'player': player_id,
                 'controller': player_id,
                 'effect_index': effect_index,
                 'targets': targets,
             },
-            source=card_id,
+            source=obj.id,
             controller=player_id,
         )
+
+    def _effect_refusal(self, player_id: str, obj, targets: list[str],
+                        activation: Optional[Event] = None) -> Optional[str]:
+        """Why ``player_id`` cannot activate ``obj``'s monster effect with ``targets`` now: a
+        face-up monster they control, once a turn, with an effect to activate, and the picks its
+        activation rule takes when it has one. ``activation`` is the event the activation would
+        emit (built here when not given)."""
+        # Only a face-up monster its controller controls activates its effect.
+        if not self._in_own_monster_zone(player_id, obj) or getattr(obj.state, 'face_down', False):
+            return f"{obj.name} is not your face-up monster."
+        if getattr(obj.state, 'ignition_used_turn', None) == self.ygo_turn_state.turn_number:
+            return f"{obj.name}'s effect was used this turn."
+        activation = activation or self._effect_activation(player_id, obj, targets)
         # A monster has an effect to activate when one of its own interceptors hears this
         # activation (filters are pure: make_ygo_ignition_effect's matches on monster_id).
-        if not any(interceptor.source == card_id and interceptor.filter(activation, self.state)
+        if not any(interceptor.source == obj.id and interceptor.filter(activation, self.state)
                    for interceptor in list(self.state.interceptors.values())):
-            return self._refuse(f"{obj.name} has no effect to activate.")
-        events.append(activation)
-
-        # The once-per-turn mark, set only on an accepted activation.
-        obj.state.ignition_used_turn = self.ygo_turn_state.turn_number
-
-        return events
+            return f"{obj.name} has no effect to activate."
+        rule = getattr(obj.card_def, 'ygo_activation', None)
+        if rule is not None:
+            return rule.refusal(self.state, player_id, obj, list(targets))
+        return None
 
     # === Attack Resolution ===
 
