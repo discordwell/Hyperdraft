@@ -22,7 +22,7 @@ Lanes: gameplay held by A1, graphics held by G1, words free, harness not made ye
 | T5 | done, listed | 9 | look-fix |  |  | carried fights.safe-wait to A6, content.pool-seen-census to F3, players.growth-use to A6 | - Lane tree clean at b7bf2483c; no process left running. |
 | T7 | done, listed | 11 | premise |  |  | carried screen.glyphs to G2, screen.hand-veiled to G2, screen.installed-card-seen to G2, screen.words-at-rest-fight to G2, art.screens to G1 | - Late notes read at start: LN6..LN44, LN115, LN116, LN119, LN124..LN127, LN151..LN156, LN160, LN161 |
 | T8 | done, passed | 1 | first |  |  |  |  |
-| A1 | ready | 1 | first |  |  |  |  |
+| A1 | running | 1 | first |  |  |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |  |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
