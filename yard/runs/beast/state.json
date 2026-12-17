@@ -827,7 +827,7 @@
       }
     },
     "A3": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -836,9 +836,9 @@
         "several",
         "author"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_ac86c4f0-3e7",
+      "started": "2026-12-17T22:16:35.448Z",
+      "progress": "2026-12-17T22:16:35.448Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,

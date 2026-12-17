@@ -1714,3 +1714,4 @@
 {"at":"2026-12-17T22:09:08.722Z","key":"gate|A2|r1","event":"gate","stage":"A2","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/A2.json"}
 {"at":"2026-12-17T22:09:08.722Z","key":"merge|A2|r1","event":"merge","stage":"A2","round":1,"commit":"be1a998f6b9344662c58a531b3dae46cc56dfac0","outcome":"passed"}
 {"at":"2026-12-17T22:09:08.722Z","key":"ready|A3|r1|p0","event":"ready","stage":"A3","round":1,"part":0,"work":"several","role":"first"}
+{"at":"2026-12-17T22:16:35.448Z","key":"started|A3|r1|p0|wf_ac86c4f0-3e7","event":"started","stage":"A3","round":1,"part":0,"work":"several","run":"wf_ac86c4f0-3e7"}
