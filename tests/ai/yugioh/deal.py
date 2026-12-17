@@ -34,3 +34,18 @@ def dealt(game: Game) -> tuple:
     names = lambda key: [state.objects[o].name for o in state.zones[key].objects]  # noqa: E731
     return ([names(f"hand_{pid}") for pid in seats], [names(f"library_{pid}") for pid in seats],
             seats.index(game.turn_manager.ygo_turn_state.first_player_id))
+
+
+def random_legal(game, rng, *, until=None) -> int:
+    """Play ``game`` through ``yugioh_legal_actions.apply`` with a random legal move at each decision, until it
+    ends or ``until(game, decision)`` holds at a decision; return the decisions answered. Every move must be
+    taken."""
+    from src.engine import yugioh_legal_actions as L
+
+    answered = 0
+    while (d := L.decision(game)) is not None and not (until and until(game, d)):
+        action = rng.choice(L.legal_actions(game, d.seat))
+        ok, reason, _events = L.apply(game, action)
+        assert ok, (action, reason)
+        answered += 1
+    return answered

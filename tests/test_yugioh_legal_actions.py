@@ -541,12 +541,13 @@ def test_the_list_holds_exactly_what_the_engine_takes(count):
 # ---------------------------------------------------------------------------
 
 def _order_position():
-    """Player A's Main Phase 1: three Luster Dragons (one name, one ATK) in slots 0-2, Blue-Eyes White Dragon
-    (Level 8) and two Mystical Space Typhoons in the hand; B has a set card."""
+    """Player A's Main Phase 1: five Luster Dragons (one name, one ATK) in slots 0-4, Blue-Eyes White Dragon
+    (Level 8) and three Mystical Space Typhoons in the hand; B has a set card. A list that breaks these ties by
+    a uuid4 id orders them one of 5! x 3! ways in a fresh interpreter."""
     g, a, b = _game()
-    for _ in range(3):
+    for _ in range(5):
         _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
-    for card in (BLUE_EYES_WHITE_DRAGON, MYSTICAL_SPACE_TYPHOON, MYSTICAL_SPACE_TYPHOON):
+    for card in (BLUE_EYES_WHITE_DRAGON, *[MYSTICAL_SPACE_TYPHOON] * 3):
         _place(g, a.id, card, ZoneType.HAND)
     _set(g, b.id, DARK_HOLE)
     return g, a.id
@@ -558,7 +559,7 @@ from src.ai.core.fork import game_ids, renumber
 from src.engine.yugioh_legal_actions import legal_yugioh_actions
 from tests.test_yugioh_legal_actions import _order_position
 g, seat = _order_position()
-places = [[key, list(zone.objects)] for key, zone in sorted(g.state.zones.items())]
+places = [[key, list(zone.objects)] for key, zone in g.state.zones.items()]  # in the order the game made them
 listed = [[x["label"], x["payload"]] for x in legal_yugioh_actions(g, seat)]
 print(json.dumps(renumber([places, listed], game_ids(g))[1], sort_keys=True))
 '''
@@ -574,6 +575,7 @@ def _listed_in_child(hash_seed: str) -> str:
 
 def test_one_position_lists_one_order_and_one_set_of_tributes_in_every_interpreter():
     """Two interpreters (``PYTHONHASHSEED`` 1 and 2, ids from ``uuid4`` as shipped) list the same moves in the
-    same order, read with every id renumbered by its place; equal names and equal ATK tie by place."""
+    same order, read with every id renumbered by its place (each zone's cards in turn, zones in the order the
+    game made them); equal names and equal ATK tie by place."""
     first, second = _listed_in_child("1"), _listed_in_child("2")
     assert first == second

@@ -1,10 +1,16 @@
 """The one rules path of a Yu-Gi-Oh! game (PLAN §1.3).
 
-``decision(game)`` says which seat owes what; ``legal_actions(game, seat)`` lists exactly the moves the engine
-takes at that decision, each built from the engine's own checks (the ``YugiohTurnManager._*_refusal`` methods,
-the ones its ``_do_*`` methods call) and the cards' declarations: a card's ``YgoTarget``s
+``start``, ``decision``, ``legal_actions``, ``apply`` and ``state_facts`` drive a whole game one decision at a
+time. ``decision(game)`` says which seat owes what; ``legal_actions(game, seat)`` lists exactly the moves the
+engine takes at that decision, each built from the engine's own checks (the ``YugiohTurnManager._*_refusal``
+methods, the ones its ``_do_*`` methods call) and the cards' declarations: a card's ``YgoTarget``s
 (``yugioh_turn.ygo_targets``) and its activation rule (``card_def.ygo_activation``, read by name), never its
-rules text. A card that declares no target is listed with none.
+rules text. A card that declares no target is listed with none. ``apply(game, action)`` refuses a move that is
+not listed, with the engine's reason, and changes nothing, or takes it and runs every automatic step to the next
+decision, the phase moves and the next turn's beginning included. It is synchronous and never starts an event
+loop; between two decisions the whole game is data on the ``Game`` (``ygo_turn_state``), so
+``src.ai.core.fork.fork(game)`` copies a game between two decisions and ``apply`` on the copy plays on.
+``YugiohTurnManager.run_turn`` drives the same steps for the server and the legacy bots.
 
 Every choice is a field of the action. Ties are broken by a card's place (its seat, the choosing seat first, its
 zone, then its slot or position in the zone), never by an object id, so one position lists one order in every
@@ -22,7 +28,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Literal, Optional
 
-from src.engine.types import CardType, GameObject, ZoneType
+from src.engine.types import CardType, Event, GameObject, ObjectState, ZoneType
 from src.engine.yugioh_turn import YugiohTurnManager, by_procedure, tributes_needed, ygo_targets
 from src.engine.yugioh_types import YGOPhase
 
@@ -83,12 +89,23 @@ class YgoAction:
 # The decision
 # ---------------------------------------------------------------------------
 
+def start(game) -> list[Event]:
+    """A dealt game (``setup_game`` done) to its first decision: the first player's first turn begins."""
+    tm: YugiohTurnManager = game.turn_manager
+    yts = tm.ygo_turn_state
+    if yts.active_player_id is None or yts.game_turn_count:
+        raise ValueError("start takes a dealt Yu-Gi-Oh! game whose first turn has not begun")
+    events = tm._begin_turn()
+    return events + tm._advance(stop_at_turn_end=False)
+
+
 def decision(game) -> Optional[YgoDecision]:
-    """The decision open now, or None once the game is over (and before a turn has begun). Pure."""
+    """The decision open now, or None once the game is over (and before a turn has begun, and between two of
+    ``run_turn``'s turns). Pure."""
     tm: YugiohTurnManager = game.turn_manager
     yts = tm.ygo_turn_state
     seat = yts.active_player_id
-    if seat is None or tm._check_game_over():
+    if seat is None or yts.turn_over or tm._check_game_over():
         return None
     if yts.phase in MAIN_PHASES:
         return YgoDecision(seat, "main", yts.phase.value)
@@ -281,6 +298,132 @@ class _View:
                 for oid in reversed(self.zone("hand"))]
 
 
+# ---------------------------------------------------------------------------
+# Apply
+# ---------------------------------------------------------------------------
+
+def apply(game, action: YgoAction) -> tuple[bool, str, list[Event]]:
+    """Refuse ``action`` and change nothing, or take it and run every automatic step to the next decision, on
+    through the End Phase into the next turn's first decision. Returns ``(ok, reason, events)``: the engine's
+    reason when refused, and every event the move and the steps after it processed when taken."""
+    tm: YugiohTurnManager = game.turn_manager
+    d = decision(game)
+    if d is None:
+        return False, "The game is over." if tm._check_game_over() else "Nothing to decide now.", []
+    if action.seat != d.seat:
+        return False, "Not your turn.", []
+    if action not in legal_actions(game, d.seat):
+        return False, _refusal(tm, d, action), []
+    seat, move = d.seat, action.engine_action()
+    if action.kind == "end_phase":
+        events = tm._move_on(seat)
+    elif action.kind == "end_turn":
+        events = tm._end_turn_now(seat)
+    elif action.kind == "discard":
+        events = tm._discard(seat, action.card)
+    elif d.kind == "battle":
+        events = tm._battle_action(seat, move)
+    else:
+        events = tm._execute_action(seat, move)
+    if not events and action.kind not in ("end_phase", "end_turn"):
+        raise RuntimeError(f"a listed move was refused: {action.label} ({tm.last_refusal})")
+    return True, "", events + tm._advance(stop_at_turn_end=False)
+
+
+def _refusal(tm: YugiohTurnManager, d: YgoDecision, action: YgoAction) -> str:
+    """Why ``action``, which ``legal_actions`` does not hold, is refused at ``d``: the engine's own check of it."""
+    seat, kind = d.seat, action.kind
+    obj = tm.state.objects.get(action.card) if action.card else None
+    if action.card is not None and obj is None:
+        return "That card is not in this game."
+    if d.kind == "discard":
+        return "Discard a card from your hand." if kind == "discard" else "Discard down to 6 cards first."
+    if kind == "discard":
+        return "You discard only at the End Phase."
+    if d.kind == "battle" or kind == "declare_attack":
+        if d.kind != "battle":
+            return "No attacks on the first turn." if tm.ygo_turn_state.game_turn_count == 1 \
+                else "Attacks happen in the Battle Phase."
+        if kind != "declare_attack":
+            return "You can only attack in the Battle Phase."
+        reason = tm.combat_manager.declaration_refusal(seat, action.card, action.target, tm._get_opponent(seat))
+        return reason or "That move is not part of this game."
+    checks = {
+        "normal_summon": lambda: tm._place_refusal(seat, obj, list(action.tributes), False),
+        "set_monster": lambda: tm._place_refusal(seat, obj, list(action.tributes), True),
+        "flip_summon": lambda: tm._flip_refusal(seat, obj),
+        "change_position": lambda: tm._position_refusal(seat, obj),
+        "activate_spell": lambda: tm._spell_refusal(seat, obj, list(action.targets)),
+        "activate_trap": lambda: tm._trap_refusal(seat, obj, list(action.targets)),
+        "activate_monster_effect": lambda: tm._effect_refusal(seat, obj, list(action.targets)),
+        "set_spell_trap": lambda: tm._set_refusal(seat, obj),
+    }
+    reason = checks[kind]() if kind in checks and obj is not None else None
+    if reason:
+        return reason
+    if kind.startswith("activate") and obj is not None:
+        if getattr(obj.card_def, "ygo_activation", None) is not None:
+            return f"Pick what {obj.name} takes."
+        if action.targets:
+            return f"{obj.name} takes no target."
+    return "That move is not part of this game."
+
+
+# ---------------------------------------------------------------------------
+# Facts state_digest cannot read
+# ---------------------------------------------------------------------------
+
+_FRESH = vars(ObjectState())
+
+
+def state_facts(game) -> dict:
+    """The game's own state that objects and zones do not hold, as JSON values with ids as they are
+    (``state_digest`` renumbers them).
+
+    ``players``: each seat's LP, its Normal Summon flag and whether it lost. ``turn``: number, game turns,
+    active and first seat, phase, the Normal Summon and Battle Phase flags, whether the turn is over.
+    ``cards``: each card in its zone, by zone key (a player's id as its seat) and then slot or position: its id,
+    its battle position lock (``position_changes``: "arrived", "changed" or an attack), its attacks declared, and
+    every field of its state that differs from a fresh one (face-down, ``ygo_position``, ``turns_set``,
+    ``ignition_used_turn``, ``equipped_to``, a card's own links), sorted by name."""
+    tm: YugiohTurnManager = game.turn_manager
+    yts = tm.ygo_turn_state
+    state = game.state
+    seat_of = {pid: str(i) for i, pid in enumerate(state.players)}
+
+    def zone_order(key: str) -> str:
+        for pid, i in seat_of.items():
+            key = key.replace(pid, i)
+        return key
+
+    cards = []
+    for key in sorted(state.zones, key=zone_order):
+        for oid in state.zones[key].objects:
+            obj = state.objects.get(oid) if oid else None
+            if obj is None:
+                continue
+            fields = {name: value for name, value in sorted(vars(obj.state).items())
+                      if value != _FRESH.get(name, _MISSING) and _is_json(value)}
+            cards.append([oid, yts.position_changes.get(oid), yts.attacks_declared.get(oid, 0), fields])
+    return {
+        "players": [[p.lp, bool(p.normal_summon_used), bool(p.has_lost)] for p in state.players.values()],
+        "turn": [yts.turn_number, yts.game_turn_count, yts.active_player_id, yts.first_player_id, yts.phase.value,
+                 yts.normal_summon_used, yts.battle_phase_entered, yts.turn_over],
+        "cards": cards,
+    }
+
+
+_MISSING = object()
+
+
+def _is_json(value: Any) -> bool:
+    try:
+        json.dumps(value)
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
 def _words(text: str, most: int) -> str:
     """``text`` cut to its first ``most`` words (a word is a token with a letter, PLAN §3.2)."""
     out, count = [], 0
@@ -322,9 +465,11 @@ def _tags(game, action: YgoAction) -> list[str]:
         return list(_TAGS[action.kind])
     objects = game.state.objects
     if action.kind == "end_phase":
-        phase = game.turn_manager.ygo_turn_state.phase
-        return ["attack"] if phase == YGOPhase.MAIN1 and game.turn_manager.ygo_turn_state.game_turn_count != 1 \
-            else ["pass"]
+        yts = game.turn_manager.ygo_turn_state
+        zone = game.state.zones.get(f"monster_zone_{action.seat}")
+        ready = any(oid is not None and game.turn_manager.combat_manager.can_attack(oid)[0]
+                    and (getattr(objects[oid].card_def, "atk", 0) or 0) > 0 for oid in (zone.objects if zone else ()))
+        return ["attack"] if yts.phase == YGOPhase.MAIN1 and yts.game_turn_count != 1 and ready else ["pass"]
     if action.kind == "declare_attack":
         if action.target is None:
             return ["attack", "tempo"]
