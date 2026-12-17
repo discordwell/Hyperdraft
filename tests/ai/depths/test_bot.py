@@ -1,4 +1,4 @@
-"""Depths' bot (DEP-10 step 5): it gets right what the legacy medium bot gets wrong (PLAN §4.12 items 65 to 67,
+"""Depths' bot: it gets right what the legacy medium bot gets wrong (PLAN §4.12 items 65 to 67,
 DEP-8; ``docs/draft-door/games/depths.md`` §3 "Decisions it gets wrong"), the same view gets the same choice,
 and a Hard game on both seats plays through the registry with no error.
 

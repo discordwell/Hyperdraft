@@ -13,7 +13,7 @@ position's prelude through ``depths_actions.apply``, so the declared attack is
 a bot is asked through its port.
 
 An action is legal when the engine lists it enabled, as one shape (PUZ-schema's normalized
-action), from ``depths_actions.legal_actions`` (PUZ-dep: DEP-10 moves ``legal_now`` onto it):
+action), from ``depths_actions.legal_actions`` (PUZ-dep moves ``legal_now`` onto it once it exists):
 
 - main kinds: each enabled main action (a cast with each target set and X it takes, an
   ability with its targets; End of phase and End of turn as ``end_turn``);
