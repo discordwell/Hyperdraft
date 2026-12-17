@@ -104,18 +104,24 @@ export function kindPools(game: Game, act: ActNo, rules: MapRules): ReadonlyMap<
 /** The fewest forks every route of a map of this many rows meets (the start counts): one at least every three rows. */
 export const minForks = (rows: number): number => Math.max(1, idivCeil(rows, 3));
 
-const ATTEMPTS = 40;
+/**
+ * The tries `makeMap` makes before the last stands. Each try is keyed by the seed, the act and its place, so a map met
+ * within fewer tries is the same map at any budget, and a larger budget changes only a map that failed every try of a
+ * smaller one. Beast's A1 (2026-12-17): 40 left beast's seeds 1 and 466 faulty, met first at tries 40 and 52; about
+ * one beast try in six meets its rules.
+ */
+export const MAP_ATTEMPTS = 120;
 
 /**
  * The act's map, made from the run's seed: row widths, paths that never cross, then each stop's kind by the spacing
  * and its case by its kind's pool. A try that breaks a promise (`mapFaults`) is made again on the next key; after
- * `ATTEMPTS` tries the last stands, and `mapFaults` names what it breaks (a game whose rules no map can meet).
+ * `attempts` tries the last stands, and `mapFaults` names what it breaks (a game whose rules no map can meet).
  */
-export function makeMap(game: Game, run: RunState, act: ActNo = run.act): MapState {
+export function makeMap(game: Game, run: RunState, act: ActNo = run.act, attempts: number = MAP_ATTEMPTS): MapState {
   const rules = mapRulesOf(game);
   if (rules === null) throw new Error("the game's run has no map");
   let map: MapState | null = null;
-  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+  for (let attempt = 0; attempt < Math.max(1, attempts); attempt++) {
     map = attemptMap(game, run, act, rules, attempt);
     if (mapFaults(game, map).length === 0) return map;
   }

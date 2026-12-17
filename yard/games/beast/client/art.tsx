@@ -34,7 +34,7 @@ import { story } from "../bible/story.ts";
 // ---- the finals -------------------------------------------------------------------------------------------------------
 
 /**
- * Every picture of the kept style, by its name in the art run (`char.hall_moth.idle`), each the URL of its file as the
+ * Every picture of the kept style, by its name in the art run (`char.beast_moth.idle`), each the URL of its file as the
  * build serves it. Read from the folder, so the packet's batch is drawn as soon as its finals are kept; a name kept both
  * as a PNG and a WebP draws the WebP.
  */
@@ -87,7 +87,7 @@ const MANIFEST = Object.values(import.meta.glob("../../../../art-runs/yard-beast
 const INLINE: Readonly<Record<string, string>> = Object.fromEntries(
   // Him with his camera and his thumb up, him sulking, Nan, Ruth, and the moth and the drain's hands that crowd round
   // the shut locker (story a1-mid): the glob names each, so no other picture is held.
-  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.defeat,trader.idle,keeper.idle,hall_moth.idle,drain_hands.idle}.webp", { eager: true, query: "?inline", import: "default" }) as Record<string, string>).map(
+  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.defeat,trader.idle,keeper.idle,beast_moth.idle,beast_hands.idle}.webp", { eager: true, query: "?inline", import: "default" }) as Record<string, string>).map(
     ([path, url]) => [path.split("/").at(-1)!.replace(/\.webp$/, ""), url] as const,
   ),
 );
@@ -393,13 +393,13 @@ function heap(l: FigureLook): Drawing {
  */
 const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
   [HERO_ART]: { family: "beast", scale: 1, main: PALETTE.plum, second: PALETTE.teal, accent: PALETTE.pink },
-  office_chair: { family: "chair", scale: 0.55, main: PALETTE.door, second: PALETTE.doorDark, accent: PALETTE.hedge },
-  rat_swarm: { family: "rats", scale: 0.42, main: PALETTE.steelDark, second: PALETTE.steel, accent: PALETTE.ink },
-  hall_monitor: { family: "monitor", scale: 1.05, main: PALETTE.grey, second: PALETTE.steel, accent: PALETTE.tile },
-  drain_hands: { family: "hands", scale: 0.66, main: PALETTE.steel, second: PALETTE.steelDark, accent: PALETTE.ink },
-  thousand_eyes: { family: "eyes", scale: 0.9, main: PALETTE.creamLight, second: PALETTE.grey, accent: PALETTE.nightLight },
-  office_guard: { family: "guard", scale: 0.66, main: PALETTE.door, second: PALETTE.doorDark, accent: PALETTE.sage },
-  hall_moth: { family: "moth", scale: 0.56, main: PALETTE.lemon, second: PALETTE.door, accent: PALETTE.creamLight },
+  beast_chair: { family: "chair", scale: 0.55, main: PALETTE.door, second: PALETTE.doorDark, accent: PALETTE.hedge },
+  beast_rats: { family: "rats", scale: 0.42, main: PALETTE.steelDark, second: PALETTE.steel, accent: PALETTE.ink },
+  beast_monitor: { family: "monitor", scale: 1.05, main: PALETTE.grey, second: PALETTE.steel, accent: PALETTE.tile },
+  beast_hands: { family: "hands", scale: 0.66, main: PALETTE.steel, second: PALETTE.steelDark, accent: PALETTE.ink },
+  beast_eyes: { family: "eyes", scale: 0.9, main: PALETTE.creamLight, second: PALETTE.grey, accent: PALETTE.nightLight },
+  beast_guard: { family: "guard", scale: 0.66, main: PALETTE.door, second: PALETTE.doorDark, accent: PALETTE.sage },
+  beast_moth: { family: "moth", scale: 0.56, main: PALETTE.lemon, second: PALETTE.door, accent: PALETTE.creamLight },
 };
 
 /** A figure's look by its key: a fallen person's by role, its art id's own, else a heap of its key's hash. */
@@ -680,9 +680,9 @@ function presentIn(key: string): { readonly people: readonly string[]; readonly 
  * the first-timer, T7 r7, 2026-12-12): the picture held the lockers and him alone.
  */
 export const CROWD: readonly { readonly id: string; readonly x: number; readonly left: boolean }[] = [
-  { id: "hall_moth", x: 0.74, left: false },
-  { id: "hall_moth", x: 0.79, left: false },
-  { id: "drain_hands", x: 0.93, left: true },
+  { id: "beast_moth", x: 0.74, left: false },
+  { id: "beast_moth", x: 0.79, left: false },
+  { id: "beast_hands", x: 0.93, left: true },
 ];
 
 function crowd(w: number, h: number, s: number): string {

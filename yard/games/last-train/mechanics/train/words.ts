@@ -35,7 +35,7 @@ export type Face = "played" | "coupled";
 
 /** What a count a card reads is called on the card. */
 const TALLY: Readonly<Record<Tally, string>> = {
-  repeatsRun: "repeat fire this run",
+  repeatsRun: "repeat fire this pass",
   repeatsTurn: "repeat fire this turn",
   drawnPast: "card drawn this turn past your hand",
   named: "car a foe's intent names this turn",
@@ -138,7 +138,7 @@ function partOf(a: Act, face: Face, t: TrainTuning, prev: Act | null): Part {
     case "heat": {
       // 2026-12-13, LN216: the owner's Coal Shovel, "Generate 2 Heat.": a car generates its Heat.
       const made = `${face === "coupled" ? "generate" : "gain"} ${a.n} Heat`;
-      return a.ifAhead === undefined ? clause(made) : alone(`${made}, and ${a.ifAhead} more if the car ahead of it made Heat this run`);
+      return a.ifAhead === undefined ? clause(made) : alone(`${made}, and ${a.ifAhead} more if the car ahead of it made Heat this pass`);
     }
     case "doubleHeat":
       // 2026-12-13, LN217: the owner's Runaway Boiler, "Double your Heat."
@@ -221,7 +221,8 @@ export function dataWords(d: CardData, tier: number, t: TrainTuning = TRAIN_TUNI
 
 /** The Cinder's words, at the game's numbers (3.6; the ash's `burn` and fork F2's arm, the train's lay floor). */
 export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING): string {
-  const held = a.cinders === "burn" ? `Held at the end of your turn, it burns you for ${a.burn}.` : "Held at the end of your turn, it goes to your discard pile and stays.";
+  // The Asbestos Gloves' number beside the burn (T5 r1 finding 13: the face said 2 with the Gloves bolted on).
+  const held = a.cinders === "burn" ? `Held at the end of your turn, it burns you for ${a.burn} (${a.gloves} with Asbestos Gloves).` : "Held at the end of your turn, it goes to your discard pile and stays.";
   return `Can't be played. Lay it for ${t.layFloor}: a dead car. ${held} Gone when the fight ends.`;
 }
 
@@ -239,19 +240,19 @@ export function rulesAt(t: TrainTuning = TRAIN_TUNING): readonly MechRule[] {
   const floor = t.layFloor <= 0 ? "" : `, but a lay never costs less than ${t.layFloor}`;
   const hitCar =
     t.carHit === "loose"
-      ? "A hit on a car meets your Block. If any of it gets past, the car is knocked loose and you take none of it."
-      : `A hit on a car meets your Block; what gets past comes off the car's ${t.hold} Hold, and at 0 the car is knocked loose. You take none of it.`;
+      ? `A hit on a car meets your Block. If any of it gets past, the car takes up to ${t.hold} of it and is knocked loose, and you take the rest.`
+      : `A hit on a car meets your Block; what gets past comes off the car's ${t.hold} Hold, and at 0 the car is knocked loose. You take what its Hold could not.`;
   const chain = t.chain === "none" ? "A car fired by an activation activates nothing." : "A car fired by an activation may activate others, but a car a Coupling Rod fired fires no Coupling Rod.";
   return [
     { id: "train.cars", text: `Your train is the locomotive, then flatcars numbered from 1, then the caboose. A run starts with ${numberWord(t.startFlatcars)} flatcars, and each Pick-up brings one more, up to ${numberWord(t.cap)}. A card coupled on a flatcar is a car, or carriage.` },
     { id: "train.lay", text: `Each card in your hand can be played, or laid on a free flatcar. Either way it costs its cost${floor}. A laid card couples on when you end your turn.` },
     { id: "train.coupled", text: "A coupled card stays on the train for the rest of the fight and is out of your draw. It goes back into your deck when the fight ends." },
     { id: "train.leaves", text: "A car leaves the train only when it is knocked loose, hooked, or uncoupled by a card. A car knocked loose goes to your discard pile and comes round again." },
-    { id: "train.run", text: "At the start of each turn, after you draw, the locomotive fires, then every coupled car from flatcar 1 to the last, then the caboose." },
-    { id: "train.again", text: `Activating a car fires it at once. A card fires a given car at most once a run. ${chain}` },
-    { id: "train.sit-out", text: "A car a foe stands on does not fire. Drag: the rearmost cars, as many as the Drag, sit out each run." },
+    { id: "train.run", text: "At the start of each turn, after you draw, the train makes its pass: the locomotive fires, then every coupled car from flatcar 1 to the last, then the caboose." },
+    { id: "train.again", text: `Activating a car fires it at once. A card fires a given car at most once a pass. ${chain}` },
+    { id: "train.sit-out", text: "A car a foe stands on does not fire. Drag: the rearmost cars, as many as the Drag, sit out each pass." },
     { id: "train.aim", text: "Your cars' hits land on a foe aboard first, then on a foe ahead, then on the first foe alongside. A card you play hits the foe you aim it at." },
-    { id: "train.whistle", text: t.firesAtCoupling ? "When you end your turn, the cards you laid couple on and each fires once, in flatcar order." : "When you end your turn, the cards you laid couple on. They first fire at the next run." },
+    { id: "train.whistle", text: t.firesAtCoupling ? "When you end your turn, the cards you laid couple on and each fires once, in flatcar order." : "When you end your turn, the cards you laid couple on. They first fire on the next pass." },
     {
       id: "train.highball",
       text: `Highball: pay ${t.highball} energy as you end your turn, and the whole train runs again. It runs past the Drag and clears it. Each car that ran throws a Cinder onto your next draw.`,
@@ -288,11 +289,15 @@ const carOf = (ev: MechEvent): string => {
  * The narration's line for each event the train emits, by its `ev`; what `n` and `about` are, by event:
  * - `couple`: a laid card couples on (`about` its card and flatcar); `fire`: a car fires (`n` the damage it dealt).
  * - `run`: the turn's run (`n` the cars that fired); `highball`: a highball (`n` the cars that ran in it).
- * - `throw`: Cinders thrown by acts (`n`); `boiler`: Runaway Boiler's clause (`n` the damage).
+ * - `throw`: Cinders thrown by acts (`n`); `boiler`: Runaway Boiler's clause (`n` the damage, which the chassis's line
+ *   after it says).
  * - `loose`, `uncouple`, `hook`, `pull`, `board`: a car taken off or boarded (`about` its card and flatcar; run.ts
  *   `leave` emits the first three).
  * - `drag`: Drag laid (`n`); `drop`: the hook car falls (`n` the cards it dropped); `build`: the Company Town's next
- *   model; `sendOff`: the Town falls and its models go (`n` how many). foes.ts emits these and `board`.
+ *   model (`n` the models built); `sendOff`: the Town falls and its models go (`n` how many). foes.ts emits these and
+ *   `board`.
+ * - `heat`: a card or a car made Heat (`n` the Heat added; acts.ts), about the card.
+ * - `pickUp`: a Pick-up as a fight closes (`n` the flatcars after it, 0 at the cap; runstate.ts).
  *
  * `card`: the name of the card the event is about, where the port gives it (port.ts `emit`, which names the card as the
  * screen does); a line about a car taken off or coupled says it (T4 r1 verifier, finding 13: "A card couples on flatcar
@@ -300,11 +305,15 @@ const carOf = (ev: MechEvent): string => {
  */
 export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, card?: string) => string>> = {
   couple: (ev, _w, card) => `${card ?? "A card"} couples on ${flatcarOf(ev) === null ? "the train" : `flatcar ${flatcarOf(ev)}`}.`,
+  // A car starting to fire (run.ts `fireCar`): the log's and the screen's mark of whose hits follow, and no line; `fire`
+  // says the car after its acts (T5 r2).
+  firing: () => "",
   fire: (ev) => `${carOf(ev)} fires${ev.n > 0 ? `: ${ev.n} damage` : ""}.`,
   run: (ev) => (ev.n === 0 ? "The train runs, and no car fires." : `The train runs: ${ev.n === 1 ? "1 car fires" : `${ev.n} cars fire`}.`),
   highball: (ev) => `Highball: the whole train runs again, ${ev.n === 1 ? "1 car" : `${ev.n} cars`}, and the Drag is gone.`,
   throw: (ev) => `${cinders(ev.n)} thrown onto your next draw.`,
-  boiler: (ev, w) => `The Runaway Boiler burns ${w.hero} for ${ev.n}.`,
+  // The health it takes is the chassis's next line (whistle.ts): this says only why.
+  boiler: () => "The Runaway Boiler runs too hot.",
   loose: (ev, _w, card) => (named(ev, card) ? `${card} is knocked loose from flatcar ${flatcarOf(ev)}.` : `${carOf(ev)} is knocked loose.`),
   uncouple: (ev, _w, card) => (named(ev, card) ? `${card} is uncoupled from flatcar ${flatcarOf(ev)}.` : `${carOf(ev)} is uncoupled.`),
   hook: (ev, _w, card) => (named(ev, card) ? `The Hangman's hook takes ${card} from flatcar ${flatcarOf(ev)}.` : `The Hangman's hook takes ${flatcarOf(ev) === null ? "your rearmost car" : `car ${flatcarOf(ev)}`}.`),
@@ -312,7 +321,11 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   pull: (ev, _w, card) => (named(ev, card) ? `The Devil pulls ${card} off flatcar ${flatcarOf(ev)}.` : `The Devil pulls ${flatcarOf(ev) === null ? "a car" : `car ${flatcarOf(ev)}`} off the train.`),
   board: (ev) => `A foe boards ${flatcarOf(ev) === null ? "the train" : `car ${flatcarOf(ev)}`}.`,
   drag: (ev) => `${ev.n} more Drag on the line.`,
-  build: () => "The Company Town builds another model.",
+  // T5 r1 finding 9: the first model was "another" beside core's "Model arrives".
+  build: (ev) => (ev.n <= 1 ? "The Company Town builds a model." : "The Company Town builds another model."),
+  // LN213: the train picks up the damned on the way. n: the flatcars after it, 0 when the train was at its cap and the riders paid.
+  pickUp: (ev) => (ev.n === 0 ? "A Pick-up: the riders have no room, so they pay their fare." : `A Pick-up: riders climb aboard with a flatcar, and your train has ${ev.n} flatcars.`),
+  heat: (ev, _w, card) => `${card ?? (flatcarOf(ev) === null ? "A card" : carOf(ev))} makes ${ev.n} Heat.`,
   sendOff: (ev) => `The Company Town falls, and ${ev.n === 1 ? "its model goes" : "its models go"} with it.`,
 };
 
@@ -402,8 +415,9 @@ export function trainNarrate(view: Json, words: Words): readonly string[] {
   void words;
   const v = view as unknown as TrainView;
   const lines = [`Train: Heat ${v.heat}, Drag ${v.drag}, ${v.free} of ${v.flatcars.length} flatcars free.`];
-  for (const f of v.flatcars) lines.push(f.card === null ? `  Flatcar ${f.flatcar}: free.` : `  Flatcar ${f.flatcar}: ${f.card.name}. ${f.chip}${f.last > 0 ? ` Last run it dealt ${f.last}.` : ""}`);
-  if (v.repeats > 0) lines.push(`  Repeat fires this run: ${v.repeats}.`);
+  // Each car's paint, which Pressure Gauge counts (T5 r1 finding 13: both first-timers met "three paints" on no screen).
+  for (const f of v.flatcars) lines.push(f.card === null ? `  Flatcar ${f.flatcar}: free.` : `  Flatcar ${f.flatcar}: ${f.card.name}${f.card.paint === null ? "" : ` (${f.card.paint})`}. ${f.chip}${f.last > 0 ? ` Last pass it dealt ${f.last}.` : ""}`);
+  if (v.repeats > 0) lines.push(`  Repeat fires this pass: ${v.repeats}.`);
   if (v.drawnPast > 0) lines.push(`  Cards drawn past your hand this turn: ${v.drawnPast}.`);
   if (v.hook.length > 0) lines.push(`  On the Hangman's hook: ${v.hook.join(", ")}.`);
   if (v.built > 0) lines.push(`  Models the Company Town has built: ${v.built}.`);
@@ -417,13 +431,13 @@ export function fittingWords(key: string, t: TrainTuning = TRAIN_TUNING, a: AshT
   const berth = (n: number): string => `Choose a card for flatcar ${n}. It starts every fight on top of your draw pile and couples there free after your first draw.`;
   switch (key) {
     case "brass_bell":
-      return "Your first car fires twice each run.";
+      return "Your first car fires twice each pass.";
     case "big_stack":
-      return `Each run, the first car that makes Heat makes ${t.bigStack} more.`;
+      return `Each pass, the first car that makes Heat makes ${t.bigStack} more.`;
     case "brass_boiler":
       return `Runaway Boiler costs you 1 damage for every ${t.brassBoiler} Heat remaining, not every ${t.boilerEvery}.`;
     case "pressure_gauge":
-      return `Each run, if your cars come in three paints, gain ${t.gauge} energy.`;
+      return `Each pass, if your cars come in three paints, gain ${t.gauge} energy.`;
     case "headlamp":
       return "Foes in the smoke show their intent.";
     case "long_siding":
@@ -447,7 +461,7 @@ export function fittingWords(key: string, t: TrainTuning = TRAIN_TUNING, a: AshT
     case "asbestos_gloves":
       return `A Cinder burns you for ${a.gloves}.`;
     case "ash_pan":
-      return `Each coupled Cinder makes ${t.ashPan} Heat each run.`;
+      return `Each coupled Cinder makes ${t.ashPan} Heat each pass.`;
     default:
       throw new Error(`no fitting ${key}: content/keys.ts FITTING_KEYS names every fitting`);
   }

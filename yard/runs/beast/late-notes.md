@@ -989,3 +989,44 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: art.screens still failed at T7's gate after its fix round (round 10, a band): figure band 20.2% edges, over the accepted screens' 12.1% at 1024 wide: 12.5 points where the figures stand (rows 430 to 709), 7.6 under their feet (rows 709 to 880). It was carried here as open tuning (LN377), not sent round again at T7: take it with this stage's tuning, or say why it stands.
 - placed: G1
+
+## LN412
+
+- at: 2026-12-17T07:02:20.602Z
+- by: owner
+- rule: Whether a real name (a site, a product) appears in a game's words does not matter either way, so no stage makes a rule, a finding, a round or an owner's question of a name being in or out (BRIEF 5.48; it loosens LN24 and B5.26-send-up for names in words, and leaves copied pictures and designs where earlier rows put them).
+- quote: I think you should worry less about those sorts of scenarios and making rules about "oh this name can either be in or not in." It really doesn't matter either way.
+- mark: guideline, kept
+- placed: T7
+
+## S1-Q1
+
+- at: 2026-12-17T07:02:21.324Z
+- by: owner
+- rule: The repository has no licence. beast's SCP-derived text and pictures must be offered under CC BY-SA 3.0 or a later version with the same elements; licence.md section 4 says what a notice must cover and where it could go (beast's folders, a root notice, the Credits drawer and the wiki), and section 2 why 3.0 or 4.0 (forks F1, F2). The choice is the owner's: carry it to stop 1. The owner's answer: 4.0 is fine.
+- quote: 4.0 is fine.
+- mark: question, loose
+- placed: ask T1-notice
+
+## S1-Q2
+
+- at: 2026-12-17T07:02:21.324Z
+- by: owner
+- rule: The manifest's hook (yard/games/beast/game.json hook), which the shelf shows and the cover draws under the title, says 'You're SCP-9538, the Beast of YouTube.' It names a real site, which LN24 and B5.26-send-up keep out of the game's words (no real site's name). The hook was rewritten on the shelf in commit 06ba57cf1; the slice leaves it as written and does not change the owner's line. Wanted: keep it, or say it without the site's name (for example 'the Beast of the internet'). The owner's answer: I think Beast of YouTube is fine. We don't reference YouTube all the time but people will know what I'm talking about.
+- quote: I think Beast of YouTube is fine. We don't reference YouTube all the time but people will know what I'm talking about.
+- mark: question, loose
+- placed: ask T7-hook-site
+
+## LN415
+
+- at: 2026-12-17T15:20:28.949Z
+- by: maintainer
+- rule: Round 2's cause is not in the gate, which passed: the stage end failed twice on client.over-budget, and the time is games/beast/client/test/sweep-sample.test.tsx, which draws the whole sweep twice (whole, and every place by name) and takes about 314 s of one core alone against a client budget near 120 s; make the unit test hold its claims without drawing every place at every size (the gate's page checks already read them whole), with the suite then inside its budget on a free machine.
+- placed: A1
+
+## LN416
+
+- at: 2026-12-17T15:51:51.188Z
+- by: maintainer
+- rule: art.screens still failed at G1's gate after its fix round (round 2, a band): figure band 20.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 709), 7.9 under their feet (rows 709 to 880). It was carried here as open tuning (LN377), not sent round again at G1: take it with this stage's tuning, or say why it stands.
+- placed: G3

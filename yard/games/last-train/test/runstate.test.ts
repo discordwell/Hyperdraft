@@ -3,8 +3,8 @@
 // these are the rules, each with its example.
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, GameState, RunState } from "../../../packages/core/src/index.ts";
-import { applyHub, cardDef, createLog, hubOffers, relicId } from "../../../packages/core/src/index.ts";
+import type { CardUid, Game, GameState, RunState } from "../../../packages/core/src/index.ts";
+import { applyHub, cardDef, carriedOf, createLog, hubOffers, relicId } from "../../../packages/core/src/index.ts";
 import { card } from "../content/keys.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import { berthHub, fightFlatcars, offerPrice, pickUp, takeBackCar, takeOffer, trainCarried, trainRunClose, trainRunInit } from "../mechanics/train/runstate.ts";
@@ -12,20 +12,30 @@ import { train } from "../mechanics/train/index.ts";
 import type { TrainRun, TrainState } from "../mechanics/types.ts";
 import { SECTION_9, edit, fightOf, fixture, flat, nextFight, play, read, trainIn, trainRunOf, uidsOf, withTuning } from "./helpers/train-fixture.ts";
 
+/** The log of a won fight's last step: where its close tells the Pick-up. */
+function endTurnLog(game: Game, s: GameState): ReturnType<typeof play>["events"] {
+  const state = edit(s, (es) => {
+    for (const e of es.enc.enemies) e.hp = 1;
+  }, game);
+  const es = read(state, game);
+  const headbutt = es.enc.piles.hand.find((h) => es.run.deck[h.uid]?.card === card("headbutt"))!;
+  return play(state, headbutt.uid, es.enc.enemies[0]!.uid, game).events;
+}
+
 const t = TRAIN_TUNING;
 const fresh: TrainRun = { flatcars: t.startFlatcars, backCar: "home", berths: {} };
 
 /** A won fight: every foe at 1 health, then attacks played from the hand until the room is clear. */
-function win(s: GameState): GameState {
+function win(s: GameState, game: Game = fixture): GameState {
   let state = edit(s, (es) => {
     for (const e of es.enc.enemies) e.hp = 1;
-  });
+  }, game);
   for (let i = 0; i < 20 && state.screen.screen === "encounter"; i++) {
-    const es = read(state);
+    const es = read(state, game);
     const foe = es.enc.enemies[0];
     const headbutt = es.enc.piles.hand.find((h) => es.run.deck[h.uid]?.card === card("headbutt"));
     if (foe === undefined || headbutt === undefined) throw new Error("no Headbutt in hand to win with");
-    state = play(state, headbutt.uid, foe.uid).state;
+    state = play(state, headbutt.uid, foe.uid, game).state;
   }
   return state;
 }
@@ -40,9 +50,17 @@ describe("the train in the run", () => {
   it("starts a fight with the run's flatcars, Long Siding's past them, and one fewer for Flying Switch's flatcar arm", () => {
     expect(fightFlatcars(t, { ...fresh, flatcars: 5 }, new Set())).toBe(5);
     expect(fightFlatcars(t, { ...fresh, flatcars: 5 }, new Set(["long_siding"]))).toBe(5 + t.longSiding);
-    expect(fightFlatcars(t, { ...fresh, flatcars: 5 }, new Set(["flying_switch"]))).toBe(5);
-    expect(fightFlatcars({ ...t, flyingSwitch: "flatcar" }, { ...fresh, flatcars: 5 }, new Set(["flying_switch"]))).toBe(4);
+    // Fork flying-switch, closed on `flatcar` by T5 r1: the switch takes a flatcar of its own.
+    expect(fightFlatcars(t, { ...fresh, flatcars: 5 }, new Set(["flying_switch"]))).toBe(4);
+    expect(fightFlatcars({ ...t, flyingSwitch: "free" }, { ...fresh, flatcars: 5 }, new Set(["flying_switch"]))).toBe(5);
     expect(trainIn(fightOf("first", SECTION_9, { fittings: ["long_siding"] })).flatcars).toBe(t.startFlatcars + t.longSiding);
+  });
+
+  // T5 r1 finding 13: the fight's header said "train: 3 flatcars" beside Long Siding's five.
+  it("says the flatcars the fight's train has on a fight's screen: Long Siding's counted", () => {
+    const long = fightOf("first", SECTION_9, { fittings: ["long_siding"] });
+    expect(carriedOf(fixture, long.run, read(long))).toEqual([`train: ${t.startFlatcars + t.longSiding} flatcars`]);
+    expect(carriedOf(fixture, long.run)).toEqual([`train: ${t.startFlatcars} flatcars`]);
   });
 
   it("draws one card fewer a turn with Long Siding bolted on", () => {
@@ -66,6 +84,24 @@ describe("the train in the run", () => {
     expect(atCap.r).toEqual(r);
     expect(atCap.scrip).toBe(t.pickUpAtCap);
     expect(atCap.scrip).toBeGreaterThan(0);
+  });
+
+  // T5 r1 finding 2: `pickUp` had no caller in play, so every played train kept three flatcars.
+  it("promise 22 in play: a fight won closes with a Pick-up where the tuning's pickUps name it, and with none elsewhere", () => {
+    const picks = withTuning({ pickUps: [{ act: 1, after: 1 }] });
+    const first = win(fightOf("first", SECTION_9, { game: picks }), picks);
+    expect(trainRunOf(first).flatcars).toBe(t.startFlatcars + 1);
+    const told = flat(endTurnLog(picks, fightOf("first", SECTION_9, { game: picks })));
+    expect(told.some((e) => e.e === "mech" && e.ev === "pickUp" && e.n === t.startFlatcars + 1)).toBe(true);
+    // A fight that is not the one named brings none: the second won in the act, under a tuning that names only the first.
+    const second = win(fightOf("second", SECTION_9, { game: picks, run: (r, run) => (run.closed.push(first.run.closed[0]!), r) }), picks);
+    expect(trainRunOf(second).flatcars).toBe(t.startFlatcars);
+    // At the cap its riders pay the scrip.
+    const capped = win(fightOf("first", SECTION_9, { game: picks, run: (r) => ({ ...r, flatcars: t.cap }) }), picks);
+    expect(trainRunOf(capped).flatcars).toBe(t.cap);
+    expect(capped.run.gold).toBe(first.run.gold + t.pickUpAtCap);
+    // The pack's own tuning holds four, the growth the forks' job measured.
+    expect(TRAIN_TUNING.pickUps).toEqual([{ act: 1, after: 1 }, { act: 1, after: 2 }, { act: 2, after: 1 }, { act: 3, after: 1 }]);
   });
 
   it("promise 23: from the scene The Back Car until the Hangman Express is beaten, the train is a flatcar short", () => {

@@ -12,7 +12,7 @@
 // `yard ask` (harness/cmd/ask.ts) names the stage that must close an ask, and answers or declines one; each act is a
 // journal row. A line is rewritten in place, every other line kept byte for byte.
 
-import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export type AskStatus = "open" | "closed" | "declined";
@@ -86,6 +86,29 @@ export const unownedAsks = (asks: readonly Ask[]): readonly Ask[] => asks.filter
 
 /** The line a gate, a brief or a page prints for an ask: its id, its lane, and its own words. */
 export const askLine = (a: Ask): string => `${a.id} (to ${a.to}${a.stage ? `, for ${a.stage}` : ""}${a.path ? `, about ${a.path}` : ""}): ${a.what}`;
+
+/**
+ * Files an ask under `id` unless one under it is open: run again, it asks once. An earlier one under it that was closed
+ * or declined keeps its line, and this one takes the next free `<id>-<n>`, so each line keeps an id of its own
+ * (`updateAsk`). Its line is written as the other asks' are: id, from, to, what, path, status, at. Returns the ask open
+ * under the id, and whether this call wrote it.
+ */
+export function askOnce(dir: string, id: string, ask: { readonly from: string; readonly to: string; readonly what: string; readonly path?: string; readonly at: string }): { readonly ask: Ask; readonly made: boolean } {
+  const asks = readAsks(dir);
+  const ofId = (x: Ask): boolean => x.id === id || (x.id.startsWith(`${id}-`) && /^\d+$/.test(x.id.slice(id.length + 1)));
+  const open = asks.find((x) => ofId(x) && isOpen(x));
+  if (open !== undefined) return { ask: open, made: false };
+  const taken = new Set(asks.map((x) => x.id));
+  let next = id;
+  for (let n = 2; taken.has(next); n++) next = `${id}-${n}`;
+  const made: Ask = { id: next, from: ask.from, to: ask.to, what: ask.what, ...(ask.path === undefined ? {} : { path: ask.path }), status: "open", at: ask.at };
+  const f = asksFile(dir);
+  mkdirSync(dir, { recursive: true });
+  // A file whose last line has no end would take this line onto it.
+  const lead = existsSync(f) && !/(^|\n)$/.test(readFileSync(f, "utf8")) ? "\n" : "";
+  appendFileSync(f, `${lead}${JSON.stringify(made)}\n`);
+  return { ask: made, made: true };
+}
 
 export class AskError extends Error {}
 

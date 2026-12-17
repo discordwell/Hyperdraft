@@ -27,12 +27,14 @@ export const PROMISES = [
   "A coupled card is out of the draw for the fight and back in the deck after it.",
   "At each turn's start, after the draw, every coupled car fires once, from flatcar 1 to the last, and a card a car draws lands in this turn's hand.",
   "A car a boarder stands on does not fire. The rearmost coupled cars, as many as the Drag, do not fire.",
-  "An activation fires a car at that moment; a card sets a given car firing at most once a run, and a fire made by an activation activates nothing.",
+  // T5 r1 closed fork chain on `loop`: an activated fire may activate others, and every chain still ends.
+  "An activation fires a car at that moment; in one chain a card sets a given car firing at most once, and a car a Coupling Rod fired fires no Coupling Rod.",
   "Heat stays between turns and costs nothing by itself; a spender with too little Heat spends none.",
   "A highball costs 2 energy, runs the whole train again at the whistle, ignores Drag and clears it.",
   "A highball's Cinders, one for each car that ran in it, are on top of the next draw. A Cinder in the hand at the whistle burns away and costs 2 health at the next turn's start. Cinders are gone when the fight ends.",
   "The ash changes nothing of the train: it bills only through the draw pile, an exhaust and a loss of health.",
-  "A hit on a car meets Block; if any of it passes, the car is knocked loose, its card goes to the discard pile, and Daisy takes none of it.",
+  // T5 r1 finding 3: a car takes at most what it holds, so a cheap car no longer cancels a hit of any size.
+  "A hit on a car meets Block; if any of it passes, the car takes up to its Hold of it and is knocked loose, its card goes to the discard pile, and Daisy takes the rest.",
   "Dead Man's Switch fires every other car when it is knocked loose, hooked or uncoupled.",
   "Each of the owner's eight does what his words say when coupled, and its Coupled face reads his words.",
   "No rule fires on an announced turn, and no count on the screen counts down.",
@@ -55,7 +57,7 @@ export const PROMISES = [
  */
 const SCALES_SAID: Readonly<Record<(typeof SCALE_COUNTS)[keyof typeof SCALE_COUNTS], string | RegExp>> = {
   [SCALE_COUNTS.heat]: /\bspend (?:all|half) (?:of )?your Heat\b|\bdouble your Heat\b/i,
-  [SCALE_COUNTS.heatAhead]: "if the car ahead of it made Heat this run",
+  [SCALE_COUNTS.heatAhead]: "if the car ahead of it made Heat this pass",
   [SCALE_COUNTS.repeats]: /\bfor each repeat fire\b/i,
   [SCALE_COUNTS.drawnPast]: "for each card drawn this turn past your hand",
   [SCALE_COUNTS.named]: "for each car a foe's intent names",

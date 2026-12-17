@@ -85,8 +85,12 @@ export const INKS = {
   steel: PALETTE.door,
   steelRing: PALETTE.doorLight,
   rivet: PALETTE.steel,
-  /** The picture darkened toward its foot, under its progress bar: the ink line's green, see-through. */
-  shade: `${PALETTE.ink}80`,
+  /**
+   * The picture darkened toward its foot, under its progress bar: the ink line's green, see-through, under a third at
+   * the foot. The figures' feet stand in it, so at half (as built at T7) the ink line of every foot met a dark ground
+   * (G1 r2, 2026-12-17; art.outline).
+   */
+  shade: `${PALETTE.ink}4D`,
 } as const;
 
 // ---- the window -------------------------------------------------------------------------------------------------------

@@ -19,9 +19,10 @@ import { fightId } from "../content/keys.ts";
 import { cage } from "../mechanics/cage/index.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { KINDS, PREFIX, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
+import { burstFright } from "../mechanics/cage/rules.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import type { CageView, DoorForecast } from "../mechanics/cage/words.ts";
-import { CAGE_RULES, REFUSED, cageCardText, cageLine, cageNarrate, cageOpText, cageTell, cageView, carriedText, doorForecast, doorName, enemyOpText, numberWord, payloadName } from "../mechanics/cage/words.ts";
+import { CAGE_RULES, REFUSED, burstRounding, cageCardText, cageLine, cageNarrate, cageOpText, cageTell, cageView, carriedText, doorForecast, doorName, enemyOpText, numberWord, payloadName } from "../mechanics/cage/words.ts";
 import type { CagePort, CageState, RuleCtx, ThingView, Trophies } from "../mechanics/types.ts";
 import { CAGE, CAGE_CARD_EVS, CAGE_EVENTS, DARE, TROPHY_KEYS } from "../mechanics/types.ts";
 
@@ -120,8 +121,10 @@ describe("a card's words, read from its operations", () => {
     expect(textAt("steel_bars", 1, g)).toBe("Put up 15 bars. Quiet.");
   });
 
-  it("core's operations on a card are said in core's words, and another module's word in that module's", () => {
-    expect(textAt("read_rules", 0)).toBe("Draw 2 cards. Put a card from your hand on top of your draw pile. Quiet.");
+  // Regression (A1 r1, the verifier's finding 2): Read Me the Rules said only core's put-back, so a second one played
+  // after the first drew the two cards below the card put back, and nothing the player saw said why (cage.put-back).
+  it("core's operations on a card are said in core's words, and another module's word in that module's; a card put back says it waits for the next hand", () => {
+    expect(textAt("read_rules", 0)).toBe("Draw 2 cards. Put a card from your hand on top of your draw pile, where it waits for your next hand. Quiet.");
     // T5 r9 (looker-rules finding 7): Take Cover 8, its better face 12.
     expect(textAt("take_cover", 1)).toBe("Gain 12 Block. Quiet.");
     expect(textAt("last_to_leave", 0)).toBe("Dare: the next door shuts on 2 or more. Put up 10 bars. Used up. Quiet.");
@@ -207,8 +210,20 @@ describe("the rules, one an entry, as section 2 says them", () => {
     expect(text("cage.short")).toContain("at half its nerve");
     expect(text("cage.big-noise")).toContain(`Loud ${CAGE_TUNING.bigLoud} or more`);
     expect(text("cage.cornered")).toContain("half again as hard");
-    expect(text("cage.hand")).toContain("the last Put Up Bars, Duck or Hello, Everybody!");
+    expect(text("cage.kept")).toContain("the last Put Up Bars, Duck or Hello, Everybody!");
     expect(text("cage.door")).toContain("The cell takes every bar");
+  });
+
+  // Regression (A1 r2, the verifier's finding 3): cage.short's "rounded down" could be dropped from the module and
+  // rules.json written again with the suite still green; burst-odd tests the burst's rounding, and nothing the sentence's.
+  it("cage.short says how a burst rounds an odd nerve, as the burst rounds it", () => {
+    const text = CAGE_RULES.find((r) => r.id === "cage.short")!.text;
+    // A Rat Swarm of nerve 19 gets out at 9 (burst-odd).
+    const got = burstFright(19, CAGE_TUNING);
+    const exact = (19 * CAGE_TUNING.burstBps) / 10000;
+    expect(got).not.toBe(exact);
+    expect(text).toContain(`at half its nerve, ${got < exact ? "rounded down" : "rounded up"}, with no panic`);
+    expect(burstRounding({ ...CAGE_TUNING, burstBps: 10000 })).toBe("");
   });
 });
 
@@ -252,6 +267,7 @@ describe("the narration's lines and the end-turn control's names", () => {
     // A card's refusal follows "cannot play:", lower case as core's (T5 r7, looker-screen S11).
     expect(REFUSED.lockEmpty()).toMatch(/^the cage is empty: [^.]*[^.]$/);
     expect(REFUSED.runNone()).toBe("no loose thing is at half its nerve or more");
+    for (const r of [REFUSED.hypeNone(), REFUSED.hypeNone(true), REFUSED.powerDown(), REFUSED.powerDown(true), REFUSED.nothing()]) expect(r).toMatch(/^[a-z][^.]*[^.]$/);
   });
 
   it("the run line says the block: how many cells, and the biggest", () => {
@@ -393,7 +409,7 @@ describe("the text game's lines for the view", () => {
     const lines = cageNarrate(view({ bars: 4, push: 7, door: { heads: 1, short: 3, press: "burst", hold: 6, holdOff: null, takes: 0 }, things: [moth] }) as never, { ...CHASSIS_WORDS, health: "nerve" });
     expect(lines).toEqual([
       "Cage: Hall Moth 1, pushing 7 against 4 bars: 3 short.",
-      "  End of turn: hold the door (take 6), or the cage bursts: 1 gets out at half its nerve, Cornered, and every bar goes.",
+      "  End of turn: hold the door (take 6), and the cell takes every bar, or the cage bursts: 1 gets out at half its nerve, Cornered, and every bar goes.",
       "  Hall Moth 1 (class Safe): Fright 11 of nerve 8, panic 3; in the cage, pushing 7.",
     ]);
     // T5 r7, looker-first-timer F5: a hold its price would end the run is not offered, and the line says why.

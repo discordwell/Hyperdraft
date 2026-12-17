@@ -212,9 +212,10 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * bluesilver"), or null for nothing (T5 r1 finding F9: the pack's ore was on no screen). `fight`: the fight under way
    * and the module's state in it, on a fight's screen, so a debt the fight has already paid stops showing (ask beast
    * T4-owed-line: "owes a forfeit: 7" stood through the fight whose first turn took it); a module that reads none of it
-   * says its run state as before.
+   * says its run state as before. `run`: the run it is carried in, so a line can name the run's cards (last-train T5 r1
+   * finding 13: a Berth's card was named nowhere once chosen).
    */
-  readonly run?: { readonly init: (game: Game, run: RunState) => R; readonly close: (es: EncSim, s: S | null, r: R) => R; readonly carried?: (game: Game, r: R, fight?: { readonly es: EncSim; readonly s: S | null }) => string | null };
+  readonly run?: { readonly init: (game: Game, run: RunState) => R; readonly close: (es: EncSim, s: S | null, r: R) => R; readonly carried?: (game: Game, r: R, fight?: { readonly es: EncSim; readonly s: S | null }, run?: RunState) => string | null };
   /** Its act between fights, on the board (X4b): delve's forge. */
   readonly hub?: HubActs<R>;
   readonly hooks: {
@@ -252,7 +253,9 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * What one play of a card does through this module's operations (its `mech` data or a `{ op: "mech" }` in its face),
    * in the leaf's unit (one point of the hero's health), as the run policy weighs a card's damage and Block (ask beast
    * T5-run-blind: the cage's and the dare's operations had no feature, so the measuring player's draft, shop and rest
-   * never saw what most of the game's cards do). 0 for a card it does not fire. Absent: none.
+   * never saw what most of the game's cards do; last-train T5 r1 finding 1: a card whose face only hands it to the
+   * module scored its cost and the take, below a skip, and every harness player skipped every card reward). 0 for a card
+   * it does not fire. Absent: none.
    */
   readonly cardWorth?: (game: Game, card: CardId, upgraded: boolean) => number;
   /**
@@ -282,8 +285,11 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * Its words for a hit word on an enemy's attack (ops.ts AttackOp `flags`, which its `beforeBlock` reads), a clause the
    * intent shows after the hit ("reaches past your walls"), or null for a word it does not read. An intent showed only a
    * hit's name and number, and a reach, a batter and rime were never seen until they landed (T5 r1 finding F1).
+   * `at`: on a fight's intent, the fight and the foe whose hit it is, so the words can say what the hit does now
+   * (last-train T5 r1 finding 8: "on the car it stands on" was shown for a foe that stood on no car, and the hit landed
+   * on the hero); a module that reads none of it words the flag as before.
    */
-  readonly hitWords?: (game: Game, flag: string) => string | null;
+  readonly hitWords?: (game: Game, flag: string, at?: { readonly es: EncSim; readonly enemy: EnemyUid }) => string | null;
   /** The defining module's only. */
   readonly endTurn?: EndTurnPayloads;
   /** Ask 1: takes what it takes of a hit on the player before Block; says what passes on, and whether Block meets it. */
@@ -827,12 +833,12 @@ export function mechCardOpText(game: Game, op: { readonly id: MechanicId; readon
 }
 
 /** The words of an attack's hit words (`hitWords`), each from the first module that words it, in the flags' order; a word none words is left out. */
-export function mechHitWords(game: Game, flags: readonly string[] | undefined): string[] {
+export function mechHitWords(game: Game, flags: readonly string[] | undefined, at?: { readonly es: EncSim; readonly enemy: EnemyUid }): string[] {
   if (flags === undefined || flags.length === 0) return [];
   const out: string[] = [];
   for (const f of flags) {
     for (const m of modulesOf(game)) {
-      const w = m.hitWords?.(game, f) ?? null;
+      const w = m.hitWords?.(game, f, at) ?? null;
       if (w === null) continue;
       out.push(w);
       break;
@@ -908,7 +914,7 @@ export function carriedOf(game: Game, run: RunState, es?: EncSim): string[] {
   for (const m of modulesOf(game)) {
     const carried = m.run?.carried;
     if (carried === undefined) continue;
-    const text = carried(game, mechRunState(run, m), es === undefined ? undefined : { es, s: mechState(es, m) });
+    const text = carried(game, mechRunState(run, m), es === undefined ? undefined : { es, s: mechState(es, m) }, run);
     if (text !== null && text !== "") out.push(text);
   }
   return out;

@@ -6,8 +6,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
+import { HERO, type IntroLine } from "../../../packages/core/src/index.ts";
 import { story } from "../bible/story.ts";
+import { HOST, PIECES, sceneOf } from "../content/fights.ts";
 import { game } from "../content/index.ts";
+import type { ThingKey } from "../content/keys.ts";
 
 const manifest = JSON.parse(readFileSync(new URL("../game.json", import.meta.url), "utf8")) as { readonly title: string };
 
@@ -141,11 +144,81 @@ describe("a way out", () => {
     expect(wrong.map((key) => `${key}: ${closeOf(key)}`)).toEqual([]);
   });
 
+  // Regression (ask T7-close-true, the looker-rules, T7 r3; T5-barricade-close): a way out was the bible's fixed close
+  // whatever the fight did, so a run that caged two guards one at a time read "two guards in one cell, with a chalk mark
+  // on the door for each of them". The door shuts on whatever is in the cage, one cell a shut, and the days on a door are
+  // the cage's own count. So a close of a room the pack deals claims no cell shared or kept apart and no chalk or days.
+  // A1 r1, the verifier's finding 3: The Showers, One Wish and The Drain closed on hands gone back down the drain, where
+  // the fight is won only by shutting every thing in. So a close claims nothing got away either.
+  it("is true however the fight is won: no cell shared or kept apart, no chalk or days on a door, nothing got away", () => {
+    const claims =
+      /\b(one cell|one cage|together|of (its|their|his) own|each got|a cell with)\b|\bchalk|\bdays?\b|\b(they're|they are|both|all)\b[^.]*\bin a (cell|cage)\b|\b(gone|went|going|got|crawled|slid) back (down|out|under)\b|\blet go\b|\b(got|ran|crawled) (away|off)\b|\bescaped?\b/i;
+    const wrong = PIECES.map((p) => [p.key, sceneOf(p.scene).close?.text ?? ""] as const).filter(([, t]) => claims.test(t));
+    expect(wrong.map(([key, t]) => `${key}: ${t}`)).toEqual([]);
+  });
+
   // Finding 3: every cell is on his own block, at the bottom (synthesis 5.1). A catch made upstairs waits in a cage, so
   // no way out puts a cell where the gate can be seen.
   it("puts no cell in sight of the gate", () => {
     const wrong = story.scenes.flatMap((s) => (s.close ? [s.close.text] : [])).filter((t) => /\bcells?\b/i.test(t) && /\bgate\b/i.test(t));
     expect(wrong).toEqual([]);
+  });
+});
+
+// Regression (asks T7-tenant-moth, T7-room-lines, T7-cell-nine-line, T5-room-story; the lookers and the first-timer,
+// T7 r2 to r5, T5 r3): a room's lines named what its fight does not hold. The Tenant was "this man" over one Hall Moth,
+// the Coat Rack a coat rack over an Office Chair, the Gym "something doing push-ups" over rats and a guard, One Wish
+// "something very old" over one Drain Hands, and Cell Nine's scene "The Counting Man. Do not hide from it." over rats,
+// hands and a moth. Each thing the pack deals is named by its kind's word; a possessive names whose a place is.
+describe("a room's lines", () => {
+  const WORD: Readonly<Record<ThingKey, RegExp>> = {
+    moth: /\bmoths?\b/i,
+    chair: /\bchairs?\b/i,
+    guard: /\bguards?\b/i,
+    hands: /\bhands\b/i,
+    rats: /\b(rats?|swarm)\b/i,
+    eyes: /\beyes\b/i,
+    monitor: /\bmonitor\b/i,
+    counting: /\bCounting Man\b(?!'s)/,
+  };
+  const said = (p: (typeof PIECES)[number]): string => linesOf(sceneOf(p.scene)).map((l) => l.text).join(" ");
+  const named = (p: (typeof PIECES)[number]): ThingKey[] => (Object.keys(WORD) as ThingKey[]).filter((k) => WORD[k].test(said(p)));
+
+  it("name no kind of thing their room does not deal", () => {
+    const wrong = PIECES.flatMap((p) => named(p).filter((k) => !p.things.includes(k)).map((k) => `${p.key}: names ${k}`));
+    expect(wrong).toEqual([]);
+  });
+
+  it("name a thing their room deals, in every room a reader found naming someone else", () => {
+    for (const key of ["tenant", "coat_rack", "gym", "wish", "years", "mirror", "cell_nine"]) {
+      const p = PIECES.find((x) => x.key === key)!;
+      expect([key, named(p).some((k) => p.things.includes(k))]).toEqual([key, true]);
+    }
+  });
+});
+
+// Regression (asks T7-ruth-cold, T7-intro-lines; the first-timer, T7 r3): Ruth stood unnamed in the intro's first picture,
+// because the pack's intro gave that screen three lines and the client drew its own copy without hers, and her "She shut
+// the shelter" named nobody the player had met. The pack's intro is a picture and a line or two a screen, Ruth speaks
+// under her name on the first, and the client draws it.
+describe("the intro and the first scenes", () => {
+  const keeper = story.cast.find((c) => c.id === "keeper")!.name;
+  const screens = game.content.intro?.screens ?? [];
+  const by = (l: IntroLine): string | null => (typeof l === "string" ? null : l.by);
+
+  it("give each of the intro's screens a line or two, and Ruth hers under her name on the first", () => {
+    expect(screens.map((s) => s.lines.length === 1 || s.lines.length === 2)).toEqual(screens.map(() => true));
+    expect(screens[0]!.lines.map(by)).toContain(keeper);
+  });
+
+  it("name who shut Ruth out of the shelter", () => {
+    const shut = story.scenes.find((s) => s.key === "a1-shut-out")!;
+    const said = (shut.lines ?? []).filter((l) => l.by === "keeper" && /\bshelter\b/.test(l.text));
+    expect(said.map((l) => /\bDirector\b/.test(l.text))).toEqual([true]);
+  });
+
+  it("say the Beast's lines through the core's hero speaker", () => {
+    expect(HOST).toBe(HERO);
   });
 });
 

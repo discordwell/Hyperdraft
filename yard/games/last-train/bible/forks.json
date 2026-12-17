@@ -1,5 +1,5 @@
 {
- "about": "Every fork the train's plan leaves open (docs/yard/last-train/mechanic/synthesis.md 12.3, and LN285's six built with both arms), each with the measure that settles it, its direction, its player and its population, written before anything is measured (T4 r1). An arm's `sets` are content paths, as a variant file writes them (core variant.ts), so a fork kept open becomes a variant by copying them; an arm with no `sets` differs in its population, which players/forks.ts builds. Every arm also reports LN280's four numbers on the same fights and seeds (players/measures.ts `fourNumbers`, LN287): the turn each example card's coupling has paid back its play; the strict share of fights the train plays by itself by act; the share of later turns whose best play differs from doing nothing; and the spread of fight cost between every flatcar full and half of them. The probes stage runs `job` (harness/jobs/T5.job.ts); the forks unit writes `job` and times its chunks.",
+ "about": "Every fork the train's plan leaves open (docs/yard/last-train/mechanic/synthesis.md 12.3, and LN285's six built with both arms), each with the measure that settles it, its direction, its player and its population, written before anything is measured (T4 r1). An arm's `sets` are content paths, as a variant file writes them (core variant.ts), so a fork kept open becomes a variant by copying them; an arm with no `sets` differs in its population, which players/forks.ts builds. Every arm also reports LN280's four numbers on the same fights and seeds (players/measures.ts `fourNumbers`, LN287): the turn each example card's coupling has paid back its play; the strict share of fights the train plays by itself by act; the share of later turns whose best play differs from doing nothing; and the spread of fight cost between every flatcar full and half of them. The probes stage runs `job` (harness/jobs/T5.job.ts); the forks unit writes `job` and times its chunks. T5 r1 settled them (each fork's `settled`): eleven closed, dining-car open as the variant past-hand. A closed fork's picked arm is the pack's own and stands first, so its arms are measured from it: where the picked arm was not the built one (chain, flying-switch, hopper), the arm that sets the old rule back takes the old arm's name.",
  "forks": [
   {
    "id": "first-fire",
@@ -19,7 +19,13 @@
       "tuning.mech.train.firesAtCoupling": false
      }
     }
-   ]
+   ],
+   "settled": {
+    "state": "closed",
+    "arm": "at-coupling",
+    "by": "T5 r1 fixer, on the triage's reading (results/T5/r1/p1/triage.md)",
+    "why": "The routes measure: the starter 1.33 against 1.34, random hands clearing the 2.5 line 0 of 40 on both arms, hand mean 1.28 against 1.32. next-run is lower on neither, so the built arm stays. All six seats favour it: the fire at coupling is often a car's only pay before a foe knocks it loose (12 of 29 lays, first-timer-a)."
+   }
   },
   {
    "id": "highball",
@@ -45,7 +51,13 @@
       "tuning.mech.ash.cinders": "stay"
      }
     }
-   ]
+   ],
+   "settled": {
+    "state": "closed",
+    "arm": "two-and-cinders",
+    "by": "T5 r1 fixer, on the triage's reading (results/T5/r1/p1/triage.md)",
+    "why": "Its share of turns sits in range in play: taken on about 11% of turns at the median (model-b 9 of 81, model-d 7 of 44 and 19 of 50, first-timer-a 3 of 77). The job: a highball that does not end the fight on 0.1% and 2.1% of turns (Acts 1, 2), against 1.0% and 4.2% for one-energy; two seats would take one-energy on most turns with a Steam Hammer and Heat, and under cinders-stay a hand held 5 Cinders. The job's drafter took no train card and its runner granted four Pick-ups the game did not give (triage finding 1, finding 2), so its whole-run numbers are read again once the measuring player drafts."
+   }
   },
   {
    "id": "plays-itself",
@@ -63,7 +75,13 @@
      "name": "berth-a-boss",
      "sets": {}
     }
-   ]
+   ],
+   "settled": {
+    "state": "closed",
+    "arm": "berths-rare",
+    "by": "T5 r1 fixer, on the triage's reading (results/T5/r1/p1/triage.md)",
+    "why": "The two arms were the same runs: berth-a-boss gave no Berth, as its card is the best non-starter card and the decks held none. The job reaches the state first in Act 1 on 20 of 40 runs, on starter trains of 5 to 7 flatcars, the reverse of LN223, and berth-a-boss only adds reach. In play it was never reached in about 140 fights. LN287 stays a reading, read again with the measuring player that drafts. The job's drafter took no train card and its runner granted four Pick-ups the game did not give (triage finding 1, finding 2), so its whole-run numbers are read again once the measuring player drafts."
+   }
   },
   {
    "id": "car-hit",
@@ -83,7 +101,13 @@
       "tuning.mech.train.carHit": "hold"
      }
     }
-   ]
+   ],
+   "settled": {
+    "state": "closed",
+    "arm": "loose",
+    "by": "T5 r1 fixer, on the triage's reading (results/T5/r1/p1/triage.md)",
+    "why": "The cars' share of damage in Alongside fights 0.53 and 0.52, the strict share 0.11 to 0.29 by act; hold gives 0.53, 0.43 and 0.075 to 0.39. Both pass, so the built arm stays. Neither arm passed any of a car hit to Daisy, so one 1-energy car took a 26 whole (six seats; triage finding 3): under both arms a car now takes at most its Hold (10) of what gets past Block, and Daisy the rest (promise 12)."
+   }
   },
   {
    "id": "dining-car",
@@ -104,7 +128,14 @@
       "cards.dining_car.mech.train.coupled.1.0.hears": "thirdPast"
      }
     }
-   ]
+   ],
+   "settled": {
+    "state": "open",
+    "variant": "past-hand",
+    "settles": "The job again on as-worded and past-hand with a measuring player that takes train cards (triage finding 1): Dining Car's pick share and its payback turn (LN280's first number) against Mail Car, Salvage Crew and Pressure Valve. past-hand wins if as-worded is picked over every other jade card or pays back sooner than they do, and past-hand is not.",
+    "by": "T5 r1 fixer, on the triage's reading (results/T5/r1/p1/triage.md)",
+    "why": "The job cannot read it: its drafter picked Dining Car 0 of 11 on both arms. In play, coupled as worded, it is 1 energy every turn (model-d run 2, lines 134 to 139); players took it at first sight, and it is the best jade card in the census (+0.70, +0.93) and the strength measure (+6.1 excess), so as worded fails 'not picked over every other jade card'. past-hand is not read."
+   }
   },
   {
    "id": "hook",
@@ -130,7 +161,13 @@
       "tuning.mech.train.hook": "flatcar"
      }
     }
-   ]
+   ],
+   "settled": {
+    "state": "closed",
+    "arm": "for-fight",
+    "by": "T5 r1 fixer, on the triage's reading (results/T5/r1/p1/triage.md)",
+    "why": "80% of hooked cards were starters, as the decks held nothing else, but bait has a price: each card held gives the Hangman +3 Strength, and every seat paid it or avoided it (the intent now says so: triage finding 7). with-flatcar won the boss 11 of 40 against 7 of 40, under the job's seven-run noise. The job's drafter took no train card and its runner granted four Pick-ups the game did not give (triage finding 1, finding 2), so its whole-run numbers are read again once the measuring player drafts."
+   }
   },
   {
    "id": "stacking",
@@ -148,7 +185,13 @@
      "name": "with-payoff",
      "sets": {}
     }
-   ]
+   ],
+   "settled": {
+    "state": "closed",
+    "arm": "as-built",
+    "by": "T5 r1 fixer, on the triage's reading (results/T5/r1/p1/triage.md)",
+    "why": "A second copy saves more than the first with a payoff: Salvage Crew -0.07 then +0.19, Mail Car -0.42 then +0.23 health a fight; with none, -1.82 then -0.26 and -1.78 then -0.48. L26 holds with Whistle Stop; model-d and first-timer-b: each draw source added 6 to Whistle Stop."
+   }
   },
   {
    "id": "chain",
@@ -159,16 +202,22 @@
    "population": "the Works deck x the long dummy x 24 fights; whole runs x 40 dev seeds",
    "arms": [
     {
-     "name": "none",
+     "name": "loop",
      "sets": {}
     },
     {
-     "name": "loop",
+     "name": "none",
      "sets": {
-      "tuning.mech.train.chain": "loop"
+      "tuning.mech.train.chain": "none"
      }
     }
-   ]
+   ],
+   "settled": {
+    "state": "closed",
+    "arm": "loop",
+    "by": "T5 r1 fixer, on the triage's reading (results/T5/r1/p1/triage.md)",
+    "why": "The Works deck's best turn is 76 against 40, its late growth 1.57 against 1.52, 0 of 228 fights capped on both, and the strict share the same. The direction favours the higher late damage, and a tie goes to swing. Promise 7's second clause changes with it, and the arm none now sets the old rule back."
+   }
   },
   {
    "id": "flying-switch",
@@ -179,13 +228,13 @@
    "population": "whole runs x 40 dev seeds, with Flying Switch, with Cowbell, and with neither",
    "arms": [
     {
-     "name": "free",
+     "name": "flatcar",
      "sets": {}
     },
     {
-     "name": "flatcar",
+     "name": "free",
      "sets": {
-      "tuning.mech.train.flyingSwitch": "flatcar"
+      "tuning.mech.train.flyingSwitch": "free"
      }
     },
     {
@@ -194,7 +243,13 @@
       "tuning.mech.train.flyingSwitch": "idle"
      }
     }
-   ]
+   ],
+   "settled": {
+    "state": "closed",
+    "arm": "flatcar",
+    "by": "T5 r1 fixer, on the triage's reading (results/T5/r1/p1/triage.md)",
+    "why": "The lift over no fitting is 0.78 health a fight (flatcar), 0.72 (free) and -0.07 (idle), against Cowbell's about 1.18, so all three pass. Of those, the arm that keeps a place (LN139): free paid on 30 of about 50 turns in play (model-c) and refunded every decoy lay. A flatcar from a train of three is a third of it, which the pack's Pick-ups now grow (triage finding 2). The arm free now sets the old rule back."
+   }
   },
   {
    "id": "hopper",
@@ -205,17 +260,23 @@
    "population": "the Ash deck and the Rivet Gun deck x the long dummy x 24 fights, for each player",
    "arms": [
     {
-     "name": "one",
+     "name": "every",
      "sets": {}
     },
     {
-     "name": "every",
+     "name": "one",
      "sets": {
-      "cards.ash_hopper.mech.train.coupled.0.0.n": "all",
-      "cards.ash_hopper.mech.train.coupled.1.0.n": "all"
+      "cards.ash_hopper.mech.train.coupled.0.0.n": 1,
+      "cards.ash_hopper.mech.train.coupled.1.0.n": 1
      }
     }
-   ]
+   ],
+   "settled": {
+    "state": "closed",
+    "arm": "every",
+    "by": "T5 r1 fixer, on the triage's reading (results/T5/r1/p1/triage.md)",
+    "why": "The Ash deck less the Rivet Gun deck: -1.20 and -1.29 a turn with every, -1.38 and -1.54 with one, so every is the higher; neither is above 0, so the route's payoff is lifted beside it (triage finding 11). The arm one now sets the old rule back. T5 r1 fixer, finding 11: a traced Ash fight showed the route's stock about one Cinder a turn (Open Her Up's throw) and the highball player highballing on no turn, as it highballed only with the energy the reference player left; a hopper with one Cinder dealt 7 against a Rivet Gun's 9, and with none nothing. The hopper now deals 12 a Cinder burned and 4 with none when played (15 and 5 a tier up), 10 a Cinder coupled (12), and the highball player keeps its highball's energy. On the current rules, 40 dev seeds: the Ash deck over the Rivet Gun deck +5.51 a turn by the highball player (12.92 against 7.41) and +0.06 by the reference player (14.61 against 14.55)."
+   }
   },
   {
    "id": "armour-plate",
@@ -233,7 +294,13 @@
      "name": "cowcatcher",
      "sets": {}
     }
-   ]
+   ],
+   "settled": {
+    "state": "closed",
+    "arm": "armour-plate",
+    "by": "T5 r1 fixer, on the triage's reading (results/T5/r1/p1/triage.md)",
+    "why": "As built it gave less Block than the Cowcatcher where it should give more: Alongside 19.0 against 20.2, Aboard 29.8 against 31.4, Ahead 65.7 against 62.0. Theory: at 2 energy its 13 Block is 6.5 an energy against the Cowcatcher's 8, so the player played it rarely and coupled it less; 6 Block a named car in place of 3 moved nothing (Aboard 30.8, Alongside 19.2), which showed the cost, not the coupled face, was the cause. Retuned by the T5 r1 fixer to cost 1, Play 10 Block (13 a tier up), Couple 4 Block a named car (5): on the current rules, 40 dev seeds, 120 fights a mark, Aboard 33.0 against the Cowcatcher's 31.4, Alongside 20.6 against 20.4, Ahead 61.5 against 62.0. The fork's direction holds."
+   }
   },
   {
    "id": "town",
@@ -253,7 +320,13 @@
       "tuning.mech.train.overflow": "carry"
      }
     }
-   ]
+   ],
+   "settled": {
+    "state": "closed",
+    "arm": "none",
+    "by": "T5 r1 fixer, on the triage's reading (results/T5/r1/p1/triage.md)",
+    "why": "No fight capped on either arm, and the train-only deck lost 40 of 40, so the question stays the player's. In play carry changed nothing, since the overflow went only to models (first-timer-b, model-d)."
+   }
   }
  ],
  "job": {
@@ -631,29 +704,6 @@
     "to": 40
    },
    {
-    "id": "chain-none",
-    "cmd": [
-     "node",
-     "games/last-train/players/forks.ts",
-     "--fork",
-     "chain",
-     "--arm",
-     "none",
-     "--pool",
-     "dev",
-     "--from",
-     "{from}",
-     "--to",
-     "{to}",
-     "--workers",
-     "{workers}",
-     "--out",
-     "{out}"
-    ],
-    "from": 0,
-    "to": 40
-   },
-   {
     "id": "chain-loop",
     "cmd": [
      "node",
@@ -677,14 +727,14 @@
     "to": 40
    },
    {
-    "id": "flying-switch-free",
+    "id": "chain-none",
     "cmd": [
      "node",
      "games/last-train/players/forks.ts",
      "--fork",
-     "flying-switch",
+     "chain",
      "--arm",
-     "free",
+     "none",
      "--pool",
      "dev",
      "--from",
@@ -723,6 +773,29 @@
     "to": 40
    },
    {
+    "id": "flying-switch-free",
+    "cmd": [
+     "node",
+     "games/last-train/players/forks.ts",
+     "--fork",
+     "flying-switch",
+     "--arm",
+     "free",
+     "--pool",
+     "dev",
+     "--from",
+     "{from}",
+     "--to",
+     "{to}",
+     "--workers",
+     "{workers}",
+     "--out",
+     "{out}"
+    ],
+    "from": 0,
+    "to": 40
+   },
+   {
     "id": "flying-switch-idle",
     "cmd": [
      "node",
@@ -746,14 +819,14 @@
     "to": 40
    },
    {
-    "id": "hopper-one",
+    "id": "hopper-every",
     "cmd": [
      "node",
      "games/last-train/players/forks.ts",
      "--fork",
      "hopper",
      "--arm",
-     "one",
+     "every",
      "--pool",
      "dev",
      "--from",
@@ -769,14 +842,14 @@
     "to": 40
    },
    {
-    "id": "hopper-every",
+    "id": "hopper-one",
     "cmd": [
      "node",
      "games/last-train/players/forks.ts",
      "--fork",
      "hopper",
      "--arm",
-     "every",
+     "one",
      "--pool",
      "dev",
      "--from",

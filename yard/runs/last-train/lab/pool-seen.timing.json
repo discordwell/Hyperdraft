@@ -2,22 +2,22 @@
  "version": 1,
  "tool": "discover:pool-seen",
  "game": "last-train",
- "at": "2026-12-16T12:37:02.106Z",
- "machine": "box",
- "workers": 3,
- "wallSeconds": 565.365,
+ "at": "2026-12-17T04:06:46.558Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 240.298,
  "chunks": {
   "total": 30,
   "played": 30,
   "partial": 0,
   "cached": 0
  },
- "threadSeconds": 1637.4848846310003,
+ "threadSeconds": 935.2291841250001,
  "perChunk": {
-  "mean": 54.58282948770001,
-  "q1": 47.09516451750001,
-  "median": 52.16614327550001,
-  "q3": 60.062994462750005,
-  "max": 74.954154638
+  "mean": 31.174306137500004,
+  "q1": 25.760876875500003,
+  "median": 30.34314731249999,
+  "q3": 32.8566078755,
+  "max": 48.34270454200001
  }
 }

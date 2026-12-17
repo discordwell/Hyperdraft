@@ -332,19 +332,20 @@ export const CLASS_GLYPH: Readonly<Record<ThingClass, GlyphName>> = { safe: "saf
 export const MARK_GLYPH: Readonly<Record<ThingMark["id"], GlyphName>> = { spooked: "spooked", prize: "gift", hiding: "hiding" };
 
 /**
- * The art run's id of each thing of the pack (`char.<id>.<pose>` in art-runs/yard-beast/final/gloss, and the 3D cast's
- * key in client/skin/cast.ts `aliases`), by its content key (content/keys.ts `THING_KEYS`; the content id is
- * `beast_<key>`). The Night Guard is drawn as the kept office guard (packet section 7).
+ * The art run's id of each thing of the pack (`char.<id>.<pose>` in art-runs/yard-beast/final/gloss), by its content key
+ * (content/keys.ts `THING_KEYS`): its content id, `beast_<key>`, since G1 (2026-12-17) moved the art tables' rows and
+ * the kept pictures to the pool's ids. The 3D cast reads the key behind `beast_` (client/skin/cast.ts `aliases`). The
+ * Night Guard is the kept office guard's pictures (packet section 7).
  */
 export const THING_ART = {
-  moth: "hall_moth",
-  chair: "office_chair",
-  guard: "office_guard",
-  hands: "drain_hands",
-  rats: "rat_swarm",
-  eyes: "thousand_eyes",
-  monitor: "hall_monitor",
-  counting: "boss_1",
+  moth: "beast_moth",
+  chair: "beast_chair",
+  guard: "beast_guard",
+  hands: "beast_hands",
+  rats: "beast_rats",
+  eyes: "beast_eyes",
+  monitor: "beast_monitor",
+  counting: "beast_counting",
 } as const;
 export type ThingArtId = (typeof THING_ART)[keyof typeof THING_ART];
 

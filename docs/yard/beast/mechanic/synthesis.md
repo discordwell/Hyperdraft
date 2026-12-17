@@ -799,54 +799,61 @@ its own price here: its noise is on the whole room. SCP-3125's hiding is the sam
 
 ## 11. The example fight, as decided
 
-Act 1's boss room, the Counting Man and two hall moths, as the simulation's searching player plays it on dev seed
-1,000,024 under round 5's cards, with the starter and four finds (Found You!, Steel Bars, Turn It Up, The Unboxing):
-fourteen cards, 70 health. The print is `synthesis/example-boss.txt` (`python3 -B sim.py example --fight boss --seed 3
---deck "Found You!,Steel Bars,Turn It Up,The Unboxing"`). Round 4's fight on the same seed took four turns and ended
-at 45; this one takes five and ends at 32, because Turn It Up now draws and so the hands fall differently.
+Printed again from the pack as it stands (A1 r1, 2026-12-17; ask T7-example-stale): round 5's print, from `sim.py`, no
+longer played on the pack, since Turn It Up draws a card for every 4 Hype (T5 r8) and Hello, Everybody! is Loud 2 and
+frightens every loose thing 2 (T5 r9).
+
+Act 1's boss room, the Counting Man and two hall moths, as the reference player (the expert: T2's turn search, a boss's
+fight by C3 4,6,4) plays it on the pack on dev seed 1,000,024, on Regular, with the starter and four finds (Found You!,
+Steel Bars, Turn It Up, The Unboxing): fourteen cards, 70 health. The fight is the example `worked-example`
+(`yard/games/beast/examples/cards.ts`), which states the seed's three shuffles and plays every step below through the
+real `step`; `pnpm play --game beast --example worked-example` deals it. Round 5's fight on the same seed took five turns
+and ended at 32; this one takes five and ends at 33.
 
 | | Nerve | Push, class | Intents, in turn |
 |---|---|---|---|
 | The Counting Man | 68 | 23, Keter | hits 6, 8, 4 twice, 14, and 1 harder each move: he counts |
 | A hall moth | 8 | 4, Safe | hits 4, 6 |
 
-**Turn 1.** Hand: Hello, Everybody!, Surprise!, Put Up Bars, Duck, Turn It Up. Shown: the Counting Man 6, each moth 4.
+**Turn 1.** Hand: Put Up Bars ×2, Surprise!, Steel Bars, Duck (the shuffle dealt no Duck in the top five, so the first
+one moved up). Shown: the Counting Man 6, each moth 4.
 
-- Surprise! on a moth: 6 of 8, and its noise is 1 on the others. Turn It Up: Hype 3, a point of noise on everyone, and
-  **a card drawn**: a second Surprise!. Put Up Bars: bars 6.
-- The second Surprise! on the other moth: 7, and its noise takes both moths to their nerve. **Both run in**: push 8
-  against 6 bars. Duck: Block 5; there is no panic to calm.
-- **Hello, Everybody! stays in hand**: four points of panic on each moth would be 16 more health at the door.
-- End turn: **he holds the door**, 2 bars short, 4 health. One cell of two. The Counting Man hits 6 into Block 5:
-  health 65.
+- Steel Bars and Put Up Bars: bars 16, standing in an empty cage. Duck: Block 5. Surprise! on him: 6 of 68, and its noise
+  is 1 on each moth.
+- **The second Put Up Bars stays in hand.**
+- End turn: the empty cage keeps its bars. 14 into Block 5: health 61.
 
-**Turn 2.** Hand: The Unboxing, Put Up Bars ×2, Found You!, Surprise!. Shown: the Counting Man 9.
+**Turn 2.** Hand: The Unboxing, Turn It Up, Duck, Put Up Bars, Found You!. Shown: the Counting Man 9.
 
-- The Unboxing on him: 6 and 9 for Hype 3, and 1 of noise: 19 of 68. Found You!: 30. Surprise!: 36. Two Put Up Bars:
-  bars 12, standing in an empty cage.
-- End turn: nothing is in the cage. He hits 9: health 56.
+- Found You! on a moth: 9 and its Loud 2, 12 of 8. **It runs in**, four past its nerve: push 8 against 16 bars.
+- The Unboxing on the other moth: 6 for Hype 0, and its noise: 10 of 8. **It runs in too**: push 15 against 16.
+- Duck calms the cage: 7 panic off, push 8, Block 5. Turn It Up: Hype 3, which draws nothing (a card for every 4 Hype),
+  and its noise puts a point of panic back on each moth: push 10.
+- End turn: **the door shuts on both**, one cell of two, and the cell takes every bar. He hits 9 into Block 5: health 57.
 
-**Turn 3.** Hand: Steel Bars, Duck, Surprise! ×2, Put Up Bars. Shown: the Counting Man 6 twice.
+**Turn 3.** Hand: Surprise! ×3, Hello, Everybody!, Put Up Bars. Shown: the Counting Man 6 twice.
 
-- Steel Bars and Put Up Bars: bars 28. Duck: Block 5. Two Surprise!: 48 of 68.
-- End turn: he hits twice into Block 5: health 49.
+- Three Surprise!: 28 of 68. Put Up Bars: bars 6. Hello, Everybody!: 32.
+- End turn: no Duck in hand, so he hits twice into no Block: health 45.
 
-**Turn 4.** Hand: Surprise! ×2, Turn It Up, Put Up Bars ×2. Shown: the Counting Man 17.
+**Turn 4.** Hand: Put Up Bars ×2, Turn It Up, Found You!, Duck. Shown: the Counting Man 17.
 
-- Turn It Up: Hype 6, and it draws Hello, Everybody!. Two Surprise!: 61. Hello, Everybody!: 65 of 68, three short.
-- **Both Put Up Bars stay in hand**: 28 bars already cover his push of 23.
-- End turn: he hits 17 into no Block: health 32. The turn bought 17 Fright for 17 health, and left him one card from
-  the cage.
+- Found You!: 43. Duck: Block 5. Two Put Up Bars: bars 18. Turn It Up: Hype 6, **a card drawn** (Steel Bars), and 44.
+- Steel Bars: bars 28, over his push of 23 before he is in.
+- End turn: he hits 17 into Block 5: health 33.
 
-**Turn 5.** Hand: Found You!, Duck, The Unboxing, Put Up Bars ×2. Shown: the Counting Man 10.
+**Turn 5.** Hand: Surprise!, The Unboxing, Duck, Put Up Bars, Steel Bars. Shown: the Counting Man 10.
 
-- Found You!: 76 of 68. **He runs in**, eight past his nerve: push 31 against 28 bars.
-- Duck calms him: push 23. **The Unboxing stays in hand**: nothing is loose to aim it at.
-- End turn: the door shuts on him. The room is clear on turn 5 at 32 of 70: a cell of two and a cell of one.
+- The Unboxing reads Hype 6: 6 and 18, and its noise: 69 of 68. **He runs in**, one past his nerve: push 24 against 28
+  bars.
+- **Four cards stay in hand**: the bars already hold him.
+- End turn: the door shuts on him. The room is clear on turn 5 at 33 of 70: a cell of two and a cell of one, 5 prize
+  money.
 
-What each turn asked: on turn 1 whether the shout was worth 16 health at the door; on turn 2 to build in an empty
-cage; on turn 4 whether to take his biggest hit bare to be one card away; on turn 5 the calm after the overshoot, and
-which cards not to play.
+What each turn asked: on turn 1 to build bars and Block before anything is in the cage; on turn 2 how far past their
+nerve the moths could go against 16 bars, and the calm that let Turn It Up's noise land; on turns 3 and 4 how much
+Fright to buy with health while his count grows, and whether the bars stand high enough before he runs in; on turn 5
+which card runs him in, and which cards not to play.
 
 ## 12. The world around the cage
 

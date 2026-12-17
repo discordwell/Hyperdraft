@@ -275,6 +275,14 @@ export type PlayOptions = {
 };
 
 /**
+ * The step a probe's deck takes in place of a follow that changes the run's deck (a Study's upgrade, a buy or a removal
+ * at the Fence, a reward's card): the same screen's way out with the deck as it is, which ends the day as the follow
+ * did. A boss's day can end on any of them, and the follow named a card of the run's own deck: on the probe's deck it
+ * was rejected, or changed the probe's card (T5 r3: the scaffold's boss, met after an upgrade of the run's card 1).
+ */
+const DECK_FREE: Partial<Record<Action["t"], Action>> = { upgrade: { t: "finishStudy" }, buyCard: { t: "leaveFence" }, removeCard: { t: "leaveFence" }, takeCard: { t: "skipCard" } };
+
+/**
  * One board played again on shuffle `k` by `bot`, booked: the run's seed changed before the follow (a cold open's new
  * run started on another seed), so every shuffle and roll of the fight differs and nothing else, as the case bench does.
  */
@@ -290,7 +298,8 @@ export function playBoard(game: Game, b: CaseBoard, k: number, bot: Bot, o: Play
   } else {
     const board: GameState = { ...b.board, run: { ...b.board.run, seed: s } };
     const before = o.deck === undefined ? board : withDeck(board, o.deck);
-    const r = step(game, before, b.follow, { events: true });
+    const follow = o.deck === undefined ? b.follow : (DECK_FREE[b.follow.t] ?? b.follow);
+    const r = step(game, before, follow, { events: true });
     if (!r.ok) throw new Error(`fight asks: the follow into ${b.caseId} was rejected`);
     book.onStep(r.state, r.events);
     state = r.state;

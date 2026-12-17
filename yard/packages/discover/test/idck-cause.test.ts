@@ -18,9 +18,13 @@ const YARD = resolve(import.meta.dirname, "..", "..", "..");
 const root = mkdtempSync(join(tmpdir(), "yard-idck-cause-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 const BUDGET_H = 0.012;
+// The full sample must cost more than the budget, or a start's estimate is the chunks it lacks, not the budget left:
+// 60 runs an arm did while a chunk of the stub took about 4 s, and fell short once the stub's player rested and
+// studied where it had gone to the Fence for nothing and a chunk took under 1.8 s (T5 r3). At 600 a chunk may take 0.2 s.
+const RUNS = 600;
 const out = join(root, "runs", "stub", "lab", "player-cause.json");
 const cache = join(root, "cache");
-const argv = ["packages/discover/bin/cause.ts", "--game", "stub", "--bot", "t2", "--hard", "--runs", "60", "--per", "5", "--first", "10", "--workers", "2", "--budget", String(BUDGET_H), "--out", out, "--cache", cache];
+const argv = ["packages/discover/bin/cause.ts", "--game", "stub", "--bot", "t2", "--hard", "--runs", String(RUNS), "--per", "5", "--first", "10", "--workers", "2", "--budget", String(BUDGET_H), "--out", out, "--cache", cache];
 
 type Reading = { tool: string; verdict: string; reasons: string[]; sample: Record<string, { runs: number; of: number; full: boolean; settled: string }>; budget: { spent: number; before: number; ended: string; open: string[] } };
 const read = (): Reading => JSON.parse(readFileSync(out, "utf8")) as Reading;
@@ -62,7 +66,7 @@ function whole(stopAt: string): Reading {
   expect(r.tool, stopAt).toBe("player-cause");
   for (const k of ["base", "wider"]) {
     expect(r.sample[k], `${stopAt}: ${k}`).toBeDefined();
-    expect(r.sample[k]!.of).toBe(60);
+    expect(r.sample[k]!.of).toBe(RUNS);
     expect(r.sample[k]!.runs % 5).toBe(0);
   }
   if (r.verdict === "open") expect(r.reasons.join(" ")).toMatch(/not settled on the runs read, so faulted nowhere/);

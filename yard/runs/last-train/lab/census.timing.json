@@ -2,22 +2,22 @@
  "version": 1,
  "tool": "discover:census",
  "game": "last-train",
- "at": "2026-12-16T12:27:04.257Z",
- "machine": "box",
- "workers": 3,
- "wallSeconds": 5269.795,
+ "at": "2026-12-17T04:02:45.775Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 3720.74,
  "chunks": {
-  "total": 103,
-  "played": 103,
+  "total": 175,
+  "played": 175,
   "partial": 0,
   "cached": 0
  },
- "threadSeconds": 15184.842309730006,
+ "threadSeconds": 14507.604915126998,
  "perChunk": {
-  "mean": 147.42565349252433,
-  "q1": 57.10334004300017,
-  "median": 75.63693536899984,
-  "q3": 166.94949769749994,
-  "max": 793.887129396
+  "mean": 82.90059951501142,
+  "q1": 27.708443437999914,
+  "median": 35.129756792,
+  "q3": 91.57154154099999,
+  "max": 643.7669060829999
  }
 }

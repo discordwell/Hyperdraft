@@ -24,7 +24,7 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 | T8 | done, passed | 3 | following |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
-| A3 | gating | 1 | first | 108.8 h | its gate's measures: a job makes them before its checks read them |  | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
+| A3 | running | 2 | critics-revision |  |  |  | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
@@ -46,15 +46,9 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
-## Measures running
+## Measured gates
 
-- A3's gate's measures (round 1) (process 54906, since 2026-12-17T02:22:28.116Z; its log jobs/A3/r1/gate/271f78a852e1.log)
-  job:A3: 0 of 7 chunks done; FAILED: 0 of 7 chunks done when this start ended
-    sim:cause: 14 of 16 chunks done; STOPPED (lab.chunk-stuck): chunk cause 12 (cause, seeds 1000213 to 1000241) ran 2.1 h, past the hard bound of 115 min. It plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/player-cause.chunks/mxql6yat-49t6fi.json
-    discover:census: 128 of 3920 chunks done; oldest running census 126 (strongest:card:delve_prop, seeds 1000423 to 1000486) for 43.9 h; STOPPED WITHOUT A WORD: process 34178 is gone, last heard 43.5 h ago
-      a chunk is stuck past 9 min (the fence over 128 finished chunks, Q3 3 min), and stopped past 118 min
-      STUCK: chunk census 126 (strongest:card:delve_prop, seeds 1000423 to 1000486) running 43.9 h; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxobi3g6-72ixel.json
-      STUCK: chunk census 128 (strongest:card:delve_prop, seeds 1000563 to 1000626) running 43.8 h; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxobw0kl-037ufj.json
+- A3 measured round 1 in full (player-cause: 1 made, 0 stood; strength: 102 made, 0 stood; strength-tiers: 102 made, 0 stood; census: 271 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; fight-ends: 1 made, 0 stood)
 
 ## Open asks: 22 to the harness, 3 a stage must close, 11 with no stage named, 0 to the owner
 

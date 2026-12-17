@@ -6,7 +6,9 @@
 // - Every room is built from the probe's eight things (keys.ts `THING_KEYS`, content/things.ts). The eight measured
 //   fights stand under keys.ts `fightId` with the things keys.ts writes for them; the forks unit reads those eight.
 // - The other pieces take things that fit their story, two or three heads a room as Act 1 holds (synthesis 12.5).
-//   Unknown rooms are plain fights of one or two small things; their optional steps are A1's.
+//   Unknown rooms are plain fights of one or two small things. The optional step the bible names for a room
+//   (bible/story.ts `optional`) is not built: every case's `optional` is null, so no page offers one. Building them is
+//   the acts' (A4; ask A1-optional-steps), each behind a hard fight or as one of two, as LN325 asks.
 // - A piece whose story hides a thing says which: `mech.cage.hides` on the case (mechanics/types.ts `CaseData`), the
 //   enemy ids of the things that hide in it (synthesis 10: the coat rack among the coats; *A Thousand Crates*, hide and
 //   seek at scale, story 12).
@@ -18,7 +20,7 @@
 // Keys carry no word of the title (LN12; test/story.test.ts).
 
 import type { CaseDef, CaseId, EnemyId, EnemySlot, FlagDef, FlagId, Line, NonEmpty, Speaker } from "../../../packages/core/src/index.ts";
-import { caseId, flagId } from "../../../packages/core/src/index.ts";
+import { HERO, caseId, flagId } from "../../../packages/core/src/index.ts";
 import type { Scene } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
 import type { CaseData } from "../mechanics/types.ts";
@@ -102,10 +104,10 @@ export function sceneOf(key: string): Scene {
 export const pieceCaseId = (p: Pick<Piece, "key">): CaseId => caseId(`${PREFIX}${p.key}`);
 
 /**
- * The Beast as a speaker: the core's hero speaker, which the core names after the first game's hero (ask
- * T4-hero-speaker). Every line of his in the pack says it through this one constant.
+ * The Beast as a speaker: the core's hero speaker (`HERO`), which spells no game's hero (ask T4-hero-speaker; LN161).
+ * Every line of his in the pack says it through this one constant.
  */
-export const HOST: Speaker = { by: "augie" };
+export const HOST: Speaker = HERO;
 
 /** The Beast's line to his camera, as the content says it. */
 const host = (says: string): Line => ({ who: HOST, says });

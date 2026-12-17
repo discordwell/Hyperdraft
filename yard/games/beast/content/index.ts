@@ -25,6 +25,8 @@ import { ENEMIES } from "./things.ts";
 import { beastTunings } from "../variants/index.ts";
 
 export { PREFIX };
+// The rules' examples (A1; bible/rules.json): the text game plays one by `--example <id>`, test/examples.test.ts runs each.
+export { examples } from "../examples/index.ts";
 
 /**
  * The hard setting's junk (core `hardJunk`), added to the starter on Hard: a card that does nothing, the host's worst
