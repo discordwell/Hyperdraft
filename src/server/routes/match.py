@@ -659,23 +659,38 @@ async def create_match(
         session.deck_id_by_player.update(_by_seat(request, human_id, ai_id, ai2_id, human_deck_key, ai_deck_key))
 
     elif request.game_mode == "scp":
-        # SCP: asymmetric Foundation (seat 0) vs Chaos Insurgency (seat 1). Decks are
-        # (identity, builder) entries in the scp registries; the SCPModeAdapter.setup_game()
-        # reads session.deck_id_by_player and calls scp.setup_scp_game. This branch only
-        # records a faction-appropriate deck id per seat (the adapter re-validates).
-        from src.cards.scp.decks import SCP_FOUNDATION_DECKS, SCP_INSURGENCY_DECKS
+        # SCP: asymmetric, the Foundation against the Chaos Insurgency. This branch records each
+        # seat's deck id; SCPModeAdapter.setup_game() seats each faction by its recorded deck.
+        # A person sits in the faction of the deck they pick (the Foundation when they pick no
+        # SCP deck), the bot in the other. Bot against bot: seat 0 the Foundation, seat 1 the
+        # Insurgency, each with the request's deck of its faction or that faction's first.
+        from src.cards.scp.decks import SCP_DECKS, SCP_FOUNDATION_DECKS, SCP_INSURGENCY_DECKS
 
         fkeys = list(SCP_FOUNDATION_DECKS)
         ikeys = list(SCP_INSURGENCY_DECKS)
-        for idx, pid in enumerate(session.player_ids):
-            registry = SCP_FOUNDATION_DECKS if idx == 0 else SCP_INSURGENCY_DECKS
-            fallback = (fkeys if idx == 0 else ikeys)[0]
-            chosen = None
-            if pid == human_id and request.player_deck_id in registry:
-                chosen = request.player_deck_id
-            elif request.ai_deck_id in registry:
-                chosen = request.ai_deck_id
-            session.deck_id_by_player[pid] = chosen or fallback
+        if request.mode == "human_vs_bot":
+            person = request.player_deck_id if request.player_deck_id in SCP_DECKS else fkeys[0]
+            plays_foundation = person in SCP_FOUNDATION_DECKS
+            other = SCP_INSURGENCY_DECKS if plays_foundation else SCP_FOUNDATION_DECKS
+            same = SCP_FOUNDATION_DECKS if plays_foundation else SCP_INSURGENCY_DECKS
+            if request.ai_deck_id in same:
+                # Both picks are one faction's: refused, never replaced (scp.play.md break 4).
+                await session_manager.remove_session(session.id)
+                raise HTTPException(status_code=400, detail=(
+                    "Pick the bot an Insurgency deck: you play the Foundation" if plays_foundation
+                    else "Pick the bot a Foundation deck: you play the Insurgency"))
+            session.deck_id_by_player[human_id] = person
+            session.deck_id_by_player[ai_id] = request.ai_deck_id if request.ai_deck_id in other else list(other)[0]
+        else:
+            for idx, pid in enumerate(session.player_ids):
+                registry = SCP_FOUNDATION_DECKS if idx == 0 else SCP_INSURGENCY_DECKS
+                fallback = (fkeys if idx == 0 else ikeys)[0]
+                chosen = None
+                if pid == human_id and request.player_deck_id in registry:
+                    chosen = request.player_deck_id
+                elif request.ai_deck_id in registry:
+                    chosen = request.ai_deck_id
+                session.deck_id_by_player[pid] = chosen or fallback
 
     elif request.game_mode == "cats":
         # Cats: each seat plays one of the decks of CATS_DECKS (a Commander and

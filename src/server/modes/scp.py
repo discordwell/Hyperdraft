@@ -15,9 +15,10 @@ End Turn answers at once. The bot's turn then runs as a task kept on the session
 one action at a time, and every seat is sent the state after each action. When the bot's run reaches
 a person's decision, the task waits for the person's request (``waits_on_person``).
 
-Faction by seat: ``player_ids[0]`` is the Foundation (moves first), ``player_ids[1]`` the
-Insurgency. Decks and identities come from the SCP deck registry. Fog of war is enforced by the
-per-viewer serializer (``client_fields``).
+Faction by deck: the Foundation is the seat whose recorded deck is a Foundation deck (``player_ids[0]``
+when neither seat's is), the Insurgency the other, so a person plays the faction of the deck they
+picked. The Foundation moves first. Decks and identities come from the SCP deck registry. Fog of war
+is enforced by the per-viewer serializer (``client_fields``).
 """
 
 from __future__ import annotations
@@ -523,12 +524,17 @@ class SCPModeAdapter(ModeAdapter):
         pids = list(session.player_ids)
         if len(pids) < 2:
             return
-        foundation_seat, insurgency_seat = pids[0], pids[1]
+        decks = session.deck_id_by_player
+        # The Foundation is the seat whose recorded deck is a Foundation deck, else the first seat whose deck is
+        # not an Insurgency deck; the Insurgency is the other.
+        foundation_seat = next((p for p in pids if decks.get(p) in SCP_FOUNDATION_DECKS), None) or \
+            next((p for p in pids if decks.get(p) not in SCP_INSURGENCY_DECKS), pids[0])
+        insurgency_seat = next(p for p in pids if p != foundation_seat)
 
         fkeys, ikeys = list(SCP_FOUNDATION_DECKS), list(SCP_INSURGENCY_DECKS)
-        fkey = session.deck_id_by_player.get(foundation_seat)
+        fkey = decks.get(foundation_seat)
         fkey = fkey if fkey in SCP_FOUNDATION_DECKS else fkeys[0]
-        ikey = session.deck_id_by_player.get(insurgency_seat)
+        ikey = decks.get(insurgency_seat)
         ikey = ikey if ikey in SCP_INSURGENCY_DECKS else ikeys[0]
         session.deck_id_by_player[foundation_seat] = fkey
         session.deck_id_by_player[insurgency_seat] = ikey
