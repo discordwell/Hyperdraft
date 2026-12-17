@@ -71,12 +71,12 @@ import {
   SHOP_HEADING,
   TAKE_OUT,
   TAKE_TIP,
-  cagedWords,
   choiceParts,
+  DECK_HEAD,
   deckFit,
   deckGroups,
   endingLines,
-  endingPages,
+  endingPagesOf,
   fitCards,
   keptWhy,
   offerWords,
@@ -668,12 +668,6 @@ describe("his block between fights (synthesis 5, 12.3; LN171, LN181)", () => {
     expect(blockFit(3, 600).shown).toBe(3);
     expect(BLOCK_W).toBeLessThanOrEqual(196);
   });
-
-  it("says at the ending what the run locked up by the bell's count and the block's cells", () => {
-    expect(cagedWords({ inCells: 6, block: BLOCK })).toBe("Locked up: 6, in 3 cells");
-    expect(cagedWords({ inCells: 2, block: BLOCK.slice(0, 1) })).toBe("Locked up: 2, in 1 cell");
-    expect(cagedWords({ inCells: 0, block: [] })).toBeNull();
-  });
 });
 
 describe("the pages between fights", () => {
@@ -1052,7 +1046,7 @@ describe("the pages between fights", () => {
         const f = deckFit(n, h);
         const rows = Math.ceil(n / f.perRow);
         expect(f.perRow * (f.w + 6) - 6, `${n} at ${h}`).toBeLessThanOrEqual(320);
-        expect(rows * f.h + (rows - 1) * 6, `${n} at ${h}`).toBeLessThanOrEqual(Math.max(240, h - 150));
+        expect(rows * f.h + (rows - 1) * 6, `${n} at ${h}`).toBeLessThanOrEqual(Math.max(240, h - DECK_HEAD));
       }
   });
 
@@ -1084,10 +1078,11 @@ describe("the pages between fights", () => {
   // 2 cells" on one page, 32 and 33 words against the ending's 30. The frames had only ever drawn a loss with nothing
   // caged; the drawing loop failed it at round 10's end, when the frames' own run lost with cells.
   it("says a lost run's report on one page and what it locked up on the next, and keeps one page where nothing was caged", () => {
-    expect(endingPages(false)).toHaveLength(1);
-    const pages = endingPages(false, true);
+    const lost = { screen: { view: "over", result: "lost", ending: [] } } as const;
+    expect(endingPagesOf({ ...lost, block: [] })).toHaveLength(1);
+    const pages = endingPagesOf({ ...lost, block: BLOCK });
     expect(pages).toHaveLength(2);
-    expect([pages[0]!.length, pages[1]!.length]).toEqual([endingLines(false).length, 0]);
+    expect([pages[0]!.lines.length, pages[1]!.lines.length]).toEqual([endingLines(false).length, 0]);
   });
 
   it("ends on the story's own words: the Site's report and his line when lost", () => {
