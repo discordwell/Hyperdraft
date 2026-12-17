@@ -19,11 +19,11 @@
 
 import type { Amount, CardDef, EncSim, EnemyId, Game, Json, MechEvent, MechRule, Op, TextCtx, Words } from "../../../../packages/core/src/index.ts";
 import { blockWord, hitFactors, quantity, sentence, wordsOf } from "../../../../packages/core/src/index.ts";
-import type { CagePort, CageRun, CageState, DoorPayload, IdleWhy, RuleCtx, ThingClass, ThingView } from "../types.ts";
+import type { CagePort, CageRun, CageState, CageTuning, DoorPayload, IdleWhy, RuleCtx, ThingClass, ThingView } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, key } from "../types.ts";
 import { trophiesOf } from "./data.ts";
 import { cagePort } from "./port.ts";
-import { canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, pickLock, pickRunner, pushOf, short } from "./rules.ts";
+import { burstFright, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, pickLock, pickRunner, pushOf, short } from "./rules.ts";
 import { CAGE_TUNING, cageTuning, popperRule } from "./tuning.ts";
 
 // ---- numbers, fractions and lists as a person says them -----------------------------------------------------------
@@ -255,7 +255,7 @@ export function cageCardText(game: Game, card: CardDef, tier: number): string | 
   let named = false;
   for (const op of face.effect) {
     if (op.op !== "mech") {
-      // A card put back waits for the next hand, for a card's draw takes from below it (cage.put-back): said on the card,
+      // A card put back waits for the next hand, for a card's draw never takes it (cage.put-back): said on the card,
       // where the draw it skips is played (A1 r1, the verifier's finding 2).
       body.push({ ev: op.op, text: op.op === "topdeck" ? `${coreClause(tc, op)}, where ${op.n === 1 ? "it waits" : "they wait"} for your next hand` : coreClause(tc, op) });
       continue;
@@ -293,6 +293,16 @@ export function cageCardText(game: Game, card: CardDef, tier: number): string | 
 
 const t0 = CAGE_TUNING;
 
+/**
+ * How a burst rounds the share of a nerve it leaves as Fright, read from the burst itself (rules.ts `burstFright`) at a
+ * nerve of 1, where any share short of a whole one is cut: ", rounded down", ", rounded up", or nothing for a whole share.
+ */
+export function burstRounding(t: CageTuning): string {
+  const exact = t.burstBps / 10000;
+  if (Number.isInteger(exact)) return "";
+  return burstFright(1, t) < exact ? ", rounded down" : ", rounded up";
+}
+
 /** One rule an entry, as section 2 says it (13.1 `rules`), at the cage's draft numbers. */
 export const CAGE_RULES: readonly MechRule[] = [
   { id: "cage.nerve", text: "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts." },
@@ -307,14 +317,14 @@ export const CAGE_RULES: readonly MechRule[] = [
     id: "cage.first-hand",
     text: t0.firstHandBlock ? "The first hand of a fight holds a quiet Block card when your deck has one." : "The first hand of a fight is drawn as your deck was shuffled.",
   },
-  // Promise 12's put-back (core `topdeck`) and L26's stacking: a card's draw takes from below it (port.ts `drawBelowPutBack`).
-  { id: "cage.put-back", text: "A card you put back goes on top of your draw pile. A card that draws takes from below it while it can, so it waits for your next hand. Put back another, and it goes on top of the first." },
+  // Promise 12's put-back (core `topdeck`) and L26's stacking: a card's draw takes only from below it (port.ts `drawBelowPutBack`).
+  { id: "cage.put-back", text: "A card you put back goes on top of your draw pile and waits for your next hand: a card that draws takes only from below it. Put back another, and it goes on top of the first." },
   { id: "cage.loud", text: "When a card has done its act, everything not shut in takes its Loud number as Fright, in the cage or out, its own target too. A quiet card frightens nothing." },
   { id: "cage.run-in", text: "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. No card can aim at a thing in the cage." },
   { id: "cage.door", text: "As your turn ends, if the bars cover the push in the cage, the door shuts on everything in it: one cell, out of the fight. The cell takes every bar, and a new cage stands. An empty cage keeps its bars." },
   {
     id: "cage.short",
-    text: `If the bars are short, you choose. Hold the door: you lose ${t0.doorPrice} health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: every bar is gone, and everything in it gets out at ${shareOf(t0.burstBps / 100, "its nerve")}, rounded down, with no panic, Cornered.`,
+    text: `If the bars are short, you choose. Hold the door: you lose ${t0.doorPrice} health for each bar short, which Block does not stop, and the door shuts; this is not offered when it would end the run. Or let the cage burst: every bar is gone, and everything in it gets out at ${shareOf(t0.burstBps / 100, "its nerve")}${burstRounding(t0)}, with no panic, Cornered.`,
   },
   { id: "cage.cornered", text: `A Cornered thing hits ${t0.cornerBps === 5000 ? "half again" : `${t0.cornerBps / 100}% more`} as hard for each time it got out of the cage, until it is caged.` },
   { id: "cage.their-turn", text: "Nothing is in the cage during the things' turn: everything not shut in acts. A thing holding a prize loses that move." },
@@ -436,7 +446,8 @@ export const IDLE_SAID: Readonly<Record<IdleWhy, string>> = {
   noHype: "You have no Hype to read.",
   // T5 r9 (looker-rules 1, looker-screen S2, looker-first-timer F1): Turn It Up below its Hype said there was none.
   fewHype: "Too little Hype to draw a card.",
-  noCard: "There is no card left to draw.",
+  // A card put back waits on the draw pile for the next hand (cage.put-back), so a draw that finds only those says "this turn".
+  noCard: "There is no card left to draw this turn.",
   noStatus: "It is not Cornered, Spooked or Starstruck and holds no prize, so it takes no Fright for one.",
   noFright: "It has no Fright to double.",
   // T5 r8, looker-screen S5: Slam the Door that shuts nothing says the door stays open, and why.
@@ -556,6 +567,8 @@ export function payloadName(payload: DoorPayload | string, fight?: EncSim): stri
   return doorName(payload, doorForecast(s, cagePort(fight, null), ctxOf(fight)));
 }
 
+const NO_NOISE = ", and its noise would frighten nothing";
+
 /** Why a payload is refused now (`endTurn.problem`'s words), and why a card cannot be played (`canPlay`'s). */
 export const REFUSED = {
   hold: (why: "not-short" | "would-end-run" | "no-held-door"): string =>
@@ -568,7 +581,11 @@ export const REFUSED = {
   lockEmpty: (): string => "the cage is empty: there is nothing to shut in a cell of its own",
   pushEmpty: (): string => "the cage is empty: there is no push to read",
   runNone: (): string => "no loose thing is at half its nerve or more",
-  hypeNone: (): string => "you have no Hype to double",
+  // A used-up card that would do nothing now (cage.picks' edge, index.ts `spentForNothing`): its own act's reason, and
+  // its noise's where it has a Loud (a card of Loud 1 under Indoor Voice).
+  hypeNone: (loud = false): string => `you have no Hype to double${loud ? NO_NOISE : ""}`,
+  powerDown: (loud = false): string => `it already counts for the rest of the fight${loud ? NO_NOISE : ""}`,
+  nothing: (): string => "it would do nothing now",
   /**
    * A bare "End turn" typed where the control offers two ends, a burst and a hold (T5 r7, looker-screen S1: it played the
    * burst; round 4's S29): it names both.

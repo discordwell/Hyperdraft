@@ -63,14 +63,14 @@
     {
       "id": "cage.put-back",
       "by": "cage",
-      "text": "A card you put back goes on top of your draw pile. A card that draws takes from below it while it can, so it waits for your next hand. Put back another, and it goes on top of the first.",
+      "text": "A card you put back goes on top of your draw pile and waits for your next hand: a card that draws takes only from below it. Put back another, and it goes on top of the first.",
       "kind": "stacks",
       "examples": [
         "put-back",
         "put-back-twice"
       ],
       "twice": "put-back-twice",
-      "edge": "The turn's draw takes the cards put back first; a card's draw takes them only when nothing is below them. Both shuffle the discard in beneath when the pile runs out, leaving out the cards played this turn. They differ so that a card put back waits for the next hand: a card that drew it back would undo the put-back, and a second put-back would only reorder the first."
+      "edge": "The turn's draw takes the cards put back first; a card's draw never takes them, and with nothing below them it draws fewer. Both shuffle the discard in beneath when the pile runs out, leaving out the cards played this turn. They differ so that a card put back waits for the next hand: a card that drew it back would undo the put-back, and a second put-back would only reorder the first."
     },
     {
       "id": "cage.loud",
@@ -190,7 +190,7 @@
         "hundred-empty",
         "last-one-in"
       ],
-      "edge": "On an empty cage A Hundred Days is refused, while Slam the Door, Peer Pressure, Head Count, Mixed Company and Reaction Shot play and do nothing but their Loud. A card that is used up and would do nothing at all is refused, so it is not spent for nothing: Squeeze In on an empty cage, and Go Viral's better face, which is quiet, at no Hype."
+      "edge": "On an empty cage A Hundred Days is refused, while Slam the Door, Peer Pressure, Head Count, Mixed Company and Reaction Shot play and do nothing but their Loud. A card that is used up and would do nothing at all is refused, so it is not spent for nothing: Squeeze In on an empty cage; Go Viral at no Hype, and Make Some Noise! with its power already down, where the card is quiet or its noise would frighten nothing (a card of Loud 1 under Indoor Voice). A card you aim is never refused for what it would do to its thing, which you pick after."
     },
     {
       "id": "cage.win",

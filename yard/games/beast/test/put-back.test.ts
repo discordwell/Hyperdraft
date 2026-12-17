@@ -1,4 +1,4 @@
-// A card's draw takes from below the cards put back (cage.put-back; L26; A1's rules unit, 2026-12-17). Regression: the
+// A card's draw takes only from below the cards put back (cage.put-back; L26; A1's rules unit, 2026-12-17). Regression: the
 // second Read Me the Rules of a turn drew the card the first had put back, so a second put-back undid the first and the
 // next hand opened on one card put back, not two. Played through the real `step` on the pack's Hall Moths fight.
 
@@ -22,7 +22,7 @@ function example(deck: readonly DeckEntry[], script: ModuleExample["script"], la
   };
 }
 
-describe("cage.put-back: a card's draw takes from below the cards put back", () => {
+describe("cage.put-back: a card's draw takes only from below the cards put back", () => {
   it("a second Read Me the Rules draws below the first's card put back, and the next hand opens on both, the last put back first", () => {
     const deck = [card("ReadA", "read_rules"), card("ReadB", "read_rules"), card("Duck", "duck"), card("Bars1", "put_up_bars"), card("Hello", "hello"), card("S1", "surprise"), card("S2", "surprise"), card("S3", "surprise"), card("S4", "surprise"), card("Bars2", "put_up_bars"), card("Duck2", "duck"), card("Bars3", "put_up_bars")];
     const report = runExample(
@@ -43,20 +43,30 @@ describe("cage.put-back: a card's draw takes from below the cards put back", () 
     expect(report.failures).toEqual([]);
   });
 
-  it("with nothing below them, a card's draw takes the cards put back", () => {
+  // Regression (A1 r2, the verifier's finding 2): with nothing below them a card's draw took the cards put back, so Read
+  // Me the Rules' "it waits for your next hand" was false on a thin pile.
+  it("with nothing below them, a card's draw takes nothing, and the cards put back wait for the next hand", () => {
     // Six cards: five in hand and S1 below. ReadA draws S1 and finds nothing more (no discard to shuffle), and puts S2
-    // back; ReadB finds nothing below S2 (ReadA stays out of a shuffle this turn), so it draws S2.
+    // back; ReadB finds nothing below S2 (ReadA stays out of a shuffle this turn), so it draws nothing, and puts S1 back.
     const deck = [card("ReadA", "read_rules"), card("ReadB", "read_rules"), card("Duck", "duck"), card("Bars1", "put_up_bars"), card("S2", "surprise"), card("S1", "surprise")];
     const report = runExample(
       game,
-      example(deck, [
-        { act: { do: "play", card: "ReadA", target: null } },
-        { expect: [{ check: "hand", is: ["ReadB", "Duck", "Bars1", "S2", "S1"] }] },
-        { act: { do: "choose", card: "S2" } },
-        { expect: [{ check: "pile", pile: "draw", is: ["S2"] }] },
-        { act: { do: "play", card: "ReadB", target: null } },
-        { expect: [{ check: "hand", is: ["Duck", "Bars1", "S1", "S2"] }] },
-      ]),
+      example(
+        deck,
+        [
+          { act: { do: "play", card: "ReadA", target: null } },
+          { expect: [{ check: "hand", is: ["ReadB", "Duck", "Bars1", "S2", "S1"] }] },
+          { act: { do: "choose", card: "S2" } },
+          { expect: [{ check: "pile", pile: "draw", is: ["S2"] }] },
+          { act: { do: "play", card: "ReadB", target: null } },
+          { expect: [{ check: "hand", is: ["Duck", "Bars1", "S1"] }, { check: "pile", pile: "draw", is: ["S2"] }] },
+          { act: { do: "choose", card: "S1" } },
+          { expect: [{ check: "pile", pile: "draw", is: ["S1", "S2"] }] },
+          { act: { do: "endTurn", payload: "press" } },
+          { expect: [{ check: "hand", is: ["S1", "S2", "Duck", "Bars1", "ReadA"] }] },
+        ],
+        [["Duck", "Bars1", "ReadA", "ReadB"]],
+      ),
     );
     expect(report.failures).toEqual([]);
   });

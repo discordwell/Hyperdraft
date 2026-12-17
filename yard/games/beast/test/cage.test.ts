@@ -386,7 +386,10 @@ function promise12Once(game: Game): void {
     const uid = inHand(s, "read_rules", game).find((u) => !played.includes(u))!;
     played.push(uid);
     s = play(s, uid, null, game).state;
-    const choose = legalActions(game, s).filter((l) => l.action.t === "chooseCard");
+    // The card put back waits for the next hand (cage.put-back), so a Take Cover goes back and every Read Me the Rules
+    // is played this turn.
+    const reads = inHand(s, "read_rules", game);
+    const choose = legalActions(game, s).filter((l) => l.action.t === "chooseCard" && !reads.includes(l.action.card));
     if (choose.length > 0) s = act(s, choose[choose.length - 1]!.key, game).state;
     const hand = read(s, game).enc.piles.hand.map((h) => h.uid);
     expect(hand.filter((u) => played.includes(u))).toEqual([]);
