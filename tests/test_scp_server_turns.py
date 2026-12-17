@@ -433,7 +433,8 @@ def test_legal_lists_the_persons_offered_actions_and_each_request_sends_its_acti
 
 
 def test_a_person_in_seat_one_plays_after_the_bot_foundations_first_turn_and_its_run_asks_the_foundation():
-    """No route seats a person as the Insurgency yet (SCP-8); the server already plays that seat."""
+    """A person in seat 1 plays the Insurgency after the bot Foundation's first turn; its run asks the bot
+    Foundation for the rez and the person for the break."""
     async def run():
         session = await session_manager.create_session(mode="human_vs_bot", game_mode="scp")
         bot = session.add_player("Bot", is_ai=True)
@@ -459,6 +460,10 @@ def test_a_person_in_seat_one_plays_after_the_bot_foundations_first_turn_and_its
             action_type="SCP_INFILTRATE", player_id=human, scp_target=["cell", str(anomaly.state.scp_cell)]))
         assert (ok, msg) == (True, "Action accepted")
         assert door.state.scp_rezzed and fr["credits"] == 10 - F.BLAST_DOOR.scp_rez, "the Foundation's bot rezzed"
+        assert scp_mode.A.decision(game) == scp_mode.SCPDecision(human, scp.BREAK), "the person decides the break"
+        ok, msg = await session.handle_action(request(
+            action_type="SCP_ACTIVATE", player_id=human, ability_id=f"break:{door.id}"))
+        assert (ok, msg) == (True, "Action accepted")
         assert ir["credits"] == 8 and anomaly.zone == ZoneType.GRAVEYARD, "the person broke it and freed"
         assert scp_mode.A.decision(game) == scp_mode.SCPDecision(human, "main")
         session.get_client_state(human)

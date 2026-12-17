@@ -260,6 +260,56 @@ def test_the_person_picks_the_breaker_a_sentry_they_rezzed_trashes():
     asyncio.run(run())
 
 
+async def insurgency_session(seed=3):
+    """A started match with the person in seat 1, the Insurgency, against the bot Foundation, built as the
+    seats were before /create let a person pick the Insurgency (the bot is added first)."""
+    session = await session_manager.create_session(mode="human_vs_bot", game_mode="scp")
+    bot = session.add_player("Bot", is_ai=True)
+    person = session.add_player("Person")
+    random.seed(seed)
+    await session.mode_adapter.setup_game(session)
+    session.is_started = True
+    assert scp.faction_of(session.game.state, person) == scp.INSURGENCY
+    return session, person, bot
+
+
+@pytest.mark.parametrize("answer", ["break", "decline"])
+def test_a_person_insurgency_is_asked_to_break_a_rezzed_layer_and_letting_it_fire_ends_the_run(answer):
+    """Regression (SCP-8 step 2): at a rezzed layer the person's own run could break, the server broke it for
+    them; the person is now asked, and "Let it fire" lets the barrier end the run."""
+    async def run():
+        session, person, bot = await insurgency_session()
+        game = session.game
+        rec(session, bot).update(ap=50, credits=50)
+        anomaly = install(session, bot, F.SENTIENT_LOCKBOX, ("new",))
+        door = install(session, bot, F.BLAST_DOOR, ("cell", anomaly.state.scp_cell))
+        door.state.scp_rezzed, door.state.scp_facedown = True, False  # rezzed earlier, as the engine rezzes
+        rec(session, person).update(ap=50, credits=50)
+        from src.cards.scp import insurgency as I
+        install(session, person, I.INFILTRATOR)
+        rec(session, person)["credits"] = 10
+        run_it = offer(session, person, f"infiltrate:cell/{anomaly.state.scp_cell}")
+        assert await send(session, person, run_it) == (True, "Action accepted")
+        state = session.get_client_state(person).scp
+        assert A.decision(game) == A.SCPDecision(person, scp.BREAK), "the person decides the break"
+        assert state["run"]["layer"] == door.id and state["run"]["pending"] == scp.BREAK
+        assert [(e["id"], e["label"]) for e in state["legal"]] == [
+            (f"break:{door.id}", "Break Blast Door: 2 Cells"), (f"decline:{door.id}", "Let Blast Door fire")]
+        assert anomaly.zone == ZoneType.BATTLEFIELD and rec(session, person)["credits"] == 10, "nothing answered yet"
+        assert session.get_client_state(bot).scp["legal"] == [], "the bot is offered nothing"
+        assert await send(session, person, offer(session, person, f"{answer}:{door.id}")) == (True, "Action accepted")
+        if answer == "break":
+            assert anomaly.zone == ZoneType.GRAVEYARD and rec(session, person)["credits"] == 8
+        else:
+            assert anomaly.zone == ZoneType.BATTLEFIELD and rec(session, person)["credits"] == 10
+            session.get_client_state(person)
+            assert session._game_log[-1].text == "Blast Door ended the run"
+        assert A.decision(game) == A.SCPDecision(person, A.MAIN) and session.get_client_state(person).scp["run"] is None
+        await session_manager.remove_session(session.id)
+
+    asyncio.run(run())
+
+
 def test_a_layer_goes_where_the_person_plays_it_and_a_layer_with_no_place_is_refused():
     async def run():
         session, human, _bot = await new_session()

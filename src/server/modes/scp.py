@@ -7,9 +7,8 @@ seat that decides and the kind of decision, ``legal_actions`` lists what that se
 
 Who answers a decision. A bot's seat answers each of its own through its bot (``seat_bots``). A person
 answers each of theirs by request, from the offers in their ``scp.legal``: their main actions, the rez
-of a layer a run meets, the breaker a firing sentry trashes, and each end-of-turn discard. The one
-exception is a person's break during their own run, which a stand-in bot answers with "break" until
-SCP-8 asks it (``_answer_until_a_person_decides``).
+of a layer a run meets, the break of a rezzed layer their own run meets, the breaker a firing sentry
+trashes, and each end-of-turn discard.
 
 End Turn answers at once. The bot's turn then runs as a task kept on the session (``bot_turn``),
 one action at a time, and every seat is sent the state after each action. When the bot's run reaches
@@ -75,8 +74,8 @@ def bot_turn(session: "GameSession") -> Optional[asyncio.Task]:
 
 
 def _person_decides(session: "GameSession", d: Optional[SCPDecision]) -> bool:
-    """True when ``d`` waits for a person's request: any decision of a person's seat but a break."""
-    return d is not None and d.seat in session.human_players and d.kind != scp.BREAK
+    """True when ``d`` waits for a person's request: any decision of a person's seat."""
+    return d is not None and d.seat in session.human_players
 
 
 def waits_on_person(session: "GameSession") -> bool:
@@ -168,10 +167,9 @@ def to_request(action: SCPAction) -> dict:
 
 def _legal(game, viewer_id: Optional[str]) -> list[dict]:
     """What the viewer may do, when it decides: each offered action with its label, its reason when
-    it is disabled, and the request that sends it. Empty for anyone else, for a spectator, and at a
-    break, which the server answers itself (a person's with the stand-in's "break" until SCP-8)."""
+    it is disabled, and the request that sends it. Empty for anyone else and for a spectator."""
     d = A.decision(game)
-    if viewer_id is None or d is None or d.seat != viewer_id or d.kind == scp.BREAK:
+    if viewer_id is None or d is None or d.seat != viewer_id:
         return []
     return [{"id": a.id, "kind": a.kind, "label": a.label, "disabled_reason": a.disabled_reason,
              "request": to_request(a)} for a in A.legal_actions(game, viewer_id)]
@@ -192,8 +190,7 @@ def _run_view(state) -> Optional[dict]:
 
 # ─── Decisions the server answers ──────────────────────────────────────────
 def _answer(session: "GameSession", d: SCPDecision) -> SCPAction:
-    """What the server answers at ``d``, a decision that is not a ``main`` one and that no person
-    answers: the bot's own choice for a bot's seat, the stand-in's "break" for a person's."""
+    """What a bot's seat answers at ``d``, a decision that is not a ``main`` one: the bot's own choice."""
     game = session.game
     state = game.state
     bot = seat_bots(session)[d.seat]
@@ -205,8 +202,7 @@ def _answer(session: "GameSession", d: SCPDecision) -> SCPAction:
         rez = bot.rez_policy(game, runner)(scp.ensure_scp_state(state, d.seat), state.objects[layer_id])
         return SCPAction(d.seat, "rez" if rez else "decline", layer_id)
     if d.kind == scp.BREAK:
-        # A person's run breaks whenever it can, as the engine always has, until SCP-8 asks.
-        breaks = d.seat in session.human_players or _bot_breaks(game, bot, runner, state.objects[layer_id])
+        breaks = _bot_breaks(game, bot, runner, state.objects[layer_id])
         return SCPAction(d.seat, "break" if breaks else "decline", layer_id)
     return SCPAction(d.seat, "neutralize", bot.neutralize(game, runner))
 
@@ -224,8 +220,8 @@ def _bot_breaks(game, bot: "SCPAIAdapter", runner: str, layer) -> bool:
 
 
 def _answer_until_a_person_decides(session: "GameSession") -> None:
-    """Answer each pending decision that is not a ``main`` one, until a person decides: every bot's,
-    and a person's break. It stops at a ``main`` decision and at any other decision of a person's."""
+    """Answer each bot's pending decision that is not a ``main`` one, until a person decides. It stops at
+    a ``main`` decision and at any decision of a person's."""
     game = session.game
     while (d := A.decision(game)) is not None and d.kind != A.MAIN and not _person_decides(session, d):
         ok, reason, _events = A.apply(game, _answer(session, d))

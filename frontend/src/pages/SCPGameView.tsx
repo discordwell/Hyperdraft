@@ -28,14 +28,23 @@ import {
 import { SCP_ICONS, SCP_LOG_ICONS, causeOf } from '../components/game/SCPTerms';
 import { DRAFT } from '../routes';
 
+/** The layer a run is at, on the Foundation's board: the viewer's own at a rez, the opponent's at a break. */
+function runLayer(state: SCPState, seat: SCPState['me']) {
+  const layers = seat ? [...seat.cells.flatMap((c) => c.layers), ...Object.values(seat.centrals).flat()] : [];
+  const layer = layers.find((l) => l.id === state.run?.layer);
+  return layer && !layer.hidden ? layer : null;
+}
+
 /** The prompt for a decision of the viewer's that is not its main one (at most 8 words), or null. */
 function promptOf(state: SCPState): string | null {
   const kinds = new Set(state.legal.map((o) => o.kind));
   if (kinds.has('rez')) {
-    const { me } = state;
-    const layers = me ? [...me.cells.flatMap((c) => c.layers), ...Object.values(me.centrals).flat()] : [];
-    const layer = layers.find((l) => l.id === state.run?.layer);
-    return layer && !layer.hidden ? `Rez ${layer.name}?` : 'Rez this layer?';
+    const layer = runLayer(state, state.me);
+    return layer ? `Rez ${layer.name}?` : 'Rez this layer?';
+  }
+  if (kinds.has('break')) {
+    const layer = runLayer(state, state.opponent);
+    return layer ? `Break ${layer.name}?` : 'Break this layer?';
   }
   if (kinds.has('neutralize')) return 'Choose a breaker to trash';
   if (kinds.has('discard')) return `Discard down to ${state.me?.hand_limit ?? ''}`;
@@ -158,7 +167,7 @@ export function SCPGameView() {
   );
   const controls: SCPControls = { offer: (id) => offers.get(id), send, busy, places };
   const prompt = promptOf(state);
-  const promptOffers = state.legal.filter((o) => ['rez', 'decline', 'neutralize'].includes(o.kind));
+  const promptOffers = state.legal.filter((o) => ['rez', 'break', 'decline', 'neutralize'].includes(o.kind));
   const opponentId = opp?.faction === 'foundation' ? state.foundationId : state.insurgencyId;
   const opponentName = (opponentId && storeGameState?.players?.[opponentId]?.name) || 'Bot';
   const outcome: Outcome = state.winner == null ? 'none' : state.winner === storePlayerId ? 'win' : 'loss';
@@ -215,7 +224,7 @@ export function SCPGameView() {
         <div className="flex flex-wrap justify-center gap-2">
           {promptOffers.map((o) => (
             <OfferButton key={o.id} offer={o} controls={controls} primary
-              className={o.kind === 'rez' ? 'bg-amber-700 text-amber-50 hover:bg-amber-600' : 'bg-slate-700 text-slate-100 hover:bg-slate-600'}>
+              className={o.kind === 'rez' || o.kind === 'break' ? 'bg-amber-700 text-amber-50 hover:bg-amber-600' : 'bg-slate-700 text-slate-100 hover:bg-slate-600'}>
               {o.label}
             </OfferButton>
           ))}
