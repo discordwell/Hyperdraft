@@ -11,9 +11,13 @@ Yu-Gi-Oh! Generic Starter Set
 Two 40-card decks: WARRIOR_DECK and SPELLCASTER_DECK
 """
 
+from dataclasses import dataclass
+from functools import partial
+from typing import Callable, Optional
+
 from src.engine.game import make_ygo_monster, make_ygo_spell, make_ygo_trap
 from src.engine.types import (
-    Event, EventType, ZoneType, CardType,
+    Event, EventType, ZoneType, CardType, GameObject, GameState,
     Interceptor, InterceptorPriority, InterceptorAction,
     InterceptorResult, new_id,
 )
@@ -27,13 +31,95 @@ from src.engine.yugioh_turn import YgoTarget
 
 
 # =============================================================================
+# How an activation takes its picks when a list of YgoTargets cannot say it
+# =============================================================================
+
+@dataclass(frozen=True)
+class YgoActivation:
+    """How a card's activation takes its picks when a list of YgoTargets cannot say it: a cost
+    paid with a card its controller chooses (Armed Dragon, Tribe-Infecting Virus), or a choice
+    of modes (Enemy Controller). Set as ``card_def.ygo_activation``; read by name by the engine
+    (yugioh_turn.py, yugioh_legal_actions.py) and the server (modes/ygo.py). A card that has one
+    declares no YgoTarget in ``target_requirements``.
+
+    The picks travel in the activation's ``targets``, cost picks first, then the effect's own
+    targets. Both functions are pure and module-level, so a fork or a pickle keeps them."""
+    options: Callable[[GameState, str, GameObject], list[list[str]]]
+    # Every `targets` list the activation takes now, for the player choosing and the card, in a
+    # stable order (by card name, then zone and slot; never by id); [] when none is legal now.
+    refusal: Callable[[GameState, str, GameObject, list[str]], Optional[str]]
+    # Why this activation with these `targets` cannot be made now, in at most 10 words a person
+    # reads ("Armed Dragon LV5 needs a monster in your hand."); None when it can. An empty
+    # `targets` is taken when `options` is not empty: the card then pays with `options(...)[0]`
+    # (the legacy bot sends no picks; a person's client always sends one).
+
+
+def activation_picks(state, player_id: str, card, targets) -> Optional[list[str]]:
+    """The picks ``card``'s activation by ``player_id`` resolves with: ``targets``, or the first of
+    its ``options`` when none were sent; ``None`` when its own ``refusal`` refuses them, and the
+    card then does nothing. The engine does not call ``refusal`` before this resolves (YGO-7's)."""
+    activation = card.card_def.ygo_activation
+    picks = list(targets or [])
+    if not picks:
+        options = activation.options(state, player_id, card)
+        picks = list(options[0]) if options else []
+    if activation.refusal(state, player_id, card, picks) is not None:
+        return None
+    return picks
+
+
+def hand_options(state, player_id: str, card, card_type=None) -> list[list[str]]:
+    """One pick per card in ``player_id``'s hand (only those of ``card_type`` when given), by name
+    and then by slot; never ``card`` itself."""
+    hand = state.zones.get(f"hand_{player_id}")
+    found = []
+    for slot, cid in enumerate(hand.objects if hand else []):
+        obj = state.objects.get(cid)
+        if obj is None or cid == card.id:
+            continue
+        if card_type is not None and card_type not in obj.characteristics.types:
+            continue
+        found.append((obj.name, slot, cid))
+    return [[cid] for _name, _slot, cid in sorted(found)]
+
+
+def discard_for_cost(state, player_id: str, card_id: str) -> Event:
+    """``player_id`` sends ``card_id`` from their hand to the Graveyard to pay a cost."""
+    return Event(type=EventType.YGO_SEND_TO_GY,
+                 payload={'card_id': card_id, 'from_zone': f"hand_{player_id}", 'reason': 'cost',
+                          'player': player_id})
+
+
+def picked_ignition_effect(obj, effect) -> Interceptor:
+    """A monster's Ignition effect whose activation carries picks (``card_def.ygo_activation``).
+
+    It hears what ``make_ygo_ignition_effect`` hears, the monster's
+    ``YGO_ACTIVATE_MONSTER_EFFECT``, and calls ``effect(obj, state, player_id, picks)`` with the
+    activation's picks (``activation_picks``); a refused list does nothing."""
+    def _filter(event, state):
+        return (event.type == EventType.YGO_ACTIVATE_MONSTER_EFFECT
+                and event.payload.get('monster_id') == obj.id)
+
+    def _handler(event, state):
+        player_id = event.payload.get('player') or obj.controller
+        picks = activation_picks(state, player_id, obj, event.payload.get('targets'))
+        events = effect(obj, state, player_id, picks) if picks is not None else []
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
+
+    return Interceptor(
+        id=new_id(), source=obj.id, controller=obj.controller,
+        priority=InterceptorPriority.REACT, filter=_filter, handler=_handler,
+        duration='until_leaves',
+    )
+
+
+# =============================================================================
 # What the targeted cards may target (YgoTarget.legal: state, the player choosing, a candidate)
 # =============================================================================
 
 def has_monster_room(state, player_id: str) -> bool:
     """``player_id``'s Monster Zone has a free slot."""
-    zone = state.zones.get(f"monster_zone_{player_id}")
-    return bool(zone) and any(i >= len(zone.objects) or zone.objects[i] is None for i in range(5))
+    return free_monster_slot(state, player_id) is not None
 
 
 def graveyard_monster_with_room(state, player_id: str, obj) -> bool:
@@ -75,6 +161,161 @@ def opponents_attack_position_monster(state, player_id: str, obj) -> bool:
     """A face-up Attack Position monster ``player_id``'s opponent controls."""
     return (obj.zone == ZoneType.MONSTER_ZONE and obj.controller != player_id
             and getattr(obj.state, 'ygo_position', None) == 'face_up_atk')
+
+
+def own_graveyard_monster_with_room(state, player_id: str, obj) -> bool:
+    """A monster in ``player_id``'s Graveyard, while they have a free Monster Zone slot."""
+    graveyard = state.zones.get(f"graveyard_{player_id}")
+    return (bool(graveyard) and obj.id in graveyard.objects
+            and CardType.YGO_MONSTER in obj.characteristics.types and has_monster_room(state, player_id))
+
+
+def face_up_dark_monster_on_field(state, player_id: str, obj) -> bool:
+    """A face-up DARK monster on either side of the field."""
+    return (obj.zone == ZoneType.MONSTER_ZONE and not obj.state.face_down
+            and getattr(obj.card_def, 'attribute', None) == "DARK")
+
+
+# =============================================================================
+# Control, an Equip's or a Trap's link to its monster, and the End Phase returns
+# =============================================================================
+#
+# A card's own state says what it is linked to (an Equip's ``equipped_to``, Call of the Haunted's
+# ``haunted``); a watch built in its setup acts on the first event after either side leaves the
+# field. A return at the End Phase is a one-use interceptor registered when the card resolves,
+# whose filter and handler are module functions bound to ids by ``functools.partial``: nothing
+# in it reaches a live game, so a fork or a pickle carries it to the copy.
+
+def free_monster_slot(state, player_id: str) -> Optional[int]:
+    """The first free slot of ``player_id``'s Monster Zone, or ``None``."""
+    zone = state.zones.get(f"monster_zone_{player_id}")
+    if not zone:
+        return None
+    return next((i for i in range(5) if i >= len(zone.objects) or zone.objects[i] is None), None)
+
+
+def zone_key_of(state, card_id: str) -> Optional[str]:
+    """The key of the zone that holds ``card_id``."""
+    return next((key for key, zone in state.zones.items() if card_id in zone.objects), None)
+
+
+def leave_zone(state, card_id: str) -> None:
+    """Take ``card_id`` out of its zone; a Monster or Spell & Trap Zone keeps its slots."""
+    key = zone_key_of(state, card_id)
+    if key is None:
+        return
+    objects = state.zones[key].objects
+    if 'monster_zone_' in key or 'spell_trap_zone_' in key:
+        objects[objects.index(card_id)] = None
+    else:
+        objects.remove(card_id)
+
+
+def put_in_monster_zone(state, card_id: str, player_id: str) -> bool:
+    """Move ``card_id`` to a free slot of ``player_id``'s Monster Zone, under their control, in
+    the position it holds; ``False``, and nothing moved, when no slot is free."""
+    slot = free_monster_slot(state, player_id)
+    if slot is None:
+        return False
+    leave_zone(state, card_id)
+    zone = state.zones[f"monster_zone_{player_id}"]
+    while len(zone.objects) <= slot:
+        zone.objects.append(None)
+    zone.objects[slot] = card_id
+    obj = state.objects[card_id]
+    obj.zone = ZoneType.MONSTER_ZONE
+    obj.controller = player_id
+    return True
+
+
+def controls_on_field(state, player_id: str, card_id: str) -> bool:
+    """``card_id`` is a monster in ``player_id``'s Monster Zone under their control."""
+    obj = state.objects.get(card_id)
+    zone = state.zones.get(f"monster_zone_{player_id}")
+    return bool(obj and zone and card_id in zone.objects and obj.zone == ZoneType.MONSTER_ZONE
+                and obj.controller == player_id)
+
+
+def give_back(state, monster_id: str, taker: str, to_player: str) -> list[Event]:
+    """Control ``taker`` took of ``monster_id`` ends: it goes to a free slot of ``to_player``'s
+    Monster Zone in the position it holds, or, with none free, to its owner's Graveyard. Nothing
+    happens when ``taker`` no longer controls it on the field."""
+    if not controls_on_field(state, taker, monster_id):
+        return []
+    if put_in_monster_zone(state, monster_id, to_player):
+        return []
+    return [Event(type=EventType.YGO_SEND_TO_GY,
+                  payload={'card_id': monster_id, 'player': taker, 'reason': 'no_room',
+                           'from_zone': f"monster_zone_{taker}"})]
+
+
+def is_end_phase(event, state) -> bool:
+    """``event`` begins an End Phase (``YugiohTurnManager._enter_phase``)."""
+    return event.type == EventType.PHASE_CHANGE and event.payload.get('phase') == 'end'
+
+
+def at_next_end_phase(state, source_id: str, controller: str, handler) -> None:
+    """Run ``handler(event, state) -> list[Event]`` once, when the next End Phase begins.
+    ``handler`` is a module function bound to ids by ``functools.partial``."""
+    interceptor = Interceptor(
+        id=new_id(), source=source_id, controller=controller,
+        priority=InterceptorPriority.REACT, filter=is_end_phase,
+        handler=partial(_react, handler), duration='forever', uses_remaining=1,
+    )
+    interceptor.timestamp = state.next_timestamp()
+    state.interceptors[interceptor.id] = interceptor
+
+
+def _react(handler, event, state) -> InterceptorResult:
+    return InterceptorResult(action=InterceptorAction.REACT, new_events=handler(event, state) or [])
+
+
+def _give_back_at_end_phase(monster_id: str, taker: str, to_player: str, event, state) -> list[Event]:
+    return give_back(state, monster_id, taker, to_player)
+
+
+def take_control_until_end_phase(state, source_id: str, monster_id: str, taker: str) -> bool:
+    """``taker`` takes control of ``monster_id`` (into a free slot of their Monster Zone, in its
+    position) until the End Phase, when it goes back to the player who controlled it
+    (``give_back``). ``False``, and nothing moved, when ``taker`` has no free slot."""
+    before = state.objects[monster_id].controller
+    if not put_in_monster_zone(state, monster_id, taker):
+        return False
+    at_next_end_phase(state, source_id, taker, partial(_give_back_at_end_phase, monster_id, taker, before))
+    return True
+
+
+def equip_link(obj, on_equip_leaves=None) -> Interceptor:
+    """An Equip Spell's link to its monster (``obj.state.equipped_to``, which the turn manager sets
+    on activation). When the monster leaves the field, the Equip goes to its owner's Graveyard;
+    when the Equip leaves the field, the link ends and ``on_equip_leaves(obj, state,
+    monster_id) -> list[Event]`` runs. Either way the link is cut at once, so each acts once."""
+    def _filter(event, state):
+        monster_id = getattr(obj.state, 'equipped_to', None)
+        if not monster_id:
+            return False
+        if obj.zone != ZoneType.SPELL_TRAP_ZONE:
+            return True
+        monster = state.objects.get(monster_id)
+        return monster is None or monster.zone != ZoneType.MONSTER_ZONE
+
+    def _handler(event, state):
+        monster_id = obj.state.equipped_to
+        obj.state.equipped_to = None
+        if obj.zone != ZoneType.SPELL_TRAP_ZONE:
+            events = on_equip_leaves(obj, state, monster_id) if on_equip_leaves else []
+        else:
+            events = [Event(type=EventType.YGO_SEND_TO_GY,
+                            payload={'card_id': obj.id, 'player': obj.controller, 'reason': 'unequipped',
+                                     'from_zone': zone_key_of(state, obj.id) or ''},
+                            source=obj.id, controller=obj.controller)]
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
+
+    return Interceptor(
+        id=new_id(), source=obj.id, controller=obj.controller,
+        priority=InterceptorPriority.REACT, filter=_filter, handler=_handler,
+        duration='forever',
+    )
 
 
 # =============================================================================
@@ -411,11 +652,38 @@ SWORDS_OF_REVEALING_LIGHT = make_ygo_spell(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/72302403.jpg",
 )
 
+def _sword_of_dark_destruction_setup(obj, state):
+    """+400 ATK and -200 DEF to the monster it equips, while both are on the field."""
+    def _filter(event, state):
+        target_id = getattr(obj.state, 'equipped_to', None)
+        if (not target_id or event.payload.get('object_id') != target_id
+                or event.type not in (EventType.QUERY_POWER, EventType.QUERY_TOUGHNESS)):
+            return False
+        target = state.objects.get(target_id)
+        return (obj.zone == ZoneType.SPELL_TRAP_ZONE and not obj.state.face_down
+                and target is not None and target.zone == ZoneType.MONSTER_ZONE)
+
+    def _handler(event, state):
+        change = 400 if event.type == EventType.QUERY_POWER else -200
+        event.payload['value'] = event.payload.get('value', 0) + change
+        return InterceptorResult(action=InterceptorAction.TRANSFORM, transformed_event=event)
+
+    return [
+        Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                    priority=InterceptorPriority.QUERY, filter=_filter, handler=_handler,
+                    duration='forever'),
+        equip_link(obj),
+    ]
+
+
 SWORD_OF_DARK_DESTRUCTION = make_ygo_spell(
     "Sword of Dark Destruction", ygo_spell_type="Equip",
-    text="DARK monster gains +400 ATK and -200 DEF.",
+    text="Equip to a DARK monster: it gains 400 ATK and loses 200 DEF.",
+    setup_interceptors=_sword_of_dark_destruction_setup,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/37120512.jpg",
 )
+SWORD_OF_DARK_DESTRUCTION.target_requirements = [
+    YgoTarget("a face-up DARK monster on the field", face_up_dark_monster_on_field)]
 
 MOUNTAIN_FIELD = make_ygo_spell(
     "Mountain", ygo_spell_type="Field",
@@ -437,7 +705,7 @@ MONSTER_REBORN = make_ygo_spell(
     image_url="https://images.ygoprodeck.com/images/cards_cropped/83764719.jpg",
 )
 MONSTER_REBORN.target_requirements = [
-    YgoTarget("a monster in either Graveyard, with room on your field", graveyard_monster_with_room)]
+    YgoTarget("a monster in either Graveyard, with room", graveyard_monster_with_room)]
 
 # Ritual Spell
 def _ritual_resolve(event, state):
@@ -499,11 +767,55 @@ SAKURETSU_ARMOR = make_ygo_trap(
 SAKURETSU_ARMOR.target_requirements = [
     YgoTarget("a face-up Attack Position monster your opponent controls", opponents_attack_position_monster)]
 
+def _call_of_the_haunted_resolve(event, state):
+    """Special Summon the target from its controller's Graveyard in Attack Position; this card
+    remembers it (``haunted``) while both stay on the field."""
+    target_id = (event.payload.get('targets') or [None])[0]
+    player_id = event.payload.get('player')
+    call = state.objects.get(event.payload.get('card_id'))
+    target = state.objects.get(target_id) if target_id else None
+    if not (call and target and player_id) or not own_graveyard_monster_with_room(state, player_id, target):
+        return []
+    call.state.haunted = target_id
+    return revive_from_graveyard(state, player_id, target_id)
+
+
+def _call_of_the_haunted_setup(obj, state):
+    """When Call of the Haunted leaves the field, the monster it revived is destroyed; when that
+    monster leaves the field first, the link ends."""
+    def _filter(event, state):
+        haunted = getattr(obj.state, 'haunted', None)
+        if not haunted:
+            return False
+        monster = state.objects.get(haunted)
+        return (obj.zone != ZoneType.SPELL_TRAP_ZONE
+                or monster is None or monster.zone != ZoneType.MONSTER_ZONE)
+
+    def _handler(event, state):
+        haunted = obj.state.haunted
+        obj.state.haunted = None
+        monster = state.objects.get(haunted)
+        events = []
+        if obj.zone != ZoneType.SPELL_TRAP_ZONE and monster is not None and monster.zone == ZoneType.MONSTER_ZONE:
+            events.append(Event(type=EventType.YGO_DESTROY,
+                                payload={'target_ids': [haunted], 'source_id': obj.id, 'reason': 'effect'},
+                                source=obj.id, controller=obj.controller))
+        return InterceptorResult(action=InterceptorAction.REACT, new_events=events)
+
+    return [Interceptor(id=new_id(), source=obj.id, controller=obj.controller,
+                        priority=InterceptorPriority.REACT, filter=_filter, handler=_handler,
+                        duration='forever')]
+
+
 CALL_OF_THE_HAUNTED = make_ygo_trap(
     "Call of the Haunted", ygo_trap_type="Continuous",
     text="Special Summon 1 monster from your GY. If this card leaves, destroy that monster.",
+    resolve=_call_of_the_haunted_resolve,
+    setup_interceptors=_call_of_the_haunted_setup,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/97077563.jpg",
 )
+CALL_OF_THE_HAUNTED.target_requirements = [
+    YgoTarget("a monster in your Graveyard, with room", own_graveyard_monster_with_room)]
 
 def _solemn_judgment_resolve(event, state):
     """Negate a summon or spell/trap activation (pay half LP)."""
