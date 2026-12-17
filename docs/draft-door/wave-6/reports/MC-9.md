@@ -143,7 +143,7 @@ A refused offer's words come from the engine call `apply` makes for it, run on t
 
 ### `apply`
 
-`end`: `end_turn()`, then `begin_turn()` for the next seat unless the game is over; it returns at that seat's `main`. It writes no End Turn event: that event records a person's request, and `_run_human_turn` still writes it (with it, a registry game of two legacy bots would not be the game `run_turn` plays). Any other action: its engine call, then `game.check_state_based_actions()` and `mc.handle_avatar_deaths`, the deaths' events added to the result. A `declare` waits at the defender's `block`; a `block` resolves the combat and returns to the active seat's `main`. `MAX_MOVES_PER_TURN` stays in `_run_human_turn`.
+`end`: `end_turn()`, then `begin_turn()` for the next seat unless the game is over; it returns at that seat's `main`. It writes no End Turn event: that event records a person's request, and `_run_human_turn` still writes it (with it, a registry game of two legacy bots would not be the game `run_turn` plays). Any other action: its engine call, then `game.check_state_based_actions()` and `mc.handle_avatar_deaths`, with the deaths' events added to the result. A `declare` is the exception (round 2): it waits at the defender's `block` with its deaths unchecked. The `block` resolves the combat, `resolve_combat` checks the deaths once, after every attack, the attack triggers included, and play returns to the active seat's `main`. `MAX_MOVES_PER_TURN` stays in `_run_human_turn`.
 
 ### `begin_turn` and `end_turn` (`minecraft_turn.py`)
 
@@ -163,7 +163,7 @@ A refused offer's words come from the engine call `apply` makes for it, run on t
 
 ### A person's move (`execute_action`)
 
-`execute_action(player_id, action)` is `rules.apply(game, rules.from_request(player_id, action))`, returning `(ok, reason, events)`. A person's declaration waits for the block (`auto_block=False`); `_run_human_turn` runs `_run_pending_block_prompt` after each move. Its bot branch answers with the bot's `choose_blockers` and `resolve_combat`, as `auto_block=True` did, and now stores the combat's result as the person's answer, so a person's attack on the bot is still answered `(True, "Combat resolved")` (test `test_a_persons_attack_on_a_bot_is_blocked_by_the_bot_and_answered_with_the_combat`, which passes at the cut and the head). One order differs from the cut, for a person's declaration only: the state-based check and avatar deaths now run between the declaration's attack triggers and the blocks, where `auto_block=True` ran them after the combat. The bot's declaration against a person already ran them there (`take_turn`), so both seats now meet one order. It matters only when an attack trigger kills (an avatar burned to 0 by `damage_opponent`, a mob shrunk to 0 by Wither rot); no recording or test meets it.
+`execute_action(player_id, action)` is `rules.apply(game, rules.from_request(player_id, action))`, returning `(ok, reason, events)`. A person's declaration waits for the block (`auto_block=False`); `_run_human_turn` runs `_run_pending_block_prompt` after each move. Its bot branch answers with the bot's `choose_blockers` and `resolve_combat`, as `auto_block=True` did, and now stores the combat's result as the person's answer, so a person's attack on the bot is still answered `(True, "Combat resolved")` (test `test_a_persons_attack_on_a_bot_is_blocked_by_the_bot_and_answered_with_the_combat`, which passes at the cut and the head). The events and their order are the cut's: the declaration's attack triggers, the combat, then the state-based check and avatar deaths, which `resolve_combat` makes once after every attack, so an avatar an attack trigger takes to 0 does not respawn at a Bed the same attack destroys. `_run_human_turn`'s own check after each move is gone: `apply` makes it after every taken move but a declaration, and `resolve_combat` after a declaration's combat (round 2; the build as first returned ran it between the triggers and the combat).
 
 ## The model's tests
 
@@ -269,6 +269,7 @@ Minecraft recorded at the head to `minecraft.head.json` (step 7) and again at th
 
 - Added: `tests/ai/minecraft/test_replay.py` (3), `tests/ai/minecraft/test_registry.py` (7), `tests/ai/minecraft/test_fork.py` (8), `tests/test_minecraft_legal_actions.py` (49), `tests/test_minecraft_legal_server.py` (5); vitests `MCGameBoard targets > leaves no card lit when a card is played after a targeted one`, `MCGameBoard biome buttons > disables Explore on a level-3 biome, with the reason on hover`, `useMinecraftGame > cannot play a card the list offers disabled`.
 - Changed on purpose: MC-5's five target vitests (same names) read `legal` offers, and `cannot play a card with no legal target` now expects the engine's words, "No legal target for Putrefy"; the grid-placement and Worker-list vitests carry the offers the board now reads; `useMinecraftGame > reads mode_state, with empty maps for the keys a state lacks` expects `legal: []` and no `targets`; `lets the active player act while the game is live` gives its state an enabled play and declare offer.
+- Added in round 2: `tests/test_minecraft_legal_server.py::test_a_persons_attack_that_kills_the_avatar_and_its_last_bed_gives_no_respawn[bot defends]` and `[person defends]`, `tests/test_minecraft_legal_actions.py::test_a_declarations_avatar_deaths_are_checked_after_the_combat_its_block_resolves`. Changed back in round 2: `cannot play a card with no legal target` gives the board `canPlayCard: () => true` again, as at the cut.
 - Deleted: `tests/test_minecraft_targets.py::test_the_client_is_told_each_hand_cards_targets` (its replacement is `tests/test_minecraft_legal_server.py::test_the_person_is_told_each_hand_cards_targets_through_legal`).
 
 ## Ids whose outcome changed
@@ -304,6 +305,88 @@ Checked against a live match at the head (`check_prompt.txt`): an offer's keys a
 ## Breaks for other units
 
 - A Haste Worker (Alex's Scout) is offered a mine the turn it is played, since MC-6's engine allows it: checked at the cut and the head (`test_a_haste_worker_is_offered_a_mine_the_turn_it_is_played`); the board now lights it (no owner named; MC-6 decided the rule).
+- (MC-10, MC-11 or MC-12, whichever moves the legacy bot's attack onto `apply`) The legacy bot's own declaration against a person, or against a port seat on the ladder, checks avatar deaths between its attack triggers and the block: `MinecraftAIAdapter.take_turn` calls `check_state_based_actions` and `handle_avatar_deaths` right after `declare_attackers(..., auto_block=False)` (`minecraft_adapter.py:321-322`, the same at the cut). So an avatar the trigger takes to 0 respawns at a Bed the same attack destroys, against `resolve_combat`'s rule. Probe `r2/bot_attacks_person_bed.py`, at the cut and at the head: `bed on battlefield: False | P life: 20 | P has_lost: False | events: ['MC_RESPAWN']`. It is outside this unit's one line of that file ("the legacy bot but its one tie" must not change), so it stays.
 - (MC-11) The bot's own turn still calls `mc.*` directly and is not split around a person's block (§7.16); the legacy bot keeps playing its turn after declaring against a person, who blocks at its end.
 - (no owner named; PKM-7 holds `mode_adapter.py` this wave) A served Minecraft match always gives the seat added first, the person, turn 1: `MinecraftModeAdapter` keeps the default `shuffle_turn_order` and there is no coin. Reproduced through six served matches, seeds 1 to 6: every turn order `['person', 'bot']`, every turn 1 the person's (`first_seat.txt`).
 - (MC-11) The item in MC-11's row, "a person's attack asks a defending seat that is not a bot to block", is done here as a consequence of `auto_block=False` (`test_a_persons_attack_asks_a_defender_that_is_not_a_bot_to_block`); MC-11 can drop it.
+
+## Round 2
+
+The verifier (`<scratch>/hd/w6/MC-9/verify-r1.md`) found one fault that blocks and two notes. Round 2's outputs are `r2.*` and `r2/` in this unit's scratch folder.
+
+### Finding 1 (blocks): a person's attack checked avatar deaths between its attack triggers and its combat
+
+Real. Reproduced at `c76b1c29b` with the verifier's probe (`verify/onattack_bed.py`: the person's The Man From The Fog, whose attack trigger deals 2 to the defending avatar, attacks the bot's only Bed; the bot has 2 life):
+
+| | Bed | Defender's life | Defender lost | Events |
+|---|---|---|---|---|
+| The cut | gone | 0 | yes | `['PLAYER_LOSES']` |
+| Round 1 (`c76b1c29b`) | gone | 20 | no | `['MC_RESPAWN']` |
+| The head | gone | 0 | yes | `['PLAYER_LOSES']` |
+
+The cause: at the cut, `declare_attackers` blocked for every defender (`auto_block=True`), so a person's combat resolved before any death check. Round 1 made a declaration wait for its block, and two places then checked deaths while it waited:
+
+- `apply` ran `check_state_based_actions` and `handle_avatar_deaths` after every taken action, a `declare` included.
+- `_run_human_turn` ran them after every move, before `_run_pending_block_prompt`.
+
+`resolve_combat` (`minecraft.py:1295`) checks a declaration's deaths once, after every attack, so its attack triggers and its combat count as one.
+
+The fix (`caed98362`):
+
+- `apply` skips the check for a `declare`. The declaration waits with its deaths unchecked, and the `block` reaches `resolve_combat`, which checks them.
+- `_run_human_turn`'s own check is deleted. `apply` already makes it after every taken move except a declaration, `resolve_combat` makes it after a declaration's combat, and a refused move changes nothing.
+
+The events and their order on a person's attack are now the cut's.
+
+Regression tests:
+
+- `tests/test_minecraft_legal_server.py::test_a_persons_attack_that_kills_the_avatar_and_its_last_bed_gives_no_respawn[bot defends]` and `[person defends]`: the probe through `_run_human_turn`, with a bot defender and with a defender that is asked to block.
+- `tests/test_minecraft_legal_actions.py::test_a_declarations_avatar_deaths_are_checked_after_the_combat_its_block_resolves`: the path the ladder and a fork use. The `declare` offer leaves the defender at 0 and unchecked; the empty `block` offer resolves the combat, and the defender loses.
+
+| Source | These three ids |
+|---|---|
+| Round 1's (`git diff c76b1c29b..HEAD -- src/engine/minecraft_legal_actions.py src/engine/minecraft_turn.py \| git apply -R`, then restored) | `3 failed` (`r2.proof1.round1head.txt`): `has_lost` False at life 20 for both server ids; `(20, False, ['MC_RESPAWN']) == (0, False, [])` for the `apply` test |
+| The cut (proof 1's reverse) | the two server ids pass, because the cut has the rule they hold; the `apply` test fails at collection on the missing module |
+| The head | `3 passed` |
+
+What stays: the legacy bot's own declaration against a person still checks deaths before the block, at the cut and at the head (`minecraft_adapter.py:321-322`, outside this unit's one line). It is listed under "Breaks for other units". Round 1's paragraph under "A person's move" said both seats then met one order; that paragraph now says what is true.
+
+### Note 2: the board's own refusal of a card with no legal target
+
+Done (`a3b28c739`). `cannot play a card with no legal target` gives the board `canPlayCard: () => true` again, so the refusal comes from the offer alone. At the cut it fails on `draggable` (the cut's board reads `targets`, which this state does not have); at the head it passes.
+
+### Note 3: Explore's log line
+
+Left as it is, as the verifier advised. `MC_EXPLORE_BIOME` writes the avatar action's line. `handle_action` refuses every other type before `_move_log`, so no request reaches a fallback.
+
+### Commits of round 2
+
+| Commit | Subject |
+|---|---|
+| `caed9836246e8bac83279fac54524fbc118b2f0e` | a declaration's avatar deaths are checked once, after its combat, on a person's attack too |
+| `a3b28c739696c083a12271e86ec12049c0f20c9c` | a card with no legal target is refused by the board itself while `canPlayCard` is true, as at the base |
+| `b713e1f628a2de072c19f92f4275c8be1dc44af4` | the `apply`-path death-order test moves beside the model's other row cases, so the server test file still runs at the cut |
+| this report's round-2 commit | docs only: the suite ran at `b713e1f62` |
+
+`git diff --numstat c76b1c29b..b713e1f62`: `src/engine/minecraft_legal_actions.py` +9 −5, `src/engine/minecraft_turn.py` +0 −2, `tests/test_minecraft_legal_actions.py` +32 −0, `tests/test_minecraft_legal_server.py` +42 −1, `frontend/src/components/game/MCGameBoard.test.tsx` +1 −1.
+
+### Every proof, rerun at `b713e1f62`
+
+1. **Python, cut against head.** Cut (`r2.proof1.cut.txt`, `r2.proof1.cut.import.txt`): `7 failed, 3 passed`. The seven failures are round 1's: three replay digests, the defender never asked, `'Human acted.'`, and two `KeyError: 'legal'`. The three passes are the bot-defender answer test and the two new server ids. `test_registry.py`, `test_fork.py` and `test_minecraft_legal_actions.py` fail at collection on the missing module, as expected. `git status --short` showed only this report before and after. Head (`r2.proof1.head.txt`): `75 passed`.
+   **Client.** Cut (`r2.proof1.client.cut.txt`, the three Minecraft vitest files): `9 failed | 36 passed (45)`. Head (`r2.vitest.head.txt`): `45 passed (45)`.
+2. **Tests.** Step 0.1's command at `a3b28c739` (`r2.step0_tests.head.txt`): `5 failed, 650 passed`. The five failures are the recordings of mtg, hearthstone, pokemon, yugioh and minecraft, as at the cut. 650 = 647 + the 3 new ids. `b713e1f62` only moves one of those tests from one file to another, and those files pass at it (proof 1).
+3. **Bot play.** `bot_digest.py` at the head: `24 games, 551 turns, 8760 events`; `cmp` with `digest.step1.jsonl`: identical (`digest.r2.jsonl`).
+4. **The model.** The 20-game totals are the same as round 1's: `decisions 952, enabled 8102, disabled 11617, joined 101, raw 120218, accepted_without_offer 0`.
+5. **Fork and replay.** Fork, replay and registry tests pass. Fork at load 25.5, reference ms 2.24 / 2.01 / 1.87 at turns 4, 8 and 12, which is 0.35 / 0.32 / 0.32 of a deep copy (100 objects, 31 interceptors). A step at load 24.9: `apply` p50 0.088, p95 0.257; `legal_actions` p50 0.115, p95 0.217. `probe_ties.py`: `12 of 12` (`probe_ties.r2.txt`).
+6. **The ladder.** Both runs give the same JSON as round 1's, apart from `timing` (`ladder.r2.*.json`). legacy against random: 0.850 [0.780, 0.920]. random against random: 0.510 [0.420, 0.600].
+7. **Searches** (`r2.proof7_greps.txt`): all five print nothing. `tests/test_tool_paths.py` and `tests/test_doc_paths.py`: `4 passed`.
+8. **Lint.** `ruff check --select F` on step 0.7's paths plus the new files: `All checks passed!` (`r2.ruff.head.txt`).
+9. **Imports and the client.** `import src.server.main` exits 0. `npx tsc --noEmit` exits 0. `vite build` to scratch exits 0 (`✓ built in 2.49s`). The times in `hd-bots/frontend/node_modules/.vite` are unchanged.
+10. **suite_diff.** Run exactly as the run's prompt gives it, at `b713e1f628a2de072c19f92f4275c8be1dc44af4` (`after.head`), on the suite box against the coordinator's base files made at this cut (`<scratch>/hd/base6b/`). `remote_suite.sh` printed `pytest exit 1` and `direct files 17`. `suite_diff.py base.xml after.xml --direct base_direct.txt after_direct.txt` (`r2.suite_diff.txt`) printed **`20846 base ids, 20920 after, 76 differences`**:
+    - 75 NEW ids, every one `passed`: round 1's 72 and round 2's 3.
+    - One MISSING id, `tests.test_minecraft_targets::test_the_client_is_told_each_hand_cards_targets (was passed)`, the test this unit deleted. No test file was deleted, so `--deleted` names nothing.
+    - Failures: 350 at the base and 350 after (JUnit totals; skipped 378 at both). The 17 direct-run files exit as at the base (`cmp` of `base_direct.txt` and `after_direct.txt`: identical).
+    - No id exists at both commits with another outcome, so no flakiness rerun applied.
+    - Round 1's suite files are kept in `r1suite/`. Against them, the only differences are the 3 new ids.
+
+**Recording.** Minecraft recorded at the head (`minecraft.r2.json`) is byte-identical to round 1's `minecraft.final.json`.
