@@ -1347,8 +1347,9 @@ def test_bulwark_is_dealt_on_the_core_against_every_deck():
     assert len(registry.pairings()) == 16 and ("CLAN_bulwark", "CLAN_mirth") in registry.pairings()
 
 
+@pytest.mark.slow
 def test_bulwark_fuzz_1000_random_games_hold_the_invariants_every_effect_fires_and_armor_never_weakens():
-    """Not marked slow: 179 s and 181 s on this loaded Mac (CLK-6 proof 1), under §4.2's five minutes."""
+    """Marked slow: 386.5 s in the whole-suite run on the suite box at f0392d6fa, over §4.2's five minutes."""
     times: list = []
     found = bulwark_fuzz(200, times)
     assert [len(v) for v in found.turns.values()] == [200] * 5 and found.faults == []
