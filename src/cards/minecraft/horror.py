@@ -327,7 +327,7 @@ _cards = [
     make_mob("Evoker", 3, 3, _cost(wood=1, iron=1, redstone=1), {"Hostile", "Horror", "Raider"},
              "When played, summon a 1/1 Vex token (Aerial, Horror).",
              on_play=lambda obj, state, target_id=None: [
-                 mc.make_minecraft_token("Vex", obj.controller, 1, 1, {"Mob", "Horror", "Spirit"})
+                 mc.make_minecraft_token("Vex", obj.controller, 1, 1, {"Mob", "Horror", "Spirit"}, keywords={"aerial"})
              ]),
     make_mob("Cave Crawler", 4, 2, _cost(wood=1, stone=1, iron=1), {"Hostile", "Horror", "Stalker"},
              "Climb.",
@@ -426,13 +426,13 @@ _cards = [
               "Avatar attack deals 5.",
               attack=5),
     make_tool("Wraith Cloak", "armor", _cost(wood=1, redstone=1, diamond=1),
-              "Avatar takes 1 less damage. Aerial.",
+              "Avatar takes 1 less damage. Avatar attack has Aerial.",
               armor=1, mc_keywords={"aerial"}),
     make_tool("Reaper's Scythe", "weapon", _cost(iron=2, redstone=1, diamond=1),
               "Avatar attack deals 6. Ranged.",
               attack=6, mc_keywords={"ranged"}),
     make_tool("Skin of the Mimicer", "armor", _cost(wood=1, iron=1, redstone=1),
-              "Avatar takes 2 less damage. Climb.",
+              "Avatar takes 2 less damage. Avatar attack has Climb.",
               armor=2, mc_keywords={"climb"}),
     make_tool("Lantern of the Lost", "tool", _cost(wood=1, redstone=1, diamond=1),
               "Avatar mines +1 diamond.",
@@ -481,15 +481,15 @@ _cards = [
                 "Summon two 2/2 Phantom tokens (Aerial, Horror).",
                 lambda obj, state, target_id=None: [
                     mc.make_minecraft_token("Phantom", obj.controller, 2, 2,
-                                            {"Mob", "Horror", "Undead"}),
+                                            {"Mob", "Horror", "Undead"}, keywords={"aerial"}),
                     mc.make_minecraft_token("Phantom", obj.controller, 2, 2,
-                                            {"Mob", "Horror", "Undead"}),
+                                            {"Mob", "Horror", "Undead"}, keywords={"aerial"}),
                 ]),
     make_action("The Cave Calls", _cost(wood=1, stone=1, redstone=1),
                 "Summon a 4/2 Cave Crawler token (Climb, Hostile, Horror).",
                 lambda obj, state, target_id=None: [
                     mc.make_minecraft_token("Cave Crawler", obj.controller, 4, 2,
-                                            {"Mob", "Horror", "Stalker", "Hostile"})
+                                            {"Mob", "Horror", "Stalker", "Hostile"}, keywords={"climb"})
                 ]),
     make_action("Backrooms Trip", _cost(stone=1, redstone=1),
                 "Mill the top 3 cards of opponent's library.",

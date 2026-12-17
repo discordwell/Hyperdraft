@@ -698,6 +698,8 @@ def _handle_create_token(event: Event, state: GameState):
               ``_created_abilities``)
             - keywords: list[str] | set[str] (optional; used when abilities
               is absent, converted into abilities=[{'keyword': ...}])
+            - card_def: CardDefinition (optional; the token is a copy of
+              that card, and gets it as its ``card_def``)
         count: int (optional, defaults to 1)
         tapped: bool (optional, whether token enters tapped)
     """
@@ -778,6 +780,7 @@ def _handle_create_token(event: Event, state: GameState):
             state=token_state,
             created_at=state.next_timestamp(),
             entered_zone_at=state.timestamp,
+            card_def=token_data.get('card_def'),
             _state_ref=state,
         )
 

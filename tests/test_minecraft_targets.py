@@ -61,7 +61,7 @@ ENEMY_TARGET = [
     "Breeze", "Ominous Captain", "Chamber Champion", "Echo Warden", "Ancient City Warden", "Wither Raider",
 ]
 ANY_MOB = ["Disfigure", "Putrefy", "Herobrine, World's Eye", "Hex Parasite"]
-MOB_HP3 = ["Drag to the Dark", "Wardens Warning"]
+MOB_HP3 = ["Drag to the Dark"]
 ENEMY_MOB = ["Skinwalker, Wearer of Faces", "The Mimicer"]
 ENEMY_MOB_HP2 = ["Glistening Oil", "Possession"]
 OWN_MOB = ["Fog Roll", "Bloodmoon Ritual", "Compleat", "Inkmoth Surge"]
@@ -73,6 +73,7 @@ def test_each_card_that_reads_a_target_declares_its_rule_and_no_other_card_does(
         **{name: mc.ENEMY_TARGET for name in ENEMY_TARGET},
         **{name: mc.ANY_MOB for name in ANY_MOB},
         **{name: rule(("mob",), side="either", max_hp=3) for name in MOB_HP3},
+        "Wardens Warning": rule(("mob",), side="either", max_hp=3, wounded=True),
         **{name: mc.ENEMY_MOB for name in ENEMY_MOB},
         **{name: rule(("mob",), max_hp=2) for name in ENEMY_MOB_HP2},
         **{name: mc.OWN_MOB for name in OWN_MOB},
@@ -130,6 +131,7 @@ def test_what_each_rule_lists_and_in_what_order():
     assert listed("TNT Blast") == ["z_enemy", "golem", "spider", "table", "wall", "them"]
     assert listed("Putrefy") == ["z_enemy", "golem", "spider", "z_mine"]
     assert listed("Drag to the Dark") == ["z_enemy", "golem", "z_mine"]
+    assert listed("Wardens Warning") == ["golem"]  # the one mob with damage marked
     assert listed("Skinwalker, Wearer of Faces") == ["z_enemy", "golem", "spider"]
     assert listed("Glistening Oil") == ["z_enemy"]
     assert listed("Fog Roll") == ["z_mine"]

@@ -213,15 +213,16 @@ def _on_attack_if_raid(damage: int):
 
 
 def _wounded_destroy(threshold: int):
-    """Destroy a target mob, either side's, with ``threshold`` HP left or less."""
+    """Destroy a target wounded mob (damage marked on it), either side's,
+    with ``threshold`` HP left or less."""
     def effect(obj, state, target_id=None):
         target = state.objects.get(target_id) if target_id else None
         if not target or CardType.MC_MOB not in target.characteristics.types:
             return []
-        if mc.hp_left(target, state) > threshold:
+        if target.state.damage <= 0 or mc.hp_left(target, state) > threshold:
             return []
         return [Event(type=EventType.OBJECT_DESTROYED, payload={"object_id": target.id, "reason": "mct_wounded"}, source=obj.id)]
-    return mc.targets(mc.TargetRule(("mob",), side="either", max_hp=threshold))(effect)
+    return mc.targets(mc.TargetRule(("mob",), side="either", max_hp=threshold, wounded=True))(effect)
 
 
 def _two_effects(*effects):
@@ -240,6 +241,22 @@ def _add(card: CardDefinition, *mechanics: str) -> CardDefinition:
     card = _tag(card, *mechanics)
     _cards.append(card)
     return card
+
+
+# Cards of a table that say what they do: the mobs whose play deals damage to
+# a target, and the gear whose keyword the avatar's attack has. The other rows
+# of their tables keep the table's placeholder.
+_OWN_TEXT = {
+    "Breeze": "When played, gain 1 Redstone and deal 2 to a target.",
+    "Ominous Captain": "When played, draw a card and deal 2 to a target.",
+    "Chamber Champion": "When played, draw a card and deal 3 to a target.",
+    "Echo Warden": "When played, deal 5 to a target. Whenever a mob dies, draw a card.",
+    "Ancient City Warden": "When played, deal 5 to a target. Whenever a mob dies, draw a card.",
+    "Wither Raider": "When played, deal 2 to a target.",
+    "Piston Hammer": "Avatar attack deals 5. Siege.",
+    "Netherite Axe": "Avatar attack deals 6. Siege.",
+    "Elytra Wings": "Avatar takes 2 less damage. Avatar attack has Aerial.",
+}
 
 
 # ---------------------------------------------------------------------------
@@ -345,7 +362,8 @@ for name, atk, hp, cost, kws, play in [
     ("Vault Golem", 4, 6, _cost(iron=2, redstone=1), {"reach"}, _trial_reward({"diamond": 1})),
     ("Chamber Champion", 5, 5, _cost(stone=1), set(), _trial_reward(draw=1, damage=3)),
 ]:
-    _add(make_mob(name, atk, hp, cost, {"Hostile", "Trial"}, "Trial payoff.", mc_keywords=kws, on_play=play), "Trial")
+    text = _OWN_TEXT.get(name, "Trial payoff.")
+    _add(make_mob(name, atk, hp, cost, {"Hostile", "Trial"}, text, mc_keywords=kws, on_play=play), "Trial")
 
 for name, atk, hp, cost in [
     ("Trial Duelist", 2, 3, _cost(wood=1, stone=1)),
@@ -473,11 +491,11 @@ for name, atk, hp, cost, hook in [
     _add(card, "Pulse")
 
 for name, cost, effect, text in [
-    ("Redstone Spark", _cost(wood=1), damage_target(2), "Deal 2."),
+    ("Redstone Spark", _cost(wood=1), damage_target(2), "Deal 2 to a target."),
     ("Overclock", _cost(redstone=1), _two_effects(gain({"iron": 1}), draw(1)), "Gain Iron and draw."),
-    ("Copper Oxidation", _cost(wood=1, redstone=1), damage_target(3), "Deal 3."),
+    ("Copper Oxidation", _cost(wood=1, redstone=1), damage_target(3), "Deal 3 to a target."),
     ("Piston Push", _cost(stone=1, redstone=1), _destroy_block, "Destroy a Block."),
-    ("Chain Reaction", _cost(redstone=2), damage_target(5), "Deal 5."),
+    ("Chain Reaction", _cost(redstone=2), damage_target(5), "Deal 5 to a target."),
     ("Automate Mine", _cost(stone=1), gain({"stone": 1, "iron": 1, "redstone": 1}), "Gain Stone, Iron, Redstone."),
 ]:
     _add(make_action(name, cost, text, effect), "Pulse")
@@ -489,7 +507,7 @@ for name, slot, cost, attack, bonus, kws in [
     ("Piston Hammer", "weapon", _cost(iron=2, redstone=1), 5, None, {"siege"}),
 ]:
     kwargs = {"attack": attack, "mc_keywords": kws} if slot == "weapon" else {"mining_bonus": bonus}
-    _add(make_tool(name, slot, cost, "Copper/Redstone gear.", **kwargs), "Pulse")
+    _add(make_tool(name, slot, cost, _OWN_TEXT.get(name, "Copper/Redstone gear."), **kwargs), "Pulse")
 
 
 # ---------------------------------------------------------------------------
@@ -517,10 +535,11 @@ for name, atk, hp, cost, hook, kws, play in [
     ("Ancient City Warden", 8, 8, _cost(iron=3, redstone=2, diamond=1), _echo_gain(draw=1), set(), damage_target(5)),
     ("Sonic Boomer", 3, 4, _cost(iron=1, redstone=1), _echo_gain(materials={"redstone": 1}), {"ranged"}, damage_opponent(1)),
 ]:
-    _add(make_mob(name, atk, hp, cost, {"Hostile", "Sculk"}, "Echo payoff.", mc_keywords=kws, on_play=play, on_event=hook), "Echo")
+    text = _OWN_TEXT.get(name, "Echo payoff.")
+    _add(make_mob(name, atk, hp, cost, {"Hostile", "Sculk"}, text, mc_keywords=kws, on_play=play, on_event=hook), "Echo")
 
 for name, cost, effect, text in [
-    ("Sonic Boom", _cost(redstone=1), damage_target(5), "Deal 5."),
+    ("Sonic Boom", _cost(redstone=1), damage_target(5), "Deal 5 to a target."),
     ("Sculk Bloom", _cost(redstone=1), summon_token("Sculk Wisp", 1, 1, {"Sculk"}), "Summon a Sculk Wisp."),
     ("Echo Shards", _cost(stone=1), _two_effects(gain({"redstone": 1}), draw(1)), "Gain Redstone and draw."),
     ("Darkness Falls", _cost(redstone=1), damage_opponent(3), "Deal 3 to opponent avatar."),
@@ -559,7 +578,7 @@ for name, atk, hp, cost, kws, play, attack in [
         hp,
         cost,
         {"Hostile", "Raider", "Nether"},
-        "Raid pressure.",
+        _OWN_TEXT.get(name, "Raid pressure."),
         mc_keywords=kws,
         on_play=play,
         on_attack=attack,
@@ -590,7 +609,7 @@ for name, cost, durability, bonus, block in [
 for name, cost, effect, text in [
     ("Barter for Blades", _cost(wood=1), _two_effects(gain({"iron": 1}), draw(1)), "Gain Iron and draw."),
     ("Bastion Ambush", _cost(wood=1, iron=1), summon_token("Piglin Scout", 2, 2, {"Raider", "Hostile", "Nether"}), "Summon a Piglin."),
-    ("Lava Bucket", _cost(stone=1, redstone=1), damage_target(4), "Deal 4."),
+    ("Lava Bucket", _cost(stone=1, redstone=1), damage_target(4), "Deal 4 to a target."),
     ("Raid the Bed", _cost(iron=1, redstone=1), damage_target(5), "Deal 5 to target."),
     ("Nether Shortcut", _cost(redstone=1), _two_effects(gain({"redstone": 1}), draw(1)), "Gain Redstone and draw."),
     ("Bastion Reinforcements", _cost(wood=1, redstone=1), summon_token("Bastion Brute", 4, 3, {"Raider", "Hostile", "Nether"}), "Summon a Brute."),
@@ -603,7 +622,7 @@ for name, cost, attack, kws in [
     ("Piglin Crossbow", _cost(wood=1, iron=1), 4, {"ranged"}),
     ("Netherite Axe", _cost(iron=2, redstone=1), 6, {"siege"}),
 ]:
-    _add(make_tool(name, "weapon", cost, "Raid gear.", attack=attack, mc_keywords=kws), "Raid")
+    _add(make_tool(name, "weapon", cost, _OWN_TEXT.get(name, "Raid gear."), attack=attack, mc_keywords=kws), "Raid")
 
 
 # ---------------------------------------------------------------------------
@@ -647,10 +666,10 @@ for name, atk, hp, cost, kws, play in [
     ), "Voyage")
 
 for name, cost, effect, text in [
-    ("Ender Pearl Toss", _cost(redstone=1), damage_target(3), "Deal 3."),
+    ("Ender Pearl Toss", _cost(redstone=1), damage_target(3), "Deal 3 to a target."),
     ("Locate Stronghold", _cost(redstone=1), _two_effects(gain({"diamond": 1}), draw(1)), "Gain Diamond and draw."),
     ("Open End Gateway", _cost(redstone=1, diamond=1), summon_token("Enderling", 2, 2, {"End", "Voyage", "Hostile"}), "Summon an Enderling."),
-    ("Dragon Breath", _cost(redstone=2, diamond=1), damage_target(6), "Deal 6."),
+    ("Dragon Breath", _cost(redstone=2, diamond=1), damage_target(6), "Deal 6 to a target."),
     ("Shulker Shells", _cost(stone=1, redstone=1), summon_token("Shulker Guard", 2, 6, {"End", "Voyage"}), "Summon a Shulker Guard."),
 ]:
     _add(make_action(name, cost, text, effect), "Voyage")
@@ -663,7 +682,7 @@ for name, slot, cost, attack, bonus, kws in [
     kwargs = {"attack": attack, "mc_keywords": kws} if slot == "weapon" else (
         {"mining_bonus": bonus} if slot == "tool" else {"armor": 2, "mc_keywords": kws}
     )
-    _add(make_tool(name, slot, cost, "Voyage gear.", **kwargs), "Voyage")
+    _add(make_tool(name, slot, cost, _OWN_TEXT.get(name, "Voyage gear."), **kwargs), "Voyage")
 
 
 MCT_CARDS = {card.name: card for card in _cards}
