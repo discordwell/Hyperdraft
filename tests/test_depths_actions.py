@@ -149,7 +149,7 @@ ATTACK_REASONS = {
         s, vessel_id=depths.get_flagship(r.controller, g.state).id),
     "Tapped": lambda g, r, s: setattr(r.state, "tapped", True),
     "Deployed this turn": lambda g, r, s: setattr(r.state, "summoning_sickness", True),
-    "Defender: can't attack": lambda g, r, s: r.characteristics.abilities.append({"keyword": "defender"}),
+    "Has Defender": lambda g, r, s: r.characteristics.abilities.append({"keyword": "defender"}),
     "Has no band": lambda g, r, s: setattr(r.state, "depth_band", None),
     "No such band": lambda g, r, s: _spec(s, firing_depth_band=None),
     "Can't fire from deeper": lambda g, r, s: _spec(s, firing_depth_band=DEEP),
