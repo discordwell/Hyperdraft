@@ -11,16 +11,21 @@ differs between the two worlds.
 - ``board``: each served minion and weapon, on either side of the board (a weapon is played, on the acting
   side only), with the probes: every attack into it or by it, a vanilla attack that kills an enemy minion,
   one that loses a friendly minion and one at the enemy hero, a Wisp played, an Arcane Shot at it and at
-  the enemy hero, and a Circle of Healing (which heals the damaged Yeti). A card is in ``board`` when a probe is chance with it there and not in the same position
-  without it.
+  the enemy hero, and a Circle of Healing (which heals the damaged Yeti). A card is in ``board`` when a probe is chance with it there and not
+  in the same position without it.
 - ``frozen``: each variant in which an attack that kills a frozen vanilla minion is chance.
+- ``engines`` (for ``src/ai/hearthstone/features.py``): each served minion that, on either side of the board
+  (without a random effect), changes the other minions it stands beside (an aura), or changes what a probe that
+  does not name it does, or changes itself on such a probe (Mana Wyrm); with every minion of ``board``. The
+  probe minions' own names are left out.
 
 The position (``position``): the deck's seat at its own turn of a seeded deal against its served opponent,
 10 mana (and 9 of each Frierenrift shard), its board an Ogre, a Yeti with 1 damage, a Wisp and a Raptor ready to
 attack, the enemy's a Yeti with 2 damage, a
 River Crocolisk, an Ogre and a Wisp; the variant's modifiers installed.
 
-``python3 -m tests.ai.hearthstone.chance_census`` prints the three sets, to write into the port.
+``python3 -m tests.ai.hearthstone.chance_census`` prints the three sets, to write into the port, and the engines,
+to write into the features.
 """
 from __future__ import annotations
 
@@ -32,7 +37,7 @@ from typing import Any, Iterable
 from src.ai.core.fork import fork, fork_for_seat
 from src.ai.core.port import Action
 from src.ai.hearthstone.port import PORT, opponent, served
-from src.ai.hearthstone.registry import VARIANT_PAIRINGS, deal
+from src.ai.hearthstone.registry import deal, partner
 from src.engine.types import CardType, ZoneType
 
 SEED = 4
@@ -52,13 +57,6 @@ class CountingRandom(random.Random):
     def getrandbits(self, k: int) -> int:
         self.calls += 1
         return super().getrandbits(k)
-
-
-def partner(label: str) -> str:
-    for a, b in VARIANT_PAIRINGS:
-        if label in (a, b):
-            return b if label == a else a
-    return "Warrior" if label != "Warrior" else "Mage"
 
 
 def _put(game: Any, card: Any, owner: str, zone: ZoneType = ZoneType.BATTLEFIELD) -> Any:
@@ -191,13 +189,50 @@ def _signature(game: Any, action: Action) -> tuple:
     return action.kind, named(action.source), named(action.targets[0] if action.targets else None)
 
 
-def _board(label: str) -> set[str]:
-    """``label``'s minions and weapons whose presence makes a probe chance."""
+_PROBE_MINIONS = ("Boulderfist Ogre", "Chillwind Yeti", "Wisp", "Bloodfen Raptor", "River Crocolisk")
+
+
+def _board_without(view: dict, name: str, controller: int) -> tuple[list, Any]:
+    """The view's board with the last entry of ``name`` under ``controller`` taken out, and that entry."""
+    board = list(view["board"])
+    at = max(i for i, m in enumerate(board) if m["card"] == name and m["controller"] == controller)
+    return board[:at] + board[at + 1:], board[at]
+
+
+def _engine(g: Any, plain: Any, seat: str, side: str, name: str) -> bool:
+    """Whether the minion ``name`` that ``g`` holds on ``side`` and ``plain`` lacks changes what the others are,
+    or what the probes that do not name it do, or changes itself on such a probe (module docstring)."""
+    index = list(g.state.players).index(side)
+    others, own = _board_without(PORT.view(g, seat).data, name, index)
+    if others != PORT.view(plain, seat).data["board"]:
+        return True
+    a_g, a_plain = fork(g), fork(plain)
+    probes_g = {_signature(a_g, a): a for a in _probes(a_g, seat, None)}
+    probes_plain = {_signature(a_plain, a): a for a in _probes(a_plain, seat, None)}
+    for key, action in probes_g.items():
+        if key not in probes_plain:
+            continue
+        with_it, without = fork(a_g), fork(a_plain)
+        assert PORT.apply(with_it, action).ok and PORT.apply(without, probes_plain[key]).ok
+        view = PORT.view(with_it, seat).data
+        if not any(m["card"] == name and m["controller"] == index for m in view["board"]):
+            continue
+        others_after, own_after = _board_without(view, name, index)
+        if others_after != PORT.view(without, seat).data["board"] or own_after != own:
+            return True
+        if {k: v for k, v in view.items() if k != "board"} != {
+                k: v for k, v in PORT.view(without, seat).data.items() if k != "board"}:
+            return True
+    return False
+
+
+def _board(label: str) -> tuple[set[str], set[str]]:
+    """``label``'s minions and weapons whose presence makes a probe chance, and its engines."""
     game, seat = position(label)
     other = opponent(game, seat)
-    plain = fork(game)
-    baseline = {_signature(plain, a) for a in _probes(plain, seat, None) if measured(plain, seat, a)}
-    chance = set()
+    plain, probed = fork(game), fork(game)
+    baseline = {_signature(probed, a) for a in _probes(probed, seat, None) if measured(probed, seat, a)}
+    chance, engines = set(), set()
     for card in {c.name: c for c in served()[label].cards}.values():
         types = card.characteristics.types
         sides = (seat, other) if CardType.MINION in types else (seat,) if CardType.WEAPON in types else ()
@@ -209,10 +244,14 @@ def _board(label: str) -> set[str]:
                 watcher = g.state.players[seat].hero_id
             else:
                 watcher = _put(g, card, side).id
-            if any(_signature(g, a) not in baseline and measured(g, seat, a) for a in _probes(g, seat, watcher)):
+                if card.name not in _PROBE_MINIONS and card.name not in engines and _engine(g, plain, seat, side,
+                                                                                            card.name):
+                    engines.add(card.name)
+            if card.name not in chance and any(_signature(g, a) not in baseline and measured(g, seat, a)
+                                               for a in _probes(g, seat, watcher)):
                 chance.add(card.name)
-                break
-    return chance
+    return chance, engines | (chance & {c.name for c in served()[label].cards
+                                        if CardType.MINION in c.characteristics.types})
 
 
 def _frozen(label: str) -> bool:
@@ -234,19 +273,22 @@ def _frozen(label: str) -> bool:
 
 def measure() -> dict[str, Any]:
     """The three sets, and per deck the cards the position could not play (module docstring)."""
-    plays, board, frozen, unplayed = set(), set(), set(), {}
+    plays, board, engines, frozen, unplayed = set(), set(), set(), set(), {}
     variants_done = set()
     for label, deck in served().items():
         chance, missed = _plays(label)
         plays |= chance
         if missed:
             unplayed[label] = sorted(missed)
-        board |= _board(label)
+        watched, moving = _board(label)
+        board |= watched
+        engines |= moving
         if deck.variant not in variants_done:
             variants_done.add(deck.variant)
             if _frozen(label):
                 frozen.add(deck.variant)
-    return {"plays": frozenset(plays), "board": frozenset(board), "frozen": frozenset(frozen), "unplayed": unplayed}
+    return {"plays": frozenset(plays), "board": frozenset(board), "frozen": frozenset(frozen),
+            "engines": frozenset(engines), "unplayed": unplayed}
 
 
 def _literal(name: str, values: frozenset[str]) -> str:
@@ -259,4 +301,6 @@ if __name__ == "__main__":
     print(_literal("CHANCE_PLAYS", result["plays"]))
     print(_literal("CHANCE_BOARD", result["board"]))
     print(_literal("CHANCE_FROZEN", result["frozen"]))
+    print("# for src/ai/hearthstone/features.py:")
+    print(_literal("ENGINES", result["engines"]))
     print("# not playable in the census position:", result["unplayed"])

@@ -1,7 +1,7 @@
 """The port's chance rule (HS-9 step 3): measured, and true in played games.
 
-- The three sets in ``src/ai/hearthstone/port.py`` are what ``chance_census.measure`` measures now: a served
-  card whose measured chance changes fails here.
+- The three sets in ``src/ai/hearthstone/port.py``, and ``ENGINES`` in ``features.py``, are what
+  ``chance_census.measure`` measures now: a served card whose measured chance or engine changes fails here.
 - Over four seeded games of the legacy bot (hard on both seats; a Vanilla pair, Riftclash, Stormrift and
   Frierenrift), every action that read the state's RNG or emitted a DRAW (a spy on ``state._rng`` and the
   events) was marked chance by ``legal``. Every action marked chance that was deterministic in each of 8
@@ -21,6 +21,7 @@ import src.ai.hearthstone_adapter as adapter_module
 from src.ai.core.fork import fork_for_seat
 from src.ai.core.port import Decision
 from src.ai.hearthstone import port as hs_port
+from src.ai.hearthstone.features import ENGINES
 from src.ai.hearthstone.port import CHANCE_BOARD, CHANCE_FROZEN, CHANCE_PLAYS, PORT, run_sync
 from src.ai.hearthstone.registry import deal
 from tests.ai.hearthstone.chance_census import CountingRandom, measure
@@ -37,6 +38,7 @@ def test_the_ports_sets_are_the_measured_ones():
     assert measured["plays"] == CHANCE_PLAYS
     assert measured["board"] == CHANCE_BOARD
     assert measured["frozen"] == CHANCE_FROZEN
+    assert measured["engines"] == ENGINES
 
 
 def _deterministic(game, seat, action) -> bool:

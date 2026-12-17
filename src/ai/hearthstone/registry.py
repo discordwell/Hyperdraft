@@ -54,6 +54,14 @@ VARIANT_PAIRINGS = (("Riftclash Pyromancer", "Riftclash Cryomancer"),
                     ("Frierenrift Frieren", "Frierenrift Macht"))
 
 
+def partner(deck: str) -> str:
+    """A served opponent of ``deck``: the other deck of its variant, or Warrior (Mage for Warrior) in Vanilla."""
+    for a, b in VARIANT_PAIRINGS:
+        if deck in (a, b):
+            return b if deck == a else a
+    return "Warrior" if deck != "Warrior" else "Mage"
+
+
 def pairings() -> list[tuple[str, str]]:
     vanilla = [(a, b) for i, a in enumerate(VANILLA) for b in VANILLA[i + 1:]]
     return vanilla + list(VARIANT_PAIRINGS)
