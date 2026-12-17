@@ -4,7 +4,9 @@ Unit YGO-7, wave 6, a late unit. Branch `hd-w6/YGO-7`, cut from `hd-w6-all` at
 `b536b3938bb97a92b379ffd7048b9f14e968a22c` (every early unit of the wave merged, CORE-4 and YGO-14 among them).
 Brief: `docs/draft-door/wave-6/YGO-7.md`. Every step was built. Scratch files named below are under
 `<scratch>/hd/w6/YGO-7/`. The Mac was restarted at about 06:59Z on 2026-12-17, during step 4; the scratch folder
-survived, the cut-off step-3 suite run was not trusted and the whole set was run again at step 4.
+survived, the cut-off step-3 suite run was not trusted and the whole set was run again at step 4. A second restart
+at about 09:02Z cut the base reruns of suite_diff's changed ids while the source was reversed in this worktree; the
+source was restored with `git checkout` and the reruns made again.
 
 ## What a caller and a player see now
 
@@ -149,8 +151,9 @@ pick). Tested on stub rules and on YGO-14's real Armed Dragon LV5 and Tribe-Infe
 ### Every reason the template gives
 
 Counted by `tests/test_yugioh_legal_actions.py::test_every_reason_a_person_reads_is_at_most_10_words`, an AST walk
-of both rules files with an 8-word `what` and a 4-word card name (every served name but 3 has at most 4 words;
-the three longer ones are monsters, which no target template names):
+of both rules files with an 8-word `what` and a 4-word card name (103 of the 106 served names have at most 4
+words; La Jinn the Mystical Genie and Witch of the Black Forest have 5, which every reason still fits in 10;
+Black Luster Soldier - Envoy of the Beginning has 7, see "did otherwise"):
 
 | Reason | Words |
 |---|---:|
@@ -278,7 +281,28 @@ committed.
 
 ### 8. suite_diff
 
-SUITE_DIFF
+Made on the suite box at `bae62a908` (the last code commit; the report's commits change only this file) by the
+run's `remote_suite.sh` with `SUITE_TOOLS=<scratch>/hd/base6b` and the label `YGO-7-after` (see "did otherwise");
+its files were copied to `<scratch>/hd/w6/YGO-7/after.xml`, `after.pytest.log`, `after_direct.txt`, and `after.head`
+reads `bae62a90846f91e5ebe5d88e70fd2f55cb8f08c2`. Then `python3 <scratch>/hd/base6b/suite_diff.py
+<scratch>/hd/base6b/base.xml <scratch>/hd/w6/YGO-7/after.xml --deleted --direct <scratch>/hd/base6b/base_direct.txt
+<scratch>/hd/w6/YGO-7/after_direct.txt` (no test deleted) → `20846 base ids, 20903 after, 71 differences`, exit 1
+(`suite_diff.txt`).
+
+- pytest's last line: base (`base6b`, at the cut) `350 failed, 20118 passed, 223 skipped, 155 xfailed`; head `362
+  failed, 20163 passed, 223 skipped, 155 xfailed in 2766.66s` (20118 + 57 new - 13 + 1 = 20163; 350 + 13 - 1 = 362).
+- 57 `NEW ... passed`: every test this unit added (proof 1's table).
+- 13 `CHANGED passed -> failure`: proof 2's template texts (the seven in `tests/test_yugioh_server_path.py`, the six
+  in `tests/cards/yugioh/`), each with its new expectation there.
+- 1 `CHANGED failure -> passed`: `tests.test_yugioh_server_path::test_a_person_activates_a_face_up_monsters_effect`
+  (the deal, proof 2).
+- The direct-run files exit as at the base (`diff base_direct.txt after_direct.txt` empty).
+- Reruns of the 14 changed ids on this Mac (`tools/run_ids.py`; `rerun.cut.txt`, `rerun.head.txt`): at the cut
+  (the source reversed in this worktree) `1 failed, 13 passed` twice, the failure the effect test; at the head
+  `13 failed, 1 passed` twice, the pass the effect test. Nothing is flaky.
+- `test_client_state_matches_recording[yugioh]` fails at the base and at the head, so it is no difference here;
+  its content changed on purpose ("Recording differences").
+- On the box the 200-position property test took 13.7 s, the slowest new test; no new test is near five minutes.
 
 ## Step 0's tables, at the cut and at the head
 
@@ -363,8 +387,8 @@ Load average at the reading: 20.6, 19.6, 20.4.
 
 - Added: `tests/test_yugioh_legal_actions.py` (21 ids), `tests/test_yugioh_legal_apply.py` (25),
   `tests/ai/yugioh/test_replay.py` (4), `tests/ai/yugioh/test_fork.py` (7); `tests/ai/yugioh/deal.py` (helpers).
-  The 200-position property test read 164 s here at load 15, so it carries no `slow` mark (§4.2: over five
-  minutes on the suite box); its 20-position twin runs beside it. SLOW_NOTE
+  The 200-position property test carries no `slow` mark (§4.2: over five minutes on the suite box); its 20-position
+  twin runs beside it. On the suite box it took 13.7 s.
 - Deleted: none.
 - Rewritten: `tests/ai/yugioh/test_puzzles.py::test_an_unlisted_action_is_refused` (proof 2).
 - Changed in outcome: proof 2's table, and the recording test (failed at the cut and at the head).
@@ -398,6 +422,12 @@ closing.
 - **Proof 1's fork tests** cannot run at the cut (no model), as the brief foresaw; they are listed as such.
 - **The illegal-target template** names the card and not `what` ("{card} can't target that."), as the brief
   suggested; a person with no legal target is sent "Pick {what}." instead, since the client offers no pick.
+- **A reason that names Black Luster Soldier - Envoy of the Beginning** (7 words, goat_control) runs over 10 words
+  in seven of the name-bearing reasons, six of them YGO-5's: "... was summoned this turn." and "Tribute 2 monsters
+  to summon ..." 11, "... already changed position this turn.", "... has no effect to activate.", "... is not your
+  face-up monster." and "...'s effect was used this turn." 12 (the AST walk with that name). Every other served
+  name fits. Not changed here: the fix is a shorter shown name for that one card (the card files, YGO-14's this
+  wave; or YGO-12's faces), or reasons that drop the name, which reads worse for every other card.
 - **Inari Ascendant Foxguard** (Beyond Kamigawa) is in no served deck, so the census does not meet it; the list
   checks it by the same rule as every card.
 
