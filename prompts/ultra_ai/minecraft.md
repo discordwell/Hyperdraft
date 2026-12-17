@@ -43,8 +43,14 @@ Key fields:
 - `minecraft_combat` — combat sub-state (phase, defending_player, etc.).
 - `mode_state` — `oil` (oil counters per player), `oil_to_lose` (5: that many
   loses the game), `attack` (what each mob on the battlefield deals in combat
-  now, attacking or blocking, night, pack and lord bonuses included) and
-  `avatar` (each player's avatar `attack` and `armor`).
+  now, attacking or blocking, night, pack and lord bonuses included), `avatar`
+  (each player's avatar `attack` and `armor`) and `legal`: while the move is
+  yours (your turn, or your block), every move you may make, each
+  `{id, kind, label, disabled_reason, request}`. `kind` is `play`, `mine`,
+  `explore`, `avatar_attack`, `declare`, `block` or `end`; `disabled_reason`
+  is null for a move the server takes, else why it refuses it; `request` is
+  the body to POST, with your `player_id` added. `legal` is `[]` when the move
+  is not yours.
 
 ## Submitting actions
 
@@ -58,7 +64,7 @@ curl -s -X POST "$SERVER_BASE/api/match/$MATCH_ID/action" \
 
 | `action_type`              | Required fields                                       | Notes |
 |----------------------------|-------------------------------------------------------|-------|
-| `MC_PLAY_CARD`             | `card_id`; `cell:{x,y}` for a structure or block; `targets:[["<id>"]]` for a card that takes a target | Pay materials. A structure or block takes an empty cell of your 3×3; a mob, tool or action takes no cell. `mode_state.targets[card_id]` lists the ids the card may target now (an avatar is its player id): an empty list means it cannot be played, and a card absent from the map takes no target. A wrong or missing target refuses the play with its reason. |
+| `MC_PLAY_CARD`             | `card_id`; `cell:{x,y}` for a structure or block; `targets:[["<id>"]]` for a card that takes a target | Pay materials. A structure or block takes an empty cell of your 3×3; a mob, tool or action takes no cell. A card's legal targets and cells are its `play` offers in `mode_state.legal` (an avatar is its player id); a card whose one offer has a `disabled_reason` cannot be played now, for that reason. Send an offer's `request` as it is. A wrong or missing target refuses the play with its reason. |
 | `MC_ASSIGN_WORKER`         | `source_id` (worker), `biome_index`                   | Send a worker to mine a biome slot. |
 | `MC_AVATAR_ACTION`         | `action_kind`: `mine` or `explore` with `biome_index`; `attack` with `target_column` (0-2), no `target_id` | Once per turn. An attack hits the frontmost card in that column of the opponent's 3×3, or their avatar if the column is empty. |
 | `MC_EXPLORE_BIOME`         | `biome_index`                                         | Spends the avatar action and costs no material; upgrades a biome slot one level, up to level 3. |
