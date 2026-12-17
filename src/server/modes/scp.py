@@ -231,15 +231,16 @@ def _answer_until_a_person_decides(session: "GameSession") -> None:
 
 # ─── The bot's turn ────────────────────────────────────────────────────────
 # 2026-12-14 stopgap (SCP-5): the legacy Insurgency plays each run whole inside its `act`, through
-# `scp.infiltrate`, which asks the rez policy it is handed at each rez stop. When the Foundation is a
-# person's seat, that policy raises `_PersonDecides` instead of answering: `infiltrate` has started
-# the run and left it at that stop, and the server takes the run from there, asking the person at
-# each of their stops. SCP-8 deletes this when it seats SCP-7's bot, which answers through the port.
+# `scp.infiltrate`, which asks the rez and neutralize policies it is handed at each rez stop and at a
+# firing sentry's choice of breaker. When the Foundation is a person's seat, those policies raise
+# `_PersonDecides` instead of answering: `infiltrate` has started the run and left it at that stop, and
+# the server takes the run from there, asking the person at each of their stops. It goes when the
+# server seats SCP-7's bot, which answers through the port.
 class _PersonDecides(Exception):
-    """The bot Insurgency's run has reached a rez stop of a person's Foundation."""
+    """The bot Insurgency's run has reached a rez stop, or a sentry's choice, of a person's Foundation."""
 
 
-def _persons_rez(_foundation_record, _layer) -> bool:
+def _persons_rez(*_stop):
     raise _PersonDecides
 
 
@@ -306,15 +307,19 @@ async def _bot_actions(session: "GameSession", seat: str) -> None:
         await _pause(session)
         if session.is_finished or A.decision(game) != SCPDecision(seat, A.MAIN):
             return
-        rez_policy = None
+        rez_policy = neutralize_policy = None
         if seat != foundation:
-            rez_policy = _persons_rez if foundation in session.human_players else bots[foundation].rez_policy(game, seat)
+            if foundation in session.human_players:
+                rez_policy = neutralize_policy = _persons_rez
+            else:
+                rez_policy = bots[foundation].rez_policy(game, seat)
+                neutralize_policy = lambda _rec, _ids, bot=bots[foundation]: bot.neutralize(game, seat)  # noqa: E731
         before = _purse(game.state, seat)
         try:
-            acted, events = bots[seat].act(game, seat, rez_policy=rez_policy)
+            acted, events = bots[seat].act(game, seat, rez_policy=rez_policy, neutralize_policy=neutralize_policy)
         except _PersonDecides:
-            # The run waits at the person's rez: they see the prompt, and their requests carry the
-            # run on; the next action comes once no person's decision is pending.
+            # The run waits at the person's rez or sentry choice: they see the prompt, and their requests
+            # carry the run on; the next action comes once no person's decision is pending.
             await broadcast_state(session)
             await _wait_for_person(session)
             continue

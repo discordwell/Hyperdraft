@@ -163,10 +163,11 @@ class SCPAIAdapter:
             events.extend(evs)
         return events
 
-    def act(self, game, player_id: str, *, rez_policy=None) -> tuple[bool, list]:
+    def act(self, game, player_id: str, *, rez_policy=None, neutralize_policy=None) -> tuple[bool, list]:
         """Take this seat's next action. ``(False, [])`` when the game is over or the seat has no AP
         left. An Insurgency run asks ``rez_policy`` at each rez stop; None asks
-        ``foundation_rez_policy``, as the Insurgency's own turn always has."""
+        ``foundation_rez_policy``, as the Insurgency's own turn always has. It asks ``neutralize_policy``
+        for the breaker a firing sentry trashes; None trashes the oldest (``scp.infiltrate``)."""
         if game.is_game_over():
             return False, []
         state = game.state
@@ -176,7 +177,8 @@ class SCPAIAdapter:
         if scp.faction_of(state, player_id) == scp.FOUNDATION:
             acted, evs = self._foundation_action(game, player_id, state, r)
         else:
-            acted, evs = self._insurgency_action(game, player_id, state, r, rez_policy=rez_policy)
+            acted, evs = self._insurgency_action(game, player_id, state, r, rez_policy=rez_policy,
+                                                 neutralize_policy=neutralize_policy)
         return acted, evs or []
 
     def rez_policy(self, game, runner: str):
@@ -405,7 +407,7 @@ class SCPAIAdapter:
         return None
 
     # ===================================================================== INSURGENCY
-    def _insurgency_action(self, game, pid, state, r, *, rez_policy=None):
+    def _insurgency_action(self, game, pid, state, r, *, rez_policy=None, neutralize_policy=None):
         objs = _hand_objs(state, pid)
         fid = scp.foundation_id(state)
         fr = scp.ensure_scp_state(state, fid) if fid else None
@@ -427,7 +429,8 @@ class SCPAIAdapter:
         brk_pol = None if easy else insurgency_break_policy(game)  # easy: greedy break, wastes Cells
 
         def _run(target):
-            return scp.infiltrate(game, pid, target, rez_policy=rez_pol, break_policy=brk_pol)
+            return scp.infiltrate(game, pid, target, rez_policy=rez_pol, break_policy=brk_pol,
+                                  neutralize_policy=neutralize_policy)
 
         # Public read of the Foundation's cells (no face-down identities).
         targets = []  # (cell, advancement, n_layers)
