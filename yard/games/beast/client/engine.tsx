@@ -18,6 +18,7 @@ import { game } from "../content/index.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import type { CageRun, DareRun } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
+import { gameAt, gameOf } from "./fixtures.ts";
 import type { BeastObs, BlockCell, CageView, Fallen, Shape } from "./shape.tsx";
 import { turnFrom } from "./turn.tsx";
 
@@ -55,7 +56,11 @@ function reveals(e: GameEvent): boolean {
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
 
-const played = (state: GameState) => gameForRun(game, state.run);
+/**
+ * The game a state is played against: the pack under the run's tuning, with the three acts where the run is on the
+ * fixture (fixtures.ts; G2, 2026-12-17). `newRun` never puts a run on it, and the content hash stays the pack's.
+ */
+const played = gameOf;
 
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
@@ -75,7 +80,8 @@ function planRow(state: GameState): number {
 /**
  * His block (synthesis 5, 12.2): every cell shut in an earlier fight, in order, each with a chalk mark for each row of
  * the plan climbed since it was shut, and the hundred (`CageTuning.hundred`, the owner's number, LN7) more for a cell A
- * Hundred Days shut. A cell records its row and not its act: the game has one act, so rows climbed are counted in it.
+ * Hundred Days shut. A cell records its row and not its act: the pack has one act, so rows climbed are counted in it. On
+ * the three-act fixture a cell of an earlier act counts from its row in this act (ask G2-cell-act).
  */
 function blockOf(state: GameState): BlockCell[] {
   const run = state.run.mech?.[CAGE] as unknown as CageRun | undefined;
@@ -162,7 +168,7 @@ export const engine: Engine<Shape> = {
   },
   closesChunk: (log) => walk(asBlocks(log), (e) => e.e === "encounterEnded" || e.e === "day" || e.e === "runEnded"),
   // Each fight, each card played in it and the hero's health, for `pnpm yard runs`: the pack's events say them.
-  marks: (log, before) => coreMarks(game, asBlocks(log), before),
+  marks: (log, before) => coreMarks(gameAt(before), asBlocks(log), before),
   // A run opens on a cold open fight: no step opens it, so the first observation says it.
   opening: (first) => coreOpening(first),
   seedIfOver: (state) => (state.screen.screen === "over" ? state.run.seed : null),
