@@ -866,7 +866,7 @@ class MinecraftAIAdapter:
 
         if not candidates:
             return None
-        candidates.sort(reverse=True)
+        candidates.sort(key=lambda c: c[0], reverse=True)
         return candidates[0][1]
 
     def _column_protected(self, state: GameState, player_id: str, column: int) -> bool:
