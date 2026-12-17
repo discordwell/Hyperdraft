@@ -49,12 +49,12 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 ## Measures running
 
 - A3's gate's measures (round 2) (process 42754, since 2026-12-17T22:01:03.444Z; its log jobs/A3/r2/gate/c3d8fcd43145.log)
-  job:A3: 3 of 7 chunks done; oldest running census (census, seed 0) for 36 min
+  job:A3: 3 of 7 chunks done; oldest running census (census, seed 0) for 37 min
     no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
-    discover:census: 130 of 134 chunks done; oldest running census 130 (strongest:route:mason:delve_buttress:dead, seeds 1000003 to 1000066) for 5 min
-      a chunk is stuck past 4 min (the fence over 130 finished chunks, Q3 78 s), and stopped past 26 min
-      STUCK: chunk census 130 (strongest:route:mason:delve_buttress:dead, seeds 1000003 to 1000066) running 5 min; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxs6pz38-1d0qb3.json
-      STUCK: chunk census 131 (strongest:route:mason:delve_gatepost:dead, seeds 1000003 to 1000066) running 4 min; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxs6qr7p-37zs91.json
+    discover:census: 131 of 135 chunks done; oldest running census 131 (strongest:route:mason:delve_gatepost:dead, seeds 1000003 to 1000066) for 6 min
+      a chunk is stuck past 4 min (the fence over 131 finished chunks, Q3 81 s), and stopped past 27 min
+      STUCK: chunk census 131 (strongest:route:mason:delve_gatepost:dead, seeds 1000003 to 1000066) running 6 min; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxs6qr7p-37zs91.json
+      STUCK: chunk census 132 (strongest:route:mason:delve_raisecourse:dead, seeds 1000003 to 1000066) running 4 min; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxs6smep-nrz5qx.json
 
 ## Measured gates
 
