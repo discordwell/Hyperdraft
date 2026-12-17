@@ -112,10 +112,16 @@ const CATS_WIKI = {
 describe('RulesSheet by game', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it.each(GAME_MODES.map((m) => m.id))('shows the %s sheet on `?` while its file exists', (id) => {
+  // A game's wiki unit deletes its sheet; from then on its `?` shows the wiki (the Cats case below).
+  const WITH_SHEETS = GAME_MODES.map((m) => m.id).filter((id) => id in SHEETS);
+
+  it('holds a sheet for every game but Cats, whose wiki replaced it', () => {
+    expect(GAME_MODES.map((m) => m.id).filter((id) => !(id in SHEETS))).toEqual(['cats']);
+  });
+
+  it.each(WITH_SHEETS)('shows the %s sheet on `?` while its file exists', (id) => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
-    expect(SHEETS[id], `data/rulesSheets/${id}.md`).toBeDefined();
     renderAt('/', id);
     fireEvent.keyDown(document, { key: '?' });
     const panel = screen.getByTestId('lab-rules-sheet');
@@ -141,13 +147,12 @@ describe('RulesSheet by game', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('The mtg sheet');
   });
 
-  it('shows the Cats wiki in the same slide-over once the Cats sheet is gone, without leaving the match', async () => {
+  it('shows the Cats wiki in the same slide-over, its sheet gone, without leaving the match', async () => {
     const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => CATS_WIKI }));
     vi.stubGlobal('fetch', fetchMock);
-    const { cats: _gone, ...withoutCats } = SHEETS as RulesSheets;
     render(
       <MemoryRouter initialEntries={['/game/m1/cats']}>
-        <RulesSheet sheets={withoutCats} />
+        <RulesSheet />
         <Where />
       </MemoryRouter>,
     );

@@ -44,6 +44,7 @@ import {
   type SubmitAnswer,
   type TurnState,
 } from '../components/draft';
+import { CATS_GLOSSARY } from '../draft/cats';
 import {
   CATS_PILES,
   CATS_SCORING_PILES,
@@ -104,52 +105,8 @@ const PILE_WORD: Record<CatsPileName, string> = {
   attention: 'Attention',
 };
 
-/** One sentence per term an icon or number names; each links to its entry in the Cats wiki glossary. */
-export const GLOSSARY: Readonly<Record<string, string>> = {
-  Value: 'The number most rules compare.',
-  'Sneaky value': 'The hidden number this card plays as under Sneaky.',
-  Sleek: 'As the Pounce: the highest Value wins.',
-  Fluffy: 'As the Pounce: the highest Value wins; a tie goes to fewer pile cards.',
-  Scrappy: 'As the Pounce: the lowest Value wins; a tie goes to fewer pile cards.',
-  Sneaky: 'As the Pounce: the hidden Sneaky values decide, the highest winning.',
-  Cat: 'A card with a Value and a Category.',
-  Mood: 'A card of Value 0; played as the Counter, it sets the rule.',
-  'Snack card': 'A trick won with your own Snack card is claimed into your Snack pile.',
-  Trinket: 'Attaches to one of your piles; playing it forfeits the trick.',
-  Commander: 'Its effects are always on for its seat.',
-  Pounce: 'The card played first; its Category sets the rule.',
-  Counter: "The card played second, by the round's lead; a tie left goes to it.",
-  Territory: '1 point a card, and 5 more at 6 cards or more.',
-  Nap: '2 points a card.',
-  Snack: '3 points a card while it holds fewer than 5, else 1 a card.',
-  Attention: 'Breaks a tie of totals; takes a claim only when no other pile has room.',
-  'Attention mark': 'Counts as one Attention.',
-  'Pile cards': 'The cards in your Territory, Nap and Snack.',
-  'Cards in hand': 'How many cards a seat holds.',
-  Score: 'Your total: the three scoring piles and your bonus.',
-  Bonus: 'Points gained from card effects.',
-  'Pile points': 'What this pile scores now.',
-  'Pile cap': 'How many cards this pile holds.',
-  'Trinket cap': 'How many Trinkets each of your piles holds.',
-  'Pile bonus': 'Points this pile scores beyond its own.',
-  'Printed under Sneaky': 'Under Sneaky, your cards use their printed Value.',
-  'Counter rule': 'Played as the Counter, this Mood decides the trick by its own test.',
-  'Forced claim': 'A win with your own Snack goes to your Snack pile, or to Attention once Snack is full.',
-  'Claim points': 'What claiming the trick into this pile adds to your score.',
-  'On win': 'When this card wins its trick.',
-  'On lose': 'When this card loses its trick.',
-  'On enter': 'When this card is claimed into the pile shown.',
-  'When claimed': 'When this card is claimed into any pile.',
-  'Round start': 'Before each round.',
-  'Round end': 'After each round, or after the rounds named.',
-  'When full': 'When a claim fills the pile shown.',
-  'Each claim': 'Whenever you claim a trick.',
-  'Game end': 'Counted in the final score while it holds.',
-  Draw: 'Draw this many cards.',
-  'Gain Attention': 'Gain this many Attention marks.',
-  'Gain points': 'Gain this many points.',
-  Peek: "Look at the other seat's hand.",
-};
+/** The term an icon or number names, and its one sentence: the Cats glossary, which draft/cats.ts holds. */
+export const GLOSSARY = CATS_GLOSSARY;
 
 // ---------------------------------------------------------------------------
 // Whose move, and the last trick in words
@@ -1074,6 +1031,28 @@ function CatFace({
       {tip && <RulesTip card={card} />}
     </div>
   );
+}
+
+const NO_HANDLERS: FaceHandlers = {
+  onContextMenu: () => undefined,
+  onTouchStart: () => undefined,
+  onTouchMove: () => undefined,
+  onTouchEnd: () => undefined,
+  onTouchCancel: () => undefined,
+};
+
+const STILL: BoardActions = {
+  decision: null,
+  pending: false,
+  play: () => undefined,
+  claim: () => undefined,
+  bind: () => NO_HANDLERS,
+  lit: new Set(),
+};
+
+/** A card's face as the board draws it in a hand, on its own and still: the introduction draws the person's cards with it. */
+export function CatsCardFace({ card }: { card: CatsCard }) {
+  return <CatFace card={card} variant="hand" actions={STILL} />;
 }
 
 /** The rules text on hover, below the face; mounted only while shown. Never the flavor. */

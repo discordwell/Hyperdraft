@@ -1,24 +1,35 @@
 /**
  * The live Cats page (`/game/:matchId/cats`): the board (`CatsBoardInner`, games/cats.tsx) inside
  * `GameViewLayout`, whose exits ask "Leave the match?" while the game is on, with a Rules button
- * that opens the Cats rules sheet (the `?` key opens it too).
+ * that opens the Cats wiki in the rules slide-over (the `?` key opens it too).
+ *
+ * The first Cats match in a browser opens the two-screen introduction (`CATS_INTRO`, draft/cats.ts)
+ * over the board; Escape or Close shuts it, and the Basics button beside Rules opens it again.
  *
  * `CatsScreen` draws a view and nothing else, so a test can render it from a recorded state;
- * `CatsGameView` feeds it from the store (`useCatsGame`), fetches the first state, and starts a
- * rematch from the state's `match_config`.
+ * `CatsGameView` feeds it from the store (`useCatsGame`), fetches the first state, starts a
+ * rematch from the state's `match_config`, and holds the introduction's flag (`useFirstMatchIntro`).
  */
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import { GameViewLayout } from '../components/brand';
 import { openRulesSheet, usePageRulesSheet } from '../components/lab/RulesSheet';
-import type { SubmitAnswer } from '../components/draft';
-import { CatsBoardInner } from '../games/cats';
+import { IntroScreens, useFirstMatchIntro, type IntroContent, type SubmitAnswer } from '../components/draft';
+import { CATS_INTRO } from '../draft/cats';
+import { CatsBoardInner, CatsCardFace } from '../games/cats';
 import { useCatsGame, type CatsAction, type CatsView } from '../hooks/useCatsGame';
 import { matchAPI } from '../services/api';
 import { useDiscoveryStore } from '../stores/discoveryStore';
 import { useGameStore } from '../stores/gameStore';
 import { DRAFT } from '../routes';
+
+/** The introduction's state, as `useFirstMatchIntro('cats')` gives it. */
+export interface CatsIntroState {
+  open: boolean;
+  show: () => void;
+  close: () => void;
+}
 
 export interface CatsScreenProps {
   view: CatsView;
@@ -26,10 +37,40 @@ export interface CatsScreenProps {
   submit?: (action: CatsAction) => Promise<SubmitAnswer>;
   onRematch?: (() => Promise<unknown>) | null;
   onBack: () => void;
+  /** Without it, no introduction shows and the Basics button does nothing. */
+  intro?: CatsIntroState;
 }
 
-/** The page as the person sees it: the header strip, the Rules button and the board. */
-export function CatsScreen({ view, matchId, submit, onRematch, onBack }: CatsScreenProps) {
+/**
+ * The introduction for this view: screen 1 holds two cards of the person's hand, by name, drawn with
+ * the board's own face from this state, so no number of a card is copied into the client.
+ */
+export function catsIntro(view: CatsView): { content: IntroContent; renderFace: (name: string) => ReactNode } {
+  const hand = view.cats.player.hand;
+  const names = [...new Set(hand.map((card) => card.name))].slice(0, 2);
+  const [first, second] = CATS_INTRO.screens;
+  return {
+    content: { ...CATS_INTRO, screens: [{ ...first, cards: names }, second] },
+    renderFace: (name) => {
+      const card = hand.find((c) => c.name === name);
+      return card ? <CatsCardFace card={card} /> : name;
+    },
+  };
+}
+
+const HEADER_BUTTON =
+  'rounded border border-[#e7b35a] bg-[#3e2c1c] px-2 py-0.5 text-xs font-semibold text-[#fdf6e3] hover:bg-[#5a4228]';
+
+/** The page as the person sees it: the header strip, the Basics and Rules buttons, the board and, while open, the introduction. */
+export function CatsScreen({ view, matchId, submit, onRematch, onBack, intro }: CatsScreenProps) {
+  // Never over the end screen; while it is open, nothing behind it is live.
+  const introOpen = !!intro?.open && !view.cats.game_over;
+  const behind = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    behind.current?.toggleAttribute('inert', introOpen);
+  }, [introOpen]);
+  const shown = useMemo(() => (introOpen ? catsIntro(view) : null), [introOpen, view]);
+
   return (
     <GameViewLayout
       mode="cats"
@@ -39,15 +80,16 @@ export function CatsScreen({ view, matchId, submit, onRematch, onBack }: CatsScr
       playerName={view.names.me}
       live={!view.cats.game_over}
     >
-      {/* CATS-9 mounts the introduction (IntroScreens, before the first match) here, above the board. */}
-      <div className="relative">
-        <button
-          type="button"
-          onClick={openRulesSheet}
-          className="absolute right-3 top-1 z-10 rounded border border-[#e7b35a] bg-[#3e2c1c] px-2 py-0.5 text-xs font-semibold text-[#fdf6e3] hover:bg-[#5a4228]"
-        >
-          Rules
-        </button>
+      {shown && intro && <IntroScreens content={shown.content} onClose={intro.close} renderFace={shown.renderFace} />}
+      <div ref={behind} className="relative" aria-hidden={introOpen ? 'true' : undefined}>
+        <div className="absolute right-3 top-1 z-10 flex gap-1">
+          <button type="button" data-intro-open="" onClick={intro?.show} className={HEADER_BUTTON}>
+            Basics
+          </button>
+          <button type="button" onClick={openRulesSheet} className={HEADER_BUTTON}>
+            Rules
+          </button>
+        </div>
         <CatsBoardInner view={view} submit={submit} onRematch={onRematch} onBack={onBack} />
       </div>
     </GameViewLayout>
@@ -57,6 +99,7 @@ export function CatsScreen({ view, matchId, submit, onRematch, onBack }: CatsScr
 export function CatsGameView() {
   useEffect(() => useDiscoveryStore.getState().markPlayed('cats'), []);
   usePageRulesSheet('cats');
+  const intro = useFirstMatchIntro('cats');
   const { matchId } = useParams<{ matchId: string }>();
   const navigate = useNavigate();
   const { view, submit } = useCatsGame();
@@ -103,7 +146,7 @@ export function CatsGameView() {
       </div>
     );
   }
-  return <CatsScreen view={view} matchId={matchId} submit={submit} onRematch={rematch} onBack={back} />;
+  return <CatsScreen view={view} matchId={matchId} submit={submit} onRematch={rematch} onBack={back} intro={intro} />;
 }
 
 export default CatsGameView;
