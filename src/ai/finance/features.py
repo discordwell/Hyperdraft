@@ -317,7 +317,8 @@ def _burn(game: Any, seat: str) -> int:
 
 
 def threat_loss(game: Any, seat: str) -> tuple[int, float]:
-    """What the opponent's best next attack and burn take from ``seat``: (Capital, worth of the Traders lost)."""
+    """What the opponent's best next attack and burn take from ``seat``: (Capital, the worth of the Traders the seat
+    loses there less the worth of those the opponent loses)."""
     s = snap_of(game, seat)
     me, them = s.me, s.them
     burn = _burn(game, seat)
@@ -329,7 +330,7 @@ def threat_loss(game: Any, seat: str) -> tuple[int, float]:
     snap = C.Snapshot(attackers, (), me.untapped, (), (), me.capital, them.capital, danger, 0, False)
     best, _score = C.rank_attacks(snap)[0]
     out = C.resolve(snap, best, C.best_blocks(snap, best) if best else ())
-    return out.through + burn, -C._value_change(snap.blockers, out)
+    return out.through + burn, C._value_change(snap.attackers, out) - C._value_change(snap.blockers, out)
 
 
 def threat(game: Any, seat: str, weights: Optional[dict[str, float]] = None) -> float:
