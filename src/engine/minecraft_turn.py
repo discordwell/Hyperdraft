@@ -162,7 +162,10 @@ class MinecraftTurnManager(TurnManager):
             if not action:
                 break
             if action.get("action_type") == "MC_END_TURN":
-                events.append(self.end_turn_marker(player_id))
+                marker = Event(type=EventType.MC_END_TURN, payload={"player": player_id})
+                if self.pipeline:
+                    self.pipeline.emit(marker)
+                events.append(marker)
                 self.human_action_result = (True, "Turn ended")
                 break
             if taken >= MAX_MOVES_PER_TURN:
@@ -224,13 +227,6 @@ class MinecraftTurnManager(TurnManager):
             if ok:
                 events.extend(action_events)
         return events
-
-    def end_turn_marker(self, player_id: str) -> Event:
-        """A seat's End Turn, as the log records it."""
-        marker = Event(type=EventType.MC_END_TURN, payload={"player": player_id})
-        if self.pipeline:
-            self.pipeline.emit(marker)
-        return marker
 
     async def execute_action(self, player_id: str, action: dict) -> tuple[bool, str, list[Event]]:
         """A person's move, as ``modes/mc.py`` hands it over, taken through

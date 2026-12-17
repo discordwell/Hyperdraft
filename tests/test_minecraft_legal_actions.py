@@ -380,7 +380,7 @@ def test_apply_end_steps_into_the_next_seats_turn_with_no_event_loop():
     assert result.ok
     assert L.decision(game) == L.MCDecision(second, "main", 2)
     assert len(game.state.zones[f"hand_{second}"].objects) == hand + 1
-    assert [e.type.name for e in result.events][:3] == ["MC_END_TURN", "PHASE_END", "TURN_END"]
+    assert [e.type.name for e in result.events][:2] == ["PHASE_END", "TURN_END"]
     assert L.legal_actions(game, first) == []
 
 

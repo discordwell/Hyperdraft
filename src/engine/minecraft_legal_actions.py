@@ -318,8 +318,9 @@ def _words(text: str, most: int = 6) -> str:
 def apply(game, action: MCAction) -> MCResult:
     """Refuse ``action`` and change nothing, or take it.
 
-    Taken: ``end`` ends the turn and starts the next seat's (its draw and start-of-turn bonuses done), and
-    returns at that seat's ``main``. Any other action is its engine call, then the state-based check and
+    Taken: ``end`` ends the turn and starts the next seat's (its draw and start-of-turn bonuses done), as
+    ``run_turn`` does around a bot's turn, and returns at that seat's ``main``; the End Turn event a
+    person's request writes (``_run_human_turn``) is not this path's. Any other action is its engine call, then the state-based check and
     avatar deaths (a burn to 0 respawns at a Bed), as a person's move has always had. A ``declare`` waits at
     the defender's ``block`` decision; a ``block`` resolves the combat and returns to the active seat.
 
@@ -330,7 +331,7 @@ def apply(game, action: MCAction) -> MCResult:
     if reason is not None:
         return MCResult(False, reason, ())
     if action.kind == "end":
-        return MCResult(True, "Turn ended", tuple(_end(game, action.seat)))
+        return MCResult(True, "Turn ended", tuple(_end(game)))
     ok, message, events = _engine_call(game, action)
     if not ok:
         return MCResult(False, message, ())
@@ -351,9 +352,9 @@ def _gate(game, d: Optional[MCDecision], a: MCAction) -> Optional[str]:
     return None
 
 
-def _end(game, seat: str) -> list[Event]:
+def _end(game) -> list[Event]:
     tm = _turn_manager(game)
-    events = [tm.end_turn_marker(seat), *tm.end_turn()]
+    events = tm.end_turn()
     if not game.is_game_over():
         events += tm.begin_turn()
     return events
