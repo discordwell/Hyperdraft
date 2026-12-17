@@ -8,7 +8,7 @@
 // near-black, and the guards' red pencil on the Hard room's mark alone. Run from yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/look.test.tsx
 
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -18,6 +18,7 @@ import * as core from "../../../../packages/core/src/index.ts";
 import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
 import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
 import { mapLayout } from "../../../../packages/shell/src/ui/RunMap.tsx";
+import { SHADOW_ALPHA } from "../../../../packages/shell/src/stage/effects.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { REDO_ONLY, art as tables } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
@@ -29,6 +30,7 @@ import { glyphs } from "../glyphs.tsx";
 import type { FallenRole } from "../shape.tsx";
 import { ART, GLYPHS, HERO_ART, THING_ART } from "../shape.tsx";
 import { CHALK, PALETTE, TAG_HOLES, gloss, skins, speakerSvg } from "../skin.tsx";
+import { INKS as INKS_DRESS } from "../dress.tsx";
 import { makeCast } from "../skin/cast.ts";
 import { cast } from "../skin/theatre.tsx";
 
@@ -514,4 +516,33 @@ describe("the skin", () => {
     }
     expect(slot(gloss.card!.rarity!(face(1, "rare")))).toContain(PALETTE.pink);
   });
+
+  // Regression (G1 r2, 2026-12-17; art.outline): the 2D stage drew its own 1.6 px ink keyline round every figure, an ink
+  // shadow under its feet and the video's foot darkened to half the ink over them, so the pictures' one ink line met
+  // ink at every foot, and the moths' slate legs met the keyline on a slate floor.
+  it("keeps a figure's ink line apart from the ground its feet stand on, as the outline check reads it", () => {
+    expect(gloss.tokens.stage.keyline).toBeNull();
+    const refs = JSON.parse(readFileSync(join(import.meta.dirname, "../../../../../docs/yard/beast/style/references.json"), "utf8")) as { accepted: { outline: { median: number } } };
+    const over = (top: RGB, alpha: number, under: RGB): RGB => top.map((v, i) => v * alpha + under[i]! * (1 - alpha)) as unknown as RGB;
+    // The ground under the feet: the plate's floor, the figure's shadow over it on the stage, the video's foot over both.
+    const shadow = over(rgbOf(gloss.tokens.stage.shade), SHADOW_ALPHA, rgbOf(PALETTE.floor));
+    const foot = INKS_DRESS.shade;
+    const ground = over(rgbOf(foot.slice(0, 7)), parseInt(foot.slice(7, 9), 16) / 255, shadow);
+    expect(cie76(rgbOf(PALETTE.ink), ground)).toBeGreaterThanOrEqual(refs.accepted.outline.median);
+  });
 });
+
+/** CIE76: the distance between two colours in CIELAB (D65), as tools/art/check/screen.py `outline` reads an edge. */
+function cie76(a: RGB, b: RGB): number {
+  const labOf = (c: RGB): readonly number[] => {
+    const [r, g, bl] = c.map((v) => {
+      const s = v / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    }) as unknown as RGB;
+    const xyz = [(0.4124 * r + 0.3576 * g + 0.1805 * bl) / 0.95047, 0.2126 * r + 0.7152 * g + 0.0722 * bl, (0.0193 * r + 0.1192 * g + 0.9505 * bl) / 1.08883];
+    const f = xyz.map((t) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116));
+    return [116 * f[1]! - 16, 500 * (f[0]! - f[1]!), 200 * (f[1]! - f[2]!)];
+  };
+  const [p, q] = [labOf(a), labOf(b)];
+  return Math.hypot(p[0]! - q[0]!, p[1]! - q[1]!, p[2]! - q[2]!);
+}

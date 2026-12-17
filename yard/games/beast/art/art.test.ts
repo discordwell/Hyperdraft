@@ -19,7 +19,7 @@ import { readManifest } from "../../../packages/core/node/manifest.ts";
 import type { Frame } from "../../../packages/shell/gfx/frames.ts";
 import { artPaths, catalogFor, loadGame } from "../../../tools/art/catalog.ts";
 import type { Job } from "../../../tools/art/jobs.ts";
-import { jobsOf, sceneOf } from "./screens.ts";
+import { BARE, SAME_BY, hiddenCut, jobsOf, leanMatrix, sceneOf } from "./screens.ts";
 import { art } from "./tables.ts";
 
 const STYLE = "gloss";
@@ -130,6 +130,48 @@ describe("the frames the screens tool composes", () => {
     expect(() => jobsOf([...frames, frame("cells-2", "compose:cells")], [], [], null)).toThrow(/one frame a name/);
     expect(jobsOf(frames, ["page:fight"], [], 1).map((j) => `${j.kind} ${j.name}`)).toEqual(["screen fight-1"]);
     expect(jobsOf(frames, ["intro"], [], null, true).map((j) => j.kind)).toEqual(["scene"]);
+  });
+});
+
+// Regression (G1 r2, 2026-12-17): the figure mask stood every figure upright and whole, where the stage leans it about
+// its feet as it breathes and the page draws a cage's bars and door over a thing in the open cage. The masks then read
+// each figure's edge a few px off it, on the floor or on the bars: 9 of the 88 art.outline faults of G1 r1 were the
+// mask's alone (a fallen body 3 to 4 px off at its arm; the moth in the cage on its bars).
+describe("the figure masks the screens tool draws", () => {
+  const at = (m: readonly number[], x: number, y: number): readonly [number, number] => [m[0]! * x + m[2]! * y, m[1]! * x + m[3]! * y];
+
+  it("leans and turns a figure about its feet as the stage draws it", () => {
+    // Upright: the picture stands in its box.
+    expect(at(leanMatrix(0, 0), 10, -100)).toEqual([10, -100]);
+    // A lean of 0.04 puts the head of a figure 100 px tall 4 px over toward the lean, its feet where they were.
+    const [x, y] = at(leanMatrix(0.04, 0), 0, -100);
+    expect(x).toBeCloseTo(100 * Math.sin(0.04), 6);
+    expect(y).toBeCloseTo(-100 * Math.cos(0.04), 6);
+    expect(at(leanMatrix(0.04, 0), 0, 0)).toEqual([0, 0]);
+    // A turn of a quarter lays it on its side.
+    const [tx, ty] = at(leanMatrix(0, Math.PI / 2), 0, -100);
+    expect(tx).toBeCloseTo(100, 6);
+    expect(ty).toBeCloseTo(0, 6);
+  });
+
+  it("cuts from a figure what the page draws over the stage, and keeps what the stage shows through", () => {
+    // Four figure pixels and one of the ground: the stage shows through, a bar covers, a bar a shade off covers, a
+    // see-through foot over the figure shows it, and the ground stays out of the mask.
+    const px = (...rgb: number[][]): Uint8ClampedArray => new Uint8ClampedArray(rgb.flatMap((c) => [...c, 255]));
+    const mask = new Uint8ClampedArray([255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 0]);
+    const photo = px([200, 180, 90], [120, 130, 128], [120, 130, 128], [70, 90, 80], [136, 160, 200]);
+    const bare = px([0, 255, 0], [120, 130, 128], [123, 128, 131], [20, 220, 40], [0, 255, 0]);
+    hiddenCut(mask, photo, bare, SAME_BY);
+    expect([3, 7, 11, 15, 19].map((i) => mask[i])).toEqual([255, 0, 0, 255, 0]);
+  });
+
+  it("photographs the bare page on a colour no ink of the gloss comes near", () => {
+    // Every colour of the client lives in its skin (client/skin.tsx, the colour lint).
+    const inks = [...new Set(readFileSync(join(import.meta.dirname, "../client/skin.tsx"), "utf8").match(/#[0-9A-Fa-f]{6}\b/g) ?? [])];
+    expect(inks.length).toBeGreaterThan(20);
+    const rgb = (hex: string): readonly number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const bare = rgb(BARE);
+    for (const ink of inks) expect(rgb(ink).reduce((a, v, i) => a + Math.abs(v - bare[i]!), 0), ink).toBeGreaterThan(10 * SAME_BY);
   });
 });
 
