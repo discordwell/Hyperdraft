@@ -1,15 +1,15 @@
 # last-train: waiting
 
-Play now: `pnpm yard play --game last-train` serves the copy registered from be02a0de1cded5aa2fac9960b0d1cc4a3671da22 (be02a0de1cde), of 2026-12-15, 15 hours old; the trunk holds no client now.
+Play now: `pnpm yard play --game last-train` serves the copy T7's end built at f9a7193ead66, of 2026-12-16, 6 hours old; `pnpm yard play --game last-train --build` builds the trunk's client as it stands.
 
-Grade so far: complete, untuned (the go line was not read in this run)
+Grade so far: complete, untuned (bands open at T7: art.screens: 33 out, carried to G1; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-13T20:07:54.124Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 25.9 of 250 agent-hours planned; 124 model runs (not planned); most: T7 9.5 of 8.9, T5 5.4 of 8.9, T1 2.9 of 8.9, T4 2.3 of 8.9, T6 2.3 of 8.9
+Bill: 43.5 of 250 agent-hours planned; 124 model runs (not planned); most: T7 17.6 of 8.9, T5 14.7 of 8.9, T1 2.9 of 8.9, T4 2.3 of 8.9, T6 2.3 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 58 rows; 54 taken, 4 placed, 0 open, 0 red.
-Lanes: gameplay held by T5, graphics held by T7, words free, harness not made yet.
+Late notes: 62 rows; 58 taken, 4 placed, 0 open, 0 red.
+Lanes: gameplay held by T5, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
@@ -19,17 +19,17 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 | T6 | done, passed | 1 | first |  |  |  | - The loop ended by itself: three suites timed out under load, it ran each again alone, all passed;  |
 | T3 | done, passed | 1 | first |  |  |  | - No ask filed by this seat. No owner's number moved; no `run/changes.tsv` row. |
 | T4 | done, passed | 1 | first |  |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 39 rows (unchanged). |
-| T5 | gating | 2 | fix | 19 h | its gate's measures: a job makes them before its checks read them |  | - Report filled in. Late notes at last read: 56 rows, unchanged. |
-| T7 | running | 1 | first | 19 h (over 3 h) |  |  | - Filed ask T7-tab-commit (harness). Report written: run/results/T7/r1/p1/looker-screen.md. Late not |
-| T8 | pending | 1 | first |  | needs T7 |  |  |
-| A1 | pending | 1 | first |  | needs T8, T5 |  |  |
+| T5 | gating | 3 | fix | 9.4 h | its gate's measures: a job makes them before its checks read them | carried content.counts-explained to A6 | - Report written: run/results/T5/r3/p0/fix.md. Late notes at last read: 62 rows (LN411 the newest). |
+| T7 | done, listed | 2 | look-fix |  |  | carried art.screens to G1 | - Report written: run/results/T7/r2/p0/looker-screen.md. Late notes at last read: 59 rows, LN209 to  |
+| T8 | done, passed | 1 | first |  |  |  |  |
+| A1 | pending | 1 | first |  | needs T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |  |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
-| G1 | pending | 1 | first |  | needs T8 |  |  |
+| G1 | held | 1 | first |  | stop 1 |  |  |
 | G2 | pending | 1 | first |  | needs G1, A1 |  |  |
 | G3 | pending | 1 | first |  | needs G1, A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |
@@ -48,12 +48,19 @@ Lanes: gameplay held by T5, graphics held by T7, words free, harness not made ye
 
 ## Measures running
 
-- T5's gate's measures (round 2) (process 31019, since 2026-12-16T00:11:40.260Z; its log jobs/T5/r2/gate/ea441379b427.log)
+- T5's gate's measures (round 3) (process 62925, since 2026-12-17T02:23:39.929Z; its log jobs/T5/r3/gate/64e4d46b61a4.log)
   no progress file yet
-- discover:census: 126 of 1200 chunks done (111 from the cache); oldest running census 14 (strongest:card:dead_mans_switch, seeds 1000353 to 1000416) for 5 h; STOPPED WITHOUT A WORD: process 58501 is gone, last heard 4.9 h ago (lab/census.progress.json)
-    a chunk is stuck past 44 min (the fence over 15 finished chunks, Q3 15 min), and stopped past 4.8 h
 
-## Open asks: 23 to the harness, 0 a stage must close, 10 with no stage named, 0 to the owner
+## Measured gates
+
+- T5 measured round 2 changed only (player-cause: 1 made, 0 stood; strength: 30 made, 0 stood; strength-tiers: 30 made, 0 stood; census: 109 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 5 made, 0 stood; fight-ends: 1 made, 0 stood)
+
+## Carried, open: what a stage passed with, and the step backs the runner did not take
+
+- T5 carried content.counts-explained (band, round 2) to A6 as late note LN408: Heat (train.heat) (read on runs whose deck holds coal_shovel, runaway_boiler, bellows, firebox_blast): it stood in 24 fights of 24 runs and showed what it does 
+- T7 carried art.screens (band, round 2) to G1 as late note LN411: holds 3.77 hues, under the accepted screens' least 3.83 (the fixer: art.screens examined nothing at this build: its screens were composed from an older build; t
+
+## Open asks: 29 to the harness, 0 a stage must close, 14 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - LN223-holder (to harness, about yard/harness/ledger/rows.json): Row LN223 ("Now and then a run builds a train so strong that the fight nearly plays itself, and reaching that is what is hard.") waits o
@@ -79,6 +86,12 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-case-plates (to harness, about art-runs/yard-last-train/style/night-line/compose/plates.py): The art tool does not put a place's horizon on a given row nor draw its roadbed and rail (T6 referee fin
 - T7-play-named (to harness, about yard/harness/cmd/advance.ts): Row LN386 asks that a game's last playable build is kept, served and named as how to play it until a newer one replaces it. last-train's 
 - T7-tab-commit (to harness, about yard/packages/shell/src/app/variant.ts): The browser tab of a shell game reads its build's commit: Last Train's served build shows 'Last Train · a7c251fd-dirty' (T7 r1
+- T7-names-bar (to harness, about yard/packages/shell/src/ui/RunBar.tsx): With Settings > Names on, the shell's run bar names none of its glyphs: the money, the day and the deck (BarItem, packages/shell
+- T7-intro-bar-room (to harness, about yard/packages/shell/src/app/Intro.tsx): A game whose run bar stands over the run's introduction (Last Train draws it there so the money is always shown, LN294) has
+- T7-intro-continue-press (to harness, about yard/packages/shell/src/app/Intro.tsx): At 1024 by 768 the intro's last CONTINUE (x 870 to 975, y 696 to 740) stands on the fight's END TURN (x 888 to 1008, 
+- T7-start-click-race (to harness, about yard/packages/shell/gfx/input/start.spec.ts): start.spec.ts starts its frame recorder before it clicks the way into a fight, and the recorder stops after 400 ms 
+- T7-play-plan-time (to harness, about yard/packages/shell/gfx/input/play.spec.ts): play.spec's first test derives its plan inside its 20-minute timeout (loops/play-plan.ts: the sim's expert plays seeds
+- T7-handoff-stale-final (to harness, about yard/tools/art/handoff.ts): pnpm art:handoff never asks to paint again a final whose words changed before its key first reached a handoff: logo.last_train's f
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T3-act3-marks (to words, about yard/games/last-train/bible/story.ts): Act 3's pool holds one plain fight of each trouble mark outside the cold opens (LN277, T2 referee finding 8), so a train built aga
@@ -91,3 +104,7 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - T7-scene-days (to gameplay, about yard/games/last-train/content/index.ts): The story's scenes between fights never reach the screen (T7 r1 verifier finding 1): the content declares no scene the run pl
 - T7-cold-words (to gameplay, about yard/games/last-train/mechanics/train/payload.ts): The slice's cold read (words.cold-read-list, run at T7 r1) found lines that do not read cold in words the train mod
 - T7-expert-loses (to gameplay, about yard/games/last-train/content/index.ts): Tuning data for T5 (T7 r1 verifier finding 8): on the trunk's T4 rules the sim's expert on Regular, seeds 1 to 20 (play.spe
+- T7-siding-cap (to gameplay, about yard/games/last-train/mechanics/train/words.ts): Long Siding's words, as the fitting reward and the top bar's tooltip show them, say 'Your train has two more flatcars
+- T7-seam-scenes (to gameplay, about yard/games/last-train/content/fights.ts): The act seams play no scene: content/fights.ts ACTS declares no closing or opening, so core's actEnded and actStarted carry
+- T7-highball-cinder (to gameplay, about yard/games/last-train/mechanics/train/cards.ts): Widens T7-early-highball-words: Open Her Up's Play face says 'Highball now: the whole train runs again and clear
+- T7-closing-lines (to gameplay, about yard/games/last-train/bible/story.ts): Two fight closing lines the reward now draws (said.ts closingOf) read cold as nothing (B5.21-words): the Hangman Express's '

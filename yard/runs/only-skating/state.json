@@ -479,26 +479,26 @@
       ]
     },
     "T7": {
-      "status": "running",
-      "round": 1,
+      "status": "done",
+      "round": 2,
       "part": 1,
-      "role": "first",
-      "why": "its first round",
+      "role": "rerun",
+      "why": "reopened: T5 stepped back to T3",
       "work": [
         "build",
         "look-fix"
       ],
-      "run": "wf_0922170a-751",
-      "started": "2026-12-15T00:24:00.016Z",
-      "progress": "2026-12-15T14:36:19.054Z",
-      "merged": null,
-      "outcome": null,
+      "run": null,
+      "started": "2026-12-16T04:43:44.930Z",
+      "progress": "2026-12-16T20:08:01.197Z",
+      "merged": "11025c1bdd768066e012b180358858b1ba246c88",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -512,13 +512,34 @@
         "read": 1
       },
       "listed": {
-        "bands": [],
-        "defects": [],
+        "bands": [
+          "art.screens: 39 out, carried to G1"
+        ],
+        "defects": [
+          "The cold read's list (advisory, 224): the client's own lines that did not read cold (a hit's '2 of it because your line is riding', 'This fight's spot: a rail', the debt and Bailiff chips' sentences, a trick chip's label, 'Sand: -6'); not reworded this round since both loops and the gate are of this build",
+          "Scenes draw the cast as flat stand-ins beside the fights' inked finals (looker-screen 6); Codex paints by LN372",
+          "The fight's place stands as a strip at 16:9 sizes (looker-screen 9)",
+          "Act 3's fights stand on their bare ground (looker-screen 8), kept as the story's noon: a decision",
+          "The gods' offer line is said again at every offer of an act (looker-rules 13, part)",
+          "The intro shows no villain (first-timer 13); card pictures pop in on a reward (first-timer 15); the Shop untitled and a one-way road's fight unnamed (first-timer 12, part); Pebble's small words and Air's quarter unsaid on a landing mark (first-timer 11, part)",
+          "screen.glyphs (gate) fails 75 on/off status chips the shell draws by glyph alone (Winded, a Bailiff's gift, Whistled, Roped, Grabbed, Rattled, Slowed): the facts walker reads a status's count as the first number in its text; the same 75 as round 1 (waits on ask T7-onoff-count)",
+          "The home scene a1-home plays after the opening stash it speaks of (looker-rules 7, first-timer 4) (waits on ask T7-home-order)",
+          "The Sisters' Penance chip shows its rate, not what it hits for now (first-timer 6) (waits on ask T7-penance-sum)",
+          "A hit's number holds a ride's Ridden on the first hit only, so it does not add up by eye with the Ridden chip under the foe (first-timer 5) (waits on ask T7-ridden-forecast)",
+          "The pack's foe words and its part and gift words a reader could not say ('a hit of its own,.', 'Whistle: whistles', 'The first bail each fight does not happen.') (waits on ask T7-foe-words, T7-part-words, T7-cold-words)",
+          "Act 3 places no ending, so a won run ends on 'You won' (the client draws ending pictures once placed) (waits on ask T7-act3-ending)",
+          "screen.scene-shown cannot read a seam between acts: core keeps it in the step's log alone; the client draws each seam and can state none (waits on ask T7-seam-facts)",
+          "The title and new-run pages are the shell's bare pages (waits on ask T7-front-pages)",
+          "The Map drawer turns the act's map; a card in a button takes the display face; the clipping check misses words past a box that does not hide them (waits on ask T7-map-drawer, T7-button-face, T7-clip-in-tile)",
+          "The film finish (LN267) waits on the owner's pick of the kept look (waits on ask T6-finish-pick)"
+        ],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "words.cold-read-list (224)"
+        ]
       },
       "contract": {
-        "stamp": "dc3f1523ab91",
+        "stamp": "31995f1501a3",
         "parts": {
           "promises": [
             "A trick deals nothing when it is played: it joins the line. Only a landing deals the line's damage.",
@@ -526,11 +547,11 @@
             "What the screen shows the landing would deal, before the end of the turn, is what it deals.",
             "A landing counts the line as it lands: a card that reads the line reads all of it, whatever the order of play.",
             "A reader is never of the kind it counts, and no card counts a card the starter holds.",
-            "A landing that fells its foe carries on to the next foe standing, through its Block.",
+            "A landing that fells its foe carries on to the next foe standing on its right, then round from the left, through its Block.",
             "A riding line keeps its tricks, and its spin unwinds one half turn each time it comes through their turn.",
             "While the line rides, every hit on her is 2 more for each turn it has ridden, and the intent shows that number.",
             "While the line rides, a hit bigger than the Block she has left is a bail: the whole line is lost and the hit lands as any hit. A line she lands is never at risk.",
-            "A grab gives the line Hold. A hit that would bail the line spends one Hold instead, and Hold ends with the line.",
+            "A grab gives the line Hold. A hit that would bail the line spends one Hold instead, and the line holds through the rest of their turn. Hold ends with the line.",
             "Spin pays at every half turn, a quarter more each. Four half turns, a 720, land at four times, and nothing caps spin.",
             "A 720 landed while she owes lets her oldest debt go, and the gods say \"yeah, consequences are for other people.\" once. If its Bailiff stands, or falls to that landing, he leaves and his gift is hers for good.",
             "A gift works from the moment it is taken and is a debt. Nothing is taken at the gift, and it can always be refused.",
@@ -572,11 +593,13 @@
                 "statuses"
               ],
               "members": [
+                "afterHit",
                 "amountNow",
                 "beforeBlock",
                 "canPlay",
                 "cardOp",
                 "cardText",
+                "cardWorth",
                 "cause",
                 "check",
                 "counts",
@@ -660,6 +683,7 @@
               ],
               "members": [
                 "cardOp",
+                "cardWorth",
                 "cause",
                 "check",
                 "cleared",
@@ -725,28 +749,46 @@
           }
         }
       },
-      "follow": null
+      "follow": null,
+      "carried": [
+        {
+          "check": "screen.glyphs",
+          "cls": "gate",
+          "round": 2,
+          "what": "the status winded of hero shows no count",
+          "to": "G2",
+          "note": "LN406"
+        },
+        {
+          "check": "art.screens",
+          "cls": "band",
+          "round": 2,
+          "what": "figure band 13.0% edges, over the accepted screens' 12.1% at 1024 wide: 6.4 points where the figures stand (rows 430 to 638), 6.6 under their feet (rows 638 to 880)",
+          "to": "G1",
+          "note": "LN407"
+        }
+      ]
     },
     "T8": {
-      "status": "pending",
-      "round": 1,
+      "status": "done",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "fix",
+      "why": "the gate failed on what leaves the game playable: stop.page (fail: the first screen holds 395 words, over the 300 its screen holds)",
       "work": [
         "page"
       ],
       "run": null,
-      "started": null,
-      "progress": null,
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-16T20:08:01.197Z",
+      "progress": "2026-12-16T20:08:01.197Z",
+      "merged": "11025c1bdd768066e012b180358858b1ba246c88",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T7",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -755,18 +797,30 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-16T20:08:01.197Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
         "advisories": []
-      }
+      },
+      "follow": null,
+      "carried": [
+        {
+          "check": "stop.page",
+          "cls": "gate",
+          "round": 2,
+          "what": "the first screen holds 395 words, over the 300 its screen holds",
+          "to": "J2",
+          "note": "LN410"
+        }
+      ]
     },
     "A1": {
-      "status": "pending",
+      "status": "held",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -782,7 +836,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8",
+      "hold": "stop 1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1035,7 +1089,7 @@
       }
     },
     "G1": {
-      "status": "pending",
+      "status": "held",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1051,7 +1105,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T8",
+      "hold": "stop 1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1667,10 +1721,10 @@
   },
   "stops": {
     "1": {
-      "reached": null,
+      "reached": "2026-12-16T20:08:01.197Z",
       "left": null,
-      "visits": 0,
-      "page": null
+      "visits": 1,
+      "page": "stops/1/index.html"
     },
     "2": {
       "reached": null,
@@ -1698,13 +1752,7 @@
     "halt|machine|T3|r2|2026-12-13T21:02:36.356Z",
     "halt|machine|T5|r4|2026-12-15T17:22:29.028Z"
   ],
-  "outbox": [
-    {
-      "key": "halt|machine|T5|r4|2026-12-15T17:22:29.028Z",
-      "message": "The run of only-skating holds T5 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T5 round 4. Its checks passed and its end was refused for a failing test that is not only-skating's: harness.test-failing: pnpm game failed at the merged head on 6 tests that are not only-skating's, outside its folders and its lanes' paths: yard/harness/test/live-games.test.ts > the harness's tests > name no live game in code: they read fixture games (harness tests); yard/harness/test/live-games.test.ts > the harness's tests > name no live game in code: they read fixture games (harness tests); yard/harness/brief/test/runner.test.ts > a stage through the runner, with stub agents > the rerun completes the stage; a note appended mid-stage shows as taken in its result (harness shapes and briefs); yard/harness/brief/test/runner.test.ts > a stage through the runner, with stub agents > a row nobody takes is open while its cycle is out, then turns advance red; placing it clears the red (harness shapes and briefs); and 2 more. It is mended on the trunk, not in this stage (FAIL intake, stop page, restart job (56.8 s): Test Files 1 failed | 18 passed (19); Tests 129 passed | 13 skipped (142); FAIL harness tests (140.3 s): Test Files 1 failed | 103 passed (104); Tests 1 failed | 695 passed (696); FAIL harness shapes and briefs (258.8 s): Test Files 1 failed | 8 passed (9); Tests 2 failed | 95 passed (97); FAIL fast tests (270.3 s): Test Files 1 failed | 460 passed (461); Tests 1 failed | 6569 passed | 2 expected fail | 24 skipped | 2 todo (6598) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/only-skating/T5.pnpm-game.log)). No fix round is opened, since no round of this game mends it. Still moving: T7. Once the trunk mends it, the session reads the gate again: `pnpm yard advance --game only-skating --regate T5 --why \"<what mended the test>\"`.",
-      "at": "2026-12-15T17:22:29.028Z"
-    }
-  ],
+  "outbox": [],
   "sentBack": null,
   "finished": null
 }

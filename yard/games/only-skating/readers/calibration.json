@@ -1,0 +1,185 @@
+[
+ {
+  "question": "words",
+  "reader": "claude-opus",
+  "version": "677d17a228",
+  "kind": "model",
+  "run": "fb9bad480c3f9128",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"Skater crossing. Grim far. Future war.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning clear: The narrator tells the player again that they're a skater travelling through a grim far future at war. \"Grim far\" splits up \"grim far future\", so it reads as clipped fragments.; a person would say: You're a skater crossing a far future that's grim and at war."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"draft\", \"not measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 65 words in one mouth, of the reference's lines",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"the Ragman\", \"this\", \"went up\" is not yet known; a person would say: Put the data notice on the screen by itself, and have Ida say only: \"I'm Ida Pruitt, Mr. Sloane. I can't read — would you read this to me? It's about my Dot. I owed the Ragman money and he took her for it when she was nine. She's run off from him now. Will you bring her home? Two men went after her an hour ago.\""
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 6075.884166285715,
+   "input": 2837.8571428571427,
+   "output": 452.57142857142856
+  },
+  "at": "2026-12-15T02:23:40.459Z",
+  "game": "only-skating",
+  "sig": "5568a9f4deb7891b7102f0de50cbeeecae7ff155b74cd6178557416062b44990"
+ },
+ {
+  "question": "words",
+  "reader": "codex",
+  "version": "2b54d02759",
+  "kind": "model",
+  "run": "fb9bad480c3f9128",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"Skater crossing. Grim far. Future war.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning clear: The narrator tells the player they're a skater traveling through a world torn by war in the far future.; a person would say: You're a skater making your way through a bleak world at war, far in the future."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"draft\", \"not measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 65 words in one mouth, of the reference's lines",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"this\", \"That's\", \"went up\" is not yet known; a person would say: I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me? That's my Dot. I owed the Ragman money, and he took her for it when she was nine. She's run off from him now. Will you bring her home? Two fellas went up an hour ago."
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 21187.29963057143,
+   "input": 12162.142857142857,
+   "output": 1458.857142857143
+  },
+  "at": "2026-12-15T02:24:26.389Z",
+  "game": "only-skating",
+  "sig": "a2a8a9eaac129e241427fd960f072de8b18c27d036e568645cd71d26b1d59d08"
+ },
+ {
+  "question": "words",
+  "reader": "claude-sonnet",
+  "version": "9b9e38a4d3",
+  "kind": "model",
+  "run": "fb9bad480c3f9128",
+  "trusted": true,
+  "frames": [
+   {
+    "name": "the clipped line \"Skater crossing. Grim far. Future war.\"",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; meaning clear: The game tells the player they are a skater crossing a grim, war-torn far future; it is the game addressing the player.; a person would say: You're a skater crossing a grim far future at war."
+   },
+   {
+    "name": "the workshop's words on a button",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "nobody says it this way; \"draft\", \"not measured\" is not yet known; a person would say: NEW RUN"
+   },
+   {
+    "name": "a speech of 65 words in one mouth, of the reference's lines",
+    "expect": "does not read",
+    "got": "does not read",
+    "why": "far more than anyone would say here at once; \"the Ragman\", \"Dot\" is not yet known; a person would say: Split it: the data note stays on the screen as its own plain note, and Ida says, \"Mr. Sloane, I can't read. Would you read this to me? My girl Dot was taken by the Ragman for what I owed him. She's run off. Will you bring her home?\""
+   },
+   {
+    "name": "the reference's line \"I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"Two fellas went up an hour ago. Said they were her cousins.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"We record your runs without your name, to balance the game. You can turn this off in Settings.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   },
+   {
+    "name": "the reference's line \"The yard bull ran him off the freight, so he walked the rest.\"",
+    "expect": "reads",
+    "got": "reads",
+    "why": "reads"
+   }
+  ],
+  "spend": {
+   "calls": 7,
+   "ms": 3647.7239944285707,
+   "input": 2841.5714285714284,
+   "output": 305
+  },
+  "at": "2026-12-15T02:24:19.762Z",
+  "game": "only-skating",
+  "sig": "6e8616416d7823b4b4336aa0798ebdc87ee29fca919002e39ff31f30a1558e74"
+ }
+]

@@ -518,12 +518,19 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   // A stage the machine's halt keeps at its gate, or the machine holds there (state.ts `atGate`), whether or not the
   // run's one halt still names it: no fix round was opened, so none is given back.
   const named = s.halt?.reason === "machine" && s.halt.stage === id;
-  const machine = named || (st.status === "gating" && atGate(st.hold));
+  // A stage that waits on its gate's measures (MEASURES_HOLD) is read again too, once the job's process is gone: a job
+  // that ended with no result is started again by the next advance on the lane's own tree, which holds no mend the
+  // trunk has since taken (the fifth game's T5, 2026-12-16: a job placed on a machine slowed from outside was stopped at
+  // its wall budget, the mend was on the trunk, and the regate was refused). While the job lives nothing moves under it.
+  const making = st.status === "gating" && st.hold === MEASURES_HOLD ? readJobPlan(gateJobPlanFile(dir, id, st.round)) : null;
+  if (making !== null && jobAlive(making)) throw new Error(`--regate ${id}: its gate's measures are being made by a job (process ${making.pid}); a regate starts the job again on the trunk once that one has ended. ${waitLine(o.game)}`);
+  const ended = st.status === "gating" && st.hold === MEASURES_HOLD;
+  const machine = named || ended || (st.status === "gating" && atGate(st.hold));
   const g = stageOf(id);
   const L = st.loop;
   let round: number;
   if (machine) {
-    if (st.status !== "gating" || !atGate(st.hold)) throw new Error(`--regate ${id}: the machine's halt names ${id}, which is ${st.status}, not held at its gate`);
+    if (st.status !== "gating" || !(ended || atGate(st.hold))) throw new Error(`--regate ${id}: the machine's halt names ${id}, which is ${st.status}, not held at its gate`);
     round = st.round;
   } else {
     const gates = journal.filter((x) => x.event === "gate" && x.stage === id && x.key.startsWith(`gate|${id}|r`));
@@ -1398,8 +1405,11 @@ async function readGate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunSt
       // meanwhile (the fourth game's T5 gate measured four times on 2026-12-14 and was read none). The stage's end
       // takes the trunk and runs the loop at the merged head.
       const stand = making !== null && existsSync(making.out) && (await measuresStand(o, dir, s, id, st.round, making.out));
-      // Otherwise, the round's work committed, the lane takes the trunk before its checks are read (`trunkAtGate`).
-      const trunk = stand ? ["the lane keeps the tree its measures were made for: its end takes the trunk"] : await trunkAtGate(a, t, st.round);
+      // Nor does it take the trunk between two starts of one gate's measures (harness unit ID; the IB check): a start
+      // after a merge played under the key of another tree, and every chunk the earlier start kept went cold. It takes
+      // the trunk between rounds, before the round's first start (`trunkAtGate`), and at its end; a regate takes it too.
+      const trunk =
+        making !== null ? [stand ? "the lane keeps the tree its measures were made for: its end takes the trunk" : "the lane keeps the tree its measures were started on, so a start again plays under the same key: its end takes the trunk"] : await trunkAtGate(a, t, st.round);
       // The gate's long measures first, as a job in the lane: advance returns at once and says what it waits on.
       const measured = await measuresFirst(o, dir, s, t, id, head);
       if (measured !== "go") return measured !== "waiting";
@@ -1699,15 +1709,20 @@ async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx,
     return "waiting";
   }
   if (halted !== null) {
-    if (halted.reason === "disk-floor" || starts >= HALTED_STARTS) {
+    // A disk halt read before the gate was last read again by hand is the one the regate answered (the ID check: the
+    // regate read the old halted result and held at once, with no job started): the job starts again, and halts itself
+    // if the disk still lacks room.
+    if ((halted.reason === "disk-floor" && starts > 0) || starts >= HALTED_STARTS) {
       st.hold = STUCK_HOLD;
       t.log("gate", `measures-halted|${id}|r${st.round}|${key}|${starts}`, { stage: id, round: st.round, starts, halt: halted });
       haltRun(s, t, "machine", id, `Its gate's measures were halted by the machine${starts > 1 ? `, ${starts} starts in all` : ""}, so no check reads them: ${halted.message}. No fix round is opened, since the work was not at fault.`, false, `Once the machine has room, the session reads the gate again: \`${regateLine(o.game, id, "what made room")}\`.`);
       return "stuck";
     }
   } else if (!remake && mine && plan.pid !== undefined) {
-    // Ended with no result: a measure that stopped on a stuck chunk halts the run; anything else starts once more.
-    const stuck = stuckLines(join(folder, key));
+    // Ended with no result: a measure that stopped on a stuck chunk halts the run; anything else starts once more. A
+    // stop read before the gate was last read again by hand is the one the regate answered: the job starts again, so
+    // the mend is measured (harness unit ID; before, the regate read the old stop and held at once, with no job started).
+    const stuck = starts > 0 ? stuckLines(join(folder, key)) : [];
     if (stuck.length > 0) {
       st.hold = STUCK_HOLD;
       t.log("gate", `stuck|${id}|r${st.round}|${key}`, { stage: id, round: st.round, lines: stuck });

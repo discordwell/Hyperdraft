@@ -37,7 +37,7 @@ import { setPriority } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { COVER_ENV, KIND_ENV, capacity, machineSlots, withSlots } from "../../packages/lock/src/index.ts";
+import { COVER_ENV, KIND_ENV, capacity, withSlots } from "../../packages/lock/src/index.ts";
 import { LIMITS } from "../targets.ts";
 import { MB, fits, volumeAt } from "../run/disk.ts";
 import { lockText, topOf, tryLock, unlock } from "../run/lanes.ts";
@@ -379,7 +379,8 @@ export async function runJob(o: JobOptions): Promise<JobOut> {
     if (todo.length > 0) print(`  disk: ${fits(volume, outputLeft, "the output left").lines[0]}`);
 
     // DESIGN 2.8: the harness's own process tree above its slots for 20 minutes halts the run.
-    const os = o.overSlots ?? { windowMs: LIMITS["halt.over-slots"].value * 60_000, sampleMs: 60_000, slots: machineSlots() };
+    // The slots the lock hands out (YARD_LOCK_SLOTS where set): a job on the second machine is held to the slots given there.
+    const os = o.overSlots ?? { windowMs: LIMITS["halt.over-slots"].value * 60_000, sampleMs: 60_000, slots: capacity() };
     let overSince: number | null = null;
     const sample = os.sample ?? (() => loadSplit({ roots: o.roots ?? [o.cwd] }).own);
     watch = setInterval(() => {
@@ -562,14 +563,30 @@ export function awayOf(cwd: string, game: string, out: string, chunks: string, m
  * runs, each place the machines file of `repo` allows priced by its speed and the jobs running there, the one that would
  * finish first chosen, and here when that one is full. With no repository (a job run outside a checkout), here.
  */
-export function jobPlace(o: { readonly repo: string | null; readonly game: string; readonly out: string; readonly chunks: string; readonly spec: JobSpec; readonly done: readonly string[]; readonly hereSlots: number }): { readonly place: JobPlace; readonly refused: readonly string[] } {
+export function jobPlace(o: { readonly repo: string | null; readonly game: string; readonly out: string; readonly chunks: string; readonly spec: JobSpec; readonly done: readonly string[]; readonly hereSlots: number; readonly cwd?: string; readonly hereSlow?: number }): { readonly place: JobPlace; readonly refused: readonly string[] } {
   const m = o.repo === null ? { here: { jobs: null, speed: null }, away: [], refused: [] } : machinesOf(o.repo);
   const runs = runsOf(o.out) ?? runsOfChunks(o.game, o.chunks);
   const left: JobSpec = { ...o.spec, chunks: o.spec.chunks.filter((c) => !o.done.includes(c.id)) };
   const speedOf = (name: string) => speedFactor(m.here.speed, m.away.find((x) => x.name === name)?.speed ?? null);
-  const est = estimateChunks(left, o.game, runs, o.chunks, speedOf);
-  const place = placeJob(o.spec, est, m.here, m.away, o.hereSlots, (p) => (o.repo === null ? 0 : runningAt(o.repo, p).length));
+  const est = estimateChunks(left, o.game, runs, o.chunks, speedOf, o.cwd ?? null);
+  const place = placeJob(o.spec, est, m.here, m.away, o.hereSlots, (p) => (o.repo === null ? 0 : runningAt(o.repo, p).length), o.hereSlow ?? 1);
   return { place, refused: m.refused };
+}
+
+/**
+ * How many times slower than free this machine plays now for a load from outside the harness: the bench's reading,
+ * its budget scale without the cap. Read only where the job has a choice of place (a measure chunk and a machine the
+ * machines file names for measures); 1 otherwise, and when the machine cannot be read.
+ */
+export async function hereSlowNow(repo: string | null, spec: JobSpec): Promise<number> {
+  if (repo === null || !spec.chunks.some((c) => c.measure === true) || machinesOf(repo).away.length === 0) return 1;
+  try {
+    const [{ bench, scaleFrom }, { laneRoots }] = await Promise.all([import("../run/bench.ts"), import("./bench.ts")]);
+    const r = await bench({ roots: laneRoots(repo), pids: [process.pid] });
+    return scaleFrom(r.slowdown, r.load, Number.POSITIVE_INFINITY).scale;
+  } catch {
+    return 1;
+  }
 }
 
 /**
@@ -630,7 +647,8 @@ export async function main(argv: readonly string[]): Promise<number> {
     repo = null;
   }
   const done = chunksDone(chunks, spec, keyFile(process.cwd()));
-  const { place, refused } = jobPlace({ repo, game: values.game, out, chunks, spec, done: done.map((c) => c.id), hereSlots: capacity() });
+  const hereSlow = await hereSlowNow(repo, spec);
+  const { place, refused } = jobPlace({ repo, game: values.game, out, chunks, spec, done: done.map((c) => c.id), hereSlots: capacity(), cwd: spec.cwd ? resolve(process.cwd(), spec.cwd) : process.cwd(), hereSlow });
   if (values.bill) {
     for (const l of billLines(stage, round, { ...spec, wallBudget: place.wallBudget }, done, place)) console.log(l);
     return 0;
