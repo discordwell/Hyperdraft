@@ -5,6 +5,7 @@
  */
 
 import { useEffect, useCallback, useState, useMemo } from 'react';
+import { flushSync } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useGame } from '../hooks/useGame';
 import { useDiscoveryStore } from '../stores/discoveryStore';
@@ -12,6 +13,8 @@ import { useGameStore } from '../stores/gameStore';
 import { useCardZoneStore } from '../stores/cardZoneStore';
 import { useAltP } from '../hooks/useAltP';
 import { useRefusal } from '../components/draft/RefusalNote';
+import { CONCEDED_CAUSE, EndScreen, useConcede } from '../components/draft';
+import { LeaveMatchDialog } from '../components/brand/GameViewLayout';
 
 // Engine accent palette for overlay-mode pending_choice highlighting.
 // Mirrors the per-engine accents used by each game's hand-card primitive.
@@ -33,7 +36,7 @@ import { GameBoard, GraveyardModal, PriorityPrompt } from '../components/game';
 import { GameLog } from '../components/game/GameLog';
 import { AnimationsToggle } from '../components/game/shared/AnimationsToggle';
 import { ActionMenu, ChoiceModal } from '../components/actions';
-import { GameViewLayout } from '../components/brand';
+import { GameViewLayout, getMode } from '../components/brand';
 import { Timeline } from '../components/lab';
 import { PipelineView, type PipelineEvent, type PipelineStage } from '../components/lab';
 import { HSGameView } from './HSGameView';
@@ -382,18 +385,26 @@ export function GameView() {
     }
   }, []);
 
-  // Handle concede
-  const handleConcede = useCallback(async () => {
-    if (!matchId || !playerId) return;
-    if (!confirm('Are you sure you want to concede?')) return;
+  // Concede asks the layout's one question, and the end says "You conceded"
+  // (the coordinator, 2026-12-15). A failure shows with the sidebar's errors.
+  const concede = useConcede(matchId, () => matchAPI.concede(matchId!, playerId!), setError);
+  const [askingConcede, setAskingConcede] = useState(false);
 
-    try {
-      await matchAPI.concede(matchId, playerId);
-      navigate(DRAFT);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to concede');
-    }
-  }, [matchId, playerId, navigate, setError]);
+  // The same match again, opened in place, from the request it was made from.
+  const matchConfig = gameState?.match_config;
+  const handleRematch = useCallback(async () => {
+    if (!matchConfig) return;
+    const created = await matchAPI.create(matchConfig);
+    await matchAPI.start(created.match_id);
+    const next = await matchAPI.getState(created.match_id, created.player_id);
+    // One render for the store and the URL, or the guard above takes the
+    // new match for another one.
+    flushSync(() => {
+      setConnection(created.match_id, created.player_id, false);
+      setGameState(next);
+      navigate(`/game/${created.match_id}${getMode('mtg')?.gameViewSuffix ?? ''}`);
+    });
+  }, [matchConfig, setConnection, setGameState, navigate]);
 
   // Track choice submission loading state
   const [isSubmittingChoice, setIsSubmittingChoice] = useState(false);
@@ -671,6 +682,8 @@ export function GameView() {
   // label it LIVE so the bar reads as "you're here" instead of "X% done".
   const railCurrent = typeof turnNumber === 'number' ? turnNumber : 0;
   const railTotal = Math.max(railCurrent + 1, 8);
+  // A concede the server took ends the game here, before its final state arrives.
+  const over = gameState.is_game_over || concede.conceded;
 
   return (
     <GameViewLayout
@@ -681,7 +694,7 @@ export function GameView() {
       opponentName={opponentName}
       playerName={playerName}
       pipelineOpen={pipelineOpen}
-      live={!gameState.is_game_over}
+      live={!over}
     >
     <div
       className="px-4 py-2 border-b"
@@ -780,7 +793,7 @@ export function GameView() {
             </span>
           </div>
           <button
-            onClick={handleConcede}
+            onClick={() => setAskingConcede(true)}
             className="text-[11px] uppercase tracking-[0.14em] text-brand-ember/80 hover:text-brand-ember transition-colors"
           >
             Concede
@@ -845,6 +858,30 @@ export function GameView() {
         </div>
       </div>
     </div>
+
+    {askingConcede && (
+      <LeaveMatchDialog
+        onLeave={() => {
+          setAskingConcede(false);
+          void concede.concede();
+        }}
+        onStay={() => setAskingConcede(false)}
+      />
+    )}
+    {/* Over the board's own end panel, which mounts once the final state arrives. */}
+    {concede.conceded && (
+      <EndScreen
+        outcome="loss"
+        cause={CONCEDED_CAUSE}
+        numbers={[
+          { label: 'Your life', value: gameState.players[playerId]?.life ?? 0 },
+          { label: `${opponentName ?? 'Opponent'}'s life`, value: opponentEntry ? opponentEntry[1].life : 0 },
+          { label: 'Turn', value: turnNumber ?? 0 },
+        ]}
+        onRematch={matchConfig ? handleRematch : null}
+        onBack={() => navigate(DRAFT)}
+      />
+    )}
 
     {/* HD-CRIT-018 — ⌥P Pipeline View overlay. Replaces the cards with
         the four-column event stream. Toggled by useAltP above; Escape
