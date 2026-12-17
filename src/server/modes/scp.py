@@ -646,14 +646,16 @@ class SCPModeAdapter(ModeAdapter):
         The generic ``battlefield`` and ``graveyard`` lists go out empty: the generic battlefield
         names face-down cards, no SCP client file reads either, and together they were most of a
         late state's bytes. ``get_client_state`` lays these fields over its own.
+
+        With no viewer (a spectator, a replay frame, ``/state`` without ``player_id``) the payload is
+        the public view, what both seats may see: no hand (the counts stay), every face-down card
+        ``[FACE-DOWN]``, face-down assets redacted, and no ``foundation_reachable``. Its ``me`` is the
+        Foundation and its ``opponent`` the Insurgency, so the read-only board keeps its shape.
         """
         fid = scp.foundation_id(game_state)
         iid = scp.insurgency_id(game_state)
-        # Spectators / replay frames serialize with no viewer; show the Foundation's
-        # perspective (its own board revealed, the Insurgency redacted) rather than a
-        # blank board. Live play passes the real viewer, so this is a no-op there.
-        eff_viewer = viewer_id or fid
-        board = scp.public_board(game_state, eff_viewer)
+        first = viewer_id or fid  # the seat sent as `me`
+        board = scp.public_board(game_state, viewer_id)
         active = getattr(game_state, "active_player", None)
         zone = game_state.zones.get("battlefield")
         battlefield = list(zone.objects) if zone else []
@@ -724,7 +726,7 @@ class SCPModeAdapter(ModeAdapter):
                 if (obj := game_state.objects.get(oid)) is not None and obj.owner == pid
                 and getattr(obj.state, "scp_status", None) == "contained"
             ]
-            is_me = (pid == eff_viewer)
+            is_me = viewer_id is not None and pid == viewer_id
             hand = scp.hand_ids(game_state, pid)
             rec["hand"] = [_card_dto(h, reveal=True) for h in hand] if is_me else None
             rec["hand_count"] = len(hand)
@@ -732,7 +734,7 @@ class SCPModeAdapter(ModeAdapter):
             rec["discard_count"] = len(scp.discard_ids(game_state, pid))
             rec["rig"] = [_card_dto(o, reveal=True) for o in r.get("rig", []) if o in game_state.objects]
             rec["assets"] = [
-                _card_dto(o, reveal=not scp.card_hidden_from(game_state, game_state.objects[o], eff_viewer))
+                _card_dto(o, reveal=not scp.card_hidden_from(game_state, game_state.objects[o], viewer_id))
                 for o in r.get("assets", []) if o in game_state.objects
             ]
             ident_id = r.get("identity")
@@ -763,7 +765,7 @@ class SCPModeAdapter(ModeAdapter):
             "foundation_id": fid, "insurgency_id": iid,
             "legal": _legal(session.game, viewer_id),
             "run": _run_view(game_state),
-            "viewer_faction": (scp.faction_of(game_state, eff_viewer) if eff_viewer else None),
+            "viewer_faction": (scp.faction_of(game_state, viewer_id) if viewer_id else None),
             "active_player": active,
             "your_turn": bool(viewer_id is not None and viewer_id == active),
             "game_over": game_over, "winner": winner, "win_reason": reason,
@@ -776,7 +778,7 @@ class SCPModeAdapter(ModeAdapter):
             # clock, not a sudden anticlimax. Foundation-only: it counts the Foundation's hidden
             # hand/deck, so exposing it to the Insurgency would leak fog (None for that viewer).
             "foundation_reachable": (scp._foundation_reachable_containment(game_state, fid)
-                                     if (fid and eff_viewer == fid) else None),
-            "me": _seat(eff_viewer) if eff_viewer else None,
-            "opponent": _seat(scp.opponent_of(game_state, eff_viewer)) if eff_viewer else None,
+                                     if (fid and viewer_id == fid) else None),
+            "me": _seat(first) if first else None,
+            "opponent": _seat(scp.opponent_of(game_state, first)) if first else None,
         }}

@@ -10,6 +10,7 @@ against the bot Insurgency.
 from __future__ import annotations
 
 import asyncio
+import json
 import random
 
 import pytest
@@ -193,6 +194,46 @@ def test_run_names_the_target_and_the_layer_at_a_rez_stop_and_is_null_after_the_
         assert anomaly.zone == ZoneType.GRAVEYARD, "the run passed the door and freed the anomaly"
         for viewer in (human, bot):
             assert session.get_client_state(viewer).scp["run"] is None
+        await session_manager.remove_session(session.id)
+
+    asyncio.run(run())
+
+
+def test_a_state_with_no_viewer_is_the_public_view():
+    """Regression (PLAN §4.14 item 10, SCP-8 step 4): a state asked for with no viewer (a spectator, ``/state``
+    without ``player_id``, a replay frame) was the Foundation's own view: its hand, its face-down cards by name
+    and ``foundation_reachable``, which a person playing the Insurgency could read."""
+    async def run():
+        session, human, bot = await new_session()
+        game = session.game
+        fid, iid = scp.foundation_id(game.state), scp.insurgency_id(game.state)
+        rec(session, fid).update(ap=50, credits=50)
+        anomaly = install(session, fid, F.SENTIENT_LOCKBOX, ("new",))
+        layer = install(session, fid, F.BLAST_DOOR, ("cell", anomaly.state.scp_cell))
+        asset = install(session, fid, F.SITE_DIRECTOR)
+        hidden = [anomaly, layer, asset]
+        hands = [game.state.objects[o] for seat in (fid, iid) for o in scp.hand_ids(game.state, seat)]
+        assert hands and all(c.state.scp_facedown for c in hidden)
+        session._record_frame(action=None)
+        from src.server.routes.match import get_match_state
+        for blob in (session.get_client_state(None).model_dump_json(),
+                     (await get_match_state(session.id, None)).model_dump_json(),
+                     json.dumps(session.replay_frames[-1].state)):
+            for card in hidden:
+                assert card.name not in blob, card.name
+            for card in hands:
+                assert card.id not in blob, (card.id, card.name)
+        state = session.get_client_state(None).scp
+        assert state["foundation_reachable"] is None and state["viewer_faction"] is None
+        assert (state["me"]["faction"], state["opponent"]["faction"]) == (scp.FOUNDATION, scp.INSURGENCY)
+        assert state["me"]["hand"] is None and state["opponent"]["hand"] is None
+        assert state["me"]["hand_count"] == len(scp.hand_ids(game.state, fid))
+        cell = next(c for c in state["me"]["cells"] if c["id"] == anomaly.state.scp_cell)
+        assert cell["anomaly"]["name"] == "[FACE-DOWN]" and cell["layers"][0]["name"] == "[FACE-DOWN]"
+        assert [a["name"] for a in state["me"]["assets"]] == ["[REDACTED]"]
+        # A seat's own viewer is sent as before.
+        own = session.get_client_state(fid).scp
+        assert own["foundation_reachable"] is not None and own["me"]["hand"] is not None
         await session_manager.remove_session(session.id)
 
     asyncio.run(run())
