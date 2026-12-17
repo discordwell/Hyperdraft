@@ -10,6 +10,10 @@ and ``blocks`` (an interception's (interceptor, attacker) pair). Its ``id`` is t
 (an ability's index is in it, ``#<n>``), the same in a game and its forks, and ``apply`` decodes the
 action from its fields and that index.
 
+The order. ``ENGINE_PORT`` lists in the engine's order. ``PORT`` lists a main decision's end of phase first,
+then the engine's order: the planner breaks ties between equal lines, and plays on once a turn's copies are
+spent, by ``legal`` order, and then ends the phase rather than make a free move.
+
 The attack. At an attack decision ``ENGINE_PORT`` lists the engine's per-fire actions. ``PORT`` lists
 "No attack" (the engine's ``attack_done`` with nothing staged) and the ``VOLLEYS`` best whole volleys of
 the attack chooser (``combat.rank_volleys``), each with every attacker's target and firing band: kind
@@ -83,9 +87,14 @@ class DepthsPort:
         if pending is None or pending.seat != d.seat:
             return []
         listed = A.legal_actions(game, d.seat)
-        if pending.kind == A.ATTACK and self.combat == "chooser" and not A._turn(game).volley:
-            no_attack = next(a for a in listed if a.kind == "attack_done")
-            return [self._action(game, no_attack), *volleys(game, d.seat)]
+        if self.combat == "chooser":
+            if pending.kind == A.ATTACK and not A._turn(game).volley:
+                no_attack = next(a for a in listed if a.kind == "attack_done")
+                return [self._action(game, no_attack), *volleys(game, d.seat)]
+            if pending.kind == A.MAIN:
+                # The end of the phase first: the planner breaks ties, and plays on once its turn's
+                # copies are spent, in this order, so a tie or a spent turn does the least.
+                listed = [a for a in listed if a.kind == "end_phase"] + [a for a in listed if a.kind != "end_phase"]
         return [self._action(game, a) for a in listed]
 
     def _action(self, game: Any, a: DepthsAction) -> Action:

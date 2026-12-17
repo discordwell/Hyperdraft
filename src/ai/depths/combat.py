@@ -34,7 +34,7 @@ leaves.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Optional
 
 from src.engine import depths
@@ -73,6 +73,11 @@ class Unit:
     can_intercept: bool
     detected: bool
     price: Optional[int]
+    tapped: bool = False
+    sick: bool = False
+    defender: bool = False
+    intercepted: bool = False   # its intercept-once is used
+    full_price: Optional[int] = None  # the price were it not detected now
 
 
 @dataclass(frozen=True)
@@ -116,11 +121,12 @@ def snapshot_of(game, attacking_seat: str) -> Snapshot:
         toughness = int(obj.characteristics.toughness or 0)
         power = int(get_power(obj, state) or 0)
         sick = obj.state.summoning_sickness and not has_ability(obj, "haste", state)
-        can_attack = False
-        if obj.controller == attacking_seat and not flagship and not obj.state.tapped and not sick:
-            can_attack = not has_ability(obj, "defender", state) and state.active_player == attacking_seat
+        defender_kw = has_ability(obj, "defender", state)
+        intercepted = bool(getattr(obj.state, "depths_intercepted", False))
+        can_attack = (obj.controller == attacking_seat and not flagship and not obj.state.tapped and not sick
+                      and not defender_kw and state.active_player == attacking_seat)
         can_intercept = (obj.controller == defender and not flagship and not obj.state.tapped and not sick
-                         and not getattr(obj.state, "depths_intercepted", False))
+                         and not intercepted)
         refused = detection_refusal(obj, state) is not None
         units[oid] = Unit(
             id=oid, seat=obj.controller, power=power, hull=toughness - int(obj.state.damage or 0),
@@ -128,7 +134,11 @@ def snapshot_of(game, attacking_seat: str) -> Snapshot:
             reach=has_ability(obj, "reach", state), flagship=flagship,
             value=0.0 if flagship else float(max(power, 0) + toughness),
             can_attack=can_attack, can_intercept=can_intercept, detected=is_detected(obj),
-            price=None if refused else detection_cost(obj, state),
+            price=None if refused else detection_cost(obj, state), tapped=bool(obj.state.tapped), sick=bool(sick),
+            defender=defender_kw, intercepted=intercepted,
+            full_price=None if refused else (depths.detection_cost(obj.state.depth_band)
+                                             + has_ability(obj, "silent_running", state)
+                                             + depths.detection_cost_raise(state, obj.controller)),
         )
         order.append(oid)
     return Snapshot(attacking_seat, defender, units, tuple(order), int(state.players[defender].sc))
@@ -141,6 +151,25 @@ def declared_volley(game) -> tuple:
     return tuple((spec.vessel_id, spec.target_id, int(spec.firing_depth_band.value))
                  for spec in game.combat_manager.combat.attackers
                  if spec.vessel_id in objects and objects[spec.vessel_id].zone == ZoneType.BATTLEFIELD)
+
+
+def next_turn(snap: Snapshot, attacker: str, sonar: int) -> Snapshot:
+    """The board as ``attacker``'s next turn finds it, if nothing else moves: every Vessel of its untapped
+    and ready (the Dive untaps them and ends their sickness), every Vessel of the other seat as it is
+    (what attacked stays tapped, what was deployed stays sick), no Vessel detected, ``sonar`` to detect with.
+    A Vessel's detection price is today's (its band and keywords)."""
+    defender = next(u.seat for u in snap.units.values() if u.seat != attacker) if any(
+        u.seat != attacker for u in snap.units.values()) else snap.defender
+    units = {}
+    for uid, u in snap.units.items():
+        price = u.full_price
+        if u.seat == attacker:
+            units[uid] = replace(u, can_attack=not u.flagship and not u.defender, can_intercept=False,
+                                 detected=False, tapped=False, sick=False, price=price)
+        else:
+            units[uid] = replace(u, can_attack=False, detected=False, price=price,
+                                 can_intercept=not u.flagship and not u.tapped and not u.sick and not u.intercepted)
+    return Snapshot(attacker, defender, units, snap.order, sonar)
 
 
 def firing_band(attacker: Unit, target: Unit) -> int:

@@ -11,6 +11,7 @@ Bots, each given ``bot_rng(seed)``.
 
 - ``random`` chooses uniformly among the enabled actions of ``port.ENGINE_PORT``, the engine's whole list
   (a fire at a time), on either seat.
+- ``regular`` and ``hard`` are ``bot.Bot`` at those tiers, on ``port.PORT``.
 - ``legacy`` is today's hard tier, ``DepthsAIAdapter("hard")``, which plays medium; ``legacy-easy``
   is the easy tier.
 
@@ -31,6 +32,7 @@ from typing import Any
 from src.ai.core.bench import DECISION_CAP, TURN_CAP, Caps, Meter, Played, RandomLegal, RefusedAction
 from src.ai.core.fork import game_ids, renumber
 from src.ai.core.seeds import bot_rng
+from src.ai.depths.bot import Bot
 from src.ai.depths.port import ENGINE_PORT, KINDS, PORT, cause
 from src.ai.depths_adapter import DepthsAIAdapter
 from src.cards.depths.submarine_fleet.decks import SUBS_STARTER_DECKS, make_subs_flagship
@@ -59,6 +61,8 @@ def _legacy(tier: str):
 
 BOTS = {
     "random": lambda seed, deck: lambda seat: _RandomLegal(seat, bot_rng(seed)),
+    "regular": lambda seed, deck: lambda seat: Bot(seat, "regular", bot_rng(seed)),
+    "hard": lambda seed, deck: lambda seat: Bot(seat, "hard", bot_rng(seed)),
     "legacy": _legacy("hard"),
     "legacy-easy": _legacy("easy"),
 }

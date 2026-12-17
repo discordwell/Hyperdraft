@@ -1,0 +1,23 @@
+{
+  "weights": {
+    "default": {
+      "hull": 1.0,
+      "race": 1.5,
+      "board": 1.0,
+      "charges": 0.3,
+      "guard": 1.5,
+      "hand": 1.0,
+      "library": 0.5
+    }
+  },
+  "why": {
+    "hull": "The Flagship is the life total (depths.md §2): a point of hull is a point of material, more near 0 (combat.hull_worth), the same unit the combat model and the threat trade in.",
+    "race": "Who sinks the other's Flagship first wins (depths.md §4); a turn of clock is worth about a 2-power body's damage, so 1.5 a turn.",
+    "board": "A Vessel is worth its power and hull left, the units of the combat model; a dear-to-detect one connects every turn (depths.md §2 'Go deep'), one the other seat can sink with a free shot is worth less ('Kill what they deploy').",
+    "charges": "A banked charge is a card or a dive later; spent well it buys about a third of a point of board a turn, so 0.3, low enough that the search spends rather than hoards.",
+    "guard": "Keep one ready interceptor and the Sonar to detect the biggest attacker (depths.md §2 'Defend only where you can block'); worth about the damage one interception saves.",
+    "hand": "A card in hand is a Vessel or an effect to come, about one point of board once its charges are paid.",
+    "library": "An empty library loses (18 of DEP-8's 100 legacy games ended so); a card left is worth half a point while fewer than 8 remain."
+  },
+  "fit": null
+}
