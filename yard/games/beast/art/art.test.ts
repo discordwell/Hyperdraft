@@ -179,14 +179,19 @@ describe("the figure masks the screens tool draws", () => {
 // older raws of the Counting Man's and the Thing from the Bottom's attacks and none of the drain hands, the thousand
 // eyes or the guard's cage, so `pnpm art:finals --game beast` rewrote the two attacks to their pre-LN165 paintings and
 // dropped two things from the manifest. Every kept figure's final must come back from its raw through the tool.
+//
+// The art run's raws are checked out in the graphics lane alone (harness/run/lanes.ts); a rules lane holds the finals
+// and no raw folder, so there these two have nothing to read and are skipped. A1's end failed on them (2026-12-17).
 describe("the raw folder makes the kept finals (G1)", () => {
-  it("every figure pose kept as a final has its raw beside it, so art:finals remakes it", () => {
+  it("every figure pose kept as a final has its raw beside it, so art:finals remakes it", ({ skip }) => {
+    if (!existsSync(rawDir)) skip();
     const kept = [...jobs.values()].filter((j) => j.key.startsWith("char/") && j.status === "real");
     expect(kept.length).toBeGreaterThan(40);
     expect(kept.filter((j) => !existsSync(join(rawDir, j.file))).map((j) => j.file)).toEqual([]);
   });
 
-  it("each drawn scale names the raw it was measured on, and that raw is the one on disk", () => {
+  it("each drawn scale names the raw it was measured on, and that raw is the one on disk", ({ skip }) => {
+    if (!existsSync(rawDir)) skip();
     for (const [key, d] of Object.entries(art.finals?.drawnScale?.[STYLE] ?? {})) {
       const raw = join(rawDir, `${key.replaceAll("/", ".")}.png`);
       expect(existsSync(raw), key).toBe(true);
