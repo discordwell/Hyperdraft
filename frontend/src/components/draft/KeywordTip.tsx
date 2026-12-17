@@ -7,11 +7,13 @@
  *   tooltip on hover, since a control may not hold a link. There the glossary link is in the face's
  *   inspector (right-click), whose keyword list links each term (`Inspector.tsx`).
  * It renders the plain form first and switches to the link once a layout effect finds no control
- * around it, so a control never holds a link, even for one frame.
+ * around it, so a control never holds a link, even for one frame. While a `DisabledReason` around it
+ * shows its reason, its own tooltip stays closed: the control shows one tooltip.
  */
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { GameModeId } from '../brand/modes';
+import { useTipCovered } from './RefusalNote';
 
 /**
  * A term's glossary anchor: lowercased, each run of characters outside a-z and 0-9 replaced by one
@@ -47,13 +49,15 @@ export function KeywordTip({ game, term, meaning, children, className = '' }: Ke
   const [linked, setLinked] = useState(false);
   const rootRef = useRef<HTMLSpanElement>(null);
   const id = useId();
+  const covered = useTipCovered();
+  const open = shown && !covered;
 
   useLayoutEffect(() => {
     setLinked(!rootRef.current?.parentElement?.closest(CONTROL));
   }, []);
 
   const look = 'underline decoration-dotted underline-offset-2';
-  const describedBy = shown ? id : undefined;
+  const describedBy = open ? id : undefined;
   return (
     <span
       ref={rootRef}
@@ -78,7 +82,7 @@ export function KeywordTip({ game, term, meaning, children, className = '' }: Ke
           {children ?? term}
         </span>
       )}
-      {shown && (
+      {open && (
         <span
           role="tooltip"
           id={id}

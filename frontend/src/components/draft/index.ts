@@ -13,7 +13,7 @@ export { IntroScreens, findTerm, introParts, useFirstMatchIntro } from './IntroS
 export type { IntroContent, IntroPart, IntroScreen, IntroScreensProps } from './IntroScreens';
 export { KeywordTip, glossaryHref, glossarySlug } from './KeywordTip';
 export type { KeywordTipProps } from './KeywordTip';
-export { DisabledReason, REFUSED_WITHOUT_REASON, RefusalNote, useRefusal } from './RefusalNote';
+export { DisabledReason, REFUSED_WITHOUT_REASON, RefusalNote, useRefusal, useTipCovered } from './RefusalNote';
 export type { DisabledReasonProps, SubmitAnswer } from './RefusalNote';
 export { TurnBanner } from './TurnBanner';
 export type { TurnBannerProps, TurnState } from './TurnBanner';
