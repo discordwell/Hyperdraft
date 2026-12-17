@@ -59,8 +59,9 @@ def test_decide_trick_names_every_trick_as_apply_resolves_it():
                 assert call == (e.rule, e.set_by, e.values, e.tie, e.winner, e.forfeit), (i, state.round)
                 rules[e.rule if not e.forfeit else "forfeit"] += 1
             state = step.state
-    # Every rule the function holds is met: the four Categories, the Counter Moods' tests and the Trinket forfeit.
-    assert {"Sleek", "Fluffy", "Scrappy", "Sneaky", "forfeit", C.LOWEST, C.HIGHEST, C.FEWER_HAND, C.MORE_PILES,
+    # Every rule the served cards set is met: the four Categories, the Counter Moods' first tests and the Trinket
+    # forfeit. No served Mood decides by highest Value first (CATS-10's retune); tests/test_cats_core.py holds it.
+    assert {"Sleek", "Fluffy", "Scrappy", "Sneaky", "forfeit", C.LOWEST, C.FEWER_HAND, C.MORE_PILES,
             C.FEWER_PILES} <= set(rules), rules
 
 

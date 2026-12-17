@@ -7,11 +7,11 @@ from src.engine.cats_core import (
     CardSpec,
     DRAW,
     NAP,
+    PEEK,
     PileCap,
     PileScore,
     ROUND_START,
     SNACK,
-    SneakyPrinted,
     Triggered,
     TrinketCap,
 )
@@ -36,8 +36,10 @@ GREG = card(
     flavor="Greg is just Greg.",
 )
 
+# Gary was "Under Sneaky, your cards use their printed Value" (SneakyPrinted), which turned his own decks'
+# Sneaky bluffs (Whispertoes 9, The Shadow Loaf 8) into 2 and 1. CATS-10's retune gives him a look instead.
 GARY_THE_ONE_EYED_TABBY = card(
-    CardSpec("Gary the One-Eyed Tabby", COMMANDER, effects=(SneakyPrinted(),)),
+    CardSpec("Gary the One-Eyed Tabby", COMMANDER, effects=(Triggered(ROUND_START, PEEK, if_behind=True),)),
     rarity="mythic",
     flavor="The eye that remains sees enough.",
 )
