@@ -20,9 +20,12 @@
 //
 // Nobody's site (LN24, B5.26): no name, no red, no rounded box with a white triangle (the disc is round steel and the
 // triangle is chalk), no row of views and likes under the picture, nothing in the dress that looks pressable or fires.
+//
+// On the three acts (the unit run, G2, 2026-12-17; L75, screens.json "Top bar"): the Route has a part for each act of the
+// game the run is on, and the chapter names the act's place, both read through fixtures.ts `gameAt`.
 
 import type { ReactNode } from "react";
-import type { Observation } from "../../../packages/core/src/index.ts";
+import type { Game, Observation } from "../../../packages/core/src/index.ts";
 import type { Speaker } from "../../../packages/lint/src/story/types.ts";
 import type { BarDress, DesignBox, DressItem, Frame, ProgressLine } from "../../../packages/shell/src/game.ts";
 import { ATTR, CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
@@ -32,6 +35,7 @@ import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { story } from "../bible/story.ts";
 import { PIECES, SAID_BY_ROW, pieceCaseId, sceneOf } from "../content/fights.ts";
 import { game } from "../content/index.ts";
+import { gameAt } from "./fixtures.ts";
 import type { BeastObs, GlyphName, Model } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -187,18 +191,18 @@ function actShare(o: Observation): number {
 }
 
 /**
- * The Route line: a part for each act of the run, the acts before this one whole, this one as far as he has got. A run of
- * one act is one part. Regression (the looker-rules, T7 r3, 2026-12-12): the line had three parts on a run of one act,
- * and the won ending stood with the Route a third full.
+ * The Route line: a part for each act of the run (the game it is on, fixtures.ts `gameAt`), the acts before this one
+ * whole, this one as far as he has got. A run of one act is one part. Regression (the looker-rules, T7 r3, 2026-12-12):
+ * the line had three parts on a run of one act, and the won ending stood with the Route a third full.
  */
-export function route(o: Observation): ProgressLine {
+export function route(o: Observation, g: Game = gameAt(o)): ProgressLine {
   const won = o.screen.view === "over" && o.screen.result === "won";
-  return { word: "Route", parts: game.content.acts.map((a) => (won || a.act < o.run.act ? 1 : a.act > o.run.act ? 0 : actShare(o))) };
+  return { word: "Route", parts: g.content.acts.map((a) => (won || a.act < o.run.act ? 1 : a.act > o.run.act ? 0 : actShare(o))) };
 }
 
-/** The act's place, as the pack names it ("The Deep Cells"). */
-export function placeOf(act: number): string {
-  return game.content.acts.find((a) => a.act === act)?.name ?? "";
+/** The act's place, as the game the run is on names it ("The Deep Cells"). */
+export function placeOf(act: number, g: Game = game): string {
+  return g.content.acts.find((a) => a.act === act)?.name ?? "";
 }
 
 /** The bar's width, in design px, under which the chapter drops its act and keeps the place (packet, section 2). */
@@ -212,8 +216,8 @@ const NARROW = "data-chapter-narrow";
  * said whole in one run: the act drawn apart as "Act 1 ·" read cold as nobody's words (the fixer, 2026-12-11). Between
  * 1024 and 1440 wide the design box is the window's width (layout/screens.ts `boxFor`), so a width query reads it.
  */
-function Chapter(props: { readonly act: number }) {
-  const place = placeOf(props.act);
+function Chapter(props: { readonly act: number; readonly place: string }) {
+  const place = props.place;
   const wide = place === "" ? `Act ${props.act}` : `Act ${props.act}: ${place}`;
   return (
     <span {...{ [ATTR.dress]: "item" }} style={{ display: "flex", whiteSpace: "nowrap" }}>
@@ -485,7 +489,7 @@ export function SubscribeJoke() {
 export const DRESS: Dress = {
   frame,
   bar: (o) => ({ face: ART.face, items: items(o), progress: route(o) }),
-  middle: (o) => <Chapter act={o.run.act} />,
+  middle: (o) => <Chapter act={o.run.act} place={placeOf(o.run.act, gameAt(o))} />,
   captions,
   timeline: (share, width, held, parts) => <Timeline share={share} width={width} {...(held === undefined ? {} : { held })} {...(parts === undefined ? {} : { parts })} />,
   mark: (size) => <ChannelMark size={size} />,
