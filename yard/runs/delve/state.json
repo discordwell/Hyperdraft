@@ -448,7 +448,7 @@
       }
     },
     "A3": {
-      "status": "ready",
+      "status": "running",
       "round": 2,
       "part": 0,
       "role": "critics-revision",
@@ -456,9 +456,9 @@
       "work": [
         "several"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-17T10:42:28.997Z",
+      "run": "wf_21ef1b77-c60",
+      "started": "2026-12-17T11:30:41.275Z",
+      "progress": "2026-12-17T11:30:41.275Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
