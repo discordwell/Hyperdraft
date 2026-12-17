@@ -155,8 +155,8 @@ def test_a_run_the_insurgency_may_make_still_runs():
 
 
 def test_a_refusal_for_money_names_the_seats_money():
-    """Regression (PLAN §4.14 item 10): every refusal for money said "Insufficient credits", a word the board never
-    shows. The Foundation's reads "Not enough Funding" and the Insurgency's "Not enough Cells", offered or refused."""
+    """Regression (PLAN §4.14 item 10): every refusal for money named credits, a word the board never shows. The
+    Foundation's reads "Not enough Funding" and the Insurgency's "Not enough Cells", offered or refused."""
     g, fid, iid, hand = _position()
     director = hand["asset"]
     assert director.card_def.scp_cost > 0
@@ -181,7 +181,8 @@ def test_a_refusal_for_money_names_the_seats_money():
 
 
 def test_no_reason_in_the_scp_engine_says_credits():
+    """No refusal string of the SCP engine names credits (a reason is a capitalized phrase in quotes)."""
+    import re
     from pathlib import Path
     for path in Path("src/engine").glob("scp*.py"):
-        text = path.read_text()
-        assert "Insufficient credits" not in text, path
+        assert not re.findall(r'"[A-Z][^"]*\bcredits\b[^"]*"', path.read_text()), path

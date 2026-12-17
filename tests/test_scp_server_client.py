@@ -450,7 +450,7 @@ def test_the_person_activates_site_director_from_its_offer():
 
 
 def test_a_persons_refusal_for_money_names_the_board_s_money():
-    """Regression (PLAN §4.14 item 10): a disabled Advance and its refused request said "Insufficient credits"."""
+    """Regression (PLAN §4.14 item 10): a disabled Advance and its refused request named credits, not Funding."""
     async def run():
         session, human, _bot = await new_session()
         rec(session, human).update(ap=4, credits=5)
