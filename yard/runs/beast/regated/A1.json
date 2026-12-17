@@ -10,5 +10,11 @@
     "why": "round 2's gate passed and the client suite now takes 16 s; the stage end failed only on pnpm game's 120 s budget while the Mac's load rose from 13 to 55 during the loop (other projects' checks, bench 1.01 then 1.24); nothing of the round is open",
     "at": "2026-12-17T16:50:33.828Z",
     "trunk": "43c7f14775c167c5b41aedecb9c4375706a82e71"
+  },
+  {
+    "round": 2,
+    "why": "the harness now carries a green loop past its budget (loop.hard-stop, merged 677f0a2c9); round 2's end failed on pnpm game's time alone with its gate passed",
+    "at": "2026-12-17T19:20:49.817Z",
+    "trunk": "677f0a2c945ac36cf7735ba79ae4b3a66e61a138"
   }
 ]
