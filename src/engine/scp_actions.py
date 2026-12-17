@@ -148,7 +148,7 @@ def _main_actions(game, seat: str) -> list[SCPAction]:
         kind = _kind(obj)
         if kind not in scp.PLAYABLE_KINDS:
             continue
-        reason = no_ap or ("Insufficient credits" if credits < _int(obj, "scp_cost") else None)
+        reason = no_ap or (f"Not enough {money}" if credits < _int(obj, "scp_cost") else None)
         if kind == CardType.SCP_ANOMALY:
             places = [("new",)] + [("cell", c["id"]) for c in r["cells"] if c["anomaly"] is None]
         elif kind == CardType.SCP_LAYER:
@@ -166,7 +166,7 @@ def _main_actions(game, seat: str) -> list[SCPAction]:
         if aid is None:
             continue
         a = state.objects[aid]
-        advance_reason = no_ap or ("Insufficient credits" if credits < 1 else None)
+        advance_reason = no_ap or (f"Not enough {money}" if credits < 1 else None)
         contain_reason = ("Not enough advancement to contain"
                           if int(getattr(a.state, "scp_advancement", 0)) < _int(a, "scp_threshold")
                           else no_ap)
@@ -178,7 +178,7 @@ def _main_actions(game, seat: str) -> list[SCPAction]:
     for oid in _activatable(state, seat):
         obj = state.objects[oid]
         reason = ("No actions left" if ap < _int(obj, "scp_ability_ap", 1)
-                  else "Insufficient credits" if credits < _int(obj, "scp_ability_cost") else None)
+                  else f"Not enough {money}" if credits < _int(obj, "scp_ability_cost") else None)
         out.append(SCPAction(seat, "activate", oid, disabled_reason=reason, label=_fit(f"Activate {obj.name}")))
 
     if r["faction"] == scp.INSURGENCY:

@@ -538,7 +538,7 @@ def play_card(game, player_id: str, card_id: str, *, cell_id: Optional[int] = No
     if r["ap"] < 1:
         return False, "No actions left", []
     if r["credits"] < cost:
-        return False, "Insufficient credits", []
+        return False, "Not enough Funding" if r["faction"] == FOUNDATION else "Not enough Cells", []
     r["ap"] -= 1
     r["credits"] -= cost
     # The play is logged before what the card does, so a log reads cause, then effect.
@@ -647,7 +647,7 @@ def activate_ability(game, player_id: str, card_id: str, *,
     if r["ap"] < ap_cost:
         return False, "No actions left", []
     if r["credits"] < credit_cost:
-        return False, "Insufficient credits", []
+        return False, "Not enough Funding" if r["faction"] == FOUNDATION else "Not enough Cells", []
     r["ap"] -= ap_cost
     r["credits"] -= credit_cost
     events = _emit(game, EventType.SCP_ACTIVATE, controller=player_id,
@@ -674,7 +674,7 @@ def advance(game, player_id: str, anomaly_id: str) -> tuple[bool, str, list[Even
     if r["ap"] < 1:
         return False, "No actions left", []
     if r["credits"] < 1:
-        return False, "Insufficient credits", []
+        return False, "Not enough Funding" if r["faction"] == FOUNDATION else "Not enough Cells", []
     r["ap"] -= 1
     r["credits"] -= 1
     obj.state.scp_advancement = int(getattr(obj.state, "scp_advancement", 0)) + 1

@@ -360,7 +360,22 @@ def test_the_person_activates_site_director_from_its_offer():
         assert await send(session, human, entry) == (True, "Action accepted")
         assert (len(scp.hand_ids(game.state, human)), r["ap"], r["credits"]) == (hand + 1, 3, 4)
         r["credits"] = 0
-        assert offer(session, human, f"activate:{director.id}")["disabled_reason"] == "Insufficient credits"
+        assert offer(session, human, f"activate:{director.id}")["disabled_reason"] == "Not enough Funding"
+        await session_manager.remove_session(session.id)
+
+    asyncio.run(run())
+
+
+def test_a_persons_refusal_for_money_names_the_board_s_money():
+    """Regression (PLAN §4.14 item 10): a disabled Advance and its refused request said "Insufficient credits"."""
+    async def run():
+        session, human, _bot = await new_session()
+        rec(session, human).update(ap=4, credits=5)
+        anomaly = install(session, human, F.SENTIENT_LOCKBOX, ("new",))
+        rec(session, human)["credits"] = 0
+        entry = offer(session, human, f"advance:{anomaly.id}")
+        assert entry["disabled_reason"] == "Not enough Funding"
+        assert await send(session, human, entry) == (False, "Not enough Funding")
         await session_manager.remove_session(session.id)
 
     asyncio.run(run())

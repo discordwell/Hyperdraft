@@ -152,3 +152,36 @@ def test_a_run_the_insurgency_may_make_still_runs():
         assert ok, reason
         assert rec(g, iid)["ap"] == ap - 1
         assert events[0].type.name == "SCP_INFILTRATE"
+
+
+def test_a_refusal_for_money_names_the_seats_money():
+    """Regression (PLAN §4.14 item 10): every refusal for money said "Insufficient credits", a word the board never
+    shows. The Foundation's reads "Not enough Funding" and the Insurgency's "Not enough Cells", offered or refused."""
+    g, fid, iid, hand = _position()
+    director = hand["asset"]
+    assert director.card_def.scp_cost > 0
+    rec(g, fid)["credits"] = 0
+    offered = {a.id: a.disabled_reason for a in A.legal_actions(g, fid)}
+    cell_one = scp.ensure_scp_state(g.state, fid)["cells"][0]["anomaly"]
+    assert offered[f"advance:{cell_one}"] == "Not enough Funding"
+    assert offered[f"play:{director.id}"] == "Not enough Funding"
+    assert A.apply(g, SCPAction(fid, "advance", cell_one))[:2] == (False, "Not enough Funding")
+    assert scp.advance(g, fid, cell_one)[:2] == (False, "Not enough Funding")
+    assert scp.play_card(g, fid, director.id)[:2] == (False, "Not enough Funding")
+    rec(g, fid)["credits"] = 50
+    assert scp.play_card(g, fid, director.id)[0]
+    rec(g, fid)["credits"] = 0
+    assert scp.activate_ability(g, fid, director.id)[:2] == (False, "Not enough Funding")
+
+    g.turn_manager.begin_turn(iid)
+    infiltrator = give(g, iid, I.INFILTRATOR)
+    rec(g, iid)["credits"] = 0
+    assert {a.id: a.disabled_reason for a in A.legal_actions(g, iid)}[f"play:{infiltrator.id}"] == "Not enough Cells"
+    assert scp.play_card(g, iid, infiltrator.id)[:2] == (False, "Not enough Cells")
+
+
+def test_no_reason_in_the_scp_engine_says_credits():
+    from pathlib import Path
+    for path in Path("src/engine").glob("scp*.py"):
+        text = path.read_text()
+        assert "Insufficient credits" not in text, path

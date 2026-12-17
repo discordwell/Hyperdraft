@@ -243,13 +243,13 @@ describe('SCPGameView placement', () => {
   });
 
   it('says why on hover when a card is offered only disabled', () => {
-    const legal = turnOffers().map((o) => (String(o.id).startsWith('play:h2') ? { ...o, disabled_reason: 'Insufficient credits' } : o));
+    const legal = turnOffers().map((o) => (String(o.id).startsWith('play:h2') ? { ...o, disabled_reason: 'Not enough Funding' } : o));
     liveMatch(scp({ top: { legal } }));
     renderAt('/game/m1/scp');
     const leviathan = button('SCP-169 Containment Leviathan');
     expect(leviathan).toBeDisabled();
     fireEvent.mouseEnter(leviathan.parentElement!);
-    expect(screen.getAllByRole('tooltip').map((t) => t.textContent)).toContain('Insufficient credits');
+    expect(screen.getAllByRole('tooltip').map((t) => t.textContent)).toContain('Not enough Funding');
   });
 });
 
@@ -263,12 +263,12 @@ describe('SCPGameView Activate', () => {
   });
 
   it('shows the server reason on hover when the offer is disabled', () => {
-    liveMatch(scp({ top: { legal: turnOffers({ directorReason: 'Insufficient credits' }) } }));
+    liveMatch(scp({ top: { legal: turnOffers({ directorReason: 'Not enough Funding' }) } }));
     renderAt('/game/m1/scp');
     const activate = button('Activate Site Director');
     expect(activate).toBeDisabled();
     fireEvent.mouseEnter(activate.parentElement!);
-    expect(screen.getAllByRole('tooltip').map((t) => t.textContent)).toContain('Insufficient credits');
+    expect(screen.getAllByRole('tooltip').map((t) => t.textContent)).toContain('Not enough Funding');
   });
 });
 
