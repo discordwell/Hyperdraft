@@ -1475,7 +1475,10 @@ function RestedOver(props: Dressed) {
   const rect = windowOf(props.dress, props.box, pageObs(props.model));
   const tip = useTip({ title: RESTED_WORDS.title, line: RESTED_WORDS.line(heal) });
   return (
-    <UiButton control="go-on" tip={tip} label={RESTED_WORDS.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "var(--back)", color: "var(--on-back)", border: "none", borderRadius: props.dress?.frame.radius ?? 0, zIndex: "var(--z-dialog)", textTransform: "none" }}>
+    // It moves the game on, as the page contract marks such a control (page.ts `data-move-on`). Regression (G2 r1
+    // integrator, 2026-12-17): unmarked, the input loop's play spec pressed the last control that moves on, the end turn
+    // under this panel, and stood on its inert page until it timed out.
+    <UiButton control="go-on" attrs={{ "data-move-on": "rest-seen" }} tip={tip} label={RESTED_WORDS.label(heal)} onClick={() => props.send({ kind: "local", msg: { t: "restSeen" } })} style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, background: "var(--back)", color: "var(--on-back)", border: "none", borderRadius: props.dress?.frame.radius ?? 0, zIndex: "var(--z-dialog)", textTransform: "none" }}>
       <span data-region="rested" className="display" style={{ ...RESTED_CHIP, gap: 12, padding: "0 18px", fontSize: "var(--fs-title)" }}>
         <Glyph name="rest" size={64} />
         <span>+{heal}</span>
