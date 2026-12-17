@@ -63,6 +63,13 @@
    "timing": "main2",
    "why": "Staged last; it waits for its owner's own Trading Session."
   },
+  "Quote Stuffing Burst": {
+   "bot_can_play": true,
+   "card_key": "c3bd0d886bfd62289afcb60caef812b48d220f2e3585d2adae46f4256d0f69cc",
+   "role": "pump",
+   "timing": "hold",
+   "why": "Held for lethal, not for value (finance.md \u00a72): its +3 is worth more finishing a later attack than adding to one now."
+  },
   "Regime Change Detection": {
    "bot_can_play": true,
    "card_key": "0bb29f2f64766732aa6dedc68420f5fa7cb3948727c1bbdc0b0e074356aa62a0",

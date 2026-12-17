@@ -16,7 +16,8 @@ true states with one view of the seat score alike in one world.
                  Market Close
     income       the seat's Liquidity maximum less the opponent's (unspent Liquidity is worth nothing)
     hand         the seat's hand, each card at half what playing it does (``card_value``, from the effect
-                 table), less the opponent's hand count times the mean card's half
+                 table; all of it for a card hinted ``hold``), less the opponent's hand count times the mean
+                 card's half
     staged       the seat's staged Dark Pool Order's ``card_value`` less the mean Order's when the opponent
                  has one staged
     structures   the seat's Structures and Derivatives Desk cards less the opponent's
@@ -25,15 +26,16 @@ true states with one view of the seat score alike in one world.
 ``threat`` is the opponent's best next attack (``combat.rank_attacks`` with its Traders all ready and the
 seat's untapped Traders blocking) priced as Capital the seat loses, plus the burn its hand can pay for next
 turn (in the world being scored), so a line that leaves the seat open scores lower. ``leaf`` is what the
-planner scores: at the opponent's ``block``, the combat model's best blocks are applied on a copy and the
-position after combat is scored; at its ``respond`` with a real answer, the worst of its answers, one copy
-each; anywhere else, the position itself; each as evaluation less threat.
+planner scores: at the opponent's ``block``, the worst for the seat of the blocks the port lists (no blocks
+and the combat model's best four), each applied on a copy with the combat resolved; at its ``respond`` with a
+real answer, the worst of its answers, one copy each; anywhere else, the position itself; each as evaluation
+less threat. Every position is read as it will stand when the turn in progress has passed (``snap_of``).
 """
 from __future__ import annotations
 
 import json
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Optional
@@ -44,6 +46,7 @@ from src.ai.core.port import Action
 from src.ai.finance import combat as C
 from src.ai.finance import effects as E
 from src.engine import finance
+from src.engine.finance_turn import FinancePhase
 from src.engine.queries import get_power, get_toughness
 from src.engine.types import CardType
 
@@ -71,6 +74,7 @@ class Side:
     structures: int
     portfolio: int
     liquidity: int
+    drawn: int = 0  # cards its next Research draws before the turn in progress has passed (``snap_of``)
 
 
 @dataclass(frozen=True)
@@ -114,8 +118,22 @@ def _side(game: Any, seat: str, viewer: str) -> Side:
 
 
 def snap_of(game: Any, seat: str) -> Snap:
-    them = next(pid for pid in game.state.players if pid != seat)
-    return Snap(_side(game, seat, seat), _side(game, them, seat))
+    """Both sides as they will stand when the turn in progress has passed, so a line that ends inside the turn
+    (at the opponent's block) and one that runs to its end are scored on one footing: the active side pays its
+    Leverage tick if its Market Close is still ahead, and the other side has its Pre-Market's Liquidity and its
+    Research draw."""
+    state, ts = game.state, game.turn_manager.fin_turn_state
+    them = next(pid for pid in state.players if pid != seat)
+    sides = {seat: _side(game, seat, seat), them: _side(game, them, seat)}
+    active = ts.active_player_id
+    if active in sides:
+        waiting = next(pid for pid in sides if pid != active)
+        a, w = sides[active], sides[waiting]
+        if ts.phase != FinancePhase.MARKET_CLOSE:
+            sides[active] = replace(a, capital=a.capital - a.leverage)
+        sides[waiting] = replace(w, liquidity_max=min(finance.LIQUIDITY_MAX, w.liquidity_max + 1),
+                                 hand_count=w.hand_count + 1, drawn=w.drawn + 1)
+    return Snap(sides[seat], sides[them])
 
 
 # ---------------------------------------------------------------------------
@@ -143,6 +161,20 @@ def card_value(name: str) -> float:
         return 1.0
     boards = [b for b in entry["boards"].values() if b is not None]
     return sum(_effect_value(b) for b in boards) / len(boards) if boards else 0.0
+
+
+@lru_cache(maxsize=None)
+def hand_value(name: str) -> float:
+    """A card in hand: ``HAND_SHARE`` of what playing it does, or all of it for a card hinted ``hold`` (the search
+    cannot see the value of waiting: a counter, Liquidity Provision, Quote Stuffing Burst held for lethal), so the
+    search plays it only when that does more."""
+    share = 1.0 if _hints().get(name, {}).get("timing") == "hold" else HAND_SHARE
+    return share * max(0.5, card_value(name))
+
+
+@lru_cache(maxsize=1)
+def _hints() -> dict[str, Any]:
+    return json.loads(E.PATH.with_name("hints.json").read_text())["hints"]
 
 
 @lru_cache(maxsize=1)
@@ -189,7 +221,8 @@ def feature_values(s: Snap) -> dict[str, float]:
         - sum(C.trader_value(u.power, u.toughness, u.damage) for u in them.traders),
         "leverage": float(them.leverage - me.leverage),
         "income": float(me.liquidity_max - them.liquidity_max),
-        "hand": HAND_SHARE * (sum(max(0.5, card_value(n)) for n in me.hand) - them.hand_count * mean_card_value()),
+        "hand": sum(hand_value(n) for n in me.hand)
+        + HAND_SHARE * (me.drawn * mean_card_value() - them.hand_count * mean_card_value()),
         "staged": (card_value(me.staged) if me.staged else 0.0) - (mean_order_value() if them.staged else 0.0),
         "structures": float(me.structures - them.structures),
         "portfolio": portfolio(me.portfolio) - portfolio(them.portfolio),
@@ -216,16 +249,19 @@ class Evaluation:
         return sum(self.linear.weights[name] * values[name] for name in FEATURE_NAMES)
 
     def threat(self, game: Any, seat: str) -> float:
-        return threat(game, seat)
+        return threat(game, seat, self.linear.weights)
 
     def leaf(self, game: Any, seat: str, port: Any) -> float:
         d = port.decision(game)
         if d is not None and d.seat != seat:
             if d.kind == "block":
-                copy = fork_world(game)
-                if not port.apply(copy, block_answer(copy, d.seat)).ok:
-                    raise RuntimeError("the combat model's blocks were refused")
-                return self._settled(copy, seat, port)
+                scores = []
+                for answer in [a for a in port.legal(game, d) if a.disabled_reason is None]:
+                    copy = fork_world(game)
+                    if not port.apply(copy, answer).ok:
+                        raise RuntimeError(f"the opponent's listed block {answer.id} was refused")
+                    scores.append(self._settled(copy, seat, port))
+                return min(scores)
             if d.kind == "respond":
                 answers = [a for a in port.legal(game, d) if a.disabled_reason is None]
                 if any(a.kind != "pass" for a in answers):
@@ -280,23 +316,31 @@ def _burn(game: Any, seat: str) -> int:
     return int(total)
 
 
-def threat(game: Any, seat: str) -> float:
-    """The Capital ``seat`` would lose to the opponent's best next attack and burn, at ``seat``'s price
-    (``combat.capital_cost``), and the Traders it would lose there."""
+def threat_loss(game: Any, seat: str) -> tuple[int, float]:
+    """What the opponent's best next attack and burn take from ``seat``: (Capital, worth of the Traders lost)."""
     s = snap_of(game, seat)
     me, them = s.me, s.them
+    burn = _burn(game, seat)
     attackers = tuple(C.Unit(u.id, u.name, u.power, u.toughness, u.damage, 0, False,
                              u.power + (3 if u.id in them.alpha else 0)) for u in them.traders)
     if not attackers:
-        burn = _burn(game, seat)
-        return C.capital_cost(me.capital, burn, burn + me.leverage) if burn else 0.0
+        return burn, 0.0
     danger = sum(max(0, u.power) for u in them.traders) + me.leverage
     snap = C.Snapshot(attackers, (), me.untapped, (), (), me.capital, them.capital, danger, 0, False)
     best, _score = C.rank_attacks(snap)[0]
     out = C.resolve(snap, best, C.best_blocks(snap, best) if best else ())
-    lost = -C._value_change(snap.blockers, out)
-    burn = _burn(game, seat)
-    return C.capital_cost(me.capital, out.through + burn, danger) + lost
+    return out.through + burn, -C._value_change(snap.blockers, out)
+
+
+def threat(game: Any, seat: str, weights: Optional[dict[str, float]] = None) -> float:
+    """The opponent's best next attack and burn, priced as the evaluation prices Capital and Traders: the
+    ``capital`` feature's loss (``DECIDED`` when it would end the game) and the ``board`` feature's."""
+    w = weights or {"capital": 1.0, "board": 1.0}
+    capital = snap_of(game, seat).me.capital
+    lost, traders = threat_loss(game, seat)
+    if lost >= capital:
+        return DECIDED
+    return w["capital"] * (utility(capital) - utility(capital - lost)) + w["board"] * traders
 
 
 # ---------------------------------------------------------------------------

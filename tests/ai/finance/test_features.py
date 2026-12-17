@@ -120,9 +120,10 @@ def test_the_evaluation_stays_far_below_win():
     assert 0 < most < WIN / 100, most
 
 
-def test_a_line_that_attacks_scores_at_the_block_as_after_the_solvers_blocks():
-    """The leaf at the opponent's block decision is the position after the combat model's blocks and the combat,
-    so an attack and a turn that runs on are scored on one footing."""
+def test_a_line_that_attacks_scores_at_the_block_as_after_the_opponents_worst_listed_blocks():
+    """The leaf at the opponent's block decision is the position after the worst for the seat of the blocks the
+    port lists, combat resolved, so an attack and a turn that runs on are scored on one footing; the combat
+    model's best blocks are among them."""
     match = R.build_match(52, "FINA_high_frequency", "FINA_quant", R.BOTS["random"](1, ""), R.BOTS["random"](2, ""))
     game, bots = match.game, match.bots
     met = 0
@@ -131,9 +132,15 @@ def test_a_line_that_attacks_scores_at_the_block_as_after_the_solvers_blocks():
             seat = game.turn_manager.fin_turn_state.active_player_id
             world = fork_for_seat(game, seat, PORT, bot_rng(met))
             at_block = evaluate(world, seat)
-            after = fork(world)
-            assert PORT.apply(after, F.block_answer(after, d.seat)).ok
-            assert at_block == pytest.approx(EVALUATION.static(after, seat) - EVALUATION.threat(after, seat))
+            after = []
+            for answer in PORT.legal(world, PORT.decision(world)):
+                copy = fork(world)
+                assert PORT.apply(copy, answer).ok
+                after.append(EVALUATION.static(copy, seat) - EVALUATION.threat(copy, seat))
+            solved = fork(world)
+            assert PORT.apply(solved, F.block_answer(solved, d.seat)).ok
+            assert at_block == pytest.approx(min(after))
+            assert at_block <= EVALUATION.static(solved, seat) - EVALUATION.threat(solved, seat) + 1e-9
             met += 1
         assert ENGINE_PORT.apply(game, bots[d.seat].decide(game, d, ENGINE_PORT)).ok
     assert met >= 3
