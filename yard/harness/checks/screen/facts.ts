@@ -13,6 +13,7 @@ import type { FrameFacts as FrameFactsV1 } from "../../../packages/client/src/sh
 import type { ClientPart } from "../../../packages/core/node/manifest.ts";
 import { clientOf, readManifest } from "../../../packages/core/node/manifest.ts";
 import type { FrameFacts as FrameFactsV2 } from "../../../packages/shell/gfx/facts.ts";
+import { MOMENT_TAG } from "../../../packages/shell/src/page.ts";
 import { SIZE_GRID } from "../../targets.ts";
 import type { Ctx, Fault, RowId, Verdict } from "../types.ts";
 
@@ -48,6 +49,14 @@ export type Page = {
   readonly size: string;
   readonly facts: FrameFacts;
 };
+
+/**
+ * Whether the page's frame is held at a step's moment (page.ts MOMENT_TAG): it draws the replay part way, and the state
+ * its facts give beside it is the step's end, so a check that holds the drawing to that state does not read it, as the
+ * frames pass does not (shell gfx/run.ts `atMoment`; asks beast T7-moment-truth-gate and T7-moment-installed). The
+ * step's end is read only on a frame at rest there, where the game scripts one.
+ */
+export const atMoment = (page: Pick<Page, "frame">): boolean => page.frame.tags.some((t) => t.startsWith(`${MOMENT_TAG}:`));
 
 export type FactsSet = {
   readonly dir: string;

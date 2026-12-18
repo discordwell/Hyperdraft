@@ -3,12 +3,12 @@
   "ran": {
     "stage": "A3"
   },
-  "at": "2026-12-18T06:41:06.308Z",
+  "at": "2026-12-18T08:15:50.377Z",
   "machine": {
     "mechanicsHash": "2ddc6f28cc05fe8f",
     "contentHash": "d366372f35629b86",
-    "commit": "2879158a1643",
-    "load": 12.92
+    "commit": "62001b0b7a3f",
+    "load": 14.26
   },
   "plan": {
     "source": "yard/games/delve/bible/plan.ts",
@@ -148,8 +148,7 @@
     "players.growth-use": "advisory",
     "players.wins-through": "gate",
     "research.entries-list": "advisory",
-    "research.names-list": "advisory",
-    "run.stage-end": "gate"
+    "research.names-list": "advisory"
   },
   "holds": {
     "balance.growth-pays": false,
@@ -180,8 +179,7 @@
     "players.growth-use": false,
     "players.wins-through": false,
     "research.entries-list": false,
-    "research.names-list": false,
-    "run.stage-end": true
+    "research.names-list": false
   },
   "verdicts": [
     {
@@ -195,8 +193,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [],
       "evidence": "the growth measure runs/delve/lab/growth.json (190 runs, 1.075 thread-hours; the table: the census's pay for strongest, ../../../yard-trunk/yard/runs/delve/lab/census.json); untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 107 of 3943 turns (2.7%, over the line of 2.0%), by 35.28 HP on average; runs/delve/lab/player-cause.json); read by act 2's boss (growth.act); first against none +3.07 [+1.44, +4.70] on 20 runs, beats it; random against none +1.33 [+0.45, +2.20] on 80 runs, beats it; table against none +3.86 [+1.76, +5.97] on 10 runs, beats it; one dead card added costs +0.00 [-Infinity, +Infinity] fights a run (+0.0 points of runs won); one live card added costs +0.00 [-Infinity, +Infinity] fights a run (+0.0 points of runs won); five dead cards cost +0.00 [-Infinity, +Infinity]"
@@ -212,8 +210,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [],
       "evidence": "the dud census runs/delve/lab/census.json; untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 107 of 3943 turns (2.7%, over the line of 2.0%), by 35.28 HP on average; runs/delve/lab/player-cause.json); the lines: runs won at or over 75% (cruise.wins-line†) and a cost curve at or under 0.33 of the starter's climb (cruise.cost-share†); strongest: the starter alone wins 0%, its fights cost 16% of the most in a run's first 3 and 47% after (2.94 times as much); Spit on Your Hands wins 40%, later fights 1.77 times its first (0.60 of the starter's climb); Shim wins 30%, later fights 3.52 times its first (1.20 of the starter's climb); Sledge wins 20%, later fights 2.00 times its first (0.68 of the starter's climb); Swing Through wins 20%, later fights 1.94 times its first (0.66 of the starter's climb); Hone wins 20%, later fights 1.94 times its first (0.66 of the starter's climb); not read, its runs reach too few fights after their first 3: Drive Home, Topple, Burst the Vein, Temper, Light the Room, Waymark, Standing Stone, Heaped Cairn, Set the Foot, Capstone, Landslide, Stand Behind the Stones, Counting Stones, Read the Stones, Buttress, Gatepost, Rebuild, Staggered Stones, Anvil, Keld's Mark, Draw the Edge, Adze, Crowbar, Edge on Edge, Keld's Heirloom, Glowworm Jar, Moonstone, Lamp Niche, Mirror Stone, Lamp in the Eyes, Night Eyes, Auger, Follow the Vein, Hammer and Gad, Dowsing, Mother Lode, Pay Dirt, Shake Loose, Feather and Plug, Quarryman's Bar, Brittle Ground, Split the Stone, Shatter, Run the Crack, Hold the Split, Fault Line, Double Shift, Long Shift, Leave a Gap, Tinker's Kit, Wheelbarrow, Set Aside, Second Wind, Get Behind the Wall, Sand the Blocks, Take Down a Peg, Find the Grain, Every Weak Spot, Lucky Find, Crust of Bread, Dig In, Counterweight, Break Guard"
@@ -229,8 +227,8 @@
         "seeds": "dev from 0, 300 runs an arm",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [
         {
@@ -254,8 +252,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [],
       "evidence": "no module offers what the player may leave: nothing to read"
@@ -272,8 +270,8 @@
         "seeds": "seed 1: 100 fights a card in the starter, 4 drafts",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [],
       "entries": [
@@ -307,8 +305,8 @@
         "seeds": "48 fights an arm",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [],
       "evidence": "the scaling measure runs/delve/lab/routes.json; routes: delve_buttress + delve_fold + delve_raisecourse (arranged; partners delve_rampart, delve_turf); delve_capstone + delve_drive + delve_landslide (self-starting; partners delve_guide, delve_heaped, delve_prop, delve_spit); delve_lightroom (arranged; partners delve_glowworm, delve_mirror, delve_moonstone); delve_burst + delve_lode (self-starting; partners delve_findgrain, delve_spit); delve_weakspot (arranged; partners delve_moonstone, delve_sap); the reference game carries about 3 a character (routes.count-reference)"
@@ -330,8 +328,8 @@
         "seeds": "48 fights an arm",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [
         {
@@ -356,8 +354,8 @@
         "seeds": "none",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [],
       "evidence": "428 card faces read (every card at tiers 1 to 4); the longest 40 words; 0 over 40"
@@ -374,8 +372,8 @@
         "seeds": "16 probe states",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [
         {
@@ -442,8 +440,8 @@
         "seeds": "dev 0 to 23",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [],
       "evidence": "24 Hard runs (greedy (G1) with a count's makers before its readers, the expert's draft; the first-time player (every card it can play)), 80 fights; 5 counts, 0 read for stand-ins: "
@@ -459,8 +457,8 @@
         "seeds": "dev 0 to 11, each arm",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [
         {
@@ -500,8 +498,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [],
       "entries": [],
@@ -518,8 +516,8 @@
         "seeds": "300 a policy, 500 t2",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [
         {
@@ -656,8 +654,8 @@
         "seeds": "1-500",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [],
       "evidence": "1500 maps of 500 runs: 0 with faults of their own, 0 with a stop off the way to the last fight, 0 with a route of no real choice; each kind on the maps of hollow 100%, vein 100%, bunk 100%, bench 100%, door 100%, open 100%, middle 100% of runs (line 50%)"
@@ -673,8 +671,8 @@
         "seeds": "none",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [],
       "evidence": "the owner gave delve no number of its own; read 202 files under games/delve; each marked and pinned"
@@ -690,8 +688,8 @@
         "seeds": "none",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "entries": [
         {
@@ -720,8 +718,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [],
       "evidence": "no module offers what the player may leave (the census read no arm taking or leaving every offer)"
@@ -737,8 +735,8 @@
         "seeds": "none",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "entries": [],
       "evidence": "rare pity: start 0, +100 a common offered; 3 boss encounters; the core draws a boss's card reward from rares alone"
@@ -754,8 +752,8 @@
         "seeds": "none",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [],
       "evidence": "573 strings a player reads; none from the workshop"
@@ -769,8 +767,8 @@
         "seeds": "none",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "state": "pass",
       "examined": 41,
@@ -788,8 +786,8 @@
         "seeds": "none",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [],
       "entries": [
@@ -951,8 +949,8 @@
         "seeds": "2297 fights",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [],
       "entries": [
@@ -1156,8 +1154,8 @@
         "seeds": "none",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [],
       "evidence": "46801 pages: 107 card kinds in 20 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
@@ -1173,8 +1171,8 @@
         "seeds": "none",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "entries": [
         {
@@ -1791,8 +1789,8 @@
         "seeds": "none",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [
         {
@@ -2277,8 +2275,8 @@
         "seeds": "none",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "examined": 0,
       "evidence": "untrusted: no reading at runs/delve/lab/growth-use.json: pnpm sim:growth --game delve --hard --out runs/delve/lab/growth-use.json (with the measuring player's flags)"
@@ -2295,8 +2293,8 @@
         "seeds": "dev from 0, 200 runs an arm",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "faults": [],
       "evidence": "the census runs/delve/lab/census.json: the ladder's reference rung: the search with this game's leaf and its fitted drafter: the reference, a module's act between fights chosen by rollouts (--bot p4 --policy games/delve/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000) wins 0 of 10 runs with the starter; a measure is read on 5 or more (measure.least-wins); the measuring player wins 0 of 10 runs, a sample of the full 200 too small to say it wins under 5 of 200 (measure.least-wins): faulted nowhere"
@@ -2312,8 +2310,8 @@
         "seeds": "none",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "evidence": "the game keeps no entries file (entries/entries.json in its research folder): it takes nothing under a licence that asks for one, so nothing is asked"
     },
@@ -2328,41 +2326,15 @@
         "seeds": "none",
         "mechanicsHash": "2ddc6f28cc05fe8f",
         "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
+        "commit": "62001b0b7a3f",
+        "load": 14.26
       },
       "evidence": "the game keeps no list of what belongs to one work (belongs/*.json in its research folder): its words are held to none; the game keeps no list of the titles of works it must not take (titles/*.json in its research folder): its names are held to none"
-    },
-    {
-      "check": "run.stage-end",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "none",
-        "difficulty": "none",
-        "acts": "none",
-        "seeds": "none",
-        "mechanicsHash": "2ddc6f28cc05fe8f",
-        "contentHash": "d366372f35629b86",
-        "commit": "2879158a1643",
-        "load": 12.92
-      },
-      "faults": [
-        {
-          "code": "loop.failed",
-          "path": "pnpm game",
-          "message": "pnpm game failed at the merged head (exit 1): FAIL story check tests (14.3 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL screen check tests (16.6 s): Test Files 1 failed | 29 passed (30); Tests 263 passed | 2 skipped (265); FAIL intake, stop page, restart job (55.6 s): Test Files 1 failed | 18 passed (19); Tests 129 passed | 13 skipped (142); FAIL games/delve/client tests (779.7 s): Test Files 3 failed | 19 passed (22); Tests 7 failed | 550 passed | 1 expected fail (558) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/delve/A3.pnpm-game.log)",
-          "row": null,
-          "fix": null
-        }
-      ],
-      "evidence": "stage end failed: loop.failed"
     }
   ],
   "refused": [],
   "blocking": [
     "content.fire-census",
-    "page.says-true",
-    "run.stage-end"
+    "page.says-true"
   ]
 }

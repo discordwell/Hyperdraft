@@ -1582,3 +1582,183 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: A3's end at the merged head (2026-12-18) passed its paths and failed on seven tests of games/delve/client alone, which this round mends before anything else and which are the whole of what holds the stage (every failing check was carried, LN417 to LN422, so no card is retuned and no measure is run again for them): (1) test/map-run.test.tsx, three tests: a save of a released content hash (791f722418d71e91, 5669ff00d7cf546b, and the variant's 31d4ef022bec6d89, 25074b7df50055ca) opens as stale on the pool's content, so migrateSave reaches the head's content from each released hash and a run saved on the shelf, a won one too, still opens; (2) test/engine.test.tsx, two tests: Temper's reading of the worked edges to its right gives count 0 and tiers 0 where 1 and 2 are expected, so find whether the pool changed Temper's rule (then the test and the page follow the rule) or the client's observe lost it (then the client is mended); (3) test/fight.test.tsx, two tests: Rise's note now says 'its holder' where the tests expect 'this foe', so the tests read the game's own note. Run node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts on those three files alone until green, then the client's suite once.
 - placed: A3
+
+## LN427
+
+- at: 2026-12-18T07:41:55.875Z
+- by: maintainer
+- rule: balance.growth-pays still failed at A3's gate after its fix round (round 3, a band): the growth measure runs/delve/lab/growth.json (190 runs, 1.075 thread-hours; the table: the census's pay for strongest, ../../../yard-trunk/yard/runs/delve/lab/census.json); untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 107 of 3943 turns (2.7%, over the line of 2.0%), by 35.28 HP on average; runs/delve/lab/p. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN428
+
+- at: 2026-12-18T07:41:55.875Z
+- by: maintainer
+- rule: balance.no-cruise still failed at A3's gate after its fix round (round 3, a band): the dud census runs/delve/lab/census.json; untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 107 of 3943 turns (2.7%, over the line of 2.0%), by 35.28 HP on average; runs/delve/lab/player-cause.json); the lines: runs won at or over 75% (cruise.wins-line†) and a cost curve at or under 0.33 of the starter's climb . It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN429
+
+- at: 2026-12-18T07:41:55.875Z
+- by: maintainer
+- rule: content.dud-census still failed at A3's gate after its fix round (round 3, a band): the dud census runs/delve/lab/census.json (1450 runs, 4.073 thread-hours); census: all 376 arms made on this content: the engine changed (79c2c6a8ed8fb392 to 9f6f288c3c6c6ff9); the measuring player wins 0 of 10 runs, a sample of the full 200 too small to say it wins under 5 of 200 (measure.least-wins): faulted nowhere; untrusted: the measuring player is the cause (a search 5 times as wide, scored . It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN430
+
+- at: 2026-12-18T07:41:55.875Z
+- by: maintainer
+- rule: page.look-alike still failed at A3's gate after its fix round (round 3, a advisory): 107 card kinds read from the engine's words, 0 played by the chassis's own play; 107 card kinds drawn, 106 with their place once the turn has ended; 200 look-alike pairs. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN431
+
+- at: 2026-12-18T07:41:55.875Z
+- by: maintainer
+- rule: players.growth-use still failed at A3's gate after its fix round (round 3, a advisory): untrusted: no reading at runs/delve/lab/growth-use.json: pnpm sim:growth --game delve --hard --out runs/delve/lab/growth-use.json (with the measuring player's flags). It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN433
+
+- at: 2026-12-18T17:02:57.712Z
+- by: maintainer
+- rule: This round was taken up on a second machine on 2026-12-18 at 17:00 UTC, with new agents that continue from the notes files. Only what the lane's head 748b4a873 holds came across, with the reports in run/results/A4/r1/p0 and the notes. Every change a notes file describes that was never committed is gone and is made again from the notes: the fixer's Lamp-eaters order in content/act3/fights.ts, its test in test/act3.test.ts and pack.test's first-wave table. Scratch files are gone too. Check the tree before trusting a notes line. A seat whose work is all in the lane returns its report as written and repeats no long measure the lane's tree still stands for; the fixer makes its lost change again, runs its tests and the game's loop, and repeats no bench.
+- placed: A4
+
+## LN438
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: On Hard, block world still asks something of the player once a run is rolling: the later acts are measured and tuned against the build that leaves Act 1 strong, and the tricky opening is kept as it is.
+- quote: it's tricky to get started (in hard mode) but very easy once you get a run rolling. Perhaps this is simply me being greedy; I'll try another run where I really conserve because in general in these games I tend to play greedy.
+- mark: guideline, loose
+- placed: A6
+
+## LN439
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: An upgradeable card offered late in a run arrives near the tier the deck has reached, so that a card offered in Act 3 can be worth taking over what the deck already holds.
+- quote: it's rarely worth taking upgradeable cards later on because they all start at tier 1 and if you've done a good job of keeping up most of your deck is going to be at the current tier.
+- mark: instruction, kept
+- placed: A4
+
+## LN440
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: Of the upgradeable cards offered, half arrive at the current tier and half one tier below, so that Act 3's offers are tier 3 or tier 4.
+- quote: maybe make half of them the current tier and half a tier below, so like your available selections for Act 3 are either T3 or T4.
+- mark: example, loose
+- placed: A4
+
+## LN441
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: A new card that is very strong stands as it is: Rain of Stones is checked only for whether it wins a run by itself.
+- quote: some of the new cards, e.g. rain of stones, are incredibly powerful.
+- mark: guideline, loose
+- placed: A6
+
+## LN442
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: The rare light card that lifts the level of everything with a light leaves, when it moves to the side, a light that stays lit for the rest of the fight; that light counts as a light, and the card's reminder words say so.
+- quote: the light the way IDK what it's called but it's the rare light card is supposed to bump the level of everything with a light but 1) because it moves to the side it only activates once per battle and 2) it should, itself, count as a light source. / I think it should create a persistent light if it's going to "move to the side"
+- mark: instruction, kept
+- placed: A4
+
+## LN443
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: Every card's and trophy's reminder words in block world's pool say what the engine does, and each mismatch is mended at its cause with a test.
+- quote: some others don't seem to work properly. / stuff like the reminder text being off makes me wonder about how well it's coded.
+- mark: complaint, kept
+- placed: A4
+
+## LN448
+
+- at: 2026-12-18T22:05:43.147Z
+- by: maintainer
+- rule: Fix the instance the owner named: the reminder words of every card and trophy of block world's pool are read against what the engine does, by test where a test can read it, and each mismatch is mended at its cause; the count of mismatches is reported (from LN443).
+- placed: A4
+
+## LN444
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: Block world has one count for light, the lights lit this turn: every card that makes a light or reads lights uses it, nothing else counts light, and the fight screen shows the count on its left.
+- quote: we should probably have a single system for light, if cards are starting to reference light sources. So, like, how many lights do you have going at any given turn. / show this on the left
+- mark: instruction, kept
+- placed: A4
+
+## LN445
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: Worked edge is said in a few words and seen in the damage preview, so that a player understands it after playing, or it is cut or replaced.
+- quote: also the whole "worked edge" I don't understand and the implementation seems jank.
+- mark: instruction, kept
+- placed: A4
+
+## LN446
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: A damage preview shows exactly what the fight then deals: for every card, trophy and status that changes a hit, the number previewed equals the number dealt.
+- quote: it isn't showing up in the damage preview, which I really expect to be as accurate as actual combat implementations.
+- mark: instruction, kept
+- placed: A1
+
+## LN447
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: An effect that promises to fire more than once fires every time it promises: when an earlier firing removes what it was aimed at, the later firing lands on what stands next and is never lost.
+- quote: Things that promise firing twice should, if the first fire would mine the ore out, fire after that as well
+- mark: instruction, kept
+- placed: A1
+
+## LN449
+
+- at: 2026-12-18T22:05:44.945Z
+- by: owner
+- rule: Block world drops the word 'worked': no card, rule, tooltip, glyph title or wiki page says 'worked edge', no edge carries a mark the player cannot see, and 'Work' keeps one meaning, the Work, the turn's act.
+- quote: yeah that was my confusion. We are overloading the word "work" / I thought it was an upgraded card
+- mark: instruction, kept
+- placed: A4
+
+## LN450
+
+- at: 2026-12-18T22:05:44.945Z
+- by: owner
+- rule: A rule term's root is used for one thing in a game's words, and a mark a card counts is something the screen shows.
+- quote: yeah that was my confusion. We are overloading the word "work"
+- mark: complaint, kept
+- placed: T4
+
+## LN451
+
+- at: 2026-12-18T22:05:44.945Z
+- by: maintainer
+- rule: Fix the instance the owner named: block world uses 'work' for two things, the Work (the turn's act) and a 'worked' edge: 'worked' goes (from LN450).
+- placed: T4
+
+## LN452
+
+- at: 2026-12-18T22:05:46.651Z
+- by: owner
+- rule: Block world's pool holds enough cards that put Cracks on a foe that has none, at more than one rarity and on more than the front foe, so that a player offered a card that reads Cracks can expect to find a starter.
+- quote: how do I give a foe cracks? not seeing a lot of cards that do it
+- mark: complaint, kept
+- placed: A4
+
+## LN453
+
+- at: 2026-12-18T22:05:46.651Z
+- by: maintainer
+- rule: Fix the instance the owner named: few cards put Cracks on a foe that has none (Wedge on the front foe, Plug Drill when laid on the face), against eight things that read Cracks: more starters are added, at more than one rarity and on more than the front foe (from LN452).
+- placed: A4

@@ -30,6 +30,7 @@ export default { ...${JSON.stringify(fields)}, async run(game, ctx) {
   const round = STAGE === null ? 0 : state.stages[STAGE].round;
   const script = JSON.parse(readFileSync(process.env.YARD_DRYRUN_SCRIPT, "utf8"))[${JSON.stringify(s.id)}] || {};
   const given = script[String(round)] || script["*"] || { state: "pass" };
+  if (given.exit !== undefined) process.exit(given.exit);
   const unset = Object.entries(given.env || {}).filter(([k, x]) => process.env[k] !== x).map(([k]) => k);
   const v = given.needs && !existsSync(given.needs) ? { state: "fail", evidence: "this copy of the code lacks " + given.needs } : unset.length > 0 ? { state: "fail", evidence: "run without " + unset.join(", ") + " set as the gate sets it" } : given;
   if (v.sleepMs) await new Promise((done) => setTimeout(done, v.sleepMs));

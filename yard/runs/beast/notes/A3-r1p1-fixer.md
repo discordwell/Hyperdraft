@@ -25,3 +25,12 @@ Lane: the gameplay lane of beast (branch `yard/beast/A3`), head at start `6d1fcf
 - Late notes read again: 134 rows, none new.
 - 23:05 Dread more: Double Feature in 0/10 (3.2 fights), two 0/10 (3.1); Squeeze In 0/10 (3.9), two 0/10 (4.7, held 23, hits 47). Traces (scratch act-trace.ts): the Dread's cash-in and landings run the whole room in on one turn with a starter's bars up, and the reference player holds for 20 to 42; a plain deck runs things in one or two at a time and holds for 2 to 14.
 - Filed A3-fate-count-words (harness).
+- 23:40 page.says-true and page.every-card-renders pass (gate). core-share's one fault: content.share-relics on used up (scratch share-faults.txt). Slow player (never holds) dies in fights 1-2 with any deck: holding is the play.
+- Report drafted in scratch (report-draft.md). Fit round 1 at 359 of 637 labels. Look-alike rerunning.
+- Late notes read again: 134 rows, none new.
+- 00:40 Fit done (5,789 s this session): 975 labels from 60 runs; round 1 lambda 3, round 2 lambda 1000. Split-half where it matters 91.8% of 316 (card 80.6% of 103, board 97.5% of 204, fence 88.9% of 9), trust.split-half 60. Held out: value lost 6.29 with the prior, 4.84 with the fit, 8.63 random. Written players/run-policy.json; players/fit replaced by the new record (360 KB; labels 32 MB in scratch fit/).
+- Look-alike rerun: 3 pairs (Gift Card x2, Give It Away/Bargain Bin). page.every-card-renders pass.
+- Beast suite 1193 pass; tsc clean (beast, sim). Harness jobs/counts tests pass.
+- Fire census by the refit drafter running (scratch coverage-refit.*).
+- 01:05 Fire census by the refit drafter (scratch coverage-refit.json, 500 T2 runs, 497 won, 0 problems): 7 cards never played (default 27, A2's fit 25): Quiet on Set!, Musical Chairs, Going Live, Group Photo, Like and Subscribe (lookahead below a skip), Squeeze In and Nightmare Fuel (lookahead above, weight 0, module worth below a skip). Trophies never fired: 9 boss + Crowd Pleaser, Double or Nothing.
+- Report written: run/results/A3/r1/p1/fixer.md. Late notes at last read: 134 rows, none new. No process of mine left running.

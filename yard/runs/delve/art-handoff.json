@@ -1,8 +1,8 @@
 {
  "game": "delve",
  "title": "The King Below",
- "at": "2026-12-17T17:37:29.412Z",
- "commit": "deec99cd6",
+ "at": "2026-12-18T11:57:25.772Z",
+ "commit": "ad37afecc",
  "style": "voxel",
  "packet": "yard/games/delve/style/packet-voxel.md",
  "finals": "art-runs/yard-delve/final/voxel",
@@ -10,6 +10,552 @@
  "tables": "yard/games/delve/art/tables.ts (art)",
  "scaffold": false,
  "keys": [
+  {
+   "file": "bg.case.delve_a1_diggers",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a1_diggers",
+   "pose": null,
+   "name": "The Burrow's End",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a1_diggings",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a1_diggings",
+   "pose": null,
+   "name": "Marl's Old Diggings",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a1_down",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a1_down",
+   "pose": null,
+   "name": "Straight Down",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a1_late",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a1_late",
+   "pose": null,
+   "name": "The Bottom of the Hole",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a1_mule",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a1_mule",
+   "pose": null,
+   "name": "Tansy's Mule",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a1_open_floor",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a1_open_floor",
+   "pose": null,
+   "name": "Under the Floor",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a1_open_rocks",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a1_open_rocks",
+   "pose": null,
+   "name": "Walking Rocks",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a1_orchard",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a1_orchard",
+   "pose": null,
+   "name": "The Orchard",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a1_ring",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a1_ring",
+   "pose": null,
+   "name": "The Stone Ring",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a1_rock",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a1_rock",
+   "pose": null,
+   "name": "The Lone Rock",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a1_rocks",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a1_rocks",
+   "pose": null,
+   "name": "More Rocks",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a1_tinker",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a1_tinker",
+   "pose": null,
+   "name": "Caught Out",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a1_vein",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a1_vein",
+   "pose": null,
+   "name": "Bluesilver",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a2_foreman",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a2_foreman",
+   "pose": null,
+   "name": "The Foreman",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a2_horn",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a2_horn",
+   "pose": null,
+   "name": "The Horn-blower",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a2_iron",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a2_iron",
+   "pose": null,
+   "name": "Lake-iron",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a2_lake",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a2_lake",
+   "pose": null,
+   "name": "The Still Lake",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a2_lamp",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a2_lamp",
+   "pose": null,
+   "name": "Marl's Lamp",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a2_moss",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a2_moss",
+   "pose": null,
+   "name": "Glow Moss",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a2_ravine",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a2_ravine",
+   "pose": null,
+   "name": "The Ravine",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_a2_scaffold",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_a2_scaffold",
+   "pose": null,
+   "name": "The Scaffold",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
   {
    "file": "bg.case.delve_fight_1",
    "kind": "place",
@@ -302,7 +848,7 @@
    "what": "a fight's place",
    "id": "case/delve_fight_2",
    "pose": null,
-   "name": "Walking Rocks",
+   "name": "An Old Tunnel",
    "subject": null,
    "waiting": "no scene in the art tables (places)",
    "prompt": null,
@@ -354,7 +900,163 @@
    "what": "a fight's place",
    "id": "case/delve_fight_3",
    "pose": null,
-   "name": "Under the Floor",
+   "name": "The Burrow",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_fight_301",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_fight_301",
+   "pose": null,
+   "name": "The Keystone",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_fight_302",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_fight_302",
+   "pose": null,
+   "name": "The Horn Hall",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_fight_303",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_fight_303",
+   "pose": null,
+   "name": "A Dry Fountain",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_fight_304",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_fight_304",
+   "pose": null,
+   "name": "Stone Hounds",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_fight_305",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_fight_305",
+   "pose": null,
+   "name": "The King's Gate",
+   "subject": null,
+   "waiting": "no scene in the art tables (places)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1672,
+    941
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bg.case.delve_fight_306",
+   "kind": "place",
+   "what": "a fight's place",
+   "id": "case/delve_fight_306",
+   "pose": null,
+   "name": "The Lamp-thief",
    "subject": null,
    "waiting": "no scene in the art tables (places)",
    "prompt": null,
@@ -652,6 +1354,110 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/bg.run.section.webp",
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bust.delve_flock",
+   "kind": "face",
+   "what": "a person's face",
+   "id": "delve_flock",
+   "pose": null,
+   "name": "The wild sheep",
+   "subject": null,
+   "waiting": "no person delve_flock in the art tables (people)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bust.delve_mule",
+   "kind": "face",
+   "what": "a person's face",
+   "id": "delve_mule",
+   "pose": null,
+   "name": "Tansy's mule",
+   "subject": null,
+   "waiting": "no person delve_mule in the art tables (people)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bust.delve_surveyor",
+   "kind": "face",
+   "what": "a person's face",
+   "id": "delve_surveyor",
+   "pose": null,
+   "name": "Marl",
+   "subject": null,
+   "waiting": "no person delve_surveyor in the art tables (people)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "bust.delve_tinker",
+   "kind": "face",
+   "what": "a person's face",
+   "id": "delve_tinker",
+   "pose": null,
+   "name": "The tinker",
+   "subject": null,
+   "waiting": "no person delve_tinker in the art tables (people)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
    "raw": null,
    "standIn": null
   },
@@ -3643,6 +4449,266 @@
    "standIn": null
   },
   {
+   "file": "char.delve_bearer.attack",
+   "kind": "pose",
+   "what": "a foe's pose (attack)",
+   "id": "delve_bearer",
+   "pose": "attack",
+   "name": "Shield-bearer",
+   "subject": null,
+   "waiting": "no figure for delve_bearer in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_bearer.defeat",
+   "kind": "pose",
+   "what": "a foe's pose (defeat)",
+   "id": "delve_bearer",
+   "pose": "defeat",
+   "name": "Shield-bearer",
+   "subject": null,
+   "waiting": "no figure for delve_bearer in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_bearer.hit",
+   "kind": "pose",
+   "what": "a foe's pose (hit)",
+   "id": "delve_bearer",
+   "pose": "hit",
+   "name": "Shield-bearer",
+   "subject": null,
+   "waiting": "no figure for delve_bearer in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_bearer.idle",
+   "kind": "pose",
+   "what": "a foe's pose (idle)",
+   "id": "delve_bearer",
+   "pose": "idle",
+   "name": "Shield-bearer",
+   "subject": null,
+   "waiting": "no figure for delve_bearer in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_bearer.recover",
+   "kind": "pose",
+   "what": "a foe's pose (recover)",
+   "id": "delve_bearer",
+   "pose": "recover",
+   "name": "Shield-bearer",
+   "subject": null,
+   "waiting": "no figure for delve_bearer in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_climber.attack",
+   "kind": "pose",
+   "what": "a foe's pose (attack)",
+   "id": "delve_climber",
+   "pose": "attack",
+   "name": "Ravine Climber",
+   "subject": null,
+   "waiting": "no figure for delve_climber in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_climber.defeat",
+   "kind": "pose",
+   "what": "a foe's pose (defeat)",
+   "id": "delve_climber",
+   "pose": "defeat",
+   "name": "Ravine Climber",
+   "subject": null,
+   "waiting": "no figure for delve_climber in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_climber.hit",
+   "kind": "pose",
+   "what": "a foe's pose (hit)",
+   "id": "delve_climber",
+   "pose": "hit",
+   "name": "Ravine Climber",
+   "subject": null,
+   "waiting": "no figure for delve_climber in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_climber.idle",
+   "kind": "pose",
+   "what": "a foe's pose (idle)",
+   "id": "delve_climber",
+   "pose": "idle",
+   "name": "Ravine Climber",
+   "subject": null,
+   "waiting": "no figure for delve_climber in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_climber.recover",
+   "kind": "pose",
+   "what": "a foe's pose (recover)",
+   "id": "delve_climber",
+   "pose": "recover",
+   "name": "Ravine Climber",
+   "subject": null,
+   "waiting": "no figure for delve_climber in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "char.delve_crawler.attack",
    "kind": "pose",
    "what": "a foe's pose (attack)",
@@ -3773,6 +4839,266 @@
    "standIn": null
   },
   {
+   "file": "char.delve_dam.attack",
+   "kind": "pose",
+   "what": "a foe's pose (attack)",
+   "id": "delve_dam",
+   "pose": "attack",
+   "name": "Den Mother",
+   "subject": null,
+   "waiting": "no figure for delve_dam in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_dam.defeat",
+   "kind": "pose",
+   "what": "a foe's pose (defeat)",
+   "id": "delve_dam",
+   "pose": "defeat",
+   "name": "Den Mother",
+   "subject": null,
+   "waiting": "no figure for delve_dam in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_dam.hit",
+   "kind": "pose",
+   "what": "a foe's pose (hit)",
+   "id": "delve_dam",
+   "pose": "hit",
+   "name": "Den Mother",
+   "subject": null,
+   "waiting": "no figure for delve_dam in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_dam.idle",
+   "kind": "pose",
+   "what": "a foe's pose (idle)",
+   "id": "delve_dam",
+   "pose": "idle",
+   "name": "Den Mother",
+   "subject": null,
+   "waiting": "no figure for delve_dam in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_dam.recover",
+   "kind": "pose",
+   "what": "a foe's pose (recover)",
+   "id": "delve_dam",
+   "pose": "recover",
+   "name": "Den Mother",
+   "subject": null,
+   "waiting": "no figure for delve_dam in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_delver.attack",
+   "kind": "pose",
+   "what": "a foe's pose (attack)",
+   "id": "delve_delver",
+   "pose": "attack",
+   "name": "Great Digger",
+   "subject": null,
+   "waiting": "no figure for delve_delver in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_delver.defeat",
+   "kind": "pose",
+   "what": "a foe's pose (defeat)",
+   "id": "delve_delver",
+   "pose": "defeat",
+   "name": "Great Digger",
+   "subject": null,
+   "waiting": "no figure for delve_delver in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_delver.hit",
+   "kind": "pose",
+   "what": "a foe's pose (hit)",
+   "id": "delve_delver",
+   "pose": "hit",
+   "name": "Great Digger",
+   "subject": null,
+   "waiting": "no figure for delve_delver in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_delver.idle",
+   "kind": "pose",
+   "what": "a foe's pose (idle)",
+   "id": "delve_delver",
+   "pose": "idle",
+   "name": "Great Digger",
+   "subject": null,
+   "waiting": "no figure for delve_delver in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_delver.recover",
+   "kind": "pose",
+   "what": "a foe's pose (recover)",
+   "id": "delve_delver",
+   "pose": "recover",
+   "name": "Great Digger",
+   "subject": null,
+   "waiting": "no figure for delve_delver in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "char.delve_eel.attack",
    "kind": "pose",
    "what": "a foe's pose (attack)",
@@ -3899,6 +5225,786 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_eel.recover.webp",
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_foreman.attack",
+   "kind": "pose",
+   "what": "a foe's pose (attack)",
+   "id": "delve_foreman",
+   "pose": "attack",
+   "name": "Foreman",
+   "subject": null,
+   "waiting": "no figure for delve_foreman in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_foreman.defeat",
+   "kind": "pose",
+   "what": "a foe's pose (defeat)",
+   "id": "delve_foreman",
+   "pose": "defeat",
+   "name": "Foreman",
+   "subject": null,
+   "waiting": "no figure for delve_foreman in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_foreman.hit",
+   "kind": "pose",
+   "what": "a foe's pose (hit)",
+   "id": "delve_foreman",
+   "pose": "hit",
+   "name": "Foreman",
+   "subject": null,
+   "waiting": "no figure for delve_foreman in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_foreman.idle",
+   "kind": "pose",
+   "what": "a foe's pose (idle)",
+   "id": "delve_foreman",
+   "pose": "idle",
+   "name": "Foreman",
+   "subject": null,
+   "waiting": "no figure for delve_foreman in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_foreman.recover",
+   "kind": "pose",
+   "what": "a foe's pose (recover)",
+   "id": "delve_foreman",
+   "pose": "recover",
+   "name": "Foreman",
+   "subject": null,
+   "waiting": "no figure for delve_foreman in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_gnawer.attack",
+   "kind": "pose",
+   "what": "a foe's pose (attack)",
+   "id": "delve_gnawer",
+   "pose": "attack",
+   "name": "Root Gnawer",
+   "subject": null,
+   "waiting": "no figure for delve_gnawer in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_gnawer.defeat",
+   "kind": "pose",
+   "what": "a foe's pose (defeat)",
+   "id": "delve_gnawer",
+   "pose": "defeat",
+   "name": "Root Gnawer",
+   "subject": null,
+   "waiting": "no figure for delve_gnawer in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_gnawer.hit",
+   "kind": "pose",
+   "what": "a foe's pose (hit)",
+   "id": "delve_gnawer",
+   "pose": "hit",
+   "name": "Root Gnawer",
+   "subject": null,
+   "waiting": "no figure for delve_gnawer in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_gnawer.idle",
+   "kind": "pose",
+   "what": "a foe's pose (idle)",
+   "id": "delve_gnawer",
+   "pose": "idle",
+   "name": "Root Gnawer",
+   "subject": null,
+   "waiting": "no figure for delve_gnawer in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_gnawer.recover",
+   "kind": "pose",
+   "what": "a foe's pose (recover)",
+   "id": "delve_gnawer",
+   "pose": "recover",
+   "name": "Root Gnawer",
+   "subject": null,
+   "waiting": "no figure for delve_gnawer in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hallminer.attack",
+   "kind": "pose",
+   "what": "a foe's pose (attack)",
+   "id": "delve_hallminer",
+   "pose": "attack",
+   "name": "Hall Miner",
+   "subject": null,
+   "waiting": "no figure for delve_hallminer in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hallminer.defeat",
+   "kind": "pose",
+   "what": "a foe's pose (defeat)",
+   "id": "delve_hallminer",
+   "pose": "defeat",
+   "name": "Hall Miner",
+   "subject": null,
+   "waiting": "no figure for delve_hallminer in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hallminer.hit",
+   "kind": "pose",
+   "what": "a foe's pose (hit)",
+   "id": "delve_hallminer",
+   "pose": "hit",
+   "name": "Hall Miner",
+   "subject": null,
+   "waiting": "no figure for delve_hallminer in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hallminer.idle",
+   "kind": "pose",
+   "what": "a foe's pose (idle)",
+   "id": "delve_hallminer",
+   "pose": "idle",
+   "name": "Hall Miner",
+   "subject": null,
+   "waiting": "no figure for delve_hallminer in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hallminer.recover",
+   "kind": "pose",
+   "what": "a foe's pose (recover)",
+   "id": "delve_hallminer",
+   "pose": "recover",
+   "name": "Hall Miner",
+   "subject": null,
+   "waiting": "no figure for delve_hallminer in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hod.attack",
+   "kind": "pose",
+   "what": "a foe's pose (attack)",
+   "id": "delve_hod",
+   "pose": "attack",
+   "name": "Hod-carrier",
+   "subject": null,
+   "waiting": "no figure for delve_hod in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hod.defeat",
+   "kind": "pose",
+   "what": "a foe's pose (defeat)",
+   "id": "delve_hod",
+   "pose": "defeat",
+   "name": "Hod-carrier",
+   "subject": null,
+   "waiting": "no figure for delve_hod in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hod.hit",
+   "kind": "pose",
+   "what": "a foe's pose (hit)",
+   "id": "delve_hod",
+   "pose": "hit",
+   "name": "Hod-carrier",
+   "subject": null,
+   "waiting": "no figure for delve_hod in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hod.idle",
+   "kind": "pose",
+   "what": "a foe's pose (idle)",
+   "id": "delve_hod",
+   "pose": "idle",
+   "name": "Hod-carrier",
+   "subject": null,
+   "waiting": "no figure for delve_hod in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hod.recover",
+   "kind": "pose",
+   "what": "a foe's pose (recover)",
+   "id": "delve_hod",
+   "pose": "recover",
+   "name": "Hod-carrier",
+   "subject": null,
+   "waiting": "no figure for delve_hod in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hornblower.attack",
+   "kind": "pose",
+   "what": "a foe's pose (attack)",
+   "id": "delve_hornblower",
+   "pose": "attack",
+   "name": "Horn-blower",
+   "subject": null,
+   "waiting": "no figure for delve_hornblower in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hornblower.defeat",
+   "kind": "pose",
+   "what": "a foe's pose (defeat)",
+   "id": "delve_hornblower",
+   "pose": "defeat",
+   "name": "Horn-blower",
+   "subject": null,
+   "waiting": "no figure for delve_hornblower in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hornblower.hit",
+   "kind": "pose",
+   "what": "a foe's pose (hit)",
+   "id": "delve_hornblower",
+   "pose": "hit",
+   "name": "Horn-blower",
+   "subject": null,
+   "waiting": "no figure for delve_hornblower in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hornblower.idle",
+   "kind": "pose",
+   "what": "a foe's pose (idle)",
+   "id": "delve_hornblower",
+   "pose": "idle",
+   "name": "Horn-blower",
+   "subject": null,
+   "waiting": "no figure for delve_hornblower in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hornblower.recover",
+   "kind": "pose",
+   "what": "a foe's pose (recover)",
+   "id": "delve_hornblower",
+   "pose": "recover",
+   "name": "Horn-blower",
+   "subject": null,
+   "waiting": "no figure for delve_hornblower in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hound.attack",
+   "kind": "pose",
+   "what": "a foe's pose (attack)",
+   "id": "delve_hound",
+   "pose": "attack",
+   "name": "Stone Hound",
+   "subject": null,
+   "waiting": "no figure for delve_hound in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hound.defeat",
+   "kind": "pose",
+   "what": "a foe's pose (defeat)",
+   "id": "delve_hound",
+   "pose": "defeat",
+   "name": "Stone Hound",
+   "subject": null,
+   "waiting": "no figure for delve_hound in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hound.hit",
+   "kind": "pose",
+   "what": "a foe's pose (hit)",
+   "id": "delve_hound",
+   "pose": "hit",
+   "name": "Stone Hound",
+   "subject": null,
+   "waiting": "no figure for delve_hound in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hound.idle",
+   "kind": "pose",
+   "what": "a foe's pose (idle)",
+   "id": "delve_hound",
+   "pose": "idle",
+   "name": "Stone Hound",
+   "subject": null,
+   "waiting": "no figure for delve_hound in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_hound.recover",
+   "kind": "pose",
+   "what": "a foe's pose (recover)",
+   "id": "delve_hound",
+   "pose": "recover",
+   "name": "Stone Hound",
+   "subject": null,
+   "waiting": "no figure for delve_hound in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
    "raw": null,
    "standIn": null
   },
@@ -4496,6 +6602,266 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_noonman.recover.webp",
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_pebble.attack",
+   "kind": "pose",
+   "what": "a foe's pose (attack)",
+   "id": "delve_pebble",
+   "pose": "attack",
+   "name": "Fieldstone",
+   "subject": null,
+   "waiting": "no figure for delve_pebble in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_pebble.defeat",
+   "kind": "pose",
+   "what": "a foe's pose (defeat)",
+   "id": "delve_pebble",
+   "pose": "defeat",
+   "name": "Fieldstone",
+   "subject": null,
+   "waiting": "no figure for delve_pebble in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_pebble.hit",
+   "kind": "pose",
+   "what": "a foe's pose (hit)",
+   "id": "delve_pebble",
+   "pose": "hit",
+   "name": "Fieldstone",
+   "subject": null,
+   "waiting": "no figure for delve_pebble in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_pebble.idle",
+   "kind": "pose",
+   "what": "a foe's pose (idle)",
+   "id": "delve_pebble",
+   "pose": "idle",
+   "name": "Fieldstone",
+   "subject": null,
+   "waiting": "no figure for delve_pebble in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_pebble.recover",
+   "kind": "pose",
+   "what": "a foe's pose (recover)",
+   "id": "delve_pebble",
+   "pose": "recover",
+   "name": "Fieldstone",
+   "subject": null,
+   "waiting": "no figure for delve_pebble in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_ringstone.attack",
+   "kind": "pose",
+   "what": "a foe's pose (attack)",
+   "id": "delve_ringstone",
+   "pose": "attack",
+   "name": "Standing Stone",
+   "subject": null,
+   "waiting": "no figure for delve_ringstone in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_ringstone.defeat",
+   "kind": "pose",
+   "what": "a foe's pose (defeat)",
+   "id": "delve_ringstone",
+   "pose": "defeat",
+   "name": "Standing Stone",
+   "subject": null,
+   "waiting": "no figure for delve_ringstone in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_ringstone.hit",
+   "kind": "pose",
+   "what": "a foe's pose (hit)",
+   "id": "delve_ringstone",
+   "pose": "hit",
+   "name": "Standing Stone",
+   "subject": null,
+   "waiting": "no figure for delve_ringstone in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_ringstone.idle",
+   "kind": "pose",
+   "what": "a foe's pose (idle)",
+   "id": "delve_ringstone",
+   "pose": "idle",
+   "name": "Standing Stone",
+   "subject": null,
+   "waiting": "no figure for delve_ringstone in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_ringstone.recover",
+   "kind": "pose",
+   "what": "a foe's pose (recover)",
+   "id": "delve_ringstone",
+   "pose": "recover",
+   "name": "Standing Stone",
+   "subject": null,
+   "waiting": "no figure for delve_ringstone in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
    "raw": null,
    "standIn": null
   },
@@ -5432,6 +7798,136 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_thaw.recover.webp",
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_thief.attack",
+   "kind": "pose",
+   "what": "a foe's pose (attack)",
+   "id": "delve_thief",
+   "pose": "attack",
+   "name": "Lamp-thief",
+   "subject": null,
+   "waiting": "no figure for delve_thief in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_thief.defeat",
+   "kind": "pose",
+   "what": "a foe's pose (defeat)",
+   "id": "delve_thief",
+   "pose": "defeat",
+   "name": "Lamp-thief",
+   "subject": null,
+   "waiting": "no figure for delve_thief in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_thief.hit",
+   "kind": "pose",
+   "what": "a foe's pose (hit)",
+   "id": "delve_thief",
+   "pose": "hit",
+   "name": "Lamp-thief",
+   "subject": null,
+   "waiting": "no figure for delve_thief in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_thief.idle",
+   "kind": "pose",
+   "what": "a foe's pose (idle)",
+   "id": "delve_thief",
+   "pose": "idle",
+   "name": "Lamp-thief",
+   "subject": null,
+   "waiting": "no figure for delve_thief in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "char.delve_thief.recover",
+   "kind": "pose",
+   "what": "a foe's pose (recover)",
+   "id": "delve_thief",
+   "pose": "recover",
+   "name": "Lamp-thief",
+   "subject": null,
+   "waiting": "no figure for delve_thief in the art tables (cast)",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1536
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
    "raw": null,
    "standIn": null
   },
@@ -7507,11 +10003,106 @@
  "since": {
   "from": {
    "file": "../../yard-trunk/yard/runs/delve/art-handoff.json",
-   "at": "2026-12-17T14:42:26.718Z",
+   "at": "2026-12-17T17:37:29.412Z",
    "commit": "deec99cd6"
   },
   "added": [
-   "relic.delve_frostwedge"
+   "bg.case.delve_a1_diggers",
+   "bg.case.delve_a1_diggings",
+   "bg.case.delve_a1_down",
+   "bg.case.delve_a1_late",
+   "bg.case.delve_a1_mule",
+   "bg.case.delve_a1_open_floor",
+   "bg.case.delve_a1_open_rocks",
+   "bg.case.delve_a1_orchard",
+   "bg.case.delve_a1_ring",
+   "bg.case.delve_a1_rock",
+   "bg.case.delve_a1_rocks",
+   "bg.case.delve_a1_tinker",
+   "bg.case.delve_a1_vein",
+   "bg.case.delve_a2_foreman",
+   "bg.case.delve_a2_horn",
+   "bg.case.delve_a2_iron",
+   "bg.case.delve_a2_lake",
+   "bg.case.delve_a2_lamp",
+   "bg.case.delve_a2_moss",
+   "bg.case.delve_a2_ravine",
+   "bg.case.delve_a2_scaffold",
+   "bg.case.delve_fight_301",
+   "bg.case.delve_fight_302",
+   "bg.case.delve_fight_303",
+   "bg.case.delve_fight_304",
+   "bg.case.delve_fight_305",
+   "bg.case.delve_fight_306",
+   "bust.delve_flock",
+   "bust.delve_mule",
+   "bust.delve_surveyor",
+   "bust.delve_tinker",
+   "char.delve_bearer.attack",
+   "char.delve_bearer.defeat",
+   "char.delve_bearer.hit",
+   "char.delve_bearer.idle",
+   "char.delve_bearer.recover",
+   "char.delve_climber.attack",
+   "char.delve_climber.defeat",
+   "char.delve_climber.hit",
+   "char.delve_climber.idle",
+   "char.delve_climber.recover",
+   "char.delve_dam.attack",
+   "char.delve_dam.defeat",
+   "char.delve_dam.hit",
+   "char.delve_dam.idle",
+   "char.delve_dam.recover",
+   "char.delve_delver.attack",
+   "char.delve_delver.defeat",
+   "char.delve_delver.hit",
+   "char.delve_delver.idle",
+   "char.delve_delver.recover",
+   "char.delve_foreman.attack",
+   "char.delve_foreman.defeat",
+   "char.delve_foreman.hit",
+   "char.delve_foreman.idle",
+   "char.delve_foreman.recover",
+   "char.delve_gnawer.attack",
+   "char.delve_gnawer.defeat",
+   "char.delve_gnawer.hit",
+   "char.delve_gnawer.idle",
+   "char.delve_gnawer.recover",
+   "char.delve_hallminer.attack",
+   "char.delve_hallminer.defeat",
+   "char.delve_hallminer.hit",
+   "char.delve_hallminer.idle",
+   "char.delve_hallminer.recover",
+   "char.delve_hod.attack",
+   "char.delve_hod.defeat",
+   "char.delve_hod.hit",
+   "char.delve_hod.idle",
+   "char.delve_hod.recover",
+   "char.delve_hornblower.attack",
+   "char.delve_hornblower.defeat",
+   "char.delve_hornblower.hit",
+   "char.delve_hornblower.idle",
+   "char.delve_hornblower.recover",
+   "char.delve_hound.attack",
+   "char.delve_hound.defeat",
+   "char.delve_hound.hit",
+   "char.delve_hound.idle",
+   "char.delve_hound.recover",
+   "char.delve_pebble.attack",
+   "char.delve_pebble.defeat",
+   "char.delve_pebble.hit",
+   "char.delve_pebble.idle",
+   "char.delve_pebble.recover",
+   "char.delve_ringstone.attack",
+   "char.delve_ringstone.defeat",
+   "char.delve_ringstone.hit",
+   "char.delve_ringstone.idle",
+   "char.delve_ringstone.recover",
+   "char.delve_thief.attack",
+   "char.delve_thief.defeat",
+   "char.delve_thief.hit",
+   "char.delve_thief.idle",
+   "char.delve_thief.recover"
   ],
   "dropped": [],
   "renamed": [],
