@@ -155,13 +155,13 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       // the count has no top, so the words go on past three. That a second Temper's lift adds and that an edge dug on the
       // face counts are rule course.temper-row's. A4 r2 (2026-12-18; LN449, LN456): it counts the edges, not a mark.
       const later = (k: number) => temperTiers(t, k, false);
-      const worked = t.temperBar === "every" ? "edge" : t.temperBar === "place" ? "edge as hard as the seam" : `edge of ${TIER_NAMES[say.starter + 1] ?? "a metal past the starter's"} or better`;
+      const counted = t.temperBar === "every" ? "edge" : t.temperBar === "place" ? "edge as hard as the seam" : `edge of ${TIER_NAMES[say.starter + 1] ?? "a metal past the starter's"} or better`;
       const where = say.beside ? ["you lay", "laid"] : ["to its right", "there"];
       // A4 r2 (2026-12-18; LN456): flat steps add the same for each edge, so the card says that one number.
       const line =
         t.temperShape === "flat"
-          ? `each edge ${where[0]} gains ${tiers(later(1))} for each ${worked} ${where[1]}`
-          : `each edge ${where[0]} gains ${tiers(later(1))} with one ${worked} ${where[1]}, ${later(2)} with two, ${later(3)} with three, and more after`;
+          ? `each edge ${where[0]} gains ${tiers(later(1))} for each ${counted} ${where[1]}`
+          : `each edge ${where[0]} gains ${tiers(later(1))} with one ${counted} ${where[1]}, ${later(2)} with two, ${later(3)} with three, and more after`;
       // A1 r1 verifier finding 11: what it does in the Work it is laid in decides where it goes in the row, so an arm
       // that waits says so, short (rule course.temper-row); as decided it waits for nothing and says nothing more.
       const set = t.temperSet === "waits" ? "It lifts nothing in the Work you lay it" : t.temperSet === "fewer" ? "In the Work you lay it, it lifts one step less" : null;

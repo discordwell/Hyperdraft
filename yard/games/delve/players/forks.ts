@@ -327,7 +327,7 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
     measure: (r) => M.digPrice(r.acts, ORE_POLICIES.map((p) => p.name)),
   },
   "mason-blow": {
-    about: "whole runs on Hard for the strong player x the three roads from their seeds (two Cairns, two Drystone Walls, after fights 3 and 6 won, and the mason a Topple after fight 6; the smith's edges worked at the forge, two at most)",
+    about: "whole runs on Hard for the strong player x the three roads from their seeds (two Cairns, two Drystone Walls, after fights 3 and 6 won, and the mason a Topple after fight 6; the smith's edges raised at the forge, two at most)",
     player: "strong",
     probes: NO_PROBES,
     hard: true,
@@ -337,7 +337,7 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
     measure: (r) => M.masonBlow(r.runs),
   },
   "temper-step": {
-    about: "whole runs on Hard for the strong player x the smith from its seed with every edge it draws worked at the forge, and the cairn road and the mason from their seeds with two of their kind after fights 3 and 6 won",
+    about: "whole runs on Hard for the strong player x the smith from its seed with every edge it draws raised at the forge, and the cairn road and the mason from their seeds with two of their kind after fights 3 and 6 won",
     player: "strong",
     probes: NO_PROBES,
     hard: true,
@@ -347,7 +347,7 @@ export const POPULATIONS: Readonly<Record<string, Population>> = {
     measure: (r) => M.temperStep(r.runs),
   },
   "light-room": {
-    about: "whole runs on Hard for the strong player x the three roads from their seeds (two of their kind after fights 3 and 6 won; the smith's edges worked at the forge, two at most) x without Light the Room and with it given at the starter's tier after fight 3 won",
+    about: "whole runs on Hard for the strong player x the three roads from their seeds (two of their kind after fights 3 and 6 won; the smith's edges raised at the forge, two at most) x without Light the Room and with it given at the starter's tier after fight 3 won",
     player: "strong",
     probes: NO_PROBES,
     hard: true,

@@ -86,7 +86,11 @@ const economy: Economy = {
   // and half one tier below, so that Act 3's offers are tier 3 or tier 4". The current tier is the act's seam metal
   // (course tuning `seamMetal`: bluesilver, lake-iron, roots-metal, tiers 2, 3 and 4), what the forge raises a card to
   // there. Every card a reward or the Trader offers is one the forge raises, rares among them.
-  offerTierByAct: { tier: [COURSE_TUNING.seamMetal[0]!, COURSE_TUNING.seamMetal[1]!, COURSE_TUNING.seamMetal[2]!], below: [5000, 5000, 5000] },
+  // Moved on measurement (A4 r2, 2026-12-18; LN461, LN438, run/changes.tsv): Act 1's share one below 5000 -> 10000, so an
+  // Act 1 offer is the starter's stone, as before; Acts 2 and 3 stay as given. As given, the Act 1 offers at bluesilver
+  // cut the opening's losses from 67 to 53 of 200 Hard runs (the reference player, dev seeds, the same seeds), against
+  // LN438's tricky opening; LN439 is about late offers, and in Act 1 the deck stands at stone until its first forge.
+  offerTierByAct: { tier: [COURSE_TUNING.seamMetal[0]!, COURSE_TUNING.seamMetal[1]!, COURSE_TUNING.seamMetal[2]!], below: [10000, 5000, 5000] },
   // Three cards an offer; Pack Saddle adds one (core economy.ts `offerSize`, a keepsake's economy modifier).
   offerSize: 3,
   // A harder fight offers one keepsake (common to rare) beside its card.

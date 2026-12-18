@@ -1,8 +1,8 @@
 // The late offers (A4 r2, 2026-12-18; LN439, LN440, LN461). The owner on Hard (BRIEF 5.50): a card offered late came at
 // the starter's stone, or a tier above it, far below the tier the deck had reached at the forge, so taking one late was
 // taking a weaker card. LN440's split, built as given (content/index.ts `offerTierByAct`): half arrive at the act's tier
-// and half one below, so Act 3's offers are tier 3 or tier 4. Before it, every offer in Act 3 was tier 1 or 2 and this
-// file failed.
+// and half one below, so Act 3's offers are tier 3 or tier 4. Act 1's share moved on measurement (LN461, LN438): its
+// offers stay at the starter's stone. Before it, every offer in Act 3 was tier 1 or 2 and this file failed.
 
 import { describe, expect, it } from "vitest";
 import type { RngKey } from "../../../packages/core/src/index.ts";
@@ -29,13 +29,18 @@ function tiersIn(act: 1 | 2 | 3): { readonly reward: ReadonlyMap<number, number>
 
 const share = (m: ReadonlyMap<number, number>, tier: number): number => (m.get(tier) ?? 0) / [...m.values()].reduce((a, b) => a + b, 0);
 
-describe("LN440: an offer arrives at the act's tier or one below it, half each", () => {
-  it("as given, with a dated comment: the act's seam metal (tiers 2, 3, 4) and half one below, every act", () => {
-    expect(game.content.economy.offerTierByAct).toEqual({ tier: COURSE_TUNING.seamMetal, below: [5000, 5000, 5000] });
+describe("LN440: a late offer arrives at the act's tier or one below it, half each", () => {
+  it("as given in Acts 2 and 3, with a dated comment: the act's seam metal (tiers 3, 4) and half one below; Act 1 all one below", () => {
+    expect(game.content.economy.offerTierByAct).toEqual({ tier: COURSE_TUNING.seamMetal, below: [10000, 5000, 5000] });
     expect(COURSE_TUNING.seamMetal).toEqual([2, 3, 4]);
   });
 
-  for (const act of [1, 2, 3] as const) {
+  it("Act 1: every card a reward or the Trader offers is the starter's stone, as before LN440 (LN438: the opening stays)", () => {
+    const { reward, trader } = tiersIn(1);
+    expect([[...reward.keys()], [...trader.keys()]]).toEqual([[game.content.tuning.starterTier], [game.content.tuning.starterTier]]);
+  });
+
+  for (const act of [2, 3] as const) {
     it(`Act ${act}: every card a reward or the Trader offers is tier ${act} or ${act + 1}, about half each, rares among them`, () => {
       const { reward, trader } = tiersIn(act);
       for (const [where, m] of [["reward", reward], ["trader", trader]] as const) {

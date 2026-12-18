@@ -638,7 +638,7 @@ export type About = { readonly card?: number; readonly block?: number; readonly 
 
 /**
  * What the Work reads besides the state, the row and the port: the place, the tuning, each card's course data, and the
- * starter's tier (core `Tuning.starterTier`), above which an edge is worked (Temper's count, round 5).
+ * starter's tier (core `Tuning.starterTier`), above which an edge is raised (Temper's count under the bar "raised").
  */
 export type WorkRules = {
   readonly place: Place;

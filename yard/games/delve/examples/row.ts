@@ -435,10 +435,10 @@ export const ROW_EXAMPLES: readonly ModuleExample[] = [
   },
   {
     id: "first-hand-shuffle",
-    title: "Temper opens the first hand of a deck with more worked edges than walls, the Lampstone waits against one foe, and a later shuffle deals in its own order",
+    title: "Temper opens the first hand of a deck with more edges than walls, the Lampstone waits against one foe, and a later shuffle deals in its own order",
     teaches: [],
-    // Two bluesilver Keld's Heirlooms are worked edges, which Temper counts (A3 r2: under the bar "card" a card works an
-    // edge and no metal does); one drystone wall is what the Fold counts.
+    // Two bluesilver Keld's Heirlooms, a Pick and the Mattock are edges, which Temper counts (A4 r2, LN456: every edge
+    // counts, whatever its metal); one drystone wall is what the Fold counts.
     setup: fight(
       4,
       [card("PickA", "heirloom", 2), card("PickB", "heirloom", 2), card("PickC", "pick"), card("Mattock", "mattock"), card("BraceA", "brace"), card("BraceB", "brace"), card("Lamp", "lamp"), card("Cairn", "cairn"), card("WallA", "wall"), card("Fold", "fold"), card("Temper", "temper")],
