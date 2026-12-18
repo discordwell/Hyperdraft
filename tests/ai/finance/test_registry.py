@@ -21,8 +21,8 @@ def _meter() -> Meter:
 def test_the_registry_is_finances():
     assert FINANCE is R and R.GAME == "finance"
     assert len(R.pairings()) == 121 and len(set(R.pairings())) == 121
-    assert R.CAPS == Caps(turns=128, decisions=485)
-    assert sorted(R.BOTS) == ["legacy", "legacy-easy", "legacy-medium", "random"]
+    assert R.CAPS == Caps(turns=128, decisions=504)
+    assert sorted(R.BOTS) == ["hard", "legacy", "legacy-easy", "legacy-medium", "random", "regular"]
 
 
 def test_one_seed_gives_one_result():
@@ -37,6 +37,36 @@ def test_every_rung_plays_a_pair_against_legacy():
         result = bench.run(FINANCE, rung, "legacy", 1)
         assert result["outcomes"]["error"] == 0, [g["error"] for g in result["games"]]
         assert all(g["cause"] == "bankruptcy" for g in result["games"]), result["games"]
+
+
+def test_each_new_rung_plays_a_pair_against_random():
+    for rung in ("regular", "hard"):
+        result = bench.run(FINANCE, rung, "random", 1)
+        assert result["outcomes"]["error"] == 0, [g["error"] for g in result["games"]]
+
+
+def test_one_seed_gives_one_result_with_the_new_bot():
+    first = bench.run(FINANCE, "hard", "legacy", 1, run_seed=7)
+    second = bench.run(FINANCE, "hard", "legacy", 1, run_seed=7)
+    assert _without_timing(first) == _without_timing(second)
+    assert first["outcomes"]["error"] == 0
+
+
+def test_a_hard_game_asks_the_legacy_seat_by_legacy_answer(monkeypatch):
+    asked = []
+    real = A.legacy_answer
+
+    def spy(game, adapter, d):
+        asked.append((d.seat, d.kind))
+        return real(game, adapter, d)
+
+    monkeypatch.setattr(A, "legacy_answer", spy)
+    match = R.build_match(6, "FINA_quant", "FINA_high_frequency", R.BOTS["hard"](1, ""), R.BOTS["legacy"](2, ""))
+    hard_seat, legacy_seat = list(match.game.state.players)
+    played = R.play(match, R.CAPS, _meter())
+    assert played.cause == "bankruptcy"
+    assert {seat for seat, _ in asked} == {legacy_seat}
+    assert {"main", "attack"} <= {kind for _, kind in asked}
 
 
 def test_a_mixed_game_asks_the_legacy_seat_by_legacy_answer(monkeypatch):

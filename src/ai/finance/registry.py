@@ -1,4 +1,5 @@
-"""Finance on the ladder (``src.ai.core.bench``): the 11 served decks, random-legal and the legacy bots.
+"""Finance on the ladder (``src.ai.core.bench``): the 11 served decks, random-legal, the legacy bots and the
+planner bot at Regular and Hard.
 
 Caps. PLAN §1.10 sets the turn cap at 1.5 times the longest game measured.
 Measured 2026-12-14 through this registry with uncapped play, run seed 1:
@@ -8,27 +9,42 @@ games). Every game ended by bankruptcy. The longest legacy game was 85 turns
 (the longest random one 41), so ``turns`` is ceil(1.5 x 85) = 128. The most
 bot calls in one game (each legacy adapter call; each port decision) was 323
 (legacy) and 226 (random), so ``decisions`` is ceil(1.5 x 323) = 485.
+Measured again 2026-12-18 with the planner bot (FIN-9), which answers every
+response and choice itself, over FIN-9's step 12 runs (run seeds 101 to 105:
+Hard against legacy, random and Regular, 50 pairs each; Regular against
+Regular, 200 pairs; Hard on both seats of Dark Arbitrage against Quant, 20
+pairs; 840 games, none capped): the most bot calls in one game was 336 (Regular
+against Regular), so ``decisions`` is ceil(1.5 x 336) = 504; the longest game
+was 78 turns, under 85, so ``turns`` stays 128.
 
 Bots.
 
 - ``legacy`` is today's ``hard`` tier, frozen under that name until FIN-10's
   swap; ``legacy-medium`` and ``legacy-easy`` are the other tiers. Each gets
   ``rng=bot_rng(seed)``, so a ladder run replays.
-- ``random`` chooses uniformly among the enabled actions, on either seat.
+- ``random`` chooses uniformly among the enabled actions of the engine's whole
+  list, on either seat: it is asked through ``ENGINE_PORT``.
+- ``regular`` and ``hard`` are ``src.ai.finance.bot.Bot`` at those tiers, each
+  with ``bot_rng(seed)``, asked through ``PORT``.
 
 Play. A game whose bots are all legacy runs as the server runs it:
 ``run_turn`` with each seat's ``FinanceAIAdapter`` registered on the turn
 manager. A game with a port bot is played one decision at a time from
 ``finance_actions.start``, each decision asked of its seat:
 
-| Seat's bot | Decision | Answer                                                         |
-|------------|----------|----------------------------------------------------------------|
-| port bot   | any      | ``bot.decide(game, decision, PORT)``, then ``PORT.apply``       |
-| legacy     | any      | ``finance_actions.legacy_step`` (``legacy_answer``, then apply) |
+| Seat's bot | Decision | Answer                                                              |
+|------------|----------|---------------------------------------------------------------------|
+| random     | any      | ``bot.decide(game, decision, ENGINE_PORT)``, then ``ENGINE_PORT.apply`` |
+| port bot   | any      | ``bot.decide(game, decision, PORT)``, then ``PORT.apply``            |
+| legacy     | any      | ``finance_actions.legacy_step`` (``legacy_answer``, then apply)      |
 
-A legacy seat is in the turn manager's ``ai_players``, so its own choices are
-answered as they are made and it never owes a ``choice`` decision. Every bot
-call is metered and counted.
+``PORT.apply`` answers the other seat's forced decisions after a port bot's
+action (``src.ai.finance.port``), so that seat is not asked a respond whose
+only enabled action is Pass, or a block with no legal blocker, that follows
+one. A legacy seat is in the turn manager's ``ai_players``, so its own choices
+are answered as they are made and it never owes a ``choice`` decision. Every
+bot call is metered and counted, a port bot's with its decision's kind and
+turn, so the meter gives a seat's whole turn.
 """
 from __future__ import annotations
 
@@ -38,12 +54,13 @@ import json
 from collections import Counter
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from src.ai.core.bench import DECISION_CAP, TURN_CAP, Caps, Meter, Played, RandomLegal, RefusedAction
 from src.ai.core.fork import game_ids, renumber
-from src.ai.core.port import Outcome
+from src.ai.core.port import GamePort
 from src.ai.core.seeds import bot_rng
+from src.ai.finance.port import ENGINE_PORT, PORT
 from src.ai.finance_adapter import FinanceAIAdapter
 from src.cards.finance import FINANCE_DECKS
 from src.engine import finance_actions as A
@@ -53,48 +70,35 @@ from src.engine.turn_state import _get_rng
 from src.engine.types import EventType
 
 GAME = "finance"
-CAPS = Caps(turns=128, decisions=485)
-
-
-class _Port:
-    """The four calls the ladder makes of a port, over ``finance_actions``. No ``view``, ``redeal`` or
-    ``facts``: FIN-9's port (``src/ai/finance/port.py``) replaces this one."""
-
-    def decision(self, game: Game) -> Optional[A.FinDecision]:
-        return A.decision(game)
-
-    def legal(self, game: Game, d: A.FinDecision) -> list[A.FinAction]:
-        return A.legal_actions(game, d.seat)
-
-    def apply(self, game: Game, action: A.FinAction) -> A.FinResult:
-        return A.apply(game, action)
-
-    def outcome(self, game: Game) -> Optional[Outcome]:
-        if not game.is_game_over():
-            return None
-        return Outcome(game.get_winner(), _cause(game), game.state.turn_number)
-
-
-PORT = _Port()
+CAPS = Caps(turns=128, decisions=504)
 
 
 def _legacy(tier: str):
     return lambda seed, deck: FinanceAIAdapter(tier, rng=bot_rng(seed))
 
 
+def _planner(tier: str):
+    from src.ai.finance.bot import Bot
+
+    return lambda seed, deck: lambda seat: Bot(seat, tier, bot_rng(seed))
+
+
 BOTS = {
     "random": lambda seed, deck: lambda seat: RandomLegal(seat, bot_rng(seed)),
     "legacy": _legacy("hard"), "legacy-medium": _legacy("medium"), "legacy-easy": _legacy("easy"),
+    "regular": _planner("regular"), "hard": _planner("hard"),
 }
 
 
 @dataclass
 class Match:
-    """What ``build_match`` returns: the game and a bot per seat id. A port bot is kept off the game, so no
-    fork copies it; a legacy bot is also the turn manager's adapter for its seat."""
+    """What ``build_match`` returns: the game, a bot per seat id, and the port each port bot is asked
+    through (random-legal's is ``ENGINE_PORT``, every other port bot's ``PORT``). A port bot is kept off
+    the game, so no fork copies it; a legacy bot is also the turn manager's adapter for its seat."""
 
     game: Game
     bots: dict[str, Any]
+    ports: dict[str, GamePort]
 
 
 def pairings() -> list[tuple[str, str]]:
@@ -133,16 +137,18 @@ def build_match(seed: int, deck_a: str, deck_b: str, bot_a: Any, bot_b: Any) -> 
         game.shuffle_library(player.id)
     tm = game.turn_manager
     tm.finance_combat_manager = game.combat_manager
-    bots = {}
+    bots, ports = {}, {}
     for player, made in zip(players, (bot_a, bot_b)):
         if _is_legacy(made):
             tm.set_ai_handler(player.id, made)
         elif not _is_port(made) and callable(made):
             made = made(player.id)
         bots[player.id] = made
+        if _is_port(made):
+            ports[player.id] = ENGINE_PORT if isinstance(made, RandomLegal) else PORT
     run_sync(game.start_game())
     A.start(game)
-    return Match(game, bots)
+    return Match(game, bots, ports)
 
 
 class _Counted:
@@ -170,6 +176,15 @@ class _Counted:
 
     def choose_discard(self, *args):
         return self._call("choose_discard", *args)
+
+    def __reduce__(self):
+        """A fork of the game holds the adapter alone: the meter and the counts are the true game's run's, and a
+        run's ``Timings`` does not pickle."""
+        return _uncounted, (self.bot,)
+
+
+def _uncounted(bot: Any) -> Any:
+    return bot
 
 
 def play(match: Match, caps: Caps, meter: Meter) -> Played:
@@ -207,17 +222,20 @@ def _drive(match: Match, caps: Caps, meter: Meter) -> Played:
     seats = list(game.state.players)
     calls = _count_legacy(game, meter)
     while (d := A.decision(game)) is not None:
-        if game.state.turn_number > caps.turns:
+        turn = game.state.turn_number
+        if turn > caps.turns:
             return Played(None, TURN_CAP, caps.turns, tuple(calls))
         if sum(calls) >= caps.decisions:
-            return Played(None, DECISION_CAP, game.state.turn_number, tuple(calls))
+            return Played(None, DECISION_CAP, turn, tuple(calls))
         k = seats.index(d.seat)
         bot = bots[d.seat]
         if _is_port(bot):
-            with meter.call(k):
-                action = bot.decide(game, d, PORT)
+            port = match.ports[d.seat]
+            decision = port.decision(game)
+            with meter.call(k, decision.kind, turn):
+                action = bot.decide(game, decision, port)
             calls[k] += 1
-            result = A.apply(game, action)
+            result = port.apply(game, action)
             if not result.ok:
                 raise RefusedAction(f"{d.seat} chose {action.id} ({action.label}); refused: {result.reason}")
         else:
@@ -231,15 +249,6 @@ def _played(game: Game, seats: list[str], calls: list[int]) -> Played:
         raise RuntimeError("the Finance game stopped with no decision and no outcome")
     winner = None if outcome.winner is None else seats.index(outcome.winner)
     return Played(winner, outcome.cause, outcome.turns, tuple(calls))
-
-
-def _cause(game: Game) -> str:
-    """How the game ended: a card's win, else the loser's Capital Reserve at 0 (bankruptcy)."""
-    for event in game.state.event_log:
-        if event.type == EventType.PLAYER_WINS:
-            return str(event.payload.get("reason", "win"))
-    lost = [p for p in game.state.players.values() if p.has_lost]
-    return "bankruptcy" if any(p.life <= 0 for p in lost) else "loss"
 
 
 def casts(match: Match) -> list[dict[str, int]]:

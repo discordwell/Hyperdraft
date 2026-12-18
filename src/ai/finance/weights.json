@@ -1,0 +1,29 @@
+{
+ "weights": {
+  "default": {
+   "capital": 1.0,
+   "clock": 1.0,
+   "board": 0.8,
+   "leverage": 0.5,
+   "income": 0.6,
+   "hand": 1.0,
+   "staged": 0.8,
+   "structures": 0.5,
+   "portfolio": 15.0
+  }
+ },
+ "fit": {
+  "method": "set by hand from docs/draft-door/games/finance.md \u00a72 and \u00a74 (FIN-9, 2026-12-17); no fit from positions",
+  "reasons": {
+   "capital": "1.0: the unit. Capital is the score; its utility is concave so a point near 0 is dearer (\u00a72: 'when the opponent's Capital <= their \u03a3lev \u00d7 2, stop trading Traders and block').",
+   "clock": "1.0: the race (\u00a74: 'life and clock, including both Leverage ticks'); 10 / turns-to-kill, so one turn faster near the end is worth a few Capital.",
+   "board": "0.8: a Trader is a damage soak every turn (\u00a72: 'blocks are free damage soaks'); a little under its trader_value so the clock and Capital, not bodies alone, decide a race.",
+   "leverage": "0.5: each counter is a point lost at its owner's Market Close (\u00a72: 'Leverage is a two-way clock'); the clock counts it too, so half a point here.",
+   "income": "0.6: a higher Liquidity maximum is more cards a turn; unspent Liquidity is worth nothing at the turn's end, so only the maximum counts.",
+   "hand": "1.0: the hand's value is already half of what its cards do when played (HAND_SHARE), so the search plays a card when that does more.",
+   "staged": "0.8: a staged Dark Pool Order fires before the opponent attacks (\u00a72); a little under its measured effect, since the opponent may stage over it.",
+   "structures": "0.5: Structures and Desk Derivatives pay later (Desk draws, Pre-Market Liquidity), half a point each.",
+   "portfolio": "15.0: Monopoly Position wins at 20 Portfolio Value (\u00a71); the feature is (n/20)^2, so the last counters are worth most."
+  }
+ }
+}
