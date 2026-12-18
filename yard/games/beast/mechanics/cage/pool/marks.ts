@@ -1,0 +1,50 @@
+// The marks made, read and answered, the cage's own doors, holds, prizes and the days, and the variety card (synthesis
+// 5.2, 5.3, 5.11): P-marks's cards (A3 r1, 2026-12-17; the run's results/A3/r1/p1/author-3-p-marks.md), each at the
+// shape content/pool/skeleton.ts names, with the synthesis's numbers (results/A3/r1/p0/synthesis.md, as its fixer
+// amended them), every one a draft number. The probe's kinds keep their comments; cards.ts joins this file's kinds into
+// the pack's in the probe's order, then the pool's.
+//
+// Their words are the marks family's (ops/marks.ts) but two: Final Round's `holdNow` is the Build's (ops/build.ts,
+// P-build) and Trick or Treat's `creepLoose` the Dread's (ops/dread.ts, P-dread). The statuses' notes name the answers
+// here from their words (content/statuses.ts `ANSWERS`), so There, There, Lose Count and Cut to Black come before each
+// other in the order the notes read them.
+
+import type { Kind } from "../kind.ts";
+import { block, c, face, up } from "../kind.ts";
+
+export const MARKS_KINDS = {
+  // 13.5, G2: the module picks the thing; `canPlay` refuses it while none fits.
+  last_one: { name: "Last One In", group: "cage", aimed: false, rarity: "uncommon", base: face(1, c("runNow")), upgraded: face(0, c("runNow")) },
+  // A3 r1 (ask T7-name-five): no name past four words.
+  prize: { name: "Prize Nobody Asked For", group: "cage", aimed: true, usedUp: true, rarity: "common", base: face(1, c("prize")), upgraded: face(0, c("prize")) },
+  house: { name: "You Won a House!", group: "cage", aimed: false, usedUp: true, rarity: "rare", base: face(4, c("prizeAll")), upgraded: face(3, c("prizeAll")) },
+  slam: { name: "Slam the Door", group: "cage", aimed: false, rarity: "uncommon", base: face(3, c("shutNow")), upgraded: face(2, c("shutNow")) },
+  // LN7: the owner's example card, kept as built (its days are the tuning's `hundred`, cage/tuning.ts). T5 r5 triage F4:
+  // its better face was its base, so Ruth's page sold nothing; it now draws the card it takes the place of.
+  hundred_days: { name: "A Hundred Days", group: "cage", aimed: false, usedUp: true, rarity: "rare", base: face(0, c("lockOne")), upgraded: face(0, c("lockOne"), c("draw", 1)) },
+  // ---- the marks (synthesis 5.2) ----
+  // Draft-1 98: Jittery, once on one thing.
+  peekaboo: { name: "Peekaboo", group: "marks", aimed: true, rarity: "uncommon", base: face(0, c("jitter", 3), c("scare", 3)), upgraded: face(0, c("jitter", up(3)), c("scare", 3)) },
+  // Jittery's second maker, on the room (judge-buildable 5).
+  musical_chairs: { name: "Musical Chairs", group: "marks", aimed: false, rarity: "uncommon", base: face(1, c("jitterLoose", 2)), upgraded: face(1, c("jitterLoose", up(2))) },
+  // Codex draft U37 (Fan Meet, draft-1 106): Starstruck's spender, a floor and 6 for each Starstruck, then it is off.
+  short_circuit: { name: "Short Circuit", group: "marks", aimed: true, rarity: "uncommon", base: face(2, c("scare", 5), c("scareByStar", 6), c("unstar")), upgraded: face(2, c("scare", 7), c("scareByStar", 8), c("unstar")) },
+  // Draft-1 158: Starstruck on the room; used up, so the Giveaway counts it.
+  free_samples: { name: "Free Samples", group: "marks", aimed: false, usedUp: true, rarity: "common", base: face(0, c("starLoose")), upgraded: face(0, c("starLoose"), block(4)) },
+  // Draft-1 95 (judge-true-text: the times it got out, the cage's count, not core's stacks).
+  got_you: { name: "Got You Again", group: "marks", aimed: true, rarity: "common", base: face(1, c("scare", 5), c("scareByEscapes", 5)), upgraded: face(1, c("scare", up(5)), c("scareByEscapes", 5)) },
+  // Draft-2 175 (TT uncorner): Cornered's answer, its stacks and its escapes gone.
+  there_there: { name: "There, There", group: "marks", aimed: true, rarity: "common", base: face(0, c("uncorner"), c("scare", 3)), upgraded: face(0, c("uncorner"), c("scare", up(3))) },
+  // Draft-1 96: the answer to a boss's count.
+  lose_count: { name: "Lose Count", group: "marks", aimed: true, usedUp: true, rarity: "common", base: face(0, c("uncount", 4), c("scare", 4)), upgraded: face(0, c("uncount", 6), c("scare", 4)) },
+  // Codex draft R19; the fixer's F9: it leads with its answer, so it opens as no Frighten card does.
+  cut_to_black: { name: "Cut to Black", group: "marks", aimed: true, usedUp: true, rarity: "rare", base: face(1, c("unbonus"), c("scare", 8), c("star")), upgraded: face(0, c("unbonus"), c("scare", 11), c("star")) },
+  // ---- the cage's own (synthesis 5.3) ----
+  // Draft-1 228, worded per judge-bold 7 (LN171, LN181: the days' job): bars for each cell A Hundred Days shut this run.
+  tally_marks: { name: "Tally Marks", group: "cage", aimed: false, rarity: "uncommon", base: face(0, c("bars", 4), c("barsByHundreds", 5)), upgraded: face(0, c("bars", up(4)), c("barsByHundreds", 5)) },
+  // Draft-2 392 (synthesis 9.12): a held door in the middle of a turn; P-build builds `holdNow` and its refusal.
+  final_round: { name: "Final Round", group: "cage", aimed: false, rarity: "rare", base: face(1, c("holdNow")), upgraded: face(0, c("holdNow"), block(5)) },
+  // ---- variety (synthesis 5.11; L28: something pays for variety) ----
+  // Draft-2 438: two marks on the room, for the readers of variety; P-dread builds `creepLoose`.
+  trick_or_treat: { name: "Trick or Treat", group: "variety", aimed: false, rarity: "rare", base: face(2, c("spookLoose"), c("creepLoose", 2)), upgraded: face(1, c("spookLoose"), c("creepLoose", up(2))) },
+} as const satisfies Record<string, Kind>;
