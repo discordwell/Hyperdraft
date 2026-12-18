@@ -54,7 +54,7 @@ def test_book_of_moon_at_a_face_down_monster_is_refused():
 
     events, reason = act(g, a.id, "activate_spell", book, [hidden.id])
 
-    assert (events, reason) == ([], "Book of Moon targets a face-up monster on the field.")
+    assert (events, reason) == ([], "Book of Moon can't target that.")
     assert book.zone == ZoneType.HAND and hidden.state.ygo_position == "face_down_def"
 
 
@@ -175,7 +175,7 @@ def test_snatch_steal_at_a_monster_with_no_room_is_refused():
 
     events, reason = act(g, a.id, "activate_spell", snatch, [luster.id])
 
-    assert (events, reason) == ([], "Snatch Steal targets a face-up monster your opponent controls, with room.")
+    assert (events, reason) == ([], "Snatch Steal can't target that.")
     assert snatch.zone == ZoneType.HAND and luster.controller == b.id
 
 
@@ -207,8 +207,7 @@ def test_call_of_the_haunted_with_an_empty_graveyard_is_refused():
 
     events, reason = act(g, a.id, "activate_trap", call)
 
-    assert (events, reason) == ([], "Choose a target for Call of the Haunted: "
-                                    "a monster in your Graveyard, with room.")
+    assert (events, reason) == ([], "Pick a monster in your Graveyard, with room.")
     assert call.state.face_down and call.zone == ZoneType.SPELL_TRAP_ZONE
 
 
@@ -252,7 +251,7 @@ def test_sword_of_dark_destruction_at_a_monster_that_is_not_dark_is_refused():
 
     events, reason = act(g, a.id, "activate_spell", sword, [luster.id])
 
-    assert (events, reason) == ([], "Sword of Dark Destruction targets a face-up DARK monster on the field.")
+    assert (events, reason) == ([], "Sword of Dark Destruction can't target that.")
     assert sword.zone == ZoneType.HAND and get_ygo_atk(luster, g.state) == 1900
 
 

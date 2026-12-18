@@ -68,7 +68,7 @@ def test_brain_control_with_your_monster_zone_full_is_refused_before_its_cost():
 
     events, reason = act(g, a.id, "activate_spell", brain, [luster.id])
 
-    assert (events, reason) == ([], "Brain Control targets a face-up monster your opponent controls, with room.")
+    assert (events, reason) == ([], "Brain Control can't target that.")
     assert a.lp == 8000 and brain.zone == ZoneType.HAND
     assert zone_of(g, luster) == f"monster_zone_{b.id}" and luster.controller == b.id
 
@@ -83,7 +83,7 @@ def test_stamping_destruction_with_no_dragon_is_refused():
 
     events, reason = act(g, a.id, "activate_spell", stamping, [trap.id])
 
-    assert (events, reason) == ([], "Stamping Destruction targets a Spell or Trap; you need a Dragon.")
+    assert (events, reason) == ([], "Stamping Destruction can't target that.")
     assert trap.zone == ZoneType.SPELL_TRAP_ZONE and stamping.zone == ZoneType.HAND
     assert (a.lp, b.lp) == (8000, 8000)
 

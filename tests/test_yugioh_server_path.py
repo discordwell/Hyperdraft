@@ -393,8 +393,7 @@ def test_monster_reborn_with_no_target_is_refused():
             return answer, lines, reborn.zone, dead.zone
 
     answer, lines, reborn_zone, dead_zone = _run(run())
-    assert answer == (False, "Choose a target for Monster Reborn: "
-                             "a monster in either Graveyard, with room on your field.")
+    assert answer == (False, "Pick a monster in either Graveyard, with room.")
     assert reborn_zone == ZoneType.HAND and dead_zone == ZoneType.GRAVEYARD and lines == []
 
 
@@ -419,28 +418,26 @@ def _set_trap_refused(trap_def, target_side, target_def, position="face_up_atk",
 
 def test_magic_cylinder_at_its_owners_own_monster_is_refused():
     events, reason, trap, target, lp_same = _set_trap_refused(MAGIC_CYLINDER, "A", STEALTH_BIRD)
-    assert (events, reason) == ([], "Magic Cylinder targets a face-up Attack Position monster "
-                                    "your opponent controls.")
+    assert (events, reason) == ([], "Magic Cylinder can't target that.")
     assert trap.zone == ZoneType.SPELL_TRAP_ZONE and trap.state.face_down and lp_same
 
 
 def test_ring_of_destruction_at_a_face_down_monster_is_refused():
     events, reason, trap, target, lp_same = _set_trap_refused(
         RING_OF_DESTRUCTION, "B", LUSTER_DRAGON, position="face_down_def")
-    assert (events, reason) == ([], "Ring of Destruction targets a face-up monster on the field.")
+    assert (events, reason) == ([], "Ring of Destruction can't target that.")
     assert target.zone == ZoneType.MONSTER_ZONE and trap.state.face_down and lp_same
 
 
 def test_sakuretsu_armor_at_its_owners_own_monster_is_refused():
     events, reason, trap, target, lp_same = _set_trap_refused(SAKURETSU_ARMOR, "A", LUSTER_DRAGON)
-    assert (events, reason) == ([], "Sakuretsu Armor targets a face-up Attack Position monster "
-                                    "your opponent controls.")
+    assert (events, reason) == ([], "Sakuretsu Armor can't target that.")
     assert target.zone == ZoneType.MONSTER_ZONE and trap.state.face_down
 
 
 def test_bottomless_trap_hole_at_a_1400_atk_monster_is_refused():
     events, reason, trap, target, lp_same = _set_trap_refused(BOTTOMLESS_TRAP_HOLE, "B", MYSTIC_TOMATO)
-    assert (events, reason) == ([], "Bottomless Trap Hole targets a face-up monster with 1500 or more ATK.")
+    assert (events, reason) == ([], "Bottomless Trap Hole can't target that.")
     assert target.zone == ZoneType.MONSTER_ZONE and trap.state.face_down
 
 
@@ -457,8 +454,7 @@ def test_brain_control_with_no_target_is_refused_before_its_cost():
     brain = _place(g, a.id, BRAIN_CONTROL, ZoneType.HAND)
     theirs = _place(g, b.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE)
     events, reason = _activate(g, a.id, "activate_spell", brain)
-    assert (events, reason) == ([], "Choose a target for Brain Control: "
-                                    "a face-up monster your opponent controls.")
+    assert (events, reason) == ([], "Pick a face-up monster your opponent controls, with room.")
     assert a.lp == 8000 and brain.zone == ZoneType.HAND and theirs.controller == b.id
 
 
@@ -467,8 +463,7 @@ def test_nobleman_of_crossout_with_no_target_is_refused():
     nobleman = _place(g, a.id, NOBLEMAN_OF_CROSSOUT, ZoneType.HAND)
     theirs = _place(g, b.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE, position="face_down_def")
     events, reason = _activate(g, a.id, "activate_spell", nobleman)
-    assert (events, reason) == ([], "Choose a target for Nobleman of Crossout: "
-                                    "a face-down monster on the field.")
+    assert (events, reason) == ([], "Pick a face-down monster on the field.")
     assert nobleman.zone == ZoneType.HAND and theirs.zone == ZoneType.MONSTER_ZONE
 
 
@@ -664,7 +659,7 @@ def test_lava_golem_with_its_owners_own_monsters_is_refused():
             return answer, lines, golem.zone, {m.zone for m in mine}
 
     answer, lines, golem_zone, mine_zones = _run(run())
-    assert answer == (False, "Lava Golem is summoned by tributing 2 monsters your opponent controls.")
+    assert answer == (False, "Tribute 2 monsters your opponent controls.")
     assert golem_zone == ZoneType.HAND and mine_zones == {ZoneType.MONSTER_ZONE} and lines == []
 
 
@@ -861,7 +856,7 @@ REFUSALS = {
     "a face-down monster's effect": (
         lambda g, a, b: {"action_type": "activate_monster_effect", "card_id": _place(
             g, a.id, TRIBE_INFECTING_VIRUS, ZoneType.MONSTER_ZONE, position="face_down_def").id},
-        "Tribe-Infecting Virus is not a face-up monster you control."),
+        "Tribe-Infecting Virus is not your face-up monster."),
     "an attack on the first turn": (_attack_on_turn_1, "No attacks on the first turn."),
 }
 
