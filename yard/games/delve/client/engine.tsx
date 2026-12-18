@@ -20,7 +20,7 @@ import { game } from "../content/index.ts";
 import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
-import { gameOf, narrated } from "./fixtures.ts";
+import { gameOf } from "./fixtures.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK } from "./shape.tsx";
 import type { CourseTurn, DelveAction, DelveEvent, DelveObs, DelveState, DelveTook, Laid, OrePay, RowEvent, Shape } from "./shape.tsx";
@@ -364,7 +364,7 @@ export const engine: Engine<Shape> = {
     const g = gameOf(s);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(narrated(s) ? { narrated: true as const } : {}), ...fellOf(g, s, inner) };
+    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {

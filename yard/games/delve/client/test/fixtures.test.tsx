@@ -107,9 +107,9 @@ describe("the fixtures' games", () => {
     }
     // The pack's own keepsakes (A3 r1's pool) are none of the fixture's, and the fixture's game holds both.
     expect(Object.keys(game.content.relics).filter((id) => (KEEPSAKES as readonly string[]).includes(id))).toEqual([]);
-    expect(game.content.cases[PIECE.case]!.opening).toBeNull();
+    // A4 (2026-12-18): the pack's own fight opens on the piece's line, narrated; no fixture stands in for it.
+    expect(game.content.cases[PIECE.case]!.opening).toMatchObject({ says: PIECE.says, narrated: true });
     expect(Object.keys(fixtureGame("keepsakes").content.relics).sort()).toEqual([...Object.keys(game.content.relics), ...KEEPSAKES].sort());
-    expect(fixtureGame("piece").content.cases[PIECE.case]!.opening?.says).toBe(PIECE.says);
   });
 
   it("name each keepsake and say what it does, in a line said over the stage at most 12 words for the piece", () => {
@@ -203,12 +203,11 @@ describe("the keepsakes on the run's own pages", () => {
     expect(held.map((r) => r.relic)).toEqual([...KEEPSAKES]);
     for (const r of held) expect(r.text, r.relic).toBe(fixtureGame("keepsakes").content.relics[r.relic]!.says);
     expect(JSON.stringify({ ...s.inner, run: { ...s.inner.run, relics: [] } })).toBe(JSON.stringify(ACT1.board!.inner));
-    expect(() => holdKeepsakes(withFixture(ACT1.board!, "piece"), 1)).toThrow(/piece fixture/);
   });
 });
 
 describe("the piece", () => {
-  it("opens its fight under its line, said over the stage, where the pack's own fight opens with none", () => {
+  it("opens the pack's own fight under its line, said over the stage", () => {
     // A run page whose ways on hold the piece's fight: the map binds its fights as it is made (core run/map.ts).
     let found: { readonly s: DelveState; readonly key: ActionKey } | null = null;
     for (let seed = 1; seed <= 60 && found === null; seed++) {
@@ -221,11 +220,9 @@ describe("the piece", () => {
       const e = engine.observe(s).inner.screen;
       return e.view === "encounter" ? e.stage.line : "no fight";
     };
-    const plain = press(found.s, found.key);
-    expect(line(plain)).toBeNull();
-    const piece = press(withFixture(found.s, "piece"), found.key);
-    expect(piece.fixture).toBe("piece");
-    expect(line(piece)).toMatchObject({ says: PIECE.says });
+    const piece = press(found.s, found.key);
+    expect(piece.fixture).toBeUndefined();
+    expect(line(piece)).toMatchObject({ says: PIECE.says, narrated: true });
     expect((piece.inner.screen.screen === "encounter" && piece.inner.screen.enc.caseId) as CaseId | false).toBe(PIECE.case);
   });
 });

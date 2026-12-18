@@ -166,12 +166,17 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
     // The page: the short tile says the lake-iron it lacks.
     const page = pageOf(storeOf(withOre(frame("run"), { "2": 1 })));
     expect(page).toContain(html("You need 2 more bluesilver ore for it."));
-    // Act 3 with 4 roots-metal and 2 bluesilver (the frame bar-full): its tiles take different ore, so the line names none.
-    const act3 = engine.observe(frame("bar-full"));
+    // Act 3 with 4 roots-metal and 2 bluesilver (the frame bar-full, its ore and one bluesilver Brace stated: A4's acts
+    // changed the walk that makes it, which now reaches it with every card it forged at roots-metal): its tiles take
+    // different ore, so the line names none.
+    const bar = frame("bar-full");
+    const [braceUid, brace] = Object.entries(bar.inner.run.deck).find(([, c]) => c.card === "delve_brace" && c.tier === 1)!;
+    const full = withOre({ ...bar, inner: { ...bar.inner, run: { ...bar.inner.run, deck: { ...bar.inner.run.deck, [braceUid]: { ...brace, tier: 2 } } } } }, { "2": 2, "4": 4 });
+    const act3 = engine.observe(full);
     const prices = new Set(forgeRaises(act3).map((r) => JSON.stringify(r.ore)));
     expect(prices.size).toBeGreaterThan(1);
     expect(forgeOffers(act3, act3.legal)).toEqual([]);
-    const p3 = pageOf(storeOf(frame("bar-full")));
+    const p3 = pageOf(storeOf(full));
     expect(p3).toContain("data-forge-short");
     expect(p3).not.toContain("A raise here takes");
   });

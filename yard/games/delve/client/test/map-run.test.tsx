@@ -434,7 +434,8 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
   });
 
   // A rest taken earlier in the act is no later step's: a fight's heal on its reward is not a rest's, and a fight chosen on
-  // the run page opens with no name, the page's own way.
+  // the run page opens as any fight whose stage opens on a line, its name over it and no word of a rest (A4: every fight
+  // opens on its piece's line).
   it("is said of the step that went through it alone, never of a later step of the act", () => {
     const r = RESTS.find((x) => x.to === "encounter")!;
     const store = storeOf(r.board);
@@ -454,7 +455,7 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
         expect(m.rested, key).toBe(0);
         healed += m.healed ?? 0;
         if (!(prev.inner.screen.screen === "board" && s.inner.screen.screen === "encounter")) prev = s;
-        else expect(m.opening, key).toBeNull();
+        else expect(m.opening, key).toMatchObject({ over: null });
       },
     );
     expect(healed, "a fight won after the rest healed, and that was not called a rest").toBeGreaterThan(0);

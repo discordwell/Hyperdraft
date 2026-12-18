@@ -64,7 +64,7 @@ export const ACT3_SCENES: Scene[] = [
   {
     key: "a3.mid", act: 3, day: 6, slot: "midpoint", title: "The Keystone", fight: true,
     names: { people: ["surveyor", "villain"] }, objects: ["obj.fixed"], states: ["kit.fixed"],
-    opening: n("Marl finds a keystone in the road, and the King's folk want it."),
+    opening: n("Marl finds a keystone, and the King's folk want it."),
     lines: [say("surveyor", "That's the stone for his door. It'll shut it.")],
     close: n("You carry the keystone on with you."),
   },

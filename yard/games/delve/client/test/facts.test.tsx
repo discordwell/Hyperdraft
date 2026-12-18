@@ -233,13 +233,13 @@ describe("the screen list's frames", () => {
   const presses = (id: string): string[] => byId(id).tags.filter((t) => t.startsWith(`${PRESS_TAG}:`)).map((t) => t.slice(PRESS_TAG.length + 1));
   const raises = (o: DelveObs): number[] => o.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "mech" ? [Number(/raise:(\d+)$/.exec(l.key)![1])] : []));
   const oreOf = (s: DelveState): Record<string, number> => ((s.inner.run.mech?.["course"] ?? {}) as { ore?: Record<string, number> }).ore ?? {};
-  const fixtureFrames = new Set<string>([FRAME.barFull, FRAME.rewardKeepsake, FRAME.bossKeepsakes, FRAME.cache, FRAME.piece]);
+  const fixtureFrames = new Set<string>([FRAME.barFull, FRAME.rewardKeepsake, FRAME.bossKeepsakes, FRAME.cache]);
 
   it("name a fixture on the frames that stand on one, and on no other", () => {
     for (const v of variants)
       for (const f of scripts.get(v)!.frames) {
         if (f.save === null) continue;
-        expect((f.save as DelveState).fixture, `${f.id} under ${v ?? "the default"}`).toBe(fixtureFrames.has(f.id) ? (f.id === FRAME.piece ? "piece" : "keepsakes") : undefined);
+        expect((f.save as DelveState).fixture, `${f.id} under ${v ?? "the default"}`).toBe(fixtureFrames.has(f.id) ? "keepsakes" : undefined);
       }
   });
 
@@ -342,7 +342,7 @@ describe("the screen list's frames", () => {
     expect(s.inner.screen.screen === "encounter" && s.inner.screen.enc.caseId).toBe(PIECE.case);
     const o = obsOf(FRAME.piece).inner.screen;
     expect(o.view === "encounter" && o.case.id).toBe(PIECE.case);
-    // The line said over the stage as the fight opens (core StageView.line, rule 175), the fixture's.
+    // The line said over the stage as the fight opens (core StageView.line, rule 175), the pack's own (A4).
     expect(o.view === "encounter" && o.stage.line?.says).toBe(PIECE.says);
   });
 

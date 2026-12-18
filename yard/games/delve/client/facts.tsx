@@ -26,7 +26,7 @@ import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { OreByMetal } from "../mechanics/types.ts";
 import { engine } from "./engine.tsx";
 import type { KeepsakeOffer } from "./fixtures.ts";
-import { KEEPSAKES, PIECE, fixtureGame, holdKeepsakes, offerKeepsakes, withFixture } from "./fixtures.ts";
+import { KEEPSAKES, PIECE, holdKeepsakes, offerKeepsakes } from "./fixtures.ts";
 import { runCounts } from "./stats.tsx";
 import { COURSE_SPAN, figuresOf } from "./table.tsx";
 import { rewardKind } from "./views.tsx";
@@ -780,13 +780,12 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   });
 
   // G2 (2026-12-12): a pool piece's fight under its opening line (screens.json Event: "the pool pieces of section 7,
-  // each with a way in"), on fixture `piece` until A4's acts write the pieces' lines: its first turn, as it opens.
+  // each with a way in"): its first turn, as it opens. A4 (2026-12-18) wrote the pieces' lines into the pack.
   moment("a pool piece's opening", () => {
-    const pack = fixtureGame("piece");
-    const c = pack.content.cases[PIECE.case];
-    if (c === undefined) throw new Missed(`the piece fixture's fight ${PIECE.case} is not the pack's`);
-    if (c.opening === null) throw new Missed(`the piece fixture gives ${c.id} no opening line`);
-    push(FRAME.piece, withFixture(enter(c, { variant, pack }), "piece"));
+    const c = game.content.cases[PIECE.case];
+    if (c === undefined) throw new Missed(`the piece's fight ${PIECE.case} is not the pack's`);
+    if (c.opening === null) throw new Missed(`the pack gives ${c.id} no opening line`);
+    push(FRAME.piece, enter(c, { variant, pack: game }));
   });
 
   // A hand of the cards whose face lines run longest, with Names on, at the narrowest cards a hand deals, the Old

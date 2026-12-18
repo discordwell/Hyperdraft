@@ -390,7 +390,19 @@ const FOE_LOOK: Readonly<Record<string, FigureLook>> = {
   delve_tender2: PERSON(INK.furDeep, INK.folkDeep, INK.mantle, INK.mask, INK.paperDim, "trowel"),
   delve_hungry: { family: "beast", kin: "beast", inks: { M: INK.furDeep, S: INK.mane, E: INK.lamp, A: INK.lamp } },
   delve_stowe: PERSON(INK.mantle, INK.mantleDeep, INK.crown, INK.slate, INK.beard),
+  // A4 r1 (the integrator, content/act3/foes.ts `ACT3_CAST`): the Old Country's new kinds, each its own inks until G3
+  // paints it. A Stone Hound is a lean hound of grey stone; the Horn-blower one of the King's folk with his horn; the
+  // Lamp-thief a hunched thing with a glowing sack; the Shield-bearer behind his stone shield; a Hall Miner one of the
+  // King's own rank in his colours.
+  delve_hound: { family: "beast", kin: "stone", inks: { M: INK.slate, S: INK.slateDeep, E: INK.litEye, A: INK.stone } },
+  delve_hornblower: PERSON(INK.folk, INK.mantleDeep, INK.mantle, INK.mask, INK.gold, "trowel"),
+  delve_thief: { family: "beast", kin: "beast", inks: { M: INK.furDeep, S: INK.pack, E: INK.eye, A: INK.lamp } },
+  delve_bearer: PERSON(INK.stone, INK.folkDeep, INK.mantle, INK.mask, INK.slateDeep, "maul"),
+  delve_hallminer: PERSON(INK.mantleDeep, INK.folk, INK.mantle, INK.mask, INK.crown, "pick"),
 };
+
+/** Whether a foe has its own look here (its own inks), not one by its key's hash. */
+export const ownLook = (id: string): boolean => FOE_LOOK[id] !== undefined;
 
 /** A figure's look by its key: Wren's, a foe's by its content id, else a family and inks by the key's hash. */
 function lookOf(key: string): FigureLook {

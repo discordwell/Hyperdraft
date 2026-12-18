@@ -146,9 +146,10 @@ describe("a row of the map with one way on (LN117 (2), LN162)", () => {
       const s = { before: a.before, after: a.after, shown: [] };
       expect(openingOf(s)).toEqual({ over: isHarder(a.after) ? "A harder fight" : null, title: fightOf(a.after).name });
     }
-    // A fight gone to from a run page opens with no name: the page's own way.
+    // A fight gone to from a run page opens as any fight whose stage opens on a line: its name over it, and no word of a
+    // harder fight's (A4: every fight opens on its piece's line).
     const followed = RUNS.hard.find((a) => a.before.inner.screen.view === "board" && a.after.inner.screen.view === "encounter")!;
-    expect(openingOf({ before: followed.before, after: followed.after, shown: [] })).toBeNull();
+    expect(openingOf({ before: followed.before, after: followed.after, shown: [] })).toEqual({ over: null, title: fightOf(followed.after).name });
   });
 
   it("replays by its keys to the same state", () => {

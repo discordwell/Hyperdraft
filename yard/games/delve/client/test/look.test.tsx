@@ -19,7 +19,7 @@ import { packetFile } from "../../../../tools/art/catalog.ts";
 import { readPacket } from "../../../../tools/art/packets.ts";
 import { game } from "../../content/index.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
-import { FINAL_ASPECTS, FINAL_NAMES, PLATE, art, cutFace, figureAspect, keepsakeLook, look, stage, standInFamily } from "../art.tsx";
+import { FINAL_ASPECTS, FINAL_NAMES, PLATE, art, cutFace, figureAspect, keepsakeLook, look, ownLook, stage, standInFamily } from "../art.tsx";
 import { BAR_INK } from "../bar.tsx";
 import { KEEPSAKES } from "../fixtures.ts";
 import { glyphs } from "../glyphs.tsx";
@@ -45,6 +45,13 @@ const FINAL_DIR = join(MANIFEST.root, MANIFEST.art?.run ?? "", "final", STYLE);
 const PLACES: readonly Place[] = ["fell", "salt", "hall"];
 const STAND_IN_BOX = { w: 240, h: 480 } as const;
 const ENEMIES = Object.keys(game.content.enemies);
+/**
+ * A4 (2026-12-18): the kinds the acts added, which stand in from their own inks until G3 paints them (the art handoff's
+ * change list, `pnpm art:handoff --game delve`). A kind painted is taken off the list, which the test below asks.
+ */
+const AWAITING_PAINT: ReadonlySet<string> = new Set(
+  ["pebble", "ringstone", "dam", "delver", "gnawer", "hod", "climber", "foreman", "hound", "hornblower", "thief", "bearer", "hallminer"].map((k) => `delve_${k}`),
+);
 const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "lamp", "light-room", "temper", "lode", "spike", "stands"];
 const MATERIALS: readonly Material[] = [...TIER_NAMES, "lampstone"];
 /**
@@ -260,17 +267,27 @@ describe("the figures", () => {
   it("draws every foe of Act 1 from its built model, idle, attack and hit", () => {
     const act1 = new Set(Object.values(game.content.cases).filter((c) => c.act === 1).flatMap((c) => c.enemies.map((e) => e.enemy as string)));
     expect(act1.size).toBeGreaterThan(0);
-    for (const id of act1) for (const pose of ["idle", "attack", "hit"]) expect(art.figure(look.figureArt(id), pose), `${id} ${pose}`).not.toBeNull();
+    for (const id of act1) if (!AWAITING_PAINT.has(id)) for (const pose of ["idle", "attack", "hit"]) expect(art.figure(look.figureArt(id), pose), `${id} ${pose}`).not.toBeNull();
   });
 
   // G1 (2026-12-11; LN22: the whole cast and every boss painted ahead): no foe of any act stands in. Each is built in
-  // every pose the game's pose plan asks of it, a boss with its contact frame, and each is drawn from its final.
+  // every pose the game's pose plan asks of it, a boss with its contact frame, and each is drawn from its final. A4: but
+  // the kinds the acts added, until G3 paints them.
   it("draws every foe of every act from its built model, in each pose its plan asks", () => {
     for (const id of ENEMIES) {
+      if (AWAITING_PAINT.has(id)) continue;
       const key = look.figureArt(id);
       const role = game.content.enemies[id as keyof typeof game.content.enemies]!.role;
       const poses = ["idle", "attack", "hit", "recover", "defeat", ...(role === "boss" ? ["contact"] : [])];
       for (const pose of poses) expect(art.figure(key, pose), `${id} ${pose}`).not.toBeNull();
+    }
+  });
+
+  it("stands each kind the acts added in from its own inks, never a look by its key's hash, until G3 paints it", () => {
+    for (const id of AWAITING_PAINT) {
+      expect(ENEMIES, id).toContain(id);
+      expect(ownLook(id), id).toBe(true);
+      expect(art.figure(look.figureArt(id), "idle"), `${id} is painted: take it off AWAITING_PAINT`).toBeNull();
     }
   });
 

@@ -35,7 +35,7 @@ export const MAP: MapRules = {
     // The harder way (LN45 (3), LN46): an elite fight, which says what it pays before it is chosen (core MapStopView
     // `says` and `modules`: the chassis's pay and the ore the course pays a harder fight).
     vein: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 2 },
-    // Up to the house. The bunk: a rest, which mends health (bread waits on the house's larder, A4).
+    // Up to the house. The bunk: a rest, which mends health. The run carries no food (A4: ask A4-bread, the owner's).
     bunk: { does: { does: "rest" }, word: "Rest", weight: 1 },
     // Keld's bench: one card made from stone, the player's choice, or none (12.1; core prize `cards`).
     bench: { does: { does: "prize", cards: BENCH.map(kindId) }, word: "Bench", weight: 1 },

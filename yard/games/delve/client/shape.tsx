@@ -52,9 +52,10 @@ export type DelveTook = { readonly name: string; readonly enemy: string };
  *
  * - `keepsakes`: the keepsakes the story carries (story 6.3; mechanic synthesis 7.1, A3's to write), as relics whose
  *   words are their `says`: the bar's keepsakes, a harder fight's keepsake, a boss's one of three, a cache in the ground.
- * - `piece`: a pool piece's opening line on a fight that has none (story section 7; A4's to write): the event screen.
+ *
+ * A4 (2026-12-18): the `piece` fixture is gone; the pack's own fights open on their pieces' lines.
  */
-export const FIXTURE_IDS = ["keepsakes", "piece"] as const;
+export const FIXTURE_IDS = ["keepsakes"] as const;
 export type FixtureId = (typeof FIXTURE_IDS)[number];
 
 /**
@@ -114,8 +115,6 @@ export type DelveObs = {
    * paid none (LN117 (1), 2026-12-11, the maintainer).
    */
   readonly paid?: OrePay | null;
-  /** The line the fight's stage holds is narration, said by no one (fixtures.ts `narrated`); absent: said by its speaker. */
-  readonly narrated?: true;
   /**
    * On a lost run's ending: the fight Wren fell in, by the pack's own record of the run's last fight (core
    * `RunState.lastEncounter`), and the kind of the map's stop she fell at; absent on every other page.
@@ -621,7 +620,7 @@ export const FRAME = {
   bossKeepsakes: "boss-keepsakes",
   /** A find in the ground: a keepsake or gold, taken or left (fixture `keepsakes`; screens.json Treasure). */
   cache: "cache",
-  /** A pool piece's fight under its opening line (fixture `piece`; screens.json Event). */
+  /** A pool piece's fight under its opening line (fixtures.ts `PIECE`; screens.json Event). */
   piece: "piece-opening",
   /** Every raise the forge holds, those the ore does not reach greyed with what is missing (screens.json Crafting table). */
   forgeAll: "forge-all",

@@ -478,13 +478,13 @@ export function lineRoom(l: FightLayout, figures: readonly Rect[]): Rect {
  * The line the fight's stage holds (core `StageView.line`): a boss's opening, said as its fight opens and held until the
  * player's next action (A1 r2, 2026-12-12, LN162; LN46: "the boss's day goes straight to its fight with its own
  * opening"). It is drawn as a caption at the foot of the room the opening stands in, clear of every intent, plate and
- * control; null when the stage holds none. `by` is who says it, null for narration (`DelveObs.narrated`: a pool piece's
- * line, G2 verifier finding 1).
+ * control; null when the stage holds none. `by` is who says it, null for narration (core `Line.narrated`: a pool piece's
+ * line, G2 verifier finding 1; LN227).
  */
 export function stageLineOf(o: DelveObs): { readonly by: string | null; readonly text: string } | null {
   const e = o.inner.screen;
   const line = e.view === "encounter" ? e.stage.line : null;
-  return line === null ? null : { by: o.narrated === true ? null : line.name, text: line.says };
+  return line === null ? null : { by: line.narrated === true ? null : line.name, text: line.says };
 }
 
 /**
