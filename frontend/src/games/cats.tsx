@@ -940,7 +940,7 @@ function CatFace({
         onMouseEnter={() => setTip(true)}
         onMouseLeave={() => setTip(false)}
         className="relative inline-flex items-center justify-center rounded-full border"
-        style={{ width: size.w, height: size.h, background: FACE_BG, borderColor: tint }}
+        style={{ width: size.w, height: size.h, background: FACE_BG, color: COZY.inkBrown, borderColor: tint }}
       >
         <TypeGlyph card={card} size={16} />
         {tip && <RulesTip card={card} />}
@@ -963,6 +963,8 @@ function CatFace({
         width: size.w,
         height: size.h,
         background: FACE_BG,
+        // The face draws its own ground, so it draws its own ink: on a dark dialog it would inherit light text.
+        color: COZY.inkBrown,
         border: `1.5px solid ${tint}`,
         boxShadow: glow
           ? `0 0 0 2px ${COZY.butterscotch}, 0 0 14px ${COZY.butterscotch}`

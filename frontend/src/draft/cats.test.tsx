@@ -106,6 +106,18 @@ describe('the Cats introduction', () => {
     cleanup();
   });
 
+  it("draws screen 1's faces in the board's ink, not the dialog's light text", () => {
+    // The dialog's ground is dark and its text light; a face on its cream ground that inherited that text
+    // drew its name and numbers near-white (the wave-6 verifier, CATS-9's 99736d42).
+    const { content, renderFace } = catsIntro(OPENINGS[0].view);
+    const DIALOG_TEXT = 'rgb(243, 244, 246)';
+    render(<div style={{ color: DIALOG_TEXT }}>{content.screens[0].cards!.map((name) => <div key={name}>{renderFace(name)}</div>)}</div>);
+    const names = [...document.querySelectorAll<HTMLElement>('[data-name]')];
+    expect(names.map((n) => n.textContent)).toEqual(content.screens[0].cards);
+    for (const name of names) expect(getComputedStyle(name).color, name.textContent ?? '').not.toBe(DIALOG_TEXT);
+    cleanup();
+  });
+
   it('states no number, in digits or in words', () => {
     for (const s of CATS_INTRO.screens) expect(`${s.heading} ${s.text}`).not.toMatch(NUMBER);
   });
