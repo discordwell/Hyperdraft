@@ -290,7 +290,7 @@ class SearchPort:
                 if later and game.turn_manager.active_player == seat:
                     return      # the seat's next turn: the other seat had no decision on its own
                 if not (later and d.kind in ("main", "respond")) and not (
-                        d.kind == "respond" and (_own_on_top(game, seat) or own_empty_stop(game, seat))):
+                        d.kind == "respond" and (own_on_top(game, seat) or own_empty_stop(game, seat))):
                     return
                 answer = Action("pass", "Pass", "pass")
             elif later:
@@ -330,7 +330,7 @@ def own_empty_stop(game: Any, seat: str) -> bool:
     return game.turn_manager.active_player == seat and game.stack.is_empty()
 
 
-def _own_on_top(game: Any, seat: str) -> bool:
+def own_on_top(game: Any, seat: str) -> bool:
     """The seat's own turn, with its own spell or ability on top of the stack."""
     if game.turn_manager.active_player != seat or game.stack.is_empty():
         return False

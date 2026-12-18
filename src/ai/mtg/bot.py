@@ -19,12 +19,15 @@
   wins the planner's tie-break, for every card (so the hints have no ``main2`` timing). A prior that put a
   creature after Pass would also send the lethal pass through combat first, so it would take two turns' worth
   of risk to win with Sunspine Lynx's enter trigger (``mtg-casts-lynx-into-nonbasics``).
-- **Its own priority at an empty stack outside its main phases** (a step of its combat, its end step): Pass,
-  as the search port plays it.
+- **Its own priority in its own turn, at an empty stack outside its main phases** (a step of its combat, its end
+  step) **or with its own spell or ability on top**: Pass, as the search port plays it, so the game follows the
+  line the plan scored and the plan's next action waits for the seat's next decision.
 - **Responses** (``respond``): each enabled option is applied in ``RESPOND_WORLDS`` worlds (the one the planner
   dealt and more dealt from it; fewer, down to one, when the options times the worlds would pass
   ``RESPOND_PLAYOUTS``), then both seats pass until the stack is empty and the step has ended, each
-  choice on the way answered one ply deep (the chooser's best for it), and the position is scored. So a counter
+  target on the way and each choice of at most ``ONE_PLY_OPTIONS`` options answered one ply deep (the
+  chooser's best for it), a larger choice (a discard from a full hand, cards to keep) by its first option, as
+  the search port answers the other seat, and the position is scored. So a counter
   is priced by what it stops (``mtg.md``: counter the spell that matters, not the first spell cast). In the
   opponent's end step an ``opp_end`` card wins a tie with Pass; any other tie goes to the earlier option in
   ``legal`` order (Pass first).
@@ -58,13 +61,28 @@ TIERS = ("regular", "hard")
 # copies: a whole turn at p50 1.3 s and p95 1.4 s in one game against random-legal, but over the first 4 pairs
 # against legacy (run seed 101, 102 turns, bench's meter) p50 1.49 s and p95 3.59 s, and every other decision
 # p95 1.68 s, both over PLAN 1.4's 3 s and 1 s. So Hard plans 36 + 2 x 3 = 42 copies (a fifth fewer), and a
-# response plays out at most RESPOND_PLAYOUTS options-times-worlds. Regular is about half Hard's copies.
+# response plays out at most RESPOND_PLAYOUTS options-times-worlds. Regular is about half Hard's copies. Every
+# other decision still read p95 1.04-1.05 s over 4 pairs (run seed 101), its tail the responses of 12 to 18
+# options; ONE_PLY_OPTIONS, a Pass without the legal list and the seat's own priority passed in the game as in
+# the search brought it under (MTG-11's report, "Round 2").
 BUDGETS = {
     "regular": Budget(search_nodes=18, beam=4, worlds=2, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
     "hard": Budget(search_nodes=36, beam=5, worlds=3, replay_lines=3, wall_ceiling_s=HARD.wall_ceiling_s),
 }
 RESPOND_WORLDS = {"regular": 2, "hard": 3}
 RESPOND_PLAYOUTS = {"regular": 4, "hard": 8}   # options x worlds a response plays out at most (one world at least)
+# A choice met inside a playout (a target always is) is answered one ply deep, a copy per option, only when it
+# has at most this many options. Larger ones (Three Steps Ahead's discard after its draw is one option per card in
+# hand, a discard to hand size of 2 from 9 is 36) cost a copy per option in every playout that meets them.
+# MTG-11's round-2 probe re-solved the responses, targets and choices of Hard's game against legacy in pairing 0
+# (run seed 101, to turn 50; CPU ms on a loaded Mac). With every choice one ply deep and a Pass applied through the
+# engine's legal list, 131 solves took p50 522 and p95 2,349 (a response of 15 options 2.5-3 s); with choices of
+# more than 4 options answered by their first option and a Pass applied without the list (port._apply_priority),
+# p50 244 and p95 959, and all 131 chose the same action. Bounding targets too saved a tenth more (p95 859); it is
+# not taken, since a target (Aang's Iceberg's exile) is where the one ply matters. Over the 203 solves of two
+# earlier runs of the same game, a first option at every choice changed one action: Three Steps Ahead's
+# draw-and-discard at an empty stack, which a first-option discard prices below Pass.
+ONE_PLY_OPTIONS = 4
 THREAT_WORK = 300
 THREAT_CAP = 60.0      # about life_value(20): a lethal attack costs the whole life total, no more
 PLAYOUT_STEPS = 200    # decisions a response's playout answers at most
@@ -126,7 +144,7 @@ class Bot:
             return plans.mulligan_action(game, decision, port, self.deck)
         if plans.in_bottom(game, decision):
             return plans.bottom_action(game, decision, port, self.deck)
-        if decision.kind == "respond" and plans.own_empty_stop(game, self.seat):
+        if decision.kind == "respond" and (plans.own_empty_stop(game, self.seat) or plans.own_on_top(game, self.seat)):
             return next(a for a in port.legal(game, decision) if a.id == "pass")
         return self.planner.decide(game, decision, plans.SearchPort(port, self.seat, self.score))
 
@@ -217,9 +235,10 @@ class Bot:
                 return
 
     def _one_ply(self, port: GamePort, game: Any, d: Decision, seat: str) -> Action:
-        """The option best for the chooser by the evaluation after it alone (the seat's best, the other's worst)."""
+        """The option best for the chooser by the evaluation after it alone (the seat's best, the other's worst);
+        at a ``choice`` of more than ``ONE_PLY_OPTIONS`` options, the first option."""
         options = _enabled(port, game, d)
-        if len(options) == 1:
+        if len(options) == 1 or (d.kind == "choice" and len(options) > ONE_PLY_OPTIONS):
             return options[0]
         sign = 1 if d.seat == seat else -1
         best, best_value = options[0], None

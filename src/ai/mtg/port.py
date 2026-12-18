@@ -887,7 +887,9 @@ def _apply_priority(game: Any, d: Decision, action_id: str) -> tuple[bool, str]:
     ps = game.priority_system
     if ps.priority_player != d.seat:
         return False, "Not your priority"
-    legal = ps.get_legal_actions(d.seat)
+    # A Pass is always offered and _take reads no list for it, so it skips the engine's legal list, the most
+    # costly call of a playout's pass (MTG-11 round 2).
+    legal = [] if action_id == "pass" else ps.get_legal_actions(d.seat)
     try:
         action = player_action(game, d.seat, action_id, legal)
     except ValueError as refused:

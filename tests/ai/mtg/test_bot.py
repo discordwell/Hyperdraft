@@ -20,6 +20,7 @@ from src.ai.mtg.port import PORT
 from src.ai.mtg.registry import deal
 from tests.ai.mtg.puzzle_setup import build, load_positions, seat_view
 from tests.ai.mtg.test_bot_puzzles import _labelled, port_to_loader
+from tests.time_bounds import Meter as TimeMeter
 
 REPO = Path(__file__).resolve().parents[3]
 CAPS = Caps(turns=12, decisions=600)
@@ -75,6 +76,43 @@ def test_a_plan_reaches_main_2_past_the_attack_and_the_opponents_blocks():
     line = bot.record[0][2].line
     attack = next(i for i, a in enumerate(line) if a.kind == "attack")
     assert attack < len(line) - 1, [a.label for a in line]
+
+
+def _many_options_in_their_end_step():
+    """``mtg-iceberg-in-their-end-step`` with Azorius (out of ``ai_players``) holding eight lands untapped, a Quantum
+    Riddler, and a hand of 22: Aang's Iceberg, three Three Steps Ahead, Get Lost and 17 lands. Its response lists
+    15 options (Pass, the Iceberg, Get Lost at each of four creatures, each Three Steps Ahead's modes 2, 3 and
+    both), as the slowest responses of the ladder did, and each cast with mode 3 meets a discard of one card from
+    a hand of 23 on its way."""
+    position = copy.deepcopy(_position("mtg-iceberg-in-their-end-step"))
+    players = position["setup"]["players"]
+    players["p2"]["human"] = True    # out of ai_players, as a ladder seat of this bot is: the port asks its choices
+    players["p1"]["battlefield"] += ["Hired Claw", "Burnout Bashtronaut"]
+    players["p2"]["battlefield"] = ["Plains"] * 3 + ["Island"] * 3 + ["Hallowed Fountain"] * 2 + ["Quantum Riddler"]
+    players["p2"]["hand"] += (["Three Steps Ahead"] * 3 + ["Get Lost"] + ["Island"] * 2 + ["Meticulous Archive"] * 4
+                              + ["Floodfarm Verge"] * 4 + ["Demolition Field"] * 4 + ["Restless Anchorage"] * 3)
+    return position
+
+
+def test_a_response_of_many_options_meeting_a_large_discard_answers_within_a_second():
+    """PLAN 1.4: every Hard decision other than a whole turn within 1 s at p95 on the reference machine. Over 4
+    pairs against legacy (run seed 101) it read 1.04 s: the tail was responses of 12 to 18 options in the
+    opponent's turn, each option played out and each choice met on the way (Three Steps Ahead's discard) answered
+    one ply deep, a copy per card in hand. The median of three decisions, read through ``tests.time_bounds``."""
+    built = build(_many_options_in_their_end_step())
+    game = built.game
+    PORT.adopt(game, built.decision)
+    decision = PORT.decision(game)
+    assert decision.kind == "respond"
+    assert len([a for a in PORT.legal(game, decision) if a.disabled_reason is None]) == 15
+    times = []
+    for _ in range(3):
+        bot = Bot(built.seat, "hard", bot_rng(5), deck="azorius_simulacrum_netdeck")
+        meter = TimeMeter()
+        with meter.part():
+            bot.decide(game, decision, PORT)
+        times.append(meter.reference_ms)
+    assert sorted(times)[1] < 1000.0, [round(t) for t in times]
 
 
 def _game(seed, hard_seat):
