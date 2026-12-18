@@ -204,7 +204,8 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  * - show: On Camera (`onCamera` on it, `onCameraLoose` on every loose thing: each card whose Fright or Loud reaches it
  *   gives Hype; `stream` power: Hype n each turn for each On Camera thing), `hypeByNoise` (Hype n percent of the big noise
  *   this turn), `hypeBlock` (power: at each turn's start, Block of all the Hype, which is spent), `hypeLoud` (power: each
- *   card that gives Hype is louder by n for each Hype it gives), `premiere` (spend all the Hype: n Fright on it for each).
+ *   card that gives Hype is louder by n for each Hype it gives), `premiere` (spend all the Hype: n Fright on it for each),
+ *   `blockByHype` (n Block for each Hype, the Hype kept; A3 r2 referee G3, Thumbnail Face).
  * - volume: `mosh` (the cage's panic, n percent, onto what is loose, then calm), `aimByNoise` (n on it for each point of
  *   big noise this turn), `stack` (power: each card of the big noise's size puts up n percent of its Loud as bars),
  *   `loudUp` (every card after it this turn is Loud n more), `calmAfter` (its noise lands, then the cage is calmed).
@@ -215,12 +216,14 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   as Creeped Out), `blockByCreep` (Block n percent of the room's stacks), `copyCreep` (n percent of its stack onto each
  *   other loose thing), `contagion` (power: a stacked thing that runs in gives the room n percent of its stack),
  *   `creepOnDoor` (power: each door that shuts gives every loose thing n), `doubleTick` (power: each tick lands once more
- *   for each copy), `creepLooseByNoise` (every loose thing n percent of the big noise this turn).
+ *   for each copy), `creepLooseByNoise` (every loose thing n percent of the big noise this turn), `barsOnOwnRun` (each thing
+ *   the card runs in puts up n percent of its push as bars; A3 r2, Lights Flicker).
  * - crowd: Special Guest (`guest` on it: in the cage it counts n more heads, one for each), the heads readers
  *   (`blockByHeads`, `hypeByHeads`, `barsByHeads`: n for each head in the cage), `barsOnRun` (power: each runner puts up
- *   n percent of its push as bars), `scareLooseByPush` (every loose thing n percent of the push in the cage),
+ *   n percent of its push as bars), `scareByHeads` (aimed: n for each head in the cage; A3 r2),
  *   `scareClass` (n on it and on each loose thing of its class), `passOn` (the loose thing to its right takes the Fright
- *   it holds), `runAll` (everything at half its nerve or more runs in now).
+ *   it holds, and on down the row past each thing it brings to its nerve; A3 r2), `runAll` (everything at half its
+ *   nerve or more runs in now).
  * - build: `spareTurn` (this turn's door leaves the bars it did not need standing), `cheapHold` (a held door this turn
  *   costs n a bar), `releaseOne` (the thing in the cage that pushes least goes back out at half its nerve, not Cornered,
  *   and no burst; the fixer's F7), `blockToBars` (n percent of his Block into bars, the Block falling by that much),
@@ -233,10 +236,10 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  */
 export const POOL_WORDS = {
   marks: ["jitter", "jitterLoose", "starLoose", "scareByStar", "unstar", "scareByEscapes", "uncorner", "uncount", "unbonus", "spookLoose", "findAll", "weld", "hushNext", "drawMore", "barsByHundreds"],
-  show: ["onCamera", "onCameraLoose", "stream", "hypeByNoise", "hypeBlock", "hypeLoud", "premiere"],
+  show: ["onCamera", "onCameraLoose", "stream", "hypeByNoise", "hypeBlock", "hypeLoud", "premiere", "blockByHype"],
   volume: ["mosh", "aimByNoise", "stack", "loudUp", "calmAfter"],
-  dread: ["creep", "creepLoose", "creepOthers", "doubleCreep", "haunt", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepOnDoor", "doubleTick", "creepLooseByNoise"],
-  crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareLooseByPush", "scareClass", "passOn", "runAll"],
+  dread: ["creep", "creepLoose", "creepOthers", "doubleCreep", "haunt", "tickNow", "scareByCreep", "creepByFright", "blockByCreep", "copyCreep", "contagion", "creepOnDoor", "doubleTick", "creepLooseByNoise", "barsOnOwnRun"],
+  crowd: ["guest", "blockByHeads", "hypeByHeads", "barsByHeads", "barsOnRun", "scareByHeads", "scareClass", "passOn", "runAll"],
   build: ["spareTurn", "cheapHold", "releaseOne", "blockToBars", "aimRattle", "barsUp", "holdNow"],
   giveaway: ["scareByUsed", "barsByUsed", "hypeByUsed", "scareLooseByUsed", "giveAll", "giveaway"],
 } as const;
@@ -254,6 +257,7 @@ export const AIMED_EVS: readonly CageCardEv[] = [
   "aimed", "scare", "spook", "star", "prize", "scareByHype", "scareByPush", "scareByStatuses", "doubleFright",
   "jitter", "scareByStar", "unstar", "scareByEscapes", "uncorner", "uncount", "unbonus", "onCamera", "premiere", "aimByNoise",
   "creep", "creepOthers", "doubleCreep", "scareByCreep", "copyCreep", "guest", "scareClass", "passOn", "aimRattle", "scareByUsed",
+  "scareByHeads",
 ];
 /**
  * The powers (each used up, its act down for the rest of the fight). Every power adds per copy, with no exception (the
@@ -498,6 +502,12 @@ export type CagePort = {
   readonly handSize: () => number;
   /** Use up every card of his hand but the kept ones (Empty the Warehouse): returns how many went. */
   readonly useUpHand: () => number;
+  /**
+   * Use up the first n cards from the top of his draw pile that are not kept, none shuffled in (Everything Must Go; A3 r2
+   * referee G2, judge-buildable 7.7: a trophy that makes the used-up count names the cards it takes): returns how many
+   * went.
+   */
+  readonly useUpTop: (n: number) => number;
 };
 
 /**
@@ -653,6 +663,10 @@ export const POOL_TROPHY_KEYS = [
   "folding_chairs", "gaffer", "tally_wall", "prop_box", "sticky_note", "teleprompter", "studio_audience", "echo_chamber",
   "night_light", "blackout", "collector_shelf", "prize_wheel", "turnstile", "reading_glasses", "second_camera", "seekers_lamp",
   "clown_car", "commentary", "late_checkout", "prize_budget", "found_footage", "clearance",
+  // A3 r2 (judge-bold B19): the go-all-in carry of the big noise, at the boss tier.
+  "feedback_loop",
+  // A3 r2 referee (G2, LN177): the Giveaway's trophy that makes its count, at the rare tier.
+  "must_go",
 ] as const;
 export type PoolTrophyKey = (typeof POOL_TROPHY_KEYS)[number];
 export type TrophyKey = BuiltTrophyKey | PoolTrophyKey;

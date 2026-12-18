@@ -223,6 +223,12 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       hero.hand = 0;
       return n;
     },
+    useUpTop: (n: number) => {
+      const got = Math.max(0, Math.min(n, hero.pile));
+      hero.pile -= got;
+      hero.used += got;
+      return got;
+    },
   };
   const hits = (uid: number): number => {
     const x = thing(uid);

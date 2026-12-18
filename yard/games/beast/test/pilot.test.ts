@@ -277,8 +277,10 @@ both(
 both(
   "Slam the Door",
   {
-    what: "two moths in the cage on 8 bars and a third loose: slammed now, its Loud 3 lands on the third alone",
-    at: { fight: "laundry", hand: ["slam"], things: [{ caged: true }, { caged: true }, { fright: 4 }], bars: 8 },
+    // A3 r2 (judge-sameness 1.1): Slam the Door frightens what is still loose after its door, so the third starts at
+    // none: its Fright and Loud, 7, leave it short of its nerve, 8.
+    what: "two moths in the cage on 8 bars and a third loose: slammed now, its Fright and Loud 3 land on the third alone",
+    at: { fight: "laundry", hand: ["slam"], things: [{ caged: true }, { caged: true }, { fright: 0 }], bars: 8 },
     holds: (t) => {
       expect(t.plays).toEqual(["slam"]);
       expect(t.end).not.toBe("hold");

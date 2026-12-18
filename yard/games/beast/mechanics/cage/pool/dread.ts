@@ -18,8 +18,10 @@ export const DREAD_KINDS = {
   overnight: { name: "Overnight Challenge", group: "dread", route: "dread", role: "maker", aimed: false, usedUp: true, power: true, rarity: "uncommon", base: face(2, c("haunt", 1)), upgraded: face(1, c("haunt", 1), c("creepLoose", 2)) },
   // The multiplier on one thing: its stack doubles.
   night_terrors: { name: "Night Terrors", group: "dread", route: "dread", role: "multiplier", aimed: true, rarity: "uncommon", base: face(0, c("creep", 2), c("doubleCreep")), upgraded: face(0, c("creep", 4), c("doubleCreep")) },
-  // The cash-in: three times the room's stacks now, and then they are gone (B9).
-  flicker: { name: "Lights Flicker", group: "dread", route: "dread", role: "converter", aimed: false, rarity: "uncommon", base: face(1, c("creepLoose", 1), c("tickNow", 300)), upgraded: face(1, c("creepLoose", 2), c("tickNow", 400)) },
+  // The cash-in: three times the room's stacks now, and then they are gone (B9). A3 r2 (judge-bold B15): what it runs in
+  // puts up bars of all its push, so the room it runs in at once has a door; the round-1 fixer's traces read the Dread
+  // running the whole room in on one turn and holding the door for 20 to 42 health.
+  flicker: { name: "Lights Flicker", group: "dread", route: "dread", role: "converter", aimed: false, rarity: "uncommon", base: face(1, c("creepLoose", 1), c("tickNow", 300), c("barsOnOwnRun", 100)), upgraded: face(1, c("creepLoose", 2), c("tickNow", 400), c("barsOnOwnRun", 100)) },
   // An aimed reader: twice its stack as Fright, and the stack stays.
   boo: { name: "Boo!", group: "dread", route: "dread", role: "reader", aimed: true, rarity: "uncommon", base: face(2, c("scare", 4), c("scareByCreep", 200)), upgraded: face(2, c("scare", 6), c("scareByCreep", 200)) },
   // Fright now into Fright every turn: the bridge from any deck that frightens (F2: a reader with its floor first).

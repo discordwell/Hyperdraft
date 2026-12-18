@@ -1,12 +1,12 @@
 // The Giveaway family (A3 r1, 2026-12-17; synthesis 5.9, 6, 7, 9.7 and 9.8, results/A3/r1/p0/synthesis.md, as its fixer
 // amended them): P-giveaway's file. It builds the pool's `giveaway` words (types.ts `POOL_WORDS.giveaway`), the cards
-// used up this fight as a count the screen shows, and the four trophies that act on it.
+// used up this fight as a count the screen shows, and the five trophies that act on it.
 //
 // The count is core's used-up pile (`CagePort.usedUp`): every card used up this fight, played or given. A give-away is
 // core's `exhaustFromHand` on a face (kind.ts `giveAway`), so a reader after a give-away on one card reads the card it
 // gave. The card being played is not in the pile until it is done, so a used-up reader does not count itself.
 //
-// What hears each card used up (Biggest Giveaway Ever, Gift Bag, The Prize Wheel, Clearance Sale's price) hears it at the
+// What hears each card used up (Biggest Giveaway Ever, Gift Bag, The Prize Wheel, Everything Must Go, Clearance Sale's price) hears it at the
 // `beforeLoud` point of the card that used it up, before that card's noise and run-in: the card itself, where it is used
 // up, and every card the pile gained since the card before it (the cards its give-aways took, which core tells no
 // module: ask A3-give-choice, part 2). `heard` is the pile as it will stand once the card being played is done, so no
@@ -25,6 +25,7 @@ import { CAGE, POOL_WORDS } from "../../types.ts";
 import { KINDS } from "../cards.ts";
 import type { CardFight } from "../value.ts";
 import { BAR, BLOCK, FOE_HP, moneyWorth } from "../value.ts";
+import type { Said } from "../words.ts";
 import type { Family, PointCtx, TrophyRule, WordAct } from "./family.ts";
 
 /** The family's fight state (`CageState.fam.giveaway`), plain JSON. */
@@ -52,6 +53,12 @@ export const GIVEAWAY_TROPHIES = {
   donation_box: { money: 2 },
   prize_wheel: { draw: 1 },
   clearance: { times: 2, price: 2 },
+  /**
+   * Everything Must Go (A3 r2 referee G2, judge-buildable 7.7; LN177: the count had trophies that only pay): the cards a
+   * draw would take next that it uses up for each card used up from the hand or as it is played. A draft number, set
+   * high: it doubles the route's count, and its price is the deck it takes (P1).
+   */
+  must_go: { more: 1 },
 } as const;
 
 /** What a card of this family that counts the cards used up reads: the pile, each counted twice under Clearance Sale. */
@@ -103,8 +110,9 @@ function apply(ev: PoolCardEv, w: WordAct): void {
 
 /**
  * Each card used up since the last card was heard, at the `beforeLoud` point of the card being played: that card where
- * it is used up, and the cards its give-aways took. Biggest Giveaway Ever frightens every loose thing for each, Gift Bag
- * gives Block and The Prize Wheel draws; Clearance Sale's price is paid for each card given from the hand.
+ * it is used up, and the cards its give-aways took. Everything Must Go first uses up the next card a draw would take for
+ * each, and those are heard with them; then Biggest Giveaway Ever frightens every loose thing for each, Gift Bag gives
+ * Block and The Prize Wheel draws. Clearance Sale's price is paid for each card given from the hand alone.
  */
 function hear(p: PointCtx & { readonly card: { readonly usedUp: boolean } | null }): void {
   const { s, port, ctx, kit } = p;
@@ -112,10 +120,14 @@ function hear(p: PointCtx & { readonly card: { readonly usedUp: boolean } | null
   const pile = port.usedUp();
   const self = p.card?.usedUp === true ? 1 : 0;
   const given = Math.max(0, pile - was);
-  const now = given + self;
-  if (now === 0 && pile + self === was) return;
+  if (given + self === 0 && pile + self === was) return;
+  // Everything Must Go: for each of these, the next card a draw would take is used up too. It is heard here with them,
+  // and takes none of its own (it never uses up a card from the hand, and hears no card it took).
+  const more = ctx.r.must_go && given + self > 0 ? port.useUpTop(GIVEAWAY_TROPHIES.must_go.more * (given + self)) : 0;
+  if (more > 0) port.emit("giveaway:must_go", more);
+  const now = given + self + more;
   const st = stateOf(s);
-  st.heard = pile + self;
+  st.heard = port.usedUp() + self;
   if (now === 0) return;
   if (ctx.r.clearance && given > 0) {
     const price = Math.min(GIVEAWAY_TROPHIES.clearance.price * given, Math.max(0, port.health() - 1));
@@ -153,19 +165,21 @@ function close(p: { readonly es: EncSim; readonly s: CageState; readonly ctx: Ru
 
 // ---- words ----------------------------------------------------------------------------------------------------------
 
-/** "Put Up Bars, Duck and Hello, Everybody!": the kept kinds, which a give-away of the cage's never takes. */
-function keptNames(): string {
+/** "Put Up Bars, Duck and Hello, Everybody!" (or "... or ..."): the kept kinds, which a give-away of the cage's never takes. */
+function keptNames(join: "and" | "or" = "and"): string {
   const names = Object.values(KINDS).flatMap((k) => ("kept" in k && k.kept === true ? [k.name] : []));
-  return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]!}`;
+  return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} ${join} ${names[names.length - 1]!}`;
 }
 
-function text(ev: PoolCardEv, _k: number, q: (noun: (n: number) => string) => string, who: string): string {
-  const num = q(() => "");
+function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => string, who: string, said?: Said): string {
+  // A3 r2 (TT-4): under Clearance Sale a card that counts the cards used up counts each twice, said in its number.
+  const times = said?.held.has("clearance") === true ? GIVEAWAY_TROPHIES.clearance.times : 1;
+  const num = times === 1 ? q(() => "") : String(k * times);
   switch (ev) {
     case "scareByUsed":
       return `frighten ${who} ${num} ${EACH}`;
     case "barsByUsed":
-      return `put up ${q((n) => (n === 1 ? "bar" : "bars"))} ${EACH}`;
+      return `put up ${times === 1 ? q((n) => (n === 1 ? "bar" : "bars")) : `${k * times} bars`} ${EACH}`;
     case "hypeByUsed":
       return `gain ${num} Hype ${EACH}`;
     case "scareLooseByUsed":
@@ -174,8 +188,10 @@ function text(ev: PoolCardEv, _k: number, q: (noun: (n: number) => string) => st
       const kept = keptNames();
       return kept === "" ? "use up your hand" : `use up your hand; ${kept} stay`;
     }
+    // A3 r2 (judge-true-text TT-2): "for each card used up this fight" is the readers' phrase for the count times n; this
+    // pays n each time, as Gift Bag and The Prize Wheel say it.
     case "giveaway":
-      return `for the rest of the fight, frighten every loose thing ${num} ${EACH}, as it is used up`;
+      return `for the rest of the fight, each time a card is used up, frighten every loose thing ${num}`;
     default:
       return ev;
   }
@@ -195,6 +211,8 @@ function line(ev: string, n: number): string | null {
       return `Clearance Sale: it costs you ${n} health.`;
     case "giveaway:donation":
       return `Donation Box: ${n} prize money for the cards used up this fight.`;
+    case "giveaway:must_go":
+      return `Everything Must Go: ${n === 1 ? "the next card you would draw is" : `the next ${n} cards you would draw are`} used up.`;
     default:
       return null;
   }
@@ -206,9 +224,11 @@ function line(ev: string, n: number): string | null {
  * The fight the worths are sized on: value.ts's (`A_FIGHT`: three turns, a card met by one and a half loose things, a
  * card drawn worth the starter's Surprise!, half the decks building for a count), and the cards used up in it. A deck
  * that holds none of the route uses up about one card in two fights (a prize, a dare, a power); a deck built on it uses
- * up two a turn (its spike has six by turn 3, synthesis 8.1). Each is the pack's own reading, never a win rate's.
+ * up two a turn (its spike has six by turn 3, synthesis 8.1). `again`: the share of fights long enough to deal the deck a
+ * second time, where a card used up from the draw pile is missed (three turns of five deal about one deck). Each is the
+ * pack's own reading, never a win rate's.
  */
-const FIGHT = { turns: 3, loose: 1.5, card: 5, built: 0.5, perHype: 3, drawn: 0.5 } as const;
+const FIGHT = { turns: 3, loose: 1.5, card: 5, built: 0.5, perHype: 3, drawn: 0.5, again: 0.25 } as const;
 const USED = { plain: 0.5, builtTurn: 2 } as const;
 /** Cards used up when a reader lands: a turn's worth in a built deck, a quarter of a card in a plain one. */
 const USED_MET = (1 - FIGHT.built) * (USED.plain / 2) + FIGHT.built * USED.builtTurn;
@@ -263,7 +283,7 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
   if (st === undefined || st.giveaway <= 0) return 0;
   const { feed, cards } = feeders(es);
   if (feed === 0 || cards === 0) return 0;
-  const next = feed * Math.min(1, es.game.content.tuning.draw / cards);
+  const next = feed * Math.min(1, es.game.content.tuning.draw / cards) * (ctx.r.must_go ? 1 + GIVEAWAY_TROPHIES.must_go.more : 1);
   const per = st.giveaway * (ctx.r.clearance ? GIVEAWAY_TROPHIES.clearance.times : 1) * next;
   return es.enc.enemies.filter((e) => !s.inCage.includes(e.uid)).reduce((v, e) => v + FOE_HP * Math.min(per, e.hp), 0);
 }
@@ -311,7 +331,7 @@ function counts(): readonly CountDef[] {
 
 const timesWord = (n: number): string => (n === 2 ? "twice" : n === 3 ? "three times" : `${n} times`);
 
-const TROPHY_RULES: Partial<Readonly<Record<"gift_bag" | "donation_box" | "prize_wheel" | "clearance", TrophyRule>>> = {
+const TROPHY_RULES: Partial<Readonly<Record<"gift_bag" | "donation_box" | "prize_wheel" | "clearance" | "must_go", TrophyRule>>> = {
   gift_bag: {
     text: (game: Game) => `Each time a card is used up, gain ${GIVEAWAY_TROPHIES.gift_bag.block} ${blockWord(wordsOf(game))}.`,
     worth: () => GIVEAWAY_TROPHIES.gift_bag.block * USED_FIGHT * BLOCK,
@@ -324,11 +344,21 @@ const TROPHY_RULES: Partial<Readonly<Record<"gift_bag" | "donation_box" | "prize
     text: () => `Each time a card is used up, draw ${GIVEAWAY_TROPHIES.prize_wheel.draw === 1 ? "a card" : `${GIVEAWAY_TROPHIES.prize_wheel.draw} cards`}.`,
     worth: () => GIVEAWAY_TROPHIES.prize_wheel.draw * USED_FIGHT * FIGHT.card * FOE_HP,
   },
+  // A3 r2 referee (G2): the count's maker. Its worth: a built deck's readers, a turn's, read the cards it adds; its price,
+  // each card it takes is missed where the fight deals the deck again.
+  must_go: {
+    text: () => {
+      const more = GIVEAWAY_TROPHIES.must_go.more;
+      return `Each time you use up a card from your hand or by playing it, ${more === 1 ? "the next card" : `the next ${more} cards`} you would draw that ${more === 1 ? "is" : "are"} not ${keptNames("or")} ${more === 1 ? "is" : "are"} used up too.`;
+    },
+    worth: () =>
+      FIGHT.built * FIGHT.turns * FOE_HP * 4 * USED_MET * GIVEAWAY_TROPHIES.must_go.more - GIVEAWAY_TROPHIES.must_go.more * USED_FIGHT * FIGHT.card * FOE_HP * FIGHT.again,
+  },
   // A boss trophy (synthesis 6.4): its own steep price (P1), on what it pays for. Bargain Bin's 4 a card stands for the
   // readers a built deck plays, one a turn.
   clearance: {
     text: () =>
-      `A card that counts the cards used up this fight counts each ${timesWord(GIVEAWAY_TROPHIES.clearance.times)}. Each card you use up from your hand, not by playing it, costs ${GIVEAWAY_TROPHIES.clearance.price} health, never your last.`,
+      `A card that counts the cards used up this fight counts each ${timesWord(GIVEAWAY_TROPHIES.clearance.times)}. Price: each card you use up from your hand, not by playing it, costs ${GIVEAWAY_TROPHIES.clearance.price} health, never your last.`,
     worth: () =>
       FIGHT.built * FIGHT.turns * FOE_HP * 4 * USED_MET * (GIVEAWAY_TROPHIES.clearance.times - 1) - GIVEAWAY_TROPHIES.clearance.price * FIGHT.built * FIGHT.turns * (USED.builtTurn / 2),
   },
@@ -340,7 +370,7 @@ export const giveaway: Family = {
   words: POOL_WORDS.giveaway,
   fresh,
   apply,
-  text: (ev, k, q, who) => text(ev, k, q, who),
+  text: (ev, k, q, who, said) => text(ev, k, q, who, said),
   worth,
   grows: {
     scareByUsed: "cards used up this fight",

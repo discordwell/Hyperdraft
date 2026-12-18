@@ -40,7 +40,9 @@ export const PLAIN_KINDS = {
   // Draft-2 154 (Behind the Scenes, draft-1 104): a look at the top of the draw pile, then a card.
   sneak_peek: { name: "Sneak Peek", group: "plain", aimed: false, rarity: "uncommon", base: face(0, scry(3), c("draw", 1)), upgraded: face(0, scry(up(3)), c("draw", 1)) },
   // Draft-1 99: a calm, and the next card this turn lands quiet, so a loud card can follow a run-in without panic.
-  quiet_set: { name: "Quiet on Set!", group: "plain", aimed: false, rarity: "uncommon", base: face(0, c("calm"), c("hushNext")), upgraded: face(0, c("calm"), c("hushNext"), block(4)) },
+  // A3 r2 (content.fire-census: no player took it; the fit's lookahead found a skip better, -10.0 health an act, LN88):
+  // it draws the card it took the place of, so the hush has a card to land on in the same hand.
+  quiet_set: { name: "Quiet on Set!", group: "plain", aimed: false, rarity: "uncommon", base: face(0, c("calm"), c("hushNext"), c("draw", 1)), upgraded: face(0, c("calm"), c("hushNext"), c("draw", 1), block(5)) },
   // Draft-1 109 (Counting Gloves, draft-1 443; Sixth Sense, draft-2 545): a card more every turn for the rest of the fight.
   night_shift: { name: "Night Shift", group: "plain", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(0, c("drawMore", 1)), upgraded: face(0, c("drawMore", 1), c("draw", 1)) },
 } as const satisfies Record<string, Kind>;

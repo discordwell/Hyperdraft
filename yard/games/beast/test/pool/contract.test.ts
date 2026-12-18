@@ -25,11 +25,12 @@ const trophyKeys = Object.keys(TROPHIES) as (keyof typeof TROPHIES)[];
 const count = <T>(xs: readonly T[], f: (x: T) => boolean): number => xs.filter(f).length;
 
 describe("the skeleton: the decided pool as typed entries (A3 r1 synthesis 5 to 7, the fixer's amendments)", () => {
-  it("holds the starter's 4 kinds and 118 reward cards (35 common, 53 uncommon, 30 rare), 56 trophies and 10 statuses and marks, as the plan counts them", () => {
+  it("holds the starter's 4 kinds and 118 reward cards (35 common, 53 uncommon, 30 rare), 58 trophies and 10 statuses and marks, as the plan counts them", () => {
     const reward = cardKeys.filter((k) => CARDS[k].rarity !== "starter");
     expect([cardKeys.length - reward.length, reward.length]).toEqual([4, 118]);
     expect(["common", "uncommon", "rare"].map((r) => count(reward, (k) => CARDS[k].rarity === r))).toEqual([35, 53, 30]);
-    expect(["common", "uncommon", "rare", "boss", "fence"].map((r) => count(trophyKeys, (k) => TROPHIES[k].rarity === r))).toEqual([17, 19, 11, 9, 0]);
+    // A3 r2 referee (G2): Everything Must Go, a rare.
+    expect(["common", "uncommon", "rare", "boss", "fence"].map((r) => count(trophyKeys, (k) => TROPHIES[k].rarity === r))).toEqual([17, 19, 12, 10, 0]);
     expect([plan.counts["cards"], plan.counts["relics"]]).toEqual([cardKeys.length, trophyKeys.length]);
     const marks = Object.values(MARKS);
     expect([plan.counts["statuses"], plan.counts["marks"]]).toEqual([count(marks, (m) => m.kind === "status"), count(marks, (m) => m.kind === "mark")]);

@@ -17,8 +17,11 @@
 // list before this file has run.
 
 import type { CountDef, EncSim, EnemyState, EnemyUid, Json } from "../../../../packages/core/src/index.ts";
+import { andList } from "../../../../packages/core/src/index.ts";
 import type { CageState, RuleCtx } from "../types.ts";
 import { key } from "../types.ts";
+import { NOISE_CARRIERS, TROPHIES } from "../../content/relics.ts";
+import { makersOf } from "../../content/statuses.ts";
 import { trophiesOf } from "./data.ts";
 import { poolCounts } from "./ops/index.ts";
 import { cagePort, viewOf } from "./port.ts";
@@ -194,7 +197,8 @@ export function cageCounts(): readonly CountDef[] {
       // As the plate shows it (words.ts `cageView`): 0 while it is not drawn.
       read: (es, s) => shown(es, stateOf(s)).hype ?? 0,
       set: (_es, s, n) => void (stateOf(s).hype = whole(n)),
-      says: "Hype cards raise it. It never falls by itself. The cards that name it turn it into Fright, bars or Block.",
+      // A3 r2 (TT-9): Turn It Up draws with it, and Teleprompter, a trophy, reads it.
+      says: "Hype cards raise it. It never falls by itself. The cards and trophies that name it turn it into Fright, bars, Block or cards.",
       // Spent only by The Big Reveal and Cool Down. Taken away, The Unboxing, The Big Reveal and Megaphone frighten less.
       claims: { raisedBy: ["card"], loweredBy: ["card"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the show",
@@ -226,7 +230,9 @@ export function cageCounts(): readonly CountDef[] {
       read: (es, s) => shown(es, stateOf(s)).noise ?? 0,
       set: (_es, s, n) => void (stateOf(s).noise = whole(n)),
       // TT-0.4 (A3 r1): the cards that read it are named by what they say, not listed here.
-      says: "The Loud of my big cards this turn, the ones of 3 or more, added up. The cards that name it read it. It is gone when the turn ends, but for what Echo Chamber carries over.",
+      // A3 r2 referee (G4): the trophies that carry it are named from the pack (`NOISE_CARRIERS`), as a mark's makers are,
+      // so the sentence stays true under Feedback Loop, which carries all of it.
+      says: `The Loud of my big cards this turn, the ones of 3 or more, added up. The cards that name it read it. It is gone when the turn ends, but for what ${andList(NOISE_CARRIERS.map((k) => TROPHIES[k].name))} ${NOISE_CARRIERS.length === 1 ? "carries" : "carry"} over.`,
       // Raised by a card of Loud 3 or more, and as a turn starts by Echo Chamber's carry (A3 r1 fixer: the reading met it,
       // content.counts-explained); gone as the next turn starts. Taken away, Air Horn frightens less.
       claims: { raisedBy: ["card", "turn"], loweredBy: ["turn"], does: [{ move: "hurts", when: "card" }] },
@@ -246,7 +252,8 @@ export function cageCounts(): readonly CountDef[] {
         const c = stateOf(s);
         for (const e of named(es, foe)) c.spooked = [...c.spooked.filter((u) => u !== e.uid), ...Array.from({ length: whole(n) }, () => e.uid)];
       },
-      says: "My masks put it on. Every Loud lands on it once more for each, in the cage or out, until I cage it.",
+      // A3 r2 (TT-7): its makers named from the pack.
+      says: `${makersOf(["spook", "spookLoose"], { one: "puts", many: "put" })} it on. Every Loud lands on it once more for each, in the cage or out, until I cage it.`,
       // Raised by a card that spooks; it goes only with the thing, into a cell. Taken away, the Loud lands on it once.
       claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the cage",

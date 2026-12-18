@@ -17,6 +17,10 @@
 //   began), so the Loud is fixed before the noise lands.
 // - `premiere n` (Premiere Night, aimed; the fixer's F1: not used up): all his Hype is spent, n Fright on its thing for
 //   each Hype spent.
+// - `blockByHype n` (Thumbnail Face; A3 r2 referee G3): n Block for each Hype, as a card reads it, the Hype kept. Thumbnail
+//   Face read Hype as Fright after the revise, and so held The Unboxing's whole act (a floor of Fright and more for each
+//   Hype); it reads Hype as Block, a shape no Show card holds (Cool Down spends it), so its deck still reads the Hype On
+//   Camera makes (content.counts-explained: Hype is shown only in a deck that reads it, words.ts `HYPE_EVS`).
 // - Running Commentary (boss trophy): a card that gave Hype and frightened a thing draws him a card after it; its price,
 //   each card that gives Hype is Loud 2 more.
 //
@@ -29,6 +33,7 @@
 import type { CountDef, EncSim, Game } from "../../../../../packages/core/src/index.ts";
 import type { CageState, PoolCardEv, RuleCtx, ScalesCount } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
+import { makersOf } from "../../../content/statuses.ts";
 import { SHOW_KINDS } from "../pool/show.ts";
 import { BAR, BLOCK, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
@@ -152,6 +157,12 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       w.kit.frighten(w.aim.uid, w.n * spent);
       return;
     }
+    case "blockByHype": {
+      const hype = w.kit.hype();
+      if (hype === 0) w.kit.idle("noHype");
+      if (w.n * hype > 0) w.port.block(w.n * hype);
+      return;
+    }
     default:
       throw new Error(`the Show builds no word ${ev}`);
   }
@@ -169,14 +180,17 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `put every loose thing On Camera${times}: ${ON_CAMERA_RULE.replace("reaches it", "reaches one")}`;
     case "stream":
       return `for the rest of the fight, at each turn's start, gain ${num} Hype for each On Camera on a loose thing`;
+    // A3 r2 (judge-bold B18): all of it at 100, so the words say the count as the plan's scales words read it.
     case "hypeByNoise":
-      return `gain Hype equal to ${shareOf(k, "the big noise this turn")}`;
+      return `gain Hype equal to ${k === 100 ? "all the big noise this turn" : shareOf(k, "the big noise this turn")}`;
     case "hypeBlock":
-      return `for the rest of the fight, at each turn's start, spend all your Hype: gain ${num} ${said.block} for each Hype spent`;
+      return `for the rest of the fight, at each turn's start, ${said.held.has("confetti") ? "spend half your Hype" : "spend all your Hype"}: gain ${num} ${said.block} for each Hype spent`;
     case "hypeLoud":
       return `for the rest of the fight, each card that gives Hype is Loud ${num} more for each Hype it gives`;
     case "premiere":
-      return `spend all your Hype: frighten ${who} ${num} for each Hype spent`;
+      return `${said.held.has("confetti") ? "spend half your Hype" : "spend all your Hype"}: frighten ${who} ${num} for each Hype spent`;
+    case "blockByHype":
+      return `gain ${num} ${said.block} for each Hype`;
     default:
       return ev;
   }
@@ -239,6 +253,9 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
       return n * F.given * F.givers * F.turnsAfter * (FOE_HP * F.loose - BAR * k.caged);
     case "premiere":
       return FOE_HP * Math.min(n * k.hype, k.nerve);
+    // The Hype a reader meets, as Block, up to a turn's hits.
+    case "blockByHype":
+      return BLOCK * Math.min(n * k.hype, F.hits);
     default:
       return 0;
   }
@@ -361,11 +378,16 @@ function counts(): readonly CountDef[] {
         }
       },
       // The fixer's F1 sentence.
-      says: "Thumbnail Face put it on camera. Every card that reaches it gives me Hype, one for each.",
+      // A3 r2 (TT-7): its makers named from the pack.
+      says: `${makersOf(["onCamera", "onCameraLoose"], { one: "puts", many: "put" })} it On Camera. Every card that reaches it gives me Hype, one for each, and my cards that read Hype turn it into Fright or Block.`,
       // Raised by Thumbnail Face and Like and Subscribe; it goes only with the thing, into a cell. Taken away, the cards
       // that reach it give no Hype (Hype, another count, moves). A3 r1 fixer: it claimed a foe's health as well, through
-      // the reader played after, and taken away on 284 steps it never did; what it does is Hype's.
-      claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "count", when: "card" }] },
+      // the reader played after, and taken away on 284 steps it never did; what it does is Hype's. A3 r2: Thumbnail Face
+      // reads Hype now, so a deck of On Camera's makers lands its Hype as Fright, and play shows it (7 fights of 55,
+      // its move most seen past the Hype itself): it claims that again. The referee's G3: Thumbnail Face reads Hype as
+      // Block (as Fright it held The Unboxing's act), so its deck still shows the Hype, and the move play shows most past
+      // the Hype is Block (content.counts-explained in the lane: 46 fights of 55, Block in 13, a foe's health in none).
+      claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "count", when: "card" }, { move: "guards", when: "card" }] },
       mechanic: "the show",
     },
   ];
@@ -395,6 +417,7 @@ const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   hypeBlock: "your Hype",
   hypeLoud: "Hype a card gives",
   premiere: "your Hype",
+  blockByHype: "your Hype",
 };
 
 export const show: Family = {
@@ -418,7 +441,7 @@ export const show: Family = {
   },
   // What a point of Hype is worth to a word that spends it (value.ts `hypeRate`): Premiere Night's Fright on one thing,
   // The Front Row's Block.
-  hypeWorth: (ev, n) => (ev === "premiere" ? n * FOE_HP : ev === "hypeBlock" ? n * BLOCK : 0),
+  hypeWorth: (ev, n) => (ev === "premiere" ? n * FOE_HP : ev === "hypeBlock" || ev === "blockByHype" ? n * BLOCK : 0),
   // On Camera, for Never Seen This Before's and Prop Box's list (TT-0.4).
   marks: { names: ["On Camera"], on: (s, th) => (onCameraOf(s, th.uid) > 0 ? ["On Camera"] : []) },
 };

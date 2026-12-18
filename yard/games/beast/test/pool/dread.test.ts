@@ -162,6 +162,36 @@ describe("P-dread: each word played", () => {
     expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toContain("frightens it three times over now, and then it has none");
   });
 
+  // A3 r2 (judge-bold B15): what the cash-in runs in puts up bars of all its push, so the room it runs in at once has a
+  // door. Before, three things run in by one Lights Flicker stood against no bars (the round-1 fixer's traces: a door
+  // held for 20 to 42 health).
+  it("barsOnOwnRun: what Lights Flicker runs in puts up bars of all its push, and a card after it puts up none", () => {
+    const r = fakeRoom([{ nerve: 9, push: 3, fright: 5 }, { nerve: 9, push: 4, fright: 5 }, { nerve: 40, push: 9 }]);
+    playKind(r, "cold_spot", null);
+    const bars = r.s.bars;
+    playKind(r, "flicker", null);
+    // Each small thing: 5 + 2 (Cold Spot) + 3 x 3 now: past its nerve, so it runs in and puts up its push (its panic in it).
+    expect(r.s.inCage).toEqual([1, 2]);
+    const pushed = r.s.inCage.reduce((n, u) => n + kitOf(r.s, r.port, r.ctx).pushOf(r.thing(u)), 0);
+    expect(r.s.bars - bars).toBe(pushed);
+    expect(cagePush(r.s, r.port, r.ctx) <= r.s.bars).toBe(true);
+    // Disarmed as its card is done: the next card's run-in puts up nothing.
+    const after = r.s.bars;
+    applyCardEv(r.s, r.port, "scare", 40, 3, r.ctx);
+    applyCardEv(r.s, r.port, "loud", 0, 3, r.ctx);
+    expect([r.s.inCage, r.s.bars]).toEqual([[1, 2, 3], after]);
+    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toContain("What this card runs in puts up bars equal to all its push.");
+  });
+
+  // A3 r2 (judge-buildable 3.2; content.fire-census): Nightmare Fuel's stacks land every turn from the door on, so its worth
+  // is priced at the landings a stack meets; priced as Fright that lands once, it read under Steel Bars and no player took it.
+  it("Nightmare Fuel is worth its stacks' landings: more than the same Creeped Out given once by Cold Spot at each door", () => {
+    const fuel = cageCardWorth(game, kindId("nightmare_fuel"), false);
+    const once = dread.worth("creepOnDoor", 2, { nerve: 20, push: 4, caged: 1, noise: 0, hype: 0, aimed: 2, loudAfter: 2 } as never);
+    expect(once).toBeGreaterThan(dread.worth("creepLoose", 2, { nerve: 20, push: 4, caged: 1, noise: 0, hype: 0, aimed: 2, loudAfter: 2 } as never) * 2 - 0.001);
+    expect(fuel).toBeGreaterThan(cageCardWorth(game, kindId("steel_bars"), false));
+  });
+
   it("tickNow with no Creeped Out on what is loose says there is none to read", () => {
     const r = fakeRoom([BIG]);
     applyCardEv(r.s, r.port, "tickNow", 300, null, r.ctx);

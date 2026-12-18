@@ -476,19 +476,24 @@ describe("fights of the pack, played and recorded with the forks' own players", 
 
   // A3 r1 fixer: a forfeit owed from the fight before lands as the next fight starts and can end the run there, so that
   // fight's start is the run's end; the act's runner threw "playFight: the start is not a fight" on it. Found by the
-  // integrator's second-route reading: the Giveaway with its readers out, dev seed 1000129, at the guards.
+  // integrator's second-route reading: the Giveaway with its readers out, dev seed 1000129, at the guards. A3 r2: the
+  // pool's changes moved that seed's run (no dev seed of 1000000 to 1000160 meets it now), so the owed forfeit is set
+  // here: the dare's run state owes the hero his whole health as the act's first fight starts (core `run.init`), which
+  // is the start the runner met, and the act is lost at that fight before its first turn.
   it("a forfeit owed from the fight before that ends the run as the next fight starts loses the act at that fight", async () => {
     const fork = readForks(JSON.parse(readFileSync(FORKS_FILE, "utf8")) as unknown).find((f) => f.id === "gate")!;
     const arm = fork.arms.find((a) => a.name === "as-decided")!;
     const seat = new Seats(armGame(fork, arm, await loadPack()), arm.sizes).seat(2, "reference");
     const tier = seat.game.content.tuning.starterTier ?? 0;
+    const risk = seat.game.rules.mechanics.risk!;
+    const owing: Game = { ...seat.game, rules: { ...seat.game.rules, mechanics: { ...seat.game.rules.mechanics, risk: { ...risk, run: { ...risk.run!, init: (g, r) => ({ ...(risk.run!.init(g, r) as object), owed: [r.maxHp] }) } } } } } as Game;
     // The starter less a Surprise!, then the Giveaway's eight with its readers out (synthesis 8.3's Act 2 deck).
     const keys: KindKey[] = [...STARTER.slice(1), "give_away", "gift_card", "prize", "found_you", "found_you", "steel_bars", "free_samples", "last_to_leave"];
     const deck = keys.map((k) => ({ card: kindId(k), tier }));
     const seed = 1000129;
-    const a = playAct(seat, deck, { size: 2, deck: "giveaway-readers-out", player: "reference", seed }, (c) => mix(seed, mixString(c), mixString(`cards-${deck.length}`)));
+    const a = playAct({ ...seat, game: owing }, deck, { size: 2, deck: "giveaway-readers-out", player: "reference", seed }, (c) => mix(seed, mixString(c), mixString(`cards-${deck.length}`)));
     const last = a.fights.at(-1)!;
-    expect({ cleared: a.cleared, hpEnd: a.hpEnd, fight: last.fight, won: last.won, turns: last.turns.length, hpEnd1: last.hpEnd }).toEqual({ cleared: false, hpEnd: 0, fight: fightId("guards"), won: false, turns: 0, hpEnd1: 0 });
-    expect(last.hpStart).toBe(a.fights.at(-2)!.hpEnd);
+    expect(a.fights).toHaveLength(1);
+    expect({ cleared: a.cleared, hpEnd: a.hpEnd, fight: last.fight, won: last.won, turns: last.turns.length, hpEnd1: last.hpEnd }).toEqual({ cleared: false, hpEnd: 0, fight: fightId(ACT_ORDER[0]!), won: false, turns: 0, hpEnd1: 0 });
   }, 60_000);
 });

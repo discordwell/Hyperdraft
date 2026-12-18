@@ -8,11 +8,13 @@
 //   It stays on the thing until the thing is caged, through a burst too.
 // - The heads readers (`blockByHeads`, `hypeByHeads`, `barsByHeads`): n for each head in the cage.
 // - Help Me Out (`barsOnRun`, a power): each thing that runs in puts up n percent of its push as bars; copies add.
-// - Peer Pressure (`scareLooseByPush`): every loose thing n percent of the push in the cage, rounded up as the probe's
-//   Peer Pressure rounded its half.
+// - Peer Pressure (`scareByHeads`, aimed; A3 r2, judge-bold B21 and judge-sameness 1.2): its thing n for each head in the
+//   cage, so the Crowd's count lands on a lone big thing.
 // - Bring a Friend (`scareClass`): n on every loose thing of its target's class, the target among them.
 // - Domino Effect (`passOn`): the loose thing to its target's right, in board order, takes as much Fright as the target
-//   holds; the target keeps its own (a reader leaves its count standing; the fixer's F2).
+//   holds; the target keeps its own (a reader leaves its count standing; the fixer's F2). A3 r2 (judge-bold B16): each
+//   thing it so brings to its nerve passes its own Fright on to the loose thing to its right in turn, down the row, until
+//   the row ends or a link falls short of its nerve.
 // - Conga Line (`runAll`): every loose thing at half its nerve or more is frightened to its nerve and runs in now, with
 //   Everybody Back In's chain after it.
 // - Trophies: Velvet Rope (a guest pushes half), Name Tags (a thing that Everybody Back In's Fright runs in is a guest),
@@ -28,8 +30,9 @@
 // function, never as the file loads: those files load the registry, which loads this file (ops/family.ts).
 
 import type { CountDef, EncSim, Game } from "../../../../../packages/core/src/index.ts";
-import type { CageState, PoolCardEv, RuleCtx, ScalesCount, TrophyKey, Trophies } from "../../types.ts";
+import type { CageState, PoolCardEv, RuleCtx, ScalesCount, ThingView, TrophyKey, Trophies } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
+import { makersOf } from "../../../content/statuses.ts";
 import { cageOps, thingDataOf } from "../data.ts";
 import { cagePort } from "../port.ts";
 import { frightOf, pushOf } from "../rules.ts";
@@ -115,6 +118,9 @@ function closeChain(s: CageState): void {
 
 // ---- the words' acts -------------------------------------------------------------------------------------------------
 
+/** A thing as it stands now (its Fright since the view was read), or undefined where it left the board. */
+const viewNow = (kit: WordAct["kit"], th: ThingView): ThingView | undefined => [...kit.loose(), ...kit.caged()].find((t) => t.uid === th.uid);
+
 /** The heads in the cage, said idle on an empty cage (a reader that reads nothing says so; T5 r8). */
 function headsRead(w: WordAct): number {
   if (w.s.inCage.length === 0) w.kit.idle("emptyCage");
@@ -145,9 +151,9 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       stateOf(s).onRun += n;
       port.emit("power", n);
       return;
-    case "scareLooseByPush":
-      if (s.inCage.length === 0) kit.idle("emptyCage");
-      kit.frightenLoose(Math.ceil((kit.cagePush() * n) / 100));
+    case "scareByHeads":
+      if (aim === undefined) return;
+      kit.frighten(aim.uid, n * headsRead(w));
       return;
     case "scareClass": {
       if (aim === undefined) return;
@@ -156,14 +162,25 @@ function apply(ev: PoolCardEv, w: WordAct): void {
     }
     case "passOn": {
       if (aim === undefined) return;
-      const loose = kit.loose();
-      const right = loose[loose.findIndex((t) => t.uid === aim.uid) + 1];
-      if (right === undefined) {
+      // The row as it stands when the card lands (board order); each link frightens the next with all the Fright it holds,
+      // and the chain goes on past a link only where it brought that link to its nerve.
+      const row = kit.loose();
+      let at = row.findIndex((t) => t.uid === aim.uid);
+      if (at < 0 || at + 1 >= row.length) {
         port.emit("crowd:alone", 0, aim.uid);
         return;
       }
-      kit.frighten(right.uid, kit.frightOf(aim));
-      return;
+      let from: ThingView = aim;
+      for (;;) {
+        const next = row[at + 1];
+        if (next === undefined) return;
+        const passed = kit.frightOf(viewNow(kit, from) ?? from);
+        kit.frighten(next.uid, passed);
+        const now = viewNow(kit, next);
+        if (now === undefined || kit.frightOf(now) < now.nerve) return;
+        from = now;
+        at += 1;
+      }
     }
     case "runAll": {
       const fit = kit.loose().filter((t) => kit.frightOf(t) * 2 >= t.nerve);
@@ -210,8 +227,12 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
   const num = q(() => "");
   const lead = who === "a thing" ? "pick a thing: " : "";
   switch (ev) {
-    case "guest":
-      return `make ${who} a Special Guest: in the cage it counts ${q((m) => (m === 1 ? "more head" : "more heads"))}`;
+    // A3 r2 (TT-4): under Collector's Shelf each Special Guest counts its heads.
+    case "guest": {
+      if (!said.held.has("collector_shelf")) return `make ${who} a Special Guest: in the cage it counts ${q((m) => (m === 1 ? "more head" : "more heads"))}`;
+      const heads = k * T.shelf;
+      return `make ${who} a Special Guest: in the cage it counts ${heads} more ${heads === 1 ? "head" : "heads"}`;
+    }
     case "blockByHeads":
       return `gain ${num} ${said.block} for each head in the cage`;
     case "hypeByHeads":
@@ -220,12 +241,14 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `put up ${q(barsNoun)} for each head in the cage`;
     case "barsOnRun":
       return `for the rest of the fight, each thing that runs in puts up bars equal to ${share(k, "its push", "all its push")}`;
-    case "scareLooseByPush":
-      return `frighten every loose thing by ${share(k, "the push in the cage", "the push in the cage")}`;
+    case "scareByHeads":
+      return `frighten ${who} ${num} for each head in the cage`;
+    // A3 r2 (judge-true-text, minor): the target takes it too, said as the grammar says a target left out ("every other").
     case "scareClass":
-      return `${lead}frighten every loose thing of its class ${num}`;
+      return `${lead}frighten it and every other loose thing of its class ${num}`;
+    // A3 r2 (judge-true-text TT-3: "too" after "Frighten a thing 5" read as the 5 landing twice; judge-bold B16: the row).
     case "passOn":
-      return `${lead}its Fright lands on the loose thing to its right too`;
+      return `${lead}all its Fright lands on the loose thing to its right too, and on down the row past each thing it brings to its nerve`;
     case "runAll":
       return "every loose thing at half its nerve or more runs into the cage now";
     default:
@@ -296,13 +319,15 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // A power: its share of each runner's push, for every thing the fight runs in.
     case "barsOnRun":
       return RUNNERS * bars((k.push * n) / 100);
-    case "scareLooseByPush":
-      return fright((k.push * n) / 100) * FIGHT.loose * k.caged;
+    // Its heads on one thing: a cell's mean heads, in the cage when it is played half the time.
+    case "scareByHeads":
+      return fright(n * CELL * FIGHT.later);
     case "scareClass":
       return fright(n) * (1 + (FIGHT.loose - 1) * SAME_CLASS);
-    // The Fright a thing about half full holds, onto the thing beside it where one stands.
+    // The Fright a thing about half full holds, onto the thing beside it where one stands, and on down a row of more
+    // where the first link runs (a third of the time).
     case "passOn":
-      return fright(k.nerve / 2) * (FIGHT.loose - 1);
+      return fright(k.nerve / 2) * (FIGHT.loose - 1) * (1 + FIGHT.later / 1.5);
     // Each thing at half its nerve or more, run in now (Last One In's worth for each).
     case "runAll":
       return fright(k.nerve / 2) * FIGHT.loose;
@@ -357,7 +382,8 @@ function counts(): readonly CountDef[] {
           else st.guests[key(e.uid)] = to;
         }
       },
-      says: "My Plus Ones made it a guest. In the cage it counts one more head for each.",
+      // A3 r2 (TT-7): its makers named from the pack.
+      says: `${makersOf(["guest"], { one: "makes", many: "make" })} it a guest. In the cage it counts one more head for each.`,
       // Raised by Plus One and by a run-in on Everybody Back In's Fright under Name Tags (each in a card's play); it goes
       // only with the thing, into its cell. Taken away, its cell holds fewer heads, so the fight pays less prize money as
       // it closes on that door, and a dare on its heads may be lost.
@@ -433,7 +459,7 @@ export const crowd: Family = {
     hypeByHeads: "heads in the cage",
     barsByHeads: "heads in the cage",
     barsOnRun: "the push of each runner",
-    scareLooseByPush: "the push in the cage",
+    scareByHeads: "heads in the cage",
     passOn: "its Fright",
   } satisfies Partial<Record<PoolCardEv, ScalesCount>>,
   line,

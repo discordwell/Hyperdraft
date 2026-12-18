@@ -191,12 +191,14 @@ const DARE_SLAM: ModuleExample = {
 // dare.door (promise 19's seventh fight): a door shut before a dare is taken never judges it. Slam the Door shuts on one;
 // Last to Leave is played after it, and the door at the turn's end on one loses it. A3 r1: Last to Leave's bars hold the
 // second moth, so that door shuts as pressed (held where the bars are short, as dare-held shows a hold judges alike).
+// A3 r2 (judge-sameness 1.1): Slam the Door now frightens what is still loose after its door, so it is played at the boss:
+// its Fright and Loud run the second moth in, and the Counting Man stays loose, so the turn's door is on one.
 const DARE_AFTER_SLAM: ModuleExample = {
   id: "dare-after-slam",
   title: "A dare taken after Slam the Door shut on one is not judged by it: the door on one at the turn's end loses it",
   teaches: [],
   setup: {
-    ...MOTHS,
+    ...BOSS,
     deck: [card("FoundA", "found_you"), card("Still", "hold_still"), card("Slam", "slam"), card("LtL", "last_to_leave"), card("FoundB", "found_you")],
     shuffles: [["FoundA", "Still", "Slam", "LtL", "FoundB"], ["FoundA", "Still", "Slam", "FoundB"]],
   },
@@ -206,7 +208,7 @@ const DARE_AFTER_SLAM: ModuleExample = {
     { act: { do: "play", card: "Slam", target: null } },
     { act: { do: "play", card: "LtL", target: null } },
     { expect: [{ check: "observed", id: "dare", at: "open.0.now", is: "open" }] },
-    { act: { do: "play", card: "FoundB", target: "M2" } },
+    { act: { do: "play", card: "FoundB", target: "C" } },
     { act: { do: "endTurn", payload: "press" } },
     { expect: [{ check: "events", id: "dare", are: ["lost:7/LtL", "forfeit:7"] }] },
   ],
@@ -250,7 +252,8 @@ const DARE_HUNDRED: ModuleExample = {
 };
 
 // LN249: Slam the Door on an empty cage shuts nothing, so it is no door and judges nothing; the dare taken before it is
-// judged by the turn's door, on two.
+// judged by the turn's door, on two or more. A3 r2 (judge-sameness 1.1): Slam's Fright and Loud, then Found You!'s Loud,
+// run the other two moths in with the first, so the turn's door shuts on three and clears the room.
 const DARE_SLAM_EMPTY: ModuleExample = {
   id: "dare-slam-empty",
   title: "Slam the Door on an empty cage shuts nothing and judges no dare; the turn's door on two then wins it",
@@ -271,7 +274,6 @@ const DARE_SLAM_EMPTY: ModuleExample = {
       ],
     },
     { act: { do: "play", card: "FoundA", target: "M1" } },
-    { act: { do: "play", card: "FoundB", target: "M2" } },
     { act: { do: "play", card: "Duck", target: null } },
     { act: { do: "endTurn", payload: "press" } },
     { expect: [{ check: "events", id: "dare", are: ["won:10/LtL"] }] },

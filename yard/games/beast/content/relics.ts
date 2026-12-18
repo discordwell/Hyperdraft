@@ -12,8 +12,8 @@
 // trophies of P-trophies act on are `TROPHY_NUMBERS`, carried on each relic as its `mech` (core `RelicDef.mech`), and
 // mechanics/cage/trophies.ts acts and words from the same table.
 //
-// Rarity (synthesis 6): 17 common, 19 uncommon, 11 rare, 9 boss (offered three at a time after a boss, never dropped or
-// sold: core `relicPool`); Nan's shelf (`fence`) holds none until ask A3-run-trophies lands (Knitting Basket, Tea Cosy).
+// Rarity (synthesis 6): 17 common, 19 uncommon, 12 rare, 10 boss (offered three at a time after a boss, never dropped or
+// sold: core `relicPool`; A3 r2 adds Feedback Loop, and its referee's G2 Everything Must Go); Nan's shelf (`fence`) holds none until ask A3-run-trophies lands (Knitting Basket, Tea Cosy).
 
 import type { Passives, RelicDef, RelicRarity } from "../../../packages/core/src/index.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
@@ -63,7 +63,7 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   tally_wall: { name: "The Tally Wall", rarity: "uncommon" },
   prop_box: { name: "Prop Box", rarity: "uncommon" },
   sticky_note: { name: "Sticky Note", rarity: "uncommon" },
-  // ---- rare (11) ----
+  // ---- rare (12) ----
   earplugs: { name: "Earplugs", rarity: "rare" },
   mixed_bag: { name: "Mixed Bag", rarity: "rare" },
   teleprompter: { name: "Teleprompter", rarity: "rare" },
@@ -73,9 +73,11 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   blackout: { name: "Blackout Curtains", rarity: "rare" },
   collector_shelf: { name: "Collector's Shelf", rarity: "rare" },
   prize_wheel: { name: "The Prize Wheel", rarity: "rare" },
+  // A3 r2 referee (G2): the Giveaway's maker trophy.
+  must_go: { name: "Everything Must Go", rarity: "rare" },
   turnstile: { name: "Turnstile", rarity: "rare" },
   reading_glasses: { name: "Reading Glasses", rarity: "rare" },
-  // ---- boss (9): each with a price of its own (P1), offered after a boss (ask G2-boss-trophies) ----
+  // ---- boss (10): each with a price of its own (P1), offered after a boss (ask G2-boss-trophies) ----
   // Synthesis 6.4 (B14): no "first" any more, at the boss tier.
   bullhorn: { name: "The Bullhorn", rarity: "boss" },
   second_camera: { name: "Second Camera", rarity: "boss" },
@@ -86,6 +88,8 @@ export const TROPHIES: Readonly<Record<TrophyKey, Trophy>> = {
   prize_budget: { name: "Prize Budget", rarity: "boss" },
   found_footage: { name: "Found Footage", rarity: "boss" },
   clearance: { name: "Clearance Sale", rarity: "boss" },
+  // A3 r2 (judge-bold B19; L21: a relic that takes a limit off the defining mechanic so a player can go all in).
+  feedback_loop: { name: "Feedback Loop", rarity: "boss" },
 };
 
 /**
@@ -110,31 +114,61 @@ export const TROPHY_NUMBERS = {
   laugh_track: { hype: 1, per: 2 },
   /** Catch and Release: Hype for each thing a burst lets out. */
   catch_release: { hype: 3 },
-  /** Foam Finger: Hype each time a thing runs into the cage. */
-  foam_finger: { hype: 1 },
+  /**
+   * Foam Finger: Hype for each thing that runs into the cage after another this turn (A3 r2, judge-sameness 1.4: Hype
+   * for every run-in was The Crowd Goes Wild's count, every thing a won fight cages having run in once; the chain is the
+   * Crowd's own to arrange).
+   */
+  foam_finger: { hype: 2 },
   /** Folding Chairs (the fixer's F1, no cap): bars a door leaves standing for each head it shuts on. */
   folding_chairs: { bars: 2 },
   /** Gaffer Tape: the share of the bars a thing's cut takes, rounded down. */
   gaffer: { cutBps: 5000 },
-  /** The Tally Wall: bars up as each fight starts, for each cell A Hundred Days shut. */
-  tally_wall: { bars: 3 },
+  /**
+   * The Tally Wall: Block as each fight starts, for each cell A Hundred Days shut (A3 r2, judge-sameness 5 and LN171: with
+   * Tally Marks it paid bars, so the tally read as a store of bars; Block as a fight starts is a job no other trophy does).
+   */
+  tally_wall: { block: 4 },
   /** Prop Box: Fright more on an aimed card's thing, for each status and mark on it. */
   prop_box: { fright: 2 },
   /** Teleprompter: a card drawn at each turn's start for every `per` Hype. */
   teleprompter: { per: 10 },
-  /** Studio Audience: Hype as each fight starts, for each cell on the block of `heads` heads or more. */
-  studio_audience: { hype: 2, heads: 3 },
+  /**
+   * Studio Audience: Hype as each fight starts, for each head in the block's biggest cell (A3 r2, judge-bold B17: no
+   * threshold, L124; the block's job a person can say, ask T5-block-job).
+   */
+  studio_audience: { hype: 2 },
   /** Echo Chamber: the share of a turn's big noise that carries into the next turn, rounded down. */
   echo_chamber: { carryBps: 5000 },
   /** Turnstile: cards drawn for each door shut in the middle of a turn. */
   turnstile: { draw: 2 },
   /** Second Camera: what a card that reads Hype reads it times; its price, the Loud more on every card aimed. */
   second_camera: { times: 2, loud: 1 },
-  /** The Seeker's Lamp: Fright more on every aimed card's thing; its price, the push more of a thing aimed at this fight. */
-  seekers_lamp: { fright: 4, push: 2 },
+  /**
+   * The Seeker's Lamp: the times each Jittery counts; its price, the push more of a thing aimed at this fight (A3 r2,
+   * judge-sameness 1.3: 4 Fright on every aimed card was Jittery's act whole on every thing from the first turn, with no
+   * card to place it, and it paid for the starter's Surprise!, LN297; as Jittery's multiplier it pays only for the Jittery
+   * the player put on, as Collector's Shelf multiplies Special Guest).
+   */
+  seekers_lamp: { times: 3, push: 2 },
   /** Late Checkout: its price, the health more a held door costs; it gives Block equal to the health the hold cost. */
   late_checkout: { price: 2 },
+  /**
+   * Feedback Loop (A3 r2, judge-bold B19): the share of each turn's big noise that carries into the next, all of it, so the
+   * noise never falls in a fight; its price, a card of the big noise's size lands its noise once more on what is in the cage.
+   */
+  feedback_loop: { carryBps: 10000 },
 } as const satisfies Partial<Readonly<Record<TrophyKey, Readonly<Record<string, number>>>>>;
+
+/**
+ * The trophies that carry the big noise into the next turn: each one whose numbers give a `carryBps`. The cage's rule
+ * carries the biggest share held (mechanics/cage/trophies.ts), and the big noise's sentence on the screen names each
+ * (A3 r2 referee, G4: the sentence named Echo Chamber alone, and under Feedback Loop the noise never falls).
+ */
+export const NOISE_CARRIERS: readonly TrophyKey[] = (Object.keys(TROPHY_NUMBERS) as TrophyKey[]).filter((k) => "carryBps" in (TROPHY_NUMBERS as Readonly<Record<string, object>>)[k]!);
+
+/** The share of a turn's big noise a carrier carries, in basis points. */
+export const carryBpsOf = (k: TrophyKey): number => (TROPHY_NUMBERS as unknown as Readonly<Record<string, { readonly carryBps?: number }>>)[k]?.carryBps ?? 0;
 
 /** Snack Bag, Clipboard, Sticky Note and Reading Glasses act through core (synthesis 6, "core"): their passives, their numbers. */
 export const TROPHY_PASSIVES: Partial<Readonly<Record<TrophyKey, Passives>>> = {
@@ -160,11 +194,11 @@ export function relicDefOf(k: TrophyKey): RelicDef {
 export const RELICS: readonly RelicDef[] = TROPHY_KEYS.map(relicDefOf);
 
 /**
- * Nan's ten (synthesis 6, "Nan's opening"; LN125, LN364): the trophies the run's first choice draws three of, once ask
- * A3-nan-draw gives the first choice a draw of its relics. Each starts a fight with a different coin or answers a
- * different trick, and each is mostly upside, so it is one of three (LN325).
+ * Nan's ten (synthesis 6, "Nan's opening"; LN125, LN364): the trophies the run's first choice draws `NAN_DRAWS` of (core
+ * `FirstChoice.drawRelics`; A3 r2, ask A3-nan-draw). Each starts a fight with a different coin or answers a different
+ * trick, and each is mostly upside, so it is one of three (LN325).
  */
 export const NAN_TEN: readonly TrophyKey[] = ["biscuit", "boombox", "creepy_doll", "clicker", "toolbox", "poker_chip", "gift_bag", "snack_bag", "clipboard", "night_vision"];
 
-/** Nan's three until A3-nan-draw lands (synthesis 6): one each of the Show, the Volume and the Build, the run's first choice. */
-export const NAN_THREE: readonly TrophyKey[] = ["biscuit", "boombox", "toolbox"];
+/** How many of Nan's ten the opening offers: three, so a given one shows in three runs of ten (LN340: under 67%). */
+export const NAN_DRAWS = 3;

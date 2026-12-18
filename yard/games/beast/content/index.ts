@@ -19,7 +19,7 @@ import { CASES, COLD_OPENS, FLAGS, HARD, casesOf } from "./fights.ts";
 import { INTRO } from "./intro.ts";
 import { CORNERED, COUNTED, PREFIX, fightId, trophyId } from "./keys.ts";
 import { PEOPLE, PLAN } from "./map.ts";
-import { NAN_THREE, RELICS } from "./relics.ts";
+import { NAN_DRAWS, NAN_TEN, RELICS } from "./relics.ts";
 import { STARSTRUCK_BPS, STATUSES } from "./statuses.ts";
 import { ENEMIES } from "./things.ts";
 import { beastTunings } from "../variants/index.ts";
@@ -178,9 +178,10 @@ const content: Content = {
   starterDeck: STARTER.map(kindId),
   hardJunk: BUFFERING.id,
   map: PLAN,
-  // Nan's three things (8.4; LN125; ask T5-nan-take): her scene after the first fight ends "Take one.", and the run
-  // offers them there, after the first fight's own rewards, under `words.opening`.
-  firstChoice: { at: "firstFight", relics: NAN_THREE.map(trophyId) },
+  // Nan's things (8.4; LN125; ask T5-nan-take): her scene after the first fight ends "Take one.", and the run offers
+  // them there, after the first fight's own rewards, under `words.opening`. A3 r2 (LN340, LN364; ask A3-nan-draw): three
+  // of her ten, drawn by the run's key (core `FirstChoice.drawRelics`), so no run counts on a given one.
+  firstChoice: { at: "firstFight", relics: NAN_TEN.map(trophyId), drawRelics: NAN_DRAWS },
   // Every trophy offer can be left, a Hard fight's as Nan's and the Stores' (T5 r7, looker-screen S7 and looker-first-timer
   // F7; ask T5-trophy-leave, answered by core's `leaveRelics`; LN321, LN324: an offer a strong player sometimes refuses).
   leaveRelics: "any",

@@ -92,6 +92,17 @@ export function drawBelowPutBack(es: EncSim, n: number): number {
   }
 }
 
+/** Whether a card is kept (core `kept`): the means LN153 asks every deck to hold, which no give-away of the cage's takes. */
+const isKept = (es: EncSim, uid: CardUid): boolean => (defOf(es.game, es.run, uid) as { readonly kept?: true }).kept === true;
+
+/**
+ * The first n cards a draw would take next that are not kept, none shuffled in: below the cards put back, which wait for
+ * the next hand (`drawBelowPutBack`), from the top down. Everything Must Go's (`useUpTop`).
+ */
+function nextDrawn(es: EncSim, n: number): CardUid[] {
+  return n <= 0 ? [] : es.enc.piles.unseen.filter((uid) => !isKept(es, uid)).slice(0, n);
+}
+
 /**
  * A port that reads the board as the real one does and changes nothing (cage.picks' edge: index.ts `spentForNothing`).
  * Each verb that would change the fight marks the port touched instead. A draw of one or more and a prize mark it
@@ -159,6 +170,11 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
       const n = real.handSize();
       touch(n > 0);
       return n;
+    },
+    useUpTop: (n) => {
+      const k = nextDrawn(es, n).length;
+      touch(k > 0);
+      return k;
     },
   };
   return { port, touched: () => touched };
@@ -249,7 +265,13 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     // Core's `toExhausted` takes a card from wherever it is: the hand, while the card that gives it away resolves (core's
     // `removeFromHand` is a play's, and refuses while one resolves).
     useUpHand: () => {
-      const gone = es.enc.piles.hand.filter((h) => (defOf(es.game, es.run, h.uid) as { readonly kept?: true }).kept !== true).map((h) => h.uid);
+      const gone = es.enc.piles.hand.filter((h) => !isKept(es, h.uid)).map((h) => h.uid);
+      for (const uid of gone) toExhausted(es, uid);
+      return gone.length;
+    },
+    // A3 r2 referee (G2): the next cards a draw would take, not kept, from the draw pile alone (no shuffle).
+    useUpTop: (n) => {
+      const gone = nextDrawn(es, n);
       for (const uid of gone) toExhausted(es, uid);
       return gone.length;
     },

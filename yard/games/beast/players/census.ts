@@ -20,8 +20,11 @@ export type PoolKey = keyof typeof CARDS;
 
 const deck = (keys: readonly PoolKey[]): string[] => keys.map((k) => cardId(`${PREFIX}${k}`) as string);
 
-/** The Show (8.1): Hype's makers, then its readers; Thumbnail Face's On Camera and Megaphone with them (F8). */
-export const SHOW_DECK: readonly PoolKey[] = ["turn_it_up", "hype_man", "wait_for_it", "double_dare", "unboxing", "crowd_barrier", "big_reveal", "cool_down", "thumbnail", "megaphone"];
+/**
+ * The Show (8.1): Hype's makers, then its readers; Thumbnail Face's On Camera and Megaphone with them (F8). A3 r2
+ * (judge-buildable 3.2): Like and Subscribe, On Camera's other maker, was in no deck the census reads.
+ */
+export const SHOW_DECK: readonly PoolKey[] = ["turn_it_up", "hype_man", "wait_for_it", "double_dare", "unboxing", "crowd_barrier", "big_reveal", "cool_down", "thumbnail", "like_sub", "megaphone"];
 
 /**
  * The Volume (8.1): the big loud cards and Louder!, then the readers of the big noise and Make Some Noise!; Mosh Pit for
@@ -42,6 +45,17 @@ export const BUILD_DECK: readonly PoolKey[] = ["scaffolding", "steel_bars", "dou
 /** The Giveaway (8.1): the give-aways, the used-up cards, and the reader of the count (F8). */
 export const GIVEAWAY_DECK: readonly PoolKey[] = ["give_away", "gift_card", "prize", "bargain_bin", "bars_house", "free_samples", "last_to_leave"];
 
+/**
+ * The bridges (A3 r2; judge-buildable 3.6, judge-bold B18 and B20): a card that turns one route's count into another's is
+ * meant for a deck that holds both halves, which no route's deck does, so it read as a dud in each. Going Live: the
+ * Volume's big cards, then Going Live, Superfan and the Show's Hype readers. Group Photo and The Crowd Goes Wild: the
+ * Crowd's run-in chain and Special Guest, then the Show's Hype readers.
+ */
+export const BRIDGE_DECKS: Readonly<Record<string, readonly PoolKey[]>> = {
+  "volume-show": ["encore", "jump_scare", "lights_out", "going_live", "superfan", "unboxing", "crowd_barrier", "premiere"],
+  "crowd-show": ["pile_in", "bump", "plus_one", "group_photo", "crowd_wild", "unboxing", "crowd_barrier"],
+};
+
 /** Each route's deck, by its route. */
 export const ROUTE_DECKS: Readonly<Record<Route, readonly PoolKey[]>> = {
   show: SHOW_DECK,
@@ -52,4 +66,7 @@ export const ROUTE_DECKS: Readonly<Record<Route, readonly PoolKey[]>> = {
   giveaway: GIVEAWAY_DECK,
 };
 
-export const censusRoutes: readonly CensusRoute[] = (Object.keys(ROUTE_DECKS) as Route[]).map((id) => ({ id, cards: deck(ROUTE_DECKS[id]) }));
+export const censusRoutes: readonly CensusRoute[] = [
+  ...(Object.keys(ROUTE_DECKS) as Route[]).map((id) => ({ id, cards: deck(ROUTE_DECKS[id]) })),
+  ...Object.entries(BRIDGE_DECKS).map(([id, keys]) => ({ id, cards: deck(keys) })),
+];

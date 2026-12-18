@@ -125,8 +125,8 @@ describe("a card's words, read from its operations", () => {
     expect(textAt("unboxing", 0)).toBe(`Frighten a thing ${num("unboxing", 0, "scare")}, and ${num("unboxing", 0, "scareByHype")} more for each Hype. ${loudSaid(faceOf("unboxing", 0).loud)}`);
     expect(textAt("crowd_barrier", 1)).toBe(`Put up ${num("crowd_barrier", 1, "bars")} bars, and ${num("crowd_barrier", 1, "barsByHype")} more for each Hype. ${loudSaid(faceOf("crowd_barrier", 1).loud)}`);
     // A3 r1 (synthesis 9.6): Air Horn and Wall of Sound stay in hand, and say so before their Loud.
-    expect(textAt("air_horn", 0)).toBe(`Frighten every loose thing ${num("air_horn", 0, "scareLoose")}, and ${num("air_horn", 0, "scareByNoise")} more for each point of big noise this turn. Stays in your hand. Quiet.`);
-    expect(textAt("wall_of_sound", 0)).toBe(`Put up ${num("wall_of_sound", 0, "bars")} bars, and ${num("wall_of_sound", 0, "barsByNoise")} more for each point of big noise this turn. Stays in your hand. Quiet.`);
+    expect(textAt("air_horn", 0)).toBe(`Frighten every loose thing ${num("air_horn", 0, "scareLoose")}, and ${num("air_horn", 0, "scareByNoise")} more for each point of big noise this turn. Not played, it stays in your hand as your turn ends. Quiet.`);
+    expect(textAt("wall_of_sound", 0)).toBe(`Put up ${num("wall_of_sound", 0, "bars")} bars, and ${num("wall_of_sound", 0, "barsByNoise")} more for each point of big noise this turn. Not played, it stays in your hand as your turn ends. Quiet.`);
   });
 
   it("the cage's words follow the card's data: a number moved on a face moves in its words (engine.text-from-data)", () => {
@@ -180,6 +180,41 @@ describe("a card's words, read from its operations", () => {
     const read = (await cardWords(game)).filter((r) => r.card.startsWith(PREFIX));
     expect(read).toHaveLength(KEYS.length * 2);
     expect(read.filter((r) => r.words > line)).toEqual([]);
+  });
+});
+
+// A3 r2 (judge-true-text TT-4): core hands the cage the trophies the run holds, and every face printed its base numbers
+// under them. A number a trophy sets for the whole run is said on the face; read with none held, the face is as printed.
+describe("a card's words under the trophies the run holds (TT-4)", () => {
+  const under = (k: KindKey, held: readonly string[]): string => cardTextAt({ game: pack, combat: null, voice: "you", relics: held.map((t) => `${PREFIX}${t}`) } as never, pack.content.cards[kindId(k)]!, 0);
+  it("says each number a held trophy sets, and the printed number with none held", () => {
+    const cases: readonly [KindKey, string, string, string][] = [
+      ["plus_one", "collector_shelf", "counts 1 more head", "counts 2 more heads"],
+      ["big_reveal", "confetti", "Spend all your Hype", "Spend half your Hype"],
+      ["peekaboo", "seekers_lamp", "frightens it 1 more for each Jittery", "frightens it 3 more for each Jittery"],
+      ["unboxing", "second_camera", "and 3 more for each Hype. Loud 1.", "and 6 more for each Hype. Loud 2."],
+      ["turn_it_up", "second_camera", "Draw a card for every 4 Hype.", "Draw a card for every 2 Hype."],
+      ["jump_scare", "bullhorn", "Loud 3.", "Loud 5."],
+      ["plus_one", "indoor", "Loud 1.", "Quiet."],
+      ["bargain_bin", "clearance", "and 4 more for each card used up this fight", "and 8 more for each card used up this fight"],
+    ];
+    for (const [k, held, printed, lifted] of cases) {
+      expect([k, held, under(k, []).includes(printed), under(k, [held]).includes(lifted)]).toEqual([k, held, true, true]);
+    }
+  });
+
+  // A3 r2 referee (G1, L52): the dare's clause took no trophies, so every dare face printed the base stakes for the whole
+  // run under Stunt Mat (forfeit halved), Prize Budget (2 more forfeit) and Double or Nothing (pay twice).
+  it("a dare face says the stakes the run's trophies set: half the forfeit, Prize Budget's price, twice the pay", () => {
+    const cases: readonly [KindKey, readonly string[], string][] = [
+      ["last_to_leave", [], "Won: 10 prize money. Lost: 7 health."],
+      ["last_to_leave", ["stunt_mat"], "Won: 10 prize money. Lost: 3 health."],
+      ["last_to_leave", ["prize_budget"], "Won: 10 prize money. Lost: 9 health."],
+      ["last_to_leave", ["stunt_mat", "prize_budget"], "Won: 10 prize money. Lost: 5 health."],
+      ["last_to_leave", ["double"], "Won: 20 prize money. Lost: 7 health."],
+      ["triple_dog", ["double"], "Won: 40 prize money. Lost: 7 health."],
+    ];
+    for (const [k, held, stakes] of cases) expect([k, held, under(k, held)]).toEqual([k, held, expect.stringContaining(stakes)]);
   });
 });
 
@@ -354,6 +389,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     usedUp: () => 0,
     handSize: () => 0,
     useUpHand: () => 0,
+    useUpTop: () => 0,
   };
 }
 
@@ -432,7 +468,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
     expect(v.fight).toEqual([
       "a shut door takes only the bars it needs",
       "each thing that runs in frightens every loose thing by a quarter of its own nerve",
-      "gain 1 Hype for each thing a door shuts on",
+      "gain 1 Hype for each head a door shuts on",
       `every Loud number of ${CAGE_TUNING.bigLoud} or more counts twice`,
     ]);
     expect(v.turn).toEqual(["every Loud number counts twice", "each card you aim at a thing frightens it by your Hype too"]);

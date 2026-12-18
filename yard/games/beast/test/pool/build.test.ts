@@ -13,6 +13,7 @@ import { barsPut, holdNowRefusal } from "../../mechanics/cage/ops/build.ts";
 import { famOf } from "../../mechanics/cage/ops/index.ts";
 import { applyCardEv, canHold, endOfTurn, holdPrice, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageScales } from "../../mechanics/cage/scales.ts";
+import { CAGE_TUNING } from "../../mechanics/cage/tuning.ts";
 import { cageCardWorth } from "../../mechanics/cage/value.ts";
 import { cageCardText, cageLine, doorForecast } from "../../mechanics/cage/words.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
@@ -275,7 +276,8 @@ describe("P-build: the words", () => {
   });
 
   it("Final Round's word says the door shuts now and the hold's price", () => {
-    expect(says("holdNow")).toBe("shut the door now. If the bars are short, you hold it and lose health for each bar short");
+    // A3 r2 (judge-true-text, minor): the hold's price a bar, as Brace Yourself and Spare Key print theirs.
+    expect(says("holdNow")).toBe(`shut the door now. If the bars are short, you hold it and lose ${CAGE_TUNING.doorPrice} health for each bar short`);
   });
 
   it("each event the family tells has a line", () => {

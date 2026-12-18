@@ -28,8 +28,10 @@ export const CROWD_KINDS = {
   // (page.look-alike; the contract's skeleton, A3 r1 p1).
   squeeze_in: { name: "Squeeze In", ...crowd, role: "reader", aimed: false, usedUp: true, rarity: "uncommon", base: face(0, c("barsByPush", 100), c("bars", 3)), upgraded: face(0, c("barsByPush", 150), c("bars", 5)) },
   mixed_company: { name: "Mixed Company", ...crowd, role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("bars", 3), c("barsByClasses", 6)), upgraded: face(0, c("bars", 5), c("barsByClasses", 9)) },
-  // The push in the cage onto everything loose: a thing's push is its own, so this reads it and spends nothing (F2).
-  peer_pressure: { name: "Peer Pressure", ...crowd, role: "reader", aimed: false, rarity: "uncommon", base: face(0, c("scareLoose", 2), c("scareLooseByPush", 50)), upgraded: face(0, c("scareLoose", 2), c("scareLooseByPush", 75)) },
+  // A3 r2 (judge-bold B21, judge-sameness 1.2): the heads in the cage onto one thing. On the room by the push in the
+  // cage it was Mosh Pit's act, and at a lone big thing (the Eyes, the boss) the Crowd had no reader of its own count to
+  // land there: the round-1 fixer's cause of its clearing no act. Aimed, it lands every head on the thing it is aimed at.
+  peer_pressure: { name: "Peer Pressure", ...crowd, role: "reader", aimed: true, rarity: "uncommon", base: face(0, c("scare", 2), c("scareByHeads", 3)), upgraded: face(0, c("scare", 2), c("scareByHeads", 4)) },
   // The bridge from heads into Hype, the Show's count.
   group_photo: { name: "Group Photo", ...crowd, role: "reader", aimed: false, rarity: "uncommon", base: face(1, c("hype", 1), c("hypeByHeads", 2)), upgraded: face(1, c("hype", 2), c("hypeByHeads", 3)) },
   // A maker by class: a room of one class runs in together, against Mixed Bag's cell of many.

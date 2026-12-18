@@ -98,7 +98,16 @@ describe("T5 r9: the defects this round's lookers found", () => {
     const first = playKind(s, "surprise");
     expect(first.lines.filter((l) => l.startsWith("The Bullhorn"))).toEqual([]);
     expect(playKind(first.state, "jump_scare").lines).toContain(`The Bullhorn: this card is Loud ${3 + CAGE_TUNING.bullhorn}.`);
-    expect(moduleRelicText(pack, pack.content.relics[trophyId("bullhorn")]!)).toBe(`Every card of Loud 3 or more as printed is Loud ${CAGE_TUNING.bullhorn} more. Every card you aim after one this turn is Loud ${CAGE_POOL.bullhornAimed} more.`);
+    expect(moduleRelicText(pack, pack.content.relics[trophyId("bullhorn")]!)).toBe(`Every card of Loud 3 or more as printed is Loud ${CAGE_TUNING.bullhorn} more. Price: every card you aim after a card of Loud 3 or more this turn is Loud ${CAGE_POOL.bullhornAimed} more.`);
+  });
+
+  // A3 r2 (judge-true-text TT-1): The Bullhorn read the Loud the families had lifted, so Up to Eleven made Hello,
+  // Everybody! (printed Loud 2) a card it lifted, where its words say "as printed".
+  it("The Bullhorn lifts only a card of Loud 3 or more as printed: not a card Up to Eleven made big", () => {
+    const s = handOf(packFight([...STARTER, "eleven"], { relics: ["bullhorn"] }), ["eleven", "hello"]);
+    const lifted = playKind(s, "eleven");
+    expect(lifted.lines).toContain(`The Bullhorn: this card is Loud ${3 + CAGE_TUNING.bullhorn}.`);
+    expect(playKind(lifted.state, "hello").lines.filter((l) => l.startsWith("The Bullhorn"))).toEqual([]);
   });
 
   // Looker-rules 5 (LN319, LN77): Ruth read one card's page at a Rest, and on Hard, where nothing heals between fights,

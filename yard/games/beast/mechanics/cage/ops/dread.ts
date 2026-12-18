@@ -30,6 +30,9 @@
 // - `doubleTick` (power): each landing lands once more for each copy, the landing added credited to it (Double Feature,
 //   B13).
 // - `creepLooseByNoise n`: every loose thing gains n percent of the big noise this turn (Ringing Ears, P-volume's card).
+// - `barsOnOwnRun n`: each thing this card runs in (at its `loud` step's run-in) puts up n percent of its push as bars,
+//   so the room the cash-in runs in at once has a door (Lights Flicker; A3 r2, judge-bold B15). It arms as the word is
+//   played and disarms as the card's `loud` step is done.
 // Every power adds per copy (the fixer's F4): its state keeps one entry a copy, with the card that laid it.
 //
 // A share is the one its words say: "a third" is a third, rounded down (synthesis 10), and a stack's share is split by
@@ -66,9 +69,11 @@ export type DreadState = {
   contagion: DreadPower[];
   onDoor: DreadPower[];
   doubleTick: DreadPower[];
+  /** Lights Flicker's bars on its own run-in, in percent of each runner's push, while its card resolves (0: none). */
+  ownRun?: number;
 };
 
-const fresh = (): DreadState => ({ creep: {}, due: false, haunt: [], contagion: [], onDoor: [], doubleTick: [] });
+const fresh = (): DreadState => ({ creep: {}, due: false, haunt: [], contagion: [], onDoor: [], doubleTick: [], ownRun: 0 });
 
 /** The family's state, made where the fight has none: for an act that writes it. */
 const mine = (s: CageState): DreadState => famOf(s, "dread");
@@ -294,6 +299,11 @@ function apply(ev: PoolCardEv, w: WordAct): void {
       mine(w.s).doubleTick.push({ card: cardNow(w.port), n: 1 });
       w.port.emit("power", 0);
       return;
+    case "barsOnOwnRun": {
+      const d = mine(w.s);
+      d.ownRun = (d.ownRun ?? 0) + w.n;
+      return;
+    }
     default:
       throw new Error(`the Dread has no word ${String(ev)}`);
   }
@@ -316,13 +326,27 @@ const at: Points = {
     d.due = loose.some((th) => total(d.creep[key(th.uid)]) > 0) || (d.haunt.length > 0 && loose.length > 0);
   },
   beforeLoud: (p) => tick(p),
+  // Lights Flicker's door: what its card runs in puts up its share of its push as bars, named where it puts them up.
   // Contagious: a thing that runs in hands its Creeped Out to the room.
   ran: (p) => {
     const d = peek(p.s);
+    const own = d?.ownRun ?? 0;
+    if (own > 0) {
+      const x = Math.floor((p.kit.pushOf(p.th) * own) / 100);
+      if (x > 0) {
+        p.s.bars += x;
+        p.port.emit("dread:held", x, p.th.uid);
+      }
+    }
     if (d === undefined || d.contagion.length === 0) return;
     const all = total(d.creep[key(p.th.uid)]);
     if (all <= 0) return;
     for (const c of d.contagion) for (const th of p.kit.loose()) give(p, th.uid, share(all, c.n), srcOf(c.card));
+  },
+  // Lights Flicker's card is done: its run-in has run, and the bars it put up stand.
+  played: ({ s }) => {
+    const d = peek(s);
+    if (d !== undefined && (d.ownRun ?? 0) > 0) d.ownRun = 0;
   },
   // A door: what it shut in leaves its stacks behind; Nightmare Fuel gives every loose thing its number.
   door: (p) => {
@@ -408,6 +432,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return "for the rest of the fight, the Creeped Out on every loose thing frightens it once more each turn";
     case "creepLooseByNoise":
       return `every loose thing gains Creeped Out equal to ${shareWord(k)} the big noise this turn`;
+    case "barsOnOwnRun":
+      return `what this card runs in puts up bars equal to ${shareWord(k)} its push`;
     default:
       return ev;
   }
@@ -438,6 +464,8 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
       return `Found Footage: ${it ?? "a thing"} takes ${n} Fright that went past another thing's nerve.`;
     case "dread:nightLight":
       return `Night Light: ${n} Fright past ${it === null ? "its" : `${it}'s`} nerve makes no panic.`;
+    case "dread:held":
+      return `${thing} runs in, and puts up ${n} ${n === 1 ? "bar" : "bars"}.`;
     case "dread:none":
       return it === null ? "Nothing loose is Creeped Out: there is none to read." : `${it} is not Creeped Out: there is none to read.`;
     case "dread:quiet":
@@ -459,6 +487,7 @@ const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
   doubleTick: "Creeped Out on what is loose",
   creepByFright: "Fright on what is loose",
   creepLooseByNoise: "the big noise this turn",
+  barsOnOwnRun: "the push of each runner",
 };
 
 // ---- worth ---------------------------------------------------------------------------------------------------------------
@@ -505,12 +534,18 @@ function worth(ev: PoolCardEv, n: number, k: CardFight): number {
     // One run-in a fight hands its stack to the room.
     case "contagion":
       return fright(share(f.stack, n) * f.ticks) * f.loose;
+    // A3 r2 (judge-buildable 3.2; content.fire-census): its stacks land with every turn's first card from the door on,
+    // as every other maker's do, so they are priced at the ticks a stack meets; priced as Fright that lands once, the
+    // drafter read it under a skip and no player took it.
     case "creepOnDoor":
-      return fright(n) * f.loose * f.doors;
+      return fright(n * f.ticks) * f.loose * f.doors;
     case "doubleTick":
       return fright(f.stack * f.ticks) * f.loose;
     case "creepLooseByNoise":
       return fright(share(Math.floor(k.noise), n) * f.ticks) * f.loose;
+    // The bars of what the cash-in runs in: the room's push, which the door then needs no card to cover.
+    case "barsOnOwnRun":
+      return BAR * Math.min(share(k.push, n), 2 * k.push) * f.loose;
     default:
       return 0;
   }
@@ -560,7 +595,7 @@ function value(es: EncSim, s: CageState, ctx: RuleCtx): number {
  * The mark's words on a thing's chip (TT-0.6: the view's chip is P-rules', its glyph graphics'; ask A3-creeped-count),
  * from the rule as it stands: what lands, when, what ends it and what halves it.
  */
-export const CREEPED_TIP = "Creeped Out: with your first card each turn it takes this much Fright. It stays until it is shut in, and a burst halves it.";
+export const CREEPED_TIP = "Creeped Out: with your first card each turn it takes this much Fright. It stays until it is shut in or a card cashes it in, and a burst halves it.";
 
 function counts(): readonly CountDef[] {
   return [
@@ -583,7 +618,7 @@ function counts(): readonly CountDef[] {
           else delete peek(c)?.creep[key(e.uid)];
         }
       },
-      says: "My creepy cards put it on, some as a door shuts, and it stays until the thing is shut in. With my first card each turn it frightens the thing that much again. A burst halves it.",
+      says: "My creepy cards put it on, some as a door shuts, and it stays until the thing is shut in or a card cashes it in. With my first card each turn it frightens the thing that much again. A burst halves it.",
       // Raised by a card, and by the turn where a door at its end or a burst gives it (Nightmare Fuel, Glow Stick); lowered
       // by a card (Lights Flicker spends it) and by the turn (a burst halves it). Taken away, the first card of the turn
       // frightens nothing more. A3 r1 fixer: the claims name the card alone, as Hype's do, for the counts reading's deck
@@ -624,7 +659,7 @@ const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
   // What goes past a nerve lands on another thing in place of panic (a point of Fright and a bar's push each), less the
   // price: a Creeped Out thing in the cage half the turns pushes more.
   found_footage: {
-    text: () => `Creeped Out that lands past a thing's nerve goes on to the loose thing with the least nerve left. A Creeped Out thing pushes ${T.footagePush} more in the cage.`,
+    text: () => `Creeped Out that lands past a thing's nerve goes on to the loose thing with the least nerve left. Price: a Creeped Out thing pushes ${T.footagePush} more in the cage.`,
     worth: () => (FOE_HP + BAR) * FIGHT.stack * FIGHT.late * FIGHT.turns * FIGHT.past * FIGHT.loose * FIGHT.makers - BAR * T.footagePush * FIGHT.turns * 0.5 * FIGHT.makers,
   },
 };

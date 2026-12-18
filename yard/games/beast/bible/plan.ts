@@ -114,7 +114,8 @@ const SCALES_SAID = {
   "Hype a card gives": "for each Hype it gives",
   "your Block": /\b(?:half|three quarters|a third of|a quarter of|all) your Block\b/i,
   "cards that put up bars": /\bevery card that puts up bars\b/i,
-  "cards used up this fight": "for each card used up this fight",
+  // A3 r2 (judge-true-text TT-2): Biggest Giveaway Ever pays each time a card is used up, as Gift Bag and The Prize Wheel say.
+  "cards used up this fight": /\bfor each card used up this fight\b|\beach time a card is used up\b/i,
   "cells A Hundred Days shut": "for each cell A Hundred Days shut",
 } as const;
 
@@ -139,11 +140,12 @@ export const WAITING = {
 
 /**
  * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 121 reward kinds (35
- * common, 53 uncommon, 33 rare; the probe's 49 kept and 72 new); 60 trophies (17 common, 19 uncommon, 11 rare, 11 boss,
- * 2 on Nan's shelf; the probe's 15 kept and 45 new); 56 scalers (the probe's 22, Lean In Hard now reading heads, and 33
+ * common, 53 uncommon, 33 rare; the probe's 49 kept and 72 new); 62 trophies (17 common, 19 uncommon, 12 rare, 12 boss,
+ * 2 on Nan's shelf; the probe's 15 kept and 47 new: A3 r2 adds Feedback Loop, judge-bold B19, and Everything Must Go, its
+ * referee's G2); 57 scalers (A3 r2: Thumbnail Face reads Hype, as Block since the referee's G3; the probe's 22, Lean In Hard now reading heads, and 33
  * new cards; the probe's: 8.7's eighteen, Go Viral, Double Take, Previously On and Turn It Up, T5 r8, LN250).
  */
-const DECIDED = { cards: 125, relics: 60, scalers: 56 } as const;
+const DECIDED = { cards: 125, relics: 62, scalers: 57 } as const;
 const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {
@@ -192,12 +194,19 @@ export const plan: Plan = {
   // 12.3: the cage sells nothing between fights. The story's rooms (story 6.4).
   hub: ["the bunk room", "the tray lift's hatch", "the block and Cell One"],
   promises: [...PROMISES],
-  // A3 r1's integrator (2026-12-17; the fire census at run/lab/coverage.json): the nine boss trophies never fire in a
-  // whole run, for the pack is one act and no boss's reward is offered until A4 writes the acts (G2-boss-trophies).
-  unfired: Object.fromEntries(
-    (["bullhorn", "second_camera", "seekers_lamp", "clown_car", "commentary", "late_checkout", "prize_budget", "found_footage", "clearance"] as const).map((k) => [
-      `beast_${k}`,
-      "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
-    ]),
-  ),
+  // A3 r1's integrator (2026-12-17; the fire census at run/lab/coverage.json): the boss trophies (nine, and A3 r2's
+  // Feedback Loop) never fire in a whole run, for the pack is one act and no boss's reward is offered until A4 writes the acts (G2-boss-trophies).
+  unfired: {
+    ...Object.fromEntries(
+      (["bullhorn", "second_camera", "seekers_lamp", "clown_car", "commentary", "late_checkout", "prize_budget", "found_footage", "clearance", "feedback_loop"] as const).map((k) => [
+        `beast_${k}`,
+        "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
+      ]),
+    ),
+    // A3 r2 (the fire census on the game's drafter, run/lab/coverage.json): it fires in sampled encounters, and no whole
+    // run's drafter takes it. Its worth is a dare deck's, and the drafter prices every trophy deck-blind at 0.3 dares a
+    // fight (core relicWorth takes no deck; ask A3-deck-worth); doubling a win's pay has no number to raise that keeps
+    // its name.
+    beast_double: "a dare trophy the deck-blind drafter never takes: it fires in sampled encounters, and its worth waits on a run's deck (ask A3-deck-worth)",
+  },
 };

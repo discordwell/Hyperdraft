@@ -34,7 +34,7 @@
 // comes first): the dare has no member that runs as the cage shuts a door. Until then the screen shows it met or lost,
 // and it no longer counts as open, for the count and for the step a new dare's forfeit takes.
 
-import type { Amount, CardDef, CardId, CardUid, CountDef, EncSim, Game, Json, Mechanic, MechEvent, MechFault, MechRule, RelicDef, RelicId, Words } from "../../../../packages/core/src/index.ts";
+import type { Amount, CardDef, CardId, CardOpTextAt, CardUid, CountDef, EncSim, Game, Json, Mechanic, MechEvent, MechFault, MechRule, RelicDef, RelicId, Words } from "../../../../packages/core/src/index.ts";
 import { caseDef, dealHit, emitMech, gainGold, isLastAct, moneyWord } from "../../../../packages/core/src/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import type { CardData, DareRun, DareState, OpenDare, TrophyKey, Verdict } from "../types.ts";
@@ -70,15 +70,25 @@ export const headWord = (n: number): string => NUMBER_WORDS[n] ?? String(n);
 
 const has = (es: EncSim, k: TrophyKey): boolean => es.run.relics.includes(trophyId(k));
 
+/** Whether a list of relic ids holds a trophy. */
+const holds = (relics: readonly string[], k: TrophyKey): boolean => relics.includes(trophyId(k));
+
 /**
- * A dare's forfeit as it is taken with `open` dares still open: the tuning's forfeit and a step for each, halved,
- * rounded down, under the Stunt Mat, then Prize Budget's price on top (a price is the whole of it, so the mat does not
- * halve it). The dare keeps it, so what the screen shows is what lands.
+ * A dare's forfeit as it is taken with `open` dares still open, under the relics the run holds: the tuning's forfeit and
+ * a step for each, halved, rounded down, under the Stunt Mat, then Prize Budget's price on top (a price is the whole of
+ * it, so the mat does not halve it).
  */
-export function forfeitFor(es: EncSim, open: number): number {
-  const t = dareTuning(es.game);
+function forfeitAt(t: DareNumbers, open: number, relics: readonly string[]): number {
   const stake = t.forfeit + t.step * open;
-  return (has(es, "stunt_mat") ? Math.floor(stake / 2) : stake) + (has(es, "prize_budget") ? t.budgetPrice : 0);
+  return (holds(relics, "stunt_mat") ? Math.floor(stake / 2) : stake) + (holds(relics, "prize_budget") ? t.budgetPrice : 0);
+}
+
+/** What a won dare's pay is multiplied by under the relics the run holds: twice under Double or Nothing. */
+const payTimes = (relics: readonly string[]): number => (holds(relics, "double") ? 2 : 1);
+
+/** A dare's forfeit as it is taken in this fight (`forfeitAt`). The dare keeps it, so what the screen shows is what lands. */
+export function forfeitFor(es: EncSim, open: number): number {
+  return forfeitAt(dareTuning(es.game), open, es.run.relics);
 }
 
 const emit = (es: EncSim, ev: DareEvent, n: number, card?: number, say?: () => string): void =>
@@ -93,7 +103,7 @@ export function openNow(es: EncSim, d: DareState): readonly OpenDare[] {
 /** A won dare pays its prize money now, twice under Double or Nothing; the chassis tells the money on its own line (T5 r4, S26). */
 function pay(es: EncSim, x: OpenDare): void {
   const twice = has(es, "double");
-  const n = x.pays * (twice ? 2 : 1);
+  const n = x.pays * payTimes(es.run.relics);
   emit(es, "won", n, x.card, twice ? () => "Dare won, and Double or Nothing pays it twice." : undefined);
   gainGold(es, n);
 }
@@ -311,9 +321,9 @@ export type DareView = {
   readonly mat: boolean | null;
   /**
    * The stakes a dare card played now takes (A3 r1; synthesis 10, B5.29-page-says): `forfeit`, the one that would land
-   * (the step for each dare open, the Stunt Mat's half and Prize Budget's price in it), and `payTimes`, what its card's
-   * printed pay is multiplied by (2 under Double or Nothing). A card's face prints the tuning's numbers (`betText`); the
-   * hand draws these in play (ask A3-dare-stakes).
+   * (the step for each dare open, the Stunt Mat's half and Prize Budget's price in it), and `payTimes`, what the tuning's
+   * pay is multiplied by (2 under Double or Nothing). A card's face says the stakes the run's trophies set (`betText`,
+   * A3 r2 referee G1); the step for each dare open is the hand's to draw in play (ask A3-dare-stakes).
    */
   readonly next?: { readonly forfeit: number; readonly payTimes: number };
   /**
@@ -415,21 +425,29 @@ export function owedText(r: DareRun | null): string | null {
 }
 
 /**
- * A bet's clause on a card (`cardOp.text`), its stakes on the card before it is played (T5 r4, M10), at the dare's
- * decided numbers (`DARE_TUNING`), as its rules say them: a card's words are given no game. "dare: next door catches two
- * or more. Won: 10 prize money. Lost: 7 health". The cage words the whole card and opens a dare card with this clause
- * (`page.look-alike`).
+ * A bet's clause on a card (`cardOp.text`), its stakes on the card before it is played (T5 r4, M10). "dare: next door
+ * catches two or more. Won: 10 prize money. Lost: 7 health". The cage words the whole card and opens a dare card with
+ * this clause (`page.look-alike`).
+ *
+ * Read for a run (`at`: the game and the relics held), it says the stakes the run's trophies set for the whole run: the
+ * forfeit halved under the Stunt Mat and Prize Budget's price on it, the pay twice under Double or Nothing (A3 r2
+ * referee, G1; L52: every face printed the base stakes under all three). Given no run, it says the dare's decided
+ * numbers (`DARE_TUNING`), as its rules say them. The step for each dare already open changes within a turn, so it is
+ * the open dare's chip's and the hand's dry play's, not the face's (ask A3-dare-stakes).
  *
  * A3 r1 (judge-true-text 6, B5.21-card-words): 14 words, so the longest dare (Triple Dog Dare, whose draw, put-back, used
  * up and Loud say 26) holds within `cards.words`. The step every dare follows is the rule `dare.step`'s and the open
  * dare's chip's, not the card's (the check's own fix: a rule every card of its kind follows belongs in the rules).
  */
-export function betText(ev: string, n: Amount, said: (noun: (n: number) => string) => string): string {
+export function betText(ev: string, n: Amount, said: (noun: (n: number) => string) => string, at?: CardOpTextAt): string {
   // A word the dare does not hear is `check`'s fault to report; its clause names it as it is.
   if (ev !== "bet") return `say "${ev}" to the dare`;
+  const t = at === undefined ? DARE_TUNING : dareTuning(at.game);
+  const relics = at?.held ?? [];
+  const per = t.paysPerHead * payTimes(relics);
   const heads = typeof n === "number" ? headWord(n) : said((k) => (k === 1 ? "thing" : "things"));
-  const pays = typeof n === "number" ? `${DARE_TUNING.paysPerHead * n} ${MONEY}` : `${DARE_TUNING.paysPerHead} ${MONEY} a head`;
-  return `dare: next door catches ${heads} or more. Won: ${pays}. Lost: ${DARE_TUNING.forfeit} health`;
+  const pays = typeof n === "number" ? `${per * n} ${MONEY}` : `${per} ${MONEY} a head`;
+  return `dare: next door catches ${heads} or more. Won: ${pays}. Lost: ${forfeitAt(t, 0, relics)} health`;
 }
 
 /** The dare's two trophies' words, from the numbers its rule reads (TT-0.3); Prize Budget's are its cage half's (cage-side.ts). */

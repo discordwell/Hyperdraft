@@ -36,6 +36,7 @@ import { cageOps } from "../data.ts";
 import { canHold, holdPrice, short } from "../rules.ts";
 import { CAGE_TUNING } from "../tuning.ts";
 import type { CardFight } from "../value.ts";
+import type { Said } from "../words.ts";
 import type { Family, Points, RuleKit, WordAct } from "./family.ts";
 import { acts, at, famOf } from "./index.ts";
 
@@ -231,7 +232,7 @@ const points: Points = {
 
 // ---- the words --------------------------------------------------------------------------------------------------------
 
-function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => string, who: string): string {
+function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => string, who: string, said: Said): string {
   const num = q(() => "");
   switch (ev) {
     case "spareTurn":
@@ -246,8 +247,9 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
       return k >= 100 ? `take down every bar, and ${who} takes ${sharePast(k)} Fright` : `take down ${shareBefore(k, "your bars")}, and ${who} takes that much Fright`;
     case "barsUp":
       return `for the rest of the fight, every card that puts up bars puts up ${liftWords(k)}`;
+    // A3 r2 (judge-true-text, minor): the number, as Brace Yourself and Spare Key print theirs.
     case "holdNow":
-      return "shut the door now. If the bars are short, you hold it and lose health for each bar short";
+      return `shut the door now. If the bars are short, you hold it and lose ${said.doorPrice} health for each bar short`;
     default:
       return ev;
   }
@@ -349,7 +351,7 @@ export const build: Family = {
   words: POOL_WORDS.build,
   fresh,
   apply,
-  text: (ev, k, q, who) => text(ev, k, q, who),
+  text: (ev, k, q, who, said) => text(ev, k, q, who, said),
   worth,
   grows,
   line,

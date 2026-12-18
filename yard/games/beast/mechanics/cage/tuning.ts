@@ -31,7 +31,9 @@ export const CAGE_TUNING: CageTuning = {
   chalk: 3,
   // A3 r1 (synthesis 6.1): Ring Light's Hype a door, 1 to 2 (d1 404).
   ringLight: 2,
-  pleaser: 2,
+  // A3 r2 (content.fire-census on the game's drafter: no whole run took it, priced at 0.3 dares a fight, the lowest
+  // trophy of the pool): a dare deck's Hype comes in larger sums. A draft number, set high.
+  pleaser: 5,
   spareKey: 1,
   // A3 r1 (synthesis 3, B8): every card of Loud 3 or more draws as it lands. `popperNth` is read no more (promise 25: no
   // rule fires on a count reaching a number); the integrator drops it from `CageTuning`.

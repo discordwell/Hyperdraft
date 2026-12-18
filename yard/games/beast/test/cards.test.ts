@@ -186,13 +186,13 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     expect(cageIn(after).inCage).toEqual([first]);
     expect([moved(s, after, boss), moved(s, after, second)]).toEqual([loud("last_one", t), loud("last_one", t)]);
   },
-  // A3 r1 (synthesis 5.7): spread, its floor on every loose thing and its share of the push in the cage on each.
+  // A3 r2 (judge-bold B21, judge-sameness 1.2): aimed, its floor and its number for each head in the cage on its thing.
   peer_pressure: (t) => {
     const { s, uid } = one("eyes", "peer_pressure", t, inCage([1, 0]));
     const eyes = thingAt(s, 0);
-    const after = play(s, uid).state;
-    // The moth in the cage pushes 4: half of it 2, three quarters 3.
-    expect([moved(s, after, eyes), cageIn(after).panic]).toEqual([opt("peer_pressure", t, "scareLoose") + Math.floor((4 * num("peer_pressure", t, "scareLooseByPush")) / 100) + loud("peer_pressure", t), {}]);
+    const after = play(s, uid, eyes).state;
+    // One moth in the cage: one head.
+    expect([moved(s, after, eyes), cageIn(after).panic]).toEqual([num("peer_pressure", t, "scare") + num("peer_pressure", t, "scareByHeads") + loud("peer_pressure", t), {}]);
   },
   never_seen: (t) => {
     const { s, uid } = one("eyes", "never_seen", t, (es, c) => {
@@ -294,7 +294,8 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
     const eyes = thingAt(s, 0);
     const after = play(s, uid).state;
     expect(read(after).enc.enemies.map((e) => e.uid)).toEqual([eyes]);
-    expect([cageIn(after).bars, cageIn(after).cells.map((x) => x.heads), cageIn(after).marks, moved(s, after, eyes)]).toEqual([0, [1], [{ kind: "door", heads: 1, held: false, mid: true }], loud("slam", t)]);
+    // A3 r2 (judge-sameness 1.1): the door, then its Fright on what is still loose, then its Loud.
+    expect([cageIn(after).bars, cageIn(after).cells.map((x) => x.heads), cageIn(after).marks, moved(s, after, eyes)]).toEqual([0, [1], [{ kind: "door", heads: 1, held: false, mid: true }], num("slam", t, "scareLoose") + loud("slam", t)]);
     // On short bars nothing shuts, no mark is made, and only its noise lands.
     const short = one("eyes", "slam", t, (es, c) => {
       putIn(es, c, es.enc.enemies[1]!.uid);
@@ -442,6 +443,36 @@ const EXAMPLES: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
   double_dare: (t) => dareCard("double_dare", t, "hype"),
 };
 
+/** A3 r2 (judge-buildable 5): the pool's plain cards no test file named, played through the real step. */
+const UNNAMED: Readonly<Partial<Record<KindKey, (tier: number) => void>>> = {
+  cardboard_box: (t) => {
+    const { s, uid } = one("eyes", "cardboard_box", t, undefined, { filler: 10 });
+    const after = play(s, uid).state;
+    expect([cageIn(after).bars, hand(after)]).toEqual([num("cardboard_box", t, "bars"), hand(s) - 1 + num("cardboard_box", t, "draw")]);
+  },
+  over_shoulder: (t) => {
+    const { s, uid } = one("eyes", "over_shoulder", t, undefined, { filler: 10 });
+    const eyes = thingAt(s, 0);
+    const drawn = play(s, uid, eyes).state;
+    const back = read(drawn).enc.piles.hand[0]!.uid;
+    const after = act(drawn, `chooseCard:${back}`).state;
+    const p = read(after).enc.piles;
+    // Its scare, then the card put back, then its Loud as its last step.
+    expect([moved(s, after, eyes), hand(after), [...p.window, ...p.unseen][0]]).toEqual([num("over_shoulder", t, "scare") + loud("over_shoulder", t), hand(drawn) - 1, back]);
+  },
+  sneak_peek: (t) => {
+    const { s, uid } = one("eyes_alone", "sneak_peek", t, undefined, { filler: 10 });
+    const looking = play(s, uid).state;
+    // Its look pauses with the top cards shown; any answer, then its draw.
+    const pending = JSON.stringify(read(looking).enc.pending);
+    expect(pending).toContain("scryPlace");
+    expect((JSON.parse(pending) as { choice: { revealed: unknown[] } }).choice.revealed).toHaveLength(t === 0 ? 3 : 5);
+    const answer = legalActions(fixture, looking)[0]!;
+    const after = act(looking, answer.key).state;
+    expect(hand(after)).toBe(hand(s) - 1 + num("sneak_peek", t, "draw"));
+  },
+};
+
 /** An aimed scare: its number and its Loud on its target, its Loud on every other loose thing, and a splash on every loose thing where it has one (A3 r1: Jump Scare). */
 function aimedScare(k: KindKey, t: number): void {
   const { s, uid } = one("eyes", k, t);
@@ -475,6 +506,13 @@ describe("every card kind, played through the card at both faces (synthesis 4)",
   for (const k of KIND_KEYS.filter((x) => EXAMPLES[x] !== undefined)) {
     it(`${KINDS[k].name} does what its words say at both faces`, () => {
       for (const t of TIERS) EXAMPLES[k]!(t);
+    });
+  }
+
+  // A3 r2 (judge-buildable 5): three of the pool's plain cards no test file named, each played through the real step.
+  for (const k of Object.keys(UNNAMED) as KindKey[]) {
+    it(`${KINDS[k].name} does what its words say at both faces`, () => {
+      for (const t of TIERS) UNNAMED[k]!(t);
     });
   }
 });
@@ -536,8 +574,8 @@ describe("the trophies the cage reads as a card plays and a door shuts (synthesi
     }, { trophies: ["ring_light", "chalk"] });
     const left = thingAt(s, 2);
     const after = play(s, uids[0]!).state;
-    // Slam's own Loud lands; the Chalk waits for the card after it.
-    expect([cageIn(after).hype, moved(s, after, left), cageIn(after).chalk]).toEqual([cageTuning(fixture).ringLight, loud("slam", 0), { ready: cageTuning(fixture).chalk, pending: 0 }]);
+    // Slam's own Fright and Loud land; the Chalk waits for the card after it.
+    expect([cageIn(after).hype, moved(s, after, left), cageIn(after).chalk]).toEqual([cageTuning(fixture).ringLight, num("slam", 0, "scareLoose") + loud("slam", 0), { ready: cageTuning(fixture).chalk, pending: 0 }]);
     const next = play(after, uids[1]!).state;
     expect([moved(after, next, left), cageIn(next).chalk]).toEqual([cageTuning(fixture).chalk, { ready: 0, pending: 0 }]);
   });

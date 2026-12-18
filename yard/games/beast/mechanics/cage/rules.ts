@@ -251,9 +251,12 @@ function noise(s: CageState, port: CagePort, printed: number, ctx: RuleCtx): voi
   // The families' `loud` point first (A3 r1: Up to Eleven, Quiet on Set!, Superfan), on the card this port is made for.
   const card = port.card();
   const n = acts("loud") ? at.loud({ s, ctx, card }, printed) : printed;
-  const big = n >= ctx.t.bigLoud;
-  const lift = !ctx.r.bullhorn ? 0 : (big ? ctx.t.bullhorn : 0) + (card?.aimed === true && s.bigPlayed > 0 ? CAGE_POOL.bullhornAimed : 0);
-  if (big) s.bigPlayed += 1;
+  // A3 r2 (judge-true-text TT-1): The Bullhorn reads the Loud as printed, as its words and the comment above say; it read
+  // the Loud the families had lifted (Up to Eleven's), so a Hello, Everybody! after Up to Eleven was lifted too. Its
+  // price, an aimed card after a big one this turn, counts the big cards as printed alike.
+  const bigPrinted = printed >= ctx.t.bigLoud;
+  const lift = !ctx.r.bullhorn ? 0 : (bigPrinted ? ctx.t.bullhorn : 0) + (card?.aimed === true && s.bigPlayed > 0 ? CAGE_POOL.bullhornAimed : 0);
+  if (bigPrinted) s.bigPlayed += 1;
   const loud = n + lift;
   if (loud <= 0) return;
   // A trophy that changes a number says so where it changes it (T5 r7, looker-screen S3).
@@ -338,10 +341,11 @@ function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow
     s.hype += ctx.t.ringLight;
     port.emit("ringHype", ctx.t.ringLight);
   }
-  // The Crowd Goes Wild names itself where it pays (T5 r9, looker-screen S5: a bare "You gain 1 Hype.").
-  if (s.powers.wild > 0 && views.length > 0) {
-    s.hype += s.powers.wild * views.length;
-    port.emit("wildHype", s.powers.wild * views.length);
+  // The Crowd Goes Wild names itself where it pays (T5 r9, looker-screen S5: a bare "You gain 1 Hype."). A3 r2
+  // (judge-bold B20): it pays by the head, so a Special Guest raises it, the Crowd's multiplier into the Show's count.
+  if (s.powers.wild > 0 && heads > 0) {
+    s.hype += s.powers.wild * heads;
+    port.emit("wildHype", s.powers.wild * heads);
   }
   // The Stick of Chalk lands with his next card (T5 r6): a door in the middle of a turn readies it once its own card is
   // done. Its Fright is for each head past the first (the fixer's F1: two heads give it once, six five times).

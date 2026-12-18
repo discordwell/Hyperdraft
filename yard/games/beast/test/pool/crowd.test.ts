@@ -256,6 +256,20 @@ describe("the chain and the crowd's bill", () => {
     expect([end.fright(1), end.fright(2), end.said("crowd:alone")]).toEqual([1, 6, [{ ev: "crowd:alone", n: 0, foe: 2 }]]);
   });
 
+  // A3 r2 (judge-bold B16): the chain runs down the row. Before, it stopped after the first link, so the third thing here
+  // took only the card's Loud.
+  it("Domino Effect runs down the row past each thing it brings to its nerve, and stops at one it does not", () => {
+    const r = fakeRoom([{ nerve: 8, push: 3, fright: 4 }, { nerve: 9, push: 3 }, { nerve: 8, push: 3 }, { nerve: 30, push: 3 }]);
+    playKind(r, "domino", 1);
+    // The first holds 4 + 5 = 9: the second takes 9 and is at its nerve, so the third takes 9 too, and is at its; the
+    // fourth takes 9 and is not (30), so the chain stops there. Then the Loud 1 lands on each.
+    expect([r.fright(1), r.fright(2), r.fright(3), r.fright(4)]).toEqual([9 + 1, 9 + 1, 9 + 1, 9 + 1]);
+    const short = fakeRoom([{ nerve: 20, push: 3 }, { nerve: 20, push: 3 }, { nerve: 20, push: 3 }]);
+    playKind(short, "domino", 1);
+    // The second takes 5 and is short of its nerve: the third takes only the Loud.
+    expect([short.fright(1), short.fright(2), short.fright(3)]).toEqual([6, 6, 1]);
+  });
+
   it("Conga Line: everything loose at half its nerve or more runs in now, its noise after", () => {
     const r = fakeRoom([{ nerve: 10, push: 3, fright: 5 }, { nerve: 10, push: 3, fright: 4 }, { nerve: 20, push: 5, fright: 10 }]);
     playKind(r, "conga_line");
@@ -273,10 +287,17 @@ describe("the chain and the crowd's bill", () => {
     expect(r.s.inCage).toEqual([1, 2]);
   });
 
-  it("Peer Pressure frightens every loose thing by half the push in the cage, rounded up, on its floor", () => {
-    const r = fakeRoom([{ nerve: 8, push: 7, fright: 8 }, { nerve: 20, push: 3 }, { nerve: 20, push: 3 }], { inside: [1] });
-    playKind(r, "peer_pressure");
-    expect([r.fright(2), r.fright(3)]).toEqual([2 + 4, 2 + 4]);
+  // A3 r2 (judge-bold B21, judge-sameness 1.2): aimed, its floor and its number for each head in the cage, a Special
+  // Guest's heads among them, on its thing alone (before, every loose thing took half the push: Mosh Pit's act).
+  it("Peer Pressure frightens its thing by the heads in the cage, a guest counting its heads, on its floor", () => {
+    const r = fakeRoom([{ nerve: 8, push: 4, fright: 8 }, { nerve: 40, push: 9 }, { nerve: 8, push: 4, fright: 2 }, { nerve: 20, push: 3 }], { inside: [1] });
+    // Plus One makes the third a guest, and its scare and Loud run it in: the cage holds 1 + 2 heads.
+    playKind(r, "plus_one", 3);
+    expect(r.s.inCage).toEqual([1, 3]);
+    const [big, other] = [r.fright(2), r.fright(4)];
+    playKind(r, "peer_pressure", 2);
+    // 2 + 3 for each of the three heads on the big thing; the other loose thing takes nothing of it (it is quiet).
+    expect([r.fright(2) - big, r.fright(4) - other]).toEqual([2 + 3 * 3, 0]);
   });
 
   it("Bring a Friend frightens every loose thing of its thing's class, its thing among them", () => {
@@ -327,7 +348,7 @@ describe("the Crowd's words, worth and what they grow with", () => {
       at("barsByHeads", 4),
       at("barsOnRun", 50),
       at("barsOnRun", 75),
-      at("scareLooseByPush", 50),
+      at("scareByHeads", 3),
       at("scareClass", 5),
       at("passOn", 0),
       at("runAll", 0),
@@ -338,9 +359,9 @@ describe("the Crowd's words, worth and what they grow with", () => {
       "put up 4 bars for each head in the cage",
       "for the rest of the fight, each thing that runs in puts up bars equal to half its push",
       "for the rest of the fight, each thing that runs in puts up bars equal to three quarters of its push",
-      "frighten every loose thing by half the push in the cage",
-      "frighten every loose thing of its class 5",
-      "its Fright lands on the loose thing to its right too",
+      "frighten it 3 for each head in the cage",
+      "frighten it and every other loose thing of its class 5",
+      "all its Fright lands on the loose thing to its right too, and on down the row past each thing it brings to its nerve",
       "every loose thing at half its nerve or more runs into the cage now",
     ]);
   });
@@ -352,9 +373,9 @@ describe("the Crowd's words, worth and what they grow with", () => {
       ["group_photo", "for each head in the cage", "for each head in the cage"],
       ["packed_house", "for each head in the cage", "for each head in the cage"],
       ["help_me_out", "each thing that runs in puts up bars equal to half its push.", "each thing that runs in puts up bars equal to three quarters of its push."],
-      ["peer_pressure", "half the push in the cage", "three quarters of the push in the cage"],
-      ["bring_friend", "Frighten every loose thing of its class 5.", "Frighten every loose thing of its class 8."],
-      ["domino", "Its Fright lands on the loose thing to its right too.", "Its Fright lands on the loose thing to its right too."],
+      ["peer_pressure", "Frighten a thing 2, and 3 more for each head in the cage.", "Frighten a thing 2, and 4 more for each head in the cage."],
+      ["bring_friend", "Frighten it and every other loose thing of its class 5.", "Frighten it and every other loose thing of its class 8."],
+      ["domino", "All its Fright lands on the loose thing to its right too, and on down the row past each thing it brings to its nerve.", "All its Fright lands on the loose thing to its right too, and on down the row past each thing it brings to its nerve."],
       ["conga_line", "Every loose thing at half its nerve or more runs into the cage now.", "Every loose thing at half its nerve or more runs into the cage now."],
     ];
     for (const [k, base, better] of says) expect([k, words(k, 0).includes(base), words(k, 1).includes(better)]).toEqual([k, true, true]);
@@ -370,7 +391,7 @@ describe("the Crowd's words, worth and what they grow with", () => {
       hypeByHeads: "heads in the cage",
       barsByHeads: "heads in the cage",
       barsOnRun: "the push of each runner",
-      scareLooseByPush: "the push in the cage",
+      scareByHeads: "heads in the cage",
       passOn: "its Fright",
     });
   });

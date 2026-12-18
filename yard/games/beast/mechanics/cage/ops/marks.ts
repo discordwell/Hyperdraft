@@ -26,7 +26,8 @@
 import type { CountDef, EncSim, EnemyState, EnemyUid, Game, Json } from "../../../../../packages/core/src/index.ts";
 import { changeStacks } from "../../../../../packages/core/src/index.ts";
 import { STARSTRUCK } from "../../../content/keys.ts";
-import { STARSTRUCK_BPS, share } from "../../../content/statuses.ts";
+import { TROPHY_NUMBERS } from "../../../content/relics.ts";
+import { STARSTRUCK_BPS, makersOf, share } from "../../../content/statuses.ts";
 import type { CagePort, CageState, PoolCardEv, ScalesCount, ThingView } from "../../types.ts";
 import { POOL_WORDS, key } from "../../types.ts";
 import { corneredStacks } from "../rules.ts";
@@ -65,7 +66,10 @@ export function marksOf(s: CageState): MarksState {
 export const jitteryOn = (s: CageState, uid: number): number => s.fam?.marks?.jittery[key(uid)] ?? 0;
 
 /** Jittery's chip as the fight page says it (TT-0.6: a count drawn on the page; graphics draws it). */
-export const jitteryTip = (n: number): string => `Jittery ${n}: each card you aim at it frightens it ${n} more.`;
+export const jitteryTip = (n: number, lamp = false): string => {
+  const hit = n * (lamp ? TROPHY_NUMBERS.seekers_lamp.times : 1);
+  return `Jittery ${n}: each card you aim at it frightens it ${hit} more.`;
+};
 
 /** Cells A Hundred Days shut this run: the block's before this fight, and this fight's. */
 export const hundredsShut = (s: CageState): number => (s.fam?.marks?.hundreds ?? 0) + s.cells.filter((c) => c.hundred).length;
@@ -199,10 +203,11 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
   const a = who === "a thing";
   const softer = said.softer === null ? "softer" : `${said.softer} softer`;
   switch (ev) {
+    // A3 r2 (TT-4): under The Seeker's Lamp each Jittery counts its times.
     case "jitter":
-      return `give ${who} ${num} Jittery: each card you aim at it frightens it 1 more for each Jittery`;
+      return `give ${who} ${num} Jittery: each card you aim at it frightens it ${said.held.has("seekers_lamp") ? TROPHY_NUMBERS.seekers_lamp.times : 1} more for each Jittery`;
     case "jitterLoose":
-      return `give every loose thing ${num} Jittery: each card you aim at one frightens it 1 more for each Jittery`;
+      return `give every loose thing ${num} Jittery: each card you aim at one frightens it ${said.held.has("seekers_lamp") ? TROPHY_NUMBERS.seekers_lamp.times : 1} more for each Jittery`;
     case "starLoose":
       // As `star` says it (words.ts, B6): it stacks, and softens its hits until it is caged.
       return `make every loose thing Starstruck: its hits are ${softer} until it is caged`;
@@ -377,8 +382,8 @@ function counts(): readonly CountDef[] {
         }
       },
       // Synthesis 7's sentence. Raised by Peekaboo and Musical Chairs; it goes only with the thing, into a cell. Taken
-      // away, the next card aimed at it frightens it less.
-      says: "Peekaboo made it jumpy. Each card I aim at it frightens it that much more, until I cage it.",
+      // away, the next card aimed at it frightens it less. A3 r2 (TT-7): its makers named from the pack.
+      says: `${makersOf(["jitter", "jitterLoose"], { one: "makes", many: "make" })} it jumpy. Each card I aim at it frightens it that much more, until I cage it.`,
       claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the cage",
     },
@@ -391,8 +396,10 @@ function counts(): readonly CountDef[] {
         for (const e of named(es, foe)) changeStacks(es, { unit: "enemy", uid: e.uid }, STARSTRUCK, whole(n) - starsOf(e));
       },
       // Synthesis 7's sentence (B6: no tick, no cap). Raised by Selfie, Free Samples and Cut to Black; Short Circuit takes
-      // it off. Taken away, its hits land harder.
-      says: `My Selfies put it on. Until it is caged its hits are ${share(10000 - STARSTRUCK_BPS)} softer, and Short Circuit cashes it in.`,
+      // it off. Taken away, its hits land harder. Its makers named from the pack (A3 r2, TT-7). A3 r2 measured a second
+      // job, a lighter push in the cage: content.count-twice read it as the bars' job (raising bars gave back what taking
+      // it away took on 25 of 30 steps), so it was taken out again.
+      says: `${makersOf(["star", "starLoose"], { one: "puts", many: "put" })} it on. Until it is caged its hits are ${share(10000 - STARSTRUCK_BPS)} softer, and Short Circuit cashes it in.`,
       claims: { raisedBy: ["card"], loweredBy: ["card"], does: [{ move: "guards", when: "foes" }] },
       mechanic: "the cage",
     },
@@ -450,8 +457,9 @@ export const marks: Family = {
       const m = s.fam?.marks;
       if (m !== undefined && m.hush !== null && card !== null && card.uid !== m.hush) m.hush = null;
     },
-    aim: ({ s, port, kit, th }) => {
-      const j = jitteryOn(s, th.uid);
+    // A3 r2 (judge-sameness 1.3): under The Seeker's Lamp each Jittery counts its times (content/relics.ts).
+    aim: ({ s, port, ctx, kit, th }) => {
+      const j = jitteryOn(s, th.uid) * (ctx.r.seekers_lamp ? TROPHY_NUMBERS.seekers_lamp.times : 1);
       if (j <= 0) return;
       port.emit("marks:jitterHit", j, th.uid);
       kit.frighten(th.uid, j);

@@ -3,7 +3,7 @@
     {
       "id": "cage.nerve",
       "by": "cage",
-      "text": "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts.",
+      "text": "A thing's nerve is how much Fright it takes before it runs. Nothing is killed, and Fright falls only when the cage is calmed or bursts, or a card lets a thing out.",
       "kind": "behaviour",
       "examples": [
         "past-nerve"
@@ -151,7 +151,7 @@
     {
       "id": "cage.hype",
       "by": "cage",
-      "text": "Hype is yours. It never falls but by a card that spends it, and only the cards that name it read it.",
+      "text": "Hype is yours. It never falls but by a card that spends it, and only the cards and trophies that name it read it.",
       "kind": "behaviour",
       "examples": [
         "hype-holds",

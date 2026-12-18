@@ -222,7 +222,8 @@ describe("the Volume's words, as the cage renders them", () => {
   // Synthesis 9.6: "the cage's words say 'Stays in your hand.'" (L52: what the text says is what the game does). The
   // words are words.ts `cageCardText`'s, not this part's: this fails until the integrator says core's `pocket` there.
   it("Air Horn and Wall of Sound say they stay in hand, as they do", () => {
-    for (const k of ["air_horn", "wall_of_sound"] as const) for (const t of [0, 1] as const) expect(text(k, t)).toMatch(/Stays in your hand\./);
+    // A3 r2 (judge-true-text, minor): "Stays in your hand." after the act read as the card staying once played.
+    for (const k of ["air_horn", "wall_of_sound"] as const) for (const t of [0, 1] as const) expect(text(k, t)).toMatch(/Not played, it stays in your hand as your turn ends\./);
   });
 });
 

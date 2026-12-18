@@ -102,7 +102,7 @@ describe("Jittery (synthesis 7): each card aimed at it frightens it that much mo
   it("Musical Chairs makes every loose thing Jittery, and nothing in the cage", () => {
     const r = room([{ nerve: 20, push: 3 }, { nerve: 20, push: 3 }, { nerve: 8, push: 3, fright: 8 }], { inside: [3] });
     playOn(r, "musical_chairs", null);
-    expect([1, 2, 3].map((u) => jitteryOn(r.s, u))).toEqual([2, 2, 0]);
+    expect([1, 2, 3].map((u) => jitteryOn(r.s, u))).toEqual([3, 3, 0]);
   });
 
   it("its count reads and sets each thing's stacks", () => {
@@ -452,12 +452,12 @@ describe("words, worth and growth", () => {
     expect(textAt("tally_marks", 0)).toBe("Put up 4 bars. Put up 5 bars for each cell A Hundred Days shut this run. Quiet.");
     expect(textAt("night_shift", 0)).toBe("For the rest of the fight, draw 1 more card at the start of each turn. Used up. Quiet.");
     expect(textAt("steel_bars", 0)).toBe("Put up 9 bars. Weld the bars: nothing can cut them until your next turn. Quiet.");
-    expect(textAt("quiet_set", 1)).toBe("Calm the cage: everything in it falls back to its nerve. The next card you play this turn is quiet. Gain 4 Block. Quiet.");
+    expect(textAt("quiet_set", 1)).toBe("Calm the cage: everything in it falls back to its nerve. The next card you play this turn is quiet. Draw a card. Gain 5 Block. Quiet.");
     expect(textAt("found_you", 0)).toBe("Frighten a thing 9. Find every hiding thing: each shows its intent. Loud 2.");
     expect(textAt("there_there", 0)).toBe("Take a thing's Cornered off, and forget the times it got out. Frighten it 3. Quiet.");
     expect(textAt("lose_count", 0)).toBe("Lower a thing's count by 4. Frighten it 4. Used up. Quiet.");
     expect(textAt("free_samples", 0)).toBe("Make every loose thing Starstruck: its hits are a quarter softer until it is caged. Used up. Quiet.");
-    expect(textAt("musical_chairs", 0)).toBe("Give every loose thing 2 Jittery: each card you aim at one frightens it 1 more for each Jittery. Loud 1.");
+    expect(textAt("musical_chairs", 0)).toBe("Give every loose thing 3 Jittery: each card you aim at one frightens it 1 more for each Jittery. Draw a card. Quiet.");
   });
 
   it("a card of this part that opens as another card of the pack does stays as a plain card and says nothing more of what stays or leaves (page.look-alike)", () => {

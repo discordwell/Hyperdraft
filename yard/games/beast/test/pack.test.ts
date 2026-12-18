@@ -16,7 +16,7 @@ import { PREFIX, game } from "../content/index.ts";
 import { CORNERED, COUNTED, FIGHT_KEYS, FIGHT_TIERS, STARSTRUCK, THING_KEYS, fightId, thingId, trophyId } from "../content/keys.ts";
 import type { FightKey, ThingKey } from "../content/keys.ts";
 import { PLAN } from "../content/map.ts";
-import { NAN_THREE, TROPHIES } from "../content/relics.ts";
+import { NAN_DRAWS, NAN_TEN, TROPHIES } from "../content/relics.ts";
 import { CARDS as POOL_CARDS } from "../content/pool/skeleton.ts";
 import { KIND_KEYS, STARTER, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
@@ -185,15 +185,20 @@ describe("the probe pack", () => {
     ]);
   });
 
-  it("offers Nan's three things as the run's first choice, after the first fight's own rewards, under its line (LN125; ask T5-nan-take)", () => {
-    expect(game.content.firstChoice).toEqual({ at: "firstFight", relics: NAN_THREE.map(trophyId) });
-    // A3 r1 (synthesis 6): one each of the Show, the Volume and the Build, until ask A3-nan-draw draws three of Nan's ten.
-    expect(NAN_THREE).toEqual(["biscuit", "boombox", "toolbox"]);
+  it("offers three of Nan's ten things as the run's first choice, drawn by the run, after the first fight's own rewards, under its line (LN125, LN340, LN364; ask T5-nan-take, A3-nan-draw)", () => {
+    expect(game.content.firstChoice).toEqual({ at: "firstFight", relics: NAN_TEN.map(trophyId), drawRelics: NAN_DRAWS });
+    expect(NAN_DRAWS).toBe(3);
     // A run's first fight, won by the searching player, then its rewards in order until the opening choice comes up.
-    const offered = DEV.map((sd) => firstChoiceOf(sd)).find((o) => o !== null);
-    expect(offered).toBeDefined();
-    expect([...offered!.relics].sort()).toEqual(NAN_THREE.map(trophyId).sort());
-    expect(offered!.text).toContain(game.words!.opening!);
+    const offers = DEV.map((sd) => firstChoiceOf(sd)).filter((o) => o !== null);
+    expect(offers.length).toBeGreaterThan(1);
+    for (const o of offers) {
+      expect(o.relics).toHaveLength(NAN_DRAWS);
+      for (const r of o.relics) expect(NAN_TEN.map(trophyId)).toContain(r);
+      expect(o.text).toContain(game.words!.opening!);
+    }
+    // A3 r2 regression (balance.pool-named-slot, LN340): the opening showed The Biscuit Tin, Old Boombox and Toolbox in
+    // every run; drawn, two runs differ.
+    expect(new Set(offers.map((o) => [...o.relics].sort().join(","))).size).toBeGreaterThan(1);
   });
 
   it("has no energy, health that carries, a hand cap no deck of the probe reaches, and no pay for a fight's tier", () => {
