@@ -957,7 +957,8 @@ def counter_unless_paid(
 
     With ``exile``, a spell countered this way is exiled instead of going to
     its owner's graveyard (No More Lies): its stack item is marked
-    ``exile_on_leave_stack`` as it is countered.
+    ``exile_on_leave_stack`` as it is countered. A spell that can't be
+    countered is not marked, so it resolves where it would have.
 
     With ``waterbend``, ``mana_cost`` is a waterbend cost: the payer may tap
     untapped artifacts and creatures they control to help, each paying {1}
@@ -973,7 +974,7 @@ def counter_unless_paid(
     def countered() -> list[Event]:
         if exile and game is not None:
             for item in game.stack.items:
-                if getattr(item, 'card_id', None) == spell_id:
+                if getattr(item, 'card_id', None) == spell_id and item.can_be_countered:
                     item.additional_data['exile_on_leave_stack'] = True
         return [Event(type=EventType.COUNTER_SPELL, payload={'spell_id': spell_id, 'reason': reason},
                       source=source_id, controller=source.controller if source else None)]

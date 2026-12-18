@@ -213,3 +213,21 @@ def test_no_more_lies_counters_its_target_unless_paid_and_exiles_it():
     t.resolve(answers=[["pay"]])
     assert bear.zone == ZoneType.BATTLEFIELD
     assert sum(land.state.tapped for land in t.battlefield(t.opp) if land.name == "Forest") == 5
+
+
+def test_no_more_lies_at_a_spell_that_cant_be_countered_leaves_it_to_its_graveyard():
+    """Regression (the wave-6 closing; MTG-21's verifier): with Hexing Squelcher on the opponent's battlefield
+    their Shock can't be countered, so No More Lies does nothing to it, and the Shock resolves into its owner's
+    graveyard, not into exile."""
+    t = Table()
+    _opponents_turn(t)
+    t.card("src.cards.lorwyn_eclipsed", "Hexing Squelcher", owner=t.opp)
+    shock = t.any_card("Shock", ZoneType.HAND, owner=t.opp)
+    t.lands("Mountain", 1, owner=t.opp)
+    t.cast(shock, [t.you.id], player=t.opp)
+    t.lands("Plains", 1)
+    t.lands("Island", 1)
+    t.cast(t.card(MKM, "No More Lies", ZoneType.HAND), [shock.id])
+    t.resolve()
+    assert shock.zone == ZoneType.GRAVEYARD
+    assert t.life() == 18
