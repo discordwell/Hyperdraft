@@ -36,10 +36,12 @@ def _targeted_cards():
 
 def _board(g, human, bot):
     """A board with a legal target for each kind of declaration the served cards make, on both
-    seats: face-up and face-down monsters, set Spells and Traps, monsters in both Graveyards."""
+    seats: face-up and face-down monsters, set Spells and Traps, monsters in both Graveyards, and a
+    face-up Dragon of the person's, which Stamping Destruction needs before it may target."""
     return [
         _place(g, human, SANGAN, ZoneType.MONSTER_ZONE),  # face-up, DARK, 1000 ATK
         _place(g, human, LUSTER_DRAGON, ZoneType.MONSTER_ZONE, position="face_down_def"),
+        _place(g, human, LUSTER_DRAGON, ZoneType.MONSTER_ZONE),  # face-up Dragon, 1900 ATK
         _set_card(g, human, MIRROR_FORCE),
         _place(g, bot, LUSTER_DRAGON, ZoneType.MONSTER_ZONE),  # face-up Attack Position, 1900 ATK
         _place(g, bot, LUSTER_DRAGON, ZoneType.MONSTER_ZONE, position="face_up_def"),
