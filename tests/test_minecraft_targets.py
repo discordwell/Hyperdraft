@@ -438,28 +438,6 @@ def _play_request(human, card, target=None):
                                targets=[[target]] if target else None)
 
 
-def test_the_client_is_told_each_hand_cards_targets():
-    async def check(session, human, bot):
-        putrefy = _put(session, human, "Putrefy", ZoneType.HAND)
-        tnt = _put(session, human, "TNT Blast", ZoneType.HAND)
-        zombie_card = _put(session, human, "Zombie", ZoneType.HAND)
-        zombie = _put(session, bot, "Zombie")
-        _clear_column(session, bot, 1)
-        wall = _place(session, bot, "Cobblestone Wall", 1, 2)
-
-        targets = session.get_client_state(human).mode_state["targets"]
-
-        assert zombie.id in targets[putrefy.id]
-        assert wall.id not in targets[putrefy.id] and bot not in targets[putrefy.id]
-        assert {zombie.id, wall.id, bot} <= set(targets[tnt.id]) and targets[tnt.id][-1] == bot
-        assert human not in targets[tnt.id]
-        assert zombie_card.id not in targets
-        shown_to_bot = session.get_client_state(bot).mode_state["targets"]
-        assert not set(shown_to_bot) & {putrefy.id, tnt.id, zombie_card.id}
-
-    _on_human_turn(check)
-
-
 def test_a_persons_putrefy_with_a_named_target_destroys_it():
     async def check(session, human, bot):
         putrefy = _put(session, human, "Putrefy", ZoneType.HAND)

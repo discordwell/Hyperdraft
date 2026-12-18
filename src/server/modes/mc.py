@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from src.server.models import GameLogEntry
 
-from .base import ModeAdapter, log_entry
+from .base import ModeAdapter, fits_log_line, log_entry
 
 if TYPE_CHECKING:
     from src.server.session import GameSession
@@ -117,25 +117,41 @@ class MinecraftModeAdapter(ModeAdapter):
         return await self.submit_human_action(session, request, action_dict, log)
 
     def _move_log(self, session: "GameSession", request: "PlayerActionRequest") -> list[GameLogEntry]:
-        """The log line for a Minecraft move, read from the board before it is made."""
+        """The log line for a Minecraft move, read from the board before it is made. ``handle_action``
+        passes on only the move types below."""
         player_name = session.player_names.get(request.player_id, "Player")
-        text, icon, card_ids = f"{player_name} acted.", "", []
         if request.action_type == "MC_PLAY_CARD":
             card = session.game.state.objects.get(request.card_id or "")
             text, icon, card_ids = f"{player_name} crafted {card.name if card else 'a card'}.", "play", [request.card_id]
         elif request.action_type == "MC_ASSIGN_WORKER":
             text, icon, card_ids = f"{player_name} assigned a worker to mine.", "ability", [request.source_id]
-        elif request.action_type == "MC_AVATAR_ACTION":
-            text, icon = f"{player_name} used an avatar action.", "ability"
+        elif request.action_type in ("MC_AVATAR_ACTION", "MC_EXPLORE_BIOME"):
+            text, icon, card_ids = f"{player_name} used an avatar action.", "ability", []
         elif request.action_type == "MC_DECLARE_ATTACKERS":
             attackers = [a.get("attacker_id") for a in (request.attackers or [])] or [request.source_id]
             text, icon, card_ids = f"{player_name} attacked.", "attack", attackers
         elif request.action_type == "MC_DECLARE_BLOCKERS":
-            icon = "block"
-        elif request.action_type == "MC_END_TURN":
-            text, icon = f"{player_name} ended the turn.", "turn"
+            text, icon, card_ids = self._block_line(session, player_name, request.blockers or [])
+        else:
+            text, icon, card_ids = f"{player_name} ended the turn.", "turn", []
         return [log_entry(session, text, request.action_type.lower(), request.player_id,
                           icon=icon, card_ids=card_ids)]
+
+    @staticmethod
+    def _block_line(session: "GameSession", player_name: str, blockers: list) -> tuple[str, str, list]:
+        """A block answer's line, naming the blocker: one pair names the attacker too when the line fits."""
+        objects = session.game.state.objects
+        blocker_ids = [pair.get("blocker_id") for pair in blockers]
+        if not blockers:
+            return f"{player_name} did not block.", "block", []
+        if len(blockers) > 1:
+            return f"{player_name} blocked with {len(blockers)} mobs.", "block", blocker_ids
+        attacker, blocker = (objects.get(blockers[0].get(key) or "") for key in ("attacker_id", "blocker_id"))
+        blocker_name = blocker.name if blocker else "a mob"
+        text = f"{player_name} blocked {attacker.name if attacker else 'an attacker'} with {blocker_name}."
+        if not fits_log_line(text):
+            text = f"{player_name} blocked with {blocker_name}."
+        return text, "block", blocker_ids
 
     def client_fields(self, session: "GameSession", game_state: Any, viewer_id: Optional[str]) -> dict[str, Any]:
         """Day phase, biomes, each seat's 3x3 grid, combat, the mulligan
@@ -143,12 +159,19 @@ class MinecraftModeAdapter(ModeAdapter):
         counters, what each mob hits for when it attacks, and each avatar's
         hit and armor.
 
-        ``mode_state.targets`` maps each card in the viewer's hand that names
-        a target to the ids it may target now (``mc.target_choices``; an
-        avatar is its player's id). An empty list means the card cannot be
-        played now; a card absent from the map takes no target. It is ``{}``
-        with no viewer. MC-9 replaces it with the legal-action list."""
+        ``mode_state.legal`` is what the viewer may do now, when the viewer is
+        the seat that decides (``minecraft_legal_actions.decision``) and a seat
+        the server asks by request (a person or an Ultra seat); ``[]``
+        otherwise, a spectator's view included. Each offer of
+        ``legal_actions`` is ``{id, kind, label, disabled_reason, request}``:
+        ``kind`` is play, mine, explore, avatar_attack, declare, block or end;
+        ``disabled_reason`` is None for a move the engine takes, else the
+        reason it refuses it; ``request`` is the fields to send for it
+        (``to_request``). A card's legal targets are its enabled ``play``
+        offers' targets; one attack or one block pair is an offer, and a
+        declaration or a block answer sends several in one request."""
         from src.engine import minecraft as mc
+        from src.engine import minecraft_legal_actions as rules
         from src.engine.types import CardType
 
         mc.cleanup_references(game_state)
@@ -168,13 +191,14 @@ class MinecraftModeAdapter(ModeAdapter):
                 rows.append(cells)
             grid[pid] = rows
 
-        hand = game_state.zones.get(f"hand_{viewer_id}") if viewer_id else None
-        targets = {}
-        for oid in (hand.objects if hand else []):
-            card = game_state.objects.get(oid)
-            choices = mc.target_choices(game_state, viewer_id, card) if card else None
-            if choices is not None:
-                targets[oid] = choices
+        game = session.game
+        d = rules.decision(game)
+        asked = d is not None and d.seat == viewer_id and viewer_id not in game.turn_manager.ai_players
+        legal = [
+            {"id": o.id, "kind": o.kind, "label": o.label, "disabled_reason": o.disabled_reason,
+             "request": rules.to_request(o)}
+            for o in (rules.legal_actions(game, viewer_id) if asked else [])
+        ]
 
         battlefield = game_state.zones.get("battlefield")
         mobs = [
@@ -195,6 +219,6 @@ class MinecraftModeAdapter(ModeAdapter):
                     pid: {"attack": mc.avatar_hit(game_state, pid), "armor": mc.avatar_armor(game_state, pid)}
                     for pid in game_state.players
                 },
-                "targets": targets,
+                "legal": legal,
             },
         }
