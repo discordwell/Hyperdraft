@@ -22,7 +22,8 @@
 - **Its own priority at an empty stack outside its main phases** (a step of its combat, its end step): Pass,
   as the search port plays it.
 - **Responses** (``respond``): each enabled option is applied in ``RESPOND_WORLDS`` worlds (the one the planner
-  dealt and more dealt from it), then both seats pass until the stack is empty and the step has ended, each
+  dealt and more dealt from it; fewer, down to one, when the options times the worlds would pass
+  ``RESPOND_PLAYOUTS``), then both seats pass until the stack is empty and the step has ended, each
   choice on the way answered one ply deep (the chooser's best for it), and the position is scored. So a counter
   is priced by what it stops (``mtg.md``: counter the spell that matters, not the first spell cast). In the
   opponent's end step an ``opp_end`` card wins a tie with Pass; any other tie goes to the earlier option in
@@ -53,15 +54,17 @@ TIERS = ("regular", "hard")
 # at turns 4, 8 and 12; MTG-11's report, "Budgets"): fork_for_seat 3.3-3.5 ms, fork_world 3.3-3.6 ms, legal
 # 0.9-1.5 ms, state_digest with facts 0.3 ms, the evaluation 0.1-1.0 ms, the threat 0.06-0.7 ms on boards of
 # 0-3 creatures, and a fork_world with an apply through the search port 6.6-31.6 ms (the apply answers the
-# other seat up to the seat's next decision). A copy so costs about 10-35 ms, and Hard's plan of 48 + 2 x 3 = 54
-# copies, re-plans included, gave a whole turn at p50 1.3 s and p95 1.4 s (max 1.75 s) in a first game
-# against random-legal: half PLAN 1.4's 3 s, the room a larger board's threat and replays take. Regular is about
-# half Hard's copies (24 + 2 = 26).
+# other seat up to the seat's next decision). A copy so costs about 10-35 ms. Hard first planned 48 + 2 x 3 = 54
+# copies: a whole turn at p50 1.3 s and p95 1.4 s in one game against random-legal, but over the first 4 pairs
+# against legacy (run seed 101, 102 turns, bench's meter) p50 1.49 s and p95 3.59 s, and every other decision
+# p95 1.68 s, both over PLAN 1.4's 3 s and 1 s. So Hard plans 36 + 2 x 3 = 42 copies (a fifth fewer), and a
+# response plays out at most RESPOND_PLAYOUTS options-times-worlds. Regular is about half Hard's copies.
 BUDGETS = {
-    "regular": Budget(search_nodes=24, beam=4, worlds=2, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
-    "hard": Budget(search_nodes=48, beam=6, worlds=3, replay_lines=3, wall_ceiling_s=HARD.wall_ceiling_s),
+    "regular": Budget(search_nodes=18, beam=4, worlds=2, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
+    "hard": Budget(search_nodes=36, beam=5, worlds=3, replay_lines=3, wall_ceiling_s=HARD.wall_ceiling_s),
 }
 RESPOND_WORLDS = {"regular": 2, "hard": 3}
+RESPOND_PLAYOUTS = {"regular": 4, "hard": 8}   # options x worlds a response plays out at most (one world at least)
 THREAT_WORK = 300
 THREAT_CAP = 60.0      # about life_value(20): a lethal attack costs the whole life total, no more
 PLAYOUT_STEPS = 200    # decisions a response's playout answers at most
@@ -153,7 +156,9 @@ class Bot:
         return plans.best_blocks_action(world, decision.seat, self.score)
 
     def respond(self, world: Any, decision: Decision, port: GamePort) -> Action:
-        return self._solve(world, decision, port, RESPOND_WORLDS[self.difficulty])
+        options = len(_enabled(getattr(port, "port", port), world, decision))
+        worlds = max(1, min(RESPOND_WORLDS[self.difficulty], RESPOND_PLAYOUTS[self.difficulty] // max(1, options)))
+        return self._solve(world, decision, port, worlds)
 
     def one_world(self, world: Any, decision: Decision, port: GamePort) -> Action:
         return self._solve(world, decision, port, 1)
