@@ -1,4 +1,4 @@
-# beast: launches printed
+# beast: waiting
 
 Play now: `pnpm yard play --game beast` serves the copy G5's end built at dc3543241ba7, of 2026-12-18, 4 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
@@ -24,7 +24,7 @@ Lanes: gameplay held by A3, graphics free, words free, harness not made yet.
 | T8 | done, passed | 1 | first |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
 | A2 | done, passed | 1 | first |  |  |  | - Report written: run/results/A2/r1/p1/solo.md. Late notes read last at the end: 131 rows, none new. |
-| A3 | ready | 2 | critics-revision |  |  |  | - Report final at run/results/A3/r1/p1/integrator.md. Late notes at last read: 134 rows (LN423-425 G |
+| A3 | running | 2 | critics-revision |  |  |  | - Report final at run/results/A3/r1/p1/integrator.md. Late notes at last read: 134 rows (LN423-425 G |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
