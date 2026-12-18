@@ -3,28 +3,19 @@
 // tunnels, and the boss waits at the bottom. LN28 (the maintainer): the run layer is the story's own, with the house
 // reached as a stop. Every kind is shown by its word from the act's start; nothing is hidden on purpose.
 //
-// Rows count from 0, as the core counts. Row 0 is the act's cold open alone, so the run's first fight stays the first
-// minute's fight (T5's measures read it). Row 3 is the act's middle fight alone, where the middle band's scene plays on
+// Rows count from 0, as the core counts. Row 0 is the act's cold open alone, one of its three (A4), so the run's first
+// fight is a first minute's fight (T5's measures read Wolves at the Door, one of the meadow's three). Row 3 is the act's middle fight alone, where the middle band's scene plays on
 // every path (12.1). Row 5, the row before the boss, is the bunk alone (12.1), which every path runs through: a row of
 // two or three bunks offered a choice of the same (A1 r1 verifier finding 3; WORDS.md rule 8). The boss stands after it.
 
 import type { MapRules } from "../../../packages/core/src/index.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
-import type { Place } from "../mechanics/types.ts";
-import { MIDPOINT, fightId, fightsOf } from "./fights.ts";
+import { CASE_ROWS, COLD_OPENS, MIDDLES } from "./fights.ts";
 
 const ROW = { call: 0, middle: 3, late: 5 } as const;
 
 // ---- the plan --------------------------------------------------------------------------------------------------------
-
-const PLACES: readonly Place[] = ["fell", "salt", "hall"];
-
-/** Each act's cold open: its place's first fight. */
-export const COLD_OPENS: readonly number[] = PLACES.map((p) => fightsOf(p)[0]!.n);
-
-/** Each act's middle fight (fights.ts `MIDPOINT`). */
-export const MIDDLES: readonly number[] = PLACES.map((p) => MIDPOINT[p]);
 
 /**
  * Keld's bench: the three things she makes from stone (12.1; story 6.2). A3 r1 (the synthesis 6 and its decision 10): a
@@ -51,8 +42,9 @@ export const MAP: MapRules = {
     // Tansy at the door: trade, and a card removed, which is what gold buys (LN28: gold had no use).
     door: { does: { does: "fence" }, word: "Trader", weight: 1 },
     // The spine's fights, each a row of one every path runs through: the act's cold open and its middle fight.
-    open: { does: { does: "fight", tier: "normal", cases: COLD_OPENS.map(fightId) }, word: "Fight", weight: 0 },
-    middle: { does: { does: "fight", tier: "normal", cases: MIDDLES.map(fightId) }, word: "Fight", weight: 0 },
+    // A4 (2026-12-18): each act has three cold opens, a run meets one (the run's own, `run.coldOpen`).
+    open: { does: { does: "fight", tier: "normal", cases: COLD_OPENS.flat() }, word: "Fight", weight: 0 },
+    middle: { does: { does: "fight", tier: "normal", cases: [...MIDDLES] }, word: "Fight", weight: 0 },
   },
   last: { word: "Boss" },
   rows: 6,
@@ -65,6 +57,9 @@ export const MAP: MapRules = {
     from: { vein: 2, bunk: 2, bench: 1, door: 1 },
     notTwice: ["vein", "bunk", "bench", "door"],
   },
-  // Each act's one harder fight stands on its map at least once, and at most twice.
+  // Each act's harder fights stand on its map at least once, and at most twice.
   counts: { vein: { least: 1, most: 2 } },
+  // A4 (2026-12-18): a piece of an act's story stands no higher than its own row (act1/index.ts, act3/fights.ts): one
+  // that names Marl below the middle fight, where he is met; the King's Gate on the row before the bunk.
+  caseRows: CASE_ROWS,
 };

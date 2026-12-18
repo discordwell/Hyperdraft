@@ -6,7 +6,7 @@
 // changed (a planted copy of value.ts).
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EncSim, Game, GameState } from "../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyDef, Game, GameState } from "../../../packages/core/src/index.ts";
 import { cloneState, endTurnThroughEnemyTurn, legalAction, mechValue, observe, step } from "../../../packages/core/src/index.ts";
 import { EVAL_WEIGHTS, encounterState, evaluate, makeBot, publicModel, simOf } from "../../../packages/sim/src/index.ts";
 import { fightId } from "../content/fights.ts";
@@ -232,7 +232,26 @@ const TRACE_STARTER: readonly KindKey[] = ["pick", "pick", "mattock", "chisel", 
  * Rubble) in the discard pile, and the foes worn to where the fight has fewer than six Works left, which is where the
  * leaf as built began to value a hit below no hit (the Mender at 150, each of the King's folk at 60).
  */
-function theReadsTrace(game: Game = pack): GameState {
+/**
+ * The game as the read was taken on it, at the trace's fight: A4 (2026-12-18) raised the Old Country's Mender's Hammer
+ * (19 to 22) and the King's Miner's Strike and Two Blows (14 to 17, 8 to 10) by about a fifth, and the trace is a
+ * position the read recorded, so it is played at the hits it had.
+ */
+function asRead(game: Game): Game {
+  const amounts: Readonly<Record<string, Readonly<Record<string, number>>>> = { delve_tender: { Hammer: 19 }, delve_household: { Strike: 14, "Two Blows": 8 } };
+  const enemies = { ...game.content.enemies } as Record<string, EnemyDef>;
+  for (const [id, byMove] of Object.entries(amounts)) {
+    const e = enemies[id]!;
+    const actions = e.pattern.actions.map((a) => (byMove[a.name] === undefined ? a : { ...a, effect: a.effect.map((op) => (op.op === "attack" ? { ...op, amount: byMove[a.name]! } : op)) }));
+    enemies[id] = { ...e, pattern: { ...e.pattern, actions: actions as unknown as typeof e.pattern.actions } };
+  }
+  return { ...game, content: { ...game.content, enemies: enemies as Game["content"]["enemies"] } };
+}
+
+/** The pack at the trace, as the read had it. */
+const READ = asRead(pack);
+
+function theReadsTrace(game: Game = READ): GameState {
   const tiers: Partial<Record<KindKey, number>> = { wall: 4, drive: 3 };
   const deck = [...TRACE_STARTER.map((k) => ({ card: kindId(k), upgraded: true, tier: tiers[k] ?? 1 })), { card: game.content.hardJunk, upgraded: false, tier: 0 }];
   const s = cloneState(encounterState(game, { caseId: fightId(18), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, 1000024));
@@ -332,14 +351,14 @@ function hitsTheValuePaysLessFor(value: (es: EncSim, c: CourseState) => number):
 
 describe("the leaf's mend: a row that hits harder is never worth less (round 3; the balance read's finding 9)", () => {
   it("on the read's trace, behind a wall that holds, the searching player lays a row that hits", () => {
-    const s = worn(theReadsTrace(), pack);
-    const row = chosen(pack, s);
+    const s = worn(theReadsTrace(), READ);
+    const row = chosen(READ, s);
     expect(row).not.toBe("");
-    expect(foesAfter(pack, s, row)).toBeLessThan(foesAfter(pack, s, ""));
+    expect(foesAfter(READ, s, row)).toBeLessThan(foesAfter(READ, s, ""));
   }, 60_000);
 
   it("on the read's trace the leaf's value of a row never falls when one hit is added to it", () => {
-    expect(rowsThatFallWithAHit(pack)).toEqual([]);
+    expect(rowsThatFallWithAHit(READ)).toEqual([]);
   }, 60_000);
 
   it("across the pack's twenty fights, a hit never lowers the course's value by more than the leaf gains for it", () => {
@@ -348,8 +367,9 @@ describe("the leaf's mend: a row that hits harder is never worth less (round 3; 
 
   it("break: the leaf with no cap on what stands, caught by the trace's row and by a row with a hit added", () => {
     const planted = leafed(NO_CAP, pack);
-    expect(laid(planted, worn(theReadsTrace(planted), planted))).toEqual([]);
-    expect(rowsThatFallWithAHit(planted).length).toBeGreaterThan(0);
+    const plantedRead = leafed(NO_CAP, READ);
+    expect(laid(plantedRead, worn(theReadsTrace(plantedRead), plantedRead))).toEqual([]);
+    expect(rowsThatFallWithAHit(plantedRead).length).toBeGreaterThan(0);
     expect(hitsTheValuePaysLessFor((es, c) => courseValue(es, c, 1, NO_CAP)).length).toBeGreaterThan(0);
   }, 60_000);
 });

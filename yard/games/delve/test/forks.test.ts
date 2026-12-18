@@ -12,7 +12,7 @@ import { botOptions, encounterState, makeBot, seedsOf } from "../../../packages/
 import { parseSpec } from "../../../harness/cmd/job.ts";
 import { forksJob } from "../../../harness/jobs/T5.job.ts";
 import { game as pack } from "../content/index.ts";
-import { FOE_KEYS, foeId, sizeSets, sizedFor } from "../content/foes.ts";
+import { SIZED_KEYS, foeId, sizeSets, sizedFor } from "../content/foes.ts";
 import { STARTER, cardDefOf, kindId } from "../mechanics/course/kinds.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
@@ -338,7 +338,7 @@ describe("an arm's sets, applied as a variant file's", () => {
         const lengths = (g.content.tuning as unknown as { mech: { course: { lengths: number[] } } }).mech.course.lengths;
         const sized = Object.fromEntries(Object.entries(a.sets).filter(([k]) => k.startsWith("enemies.")));
         expect(sized, `${f.id} ${a.name}`).toEqual(sizeSets(lengths));
-        for (const k of FOE_KEYS) expect(g.content.enemies[foeId(k)], `${f.id} ${a.name} ${k}`).toEqual(sizedFor(k, lengths));
+        for (const k of SIZED_KEYS) expect(g.content.enemies[foeId(k)], `${f.id} ${a.name} ${k}`).toEqual(sizedFor(k, lengths));
       }
   });
 });

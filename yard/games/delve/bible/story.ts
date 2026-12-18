@@ -14,6 +14,8 @@
 // person would say, in whole sentences, and no line written so that a fact is in it.
 
 import type { Bible, Line, Scene, Speaker } from "../../../packages/lint/src/story/types.ts";
+import { ACT_TWO_SCENES } from "../content/act2/scenes.ts";
+import { ACT3_SCENES } from "../content/act3/scenes.ts";
 
 const n = (text: string, more: Omit<Line, "by" | "text"> = {}): Line => ({ by: "narrator", text, ...more });
 const say = (by: Speaker, text: string, more: Omit<Line, "by" | "text"> = {}): Line => ({ by, text, ...more });
@@ -186,188 +188,11 @@ const act1: Scene[] = [
     { names: { people: ["trader"] }, optional: { name: "Lead it home", pays: [{ kind: "gold", amount: 20 }] } }),
 ];
 
-// ---- 7.2 Act 2, the King's Stair -------------------------------------------------------------------------------------
-
-const act2: Scene[] = [
-  {
-    key: "a2.open", act: 2, day: 0, slot: "cutscene", title: "The Caves", names: { people: ["surveyor"], ...HOUSE }, states: ["boss-2.stair"],
-    lines: [
-      n("Under the meadow is a cave so big your light can't find the far side."),
-      n("A stair winds up through it, half built."),
-      say("surveyor", "That's coming up under the meadow. Under your house."),
-    ],
-  },
-  {
-    key: "a2.call", act: 2, day: 0.5, slot: "call", title: "The Mason",
-    meets: meet(["boss-2", "surveyor"]), names: { people: ["villain"] }, states: ["boss-2.tie", "boss-2.way"],
-    lines: [
-      n("Far down the stair, something huge sets one stone on another."),
-      say("surveyor", "That's the King's mason. He's building it up to us."),
-      say("surveyor", "It starts at a door in the floor, right at the bottom. That door's the only way into his country."),
-      say("player", "Then I'm going down his stair."),
-    ],
-  },
-  { key: "a2.open.crawlers", act: 2, day: 1, slot: "cold-open", group: "a2.open", title: "Crawlers", fight: true,
-    opening: n("Pale crawlers come down the cave wall toward your light."), close: n("They drop off the wall one by one.") },
-  { key: "a2.open.watch", act: 2, day: 1, slot: "cold-open", group: "a2.open", title: "Watch on the Shelf", fight: true, names: { people: ["boss-2"] },
-    opening: n("The Mason's watch stands on a shelf of rock above the stair, and they've seen your light."), close: n("They go back down the stair without their lamps.") },
-  { key: "a2.open.lake", act: 2, day: 1, slot: "cold-open", group: "a2.open", title: "Out of the Lake", fight: true,
-    opening: n("Eels as long as you are climb out of the lake."), close: n("They slide back under the water.") },
-  {
-    key: "a2.home", act: 2, day: 1.5, slot: "office", title: "Home, Built Up", names: HOUSE,
-    lines: [
-      say("smith", "Lake-iron. That's better than anything we've got up here."),
-      // 5.3: what the dark does in the caves.
-      say("surveyor", "They're half starved down there, and mean with it. Show them a light and they settle."),
-      // 6.2: the second thing built on the house.
-      say("smith", "There's room for one more thing on the house. What'll it be?"),
-    ],
-  },
-  {
-    key: "a2.mid", act: 2, day: 6, slot: "midpoint", title: "Marl's Lamp", fight: true, names: { people: ["surveyor", "boss-2"] }, states: ["boss-2.harm"],
-    opening: n("Marl's lamp sits on the stair, still lit, and Marl is gone."),
-    close: n("Marl has chalked on a step, \"The Mason's got me. Gone down.\""),
-  },
-  {
-    key: "a2.late", act: 2, day: 10, slot: "late", title: "The Foot of the Stair", fight: true,
-    opening: n("The stair ends at a door set flat in the floor."),
-    close: n("Under the door, something knocks, slow and patient."),
-  },
-  {
-    key: "a2.boss", act: 2, day: 12, slot: "boss", title: "The Mason", fight: true, names: { people: ["surveyor"], ...HOUSE },
-    opening: n("The Mason stands on the door, and Marl is tied up on the stair behind him."),
-    lines: [say("boss-2", "This stair comes up under your house. I'm nearly done."), say("player", "Let Marl go.")],
-    close: n("He falls down his own stair."),
-  },
-  // 7.5: the one surprise the story keeps is this picture, not a turn.
-  {
-    key: "a2.close", act: 2, day: 13, slot: "cutscene", title: "The Door", names: { people: ["boss-2", "surveyor"] },
-    lines: [
-      n("The Mason lies at the foot of his stair, and you cut Marl loose."),
-      n("Under the door lies a whole country, under a sky of stone."),
-      n("Ore glints in that sky like stars."),
-      say("surveyor", "Look at that. That was their sky."),
-    ],
-  },
-  // Act 2's pool.
-  fight("a2.lake", 2, 2, "The Still Lake", n("An underground lake lies as flat as glass, and something big moves under it."), n("The water goes still again."),
-    { optional: { name: "Fill your flasks", pays: [{ kind: "heal", amount: 8 }] } }),
-  fight("a2.moss", 2, 2, "Glow Moss", n("Pale crawlers are grazing on a cave wall furred with glowing moss."), n("The moss glows on without them."),
-    { names: HOUSE, optional: { name: "Scrape some off for the house", pays: [{ kind: "card" }] } }),
-  // 7.4: the one piece of the kit an earlier act can carry in.
-  fight("a2.horn", 2, 3, "The Horn-blower", n("One of the King's horn-blowers has come up the stair to call more of his miners."), n("He drops his horn."),
-    { names: { people: ["villain"] }, optional: { name: "Take his horn", pays: [{ kind: "piece" }] } }),
-  fight("a2.ravine", 2, 3, "The Ravine", n("Things are climbing out of a crack in the cave floor, deeper than your light."), n("They fall back into the dark."),
-    { optional: { name: "Prop a bridge across", pays: [{ kind: "card" }] } }),
-  fight("a2.iron", 2, 4, "Lake-iron", n("There's lake-iron along the shore, and your pick rings on it."), n("Whatever heard you is in pieces, and the iron is yours."),
-    { optional: { name: "Dig the whole bed", pays: [{ kind: "gold", amount: 30 }] } }),
-  fight("a2.scaffold", 2, 4, "The Scaffold", n("The Mason's crew is hauling stone up a scaffold on the cave wall."), n("The scaffold comes down. The stair won't grow tonight."),
-    { names: { people: ["boss-2"] }, optional: { name: "Take their good tools", pays: [{ kind: "card" }] } }),
-  { key: "a2.foreman", act: 2, day: 6, slot: "follow-up", follows: "a2.scaffold", title: "The Mason's Foreman", fight: true, names: { people: ["boss-2"] },
-    opening: n("The Mason's foreman comes looking for his scaffold, with a hammer as big as you are."), close: n("He drops the hammer and runs for the stair.") },
-  find("a2.chalk", 2, 5, "Marl's Chalk", n("Marl has chalked an arrow on the wall pointing down, and under it, \"Older than anything up top.\""), n("The stone under the chalk is as cold as ice."),
-    { names: { people: ["surveyor"] }, optional: { name: "Read the rest of his marks", pays: [{ kind: "tip" }] } }),
-  fight("a2.shell", 2, 5, "Shell and Eel", n("A shell as big as a cart lies coiled on the shore, and something lives in it."), n("The shell is empty now."),
-    { optional: { name: "Take its pearl", pays: [{ kind: "gold", amount: 30 }] } }),
-  elite("a2.serpent", 2, 6, "The Thing in the Lake", n("The thing under the lake comes up onto the shore."), n("It slides back in and doesn't come up again.")),
-  find("a2.camp", 2, 7, "An Old Camp", n("Somebody camped here once and left a bedroll, a cold pan and a lamp gone out."), n("Wrapped in the bedroll is a loaf in a tin, still good."),
-    { optional: { name: "Eat it", pays: [{ kind: "heal", amount: 10 }] } }),
-];
-
-// ---- 7.3 Act 3, the Old Country --------------------------------------------------------------------------------------
-
-const act3: Scene[] = [
-  {
-    key: "a3.open", act: 3, day: 0, slot: "cutscene", title: "No Roof", names: { people: ["villain", "smith"], ...HOUSE }, states: ["villain.harm"],
-    lines: [
-      n("That night his miners came up through the open door."),
-      n("By morning your house had no roof."),
-      say("smith", "We held the cellar. Now go and get him."),
-    ],
-  },
-  {
-    key: "a3.call", act: 3, day: 0.5, slot: "call", title: "The King's Hall", names: { people: ["villain", "surveyor"] }, states: ["kit.what"],
-    lines: [
-      n("Far off under the stone sky, the King sits in his hall with his keepers round him."),
-      say("villain", "That up there was my sky, and you've built all over it."),
-      say("surveyor", "He won't fight you on his own."),
-    ],
-  },
-  { key: "a3.open.folk", act: 3, day: 1, slot: "cold-open", group: "a3.open", title: "His Folk", fight: true, names: { people: ["villain"] },
-    opening: n("The King's folk come out of their doors to meet you."), close: n("The rest go back in and shut their doors.") },
-  { key: "a3.open.eaters", act: 3, day: 1, slot: "cold-open", group: "a3.open", title: "Lamp-eaters", fight: true,
-    opening: n("Things that eat light come for your lamp."), close: n("Your lamp is still lit, but only just.") },
-  { key: "a3.open.mender", act: 3, day: 1, slot: "cold-open", group: "a3.open", title: "A Mender at the Wall", fight: true, names: { people: ["villain"] },
-    opening: n("One of the King's menders is building a wall across your road."), close: n("The wall stays half built.") },
-  {
-    key: "a3.home", act: 3, day: 1.5, slot: "office", title: "No Roof Yet",
-    lines: [
-      // 6.2: the last thing built on the house, which stands open to the sky all act.
-      say("smith", "No roof till he's dealt with. We can still build one more thing."),
-      say("trader", "I've never sold so much lampstone in my life."),
-      // 5.3: what the dark does under the stone sky.
-      say("surveyor", "It's too dim down there to tell what anything's about to do."),
-    ],
-  },
-  {
-    key: "a3.mid", act: 3, day: 6, slot: "midpoint", title: "The Keystone", fight: true,
-    names: { people: ["surveyor", "villain"] }, objects: ["obj.fixed"], states: ["kit.fixed"],
-    opening: n("Marl finds a stone lying in the road, cut to fit a door, and the King's folk are coming for it."),
-    lines: [say("surveyor", "That's the stone for his door. It'll shut it.")],
-    close: n("You carry the keystone on with you."),
-  },
-  {
-    key: "a3.late", act: 3, day: 10, slot: "late", title: "The King's Gate", fight: true, names: { people: ["villain"] },
-    opening: n("His folk stand in rows in front of his hall."),
-    close: n("Behind the rows, the King gets up."),
-  },
-  // 7.4: each keeper beaten on the way is not at his side, and its thing is in your hands. His own call and his own
-  // blows stay live whatever the kit holds (LN45, LN54).
-  {
-    key: "a3.boss", act: 3, day: 12, slot: "boss", title: "The King", fight: true, names: { people: ["villain"] }, states: ["villain.stakes"],
-    opening: n("The King stands in his hall and calls his miners up in rows in front of him."),
-    lines: [
-      say("villain", "Every night I'll come up, until there's nothing left on my roof."),
-      say("player", "You took my roof. I'm shutting your door."),
-      n("You've got his menders' bucket. Nobody patches him today.", { when: "if the kit holds the bucket" }),
-      n("You've got his horn. Fewer come when he calls.", { when: "if the kit holds a horn" }),
-      n("You open the thief's sack, and every light it ever stole spills out.", { when: "if the kit holds the sack" }),
-      n("His shield-bearer's shield is on your arm, and his first blow lands on it.", { when: "if the kit holds the shield" }),
-    ],
-    close: n("He goes down on one knee."),
-  },
-  // 8: the ending. The picture is the house, built from what the run built on it and what it took from the keepers.
-  {
-    key: "a3.end", act: 3, day: 13, slot: "ending", title: "The Last Block",
-    names: { people: ["player", "villain", "smith", "surveyor"], objects: ["obj.hook", "obj.fixed"] },
-    lines: [
-      n("You climb back up to his door with the keystone."),
-      n("You set it in the door, and it fits."),
-      n("Under the door, the knocking stops."),
-      n("Up top, Keld has the mortar mixed."),
-      n("The last block goes on your roof."),
-      n("The menders' bucket sits by the step.", { when: "if the kit holds the bucket" }),
-      n("His horn hangs over the door.", { when: "if the kit holds a horn" }),
-      n("The thief's sack of lights hangs from the rafters.", { when: "if the kit holds the sack" }),
-      n("His shield leans by the bunk.", { when: "if the kit holds the shield" }),
-      say("surveyor", "Plenty of country left down there."),
-      n("That night, nothing comes up out of the ground."),
-    ],
-  },
-  // Act 3's pool. Two rooms and two elites give a keeper's thing (7.4); the deeper the keeper, the nearer his hall.
-  fight("a3.yard", 3, 3, "The Menders' Yard", n("The King's menders are mixing mortar in a yard of cut stone."), n("They drop their bucket and run."), { names: { people: ["villain"] } }),
-  find("a3.table", 3, 2, "A Laid Table", n("A door stands open, and inside is a table laid for people long gone."), n("On the wall hangs a painting of a blue sky."),
-    { optional: { name: "Set the chairs straight", pays: [{ kind: "tip" }] } }),
-  fight("a3.horns", 3, 5, "The Horn Hall", n("A hall of horn-blowers is practising the King's call."), n("One horn is left lying on the floor."), { names: { people: ["villain"] } }),
-  elite("a3.thief", 3, 7, "The Lamp-thief", n("A thief goes by with a sack on its back, glowing through the cloth."), n("The sack is full of every light it ever stole.")),
-  fight("a3.fountain", 3, 2, "A Dry Fountain", n("The King's folk stand guard round a fountain that has been dry longer than anyone remembers."), n("You dig under it, and water comes up."),
-    { names: { people: ["villain"] }, optional: { name: "Drink", pays: [{ kind: "heal", amount: 8 }] } }),
-  find("a3.sky", 3, 4, "The Low Sky", n("Here the stone sky comes down low enough to touch."), n("The stars in it are ore, and your pick can reach one."),
-    { optional: { name: "Dig it out", pays: [{ kind: "gold", amount: 30 }] } }),
-  elite("a3.bearer", 3, 9, "The Shield-bearer", n("The King's shield-bearer stands behind a shield as tall as a door."), n("The shield falls flat, and it's yours."), { names: { people: ["villain"] } }),
-  fight("a3.hounds", 3, 4, "Stone Hounds", n("Hounds of stone have been let out of the King's kennels."), n("They lie down and are only stone again."),
-    { names: { people: ["villain"] }, optional: { name: "Look in the kennels", pays: [{ kind: "card" }] } }),
-];
+// ---- 7.2 and 7.3, Acts 2 and 3 ---------------------------------------------------------------------------------------
+//
+// A4 (2026-12-18): the King's Stair's pieces and the Old Country's are written beside their fights, each act's words in
+// one place that its fights read (content/act2/scenes.ts, content/act3/scenes.ts). Act 1's stay here, where
+// content/act1/index.ts reads them.
 
 export const story: Bible = {
   game: "delve",
@@ -384,7 +209,7 @@ export const story: Bible = {
   },
   cast,
   facts,
-  scenes: [...act1, ...act2, ...act3],
+  scenes: [...act1, ...ACT_TWO_SCENES, ...ACT3_SCENES],
   // Rule 9's table waits for G1: no person or kind has a picture yet.
   pictures: [],
   // 8: the order between acts. The heal's share is A6's; the story asks for full on Regular and near-full on Hard.

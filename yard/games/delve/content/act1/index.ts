@@ -215,6 +215,12 @@ function openingOf(f: Fight): Line {
   return said(o);
 }
 
+/** A fight's way out as the log says it: its piece's close, where the narrator says it. */
+function closeOf(f: Fight): string | null {
+  const c = sceneOf(f.scene).close;
+  return c === undefined || c.by !== "narrator" ? null : c.text;
+}
+
 // ---- the cases -------------------------------------------------------------------------------------------------
 
 const TIER: Readonly<Record<Role, CaseTier>> = { open: "normal", middle: "normal", pool: "normal", elite: "elite", boss: "boss" };
@@ -246,6 +252,9 @@ function caseOf(f: Fight): CaseDef {
     rival: null,
     onClose: [],
     followUps: [],
+    // Its way out, said in the log as it closes (L111), where the narrator says it (A4 r1, the integrator: as act two's
+    // and act three's fights say theirs; a close in a person's mouth stays the bible's).
+    ...(closeOf(f) === null ? {} : { told: closeOf(f)! }),
     mech: { course, noise },
   };
 }
@@ -255,7 +264,7 @@ const CASES: readonly CaseDef[] = FIGHTS.map(caseOf);
 // ---- the act and its leads -------------------------------------------------------------------------------------
 
 /** Every foe the act's fights hold, kept and new, by id. */
-const FOE_DEFS: ReadonlyMap<string, EnemyDef> = new Map([...ENEMIES, ...ACT_ONE_ENEMIES].map((e) => [e.id, e]));
+const FOE_DEFS: ReadonlyMap<string, EnemyDef> = new Map(ENEMIES.map((e) => [e.id, e]));
 const foeName = (id: EnemyId): string => FOE_DEFS.get(id)?.name ?? id;
 
 /** What a lead holds after its title: each foe once with its count, then the wave (content/acts.ts `holds`). */

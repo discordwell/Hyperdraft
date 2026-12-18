@@ -1,6 +1,6 @@
 // Act 3, the Old Country, as the author of act three wrote it (stage A4; content/act3/). Each rule of the act is played
-// through the engine on the pack with act three laid over it (content/act3/compose.ts, idempotent once the integrator
-// has joined it). Three are regression tests for defects the act had:
+// through the engine on the pack, which joins it (content/act3/act.ts). Three are regression tests for defects the act
+// had:
 // - the King idled (ask T5-king-idles; LN45, LN54, LN74): with the whole kit his opener and his call did nothing, so a
 //   Wren who laid nothing lost no health to him on his first two turns;
 // - his fight ran on after he fell (ask A3-arrivals-long): the miners he called stayed and had to be cleared;
@@ -12,12 +12,11 @@ import { createLog, encSim, legalAction, makeMap, newRun, observe, payloadsOf, s
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
 import { ACT3_CASES, ACT3_ENEMIES, ACT3_FIGHTS, ACT3_PARTS, HALL_SENDS, KING, PIECE_MARKS, act3FightId, act3FoeId } from "../content/act3/index.ts";
-import { withAct3 } from "../content/act3/compose.ts";
 import type { Piece } from "../content/kit.ts";
 import { KIT, PIECES } from "../content/kit.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 
-const game = withAct3(pack);
+const game = pack;
 const KING_FIGHT = act3FightId(20);
 const THE_KING = act3FoeId("stowe");
 const RANK = act3FoeId("hallminer");

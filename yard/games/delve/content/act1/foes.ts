@@ -27,7 +27,6 @@
 import type { ActionDef, ActionId, EnemyDef, EnemyId, HowDone, Op } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { CourseFoeData, HitFlag } from "../../mechanics/types.ts";
-import { foeId } from "../foes.ts";
 import { RISE } from "../statuses.ts";
 
 // ---- the parts of a move -----------------------------------------------------------------------------------------
@@ -53,6 +52,9 @@ type Foe = {
   readonly cycle: readonly [Move, ...Move[]];
 };
 
+/** The Starving Wolf's id, as content/foes.ts keys it (`delve_wolf`): that file joins this one's kinds, so it is not imported. */
+const WOLF: EnemyId = enemyId("delve_wolf");
+
 // ---- the act's new kinds ----------------------------------------------------------------------------------------
 
 const ROLL = move("Roll", "earth", hit(8, 1, "batter"));
@@ -64,7 +66,7 @@ const FOES = {
   // The ring opens on Face In, so its first turn sets up and its second lands (LN74; boss.due-within). Topple batters:
   // a wall that held the lean is struck twice as hard (an old wall never holds it for good).
   ringstone: { name: "Standing Stone", role: "elite", hp: 30, night: true, first: [FACE_IN], cycle: [move("Lean", "earth", hit(8)), move("Topple", "earth", hit(10, 1, "batter")), FACE_IN] },
-  dam: { name: "Den Mother", role: "regular", hp: 28, night: true, snaps: 6, cycle: [move("Snarl", null, riseOn(2, foeId("wolf"))), move("Bite", "bite", hit(10)), move("Tear", "bite", hit(5, 2))] },
+  dam: { name: "Den Mother", role: "regular", hp: 28, night: true, snaps: 6, cycle: [move("Snarl", null, riseOn(2, WOLF)), move("Bite", "bite", hit(10)), move("Tear", "bite", hit(5, 2))] },
   delver: { name: "Great Digger", role: "regular", hp: 44, night: false, cycle: [move("Heave", "fist", hit(14)), move("Dig Under", "earth", hit(6, 2, "reach")), move("Dig In", null, guard(10))] },
   gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7, 1, "batter")), move("Nip", "bite", hit(3, 2))] },
 } as const satisfies Record<string, Foe>;

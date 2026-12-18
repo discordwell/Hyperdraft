@@ -5,8 +5,9 @@
 //
 // Block world plays no story pages (LN306, LN370): the act's opening, its call, its home and the ending are kept here as
 // the bible holds them, for the story checks and the record, and no page is put back to pass a check. What a player
-// meets of this act in play is each fight's name, its foes, the marks of the kit's four fights on the map and the King's
-// opening line.
+// meets of this act in play is each fight's name, its foes, the marks of the kit's four fights on the map, its way in
+// said over its stage (narrated, twelve words or fewer: core content.ts `Line`, lint 20) and its way out in the log, as
+// act one's and act two's fights say theirs (A4 r1, the integrator: five ways in said shorter so a stage can carry them).
 
 import type { Line, Scene, Speaker } from "../../../../packages/lint/src/story/types.ts";
 
@@ -63,7 +64,7 @@ export const ACT3_SCENES: Scene[] = [
   {
     key: "a3.mid", act: 3, day: 6, slot: "midpoint", title: "The Keystone", fight: true,
     names: { people: ["surveyor", "villain"] }, objects: ["obj.fixed"], states: ["kit.fixed"],
-    opening: n("Marl finds a stone lying in the road, cut to fit a door, and the King's folk are coming for it."),
+    opening: n("Marl finds a keystone in the road, and the King's folk want it."),
     lines: [say("surveyor", "That's the stone for his door. It'll shut it.")],
     close: n("You carry the keystone on with you."),
   },
@@ -110,14 +111,14 @@ export const ACT3_SCENES: Scene[] = [
   find("a3.table", 2, "A Laid Table", n("A door stands open, and inside is a table laid for people long gone."), n("On the wall hangs a painting of a blue sky."),
     { optional: { name: "Set the chairs straight", pays: [{ kind: "tip" }] } }),
   // 2026-12-18, A4: one horn-blower and the miner he calls, where it was a hall of them (the fight holds one caller).
-  fight("a3.horns", 5, "The Horn Hall", n("One of the King's horn-blowers is practising his call, and a miner comes to it."), n("His horn is left lying on the floor."), { names: { people: ["villain"] } }),
-  elite("a3.thief", 7, "The Lamp-thief", n("A thief goes by with a sack on its back, glowing through the cloth."), n("The sack is full of every light it ever stole.")),
-  fight("a3.fountain", 2, "A Dry Fountain", n("The King's folk stand guard round a fountain that has been dry longer than anyone remembers."), n("You dig under it, and water comes up."),
+  fight("a3.horns", 5, "The Horn Hall", n("A horn-blower practises the King's call, and a miner comes to it."), n("His horn is left lying on the floor."), { names: { people: ["villain"] } }),
+  elite("a3.thief", 7, "The Lamp-thief", n("A thief goes by with a sack that glows through the cloth."), n("The sack is full of every light it ever stole.")),
+  fight("a3.fountain", 2, "A Dry Fountain", n("The King's folk guard a fountain that has been dry for years."), n("You dig under it, and water comes up."),
     { names: { people: ["villain"] }, optional: { name: "Drink", pays: [{ kind: "heal", amount: 8 }] } }),
   find("a3.sky", 4, "The Low Sky", n("Here the stone sky comes down low enough to touch."), n("The stars in it are ore, and your pick can reach one."),
     { optional: { name: "Dig it out", pays: [{ kind: "gold", amount: 30 }] } }),
   // 2026-12-18, A4: a mender stands with him, as the fight holds them.
-  elite("a3.bearer", 9, "The Shield-bearer", n("The King's shield-bearer stands behind a shield as tall as a door, with a mender at his side."), n("The shield falls flat, and it's yours."), { names: { people: ["villain"] } }),
+  elite("a3.bearer", 9, "The Shield-bearer", n("The King's shield-bearer stands behind a shield as tall as a door."), n("The shield falls flat, and it's yours."), { names: { people: ["villain"] } }),
   fight("a3.hounds", 4, "Stone Hounds", n("Hounds of stone have been let out of the King's kennels."), n("They lie down and are only stone again."),
     { names: { people: ["villain"] }, optional: { name: "Look in the kennels", pays: [{ kind: "card" }] } }),
 ];

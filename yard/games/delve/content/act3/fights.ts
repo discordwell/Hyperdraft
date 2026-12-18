@@ -21,12 +21,15 @@
 // Miners, who leave with him (foes.ts header; ask A3-arrivals-long).
 
 import type { CaseDef, CaseId, CaseTier, EnemySlot, Line, WaveDef } from "../../../../packages/core/src/index.ts";
-import { caseId } from "../../../../packages/core/src/index.ts";
+import { HERO, caseId } from "../../../../packages/core/src/index.ts";
+import type { Line as StoryLine, Scene } from "../../../../packages/lint/src/story/types.ts";
 import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
 import { KIT, gives } from "../kit.ts";
+import { bossOpening } from "../told.ts";
 import type { Act3Key } from "./foes.ts";
 import { KING, act3FoeId } from "./foes.ts";
+import { ACT3_SCENES } from "./scenes.ts";
 
 /** The act's place name, as fights.ts `PLACE_NAMES.hall` says it: a fight's scene and the act's title. */
 export const ACT3_PLACE_NAME = "The Old Country";
@@ -97,8 +100,30 @@ export const PIECE_MARKS: Readonly<Record<Piece, string>> = {
   warmth: "The shield-bearer's shield",
 };
 
-/** The King's line as his fight opens (ask T7-boss-opening; told.ts `bossOpening(3)`, kept as the pack has it). */
-const KING_OPENING: Line = { who: { by: "enemy", enemy: act3FoeId("stowe") }, says: "You’re building on my roof." };
+/** A fight's story piece (scenes.ts), by its key. */
+function sceneOf(key: string): Scene {
+  const s = ACT3_SCENES.find((x) => x.key === key);
+  if (s === undefined) throw new Error(`content/act3/fights.ts: the act has no scene ${key}`);
+  return s;
+}
+
+/** A story line as said over a fight: the narrator's marked narrated (LN227), Wren's her own. */
+function said(l: StoryLine): Line {
+  if (l.by === "narrator") return { who: HERO, says: l.text, narrated: true };
+  if (l.by === "player") return { who: HERO, says: l.text };
+  throw new Error(`content/act3/fights.ts: nobody in the act's fights says the story's ${l.by}`);
+}
+
+/**
+ * A fight's way in (A4 r1, the integrator: as act one's and act two's fights): the King's own line as his fight opens
+ * (ask T7-boss-opening; told.ts `bossOpening(3)`), else its piece's opening, narrated.
+ */
+function openingOf(f: Act3Fight): Line {
+  if (f.kind === "boss") return bossOpening(3);
+  const o = sceneOf(f.scene).opening;
+  if (o === undefined) throw new Error(`content/act3/fights.ts: the piece ${f.scene} has no opening`);
+  return said(o);
+}
 
 const slot = (key: Act3Key): EnemySlot => ({ enemy: act3FoeId(key), cast: null, ownStep: null });
 
@@ -111,13 +136,15 @@ function caseOf(f: Act3Fight): CaseDef {
   return {
     id, name: f.name, act: 3, tier: f.kind, street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },
-    opening: f.kind === "boss" ? KING_OPENING : null, people: [], enemies: f.foes.map(slot), waves,
+    opening: openingOf(f), people: [], enemies: f.foes.map(slot), waves,
     scene: { name: ACT3_PLACE_NAME, pattern: null },
     beats: [],
     optional: null, rival: null,
     onClose: f.gives === undefined ? [] : gives(f.gives),
     followUps: [],
     ...(f.gives === undefined ? {} : { marks: [PIECE_MARKS[f.gives]] }),
+    // Its way out, said in the log as it closes (L111), as act two's fights say theirs.
+    ...(sceneOf(f.scene).close === undefined ? {} : { told: sceneOf(f.scene).close!.text }),
     mech: { course, noise },
   };
 }

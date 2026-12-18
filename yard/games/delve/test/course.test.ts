@@ -14,7 +14,7 @@ import { addEnemy, arrivalOrigin, cloneState, createLog, enemyPattern, hesitate,
 import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
-import { FIGHTS, PLACE_NAMES, fightId } from "../content/fights.ts";
+import { PLACE_NAMES, fightId } from "../content/fights.ts";
 import { foeId as packFoe } from "../content/foes.ts";
 import { course } from "../mechanics/course/index.ts";
 import { forgeApply, forgeMenu } from "../mechanics/course/forge.ts";
@@ -324,6 +324,8 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
   const PICKS = [...Array.from({ length: 9 }, () => ({ card: kindId("pick"), upgraded: true, tier: 1 })), { card: kindId("lamp"), upgraded: true, tier: 1 }];
   /** A fight of the pack at its start, with nine Picks and a Lampstone in hand: nothing is built, so no light stands. */
   const opening = (g: Game, caseId: string): GameState => encounterState(g, { caseId: caseId as never, difficulty: "regular", soured: false, deck: PICKS, relics: [], flags: [], hp: 70 }, 1000027);
+  /** The Old Country's fights, as the pack holds them. */
+  const hallFights = () => Object.values(pack.content.cases).filter((c) => c.act === 3);
   /** The move a foe's plate lists first: its opener's first, then its cycle's. */
   const firstMove = (p: PatternDef) => p.opener[0] ?? (p.then.kind === "cycle" ? p.then.order[0] : null);
 
@@ -364,8 +366,8 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
    */
   function textMoves(g: Game): string[] {
     const wrong: string[] = [];
-    for (const f of FIGHTS.filter((x) => x.place === "hall")) {
-      const s = opening(g, fightId(f.n));
+    for (const f of hallFights()) {
+      const s = opening(g, f.id);
       const lit = edit(s, (es, c) => raise(es, c, deckOf(s, "lamp")[0]!, -1, { width: 0 }), g);
       // After one Work with nothing laid and no light: every foe has moved, unread.
       const moved = work(s, "", g).state;
@@ -373,6 +375,8 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
         if (x.screen.screen !== "encounter") continue;
         const lines = renderObservation(observe(g, x)).split("\n").filter((l) => l.startsWith("    Moves: "));
         const foes = read(x, g).enc.enemies;
+        // A4 (2026-12-18): a foe called in on the foes' turn (the Horn Hall's miner) has not moved yet, so its first is next.
+        const there = new Set(read(s, g).enc.enemies.map((e) => e.uid));
         if (lines.length !== foes.length) wrong.push(`${f.name}, ${when}: ${lines.length} lines of moves for ${foes.length} foes`);
         foes.forEach((e, i) => {
           const line = lines[i] ?? "";
@@ -383,7 +387,7 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
             inOrder(line, order) &&
             (p.then.kind === "pick"
               ? line.includes("picks at random") && !line.includes("(next)")
-              : when === "unlit, moved"
+              : when === "unlit, moved" && there.has(e.uid)
                 ? line.includes("which is next is not seen") && !line.includes("(next)")
                 : line.includes(`${order[0]} (next)`) && !line.includes("which is next is not seen"));
           if (!right) wrong.push(`${f.name}, ${when}, ${e.enemy}: "${line}"`);
@@ -416,16 +420,16 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
     expect(textMoves({ ...pack, content: unmarked }).length).toBeGreaterThan(0);
   });
 
-  it("promise 27: every foe of the pack whose moves repeat opens on the first move its plate lists, in each of the twenty fights", () => {
-    expect(Object.keys(pack.content.cases)).toHaveLength(20);
+  it("promise 27: every foe of the pack whose moves repeat opens on the first move its plate lists, in each of its fights", () => {
+    expect(Object.keys(pack.content.cases).length).toBeGreaterThan(20);
     expect(offFirst(pack)).toEqual([]);
   });
 
   it("promise 27: in the Old Country with no light every intent is unread, and each foe's pattern lists its moves in the content's order, lit or not", () => {
-    const hall = FIGHTS.filter((f) => f.place === "hall");
+    const hall = hallFights();
     expect(hall.length).toBeGreaterThan(0);
     for (const f of hall) {
-      const s = opening(pack, fightId(f.n));
+      const s = opening(pack, f.id);
       // The Lampstone stands beside the course, as after the Work it is laid.
       const lit = edit(s, (es, c) => raise(es, c, deckOf(s, "lamp")[0]!, -1, { width: 0 }), pack);
       const shown = (x: GameState) => view(x, pack).enemies.map((e) => e.intentHidden === true);
@@ -444,14 +448,14 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
     }
   });
 
-  it("promise 27: the lamp-eater is the one foe of the Old Country whose plate says it picks its moves at random", () => {
-    const hall = FIGHTS.filter((f) => f.place === "hall");
+  // A4 (2026-12-18): the Stone Hound, which act three adds, picks its bites too.
+  it("promise 27: the lamp-eater and the stone hound are the foes of the Old Country whose plates say they pick their moves at random", () => {
     const picks = new Set<string>();
-    for (const f of hall) {
-      const s = opening(pack, fightId(f.n));
+    for (const f of hallFights()) {
+      const s = opening(pack, f.id);
       for (const e of read(s, pack).enc.enemies) if (enemyPattern(pack, s, e.uid)?.then.kind === "pick") picks.add(e.enemy);
     }
-    expect([...picks]).toEqual([packFoe("hungry")]);
+    expect([...picks].sort()).toEqual([packFoe("hound"), packFoe("hungry")].sort());
   });
 
   it("break: a dark that rolls a foe's moves on before the first is shown, caught by promise 27's example", () => {

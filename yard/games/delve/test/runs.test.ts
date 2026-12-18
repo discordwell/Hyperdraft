@@ -16,6 +16,7 @@ import type { Built, CourseState } from "../mechanics/types.ts";
 import { intoFirstFight } from "./helpers/first-fight.ts";
 import { ROADS } from "../mechanics/types.ts";
 import { seedDeck } from "../players/decks.ts";
+import { fightId } from "../content/fights.ts";
 import { ROAD_PLANS, fightsOf } from "../players/forks.ts";
 import * as M from "../players/measures.ts";
 import { courseData, fightStart, widthOn } from "../players/record.ts";
@@ -305,8 +306,9 @@ function firstWork(game: Game, runSeed: number): string[] {
   const s0 = runSeat(game);
   s0.bot.reset();
   const deck = [...LN100_DECK.map((k) => ({ card: kindId(k), upgraded: false, tier: 1 })), { card: game.content.hardJunk, upgraded: false }];
-  // The first choice is left, so the deck is LN100's as given; the run then goes straight into its first fight.
-  const s: GameState = intoFirstFight(game, newRun(game, { seed: seed(runSeed), difficulty: "hard", deck }));
+  // The first choice is left, so the deck is LN100's as given; the run then goes straight into its first fight. A4
+  // (2026-12-18): the meadow has three cold opens, so the run names LN100's, Wolves at the Door, as a replay names its own.
+  const s: GameState = intoFirstFight(game, newRun(game, { seed: seed(runSeed), difficulty: "hard", deck, coldOpen: fightId(1) }));
   const payload = s0.bot.decide(observe(game, s), publicModel(game, s)).key.replace(/^endTurn:/, "");
   return (rowOf(payload) ?? []).map((l) => `${kindOf(s.run.deck[l.uid as never]!.card)}@${l.at}`);
 }

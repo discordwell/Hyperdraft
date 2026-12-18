@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState, MapState } from "../../../packages/core/src/index.ts";
 import {
   LAST_STOP,
+  NEW_PROFILE,
   caseDef,
   cloneState,
   createLog,
@@ -25,8 +26,7 @@ import {
 } from "../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
-import { FIGHTS, MIDPOINT, fightId } from "../content/fights.ts";
-import { COLD_OPENS, MIDDLES } from "../content/map.ts";
+import { COLD_OPENS, MIDDLES, fightId } from "../content/fights.ts";
 import { OPENING, OPENING_DRAW } from "../content/seeds.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { flat } from "./helpers/course-fixture.ts";
@@ -71,12 +71,16 @@ describe("the plan of every act (synthesis 12.1)", () => {
     for (const k of Object.keys(rules.kinds)) expect([k, (met.get(k) ?? 0) / 200 >= 0.5]).toEqual([k, true]);
   });
 
-  it("six rows: the cold open alone first, three stops on each row the player chooses in, the middle fight alone on row 4, the bunk alone before the boss", () => {
+  it("six rows: a cold open alone first, three stops on each row the player chooses in, the middle fight alone on row 4, the bunk alone before the boss", () => {
+    const met = new Set<string>();
     for (let n = 1; n <= 50; n++)
       for (const map of mapsOf(n)) {
         const act = map.act - 1;
-        expect(map.stops.filter((s) => s.row === 0).map((s) => s.case)).toEqual([fightId(COLD_OPENS[act]!)]);
-        expect(map.stops.filter((s) => s.row === 3).map((s) => s.case)).toEqual([fightId(MIDDLES[act]!)]);
+        const first = map.stops.filter((s) => s.row === 0).map((s) => s.case);
+        expect(first).toHaveLength(1);
+        expect(COLD_OPENS[act]).toContain(first[0]);
+        met.add(first[0]!);
+        expect(map.stops.filter((s) => s.row === 3).map((s) => s.case)).toEqual([MIDDLES[act]]);
         expect(rowKinds(map, 5)).toEqual(["bunk"]);
         // 2026-12-12, LN46, the owner: "You can just pick from one of the three."
         for (const r of [1, 2, 4]) expect(rowKinds(map, r).length, `seed ${n} act ${map.act} row ${r}`).toBe(3);
@@ -87,6 +91,8 @@ describe("the plan of every act (synthesis 12.1)", () => {
         expect(veins.length).toBeLessThanOrEqual(2);
         expect(veins.every((s) => s.row >= 2)).toBe(true);
       }
+    // A4 (2026-12-18): each act has three cold opens, and runs meet every one of them.
+    expect([...met].sort()).toEqual(COLD_OPENS.flat().map(String).sort());
   });
 
   // Regression (A1 r1 verifier finding 3): `beforeLast` filled the row before the boss with bunks, so 201 of 481 row-4
@@ -113,15 +119,17 @@ describe("the plan of every act (synthesis 12.1)", () => {
     expect(same / pages).toBeLessThan(0.02);
   });
 
-  it("the first minute's fight stays the run's first: the first choice made, the run goes straight into Wolves at the Door", () => {
-    const s = intoFirstFight(game, newRun(game, { seed: seed(3), difficulty: "hard" }));
+  // A4 (2026-12-18): the meadow has three cold opens; a player's first run meets the first listed (rule 150), so the
+  // first minute's fight stays the first run's first.
+  it("the first minute's fight stays a first run's first: the first choice made, the run goes straight into Wolves at the Door", () => {
+    const s = intoFirstFight(game, newRun(game, { seed: seed(3), difficulty: "hard", profile: NEW_PROFILE }));
     if (s.screen.screen !== "encounter") throw new Error("not a fight");
     expect(s.screen.enc.caseId).toBe(fightId(1));
-    expect(FIGHTS.find((f) => f.n === 1)!.name).toBe("Wolves at the Door");
+    expect(caseDef(game.content, fightId(1)).name).toBe("Wolves at the Door");
   });
 
-  it("the meadow's middle fight is the Walking Rocks, where the story's midpoint has the rocks cornering Marl", () => {
-    expect([MIDPOINT.fell, FIGHTS.find((f) => f.n === MIDPOINT.fell)!.name]).toEqual([2, "Walking Rocks"]);
+  it("the meadow's middle fight is An Old Tunnel, where the story's midpoint has the rock cornering Marl", () => {
+    expect([MIDDLES[0], caseDef(game.content, MIDDLES[0]!).name]).toEqual([fightId(2), "An Old Tunnel"]);
   });
 });
 

@@ -96,7 +96,9 @@ export const FOES_TWO = {
   // fight (story 12: its pool fights are A4's to build). He hefts his hammer first (Guard and a raise that lands on the
   // next blow), drives it into a wall, sweeps it twice, and bellows for the watch.
   foreman: {
-    name: "The Foreman", hp: 150, night: false, role: "elite",
+    // A4 r1 (the integrator): "Foreman", as the act's other harder foe is "Lake Serpent", so his fight's name, The
+    // Foreman, is not his own again on its lead (LN27 (2): a lead's text repeated its title).
+    name: "Foreman", hp: 150, night: false, role: "elite",
     moves: [move("Heft the Hammer", null, guard(10), rise(3)), move("Drive", "club", batter(18)), move("Sweep", "club", hit(9, 2)), move("Bellow", null, call("watch"))],
   },
 } as const satisfies Record<string, ActTwoFoe>;
@@ -129,13 +131,15 @@ export const foeIdTwo = (key: InActTwo | Called): EnemyId => enemyId(`delve_${ke
  * written here and not imported so that content/foes.ts can import this file; test/act2.test.ts holds the two equal.
  */
 export const SIZE_TWO = { hp: 1.25, hit: 1.2 } as const;
-const SIZE = SIZE_TWO;
 
-function ops(parts: readonly Part[]): Op[] {
+/** A foe's size against draft-1's: its health and its hits times these. */
+type Scale = { readonly hp: number; readonly hit: number };
+
+function ops(parts: readonly Part[], size: Scale): Op[] {
   return parts.map((p): Op => {
     switch (p.k) {
       case "hit": {
-        const amount = Math.round(p.n * SIZE.hit);
+        const amount = Math.round(p.n * size.hit);
         return p.flags.length === 0 ? { op: "attack", amount, times: p.times } : { op: "attack", amount, times: p.times, flags: p.flags };
       }
       case "guard":
@@ -150,15 +154,19 @@ function ops(parts: readonly Part[]): Op[] {
   });
 }
 
-function actionOf(key: ActTwoKey, m: Move, i: number): ActionDef {
-  const base = { id: actionId(`${key}_${i}`), name: m.name, effect: ops(m.parts) };
+function actionOf(key: ActTwoKey, m: Move, i: number, size: Scale): ActionDef {
+  const base = { id: actionId(`${key}_${i}`), name: m.name, effect: ops(m.parts, size) };
   return m.how === undefined ? base : { ...base, how: m.how };
 }
 
-function defOf(key: ActTwoKey): EnemyDef {
+/**
+ * A foe of the act sized by `size`: the caves' resize as decided (`SIZE_TWO`), or draft-1's where a fork's arm shortens
+ * the caves' course (content/foes.ts `sizedFor`).
+ */
+export function sizedTwo(key: ActTwoKey, size: Scale = SIZE_TWO): EnemyDef {
   const f: ActTwoFoe = FOES_TWO[key];
-  const actions = f.moves.map((m, i) => actionOf(key, m, i + 1));
-  const opener = f.opener === undefined ? [] : [actionOf(key, f.opener, 0)];
+  const actions = f.moves.map((m, i) => actionOf(key, m, i + 1, size));
+  const opener = f.opener === undefined ? [] : [actionOf(key, f.opener, 0, size)];
   const ids = (f.order ?? actions.map((_, i) => i)).map((i) => actions[i]!.id) as [ActionId, ...ActionId[]];
   const then =
     f.weights === undefined
@@ -170,7 +178,7 @@ function defOf(key: ActTwoKey): EnemyDef {
     name: f.name,
     acts: [2],
     role: f.role,
-    hp: Math.round(f.hp * SIZE.hp),
+    hp: Math.round(f.hp * size.hp),
     pattern: { actions: [...opener, ...actions] as [ActionDef, ...ActionDef[]], opener: opener.map((a) => a.id), then, swaps: [] },
     triggers: [],
     mech: { course },
@@ -178,4 +186,4 @@ function defOf(key: ActTwoKey): EnemyDef {
 }
 
 /** Act two's foes, as the content's enemies. */
-export const ACT_TWO_ENEMIES: readonly EnemyDef[] = ACT_TWO_KEYS.map(defOf);
+export const ACT_TWO_ENEMIES: readonly EnemyDef[] = ACT_TWO_KEYS.map((k) => sizedTwo(k));

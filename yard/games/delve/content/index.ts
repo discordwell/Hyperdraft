@@ -1,7 +1,6 @@
-// Delve's probe pack (stage T4; docs/yard/delve/mechanic/synthesis.md 16.1): the twenty card kinds of section 3 at
-// draft numbers, the simulation's seventeen foes and twenty fights in three acts, travelled on the run's map (map.ts),
-// and the two modules, `course` (defining) and `noise` (risk). It replaces the scaffold's stand-in; A3 extends or replaces it with
-// the game's pool. Every number of a card, a foe or a tier here is a draft's, the simulation's.
+// Delve's pack: the pool A3 wrote (content/pool/, content/keepsakes/), every act's foes and fights as A4 wrote them
+// (act1/, act2/, act3/, joined in foes.ts, fights.ts, acts.ts and map.ts), travelled on the run's map (map.ts), and the
+// two modules, `course` (defining) and `noise` (risk). Every number of a card, a foe or a tier here is a draft's.
 //
 // It imports the engine by path, not by package name: the game's folder is not a workspace package.
 
@@ -21,6 +20,7 @@ import { noise } from "../mechanics/noise/index.ts";
 import { NOISE_TUNING } from "../mechanics/noise/tuning.ts";
 import type { DelveTuning } from "../mechanics/types.ts";
 import { delveTunings } from "../variants/index.ts";
+import { ACT_ONE } from "./act1/index.ts";
 import { ACTS, LEADS } from "./acts.ts";
 import { CASES } from "./fights.ts";
 import { ENEMIES } from "./foes.ts";
@@ -58,7 +58,10 @@ const economy: Economy = {
   // A quarter of Wren's health between fights, rounded as the simulation's acts in order heal (sim.ts `playAct`); each
   // act opens whole.
   healAfterCase: { regular: Math.round(MAX_HP / 4), hard: 12 },
-  bossHealMissing: { regular: 10000, hard: 7500 },
+  // Between acts (B5.14-seams: "the player heals fully or nearly"): all the health missing on Regular, nine tenths of it
+  // on Hard, as the story's seams say (bible/story.ts `seams`). A4 r1 (the integrator, 2026-12-18): Hard was 7500, under
+  // the story's 0.9; A6 tunes it.
+  bossHealMissing: { regular: 10000, hard: 9000 },
   restHeal: 3000,
   gold: { normal: 15, elite: 30, boss: 100 },
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
@@ -136,7 +139,8 @@ const content: Content = {
   relics: indexById(KEEPSAKES),
   enemies: indexById(ENEMIES),
   cases: indexById(CASES),
-  people: {},
+  // A4 (2026-12-18): the bystanders act one stages, each in a fight's picture and never in the fight.
+  people: indexById(ACT_ONE.people),
   leads: indexById(LEADS),
   flags: indexById(KIT_FLAGS),
   acts: ACTS,
@@ -155,6 +159,9 @@ const content: Content = {
   // LN122 (2026-12-12, the maintainer): "The run opens on the first morning as the chassis's own first choice". A3 r2
   // (LN362, LN334): three of the six roads' scalers, drawn by the run's key (content/seeds.ts `OPENING`; promise 31).
   firstChoice: { at: "start", cards: OPENING.map(kindId), draw: OPENING_DRAW },
+  // LN227 (asks G2-narrated-line, G2-piece-narrated): only a line marked narrated is the narrator's, so Wren's own words
+  // keep her name. Every act's fight openings mark the narrator's lines (act1/index.ts, act2/fights.ts, act3/fights.ts).
+  narration: "marked",
 };
 
 /**

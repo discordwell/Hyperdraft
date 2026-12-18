@@ -6,8 +6,8 @@
 //
 // Every number below is what the pack's own cards and foes give through the real `step` (a stone card's size is 5, a
 // bluesilver one's 8, lake-iron 12, roots-metal 24, then 10 more a tier: mechanics/course/tuning.ts `magnitude`). The
-// roads' fights are the Mason's (fight 14): his first two moves strike past walls and call a watch in behind him, so no
-// Guard of his and no wall's fall moves a road's numbers in its first three Works. Each road's count rising is played
+// roads' fights are the Mason's (fight 14). A4 (2026-12-18): his first move sets a stone, 16 Guard and 3 Rise, and
+// strikes nothing, so the second Work's first 16 go into his Guard; his second breaks walls. Each road's count rising is played
 // where its own rule is: the Cairn's in drive-home and count-rises, the Fold's in fold-strike (one counted wall, then
 // two, in one row), Temper's in temper-row (one worked edge, then two).
 
@@ -87,9 +87,9 @@ const DRIVE_HOME: ModuleExample = {
     // One Cairn to its left: 2 hits, a tier up at bluesilver, 8 each. CairnB, laid to its right, does not count yet.
     { act: { do: "endTurn", payload: "{CairnA}@0,{DriveA}@1,{CairnB}@2" } },
     { expect: [{ check: "enemyHp", enemy: "M", is: 397 }, { check: "forecast", payload: "{DriveB}@3", fires: ["CairnA@0:1", "CairnB@2:2", "DriveB@3:3"] }] },
-    // Two Cairns standing: 4 hits, two tiers up at lake-iron, 12 each.
+    // Two Cairns standing: 4 hits, two tiers up at lake-iron, 12 each: 48, the first 16 into the Guard his stone gave him.
     { act: { do: "endTurn", payload: "{DriveB}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 349 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 365 }] },
   ],
 };
 
@@ -112,13 +112,13 @@ const COUNT_RISES: ModuleExample = {
     // One Cairn: 2 hits at bluesilver, 16.
     { act: { do: "endTurn", payload: "{CairnA}@0,{DriveA}@1" } },
     { expect: [{ check: "enemyHp", enemy: "M", is: 397 }] },
-    // Two: 4 hits at lake-iron, 48.
+    // Two: 4 hits at lake-iron, 48, the first 16 into his Guard.
     { act: { do: "endTurn", payload: "{CairnB}@2,{DriveB}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 349 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 365 }] },
     // Three, all to its left: 7 hits at roots-metal, 168.
     { expect: [{ check: "forecast", payload: "{CairnC}@1,{DriveC}@3", fires: ["CairnA@0:1", "CairnC@1:2", "CairnB@2:3", "DriveC@3:4"] }] },
     { act: { do: "endTurn", payload: "{CairnC}@1,{DriveC}@3" } },
-    { expect: [{ check: "enemyHp", enemy: "M", is: 181 }] },
+    { expect: [{ check: "enemyHp", enemy: "M", is: 197 }] },
   ],
 };
 
@@ -139,7 +139,8 @@ const FOLD_STRIKE: ModuleExample = {
     { act: { do: "endTurn", payload: "{Fold}@0,{WallA}@1,{WallB}@2,{WallC}@3" } },
     { expect: [{ check: "enemyHp", enemy: "M", is: 378 }, { check: "observed", id: "course", at: "blocks.3.stands.health", is: 10 }] },
     // Three walls standing, three steps: the Fold and each wall gain 5 + 15 and hit for 20. A fourth built after them
-    // makes six steps and hits at once for 5 + 30: 80 and 35, 115 in all.
+    // makes six steps and hits at once for 5 + 30: 80 and 35, 115 in all, the first 16 into his Guard. Then his Break of
+    // 34 batters WallD, WallC and 28 of WallB at twice the strike.
     { act: { do: "endTurn", payload: "{WallD}@4" } },
     {
       expect: [
@@ -152,9 +153,10 @@ const FOLD_STRIKE: ModuleExample = {
             "fired:1@2/WallB", "mended:20@2/WallB",
             "fired:1@3/WallC", "mended:20@3/WallC",
             "fired:1@4/WallD", "built:1@4/WallD",
+            "walled:10@4/WallD", "broke:1@4/WallD", "walled:30@3/WallC", "broke:1@3/WallC", "walled:28@2/WallB",
           ],
         },
-        { check: "enemyHp", enemy: "M", is: 263 },
+        { check: "enemyHp", enemy: "M", is: 279 },
       ],
     },
   ],
@@ -169,20 +171,21 @@ const FOLD_TWO: ModuleExample = {
   setup: {
     ...MASON,
     deck: [card("WallA", "wall"), card("WallB", "wall"), card("FoldA", "fold", 2), card("FoldB", "fold"), ...braces(3)],
-    shuffles: [["FoldA", "WallA", "WallB", "FoldB", "BraceA", "BraceB", "BraceC"], ["FoldA", "FoldB", "BraceA", "BraceB", "BraceC"], ["BraceA", "BraceB", "BraceC"]],
+    shuffles: [["FoldA", "WallA", "WallB", "FoldB", "BraceA", "BraceB", "BraceC"], ["BraceA", "BraceB", "BraceC"]],
   },
   script: [
-    { act: { do: "endTurn", payload: "{WallA}@0,{WallB}@1" } },
-    // Both Folds are built, and both ring.
-    { act: { do: "endTurn", payload: "{FoldA}@2,{FoldB}@3" } },
+    // A4 (2026-12-18): the walls and both Folds in one Work, so the Mason's Break, his second move, comes after the Work
+    // the example reads. The walls fire before the Folds to their right stand; both Folds are built, and both ring.
+    { act: { do: "endTurn", payload: "{WallA}@0,{WallB}@1,{FoldA}@2,{FoldB}@3" } },
     {
       expect: [
-        { check: "events", id: "course", are: ["fired:1@0/WallA", "mended:5@0/WallA", "fired:1@1/WallB", "mended:5@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "fired:1@3/FoldB", "built:1@3/FoldB", "rang:1@3/FoldB"] },
+        { check: "events", id: "course", are: ["fired:1@0/WallA", "built:1@0/WallA", "fired:1@1/WallB", "built:1@1/WallB", "fired:2@2/FoldA", "built:1@2/FoldA", "rang:1@2/FoldA", "fired:1@3/FoldB", "built:1@3/FoldB", "rang:1@3/FoldB"] },
         { check: "observed", id: "noise", at: "heard", is: 2 },
       ],
     },
     // Two drystone walls, one step: every wall gains both Folds' sizes, 8 and 5, on its own mend: 18 for a stone wall,
-    // 21 for the bluesilver Fold. Each hits for all it gains.
+    // 21 for the bluesilver Fold. Each hits for all it gains, the first 16 into the Guard his stone gave him. Then his
+    // Break of 34 batters both Folds flat and 2 off WallB.
     { act: { do: "endTurn", payload: "" } },
     {
       expect: [
@@ -194,10 +197,10 @@ const FOLD_TWO: ModuleExample = {
             "fired:1@1/WallB", "mended:18@1/WallB",
             "fired:2@2/FoldA", "rang:1@2/FoldA", "mended:21@2/FoldA",
             "fired:1@3/FoldB", "rang:1@3/FoldB", "mended:18@3/FoldB",
-            "walled:14@3/FoldB",
+            "walled:28@3/FoldB", "flat:1@3/FoldB", "walled:37@2/FoldA", "flat:1@2/FoldA", "walled:2@1/WallB",
           ],
         },
-        { check: "enemyHp", enemy: "M", is: 338 },
+        { check: "enemyHp", enemy: "M", is: 354 },
       ],
     },
   ],
@@ -226,13 +229,14 @@ const TEMPER_ROW: ModuleExample = {
     // One worked edge to its right: 2 tiers up (A3 r2: Temper's step is 2). The bluesilver Heirloom fires at tier 4, the
     // stone Pick at tier 3.
     { act: { do: "endTurn", payload: "{PickW}@1,{PickS}@2" } },
-    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:4@1/PickW", "fired:3@2/PickS"] }, { check: "enemyHp", enemy: "M", is: 377 }] },
-    // Two worked edges, one of them on the face: 6 tiers up. One hits; the other digs the seam's 6 ore.
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:4@1/PickW", "fired:3@2/PickS"] }, { check: "enemyHp", enemy: "M", is: 393 }] },
+    // Two worked edges, one of them on the face: 6 tiers up. One hits; the other digs the seam's 6 ore. (The Work before
+    // put its first 16 into the Guard his stone gave him.)
     { act: { do: "endTurn", payload: "{PickX}@1,{PickY}@4" } },
     {
       expect: [
         { check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:8@1/PickX", "fired:8@4/PickY", "dug:6@4/PickY"] },
-        { check: "enemyHp", enemy: "M", is: 305 },
+        { check: "enemyHp", enemy: "M", is: 321 },
         { check: "observed", id: "course", at: "dug", is: 6 },
       ],
     },
@@ -289,8 +293,9 @@ const TEMPER_FORECAST: ModuleExample = {
         { check: "forecast", payload: "{PickW}@1,{PickX}@2", fires: ["Temper@0:1", "PickW@1:8", "PickX@2:8"] },
       ],
     },
+    // The first 16 go into the Guard his stone gave him.
     { act: { do: "endTurn", payload: "{PickW}@1,{PickX}@2" } },
-    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:8@1/PickW", "fired:8@2/PickX"] }, { check: "enemyHp", enemy: "M", is: 269 }] },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:8@1/PickW", "fired:8@2/PickX"] }, { check: "enemyHp", enemy: "M", is: 285 }] },
   ],
 };
 
@@ -493,16 +498,16 @@ const HALL_DARK: ModuleExample = {
     {
       expect: [
         { check: "observed", id: "course", at: "lit", is: true },
-        { check: "intent", actor: "F1", is: "Two Blows 8x2" },
-        { check: "intent", actor: "F2", is: "Two Blows 8x2" },
-        { check: "intent", actor: "F3", is: "Two Blows 8x2" },
+        { check: "intent", actor: "F1", is: "Two Blows 10x2" },
+        { check: "intent", actor: "F2", is: "Two Blows 10x2" },
+        { check: "intent", actor: "F3", is: "Two Blows 10x2" },
       ],
     },
   ],
 };
 
 // light.order, promise 27: the dark hides the Mender's next move, never the order of its moves. Unread, it opens on its
-// first (Hammer, 19), then its second (Tend: 20 Guard and 3 Rise); a light then shows the third as its next.
+// first (Hammer, 22), then its second (Tend: 20 Guard and 3 Rise); a light then shows the third as its next.
 const MOVES_ORDER: ModuleExample = {
   id: "moves-order",
   title: "The dark hides a foe's next move, never the order of its moves: an unread Mender opens on its first move and goes on in order",
@@ -518,7 +523,7 @@ const MOVES_ORDER: ModuleExample = {
   script: [
     { expect: [{ check: "intent", actor: "M", is: "none" }] },
     { act: { do: "endTurn", payload: "" } },
-    { afterEnemyTurn: [{ check: "hp", is: 51 }] },
+    { afterEnemyTurn: [{ check: "hp", is: 48 }] },
     { expect: [{ check: "intent", actor: "M", is: "none" }] },
     { act: { do: "endTurn", payload: "{Lamp}@0" } },
     { afterEnemyTurn: [{ check: "enemyBlock", enemy: "M", is: 20 }, { check: "status", unit: "M", status: RISE, is: 3 }] },
