@@ -23,6 +23,9 @@
 // A trophy acts on a count when the plain player's own plays of a fight, played again with the trophy held, move the
 // count otherwise (it makes it when it stands higher at a step). It cannot see a trophy that reads a count only at a
 // moment those fights never reach, nor the leans and bears a reader judges (wide): a game states those in its plan.
+// Nor can it see a card or a trophy pay a count that stood on no probe (`unstood`): no probe of a card (the card in the
+// hand) or of a trophy (a fight's start) held it, and its `set` builds none. It names those counts rather than read
+// their payers as none.
 
 import type { Action, CardId, CardUid, EventBlock, Game, GameState, RelicId } from "@yard/core";
 import { cloneState, contentHash, createCard, foundTier, gainPlace, legalActions, step } from "@yard/core";
@@ -46,6 +49,13 @@ export type ShareReading = {
   /** Each card kind of the pool (junk left out) and each trophy, with its roles; a card never playable on a probe is listed apart. */
   readonly cards: Readonly<Record<string, Roles>>;
   readonly unplayed: readonly string[];
+  /**
+   * Each count that stood on no probe: at none on every card's probe (the card in the hand) and every trophy's fight
+   * start, its `set` raising it on none (the second game's Cairns, which its count throws down and never builds). A card
+   * pays a count only where it stands, and a trophy's fights with it and without start alike, so nothing can be seen to
+   * pay one of these: its payers are unread, not none (the review of ask delve A3-share-laid).
+   */
+  readonly unstood: readonly string[];
   readonly relics: Readonly<Record<string, Roles>>;
   /** Whether each card kind is a starter's. */
   readonly starter: readonly string[];
@@ -154,8 +164,8 @@ function bareMoves(game: Game, bare: Action, state: GameState, gone: GameState, 
   return new Set(x.ok ? movesOn(game, bare, x, gone, refs, c).map((m) => `${m.move} ${m.on}`) : []);
 }
 
-/** A card's roles on every count, over the probe states. */
-function cardRoles(game: Game, id: CardId, states: readonly GameState[], refs: readonly CountRef[], most: ReadonlyMap<string, number>): Roles | null {
+/** A card's roles on every count, over the probe states; each count that stood as the card was probed is added to `stood`. */
+function cardRoles(game: Game, id: CardId, states: readonly GameState[], refs: readonly CountRef[], most: ReadonlyMap<string, number>, stood: Set<string>): Roles | null {
   const out = new Map<string, Set<CardRole>>();
   // Playable at all on a probe (with the counts as they stood), whatever counts the game declares.
   let played = states.some((s0) => {
@@ -165,6 +175,8 @@ function cardRoles(game: Game, id: CardId, states: readonly GameState[], refs: r
   for (const s0 of states) {
     for (const c of refs) {
       const base = withCard(game, standing(game, s0, c, most.get(c.key) ?? 1), id);
+      // Read with the card in the hand: a count a module shows only while a reader is in hand stands once one joins.
+      if (total(readCount(game, base.state, c)) > 0) stood.add(c.key);
       const acts = actsOf(game, base.state, base.uid);
       if (acts.length === 0) continue;
       played = true;
@@ -286,12 +298,14 @@ function replay(game: Game, start: GameState, relic: RelicId, actions: readonly 
  * higher with it; it pays (reads or spends it) where it lowers the count, or where it changes the fight on more steps
  * with the count standing than with it taken away.
  */
-function relicRoles(game: Game, relic: RelicId, fights: readonly { start: GameState; actions: readonly Action[] }[], refs: readonly CountRef[], most: ReadonlyMap<string, number>): Roles {
+function relicRoles(game: Game, relic: RelicId, fights: readonly { start: GameState; actions: readonly Action[] }[], refs: readonly CountRef[], most: ReadonlyMap<string, number>, stood: Set<string>): Roles {
   const out = new Map<string, Set<CardRole>>();
   for (const f of fights) {
     if (f.start.run.relics.includes(relic)) continue;
     for (const c of refs) {
-      const on = replay(game, standing(game, f.start, c, most.get(c.key) ?? 1), relic, f.actions, c);
+      const start = standing(game, f.start, c, most.get(c.key) ?? 1);
+      if (total(readCount(game, start, c)) > 0) stood.add(c.key);
+      const on = replay(game, start, relic, f.actions, c);
       const off = replay(game, withCount(game, f.start, c, 0), relic, f.actions, c);
       const roles = out.get(c.key) ?? new Set<CardRole>();
       if (on.up) roles.add("makes");
@@ -308,12 +322,13 @@ export function readShare(game: Game, bot: Bot, o: { readonly seeds: readonly nu
   const { states, fights } = probeStates(game, bot, o.seeds, o.difficulty, o.probes);
   const most = new Map<string, number>();
   for (const s of states) for (const c of refs) most.set(c.key, Math.max(most.get(c.key) ?? 0, total(readCount(game, s, c))));
+  const stood = new Set<string>();
   const cards: Record<string, Roles> = {};
   const unplayed: string[] = [];
   const starter = new Set<string>(game.content.starterDeck);
   for (const [id, def] of Object.entries(game.content.cards)) {
     if (def.type === "junk") continue;
-    const r = cardRoles(game, id as CardId, states, refs, most);
+    const r = cardRoles(game, id as CardId, states, refs, most, stood);
     if (r === null) unplayed.push(id);
     else cards[id] = r;
   }
@@ -329,6 +344,7 @@ export function readShare(game: Game, bot: Bot, o: { readonly seeds: readonly nu
   }
   const relics: Record<string, Roles> = {};
   const some = fights.slice(0, o.relicFights);
-  for (const id of Object.keys(game.content.relics)) relics[id] = relicRoles(game, id as RelicId, some, refs, most);
-  return { tool: "share", contentHash: contentHash(game.content), probes: states.length, cards, unplayed, relics, starter: [...starter].filter((x) => Object.hasOwn(cards, x) || unplayed.includes(x)) };
+  for (const id of Object.keys(game.content.relics)) relics[id] = relicRoles(game, id as RelicId, some, refs, most, stood);
+  const unstood = states.length === 0 ? [] : refs.map((c) => c.key).filter((k) => !stood.has(k));
+  return { tool: "share", contentHash: contentHash(game.content), probes: states.length, cards, unplayed, unstood, relics, starter: [...starter].filter((x) => Object.hasOwn(cards, x) || unplayed.includes(x)) };
 }
