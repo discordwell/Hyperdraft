@@ -3,7 +3,7 @@
 // `clientHeight`, both whole numbers, so Drystone Wall's words at 11 px stood 0.83 CSS px past their box and passed;
 // `screen.clipping`, which reads the words' line boxes in window px, passed that face at 1920 by 1080 (0.99 px) and
 // failed it at 2560 by 1440 (1.33 px). The fit now reads the same line boxes, in CSS px. The words as drawn, in the
-// browser: gfx/input/fill.spec.ts and gfx/input/names.spec.ts.
+// browser: gfx/input/fill.spec.ts and gfx/input/names.spec.ts; the titles as drawn, gfx/input/titles.spec.ts.
 
 import { describe, expect, it } from "vitest";
 import { WORDS_PAST_FIT, fitText, nameFits, windowGap, wordsFit, wordsPast } from "../src/ui/card/Card.tsx";
@@ -58,7 +58,9 @@ describe("a card face's words against their box", () => {
 // stood more than a pixel apart, and the walker calls a name cut when its words' line boxes stand more than 1 window px
 // past its box (gfx/facts.ts `sidesPast`). The shop's upgraded Surprise! on a 96 px face stopped at 15 px with
 // `scrollWidth` 74 against `clientWidth` 73, its words 1.44 px past, and `screen.clipping` failed the shop at 1440, 1920
-// and 2560 wide. The fit now reads the walker's rects, in CSS px, against the face's own slack.
+// and 2560 wide. The fit now reads the walker's rects, in CSS px, against the face's own slack. That the card's fit
+// steps on this rule is held in the browser (gfx/input/titles.spec.ts): with the whole numbers alone, only-skating's
+// Crooked Grind on its shop and Pressure Flip on fight-aim stood cut a step short of their last at every size.
 describe("a card's title against its box", () => {
   const TITLE = { scrollHeight: 20, clientHeight: 20, scrollWidth: 74, clientWidth: 73, offsetHeight: 20 };
 
