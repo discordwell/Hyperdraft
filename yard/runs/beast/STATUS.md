@@ -1,6 +1,6 @@
-# beast: launches printed
+# beast: waiting
 
-Play now: `pnpm yard play --game beast` serves the copy A2's end built at be1a998f6b93, of 2026-12-17, 113 minutes old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy A2's end built at be1a998f6b93, of 2026-12-17, 114 minutes old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
@@ -30,7 +30,7 @@ Lanes: gameplay held by A3, graphics held by G2, words free, harness not made ye
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
 | G1 | done, listed | 2 | band |  |  | carried art.screens to G3 | - Report written: run/results/G1/r2/p0/pilot.md. Late notes read again before finishing: 130 rows, n |
-| G2 | ready | 1 | first |  |  |  | - Report written: run/results/G2/r1/p0/verifier.md. Late notes at last read: 131 rows (LN6..LN416),  |
+| G2 | running | 1 | first | 4.4 h (over 3 h) |  |  | - Report written: run/results/G2/r1/p0/verifier.md. Late notes at last read: 131 rows (LN6..LN416),  |
 | G3 | pending | 1 | first |  | needs A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |
 | G5 | pending | 1 | first |  | lane graphics (G2) |  |  |
