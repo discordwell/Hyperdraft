@@ -3,11 +3,10 @@
 Every position of ``puzzles.yaml`` (each one's ``after`` units have landed) is built with the loader and its
 decision asked of ``Bot`` through ``PORT``: at Hard over bot seeds 0 to 4, and at Regular. The bot's action is
 mapped to the normalized action and must match an ``expect`` pattern (when there is one) and no ``avoid``; the
-twins of a group get one action. Each position's action and its time are printed (``-rA`` shows them).
+twins of a group get one action. Each position's action and its time, CPU ms on the reference machine through
+``tests.time_bounds.Meter``, are printed (``-rA`` shows them).
 """
 from __future__ import annotations
-
-import time
 
 import pytest
 
@@ -17,6 +16,7 @@ from src.ai.pokemon.bot import Bot
 from src.ai.pokemon.port import PORT
 from src.engine.types import ZoneType
 from tests.ai.pokemon.puzzle_setup import Built, build, load_positions, matches
+from tests.time_bounds import Meter
 
 POSITIONS = load_positions()
 HARD_SEEDS = range(5)
@@ -52,9 +52,10 @@ def ask(position: dict, tier: str, seed: int) -> tuple[Built, Action, float]:
     d = PORT.decision(built.game)
     assert (d.seat, d.kind) == (built.seat, built.decision), d
     bot = Bot(built.seat, tier, bot_rng(seed))
-    start = time.process_time()
-    action = bot.decide(built.game, d, PORT)
-    return built, action, time.process_time() - start
+    meter = Meter()
+    with meter.part():
+        action = bot.decide(built.game, d, PORT)
+    return built, action, meter.reference_ms
 
 
 def _label(built: Built, normalized: dict) -> str:
@@ -76,19 +77,19 @@ def passes(built: Built, position: dict, normalized: dict) -> bool:
 def test_hard_passes_the_position_over_bot_seeds_0_to_4(position):
     seen = []
     for seed in HARD_SEEDS:
-        built, action, cpu = ask(position, "hard", seed)
+        built, action, ms = ask(position, "hard", seed)
         normalized = normalize(built, action)
-        seen.append((seed, _label(built, normalized), round(cpu, 2), passes(built, position, normalized)))
-    print(f"\n{position['id']} hard: " + "; ".join(f"seed {s}: {a} ({t} s) {'pass' if ok else 'FAIL'}"
+        seen.append((seed, _label(built, normalized), round(ms), passes(built, position, normalized)))
+    print(f"\n{position['id']} hard: " + "; ".join(f"seed {s}: {a} ({t} ms) {'pass' if ok else 'FAIL'}"
                                                  for s, a, t, ok in seen))
     assert all(ok for *_rest, ok in seen), seen
 
 
 @pytest.mark.parametrize("position", POSITIONS, ids=[p["id"] for p in POSITIONS])
 def test_regular_passes_the_position(position):
-    built, action, cpu = ask(position, "regular", 0)
+    built, action, ms = ask(position, "regular", 0)
     normalized = normalize(built, action)
-    print(f"\n{position['id']} regular: {_label(built, normalized)} ({cpu:.2f} s)")
+    print(f"\n{position['id']} regular: {_label(built, normalized)} ({ms:.0f} ms)")
     assert passes(built, position, normalized), _label(built, normalized)
 
 
@@ -102,6 +103,6 @@ def test_the_twins_get_one_action():
         for tier in ("hard", "regular"):
             labels = set()
             for position in twins:
-                built, action, _cpu = ask(position, tier, 0)
+                built, action, _ms = ask(position, tier, 0)
                 labels.add(_label(built, normalize(built, action)))
             assert len(labels) == 1, (tier, labels)
