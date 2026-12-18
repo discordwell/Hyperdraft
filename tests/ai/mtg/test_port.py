@@ -11,6 +11,10 @@
 - The chance census: the served cards whose cast, play or activation draws, searches, scries,
   surveils, mills, reveals or calls the game's RNG are exactly ``CHANCE_CARDS``.
 - A seat's view names no card hidden from it and holds no object id.
+- MTG-11: a registered activated ability with targets is listed once per legal choice of them and asks
+  none after; X is listed for every cast whose cost holds X (an alternative cost's too); the picks a
+  cast asks of its seat as it is cast (collect evidence, blight, a ward's pay and tap) carry through
+  ``legal`` and ``apply`` for a seat outside ``ai_players``, to the spell's resolution.
 """
 from __future__ import annotations
 
@@ -181,6 +185,8 @@ def _loader_key(built, action, option_id):
 
 
 def _port_key(built, game, d, action, player_ref):
+    """The loader's key for a port action; an activation's targets collapse, as the loader lists it once
+    (the comparison then counts each such activation once)."""
     if d.kind == "attack":
         opp = next(p for p in game.state.players if p != d.seat)
         return ("attack", tuple(sorted(action.attackers))) if set(action.targets) <= {opp} else None
@@ -194,8 +200,8 @@ def _port_key(built, game, d, action, player_ref):
         return ("pass", None, None, None, ())
     prefix, _main, fields = mtg_port._decode(action.id)
     x = None if prefix == "cast" else action.x  # X and Spree collapse to their cast
-    return (mtg_port._TYPE_OF[prefix].name.lower(), action.source, fields.get("ab") or None, x,
-            tuple(sorted(player_ref(built, t) for t in action.targets)))
+    targets = () if prefix == "act" else tuple(sorted(player_ref(built, t) for t in action.targets))
+    return (mtg_port._TYPE_OF[prefix].name.lower(), action.source, fields.get("ab") or None, x, targets)
 
 
 def _puzzle_ids():
@@ -217,8 +223,11 @@ def test_the_port_lists_what_the_puzzle_loader_reads_as_legal(position_id):
     PORT.adopt(game, built.decision)
     d = PORT.decision(game)
     assert d.seat == built.seat
-    got = collections.Counter(k for k in (_port_key(built, game, d, a, P._player_ref) for a in PORT.legal(game, d))
-                              if k is not None)
+    listed = PORT.legal(game, d)
+    keys = [_port_key(built, game, d, a, P._player_ref) for a in listed]
+    targeted = {k for k, a in zip(keys, listed) if a.kind == "act" and a.targets}
+    got = collections.Counter(k for k, a in zip(keys, listed) if k is not None and not (a.kind == "act" and a.targets))
+    got.update(targeted)
     assert got == want
 
 
@@ -327,23 +336,37 @@ def _from_library(event):
     return event.type == EventType.ZONE_CHANGE and event.payload.get("from_zone_type") == ZoneType.LIBRARY
 
 
+def _owner(game, ident):
+    obj = game.state.objects.get(ident)
+    return obj.controller if obj is not None else ident
+
+
 def _try(position, seat, name, zone, pick):
-    """Fork the position, give ``seat`` the card in ``zone``, take the first action ``pick`` keeps,
-    and play the stack out. Returns whether anything drew, searched, revealed, showed a hidden card
-    in a choice, moved a card out of a library or used the RNG; None when no such action was offered."""
+    """Fork the position, give ``seat`` the card in ``zone``, and take the first action ``pick`` keeps that is
+    aimed at the other seat and the first that is not (each on its own fork), and play the stack out. Returns
+    whether either drew, searched, revealed, showed a hidden card in a choice, moved a card out of a library
+    or used the RNG; None when no such action was offered. Taking one of each, rather than the first listed,
+    keeps the census off the order of object ids (uuid4): The End shows the other seat's hand only when it
+    exiles their Grizzly Bears, and Boomerang Basics draws only when it returns your own permanent."""
     from src.cards import ALL_CARDS
 
-    game = fork(position)
+    base = fork(position)
     cd = ALL_CARDS[name]
-    card = game.create_object(name=name, owner_id=seat, zone=zone, characteristics=cd.characteristics, card_def=cd)
+    card = base.create_object(name=name, owner_id=seat, zone=zone, characteristics=cd.characteristics, card_def=cd)
     if zone == ZoneType.BATTLEFIELD:
         card.entered_zone_at = -1
         card.state.summoning_sickness = False
-    _fund(game, seat)
-    PORT.adopt(game, "main")
-    actions = [a for a in PORT.legal(game, PORT.decision(game)) if a.source == card.id and pick(a)]
+    _fund(base, seat)
+    PORT.adopt(base, "main")
+    actions = [a for a in PORT.legal(base, PORT.decision(base)) if a.source == card.id and pick(a)]
     if not actions:
         return None
+    at_them = [a for a in actions if a.targets and all(_owner(base, t) != seat for t in a.targets)]
+    others = [a for a in actions if a not in at_them]
+    return any(_played_out(fork(base), seat, group[0]) for group in (at_them, others) if group)
+
+
+def _played_out(game, seat, action):
     spy = _CountingRandom()
     spy.setstate(mtg_port.random.Random(5).getstate())
     game.state._rng = spy
@@ -351,7 +374,7 @@ def _try(position, seat, name, zone, pick):
     shown = False
     with _stop_when_the_window_closes():
         try:
-            PORT.apply(game, actions[0])
+            PORT.apply(game, action)
             for _ in range(200):
                 d = PORT.decision(game)
                 if d is None:
@@ -430,3 +453,171 @@ def test_an_opposing_face_down_permanent_is_a_face_down_card_in_the_view():
     cards = [c["card"] for c in PORT.view(game, d.seat).data["battlefield"]]
     assert cards.count("a face-down card") == 1 and cards.count(obj.name) == named - 1
     assert [c["card"] for c in PORT.view(game, opp).data["battlefield"]].count(obj.name) == named
+
+
+# ---------------------------------------------------------------------------
+# MTG-11: activations with targets, X on any cast, and the picks a cast asks
+# ---------------------------------------------------------------------------
+
+def _put(game, owner, name, zone):
+    from src.cards import ALL_CARDS
+
+    cd = ALL_CARDS[name]
+    obj = game.create_object(name=name, owner_id=owner, zone=zone, characteristics=cd.characteristics, card_def=cd)
+    if zone == ZoneType.BATTLEFIELD:
+        obj.entered_zone_at = -1
+        obj.state.summoning_sickness = False
+    return obj
+
+
+def _census_fork():
+    position, seat = census_position()
+    return fork(position), seat, next(p for p in position.state.players if p != seat)
+
+
+def _main(game, seat):
+    _fund(game, seat)
+    PORT.adopt(game, "main")
+    d = PORT.decision(game)
+    assert d.seat == seat and d.kind == "main"
+    return d
+
+
+def _play_out(game, seat, answer):
+    """Pass both seats' priority and answer each choice of ``seat`` with ``answer(decision, legal)`` until the
+    seat's next main decision on an empty stack: the decisions met, as (seat, kind, choice type)."""
+    met = []
+    while (d := PORT.decision(game)) is not None and not (d.kind == "main" and game.stack.is_empty()):
+        legal = PORT.legal(game, d)
+        choice = game.state.pending_choice
+        met.append((d.seat, d.kind, choice.choice_type if choice is not None else None))
+        if d.kind in ("main", "respond"):
+            action = next(a for a in legal if a.id == "pass")
+        else:
+            action = answer(d, legal) if d.seat == seat else legal[0]
+        result = PORT.apply(game, action)
+        assert result.ok, (action.id, result.reason)
+    return met
+
+
+def test_a_registered_ability_with_targets_is_listed_once_per_legal_target_and_asks_no_target():
+    """Vivien Reid's -3 ("Destroy target artifact, enchantment, or creature with flying") with two Serra Angels
+    across: one action per Angel, each carrying its target; applying one opens no target decision."""
+    game, seat, opp = _census_fork()
+    vivien = _put(game, seat, "Vivien Reid", ZoneType.BATTLEFIELD)
+    vivien.state.counters["loyalty"] = 5
+    angels = {_put(game, opp, "Serra Angel", ZoneType.BATTLEFIELD).id for _ in range(2)}
+    d = _main(game, seat)
+    minus3 = [a for a in PORT.legal(game, d) if a.source == vivien.id and "activated:1" in a.id]
+    assert sorted(a.targets for a in minus3) == sorted((t,) for t in angels)
+    first = minus3[0]
+    assert PORT.apply(game, first).ok
+    assert PORT.decision(game).kind == "respond" and game.state.pending_choice is None
+    met = _play_out(game, seat, lambda d, legal: legal[0])
+    assert all(kind != "target" for _s, kind, _c in met)
+    assert game.state.objects[first.targets[0]].zone == ZoneType.GRAVEYARD
+    assert {game.state.objects[a].zone for a in angels - set(first.targets)} == {ZoneType.BATTLEFIELD}
+
+
+def _optional_flyer_ability(game, seat):
+    """A Grizzly Bears of ``seat`` with "{1}: up to one target creature with flying" (an optional target), and
+    the target lists its activations resolved with."""
+    from src.engine.activated import register_activated_ability
+    from src.engine.targeting import TargetFilter, TargetRequirement
+    from src.engine.types import CardType
+
+    resolved = []
+
+    def effect(obj, state, targets):
+        resolved.append([getattr(t, "id", t) for t in targets])
+        return []
+
+    bears = _put(game, seat, "Grizzly Bears", ZoneType.BATTLEFIELD)
+    flyer = TargetRequirement(filter=TargetFilter(types={CardType.CREATURE}, abilities=["flying"]), count=1,
+                              count_type="up_to", optional=True)
+    register_activated_ability(bears, "{1}", effect, description="up to one flyer", target_requirements=[flyer])
+    return bears, resolved
+
+
+def test_an_activation_whose_target_is_optional_is_listed_with_no_target_too():
+    """An optional target: with no flyer on the battlefield the ability is listed once, with no target, and
+    resolves with none (the engine offers it, CR 602.2b allows it); with two Serra Angels across it is listed
+    with no target and once per Angel."""
+    game, seat, opp = _census_fork()
+    bears, resolved = _optional_flyer_ability(game, seat)
+    d = _main(game, seat)
+    mine = [a for a in PORT.legal(game, d) if a.source == bears.id]
+    assert [a.targets for a in mine] == [()]
+    assert PORT.apply(game, mine[0]).ok
+    assert PORT.decision(game).kind == "respond" and game.state.pending_choice is None
+    _play_out(game, seat, lambda d, legal: legal[0])
+    assert resolved == [[]]
+
+    game, seat, opp = _census_fork()
+    bears, _resolved = _optional_flyer_ability(game, seat)
+    angels = {_put(game, opp, "Serra Angel", ZoneType.BATTLEFIELD).id for _ in range(2)}
+    d = _main(game, seat)
+    assert sorted(a.targets for a in PORT.legal(game, d) if a.source == bears.id) == [()] + sorted(
+        (t,) for t in angels)
+
+
+def test_x_is_listed_for_every_cast_whose_cost_holds_x():
+    """Nature's Rhythm ({X}{G}{G}) from the hand and its harmonize ({X}{G}{G}{G}{G}) from the graveyard: both
+    list X from 0 to the most the pool pays, and the harmonize cast goes on the stack with the X chosen."""
+    game, seat, _opp = _census_fork()
+    in_hand = _put(game, seat, "Nature's Rhythm", ZoneType.HAND)
+    in_yard = _put(game, seat, "Nature's Rhythm", ZoneType.GRAVEYARD)
+    d = _main(game, seat)
+    legal = PORT.legal(game, d)
+    hand_x = sorted(a.x for a in legal if a.source == in_hand.id)
+    yard = [a for a in legal if a.source == in_yard.id]
+    assert hand_x[0] == 0 and hand_x == list(range(hand_x[-1] + 1)) and hand_x[-1] > 4
+    assert all("harmonize" in a.id for a in yard)
+    assert sorted(a.x for a in yard) == list(range(len(yard))) and len(yard) > 4
+    three = next(a for a in yard if a.x == 3)
+    assert PORT.apply(game, three).ok
+    assert game.stack.top().x_value == 3
+
+
+def test_collect_evidence_is_a_choice_of_the_casting_seat_and_the_spell_resolves():
+    game, seat, _opp = _census_fork()
+    _put(game, seat, "Deadly Cover-Up", ZoneType.HAND)
+    for name in ("Shock", "Shock", "Lightning Strike", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"):
+        _put(game, seat, name, ZoneType.GRAVEYARD)
+    d = _main(game, seat)
+    cast = next(a for a in PORT.legal(game, d) if a.kind == "cast" and "additional" in a.id
+                and game.state.objects[a.source].name == "Deadly Cover-Up")
+    assert PORT.apply(game, cast).ok
+    met = _play_out(game, seat, lambda d, legal: legal[0])
+    assert met[0] == (seat, "choice", "collect_evidence")
+    assert not [o for o in game.state.zones["battlefield"].objects
+                if game.state.objects[o].name == "Grizzly Bears"]
+
+
+def test_blight_is_a_choice_of_the_casting_seat_and_the_spell_resolves():
+    game, seat, opp = _census_fork()
+    _put(game, seat, "Requiting Hex", ZoneType.HAND)
+    d = _main(game, seat)
+    cast = next(a for a in PORT.legal(game, d) if a.kind == "cast" and "additional" in a.id
+                and game.state.objects[a.source].name == "Requiting Hex"
+                and game.state.objects[a.targets[0]].controller == opp)
+    assert PORT.apply(game, cast).ok
+    met = _play_out(game, seat, lambda d, legal: legal[0])
+    assert met[0] == (seat, "choice", "blight")
+    assert game.state.objects[cast.targets[0]].zone == ZoneType.GRAVEYARD
+    assert game.state.players[seat].life == 22
+
+
+def test_paying_a_ward_and_tapping_for_it_are_choices_of_the_casting_seat_and_the_spell_resolves():
+    """Lightning Strike at The Unagi of Kyoshi Island (Ward—Waterbend {4}): pay, then tap creatures to help."""
+    game, seat, opp = _census_fork()
+    unagi = _put(game, opp, "The Unagi of Kyoshi Island", ZoneType.BATTLEFIELD)
+    _put(game, seat, "Lightning Strike", ZoneType.HAND)
+    d = _main(game, seat)
+    cast = next(a for a in PORT.legal(game, d) if a.kind == "cast" and a.targets == (unagi.id,)
+                and game.state.objects[a.source].name == "Lightning Strike")
+    assert PORT.apply(game, cast).ok
+    met = _play_out(game, seat, lambda d, legal: legal[0])
+    assert [m for m in met if m[0] == seat and m[1] == "choice"] == [
+        (seat, "choice", "counter_unless_paid"), (seat, "choice", "tap")]
+    assert game.state.objects[unagi.id].state.damage == 3

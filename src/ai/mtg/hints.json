@@ -1,0 +1,670 @@
+{
+ "about": "One entry per served card (src/decks/served.py), keyed by name, with sha the sha256 of its rules text and stats (features.card_sha). timing: hold (keep its mana up on the opponent's turn), opp_end (cast it in their end step), or null. There is no main2 timing: the search port lists Pass before every cast in main 1, so of two lines that end alike the one that casts after combat wins, for every card. role: removal, counter, burn, draw, threat or null, each checked by tests/ai/mtg/test_hints.py. reach: the damage a burn card deals a player. Drafted by hand by MTG-11 (no API key, PLAN 6 ask 3).",
+ "cards": {
+  "Aang's Iceberg": {
+   "bot_can_play": true,
+   "role": "removal",
+   "sha": "1cd486eb158b133f80ebaf493f361a2536075d6bf2c9b05ca30160cb90ff8ccf",
+   "timing": "opp_end"
+  },
+  "Abandon Attachments": {
+   "bot_can_play": true,
+   "role": "draw",
+   "sha": "9c873b08827f189f5ae127c88595f01b4046b9f546c2bbae1cc0287b19ac06da",
+   "timing": "opp_end"
+  },
+  "Accumulate Wisdom": {
+   "bot_can_play": true,
+   "role": "draw",
+   "sha": "4ee615acae1329506a92771c3dbe1f74791e403bdf775ae3c70e9ab2491ed42f",
+   "timing": "opp_end"
+  },
+  "Agna Qel'a": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "3629c1823df30f2534630511b4eb2fe4f498e89d1b7cd8eac8853d05be84301e",
+   "timing": null
+  },
+  "Analyze the Pollen": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "d639e1178ed3b6e26c5f1f0de1bcc5789316564aee108e59721d8d7fc915a933",
+   "timing": null
+  },
+  "Artist's Talent": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "54d3d5d482e5f71f06e03b681fbfcd64f864236e13292a745f2abd7497e8a494",
+   "timing": null
+  },
+  "Ba Sing Se": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "bb6e08e62dae9591d15cae2e8676d68a6d45024bec96f7eb6bd320646add3ede",
+   "timing": null
+  },
+  "Badgermole Cub": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "d72b08b81d2d4d8384da21a30344bc0494fec227d5bb3c999eaffe776a888c0a",
+   "timing": null
+  },
+  "Bitter Triumph": {
+   "bot_can_play": true,
+   "role": "removal",
+   "sha": "06d533e7681f2299498c8b714c465ee094ad218263dcf4d6e7ebddedd10d674d",
+   "timing": "hold"
+  },
+  "Blooming Marsh": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "b8d12825c4cd60ab6a98caac35c436baad9cdc6d34c9eaa457ba12655bd3d56b",
+   "timing": null
+  },
+  "Boomerang Basics": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "2d66cdc6d1507c0dcf5b58c42055c084d9e37ed4696065caf6011e935f0c2fb5",
+   "timing": null
+  },
+  "Botanical Sanctum": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "2d89c8a40df64072618d36556d063c00c6f8af8e867b5b377759dbdd7cd54a0c",
+   "timing": null
+  },
+  "Breeding Pool": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "a60f9a40cc3d84dc857ed9a69b28436c67892037651d6032b38dfa4ae570e815",
+   "timing": null
+  },
+  "Bristly Bill, Spine Sower": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "88d305b4dd8485c71f6247ff097d53fd6af2a8d53282428d3ceb10b991539b4b",
+   "timing": null
+  },
+  "Burnout Bashtronaut": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "7d0a2d9a87c349c568b03c84eb6d4a949d9c0ff624ba17da0f0725d857e3355b",
+   "timing": null
+  },
+  "Burst Lightning": {
+   "bot_can_play": true,
+   "reach": 2,
+   "role": "burn",
+   "sha": "1b90594d12ca1352753b834e08ff2a658c6d24ad0680356d0de60aa6ffdc76f2",
+   "timing": null
+  },
+  "Combustion Technique": {
+   "bot_can_play": true,
+   "role": "removal",
+   "sha": "39e04ee728752e3312a63e7ad8b6f220d9cac26f975c795057769c6f3941b7c2",
+   "timing": "hold"
+  },
+  "Consult the Star Charts": {
+   "bot_can_play": true,
+   "role": "draw",
+   "sha": "80c99cef8ca09afaf4622105260217424c863dd514dc168634750acb14a52305",
+   "timing": "opp_end"
+  },
+  "Craterhoof Behemoth": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "ca828b683ac83e402816b18438438a5f86361a7fc108bd3b1d0e0656dc6a0588",
+   "timing": null
+  },
+  "Day of Judgment": {
+   "bot_can_play": true,
+   "role": "removal",
+   "sha": "cec44bafeac90ce83f745578ad8f3f4e2beea2f09cfbd2ac44b4312d03d4ba9c",
+   "timing": null
+  },
+  "Deadly Cover-Up": {
+   "bot_can_play": true,
+   "role": "removal",
+   "sha": "e1c6fb042c9b78af59d03094b8a24127c0ae80237c152011fef39abcd2b1a89d",
+   "timing": null
+  },
+  "Deep-Cavern Bat": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "f4efb63537128acea5a7a1f4f2f6b21f65a813605fea0f89f3e514226dd22b8c",
+   "timing": null
+  },
+  "Demolition Field": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "ff7afef60d0d01db6f23a0503ace35373bdcb05f20eca50ff539ba1b7e254b27",
+   "timing": null
+  },
+  "Demon Wall": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "b8687a9bafb217049793f5d1cba122230cdebd16852d10f3d3c8b6841cbb2937",
+   "timing": null
+  },
+  "Disdainful Stroke": {
+   "bot_can_play": true,
+   "role": "counter",
+   "sha": "ed3143469eabc88792d72af587093ed09d263c912736bec4d2b5999e2f0efcf9",
+   "timing": "hold"
+  },
+  "Doomsday Excruciator": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "a78a4a6c1b5cdb674679944cd99531961614bef7c27c994975d7842e36ac6ffb",
+   "timing": null
+  },
+  "Duress": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "0226a1cab766a38a8b887865205270327625514dda035873e13597e7ca772af9",
+   "timing": null
+  },
+  "Earthbender Ascension": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "ba90df1f07a83b90e88d0dad734d14a1e1008cd1ba0b45424e62541b82bf37ad",
+   "timing": null
+  },
+  "Elegant Parlor": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "5ad6bd52de7ceeae9bf4866f36aeba60f012ce9926452f0d98dacb1095b3f8ee",
+   "timing": null
+  },
+  "Escape Tunnel": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "21270865c1bd49277f2b1e5854606c7c486a900338ba4749e1f0662d2f85edd9",
+   "timing": null
+  },
+  "Fabled Passage": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "56c68c590ba768974a5e9b559147f00fa78a6121a7687167e92db0b22697b0c7",
+   "timing": null
+  },
+  "Fecund Greenshell": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "a4f1fcf85a5cda0bfa04778e0d7004052402c958a57a0dcf23f544cc21c6536c",
+   "timing": null
+  },
+  "Firebending Lesson": {
+   "bot_can_play": true,
+   "role": "removal",
+   "sha": "b1a3cbc4482be7a76e07558acb1da0ad72338efe993364783d4e1664d590b21d",
+   "timing": "hold"
+  },
+  "Floodfarm Verge": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "728d4b57d7d264c85de4b73a6294eec653479a7d58b5978bffc0361a0e8d0259",
+   "timing": null
+  },
+  "Forest": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "e6d395908ce88e7d513ac7ea77f8ccde1a3df7575588e072cbdc9a17872e532e",
+   "timing": null
+  },
+  "Formidable Speaker": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "5a09d8049bd11e75cbcb515ff1d549622daf536aafca2ec7cf647b37ae2a45d4",
+   "timing": null
+  },
+  "Gene Pollinator": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "371943dcbe609f6b4f8eb3aee5dd79246ec6124564b299731f8fd6c61e7cf92c",
+   "timing": null
+  },
+  "Get Lost": {
+   "bot_can_play": true,
+   "role": "removal",
+   "sha": "37e56163c6d6d9a97ae222aa044b579a26e2e35c82fb6ceff494774c846a5920",
+   "timing": "hold"
+  },
+  "Gloomlake Verge": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "9581cffd850bf62603a92ececccc0eef4d8d6ce49b9c93e3e098869bdfebb323",
+   "timing": null
+  },
+  "Gran-Gran": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "ca8e15335ca7c3af606e81aa9e1b37f19298bc12cd0ec572ae6472868a08d81f",
+   "timing": null
+  },
+  "Hallowed Fountain": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "4267ffce8bf9308c287337bd9af5067e56e304fa6a27b8cd03f7e894dc2d2969",
+   "timing": null
+  },
+  "Harvester of Misery": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "09f8cb97d82bd5141224c066939fec5cdc40a32fd859467ed6e90af1c0323827",
+   "timing": null
+  },
+  "Hexing Squelcher": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "41058be875312287f97858035cc9e44276a08b0a47b46a4ae1c04197bb8b4a95",
+   "timing": null
+  },
+  "Hired Claw": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "43282ae921bf1048b6ee93a14189b3d7d554176584883f06cc9cf1826447d32b",
+   "timing": null
+  },
+  "Icetill Explorer": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "fc37d75fcae425b8d44384b883403bf4226075c319c4fce3e4231b5a3bd9126d",
+   "timing": null
+  },
+  "Insatiable Avarice": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "1dcfee7cc0c4a4a823954ca79004fa0f0d74292a545d7dfcb3bb1427b1b59d61",
+   "timing": null
+  },
+  "Iroh's Demonstration": {
+   "bot_can_play": true,
+   "role": "removal",
+   "sha": "8dad5968afaed778cd5ac3a19d42b44ecc5c2da81b6ba6e079d82d5f43cdd545",
+   "timing": null
+  },
+  "Island": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "ba2ba9f7e6a6216482effca4ead43234ca5438b7fc2689833e71d7e7a8adb7db",
+   "timing": null
+  },
+  "It'll Quench Ya!": {
+   "bot_can_play": true,
+   "role": "counter",
+   "sha": "c032ab0518a9981669b0a79c4a989996b5ffb954a837c04074bcd2f12a9559ba",
+   "timing": "hold"
+  },
+  "Jeskai Revelation": {
+   "bot_can_play": true,
+   "reach": 4,
+   "role": "burn",
+   "sha": "80ec8b5196ec626f3c6ae21f8cd8f11bf81388e8223c40ca8fc43ec97442bff7",
+   "timing": "opp_end"
+  },
+  "Keen-Eyed Curator": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "970a91c534e05ff3953a87d9c3b2ae82dd82fcc6072c8a34ee569da7911eaaf3",
+   "timing": null
+  },
+  "Lightning Helix": {
+   "bot_can_play": true,
+   "reach": 3,
+   "role": "burn",
+   "sha": "70fa919f14f887b201a7bd7f1c7b38015a552008f0993154de2fe9b6240e300d",
+   "timing": "hold"
+  },
+  "Lightning Strike": {
+   "bot_can_play": true,
+   "reach": 3,
+   "role": "burn",
+   "sha": "b6e9297ccd065432e9e2358392512704aedb98baf8eebc14dfcc2bf266648b78",
+   "timing": null
+  },
+  "Llanowar Elves": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "26fc9b9702a3fd4f31069de81112608cdaeaf8fe7e5116b4e9d738192a973ccf",
+   "timing": null
+  },
+  "Maelstrom Pulse": {
+   "bot_can_play": true,
+   "role": "removal",
+   "sha": "28ca2553523ad20652ab05d2ee84df90d9aa903d12a44cf74ebc1403cde3ad78",
+   "timing": null
+  },
+  "Marang River Regent": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "391075ddd835488016eb7a8be9ae1c5fcfd4a77936d38c300f87a17abdb36124",
+   "timing": null
+  },
+  "Meticulous Archive": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "a88ff8817bb1b98ac4e45ba01733ede4f34558b66df28073513b89a5645691a0",
+   "timing": null
+  },
+  "Mightform Harmonizer": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "84e360770c16f25141e8e9d56aa0bee607eb3858b20c75b7f6a356584673beca",
+   "timing": null
+  },
+  "Mistrise Village": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "51af7923770865173fb4b901c492196ab005f39ec3a833539ce2ab3aee2a9f2a",
+   "timing": null
+  },
+  "Monument to Endurance": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "5150383c9acc1660807eb38c1762ca83e7ce4a5a7f7fd608afb02868e0218f5e",
+   "timing": null
+  },
+  "Mountain": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "a50af0d209b595a6db65072dd553fb79b6e15fa10d2fd84dacf0a5d5cd537467",
+   "timing": null
+  },
+  "Multiversal Passage": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "8fcd82327f9a6280267043381236ab07be1a587a1af11290d9754ba825d10c10",
+   "timing": null
+  },
+  "Nature's Rhythm": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "3dd22dc9932a580e9491d3f03058ca5575b9b7886abb1b0827f1541e8caacff1",
+   "timing": null
+  },
+  "Negate": {
+   "bot_can_play": true,
+   "role": "counter",
+   "sha": "ef77dfb163fda26b39df065403ab51f5c981686055c07d6532b38a715c4e4850",
+   "timing": "hold"
+  },
+  "No More Lies": {
+   "bot_can_play": true,
+   "role": "counter",
+   "sha": "bd1763fbecdefe5b0fd11562e08cfc3838ace75fc8469fa406b29f6452e5106b",
+   "timing": "hold"
+  },
+  "Nova Hellkite": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "9555171e0a7f67dfdf22e6b23bdb87eafae90068b6c689ef0b271b2e628f3f16",
+   "timing": null
+  },
+  "Ouroboroid": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "e1a436b5503f74f0ee74cebe4d91c44e34a1a60edb0345076ff55068bb99ac9a",
+   "timing": null
+  },
+  "Overgrown Tomb": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "73b6fddd2ec1b25109db76556ed87716fad853809e130b0125a7bcddb9ffccba",
+   "timing": null
+  },
+  "Plains": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "aebf5aef9a5af00f6a99598c04a7fe898287bd7cf03b7366d22f05f8263dbdfb",
+   "timing": null
+  },
+  "Promising Vein": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "b391576e87204f73fbb22e26659bc1d4b7459cbf9aedcfd28cb1e618bf38e985",
+   "timing": null
+  },
+  "Qarsi Revenant": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "6f472ec4fa970301cdb8246da55037b68efb526c185240bdc7dc4fb68a121373",
+   "timing": null
+  },
+  "Quantum Riddler": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "995fbceeac7b206745cf48832f21d241159170727d13c69921db81dae842c036",
+   "timing": null
+  },
+  "Requiting Hex": {
+   "bot_can_play": true,
+   "role": "removal",
+   "sha": "2e5f58a310d9ffb5460689efc1921e39da302991efb72a7cecc07451461ad680",
+   "timing": "hold"
+  },
+  "Rest in Peace": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "45e0005b7f617c27f2355f1e69ea10687a9d9a988e482f682ee26574b7d85798",
+   "timing": null
+  },
+  "Restless Anchorage": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "ae8e7355627c98f57a469a6967310a2013596b76140fb5027460e54700575cec",
+   "timing": null
+  },
+  "Restless Cottage": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "a770757e8aaa0fd0227539421eb688578cc68ef9a3642d40d387a3f21d6775b2",
+   "timing": null
+  },
+  "Restless Reef": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "90c54c019959b0e5f717b6a5f14339ba323bbfa08cf6a691df3c1b2bab2f91e6",
+   "timing": null
+  },
+  "Riverpyre Verge": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "0b30f83b5223c52d9dec30a368a19ae0292f470dcacc82beada18c81d70e2e95",
+   "timing": null
+  },
+  "Sapling Nursery": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "7b46ffbe79758b06bf142b1792080f81b5dc4184ddaba33796ee1d82049f7970",
+   "timing": null
+  },
+  "Sazh's Chocobo": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "6b2e1f4c4e75d2ee500c3e777b97cfd49f46a08c6e1eeecca7b734da90908e93",
+   "timing": null
+  },
+  "Seam Rip": {
+   "bot_can_play": true,
+   "role": "removal",
+   "sha": "2c95ba431084b94eb42718ac43a37292726cfea022e54d93226e58ce1090be81",
+   "timing": null
+  },
+  "Sear": {
+   "bot_can_play": true,
+   "role": "removal",
+   "sha": "0d9dac169a52d833f7e759cc2733c4942a4ecbb3c1645cec3a169b0e5977e14f",
+   "timing": null
+  },
+  "Sentinel of the Nameless City": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "cac5463bd98d4fb07c40bb9c743436f2ca5ae811ec05c8cfd3ac0d7dea28109b",
+   "timing": null
+  },
+  "Shock": {
+   "bot_can_play": true,
+   "reach": 2,
+   "role": "burn",
+   "sha": "1519bbac74c1e424cbeee528c444346237e0252d93f7ab8250437813301a8c10",
+   "timing": null
+  },
+  "Shoot the Sheriff": {
+   "bot_can_play": true,
+   "role": "removal",
+   "sha": "ca83d93ccd3cefdfd3f5bf414c221e24b9d1c6c8e9e70437552e5c2c600ad286",
+   "timing": "hold"
+  },
+  "Soul-Guide Lantern": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "93001bcd3ea3c8f61d1e292a960812c47d826641656d7adf35e2178ad3a7cc08",
+   "timing": null
+  },
+  "Soulstone Sanctuary": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "98977a6c720824819747d845b713dc5d68255386961ba97c49470e969fe36625",
+   "timing": null
+  },
+  "Spell Snare": {
+   "bot_can_play": true,
+   "role": "counter",
+   "sha": "25538f1fb002c65764e1ef7da0593b31e98fe3fd94858e1d3ae0b551787e1bc9",
+   "timing": "hold"
+  },
+  "Spider Manifestation": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "583d0464285e7eedfaa1d22669c50826af95c235439f7a06a726544759efe50a",
+   "timing": null
+  },
+  "Spirebluff Canal": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "6b3e7d52f86be875e163c4599c697592dfec3c94dcbc6da331c6b30b9321f29a",
+   "timing": null
+  },
+  "Steam Vents": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "61ca28c90afe54935d98a2d1b2feb1d30c829dc51899406a523ee591efc2779c",
+   "timing": null
+  },
+  "Stock Up": {
+   "bot_can_play": true,
+   "role": "draw",
+   "sha": "e1ab1b8d31e0265e549a97943d81adce820d90df7bea9be2d4b0cd1d45c9abf0",
+   "timing": null
+  },
+  "Stormchaser's Talent": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "679d0c0950144298aa40610aad8faa308fa00417315749921daa295dcdd9396e",
+   "timing": null
+  },
+  "Sunbillow Verge": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "3c2a240cb775c9a73456709038478eaea363cc552457e897bac712b34aeeb480",
+   "timing": null
+  },
+  "Sunspine Lynx": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "7a09ce329c0776c2bf7a4820a9a526b96513ddc589a9eee07cce8960a9216aeb",
+   "timing": null
+  },
+  "Swamp": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "3c9c4d4a1a44532e9afc3706d19fac007f0f60a80685bf921d1c77d42d089928",
+   "timing": null
+  },
+  "Tersa Lightshatter": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "3c50f4ca34f0b33c69fa37f1e83d89b47d5f1871acc22da7df40e8e975c05753",
+   "timing": null
+  },
+  "The End": {
+   "bot_can_play": true,
+   "role": "removal",
+   "sha": "e972ff08f2350986e1a186b94f46d540d867141c2c8b83da1263a95bc548f975",
+   "timing": "hold"
+  },
+  "The Unagi of Kyoshi Island": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "59da3296088628c3a9b9f657eeec8aebf80cc25fa1cc3179f3fc92872071b601",
+   "timing": "opp_end"
+  },
+  "Three Steps Ahead": {
+   "bot_can_play": true,
+   "role": "counter",
+   "sha": "37491555cc01bcf5d86ec03f8034c3326c831086fadfc582eff80730c224d35d",
+   "timing": "hold"
+  },
+  "Thundering Falls": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "94125333464c59301961e4473bc7ed86b7106f60f06104ec783c5189490b12dc",
+   "timing": null
+  },
+  "Ugin, Eye of the Storms": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "aa437785c18203bb72e540bee6ede07fb80283cb35805f1d7585c67205500b1f",
+   "timing": null
+  },
+  "Ultima": {
+   "bot_can_play": true,
+   "role": "removal",
+   "sha": "fb9e400941ae43d1e114a34961e229a3ef34df9d241784bc20c7625a5949e43e",
+   "timing": null
+  },
+  "Undercity Sewers": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "9e004b2f79c0cf5a4ce32c79424c882c251321ee26115954a3eb2f4ea1f219f4",
+   "timing": null
+  },
+  "Unholy Annex": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "29c0d207074461100463e2d0b43fed2628f114ecb9471ef0a40ecc7c2e9e1b2d",
+   "timing": null
+  },
+  "Vivien Reid": {
+   "bot_can_play": true,
+   "role": "threat",
+   "sha": "22196f6d3ed60511f54d274315d40b9da8628e8c481244e3564dbaeb26872cdc",
+   "timing": null
+  },
+  "Wastewood Verge": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "608d52df4785690d27114f886772088120b71ca1757b9ef9931e791aa40ff0a5",
+   "timing": null
+  },
+  "Watery Grave": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "d292c802d8eb4549ddb5caab3aa3f4f47dedc08f85d591d63197d38c7d2a8a28",
+   "timing": null
+  },
+  "Willowrush Verge": {
+   "bot_can_play": true,
+   "role": null,
+   "sha": "d1dca6bba3507030ef19697e386c94100b866a28aa3e31191710dd538b51f00c",
+   "timing": null
+  },
+  "Winternight Stories": {
+   "bot_can_play": true,
+   "role": "draw",
+   "sha": "ebe1a64422528bd88956286088878621e3c71fd715919a854e26b10772df193c",
+   "timing": null
+  }
+ }
+}

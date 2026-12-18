@@ -16,10 +16,11 @@ On seeded random-legal games played through ``PORT``:
    (PLAN §1.3 and §5: no slower than a deep copy of the same game, and at most 15 ms of CPU time on
    the reference machine, read through ``tests.time_bounds``), on the core's MTG fixture decks
    (``tests/ai/core/conftest.py``: Mono-Red Aggro against Dimir Control, the game the brief writer
-   measured), played through the port.
-   A served pairing's fork is recorded, not gated: it holds more interceptor closures (259 KB
-   pickled at turn 8 against the fixture's 149 KB), and its CPU time rose from 9.7 ms on a Mac
-   at load 14 to 20 ms on a Linux box running several suites (MTG-9's report).
+   measured), on the served pairing (Mono-Red Aggro against Golgari Midrange), and on the costliest
+   of the eight served decks' mirrors (each deck in seat 0 against itself, seed 8, random-legal to
+   turn 8), all played through the port. CORE-4's pickler shares card code by reference, so a
+   served game's fork fell from 9.7 ms of CPU on a Mac (MTG-9) to about 3.4 ms on the reference
+   machine; MTG-11's report gives the eight decks' table.
 """
 from __future__ import annotations
 
@@ -266,3 +267,33 @@ def test_a_fork_of_the_core_fixture_at_turn_8_is_cheap():
     print("\nMTG port fork, core fixture decks, load average %s; fork and deep copy CPU ms, fork per deep copy, fork "
           "CPU ms on the reference machine: %s" % (os.getloadavg(), {t: tuple(round(x, 2) for x in c) for t, c in costs.items()}))
     assert_fork_is_cheap(costs[8])
+
+
+def test_a_fork_of_the_served_pairing_at_turn_8_is_cheap(played):
+    _game, costs, _at_8, _timing = played
+    assert_fork_is_cheap(costs[8])
+
+
+SERVED = ("azorius_simulacrum_netdeck", "mono_red_netdeck", "sc32_2026_02_03_1st_mono_green_landfall_netdeck",
+          "golgari_midrange_netdeck", "sc64_2026_02_02_7th_ub_netdeck", "sc32_2026_02_03_4th_izzet_lessons_netdeck",
+          "jeskai_control_netdeck", "simic_ouroboroid_netdeck")
+
+
+def test_the_costliest_served_decks_fork_at_turn_8_is_cheap():
+    """Each served deck's mirror (the deck in both seats, seed 8), random-legal to turn 8: the costliest fork,
+    read on the reference machine, is gated. The table prints with ``-s``."""
+    from src.decks.served import ALL_DECKS
+
+    assert sorted(SERVED) == sorted(ALL_DECKS)
+    costs = {}
+    for deck in SERVED:
+        game = deal(SEED, deck, deck)
+        PORT.start(game)
+        assert play_until(game, bots_for(game, SEED), at_turn(8)) is not None, f"{deck}'s game ended before turn 8"
+        costs[deck] = fork_cost(game)
+    print("\nServed decks' mirrors at turn 8, load average %s: fork CPU ms, deep copy CPU ms, fork per deep copy, "
+          "fork ms on the reference machine" % (os.getloadavg(),))
+    for deck, c in sorted(costs.items(), key=lambda dc: -dc[1].fork_reference_ms):
+        print(f"  {deck}: {c.fork_cpu_ms:.2f}, {c.deep_copy_cpu_ms:.2f}, {c.fork_per_deep_copy:.2f}, "
+              f"{c.fork_reference_ms:.2f}")
+    assert_fork_is_cheap(max(costs.values(), key=lambda c: c.fork_reference_ms))
