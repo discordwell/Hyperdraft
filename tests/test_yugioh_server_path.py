@@ -535,6 +535,26 @@ def test_a_monster_that_attacked_this_turn_keeps_its_position():
     assert lines == []
 
 
+def test_a_persons_attack_writes_its_battle_damage_after_its_attack_line():
+    """A person's attack wrote only "X attacks Y!", while a bot's wrote its battle damage too (the
+    wave-6 verifier); the damage line follows the attack line, as the bot's does."""
+    async def run():
+        async with _persons_turn() as (session, human, bot, _loop):
+            g = session.game
+            for oid in [o for o in g.state.zones[f"monster_zone_{bot}"].objects if o]:
+                g.turn_manager._send_to_graveyard(oid, g.state.objects[oid].owner)
+            dragon = _place(g, human, BLUE_EYES_WHITE_DRAGON, ZoneType.MONSTER_ZONE)
+            moved = await _send(session, human, action_type="YGO_END_PHASE")
+            assert moved[0][0] is True, moved
+            answer, lines = await _send(session, human, action_type="YGO_DIRECT_ATTACK", source_id=dragon.id)
+            return answer, lines, g.state.players[bot].lp
+
+    answer, lines, bot_lp = _run(run())
+    assert answer[0] is True, answer
+    assert bot_lp == 8000 - 3000
+    assert lines == ["Blue-Eyes White Dragon attacks directly!", "3000 battle damage!"]
+
+
 def test_a_monster_changes_position_once_a_turn():
     async def run():
         async with _persons_turn() as (session, human, _bot, _loop):

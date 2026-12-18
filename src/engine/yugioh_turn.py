@@ -422,18 +422,19 @@ class YugiohTurnManager(TurnManager):
         if person:
             self._answer(attack_events)
 
-        # Log AI attacks
-        if attack_events and self.action_log_callback and player_id in self.ai_players:
-            attacker_obj = self.state.objects.get(action.get('attacker_id'))
-            attacker_name = attacker_obj.name if attacker_obj else "a monster"
-            target_id = action.get('target_id')
-            if target_id is None:
-                self.action_log_callback(f"{attacker_name} attacks directly!", "attack", player_id)
-            else:
-                target_obj = self.state.objects.get(target_id)
-                target_name = target_obj.name if target_obj else "a monster"
-                self.action_log_callback(f"{attacker_name} attacks {target_name}!", "attack", player_id)
-            # Log battle damage
+        # A bot's attack line is written here; a person's is the mode's move line, written before
+        # these. The battle damage is written here for either seat.
+        if attack_events and self.action_log_callback:
+            if player_id in self.ai_players:
+                attacker_obj = self.state.objects.get(action.get('attacker_id'))
+                attacker_name = attacker_obj.name if attacker_obj else "a monster"
+                target_id = action.get('target_id')
+                if target_id is None:
+                    self.action_log_callback(f"{attacker_name} attacks directly!", "attack", player_id)
+                else:
+                    target_obj = self.state.objects.get(target_id)
+                    target_name = target_obj.name if target_obj else "a monster"
+                    self.action_log_callback(f"{attacker_name} attacks {target_name}!", "attack", player_id)
             for evt in attack_events:
                 if evt.type == EventType.YGO_BATTLE_DAMAGE:
                     amount = evt.payload.get('amount', 0)
