@@ -40,7 +40,7 @@ import { type Lane, stageOf } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
 import { unlistedFaults } from "../brief/late-notes.ts";
 import { type Memory, type Reading, bench, memoryLine } from "./bench.ts";
-import { type Fault, STATED_FAULTS, declaredPaths, gameLanesIn, guard, keptFaults, matchesAny, unstatedShrinks } from "./guard.ts";
+import { type Fault, STATED_FAULTS, declaredPaths, gameLanesIn, guard, heldClient, keptFaults, matchesAny, unstatedShrinks } from "./guard.ts";
 import { ensureLane, holdCones } from "./game-lanes.ts";
 import * as L from "./lanes.ts";
 import { PIN_STAGE, pinPath, writePin } from "./pin.ts";
@@ -964,7 +964,11 @@ async function runLoops(a: StageArgs, c: GameConfig, lanes: readonly Lane[], wt:
     const reading = await benchBefore(c, lanes);
     const base = c.clientBudget ?? LIMITS["loop.game"].value;
     const limit = L.scaledBudget(base, reading.scale);
-    const cl = await clientAtEnd({ wt, game: a.game, trunk: trunkAt, gfx, writes: lanes.includes("graphics") || stageOf(a.stage).clientFollows === true || runs === null, report: join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage.replace(":", "-")}.json`), limitMs: limit * 1000, hardStop: HARD_STOP });
+    // A stage whose paths hold the client (guard.ts `heldClient`: the pool's, where the client is the game's own) mends
+    // its own red there: only a stage that cannot write the client carries it on.
+    const manifest = join(wt, L.gameDir(a.game), "game.json");
+    const writes = lanes.includes("graphics") || heldClient(a.stage, a.game, lanes, existsSync(manifest) ? readFileSync(manifest, "utf8") : null) !== null || runs === null;
+    const cl = await clientAtEnd({ wt, game: a.game, trunk: trunkAt, gfx, writes, report: join(L.yardDir(a.repo), "client-suite", a.game, `${a.stage.replace(":", "-")}.json`), limitMs: limit * 1000, hardStop: HARD_STOP });
     if (cl.lines.length > 0 || cl.fault !== null) await afterLoop(c, lanes, wt, began, "client suite", lines);
     lines.push(...cl.lines);
     if (cl.fault !== null) return clientFaultAt(cl.fault, reading);
