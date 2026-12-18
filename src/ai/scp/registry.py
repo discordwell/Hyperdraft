@@ -150,7 +150,7 @@ class _Counted:
 
     async def take_turn(self, player_id: str, state: Any, game: Game) -> list:
         self.calls[self.seat] += 1
-        with self.meter.call(self.seat):
+        with self.meter.call(self.seat, A.MAIN, state.turn_number):
             return await self.bot.take_turn(player_id, state, game)
 
 
@@ -205,8 +205,9 @@ class _Driver:
 
     def _port_decide(self, seat: str):
         k = self.seats.index(seat)
-        with self.meter.call(k):
-            action = self.bots[seat].decide(self.game, PORT.decision(self.game), PORT)
+        decision = PORT.decision(self.game)
+        with self.meter.call(k, decision.kind, self._turn()):
+            action = self.bots[seat].decide(self.game, decision, PORT)
         self.calls[k] += 1
         return action
 
@@ -223,7 +224,7 @@ class _Driver:
         for _ in range(LEGACY_ACTS_PER_TURN):
             if A.decision(game) != A.SCPDecision(seat, A.MAIN) or self._capped():
                 return
-            with self.meter.call(k):
+            with self.meter.call(k, A.MAIN, self._turn()):
                 acted, _events = self.bots[seat].act(game, seat, rez_policy=rez_policy)
             self.calls[k] += 1
             if not acted:

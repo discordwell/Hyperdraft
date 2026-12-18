@@ -1,6 +1,6 @@
 ## Goal
 
-You play the **Foundation** and move first. The bot plays the **Chaos Insurgency**. You win at **Containment 6**, or when the Insurgency **burns out**. It wins at **Liberation 7**, **Total Breach 24**, or **collapse**: your Containment plus the Value of every anomaly left in your hand, deck and cells is below 6 while it holds 2 or more cards.
+You play the faction of the deck you pick; the bot plays the other. The **Foundation** moves first and wins at **Containment 6**, or when the Insurgency **burns out**. The **Chaos Insurgency** wins at **Liberation 7**, **Total Breach 24**, or **collapse**: the Foundation's Containment plus the Value of every anomaly left in its hand, deck and cells is below 6 while the Insurgency holds 2 or more cards.
 
 ## Your turn
 
@@ -14,7 +14,7 @@ An anomaly goes face-down into a new cell. Its **heat** is public; its name is n
 
 ## Layers
 
-A layer goes face-down on your newest cell and works only once **rezzed**. During the bot's runs the game chooses your rezzes and pays from your Funding. A rezzed layer stays face-up. A **barrier** ends the run. A **sentry** trashes a breaker, or deals 1 damage if there is none; Kill-on-Sight Order deals 2 damage. A **sensor** exposes the Insurgency; Amnestic Mist forces a random discard instead.
+A layer goes face-down where you play it, on a cell or a central, and works only once **rezzed**. When a run reaches it, you choose whether to rez it and pay from your Funding. A rezzed layer stays face-up. A **barrier** ends the run. A **sentry** trashes a breaker, or deals 1 damage if there is none; Kill-on-Sight Order deals 2 damage. A **sensor** exposes the Insurgency; Amnestic Mist forces a random discard instead.
 
 ## Runs
 

@@ -199,6 +199,41 @@ def test_a_bot_run_that_meets_the_persons_layer_asks_the_person_to_rez_it(answer
     asyncio.run(run())
 
 
+def test_a_bot_run_that_meets_the_persons_rezzed_sentry_asks_the_person_which_breaker_it_trashes():
+    """Regression (PLAN §4.11): a sentry that fired inside the legacy Insurgency's run trashed the oldest
+    breaker without asking the person's Foundation (``scp.infiltrate``)."""
+    async def run():
+        session, human, bot = await new_session()
+        game = session.game
+        fr, ir = rec(session, human), rec(session, bot)
+        fr.update(ap=50, credits=50)
+        ir.update(ap=50, credits=50)
+        anomaly = give(game, human, F.SENTIENT_LOCKBOX)
+        assert scp.play_card(game, human, anomaly.id, target=("new",))[0]
+        team = give(game, human, F.RESPONSE_TEAM)
+        assert scp.play_card(game, human, team.id, target=("cell", anomaly.state.scp_cell))[0]
+        team.state.scp_rezzed, team.state.scp_facedown = True, False
+        anomaly.state.scp_advancement = 3
+        rig = [give(game, bot, cd) for cd in (I.INFILTRATOR, I.GHOST, I.GHOST)]
+        for card in rig:
+            assert scp.play_card(game, bot, card.id)[0]
+        fr["credits"], ir["credits"] = 10, 10
+        ok, msg = await session.handle_action(request(action_type="SCP_END_TURN", player_id=human))
+        assert (ok, msg) == (True, "Turn ended")
+        await settle(session)
+        assert not scp_mode.bot_turn(session).done(), "the bot's turn stops at the person's choice"
+        legal = session.get_client_state(human).scp["legal"]
+        assert [e["id"] for e in legal] == [f"neutralize:{card.id}" for card in rig]
+        ok, msg = await session.handle_action(request(player_id=human, **legal[-1]["request"]))
+        assert (ok, msg) == (True, "Action accepted")
+        assert rig[-1].zone == ZoneType.GRAVEYARD and rig[0].zone == ZoneType.BATTLEFIELD, "the one the person named"
+        await answer_prompts(session, human, lambda offers: offers[-1])
+        assert scp_mode.bot_turn(session).done()
+        await session_manager.remove_session(session.id)
+
+    asyncio.run(run())
+
+
 def test_a_person_over_the_hand_limit_chooses_each_discard(monkeypatch):
     """Regression (scp.play.md break 6, as SCP-4 left it): the stand-in chose the person's discards."""
     # The bot does nothing on its turn, so only the person's discards move cards.
@@ -433,7 +468,8 @@ def test_legal_lists_the_persons_offered_actions_and_each_request_sends_its_acti
 
 
 def test_a_person_in_seat_one_plays_after_the_bot_foundations_first_turn_and_its_run_asks_the_foundation():
-    """No route seats a person as the Insurgency yet (SCP-8); the server already plays that seat."""
+    """A person in seat 1 plays the Insurgency after the bot Foundation's first turn; its run asks the bot
+    Foundation for the rez and the person for the break."""
     async def run():
         session = await session_manager.create_session(mode="human_vs_bot", game_mode="scp")
         bot = session.add_player("Bot", is_ai=True)
@@ -459,6 +495,10 @@ def test_a_person_in_seat_one_plays_after_the_bot_foundations_first_turn_and_its
             action_type="SCP_INFILTRATE", player_id=human, scp_target=["cell", str(anomaly.state.scp_cell)]))
         assert (ok, msg) == (True, "Action accepted")
         assert door.state.scp_rezzed and fr["credits"] == 10 - F.BLAST_DOOR.scp_rez, "the Foundation's bot rezzed"
+        assert scp_mode.A.decision(game) == scp_mode.SCPDecision(human, scp.BREAK), "the person decides the break"
+        ok, msg = await session.handle_action(request(
+            action_type="SCP_ACTIVATE", player_id=human, ability_id=f"break:{door.id}"))
+        assert (ok, msg) == (True, "Action accepted")
         assert ir["credits"] == 8 and anomaly.zone == ZoneType.GRAVEYARD, "the person broke it and freed"
         assert scp_mode.A.decision(game) == scp_mode.SCPDecision(human, "main")
         session.get_client_state(human)

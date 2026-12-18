@@ -1,8 +1,8 @@
 """SCP's seeded walk through the server (``tests/play/walk.py``), its corpus, and the breaks the walk catches.
 
-The person is seat 0, the Foundation: no route seats a person as the Insurgency yet (SCP-8). Its
-offers are the ``scp.legal`` entries of its state (SCP-4), each sent to ``/action`` as the client
-would send it.
+The person plays the faction of the deck it picks (SCP-8): the Foundation in seeds 0 to 5, the Insurgency in
+seeds 100 to 103. Its offers are the ``scp.legal`` entries of its state (SCP-4), each sent to ``/action`` as the
+client would send it.
 """
 from __future__ import annotations
 
@@ -23,6 +23,8 @@ from tests.play.walk import CORPUS_DIR, Offer, WalkFault, corpus_difference, cor
 
 FOUNDATION_DECKS = tuple(SCP_FOUNDATION_DECKS)
 INSURGENCY_DECKS = tuple(SCP_INSURGENCY_DECKS)
+# A seed at or above this one walks an Insurgency person.
+INSURGENCY_PERSON = 100
 
 # SCP-4's weights (tests/test_scp_server_turns.py): contains and advances weighted up, End Turn last.
 WEIGHTS = {"SCP_CONTAIN": 20.0, "SCP_ADVANCE": 6.0, "SCP_END_TURN": 0.5}
@@ -38,10 +40,13 @@ class SCPWalk:
     exact_reasons: bool = True
 
     def create_body(self, seed: int) -> dict:
-        """Seeds 0 to 5 play every Foundation deck, and every Insurgency deck among them."""
+        """Below 100 the person plays the Foundation: seeds 0 to 5 play every Foundation deck, and every
+        Insurgency deck among them. From 100 the person plays the Insurgency: seeds 100 to 103 play every
+        Insurgency deck, against Foundation decks in turn."""
+        person, bot = (FOUNDATION_DECKS, INSURGENCY_DECKS) if seed < INSURGENCY_PERSON else \
+            (INSURGENCY_DECKS, FOUNDATION_DECKS)
         return {"mode": "human_vs_bot", "game_mode": "scp", "player_name": "Walker", "ai_difficulty": "medium",
-                "player_deck_id": FOUNDATION_DECKS[seed % len(FOUNDATION_DECKS)],
-                "ai_deck_id": INSURGENCY_DECKS[seed % len(INSURGENCY_DECKS)]}
+                "player_deck_id": person[seed % len(person)], "ai_deck_id": bot[seed % len(bot)]}
 
     def prepare(self, session, seed: int) -> None:
         # The deal reads the state's RNG (scp.setup_scp_game), never the global random.
@@ -75,11 +80,13 @@ class SCPWalk:
 
 WALK = SCPWalk()
 
-# One seed per Foundation deck; 0 to 3 also play the four Insurgency decks.
-WALK_SEEDS = (0, 1, 2, 3, 4, 5)
-# The committed corpus, one walk per way the seeded walks end: the Foundation's burnout win (61), the
-# Insurgency's liberation (4), Total Breach (45) and the Foundation's collapse (5). 334 KB gzipped in all.
-CORPUS_SEEDS = (61, 4, 45, 5)
+# A Foundation person with each Foundation deck (0 to 3 also play the four Insurgency decks), and an
+# Insurgency person with each Insurgency deck.
+WALK_SEEDS = (0, 1, 2, 3, 4, 5, 100, 101, 102, 103)
+# The committed corpus: a Foundation person's burnout win (61); the bot Insurgency's liberation (4, which holds
+# the person's discards), Total Breach (45, which holds a Foundation person's rez prompt) and the Foundation's
+# collapse (5); and an Insurgency person's liberation win (100, which holds its break prompt and its discards).
+CORPUS_SEEDS = (61, 4, 45, 5, 100)
 FAULT_SEED = 1
 
 

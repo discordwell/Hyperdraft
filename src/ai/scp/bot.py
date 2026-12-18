@@ -1,9 +1,10 @@
 """SCP's bot for either faction: CORE-3's ``PlannerBot`` with each faction's evaluation, threat, prior and run solver.
 
 The Foundation. Its turn is a plan over the whole turn (``planner.plan_turn``), each line scored by its
-evaluation minus the Insurgency's best reply (``features``). Inside the Insurgency's run it decides its
-own rez and, as ``scp.NEUTRALIZE_CHOOSER``, which breaker a firing sentry trashes, with ``run_solver``:
-an exact minimax over the rest of the run in one dealt world.
+evaluation minus the Insurgency's best reply (``features``) at half weight (``THREAT_WEIGHT``). It contains
+an anomaly with Value the moment it can, before it plans (``plans.contain_first``). Inside the Insurgency's
+run it decides its own rez and, as ``scp.NEUTRALIZE_CHOOSER``, which breaker a firing sentry trashes, with
+``run_solver``: an exact minimax over the rest of the run in one dealt world.
 
 The Insurgency. It plans its turn in worlds dealt from its belief about the Foundation's deck
 (``port.redeal``, ``belief``), so a face-down card is each world's card of its kind and a trap springs
@@ -17,25 +18,27 @@ disables a run on a face-down anomaly that a trap the belief allows would burn i
 
 Both factions' end-of-turn discard is ``planner.choose``: each card scored in each world.
 
-Budgets (``BUDGETS``, by faction and tier; PLAN §1.4: a whole Hard turn under 3 s at p95 on the suite box,
-re-plans included). Each number is copies a plan spends: ``search_nodes`` in its search world plus
-``replay_lines`` in each other world.
+Budgets (``BUDGETS``, by faction and tier; PLAN §1.4: a whole Hard turn under 3 s at p95 and any other Hard
+decision under 1 s on the reference machine, re-plans included). Each number is copies a plan spends:
+``search_nodes`` in its search world plus ``replay_lines`` in each other world.
 
-- Per-call costs (median of 7, turns 4, 8 and 12 of three seeded games, this Mac at load 12 to 15, after
-  the cached ``renumber``): a fork 2.9 to 3.3 ms, ``fork_world`` 3.1 to 3.8 ms, ``apply`` 0.05 ms,
-  ``legal`` 0.03 to 0.05 ms, ``state_digest`` with facts 0.9 to 1.0 ms (0.33 to 0.36 ms of it the digest),
-  the Foundation's evaluation 0.04 ms and its threat 0.4 to 4.9 ms, the Insurgency's evaluation (with its
-  ``opportunity``, a threat) 0.6 to 5.0 ms, a redeal 0.3 to 0.6 ms. A copy so costs 4 to 10 ms here; the
-  suite box runs about three times slower per core (a shard there gets a whole core: CPU time equals wall).
-- PLAN's presets (Hard 298 copies, beam 16): a Hard Foundation turn took 15.7 s and a Hard Insurgency turn
-  27.0 s at p95 on the box (hard against random, run seed 101, 4 pairs), about 25 ms a copy, and the
-  Insurgency plans again after every run, so its turn is several plans. Since the plans of a turn share a cap
-  that never falls below the plan's own search nodes when those are under 96 (``PlannerBot._next_budget``),
-  each re-plan here gets the whole budget.
-- Foundation 48/4/4/4 and Insurgency 24/3/4/3 (60 and 33 copies): 6.0 s and 4.5 s at p95 (hard against
-  random, 10 pairs, CPU time equal to wall time). Halved again to the numbers below. A beam of 3 or 4 reaches
-  a 4-action turn's second action; the Insurgency's ``opportunity`` prices the rest, and all 18 puzzle
-  positions pass at Hard over bot seeds 0 to 4 and at Regular.
+- SCP-7 set them from SCP's measured costs (a copy 4 to 10 ms on this Mac): PLAN's presets (Hard 298 copies,
+  beam 16) took 15.7 s (Foundation) and 27.0 s (Insurgency) a Hard turn at p95 on the suite box; 48/4/4/4 and
+  24/3/4/3 took 6.0 s and 4.5 s; the numbers below, half of those, 2.4 to 3.2 s.
+- With PLAN's presets (256 search nodes, at or above Regular's 96) a re-plan never gets fewer than 96 search
+  nodes, so such a turn may pass its cap of twice a plan's copies. With the budgets below, all under 96, the
+  cap holds (CORE-5, ``PlannerBot._next_budget``): a turn is the full plan, a re-plan with what is left once
+  its replays are set aside, at most one more plan of a node or two on one world, and then the rest of the
+  last plan's line, then Gain.
+- SCP-8 read them again on CORE-4's fork and CORE-5's planner with ``bench``'s meter (CPU time converted to
+  the reference machine; suite box at load 2, run seed 101, 48 pairs of hard against random): a whole Hard
+  turn p50 251, p95 312, max 371 ms (Foundation, 486 turns) and p50 201, p95 517, max 1,871 ms (Insurgency,
+  328 turns); any other Hard decision p95 94 ms and 256 ms. Larger budgets were tried on the same pairs:
+  Foundation 48/4/4/4 and Insurgency 32/4/4/3 (whole turn p95 617 and 905 ms) won 38 and 45 of 48 against
+  random-legal where these won 43 and 47 (both with ``plans.contain_first``); 80/6/6/4 and 64/5/5/4 (p95 978
+  and 1,832 ms, without it) 40 and 47 where these won 38 and 47. No gain was measured, so these stay: each
+  faction's Hard turn is far under the 2.5 s p95 SCP-8 aimed at, which leaves room for the suite box reading
+  SCP's forks up to a third away from the reference machine.
 - Regular is the same bot with about half the Hard budget.
 """
 from __future__ import annotations
@@ -49,7 +52,7 @@ from src.ai.core.planner import WIN, PlannerBot, PortError
 from src.ai.core.port import Action, Decision, GamePort
 from src.ai.scp.features import Evaluation
 from src.ai.scp.insurgency import InsurgencyEvaluation
-from src.ai.scp.plans import TrapGuard
+from src.ai.scp.plans import TrapGuard, contain_first
 from src.ai.scp.port import PORT
 from src.engine import scp
 from src.engine.types import CardType
@@ -66,6 +69,13 @@ BUDGETS = {
 EVALUATION = Evaluation.load()
 INSURGENCY_EVALUATION = InsurgencyEvaluation.load()
 RUN_STOPS = ("rez", "break", "target")
+# The Foundation weighs the Insurgency's best reply at half. That reply sees every face-down card and plays the
+# best runs a rig can make; a whole weight kept a Foundation from staging any anomaly a rich rig could reach, so
+# it banked Funding to the turn cap (SCP-7 step 7, SCP-8 step 10). Measured on run seed 101, 48 pairs, with
+# ``plans.contain_first``: against random-legal the Foundation won 45 of 48 at half and 43 at a whole weight;
+# hard-foundation against legacy read 0.750 at half and 0.786 at a whole weight; no threat while Funding is
+# at its cap or above read 42 of 48 and 0.667. Half was kept for criterion 3a, the bar's binding one.
+THREAT_WEIGHT = 0.5
 # Worlds the Insurgency's break solver plays a run out in: the one ``planner.choose`` dealt and more dealt
 # from it, since the layers it has yet to meet may be face down.
 BREAK_WORLDS = 4
@@ -78,7 +88,8 @@ def evaluate(game: Any, seat: str) -> float:
 
 
 def threat(game: Any, seat: str) -> float:
-    return EVALUATION.threat(game, seat)
+    """The Insurgency's best reply (``features``), at ``THREAT_WEIGHT``."""
+    return THREAT_WEIGHT * EVALUATION.threat(game, seat)
 
 
 def _foundation_leaf(game: Any, seat: str) -> float:
@@ -249,4 +260,6 @@ class Bot:
             self.planner = self._build(game)
         if scp.faction_of(game.state, self.seat) == scp.INSURGENCY:
             port = TrapGuard(port)
+        elif (contain := contain_first(game, decision, port)) is not None:
+            return contain
         return self.planner.decide(game, decision, port)

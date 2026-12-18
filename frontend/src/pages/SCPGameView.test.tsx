@@ -243,13 +243,13 @@ describe('SCPGameView placement', () => {
   });
 
   it('says why on hover when a card is offered only disabled', () => {
-    const legal = turnOffers().map((o) => (String(o.id).startsWith('play:h2') ? { ...o, disabled_reason: 'Insufficient credits' } : o));
+    const legal = turnOffers().map((o) => (String(o.id).startsWith('play:h2') ? { ...o, disabled_reason: 'Not enough Funding' } : o));
     liveMatch(scp({ top: { legal } }));
     renderAt('/game/m1/scp');
     const leviathan = button('SCP-169 Containment Leviathan');
     expect(leviathan).toBeDisabled();
     fireEvent.mouseEnter(leviathan.parentElement!);
-    expect(screen.getAllByRole('tooltip').map((t) => t.textContent)).toContain('Insufficient credits');
+    expect(screen.getAllByRole('tooltip').map((t) => t.textContent)).toContain('Not enough Funding');
   });
 });
 
@@ -263,12 +263,12 @@ describe('SCPGameView Activate', () => {
   });
 
   it('shows the server reason on hover when the offer is disabled', () => {
-    liveMatch(scp({ top: { legal: turnOffers({ directorReason: 'Insufficient credits' }) } }));
+    liveMatch(scp({ top: { legal: turnOffers({ directorReason: 'Not enough Funding' }) } }));
     renderAt('/game/m1/scp');
     const activate = button('Activate Site Director');
     expect(activate).toBeDisabled();
     fireEvent.mouseEnter(activate.parentElement!);
-    expect(screen.getAllByRole('tooltip').map((t) => t.textContent)).toContain('Insufficient credits');
+    expect(screen.getAllByRole('tooltip').map((t) => t.textContent)).toContain('Not enough Funding');
   });
 });
 
@@ -307,6 +307,67 @@ describe('SCPGameView prompts', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Discard down to 6');
     fireEvent.click(button('Discard SCP-169 Containment Leviathan'));
     expect(sent()).toEqual([{ action_type: 'SCP_ACTIVATE', ability_id: 'discard:h2', player_id: 'alice' }]);
+  });
+});
+
+// Two states the server sent an Insurgency person (SCP-8 step 2), from a seeded match made through /create with
+// Black Queen Cell against Site-19 Containment: its main decision, and the break stop of its run on cell 2.
+const SERVED = {"person":"1c772123","bot":"c263f07d","door":"76a08f5d","cell":2,"main":{"foundation_id":"c263f07d","insurgency_id":"1c772123","legal":[{"id":"gain","kind":"gain","label":"Gain 2 Cells","disabled_reason":null,"request":{"action_type":"SCP_GAIN"}},{"id":"draw","kind":"draw","label":"Draw a card","disabled_reason":null,"request":{"action_type":"SCP_DRAW"}},{"id":"play:eb4e9593","kind":"play","label":"Play Black Market","disabled_reason":null,"request":{"action_type":"SCP_PLAY","card_id":"eb4e9593"}},{"id":"play:b9fc65d0","kind":"play","label":"Play Data Heist","disabled_reason":null,"request":{"action_type":"SCP_PLAY","card_id":"b9fc65d0"}},{"id":"play:f6783e26","kind":"play","label":"Play Black Budget","disabled_reason":null,"request":{"action_type":"SCP_PLAY","card_id":"f6783e26"}},{"id":"play:ac7b861a","kind":"play","label":"Play Ghost","disabled_reason":null,"request":{"action_type":"SCP_PLAY","card_id":"ac7b861a"}},{"id":"play:ce798c30","kind":"play","label":"Play Leak to the Press","disabled_reason":null,"request":{"action_type":"SCP_PLAY","card_id":"ce798c30"}},{"id":"play:e73074e2","kind":"play","label":"Play Extraction","disabled_reason":null,"request":{"action_type":"SCP_PLAY","card_id":"e73074e2"}},{"id":"play:314e8982","kind":"play","label":"Play Field Infiltrator","disabled_reason":null,"request":{"action_type":"SCP_PLAY","card_id":"314e8982"}},{"id":"infiltrate:cell/1","kind":"infiltrate","label":"Run cell 1","disabled_reason":null,"request":{"action_type":"SCP_INFILTRATE","scp_target":["cell","1"]}},{"id":"infiltrate:cell/2","kind":"infiltrate","label":"Run cell 2","disabled_reason":null,"request":{"action_type":"SCP_INFILTRATE","scp_target":["cell","2"]}},{"id":"infiltrate:central/hq","kind":"infiltrate","label":"Run HQ","disabled_reason":null,"request":{"action_type":"SCP_INFILTRATE","scp_target":["central","hq"]}},{"id":"infiltrate:central/research","kind":"infiltrate","label":"Run Research","disabled_reason":null,"request":{"action_type":"SCP_INFILTRATE","scp_target":["central","research"]}},{"id":"infiltrate:central/archives","kind":"infiltrate","label":"Run Archives","disabled_reason":null,"request":{"action_type":"SCP_INFILTRATE","scp_target":["central","archives"]}},{"id":"end_turn","kind":"end_turn","label":"End turn","disabled_reason":null,"request":{"action_type":"SCP_END_TURN"}}],"run":null,"viewer_faction":"insurgency","active_player":"1c772123","your_turn":true,"game_over":false,"winner":null,"win_reason":null,"targets":{"containment":6,"liberation":7,"breach":24},"foundation_reachable":null,"me":{"faction":"insurgency","credits":7,"ap":4,"containment_points":0,"liberation_points":0,"total_breach":0,"exposed":0,"cells":[],"centrals":{"hq":[],"research":[],"archives":[]},"hand_limit":5,"contained":[],"hand":[{"id":"eb4e9593","name":"Black Market","hidden":false,"kind":"SCP_EVENT","text":"Gain 2 Cells.","cost":0},{"id":"b9fc65d0","name":"Data Heist","hidden":false,"kind":"SCP_EVENT","text":"Trash the top 2 of the Foundation's deck, then draw a card.","cost":1},{"id":"f6783e26","name":"Black Budget","hidden":false,"kind":"SCP_TOOL","text":"1 action: gain 3 Cells.","cost":1},{"id":"ac7b861a","name":"Ghost","hidden":false,"kind":"SCP_OPERATIVE","text":"Breaks Sensors. Power 1; +1 power per 1 Cell.","cost":1,"breaks":"sensor","power":1,"boost":1},{"id":"ce798c30","name":"Leak to the Press","hidden":false,"kind":"SCP_EVENT","text":"Total Breach +2.","cost":1},{"id":"e73074e2","name":"Extraction","hidden":false,"kind":"SCP_EVENT","text":"Draw 2 cards.","cost":1},{"id":"314e8982","name":"Field Infiltrator","hidden":false,"kind":"SCP_OPERATIVE","text":"Breaks Barriers. Power 2; +1 power per 1 Cell.","cost":1,"breaks":"barrier","power":2,"boost":1}],"hand_count":7,"deck_count":34,"discard_count":0,"rig":[],"assets":[],"identity":"Black Queen Cell"},"opponent":{"faction":"foundation","credits":13,"ap":0,"containment_points":0,"liberation_points":0,"total_breach":0,"exposed":0,"cells":[{"id":1,"anomaly":{"id":"e7c2f59b","advancement":1,"name":"[FACE-DOWN]","hidden":true},"layers":[{"id":"36d48185","name":"[FACE-DOWN]","rezzed":false,"hidden":true}]},{"id":2,"anomaly":{"id":"ed63fb53","advancement":0,"name":"[FACE-DOWN]","hidden":true},"layers":[{"id":"76a08f5d","name":"Blast Door","rezzed":true,"hidden":false,"ltype":"barrier","strength":4,"rez":4,"text":"Barrier 4/4. End the infiltration."}]}],"centrals":{"hq":[],"research":[],"archives":[]},"hand_limit":6,"contained":[],"hand":null,"hand_count":3,"deck_count":34,"discard_count":0,"rig":[],"assets":[{"id":"c62996db","name":"[REDACTED]","kind":null,"hidden":true}],"identity":"Site-19 Command"}},"break":{"foundation_id":"c263f07d","insurgency_id":"1c772123","legal":[{"id":"break:76a08f5d","kind":"break","label":"Break Blast Door: 2 Cells","disabled_reason":null,"request":{"action_type":"SCP_ACTIVATE","ability_id":"break:76a08f5d"}},{"id":"decline:76a08f5d","kind":"decline","label":"Let Blast Door fire","disabled_reason":null,"request":{"action_type":"SCP_ACTIVATE","ability_id":"decline:76a08f5d"}}],"run":{"target":["cell","2"],"layer":"76a08f5d","pending":"break"},"viewer_faction":"insurgency","active_player":"1c772123","your_turn":true,"game_over":false,"winner":null,"win_reason":null,"targets":{"containment":6,"liberation":7,"breach":24},"foundation_reachable":null,"me":{"faction":"insurgency","credits":6,"ap":2,"containment_points":0,"liberation_points":0,"total_breach":0,"exposed":0,"cells":[],"centrals":{"hq":[],"research":[],"archives":[]},"hand_limit":5,"contained":[],"hand":[{"id":"eb4e9593","name":"Black Market","hidden":false,"kind":"SCP_EVENT","text":"Gain 2 Cells.","cost":0},{"id":"b9fc65d0","name":"Data Heist","hidden":false,"kind":"SCP_EVENT","text":"Trash the top 2 of the Foundation's deck, then draw a card.","cost":1},{"id":"f6783e26","name":"Black Budget","hidden":false,"kind":"SCP_TOOL","text":"1 action: gain 3 Cells.","cost":1},{"id":"ac7b861a","name":"Ghost","hidden":false,"kind":"SCP_OPERATIVE","text":"Breaks Sensors. Power 1; +1 power per 1 Cell.","cost":1,"breaks":"sensor","power":1,"boost":1},{"id":"ce798c30","name":"Leak to the Press","hidden":false,"kind":"SCP_EVENT","text":"Total Breach +2.","cost":1},{"id":"e73074e2","name":"Extraction","hidden":false,"kind":"SCP_EVENT","text":"Draw 2 cards.","cost":1}],"hand_count":6,"deck_count":34,"discard_count":0,"rig":[{"id":"314e8982","name":"Field Infiltrator","hidden":false,"kind":"SCP_OPERATIVE","text":"Breaks Barriers. Power 2; +1 power per 1 Cell.","cost":1,"breaks":"barrier","power":2,"boost":1}],"assets":[],"identity":"Black Queen Cell"},"opponent":{"faction":"foundation","credits":13,"ap":0,"containment_points":0,"liberation_points":0,"total_breach":0,"exposed":0,"cells":[{"id":1,"anomaly":{"id":"e7c2f59b","advancement":1,"name":"[FACE-DOWN]","hidden":true},"layers":[{"id":"36d48185","name":"[FACE-DOWN]","rezzed":false,"hidden":true}]},{"id":2,"anomaly":{"id":"ed63fb53","advancement":0,"name":"[FACE-DOWN]","hidden":true},"layers":[{"id":"76a08f5d","name":"Blast Door","rezzed":true,"hidden":false,"ltype":"barrier","strength":4,"rez":4,"text":"Barrier 4/4. End the infiltration."}]}],"centrals":{"hq":[],"research":[],"archives":[]},"hand_limit":6,"contained":[],"hand":null,"hand_count":3,"deck_count":34,"discard_count":0,"rig":[],"assets":[{"id":"c62996db","name":"[REDACTED]","kind":null,"hidden":true}],"identity":"Site-19 Command"}}};
+
+function servedMatch(payload: Raw) {
+  useGameStore.setState({
+    matchId: 'm1', playerId: SERVED.person,
+    gameState: {
+      match_id: 'm1', game_mode: 'scp', scp: payload,
+      players: { [SERVED.person]: { id: SERVED.person, name: 'Person' }, [SERVED.bot]: { id: SERVED.bot, name: 'AI Opponent' } },
+    } as unknown as GameState,
+  });
+}
+
+describe('SCPGameView for an Insurgency person, on states the server sent', () => {
+  it("runs the Foundation's cells and centrals and plays a breaker from hand, on its own turn", async () => {
+    servedMatch(SERVED.main);
+    api.submitAction.mockImplementation(async () => ({
+      success: true, message: 'Action accepted', new_state: useGameStore.getState().gameState,
+    }));
+    renderAt('/game/m1/scp');
+    expect(screen.getByRole('status')).toHaveTextContent('Your turn');
+    for (const cell of SERVED.main.opponent.cells) {
+      expect(within(screen.getByRole('region', { name: `Cell ${cell.id}` })).getByRole('button', { name: 'Run' })).toBeEnabled();
+    }
+    expect(SERVED.main.legal.filter((o) => o.kind === 'infiltrate').map((o) => o.id)).toEqual([
+      ...SERVED.main.opponent.cells.map((c) => `infiltrate:cell/${c.id}`),
+      'infiltrate:central/hq', 'infiltrate:central/research', 'infiltrate:central/archives']);
+    fireEvent.click(within(screen.getByRole('region', { name: `Cell ${SERVED.cell}` })).getByRole('button', { name: 'Run' }));
+    await waitFor(() => expect(button('Gain')).toBeEnabled());
+    const breaker = SERVED.main.me.hand.find((c) => c.name === 'Field Infiltrator')!;
+    fireEvent.click(button('Field Infiltrator'));
+    fireEvent.click(button('Play Field Infiltrator'));
+    await waitFor(() => expect(api.submitAction).toHaveBeenCalledTimes(2));
+    expect(sent()).toEqual([
+      { action_type: 'SCP_INFILTRATE', scp_target: ['cell', String(SERVED.cell)], player_id: SERVED.person },
+      { action_type: 'SCP_PLAY', card_id: breaker.id, player_id: SERVED.person },
+    ]);
+  });
+
+  it('asks the break at a rezzed layer of its run, lights the layer, and each button sends its offer', async () => {
+    servedMatch(SERVED.break);
+    api.submitAction.mockImplementation(async () => ({
+      success: true, message: 'Action accepted', new_state: useGameStore.getState().gameState,
+    }));
+    renderAt('/game/m1/scp');
+    expect(screen.getByRole('status')).toHaveTextContent('Break Blast Door?');
+    expect(document.querySelector(`[data-card="${SERVED.door}"]`)).toHaveAttribute('data-lit');
+    expect(screen.getByRole('region', { name: `Cell ${SERVED.cell}` })).toHaveAttribute('data-lit');
+    expect(screen.queryByRole('button', { name: 'End turn' })).toBeNull();
+    fireEvent.click(button('Break Blast Door: 2 Cells'));
+    await waitFor(() => expect(button('Let Blast Door fire')).toBeEnabled());
+    fireEvent.click(button('Let Blast Door fire'));
+    await waitFor(() => expect(api.submitAction).toHaveBeenCalledTimes(2));
+    expect(sent()).toEqual([
+      { action_type: 'SCP_ACTIVATE', ability_id: `break:${SERVED.door}`, player_id: SERVED.person },
+      { action_type: 'SCP_ACTIVATE', ability_id: `decline:${SERVED.door}`, player_id: SERVED.person },
+    ]);
   });
 });
 
@@ -354,6 +415,36 @@ describe('SCPGameView regressions', () => {
     expect(inspector).toHaveTextContent(DIRECTOR_TEXT);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Site Director' })).toBeNull();
+  });
+
+  it("keeps a card's flavor off the board and its hover, and shows it in the Inspector on right-click", () => {
+    // Regression (PLAN §4.14 item 44): Honeypot Cell's flavor was in its rules text, on every hover.
+    const flavor = 'Dressed as a fat Euclid.';
+    const lodge = 'Deny the Foundation its containment supply.';
+    const honeypot = { id: 'h9', name: 'SCP-4011 Honeypot Cell', hidden: false, kind: 'SCP_ANOMALY',
+      text: 'TRAP. On access, deal 3 damage.', flavor, cost: 1, threshold: 4, value: 0, trap: true };
+    liveMatch(scp({
+      me: { hand: [honeypot], hand_count: 1 },
+      top: { legal: [], your_turn: false, active_player: 'bot',
+        opponent: seat('insurgency', { identity: 'Black Lodge Cell', identity_flavor: lodge }) },
+    }));
+    const { container } = renderAt('/game/m1/scp');
+    expect(container.innerHTML).not.toContain(flavor);
+    expect(container.innerHTML).not.toContain(lodge);
+    fireEvent.mouseEnter(screen.getByText(honeypot.name));
+    const tips = screen.getAllByRole('tooltip').map((t) => t.textContent);
+    expect(tips).toContain(honeypot.text);
+    expect(tips.join(' ')).not.toContain(flavor);
+
+    fireEvent.contextMenu(screen.getByText(honeypot.name));
+    const inspector = screen.getByRole('dialog', { name: honeypot.name });
+    expect(inspector).toHaveTextContent(honeypot.text);
+    expect(inspector).toHaveTextContent(flavor);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(document.body.innerHTML).not.toContain(flavor);
+
+    fireEvent.contextMenu(screen.getByText('Black Lodge Cell'));
+    expect(screen.getByRole('dialog', { name: 'Black Lodge Cell' })).toHaveTextContent(lodge);
   });
 });
 

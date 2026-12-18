@@ -538,7 +538,7 @@ def play_card(game, player_id: str, card_id: str, *, cell_id: Optional[int] = No
     if r["ap"] < 1:
         return False, "No actions left", []
     if r["credits"] < cost:
-        return False, "Insufficient credits", []
+        return False, "Not enough Funding" if r["faction"] == FOUNDATION else "Not enough Cells", []
     r["ap"] -= 1
     r["credits"] -= cost
     # The play is logged before what the card does, so a log reads cause, then effect.
@@ -647,7 +647,7 @@ def activate_ability(game, player_id: str, card_id: str, *,
     if r["ap"] < ap_cost:
         return False, "No actions left", []
     if r["credits"] < credit_cost:
-        return False, "Insufficient credits", []
+        return False, "Not enough Funding" if r["faction"] == FOUNDATION else "Not enough Cells", []
     r["ap"] -= ap_cost
     r["credits"] -= credit_cost
     events = _emit(game, EventType.SCP_ACTIVATE, controller=player_id,
@@ -674,7 +674,7 @@ def advance(game, player_id: str, anomaly_id: str) -> tuple[bool, str, list[Even
     if r["ap"] < 1:
         return False, "No actions left", []
     if r["credits"] < 1:
-        return False, "Insufficient credits", []
+        return False, "Not enough Funding" if r["faction"] == FOUNDATION else "Not enough Cells", []
     r["ap"] -= 1
     r["credits"] -= 1
     obj.state.scp_advancement = int(getattr(obj.state, "scp_advancement", 0)) + 1
@@ -984,18 +984,23 @@ def answer_run(game, choice) -> list[Event]:
 
 def infiltrate(game, insurgent_id: str, target: tuple, *,
                rez_policy: Optional[Callable] = None,
-               break_policy: Optional[Callable] = None) -> tuple[bool, str, list[Event]]:
+               break_policy: Optional[Callable] = None,
+               neutralize_policy: Optional[Callable] = None) -> tuple[bool, str, list[Event]]:
     """Insurgency run, resolved whole. ``target`` = ("cell", cell_id) or ("central", name).
 
     rez_policy(foundation_rec, layer) -> bool : Foundation's reactive rez choice, asked at each
         unrezzed layer it can pay for (default: greedy — rez it).
     break_policy(insurgent_rec, layer, can_break, cost) -> bool : Insurgency's break choice, asked
         at each rezzed layer it can break (default: break whenever able).
-    A sentry that fires on a rig of 2 or more breakers trashes the oldest.
+    neutralize_policy(foundation_rec, breaker_ids) -> id : the Foundation's choice of the breaker a
+        firing sentry trashes, asked when the rig holds 2 or more (default: the oldest).
+    Served play never calls this: it answers every stop of a run through ``scp_actions``, a bot seat
+    through its bot and a person's by request.
     """
     state = game.state
     rezzer = rez_policy or (lambda frec, layer: frec["credits"] >= _rez_cost(layer))
     breaker = break_policy or (lambda irec, layer, can, cost: can)
+    chooser = neutralize_policy or (lambda frec, breaker_ids: breaker_ids[0])
     ok, reason, events = begin_run(game, insurgent_id, target)
     while ok and (stop := run_decision(state)) is not None:
         _seat, kind, layer_id = stop
@@ -1007,7 +1012,7 @@ def infiltrate(game, insurgent_id: str, target: tuple, *,
             _can, cost = _can_break(state, insurgent_id, layer)
             choice = bool(breaker(ir, layer, True, cost))
         else:
-            choice = _operatives(state, ir)[0]
+            choice = chooser(ensure_scp_state(state, foundation_id(state)), list(_operatives(state, ir)))
         events.extend(answer_run(game, choice))
     return ok, reason, events
 

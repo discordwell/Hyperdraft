@@ -10,6 +10,7 @@ against the bot Insurgency.
 from __future__ import annotations
 
 import asyncio
+import json
 import random
 
 import pytest
@@ -198,6 +199,88 @@ def test_run_names_the_target_and_the_layer_at_a_rez_stop_and_is_null_after_the_
     asyncio.run(run())
 
 
+def test_a_state_with_no_viewer_is_the_public_view():
+    """Regression (PLAN §4.14 item 10, SCP-8 step 4): a state asked for with no viewer (a spectator, ``/state``
+    without ``player_id``, a replay frame) was the Foundation's own view: its hand, its face-down cards by name
+    and ``foundation_reachable``, which a person playing the Insurgency could read."""
+    async def run():
+        session, human, bot = await new_session()
+        game = session.game
+        fid, iid = scp.foundation_id(game.state), scp.insurgency_id(game.state)
+        rec(session, fid).update(ap=50, credits=50)
+        anomaly = install(session, fid, F.SENTIENT_LOCKBOX, ("new",))
+        layer = install(session, fid, F.BLAST_DOOR, ("cell", anomaly.state.scp_cell))
+        asset = install(session, fid, F.SITE_DIRECTOR)
+        hidden = [anomaly, layer, asset]
+        hands = [game.state.objects[o] for seat in (fid, iid) for o in scp.hand_ids(game.state, seat)]
+        assert hands and all(c.state.scp_facedown for c in hidden)
+        session._record_frame(action=None)
+        from src.server.routes.match import get_match_state
+        for blob in (session.get_client_state(None).model_dump_json(),
+                     (await get_match_state(session.id, None)).model_dump_json(),
+                     json.dumps(session.replay_frames[-1].state)):
+            for card in hidden:
+                assert card.name not in blob, card.name
+            for card in hands:
+                assert card.id not in blob, (card.id, card.name)
+        state = session.get_client_state(None).scp
+        assert state["foundation_reachable"] is None and state["viewer_faction"] is None
+        assert (state["me"]["faction"], state["opponent"]["faction"]) == (scp.FOUNDATION, scp.INSURGENCY)
+        assert state["me"]["hand"] is None and state["opponent"]["hand"] is None
+        assert state["me"]["hand_count"] == len(scp.hand_ids(game.state, fid))
+        cell = next(c for c in state["me"]["cells"] if c["id"] == anomaly.state.scp_cell)
+        assert cell["anomaly"]["name"] == "[FACE-DOWN]" and cell["layers"][0]["name"] == "[FACE-DOWN]"
+        assert [a["name"] for a in state["me"]["assets"]] == ["[REDACTED]"]
+        # A seat's own viewer is sent as before.
+        own = session.get_client_state(fid).scp
+        assert own["foundation_reachable"] is not None and own["me"]["hand"] is not None
+        await session_manager.remove_session(session.id)
+
+    asyncio.run(run())
+
+
+def test_honeypot_cell_and_black_lodge_cell_carry_flavor_apart_from_their_rules():
+    """Regression (PLAN §4.14 item 44): "Dressed as a fat Euclid" and "(deny the Foundation its containment
+    supply)" were rules text, on every hover. Each is now the card's flavor, sent apart, where the card is seen."""
+    from src.cards.scp import insurgency as I
+    assert F.HONEYPOT_CELL.text == "TRAP. On access, deal 3 damage."
+    assert F.HONEYPOT_CELL.flavor == "Dressed as a fat Euclid."
+    assert I.BLACK_LODGE_CELL.text == "Identity. Begin with 1 extra Cell; your mill effects trash +1 card each."
+    assert I.BLACK_LODGE_CELL.flavor == "Deny the Foundation its containment supply."
+
+    async def run():
+        response = await create_match(
+            request=CreateMatchRequest(mode="human_vs_bot", game_mode="scp", ai_difficulty="medium",
+                                       player_name="TestHuman", ai_deck_id="SCP_black_lodge_cell"),
+            background_tasks=BackgroundTasks())
+        session = session_manager.get_session(response.match_id)
+        random.seed(2024)
+        session.game.state.rng_seed = 2024
+        await session.mode_adapter.setup_game(session)
+        session.is_started = True
+        human = response.player_id
+        bot = next(p for p in session.player_ids if p != human)
+        game = session.game
+        rec(session, human).update(ap=50, credits=50)
+        held = give(game, human, F.HONEYPOT_CELL)
+        mine = session.get_client_state(human).scp
+        card = next(c for c in mine["me"]["hand"] if c["id"] == held.id)
+        assert (card["text"], card["flavor"]) == (F.HONEYPOT_CELL.text, F.HONEYPOT_CELL.flavor)
+        placed = install(session, human, F.HONEYPOT_CELL, ("new",))
+        mine = session.get_client_state(human).scp
+        cell = next(c for c in mine["me"]["cells"] if c["id"] == placed.state.scp_cell)
+        assert cell["anomaly"]["flavor"] == F.HONEYPOT_CELL.flavor
+        for viewer in (human, bot, None):
+            state = session.get_client_state(viewer).scp
+            lodge = state["opponent"] if viewer == human else state["me"] if viewer == bot else state["opponent"]
+            assert (lodge["identity"], lodge["identity_flavor"]) == ("Black Lodge Cell", I.BLACK_LODGE_CELL.flavor)
+        theirs = session.get_client_state(bot).model_dump_json()
+        assert F.HONEYPOT_CELL.flavor not in theirs, "a face-down card's flavor reaches no one who cannot see it"
+        await session_manager.remove_session(session.id)
+
+    asyncio.run(run())
+
+
 # --- Step 2: a person's decisions wait for the person ------------------------------------------
 
 
@@ -260,6 +343,56 @@ def test_the_person_picks_the_breaker_a_sentry_they_rezzed_trashes():
     asyncio.run(run())
 
 
+async def insurgency_session(seed=3):
+    """A started match with the person in seat 1, the Insurgency, against the bot Foundation, built as the
+    seats were before /create let a person pick the Insurgency (the bot is added first)."""
+    session = await session_manager.create_session(mode="human_vs_bot", game_mode="scp")
+    bot = session.add_player("Bot", is_ai=True)
+    person = session.add_player("Person")
+    random.seed(seed)
+    await session.mode_adapter.setup_game(session)
+    session.is_started = True
+    assert scp.faction_of(session.game.state, person) == scp.INSURGENCY
+    return session, person, bot
+
+
+@pytest.mark.parametrize("answer", ["break", "decline"])
+def test_a_person_insurgency_is_asked_to_break_a_rezzed_layer_and_letting_it_fire_ends_the_run(answer):
+    """Regression (SCP-8 step 2): at a rezzed layer the person's own run could break, the server broke it for
+    them; the person is now asked, and "Let it fire" lets the barrier end the run."""
+    async def run():
+        session, person, bot = await insurgency_session()
+        game = session.game
+        rec(session, bot).update(ap=50, credits=50)
+        anomaly = install(session, bot, F.SENTIENT_LOCKBOX, ("new",))
+        door = install(session, bot, F.BLAST_DOOR, ("cell", anomaly.state.scp_cell))
+        door.state.scp_rezzed, door.state.scp_facedown = True, False  # rezzed earlier, as the engine rezzes
+        rec(session, person).update(ap=50, credits=50)
+        from src.cards.scp import insurgency as I
+        install(session, person, I.INFILTRATOR)
+        rec(session, person)["credits"] = 10
+        run_it = offer(session, person, f"infiltrate:cell/{anomaly.state.scp_cell}")
+        assert await send(session, person, run_it) == (True, "Action accepted")
+        state = session.get_client_state(person).scp
+        assert A.decision(game) == A.SCPDecision(person, scp.BREAK), "the person decides the break"
+        assert state["run"]["layer"] == door.id and state["run"]["pending"] == scp.BREAK
+        assert [(e["id"], e["label"]) for e in state["legal"]] == [
+            (f"break:{door.id}", "Break Blast Door: 2 Cells"), (f"decline:{door.id}", "Let Blast Door fire")]
+        assert anomaly.zone == ZoneType.BATTLEFIELD and rec(session, person)["credits"] == 10, "nothing answered yet"
+        assert session.get_client_state(bot).scp["legal"] == [], "the bot is offered nothing"
+        assert await send(session, person, offer(session, person, f"{answer}:{door.id}")) == (True, "Action accepted")
+        if answer == "break":
+            assert anomaly.zone == ZoneType.GRAVEYARD and rec(session, person)["credits"] == 8
+        else:
+            assert anomaly.zone == ZoneType.BATTLEFIELD and rec(session, person)["credits"] == 10
+            session.get_client_state(person)
+            assert session._game_log[-1].text == "Blast Door ended the run"
+        assert A.decision(game) == A.SCPDecision(person, A.MAIN) and session.get_client_state(person).scp["run"] is None
+        await session_manager.remove_session(session.id)
+
+    asyncio.run(run())
+
+
 def test_a_layer_goes_where_the_person_plays_it_and_a_layer_with_no_place_is_refused():
     async def run():
         session, human, _bot = await new_session()
@@ -310,7 +443,22 @@ def test_the_person_activates_site_director_from_its_offer():
         assert await send(session, human, entry) == (True, "Action accepted")
         assert (len(scp.hand_ids(game.state, human)), r["ap"], r["credits"]) == (hand + 1, 3, 4)
         r["credits"] = 0
-        assert offer(session, human, f"activate:{director.id}")["disabled_reason"] == "Insufficient credits"
+        assert offer(session, human, f"activate:{director.id}")["disabled_reason"] == "Not enough Funding"
+        await session_manager.remove_session(session.id)
+
+    asyncio.run(run())
+
+
+def test_a_persons_refusal_for_money_names_the_board_s_money():
+    """Regression (PLAN §4.14 item 10): a disabled Advance and its refused request named credits, not Funding."""
+    async def run():
+        session, human, _bot = await new_session()
+        rec(session, human).update(ap=4, credits=5)
+        anomaly = install(session, human, F.SENTIENT_LOCKBOX, ("new",))
+        rec(session, human)["credits"] = 0
+        entry = offer(session, human, f"advance:{anomaly.id}")
+        assert entry["disabled_reason"] == "Not enough Funding"
+        assert await send(session, human, entry) == (False, "Not enough Funding")
         await session_manager.remove_session(session.id)
 
     asyncio.run(run())

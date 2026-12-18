@@ -30,6 +30,8 @@ export interface SCPCard {
   hidden: boolean;
   kind: SCPKind;
   text?: string;
+  /** Shown in the Inspector only. */
+  flavor?: string;
   cost?: number;
   // anomaly
   threshold?: number;
@@ -56,6 +58,8 @@ export interface SCPCellAnomaly {
   value?: number;
   trap?: boolean;
   text?: string;
+  /** Shown in the Inspector only. */
+  flavor?: string;
 }
 
 /** A layer on a cell or a central. Type, strength, rez cost and text only where the viewer may see it. */
@@ -104,6 +108,8 @@ export interface SCPSeat {
   deck_count: number;
   discard_count: number;
   identity: string | null;
+  /** The identity's flavor, for the Inspector only; absent when it has none. */
+  identity_flavor?: string;
   contained: SCPContained[];
 }
 
@@ -195,6 +201,7 @@ function projectSeat(raw: unknown): SCPSeat | null {
     deck_count: num(r.deck_count),
     discard_count: num(r.discard_count),
     identity: (r.identity as string) ?? null,
+    identity_flavor: typeof r.identity_flavor === 'string' ? r.identity_flavor : undefined,
     contained: arr<SCPContained>(r.contained),
   };
 }

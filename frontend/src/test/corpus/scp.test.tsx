@@ -1,7 +1,7 @@
 /**
  * SCP's corpus at rest: every state of tests/fixtures/corpus/scp/ where the person decides, rendered
  * through the live page, holds the word budget of PLAN §3.2 (each face at most 8 words, the board at
- * most 100 with at most 40 outside faces, no flavor at rest), and every card it holds is drawn as a
+ * most 100 with at most 40 outside faces, no card's flavor at rest), and every card it holds is drawn as a
  * face (`data-card`).
  *
  * The corpus contract is tests/play/walk.py's docstring. A state where the person decides is one whose
@@ -21,6 +21,9 @@ vi.mock('../../hooks/useSocket', () => ({ useSocket: () => ({ isConnected: true 
 vi.mock('../../services/api', () => ({ matchAPI: { getState: vi.fn(), submitAction: vi.fn() } }));
 
 import { SCPGameView } from '../../pages/SCPGameView';
+
+// Every SCP card's flavor (src/cards/scp): the Inspector's only, never in the DOM at rest.
+const FLAVORS = ['Dressed as a fat Euclid.', 'Deny the Foundation its containment supply.'];
 import { useGameStore } from '../../stores/gameStore';
 
 // The frontend has no Node type declarations, and `npm run build` type-checks this file: Node's modules
@@ -97,7 +100,7 @@ describe('SCP corpus at rest', () => {
           </MemoryRouter>,
         );
         const at = `seed ${corpus.seed} state ${k} (step ${entry.step})`;
-        problems.push(...checkAtRest(container, { flavors: [] }).map((p) => `${at}: ${p}`));
+        problems.push(...checkAtRest(container, { flavors: FLAVORS }).map((p) => `${at}: ${p}`));
         const faces = container.querySelectorAll('[data-card]').length;
         if (faces !== cardsIn(scp)) problems.push(`${at}: ${faces} faces for ${cardsIn(scp)} cards`);
         const count = countWords(container);

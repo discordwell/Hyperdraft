@@ -2,8 +2,8 @@
 
 The board shows a cell's heat as ``heat 3/4`` and offers Contain only at the threshold,
 so the Foundation's own cell anomalies carry ``threshold``. A face-down anomaly seen by the
-Insurgency carries no ``threshold`` key: the threshold names the anomaly's class, so sending
-it would break fog of war.
+Insurgency or a spectator carries no ``threshold`` key: the threshold names the anomaly's class,
+so sending it would break fog of war.
 
 Run: PYTHONPATH=. python3 -m pytest -q -p no:cacheprovider tests/test_scp_client_fields.py
 """
@@ -81,7 +81,9 @@ def test_owner_sees_the_threshold_and_the_insurgency_does_not():
     asyncio.run(_run())
 
 
-def test_a_spectator_sees_the_foundation_view_with_the_threshold():
+def test_a_spectator_sees_the_face_down_anomaly_with_its_heat_and_no_threshold():
+    """A state with no viewer is the public view (SCP-8 step 4): it was the Foundation's own, which a person
+    playing the Insurgency could read."""
     from src.cards.scp import foundation as F
 
     async def _run():
@@ -90,7 +92,8 @@ def test_a_spectator_sees_the_foundation_view_with_the_threshold():
 
         spectator = session.get_client_state(None).scp
         anomaly = _cell(spectator["me"], cell_id)["anomaly"]
-        assert anomaly["threshold"] == F.WORLDSPINE_WURM.scp_threshold == 5
+        assert anomaly["hidden"] is True and anomaly["name"] == "[FACE-DOWN]"
+        assert "threshold" not in anomaly and "advancement" in anomaly
 
         await session_manager.remove_session(match_id)
 
