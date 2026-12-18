@@ -116,7 +116,7 @@ import {
 } from "../run/state.ts";
 import { type VerdictFile, advisoryListsOf } from "../run/verdict.ts";
 import { LANES, everyLane, readConfig, readRecord, sha, spares, topOf } from "../run/lanes.ts";
-import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, markRound, outsideOnly, parkStage, stagePaths, startStage, statedOnly, trunkIntoHeld, ungranted, whereStage, withStageEnd } from "../run/stage.ts";
+import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endRefusedIn, endStage as endInLane, gateInLane, laneStateOf, machineOnly, markRound, outsideOnly, parkStage, stagePaths, startStage, statedOnly, trunkIntoHeld, ungranted, whereStage, withStageEnd, withoutStageEnd } from "../run/stage.ts";
 import { RECORD_STAGE, recordReferences } from "../run/references.ts";
 import { backLine, carriedLines, carryOlderRound, fileCarried } from "../run/carry.ts";
 import { keepPlayable } from "../run/keep.ts";
@@ -482,7 +482,8 @@ function judgeLine(game: string, dir: string, id: StageId, round: number): strin
 // nothing to fix. Once the harness is fixed on the trunk, `--regate` reads the failed round's gate again: the stage is
 // put back at that round's gate, with the fix round the failure opened withdrawn before it launched and its count
 // given back, and the gate runs as `advance` runs it (the lane's checks, then `stage end`), with the current trunk
-// merged into the lane first, so the lane's checks are the fixed ones. It is a `by hand` act. It is refused when the
+// merged into the lane first, so the lane's checks are the fixed ones; a round whose checks let it end and whose end
+// alone said no has its end alone read again, on the round's reading of its checks. It is a `by hand` act. It is refused when the
 // lane changed since that round's checkpoint, since then it would read another round's work, and when the trunk does
 // not merge into the lane.
 
@@ -607,6 +608,20 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
     if (m.kind === "conflict") throw new Error(`--regate ${id}: ${m.fault.message} (${m.fault.path})`);
     if (m.kind === "waits") throw new Error(`--regate ${id}: the trunk was not merged into the lane: ${m.reasons.join("; ")}`);
   }
+  // A round whose checks let the stage end, and whose end alone said no, has only its end read again, on the reading of
+  // its checks the round made (`kept`): the end's refusal is in the gate's verdicts (`endRefusedIn`), or the end was
+  // refused for a process no stage started or a test that is not the game's, which hold the stage before any refusal is
+  // written (`machineRefused`). A measured gate is measured in full once, and its end does not send it through its
+  // measures again (BRIEF 5.46, LN377). Read whole, the regate did whenever the trunk it merged had moved the rules' or
+  // the players' code that the measures' key rests on (jobs/gate.ts `measuresStamp`), with no check to read again: the
+  // second game's A3, 2026-12-18, refused at its end on path.outside alone, was granted the paths on the trunk and
+  // regated, and measured for six hours under a new key, since another game's stage had merged a flagged search change.
+  // A round that failed on a check is still read whole: its mend is the trunk's check, and the job keeps its measures
+  // where the key stands and makes them again where the trunk moved what they rest on, as each check holds them to the
+  // tree it reads (checks/content/lab-result.ts).
+  const vfile = join(dir, "verdicts", `${id}.json`);
+  const kept = g.lanes.length > 0 && (machine ? st.hold === PROCESS_HOLD || st.hold === TEST_HOLD : existsSync(vfile) && endRefusedIn(JSON.parse(readFileSync(vfile, "utf8")) as VerdictFile));
+  const read = kept ? "end again, on the reading of its checks it made," : "gate again";
 
   const n = record.length + 1;
   const trunk = trunkHead(o);
@@ -628,7 +643,7 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
     st.hold = null;
     if (named) s.halt = null;
     t.log("resume", `resume|machine|${id}|r${round}|${n}`, { stage: id, round, said: r.why });
-    t.log("by hand", `by-hand|regate|${id}|r${round}|${n}`, { stage: id, round, what: `read ${id}'s round ${round} gate again at the trunk ${trunk.slice(0, 12)}, after the machine's halt and with no round spent: ${r.why}` });
+    t.log("by hand", `by-hand|regate|${id}|r${round}|${n}`, { stage: id, round, what: `read ${id}'s round ${round} ${read} at the trunk ${trunk.slice(0, 12)}, after the machine's halt and with no round spent: ${r.why}` });
     t.decide(id, "runner", `Read ${id}'s round ${round} gate again by hand, after the machine refused its end: ${r.why}`, "a fix round of the stage's own", relative(dir, regatedFile(dir, id)), "resume the halt instead: advance --resume", `regate|${id}|r${round}|${n}`);
   }
   // Back to round `round`'s gate; the fix round its failure opened is withdrawn, and its count given back.
@@ -657,22 +672,22 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   st.revive = null;
   st.after = null;
   st.hold = null;
-  t.log("by hand", `by-hand|regate|${id}|r${round}|${n}`, { stage: id, round, what: `read ${id}'s round ${round} gate again at the trunk ${trunk.slice(0, 12)}, without spending a round of its ceiling (round ${round + 1}, which that gate opened, was not launched and is withdrawn): ${r.why}` });
+  t.log("by hand", `by-hand|regate|${id}|r${round}|${n}`, { stage: id, round, what: `read ${id}'s round ${round} ${read} at the trunk ${trunk.slice(0, 12)}, without spending a round of its ceiling (round ${round + 1}, which that gate opened, was not launched and is withdrawn): ${r.why}` });
   t.decide(id, "runner", `Read ${id}'s failed round ${round} gate again by hand, after a fix to the harness: ${r.why}`, "a fix round of the stage's own", relative(dir, regatedFile(dir, id)), "let the fix round run: advance without --regate", `regate|${id}|r${round}|${n}`);
   }
   mkdirSync(join(dir, "regated"), { recursive: true });
   writeFileSync(regatedFile(dir, id), `${JSON.stringify([...record, { round, why: r.why, at: o.now, trunk }], null, 2)}\n`);
   commit(t);
 
-  // The first reading's logs are kept beside the second's.
+  // The first reading's logs are kept beside the second's; a reading of the end alone keeps the checks' log where it is.
   const roundDir = join(dir, "results", id, `r${round}`);
   const before = join(roundDir, `before-regate-${n}`);
-  for (const f of ["gate.log", "stage-end.log"]) if (existsSync(join(roundDir, f))) {
+  for (const f of kept ? ["stage-end.log"] : ["gate.log", "stage-end.log"]) if (existsSync(join(roundDir, f))) {
     mkdirSync(before, { recursive: true });
     renameSync(join(roundDir, f), join(before, f));
   }
   const again = new Again(o.now, `regate${n}`);
-  await gate(o, dir, run, s, again, id, lineOf);
+  await gate(o, dir, run, s, again, id, lineOf, kept);
   commit(again);
   const after = s.stages[id]!;
   if (after.status === "done") return `regated ${id}: round ${round}'s gate read again (${r.why}); ${id} is done (${after.outcome}), with no round spent`;
@@ -1375,17 +1390,18 @@ function bill(s: RunState, run: RunConfig, journal: readonly JournalRow[], commi
  */
 /**
  * Reads a stage's gate (`readGate`), then files what it carried (run/carry.ts) and, once a stage that owed a follow has
- * ended, opens its following round (LN384); a step back the runner took keeps a playable copy first (LN386).
+ * ended, opens its following round (LN384); a step back the runner took keeps a playable copy first (LN386). `kept`:
+ * the round's reading of its checks stands and only its end is read again (a regate's, `regate`).
  */
-async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState, t: Tx, id: StageId, lineOf: (check: string) => Line): Promise<boolean> {
-  const moved = await readGate(o, dir, run, s, t, id, lineOf);
+async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState, t: Tx, id: StageId, lineOf: (check: string) => Line, kept = false): Promise<boolean> {
+  const moved = await readGate(o, dir, run, s, t, id, lineOf, kept);
   fileCarried(dir, o.game, s, t, id);
   const followed = followOwed(s, t, id);
   if (t.rows.some((r) => r.event === "step-back" && r["by"] !== "the owner")) for (const [i, l] of (await keepPlayable(o, dir, `${id} stepped back`)).entries()) t.log("listed", `kept-copy|${id}|${i}|${t.at}`, { stage: id, what: l });
   return moved || followed;
 }
 
-async function readGate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState, t: Tx, id: StageId, lineOf: (check: string) => Line): Promise<boolean> {
+async function readGate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState, t: Tx, id: StageId, lineOf: (check: string) => Line, kept = false): Promise<boolean> {
   const st = s.stages[id]!;
   const g = stageOf(id);
   // Held for asks to the harness (state.ts ASKS_HOLD): nothing moves while one is open; once every one is answered the
@@ -1411,8 +1427,14 @@ async function readGate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunSt
   const vfile = join(dir, "verdicts", `${id}.json`);
   const a = g.lanes.length > 0 ? { repo: o.repo, game: o.game, stage: id, now: o.now } : null;
   const inLane = (check: string | null) => gateInLane({ ...a!, runs: o.runs, workers: o.workers, harness: ownHarness(o) ? null : o.harness, check });
+  // The round's own reading of its checks, its end's refusal taken out, where only the end is read again (the regate's
+  // by-hand row says so): no check runs and no measure is made, and the end below reads the trunk as every end does.
+  const keep = kept && a !== null && existsSync(vfile);
   let r: { readonly code: number; readonly out: string };
-  if (a === null) r = await yardCheck(["--stage", id, ...common]);
+  if (keep) {
+    writeFileSync(vfile, `${JSON.stringify(withoutStageEnd(JSON.parse(readFileSync(vfile, "utf8")) as VerdictFile), null, 2)}\n`);
+    r = { code: 0, out: "" };
+  } else if (a === null) r = await yardCheck(["--stage", id, ...common]);
   else {
     const where = laneStateOf(a);
     if (where === "held") {
@@ -1468,7 +1490,7 @@ async function readGate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunSt
       r = { code: existsSync(vfile) ? 0 : 2, out: `${id} was ${where} by an advance stopped before it wrote state.json; its gate is read as that advance left it` };
     else r = { code: 2, out: `${id} holds no lane: it was freed by hand. \`pnpm yard stage start ${id} --game ${o.game}\` gives it back` };
   }
-  writeFileSync(join(roundDir, "gate.log"), `${scrub(r.out)}\n`);
+  if (!keep) writeFileSync(join(roundDir, "gate.log"), `${scrub(r.out)}\n`);
   let file = r.code !== 2 && existsSync(vfile) ? (JSON.parse(readFileSync(vfile, "utf8")) as VerdictFile) : null;
   if (file !== null && file.verdicts.length === 0 && file.refused.length === 0) {
     const j = readJudged(dir, id, st.round);

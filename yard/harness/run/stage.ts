@@ -1438,3 +1438,13 @@ export function withStageEnd(file: VerdictFile | null, e: EndOut): VerdictFile |
   };
   return { ...file, verdicts: [...file.verdicts, v], classes: { ...file.classes, [STAGE_END_CHECK]: "gate" }, holds: { ...file.holds, [STAGE_END_CHECK]: true }, blocking: [...file.blocking, STAGE_END_CHECK] };
 }
+
+/** Whether a gate's verdict file holds its stage end's refusal (`withStageEnd`): the end was read, so its checks let it end. */
+export const endRefusedIn = (file: VerdictFile): boolean => file.verdicts.some((v) => v.check === STAGE_END_CHECK);
+
+/** The gate's verdict file as its checks left it, `withStageEnd` taken back, so its end can be read again on it. */
+export function withoutStageEnd(file: VerdictFile): VerdictFile {
+  const { [STAGE_END_CHECK]: _class, ...classes } = file.classes;
+  const { [STAGE_END_CHECK]: _holds, ...holds } = file.holds ?? {};
+  return { ...file, verdicts: file.verdicts.filter((v) => v.check !== STAGE_END_CHECK), classes, ...(file.holds === undefined ? {} : { holds }), blocking: file.blocking.filter((b) => b !== STAGE_END_CHECK) };
+}
