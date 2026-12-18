@@ -814,7 +814,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // 2026-12-09, looker-screen 2: no frame held a thing standing on the face, so no check read its chips, and the seam's
   // chip lay over the wall's after tag).
   moment("a wall on the face", () => {
-    // Walking Rocks: the wolves of the opening break a wall in its first Work; the Risen Stone leaves it standing.
+    // An Old Tunnel (fight 2): the wolves of the opening break a wall in its first Work; the Risen Stone leaves it standing.
     let s = enter(fight(2), { variant });
     const face = courseOf(s)?.blocks.find((b) => b.face)?.at;
     if (face === undefined) throw new Missed("the course has no face");
@@ -835,12 +835,12 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     push("fell-rime", s);
   });
 
-  // A foe's moves in order (ask T3-moves-order; LN53, LN67): Under the Floor's second turn, the front Digger read with
+  // A foe's moves in order (ask T3-moves-order; LN53, LN67): The Burrow's (fight 3) second turn, the front Digger read with
   // its next move marked and the one behind it unread, its moves listed with none marked.
   moment("moves in order", () => {
     const s = press(fill(enter(fight(3), { variant })), KEY.work);
     const e = engine.observe(s).inner.screen;
-    if (e.view !== "encounter") throw new Missed("Under the Floor ended in its first Work");
+    if (e.view !== "encounter") throw new Missed("The Burrow ended in its first Work");
     if (!e.enemies.some((x) => x.intentHidden === true && x.moves !== undefined && x.moves.next === undefined)) throw new Missed("no unread foe lists its moves with none marked");
     if (!e.enemies.some((x) => x.intentHidden !== true && x.moves?.next !== undefined)) throw new Missed("no read foe marks its next move");
     push(FRAME.moves, s);
