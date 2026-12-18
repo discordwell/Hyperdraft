@@ -85,6 +85,7 @@ DIFFICULTY = "medium"
 POINT_CAPS = {
     "depths": 132,  # game over after 88 points (turn 20), measured 2026-12-13
     "finance": 123,  # game over after 82 points (turn 26), measured 2026-12-13
+    "pokemon": 128,  # game over after 85 points (turn 58), measured 2026-12-18 (the coin now orders the turns, PKM-7)
 }
 # MTG is left at MAX_POINTS: its seeded game needs 287 points to end (turn 25),
 # measured 2026-12-13, past the 240 a recording may take.
