@@ -404,7 +404,7 @@ def test_loader_places_attachments_doctrines_and_attach_choices():
     assert (lead.state.attached_to, host.state.attachments) == (host.id, [lead.id])
     assert get_power(raider, state) == 4  # Coastal Raider is 3/1; Wolfpack Doctrine gives +1/+0
     attaches = {a["targets"] for a in legal_now(built) if a["kind"] == "attach"}
-    assert attaches == {(host.id,), (resolve(built, "@p1.flagship"),)}
+    assert attaches == {(host.id,)}  # a Crew never attaches to a Flagship (DEP-10)
     fleet = seat_view(built)["players"]["p1"]["fleet"]
     assert [card["attached"] for card in fleet if card["name"] == "Escort Carrier"] == [["Veteran Squadron Lead"]]
     assert "Veteran Squadron Lead" not in [card["name"] for card in fleet]

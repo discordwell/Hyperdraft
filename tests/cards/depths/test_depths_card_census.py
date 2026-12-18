@@ -62,7 +62,8 @@ def test_every_card_is_created_in_every_zone(name):
 @pytest.mark.parametrize("name", SPELLS)
 def test_every_spell_is_cast_with_a_vessel_on_each_side(name):
     # A targeted card (depths_target) is sent a legal target, an X card X=1
-    # (DEP-6); the others are sent the opposing Raider, which they ignore.
+    # (DEP-6); the others are sent no target, since a card that takes none is
+    # refused one (DEP-10).
     game, me, opp = new_game()
     me.tc = me.sc = 10
     target = put(game, opp, "Coastal Raider", band=DepthBand.SURFACE)
@@ -76,7 +77,8 @@ def test_every_spell_is_cast_with_a_vessel_on_each_side(name):
                       if depths.target_refusal(game.state, me.id, spell, obj.id, spec) is None)
     x = {"x": 1} if parse_charge_cost(spell.characteristics.mana_cost).x_pool else {}
 
-    ok, message, _events = depths.cast_spell(game, me.id, card_id=spell.id, targets=[target.id], **x)
+    ok, message, _events = depths.cast_spell(
+        game, me.id, card_id=spell.id, targets=[target.id] if spec else [], **x)
 
     assert ok, message
     assert spell.zone != ZoneType.HAND
