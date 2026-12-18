@@ -26,11 +26,12 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE_COUNT_IDS } from "../../mechanics/cage/counts.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import type { CageState } from "../../mechanics/types.ts";
-import { CageCounts, CagePlate, COUNT_SAYS, DareChips, END_TURN_WORDS, Ends, ThingLine, burstClause, endClaims, endLine, judgedSoFar, statusesShown, thingPick } from "../cage.tsx";
+import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
+import { CLASS_NAME, CageCounts, CagePlate, COUNT_SAYS, DareChips, END_TURN_WORDS, Ends, ThingLine, burstClause, endClaims, endLine, heldOffLine, judgedSoFar, pushOfLine, statusesShown, thingPick } from "../cage.tsx";
 import { toldAfter } from "../slice.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { CageTurn, DareView, Shape } from "../shape.tsx";
-import { CONTROL, VALUE, WHERE, thingFigure } from "../shape.tsx";
+import { CONTROL, HERO, VALUE, WHERE, thingFigure } from "../shape.tsx";
 import { gloss } from "../skin.tsx";
 import { turnOf } from "../turn.tsx";
 import { engine } from "../engine.tsx";
@@ -512,3 +513,68 @@ function redOrOrange(hex: string): boolean {
   return sat > 0.35 && l > 0.15 && l < 0.92 && (hue >= 340 || hue < 45);
 }
 
+
+// Regression (T7 r11, left open; G2 r1, 2026-12-17): a hold that would cost the last of his health is not offered (the
+// door's `holdOff`, T5 r7 F5), and HOLD DOOR was gone with nothing on the page saying why. The play disc's tooltip says.
+describe("a hold not offered", () => {
+  it("is said in the play disc's tooltip, and only while it is not offered", () => {
+    const price = turn(shortCage()).cage.door.hold!;
+    expect(price).toBeGreaterThan(0);
+    const s0 = encounterState(game, { caseId: fightId("moths"), difficulty: "regular", soured: false, deck: deckOf(SURPRISES), relics: [], flags: [], hp: price }, 1);
+    const moth = enemies(s0)[0]!.uid;
+    const s = play(play(s0, "surprise", moth), "surprise", moth);
+    const t = turn(s);
+    expect(t.cage.door.hold).toBeNull();
+    expect(t.cage.door.holdOff).toBe(price);
+    expect(t.ends.map((e) => e.payload)).toEqual(["press"]);
+    const draw = (state: GameState, ends: CageTurn["ends"]): string => {
+      const st = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      st.setSettings({ speed: "instant" });
+      st.loadFixture(state as Shape["state"]);
+      st.settleNow();
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: st as unknown as Store<GameShape> }, createElement(Ends, { ends, box: ENDS_BOX, send, disabled: false })));
+    };
+    const said = heldOffLine(price).replace(/'/g, "&#x27;");
+    expect(draw(s, t.ends)).toContain(said);
+    // Offered, HOLD DOOR stands beside the disc and the disc says nothing of it.
+    const offered = shortCage();
+    const markup = draw(offered, turn(offered).ends);
+    expect(markup).toContain(`data-control="${CONTROL.holdDoor}"`);
+    expect(markup).not.toContain("You can&#x27;t hold the door");
+  });
+});
+
+describe("a thing's push chip", () => {
+  // Regression (G2 r1 p1, the first-timer, 2026-12-17): the chip's picture was the thing's class, and nothing on the fight
+  // page named it.
+  it("names behind its hover the class its mark shows", () => {
+    for (const cls of ["safe", "euclid", "keter"] as const) {
+      const line = pushOfLine({ uid: 1, name: "x", cls, nerve: 8, fright: 0, panic: 0, push: 3, inCage: false, out: 0, marks: [] });
+      expect(line, cls).toContain(`class, ${CLASS_NAME[cls]}`);
+    }
+  });
+});
+
+describe("the counts with no figure of their own", () => {
+  // Regression (G2 r1 p1, the first-timer, 2026-12-17): at a fight's start the cage's plate, the Hype chip and END
+  // TURN's "✸12" stood on the page for about 600 ms before he and the things walked in.
+  it("wait for him to stand in his place, as a plate waits for its figure", () => {
+    const state = shortCage();
+    const t = turn(state);
+    const el = (present: ReadonlySet<string>) =>
+      createElement(
+        PresenceContext.Provider,
+        { value: present as never },
+        createElement(CagePlate, { cage: t.cage, box: BOX, preview: null }),
+        createElement(Ends, { ends: t.ends, box: ENDS_BOX, send, disabled: false }),
+        createElement(CageCounts, { cage: { ...t.cage, hype: t.cage.hype ?? 1 }, chalk: 0, box: BOX, preview: null }),
+      );
+    const before = render(el(new Set()));
+    const after = render(el(new Set([HERO])));
+    for (const region of ['data-region="cage"', 'data-region="cage-counts"', "data-end-under="]) {
+      const tagOf = (m: string) => new RegExp(`<[^>]*${region}[^>]*>`).exec(m)?.[0] ?? "";
+      expect(tagOf(before), region).toContain("visibility:hidden");
+      expect(tagOf(after), region).not.toContain("visibility:hidden");
+    }
+  });
+});

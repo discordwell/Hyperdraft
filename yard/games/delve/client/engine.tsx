@@ -310,16 +310,50 @@ const fellOf = (g: Game, s: DelveState, o: Observation): Pick<DelveObs, "fell"> 
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
 
+/**
+ * The content hashes of the saves players hold, by variant (null: the pack's own), which `migrateSave` opens on the
+ * head's content whatever the head's hash is. The trunk's builds before the join (791f…, 31d4…) kept the map's scenes;
+ * the shelf's pinned build (5669…, 2507…) is the join's. What the pool adds to a fight's state is absent in an older
+ * fight and read as none (mechanics/types.ts `CourseState`). What would lose a save is a thing it names leaving the
+ * pack, and `namesHeld` reads that off the save itself, so the table needs no edit when the content changes.
+ * A3 r3 (2026-12-18; LN426): the table was keyed by the head's own hash, so each change of content closed every
+ * released save until the table was edited by hand.
+ */
+const RELEASED: readonly (readonly [variant: string | null, hashes: readonly string[]])[] = [
+  [null, ["791f722418d71e91", "5669ff00d7cf546b"]],
+  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca"]],
+];
+
+/** The head's content hash under a variant (null: the pack's own), or null for a variant the game does not have. */
+const headHash = (variant: string | null): string | null =>
+  variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null;
+
+/**
+ * Whether the pack holds every card, keepsake, foe and fight a saved run names. A save that names a thing since taken
+ * out of the pack cannot be played on, so it opens as another build's.
+ */
+function namesHeld(g: Game, inner: GameState): boolean {
+  const c = g.content;
+  const run = inner.run;
+  if (typeof run.deck !== "object" || run.deck === null || !Array.isArray(run.relics)) return false;
+  if (!Object.values(run.deck).every((x) => Object.hasOwn(c.cards, x.card))) return false;
+  if (!run.relics.every((r) => Object.hasOwn(c.relics, r))) return false;
+  const screen = inner.screen as GameState["screen"] | undefined;
+  if (screen?.screen !== "encounter") return true;
+  return Object.hasOwn(c.cases, screen.enc.caseId) && screen.enc.enemies.every((e) => Object.hasOwn(c.enemies, e.enemy));
+}
+
 export const engine: Engine<Shape> = {
   // The bench's is SCHEMA * 100 + 1: a save of the chassis's own state, or of the bench's, is not delve's.
   schema: SCHEMA * 100 + 2,
-  contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
+  contentHash: headHash,
   variants: VARIANTS,
   migrateSave(raw, previous, current) {
-    if (!((previous === "791f722418d71e91" && current === "5669ff00d7cf546b") ||
-          (previous === "31d4ef022bec6d89" && current === "25074b7df50055ca"))) return null;
+    const variant = RELEASED.find(([v, hashes]) => hashes.includes(previous) && headHash(v) === current)?.[0];
+    if (variant === undefined) return null;
     const state = raw as DelveState | null;
     if (state?.inner?.contentHash !== previous || !state.inner.run || !Array.isArray(state.row)) return null;
+    if (!namesHeld(gameForRun(game, variant === null ? {} : { tuning: variant }), state.inner)) return null;
     const inner = structuredClone(state.inner);
     if (inner.run.map) delete inner.run.map.scenes;
     return { inner: { ...inner, contentHash: current }, row: state.row };

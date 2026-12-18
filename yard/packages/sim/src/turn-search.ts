@@ -232,16 +232,26 @@ export type Leaf = { readonly value: number; readonly payload: string; readonly 
  */
 export function leafValue(game: Game, state: GameState, w: EvalWeights, counter: SearchCounter, all = false, ctx: LeafContext = NO_CONTEXT, beam = T2_DEFAULTS.beam, probes = false): Leaf {
   const es = simIn(game, state);
-  const scored = new Map<string, EncSim>();
+  // What the search reads of each payload's leaf, kept in place of the leaf: the fight state after the enemy turn, kept
+  // for every payload scored, filled the heap where a course had grown wide and a hand large (2026-12-12, the A3 r1
+  // fixer: the second game's turn search held about 27,000 leaves at fifteen blocks and fifteen cards, and its worker
+  // ran out of memory on Regular dev seed 1002159). The best payload's leaf is played again for its outcome's key.
+  const scored = new Map<string, LeafRead>();
   const value = new Map<string, number>();
-  const leafOf = (payload: string): EncSim => {
+  // The leaf of the best row so far by rank, kept for its outcome's key (the first of equals, as growUnderBeam keeps).
+  let lastSim: EncSim | null = null;
+  let top: { readonly rank: number; readonly payload: string; readonly sim: EncSim | null } | null = null;
+  const leafOf = (payload: string): LeafRead => {
     let leaf = scored.get(payload);
+    lastSim = null;
     if (leaf === undefined) {
-      leaf = simOf(game, state);
-      endTurnThroughEnemyTurn(leaf, payload);
+      const sim = simOf(game, state);
+      endTurnThroughEnemyTurn(sim, payload);
       counter.steps++;
+      leaf = { outcome: sim.enc.outcome, hp: sim.run.hp, foes: sim.enc.enemies.reduce((a, e) => a + w.enemyHp * (e.hp + 0.5 * e.block) + w.enemyAlive, 0) };
       scored.set(payload, leaf);
-      value.set(payload, evaluate(leaf, w, ctx));
+      value.set(payload, evaluate(sim, w, ctx));
+      lastSim = sim;
     }
     return leaf;
   };
@@ -262,8 +272,19 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
   };
   const rank = (payload: string): number => {
     const leaf = leafOf(payload);
+    const sim = lastSim;
     const v = value.get(payload)!;
-    return probes && search.grow !== undefined && leaf.enc.outcome !== "victory" && (leaf.enc.outcome === "loss" || leaf.run.hp <= 0) ? v - short(payload) : v;
+    const r = probes && search.grow !== undefined && leaf.outcome !== "victory" && (leaf.outcome === "loss" || leaf.hp <= 0) ? v - short(payload) : v;
+    if (top === null || r > top.rank + 1e-9) top = { rank: r, payload, sim };
+    return r;
+  };
+  /** The leaf of `payload`: the one kept for the best by rank, else played again (the kill probe's pick, now and then). */
+  const leafSim = (payload: string): EncSim => {
+    const kept: { readonly payload: string; readonly sim: EncSim | null } | null = top;
+    if (kept !== null && kept.payload === payload && kept.sim !== null) return kept.sim;
+    const sim = simOf(game, state);
+    endTurnThroughEnemyTurn(sim, payload);
+    return sim;
   };
   const stop = (): boolean => spent(counter);
   const ranked = growUnderBeam(es, search, all, beam, rank, undefined, stop);
@@ -278,10 +299,10 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
       const leaf = leafOf(payload);
       const v = value.get(payload)!;
       if (v > best.value + 1e-9) best = { value: v, payload };
-      if (leaf.enc.outcome === "victory") return Number.MAX_VALUE;
+      if (leaf.outcome === "victory") return Number.MAX_VALUE;
       // A row that loses is ranked by the foes as any other: the first cards of a row that fells the foe before its blow
       // lose like every short row (the cheaper census player's worst turns, +1,237 to +1,293 HP, were such rows).
-      return -leaf.enc.enemies.reduce((a, e) => a + w.enemyHp * (e.hp + 0.5 * e.block) + w.enemyAlive, 0);
+      return -leaf.foes;
     }, undefined, stop);
   }
   // The loss plateau in the turn's tree (harness unit HX-b; ask beast T5-end-turn-full-hand): every leaf that loses
@@ -290,17 +311,27 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
   // turn: on the third game a full hand was left unplayed where four cards lived. With the probes a losing leaf is
   // valued by the health it would have needed, so a line nearer living ranks above one further, and every line that
   // lives above both.
-  const leafLoses = (leaf: EncSim): boolean => leaf.enc.outcome !== "victory" && (leaf.enc.outcome === "loss" || leaf.run.hp <= 0);
-  const kept = scored.get(best.payload)!;
-  const shortBy = probes && leafLoses(kept) ? short(best.payload) : 0;
-  return { value: best.value - shortBy, payload: best.payload, kind: outcomeKey(kept) };
+  const leafLoses = (leaf: LeafRead): boolean => leaf.outcome !== "victory" && (leaf.outcome === "loss" || leaf.hp <= 0);
+  const shortBy = probes && leafLoses(scored.get(best.payload)!) ? short(best.payload) : 0;
+  return { value: best.value - shortBy, payload: best.payload, kind: outcomeKey(leafSim(best.payload)) };
 }
+
+/** What the payload search reads of a payload's leaf (`leafValue`): its outcome, Wren's health, and the foes as the kill probe ranks them. */
+type LeafRead = { readonly outcome: EncSim["enc"]["outcome"]; readonly hp: number; readonly foes: number };
 
 /** Health a losing row is played again with, to read how far it falls short (leafValue's loss plateau). */
 const SHORT_BUFFER = 100_000;
 
 /** A payload and its value at the leaf. */
 export type ScoredPayload = { readonly value: number; readonly payload: string };
+
+/**
+ * The most payloads one growth scores before it stops with the best found (2026-12-12, the A3 r1 fixer). A module that
+ * grows by swapping two cards as well as by adding one (the second game's course) grows rows of one length again and
+ * again, so at fifteen cards on fifteen blocks the growth walked their orders until its set of payloads seen passed the
+ * engine's largest set (Regular dev seed 1002159). At ten blocks one growth scores about 40,000.
+ */
+export const GROW_MOST = 200_000;
 
 /**
  * The payload search the leaf runs (ask T3-contract 2), with the leaf given as `score`: every seed is scored; with
@@ -311,10 +342,11 @@ export type ScoredPayload = { readonly value: number; readonly payload: string }
 export function growUnderBeam(es: EncSim, search: EndTurnPayloads["search"], all: boolean, beam: number, score: (payload: string) => number, found?: (s: ScoredPayload) => boolean, stop?: () => boolean): ScoredPayload | null {
   let best: ScoredPayload | null = null;
   let done = false;
+  let scored = 0;
   const scoreOne = (payload: string): ScoredPayload => {
     const r: ScoredPayload = { value: score(payload), payload };
     if (best === null || r.value > best.value + 1e-9) best = r;
-    if (found?.(r) === true) done = true;
+    if (found?.(r) === true || ++scored >= GROW_MOST) done = true;
     return r;
   };
   let round: ScoredPayload[] = [];

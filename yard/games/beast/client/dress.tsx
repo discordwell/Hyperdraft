@@ -20,9 +20,12 @@
 //
 // Nobody's site (LN24, B5.26): no name, no red, no rounded box with a white triangle (the disc is round steel and the
 // triangle is chalk), no row of views and likes under the picture, nothing in the dress that looks pressable or fires.
+//
+// On the three acts (the unit run, G2, 2026-12-17; L75, screens.json "Top bar"): the Route has a part for each act of the
+// game the run is on, and the chapter names the act's place, both read through fixtures.ts `gameAt`.
 
 import type { ReactNode } from "react";
-import type { Observation } from "../../../packages/core/src/index.ts";
+import type { Game, Observation } from "../../../packages/core/src/index.ts";
 import type { Speaker } from "../../../packages/lint/src/story/types.ts";
 import type { BarDress, DesignBox, DressItem, Frame, ProgressLine } from "../../../packages/shell/src/game.ts";
 import { ATTR, CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
@@ -32,6 +35,7 @@ import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { story } from "../bible/story.ts";
 import { PIECES, SAID_BY_ROW, pieceCaseId, sceneOf } from "../content/fights.ts";
 import { game } from "../content/index.ts";
+import { FIXTURE_ROOMS, gameAt } from "./fixtures.ts";
 import type { BeastObs, GlyphName, Model } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -45,8 +49,8 @@ export type Dress = {
   readonly frame: Frame;
   /** The run bar's dress on a page of the run. */
   bar(o: Observation): BarDress;
-  /** What stands in the bar's middle (the act as a chapter), or none. */
-  middle?(o: Observation): ReactNode;
+  /** What stands in the bar's middle (the act as a chapter: `act`, else the observation's), or none. */
+  middle?(o: Observation, act?: number): ReactNode;
   /** The lines said over the stage now, one sentence or one short line whole, top to bottom; none, empty. */
   captions?(m: Model): readonly Said[];
   /**
@@ -187,18 +191,18 @@ function actShare(o: Observation): number {
 }
 
 /**
- * The Route line: a part for each act of the run, the acts before this one whole, this one as far as he has got. A run of
- * one act is one part. Regression (the looker-rules, T7 r3, 2026-12-12): the line had three parts on a run of one act,
- * and the won ending stood with the Route a third full.
+ * The Route line: a part for each act of the run (the game it is on, fixtures.ts `gameAt`), the acts before this one
+ * whole, this one as far as he has got. A run of one act is one part. Regression (the looker-rules, T7 r3, 2026-12-12):
+ * the line had three parts on a run of one act, and the won ending stood with the Route a third full.
  */
-export function route(o: Observation): ProgressLine {
+export function route(o: Observation, g: Game = gameAt(o)): ProgressLine {
   const won = o.screen.view === "over" && o.screen.result === "won";
-  return { word: "Route", parts: game.content.acts.map((a) => (won || a.act < o.run.act ? 1 : a.act > o.run.act ? 0 : actShare(o))) };
+  return { word: "Route", parts: g.content.acts.map((a) => (won || a.act < o.run.act ? 1 : a.act > o.run.act ? 0 : actShare(o))) };
 }
 
-/** The act's place, as the pack names it ("The Deep Cells"). */
-export function placeOf(act: number): string {
-  return game.content.acts.find((a) => a.act === act)?.name ?? "";
+/** The act's place, as the game the run is on names it ("The Deep Cells"). */
+export function placeOf(act: number, g: Game = game): string {
+  return g.content.acts.find((a) => a.act === act)?.name ?? "";
 }
 
 /** The bar's width, in design px, under which the chapter drops its act and keeps the place (packet, section 2). */
@@ -212,8 +216,8 @@ const NARROW = "data-chapter-narrow";
  * said whole in one run: the act drawn apart as "Act 1 ·" read cold as nobody's words (the fixer, 2026-12-11). Between
  * 1024 and 1440 wide the design box is the window's width (layout/screens.ts `boxFor`), so a width query reads it.
  */
-function Chapter(props: { readonly act: number }) {
-  const place = placeOf(props.act);
+function Chapter(props: { readonly act: number; readonly place: string }) {
+  const place = props.place;
   const wide = place === "" ? `Act ${props.act}` : `Act ${props.act}: ${place}`;
   return (
     <span {...{ [ATTR.dress]: "item" }} style={{ display: "flex", whiteSpace: "nowrap" }}>
@@ -280,8 +284,37 @@ export function beatsOf(by: string, text: string): readonly (readonly Said[])[] 
   const named = (pieces: readonly Named[]): readonly Said[] => pieces.map((p, i) => ({ by: i === 0 ? p.by : null, text: p.text }));
   const whole = captionsOf(by, text);
   if (whole.length <= CAPTION_LINES) return [named(whole)];
-  return sentencesOf(text).map((sentence) => named(captionsOf(by, sentence)));
+  return sentencesOf(text).flatMap((sentence) => clauseBeats(by, sentence).map(named));
 }
+
+/**
+ * A sentence's captions a beat, where they stand in CAPTION_LINES at once; a sentence of more is said in runs of whole
+ * clauses, as many to a beat as stand in it, as a video's subtitles go on over the next frame. Regression (the G2 fixer,
+ * 2026-12-17): the meeting room's way in and the gate's ("The Porter's standing in the open gate with the town's lights
+ * behind him, and everything still loose in the Site is coming across the yard.") are one sentence of four captions
+ * each, and stood four at once over the stage.
+ */
+function clauseBeats(by: string, sentence: string): readonly (readonly Named[])[] {
+  const whole = captionsOf(by, sentence);
+  if (whole.length <= CAPTION_LINES) return [whole];
+  const runs: string[] = [];
+  let run = "";
+  for (const clause of sentence.split(/(?<=,)\s+/)) {
+    const more = run === "" ? clause : `${run} ${clause}`;
+    if (run !== "" && captionsOf(by, more).length > CAPTION_LINES) {
+      runs.push(run);
+      run = clause;
+    } else run = more;
+  }
+  if (run !== "") runs.push(run);
+  // A run that goes on in the next ends on a subtitle's "…" and the next begins on one, never on a bare comma.
+  // Regression (G2 r1 p1, the looker-screen, 2026-12-17): the gate's way in stood at rest as "with the town's lights
+  // behind him,", which read as cut text.
+  return runs.map((r, i) => [...captionsOf(by, `${i > 0 ? CARRIED : ""}${i < runs.length - 1 ? r.replace(/,$/, "") + CARRIED : r}`)]);
+}
+
+/** What a caption run that goes on in the next ends with, and the next begins with: a subtitle's ellipsis. */
+export const CARRIED = "…";
 
 /** The small words a long clause is cut before, where a reader takes a breath: "coming up / out of the drain". */
 const LINKS = new Set(["and", "but", "or", "of", "in", "on", "to", "with", "from", "for", "at", "into", "out", "up", "by", "like", "where", "while"]);
@@ -313,6 +346,26 @@ function piecesOf(sentence: string, room: number): readonly string[] {
   return out;
 }
 
+type StoryScene = (typeof story.scenes)[number];
+
+/** The bible's scene of a key, of any act; a key the bible lacks fails as the client loads. */
+function storyScene(key: string): StoryScene {
+  const s = story.scenes.find((x) => x.key === key);
+  if (s === undefined) throw new Error(`dress.tsx: the bible has no scene ${key}`);
+  return s;
+}
+
+/**
+ * Every room a fight stands in, by its case id, with the bible's scene it plays and its kind: Act 1's pieces (the pack's),
+ * and the rooms of the fixture's later acts (fixtures.ts `FIXTURE_ROOMS`). Regression (the G2 integrator and verifier,
+ * 2026-12-17): the captions read Act 1's pieces alone, so no line stood over a fight of Acts 2 and 3, the Director's and
+ * the gate's among them.
+ */
+const ROOMS: readonly { readonly case: string; readonly scene: StoryScene; readonly kind: (typeof PIECES)[number]["kind"] }[] = [
+  ...PIECES.map((p) => ({ case: pieceCaseId(p) as string, scene: sceneOf(p.scene), kind: p.kind })),
+  ...FIXTURE_ROOMS.map((r) => ({ case: r.case as string, scene: storyScene(r.scene), kind: r.kind })),
+];
+
 /**
  * The lines said in each room's fight, by its case id: the room's way in (its scene's `opening`), then the bible's lines
  * of the room's scene up to the first said after the fight (as content/map.ts reads them), the exchange between the
@@ -321,12 +374,11 @@ function piecesOf(sentence: string, room: number): readonly string[] {
  * "There are moths as big as dogs on my block" was never on the screen.
  */
 export const FIGHT_LINES: ReadonlyMap<string, readonly (readonly Said[])[]> = new Map(
-  PIECES.filter((p) => !SAID_BY_ROW.includes(p.kind)).map((p) => {
-    const scene = sceneOf(p.scene);
-    const lines = scene.lines ?? [];
+  ROOMS.filter((r) => !SAID_BY_ROW.includes(r.kind)).map((r) => {
+    const lines = r.scene.lines ?? [];
     const after = lines.findIndex((l) => /^after the fight/i.test(l.when ?? ""));
-    const said = [...(scene.opening === undefined ? [] : [scene.opening]), ...(after < 0 ? lines : lines.slice(0, after))];
-    return [pieceCaseId(p) as string, said.flatMap((l) => beatsOf(speakerName(l.by), l.text))] as const;
+    const said = [...(r.scene.opening === undefined ? [] : [r.scene.opening]), ...(after < 0 ? lines : lines.slice(0, after))];
+    return [r.case, said.flatMap((l) => beatsOf(speakerName(l.by), l.text))] as const;
   }),
 );
 
@@ -335,9 +387,9 @@ export const FIGHT_LINES: ReadonlyMap<string, readonly (readonly Said[])[]> = ne
  * light."), said over the reward page after the fight is won. The same looker found no close drawn anywhere.
  */
 export const FIGHT_CLOSES: ReadonlyMap<string, readonly Named[]> = new Map(
-  PIECES.flatMap((p) => {
-    const close = sceneOf(p.scene).close;
-    return close === undefined ? [] : [[pieceCaseId(p) as string, captionsOf(speakerName(close.by), close.text)] as const];
+  ROOMS.flatMap((r) => {
+    const close = r.scene.close;
+    return close === undefined ? [] : [[r.case, captionsOf(speakerName(close.by), close.text)] as const];
   }),
 );
 
@@ -485,7 +537,10 @@ export function SubscribeJoke() {
 export const DRESS: Dress = {
   frame,
   bar: (o) => ({ face: ART.face, items: items(o), progress: route(o) }),
-  middle: (o) => <Chapter act={o.run.act} />,
+  // While an act's closing plays over the next act's first page, its chapter is still the act that ended (seam.ts
+  // `chapterAct`). Regression (the G2 integrator and verifier, 2026-12-17): seam-1-2 read "ACT 2: THE OFFICES" over
+  // Act 1's closing.
+  middle: (o, act = o.run.act) => <Chapter act={act} place={placeOf(act, gameAt(o))} />,
   captions,
   timeline: (share, width, held, parts) => <Timeline share={share} width={width} {...(held === undefined ? {} : { held })} {...(parts === undefined ? {} : { parts })} />,
   mark: (size) => <ChannelMark size={size} />,

@@ -5,7 +5,32 @@
 import type { Game } from "../../../../packages/core/src/index.ts";
 import type { DelveTuning, NoiseTuning } from "../types.ts";
 
-export const NOISE_TUNING: NoiseTuning = {
+/**
+ * The numbers of the keepsakes the noise reads by id (A3 r1, part P-noise; the pool's synthesis section 9 at its draft
+ * numbers), under the noise's own tuning so a variant reaches each by path (`tuning.mech.noise.loudGuard`). Each
+ * keepsake's words are built from the same number (keepsakes.ts).
+ */
+export type NoiseKeepsakeTuning = {
+  /** Loud Hammer: Guard each time the dark hears you. */
+  readonly loudGuard: number;
+  /** Cracked Bell: Cracks on every foe each time the dark hears you. */
+  readonly bellCracks: number;
+  /** Rope and Bell: ore of the place's metal for each foe the noise woke that falls. */
+  readonly ropeOre: number;
+  /** Toll Jar: gold for each level a foe the noise woke carried, as it falls. */
+  readonly tollGold: number;
+  /** Listening Stick: levels lower each arrival comes. */
+  readonly stickLower: number;
+  /** Bottomless Sack's noise side: levels higher each fight opens. */
+  readonly sackLevels: number;
+  /** Night's Bargain's noise side: levels higher each arrival comes. */
+  readonly bargainLevels: number;
+};
+
+/** The noise's tuning with its keepsakes' numbers. */
+export type NoiseTuningAll = NoiseTuning & NoiseKeepsakeTuning;
+
+export const NOISE_TUNING: NoiseTuningAll = {
   unit: 10,
   ore: 10,
   ring: 10,
@@ -20,11 +45,19 @@ export const NOISE_TUNING: NoiseTuning = {
   cellHarder: 20,
   // Fork won-fight (LN36 (3), 2026-12-09, the maintainer): the decided arm stands; "comes" is the arm A2 measures.
   wonFight: "cancels",
+  // A3 r1: the noise keepsakes at the synthesis's draft numbers (section 9).
+  loudGuard: 10,
+  bellCracks: 5,
+  ropeOre: 1,
+  tollGold: 4,
+  stickLower: 1,
+  sackLevels: 1,
+  bargainLevels: 2,
 };
 
 /** The noise's tuning in this game: the content's `tuning.mech.noise` over the defaults. */
-export function noiseTuning(game: Game): NoiseTuning {
-  const own = (game.content.tuning as Partial<DelveTuning>).mech?.["noise"] as Partial<NoiseTuning> | undefined;
+export function noiseTuning(game: Game): NoiseTuningAll {
+  const own = (game.content.tuning as Partial<DelveTuning>).mech?.["noise"] as Partial<NoiseTuningAll> | undefined;
   return own === undefined ? NOISE_TUNING : { ...NOISE_TUNING, ...own };
 }
 

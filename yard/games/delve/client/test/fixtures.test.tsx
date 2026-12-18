@@ -57,6 +57,12 @@ function walk(seed: number): Pages {
       continue;
     }
     if (screen === "reward") {
+      // The pack's own keepsake choice first (A3 r1's pool: a harder fight's and a boss's, which have no leave), so each
+      // page kept is the reward on its card, where a fixture's offer stands before the card as the core orders them.
+      if (answers(s).includes("takeRelic")) {
+        s = press(s, keyOf(s, "takeRelic"));
+        continue;
+      }
       if (at === "bench") got.bench ??= s;
       else {
         const tier = tierOf(s.inner);
@@ -99,9 +105,10 @@ describe("the fixtures' games", () => {
       expect(fixtureGame(id)).toBe(fixtureGame(id));
       expect(fixtureGame(id)).not.toBe(game);
     }
-    expect(Object.keys(game.content.relics)).toEqual([]);
+    // The pack's own keepsakes (A3 r1's pool) are none of the fixture's, and the fixture's game holds both.
+    expect(Object.keys(game.content.relics).filter((id) => (KEEPSAKES as readonly string[]).includes(id))).toEqual([]);
     expect(game.content.cases[PIECE.case]!.opening).toBeNull();
-    expect(Object.keys(fixtureGame("keepsakes").content.relics).sort()).toEqual([...KEEPSAKES].sort());
+    expect(Object.keys(fixtureGame("keepsakes").content.relics).sort()).toEqual([...Object.keys(game.content.relics), ...KEEPSAKES].sort());
     expect(fixtureGame("piece").content.cases[PIECE.case]!.opening?.says).toBe(PIECE.says);
   });
 
@@ -124,7 +131,7 @@ describe("the fixtures' games", () => {
     expect(variant).toBeDefined();
     const s = holdKeepsakes(pastFirstChoice(start(5, variant!.name)), KEEPSAKES.length);
     expect(s.inner.run.tuning).toBe(variant!.name);
-    expect(Object.keys(gameOf(s).content.relics).sort()).toEqual([...KEEPSAKES].sort());
+    expect(Object.keys(gameOf(s).content.relics).sort()).toEqual([...Object.keys(game.content.relics), ...KEEPSAKES].sort());
     expect(engine.observe(s).inner.run.relics.map((r) => r.relic)).toEqual([...KEEPSAKES]);
   });
 });
@@ -135,6 +142,9 @@ describe("the keepsakes on the run's own pages", () => {
   });
 
   it("a harder fight's reward offers two before its card; one is taken, and the card's choice comes next", () => {
+    // What the run holds as it comes to the page: the pack's own keepsake of this fight (A3 r1's pool), taken on the walk.
+    const own = [...ACT1.elite!.inner.run.relics];
+    const ownNames = engine.observe(ACT1.elite!).inner.run.relics.map((r) => r.name);
     const s = offerKeepsakes(ACT1.elite!, "eliteRelic", 2);
     expect(s.fixture).toBe("keepsakes");
     const page = engine.observe(s).inner.screen;
@@ -146,13 +156,14 @@ describe("the keepsakes on the run's own pages", () => {
     expect(answers(s)).toEqual(["takeRelic", "takeRelic"]);
     const taken = press(s, keyOf(s, "takeRelic", shown[1]!.relic));
     expect(taken.fixture).toBe("keepsakes");
-    expect(taken.inner.run.relics).toEqual([shown[1]!.relic]);
-    expect(engine.observe(taken).inner.run.relics.map((r) => r.name)).toEqual([shown[1]!.name]);
+    expect(taken.inner.run.relics).toEqual([...own, shown[1]!.relic]);
+    expect(engine.observe(taken).inner.run.relics.map((r) => r.name)).toEqual([...ownNames, shown[1]!.name]);
     const next = engine.observe(taken).inner.screen;
     expect(next.view === "reward" && next.choice.choice).toBe("card");
     // The page it was built on is the run's own, unchanged.
     expect(ACT1.elite!.fixture).toBeUndefined();
-    expect(ACT1.elite!.inner.run.relics).toEqual([]);
+    expect(ACT1.elite!.inner.run.relics).toEqual(own);
+    expect(own.filter((id) => KEEPSAKES.includes(id))).toEqual([]);
   });
 
   it("a boss's reward offers one of three, each lifting a road; one is taken", () => {
@@ -161,18 +172,18 @@ describe("the keepsakes on the run's own pages", () => {
     if (page.view !== "reward" || page.choice.choice !== "bossRelic") throw new Error("no boss's keepsakes");
     expect(page.choice.options).toHaveLength(3);
     const first = page.choice.options[0]!.relic;
-    expect(press(s, keyOf(s, "takeRelic", first)).inner.run.relics).toEqual([first]);
+    expect(press(s, keyOf(s, "takeRelic", first)).inner.run.relics).toEqual([...ACT1.boss!.inner.run.relics, first]);
   });
 
   it("a find at a stop is taken or left, and the stop's own choice comes after it", () => {
     const s = offerKeepsakes(ACT1.bench!, "prizeRelic", 1);
     expect(answers(s)).toEqual(["takeRelic", "leaveRelic"]);
     const left = press(s, keyOf(s, "leaveRelic"));
-    expect(left.inner.run.relics).toEqual([]);
+    expect(left.inner.run.relics).toEqual(ACT1.bench!.inner.run.relics);
     expect(left.fixture).toBe("keepsakes");
     expect(JSON.stringify(left.inner.screen)).toBe(JSON.stringify(ACT1.bench!.inner.screen));
     const relic = s.inner.screen.screen === "reward" && s.inner.screen.queue[0]!.choice !== "card" ? s.inner.screen.queue[0]!.options[0]! : null;
-    expect(press(s, keyOf(s, "takeRelic")).inner.run.relics).toEqual([relic]);
+    expect(press(s, keyOf(s, "takeRelic")).inner.run.relics).toEqual([...ACT1.bench!.inner.run.relics, relic]);
   });
 
   it("is refused where the core would not offer it, and where the page would hold one choice", () => {

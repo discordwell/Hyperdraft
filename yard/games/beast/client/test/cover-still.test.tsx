@@ -1,6 +1,8 @@
 // The cover's 3D title on a held clock (T7 r10, the integrator). Regression (the facts pass, 2026-12-14): the frames and
 // facts passes open the page with its clock held, and the title's 3D Beast kept moving on the browser's own frames, so
 // two photographs of one cover differed in up to 855,579 pixels and the contrast read off the page was another page's.
+// And the cover's PAST VIDEOS and THE BOOK (G2, the history unit, 2026-12-17): each drawn only once the device holds
+// something for it, with its tooltip.
 // From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/cover-still.test.tsx
 import { createElement } from "react";
@@ -12,7 +14,9 @@ import type { GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { Cover } from "../cover.tsx";
+import type { History } from "../shape.tsx";
 import type { Shape } from "../shape.tsx";
+import { CONTROL } from "../shape.tsx";
 
 // The title's canvas says whether it was told to stand still; the rest of the 3D module is the real one.
 vi.mock("../skin/theatre.tsx", async (real) => ({
@@ -27,16 +31,21 @@ class RunningClock extends ManualClock {
   }
 }
 
-async function stillOn(clock: ManualClock, motion: "full" | "reduced"): Promise<string | undefined> {
+/** The cover's markup on a clock, at a motion setting, over a device holding `history` where given. */
+async function coverOn(clock: ManualClock, motion: "full" | "reduced", history?: History): Promise<string> {
   const client = (await import("../index.tsx")).default;
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock, replayer: fakeReplayer, storage: null });
   store.setSettings({ motion });
   store.toTitle();
   store.settleNow();
+  if (history !== undefined) store.send({ kind: "local", msg: { t: "history", history } });
   const b = boxFor({ w: 1440, h: 900 });
   if (!b.ok) throw new Error("no box at 1440 by 900");
-  const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Cover, { box: b.box, model: store.getSnapshot().model, send: sendOf(store as unknown as Store<GameShape>) })));
-  return /data-cinema="title" data-still="(true|false)"/.exec(html)?.[1];
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Cover, { box: b.box, model: store.getSnapshot().model, send: sendOf(store as unknown as Store<GameShape>) })));
+}
+
+async function stillOn(clock: ManualClock, motion: "full" | "reduced"): Promise<string | undefined> {
+  return /data-cinema="title" data-still="(true|false)"/.exec(await coverOn(clock, motion))?.[1];
 }
 
 describe("the cover's 3D title", () => {
@@ -46,5 +55,27 @@ describe("the cover's 3D title", () => {
   it("moves on a running clock, and stands still at reduced motion", async () => {
     expect(await stillOn(new RunningClock(), "full")).toBe("false");
     expect(await stillOn(new RunningClock(), "reduced")).toBe("true");
+  });
+});
+
+describe("the cover's past videos and the Site's book", () => {
+  const control = (html: string, name: string): string | undefined => new RegExp(`<button[^>]*data-control="${name}"[^>]*>`).exec(html)?.[0];
+
+  it("draws neither on a device that has kept nothing", async () => {
+    const html = await coverOn(new ManualClock(), "full");
+    expect(control(html, CONTROL.videos)).toBeUndefined();
+    expect(control(html, CONTROL.book)).toBeUndefined();
+  });
+
+  it("draws each once the device holds something for it, with its tooltip", async () => {
+    const { historyOf } = await import("../history.tsx");
+    const { endingLost, endingWon } = await import("../facts.tsx");
+    // A lost run that shut nothing in: its video, and no page of the book yet.
+    const lostOnly = await coverOn(new ManualClock(), "full", historyOf([endingLost(null)]));
+    expect(control(lostOnly, CONTROL.videos)).toMatch(/data-tip="Past videos"/);
+    expect(control(lostOnly, CONTROL.book)).toBeUndefined();
+    const both = await coverOn(new ManualClock(), "full", historyOf([endingLost(null), endingWon(null)]));
+    expect(control(both, CONTROL.videos)).toMatch(/data-tip="Past videos"/);
+    expect(control(both, CONTROL.book)).toMatch(/data-tip="The Site&#x27;s book"/);
   });
 });

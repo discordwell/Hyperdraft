@@ -2,9 +2,15 @@
 // into the next room were one step and the page opened on the next fight with no word of the rest. The step's heal
 // before its fight began is kept, and stands over the page the run came to until it is pressed.
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
-import type { Committed } from "../../../../packages/shell/src/game.ts";
+import type { Committed, GameShape } from "../../../../packages/shell/src/game.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import client from "../index.tsx";
 import type { Model, Shape } from "../engine.tsx";
 import type { BeastObs } from "../shape.tsx";
@@ -32,5 +38,13 @@ describe("a rest the run went straight on from", () => {
     expect(client.views.over(model)?.name).toBe("rested");
     const seen = slice.update(local, { t: "restSeen" }, fight);
     expect(client.views.over({ ...model, rest: seen.rest })).toBeNull();
+    // Regression (G2 r1 integrator, 2026-12-17): its control moves the game on, so it says so as the page contract marks
+    // it; unmarked, the input loop's play spec pressed the end turn under it.
+    const over = client.views.over(model)!;
+    const b = boxFor({ w: 1024, h: 768 });
+    if (!b.ok) throw new Error("no box");
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(over.view as never, { model, send: () => {}, box: b.box } as never)));
+    expect(markup).toMatch(/<button[^>]*data-move-on="rest-seen"[^>]*data-control="go-on"|<button[^>]*data-control="go-on"[^>]*data-move-on="rest-seen"/);
   });
 });

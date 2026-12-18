@@ -21,10 +21,12 @@
 // `encounters` and `runs` are per policy (random, greedy); T2 runs are on the dev seeds, Regular.
 
 import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_GAME, createLog, defaultTuning, gameArg, withNamedTuning, withoutGame } from "@yard/core";
 import type { Counters, Coverage, Policy, Task } from "../src/index.ts";
+import type { BotSpec } from "../src/task.ts";
+import { censusT2 } from "../src/census-bot.ts";
 import {
   InvariantError,
   addCounters,
@@ -117,8 +119,13 @@ for (const [name, policy] of policies) {
   process.stderr.write(`${name}: ${ENCOUNTERS} encounters and ${RUNS} runs done\n`);
 }
 
-// T2 on the worker pool, Tier 0 deep on every step.
-const tasks: Task[] = chunk(seedsOf("dev", T2_RUNS, 0), 25).map((seeds) => ({ game: GAME, spec: { bot: "t2", ...(policyFlag === undefined ? {} : { policy: resolve(policyFlag) }) }, seeds, difficulty: "regular", overrides: { tuning: [], content: [] }, tier0: "deep" }));
+// T2 on the worker pool, Tier 0 deep on every step. It drafts by the run policy the pilot stage fitted for the game
+// (`players/run-policy.json`, as the harness's jobs read it: harness/jobs/common.ts fittedPolicy), where one exists: by
+// the first game's table, which weighs none of a later game's cards, it skipped every reward, and the second game's
+// census laid no reward card in 800 whole runs (2026-12-12, the A3 r1 fixer). --policy names another table in its place.
+const t2Spec: BotSpec = policyFlag === undefined ? censusT2(manifest) : { bot: "t2", policy: resolve(policyFlag) };
+if (t2Spec.policy !== undefined) console.log(`T2 drafts by ${relative(manifest.root, t2Spec.policy)}`);
+const tasks: Task[] = chunk(seedsOf("dev", T2_RUNS, 0), 25).map((seeds) => ({ game: GAME, spec: t2Spec, seeds, difficulty: "regular", overrides: { tuning: [], content: [] }, tier0: "deep" }));
 const t2 = newStats();
 try {
   const results = await runPool(tasks, workers);

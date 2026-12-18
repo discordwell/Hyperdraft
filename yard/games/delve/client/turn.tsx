@@ -9,9 +9,12 @@ import type { Game, GameEvent, GameState, IntentView, LogEntry, Observation } fr
 import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
 import { forecast, forecastWork } from "../mechanics/course/forecast.ts";
+import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
-import { driveTimes, fedCount, foldSteps, isWorked, temperTiers } from "../mechanics/course/standing.ts";
+import { workedCard } from "../mechanics/course/ops/edges.ts";
+import { driveTimes, foldSteps, temperTiers } from "../mechanics/course/standing.ts";
+import { fedCount } from "../mechanics/course/ops/counts.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { work } from "../mechanics/course/work.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
@@ -224,21 +227,21 @@ const scaleOpOf = (d: CourseCardData | null): ScaleOp | undefined => d?.ops.find
  * - Drive Home: the Cairns standing as it fires (those built to its left this Work count, those to its right do not
  *   yet), and its hits in sizes (`driveTimes`);
  * - Raise the Fold: the drystone walls standing once the Work is done, and its step (`foldSteps`);
- * - Temper: the worked edges laid this Work that it reads (every one from beside the course; those to its right from
- *   its block, the Work it is set), and its tiers (`temperTiers`).
+ * - Temper: its tiers, the lift the Work gave it as it fired it (its number, promise 29), and the worked edges it read
+ *   for that lift (`temperTiers`: every one from beside the course, those to its right from its block).
  *
- * Whether the Work counts a Fold or a Temper (two of them never add up) is read off the Work's own events: the one it
- * counts rings (work.ts: a Fold the walls do not mend by rings nothing, LN111), and the only one of its kind counts. A
- * Temper set this Work rings whether or not a Temper beside the course lifts more (work.ts `temperRings`), so with two
- * Tempers both may read as counted (ask T7-temper-counts: the module names the Temper it counts, as it does the Fold).
+ * Whether the Work counts a Fold or a Temper: under `foldCopies` and `temperCopies` "add" (A3 r1 caps 4 and 5, as
+ * decided) every one counts. Under "largest" it is read off the Work's own events: the one it counts rings (work.ts: a
+ * Fold the walls do not mend by rings nothing, LN111), and the only one of its kind counts.
  */
 export function scalesOf(game: Game, inner: GameState, payload: string): Record<number, Scale> {
   const es = encSim({ game, state: cloneState(inner), log: createLog(false) });
   const row = rowOf(payload);
   const c = courseOf(es);
   if (row === null || rowProblem(rowView(es, c), row) !== null) return {};
-  const r = workRules(game, c.place);
-  const laid = laidCards(es, row, r.t);
+  // The rules and the row as the turn's end and the forecast make them, with the keepsakes held (course/forecast.ts).
+  const r = withHeld(workRules(game, c.place), es.run.relics);
+  const laid = keptRow(es.run.relics, laidCards(es, row, r.t));
   /** Each scaler of the Work: its op, the last block it stands on (-1 beside the course), and whether it is laid now. */
   const scalers = new Map<number, { readonly op: ScaleOp; readonly end: number; readonly laid: boolean }>();
   for (const b of c.built) {
@@ -253,6 +256,8 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
   const out: Record<number, Scale> = {};
   const drive = (op: Extract<ScaleOp, { readonly op: "hitStanding" }>): Scale => ({ op: "hitStanding", count: fedCount(c, r.data, op.count), times: driveTimes(op, c, r.data) });
   const rang = new Set<number>();
+  /** The cards this Work fired: a Temper among them holds this Work's lift as its number (work.ts, promise 29). */
+  const firedNow = new Set<number>();
   const port = coursePort(es);
   work(
     c,
@@ -266,6 +271,7 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
       fired: (_at, uid) => {
         const s = scalers.get(uid);
         if (s?.op.op === "hitStanding" && out[uid] === undefined) out[uid] = drive(s.op);
+        firedNow.add(uid);
       },
     },
     r,
@@ -279,11 +285,18 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         out[uid] ??= drive(op);
         break;
       case "foldMend":
-        out[uid] = { op: "foldMend", count: fedCount(c, r.data, op.count), steps: foldSteps(op, c, r.data, r.t), counts: only("foldMend") || rang.has(uid) };
+        out[uid] = { op: "foldMend", count: fedCount(c, r.data, op.count), steps: foldSteps(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid) };
         break;
       case "edgeTier": {
-        const count = laid.filter((l) => (s.end < 0 || l.at > s.end) && isWorked({ kind: l.data.kind, tier: l.tier }, r.t, r.starterTier, c.seam.metal)).length;
-        out[uid] = { op: "edgeTier", count, tiers: temperTiers(r.t, count, s.laid), counts: only("edgeTier") || rang.has(uid) };
+        // The Work's own lift: a Temper it fired holds it as its number, and the count is the one `temperTiers` gives
+        // that lift for (A3 r3, 2026-12-18; LN426: the count was read by the metal alone, standing.ts `isWorked`, and
+        // showed 0 beside a Work that lifted, once the pool's cards and keepsakes worked an edge). Where no one count
+        // gives the lift (no lift in the Work it is set, under `temperSet` "fewer" or "waits"), or the Work never
+        // reaches the Temper, the fight over first, the row is read as the deck is outside a Work (`workedCard`).
+        const lift = firedNow.has(uid) ? (c.built.find((b) => b.uid === uid)?.n ?? null) : null;
+        const fits = lift === null ? [] : laid.map((_, i) => i + 1).concat(0).filter((k) => temperTiers(r.t, k, s.laid) === lift);
+        const count = fits.length === 1 ? fits[0]! : laid.filter((l) => (s.end < 0 || l.at > s.end) && workedCard(l.data, l.tier, r.t, r.starterTier, c.seam.metal, c.kept?.[String(l.uid)] ?? 0)).length;
+        out[uid] = { op: "edgeTier", count, tiers: lift ?? temperTiers(r.t, count, s.laid), counts: r.t.temperCopies === "add" || only("edgeTier") || rang.has(uid) };
         break;
       }
     }

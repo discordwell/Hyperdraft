@@ -27,7 +27,7 @@ import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, MIDPOINT, fightId } from "../content/fights.ts";
 import { COLD_OPENS, MIDDLES } from "../content/map.ts";
-import { SEEDS } from "../content/seeds.ts";
+import { OPENING, OPENING_DRAW } from "../content/seeds.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { flat } from "./helpers/course-fixture.ts";
 import { intoFirstFight } from "./helpers/first-fight.ts";
@@ -138,7 +138,7 @@ describe("what each stop shows and does (LN28, LN46)", () => {
     expect(rules.kinds["vein"]!.word).toBe("Hard fight");
   });
 
-  it("Keld's bench offers a Cairn, a Drystone Wall or a Hone, which may be left; the one taken joins at the starter's tier", () => {
+  it("Keld's bench offers a Cairn, a Drystone Wall or a Lampstone, which may be left; the one taken joins at the starter's tier", () => {
     const n = Array.from({ length: 200 }, (_, i) => i + 1).find((k) => mapsOf(k)[0]!.stops.some((s) => s.row === 1 && s.kind === "bench"));
     if (n === undefined) throw new Error("no seed of 200 has a bench on act 1's second row");
     const s = boardAt(n, 1, (map) => map.stops.find((x) => x.row === 0)!.id, 2);
@@ -147,8 +147,9 @@ describe("what each stop shows and does (LN28, LN46)", () => {
     if (!at.ok || at.state.screen.screen !== "reward") throw new Error("the bench opened no choice");
     const choice = at.state.screen.queue[0]!;
     if (choice.choice !== "card") throw new Error("the bench's choice is not of cards");
-    // Regression (A1 r1 verifier break C12): compared with `BENCH` itself, the test passed on any bench.
-    expect(choice.options).toEqual(["cairn", "wall", "hone"].map((k) => ({ card: kindId(k as never), tier: foundTier(game) })));
+    // Regression (A1 r1 verifier break C12): compared with `BENCH` itself, the test passed on any bench. A3 r1 (the
+    // synthesis 6): the three standing kinds a road counts, the wall and the Lampstone found nowhere else (LN77).
+    expect(choice.options).toEqual(["cairn", "wall", "lamp"].map((k) => ({ card: kindId(k as never), tier: foundTier(game) })));
     expect(legalAction(game, at.state, "skipCard")).not.toBeNull();
     const before = Object.keys(at.state.run.deck).length;
     const took = step(game, at.state, legalAction(game, at.state, `takeCard:${kindId("cairn")}`)!.action);
@@ -203,11 +204,13 @@ describe("map transitions", () => {
     expect(endingPanels(game, { ...initialRun(game, { seed: seed(1), difficulty: "regular" }), act: 3 })).toEqual([]);
   });
 
-  it("the text game names the stops by the map's words and the harder way's pay, with no lead or relic", () => {
+  it("the text game names the stops by the map's words and the harder way's pay, with no lead", () => {
     const text = renderObservation(observe(game, boardAt(7, 1, (map) => map.stops.find((x) => x.row === 0)!.id, 2)));
     expect(text).toMatch(/^Map \(7 rows/m);
-    expect(text).toMatch(/Ahead: .*Hard fight, \d+ gold, a card and \d+ bluesilver ore/);
-    expect(text).not.toMatch(/Leads:|\ba relic\b/);
+    // A3 r1 (the pool's offers, synthesis 6): a harder fight offers a keepsake too (economy `eliteRelicOffer` 1).
+    expect(text).toMatch(/Ahead: .*Hard fight, \d+ gold, a keepsake, a card and \d+ bluesilver ore/);
+    // A3 r1: the pool holds keepsakes, said by the game's word where a stop pays one (the harder fight, the boss), and no lead.
+    expect(text).not.toMatch(/Leads:/);
   });
 });
 
@@ -219,13 +222,17 @@ describe("the run's price of ore (LN112)", () => {
 });
 
 describe("promise 31 and the first morning (LN122)", () => {
-  it("the run opens on the first morning's choice, before any fight: the three seeds in order, at the starter's tier", () => {
+  it("the run opens on the first morning's choice, before any fight: three of the six roads' scalers, in the list's order, at the starter's tier", () => {
     for (const difficulty of ["regular", "hard"] as const) {
       const s = newRun(game, { seed: seed(4), difficulty });
       if (s.screen.screen !== "reward") throw new Error(`${difficulty}: the run did not open on its first choice`);
       expect(s.screen.opening).toBe(true);
       const choice = s.screen.queue[0]!;
-      expect(choice).toEqual({ choice: "card", options: SEEDS.flatMap((x) => x.cards).map((k) => ({ card: kindId(k), tier: foundTier(game) })), opening: true });
+      const listed = OPENING.map(kindId);
+      const offered = choice.choice === "card" ? choice.options.map((o) => o.card) : [];
+      expect(offered).toEqual(listed.filter((c) => offered.includes(c)));
+      expect(choice).toEqual({ choice: "card", options: offered.map((card) => ({ card, tier: foundTier(game) })), opening: true });
+      expect(offered).toHaveLength(OPENING_DRAW);
     }
   });
 });

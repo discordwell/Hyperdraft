@@ -10,7 +10,7 @@
 // known window that the next hand is drawn from.
 
 import type { CardFace, CardSymbol, CardUid, DefeatTarget, EncSim, Effect, Amount, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
-import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, mechValue, missPaidExtra, openBeatIndex, progressSteps, staticTotal } from "@yard/core";
+import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, mechValue, mechWonValue, missPaidExtra, openBeatIndex, progressSteps, staticTotal } from "@yard/core";
 
 export type EvalWeights = {
   readonly win: number;
@@ -787,7 +787,9 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   v += w.junk * junk;
   v += w.delayed * enc.delayed.length;
   v += w.carried * enc.player.energy;
-  return underTheWin(v, w.win + w.hp * hp + mech);
+  // A3 r2 (delve's fixer): under the win as a won leaf now would hold the modules' worth (core `mechWonValue`), not the
+  // open state's own worth, part of which is the fight yet to come.
+  return underTheWin(v, w.win + w.hp * hp + (mechWonValue(es) ?? mech));
 }
 
 /** How far under a win's value an open state's value starts to bend (underTheWin). */

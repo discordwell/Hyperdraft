@@ -239,12 +239,22 @@ export function stallWhy(log: readonly TurnLog[], from: number): StallWhy[] {
   let best: { count: string; low: number; high: number; times: number } | null = null;
   const names = new Set(w.flatMap((t) => Object.keys(t.counts)));
   for (const name of names) {
-    const xs = w.map((t) => t.counts[name]).filter((x): x is number => x !== undefined);
+    // Each reading with the turn it was read at the start of, so the turn between two readings is the one whose moves
+    // are read (A3 r2, 2026-12-17: the readings were filtered first and then read beside the window's turns by place, so
+    // a count absent on some turns was read against another turn's moves, and the second game's lost fights at the Great
+    // Tor were read as soft locks).
+    const at = w.map((t, i) => [i, t.counts[name]] as const).filter((x): x is readonly [number, number] => x[1] !== undefined);
+    const xs = at.map(([, x]) => x);
     if (xs.length < 3) continue;
     const isHealth = name.endsWith("health");
+    // The unit the count is the health of, as the log names a unit whose health moved ("you", or a foe's label).
+    const unit = name === "your health" ? "you" : name.startsWith("the ") && name.endsWith("'s health") ? name.slice(4, -"'s health".length) : null;
     let times = 0;
     for (let i = 1; i < xs.length; i++) {
-      const movedHealth = isHealth && w[i - 1]!.moved.size > 0 && [...w[i - 1]!.moved].some((u) => name.includes(u) || (u === "you" && name === "your health"));
+      // The turn that ran from the earlier reading to this one: its own unit's health moved in it, read by its whole label
+      // (a lone "Starving Wolf" is no part of "Starving Wolf #3").
+      const between = w[at[i]![0] - 1]!;
+      const movedHealth = isHealth && unit !== null && at[i]![0] - at[i - 1]![0] === 1 && between.moved.has(unit);
       const back = xs[i] === xs[i - 1] && movedHealth;
       const cycled = xs[i] !== xs[i - 1] && xs.slice(0, i - 1).includes(xs[i]!) && !name.endsWith("block");
       if (back || cycled) times++;

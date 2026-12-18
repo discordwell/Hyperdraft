@@ -1,0 +1,63 @@
+// Family `lights` (A3 r1; part P-lamplight): the lamplight road's new ops (synthesis 12.2 S35, S39's reveal) and the
+// port's verb that shows every foe's move. The `light` op, what is lit and the leaf's price of a light stay in work.ts
+// and value.ts (P-roads); counting lights is family `counts` (S10).
+//
+// Night Eyes fires in the Work, which comes at the end of Wren's turn, after the row is laid: a move shown "this turn"
+// would show only while the foes act, too late to answer. So what it shows stays shown for the rest of the fight, as a
+// light's does (A3 r1 P-lamplight, 2026-12-12; the decided "this turn" in content/pool/skeleton.ts read as the Work
+// makes it).
+
+import type { EncSim } from "../../../../../packages/core/src/index.ts";
+import type { CourseState } from "../../types.ts";
+import { COURSE } from "../../types.ts";
+import { is } from "./family.ts";
+import type { Family, PortSlice } from "./family.ts";
+
+/**
+ * The course's state with the mark Night Eyes leaves: every foe's move shows for the rest of the fight. The field is
+ * `CourseState.revealed` once the integrator adds it to types.ts (the contract's); until then this file alone reads and
+ * writes it.
+ */
+type Revealed = CourseState & { revealed?: true };
+
+/**
+ * Whether Night Eyes has shown every foe's move in this fight: the course's `intentHidden` (course/index.ts) hides no
+ * intent while it holds, as no intent is hidden while a light stands.
+ */
+export const revealed = (c: CourseState): boolean => (c as Revealed).revealed === true;
+
+export const LIGHT_OPS: Family<"spread" | "reveal"> = {
+  spread: {
+    part: "P-lamplight",
+    fields: { at: is.word("next") },
+    // The Work reads the mark for the block's every fire (work.ts `fire`: its `foes` names every foe there), so a Swing
+    // Through after Cast the Light makes the next card strike every foe twice.
+    fire: (op, x) => {
+      for (const b of x.reach(op.at, x.end)) x.w.spread[b] = true;
+    },
+    words: () => "whatever the next card does to a foe, it does to every foe",
+    // No card that stands holds it: a move's worth is what its Work did, which the leaf already reads.
+    worth: () => 0,
+    scales: () => [],
+  },
+  reveal: {
+    part: "P-lamplight",
+    fields: {},
+    fire: (_op, x) => {
+      x.port.reveal();
+      x.port.emit("revealed", x.port.foes().length, { card: x.s.uid, block: x.b });
+    },
+    words: () => "for the rest of the fight, every foe's next move shows, even in the dark",
+    // No card that stands holds it; what a shown move is worth is the next turn's play, which the leaf does not see.
+    worth: () => 0,
+    scales: () => [],
+  },
+};
+
+/** The real port's light verb (port.ts joins it): it marks the course, and the course's `intentHidden` reads the mark (`revealed`). */
+export const lightPort = (es: EncSim): PortSlice<"reveal"> => ({
+  reveal: () => {
+    const c = es.enc.mech?.[COURSE] as unknown as Revealed | undefined;
+    if (c !== undefined) c.revealed = true;
+  },
+});

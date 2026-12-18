@@ -344,7 +344,7 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 
 - at: 2026-12-10T01:42:56.599Z
 - by: maintainer
-- rule: The owner played the T7 slice himself on 2026-12-10 (the snapshot of lane head 2e351b61, Hard, mouse, 1728x923): four recorded runs in /Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/yard/playtests/runlogs (r-ff54ee30, r-533aafbe, r-dc17964d, r-23b58354; read them with pnpm sim:runlog). Run 1 lost at the Great Tor (Act 1's boss) after 21 minutes and 16 Works; run 2 lost at Watch on the Shelf in Act 2 (26 minutes); run 3 reached Act 3 and lost at Two Cage-Tenders (33 minutes, 58 Works); run 4 was in Act 2's boss when read. He never pressed Undo in 1,240 actions, lifted a laid card about once for every three lays, and hovered a block's tooltip more than any card's (875 times), then Swing Through, Pick, Drive Home, Mattock and Read the Grain. These are a strong human's first runs on Hard: read them before the reference player is judged (BRIEF 5.10 and 5.12: tune on Hard against the best play; a self-evaluation must find what a strong human finds). The lookers' reading that the Fell on Hard is a walkover is a careful later-run reading; his first run died at its boss. A3 reads them too, for sizing: where each run ended, how long a Work takes a person, and that Undo went unused.
+- rule: The owner played the T7 slice himself on 2026-12-10 (the snapshot of lane head 2e351b61, Hard, mouse, 1728x923): four recorded runs in yard/playtests/runlogs (r-ff54ee30, r-533aafbe, r-dc17964d, r-23b58354; read them with pnpm sim:runlog). Run 1 lost at the Great Tor (Act 1's boss) after 21 minutes and 16 Works; run 2 lost at Watch on the Shelf in Act 2 (26 minutes); run 3 reached Act 3 and lost at Two Cage-Tenders (33 minutes, 58 Works); run 4 was in Act 2's boss when read. He never pressed Undo in 1,240 actions, lifted a laid card about once for every three lays, and hovered a block's tooltip more than any card's (875 times), then Swing Through, Pick, Drive Home, Mattock and Read the Grain. These are a strong human's first runs on Hard: read them before the reference player is judged (BRIEF 5.10 and 5.12: tune on Hard against the best play; a self-evaluation must find what a strong human finds). The lookers' reading that the Fell on Hard is a walkover is a careful later-run reading; his first run died at its boss. A3 reads them too, for sizing: where each run ended, how long a Work takes a person, and that Undo went unused.
 - mark: instruction, kept
 - placed: A2
 
@@ -1533,3 +1533,87 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The lane now holds the trunk (merge cbe23ad53): typecheck is red in packages/shell/test/bench and games/stub-frame/client because packages/sim/src/coverage.ts imports node:fs, so move censusT2 into a Node-only sim module and keep the census's reach; the trunk's stand-in keepsakes fixture is retired once the pool's 47 hold its frames; the pool's 14 new course events get a sound each; the glossary's lit line says foes in the dark get past Guard.
 - placed: A3
+
+## LN417
+
+- at: 2026-12-18T00:58:45.147Z
+- by: maintainer
+- rule: content.fire-census still failed at A3's gate after its one fix round (round 2), and its failure leaves the game playable: delve_muffle: a card no player played in 300 random and greedy runs and 500 turn-search runs. It was carried here (LN385), not sent round again at A3: take it with this stage's work, or say why it stands.
+- placed: A5
+
+## LN418
+
+- at: 2026-12-18T00:58:45.147Z
+- by: maintainer
+- rule: page.says-true still failed at A3's gate after its one fix round (round 2), and its failure leaves the game playable: Lift Drystone Wall off block 1 changes free 3 to 4, after-hit:hero 0 to 8, card:9 from block:0 to hand, and no claim on the page says so. It was carried here (LN385), not sent round again at A3: take it with this stage's work, or say why it stands.
+- placed: G4
+
+## LN419
+
+- at: 2026-12-18T00:58:45.147Z
+- by: maintainer
+- rule: balance.pool-seen still failed at A3's gate after its fix round (round 2, a band): the stop:bench shows the same cards in every run it comes up (Cairn, Drystone Wall, Lampstone), in 68% of runs, over the line of 67% (pool.count-on-line†): a player counts on what it names. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN420
+
+- at: 2026-12-18T00:58:45.147Z
+- by: maintainer
+- rule: bold.spike-proved still failed at A3's gate after its fix round (round 2, a band): delve_drive: its partners are any of the pool's cards: hands of three drawn at random from the pool take it over the line pooled (2.65, against 2.50), and 1 of 24 hands do by themselves (4%); alone 0.93. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN421
+
+- at: 2026-12-18T00:58:45.147Z
+- by: maintainer
+- rule: content.core-share still failed at A3's gate after its fix round (round 2, a band): cairn: 0 of 106 card kinds make or pay it (0.0%; makes 0, pays 0 (multiplies 0, converts 0, cashes in 0)), under 8 cards and 6.7%. Its cards: none. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN422
+
+- at: 2026-12-18T00:58:45.147Z
+- by: maintainer
+- rule: content.counts-explained still failed at A3's gate after its fix round (round 2, a band): Cairns standing (course.cairns): nothing raised it in 24 runs (80 fights), and no card of the pool makes it. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN426
+
+- at: 2026-12-18T06:55:03.247Z
+- by: maintainer
+- rule: A3's end at the merged head (2026-12-18) passed its paths and failed on seven tests of games/delve/client alone, which this round mends before anything else and which are the whole of what holds the stage (every failing check was carried, LN417 to LN422, so no card is retuned and no measure is run again for them): (1) test/map-run.test.tsx, three tests: a save of a released content hash (791f722418d71e91, 5669ff00d7cf546b, and the variant's 31d4ef022bec6d89, 25074b7df50055ca) opens as stale on the pool's content, so migrateSave reaches the head's content from each released hash and a run saved on the shelf, a won one too, still opens; (2) test/engine.test.tsx, two tests: Temper's reading of the worked edges to its right gives count 0 and tiers 0 where 1 and 2 are expected, so find whether the pool changed Temper's rule (then the test and the page follow the rule) or the client's observe lost it (then the client is mended); (3) test/fight.test.tsx, two tests: Rise's note now says 'its holder' where the tests expect 'this foe', so the tests read the game's own note. Run node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts on those three files alone until green, then the client's suite once.
+- placed: A3
+
+## LN427
+
+- at: 2026-12-18T07:41:55.875Z
+- by: maintainer
+- rule: balance.growth-pays still failed at A3's gate after its fix round (round 3, a band): the growth measure runs/delve/lab/growth.json (190 runs, 1.075 thread-hours; the table: the census's pay for strongest, ../../../yard-trunk/yard/runs/delve/lab/census.json); untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 107 of 3943 turns (2.7%, over the line of 2.0%), by 35.28 HP on average; runs/delve/lab/p. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN428
+
+- at: 2026-12-18T07:41:55.875Z
+- by: maintainer
+- rule: balance.no-cruise still failed at A3's gate after its fix round (round 3, a band): the dud census runs/delve/lab/census.json; untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 107 of 3943 turns (2.7%, over the line of 2.0%), by 35.28 HP on average; runs/delve/lab/player-cause.json); the lines: runs won at or over 75% (cruise.wins-line†) and a cost curve at or under 0.33 of the starter's climb . It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN429
+
+- at: 2026-12-18T07:41:55.875Z
+- by: maintainer
+- rule: content.dud-census still failed at A3's gate after its fix round (round 3, a band): the dud census runs/delve/lab/census.json (1450 runs, 4.073 thread-hours); census: all 376 arms made on this content: the engine changed (79c2c6a8ed8fb392 to 9f6f288c3c6c6ff9); the measuring player wins 0 of 10 runs, a sample of the full 200 too small to say it wins under 5 of 200 (measure.least-wins): faulted nowhere; untrusted: the measuring player is the cause (a search 5 times as wide, scored . It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN430
+
+- at: 2026-12-18T07:41:55.875Z
+- by: maintainer
+- rule: page.look-alike still failed at A3's gate after its fix round (round 3, a advisory): 107 card kinds read from the engine's words, 0 played by the chassis's own play; 107 card kinds drawn, 106 with their place once the turn has ended; 200 look-alike pairs. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN431
+
+- at: 2026-12-18T07:41:55.875Z
+- by: maintainer
+- rule: players.growth-use still failed at A3's gate after its fix round (round 3, a advisory): untrusted: no reading at runs/delve/lab/growth-use.json: pnpm sim:growth --game delve --hard --out runs/delve/lab/growth-use.json (with the measuring player's flags). It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6

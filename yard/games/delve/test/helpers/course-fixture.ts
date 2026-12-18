@@ -11,7 +11,7 @@ import { encounterState } from "../../../../packages/sim/src/index.ts";
 import { course } from "../../mechanics/course/index.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, cardDefOf, kindId } from "../../mechanics/course/kinds.ts";
-import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
+import { COURSE_TUNING } from "./fake-port.ts";
 import type { CourseCaseData, CourseState, CourseTuning, DelveTuning, Place } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 

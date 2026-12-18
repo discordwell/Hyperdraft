@@ -20,7 +20,8 @@
     "gameplay": [
       "yard/games/beast/test/**",
       "yard/games/beast/tsconfig.json",
-      "yard/games/beast/game.json"
+      "yard/games/beast/game.json",
+      "yard/games/beast/audio/cues.ts"
     ],
     "graphics": [
       "yard/games/beast/game.json"

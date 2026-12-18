@@ -1,0 +1,274 @@
+// Beast's cue table (DESIGN 7.6; L47): for every event kind of the engine, the sounds it plays, a silence chosen, or
+// "picked" where the code below picks one sound by the event's values. Then the hooks the shell reads through the
+// client's `audio` (packages/shell/src/game.ts `GameAudio`): a sound for the two beats no event voices, and a bed for
+// each page and where the run stands.
+//
+// The split is the story's (LN12 (4)): horror is the place and the things in it, comedy is how the Beast sees them. So
+// the beds are the floors' own air, and the Beast's own sounds are a show's: a clown's horn for his scare, a crowd for
+// his Hype, an air horn when he spends it, a drumroll for a dare and a sad trombone for a lost one, a notification bell
+// for every thing he cages. What the things do is horror: a strip light that stutters as one comes in, a lunge, a string
+// stab when one is frightened past its nerve.
+//
+// The table is typed over the engine's own kinds and the cage's and the dare's own events, so a kind or an event added
+// there fails the typecheck here until it has a sound or a silence. Every sound is a patch in patches.ts, typed over
+// `BeastSound`. This file is pure: the client imports it, and the report reads it through table.ts.
+
+import type { GameEvent } from "../../../packages/core/src/index.ts";
+import type { Beat, BedAt, PageKind } from "../../../packages/shell/src/game.ts";
+import { game } from "../content/index.ts";
+import { CORNERED, COUNTED, STARSTRUCK } from "../content/keys.ts";
+import type { DareEvent } from "../mechanics/dare/index.ts";
+import type { CageEvent } from "../mechanics/types.ts";
+import { CAGE, DARE } from "../mechanics/types.ts";
+import type { BedId } from "./beds.ts";
+
+/** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
+export const SOUNDS = [
+  // The hand
+  "card.draw", "card.play", "card.discard", "card.shuffle", "card.spent",
+  // His scare, and what it does to a thing
+  "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.calms", "thing.found", "thing.prized", "thing.lunge",
+  "status.cornered", "status.star", "status.counted", "status.other",
+  // The cage's bars
+  "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
+  // The door, and a thing caged
+  "door.shut", "door.held", "door.burst", "door.locked", "cell.head",
+  // The show: Hype, the noise, and the trophies that change them
+  "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
+  "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle",
+  // Prize money and dares
+  "cash.register", "cash.double", "coins.in", "coins.out", "dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat",
+  // His body
+  "hit.beast", "hit.blocked", "block.up", "heal",
+  // The run
+  "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
+  "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
+  // The interface
+  "ui.full", "ui.dud",
+] as const;
+export type BeastSound = (typeof SOUNDS)[number];
+
+export type Bus = "effects" | "ui";
+export const busOf = (id: BeastSound): Bus => (id.startsWith("ui.") ? "ui" : "effects");
+
+export type CueOf = readonly BeastSound[] | "silent" | "picked";
+
+/**
+ * The cue of every engine event kind. A list is what the kind always plays; "picked" is `soundOf` below; "silent" is a
+ * choice, with its reason beside it.
+ */
+export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
+  cardMoved: "picked",
+  shuffled: ["card.shuffle"],
+  cardGained: ["card.gain"],
+  cardRemoved: ["card.remove"],
+  // A card's better face: Ruth reads him its page in a Rest room (story 12).
+  cardUpgraded: ["card.better"],
+  handFull: ["ui.full"],
+  hit: "picked",
+  hp: "picked",
+  block: "picked",
+  status: "picked",
+  mech: "picked",
+  arrived: "picked",
+  defeated: "picked",
+  encounterStarted: ["fight.start"],
+  encounterEnded: "picked",
+  runEnded: "picked",
+  gold: "picked",
+  relic: ["trophy.take"],
+  triggered: ["trophy.wake"],
+  // A new day on the floor's plan: he chalks it.
+  day: ["day.chalk"],
+  // The run goes up a floor an act (story 5.2): the lift arrives.
+  actStarted: ["act.up"],
+  // The act's closing pictures play over its bed, and the next act's start is heard.
+  actEnded: "silent",
+  // The ending's own bed plays.
+  ending: "silent",
+  // The story says there is no kit (story 7.4): the pack emits no piece.
+  piece: "silent",
+  // Each thing that comes in is heard as it arrives.
+  waveIn: "silent",
+  // Shown every turn on every thing: what it does is heard when it does it.
+  intent: "silent",
+  // The turn's draws are heard.
+  turnStarted: "silent",
+  // The narration's line: its event is heard, not its words.
+  told: "silent",
+  // A story flag: nothing a player sees happen.
+  flag: "silent",
+  // The cage has no energy, no drink and no spending limit.
+  energy: "silent",
+  drunk: "silent",
+  spendLimit: "silent",
+  // The first game's case and lead board: a map run of this game emits none of them.
+  paired: "silent",
+  marked: "silent",
+  spent: "silent",
+  hunch: "silent",
+  floor: "silent",
+  placed: "silent",
+  symbolsLost: "silent",
+  held: "silent",
+  stepFilled: "silent",
+  rewritten: "silent",
+  beatOpened: "silent",
+  stepWorked: "silent",
+  meter: "silent",
+  meterFull: "silent",
+  pieceRefused: "silent",
+  leadArrived: "silent",
+  leadGone: "silent",
+};
+
+/**
+ * A module's sound table: every event the module declares must have its entry, and an entry for an event the module no
+ * longer declares is no type error, so the stage that renames or drops one (A3, A4, in the gameplay lane, which holds
+ * this file) is not stopped by this table. An event it adds is: its sound, or null, is written here.
+ */
+type ModuleSounds<E extends string, S> = { readonly [K in E]: S } & { readonly [ev: string]: S };
+
+/**
+ * The cage's own events (mechanics/types.ts `CageEvent`). A null is heard through another event: a thing that comes in
+ * mid-fight is the engine's `arrived` as well.
+ */
+export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
+  ran: "thing.runs",
+  shut: "door.shut",
+  held: "door.held",
+  burst: "door.burst",
+  locked: "door.locked",
+  calmed: "thing.calms",
+  cut: "bars.cut",
+  arrived: null,
+  found: "thing.found",
+  prized: "thing.prized",
+  panicked: "fright.panic",
+  barsUp: "bars.up",
+  barsDown: "bars.down",
+  hypeUp: "hype.up",
+  hypeSpent: "hype.spent",
+  power: "show.power",
+  megaphone: "show.megaphone",
+  louder: "show.louder",
+  taken: "bars.taken",
+  broken: "bars.broken",
+  paid: "cash.register",
+  paidMixed: "cash.double",
+  // A card word that did nothing: a dud.
+  idle: "ui.dud",
+  // The trophies that gain Hype are the crowd as any Hype is; the ones that change the noise each have their own.
+  tinHype: "hype.up",
+  pleaserHype: "hype.up",
+  ringHype: "ring.light",
+  wildHype: "crowd.wild",
+  bullhorn: "show.bullhorn",
+  indoor: "show.hush",
+  confetti: "show.confetti",
+  popper: "show.popper",
+  earplugs: "show.muffled",
+  megaphoneHit: "megaphone.blast",
+  spareKey: "keys.jingle",
+};
+
+/** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */
+export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
+  taken: "dare.drumroll",
+  won: "dare.won",
+  lost: "dare.lost",
+  owed: "dare.lost",
+  last: "dare.lost",
+  forfeit: "dare.forfeit",
+  mat: "dare.mat",
+};
+
+/** The pack's bosses, by enemy id. The client adds what it draws beyond the pack (its fixture's later bosses). */
+export const PACK_BOSSES: ReadonlySet<string> = new Set(Object.values(game.content.enemies).filter((e) => e.role === "boss").map((e) => e.id as string));
+
+/** A status put on: Cornered, Starstruck and the Counting Man's count each have their own; any other is a stamp. */
+export function statusSound(status: string): BeastSound {
+  if (status === CORNERED) return "status.cornered";
+  if (status === STARSTRUCK) return "status.star";
+  if (status === COUNTED) return "status.counted";
+  return "status.other";
+}
+
+const own = (table: Readonly<Record<string, BeastSound | null>>, ev: string): BeastSound | null => (Object.hasOwn(table, ev) ? (table[ev] ?? null) : null);
+
+/**
+ * The sound an engine event plays, or null for none. `bosses`: the enemy ids whose arrival is a boss's. Never throws: an
+ * event this table does not know (a module's event added after it) plays nothing.
+ */
+export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES): BeastSound | null {
+  const cue = CUES[e.e];
+  if (cue === undefined || cue === "silent") return null;
+  if (cue !== "picked") return cue[0] ?? null;
+  switch (e.e) {
+    case "cardMoved":
+      if (e.to === "hand" && e.from !== "hand") return "card.draw";
+      if (e.from === "hand" && e.to === "resolving") return "card.play";
+      if (e.to === "exhausted") return "card.spent";
+      if (e.from === "hand" && e.to === "discard") return "card.discard";
+      return null;
+    case "hit": {
+      if (e.target.unit !== "player") return "fright.land";
+      const through = e.amount - (e.taken ?? 0) - e.absorbed;
+      return e.amount > 0 && through <= 0 ? "hit.blocked" : "hit.beast";
+    }
+    case "hp":
+      // A thing's Fright is the cage's loss of its nerve (LN36): every one lands as a fright. His own losses are heard
+      // through what took them (a hit, a held door, a forfeit); a thing's nerve given back through the burst or the calm.
+      if (e.unit.unit === "enemy") return e.delta < 0 ? "fright.land" : null;
+      return e.cause === "heal" && e.delta > 0 ? "heal" : null;
+    case "block":
+      return e.unit.unit === "player" && e.delta > 0 ? "block.up" : null;
+    case "status":
+      return e.delta > 0 ? statusSound(e.status) : null;
+    case "mech":
+      if (e.by === CAGE) return own(CAGE_SOUND, e.ev);
+      if (e.by === DARE) return own(DARE_SOUND, e.ev);
+      return null;
+    case "arrived":
+      return bosses.has(e.def) ? "thing.arrive.boss" : "thing.arrive";
+    case "defeated":
+      // A caged thing rings the bell: one more subscribed (style packet 2's bell).
+      return e.caged === true ? "cell.head" : null;
+    case "encounterEnded":
+      // A lost fight ends the run, and the run's end is heard.
+      return e.result === "victory" ? "fight.won" : null;
+    case "runEnded":
+      return e.result === "won" ? "run.won" : "run.lost";
+    case "gold":
+      return e.delta > 0 ? "coins.in" : e.delta < 0 ? "coins.out" : null;
+    default:
+      return null;
+  }
+}
+
+/**
+ * The sound of a beat, for the cues no event voices (the shell plays a beat's sound only where the cue's event names
+ * none): his wind-up as a play's scare starts, a clown's horn, and a thing's lunge as its move starts. `hero` is the
+ * client's figure for him (client/shape.tsx `HERO`).
+ */
+export function beatSoundOf(hero: string): (b: Beat) => BeastSound | null {
+  return (b) => (b.beat === "attack" ? (b.who === hero ? "beast.honk" : "thing.lunge") : null);
+}
+
+// ---- the beds ------------------------------------------------------------------------------------------------------
+
+/** The act whose boss is the last fight, at the front gate (story 3, LN196): three floors, going up. */
+export const LAST_ACT = 3;
+
+const ACT_BED: Readonly<Record<number, BedId>> = { 1: "deep-cells", 2: "offices", 3: "yard" };
+
+/**
+ * The bed a page plays: his cell's on the title, a new run and a rest; the ending's on the ending; the bosses' in a
+ * boss's fight, and the gate's in the last; every other page of a run its floor's.
+ */
+export function bedFor(page: PageKind, at: BedAt): BedId {
+  if (page === "title" || page === "newRun" || page === "rest") return "cell";
+  if (page === "ending") return "ending";
+  if (page === "fight" && at.boss) return at.act === LAST_ACT ? "gate" : "boss";
+  return (at.act === null ? undefined : ACT_BED[at.act]) ?? "cell";
+}

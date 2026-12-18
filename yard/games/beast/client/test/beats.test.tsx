@@ -18,6 +18,7 @@ import { readMs } from "../../../../packages/shell/src/stage/timing.ts";
 import { game } from "../../content/index.ts";
 import { CORNERED, COUNTED } from "../../content/keys.ts";
 import { cues } from "../beats.tsx";
+import { ACTS_FIXTURE, FIXTURE } from "../fixtures.ts";
 import type { BeastEvent, BeastObs, CageTurn, CageView, DareView, Shape } from "../shape.tsx";
 import { HERO, ZONE, thingFigure } from "../shape.tsx";
 
@@ -276,10 +277,28 @@ describe("beast's cue table on the cage", () => {
     const cell = laid.find((c) => eventOf(c)?.e === "defeated")!;
     expect(beatsOf(cell, "defeat")).toEqual([{ beat: "defeat", who: thingFigure(1), how: "fall", weight: "boss" }]);
     expect(beatsOf(cell, "hold").some((h) => h.ms >= 500)).toBe(true);
+    // Regression (G2 r1 p1, the first-timer, 2026-12-17): at motion off the last cell held nothing, and the page cut to
+    // the reward as the door shut.
+    const off = layOut(view, log, reward, boss, "off").find((c) => eventOf(c)?.e === "defeated")!;
+    expect(beatsOf(off, "hold").some((h) => h.ms >= readMs(1))).toBe(true);
     expect(cell.at).toBeGreaterThan(lock.at);
     expect(all(laid, "pose").filter((x) => x.b.pose === "attack")).toEqual([]);
     // A card used up flies on from played to the used-up pile.
     expect(all(laid, "card").map((x) => [x.b.from, x.b.to])).toEqual([[ZONE.hand, ZONE.played], [ZONE.played, ZONE.exhausted]]);
+  });
+
+  // Regression (G2 r1, 2026-12-17): the cue table found a thing's definition in the pack alone, so a boss only G2's
+  // fixture has (SCP-3125 at the front gate, the Director) fell as a medium thing with a plain blow. It reads the game
+  // the run plays (fixtures.ts `gameAt`).
+  it("sits the fixture's own bosses down as bosses, read from the game the run plays", () => {
+    const { view, obs } = handOpen();
+    for (const enemy of [FIXTURE.enemies.scp3125, FIXTURE.enemies.director]) {
+      const boss = { ...obs, run: { ...obs.run, flags: [...obs.run.flags, ACTS_FIXTURE] }, screen: { ...enc(obs), enemies: [{ uid: 1, enemy, intent: null }] } } as unknown as BeastObs;
+      const reward = { ...boss, screen: { view: "reward" } } as unknown as BeastObs;
+      const log = [block("play", moved(4, "hand", "resolving"), cage("locked", 1, 1), caged(1), moved(4, "resolving", "exhausted")), block("encounterEnd", { e: "encounterEnded", result: "victory", way: "passed", turn: 9 } as never)];
+      const cell = layOut(view, log, reward, boss).find((c) => eventOf(c)?.e === "defeated")!;
+      expect(beatsOf(cell, "defeat"), enemy as string).toEqual([{ beat: "defeat", who: thingFigure(1), how: "fall", weight: "boss" }]);
+    }
   });
 
   it("flies the turn's played cards from played to the discard as the turn ends", () => {

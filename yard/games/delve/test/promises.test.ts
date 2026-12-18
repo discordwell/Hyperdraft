@@ -26,9 +26,10 @@ function named(text: string): Set<number> {
 }
 
 describe("the plan's promises", () => {
-  // T4 round 4: 16.2's thirty-two, round 6's two more, with LN92's changes to 29, 33 and 34 (2026-12-11).
-  it("the plan makes thirty-four, and its count of them is theirs", () => {
-    expect(PROMISES).toHaveLength(34);
+  // T4 round 4: 16.2's thirty-two, round 6's two more, with LN92's changes to 29, 33 and 34 (2026-12-11). A3 r1 (the
+  // integrator, 2026-12-12): the pool's seven, 35 to 41 (synthesis 12.4).
+  it("the plan makes forty-one, and its count of them is theirs", () => {
+    expect(PROMISES).toHaveLength(41);
     expect(plan.counts["promises"]).toBe(PROMISES.length);
     expect(plan.promises).toEqual([...PROMISES]);
   });

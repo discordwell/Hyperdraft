@@ -2,10 +2,21 @@
 // and the course's state, rows and rules built from the twenty kinds at the draft tuning. No engine: the Work is one
 // pure function of the course, a row and this port (types.ts `WorkFn`).
 
-import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
+import { COURSE_TUNING as SHIPPED } from "../../mechanics/course/tuning.ts";
+
+/**
+ * The course's tuning the unit tests run on: the shipped tuning with an edge worked by its metal (`temperBar` "worked")
+ * and Temper's step of 1 (`temperPer`), the arm the unit tests' numbers were written on.
+ * A3 r2 (bold R1) ships the bar "card", where only a card works an edge; the unit tests of Temper's lift, the Work's
+ * order and the leaf were written with bluesilver edges as the worked ones, and the lift's arithmetic is the same under
+ * both bars. The shipped bar is held by test/pool/revise-r2.test.ts, the examples (examples/spikes.ts) and the tests that
+ * play the pack (`game`).
+ */
+export const COURSE_TUNING: CourseTuning = { ...SHIPPED, temperBar: "worked", temperPer: 1 };
 import { KINDS, kindId, type KindKey } from "../../mechanics/course/kinds.ts";
-import type { About, CourseCardData, CourseEvent, CourseState, CourseTuning, FoeRef, HandCard, LaidCard, Place, RowView, Tier, WorkPort, WorkRules } from "../../mechanics/types.ts";
+import type { About, CourseCardData, CourseEvent, CourseState, CourseTuning, FoeRef, HandCard, LaidCard, Place, PoolPort, RowView, StatusUnit, StatusWord, Tier, WorkPort, WorkRules } from "../../mechanics/types.ts";
 import { placeIndex } from "../../mechanics/types.ts";
+import type { FellRead } from "../../mechanics/course/work.ts";
 
 /** One call the Work made on the port. */
 export type Call =
@@ -17,18 +28,35 @@ export type Call =
   | { readonly k: "toppled"; readonly card: number }
   | { readonly k: "emit"; readonly ev: CourseEvent; readonly n: number; readonly about?: About }
   | { readonly k: "fired"; readonly at: number; readonly card: number; readonly tier: number; readonly times: number }
-  | { readonly k: "snap"; readonly foe: FoeRef; readonly amount: number };
+  | { readonly k: "snap"; readonly foe: FoeRef; readonly amount: number }
+  /** A3 r1: one of the pool's verbs (types.ts `PoolPort`), by name, with what it was called with. */
+  | { readonly k: "pool"; readonly verb: keyof PoolPort; readonly args: readonly unknown[] };
 
 /** A foe of the fake fight: its uid, its health (Infinity stands through anything), whether it is a night thing and what it snaps back for. */
 export type FakeFoe = { readonly uid: FoeRef; hp: number; readonly night: boolean; readonly snaps: number };
 
 export type FakeFight = {
-  readonly port: WorkPort;
+  /** The port, with S38's read of what fells a foe (work.ts `FellRead`, which the contract's port does not name). */
+  readonly port: WorkPort & Required<FellRead>;
   readonly calls: Call[];
   readonly foes: FakeFoe[];
   /** Wren's Guard gained. */
   guard: number;
+  // ---- A3 r1: what the pool's verbs read and write in the fake (each verb also records a `pool` call) ----
+  /** Stacks of each status on each unit, keyed "<foe uid or wren>:<status>". */
+  readonly stacks: Map<string, number>;
+  /** Cards in the discard pile, oldest first, for `fromDiscard`. */
+  readonly discard: { readonly uid: number; readonly card: string; readonly tier: Tier }[];
+  /** Ore in the pack, all metals. */
+  ore: number;
+  /** The noise's marks this fight. */
+  marks: number;
+  /** The foes that arrived this fight. */
+  readonly arrived: FoeRef[];
 };
+
+/** The fake's key for a unit's stacks of a status. */
+export const stackKey = (unit: StatusUnit, status: StatusWord): string => `${unit}:${status}`;
 
 /**
  * A fight against `foes`, front to back. Hits lower a foe's health; the fight is over when none stands. A foe asked to
@@ -60,8 +88,70 @@ export function fakeFight(foes: readonly { readonly hp?: number; readonly night?
       emit: (ev, n, about) => void f.calls.push(about === undefined ? { k: "emit", ev, n } : { k: "emit", ev, n, about }),
       fired: (at, card, tier, times) => void f.calls.push({ k: "fired", at, card, tier, times }),
       over: () => f.foes.every((x) => x.hp <= 0),
+      // A3 r1 S38 (P-roads): what a hit must deal to fell the foe, read by a hit with `overflow` (work.ts `FellRead`).
+      toFell: (foe) => Math.max(0, f.foes.find((x) => x.uid === foe)!.hp),
+      // A3 r1: the pool's verbs, each recorded, over the fake's own state.
+      status: (unit, status, n, card) => {
+        pool("status", unit, status, n, card);
+        f.stacks.set(stackKey(unit, status), (f.stacks.get(stackKey(unit, status)) ?? 0) + n);
+      },
+      stacks: (unit, status) => f.stacks.get(stackKey(unit, status)) ?? 0,
+      statuses: (foe) => [...f.stacks.entries()].filter(([k, n]) => k.startsWith(`${foe}:`) && n > 0).length,
+      lose: (foe, amount, card) => {
+        pool("lose", foe, amount, card);
+        f.foes.find((x) => x.uid === foe)!.hp -= amount;
+      },
+      strip: (unit, what) => {
+        pool("strip", unit, what);
+        if (what === "guard") {
+          const had = unit === "wren" ? f.guard : 0;
+          if (unit === "wren") f.guard = 0;
+          return had;
+        }
+        const had = f.stacks.get(stackKey(unit, what)) ?? 0;
+        f.stacks.delete(stackKey(unit, what));
+        return had;
+      },
+      wrenGuard: () => f.guard,
+      fromDiscard: (pick) => {
+        const i = f.discard.findIndex((d) => pick(d.card));
+        if (i < 0) return null;
+        const [got] = f.discard.splice(i, 1);
+        pool("fromDiscard", got!.uid);
+        return got!;
+      },
+      reveal: () => pool("reveal"),
+      drawNext: (n) => pool("drawNext", n),
+      keep: (n) => pool("keep", n),
+      returnNext: (card) => pool("returnNext", card),
+      pull: (foe) => {
+        pool("pull", foe);
+        const i = f.foes.findIndex((x) => x.uid === foe);
+        if (i > 0) f.foes.unshift(...f.foes.splice(i, 1));
+      },
+      mend: (n) => pool("mend", n),
+      exhaustJunk: () => (pool("exhaustJunk"), 0),
+      ore: () => f.ore,
+      spendOre: (n) => {
+        if (f.ore < n) return false;
+        f.ore -= n;
+        pool("spendOre", n);
+        return true;
+      },
+      forgeFree: (n) => pool("forgeFree", n),
+      guardStays: () => pool("guardStays"),
+      reachToWalls: () => pool("reachToWalls"),
+      marks: () => f.marks,
+      hush: (n) => pool("hush", n),
+      arrived: () => f.arrived.filter((a) => f.foes.some((x) => x.uid === a && x.hp > 0)),
     },
+    stacks: new Map(),
+    discard: [],
+    ore: 0,
+    marks: 0,
+    arrived: [],
   };
+  const pool = (verb: keyof PoolPort, ...args: unknown[]): void => void f.calls.push({ k: "pool", verb, args });
   return f;
 }
 

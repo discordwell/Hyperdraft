@@ -10,9 +10,9 @@ import { payloadsOf } from "@yard/core";
 import { flat } from "./bot.ts";
 
 export type Coverage = {
-  /** Card id -> times played. */
+  /** Card id -> times played: from the hand, or taken by the turn's end (laid on a row, spent on a step). */
   played: Record<string, number>;
-  /** Card id -> times spent. */
+  /** Card id -> times the turn's end took it (the defining module's payload). */
   spent: Record<string, number>;
   /** Relic id, Habit card id or enemy id -> times one of its triggers fired. */
   triggered: Record<string, number>;
@@ -46,7 +46,15 @@ export function mergeCoverage(into: Coverage, from: Coverage): void {
 export function recordStep(cov: Coverage, game: Game, before: GameState, action: Action, after: GameState, entries: readonly LogEntry[]): void {
   const cardOf = (uid: number): string => before.run.deck[uid as never]?.card ?? after.run.deck[uid as never]?.card ?? "?";
   if (action.t === "play") bump(cov.played, cardOf(action.card));
-  if (action.t === "endTurn") for (const uid of payloadsOf(game).cards(action.payload)) bump(cov.spent, cardOf(uid));
+  // A card the turn's end takes (the defining module's payload: a card laid on a row, a card spent on a step) is played
+  // as much as one played from the hand, as the pilot's job reads it (27bbb81bf). The second game lays every card
+  // through its turn's end, and the census read all 102 of its cards as never played, and as never read at all, while
+  // its runs laid them (ask A3-coverage-laid, 2026-12-12).
+  if (action.t === "endTurn")
+    for (const uid of payloadsOf(game).cards(action.payload)) {
+      bump(cov.played, cardOf(uid));
+      bump(cov.spent, cardOf(uid));
+    }
   recordEvents(cov, before, after, entries);
 }
 
