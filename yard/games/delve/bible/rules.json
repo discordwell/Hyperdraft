@@ -703,7 +703,7 @@
     },
     {
       "n": 33,
-      "text": "Light the Room and Struck Lode are offered as rewards; Light the Room holds its block only for the Work it is set, then stands beside the course, where it rings at every Work and lifts every card laid a tier for each step of the lights standing, from the second; it is no light, so it never counts itself or another Light the Room.",
+      "text": "Light the Room and Struck Lode are offered as rewards; Light the Room is a light: it holds its block only for the Work it is set, then stands beside the course still lit for the rest of the fight, where it rings at every Work and lifts every card laid a tier for each step of the lights lit, itself among them, from the second.",
       "rules": [
         "course.stands",
         "course.spike"
@@ -728,7 +728,7 @@
     },
     {
       "n": 36,
-      "text": "A light counts where it stands, on the course or beside it, for every card that counts the lights standing.",
+      "text": "A light counts where it stands, on the course or beside it, in the one count of lights lit, which every card that makes or reads a light uses and the fight page shows.",
       "rules": [],
       "examples": [],
       "test": "test/pool/counts.test.ts: promise 36: light counts every light set this fight, on the course and beside it (S10)"

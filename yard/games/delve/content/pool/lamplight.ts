@@ -1,11 +1,11 @@
 // The pool's lamplight cards (A3 r1; part P-lamplight): the lamplight road (synthesis 8.4): Light the Room reads the
-// lights set this fight, from the second; it is no light itself (the A3 r1 fixer). Each entry is a kind (mechanics/course/kinds.ts `Kind`) written in the
+// lights lit, from the second, and is one of them (A4 r2, LN442). Each entry is a kind (mechanics/course/kinds.ts `Kind`) written in the
 // course's ops at draft numbers, its identity (name, width, kind, rarity, archetype) the decided pool's
 // (content/pool/skeleton.ts, which test/pool/contract.test.ts holds it to). The contract seat moved the kinds T3 and T5
 // built here from kinds.ts (2026-12-12); P-lamplight wrote the rest of the archetype and Light the Room as B3.
 //
-// Every light here counts toward Light the Room (family `counts`, S10: a thing whose ops hold `light`, set this fight,
-// on the course or beside it). Lights that keep their block (Moonstone, Lamp Niche) and lights that go beside the
+// Every light here counts in the lights lit (family `counts`, S10: a thing whose ops hold `light`, on the course or
+// beside it; A4 r2, LN444: the one count of light, which every lamplight card reads and the fight page shows). Lights that keep their block (Moonstone, Lamp Niche) and lights that go beside the
 // course (the Lampstone, Glowworm Jar) are told apart on the face (T12; B5.29-look-alike).
 
 import type { Kind } from "../../mechanics/course/kinds.ts";
@@ -31,12 +31,17 @@ export const LAMPLIGHT_KINDS = {
   // stone Pick to tier 10 and read self-starting (alone 25.18 against the line's 2.50, run/lab/routes.md), its copies its
   // only partners. Now each copy counts one light there and lifts nothing; the lights (the Lampstone, Glowworm Jar,
   // Moonstone, Lamp Niche, Waymark) are its partners. The count's numbers are as decided: rise(L - 1), L the lights.
+  // A4 r2 (2026-12-18, LN442, the owner: "it should, itself, count as a light source ... I think it should create a
+  // persistent light if it's going to 'move to the side'"; LN459): it is a light again (the `light` op), lit on its block
+  // in its Work and still lit beside the course for the rest of the fight, so it counts in the lights lit as every light
+  // does, its copies too (the owner: "Maybe it's something that's absurdly powerful if you go through the effort to set
+  // up properly, which is fine"). Its steps stay rise(L - 1) from the second light, L the lights lit with itself.
   lightroom: {
     name: "Light the Room",
     width: 1,
     type: "skill",
     rarity: "rare",
-    course: { kind: "spike", arch: "lamplight", beside: true, ops: [{ op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }], spike: { grows: 0, ring: "ring" } },
+    course: { kind: "spike", arch: "lamplight", beside: true, ops: [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }], spike: { grows: 0, ring: "ring" } },
   },
   // A Lampstone that draws: it goes beside the course after its Work, still shining, and its draw comes as it is built.
   glowworm: { name: "Glowworm Jar", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "lamplight", beside: true, ops: [{ op: "light" }], onBuild: [{ op: "drawNext", n: 1 }] } },
@@ -50,9 +55,9 @@ export const LAMPLIGHT_KINDS = {
   // Every light counts twice while it stands; it is not a light. A second Mirror Stone doubles again (R3: copies add;
   // the referee's finding 9): family `counts` builds the doubling.
   mirror: { name: "Mirror Stone", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "lamplight", ops: [{ op: "countDouble", count: "light" }] } },
-  // B5: one hit of M on the front foe for each light set this fight.
+  // B5: one hit of M on the front foe for each light lit.
   ineyes: { name: "Lamp in the Eyes", width: 1, type: "attack", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "hitPer", who: "front", count: "light", per: s(1) }] } },
-  // Blinded 1 on every foe for each light set this fight (a flat stack a count: Blinded counts turns).
+  // Blinded 1 on every foe for each light lit (a flat stack a count: Blinded counts turns).
   noon: { name: "Bright as Day", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lamplight", ops: [{ op: "statusPer", who: "every", status: "blinded", count: "light", per: s(0, 1) }] } },
   // S35: whatever the next card does to a foe, it does to every foe (a payload's partner: Lamp in the Eyes, Drive Home).
   cast: { name: "Cast the Light", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "lamplight", ops: [{ op: "spread", at: "next" }] } },
