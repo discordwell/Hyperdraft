@@ -128,7 +128,7 @@ export const words: GameWords = {
     Spooked: MARKS.spooked.tip,
     // As the pack's note says it (content/statuses.ts). A3 r1 (B6; ask A3-starstruck-stacks): it stacks and lasts until
     // the thing is caged, where it lasted the thing's next turn since T5 r9.
-    Starstruck: `Its hits are ${share(10000 - STARSTRUCK_BPS)} softer until it is caged, and Short Circuit cashes it in.`,
+    Starstruck: `Its hits are ${share(10000 - STARSTRUCK_BPS)} softer until it is caged.`,
     // The pool's marks on a thing (A3 r1; asks A3-marks-terms, A3-on-camera-count, A3-creeped-count, A3-guest-count),
     // each in its rule's own words, as its chip's hover says it (mechanics/cage/words.ts `familyMarks`).
     Jittery: "Each card you aim at it frightens it 1 more for each Jittery, until it is caged.",
