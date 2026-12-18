@@ -313,3 +313,303 @@ python3 <scratch>/hd/base6b/suite_diff.py <scratch>/hd/base6b/base.xml <scratch>
 
 `base6b` holds the 101 failures above as base outcomes, so a late unit's own suite_diff against it shows only that
 unit's differences.
+
+## The late units
+
+Written 2026-12-18 by the wave's late integrator, on `hd-w6-all` from `23515ce0e`. Scratch files are under
+`<scratch>/hd/w6/_integrate/`, with the notes in `notes.md`.
+
+**What is true now.** All ten late units merged in the order given, each as one `--no-ff` merge commit, with no
+conflict: no path is changed by two late units (`late_files.txt`, 231 paths), and each was cut from `b536b3938`. The
+whole suite at the merged head `05f20c138` differs from wave 6's base in 1,443 ids. Every one is a difference a
+unit's report names. Every id that a late unit changed or added has the outcome that unit's own suite run gave it,
+and every other id has its outcome at `b536b3938`, so the late merges added no fault.
+The early merge fault (YGO-6 × YGO-14) still fails, and no late unit touched it. The head is therefore not green:
+it has 332 failures against the base's 249. The 83 more are that 1 merge fault, 1 failure caused by the suite box's
+environment, and 81 that the units made on purpose and left for the closing. The client type-checks and builds.
+Its vitest run fails exactly the 2 tests that SCP-8 names as flipped on purpose. `import src.server.main` exits 0.
+This integration changed no source.
+
+### What merged
+
+| Order | Unit | Unit head | Merge commit |
+|---|---|---|---|
+| 12 | SCP-8 | `9a21f540c` | `52bf6f980` |
+| 13 | YGO-7 | `aad13d1ff` | `9e5c0a95a` |
+| 14 | FE-5 | `67e023598` | `2128a1458` |
+| 15 | DEP-10 | `06c6d9461` | `786b0eeca` |
+| 16 | HS-9 | `a2db22812` | `f18c858a8` |
+| 17 | MC-9 | `3ea1f2a4c` | `4e4c7bddd` |
+| 18 | CATS-10 | `41d92caf3` | `2eb78ccc3` |
+| 19 | FIN-9 | `fbb782b57` | `07a045cf6` |
+| 20 | MTG-11 | `f54a1866c` | `08d48dcdf` |
+| 21 | PKM-8 | `4c1717b62` | `05f20c138` |
+
+Left out: none. Conflicts: none. Each unit's own box run was at a commit whose only later change is its report
+(`git diff --name-only <after.head> hd-w6/<unit>` prints only `docs/draft-door/wave-6/reports/<unit>.md`). FE-5
+changed no file under `src/`, `tests/` or `scripts/`, so it has no suite run of its own.
+
+### The whole suite
+
+On the suite box, at `05f20c1387a7f0932824de8c995c02af158c2042` (the box's worktree `hd/wt/after`, checked there
+with `git rev-parse HEAD`):
+
+```
+SUITE_TOOLS=<scratch>/hd/base6 <scratch>/hd/remote_suite.sh <worktrees>/hd-w6/_integrate <scratch>/hd/w6/_integrate after
+332 failed, 21136 passed, 223 skipped, 153 xfailed, 50 warnings in 5207.13s (1:26:47)
+   (base6, hd-bots 910384974: 249 failed, 19894 passed, 223 skipped, 156 xfailed in 2576.61s)
+python3 <scratch>/hd/base6/suite_diff.py <scratch>/hd/base6/base.xml <scratch>/hd/w6/_integrate/after.xml \
+    --deleted tests/ai/cats/test_legacy.py tests/test_cats_legacy_bot.py \
+    --direct <scratch>/hd/base6/base_direct.txt <scratch>/hd/w6/_integrate/after_direct.txt
+20522 base ids, 21844 after, 1443 differences          (exit 1; suite_diff_late.txt)
+```
+
+The wave deleted two test files, both CATS-10's: `tests/ai/cats/test_legacy.py` and `tests/test_cats_legacy_bot.py`
+(`git diff --diff-filter=D --name-only 8ea9e5a81 HEAD -- tests` lists only these). No early unit deleted a test file.
+The 17 direct-run files exit as they did at the base: `diff base_direct.txt after_direct.txt` is empty. There are 3
+fewer xfailed than at the base: CORE-4's two waived tests now pass (−2), MTG-21 adds one strict xfail (+1), and
+MTG-11's two Seam Rip xfails now pass (−2).
+
+**The 1,443 differences, each with its unit.** `classify.py` (in the scratch folder) reads an early unit's own run
+against `base6` and a late unit's own run against `base6b` (its cut). It names the late units that changed an id,
+or else the early units. No id is left without an owner (`classify_late.txt`). It counts the 8 ids of the two
+deleted files as well, which `suite_diff` leaves out. The table below does not.
+
+| Unit | Differences | What and why (the unit's report) |
+|---|---|---|
+| SCP-8 | 25 NEW passed; 1 NEW failure; 4 CHANGED passed → failure; 1 MISSING | NEW failure `tests/play/test_walk_scp.py::test_the_committed_corpus_is_a_fresh_walk[100]` (seed 100 is not written yet). CHANGED: `[5]`, `[61]` (Honeypot Cell's text and flavor, the refusal words), `test_the_corpus_folder_holds_its_seeds_only` (`CORPUS_SEEDS` adds 100), `test_client_state_matches_recording[scp]` (the refusal words; with SCP-8's recorder patch the recorded person plays the Insurgency). MISSING: `test_scp_client_fields::test_a_spectator_sees_the_foundation_view_with_the_threshold`, replaced by `test_a_spectator_sees_the_face_down_anomaly_with_its_heat_and_no_threshold` (passing, among the NEW). |
+| YGO-7 | 57 NEW passed; 6 NEW failure; 7 CHANGED passed → failure | The 57 ids are `test_yugioh_legal_actions` 21, `test_yugioh_legal_apply` 25, `ai/yugioh/test_replay` 4 and `ai/yugioh/test_fork` 7. The 6 NEW failures are YGO-14's new `tests/cards/yugioh` ids (Brain Control with a full zone, Stamping Destruction with no Dragon, Book of Moon, Call of the Haunted, Snatch Steal, Sword of Dark Destruction). The 7 CHANGED are in `tests/test_yugioh_server_path.py` (Magic Cylinder, Ring of Destruction, Sakuretsu Armor, Bottomless Trap Hole, Nobleman of Crossout, Lava Golem, a face-down monster's effect). All 13 fail because of the new refusal templates. YGO-7's report gives each new expected text. YGO-7 also gives new texts for YGO-14's two failing ids below, passes `test_a_person_activates_a_face_up_monsters_effect` again, and changes the `yugioh` recording (already failing). |
+| FE-5 | none | It changed no Python file. Its client tests are under "The client". |
+| DEP-10 | 146 NEW passed; 48 CHANGED passed → failure; 1 MISSING | 45 `tests/cards/depths/test_depths_card_census.py::test_every_spell_is_cast_with_a_vessel_on_each_side[…]` and `tests/ai/depths/test_puzzles.py::test_loader_places_attachments_doctrines_and_attach_choices` fail because `1c7503208` refuses a target to a card with no `depths_target`. Their expectations are in DEP-10's report. `tests/play/test_walk_depths.py::…[35]` fails on the new "Walker used Battery Reroute." line (re-walk). `tests/test_depths_event_log_unchanged.py::test_seeded_medium_game_event_log_matches_base_fixture` fails because the second shot's DAMAGE and two SPELL_CAST targets are gone (re-record). MISSING: `[Defender: can't attack]`, renamed `[Has Defender]` (passing). |
+| HS-9 | 158 NEW passed | `tests/ai/hearthstone/test_{port,chance,fork,redeal,replay,hints,bot,registry,bot_puzzles}.py` 153, the added puzzle position's 5. |
+| MC-9 | 75 NEW passed; 1 MISSING | `tests/test_minecraft_legal_actions.py` 50, `test_minecraft_legal_server.py` 7, `tests/ai/minecraft/` fork 8, registry 7, replay 3. MISSING: `tests/test_minecraft_targets.py::test_the_client_is_told_each_hand_cards_targets`, replaced by `tests/test_minecraft_legal_server.py::test_the_person_is_told_each_hand_cards_targets_through_legal`. It also changes the `minecraft` recording (`mode_state.legal`; already failing from MC-6). |
+| CATS-10 | 27 NEW passed; 4 CHANGED passed → failure; 8 MISSING (and the 8 ids of its two deleted files) | CHANGED: `test_client_state_matches_recording[cats]` (the new Regular's round-1 Pounce, 28 → 26 snapshots), `tests/play/test_walk_cats.py::…[0]`, `[3]` and `test_the_corpus_seeds_hold_every_frame_the_vitest_reads` (re-walk on seeds 2 and 8). MISSING, each named with what covers it: `ai/cats/test_registry`'s two legacy-rung ids, `test_cats_smoke`'s two legacy-tier ids, and the three Mood ids and Gary's id that the new ids under the same subject replace. |
+| FIN-9 | 173 NEW passed | `tests/test_finance_activation_event.py` 3 and `tests/ai/finance/` 170. |
+| MTG-11 | 271 NEW passed; 2 CHANGED skipped → passed; 1 MISSING | MTG-11's 269 round-1 ids and 2 round-2 ids. CHANGED: the re-posed `mtg-seam-rip-takes-squelcher`'s two puzzle ids. MISSING: `test_step_zero_case_resolves_as_the_engine_does[a planeswalker a hit takes to 0 dies at once: …]`, replaced by `[a lifelink hit at a planeswalker another attacker took to 0 in the same step gains its life]` (passing). MTG-11 also passes again MTG-21's 84 shadow ids, the 2 planeswalker ids and the chance census, so they are no longer differences. |
+| PKM-8 | 85 NEW passed | `tests/ai/pokemon/` (port 9, fork 6, redeal 6, replay 4, registry 9, bot 6, bot_puzzles 45). |
+| CORE-4 | 20 NEW passed; 2 CHANGED skipped → passed | As in the early section. |
+| CORE-5 | 9 NEW passed | As in the early section. |
+| PKM-7 | 50 NEW passed; 5 CHANGED passed → failure | As in the early section. DEP-10 left `test_walk_depths[20]` and `test_depths_log_lines::test_each_template_writes_its_line` failing (its seed 20 also differs by its 1.3). |
+| HS-8 | 23 NEW passed; 1 CHANGED passed → failure | As in the early section (`hearthstone` recording). |
+| HS-7b | 16 NEW passed | As in the early section. |
+| YGO-14 | 43 NEW passed; 2 CHANGED passed → failure | YGO-7 now owns the outcome of 6 of its 49 new ids (above). Still failing: `test_monster_reborn_with_no_target_is_refused` and `test_brain_control_with_no_target_is_refused_before_its_cost`, with YGO-7's new texts. |
+| YGO-6 | 13 NEW passed; 1 NEW failure | The failure is the merge fault (below). |
+| YGO-14 + YGO-6 (+ YGO-7) | 1 CHANGED passed → failure | `test_client_state_matches_recording[yugioh]` (re-record with all three units' changes). |
+| MTG-21 | 24 NEW passed; 1 NEW skipped; 1 CHANGED passed → failure | The strict xfail stays (MTG-11's "Not done"); the `mtg` recording. |
+| MC-6 | 13 NEW passed; 1 CHANGED passed → failure | The `minecraft` recording. |
+| CATS-9 | 11 NEW passed | As in the early section. |
+| CLK-6 | 99 NEW passed; 5 MISSING | As in the early section. |
+| The box, no unit | 1 CHANGED passed → failure | `tests/test_auto_repair.py::test_verify_fix_runs_pytest_when_test_exists` (the box's `/usr/bin/python3` has no pytest). |
+
+Totals: 1,347 NEW, 79 CHANGED, 17 MISSING. Each late unit's counts are the ones its own `suite_diff` against `base6b`
+gives (`late/<unit>.diff.txt`).
+
+**Against each late unit's own run.** `merge_check.py` takes each id's expected outcome from `base6b`, or from the
+one late unit whose own box run changed or added it, and compares that with the merged run:
+
+```
+python3 merge_check.py <scratch>/hd/base6b/base.xml after.xml SCP-8=… YGO-7=… DEP-10=… HS-9=… MC-9=… CATS-10=… FIN-9=… MTG-11=… PKM-8=…
+21844 mid ids, 0 differ from the units' own runs, 0 clashes          (merge_check_late.txt)
+```
+
+No two late units changed one id, and no id fails at the merged head while it passes in its own unit's run.
+
+**New faults.** The late merges add none. The early merge fault, YGO-6 × YGO-14, is unchanged:
+`tests/test_yugioh_server_picks.py::test_each_targeted_card_in_a_served_deck_is_sent_with_its_targets` fails on the
+box with the same message, `the board holds no legal target for Stamping Destruction`. No late unit changed it:
+it fails in YGO-7's own run too.
+
+### The client
+
+From `frontend/` at the merged head, on this Mac under `nice -n 10`:
+
+- `npx tsc --noEmit` → exit 0, no output.
+- `npx vitest run --maxWorkers=2 --minWorkers=1` → `Test Files 2 failed | 85 passed (87)`,
+  `Tests 2 failed | 988 passed (990)`, exit 1. The two are the ones SCP-8's report names as flipped on purpose by
+  its `b14985c57`. `src/draft/draft.test.tsx` > "SCP decks" > "lists only Foundation decks for the player, …" fails
+  with `Unable to find an accessible element with the role "combobox" and name "Foundation"`, because the lists are
+  now "Your deck" and "Bot's deck". `src/data/rulesSheets/scp.test.tsx` > "SCP rules sheet" > "teaches the turn, …"
+  expects "You play the Foundation and move first. …" and receives "You play the faction of the deck you pick; the
+  bot plays the other. …". The new expectations of both tests are in SCP-8's report, "Changed on purpose".
+- `npm run build -- --outDir <scratch>/hd/w6/_integrate/dist_late --emptyOutDir` → `661 modules transformed`,
+  `built in 1.87s`, exit 0.
+
+`python3 -c "import src.server.main"` from the merged root → exit 0.
+
+### The two patches the units left for the integration
+
+The run allowed no source change here, so neither patch is applied. Their state at the merged head:
+
+- **FE-5's `SCPFace` and Pokémon patch** (`<scratch>/hd/w6/FE-5/patches/boards-and-tests.patch`) no longer applies as
+  a whole. `git apply --check` exits 1 with `patch failed: frontend/src/pages/SCPGameView.test.tsx:249`. Its
+  `PKMCard.tsx`, `PKMGameBoard.tsx` and `SCPParts.tsx` parts apply (`--include` per file, exit 0). The test part
+  fails because SCP-8's `6da360f8b` changed the two expectations it edits from "Insufficient credits" to "Not enough
+  Funding". The fix is to apply the three board files and re-cut the two `SCPGameView.test.tsx` expectations with
+  "Not enough Funding".
+- **SCP-8's recorder patch** (its report, "The recorder patch") applies at the merged head (`git apply --check` exits
+  0; no late unit changed `tests/server/snapshot_recorder.py`).
+
+### Breaks for others, gathered by the unit that owns them (the late units' findings)
+
+Each line names the unit that found it in brackets. This list is the next wave's intake, together with the early
+section's.
+
+**The wave's closing**
+- [PKM-7, HS-8, YGO-14, YGO-6, YGO-7, MTG-21, MC-6, MC-9, CATS-10, SCP-8] Re-record `pokemon`, `hearthstone`, `yugioh` (YGO-14, YGO-6 and
+  YGO-7 together), `mtg`, `minecraft`, `cats`, and `scp` (after SCP-8's recorder patch): 7 ids.
+- [SCP-8] Write the SCP corpus with `CORPUS_SEEDS` (61, 4, 45, 5, 100): 4 ids.
+- [CATS-10] Re-walk the Cats corpus on seeds (2, 8), and set `CORPUS_SEEDS` and the corpus vitest's list to them:
+  3 ids.
+- [DEP-10, PKM-7] Re-walk Depths seeds 20 and 35, apply the `test_depths_log_lines` expectation, and re-record the
+  Depths event log: 4 ids.
+- [DEP-10] Apply its 46 expectations: 45 census ids send `targets=[target.id] if spec else []`, and the loader test
+  expects `attaches == {(host.id,)}`.
+- [YGO-7] Apply its 15 expected texts (`test_yugioh_server_path.py` 9, `tests/cards/yugioh` 6).
+- [PKM-7] `src/engine/mode_metrics.py`: Pokémon's `skips_turn_order_setup` becomes `True`: 2 ids.
+- [first integration] The YGO-6 × YGO-14 merge fault: 1 id.
+- [SCP-8] The client's two SCP expectations above.
+- [FE-5] The `SCPFace` and Pokémon patch, re-cut as above.
+- [FE-5] `ci_quick.sh depths` cannot exit 0 on `hd-w6-all` until the two Depths tests settle.
+
+**SCP's next units (the swap, SCP-9, SCP-10)**
+- [SCP-8] Part C is not done. The bar is not met: criterion 3a is 0.853 [0.831, 0.875] for the Foundation over
+  1,000 held-out pairs, against 0.95, and 3b is 0.535 [0.503, 0.569]. So the server still seats the legacy bot, and
+  `src/engine/pending_choice_helpers.py:39` keeps the `scp_ai_handler` name.
+- [SCP-8, SCP-9] `docs/design/scp_rules.md:293` and `:392` name `scripts/play/scp_tournament.py`. The rules sheet
+  beyond its lines 3 and 17 still speaks to a Foundation person.
+- [SCP-8, SCP-10] Against random, over 1,000 pairs, the Foundation lost 67 by liberation and 57 by collapse, and drew
+  22 at the cap. Site-19 Containment and Sentry Aggro stage nothing against a rig of every breaker type.
+
+**YGO-8, YGO-9, YGO-11, YGO-12**
+- [YGO-7, YGO-11] `scripts/play/yugioh_codex_match.py:334` and `:370` read `YGO_ENTER_BATTLE`, which is never listed
+  now. Its `YGO_END_PHASE` branch (`:337-339`) sets Main Phase 2 directly, so a Codex match no longer reaches a Battle
+  Phase.
+- [YGO-7, YGO-8 and YGO-9] A trap that answers an attack (Mirror Force, Solemn Judgment, Magic Cylinder, Sakuretsu
+  Armor, Dimensional Prison, Bottomless Trap Hole) can be activated on its owner's own turn wherever a target is
+  legal. Mirror Force and Solemn Judgment can be activated with no target at all.
+- [YGO-7, YGO-8] `_effect_ready` in `src/server/modes/ygo.py` is the server's copy of the effect test. Replace it
+  with `legal_actions`/`apply`.
+- [YGO-7, the recorder's next owner] `_ygo_move` sends only `YGO_ACTIVATE_SPELL` among the activations, so the trap
+  and monster-effect activations the list now holds are never played. YGO-5's `targets[0]` patch is still not
+  applied.
+- [YGO-7, YGO-12 or YGO-14's next owner] The name of Black Luster Soldier - Envoy of the Beginning has 7 words, so
+  reasons that carry a name run to 11-12 words.
+- [YGO-7, no unit] `tests/test_yugioh.py::test_ai_battle_phase_logging` calls `_run_battle_phase`, which is kept for
+  it.
+
+**DEP-11, DEP-12**
+- [DEP-10, DEP-11] Play the bar's remaining runs (3a, 3b, the floor, Regular against legacy) on `22a0deeea` with the
+  scratch shard tools (`<scratch>/hd/w6/DEP-10/bar/`), about 18 CPU-hours. All 12 of Hard's losses in criterion 1
+  were draws from an empty library while ahead. The dear finishers are rarely or never played.
+- [DEP-10, DEP-11] `src/cards/depths/submarine_fleet/decks.py:181`'s comment on Skipjack Drone is stale. The board can
+  take its highlights and reasons from `depths_actions.legal_actions` or `port.ENGINE_PORT`.
+- [DEP-10, DEP-11 or the census owner] Frogman Squad's `TAP_TARGET` has no engine handler, and it is missing from
+  the census's `UNDONE`.
+- [DEP-10, DEP-12] The manual's combat facts (shots one at a time, a sunk target, both an intercepted attacker and
+  its interceptor firing, what attaches where, Skipjack Drone's offer), as DEP-10's report lists them.
+
+**HS-10, HS-11, HS-13**
+- [HS-9, HS-11] Frierenrift is the weak spot. Hard against Regular is 0.573 [0.510, 0.635]. The chance rule marks 193
+  of 374 deterministic actions. The weights are hand-set.
+- [HS-9, HS-13] `src/server/modes/hs.py`'s `_moves` and the port's `_disabled` compute the same refusals.
+  `scripts/play/hearthstone_codex_match.py` awaits the turn manager's private step coroutines.
+- [FE-5, HS-10] The hero portrait's native `title`s sit beside a `DisabledReason`.
+
+**MC-10 to MC-13**
+- [MC-9, whichever of MC-10, MC-11 and MC-12 moves the legacy bot's attack onto `apply`] An avatar that its own attack
+  trigger takes to 0 respawns at a Bed the same attack destroys (`minecraft_adapter.py:321-322`; the probe is
+  `<scratch>/hd/w6/MC-9/r2/bot_attacks_person_bed.py`).
+- [MC-9, MC-11] The bot's own turn still calls `mc.*` directly and is not split around a person's block (§7.16).
+  MC-11 can drop "a person's attack asks a defending seat that is not a bot to block": it is done.
+- [MC-9, MC-13] The board's `canBlockMob` and its Aerial check in `blockersForAttacker` remain, and can read the block
+  offers instead.
+
+**FIN-10, FIN-12, the owner of `src/cards/finance`, the next owner of `finance_combat.py`**
+- [FIN-9, FIN-10] Seat `src.ai.finance.bot.Bot(seat, tier, rng)` with `PORT`, and wire `wall_ceiling_s` through
+  `PlannerBot`'s `clock`. The new `ACTIVATE` event can write a person's activation line. `modes/finance.py:158-162`
+  is false now, and `_LINES` has no `ACTIVATE` entry.
+- [FIN-9, FIN-10] On the tuning seeds, Hard is 0.890 against random-legal (3a needs 0.95 on 1,000 held-out pairs)
+  and 0.550 [0.500, 0.600] against Regular. The effect table values Coupon Assets and Leverage pumps at nothing.
+- [FIN-9, the card owner and FIN-12] Vega Spike and Gamma Hedge never ask for a target (Gamma Hedge reads
+  `targets[0][0]`), so through `finance_actions` they do nothing. The FINM burn and removal Orders do not check
+  "hostile".
+- [FIN-9, the engine] Combat damage is not simultaneous (Latency Arbitrageur). Block Trade Sweep reads printed
+  toughness.
+- [FIN-9, FIN-12] `known_lists` gives true deck lists. If the picker hides the bot's deck, the redeal needs a belief.
+- [FIN-9, PUZ-fin / FIN-10] `finance-swing-wide-into-one-blocker`'s `why` does not count Risk Manager dying.
+- [FE-5] Delete `Apart` (the next Finance board unit).
+
+**MTG-12, MTG-13**
+- [MTG-11, MTG-12] The step 11 runs. The redeal must move `face_down` with exile, and then the strict xfail in
+  `tests/test_mtg_engine_rules_w6.py` is deleted. Two positions fail: `mtg-stays-untapped-on-own-turn` at Hard and
+  `mtg-burns-the-blocker-not-the-face` at Regular. The `held` and `hand` weights are hand-set. A whole turn's p95 is
+  2.93 s on run seed 101. `CAPS` must be measured on the full runs.
+- [MTG-11, MTG-12 and the coordinator] An all-legacy game's `registry.digest` moves with `PYTHONHASHSEED`.
+- [MTG-11, MTG-13] Accumulate Wisdom's `ZONE_CHANGE` names no `from_zone`. The engine offers a land play while a
+  spell is on the stack (CR 305.1; `r2/land_probe.py`).
+
+**PKM-9, the Pokémon track**
+- [PKM-8, PKM-9] Seat `Bot` through `PORT` decisions inside `_run_ai_turn`: `Bot` has no `take_turn`.
+  `scripts/play/pokemon_codex_match.py:179-227` is a second copy of the turn's steps, and its
+  `answer_open_choices` checks no knockout.
+- [PKM-8, PKM-9] Water wins about nine games in ten whoever pilots it. A pair costs 46-70 s of CPU on the box, so
+  3a's 1,000 held-out pairs take about 13 CPU-hours. The legal list's trial forks are a quarter of a Hard plan.
+- [PKM-8, the holder of `pokemon_legal_actions.py`] Lists ordered by `(name, id)` with `uuid4` ids
+  (`:480`, `:482`, `:737`, `:777`) move between processes. `pokemon_status.py:89` walks a set.
+- [PKM-8, the holder of `tests/test_pokemon_checkup_log.py`] It awaits `turns._run_draw_phase()`. Calling
+  `_draw_for_turn()` lets the coroutine wrapper go.
+- [FE-5] Put the terms into `pkmInspectorCard`'s `keywords` and delete `Tip` (the next Pokémon board unit).
+
+**Cats (the next Cats board unit, the next owner of `cats_core.py`, the wiki's owner)**
+- [FE-5] Put the terms into the inspector's `keywords`, delete `Tip`, and keep the log's ground from covering its
+  brown panel class.
+- [CATS-10] `_pile_points` still writes the scoring numbers as literals. The glossary keeps "Printed under Sneaky",
+  though no served card prints it now.
+
+**The Clankers track**
+- [CATS-10] `src/ai/clankers_adapter.py:84` and `scripts/play/clankers_tournament.py:6` name deleted Cats files.
+
+**Every later swap unit and every later board**
+- [CATS-10] The five commands already prefer `src/ai/<game>/registry.py`. A swapped game's registry should offer
+  `hard` or `regular` for `/build-decks`' balance mode. A seeded served match replays only while no decision reaches
+  the wall ceiling, so a replay test turns the ceiling off.
+- [FE-5] `KeywordTip` rechecks for a control after each of its own renders. A board that sets a control's role
+  around a memoised subtree must re-render that subtree.
+
+**The core (planner, bench; PLAN 4.3, the coordinator assigns)**
+- [SCP-8, DEP-10] Once a turn's cap of copies is spent, `PlannerBot` plays the first enabled action in legal order.
+  Every port must order its list so that this is harmless (SCP works around it with `plans.contain_first`; Depths
+  lists the end of the phase first).
+- [HS-9] A chance action is scored only in the search world's one outcome, so a line whose first random outcome is
+  bad there falls out of the beam (seen with a Sylvanas kill).
+- [FIN-9] `bench._timing` sums only a seat's `main` calls. A seat wrapper that holds the run's `Timings` breaks a fork
+  (`_Counted.__reduce__` fixes it in Finance).
+
+**The BROWSER passes**
+- [FE-5] Check in Hearthstone, Pokémon, Magic and Yu-Gi-Oh! whether the game's own end flashes before the conceded
+  `EndScreen` (`match.py:1404-1406` pushes the state before it answers). The fix is to draw the conceded end while
+  `concede.pending` and `is_game_over` are both true.
+
+**Files with no unit this wave**
+- [FE-5] After a concede, a reload in Magic, Hearthstone, Pokémon or Yu-Gi-Oh! shows the game's own end with no cause:
+  the server sends `conceded` only for Depths and Finance. `components/brand/index.ts` does not re-export
+  `LeaveMatchDialog`.
+- [SCP-8] `bot_game.py`'s `_format_deck_blurb`/`_pretty_deck_name`: an SCP bot game's lobby blurb reads "Scp Site19
+  Containment".
+- [MC-9; PKM-7 holds `mode_adapter.py`] A served Minecraft match always gives turn 1 to the seat added first, the
+  person.
+- [MC-9; MC-6 decided the rule] A Haste Worker (Alex's Scout) is offered a mine on the turn it is played, and the
+  board now lights it.
+- [HS-9] A synchronous `Game.attune_card` would replace the port's `run_sync`.
+
+**The coordinator**
+- [HS-9] The added position `hearthstone-attack-before-execute-past-a-damaged-minion` holds PLAN 4.14 item 41.
+- [DEP-10, PKM-8, CATS-10, FIN-9, YGO-7] `remote_suite.sh`'s label `after` is one worktree and one output folder on the
+  box for every unit. Units that run at once must use labels of their own.
+- [HS-9, FIN-9, PKM-8] `remote_suite.sh`'s ssh can stay open after the box has finished. This run's did not.
+- [every late unit] No core change was needed.
+
+### Left out, and why
+
+Every unit merged, and nothing was left out. Nothing was resolved by hand. Three things remain the closing's, as
+listed above: the 81 on-purpose failures, the merge fault, and the two patches.
