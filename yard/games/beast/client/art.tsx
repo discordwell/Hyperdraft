@@ -1179,8 +1179,8 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
   name_tags: inked(box(12, 26, 76, 52), PALETTE.paper) + inked(box(12, 26, 76, 16), PALETTE.door) + stroke("M24 60c6-10 10 6 16-4s10 6 16-2 8 4 14 0", PALETTE.ink, 3),
   // Folding Chairs: a folding chair seen from its side, its legs crossed.
   folding_chairs: stroke("M30 14v44M30 58l36 32M66 58L30 90", PALETTE.ink, 7) + stroke("M30 14v44M30 58l36 32M66 58L30 90", PALETTE.steel, 4) + inked(box(28, 52, 44, 8), PALETTE.door),
-  // Gaffer Tape: a roll of tape, its hole and a strip pulled off it.
-  gaffer: inked("M60 62L88 86l-6 6L54 70Z", PALETTE.steelDark, 2) + inked(ellipse(42, 48, 30, 30), PALETTE.steelDark) + inked(ellipse(42, 48, 13, 13), PALETTE.paper),
+  // Gaffer Tape: a roll of tape on its side, its hole, and a strip pulled off along the floor, its end torn.
+  gaffer: inked("M40 66h42l4 4-4 4 4 4-4 4H40Z", PALETTE.steelDark, 2) + inked(ellipse(40, 48, 30, 30), PALETTE.steelDark) + inked(ellipse(40, 48, 13, 13), PALETTE.paper),
   // The Tally Wall: a stretch of the block's wall, his chalk tally on it.
   tally_wall: inked(box(8, 14, 84, 72), PALETTE.wall) + stroke("M8 38h84M8 62h84M30 14v24M66 14v24M48 38v24M20 62v24M76 62v24", PALETTE.wallDark, 2) + chalk("M22 44v14M30 44v14M38 44v14M46 44v14M18 54L50 46", 3),
   // Prop Box: a crate open at its top, a mask and a cane out of it.
