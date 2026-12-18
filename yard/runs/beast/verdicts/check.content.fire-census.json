@@ -1,0 +1,340 @@
+{
+  "game": "beast",
+  "ran": {
+    "check": "content.fire-census"
+  },
+  "at": "2026-12-18T05:23:58.015Z",
+  "machine": {
+    "mechanicsHash": "7f0a587566df2c31",
+    "contentHash": "4b71cb3d9609c8e6",
+    "commit": "e74ff3b9d9f9+dirty",
+    "load": 84.57
+  },
+  "plan": {
+    "source": "yard/games/beast/bible/plan.ts",
+    "counts": {
+      "acts": 3,
+      "people": 17,
+      "bosses": 4,
+      "archetypes": 6,
+      "scalers": 55,
+      "growth": 6,
+      "promises": 25,
+      "forks": 7,
+      "cards": 122,
+      "relics": 56,
+      "statuses": 3,
+      "marks": 7,
+      "enemies": 8,
+      "encounters": 25
+    },
+    "mechanics": {
+      "defining": "cage",
+      "risk": "dare"
+    },
+    "growth": [
+      "the deck: a route's makers and readers, found and bought",
+      "Ruth's pages: a card's better face",
+      "trophies: what changes the best maker, lifts a limit of the cage, or leans into dares",
+      "the block: cells that pay by the square of their heads, a Special Guest counting a head more for each, and the trophies that read the block",
+      "the marks that stack on a thing: Creeped Out landing again every turn, Spooked, Jittery, Starstruck, Special Guest and On Camera, each read by cards",
+      "the run-in chain: Everybody Back In, Contagious and Domino Effect turn one run-in into the next"
+    ],
+    "scalesSaid": {
+      "your Hype": {},
+      "the big noise this turn": {},
+      "loud cards of 3 or more": {},
+      "your bars": {},
+      "the push in the cage": "the push in the cage",
+      "things in the cage": "for each thing in the cage",
+      "classes in the cage": "for each different class in the cage",
+      "panic in the cage": "the panic in the cage",
+      "statuses on it": "for each of these on it",
+      "its Fright": {},
+      "cards drawn this turn": {},
+      "its Creeped Out": {},
+      "Creeped Out on what is loose": "the Creeped Out on every loose thing",
+      "Fright on what is loose": {},
+      "heads in the cage": "for each head in the cage",
+      "the push of each runner": {},
+      "On Camera things": {},
+      "Starstruck on it": "for each Starstruck on it",
+      "times it got out": "for each time it got out",
+      "Hype a card gives": "for each Hype it gives",
+      "your Block": {},
+      "cards that put up bars": {},
+      "cards used up this fight": "for each card used up this fight",
+      "cells A Hundred Days shut": "for each cell A Hundred Days shut"
+    },
+    "archetypes": [
+      "show",
+      "volume",
+      "dread",
+      "crowd",
+      "build",
+      "giveaway"
+    ],
+    "hub": [
+      "the bunk room",
+      "the tray lift's hatch",
+      "the block and Cell One"
+    ],
+    "promises": [
+      "Nothing is killed. No card lowers a thing's health but as Fright against its nerve, and a thing leaves a fight only through a shut door.",
+      "There is no energy. A card costs nothing to play; its price is its Loud number, Fright on everything not shut in, in the cage or out, its own target too.",
+      "A thing runs into the cage the moment its Fright reaches its nerve, after the card that did it. In the cage no card can aim at it.",
+      "Fright past the nerve is panic: in the cage a thing pushes with its push and with every point past its nerve. Duck calms the cage: everything in it falls back to its nerve.",
+      "When the bars cover the push, the end of the turn shuts the door on everything in the cage as one cell. The cell takes every bar. An empty cage keeps its bars.",
+      "A short cage offers two ends. Held, he loses the door's price in health for each bar short, Block does not stop it, and the door shuts. Holding is not offered when it would end the run.",
+      "A burst takes every bar and lets everything out at half its nerve with no panic, Cornered once more. Nothing it lets out can run back in without being frightened again.",
+      "A Cornered thing hits half again as hard for each time it got out, until it is caged.",
+      "Nothing is in the cage during the things' turn, and everything not shut in acts. Only a prize takes a thing's move; a card that gives one is used up, and a boss that counts still counts the move he loses.",
+      "What the screen shows before the end of the turn is what the end of the turn does.",
+      "The fight is won only when the last thing is shut in.",
+      "He draws five cards a turn. A plain card that draws two puts a card of his hand back on top of the draw pile. No card is played twice in a turn.",
+      "The first hand of a fight holds a quiet Block card when the deck has one.",
+      "Put Up Bars, Duck and Hello, Everybody! are kept: Nan never takes the last of each out, and her page says why.",
+      "A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it.",
+      "Hype never falls but by a card that spends it. Megaphone lasts the turn it is played, works only through a card he aims at a thing, and is not used up.",
+      "A converter spends what it reads, and a route's reader has a floor.",
+      "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another.",
+      "A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight, or, in the run's last fight, as it closes, never taking his last health.",
+      "Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. A dare card is used up.",
+      "`dare` writes none of `cage`'s state.",
+      "A cell pays prize money by the square of its head count as the fight closes, and nothing else: no pay reads the turns a fight took or the days on a door.",
+      "`progress` never falls.",
+      "No fight is left that he can neither win nor lose.",
+      "Nothing counts turns: no status lasts a number of turns, and no rule fires on a turn's number or on a count reaching a number."
+    ],
+    "unfired": {
+      "beast_bullhorn": "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
+      "beast_second_camera": "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
+      "beast_seekers_lamp": "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
+      "beast_clown_car": "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
+      "beast_commentary": "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
+      "beast_late_checkout": "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
+      "beast_prize_budget": "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
+      "beast_found_footage": "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
+      "beast_clearance": "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none"
+    }
+  },
+  "classes": {
+    "content.fire-census": "gate"
+  },
+  "holds": {
+    "content.fire-census": false
+  },
+  "verdicts": [
+    {
+      "check": "content.fire-census",
+      "state": "fail",
+      "examined": 179,
+      "stamp": {
+        "player": "random, greedy, t2",
+        "difficulty": "regular",
+        "acts": "1-3",
+        "seeds": "300 a policy, 500 t2",
+        "mechanicsHash": "7f0a587566df2c31",
+        "contentHash": "4b71cb3d9609c8e6",
+        "commit": "e74ff3b9d9f9+dirty",
+        "load": 84.57
+      },
+      "faults": [
+        {
+          "code": "content.never-fired",
+          "path": "beast_previously_on",
+          "message": "beast_previously_on: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_bump",
+          "message": "beast_bump: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_last_one",
+          "message": "beast_last_one: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_pile_in",
+          "message": "beast_pile_in: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_crowd_wild",
+          "message": "beast_crowd_wild: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_big_reveal",
+          "message": "beast_big_reveal: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_megaphone",
+          "message": "beast_megaphone: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_hundred_days",
+          "message": "beast_hundred_days: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_quiet_set",
+          "message": "beast_quiet_set: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_peekaboo",
+          "message": "beast_peekaboo: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_musical_chairs",
+          "message": "beast_musical_chairs: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_trick_or_treat",
+          "message": "beast_trick_or_treat: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_like_sub",
+          "message": "beast_like_sub: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_going_live",
+          "message": "beast_going_live: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_mosh_pit",
+          "message": "beast_mosh_pit: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_speaker_stack",
+          "message": "beast_speaker_stack: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_mic_drop",
+          "message": "beast_mic_drop: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_night_terrors",
+          "message": "beast_night_terrors: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_boo",
+          "message": "beast_boo: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_monster_vents",
+          "message": "beast_monster_vents: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_contagious",
+          "message": "beast_contagious: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_nightmare_fuel",
+          "message": "beast_nightmare_fuel: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_group_photo",
+          "message": "beast_group_photo: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_conga_line",
+          "message": "beast_conga_line: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_packed_house",
+          "message": "beast_packed_house: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_warehouse",
+          "message": "beast_warehouse: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        },
+        {
+          "code": "content.never-fired",
+          "path": "beast_giveaway",
+          "message": "beast_giveaway: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "row": "P6",
+          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
+        }
+      ],
+      "evidence": "yard/runs/beast/lab/coverage.json: 300 random and greedy runs, 500 turn-search runs; 27 faults"
+    }
+  ],
+  "refused": [],
+  "blocking": [
+    "content.fire-census"
+  ]
+}

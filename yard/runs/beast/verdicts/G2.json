@@ -3,12 +3,12 @@
   "ran": {
     "stage": "G2"
   },
-  "at": "2026-12-18T02:23:47.759Z",
+  "at": "2026-12-18T05:27:46.158Z",
   "machine": {
     "mechanicsHash": "7f0a587566df2c31",
     "contentHash": "626606ad0ea005d8",
-    "commit": "a3eed3557f60",
-    "load": 9.11
+    "commit": "4a7da89cf565",
+    "load": 28.49
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
@@ -148,8 +148,8 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [],
       "evidence": "25771 pages: 54 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
@@ -165,8 +165,8 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [],
       "evidence": "25771 pages: 54 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 59233 claims read, 59233 held to the engine's step, 0 not, 0 unread"
@@ -182,8 +182,8 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "evidence": "15 of 15 lines marked, from yard/harness/reference/parity.json (15)"
     },
@@ -198,8 +198,8 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [
         {
@@ -513,19 +513,19 @@
         {
           "code": "screen.name-cut",
           "path": "deck-raised @1024x768",
-          "message": "the card name \"Found You!\" is cut by its box at 796,116 to 896,272",
+          "message": "the card name \"Found You!\" is cut by its box at 796,124 to 896,280",
           "row": "L140",
           "fix": "give the face room for its name: a wider face, or the hand laid out another way at that size"
         },
         {
           "code": "screen.name-cut",
           "path": "deck-raised @1280x720",
-          "message": "the card name \"Found You!\" is cut by its box at 993,109 to 1086,255",
+          "message": "the card name \"Found You!\" is cut by its box at 993,116 to 1086,263",
           "row": "L140",
           "fix": "give the face room for its name: a wider face, or the hand laid out another way at that size"
         }
       ],
-      "evidence": "825 pages (165 frames at 5 sizes), client build 5a160c37101a, walker 5ea324032f2a; 46 faults on 35 pages; 35 pages drawn with Names on read too"
+      "evidence": "825 pages (165 frames at 5 sizes), client build bda7a1a91ca9, walker 5ea324032f2a; 46 faults on 35 pages; 35 pages drawn with Names on read too"
     },
     {
       "check": "screen.covered",
@@ -538,11 +538,11 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "entries": [],
-      "evidence": "825 pages, client build 5a160c37101a, walker 5ea324032f2a; no control under another (advisory: a list, it blocks nothing)"
+      "evidence": "825 pages, client build bda7a1a91ca9, walker 5ea324032f2a; no control under another (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.dress",
@@ -555,11 +555,11 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [],
-      "evidence": "825 pages (165 frames at 5 sizes), client build 5a160c37101a, walker 5ea324032f2a; no fault; 825 pages drawn on the shell: 7255 dress parts and 1550 lines said over a stage read; 0 pages of a game's own client, which has no frame"
+      "evidence": "825 pages (165 frames at 5 sizes), client build bda7a1a91ca9, walker 5ea324032f2a; no fault; 825 pages drawn on the shell: 7255 dress parts and 1560 lines said over a stage read; 0 pages of a game's own client, which has no frame"
     },
     {
       "check": "screen.figure-size",
@@ -572,11 +572,11 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [],
-      "evidence": "825 pages (165 frames at 5 sizes), client build 5a160c37101a, walker 5ea324032f2a; no fault; 430 fight pages read; the least tallest figure stands 36.7% of its screen's height (the line 20.8%)"
+      "evidence": "825 pages (165 frames at 5 sizes), client build bda7a1a91ca9, walker 5ea324032f2a; no fault; 430 fight pages read; the least tallest figure stands 36.7% of its screen's height (the line 20.8%)"
     },
     {
       "check": "screen.glyphs",
@@ -589,8 +589,8 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [
         {
@@ -629,7 +629,7 @@
           "fix": "draw a glyph and a number; put the sentence behind a hover"
         }
       ],
-      "evidence": "825 pages (165 frames at 5 sizes), client build 5a160c37101a, walker 5ea324032f2a; 5 faults on 5 pages; 1610 intent chips and 50 status chips read"
+      "evidence": "825 pages (165 frames at 5 sizes), client build bda7a1a91ca9, walker 5ea324032f2a; 5 faults on 5 pages; 1610 intent chips and 50 status chips read"
     },
     {
       "check": "screen.hand-veiled",
@@ -642,11 +642,11 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [],
-      "evidence": "825 pages (165 frames at 5 sizes), client build 5a160c37101a, walker 5ea324032f2a; no fault; 25 cards in reach read under a pending choice, the least shown 1; 1745 cards in reach read on a play turn, the least shown 0.57"
+      "evidence": "825 pages (165 frames at 5 sizes), client build bda7a1a91ca9, walker 5ea324032f2a; no fault; 25 cards in reach read under a pending choice, the least shown 1; 1745 cards in reach read on a play turn, the least shown 0.57"
     },
     {
       "check": "screen.harder-way",
@@ -659,11 +659,11 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [],
-      "evidence": "825 pages (165 frames at 5 sizes), client build 5a160c37101a, walker 5ea324032f2a; no fault; 70 pages offer ways on; a harder way on 20 of them"
+      "evidence": "825 pages (165 frames at 5 sizes), client build bda7a1a91ca9, walker 5ea324032f2a; no fault; 70 pages offer ways on; a harder way on 20 of them"
     },
     {
       "check": "screen.installed-card-seen",
@@ -676,8 +676,8 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [
         {
@@ -1276,7 +1276,7 @@
           "fix": "draw every card the state stands on the board where the state places it: in the zone the place names (data-card-zone, \"car:3\"), shown, inside the window, as the stage draws the board"
         }
       ],
-      "evidence": "825 pages (165 frames at 5 sizes), client build 5a160c37101a, walker 5ea324032f2a; 85 faults on 85 pages; 630 fight pages state where their cards are; 335 cards stand on a board"
+      "evidence": "825 pages (165 frames at 5 sizes), client build bda7a1a91ca9, walker 5ea324032f2a; 85 faults on 85 pages; 630 fight pages state where their cards are; 335 cards stand on a board"
     },
     {
       "check": "screen.map-shows-ahead",
@@ -1289,11 +1289,11 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [],
-      "evidence": "825 pages (165 frames at 5 sizes), client build 5a160c37101a, walker 5ea324032f2a; no fault; 80 run pages declare the act's map; 1740 stops ahead read, 305 of them hidden on purpose (shown as unknown)"
+      "evidence": "825 pages (165 frames at 5 sizes), client build bda7a1a91ca9, walker 5ea324032f2a; no fault; 80 run pages declare the act's map; 1740 stops ahead read, 305 of them hidden on purpose (shown as unknown)"
     },
     {
       "check": "screen.money-always-shown",
@@ -1306,11 +1306,11 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [],
-      "evidence": "825 pages (165 frames at 5 sizes), client build 5a160c37101a, walker 5ea324032f2a; no fault; 765 pages of a run hold money"
+      "evidence": "825 pages (165 frames at 5 sizes), client build bda7a1a91ca9, walker 5ea324032f2a; no fault; 765 pages of a run hold money"
     },
     {
       "check": "screen.one-tuning",
@@ -1323,11 +1323,11 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [],
-      "evidence": "825 pages (165 frames at 5 sizes), client build 5a160c37101a, walker 5ea324032f2a; no fault; 5 pages of the new-run page; one tuning: no choice of tuning offered"
+      "evidence": "825 pages (165 frames at 5 sizes), client build bda7a1a91ca9, walker 5ea324032f2a; no fault; 5 pages of the new-run page; one tuning: no choice of tuning offered"
     },
     {
       "check": "screen.pending-choice",
@@ -1340,11 +1340,11 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [],
-      "evidence": "825 pages (165 frames at 5 sizes), client build 5a160c37101a, walker 5ea324032f2a; no fault; 5 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (630), Take a card out, for 15 (Take a card out: 15 prize money) (10), Hello, Everybody!22 (Hello, Everybody!) (8), Double or Nothing, for 50 (Double or Nothing: 50 prize money) (5), MegaphoneskillThis turn, each card you a (Megaphone) (5), ScaffoldingskillFor the rest of the figh (Scaffolding) (5), The Bullhorn, for 50 (The Bullhorn: 50 prize money) (5), The Padded Cage, for 50 (The Padded Cage: 50 prize money) (5), The Stick of Chalk, for 30 (The Stick of Chalk: 30 prize money) (5), Hello, Eve­ry­body!2 (Hello, Everybody!) (2)"
+      "evidence": "825 pages (165 frames at 5 sizes), client build bda7a1a91ca9, walker 5ea324032f2a; no fault; 5 pages with a pending choice; disabled and listed, not failed (they move nothing on): Undo (Undo) (630), Take a card out, for 15 (Take a card out: 15 prize money) (10), Hello, Everybody!22 (Hello, Everybody!) (8), Double or Nothing, for 50 (Double or Nothing: 50 prize money) (5), MegaphoneskillThis turn, each card you a (Megaphone) (5), ScaffoldingskillFor the rest of the figh (Scaffolding) (5), The Bullhorn, for 50 (The Bullhorn: 50 prize money) (5), The Padded Cage, for 50 (The Padded Cage: 50 prize money) (5), The Stick of Chalk, for 30 (The Stick of Chalk: 30 prize money) (5), Hello, Eve­ry­body!2 (Hello, Everybody!) (2)"
     },
     {
       "check": "screen.resize-sweep",
@@ -1357,11 +1357,11 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [],
-      "evidence": "7 screens, 3230 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-18T02:18:55.567Z, client build 5a160c37101a; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
+      "evidence": "7 screens, 3248 frames, swept 1024x768 > 1280x720 > 1440x900 > 1920x1080 > 2560x1440 > 1024x768 at 2026-12-18T04:46:43.354Z, client build bda7a1a91ca9; no fault; live plants: resize-blank fails blank; resize-stale fails fresh; resize-jump fails jump"
     },
     {
       "check": "screen.scene-shown",
@@ -1374,11 +1374,11 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [],
-      "evidence": "825 pages (165 frames at 5 sizes), client build 5a160c37101a, walker 5ea324032f2a; no fault; 4 scenes declared by row and at the acts' seams; 175 pages play one, 175 of them draw it"
+      "evidence": "825 pages (165 frames at 5 sizes), client build bda7a1a91ca9, walker 5ea324032f2a; no fault; 4 scenes declared by row and at the acts' seams; 175 pages play one, 175 of them draw it"
     },
     {
       "check": "screen.text-contrast",
@@ -1391,11 +1391,11 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [],
-      "evidence": "825 pages (165 frames at 5 sizes), client build 5a160c37101a, walker 5ea324032f2a; no fault; the faintest text 2.71:1 (\"1\", run-1a @1024x768) against a floor of 2.5:1; 14388 of 45851 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
+      "evidence": "825 pages (165 frames at 5 sizes), client build bda7a1a91ca9, walker 5ea324032f2a; no fault; the faintest text 2.71:1 (\"1\", run-1a @1024x768) against a floor of 2.5:1; 14453 of 46011 runs not measured (a colour not opaque, too small or covered to sample: the readers judge those, and words inside a canvas or a picture)"
     },
     {
       "check": "screen.text-size",
@@ -1408,11 +1408,11 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [],
-      "evidence": "825 pages (165 frames at 5 sizes), client build 5a160c37101a, walker 5ea324032f2a; no fault; the smallest text by size: 1024x768 9.08 px (floor 8), 1280x720 8.28 px (floor 7.5), 1440x900 8.83 px (floor 8), 1920x1080 10.59 px (floor 9.5), 2560x1440 14.12 px (floor 13); with Names on (35 pages): 1024x768 10.79 px, 1280x720 10.12 px, 1440x900 10.79 px, 1920x1080 12.95 px, 2560x1440 17.27 px"
+      "evidence": "825 pages (165 frames at 5 sizes), client build bda7a1a91ca9, walker 5ea324032f2a; no fault; the smallest text by size: 1024x768 9.08 px (floor 8), 1280x720 8.28 px (floor 7.5), 1440x900 8.83 px (floor 8), 1920x1080 10.59 px (floor 9.5), 2560x1440 14.12 px (floor 13); with Names on (35 pages): 1024x768 10.79 px, 1280x720 10.12 px, 1440x900 10.79 px, 1920x1080 12.95 px, 2560x1440 17.27 px"
     },
     {
       "check": "screen.tip-every-control",
@@ -1425,11 +1425,11 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [],
-      "evidence": "825 pages (165 frames at 5 sizes), client build 5a160c37101a, walker 5ea324032f2a; no fault; 7020 controls read on 825 pages drawn on the shell; 0 pages of a game's own client, whose walker reads no tooltip"
+      "evidence": "825 pages (165 frames at 5 sizes), client build bda7a1a91ca9, walker 5ea324032f2a; no fault; 7020 controls read on 825 pages drawn on the shell; 0 pages of a game's own client, whose walker reads no tooltip"
     },
     {
       "check": "screen.truth",
@@ -1442,11 +1442,11 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [],
-      "evidence": "825 pages (165 frames at 5 sizes), client build 5a160c37101a, walker 5ea324032f2a; no fault; 685 pages: 1740 figures and 2700 controls with an action held to the state; 0 pages whose facts say nothing of the state; 140 pages held at a step's moment, read at their step's end"
+      "evidence": "825 pages (165 frames at 5 sizes), client build bda7a1a91ca9, walker 5ea324032f2a; no fault; 685 pages: 1740 figures and 2700 controls with an action held to the state; 0 pages whose facts say nothing of the state; 140 pages held at a step's moment, read at their step's end"
     },
     {
       "check": "screen.words-at-rest",
@@ -1459,11 +1459,11 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "entries": [],
-      "evidence": "825 pages, client build 5a160c37101a, walker 5ea324032f2a; 0 over their screen's budget (advisory: a list, it blocks nothing)"
+      "evidence": "825 pages, client build bda7a1a91ca9, walker 5ea324032f2a; 0 over their screen's budget (advisory: a list, it blocks nothing)"
     },
     {
       "check": "screen.words-at-rest-fight",
@@ -1476,11 +1476,11 @@
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
         "contentHash": "626606ad0ea005d8",
-        "commit": "a3eed3557f60",
-        "load": 9.11
+        "commit": "4a7da89cf565",
+        "load": 28.49
       },
       "faults": [],
-      "evidence": "825 pages (165 frames at 5 sizes), client build 5a160c37101a, walker 5ea324032f2a; no fault; 430 fight pages, the most words at rest 25 against 30"
+      "evidence": "825 pages (165 frames at 5 sizes), client build bda7a1a91ca9, walker 5ea324032f2a; no fault; 430 fight pages, the most words at rest 25 against 30"
     }
   ],
   "refused": [],
