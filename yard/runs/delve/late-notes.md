@@ -1624,3 +1624,141 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: This round was taken up on a second machine on 2026-12-18 at 17:00 UTC, with new agents that continue from the notes files. Only what the lane's head 748b4a873 holds came across, with the reports in run/results/A4/r1/p0 and the notes. Every change a notes file describes that was never committed is gone and is made again from the notes: the fixer's Lamp-eaters order in content/act3/fights.ts, its test in test/act3.test.ts and pack.test's first-wave table. Scratch files are gone too. Check the tree before trusting a notes line. A seat whose work is all in the lane returns its report as written and repeats no long measure the lane's tree still stands for; the fixer makes its lost change again, runs its tests and the game's loop, and repeats no bench.
 - placed: A4
+
+## LN438
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: On Hard, block world still asks something of the player once a run is rolling: the later acts are measured and tuned against the build that leaves Act 1 strong, and the tricky opening is kept as it is.
+- quote: it's tricky to get started (in hard mode) but very easy once you get a run rolling. Perhaps this is simply me being greedy; I'll try another run where I really conserve because in general in these games I tend to play greedy.
+- mark: guideline, loose
+- placed: A6
+
+## LN439
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: An upgradeable card offered late in a run arrives near the tier the deck has reached, so that a card offered in Act 3 can be worth taking over what the deck already holds.
+- quote: it's rarely worth taking upgradeable cards later on because they all start at tier 1 and if you've done a good job of keeping up most of your deck is going to be at the current tier.
+- mark: instruction, kept
+- placed: A4
+
+## LN440
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: Of the upgradeable cards offered, half arrive at the current tier and half one tier below, so that Act 3's offers are tier 3 or tier 4.
+- quote: maybe make half of them the current tier and half a tier below, so like your available selections for Act 3 are either T3 or T4.
+- mark: example, loose
+- placed: A4
+
+## LN441
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: A new card that is very strong stands as it is: Rain of Stones is checked only for whether it wins a run by itself.
+- quote: some of the new cards, e.g. rain of stones, are incredibly powerful.
+- mark: guideline, loose
+- placed: A6
+
+## LN442
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: The rare light card that lifts the level of everything with a light leaves, when it moves to the side, a light that stays lit for the rest of the fight; that light counts as a light, and the card's reminder words say so.
+- quote: the light the way IDK what it's called but it's the rare light card is supposed to bump the level of everything with a light but 1) because it moves to the side it only activates once per battle and 2) it should, itself, count as a light source. / I think it should create a persistent light if it's going to "move to the side"
+- mark: instruction, kept
+- placed: A4
+
+## LN443
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: Every card's and trophy's reminder words in block world's pool say what the engine does, and each mismatch is mended at its cause with a test.
+- quote: some others don't seem to work properly. / stuff like the reminder text being off makes me wonder about how well it's coded.
+- mark: complaint, kept
+- placed: A4
+
+## LN448
+
+- at: 2026-12-18T22:05:43.147Z
+- by: maintainer
+- rule: Fix the instance the owner named: the reminder words of every card and trophy of block world's pool are read against what the engine does, by test where a test can read it, and each mismatch is mended at its cause; the count of mismatches is reported (from LN443).
+- placed: A4
+
+## LN444
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: Block world has one count for light, the lights lit this turn: every card that makes a light or reads lights uses it, nothing else counts light, and the fight screen shows the count on its left.
+- quote: we should probably have a single system for light, if cards are starting to reference light sources. So, like, how many lights do you have going at any given turn. / show this on the left
+- mark: instruction, kept
+- placed: A4
+
+## LN445
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: Worked edge is said in a few words and seen in the damage preview, so that a player understands it after playing, or it is cut or replaced.
+- quote: also the whole "worked edge" I don't understand and the implementation seems jank.
+- mark: instruction, kept
+- placed: A4
+
+## LN446
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: A damage preview shows exactly what the fight then deals: for every card, trophy and status that changes a hit, the number previewed equals the number dealt.
+- quote: it isn't showing up in the damage preview, which I really expect to be as accurate as actual combat implementations.
+- mark: instruction, kept
+- placed: A1
+
+## LN447
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: An effect that promises to fire more than once fires every time it promises: when an earlier firing removes what it was aimed at, the later firing lands on what stands next and is never lost.
+- quote: Things that promise firing twice should, if the first fire would mine the ore out, fire after that as well
+- mark: instruction, kept
+- placed: A1
+
+## LN449
+
+- at: 2026-12-18T22:05:44.945Z
+- by: owner
+- rule: Block world drops the word 'worked': no card, rule, tooltip, glyph title or wiki page says 'worked edge', no edge carries a mark the player cannot see, and 'Work' keeps one meaning, the Work, the turn's act.
+- quote: yeah that was my confusion. We are overloading the word "work" / I thought it was an upgraded card
+- mark: instruction, kept
+- placed: A4
+
+## LN450
+
+- at: 2026-12-18T22:05:44.945Z
+- by: owner
+- rule: A rule term's root is used for one thing in a game's words, and a mark a card counts is something the screen shows.
+- quote: yeah that was my confusion. We are overloading the word "work"
+- mark: complaint, kept
+- placed: T4
+
+## LN451
+
+- at: 2026-12-18T22:05:44.945Z
+- by: maintainer
+- rule: Fix the instance the owner named: block world uses 'work' for two things, the Work (the turn's act) and a 'worked' edge: 'worked' goes (from LN450).
+- placed: T4
+
+## LN452
+
+- at: 2026-12-18T22:05:46.651Z
+- by: owner
+- rule: Block world's pool holds enough cards that put Cracks on a foe that has none, at more than one rarity and on more than the front foe, so that a player offered a card that reads Cracks can expect to find a starter.
+- quote: how do I give a foe cracks? not seeing a lot of cards that do it
+- mark: complaint, kept
+- placed: A4
+
+## LN453
+
+- at: 2026-12-18T22:05:46.651Z
+- by: maintainer
+- rule: Fix the instance the owner named: few cards put Cracks on a foe that has none (Wedge on the front foe, Plug Drill when laid on the face), against eight things that read Cracks: more starters are added, at more than one rarity and on more than the front foe (from LN452).
+- placed: A4
