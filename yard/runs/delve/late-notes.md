@@ -1804,3 +1804,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: How LN439 and LN440 are met: LN440's split (half of the upgradeable cards offered at the current tier, half one tier below) is built first as given, with a dated comment; its numbers may then move on measurement, toward LN439's principle that a card offered in Act 3 can be worth taking over what the deck holds. Old saves still open.
 - placed: A4
+
+## LN462
+
+- at: 2026-12-18T22:10:44.106Z
+- by: maintainer
+- rule: Round 2's parts, by seat. The three acts as round 1 wrote and joined them are in the lane (its head holds them, with the Lamp-eaters fix) and are carried over whole, as the send-back's own list of what was not faulted says: each author reads its act once against the rows below and changes in it what they need. Beside its act, author-act-one takes the light (LN442, LN444, LN459) and the starters of Cracks (LN452, LN453, LN460); author-act-two takes the smith's road without the word 'worked' (LN449, LN445, LN450, LN451, LN456) and the late offers (LN439, LN440, LN461); author-act-three takes the preview that is the fight (LN446, LN457) and the later firings (LN447, LN458), and owns the one function the preview and the fight share: the other seats write what their cards need of it in their notes files and leave its file to that seat. The integrator joins the three, then reads every card's and trophy's reminder words against the engine over the whole pool (LN443, LN448) and reports the count of mismatches mended, writes the art handoff again, and runs the whole-game loop. Each fault a person reported gets a regression test that fails before its mend. Seats work in one lane at once: checkpoint your own paths often, and run only your own tests until the integrator's join.
+- placed: A4
