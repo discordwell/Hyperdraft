@@ -40,4 +40,20 @@ describe("screen.glyphs and a status chip with no count", () => {
       expect(said(v), String(count)).toEqual(Array.from({ length: 5 }, () => "the status starstruck of e1 shows no count"));
     }
   });
+
+  // Regression (the review of this ask's mend, 2026-12-18): beast draws its things' Starstruck with its own chip
+  // (client/cage.tsx), which said nothing, and the fault's fix still read "draw a glyph and a number; put the sentence
+  // behind a hover", sending the lane toward a count the owner ruled out for a state on or off (asks T5-status-count,
+  // T7-shaken-count). The fault and the brief's line for the check say how a chip says its status is on or off.
+  it("tells a chip with no count how a state on or off is said, in its fault and in the brief", async () => {
+    const v = await glyphs.run(NO_GAME, plantRoot(t.ctx, "onoff-unsaid", [starstruck(null)]));
+    const fixes = new Set((v.faults ?? []).map((f) => f.fix));
+    expect(fixes.size).toBe(1);
+    const [fix] = fixes;
+    expect(fix).toContain('data-status-count="none"');
+    expect(fix).toContain("statusCounts");
+    expect(fix).not.toMatch(/glyph and a number/);
+    expect(glyphs.needs).toContain('data-status-count="none"');
+    expect(glyphs.needs).toContain("statusCounts");
+  });
 });
