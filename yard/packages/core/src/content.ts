@@ -976,6 +976,12 @@ export type Content = {
    */
   readonly firstMoveShown?: true;
   /**
+   * A boss's fight ends with him (delve A4, 2026-12-18; ask A3-arrivals-long, LN30: "the two boss fights ran on after
+   * the boss fell"): in a case of tier "boss", once a boss has fallen and none stands, every foe left flees, so the room
+   * is cleared (engine/encounter.ts `settle`). Absent: the room is cleared as in any fight.
+   */
+  readonly bossFallEnds?: true;
+  /**
    * The run is travelled on a map of branching paths in place of the lead board (run/map.ts): each act's map, made
    * from the run's seed as the act starts. Absent: the lead board (rules 106-122).
    */

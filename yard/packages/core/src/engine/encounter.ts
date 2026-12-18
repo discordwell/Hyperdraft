@@ -361,11 +361,25 @@ export function settle(es: EncSim, removed: readonly EnemyUid[] = []): void {
     defeatEnemy(es, dead.uid, "killed");
     gone.push(dead.uid);
   }
+  if (gone.length > 0) gone.push(...fleeWithBoss(es));
   es.game.rules.goals.settle(es);
   checkCleared(es);
   if (enc.outcome !== null || enc.phase !== "player" || enc.turn < 1) return;
   // Pushed in reverse, so the first defeated enemy's triggers run first.
   for (let i = gone.length - 1; i >= 0; i--) fireHook(es, { on: "enemyDefeated", enemy: gone[i]! });
+}
+
+/**
+ * Content `bossFallEnds`: in a boss's case, once a boss has fallen and none stands, every foe left flees (a boss at 0 a
+ * module keeps on the board counts as fallen). Returns the uids that fled.
+ */
+function fleeWithBoss(es: EncSim): EnemyUid[] {
+  if (es.game.content.bossFallEnds !== true || caseDef(es.game.content, es.enc.caseId).tier !== "boss") return [];
+  const boss = (id: EnemyId): boolean => enemyDef(es.game.content, id).role === "boss";
+  if (!es.enc.defeated.some((d) => boss(d.enemy)) || es.enc.enemies.some((e) => boss(e.enemy) && e.hp > 0)) return [];
+  const left = es.enc.enemies.map((e) => e.uid);
+  for (const uid of left) defeatEnemy(es, uid, "fled");
+  return left;
 }
 
 /**

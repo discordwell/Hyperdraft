@@ -18,13 +18,14 @@
 // - his rank, the Hall Miners, stand in front of him and give him Guard while they stand, so the row cuts through them
 //   or works round them (LN45 (1): "summon a bunch of dudes in front of him and force you to chomp through them"), and
 //   they leave the moment he falls, so his fight ends with him (ask A3-arrivals-long: "the two boss fights ran on after
-//   the boss fell"). One call brings one (B5.13-summons).
+//   the boss fell"; the pack's rule for every boss, content `bossFallEnds`, A4 r1 integrator). One call brings one
+//   (B5.13-summons).
 //
 // The Old Country's noise wakes Stone Hounds (fights.ts `HALL_SENDS`), a light kind: an arrival grows with the fight's
 // noise level (the noise module's `hpPerLevel` and `hitPerLevel`), so the kind it grows from sets what a long fight meets
 // (ask A3-arrivals-long, Act 3's part). The King's fight wakes Hall Miners, who leave with him.
 
-import type { ActionDef, Condition, EnemyDef, EnemyId, HowDone, Op, PickOption, Trigger } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, EnemyDef, EnemyId, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
 import type { CourseFoeData } from "../../mechanics/types.ts";
 import type { Piece } from "../kit.ts";
@@ -71,8 +72,6 @@ type Foe = {
   readonly opener?: Move;
   /** What it mends itself at each move, unless the kit holds the menders' bucket (story 7.4). */
   readonly mends?: number;
-  /** It leaves the fight the moment the King is down (his rank). */
-  readonly leavesWithKing?: true;
   /** The acts it is met in, where it is not the Old Country alone. */
   readonly acts?: readonly (2 | 3)[];
 };
@@ -148,7 +147,7 @@ const FOES = {
   // New: the King's rank. They stand in front of him, close ranks round him (Guard on the King) and strike; they leave
   // the moment he falls.
   hallminer: {
-    name: "Hall Miner", hp: 80, role: "regular", leavesWithKing: true,
+    name: "Hall Miner", hp: 80, role: "regular",
     moves: [move("Strike", "fist", hit(17)), move("Close Ranks", null, { k: "guardFor", n: 15, foe: "stowe" })],
   },
   // The King. 2026-12-18, A4 (asks T5-king-idles; LN45, LN54, LN74): every turn hits or calls; see the header.
@@ -171,14 +170,6 @@ export const ACT3_FOE_KEYS = Object.keys(FOES) as Act3Key[];
 /** An Act 3 foe's content id: `delve_<key>`, as foes.ts names every foe. */
 export const act3FoeId = (key: Act3Key): EnemyId => enemyId(`delve_${key}`);
 
-/** The King is down: no King stands in the fight. */
-const kingGone: Condition = { cond: "compare", of: { count: "enemiesNamed", enemy: act3FoeId("stowe") }, atMost: 0 };
-
-/** The rank leaves with the King: as any foe falls on Wren's turn, and as a turn starts (his Cracks may fell him on his). */
-const LEAVE_WITH_KING: readonly Trigger[] = [
-  { on: "enemyDefeated", when: kingGone, effect: [{ op: "flee", target: { sel: "self" } }] },
-  { on: "turnStart", when: kingGone, effect: [{ op: "flee", target: { sel: "self" } }] },
-];
 
 function ops(parts: readonly Part[]): Op[] {
   return parts.flatMap((p): Op[] => {
@@ -226,7 +217,7 @@ function defOf(key: Act3Key): EnemyDef {
     role: f.role,
     hp: f.hp,
     pattern: { actions: [...opener, ...actions] as [ActionDef, ...ActionDef[]], opener: opener.map((a) => a.id), then, swaps: [] },
-    triggers: f.leavesWithKing === true ? LEAVE_WITH_KING : [],
+    triggers: [],
     mech: { course },
   };
 }

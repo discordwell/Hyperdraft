@@ -153,6 +153,9 @@ const content: Content = {
   // (light.order), so before it has moved the text game marks that first move as its next, though its intent is unread.
   // Core's member is harness unit HR's: the lane holds it once it takes the trunk at the gate.
   firstMoveShown: true,
+  // A4 r1 (the integrator, 2026-12-18; ask A3-arrivals-long, LN30: "the two boss fights ran on after the boss fell"): a
+  // boss's fight ends with him: what the noise woke and whom he called flee as he falls (core `settle`).
+  bossFallEnds: true,
   // The run on its map (A1; mechanic synthesis 12.1; LN28, LN46): each act a layer dug down from the house, in place of
   // the lead board.
   map: MAP,
