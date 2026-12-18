@@ -6,12 +6,17 @@
 // game.json.
 
 import type { GameClient, GameWords } from "../../../packages/shell/src/game.ts";
+import { cardTextAt, relicText, topTier } from "../../../packages/core/src/index.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { STARSTRUCK_BPS } from "../content/statuses.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
+import { guestTip } from "../mechanics/cage/ops/crowd.ts";
+import { CREEPED_TIP } from "../mechanics/cage/ops/dread.ts";
+import { ON_CAMERA_RULE } from "../mechanics/cage/ops/show.ts";
 import { MARKS } from "../mechanics/cage/words.ts";
+import type { Trophies } from "../mechanics/types.ts";
 import { art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
@@ -36,6 +41,12 @@ const id = env["VITE_YARD_GAME"] ?? "beast";
 
 const cage = cageTuning(game);
 
+/** A sentence's first letter in capitals. */
+const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
+
+/** No trophy held: a keyword's line says a rule as it stands before any trophy changes it. */
+const NONE_HELD = {} as Trophies;
+
 /** A share in basis points as a person says it: "half", "a quarter". */
 function share(bps: number): string {
   const said: Readonly<Record<number, string>> = { 2500: "a quarter", 5000: "half", 7500: "three quarters", 10000: "all" };
@@ -44,6 +55,32 @@ function share(bps: number): string {
 
 /** What his Block does, on the plate's shield and on a card that gains it (core turn.ts: it goes as his next turn starts; 2.6: a held door goes past it). */
 const BLOCK_LINE = "Hits take Block before health. It lasts until your next turn, and it doesn't stop what holding the door costs.";
+
+/** A name as a pattern that matches it and nothing else. */
+const escape = (x: string): string => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Each card whose name another card's or a trophy's words say, marked there as that card, its tooltip the card's own
+ * words (ask A3-marks-terms): Tally Marks counts the cells A Hundred Days shut, and Empty the Warehouse names the cards
+ * that stay. Read from the cards' words, so a card is said by its name as it stands. The shell marks a keyword in any
+ * case (ui/card/keywords.ts), so a name that other words say in lower case as plain words is left out: Put Up Bars,
+ * which Squeeze In's "Put up bars equal to the push" would otherwise carry as that card.
+ */
+function namedCards(): Record<string, string> {
+  const at = { game, combat: null };
+  const cards = Object.values(game.content.cards);
+  const texts = [
+    ...cards.flatMap((d) => Array.from({ length: topTier(game) + 1 }, (_, tier) => ({ name: d.name, text: cardTextAt(at, d, tier) }))),
+    ...Object.values(game.content.relics).map((d) => ({ name: d.name, text: relicText(at, d) })),
+  ];
+  const named = cards.filter((d) => {
+    const others = texts.filter((x) => x.name !== d.name).map((x) => x.text);
+    const said = (flags: string) => others.flatMap((t) => [...t.matchAll(new RegExp(`(?<![\\w-])${escape(d.name)}s?(?![\\w-])`, flags))].map((m) => m[0]));
+    const exact = said("g");
+    return exact.length > 0 && said("gi").length === exact.length;
+  });
+  return Object.fromEntries(named.map((d) => [d.name, `A card: ${cardTextAt(at, d, 0)}`]));
+}
 
 /**
  * Every string here is a player's, held to docs/yard/harness/WORDS.md: the game's own words, plain, with none of the
@@ -66,6 +103,7 @@ export const words: GameWords = {
   drawers: { deck: "Deck", map: "Map", videos: "Past videos", book: "The Site's book", draw: "Draw pile", discard: "Discard pile" },
   block: { word: "Block", line: BLOCK_LINE },
   keywords: {
+    ...namedCards(),
     Frighten: "Gives it that much Fright. The moment a thing's Fright reaches its nerve, it runs into the cage.",
     Fright: "What fills a thing's nerve. Once it reaches the nerve, the thing runs into the cage, and every point past it is panic.",
     nerve: "How much Fright a thing takes before it runs into the cage. The bar under it fills with its Fright.",
@@ -88,8 +126,15 @@ export const words: GameWords = {
     Block: BLOCK_LINE,
     Cornered: `It got out when the cage burst. Each of its hits lands ${share(cage.cornerBps)} again as hard for each time it got out, until you cage it.`,
     Spooked: MARKS.spooked.tip,
-    // As the pack's note says it since T5 r9 (content/statuses.ts): it lasts the thing's next turn, whatever it does then.
-    Starstruck: `Its hits next turn are ${share(10000 - STARSTRUCK_BPS)} softer.`,
+    // As the pack's note says it (content/statuses.ts). A3 r1 (B6; ask A3-starstruck-stacks): it stacks and lasts until
+    // the thing is caged, where it lasted the thing's next turn since T5 r9.
+    Starstruck: `Its hits are ${share(10000 - STARSTRUCK_BPS)} softer until it is caged, and Short Circuit cashes it in.`,
+    // The pool's marks on a thing (A3 r1; asks A3-marks-terms, A3-on-camera-count, A3-creeped-count, A3-guest-count),
+    // each in its rule's own words, as its chip's hover says it (mechanics/cage/words.ts `familyMarks`).
+    Jittery: "Each card you aim at it frightens it 1 more for each Jittery, until it is caged.",
+    "On Camera": `${cap(ON_CAMERA_RULE)}.`,
+    "Creeped Out": cap(CREEPED_TIP.replace(/^Creeped Out: /, "")),
+    "Special Guest": cap(guestTip(NONE_HELD).replace(/^Special Guest: /, "")),
     prize: MARKS.prize.tip,
     "prize money": "The run's money. Cells and won dares pay it, and the shop takes it.",
     "Used up": "Once played, it's out until the fight ends.",
