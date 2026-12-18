@@ -8,7 +8,7 @@
 import { describe, expect, it } from "vitest";
 import type { CountDef, Game } from "@yard/core";
 import { makeBot, readShare, seedsOf } from "../src/index.ts";
-import { cairn, fixture } from "./contract/fixture.ts";
+import { cairn, fixture, stackOf } from "./contract/fixture.ts";
 
 type Cairn = { height: number };
 
@@ -78,6 +78,33 @@ describe("the share probe on a game whose cards are laid in the turn's end", () 
     };
     const share = readShare(settling, makeBot(settling, { bot: "greedy" }), { seeds: seedsOf("dev", 2), difficulty: "hard", probes: 8, relicFights: 0 });
     for (const id of kinds((t) => t === "attack")) expect(share.cards[id]?.["cairn.height"] ?? [], id).not.toContain("makes");
+    for (const id of kinds((t) => t !== "attack")) expect(share.cards[id]?.["cairn.height"] ?? [], id).toContain("makes");
+  }, 120_000);
+
+  // The probe's card joins at the tier a card found in the run does (core foundTier, the starter's tier). It joined at
+  // tier 0, which the second game's runs never hold (its starter is stone, tier 1), and a Pick a tier below the seam's
+  // reach digs nothing: no Pick made the ore dug. Here a stone below the starter's tier is rubble the cairn does not work.
+  it("probes a card at the tier a card found in the run joins at", () => {
+    const turnEnd = cairn.hooks!.turnEnd!;
+    const dressed: Game = {
+      ...counted,
+      content: { ...counted.content, tuning: { ...counted.content.tuning, starterTier: 1 } },
+      rules: {
+        ...counted.rules,
+        mechanics: {
+          ...counted.rules.mechanics,
+          defining: {
+            ...cairn,
+            counts: [HEIGHT],
+            hooks: {
+              ...cairn.hooks,
+              turnEnd: (es, s, end) => turnEnd(es, s, { ...end, payload: (stackOf(end.payload) ?? []).filter((u) => (es.run.deck[u]?.tier ?? 0) >= 1).join(",") }),
+            },
+          },
+        },
+      },
+    };
+    const share = readShare(dressed, makeBot(dressed, { bot: "greedy" }), { seeds: seedsOf("dev", 2), difficulty: "hard", probes: 8, relicFights: 0 });
     for (const id of kinds((t) => t !== "attack")) expect(share.cards[id]?.["cairn.height"] ?? [], id).toContain("makes");
   }, 120_000);
 });

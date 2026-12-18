@@ -10,7 +10,8 @@
 // - converts: pays it into another count;
 // - cashes in: pays it by taking a foe out, raising the objective or ending the fight.
 // Strict is makes, pays or both, as the research's strict. A card is probed on fights the plain player reached, put in
-// the hand with energy to play it, at its first target, the count set where it stood at none.
+// the hand at the tier a card found in the run joins at, with energy to play it, at its first target, the count set where
+// it stood at none.
 //
 // A card of a game that lays its cards in the turn's end (the defining module grows its payloads, as the loop probe
 // reads such a game) has no play: it is laid alone, in each place the module lists for it, and what it does is read
@@ -24,7 +25,7 @@
 // moment those fights never reach, nor the leans and bears a reader judges (wide): a game states those in its plan.
 
 import type { Action, CardId, CardUid, EventBlock, Game, GameState, RelicId } from "@yard/core";
-import { cloneState, contentHash, createCard, gainPlace, legalActions, step } from "@yard/core";
+import { cloneState, contentHash, createCard, foundTier, gainPlace, legalActions, step } from "@yard/core";
 import type { Bot } from "./bots.ts";
 import type { CountRef, Move } from "./counts.ts";
 import { atTurnEnd, countRefs, movesOf, readCount, withCount } from "./counts.ts";
@@ -74,11 +75,15 @@ export function probeStates(game: Game, bot: Bot, seeds: readonly number[], diff
   return { states: states.filter((_, i) => i % stride === 0).slice(0, most), fights };
 }
 
-/** A copy of `s` with card `id` in the hand and energy to play it; its uid. */
+/**
+ * A copy of `s` with card `id` in the hand and energy to play it; its uid. The card joins at the tier a card found in the
+ * run does (core `foundTier`, the starter's): at tier 0 the second game's cards were a tier below any its runs hold, and
+ * a Pick below the seam's reach digs nothing (ask delve A3-share-laid).
+ */
 function withCard(game: Game, s: GameState, id: CardId): { state: GameState; uid: number } {
   const copy = cloneState(s);
   if (copy.screen.screen !== "encounter") throw new Error("share: not a fight");
-  const uid = createCard(copy.run, id, 0, "encounter", gainPlace(copy));
+  const uid = createCard(copy.run, id, foundTier(game), "encounter", gainPlace(copy));
   copy.screen.enc.piles.hand.push({ uid, paired: false });
   copy.screen.enc.player.energy = 99;
   return { state: copy, uid: Number(uid) };
