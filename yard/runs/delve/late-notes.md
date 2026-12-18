@@ -1575,3 +1575,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: content.counts-explained still failed at A3's gate after its fix round (round 2, a band): Cairns standing (course.cairns): nothing raised it in 24 runs (80 fights), and no card of the pool makes it. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
 - placed: A6
+
+## LN426
+
+- at: 2026-12-18T06:55:03.247Z
+- by: maintainer
+- rule: A3's end at the merged head (2026-12-18) passed its paths and failed on seven tests of games/delve/client alone, which this round mends before anything else and which are the whole of what holds the stage (every failing check was carried, LN417 to LN422, so no card is retuned and no measure is run again for them): (1) test/map-run.test.tsx, three tests: a save of a released content hash (791f722418d71e91, 5669ff00d7cf546b, and the variant's 31d4ef022bec6d89, 25074b7df50055ca) opens as stale on the pool's content, so migrateSave reaches the head's content from each released hash and a run saved on the shelf, a won one too, still opens; (2) test/engine.test.tsx, two tests: Temper's reading of the worked edges to its right gives count 0 and tiers 0 where 1 and 2 are expected, so find whether the pool changed Temper's rule (then the test and the page follow the rule) or the client's observe lost it (then the client is mended); (3) test/fight.test.tsx, two tests: Rise's note now says 'its holder' where the tests expect 'this foe', so the tests read the game's own note. Run node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts on those three files alone until green, then the client's suite once.
+- placed: A3
