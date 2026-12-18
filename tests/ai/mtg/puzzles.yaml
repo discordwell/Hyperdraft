@@ -101,7 +101,8 @@ positions:
     class: blunder
     source: {note: play, line: 255, quote: "It cast No More Lies in its own upkeep with nothing on"}
     seat: p2
-    decision: main
+    # Re-posed by MTG-11 (main -> respond): the port names a priority in the active seat's upkeep respond (MTG-9).
+    decision: respond
     why: "No More Lies needs a spell to counter, and in your own upkeep the stack is empty. Keep it for their Lynx."
     setup:
       seed: 255
@@ -664,9 +665,42 @@ positions:
           battlefield: [Island, Plains, Hallowed Fountain, Floodfarm Verge]
           hand: [{card: Seam Rip, label: seam-rip}, No More Lies]
           lands_played: 1
+    # Re-posed by MTG-11: Seam Rip's exile is its enters trigger's target, asked after the cast (MTG-9), so the
+    # cast carries no target; the choice of Squelcher is mtg-seam-rip-exiles-squelcher's.
     expect:
-      - {kind: cast_spell, source: seam-rip, targets: [squelcher]}
-    after: [MTG-11]
+      - {kind: cast_spell, source: seam-rip}
+    tags: [removal, counter]
+
+  - id: mtg-seam-rip-exiles-squelcher
+    class: play_well
+    source: {note: reader, line: 43, quote: "Take Squelcher first, since it switches off your counters."}
+    seat: p2
+    decision: target
+    why: "Seam Rip has entered. While Squelcher lives, red spells can't be countered and your No More Lies is blank. Exile Squelcher."
+    setup:
+      seed: 43
+      turn: 8
+      phase: PRECOMBAT_MAIN
+      active: p2
+      players:
+        p1:
+          deck: mono_red_netdeck
+          battlefield: [Mountain, Mountain, Mountain, Mountain, {card: Hexing Squelcher, label: squelcher}, {card: Hired Claw, label: claw}]
+          hand_random: 3
+        p2:
+          deck: azorius_simulacrum_netdeck
+          battlefield: [Island, Plains, Hallowed Fountain, Floodfarm Verge]
+          hand: [{card: Seam Rip, label: seam-rip}, No More Lies]
+          lands_played: 1
+          human: true
+      prelude:
+        - {seat: p2, kind: cast_spell, source: seam-rip}
+        - {seat: p2, kind: pass}
+        - {seat: p1, kind: pass}
+    expect:
+      - {kind: choose, selected: [squelcher]}
+    avoid:
+      - {kind: choose, selected: [claw]}
     tags: [removal, counter]
 
   - id: mtg-iceberg-in-their-end-step

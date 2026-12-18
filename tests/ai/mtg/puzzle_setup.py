@@ -3,11 +3,13 @@
 The file format and this interface are ``docs/draft-door/wave-2/PUZ-schema.md``; the MTG
 specifics are ``docs/draft-door/wave-2/PUZ-mtg.md``.
 
-Seats: ``p1`` and ``p2`` are the first and second players added to ``Game()``. Decisions:
-``main`` is priority in a main phase (or in the seat's own turn with an empty stack),
-``respond`` is priority with an opponent's spell on the stack or in the opponent's turn,
-``attack`` and ``block`` are the combat declarations, ``choice`` is a pending choice (a
-shockland's pay-2), and ``mulligan`` is the opening hand (a fresh seven: mulligan count 0).
+Seats: ``p1`` and ``p2`` are the first and second players added to ``Game()``. Decisions, as the
+port names them (``src/ai/mtg/port.py``, MTG-9): ``main`` is the active seat's priority in a main
+phase with an empty stack, ``respond`` is any other priority (the opponent's turn, a spell on the
+stack, the seat's own upkeep), ``attack`` and ``block`` are the combat declarations, ``choice`` is
+a pending choice (a shockland's pay-2), ``target`` a pending target choice (an enters trigger's,
+after a prelude that cast the permanent and passed priority), and ``mulligan`` is the opening hand
+(a fresh seven: mulligan count 0).
 
 Legal now, per decision:
 
@@ -53,7 +55,7 @@ PUZZLES = Path(__file__).with_name("puzzles.yaml")
 
 SEATS = ("p1", "p2")
 DECKS = ("mono_red_netdeck", "azorius_simulacrum_netdeck")
-DECISIONS = ("main", "respond", "attack", "block", "choice", "mulligan")
+DECISIONS = ("main", "respond", "attack", "block", "choice", "target", "mulligan")
 PRIORITY_KINDS = tuple(t.name.lower() for t in ActionType)
 KINDS = PRIORITY_KINDS + ("declare_attackers", "declare_blockers", "choose", "keep", "mulligan")
 GAME_PATTERN_KEYS = ("ability", "selected")
@@ -298,10 +300,14 @@ def _check_decision(built: Built, position: dict) -> None:
         raise PuzzleError("a block needs creatures attacking the seat (setup.attacking)")
     if decision == "choice" and (state.pending_choice is None or state.pending_choice.player != built.seat):
         raise PuzzleError("a choice needs a choice pending for the seat (a human seat's, from the prelude)")
+    if decision == "target" and (state.pending_choice is None or state.pending_choice.player != built.seat
+                                 or state.pending_choice.choice_type not in ("target", "target_with_callback")):
+        raise PuzzleError("a target needs a target choice pending for the seat (a human seat's, from the prelude)")
     if decision == "mulligan" and ts.turn_number != 0:
         raise PuzzleError("a mulligan is taken before turn 1 (turn 0)")
-    if decision == "respond" and ts.active_player_id == built.seat and not state.zones["stack"].objects:
-        raise PuzzleError("respond is priority in the opponent's turn or over a spell on the stack")
+    if decision == "respond" and ts.active_player_id == built.seat and not state.zones["stack"].objects \
+            and ts.phase in (Phase.PRECOMBAT_MAIN, Phase.POSTCOMBAT_MAIN):
+        raise PuzzleError("respond is priority but the active seat's in a main phase with an empty stack")
 
 
 # ---------------------------------------------------------------------------
@@ -400,7 +406,7 @@ def _legal_for(built: Built, pid: str, decision: str) -> list[dict]:
                 for n in range(len(legal) + 1) for subset in itertools.combinations(legal, n)]
     if decision == "block":
         return _block_actions(built, pid)
-    if decision == "choice":
+    if decision in ("choice", "target"):
         return _choice_actions(built, pid)
     if decision == "mulligan":
         return [_action("keep"), _action("mulligan")]
@@ -474,11 +480,19 @@ def _choice_actions(built: Built, pid: str) -> list[dict]:
     choice = built.game.state.pending_choice
     if choice is None or choice.player != pid:
         return []
-    options = list(choice.options)
+    options = [_option_id(o) for o in choice.options]
     most = min(choice.max_choices, len(options))
     return [_action("choose", selected=list(pick))
             for n in range(choice.min_choices, most + 1)
             for pick in itertools.combinations(options, n)]
+
+
+def _option_id(option: Any) -> Any:
+    """What a selection names an option by, as ``submit_choice`` takes it: a dict's ``id`` (else ``index``),
+    else the option (a target choice's options are dicts, a shockland's True and False)."""
+    if isinstance(option, dict):
+        return option.get("id", option.get("index"))
+    return option
 
 
 # ---------------------------------------------------------------------------
@@ -492,7 +506,9 @@ def apply_now(built: Built, action: dict) -> None:
 
 def _apply(built: Built, pid: str, action: dict) -> None:
     kind = action["kind"]
-    if kind in PRIORITY_KINDS:
+    if kind == "pass":
+        _pass(built, pid)
+    elif kind in PRIORITY_KINDS:
         _apply_priority(built, pid, action)
     elif kind == "declare_attackers":
         _declare_attackers(built, pid, list(action["attackers"]), emit=True)
@@ -513,6 +529,21 @@ def _apply(built: Built, pid: str, action: dict) -> None:
         game.draw_cards(pid, game.state.opening_hand_size)
     else:
         raise PuzzleError(f"unknown action kind {kind!r}")
+
+
+def _pass(built: Built, pid: str) -> None:
+    """``pid`` passes priority, as ``run_priority_loop`` takes a Pass: once every player has passed in
+    a row, the top of the stack resolves, then the state-based actions and the triggers waiting go
+    on (``_check_state_based_actions``, ``_put_triggers_on_stack``), and the passes clear."""
+    ps = built.game.priority_system
+    ps.passed_players.add(pid)
+    if not ps._all_players_passed() or ps.stack.is_empty():
+        return
+    for event in ps.stack.resolve_top():
+        ps._emit_event(event)
+    _run(ps._check_state_based_actions())
+    _run(ps._put_triggers_on_stack())
+    ps.passed_players.clear()
 
 
 def _same_priority_action(a: dict, b: dict) -> bool:
@@ -640,7 +671,9 @@ def seat_view(built: Built) -> dict:
     view["blocks"] = sorted((name(d.blocker_id), name(d.blocking_attacker_id)) for d in combat.blockers)
     choice = state.pending_choice
     if choice is not None and choice.player == built.seat:
-        view["choice"] = {"type": choice.choice_type, "options": [repr(o) for o in choice.options],
+        view["choice"] = {"type": choice.choice_type, "options": [repr(name(_option_id(o)))
+                                                                  if isinstance(_option_id(o), str) else repr(o)
+                                                                  for o in choice.options],
                           "min": choice.min_choices, "max": choice.max_choices}
     return view
 
