@@ -315,7 +315,8 @@ def test_each_template_writes_its_line():
     assert seen["repair"] == [("Human's Salvage Diver was repaired.", "heal", 1, human)]
     assert texts["drain"] == ["Human lost 1S to Sonar Jammer."]
     assert seen["discard"] == [("Human discarded 2 cards.", "discard", None, human)]
-    assert seen["empty deck"] == [("Human drew from an empty deck.", "end", None, None)]
+    assert seen["empty deck"] == [("Human drew from an empty deck.", "end", None, None),
+                                  ("Human lost: empty deck.", "end", None, None)]
     assert seen["loss"] == [("AI Opponent lost: Flagship sunk.", "end", None, None)]
     for rows in seen.values():
         for text, icon, amount, _player in rows:

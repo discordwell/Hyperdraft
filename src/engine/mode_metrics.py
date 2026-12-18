@@ -53,7 +53,7 @@ MODE_HEALTH_EXPECTATIONS: dict[str, dict[str, Any]] = {
         ),
         "flags": {
             "delegates_start_to_session": True,
-            "skips_turn_order_setup": False,
+            "skips_turn_order_setup": True,
             "uses_pokemon_card_serializer": True,
             "overdraw_burns": False,
             "max_minions_on_board": None,
