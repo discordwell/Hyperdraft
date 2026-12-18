@@ -750,8 +750,11 @@ describe("the skin", () => {
     expect(quiet).toContain('aria-label="Quiet"');
     expect(quiet).not.toMatch(/>0</);
     expect(slot(gloss.card!.cost!(face(null, "starter")))).toBe("<div></div>");
+    // Every face hangs its tag, a starter's and a card's never offered too (G2 r2 p0, the first-timer 9, 2026-12-17).
     for (const r of ["starter", "common", "uncommon", "rare", "special"] as const) {
       const tag = slot(gloss.card!.rarity!(face(1, r)));
+      expect(tag, r).toContain(`data-rarity-mark="${r}"`);
+      expect(tag, r).toMatch(/aria-label="[^"]+"/);
       expect((tag.match(/<circle /g) ?? []).length, r).toBe(TAG_HOLES[r]);
     }
     expect(slot(gloss.card!.rarity!(face(1, "rare")))).toContain(PALETTE.pink);

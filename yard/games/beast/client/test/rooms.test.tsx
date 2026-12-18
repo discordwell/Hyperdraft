@@ -28,7 +28,9 @@ import { ACTS_FIXTURE, RUTH_HELD, gameAt } from "../fixtures.ts";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, BlockCell, Model, Shape } from "../shape.tsx";
 import { ART, CONTROL } from "../shape.tsx";
+import type { CardNumber } from "../table.tsx";
 import { cardNumbers } from "../table.tsx";
+import { bareMarks, packMarks } from "../fight.tsx";
 import { STUDY_WORDS_LEAST, heldTip, WON_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, viewsOf } from "../views.tsx";
 
 vi.mock("../raised.tsx", () => ({
@@ -291,6 +293,10 @@ describe("the ending (screens.json 'Death and victory')", () => {
     const o = over("won", DAY_ONE, BLOCK);
     const card = draw(o, endingPagesOf(o).length - 1);
     expect(card).toContain(`>${WON_WORDS}<`);
+    // Regression (G2 r2 p0, the looker-screen 4, 2026-12-17): it stood small at the card's foot under an empty band of
+    // lines; it stands in that band, once.
+    expect(card.slice(card.indexOf("data-scene-lines="))).toMatch(new RegExp(`^[^]*?data-caption[^>]*>[^]*?>${WON_WORDS}<`));
+    expect(card.split(WON_WORDS).length - 1).toBe(1);
     expect(card).toMatch(new RegExp(`data-tip="${ENDING_TIPS.video.title}" data-tip-line="${ENDING_TIPS.video.line}"[^>]*data-control="next-video"[^>]*>NEXT VIDEO<`));
     expect(card).toContain(`data-control="${CONTROL.toTitle}"`);
     expect(card).not.toContain('data-control="ending-continue"');
@@ -433,9 +439,10 @@ describe("a face drawn without its rules", () => {
     const faces = plain.split("data-bare-face=").slice(1);
     expect(faces.length).toBeGreaterThan(0);
     expect(count(plain, "data-face-numbers=")).toBeGreaterThan(0);
-    // Every face whose card prints a number shows it.
+    // Every face whose card prints a number shows it (with its Loud chip and its copies, among the same marks).
     const numbered = deckGroups(o.run.deck).filter((g) => cardNumbers(o, g.card).length > 0).length;
-    expect(count(plain, "data-face-numbers=")).toBe(numbered);
+    expect(count(plain, "data-card-number=")).toBeGreaterThanOrEqual(numbered);
+    expect(count(plain, "data-face-numbers=")).toBeGreaterThanOrEqual(numbered);
     // The shop's deck row and a crowded Ruth's page draw their bare faces the same way.
     expect(count(renderPage(state), "data-face-numbers=")).toBeGreaterThan(0);
     // Made better on the toggle: a number the raised face prints differently is drawn so.
@@ -443,6 +450,52 @@ describe("a face drawn without its rules", () => {
     const nums = (m: string): string => m.split("data-face-numbers=").slice(1).map((x) => x.split("data-bare-face=")[0]!.replace(/<[^>]*>/g, " ").replace(/[^0-9]+/g, " ").trim()).join("|");
     expect(nums(plain)).not.toBe("");
     expect(nums(raised)).not.toBe(nums(plain));
+  });
+
+  // Regression (G2 r2 p0, the looker-screen 1, 2026-12-17): the numbers stood at a fixed height over a Loud chip of their
+  // own, so on a face whose name took three lines they covered it (Jump Scare and Hello, Everybody! on Nan's deck row at
+  // 1280 by 720; most names with a deck of 30 at 1024 by 768).
+  it("stands its numbers and its Loud chip under its name, small where the name leaves less room, and none where it leaves none", () => {
+    const jump: CardNumber[] = [{ glyph: "scare", n: 12 }];
+    // A face 56 by 87 (Nan's row of 25 at 1280 by 720): a name of one line, of two, then of three, ending 46 px down.
+    for (const [nameFoot, small, loud] of [
+      [24, false, true],
+      [34, true, true],
+      [46, false, false],
+    ] as const) {
+      const m = bareMarks([...jump, { loud: 3 }], 56, 87, nameFoot)!;
+      expect(m, `${nameFoot}`).not.toBeNull();
+      expect([m.small, m.rows.flat().some((x) => "loud" in x)], `${nameFoot}`).toEqual([small, loud]);
+      expect(87 - 8 - packMarks(m.rows.flat(), 56, m.small).tall, `${nameFoot}`).toBeGreaterThanOrEqual(nameFoot + 2);
+    }
+    // A face 44 by 69 (a deck of 30 at 1024 by 768) whose name takes three lines: its marks go behind its hover.
+    expect(bareMarks([...jump, { loud: 3 }], 44, 69, 60)).toBeNull();
+    // The face's Loud chip stands among its marks, not at a place of its own over them.
+    const state = PAGES.get("fence")!;
+    const page = renderPage(state, 1280, 720);
+    const row = page.slice(page.indexOf('data-zone="remove"'));
+    expect(count(row, "data-loud-off=")).toBe(0);
+    for (const face of row.split("data-bare-face=").slice(1)) {
+      const marks = face.split("data-face-numbers=")[1] ?? "";
+      if (face.includes("data-loud=")) expect(marks).toContain("data-loud=");
+    }
+  });
+
+  // Regression (G2 r2 p0, the looker-screen 2, 2026-12-17): in the deck drawer a card's copies were a badge on its
+  // corner, under the next row's rarity tag ("×3" read as a tag and a 3) and over its own last chip.
+  it("counts a drawer's copies among the face's marks, never on a corner over the next row", () => {
+    const state = PAGES.get("fence")!;
+    const o = obsOf(state);
+    const drawer = renderView(state, viewsOf(null).drawers["deck"]!, modelOf(o), 1280, 720);
+    const groups = deckGroups(o.run.deck).filter((g) => g.n > 1);
+    expect(groups.length).toBeGreaterThan(0);
+    for (const g of groups) {
+      const face = drawer.split(`data-copies="${g.n}"`).slice(1).find((x) => x.includes(`data-card="${g.card.name}`)) ?? "";
+      const marks = face.split("data-face-numbers=")[1]?.split("data-copies=")[0] ?? "";
+      expect(marks, g.card.name).toContain(`data-copies-chip="${g.n}"`);
+    }
+    expect(drawer).not.toMatch(/right:-4px;bottom:-4px/);
+    expect(packMarks([{ glyph: "block", n: 5 }, { glyph: "calm", n: null }, { copies: 2 }], 126, false).rows).toHaveLength(1);
   });
 });
 

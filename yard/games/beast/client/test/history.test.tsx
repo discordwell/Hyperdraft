@@ -15,7 +15,7 @@ import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { engine } from "../engine.tsx";
 import { endingLost, endingWon } from "../facts.tsx";
-import { Book, NO_HISTORY, PastPlan, bookFit, SEED_UNREAD, Videos, doorShut, historyAfter, historyOf, keepPlan, movesOf, plansAfter, readHistory, readPlans, videoOf, writeHistory } from "../history.tsx";
+import { Book, NO_HISTORY, PastPlan, bookFit, SEED_UNREAD, Videos, doorShut, historyAfter, historyOf, keepPlan, moveLine, movesOf, plansAfter, readHistory, readPlans, videoOf, writeHistory } from "../history.tsx";
 import client from "../index.tsx";
 import { slice } from "../slice.tsx";
 import type { BeastObs, History, KeptPlan, Local, Shape } from "../shape.tsx";
@@ -246,6 +246,16 @@ describe("the drawers", () => {
     for (const m of movesOf(counting)) expect(html).toContain(`data-tip="${m.name}"`);
     expect(html).toContain('data-book-class="keter"');
     expect(html).not.toMatch(MAP_AHEAD);
+  });
+
+  // Regression (G2 r2 p0, the looker-rules 2, 2026-12-17): the book gave the Night Guard's Cut the Bars as "It hits for
+  // 9." and left out the two bars it cuts, which the fight's intent says.
+  it("say every move's work in the book as the fight's intent says it, the bars a guard cuts with its hit", () => {
+    const guard = game.content.enemies["beast_guard" as keyof typeof game.content.enemies]!;
+    const cut = movesOf(guard).find((m) => m.name === "Cut the Bars")!;
+    expect(moveLine(cut)).toBe("It hits for 9, and cuts 2 bars off the cage.");
+    expect(moveLine(movesOf(guard).find((m) => m.name === "Baton")!)).toBe("It hits for 6.");
+    expect(moveLine({ name: "Call", hit: 0, times: 0, does: ["calls one more in"] })).toBe("It calls one more in.");
   });
 
   it("draw a past plan with his chalk down every corridor he walked, a tally on every door he shut, his arrow by a hard room walked past", () => {

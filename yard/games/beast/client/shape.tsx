@@ -162,7 +162,15 @@ export type BeastObs = Observation & {
   readonly cellHeads?: readonly number[];
   /** His Hype in a fight, as the cage holds it (`CageState.hype`), shown or not by the cage's view; absent off a fight. */
   readonly hype?: number;
+  /** What the fight just won paid for its cells, on the reward pages after it (engine.tsx `paidOf`); absent elsewhere. */
+  readonly paid?: Paid;
 };
+
+/**
+ * What a won fight's cells paid as it closed (the cage's run close: each cell the square of its head count, twice under
+ * Mixed Bag for a cell of two classes or more): each cell of the fight, in the order shut, and the pay in all.
+ */
+export type Paid = { readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean };
 
 // ---- what the views hold (slice.tsx) ----------------------------------------------------------------------------------
 
@@ -207,6 +215,12 @@ export type CageTold = {
    * met by the door that ended the fight paid on the reward page with no word that it was won.
    */
   readonly dares?: readonly ("won" | "lost")[];
+  /**
+   * The bars a door told since the step began took, once a door has shut on the cage (absent: none has). The door shuts
+   * on everything in the cage and its cell takes the bars, so the plate draws the cage emptied. Regression (G2 r2 p0, the
+   * first-timer 1, 2026-12-17): through the door's beat the plate kept its bars, push and short chip.
+   */
+  readonly shut?: number;
 };
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
@@ -365,6 +379,8 @@ export const VALUE = {
   hitsPast: "hits-past",
   /** Heads in his cells (`BeastObs.inCells`): the dress's bell, the subscribed. */
   inCells: "in-cells",
+  /** What the fight just won paid for its cells (`BeastObs.paid`), on the reward pages after it. */
+  paid: "paid",
   /** A cell of his block between fights, by its place: its heads and its days. */
   cellHeads: (i: number) => `cell-heads:${i}`,
   cellDays: (i: number) => `cell-days:${i}`,

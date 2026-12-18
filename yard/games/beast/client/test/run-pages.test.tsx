@@ -25,7 +25,7 @@ import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
-import { behindCount, behindOf, behindTip, leavingKinds, moreAhead, walksPast, walksPastLine } from "../behind.ts";
+import { CLIMBS, behindCount, behindOf, behindTip, leavingKinds, moreAhead, walksPast, walksPastLine } from "../behind.ts";
 import { RUTH_HELD, atAct, fixtureRun, gameOf } from "../fixtures.ts";
 import { DRESS, FIGHT_CLOSES } from "../dress.tsx";
 import { gestures } from "../gestures.tsx";
@@ -65,7 +65,7 @@ import client from "../index.tsx";
 import type { BeastObs, BeastState, BlockCell, Model, Shape } from "../shape.tsx";
 import { ART, FRAME, GLYPHS, VALUE } from "../shape.tsx";
 import { art } from "../art.tsx";
-import { TROPHY_SLOT, trophiesShown } from "../fight.tsx";
+import { TROPHY_SLOT, moreTrophiesTip, trophiesShown } from "../fight.tsx";
 import { script } from "../facts.tsx";
 import { faceOf } from "../table.tsx";
 import {
@@ -224,11 +224,21 @@ describe("the prize money in the bar", () => {
 describe("the hard rooms walked past, in the bar", () => {
   // Regression (the looker-screen, T7 r4, 2026-12-12): after the run was won, the tip said what got out "is waiting further on".
   // Regression (the looker-rules, T7 r5, 2026-12-12): on the run's last fight, the Counting Man's, it still said so.
+  // Regression (G2 r2 p0, the first-timer 4, 2026-12-17): the bar, an open room's hover and a room walked past said what
+  // got out "waits further on", where the game's own flag says where: the front gate.
+  it("says where what got out of a Hard room walked past goes, as the game's flag for it says", () => {
+    const hard = Object.values(game.content.map?.passed ?? {});
+    expect(hard.length).toBeGreaterThan(0);
+    for (const f of hard) expect(game.content.flags[f]?.meaning, f).toMatch(new RegExp(`${CLIMBS}\\.$`));
+    expect(walksPastLine(2, "Hard fight")).toContain(`gets out and ${CLIMBS}.`);
+    expect(behindTip(1, true).line).toContain(CLIMBS);
+  });
+
   it("says what got out waits further on while a fight is to come, and only that it got out at the last fight and after", () => {
     expect(moreAhead(game, page("board"))).toBe(true);
     expect(moreAhead(game, page("boss"))).toBe(false);
     expect(moreAhead(game, { ...page("board"), screen: { view: "over", result: "won", ending: [] } } as never)).toBe(false);
-    expect(behindTip(2, moreAhead(game, page("board"))).line).toBe("What was in them got out, and is waiting further on.");
+    expect(behindTip(2, moreAhead(game, page("board"))).line).toBe("What was in them got out, and climbs the stairs ahead of you to the front gate.");
     expect(behindTip(1, moreAhead(game, page("boss"))).line).toBe("What was in it got out.");
   });
 });
@@ -336,7 +346,7 @@ describe("the run on the Site's plan", () => {
     const plan = planOf(o)!;
     for (const s of walked) {
       const drawn = plan.stops.find((x) => x.id === s.id)!;
-      expect(drawn.left?.says, s.id).toBe("Walked past. What was in it is loose up ahead now.");
+      expect(drawn.left?.says, s.id).toBe("Walked past. What was in it climbs the stairs ahead of you to the front gate.");
     }
     // Only the walked-past rooms whose flag the run holds; a room he stood in is never marked.
     for (const s of plan.stops.filter((x) => x.left !== undefined)) expect(s.been).toBe("passed");
@@ -749,6 +759,21 @@ describe("the trophies in the bar", () => {
         if (room >= TROPHY_SLOT) expect(width(drawn), `${total} in ${room}`).toBeLessThanOrEqual(room);
         if (width(total) <= room) expect(n, `${total} in ${room}`).toBe(total);
       }
+  });
+
+  // Regression (G2 r2 p0, the looker-screen 5, 2026-12-17): the folded chip's hover joined every trophy's name and words
+  // into one paragraph with no break, fourteen of them on `shelf-run` at 1024 by 768.
+  it("names each folded trophy on a line of its own behind the chip's hover", () => {
+    const rest = [
+      { relic: "a", name: "The Biscuit Tin", text: "You start each fight with 2 Hype." },
+      { relic: "b", name: "Ring Light", text: "Every door gives you 1 Hype." },
+    ];
+    const tip = moreTrophiesTip(rest, 9);
+    expect(tip.title).toBe("2 more trophies (9 in all)");
+    expect(tip.line).not.toContain("Biscuit");
+    const list = renderToStaticMarkup(createElement("div", null, tip.extra!.node));
+    expect(list.split("data-held-more-of=").length - 1).toBe(2);
+    for (const r of rest) expect(html2text(list)).toContain(`>${r.name}</span> ${r.text}<`);
   });
 
   it("is scripted with every trophy held on the plan, the reward and a fight, where the gate reads the bar whole", () => {

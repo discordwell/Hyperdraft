@@ -127,19 +127,21 @@ export function wonByThisStep(m: Pick<Model, "obs" | "shown">): boolean {
  * shut) cut by each cell's heads (`BeastObs.cellHeads`); what the replay has shut past the page's observation is one
  * cell, the door the step shuts. Regression (G2 r1 p1, the first-timer, 2026-12-17): a door shut on two moths drew two
  * cells, each moth back at its own home, while the engine made one cell of two, which pays four where two cells of one
- * pay two; the drawing hid the reason to shut two in one door.
+ * pay two; the drawing hid the reason to shut two in one door. Regression (G2 r2 p0, the first-timer 1, 2026-12-17): on
+ * a fight's first door the page's observation holds no cell yet, and the rest were cut one a cell, so a door on two drew
+ * two cells through its beat. Only an observation that says nothing of cells (no `cellHeads`) stands each alone.
  */
 export function cellGroups(m: Pick<Model, "obs" | "shown" | "view">): readonly (readonly number[])[] {
   const caged = cagedOf(m).map((c) => c.uid);
-  const heads = pageObs(m)?.cellHeads ?? [];
+  const heads = pageObs(m)?.cellHeads;
   const out: number[][] = [];
   let at = 0;
-  for (const n of heads) {
+  for (const n of heads ?? []) {
     if (at >= caged.length) break;
     out.push(caged.slice(at, at + n));
     at += n;
   }
-  if (at < caged.length) out.push(...(heads.length === 0 ? caged.slice(at).map((u) => [u]) : [caged.slice(at)]));
+  if (at < caged.length) out.push(...(heads === undefined ? caged.slice(at).map((u) => [u]) : [caged.slice(at)]));
   return out;
 }
 
@@ -738,12 +740,14 @@ export function loudNumber(o: Pick<Observation, "run"> | null, c: Pick<CardFaceV
  * numbers of up to three (`cardNumbers`). A word with no glyph of its own (the powers' rules) draws the power's mark;
  * a scaler's number is so much for each of what it counts (`per`).
  */
-const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly per?: GlyphName; readonly bare?: true }>> = {
+const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly per?: GlyphName; readonly bare?: true; readonly as?: CardNumber["as"] }>> = {
   scare: { glyph: "scare" },
   scareLoose: { glyph: "scare" },
   scareByHype: { glyph: "scare", per: "hype" },
   scareByNoise: { glyph: "scare", per: "noise" },
-  scareByPush: { glyph: "scare", per: "push" },
+  // Its number is a share of the push in percent (words.ts `shareOf`: 50 is "half the push"), drawn as the share.
+  // Regression (G2 r2 p0, the first-timer 2, 2026-12-17): Peer Pressure's face read "50 x push", fifty times the push.
+  scareByPush: { glyph: "scare", per: "push", as: "share" },
   scareByStatuses: { glyph: "scare" },
   doubleFright: { glyph: "scare", bare: true },
   reveal: { glyph: "scare", per: "hype" },
@@ -763,6 +767,9 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   drawByBars: { glyph: "draw", bare: true },
   drawByHeads: { glyph: "draw", per: "cage" },
   drawByDrawn: { glyph: "draw" },
+  // A card for every so much Hype (words.ts: "draw a card for every 4 Hype"). Regression (G2 r2 p0, the first-timer 6,
+  // 2026-12-17): Turn It Up's face showed its Hype and its Loud, and dropped its draw.
+  drawByHype: { glyph: "draw", per: "hype", as: "every" },
   // Duck's calm has no number, and is the answer the owner asked to see (LN153): its own glyph alone.
   calm: { glyph: "calm", bare: true },
   spook: { glyph: "spooked", bare: true },
@@ -789,7 +796,7 @@ function actsOf(face: { readonly effect: readonly Op[] }): readonly CardNumber[]
     const said = WORD_GLYPH[op.ev];
     if (said === undefined) return [];
     const n = typeof op.n === "number" && op.n > 0 && said.bare !== true ? op.n : null;
-    return [{ glyph: said.glyph, n, ...(said.per === undefined || n === null ? {} : { per: said.per, scaled: true }) }];
+    return [{ glyph: said.glyph, n, ...(said.per === undefined || n === null ? {} : { per: said.per, scaled: true }), ...(said.as === undefined || n === null ? {} : { as: said.as }) }];
   });
 }
 
@@ -811,12 +818,35 @@ export function cardGlyph(o: Pick<Observation, "run"> | null, c: Pick<CardFaceVi
  * of bars wore one glyph and neither said how many.
  */
 export function cardNumbers(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): readonly CardNumber[] {
+  // A card never played (Hard's junk) wears the empty ring of a move lost where another's numbers stand: it does
+  // nothing. Regression (G2 r2 p0, the first-timer 6, 2026-12-17): Buffering's face in the drawers was blank below its
+  // picture, and read as a card whose words failed to draw.
+  if (defOf(o, c.card as string)?.type === "junk") return [{ glyph: "lost", n: null }];
   const face = faceDef(o, c);
   return face === null ? [] : actsOf(face).slice(0, 3);
 }
 
-/** A number a narrow face shows: its glyph and number (null: a mark with none); a scaler's is so much for each `per`. */
-export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean };
+/**
+ * A number a narrow face shows: its glyph and number (null: a mark with none); a scaler's is so much for each `per`, or
+ * as `as` says: "share", its number a share of `per` in percent ("half the push"); "every", one for every so much `per`
+ * ("a card for every 4 Hype").
+ */
+export type CardNumber = { readonly glyph: GlyphName; readonly n: number | null; readonly per?: GlyphName; readonly scaled?: boolean; readonly as?: "share" | "every" };
+
+/** A share in percent as a face writes it: ½ for 50, ¾ for 75; a share with no fraction of its own, in percent. */
+export function shareMark(pct: number): string {
+  const whole = Math.floor(pct / 100);
+  const part = ({ 0: "", 25: "¼", 50: "½", 75: "¾" } as Readonly<Record<number, string>>)[pct % 100];
+  return part === undefined ? `${pct}%` : `${whole === 0 && part !== "" ? "" : whole}${part}`;
+}
+
+/** What a face's number chip writes between its glyph and the `per` it counts: "3×", "½×", "1/4". */
+export function chipNumber(x: CardNumber): string {
+  if (x.n === null) return "";
+  if (x.as === "share") return `${shareMark(x.n)}×`;
+  if (x.as === "every") return `1/${x.n}`;
+  return x.scaled === true ? `${x.n}×` : String(x.n);
+}
 
 /** A dare card's bet: the head count its dare operation bets on, or null for a card that takes no dare. */
 export function betOf(o: Pick<Observation, "run"> | null, c: Pick<CardFaceView, "card" | "tier">): number | null {

@@ -34,6 +34,7 @@ import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx"
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../content/index.ts";
@@ -54,7 +55,7 @@ import { CHALK, Loud } from "./skin.tsx";
 import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, FightLayout, HandCard, Stand } from "./table.tsx";
-import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, betOf, cageOf, cagedOf, cardNumbers, caughtByEvery, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, heroPlate, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, pageObs, pickOf, presentedHand, revealed, sizeOf, spinesNamed, stageDress, standing, thingNow, turnShown } from "./table.tsx";
+import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, betOf, cageOf, cagedOf, cardNumbers, caughtByEvery, chipNumber, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, heroPlate, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, pageObs, pickOf, presentedHand, revealed, sizeOf, spinesNamed, stageDress, standing, thingNow, turnShown } from "./table.tsx";
 
 export { framedOf };
 
@@ -152,7 +153,9 @@ export function previewKey(legal: readonly Legal<Shape>[], card: number | null, 
  * The run bar's words, one saying for each count on every page. Regression (round 1's lookers, 2026-12-11): the fight
  * said "Spent between fights." and "Every card you have." where the pages between said otherwise.
  */
-export const PRIZE_LINE = "Every door you shut pays it, more the more it holds. Spend it at a shop.";
+// G2 r2 p0 (the looker-rules 1, 2026-12-17): "more the more it holds" never named the square that makes a crowd in one
+// cell pay; the line says the rule (cage run close, dare `pays`).
+export const PRIZE_LINE = "A won fight pays each cell the square of what it holds: three in one pay 9. A dare won pays what it names. Spend it at a shop.";
 export const DECK_LINE = "Every card you own.";
 export const MAP_LINE = "Every room on this floor, and the ways between them.";
 
@@ -223,9 +226,27 @@ export function Held(props: { readonly o: Observation }) {
   );
 }
 
-/** The trophies the bar has no room for: one chip, "+3", that names each and what it does behind its hover. */
+/**
+ * The trophies the bar has no room for: one chip, "+3", that names each and what it does behind its hover, a trophy to a
+ * line. Regression (G2 r2 p0, the looker-screen 5, 2026-12-17): the hover joined them into one paragraph, fourteen
+ * trophies with no break between them on `shelf-run` at 1024 by 768.
+ */
+export function moreTrophiesTip(rest: readonly { readonly relic: string; readonly name: string; readonly text: string }[], all: number): TipWords {
+  const key = rest.map((r) => r.relic).join(",");
+  const node = (
+    <span data-held-more-list="" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      {rest.map((r) => (
+        <span key={r.relic} data-held-more-of={r.relic} style={{ display: "block", fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
+          <span className="display">{r.name}</span> {r.text}
+        </span>
+      ))}
+    </span>
+  );
+  return { title: `${rest.length} more ${rest.length === 1 ? "trophy" : "trophies"} (${all} in all)`, line: "What each one does:", extra: { key, node } };
+}
+
 function MoreTrophies(props: { readonly rest: readonly { readonly relic: string; readonly name: string; readonly text: string }[]; readonly all: number }) {
-  const tip = useTip({ title: `${props.rest.length} more ${props.rest.length === 1 ? "trophy" : "trophies"} (${props.all} in all)`, line: props.rest.map((r) => `${r.name}: ${r.text}`).join(" ") });
+  const tip = useTip(moreTrophiesTip(props.rest, props.all));
   return (
     <span {...tip} role="img" aria-label={`${props.rest.length} more trophies`} data-held-more={props.rest.length} className="display" style={{ display: "inline-grid", placeItems: "center", width: 24, height: 24, flex: "none", borderRadius: 12, fontSize: "var(--fs-sm)", border: "var(--stroke-hair) solid var(--line)", whiteSpace: "nowrap" }}>
       +{props.rest.length}
@@ -487,7 +508,7 @@ export const chipWhileFlying = (flying: boolean): CSSProperties => (flying ? { v
  */
 export function narrowChipsSmall(numbers: readonly CardNumber[], loud: number | null, w: number): boolean {
   const digits = (n: number | null): number => (n === null ? 0 : String(n).length);
-  const chips = numbers.map((x) => 28 + digits(x.n) * 10 + (x.scaled === true ? 9 : 0) + (x.per !== undefined ? 15 : 0));
+  const chips = numbers.map((x) => 28 + chipNumber(x).length * 10 + (x.per !== undefined ? 15 : 0));
   if (loud !== null) chips.push(loud <= 0 ? 26 : 30 + digits(loud) * 11);
   return chips.reduce((a, c) => a + c, 0) + NARROW_CHIP_GAP * Math.max(0, chips.length - 1) > w - 4;
 }
@@ -495,21 +516,116 @@ export function narrowChipsSmall(numbers: readonly CardNumber[], loud: number | 
 /** The gap between a narrow face's chips. */
 const NARROW_CHIP_GAP = 4;
 
+/** A chip's height on a face, whole and small (`NumberChip`, skin.tsx `Loud`). */
+const CHIP_H = { whole: 24, small: 20 } as const;
+/** The room a bare face keeps under its marks, between their rows, and between them and its name's foot. */
+// The foot keeps the marks above the next row's rarity tag, which hangs 14 px over a card from a row 6 below (skin.tsx
+// `TAG_ABOVE`; views.tsx `deckFit`).
+const MARKS_FOOT = 8;
+const MARKS_GAP = 3;
+const MARKS_CLEAR = 2;
+
+/** A mark at a bare face's foot: one of its numbers, its Loud chip, or how many copies of it a drawer's face stands for. */
+export type FaceMark = CardNumber | { readonly loud: number } | { readonly copies: number };
+
+/** A chip's width on a face, whole or small: a number's glyph, what it writes and what it counts; the Loud chip's; the copies'. */
+function chipWidth(x: FaceMark, small: boolean): number {
+  const whole = "loud" in x ? (x.loud <= 0 ? 26 : 30 + String(x.loud).length * 11) : "copies" in x ? 22 + String(x.copies).length * 11 : 28 + chipNumber(x).length * 10 + (x.per !== undefined ? 15 : 0);
+  return small ? Math.round(whole * 0.8) : whole;
+}
+
 /**
- * What a face drawn without its rules does, as the glyphs and numbers its rules print (`cardNumbers`), in the room its
- * rules leave, over the Loud chip at its foot where it has one (`LoudOver` `under`). Regression (G2 r1 p1, the
- * looker-screen, 2026-12-17): the deck drawer, Nan's deck row and a crowded Ruth's page drew each card as its name, its
- * glyph and an empty words box, which read as a card whose words failed to draw.
+ * A bare face's marks (its numbers, its Loud chip, its copies) packed into rows across `w`, in order, at one size: the
+ * rows, and how tall they stand. A chip wider than the face alone still takes a row of its own.
  */
-export function FaceNumbers(props: { readonly numbers: readonly CardNumber[]; readonly w: number; readonly h: number; readonly loud: boolean }) {
-  if (props.numbers.length === 0) return null;
-  const small = narrowChipsSmall(props.numbers, null, props.w);
-  const bottom = props.loud ? props.h - loudFoot(props.h) + 3 : 8;
+export function packMarks(marks: readonly FaceMark[], w: number, small: boolean): { readonly rows: readonly (readonly FaceMark[])[]; readonly tall: number } {
+  const room = w - 4;
+  const gap = small ? 2 : NARROW_CHIP_GAP;
+  const rows: FaceMark[][] = [];
+  let at = room + 1;
+  for (const x of marks) {
+    const cw = chipWidth(x, small);
+    if (rows.length > 0 && at + gap + cw <= room) {
+      rows[rows.length - 1]!.push(x);
+      at += gap + cw;
+    } else {
+      rows.push([x]);
+      at = cw;
+    }
+  }
+  const tall = rows.length === 0 ? 0 : rows.length * (small ? CHIP_H.small : CHIP_H.whole) + (rows.length - 1) * MARKS_GAP;
+  return { rows, tall };
+}
+
+/**
+ * How a bare face draws its marks under its name, whose box ends `nameFoot` px down the face `h` tall: all of them whole,
+ * then small; then without the Loud chip; then its copies alone; else none. What is left off is behind the face's hover,
+ * as its rules are. The name is what a row of the deck is picked by, so it is never covered.
+ */
+export function bareMarks(marks: readonly FaceMark[], w: number, h: number, nameFoot: number): { readonly small: boolean; readonly rows: ReturnType<typeof packMarks>["rows"] } | null {
+  const quiet = marks.filter((x) => !("loud" in x));
+  const copies = marks.filter((x) => "copies" in x);
+  for (const set of [marks, quiet, copies]) {
+    if (set.length === 0) continue;
+    for (const small of [false, true]) {
+      const p = packMarks(set, w, small);
+      if (h - MARKS_FOOT - p.tall >= nameFoot + MARKS_CLEAR) return { small, rows: p.rows };
+    }
+  }
+  return null;
+}
+
+/**
+ * What a face drawn without its rules does, as the glyphs and numbers its rules print (`cardNumbers`), then its Loud
+ * chip (`loud`, a face whose title has no room for it), packed in rows at its foot under its name (`bareMarks`), as a
+ * narrow hand card shows them. Regression (G2 r1 p1, the looker-screen, 2026-12-17): the deck drawer, Nan's deck row and
+ * a crowded Ruth's page drew each card as its name, its glyph and an empty words box, which read as a card whose words
+ * failed to draw. Regression (G2 r2 p0, the looker-screen 1, 2026-12-17): the numbers stood at a fixed place over a
+ * Loud chip of their own, and on a face whose name took three lines they covered it ("Jump Scare" and "Hello,
+ * Everybody!" on Nan's deck row at 1280 by 720; most names with a deck of 30 at 1024 by 768).
+ */
+export function FaceNumbers(props: { readonly numbers: readonly CardNumber[]; readonly w: number; readonly h: number; readonly loud: CardFace | null; readonly nameFoot: number; readonly copies?: number }) {
+  const labels = useSnap().shell.settings.labels;
+  const loud = props.loud?.cost ?? null;
+  const all: FaceMark[] = [...props.numbers, ...(loud === null ? [] : [{ loud }]), ...(props.copies === undefined || props.copies < 2 ? [] : [{ copies: props.copies }])];
+  // With NAMES on, the Loud chip's name stands under it: its row stands that much taller.
+  const marks = bareMarks(all, props.w, props.h - (labels && loud !== null ? 12 : 0), props.nameFoot);
+  if (marks === null || marks.rows.length === 0) return null;
   return (
-    <span data-face-numbers="" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom, display: "flex", justifyContent: "center", alignItems: "flex-end", gap: small ? 2 : NARROW_CHIP_GAP, flexWrap: "wrap", pointerEvents: "none", color: "var(--on-card)" }}>
-      {props.numbers.map((x, i) => (
-        <NumberChip key={i} x={x} small={small} />
+    <span data-face-numbers="" data-marks-small={marks.small ? "" : undefined} style={{ position: "absolute", left: 0, right: 0, bottom: MARKS_FOOT, display: "flex", flexDirection: "column", alignItems: "center", gap: MARKS_GAP, pointerEvents: "none", color: "var(--on-card)" }}>
+      {marks.rows.map((row, r) => (
+        <span key={r} style={{ display: "flex", justifyContent: "center", alignItems: "flex-end", gap: marks.small ? 2 : NARROW_CHIP_GAP, flexWrap: "nowrap" }}>
+          {row.map((x, i) =>
+            "copies" in x ? (
+              <Copies key={i} n={x.copies} small={marks.small} />
+            ) : "loud" in x ? (
+              <span key={i} style={{ pointerEvents: "auto" }}>
+                <NamedUnder glyph="loud">
+                  <Loud face={props.loud!} small={marks.small} />
+                </NamedUnder>
+              </span>
+            ) : (
+              <span key={i} aria-hidden="true" style={{ display: "contents" }}>
+                <NumberChip x={x} small={marks.small} />
+              </span>
+            ),
+          )}
+        </span>
       ))}
+    </span>
+  );
+}
+
+/**
+ * How many copies of a card a drawer's face stands for, among its marks at its foot. Regression (G2 r2 p0, the
+ * looker-screen 2, 2026-12-17): a badge on the face's corner stood under the next row's rarity tag ("×3" read as a tag
+ * and a 3) and over the face's own last chip.
+ */
+export function Copies(props: { readonly n: number; readonly small?: boolean }) {
+  const small = props.small === true;
+  return (
+    <span className="display" data-copies-chip={props.n} aria-label={`${props.n} copies`} style={{ display: "inline-flex", alignItems: "center", height: small ? CHIP_H.small : CHIP_H.whole, padding: small ? "0 5px" : "0 7px", boxSizing: "border-box", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: small ? 14 : 17, lineHeight: 1 }}>
+      ×{props.n}
     </span>
   );
 }
@@ -520,8 +636,7 @@ function NumberChip(props: { readonly x: CardNumber; readonly small: boolean }) 
   return (
     <span data-card-number={x.glyph} className="display" style={{ display: "inline-flex", alignItems: "center", gap: small ? 1 : 2, height: small ? 20 : 24, padding: small ? "0 4px 0 2px" : "0 5px 0 3px", borderRadius: 12, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke-hair) solid var(--chip-frame)", fontSize: small ? 14 : 17, lineHeight: 1 }}>
       <Glyph name={x.glyph} size={small ? 13 : 16} />
-      {x.n}
-      {x.scaled === true && <span aria-hidden="true">×</span>}
+      {chipNumber(x)}
       {x.per !== undefined && <Glyph name={x.per} size={small ? 11 : 13} />}
     </span>
   );
@@ -642,22 +757,19 @@ export const LOUD_OFF_TOP = 0.44;
 /** The Loud chip's height (skin.tsx `Loud`). */
 const LOUD_CHIP_H = 24;
 
-/** Where a Loud chip stands at the foot of a face whose rules are its hover's: its top, in the face's px. */
-export const loudFoot = (h: number): number => h - LOUD_CHIP_H - 8;
-
 /**
  * A card (`children`, drawn from `face`) whose face carries no Loud chip beside its title, its title too long or its face
  * too narrow for one: its Loud chip over the picture's corner, low in it (`LOUD_OFF_TOP`), when it has a Loud number
- * (table.tsx `loudFace`). A face with its chip beside its title is drawn as it is. `under`: a face whose rules are its
- * hover's (a deck row, a drawer), its chip under its picture.
+ * (table.tsx `loudFace`). A face with its chip beside its title is drawn as it is. A face whose rules are its hover's
+ * (a deck row, a drawer) draws its Loud chip among its marks (`FaceNumbers`).
  */
-export function LoudOver(props: { readonly face: CardFace; readonly w: number; readonly h: number; readonly under?: boolean; readonly children: ReactNode }) {
+export function LoudOver(props: { readonly face: CardFace; readonly w: number; readonly h: number; readonly children: ReactNode }) {
   const lf = loudFace(props.face);
   const flying = useFlyingCard(props.face.uid);
   const box = useRef<HTMLSpanElement | null>(null);
   // Where the face's picture window stands once drawn: the chip sits at its foot, and a face whose words took the whole
   // window wears none, its Loud number in its words (round 1's fixer, 2026-12-12).
-  const [spot, setSpot] = useState<number | null>(props.under === true ? loudFoot(props.h) : Math.round(props.h * LOUD_OFF_TOP));
+  const [spot, setSpot] = useState<number | null>(Math.round(props.h * LOUD_OFF_TOP));
   useLayoutEffect(() => {
     const el = box.current;
     const win = el?.querySelector<HTMLElement>(".card-window");
@@ -667,8 +779,7 @@ export function LoudOver(props: { readonly face: CardFace; readonly w: number; r
     const r = win.getBoundingClientRect();
     const k = b.height > 0 ? b.height / props.h : 1;
     const hgt = r.height / k;
-    const foot = loudFoot(props.h);
-    const next = props.under === true && foot >= Math.round((r.bottom - b.top) / k + 2) ? foot : hgt >= LOUD_CHIP_H + 4 ? Math.round((r.top - b.top) / k + hgt - LOUD_CHIP_H - 2) : null;
+    const next = hgt >= LOUD_CHIP_H + 4 ? Math.round((r.top - b.top) / k + hgt - LOUD_CHIP_H - 2) : null;
     setSpot((was) => (was === next ? was : next));
   });
   if (props.face.cost !== null || lf.cost === null) return <>{props.children}</>;
@@ -676,7 +787,7 @@ export function LoudOver(props: { readonly face: CardFace; readonly w: number; r
     <span ref={box} data-loud-off="" style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
       {props.children}
       {spot !== null && (
-        <span data-narrow-loud="" style={{ position: "absolute", ...(props.under === true ? { left: "50%", transform: "translateX(-50%)" } : { right: Math.min(6, Math.round(props.w * 0.05)) }), top: spot, pointerEvents: "auto", color: "var(--on-card)", ...chipWhileFlying(flying) }}>
+        <span data-narrow-loud="" style={{ position: "absolute", right: Math.min(6, Math.round(props.w * 0.05)), top: spot, pointerEvents: "auto", color: "var(--on-card)", ...chipWhileFlying(flying) }}>
           <NamedUnder glyph="loud">
             <Loud face={lf} />
           </NamedUnder>
@@ -773,7 +884,19 @@ export const handTipAnchor = (doc: Pick<Document, "querySelector"> | null = type
  */
 export function cageNow(m: Pick<Model, "obs" | "shown" | "told">): CageTurn["cage"] | null {
   const page = cageOf(pageObs(m));
-  return m.told?.burst === true ? (cageOf(m.obs) ?? page) : page;
+  if (m.told?.burst === true) return cageOf(m.obs) ?? page;
+  const taken = m.told?.shut;
+  return page === null || taken === undefined ? page : shutOn(page, taken);
+}
+
+/**
+ * The cage after a door the replay has told (`CageTold.shut`): it shut on everything in the cage, whose cell took
+ * `taken` bars, so nothing is in it, nothing pushes and nothing is short. Regression (G2 r2 p0, the first-timer 1,
+ * 2026-12-17): through the door's beat the plate kept its bars, its push and its short chip over a cage the door had shut.
+ */
+export function shutOn(c: CageTurn["cage"], taken: number): CageTurn["cage"] {
+  const none = { heads: 0, short: 0, press: "none", hold: null, holdOff: null, takes: 0 } as const;
+  return { ...c, bars: Math.max(0, c.bars - taken), push: 0, door: none, things: c.things.map((x) => (x.inCage ? { ...x, inCage: false } : x)) };
 }
 
 /** A card picked up whose one play aims at no thing: a click on the cage or on him plays it. */
@@ -1067,6 +1190,12 @@ export function captionBoxes(l: Pick<FightLayout, "window">, figures: readonly S
   return captionRows(said, width).map((w, i) => ({ x: centred ? left + (width - w) / 2 : left, y: Number(spot.top) + i * (CAPTION_H + CAPTION_GAP), w, h: CAPTION_H }));
 }
 
+/** The lines said over the stage as the page draws them, and where: `captionSpot`, each cut to its room (`fitLines`). */
+export function captionsAt(l: Pick<FightLayout, "window">, figures: readonly Stand[], said: readonly Said[]): { readonly lines: readonly Said[]; readonly style: CSSProperties } {
+  const style = captionSpot(l, figures, said);
+  return { lines: fitLines(said, Number(style.width)), style };
+}
+
 /** SCP-3125 on his lens: the most it is drawn wide (a card in the hand), the least, and its drawing's height to its width. */
 export const LENS = { most: SLOT.w, least: 36, tall: 176 / 122 } as const;
 
@@ -1120,11 +1249,61 @@ const SPEAKER = 0.66 * 14;
 /** His head, as a share of his height (an intent's chips: table.tsx `INTENT_REACH`, `INTENT_ROOM`). */
 const headOf = (f: Stand): Rect => ({ x: f.feet.x - f.height * 0.32, y: f.feet.y - f.height, w: f.height * 0.64, h: f.height * 0.3 });
 
+/** A caption's width on one line: its words at the large size (at `advance`), its speaker's name at the small, and its padding. */
+const lineWidth = (c: Said, advance = ADVANCE): number => Math.ceil(c.text.length * advance * CAPTION_FS + (c.by === null ? 0 : c.by.length * SPEAKER + 8) + 24);
+/**
+ * The body face's mean advance, as a share of its size, measured on the captions as drawn (G2 r2 p0, the looker-screen's
+ * 1024 frames: "with her coat on and her key in her hand." stood on one line 385 px wide): whether a line wraps is read at
+ * it, so a line that stands on one line is never cut; where it stands is read at the widest (`ADVANCE`).
+ */
+const MEAN_ADVANCE = 0.46;
+
+/**
+ * The lines said over the stage, each that would wrap across `w` cut at its words into as few pieces, as even as they
+ * can be, as each stand on one line, its speaker on the first: the shell's caption keeps the room it is offered once its
+ * words wrap, so a wrapped line stood in a box up to twice its width. Regression (G2 r2 p0, the looker-screen 3,
+ * 2026-12-17): at 1024 by 768 the Director's first beat broke onto two short lines in a box twice their width, a ragged
+ * block over the second, on her fight and on `marks`.
+ */
+export function fitLines(said: readonly Said[], w: number): readonly Said[] {
+  return said.flatMap((c) => {
+    if (lineWidth(c, MEAN_ADVANCE) <= w) return [c];
+    const words = c.text.split(" ");
+    for (let k = 2; k <= words.length; k++) {
+      const lines = evenPieces(words, k).map((text, i) => ({ by: i === 0 ? c.by : null, text }));
+      if (lines.every((x) => lineWidth(x, MEAN_ADVANCE) <= w)) return lines;
+    }
+    return [c];
+  });
+}
+
+/** Words cut into `k` runs in order, each break at the word boundary nearest its even share of the letters. */
+function evenPieces(words: readonly string[], k: number): readonly string[] {
+  const ends: number[] = [];
+  let at = 0;
+  for (const x of words) ends.push((at += x.length + 1));
+  const total = at;
+  const cuts: number[] = [];
+  for (let i = 1; i < k; i++) {
+    const goal = (total * i) / k;
+    let best = (cuts.at(-1) ?? -1) + 1;
+    for (let j = best; j < words.length - (k - i); j++) if (Math.abs(ends[j]! - goal) < Math.abs(ends[best]! - goal)) best = j;
+    cuts.push(best);
+  }
+  const out: string[] = [];
+  let from = 0;
+  for (const c of [...cuts, words.length - 1]) {
+    out.push(words.slice(from, c + 1).join(" "));
+    from = c + 1;
+  }
+  return out;
+}
+
 /** The width each row of captions takes across `w`, filled in order as the captions wrap: one row a line where it does not fit. */
 export function captionRows(said: readonly Said[], w: number): readonly number[] {
   const rows: number[] = [];
-  for (const c of said) {
-    const cw = Math.min(w, Math.ceil(c.text.length * ADVANCE * CAPTION_FS + (c.by === null ? 0 : c.by.length * SPEAKER + 8) + 24));
+  for (const c of fitLines(said, w)) {
+    const cw = Math.min(w, lineWidth(c));
     const last = rows.length - 1;
     if (last >= 0 && rows[last]! + CAPTION_GAP + cw <= w) rows[last] = rows[last]! + CAPTION_GAP + cw;
     else rows.push(cw);
@@ -1403,7 +1582,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
           return e === undefined ? [] : [{ figure: t.figure, intent: intentOf(enemyShown(e, v), caughtByEvery(shownTurn, t.uid), played) }];
         })}
       />
-      {said.length > 0 && <Captions lines={said} style={captionSpot(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said)} />}
+      {said.length > 0 && <Captions {...captionsAt(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said)} />}
       {refusal !== null && (
         <span data-region="refusal" role="status" className="display" style={{ ...at(l.refusal), display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-md)", zIndex: "var(--z-live)", pointerEvents: "none" }}>
           <span style={{ padding: "3px 12px", borderRadius: "var(--radius)", background: "var(--tip)", color: "var(--on-tip)" }}>{refusal.why}</span>

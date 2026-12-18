@@ -29,14 +29,14 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
-import { Fight, LENS, captionBoxes, cardClick, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, oneWayTip } from "../fight.tsx";
+import { Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, oneWayTip } from "../fight.tsx";
 import { lastCaseOf } from "../behind.ts";
 import { look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
 import { TAKE_OUT } from "../views.tsx";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, CageTold, Fallen, Model, Shape } from "../shape.tsx";
-import { slice } from "../slice.tsx";
+import { slice, toldAfter } from "../slice.tsx";
 import { CONTROL, DROP, HERO, VALUE, fallenFigure, thingFigure } from "../shape.tsx";
 import { HYPE_UNREAD, hypeDrawn } from "../cage.tsx";
 import { PILE_OPENS, daresAt, plateRowOf } from "../fight.tsx";
@@ -44,7 +44,7 @@ import { script } from "../facts.tsx";
 import { DRAWER } from "../shape.tsx";
 import { SEEN_LEAST } from "../fallen.tsx";
 import type { FightLayout } from "../table.tsx";
-import { BAND_H, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, fightLayout, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf } from "../table.tsx";
+import { BAND_H, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf } from "../table.tsx";
 import { ACTS_FIXTURE, FIXTURE, atAct, fixtureRun, gameAt } from "../fixtures.ts";
 import { TAG_ABOVE } from "../skin.tsx";
 
@@ -495,6 +495,58 @@ describe("a door shut on the things in the cage", () => {
     }
   });
 
+  // Regression (G2 r2 p0, the first-timer 1, 2026-12-17): a fight's first door, shut on two, drew a cell round each moth
+  // through its beat (the page's observation held no cell yet), and the plate kept its bars, push and short chip.
+  it("through the beat of a fight's first door on two, stands them in one cell and draws the cage's plate emptied", () => {
+    const before = render(bothIn());
+    expect(engine.observe(bothIn()).cellHeads).toEqual([]);
+    const v = before.model.view!;
+    const page = cageNow(before.model)!;
+    expect(page.push).toBeGreaterThan(0);
+    expect(page.door.short).toBeGreaterThan(0);
+    // The replay's cues as the door lands: `shut`, then the bars its cell `taken`.
+    const cue = (ev: string, n: number) => ({ cue: { t: "event", event: { e: "mech", by: "cage", ev, n } } }) as unknown as Parameters<typeof toldAfter>[1];
+    const told = toldAfter(toldAfter(null, cue("shut", 2)), cue("taken", page.bars));
+    expect(told?.shut).toBe(page.bars);
+    // The moment after the door's cell folds in: the page still draws the step's first observation.
+    const m = { ...before.model, obs: engine.observe(held), shown: before.model.obs, told, view: { ...v, encounter: { ...v.encounter!, enemies: v.encounter!.enemies.filter((e) => !moths.includes(e.uid as unknown as number)), caged: moths } } } as unknown as Model;
+    expect(cellGroups(m).map((c) => [...c].sort())).toEqual([[...moths].sort()]);
+    const l = fightLayout(DRESS, m, before.box)!;
+    expect(l.cells).toHaveLength(1);
+    expect([...l.cells[0]!].sort()).toEqual(moths.map(thingFigure).sort());
+    const now = cageNow(m)!;
+    expect([now.bars, now.push, now.door.short, now.things.filter((x) => x.inCage).length]).toEqual([0, 0, 0, 0]);
+  });
+
+  // Regression (G2 r2 p0, the looker-rules 1 and the first-timer 8, 2026-12-17): a won fight's cells paid the square of
+  // their heads, and the pay and its reason were in the page's live region alone.
+  it("draws on the reward page what a door on two paid as the fight closed: two times two, and the prize money", () => {
+    let s = fightOf("mirror", STARTER, ["surprise", "surprise", "surprise", "surprise", "put_up_bars"]);
+    const ms = encOf(s).enemies.map((e) => e.uid as unknown as number);
+    expect(ms.length).toBe(2);
+    for (let i = 0; i < 4 && !ms.every((u) => cageOf(engine.observe(s))!.things.find((x) => x.uid === u)?.inCage === true); i++) {
+      const loose = ms.find((u) => cageOf(engine.observe(s))!.things.find((x) => x.uid === u)?.inCage !== true)!;
+      s = play(s, "surprise", loose);
+    }
+    s = play(s, "put_up_bars");
+    (encOf(s).mech!["cage"] as unknown as { bars: number }).bars += 30;
+    const o = engine.observe(s);
+    expect(cageOf(o)!.door).toMatchObject({ heads: 2, press: "shut" });
+    const won = press(s, o.turn!.ends.find((e) => e.payload === "press")!.key);
+    const r = engine.observe(won);
+    expect(r.screen.view).toBe("reward");
+    expect(r.paid).toEqual({ pay: 4, cells: [{ heads: 2, pays: 4 }], mixed: false });
+    expect(won.run.gold - s.run.gold).toBe(4);
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(won);
+    store.settleNow();
+    const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: boxAt(1440, 900) })));
+    expect(page).toContain('data-paid-cell="2"');
+    expect(page).toContain(`data-value-of="${VALUE.paid}">4<`);
+    expect(page).toContain("each pays the square of its head count");
+  });
+
   // Regression (T7 r10 p1, the three lookers, 2026-12-15): on the press that shut the room's last things, they walked out
   // of the cage to their homes and the page cut to the reward, with no door seen.
   it("on the door that wins the fight, stands its things shut in the cage they were in, its gate drawn to", () => {
@@ -623,6 +675,8 @@ describe("Hype in a deck that reads none", () => {
     const { markup } = render(s);
     expect(markup).toMatch(new RegExp(`data-value-of="${VALUE.hype}"[^>]*>2<`));
     expect(markup).toContain(`data-tip-line="${HYPE_UNREAD}"`);
+    // Regression (G2 r2 p0, the first-timer 7, 2026-12-17): the words left out the cards Turn It Up draws for Hype.
+    for (const line of [HYPE_UNREAD, client.words.keywords!["Hype"]!]) expect(line).toContain("cards drawn");
     expect(client.facts.truth(o)[VALUE.hype]).toBe(2);
     expect(hypeDrawn({ hype: 5 }, 2)).toEqual({ n: 5, read: true });
     expect(hypeDrawn({ hype: null }, 0)).toBeNull();
@@ -793,6 +847,23 @@ describe("a card's face on the cage", () => {
     expect(cardNumbers(o, face("surprise"))).toEqual([{ glyph: "scare", n: 5 }]);
   });
 
+  // Regression (G2 r2 p0, the first-timer 2 and 6, 2026-12-17): Peer Pressure's face read "50 × push", fifty times the
+  // push where it frightens by half of it; Turn It Up's dropped its draw; Buffering's was blank under its picture.
+  it("writes a share as the share, a draw for every so much Hype as one for every, and a card never played as a move lost", () => {
+    const peer = cardNumbers(o, face("peer_pressure"));
+    expect(peer).toEqual([{ glyph: "scare", n: 50, per: "push", scaled: true, as: "share" }]);
+    expect(chipNumber(peer[0]!)).toBe("½×");
+    expect(chipNumber(cardNumbers(o, { card: kindId("peer_pressure"), tier: 1 })[0]!)).toBe("¾×");
+    const turn = cardNumbers(o, face("turn_it_up"));
+    expect(turn.map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([
+      ["hype", "3", null],
+      ["draw", "1/4", "hype"],
+    ]);
+    expect(chipNumber({ glyph: "scare", n: 3, per: "hype", scaled: true })).toBe("3×");
+    expect(cardNumbers(o, { card: "beast_buffering" as never, tier: 0 })).toEqual([{ glyph: "lost", n: null }]);
+    expect([shareMark(25), shareMark(100), shareMark(150), shareMark(30)]).toEqual(["¼", "1", "1½", "30%"]);
+  });
+
   it("says the pack's own reason on a card with no thing to take (T3-noise-count (3))", () => {
     expect(deadLine({ type: "skill", why: REFUSED.lockEmpty() }).line).toBe(REFUSED.lockEmpty());
     expect(deadLine({ type: "skill", why: REFUSED.runNone() }).line).toBe(REFUSED.runNone());
@@ -897,6 +968,31 @@ describe("SCP-3125 on his lens", () => {
     if (three.screen.view !== "encounter") throw new Error("no fight");
     const gate = { ...three, screen: { ...three.screen, case: { id: lastCaseOf(gameAt(three), three)!.id, name: "gate" } } } as BeastObs;
     expect(lensOn(gate)).toBe(false);
+  });
+
+  // Regression (G2 r2 p0, the looker-screen 3, 2026-12-17): at 1024 by 768 the Director's first beat broke onto two short
+  // lines inside a caption box twice their width, a ragged block over the second beat.
+  it("cuts a line said over the stage that would wrap into even pieces that each stand on one line, its speaker on the first", () => {
+    const said = [
+      { by: "The Beast", text: "The Director's at the lift to the yard," },
+      { by: null, text: "with her coat on and her key in her hand." },
+    ];
+    expect(fitLines(said, 700)).toEqual(said);
+    const cut = fitLines(said, 420);
+    expect(cut).toEqual([
+      { by: "The Beast", text: "The Director's at" },
+      { by: null, text: "the lift to the yard," },
+      said[1],
+    ]);
+    // Every word kept, in order.
+    expect(cut.map((x) => x.text).join(" ")).toBe(said.map((x) => x.text).join(" "));
+    // The page draws the lines cut to the room it gives them, and lays them by the same cut.
+    for (const [w, h] of SIZE_GRID) {
+      const { model, layout } = render(on(2, 12), w, h);
+      const figures = [layout.stands.get(HERO)!, ...layout.things.flatMap((t) => (t.stand === "shut" ? [] : [layout.stands.get(t.figure)!]))];
+      const at = captionsAt(layout, figures, DRESS.captions!(model));
+      expect(at.lines, `${w}`).toEqual(fitLines(DRESS.captions!(model), Number(at.style.width)));
+    }
   });
 
   it("is drawn in the picture's top left, as wide as a card at most, clear of every figure, intent and caption, at every size", () => {

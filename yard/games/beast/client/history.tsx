@@ -23,7 +23,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { ActionDef, AttackOp, EnemyDef, Game, GameState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, andList } from "../../../packages/core/src/index.ts";
 import type { Committed, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -32,6 +32,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { ThingClass, ThingData } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
+import { enemyOpText } from "../mechanics/cage/words.ts";
 import { art, look } from "./art.tsx";
 import { behindTip } from "./behind.ts";
 import { Count } from "./cage.tsx";
@@ -468,15 +469,21 @@ export const videoGame = (v: Pick<PastVideo, "plans">): Game => {
 const enemyIn = (g: Game, id: string): EnemyDef | undefined => (g.content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[id];
 
 /** A move as the book draws it: its hit, and how many times it lands. */
-export type BookMove = { readonly name: string; readonly hit: number; readonly times: number };
+export type BookMove = { readonly name: string; readonly hit: number; readonly times: number; readonly does?: readonly string[] };
 
-/** A thing's moves, in its pattern's order: each its hit (the base of a hit that grows) and its count of hits; a move that hits nothing has 0. */
+/**
+ * A thing's moves, in its pattern's order: each its hit (the base of a hit that grows) and its count of hits, a move
+ * that hits nothing 0; and what else it does to the cage, in the cage's own words for an intent (words.ts
+ * `enemyOpText`: "cuts 2 bars off the cage").
+ */
 export function movesOf(e: EnemyDef): readonly BookMove[] {
   return e.pattern.actions.map((a: ActionDef) => {
+    const does = a.effect.flatMap((op) => (op.op === "mech" && op.id === CAGE ? [enemyOpText(op.ev, typeof op.n === "number" ? op.n : 0)] : []));
+    const more = does.length === 0 ? {} : { does };
     const hit = a.effect.find((op): op is AttackOp => op.op === "attack");
-    if (hit === undefined) return { name: a.name, hit: 0, times: 0 };
+    if (hit === undefined) return { name: a.name, hit: 0, times: 0, ...more };
     const n = (x: number | { readonly base: number }) => (typeof x === "number" ? x : x.base);
-    return { name: a.name, hit: n(hit.amount), times: n(hit.times) };
+    return { name: a.name, hit: n(hit.amount), times: n(hit.times), ...more };
   });
 }
 
@@ -493,8 +500,12 @@ const CLASS_WORD: Readonly<Record<ThingClass, string>> = { safe: "Safe", euclid:
 
 /** How a move's chip says it when pointed at. */
 export function moveLine(m: BookMove): string {
-  if (m.times === 0) return "It hits nothing.";
-  return m.times === 1 ? `It hits for ${m.hit}.` : `It hits for ${m.hit}, ${m.times === 2 ? "twice" : `${m.times} times`}.`;
+  // Regression (G2 r2 p0, the looker-rules 2, 2026-12-17): Cut the Bars said "It hits for 9." and not the two bars it
+  // cuts off the cage, which the fight's own intent says.
+  const does = m.does ?? [];
+  const hits = m.times === 0 ? null : m.times === 1 ? `It hits for ${m.hit}` : `It hits for ${m.hit}, ${m.times === 2 ? "twice" : `${m.times} times`}`;
+  if (hits === null) return does.length === 0 ? "It hits nothing." : `It ${andList([...does])}.`;
+  return does.length === 0 ? `${hits}.` : `${hits}, and ${andList([...does])}.`;
 }
 
 /**

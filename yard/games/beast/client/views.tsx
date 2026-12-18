@@ -26,7 +26,7 @@
 // opens its raised face (raised.tsx `RaisedFace`).
 
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, EndingPanel, FenceView, Game, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, andList, caseSlots, onMap, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
@@ -52,16 +52,17 @@ import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
+import { cageLine } from "../mechanics/cage/words.ts";
 import { moreAhead } from "./behind.ts";
 import { CAPTION_LINES, captionsOf, closing, speakerName } from "./dress.tsx";
-import { CHALK } from "./skin.tsx";
+import { CHALK, TAG_ABOVE } from "./skin.tsx";
 import { DECK_LINE, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys } from "./fight.tsx";
 import { gameAt, ruthHeld } from "./fixtures.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
 import { Book, Videos } from "./history.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
 import { chapterAct, seamPictures } from "./seam.ts";
-import type { BeastObs, GlyphName, Model, Shape } from "./shape.tsx";
+import type { BeastObs, GlyphName, Model, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, HERO_ART, VALUE, ZONE } from "./shape.tsx";
 import { cardNumbers, faceOf, loudFace, pileCards, sceneOf } from "./table.tsx";
 
@@ -322,16 +323,14 @@ export const TAKE_TIP = (f: Pick<CardFace, "title" | "text">): { readonly title:
  * as this face draws any card, its rules behind its hover: raised.tsx draws a shown face with its rules at this width,
  * which is the cut the regression above names.
  */
-function SmallFace(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation | null; readonly w: number; readonly h: number; readonly zone: string; readonly selected?: boolean; readonly shown?: boolean; readonly does?: string; readonly onPointerDown?: (e: PointerEvent<HTMLDivElement>) => void }) {
+function SmallFace(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation | null; readonly w: number; readonly h: number; readonly zone: string; readonly selected?: boolean; readonly shown?: boolean; readonly does?: string; readonly copies?: number; readonly onPointerDown?: (e: PointerEvent<HTMLDivElement>) => void }) {
   const raised = props.shown === true ? raisedOf(props.card, props.uid, props.o) : null;
   const face = raised?.face ?? faceOf(props.card, props.uid, props.o);
   const tip = useTip({ title: face.title, line: props.does === undefined ? face.text : `${face.text} ${props.does}` }, { focusable: false });
   const drawn = (
-    <LoudOver face={small(face, props.w)} w={props.w} h={props.h} under>
-      <Bare face={face} card={raised === null ? props.card : { card: props.card.card, tier: props.card.tier + 1 }} o={props.o} w={props.w} h={props.h}>
-        <Card face={{ ...small(face, props.w), text: "" }} w={props.w} h={props.h} zone={props.zone} kindWord={false} selected={props.selected === true} onPointerDown={props.onPointerDown} />
-      </Bare>
-    </LoudOver>
+    <Bare face={face} card={raised === null ? props.card : { card: props.card.card, tier: props.card.tier + 1 }} o={props.o} w={props.w} h={props.h} copies={props.copies}>
+      <Card face={{ ...small(face, props.w), text: "" }} w={props.w} h={props.h} zone={props.zone} kindWord={false} selected={props.selected === true} onPointerDown={props.onPointerDown} />
+    </Bare>
   );
   return (
     <span {...tip} data-rules-hover="" {...(raised === null ? {} : { "data-raised-shown": "" })} style={{ display: "inline-block", lineHeight: 0 }}>
@@ -347,14 +346,36 @@ function SmallFace(props: { readonly card: CardFaceView; readonly uid: number; r
 }
 
 /**
- * A face drawn without its rules (`children`, its rules behind its hover): what it does as glyphs and numbers in the
- * room its rules leave (fight.tsx `FaceNumbers`), as a narrow hand card shows it, never an empty words box.
+ * A face drawn without its rules (`children`, its rules behind its hover): what it does as glyphs and numbers, and its
+ * Loud chip where its title has no room for one, at its foot under its name (fight.tsx `FaceNumbers`), as a narrow hand
+ * card shows them, never an empty words box. Where the name's box ends is read off the face as the shell's card fits it
+ * (its steps down to three lines), and again whenever it changes.
  */
-function Bare(props: { readonly face: CardFace; readonly card: Pick<CardFaceView, "card" | "tier">; readonly o: Observation | null; readonly w: number; readonly h: number; readonly children: ReactNode }) {
+function Bare(props: { readonly face: CardFace; readonly card: Pick<CardFaceView, "card" | "tier">; readonly o: Observation | null; readonly w: number; readonly h: number; readonly copies?: number | undefined; readonly children: ReactNode }) {
+  const box = useRef<HTMLSpanElement | null>(null);
+  const [nameFoot, setNameFoot] = useState(0);
+  useLayoutEffect(() => {
+    const el = box.current;
+    const name = el?.querySelector<HTMLElement>("[data-card-name]") ?? null;
+    if (el === null || name === null) return;
+    const read = () => {
+      const b = el.getBoundingClientRect();
+      const k = b.height > 0 ? b.height / props.h : 1;
+      const foot = Math.ceil((name.getBoundingClientRect().bottom - b.top) / k);
+      setNameFoot((was) => (was === foot ? was : foot));
+    };
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(read);
+    watch.observe(name);
+    return () => watch.disconnect();
+  }, [props.h, props.w, props.face.title]);
+  const lf = loudFace(props.face);
+  const loud = small(props.face, props.w).cost === null && lf.cost !== null ? lf : null;
   return (
-    <span data-bare-face="" style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
+    <span ref={box} data-bare-face="" style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
       {props.children}
-      <FaceNumbers numbers={cardNumbers(props.o, props.card)} w={props.w} h={props.h} loud={small(props.face, props.w).cost === null && loudFace(props.face).cost !== null} />
+      <FaceNumbers numbers={cardNumbers(props.o, props.card)} w={props.w} h={props.h} loud={loud} nameFoot={nameFoot} {...(props.copies === undefined ? {} : { copies: props.copies })} />
     </span>
   );
 }
@@ -681,6 +702,43 @@ const NAN_MOST = 220;
 /** Nan's picture beside her hatch's heading: as tall as the shop's room spares. */
 export const hatchNanH = (roomH: number): number => Math.max(0, Math.min(72, Math.round(roomH * 0.09)));
 
+/** The pay's sentence behind its hover: the cage's own line (words.ts `cageLine`), and what each cell paid. */
+export function paidLine(p: Paid): string {
+  const each = p.cells.map((c) => `a cell of ${c.heads} pays ${c.pays}`).join(", ");
+  return `${cageLine(p.mixed ? "paidMixed" : "paid", p.pay)} Here ${each}.`;
+}
+
+/**
+ * What the fight just won paid for its cells (`BeastObs.paid`), under the reward page's heading, by eye: each cell's
+ * heads times its heads, and the pay; the sentence behind a hover. Regression (G2 r2 p0, the looker-rules 1 and the
+ * first-timer 8, 2026-12-17): the pay and the square were in the page's live region alone, so the money rose from 20 to
+ * 29 with nothing drawn to say why, and the reason to shut a crowd in one door went unseen.
+ */
+export function CellsPaid(props: { readonly paid: Paid }) {
+  const p = props.paid;
+  const tip = useTip({ title: `${p.pay} prize money for your cells`, line: paidLine(p) }, { focusable: false });
+  return (
+    <div {...tip} data-paid="" role="img" aria-label={`${p.pay} prize money for your cells`} className="display" style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 12, fontSize: "var(--fs-lg)" }}>
+      {p.cells.map((c, i) => (
+        <span key={i} data-paid-cell={c.heads} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+          {i > 0 && <span style={{ marginRight: 8 }}>+</span>}
+          <Glyph name="shut" size={22} />
+          <span>
+            {c.heads}×{c.heads}
+            {c.pays > c.heads * c.heads ? "×2" : ""}
+          </span>
+        </span>
+      ))}
+      <span>=</span>
+      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, color: CHALK }}>
+        <Glyph name="prize" size={22} />
+        <span>+</span>
+        <span data-value-of={VALUE.paid}>{p.pay}</span>
+      </span>
+    </div>
+  );
+}
+
 function Reward(props: Dressed) {
   const parts = rewardParts(props.model);
   const o = pageObs(props.model);
@@ -698,6 +756,7 @@ function Reward(props: Dressed) {
           {close !== null && <StoryLine line={close} />}
           {opening && <NanPicture {...nanSize(room)} />}
           {head !== null && <Heading glyph={head.glyph} words={head.words} />}
+          {o?.paid !== undefined && <CellsPaid paid={o.paid} />}
           {parts.cards.length > 0 && <CardRows zone={ZONE.reward} o={o} cards={parts.cards} size={{ ...CARD, perRow: parts.cards.length }} />}
           {parts.trophies.length > 0 && (
             <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
@@ -1179,15 +1238,15 @@ function StudyCard(props: { readonly card: CardFaceView; readonly uid: number; r
   return (
     <ActionButton actionKey={props.k} tip={tip} attrs={{ ...(props.was === null ? {} : { "data-was": props.was.title }), ...(bare ? { "data-rules-hover": "" } : {}) }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
       <RaisedFace card={props.card} uid={props.uid} o={props.o} w={props.w} h={props.h}>
-        <LoudOver face={small(face, props.w)} w={props.w} h={props.h} under={bare}>
-          {bare ? (
-            <Bare face={face} card={props.card} o={props.o} w={props.w} h={props.h}>
-              <Card face={{ ...small(face, props.w), text: "" }} w={props.w} h={props.h} zone="study" tips={false} kindWord={false} />
-            </Bare>
-          ) : (
+        {bare ? (
+          <Bare face={face} card={props.card} o={props.o} w={props.w} h={props.h}>
+            <Card face={{ ...small(face, props.w), text: "" }} w={props.w} h={props.h} zone="study" tips={false} kindWord={false} />
+          </Bare>
+        ) : (
+          <LoudOver face={small(face, props.w)} w={props.w} h={props.h}>
             <Card face={small(face, props.w)} w={props.w} h={props.h} zone="study" tips={false} />
-          )}
-        </LoudOver>
+          </LoudOver>
+        )}
       </RaisedFace>
     </ActionButton>
   );
@@ -1354,10 +1413,15 @@ function Ending(props: Dressed) {
   // The window stands whole once its picture is decoded (the fights decode the story's pictures ahead).
   const ready = usePictureReady(art.picture(page.picture));
   const hidden: CSSProperties | undefined = ready ? undefined : { visibility: "hidden" };
+  // The end card says no line of the story: that the run is won stands where the lines stand. Regression (G2 r2 p0, the
+  // looker-screen 4, 2026-12-17): it stood in small letters at the card's foot under an empty band of lines, a third of
+  // the screen at 2560 wide.
+  const wonCard = won && last && page.lines.length === 0;
+  const lines: readonly Said[] = wonCard ? [{ by: null, text: WON_WORDS }] : page.lines;
   return (
     <div data-region="ending" style={{ position: "absolute", inset: 0 }}>
       <Bar {...props} />
-      <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={page.picture} lines={page.lines} rows={rows} words="story" style={hidden}>
+      <SceneWindow at={{ rect, radius: props.dress?.frame.radius ?? 12 }} picture={page.picture} lines={lines} rows={rows} words="story" style={hidden}>
         <div className="row" style={{ alignSelf: "stretch", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
           {last ? (
             <>
@@ -1365,7 +1429,7 @@ function Ending(props: Dressed) {
                   2026-12-11). The left of the row always holds something, so TITLE SCREEN stands at the right on every
                   ending (the looker-screen). */}
               <span className="row" style={{ gap: 16, alignItems: "center", flexWrap: "nowrap" }}>
-                {won && (
+                {won && !wonCard && (
                   <span data-ending="won" className="display" style={{ fontSize: "var(--fs-lg)" }}>
                     {WON_WORDS}
                   </span>
@@ -1415,7 +1479,7 @@ export const deckFit = (n: number, boxH: number) => fitCards(n, DECK_W, Math.max
 /** The deck drawer's column, the raised toggle's row, and what the drawer's title, the toggle and its margins take of the window's height, in design px. */
 const DECK_W = 320;
 const TOGGLE_H = 36;
-export const DECK_HEAD = 150 + TOGGLE_H + 8;
+export const DECK_HEAD = 150 + TOGGLE_H + TAG_ABOVE + 2;
 
 /**
  * The deck as the drawer shows it: each card once, with how many copies he holds, sorted by name, then by how far it is
@@ -1459,15 +1523,12 @@ function Deck(props: Props) {
   return (
     <>
       {any && <RaisedToggle on={on} send={props.send} />}
-      <div className="row" data-zone={ZONE.deck} style={{ gap: 6, marginTop: 8, width: evenRow(groups.length, size.perRow) * (size.w + 6) - 6 }}>
+      {/* Every face hangs its rarity tag over its top since starters wear one too (G2 r2 p0): the first row keeps the tag's
+          room under the toggle. */}
+      <div className="row" data-zone={ZONE.deck} style={{ gap: 6, marginTop: any ? TAG_ABOVE + 2 : 8, width: evenRow(groups.length, size.perRow) * (size.w + 6) - 6 }}>
         {groups.map(({ card: c, n }) => (
           <span key={c.uid} data-copies={n} style={{ position: "relative", display: "inline-block", lineHeight: 0 }}>
-            <SmallFace card={c} uid={c.uid} o={o} w={size.w} h={size.h} zone={ZONE.deck} shown={on} />
-            {n > 1 && (
-              <span className="display" aria-label={`${n} copies`} style={{ position: "absolute", right: -4, bottom: -4, minWidth: 26, height: 26, padding: "0 6px", boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: 13, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: "var(--fs-md)", lineHeight: 1 }}>
-                ×{n}
-              </span>
-            )}
+            <SmallFace card={c} uid={c.uid} o={o} w={size.w} h={size.h} zone={ZONE.deck} shown={on} copies={n} />
           </span>
         ))}
       </div>
@@ -1497,8 +1558,7 @@ function PileDrawer(props: Props & { readonly pile: "draw" | "discard" }) {
     <div className="row" data-zone={ZONE.deck} data-pile-drawer={props.pile} style={{ gap: 6, marginTop: 8, width: evenRow(groups.length, size.perRow) * (size.w + 6) - 6 }}>
       {groups.map(({ card: c, n }) => (
         <span key={c.uid} data-copies={n} style={{ position: "relative", display: "inline-block", lineHeight: 0 }}>
-          <SmallFace card={c} uid={c.uid} o={o} w={size.w} h={size.h} zone={ZONE.deck} />
-          {n > 1 && <Copies n={n} />}
+          <SmallFace card={c} uid={c.uid} o={o} w={size.w} h={size.h} zone={ZONE.deck} copies={n} />
         </span>
       ))}
     </div>
@@ -1507,15 +1567,6 @@ function PileDrawer(props: Props & { readonly pile: "draw" | "discard" }) {
 
 const DrawDrawer = (props: Props) => <PileDrawer {...props} pile="draw" />;
 const DiscardDrawer = (props: Props) => <PileDrawer {...props} pile="discard" />;
-
-/** How many copies of a card a drawer's face stands for, on its corner. */
-function Copies(props: { readonly n: number }) {
-  return (
-    <span className="display" aria-label={`${props.n} copies`} style={{ position: "absolute", right: -4, bottom: -4, minWidth: 26, height: 26, padding: "0 6px", boxSizing: "border-box", display: "grid", placeItems: "center", borderRadius: 13, background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", fontSize: "var(--fs-md)", lineHeight: 1 }}>
-      ×{props.n}
-    </span>
-  );
-}
 
 /** The plan, opened over any page (the deck's drawer's kin): looked at, nothing taken from it. */
 function MapDrawer(props: Props) {

@@ -672,7 +672,14 @@ export function CageCounts(props: CageCountsProps) {
 }
 
 /** What Hype says while no card in the deck reads it: what turns it into something, and that none is held yet. */
-export const HYPE_UNREAD = "A card that names Hype turns it into Fright, bars or Block, and no such card is in your deck yet. It never falls by itself.";
+/**
+ * What the cards that read Hype turn it into, by the cage's words that read it: Fright (Unboxing, The Big Reveal), bars,
+ * Block (Cool Down) and cards drawn (Turn It Up). Regression (G2 r2 p0, the first-timer 7, 2026-12-17): Hype's hover
+ * left out the cards Turn It Up draws for it.
+ */
+export const HYPE_INTO = "Fright, bars, Block or cards drawn";
+
+export const HYPE_UNREAD = `A card that names Hype turns it into ${HYPE_INTO}, and no such card is in your deck yet. It never falls by itself.`;
 
 /**
  * Hype as the page draws it: the cage's view's, once a card in the deck reads it (`read`); else his Hype as the cage

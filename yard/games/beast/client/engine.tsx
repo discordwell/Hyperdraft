@@ -15,11 +15,13 @@ import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/p
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
 import { game } from "../content/index.ts";
+import { trophiesOf } from "../mechanics/cage/data.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
+import { cellPay } from "../mechanics/cage/value.ts";
 import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { gameAt, gameOf } from "./fixtures.ts";
-import type { BeastObs, BlockCell, CageView, Fallen, Shape } from "./shape.tsx";
+import type { BeastObs, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
 import { turnFrom } from "./turn.tsx";
 
 /** The template's tests import these two from here. */
@@ -121,6 +123,25 @@ function wonLastOf(state: GameState, o: Observation): string | null {
   return o.screen.view === "reward" && last !== null && last.result === "victory" ? (last.case as string) : null;
 }
 
+/**
+ * What the fight just won paid for its cells, on the reward pages after it (not Nan's opening, which follows the first
+ * fight's own): the cells the run's close added, at the end of his block on the row he stands on (a won fight adds at
+ * least one, and rows only climb within an act), each paid as the cage pays it (value.ts `cellPay`). Absent where none
+ * paid. Regression (G2 r2 p0, the looker-rules 1 and the first-timer 8, 2026-12-17): the pay and its reason were told
+ * only to a screen reader, and the money rose on the reward page with no word of how much or why.
+ */
+function paidOf(state: GameState, o: Observation): Paid | undefined {
+  if (wonLastOf(state, o) === null || (o.screen.view === "reward" && o.screen.opening === true)) return undefined;
+  const cells = (state.run.mech?.[CAGE] as unknown as CageRun | undefined)?.cells ?? [];
+  const now = planRow(state);
+  let at = cells.length;
+  while (at > 0 && cells[at - 1]!.row === now) at--;
+  const mixed = trophiesOf({ run: state.run } as never).mixed_bag;
+  const shut = cells.slice(at).map((c) => ({ heads: c.heads, pays: cellPay(c, mixed) }));
+  const pay = shut.reduce((n, c) => n + c.pays, 0);
+  return pay === 0 ? undefined : { pay, cells: shut, mixed: shut.some((c) => c.pays > c.heads * c.heads) };
+}
+
 /** The fallen on this fight's floor (LN203 to LN208: dress, read by no rule), from the run's seed, the act, the plan's row and the case; none off a fight. */
 function fallenOf(state: GameState): readonly Fallen[] {
   const s = state.screen;
@@ -141,7 +162,7 @@ export const engine: Engine<Shape> = {
     const o = observe(g, state);
     const block = blockOf(state);
     const owed = ((state.run.mech?.[DARE] as unknown as DareRun | undefined)?.owed ?? []).slice();
-    return { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }) };
+    return { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)) };
   },
   // Every action the pack offers, both ends of the turn among them: `endTurn:press` always in a fight's turn, and
   // `endTurn:hold` while the cage is short (synthesis 2.6), each drawn as its own control (fight.tsx, cage.tsx `Ends`).

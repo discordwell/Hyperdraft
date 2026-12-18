@@ -102,7 +102,15 @@ const placeIn = (name: string): string => name.replace(/^The /, "the ");
  * What a stop walked past says it left: where it waits, when a fight reads it (`where`: `HERE`, the act's last fight by
  * its kind's word `last`; else a later fight by its name); else that it is loose ahead.
  */
-export const leftSays = (where: string | null, last: string): string => (where === null ? "Walked past. What was in it is loose up ahead now." : `Walked past. It waits at ${where === HERE ? `the ${last}` : placeIn(where)}.`);
+export const leftSays = (where: string | null, last: string): string => (where === null ? `Walked past. What was in it ${CLIMBS}.` : `Walked past. It waits at ${where === HERE ? `the ${last}` : placeIn(where)}.`);
+
+/**
+ * Where what got out of a Hard room walked past goes, as the game's flag for it says (content fights.ts `FLAGS`:
+ * "what was in it climbs the stairs ahead of you to the front gate"; story 6.2). Regression (G2 r2 p0, the first-timer
+ * 4, 2026-12-17): every page said it "waits further on", so a route plotted by the warning was weighed against nothing
+ * a player could name. A test holds it to the flag's meaning.
+ */
+export const CLIMBS = "climbs the stairs ahead of you to the front gate";
 
 /** The run's map with what its route left behind said on its stops (page.ts `MapStopFacts.left`, `.waits`). */
 export function mapWithBehind(g: Game, map: MapFacts, o: Observation | null): MapFacts {
@@ -186,10 +194,10 @@ export function walksPast(g: Game, map: MapFacts, to: string): readonly string[]
 /** What choosing a way that walks past `n` such rooms says before it is taken, after what it holds. */
 export function walksPastLine(n: number, word: string): string {
   const what = n === 1 ? `a ${word.toLowerCase()}` : `${n} ${word.toLowerCase()}s`;
-  return `Going here walks past ${what}: what is in ${n === 1 ? "it" : "them"} gets out and waits further on.`;
+  return `Going here walks past ${what}: what is in ${n === 1 ? "it" : "them"} gets out and ${CLIMBS}.`;
 }
 
 export function behindTip(n: number, ahead: boolean): { readonly title: string; readonly line: string } {
   const what = `What was in ${n === 1 ? "it" : "them"} got out`;
-  return { title: `Hard rooms walked past: ${n}`, line: ahead ? `${what}, and is waiting further on.` : `${what}.` };
+  return { title: `Hard rooms walked past: ${n}`, line: ahead ? `${what}, and ${CLIMBS}.` : `${what}.` };
 }

@@ -158,6 +158,7 @@ export const facts: FactsTable<Shape> = {
     // His block between fights (synthesis 5): each cell's heads and its days, and "cells N" on the run line.
     o.block.forEach((c, i) => Object.assign(t, { [VALUE.cellHeads(i)]: c.heads, [VALUE.cellDays(i)]: c.days }));
     if (o.screen.view === "board") Object.assign(t, { [VALUE.cells]: o.block.length, "rest-heal": o.screen.restHeals });
+    if (o.paid !== undefined) t[VALUE.paid] = o.paid.pay;
     const e = fightOf(o);
     if (e === null) return t;
     // The draw pile, the cards out this turn (in the observation's discard pile until the turn ends), the discard pile

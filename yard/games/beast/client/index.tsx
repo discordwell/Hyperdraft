@@ -14,6 +14,7 @@ import { cellPay } from "../mechanics/cage/value.ts";
 import { MARKS } from "../mechanics/cage/words.ts";
 import { art, stage } from "./art.tsx";
 import { cues } from "./beats.tsx";
+import { HYPE_INTO } from "./cage.tsx";
 import { CREDITS } from "./credits.ts";
 import type { Dress } from "./dress.tsx";
 import { DRESS } from "./dress.tsx";
@@ -80,8 +81,9 @@ export const words: GameWords = {
     "big noise": `The Loud of your cards of Loud ${cage.bigLoud} or more played this turn, added up. It is gone when the turn ends.`,
     // How Hype is gained, said first (the first-timer, T7 r3, 2026-12-12: a reward card's Hype tip said only "It does
     // nothing by itself", and Megaphone was offered twice before any card that gains it). LN175: understood as built.
-    // "at 0" alone was false while The Biscuit Tin was held (G2 r1 p1, the first-timer, 2026-12-17).
-    Hype: 'A count you build up in a fight: a card that says "gain Hype" adds to it. It never falls by itself, and the cards that name it turn it into Fright, bars or Block. It starts each fight at 0, unless a trophy gives you some.',
+    // "at 0" alone was false while The Biscuit Tin was held (G2 r1 p1, the first-timer, 2026-12-17). Turn It Up turns it
+    // into cards drawn, which the line left out (G2 r2 p0, the first-timer 7, 2026-12-17).
+    Hype: `A count you build up in a fight: a card that says "gain Hype" adds to it. It never falls by itself, and the cards that name it turn it into ${HYPE_INTO}. It starts each fight at 0, unless a trophy gives you some.`,
     Block: BLOCK_LINE,
     Cornered: `It got out when the cage burst. Each of its hits lands ${share(cage.cornerBps)} again as hard for each time it got out, until you cage it.`,
     Spooked: MARKS.spooked.tip,
