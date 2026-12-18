@@ -43,8 +43,11 @@ KNOCKING_THINGS_OFF_TABLES = card(
 )
 
 # The Quiet Interrogation, Sudden Suspicion and The Inscrutable Stare were "As Counter: highest Value wins",
-# which a Mood's own 0 wins only against a Pounce worth 0. Each now decides by a test no other Mood uses
-# (CATS-10's retune, measured with Hard on both seats).
+# which a Mood's own 0 wins only against a Pounce worth 0 (CATS-10's retune, measured with Hard on both seats).
+# Each now decides by another Mood's first test, and a Mood's Value is 0, so a second "highest" test gives the
+# tie to any Pounce worth more: The Quiet Interrogation is a strictly better Aggressive Loafing, Sudden Suspicion
+# a strictly worse The Dignified Sulk, The Inscrutable Stare a strictly worse Sitting In The Box (CATS-10's
+# verifier; open for the Cats track).
 THE_QUIET_INTERROGATION = card(
     CardSpec("The Quiet Interrogation", MOOD, effects=(CounterRule(MORE_PILES),)),
     rarity="common",

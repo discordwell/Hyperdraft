@@ -192,7 +192,11 @@ H2 is the Moods, Gary and the swaps of Couch Empire (2), Shadow Cats (3) and Nap
 Empire and two Greg's Diary swaps; H4 two more Couch Empire swaps. The base matchup that drove it: Snack Rush beat
 Couch Empire 67-11 and Naptime Tyrants 56-23, Greg's Diary beat Shadow Cats 34-4 (`tune/base.out`).
 
-**The three Moods** (`moods.py`), each a Counter test no other Mood uses, all Value 0 as before:
+**The three Moods** (`moods.py`), all Value 0 as before. (Corrected by the wave's closing after the verifier: this
+said "each a Counter test no other Mood uses", which is false. Each takes another Mood's first test, and with a
+Mood's Value at 0 a second "highest" test gives the tie to any Pounce worth more, so The Quiet Interrogation is a
+strictly better Aggressive Loafing, Sudden Suspicion a strictly worse The Dignified Sulk, and The Inscrutable Stare a
+strictly worse Sitting In The Box; open for the Cats track.)
 
 - The Quiet Interrogation: "As Counter: more pile cards wins." It wins unless its seat is behind (a tie is the
   Counter's).
