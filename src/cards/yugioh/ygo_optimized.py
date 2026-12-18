@@ -1732,7 +1732,7 @@ def _stamping_destruction_resolve(event, state):
 
 STAMPING_DESTRUCTION = make_ygo_spell(
     "Stamping Destruction", ygo_spell_type="Normal",
-    text="If you control a Dragon: Destroy 1 Spell/Trap and inflict 500 damage.",
+    text="If you control a face-up Dragon: Destroy 1 Spell/Trap and inflict 500 damage.",
     resolve=_stamping_destruction_resolve,
     image_url="https://images.ygoprodeck.com/images/cards_cropped/81385346.jpg",
 )

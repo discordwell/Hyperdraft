@@ -74,7 +74,7 @@ def test_brain_control_with_your_monster_zone_full_is_refused_before_its_cost():
 
 
 def test_stamping_destruction_with_no_dragon_is_refused():
-    """Stamping Destruction: "If you control a Dragon": with none it is refused, nothing is
+    """Stamping Destruction: "If you control a face-up Dragon": with none it is refused, nothing is
     destroyed and no LP is lost. A face-down Dragon does not count."""
     g, a, b = _game()
     _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE, position="face_down_def")
@@ -101,3 +101,21 @@ def test_stamping_destruction_with_a_dragon_destroys_and_burns_500():
     assert trap.zone == ZoneType.GRAVEYARD and (a.lp, b.lp) == (8000, 7500)
     burn = next(e for e in events if e.type == EventType.YGO_LP_CHANGED)
     assert burn.payload == {'player': b.id, 'amount': -500, 'new_lp': 7500, 'source': 'Stamping Destruction'}
+
+
+def test_a_person_with_only_a_face_down_dragon_is_told_and_shown_the_dragon_must_be_face_up():
+    """Through the board (the wave-6 verifier): the server offers Stamping Destruction no target, the board
+    sends it with none, and the refusal names the Dragon it needs. The card's shown text must say that the
+    Dragon is face-up, since a face-down one does not count."""
+    from types import SimpleNamespace
+
+    from src.server.modes.ygo import _card_picks
+
+    g, a, b = _game()
+    _place(g, a.id, LUSTER_DRAGON, ZoneType.MONSTER_ZONE, position="face_down_def")
+    set_card(g, b.id, MIRROR_FORCE)
+    stamping = _place(g, a.id, STAMPING_DESTRUCTION, ZoneType.HAND)
+
+    assert [t["ids"] for t in _card_picks(SimpleNamespace(game=g), g.state, a.id)[stamping.id]["targets"]] == [[]]
+    assert act(g, a.id, "activate_spell", stamping) == ([], "Pick a Spell or Trap; you need a Dragon.")
+    assert STAMPING_DESTRUCTION.text.startswith("If you control a face-up Dragon:")
