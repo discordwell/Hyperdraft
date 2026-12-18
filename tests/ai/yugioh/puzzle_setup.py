@@ -20,15 +20,12 @@ unless ``face_up: true`` (a Continuous card); set, it takes ``turns_set``
 (default 1; a trap set this turn has 0 and cannot be activated). The Extra Deck
 holds the served Extra Deck less the Extra Deck cards the setup places elsewhere.
 
-Legal now is the engine's list, ``legal_yugioh_actions``, normalized, plus one
-addition. The list leaves out a set trap whose text says "destroy" while the
-opponent has no face-up monster (Mirror Force, Bottomless Trap Hole, Sakuretsu
-Armor, Solemn Judgment), although ``_do_activate_trap`` accepts it with no target
-and the legacy bot fires it so (play note lines 258 and 261). In a Main Phase,
-``legal_now`` therefore also lists each of the seat's traps on the field activated
-with no target, when the list does not hold that action and the engine accepts it
-on a fork. A ``respond`` decision lists nothing until YGO-8 adds the response
-window; its prelude's attack declaration resolves at once today.
+Legal now is the engine's list, ``legal_yugioh_actions``, normalized: it holds exactly
+the moves the engine takes (YGO-7), an untargeted Mirror Force or Solemn Judgment
+included. Main Phase 1's ``end_phase``, which moves to the Battle Phase, is the
+normalized kind ``enter_battle`` (on the game's first turn it moves to Main Phase 2
+and stays ``end_phase``). A ``respond`` decision lists nothing until YGO-8 adds the
+response window; its prelude's attack declaration resolves at once today.
 """
 from __future__ import annotations
 
@@ -40,7 +37,6 @@ from typing import Any, get_args
 
 import yaml
 
-from src.ai.core.fork import fork
 from src.ai.core.port import DecisionKind
 from src.cards.yugioh.decks import YGO_DECKS
 from src.engine.game import Game
@@ -53,7 +49,8 @@ PUZZLES = Path(__file__).with_name("puzzles.yaml")
 
 SEATS = ("p1", "p2")
 DECISIONS = get_args(DecisionKind)
-# The YGO_* action types of legal_yugioh_actions, lowercased, with the prefix dropped.
+# The YGO_* action types of legal_yugioh_actions, lowercased, with the prefix dropped; Main Phase 1's
+# end_phase (to the Battle Phase) is enter_battle.
 KINDS = ("normal_summon", "set_monster", "flip_summon", "change_position", "activate_spell",
          "activate_trap", "activate_monster_effect", "set_spell_trap", "enter_battle",
          "declare_attack", "end_phase", "end_turn")
@@ -403,8 +400,16 @@ def _opponent(game, pid: str) -> str:
     return next(other for other in game.state.players if other != pid)
 
 
+def _to_battle(game) -> bool:
+    """Main Phase 1's ``end_phase`` moves to the Battle Phase, but on the game's first turn."""
+    ygo = game.turn_manager.ygo_turn_state
+    return ygo.phase == YGOPhase.MAIN1 and ygo.game_turn_count != 1
+
+
 def _normalize(built: Built, pid: str, raw: dict) -> dict:
     payload, kind = raw["payload"], raw["type"].removeprefix("YGO_").lower()
+    if kind == "end_phase" and _to_battle(built.game):
+        kind = "enter_battle"
     if kind not in KINDS:
         raise PuzzleError(f"unknown Yu-Gi-Oh! action type {raw['type']!r}")
     if kind == "declare_attack":
@@ -418,41 +423,16 @@ def _normalize(built: Built, pid: str, raw: dict) -> dict:
                    frozenset(payload.get("tribute_ids") or ()))
 
 
-def _accepted_on_fork(game, pid: str, payload: dict) -> bool:
-    """The engine activates the trap on a copy: it returns events and the card turns face-up or leaves."""
-    trial = fork(game)
-    events = trial.turn_manager._execute_action(pid, dict(payload))
-    card = trial.state.objects[payload["card_id"]]
-    return bool(events) and (card.zone != ZoneType.SPELL_TRAP_ZONE or not card.state.face_down)
-
-
 def _listed(built: Built, pid: str) -> list[tuple[dict, dict]]:
-    """(normalized action, engine action) for each legal action of ``pid``: the engine's list,
-    then, in a Main Phase, each trap of the seat's activated with no target when the list
-    lacks that action and the engine accepts it on a fork (see the module docstring)."""
-    game = built.game
-    out = [(_normalize(built, pid, raw), raw) for raw in legal_yugioh_actions(game, pid)]
-    if game.turn_manager.ygo_turn_state.phase not in MAIN_PHASES:
-        return out
-    listed = [action for action, _raw in out]
-    for oid in game.state.zones[f"spell_trap_zone_{pid}"].objects:
-        card = game.state.objects.get(oid) if oid else None
-        if card is None or CardType.YGO_TRAP not in card.characteristics.types:
-            continue
-        action = _action("activate_trap", oid)
-        payload = {"action_type": "activate_trap", "card_id": oid}
-        if action not in listed and _accepted_on_fork(game, pid, payload):
-            out.append((action, {"type": "YGO_ACTIVATE_TRAP", "payload": payload,
-                                 "label": f"Activate {card.name} with no target"}))
-    return out
+    """(normalized action, engine action) for each legal action of ``pid``: the engine's list."""
+    return [(_normalize(built, pid, raw), raw) for raw in legal_yugioh_actions(built.game, pid)]
 
 
 def legal_now(built: Built) -> list[dict]:
     """What the deciding seat may do now, normalized.
 
-    ``main``: the engine's legal list for the seat, plus the untargeted trap
-    activations the engine accepts (module docstring). ``respond``: nothing, since
-    no seat may answer the opponent before YGO-8's response window.
+    ``main``: the engine's legal list for the seat. ``respond``: nothing, since no
+    seat may answer the opponent before YGO-8's response window.
     """
     if built.decision == "main":
         return [action for action, _raw in _listed(built, built.seat)]
@@ -543,12 +523,12 @@ def _dispatch(built: Built, pid: str, raw: dict) -> None:
     if kind == "YGO_END_TURN":
         _end_turn(game, pid)
         return
-    if kind == "YGO_ENTER_BATTLE":
-        ygo.battle_phase_entered = True
-        ygo.phase = YGOPhase.BATTLE_STEP
-        return
     if kind == "YGO_END_PHASE":
-        ygo.phase = YGOPhase.MAIN2
+        if _to_battle(game):
+            ygo.battle_phase_entered = True
+            ygo.phase = YGOPhase.BATTLE_STEP
+        else:
+            ygo.phase = YGOPhase.MAIN2
         return
     if kind == "YGO_DECLARE_ATTACK":
         events = game.combat_manager.resolve_attack(pid, payload["attacker_id"], payload.get("target_id"),
