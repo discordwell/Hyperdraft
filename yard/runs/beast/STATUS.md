@@ -1,11 +1,11 @@
 # beast: waiting
 
-Play now: `pnpm yard play --game beast` serves the copy A2's end built at be1a998f6b93, of 2026-12-17, 2 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy A2's end built at be1a998f6b93, of 2026-12-17, 4 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 92.6 of 250 agent-hours planned; 99 model runs (not planned); most: T7 33.3 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, G2 4.4 of 8.9
+Bill: 94.8 of 250 agent-hours planned; 99 model runs (not planned); most: T7 33.3 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, G2 6.5 of 8.9, T1 5.6 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 131 rows; 127 taken, 4 placed, 0 open, 0 red.
@@ -24,13 +24,13 @@ Lanes: gameplay held by A3, graphics held by G2, words free, harness not made ye
 | T8 | done, passed | 1 | first |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
 | A2 | done, passed | 1 | first |  |  |  | - Report written: run/results/A2/r1/p1/solo.md. Late notes read last at the end: 131 rows, none new. |
-| A3 | running | 1 | first | 2.2 h |  |  | - Lane: only plan.ts, plan.test.ts, scales.test.ts changed. Done; returning the result. |
+| A3 | running | 1 | first | 4.1 h (over 3 h) |  |  | - Suite 1186+ pass. Running pnpm game loop. |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
 | G1 | done, listed | 2 | band |  |  | carried art.screens to G3 | - Report written: run/results/G1/r2/p0/pilot.md. Late notes read again before finishing: 130 rows, n |
-| G2 | running | 1 | first | 4.8 h (over 3 h) |  |  | - Late notes re-read: 131 rows, none new. |
+| G2 | running | 2 | look-fix |  |  |  | - 17:50 Report written: run/results/G2/r1/p1/looker-screen.md. Late notes at last read: 131 rows (LN |
 | G3 | pending | 1 | first |  | needs A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |
 | G5 | pending | 1 | first |  | lane graphics (G2) |  |  |
@@ -64,7 +64,7 @@ Lanes: gameplay held by A3, graphics held by G2, words free, harness not made ye
 - T7 carried art.screens (band, round 10) to G1 as late note LN403: figure band 20.2% edges, over the accepted screens' 12.1% at 1024 wide: 12.5 points where the figures stand (rows 430 to 709), 7.6 under their feet (rows 709 to
 - G1 carried art.screens (band, round 2) to G3 as late note LN416: figure band 20.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 709), 7.9 under their feet (rows 709 to
 
-## Open asks: 59 to the harness, 7 a stage must close, 16 with no stage named, 1 to the owner
+## Open asks: 63 to the harness, 7 a stage must close, 134 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - G1-busy-line (to owner, about docs/yard/beast/style/references.json): art.screens holds beast's fight screens to the first game's accepted fight screens (docs/yard/beast/style/references.json accepted
@@ -129,6 +129,10 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - A3-spend-money (to harness, about yard/packages/core/src/mechanic.ts): A port verb that spends the run's prize money inside a fight and tells the module how much was spent, written on the run when the
 - A3-nan-draw (to harness, about yard/packages/core/src/content.ts): FirstChoice.draw for relics: the run's first choice offers N of its listed relics drawn by the run's key, as HW-b made it for cards (
 - A3-run-trophies (to harness, about yard/packages/core/src/ops.ts): Run-level relic statics beast's trophies need and core's EconomyField does not hold (offerSize, studyUpgrades, leadLifespan, offDutyP
+- G2-drawer-narrow (to harness, about yard/packages/shell/src/ui/Drawer.tsx): The shell's drawer (packages/shell/src/ui/Drawer.tsx) is width min(384px, 34vw). vw is the window's width, but the drawer st
+- G2-tip-stuck (to harness, about yard/packages/shell/src/ui/Tip.tsx): A tooltip stays open over the hand at 1024 by 768: with the pointer resting on Encore in a hand of five, a play by two clicks draws
+- G2-card-squash (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The shell's Card at 1280 by 720 draws A Hundred Days' picture as a thin strip (the art window stepped down for a long text)
+- G2-plate-row (to harness, about yard/packages/shell/src/ui/plate/PlateParts.tsx): The shell's Plate always reserves its row of statuses (PlateParts StatusRow minHeight 27), so the hero's plate is a ta
 
 A stage must close (each blocks that stage's end):
 - T5-walked-hard (to gameplay, for A4, about yard/games/beast/content/fights.ts): A walked-past Hard room sets a flag that says what was in it 'climbs the stairs ahead of you to the front gate', which t
@@ -143,7 +147,6 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - T7-loss-report (to gameplay, about yard/games/beast/bible/story.ts): The story's loss report (yard/games/beast/bible/story.ts strings 'loss/report': 'Incident closed. The Beast is back in his cell, an
 - T7-won-speaker (to gameplay, about yard/games/beast/bible/story.ts): The won ending's speaker, 'The Thing from the Bottom', is not named anywhere before the ending, so a player meets a name cold at th
 - T6-smudge-shape (to gameplay, about docs/yard/beast/story/synthesis.md): The story's synthesis gives SCP-3125 'five blunt arms' at the gate and says 'the look is ours' and 'five is the number's own' (
-- T7-name-five (to gameplay, about yard/games/beast/mechanics/cage/cards.ts): Two card names are five words: 'Never Seen Anything Like It' and 'A Prize Nobody Asked For' (mechanics/cage/cards.ts). A han
 - T7-days-job (to gameplay, about docs/yard/beast/mechanic/synthesis.md): LN171 and LN181: the days on a cell's door are a record with no job (synthesis 5: 'they pay nothing'), so a player can say what 
 - T7-first-script (to gameplay, about yard/games/beast/content/index.ts): Synthesis 2.9 says 'The first fight teaches three things by script: a thing's nerve filling, bars over push, and Loud.' Nothing 
 - T7-plays-itself (to gameplay, about docs/yard/beast/mechanic/synthesis.md): Data for LN170 and LN176, read by mouse on the slice (T7 r10 p1 looker-rules 11, looker-first-timer 12 and 16): no card cost
@@ -156,3 +159,122 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - G2-cell-act (to gameplay, about yard/games/beast/mechanics/types.ts): A cell records the plan's row it was shut on and not its act (mechanics/types.ts Cell.row; cage/port.ts row), so on a run of three
 - G2-gate-crowd (to gameplay, about yard/games/beast/content/fights.ts): Story 6.2 leaves to A4 how many of the Hard rooms walked past come through the front gate at once and how one fight caps them. Me
 - G2-gate-row (to gameplay, about yard/games/beast/content/fights.ts): Beside G2-gate-crowd, what the screen holds: a fight's row lays three things at 1024 by 768 with each thing's line at its least rea
+- A3-card-mosh-pit (to graphics, about yard/games/beast/mechanics/cage/pool/volume.ts): A new card of the Volume (A3 r1, P-volume): Mosh Pit, quiet: frightens every loose thing a little, then every loos
+- A3-card-stage-dive (to graphics, about yard/games/beast/mechanics/cage/pool/volume.ts): A new card of the Volume (A3 r1, P-volume): Stage Dive, aimed, quiet: a scare on one thing, and more for each po
+- A3-card-ringing-ears (to graphics, about yard/games/beast/mechanics/cage/pool/volume.ts): A new card of the Volume (A3 r1, P-volume): Ringing Ears, quiet: every loose thing is Creeped Out by a share o
+- A3-card-speaker-stack (to graphics, about yard/games/beast/mechanics/cage/pool/volume.ts): A new card of the Volume (A3 r1, P-volume): Speaker Stack, a power, used up, Loud 2: for the rest of the figh
+- A3-card-eleven (to graphics, about yard/games/beast/mechanics/cage/pool/volume.ts): A new card of the Volume (A3 r1, P-volume): Up to Eleven, Loud 3: every card played after it this turn is Loud 3 mor
+- A3-card-mic-drop (to graphics, about yard/games/beast/mechanics/cage/pool/volume.ts): A new card of the Volume (A3 r1, P-volume): Mic Drop, Loud 6: its noise lands on everything, the cage too, and the
+- A3-card-measure (to graphics, about yard/games/beast/mechanics/cage/pool/build.ts): A new card of the Build (A3 r1, P-build): Measure Twice, common, quiet: puts up bars, and this turn a shut door take
+- A3-card-brace (to graphics, about yard/games/beast/mechanics/cage/pool/build.ts): A new card of the Build (A3 r1, P-build): Brace Yourself, uncommon, quiet: Block, and this turn holding the door costs
+- A3-card-not-you (to graphics, about yard/games/beast/mechanics/cage/pool/build.ts): A new card of the Build (A3 r1, P-build): Not You, uncommon, quiet: the thing in the cage that pushes least goes bac
+- A3-card-carry-set (to graphics, about yard/games/beast/mechanics/cage/pool/build.ts): A new card of the Build (A3 r1, P-build): Carry the Set, uncommon, Loud 1: bars go up, then half his Block comes o
+- A3-card-cage-match (to graphics, about yard/games/beast/mechanics/cage/pool/build.ts): A new card of the Build (A3 r1, P-build): Cage Match, rare, aimed, quiet: every bar comes down, and one thing tak
+- A3-card-deluxe-cage (to graphics, about yard/games/beast/mechanics/cage/pool/build.ts): A new card of the Build (A3 r1, P-build): Deluxe Cage, rare, a power, used up, quiet: for the rest of the fight 
+- A3-card-shout-out (to graphics, about yard/games/beast/mechanics/cage/pool/show.ts): A new card of the Show (A3 r1, P-show): Shout-Out, aimed, Loud 1: a scare on one thing and 2 Hype (the Beast shouts
+- A3-card-thumbnail (to graphics, about yard/games/beast/mechanics/cage/pool/show.ts): A new card of the Show (A3 r1, P-show): Thumbnail Face, aimed, Loud 1: a scare on one thing, and it is On Camera: e
+- A3-card-like-sub (to graphics, about yard/games/beast/mechanics/cage/pool/show.ts): A new card of the Show (A3 r1, P-show): Like and Subscribe, Loud 2: every loose thing is On Camera (a like-and-subsc
+- A3-card-going-live (to graphics, about yard/games/beast/mechanics/cage/pool/show.ts): A new card of the Show (A3 r1, P-show): Going Live, quiet: Hype from half the turn's big noise (the stream goes li
+- A3-card-live-stream (to graphics, about yard/games/beast/mechanics/cage/pool/show.ts): A new card of the Show (A3 r1, P-show): Live Stream, a power, used up: Hype at each turn's start for each On Came
+- A3-card-front-row (to graphics, about yard/games/beast/mechanics/cage/pool/show.ts): A new card of the Show (A3 r1, P-show): The Front Row, a power, used up: at each turn's start all his Hype is spent
+- A3-card-superfan (to graphics, about yard/games/beast/mechanics/cage/pool/show.ts): A new card of the Show (A3 r1, P-show): Superfan, a power, used up: each card that gives Hype is louder by the Hype 
+- A3-card-premiere (to graphics, about yard/games/beast/mechanics/cage/pool/show.ts): A new card of the Show (A3 r1, P-show): Premiere Night, aimed, Loud 3: all his Hype spent as Fright on one thing (a 
+- A3-on-camera-count (to graphics, about yard/games/beast/mechanics/cage/ops/show.ts): On Camera (A3 r1, P-show; the fixer's F1, TT-0.6): a mark the cage keeps on a thing, with a number, that the fight'
+- A3-loud-lift (to graphics, about yard/games/beast/mechanics/cage/ops/show.ts): A card's Loud in play is lifted by Superfan (a power: Loud 1 more for each Hype the card gives) and Running Commentary (a
+- A3-card-give-away (to graphics, about yard/games/beast/mechanics/cage/pool/giveaway.ts): A new card of the Giveaway (A3 r1, P-giveaway): Give It Away, common, quiet: one card of the hand used up, two 
+- A3-card-bargain-bin (to graphics, about yard/games/beast/mechanics/cage/pool/giveaway.ts): A new card of the Giveaway (A3 r1, P-giveaway): Bargain Bin, common, aimed, Loud 1: one card of the hand used
+- A3-card-gift-card (to graphics, about yard/games/beast/mechanics/cage/pool/giveaway.ts): A new card of the Giveaway (A3 r1, P-giveaway): Gift Card, common, used up, quiet: draw a card and gain Block (
+- A3-card-clear-shelves (to graphics, about yard/games/beast/mechanics/cage/pool/giveaway.ts): A new card of the Giveaway (A3 r1, P-giveaway): Clear the Shelves, uncommon, quiet: two cards of the hand u
+- A3-card-bars-house (to graphics, about yard/games/beast/mechanics/cage/pool/giveaway.ts): A new card of the Giveaway (A3 r1, P-giveaway): Bars on the House, uncommon, quiet: bars go up, and more for e
+- A3-card-warehouse (to graphics, about yard/games/beast/mechanics/cage/pool/giveaway.ts): A new card of the Giveaway (A3 r1, P-giveaway): Empty the Warehouse, rare, used up, Loud 3: the hand used up bu
+- A3-card-giveaway (to graphics, about yard/games/beast/mechanics/cage/pool/giveaway.ts): A new card of the Giveaway (A3 r1, P-giveaway): Biggest Giveaway Ever, rare, a power, used up, quiet: for the re
+- A3-card-bury-tape (to graphics, about yard/games/beast/mechanics/cage/pool/giveaway.ts): A new card of the Giveaway (A3 r1, P-giveaway): Bury the Tape, rare, used up, quiet: Hype for each card used up
+- A3-used-up-hover (to graphics, about yard/games/beast/client/fight.tsx): The fight page's Used up pile is now a count the Giveaway reads (A3 r1, P-giveaway; synthesis TT-0.6 and 7; LN172): the cage de
+- A3-card-dont-flinch (to graphics, about yard/games/beast/mechanics/cage/pool/dares.ts): A new dare (A3 r1, P-dares): Don't Flinch, common, used up, quiet: it opens a dare on two (the next door catches
+- A3-card-bet-cant (to graphics, about yard/games/beast/mechanics/cage/pool/dares.ts): A new dare (A3 r1, P-dares): Bet You Can't, uncommon, aimed, used up, Loud 2: it opens a dare on two, then a big sc
+- A3-card-winner-takes (to graphics, about yard/games/beast/mechanics/cage/pool/dares.ts): A new dare (A3 r1, P-dares): Winner Takes All, uncommon, used up, Loud 1: it opens a dare on three, then every 
+- A3-card-triple-dog (to graphics, about yard/games/beast/mechanics/cage/pool/dares.ts): A new dare (A3 r1, P-dares): Triple Dog Dare, rare, used up, Loud 2: it opens a dare on four, draws three cards (
+- A3-card-bet-i-can (to graphics, about yard/games/beast/mechanics/cage/pool/dares.ts): A dare that changed what it does (A3 r1, P-dares; synthesis 5.10): I Bet I Can no longer puts up bars. It opens a 
+- A3-mat-halves (to graphics, about yard/games/beast/client/views.tsx): The Stunt Mat no longer takes the first forfeit of a fight (A3 r1 synthesis 2, item 12: the cap is removed). It halves every dare'
+- A3-dare-stakes (to graphics, about yard/games/beast/mechanics/dare/index.ts): A dare card's face prints the dare's base stakes (mechanics/dare/index.ts betText: 'Dare: next door catches two or more. W
+- A3-dare-trophies (to graphics, about yard/games/beast/mechanics/dare/cage-side.ts): Two new trophies of the dare (A3 r1, P-dares; synthesis 6): Poker Chip, common, one of Nan's opening ten: each dare 
+- A3-card-cardboard-box (to graphics, about yard/games/beast/mechanics/cage/pool/plain.ts): A new card (A3 r1, P-marks): Cardboard Box, common, quiet: bars go up and a card is drawn (a cardboard box sta
+- A3-card-over-shoulder (to graphics, about yard/games/beast/mechanics/cage/pool/plain.ts): A new card (A3 r1, P-marks): Over Your Shoulder, common, aimed, Loud 1: a scare on one thing, and a card of th
+- A3-card-sneak-peek (to graphics, about yard/games/beast/mechanics/cage/pool/plain.ts): A new card (A3 r1, P-marks): Sneak Peek, uncommon, quiet: a look at the top cards of the draw pile, then a card d
+- A3-card-quiet-set (to graphics, about yard/games/beast/mechanics/cage/pool/plain.ts): A new card (A3 r1, P-marks): Quiet on Set!, uncommon, quiet: the cage calmed, and the next card this turn lands qu
+- A3-card-night-shift (to graphics, about yard/games/beast/mechanics/cage/pool/plain.ts): A new card (A3 r1, P-marks): Night Shift, rare, a power, used up, quiet: a card more at each turn's start for th
+- A3-card-peekaboo (to graphics, about yard/games/beast/mechanics/cage/pool/marks.ts): A new card (A3 r1, P-marks): Peekaboo, uncommon, aimed, quiet: a thing made Jittery, so each card aimed at it frigh
+- A3-card-musical-chairs (to graphics, about yard/games/beast/mechanics/cage/pool/marks.ts): A new card (A3 r1, P-marks): Musical Chairs, uncommon, Loud 1: every loose thing made Jittery (things scrambl
+- A3-card-short-circuit (to graphics, about yard/games/beast/mechanics/cage/pool/marks.ts): A new card (A3 r1, P-marks): Short Circuit, uncommon, aimed, Loud 2: a scare for each Starstruck on one thing,
+- A3-card-free-samples (to graphics, about yard/games/beast/mechanics/cage/pool/marks.ts): A new card (A3 r1, P-marks): Free Samples, common, used up, quiet: every loose thing made Starstruck (a tray of
+- A3-card-got-you (to graphics, about yard/games/beast/mechanics/cage/pool/marks.ts): A new card (A3 r1, P-marks): Got You Again, common, aimed, Loud 1: a scare that grows with each time the thing got o
+- A3-card-there-there (to graphics, about yard/games/beast/mechanics/cage/pool/marks.ts): A new card (A3 r1, P-marks): There, There, common, aimed, quiet: a thing's Cornered taken off and the times it g
+- A3-card-lose-count (to graphics, about yard/games/beast/mechanics/cage/pool/marks.ts): A new card (A3 r1, P-marks): Lose Count, common, aimed, used up, quiet: a counting thing's count lowered, and a s
+- A3-card-cut-to-black (to graphics, about yard/games/beast/mechanics/cage/pool/marks.ts): A new card (A3 r1, P-marks): Cut to Black, rare, aimed, used up, Loud 1: a thing's next move takes no hit bonus
+- A3-card-tally-marks (to graphics, about yard/games/beast/mechanics/cage/pool/marks.ts): A new card (A3 r1, P-marks): Tally Marks, uncommon, quiet: bars, and more for each cell A Hundred Days shut this
+- A3-card-final-round (to graphics, about yard/games/beast/mechanics/cage/pool/marks.ts): A new card (A3 r1, P-marks): Final Round, rare, Loud 1: the door shut now, held at the door's price if the bars 
+- A3-card-trick-or-treat (to graphics, about yard/games/beast/mechanics/cage/pool/marks.ts): A new card (A3 r1, P-marks): Trick or Treat, rare, Loud 2: every loose thing Spooked and Creeped Out (a trick
+- A3-card-renames (to graphics, about yard/games/beast/client/facts.tsx): Two card names changed (A3 r1, P-marks; ask T7-name-five: no name past four words): 'A Prize Nobody Asked For' is 'Prize Nobody 
+- A3-jittery-count (to graphics, about yard/games/beast/client/cage.tsx): Jittery (A3 r1, P-marks; synthesis 7, TT-0.6): a mark the cage keeps on a thing, with a number. Each card aimed at the thing fri
+- A3-starstruck-stacks (to graphics, about yard/games/beast/client/cage.tsx): Starstruck now stacks and lasts until the thing is caged (A3 r1, B6; content/statuses.ts: it never ticks and has no cap). It
+- A3-hundreds-count (to graphics, about yard/games/beast/client/cage.tsx): Tally Marks (A3 r1, P-marks; TT-0.6; LN171, LN181: the days' job) reads the cells A Hundred Days shut this run: the block's bef
+- A3-card-under-bed (to graphics, about yard/games/beast/mechanics/cage/pool/dread.ts): A new card of the Dread (A3 r1, P-dread): Under the Bed, aimed, quiet: one thing gains Creeped Out, a stack that f
+- A3-card-cold-spot (to graphics, about yard/games/beast/mechanics/cage/pool/dread.ts): A new card of the Dread (A3 r1, P-dread): Cold Spot, quiet: every loose thing gains a little Creeped Out (a chill 
+- A3-card-look-behind (to graphics, about yard/games/beast/mechanics/cage/pool/dread.ts): A new card of the Dread (A3 r1, P-dread): Look Behind You, aimed, Loud 1: a scare on one thing while every other
+- A3-card-overnight (to graphics, about yard/games/beast/mechanics/cage/pool/dread.ts): A new card of the Dread (A3 r1, P-dread): Overnight Challenge, a power, used up, Loud 2: for the rest of the fight
+- A3-card-night-terrors (to graphics, about yard/games/beast/mechanics/cage/pool/dread.ts): A new card of the Dread (A3 r1, P-dread): Night Terrors, aimed, quiet: one thing gains Creeped Out, then its C
+- A3-card-flicker (to graphics, about yard/games/beast/mechanics/cage/pool/dread.ts): A new card of the Dread (A3 r1, P-dread): Lights Flicker, Loud 1: the Creeped Out on every loose thing lands three t
+- A3-card-boo (to graphics, about yard/games/beast/mechanics/cage/pool/dread.ts): A new card of the Dread (A3 r1, P-dread): Boo!, aimed, Loud 2: a scare on one thing, and more for twice its Creeped Out 
+- A3-card-ghost-story (to graphics, about yard/games/beast/mechanics/cage/pool/dread.ts): A new card of the Dread (A3 r1, P-dread): Ghost Story, quiet: every loose thing gains Creeped Out, and more for 
+- A3-card-monster-vents (to graphics, about yard/games/beast/mechanics/cage/pool/dread.ts): A new card of the Dread (A3 r1, P-dread): Monster in the Vents, aimed, Loud 1: one thing gains Creeped Out and
+- A3-card-under-covers (to graphics, about yard/games/beast/mechanics/cage/pool/dread.ts): A new card of the Dread (A3 r1, P-dread): Under the Covers, quiet: the Beast gains Block, and more for half the
+- A3-card-across-hall (to graphics, about yard/games/beast/mechanics/cage/pool/dread.ts): A new card of the Dread (A3 r1, P-dread): Across the Hall, aimed, Loud 1: one thing gains Creeped Out, and half 
+- A3-card-contagious (to graphics, about yard/games/beast/mechanics/cage/pool/dread.ts): A new card of the Dread (A3 r1, P-dread): Contagious, a power, used up, Loud 1: for the rest of the fight each th
+- A3-card-nightmare-fuel (to graphics, about yard/games/beast/mechanics/cage/pool/dread.ts): A new card of the Dread (A3 r1, P-dread): Nightmare Fuel, a power, used up, Loud 2: for the rest of the fight
+- A3-card-double-feature (to graphics, about yard/games/beast/mechanics/cage/pool/dread.ts): A new card of the Dread (A3 r1, P-dread): Double Feature, a power, used up, Loud 1: for the rest of the fight
+- A3-creeped-count (to graphics, about yard/games/beast/mechanics/cage/ops/dread.ts): Creeped Out (A3 r1, P-dread; synthesis 7 and 9.1, TT-0.6; LN172): a mark the cage keeps on a thing, with a number, t
+- A3-trophy-boombox (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Old Boombox, common, one of Nan's opening ten: each fight's first tur
+- A3-trophy-clicker (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Clicker, common, one of Nan's opening ten: each thing that runs into 
+- A3-trophy-toolbox (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Toolbox, common, one of Nan's opening ten: each fight starts with 8 b
+- A3-trophy-hard-hat (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Hard Hat, common: each door that shuts gives 4 Block, told 'Hard Hat
+- A3-trophy-snack-bag (to graphics, about yard/games/beast/content/relics.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Snack Bag, common, one of Nan's opening ten: after each fight won, heal 4 he
+- A3-trophy-clipboard (to graphics, about yard/games/beast/content/relics.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Clipboard, common, one of Nan's opening ten: 2 cards drawn as each fight sta
+- A3-trophy-night-vision (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Night-Vision Camera, common, one of Nan's opening ten: every thi
+- A3-trophy-whistle (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Whistle, uncommon: every card of Loud 3 or more also puts up 3 bars, 
+- A3-trophy-laugh-track (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Laugh Track, uncommon: each calm of the cage gives 1 Hype for eve
+- A3-trophy-catch-release (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Catch and Release, uncommon: 3 Hype for each thing a burst lets
+- A3-trophy-foam-finger (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Foam Finger, uncommon: each thing that runs into the cage gives 1
+- A3-trophy-folding-chairs (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Folding Chairs, uncommon: each door leaves 2 bars standing for
+- A3-trophy-gaffer (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Gaffer Tape, uncommon: a thing's cut takes half the bars it would, rou
+- A3-trophy-tally-wall (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): The Tally Wall, uncommon: each fight starts with 3 bars up for eac
+- A3-trophy-prop-box (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Prop Box, uncommon: each card aimed frightens its thing 2 more for e
+- A3-trophy-sticky-note (to graphics, about yard/games/beast/content/relics.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Sticky Note, uncommon: the leftmost card of the hand stays as the turn end
+- A3-trophy-teleprompter (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Teleprompter, rare: at each turn's start a card for every 10 Hyp
+- A3-trophy-studio-audience (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Studio Audience, rare: each fight starts with 2 Hype for each
+- A3-trophy-echo-chamber (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Echo Chamber, rare: half the big noise of each turn carries into
+- A3-trophy-turnstile (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Turnstile, rare: each door shut in the middle of a turn draws 2 car
+- A3-trophy-reading-glasses (to graphics, about yard/games/beast/content/relics.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Reading Glasses, rare: a Read stop makes 4 cards better, not 3. Wanted
+- A3-trophy-second-camera (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Second Camera, boss (offered after a boss once A4 writes the ac
+- A3-trophy-seekers-lamp (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): The Seeker's Lamp, boss (offered after a boss once A4 writes the
+- A3-trophy-late-checkout (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): A new trophy (A3 r1, P-trophies; synthesis 6): Late Checkout, boss (offered after a boss once A4 writes the ac
+- A3-aim-lift (to graphics, about yard/games/beast/mechanics/cage/trophies.ts): An aimed card's numbers in play are lifted by three trophies (A3 r1, P-trophies; synthesis 10: such a number is drawn on t
+- A3-marks-terms (to graphics, about yard/games/beast/client/index.tsx): Two capitalised terms on P-marks's cards (A3 r1) the client does not mark, so games/beast/client/test/words.test.tsx ('marks ever
+- A3-card-plus-one (to graphics, about yard/games/beast/mechanics/cage/pool/crowd.ts): A new card of the Crowd (A3 r1, P-crowd): Plus One, common, aimed, Loud 1: frightens a thing 5 and makes it a Speci
+- A3-card-group-photo (to graphics, about yard/games/beast/mechanics/cage/pool/crowd.ts): A new card of the Crowd (A3 r1, P-crowd): Group Photo, uncommon, Loud 1: Hype 1, and 2 more for each head in the
+- A3-card-bring-friend (to graphics, about yard/games/beast/mechanics/cage/pool/crowd.ts): A new card of the Crowd (A3 r1, P-crowd): Bring a Friend, uncommon, aimed, Loud 1: frightens a thing 5, then ev
+- A3-card-domino (to graphics, about yard/games/beast/mechanics/cage/pool/crowd.ts): A new card of the Crowd (A3 r1, P-crowd): Domino Effect, uncommon, aimed, Loud 1: frightens a thing 5, and its Fright
+- A3-card-conga-line (to graphics, about yard/games/beast/mechanics/cage/pool/crowd.ts): A new card of the Crowd (A3 r1, P-crowd): Conga Line, rare, used up, Loud 4: every loose thing at half its nerve 
+- A3-card-packed-house (to graphics, about yard/games/beast/mechanics/cage/pool/crowd.ts): A new card of the Crowd (A3 r1, P-crowd): Packed House, rare, Loud 3: 4 bars, 4 more for each head in the cage,
+- A3-card-help-me-out (to graphics, about yard/games/beast/mechanics/cage/pool/crowd.ts): A new card of the Crowd (A3 r1, P-crowd): Help Me Out, rare, a power, used up, Loud 2: 4 bars, and for the rest 
+- A3-guest-count (to graphics, about yard/games/beast/mechanics/cage/ops/crowd.ts): Special Guest (A3 r1, P-crowd; synthesis 7 and 9.2, the fixer's F1, TT-0.6; LN172): a mark the cage keeps on a thing, 
+- A3-trophy-velvet-rope (to graphics, about yard/games/beast/mechanics/cage/ops/crowd.ts): A new trophy (A3 r1; its rule and words P-crowd's, its relic P-trophies'; synthesis 6): Velvet Rope, uncommon: 
+- A3-trophy-name-tags (to graphics, about yard/games/beast/mechanics/cage/ops/crowd.ts): A new trophy (A3 r1; its rule and words P-crowd's, its relic P-trophies'; synthesis 6): Name Tags, uncommon: a th
+- A3-trophy-collector-shelf (to graphics, about yard/games/beast/mechanics/cage/ops/crowd.ts): A new trophy (A3 r1; its rule and words P-crowd's, its relic P-trophies'; synthesis 6): Collector's Shelf, 
+- A3-trophy-clown-car (to graphics, about yard/games/beast/mechanics/cage/ops/crowd.ts): A new trophy (A3 r1; its rule and words P-crowd's, its relic P-trophies'; synthesis 6): Clown Car, boss (offered 
+- A3-family-chips (to graphics, about yard/games/beast/mechanics/cage/words.ts): The cage's view now carries each pool mark on a thing (A3 r1, P-rules; synthesis 7, TT-0.6): CageThing.family, a list of 
+- A3-spooked-count (to graphics, about yard/games/beast/client/cage.tsx): Spooked stacks (A3 r1, synthesis 3, B7): each Loud lands on the thing once more for each Spooked on it, so its chip carries a nu
+- A3-trophy-client-words (to graphics, about yard/games/beast/client/cage.tsx): Two trophies lost their 'first' (A3 r1, synthesis 2; the fixer's F10), and the client's own words for them are now false. 
+- G2-finish-word (to gameplay, about yard/games/beast/content/index.ts): The engine's own name for finishing Ruth's page (words finishUpgrades, 'leave without making a card better') is the action's spok
+- G2-stores-one (to gameplay, about yard/games/beast/content/map.ts): The Stores room offers two trophies (map kind stores, does prize, relics 2), and the screen list's Treasure line says 'One trophy, t
+- G2-curse-nan (to gameplay, about yard/games/beast/content/index.ts): Hard's curse card says 'Hard puts it in your deck, and Nan never takes it out' (words hardJunk) on Hard's first fight, before the r
+- G2-map-fan (to gameplay, about yard/games/beast/content/map.ts): The map gives a stop ways on to every stop of the next row (run-1a: 7c to 8a, 8b, 8c and 8d, and 8a reached from 7a, 7b and 7c), and th

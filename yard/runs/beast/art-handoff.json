@@ -1,8 +1,8 @@
 {
  "game": "beast",
  "title": "Everybody Back In",
- "at": "2026-12-17T14:59:43.550Z",
- "commit": "5e3c89b62",
+ "at": "2026-12-18T01:35:06.140Z",
+ "commit": "be1a998f6",
  "style": "gloss",
  "packet": "yard/games/beast/style/packet-gloss.md",
  "finals": "art-runs/yard-beast/final/gloss",
@@ -735,7 +735,33 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/card.back_to_your_cells.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/card.back_to_your_cells.png",
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_across_hall",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_across_hall",
+   "pose": null,
+   "name": "Across the Hall",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
    "standIn": null
   },
   {
@@ -765,6 +791,58 @@
    "standIn": null
   },
   {
+   "file": "card.beast_bargain_bin",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_bargain_bin",
+   "pose": null,
+   "name": "Bargain Bin",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_bars_house",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_bars_house",
+   "pose": null,
+   "name": "Bars on the House",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.beast_behind",
    "kind": "card",
    "what": "a card",
@@ -774,6 +852,32 @@
    "subject": "the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit) crouches behind a little wall he has stacked out of pulled-out thick pale silver-grey steel bars, peeking over the top of it with a grin. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights",
    "waiting": null,
    "prompt": "A card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit) crouches behind a little wall he has stacked out of pulled-out thick pale silver-grey steel bars, peeking over the top of it with a grin. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_bet_cant",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_bet_cant",
+   "pose": null,
+   "name": "Bet You Can't",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
    "named": [
     "content",
     "tables"
@@ -843,6 +947,84 @@
    "standIn": null
   },
   {
+   "file": "card.beast_boo",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_boo",
+   "pose": null,
+   "name": "Boo!",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_brace",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_brace",
+   "pose": null,
+   "name": "Brace Yourself",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_bring_friend",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_bring_friend",
+   "pose": null,
+   "name": "Bring a Friend",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.beast_buffering",
    "kind": "card",
    "what": "a card",
@@ -895,6 +1077,110 @@
    "standIn": null
   },
   {
+   "file": "card.beast_bury_tape",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_bury_tape",
+   "pose": null,
+   "name": "Bury the Tape",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_cage_match",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_cage_match",
+   "pose": null,
+   "name": "Cage Match",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_cardboard_box",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_cardboard_box",
+   "pose": null,
+   "name": "Cardboard Box",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_carry_set",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_carry_set",
+   "pose": null,
+   "name": "Carry the Set",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.beast_check_locks",
    "kind": "card",
    "what": "a card",
@@ -904,6 +1190,110 @@
    "subject": "the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit) walks along a row of shut slate-blue steel cell doors, tugging each pale silver padlock with one finger as he passes, a ring of keys in his other hand, humming. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights",
    "waiting": null,
    "prompt": "A card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit) walks along a row of shut slate-blue steel cell doors, tugging each pale silver padlock with one finger as he passes, a ring of keys in his other hand, humming. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_clear_shelves",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_clear_shelves",
+   "pose": null,
+   "name": "Clear the Shelves",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_cold_spot",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_cold_spot",
+   "pose": null,
+   "name": "Cold Spot",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_conga_line",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_conga_line",
+   "pose": null,
+   "name": "Conga Line",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_contagious",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_contagious",
+   "pose": null,
+   "name": "Contagious",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
    "named": [
     "content",
     "tables"
@@ -1025,6 +1415,110 @@
    "standIn": null
   },
   {
+   "file": "card.beast_cut_to_black",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_cut_to_black",
+   "pose": null,
+   "name": "Cut to Black",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_deluxe_cage",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_deluxe_cage",
+   "pose": null,
+   "name": "Deluxe Cage",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_domino",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_domino",
+   "pose": null,
+   "name": "Domino Effect",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_dont_flinch",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_dont_flinch",
+   "pose": null,
+   "name": "Don't Flinch",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.beast_double_dare",
    "kind": "card",
    "what": "a card",
@@ -1034,6 +1528,32 @@
    "subject": "the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit) and a night guard (a slate-blue uniform, a round helmet and a long-handled catch net) stand nose to nose in a hall of cells, the Beast pointing at an open cage with a sly grin, daring him. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights",
    "waiting": null,
    "prompt": "A card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit) and a night guard (a slate-blue uniform, a round helmet and a long-handled catch net) stand nose to nose in a hall of cells, the Beast pointing at an open cage with a sly grin, daring him. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_double_feature",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_double_feature",
+   "pose": null,
+   "name": "Double Feature",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
    "named": [
     "content",
     "tables"
@@ -1129,6 +1649,32 @@
    "standIn": null
   },
   {
+   "file": "card.beast_eleven",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_eleven",
+   "pose": null,
+   "name": "Up to Eleven",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.beast_encore",
    "kind": "card",
    "what": "a card",
@@ -1138,6 +1684,58 @@
    "subject": "the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit) pops back out from behind a half-shut cell door for one more bow, grinning, a last shower of hot magenta pink confetti falling round him. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights",
    "waiting": null,
    "prompt": "A card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit) pops back out from behind a half-shut cell door for one more bow, grinning, a last shower of hot magenta pink confetti falling round him. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_final_round",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_final_round",
+   "pose": null,
+   "name": "Final Round",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_flicker",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_flicker",
+   "pose": null,
+   "name": "Lights Flicker",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
    "named": [
     "content",
     "tables"
@@ -1181,6 +1779,162 @@
    "standIn": null
   },
   {
+   "file": "card.beast_free_samples",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_free_samples",
+   "pose": null,
+   "name": "Free Samples",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_front_row",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_front_row",
+   "pose": null,
+   "name": "The Front Row",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_ghost_story",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_ghost_story",
+   "pose": null,
+   "name": "Ghost Story",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_gift_card",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_gift_card",
+   "pose": null,
+   "name": "Gift Card",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_give_away",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_give_away",
+   "pose": null,
+   "name": "Give It Away",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_giveaway",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_giveaway",
+   "pose": null,
+   "name": "Biggest Giveaway Ever",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.beast_go_viral",
    "kind": "card",
    "what": "a card",
@@ -1190,6 +1944,84 @@
    "subject": "a long wall of small square monitors down a hall of cells, more and more of them the further the hall goes, and every screen shows the same grinning plum-furred monster in a teal boilersuit waving. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights",
    "waiting": null,
    "prompt": "A card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: a long wall of small square monitors down a hall of cells, more and more of them the further the hall goes, and every screen shows the same grinning plum-furred monster in a teal boilersuit waving. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_going_live",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_going_live",
+   "pose": null,
+   "name": "Going Live",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_got_you",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_got_you",
+   "pose": null,
+   "name": "Got You Again",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_group_photo",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_group_photo",
+   "pose": null,
+   "name": "Group Photo",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
    "named": [
     "content",
     "tables"
@@ -1242,6 +2074,32 @@
    "subject": "in the middle of a long bright hall of cells, the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit) waves both enormous hands high at the viewer with a huge delighted grin, and all down the hall hall moths as big as dogs, cream-furred with wide pale lemon-yellow wings and two office chairs that roll about on their own flinch back. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights",
    "waiting": null,
    "prompt": "A card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: in the middle of a long bright hall of cells, the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit) waves both enormous hands high at the viewer with a huge delighted grin, and all down the hall hall moths as big as dogs, cream-furred with wide pale lemon-yellow wings and two office chairs that roll about on their own flinch back. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_help_me_out",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_help_me_out",
+   "pose": null,
+   "name": "Help Me Out",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
    "named": [
     "content",
     "tables"
@@ -1519,6 +2377,110 @@
    "standIn": null
   },
   {
+   "file": "card.beast_like_sub",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_like_sub",
+   "pose": null,
+   "name": "Like and Subscribe",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_live_stream",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_live_stream",
+   "pose": null,
+   "name": "Live Stream",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_look_behind",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_look_behind",
+   "pose": null,
+   "name": "Look Behind You",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_lose_count",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_lose_count",
+   "pose": null,
+   "name": "Lose Count",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.beast_louder",
    "kind": "card",
    "what": "a card",
@@ -1571,6 +2533,32 @@
    "standIn": null
   },
   {
+   "file": "card.beast_measure",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_measure",
+   "pose": null,
+   "name": "Measure Twice",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.beast_megaphone",
    "kind": "card",
    "what": "a card",
@@ -1580,6 +2568,32 @@
    "subject": "the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit) shouts through a big pale silver-grey megaphone held to his grin, aimed straight at a hall moth (as big as a dog, cream-furred, with wide pale lemon-yellow wings), whose wings and antennae are blown flat back. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights",
    "waiting": null,
    "prompt": "A card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit) shouts through a big pale silver-grey megaphone held to his grin, aimed straight at a hall moth (as big as a dog, cream-furred, with wide pale lemon-yellow wings), whose wings and antennae are blown flat back. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_mic_drop",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_mic_drop",
+   "pose": null,
+   "name": "Mic Drop",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
    "named": [
     "content",
     "tables"
@@ -1623,15 +2637,301 @@
    "standIn": null
   },
   {
+   "file": "card.beast_monster_vents",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_monster_vents",
+   "pose": null,
+   "name": "Monster in the Vents",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_mosh_pit",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_mosh_pit",
+   "pose": null,
+   "name": "Mosh Pit",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_musical_chairs",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_musical_chairs",
+   "pose": null,
+   "name": "Musical Chairs",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.beast_never_seen",
    "kind": "card",
    "what": "a card",
    "id": "beast_never_seen",
    "pose": null,
-   "name": "Never Seen Anything Like It",
+   "name": "Never Seen This Before",
    "subject": "the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit) flings both arms wide in an enormous showman's flourish, and a hall moth (as big as a dog, cream-furred, with wide pale lemon-yellow wings) in front of him, a prize rosette pinned to its fur and a small chalk mark on its wing, gapes at him with its antennae standing straight up. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights",
    "waiting": null,
    "prompt": "A card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit) flings both arms wide in an enormous showman's flourish, and a hall moth (as big as a dog, cream-furred, with wide pale lemon-yellow wings) in front of him, a prize rosette pinned to its fur and a small chalk mark on its wing, gapes at him with its antennae standing straight up. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_night_shift",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_night_shift",
+   "pose": null,
+   "name": "Night Shift",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_night_terrors",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_night_terrors",
+   "pose": null,
+   "name": "Night Terrors",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_nightmare_fuel",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_nightmare_fuel",
+   "pose": null,
+   "name": "Nightmare Fuel",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_not_you",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_not_you",
+   "pose": null,
+   "name": "Not You",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_over_shoulder",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_over_shoulder",
+   "pose": null,
+   "name": "Over Your Shoulder",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_overnight",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_overnight",
+   "pose": null,
+   "name": "Overnight Challenge",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_packed_house",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_packed_house",
+   "pose": null,
+   "name": "Packed House",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_peekaboo",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_peekaboo",
+   "pose": null,
+   "name": "Peekaboo",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
    "named": [
     "content",
     "tables"
@@ -1701,6 +3001,58 @@
    "standIn": null
   },
   {
+   "file": "card.beast_plus_one",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_plus_one",
+   "pose": null,
+   "name": "Plus One",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_premiere",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_premiere",
+   "pose": null,
+   "name": "Premiere Night",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.beast_previously_on",
    "kind": "card",
    "what": "a card",
@@ -1732,7 +3084,7 @@
    "what": "a card",
    "id": "beast_prize",
    "pose": null,
-   "name": "A Prize Nobody Asked For",
+   "name": "Prize Nobody Asked For",
    "subject": "seen from across a cell in the old wing with pale green gloss walls and a cream tiled floor: the Beast, beaming, holds out an enormous gleaming pale silver trophy cup with a hot magenta pink ribbon toward a tall slate-blue many-armed thing which has squeezed itself into the far corner of the cell, every arm raised to hide its face, plainly terrified of him",
    "waiting": null,
    "prompt": "A card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: seen from across a cell in the old wing with pale green gloss walls and a cream tiled floor: the Beast, beaming, holds out an enormous gleaming pale silver trophy cup with a hot magenta pink ribbon toward a tall slate-blue many-armed thing which has squeezed itself into the far corner of the cell, every arm raised to hide its face, plainly terrified of him.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
@@ -1762,6 +3114,32 @@
    "subject": "seen across a long bright hall of cells, the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit), grinning, slots a row of thick pale silver-grey steel bars upright into a frame across an open cell doorway, one bar at a time, with a bundle of more bars under his other arm. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights",
    "waiting": null,
    "prompt": "A card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: seen across a long bright hall of cells, the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit), grinning, slots a row of thick pale silver-grey steel bars upright into a frame across an open cell doorway, one bar at a time, with a bundle of more bars under his other arm. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_quiet_set",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_quiet_set",
+   "pose": null,
+   "name": "Quiet on Set!",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
    "named": [
     "content",
     "tables"
@@ -1857,6 +3235,32 @@
    "standIn": null
   },
   {
+   "file": "card.beast_ringing_ears",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_ringing_ears",
+   "pose": null,
+   "name": "Ringing Ears",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.beast_scaffolding",
    "kind": "card",
    "what": "a card",
@@ -1909,6 +3313,58 @@
    "standIn": null
   },
   {
+   "file": "card.beast_short_circuit",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_short_circuit",
+   "pose": null,
+   "name": "Short Circuit",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_shout_out",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_shout_out",
+   "pose": null,
+   "name": "Shout-Out",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.beast_slam",
    "kind": "card",
    "what": "a card",
@@ -1918,6 +3374,58 @@
    "subject": "the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit) slams a heavy slate-blue steel cell door shut with both enormous hands, a puff of dust bursting from its frame and a hot magenta pink paper tag fluttering on its handle; through the small window in the door, frightened eyes stare out. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights",
    "waiting": null,
    "prompt": "A card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit) slams a heavy slate-blue steel cell door shut with both enormous hands, a puff of dust bursting from its frame and a hot magenta pink paper tag fluttering on its handle; through the small window in the door, frightened eyes stare out. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_sneak_peek",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_sneak_peek",
+   "pose": null,
+   "name": "Sneak Peek",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_speaker_stack",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_speaker_stack",
+   "pose": null,
+   "name": "Speaker Stack",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
    "named": [
     "content",
     "tables"
@@ -1961,6 +3469,32 @@
    "standIn": null
   },
   {
+   "file": "card.beast_stage_dive",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_stage_dive",
+   "pose": null,
+   "name": "Stage Dive",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.beast_steel_bars",
    "kind": "card",
    "what": "a card",
@@ -1970,6 +3504,32 @@
    "subject": "a heavy bundle of thick pale silver-grey steel bars, tied round with pale lemon-yellow hazard tape, dropped with a clang on the blue-grey concrete floor of a hall of cells, and one huge plum-furred four-fingered hand reaching down to pick it up. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights",
    "waiting": null,
    "prompt": "A card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: a heavy bundle of thick pale silver-grey steel bars, tied round with pale lemon-yellow hazard tape, dropped with a clang on the blue-grey concrete floor of a hall of cells, and one huge plum-furred four-fingered hand reaching down to pick it up. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_superfan",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_superfan",
+   "pose": null,
+   "name": "Superfan",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
    "named": [
     "content",
     "tables"
@@ -2039,6 +3599,136 @@
    "standIn": null
   },
   {
+   "file": "card.beast_tally_marks",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_tally_marks",
+   "pose": null,
+   "name": "Tally Marks",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_there_there",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_there_there",
+   "pose": null,
+   "name": "There, There",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_thumbnail",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_thumbnail",
+   "pose": null,
+   "name": "Thumbnail Face",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_trick_or_treat",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_trick_or_treat",
+   "pose": null,
+   "name": "Trick or Treat",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_triple_dog",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_triple_dog",
+   "pose": null,
+   "name": "Triple Dog Dare",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.beast_turn_it_up",
    "kind": "card",
    "what": "a card",
@@ -2074,6 +3764,58 @@
    "subject": "the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit) lifts the lid off a big cream-white gift box tied with a hot magenta pink ribbon, grinning, and a hall moth (as big as a dog, cream-furred, with wide pale lemon-yellow wings) peering over the edge of the box leaps back in fright at what is inside, which the picture does not show. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights",
    "waiting": null,
    "prompt": "A card illustration for a comic horror card game set in a secret site that keeps monsters in cells, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: the Beast (a huge shaggy plum-furred monster with no neck, two small eyes and a wide grin of big square white teeth, in a far too small sea-green teal boilersuit) lifts the lid off a big cream-white gift box tied with a hot magenta pink ribbon, grinning, and a hall moth (as big as a dog, cream-furred, with wide pale lemon-yellow wings) peering over the edge of the box leaps back in fright at what is inside, which the picture does not show. The hall of cells has pool-tile cyan walls to shoulder height with pale institutional green gloss paint above, slate-blue steel cell doors, a blue-grey concrete floor and white strip lights.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. A few large flat shapes. What is funny is seen whole from across the room; what is frightening is seen close. The place takes its colour from its own tile, gloss paint, concrete and sky, under flat bright tube light; where it is dark, the dark is a deep green or a deep night blue. No hot colour is anywhere in the picture unless the scene names it, and then only on the things it names.\nThe picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no numbers, no signs with writing, no signature.",
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_under_bed",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_under_bed",
+   "pose": null,
+   "name": "Under the Bed",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_under_covers",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_under_covers",
+   "pose": null,
+   "name": "Under the Covers",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
    "named": [
     "content",
     "tables"
@@ -2143,6 +3885,58 @@
    "standIn": null
   },
   {
+   "file": "card.beast_warehouse",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_warehouse",
+   "pose": null,
+   "name": "Empty the Warehouse",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.beast_winner_takes",
+   "kind": "card",
+   "what": "a card",
+   "id": "beast_winner_takes",
+   "pose": null,
+   "name": "Winner Takes All",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.do_not_hide",
    "kind": "card",
    "what": "a card",
@@ -2164,7 +3958,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/card.do_not_hide.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/card.do_not_hide.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2189,7 +3983,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/card.enormous_tip.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/card.enormous_tip.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2214,7 +4008,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/card.hundred_days.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/card.hundred_days.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2239,7 +4033,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/card.keep_a_camera_on_it.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/card.keep_a_camera_on_it.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2264,7 +4058,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/card.last_to_leave.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/card.last_to_leave.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2289,7 +4083,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/card.shut_the_door.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/card.shut_the_door.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2314,7 +4108,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/card.the_prize.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/card.the_prize.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2444,7 +4238,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_counting.attack.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_counting.attack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2496,7 +4290,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_counting.defeat.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_counting.defeat.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2522,7 +4316,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_counting.hit.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_counting.hit.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2548,7 +4342,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_counting.idle.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_counting.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2574,7 +4368,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_eyes.attack.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_eyes.attack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2600,7 +4394,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_eyes.defeat.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_eyes.defeat.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2626,7 +4420,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_eyes.hit.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_eyes.hit.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2652,7 +4446,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_eyes.idle.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_eyes.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2678,7 +4472,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_guard.attack.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_guard.attack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2704,7 +4498,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_guard.defeat.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_guard.defeat.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2730,7 +4524,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_guard.hit.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_guard.hit.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2756,7 +4550,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_guard.idle.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_guard.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2782,7 +4576,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_hands.attack.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_hands.attack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2808,7 +4602,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_hands.defeat.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_hands.defeat.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2834,7 +4628,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_hands.hit.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_hands.hit.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2860,7 +4654,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_hands.idle.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_hands.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -2990,7 +4784,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_moth.attack.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_moth.attack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3016,7 +4810,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_moth.defeat.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_moth.defeat.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3042,7 +4836,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_moth.hit.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_moth.hit.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3068,7 +4862,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.beast_moth.idle.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.beast_moth.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3272,7 +5066,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.fence_walker.attack.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.fence_walker.attack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3297,7 +5091,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.fence_walker.hit.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.fence_walker.hit.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3322,7 +5116,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.fence_walker.idle.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.fence_walker.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3347,7 +5141,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.keeper.idle.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.keeper.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3372,7 +5166,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.kennel_dog.attack.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.kennel_dog.attack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3397,7 +5191,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.kennel_dog.hit.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.kennel_dog.hit.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3422,7 +5216,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.kennel_dog.idle.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.kennel_dog.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3447,7 +5241,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.player.attack.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.player.attack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3472,7 +5266,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.player.camattack.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.player.camattack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3497,7 +5291,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.player.camhit.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.player.camhit.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3522,7 +5316,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.player.camidle.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.player.camidle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3547,7 +5341,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.player.defeat.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.player.defeat.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3572,7 +5366,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.player.hit.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.player.hit.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3597,7 +5391,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.player.host.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.player.host.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3622,7 +5416,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.player.idle.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.player.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3647,7 +5441,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.runner.attack.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.runner.attack.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3672,7 +5466,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.runner.defeat.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.runner.defeat.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3697,7 +5491,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.runner.hit.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.runner.hit.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3722,7 +5516,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.runner.idle.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.runner.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3747,7 +5541,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.trader.idle.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.trader.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3772,7 +5566,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/char.villain.idle.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/char.villain.idle.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3797,7 +5591,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/panel.act1_close.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/panel.act1_close.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3823,7 +5617,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/panel.intro_1.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/panel.intro_1.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -3875,7 +5669,33 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/panel.intro_3.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/panel.intro_3.png",
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_bedtime",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_bedtime",
+   "pose": null,
+   "name": "Bedtime Story",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
    "standIn": null
   },
   {
@@ -3888,6 +5708,58 @@
    "subject": "a round old biscuit tin, slate blue with a cream band round it, its lid tipped open on a few pale cream biscuits",
    "waiting": null,
    "prompt": "A single small object for a 2D game, about 60% of the canvas height, centred, in three-quarter view. Object: A round old biscuit tin, slate blue with a cream band round it, its lid tipped open on a few pale cream biscuits.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade, few lines inside a shape and no hatching.\nBackground: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.",
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_blackout",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_blackout",
+   "pose": null,
+   "name": "Blackout Curtains",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_boombox",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_boombox",
+   "pose": null,
+   "name": "Old Boombox",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
    "named": [
     "content",
     "tables"
@@ -3931,6 +5803,32 @@
    "standIn": null
   },
   {
+   "file": "relic.beast_catch_release",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_catch_release",
+   "pose": null,
+   "name": "Catch and Release",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "relic.beast_chalk",
    "kind": "relic",
    "what": "a trophy",
@@ -3957,6 +5855,162 @@
    "standIn": null
   },
   {
+   "file": "relic.beast_clearance",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_clearance",
+   "pose": null,
+   "name": "Clearance Sale",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_clicker",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_clicker",
+   "pose": null,
+   "name": "Clicker",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_clipboard",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_clipboard",
+   "pose": null,
+   "name": "Clipboard",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_clown_car",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_clown_car",
+   "pose": null,
+   "name": "Clown Car",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_collector_shelf",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_collector_shelf",
+   "pose": null,
+   "name": "Collector's Shelf",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_commentary",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_commentary",
+   "pose": null,
+   "name": "Running Commentary",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "relic.beast_confetti",
    "kind": "relic",
    "what": "a trophy",
@@ -3966,6 +6020,58 @@
    "subject": "a short pale silver-grey tube of a confetti cannon with a slate-blue twist grip, hot magenta pink and pale lemon-yellow confetti bursting from its mouth",
    "waiting": null,
    "prompt": "A single small object for a 2D game, about 60% of the canvas height, centred, in three-quarter view. Object: A short pale silver-grey tube of a confetti cannon with a slate-blue twist grip, hot magenta pink and pale lemon-yellow confetti bursting from its mouth.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade, few lines inside a shape and no hatching.\nBackground: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.",
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_creepy_doll",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_creepy_doll",
+   "pose": null,
+   "name": "Creepy Doll",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_donation_box",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_donation_box",
+   "pose": null,
+   "name": "Donation Box",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
    "named": [
     "content",
     "tables"
@@ -4035,6 +6141,214 @@
    "standIn": null
   },
   {
+   "file": "relic.beast_echo_chamber",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_echo_chamber",
+   "pose": null,
+   "name": "Echo Chamber",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_foam_finger",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_foam_finger",
+   "pose": null,
+   "name": "Foam Finger",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_folding_chairs",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_folding_chairs",
+   "pose": null,
+   "name": "Folding Chairs",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_found_footage",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_found_footage",
+   "pose": null,
+   "name": "Found Footage",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_gaffer",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_gaffer",
+   "pose": null,
+   "name": "Gaffer Tape",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_gift_bag",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_gift_bag",
+   "pose": null,
+   "name": "Gift Bag",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_glow_stick",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_glow_stick",
+   "pose": null,
+   "name": "Glow Stick",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_hard_hat",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_hard_hat",
+   "pose": null,
+   "name": "Hard Hat",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "relic.beast_indoor",
    "kind": "relic",
    "what": "a trophy",
@@ -4061,6 +6375,58 @@
    "standIn": null
   },
   {
+   "file": "relic.beast_late_checkout",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_late_checkout",
+   "pose": null,
+   "name": "Late Checkout",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_laugh_track",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_laugh_track",
+   "pose": null,
+   "name": "Laugh Track",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "relic.beast_mixed_bag",
    "kind": "relic",
    "what": "a trophy",
@@ -4070,6 +6436,84 @@
    "subject": "a small open drawstring bag of sage-green cloth spilling a jumble of odd small things: a pale silver key, a cream moth's feather, a small steel spring and a tiny padlock",
    "waiting": null,
    "prompt": "A single small object for a 2D game, about 60% of the canvas height, centred, in three-quarter view. Object: A small open drawstring bag of sage-green cloth spilling a jumble of odd small things: a pale silver key, a cream moth's feather, a small steel spring and a tiny padlock.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade, few lines inside a shape and no hatching.\nBackground: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.",
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_name_tags",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_name_tags",
+   "pose": null,
+   "name": "Name Tags",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_night_light",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_night_light",
+   "pose": null,
+   "name": "Night Light",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_night_vision",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_night_vision",
+   "pose": null,
+   "name": "Night-Vision Camera",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
    "named": [
     "content",
     "tables"
@@ -4165,6 +6609,32 @@
    "standIn": null
   },
   {
+   "file": "relic.beast_poker_chip",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_poker_chip",
+   "pose": null,
+   "name": "Poker Chip",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "relic.beast_popper",
    "kind": "relic",
    "what": "a trophy",
@@ -4174,6 +6644,110 @@
    "subject": "a small party popper, a cone of pool-tile cyan card with its string pulled, a burst of pale lemon-yellow and hot magenta pink paper streamers spilling from its mouth",
    "waiting": null,
    "prompt": "A single small object for a 2D game, about 60% of the canvas height, centred, in three-quarter view. Object: A small party popper, a cone of pool-tile cyan card with its string pulled, a burst of pale lemon-yellow and hot magenta pink paper streamers spilling from its mouth.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade, few lines inside a shape and no hatching.\nBackground: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.",
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_prize_budget",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_prize_budget",
+   "pose": null,
+   "name": "Prize Budget",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_prize_wheel",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_prize_wheel",
+   "pose": null,
+   "name": "The Prize Wheel",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_prop_box",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_prop_box",
+   "pose": null,
+   "name": "Prop Box",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_reading_glasses",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_reading_glasses",
+   "pose": null,
+   "name": "Reading Glasses",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
    "named": [
     "content",
     "tables"
@@ -4217,6 +6791,84 @@
    "standIn": null
   },
   {
+   "file": "relic.beast_second_camera",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_second_camera",
+   "pose": null,
+   "name": "Second Camera",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_seekers_lamp",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_seekers_lamp",
+   "pose": null,
+   "name": "The Seeker's Lamp",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_snack_bag",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_snack_bag",
+   "pose": null,
+   "name": "Snack Bag",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "relic.beast_spare_key",
    "kind": "relic",
    "what": "a trophy",
@@ -4226,6 +6878,58 @@
    "subject": "a single old steel key, pale silver, tied by a string to a small cream paper tag",
    "waiting": null,
    "prompt": "A single small object for a 2D game, about 60% of the canvas height, centred, in three-quarter view. Object: A single old steel key, pale silver, tied by a string to a small cream paper tag.\nStyle: a flat-colour cartoon illustration with a clean, even ink line of deep bottle green, the same weight everywhere, round every shape. Colour is laid in flat areas with one soft step of shade, like gloss paint under a strip light: the light falls from straight above, flat, bright and cool white; no texture, no grain, no gradients beyond that one step. Simple, chunky shapes with big readable silhouettes and few details; big expressive faces. The palette is clean, cold and bright, the colours of a washable public building: pool-tile cyan, sea-green teal, institutional green, cream, slate blue and night blue. A figure's own colours are the ones its description names; a colour named neither there nor here stays out of the picture. No orange, no brown, no red, no gold, and no black: the darkest tone is a deep bottle green. One flat colour on each large part, with one step of shade, few lines inside a shape and no hatching.\nBackground: fully transparent. Only the object, with no table, surface, backdrop, cast shadow, reflection or glow.",
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_sticky_note",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_sticky_note",
+   "pose": null,
+   "name": "Sticky Note",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_studio_audience",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_studio_audience",
+   "pose": null,
+   "name": "Studio Audience",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
    "named": [
     "content",
     "tables"
@@ -4269,6 +6973,162 @@
    "standIn": null
   },
   {
+   "file": "relic.beast_tally_wall",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_tally_wall",
+   "pose": null,
+   "name": "The Tally Wall",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_teleprompter",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_teleprompter",
+   "pose": null,
+   "name": "Teleprompter",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_toolbox",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_toolbox",
+   "pose": null,
+   "name": "Toolbox",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_turnstile",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_turnstile",
+   "pose": null,
+   "name": "Turnstile",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_velvet_rope",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_velvet_rope",
+   "pose": null,
+   "name": "Velvet Rope",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "relic.beast_whistle",
+   "kind": "relic",
+   "what": "a trophy",
+   "id": "beast_whistle",
+   "pose": null,
+   "name": "Whistle",
+   "subject": null,
+   "waiting": "no brief in art/subjects/relics.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1024,
+    1024
+   ],
+   "clear": true,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "relic.keys_to_nothing",
    "kind": "relic",
    "what": "a trophy",
@@ -4290,7 +7150,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/relic.keys_to_nothing.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/relic.keys_to_nothing.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -4315,7 +7175,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/relic.night_guards_cap.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/relic.night_guards_cap.png",
+   "raw": null,
    "standIn": null
   },
   {
@@ -4340,7 +7200,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-beast/final/gloss/relic.runner_up_cup.webp",
-   "raw": "art-runs/yard-beast/raw/gloss/relic.runner_up_cup.png",
+   "raw": null,
    "standIn": null
   }
  ],
@@ -4365,182 +7225,16 @@
  "since": {
   "from": {
    "file": "../../yard-trunk/yard/runs/beast/art-handoff.json",
-   "at": "2026-12-15T01:32:57.712Z",
-   "commit": "beeb1d675"
+   "at": "2026-12-18T01:31:25.733Z",
+   "commit": "be1a998f6"
   },
   "added": [],
-  "dropped": [
-   "char.boss_1.attack",
-   "char.boss_1.defeat",
-   "char.boss_1.hit",
-   "char.boss_1.idle",
-   "char.drain_hands.attack",
-   "char.drain_hands.defeat",
-   "char.drain_hands.hit",
-   "char.drain_hands.idle",
-   "char.hall_moth.attack",
-   "char.hall_moth.defeat",
-   "char.hall_moth.hit",
-   "char.hall_moth.idle",
-   "char.office_guard.attack",
-   "char.office_guard.defeat",
-   "char.office_guard.hit",
-   "char.office_guard.idle",
-   "char.thousand_eyes.attack",
-   "char.thousand_eyes.defeat",
-   "char.thousand_eyes.hit",
-   "char.thousand_eyes.idle"
-  ],
+  "dropped": [],
   "renamed": [],
-  "reworded": [
-   "card.beast_air_horn",
-   "card.beast_behind",
-   "card.beast_bet_i_can",
-   "card.beast_big_reveal",
-   "card.beast_buffering",
-   "card.beast_bump",
-   "card.beast_check_locks",
-   "card.beast_cool_down",
-   "card.beast_creepy_mask",
-   "card.beast_crowd_barrier",
-   "card.beast_crowd_wild",
-   "card.beast_double_dare",
-   "card.beast_double_take",
-   "card.beast_double_up",
-   "card.beast_duck",
-   "card.beast_encore",
-   "card.beast_found_you",
-   "card.beast_go_viral",
-   "card.beast_head_count",
-   "card.beast_hello",
-   "card.beast_hold_still",
-   "card.beast_house",
-   "card.beast_hundred_days",
-   "card.beast_hype_man",
-   "card.beast_jump_scare",
-   "card.beast_last_one",
-   "card.beast_last_to_leave",
-   "card.beast_lean_in_hard",
-   "card.beast_lean_on_it",
-   "card.beast_lights_out",
-   "card.beast_louder",
-   "card.beast_make_noise",
-   "card.beast_megaphone",
-   "card.beast_mixed_company",
-   "card.beast_never_seen",
-   "card.beast_peer_pressure",
-   "card.beast_pile_in",
-   "card.beast_previously_on",
-   "card.beast_prize",
-   "card.beast_put_up_bars",
-   "card.beast_rattle",
-   "card.beast_reaction_shot",
-   "card.beast_read_rules",
-   "card.beast_scaffolding",
-   "card.beast_selfie",
-   "card.beast_slam",
-   "card.beast_squeeze_in",
-   "card.beast_steel_bars",
-   "card.beast_surprise",
-   "card.beast_take_cover",
-   "card.beast_turn_it_up",
-   "card.beast_unboxing",
-   "card.beast_wait_for_it",
-   "card.beast_wall_of_sound",
-   "char.beast_chair.attack",
-   "char.beast_chair.defeat",
-   "char.beast_chair.hit",
-   "char.beast_chair.idle",
-   "char.beast_counting.attack",
-   "char.beast_counting.contact",
-   "char.beast_counting.defeat",
-   "char.beast_counting.hit",
-   "char.beast_counting.idle",
-   "char.beast_eyes.attack",
-   "char.beast_eyes.defeat",
-   "char.beast_eyes.hit",
-   "char.beast_eyes.idle",
-   "char.beast_guard.attack",
-   "char.beast_guard.defeat",
-   "char.beast_guard.hit",
-   "char.beast_guard.idle",
-   "char.beast_hands.attack",
-   "char.beast_hands.defeat",
-   "char.beast_hands.hit",
-   "char.beast_hands.idle",
-   "char.beast_monitor.attack",
-   "char.beast_monitor.defeat",
-   "char.beast_monitor.hit",
-   "char.beast_monitor.idle",
-   "char.beast_moth.attack",
-   "char.beast_moth.defeat",
-   "char.beast_moth.hit",
-   "char.beast_moth.idle",
-   "char.beast_rats.attack",
-   "char.beast_rats.defeat",
-   "char.beast_rats.hit",
-   "char.beast_rats.idle",
-   "relic.beast_biscuit",
-   "relic.beast_bullhorn",
-   "relic.beast_chalk",
-   "relic.beast_confetti",
-   "relic.beast_double",
-   "relic.beast_earplugs",
-   "relic.beast_indoor",
-   "relic.beast_mixed_bag",
-   "relic.beast_padded",
-   "relic.beast_padlock",
-   "relic.beast_pleaser",
-   "relic.beast_popper",
-   "relic.beast_ring_light",
-   "relic.beast_spare_key",
-   "relic.beast_stunt_mat"
-  ],
+  "reworded": [],
   "finals": {
-   "gained": [
-    "char.beast_counting.attack",
-    "char.beast_counting.defeat",
-    "char.beast_counting.hit",
-    "char.beast_counting.idle",
-    "char.beast_eyes.attack",
-    "char.beast_eyes.defeat",
-    "char.beast_eyes.hit",
-    "char.beast_eyes.idle",
-    "char.beast_guard.attack",
-    "char.beast_guard.defeat",
-    "char.beast_guard.hit",
-    "char.beast_guard.idle",
-    "char.beast_hands.attack",
-    "char.beast_hands.defeat",
-    "char.beast_hands.hit",
-    "char.beast_hands.idle",
-    "char.beast_moth.attack",
-    "char.beast_moth.defeat",
-    "char.beast_moth.hit",
-    "char.beast_moth.idle"
-   ],
-   "lost": [
-    "char.boss_1.attack",
-    "char.boss_1.defeat",
-    "char.boss_1.hit",
-    "char.boss_1.idle",
-    "char.drain_hands.attack",
-    "char.drain_hands.defeat",
-    "char.drain_hands.hit",
-    "char.drain_hands.idle",
-    "char.hall_moth.attack",
-    "char.hall_moth.defeat",
-    "char.hall_moth.hit",
-    "char.hall_moth.idle",
-    "char.office_guard.attack",
-    "char.office_guard.defeat",
-    "char.office_guard.hit",
-    "char.office_guard.idle",
-    "char.thousand_eyes.attack",
-    "char.thousand_eyes.defeat",
-    "char.thousand_eyes.hit",
-    "char.thousand_eyes.idle"
-   ]
+   "gained": [],
+   "lost": []
   }
  }
 }

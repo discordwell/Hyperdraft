@@ -14,3 +14,18 @@
 - Candidate F-piles: the draw and discard piles are hover-only (fight.tsx Pile: role img, no press), so they never open; screens.json Combat says "The piles open"; delve's piles open a drawer (delve fight.tsx Pile `open`, its T7 r6 F10), LN20. To confirm by click.
 - Candidate F-nan-order: the opening ("Nan has kept these for sixty years. Take one:") comes after the first reward and before the row-1 home scene that says "This is Nan ... I've kept these for sixty years. Take one." (content/map.ts rowOf: Cell One plays on the first row he chooses on). Nan named before shown; "Take one" after the take. To confirm live.
 - Still waiting on the browser slot (first-timer holds it).
+- F-nan-order confirmed on the engine (scratch probe-order.mts, seed 5, Regular): fight 1, card reward, then the opening (reward prizeRelic: Nan's three), then the board with scene a1-home ("This is Nan ... I've kept these for sixty years. Take one."). The offer comes before Nan is met, and her "Take one" after the take.
+- No ask on file for the piles or the study count (asks.jsonl searched).
+- late_notes drafted in scratch late_notes.py (131 rows).
+- 16:47-16:56 browser (own driver, own copy of the build). 1440x900 then 1024x768. Shots in scratch shots/.
+  - Piles: a click on the draw pile and on the discard pile opens nothing (03); the deck button opens DECK. F2 confirmed.
+  - L143 holds: a played Put Up Bars stays through the deck drawer, the map drawer and a raised face (here() unchanged).
+  - Figure hover shows the moves in order; fallen hover shows likes and subscribed; intent hover says the hit. Attack and hit poses on end turn.
+  - Study: after one card made better the heading still says MAKE ONE CARD BETTER, 17 upgrades stay legal, and the end button turns to SKIP "Leave without making a card better" (12). F1 confirmed, worst 3.
+  - Rest stop tip "Done." while its choice is open; block cell tip "Locked up 10 days. You chalk a day on its door for each row of the plan you climb." (what raises it, not what it does).
+  - Shop removal: pick, read, unpick leaves the state as it was. The pick's tip is the card's text, not what the press does.
+  - Live first fight (page's actions): card reward, then Nan's opening, then "This is Nan ..." and "... Take one." with the trophy already in the bar (18-20). F3 confirmed.
+  - Plotting a course works (21). Resize 1440 to 1024 on a short cage: no blank, end controls' tips right.
+  - The "You slept" page at 1024: health not drawn, one GO ON (25).
+- Browser and server closed at 16:56.
+- Report written: run/results/G2/r1/p1/looker-rules.md (9 findings, worst 3 to 1). Late notes read again at the end: 131 rows, none new. No process of this seat left running.
