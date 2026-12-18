@@ -1582,3 +1582,38 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: A3's end at the merged head (2026-12-18) passed its paths and failed on seven tests of games/delve/client alone, which this round mends before anything else and which are the whole of what holds the stage (every failing check was carried, LN417 to LN422, so no card is retuned and no measure is run again for them): (1) test/map-run.test.tsx, three tests: a save of a released content hash (791f722418d71e91, 5669ff00d7cf546b, and the variant's 31d4ef022bec6d89, 25074b7df50055ca) opens as stale on the pool's content, so migrateSave reaches the head's content from each released hash and a run saved on the shelf, a won one too, still opens; (2) test/engine.test.tsx, two tests: Temper's reading of the worked edges to its right gives count 0 and tiers 0 where 1 and 2 are expected, so find whether the pool changed Temper's rule (then the test and the page follow the rule) or the client's observe lost it (then the client is mended); (3) test/fight.test.tsx, two tests: Rise's note now says 'its holder' where the tests expect 'this foe', so the tests read the game's own note. Run node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts on those three files alone until green, then the client's suite once.
 - placed: A3
+
+## LN427
+
+- at: 2026-12-18T07:41:55.875Z
+- by: maintainer
+- rule: balance.growth-pays still failed at A3's gate after its fix round (round 3, a band): the growth measure runs/delve/lab/growth.json (190 runs, 1.075 thread-hours; the table: the census's pay for strongest, ../../../yard-trunk/yard/runs/delve/lab/census.json); untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 107 of 3943 turns (2.7%, over the line of 2.0%), by 35.28 HP on average; runs/delve/lab/p. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN428
+
+- at: 2026-12-18T07:41:55.875Z
+- by: maintainer
+- rule: balance.no-cruise still failed at A3's gate after its fix round (round 3, a band): the dud census runs/delve/lab/census.json; untrusted: the measuring player is the cause (a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 107 of 3943 turns (2.7%, over the line of 2.0%), by 35.28 HP on average; runs/delve/lab/player-cause.json); the lines: runs won at or over 75% (cruise.wins-line†) and a cost curve at or under 0.33 of the starter's climb . It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN429
+
+- at: 2026-12-18T07:41:55.875Z
+- by: maintainer
+- rule: content.dud-census still failed at A3's gate after its fix round (round 3, a band): the dud census runs/delve/lab/census.json (1450 runs, 4.073 thread-hours); census: all 376 arms made on this content: the engine changed (79c2c6a8ed8fb392 to 9f6f288c3c6c6ff9); the measuring player wins 0 of 10 runs, a sample of the full 200 too small to say it wins under 5 of 200 (measure.least-wins): faulted nowhere; untrusted: the measuring player is the cause (a search 5 times as wide, scored . It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN430
+
+- at: 2026-12-18T07:41:55.875Z
+- by: maintainer
+- rule: page.look-alike still failed at A3's gate after its fix round (round 3, a advisory): 107 card kinds read from the engine's words, 0 played by the chassis's own play; 107 card kinds drawn, 106 with their place once the turn has ended; 200 look-alike pairs. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN431
+
+- at: 2026-12-18T07:41:55.875Z
+- by: maintainer
+- rule: players.growth-use still failed at A3's gate after its fix round (round 3, a advisory): untrusted: no reading at runs/delve/lab/growth-use.json: pnpm sim:growth --game delve --hard --out runs/delve/lab/growth-use.json (with the measuring player's flags). It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
