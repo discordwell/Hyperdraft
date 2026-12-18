@@ -8,8 +8,8 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 116.1 of 250 agent-hours planned; 117 model runs (not planned); most: A3 23.9 of 8.9, T7 21.9 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, G2 11.3 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 204 rows; 179 taken, 25 placed, 0 open, 0 red.
-Lanes: gameplay held by A4, graphics free, words not made yet, harness not made yet.
+Late notes: 205 rows; 179 taken, 26 placed, 0 open, 0 red.
+Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
@@ -25,7 +25,7 @@ Lanes: gameplay held by A4, graphics free, words not made yet, harness not made 
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
 | A3 | done, listed | 3 | premise |  |  | carried content.fire-census to A5, page.says-true to G4, balance.pool-seen to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6, balance.growth-pays to A6, balance.no-cruise to A6, content.dud-census to A6, page.look-alike to A6, players.growth-use to A6 | Asks A3-released-hash, A3-client-temper-bar and A3-client-rise-note closed with `pnpm yard ask --ans |
-| A4 | running | 1 | first |  |  |  |  |
+| A4 | running | 1 | first | 8.4 h (over 3 h) |  |  | - 16:45 Final loop at 748b4a873: pnpm game ok in 689 s, every step green (fast tests 7309 passed; cl |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
@@ -64,7 +64,11 @@ Lanes: gameplay held by A4, graphics free, words not made yet, harness not made 
 - A3 carried page.look-alike (advisory, round 3) to A6 as late note LN430: 107 card kinds read from the engine's words, 0 played by the chassis's own play; 107 card kinds drawn, 106 with their place once the turn has ended; 200 look-al
 - A3 carried players.growth-use (advisory, round 3) to A6 as late note LN431: untrusted: no reading at runs/delve/lab/growth-use.json: pnpm sim:growth --game delve --hard --out runs/delve/lab/growth-use.json (with the measuring player's f
 
-## Open asks: 31 to the harness, 3 a stage must close, 21 with no stage named, 0 to the owner
+## Open asks: 31 to the harness, 0 a stage must close, 18 with no stage named, 2 to the owner
+
+To the owner (they block no stage; the next stop page asks each among its questions):
+- A4-seam-scenes (to owner, about yard/games/delve/content/acts.ts): content.act-seams, a gate at A4, fails on both seams: block world plays no closing, opening or row scene between acts since the join 
+- A4-bread (to owner, about yard/games/delve/content/map.ts): LN28 asked for food and ore carried between fights. Ore is carried (the forge spends it); food is not: a rest is a stop of each act's map, w
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T5-census-smith (to harness): For LN79's dud census (ask LN79-holder; harness unit HS): on delve the smith cannot be read either way (results/T5/r9/p0/looker-rules.md R5). Its plan with two worked edg
@@ -99,23 +103,14 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - A3-loop-slow (to harness, about yard/harness/targets.ts): delve's A3 end carried as slow, not a fault of the stage's: pnpm game green in 646.2 s at 46b965f7a992, past its budget of 128.4 s (120 s, sca
 - A3-client-slow (to harness, about yard/harness/targets.ts): delve's A3 end carried as slow, not a fault of the stage's: the delve client's typecheck and suite ran 601.5 s at the merged head, past thei
 
-A stage must close (each blocks that stage's end):
-- T5-king-idles (to gameplay, for A4): The King still idles (results/T5/r9/p0/looker-rules.md R4; LN74, LN45, LN54): in 100 Hard runs a road for the strong player, Wren loses no health at all in 96 of 9
-- A1-bread (to gameplay, for A4, about yard/games/delve/content/map.ts): LN28 asks for food and ore carried between fights; ore is carried (the course's run state), and food is not: the bunk mends healt
-- A3-arrivals-long (to gameplay, for A4, about yard/games/delve/mechanics/noise/index.ts): LN30 (LN167: 'LN30's arrivals go to A4 by an ask'): arrivals outgrow long fights once the act's count passes ab
-
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T7-temper-counts (to gameplay, about yard/games/delve/mechanics/course/work.ts): The fight page marks which Temper the Work counts (client Scale.counts; 'If two stand, only one counts') and shows the 
 - G1-story-pictures (to gameplay, about yard/games/delve/bible/story.ts): The story's picture table is empty ('Rule 9's table waits for G1'). G1 made a picture for every person and kind: Wren char/playe
 - G2-house (to gameplay, about yard/games/delve/content/map.ts): The pack has no house to build on (screens.json: 'Rest site', changed: 'Once an act, one thing is built on the house (6.2)'; story synthe
-- G2-keepsakes (to gameplay, about yard/games/delve/content/index.ts): The pack holds no keepsakes (content/index.ts relics: {}, eliteRelicOffer 0), while screens.json promises them on four screens: the
 - G2-dug-count (to gameplay, about yard/games/delve/mechanics/course/forge.ts): The run's statistics (screens.json: 'Pause and statistics', ours: 'blocks dug, fights, nights held, keepers beaten, the de
 - G2-neow-words (to gameplay, about yard/games/delve/bible/screens.json): bible/screens.json's line 'Neow (run start)' says the first morning's choice 'comes after the first night's fight, not before it
 - G2-run-counts (to gameplay, about yard/packages/core/src/observe.ts): The observation does not hold the fights won over the run (core observe.ts RunView has no `closed`, while RunState.closed lists ev
-- G2-piece-lines (to gameplay, about yard/games/delve/bible/story.ts): The screen list's Event is a pool piece's fight under its opening line (run/results/G2/r1/p0/architect.md decision 4), and a fight'
-- G2-piece-narrated (to gameplay, about yard/games/delve/content/told.ts): Once the core can say a line is narration (ask G2-narrated-line), delve's content keeps the story's narration apart from Wren's
 - G2-after-scene (to gameplay, about yard/games/delve/content/map.ts): The scene after each act's middle fight draws the scene before it: content/map.ts SCENES builds it with scene(`${mid.key}.after`, a
-- G2-opening-colon (to gameplay, about yard/games/delve/content/words.ts): The run's opening title is 'Take one before they reach your door:' (content/words.ts `opening`, held by test/words.test.ts). It
 - A3-lift-says (to graphics, about yard/games/delve/client/course.tsx): page.says-true fails A3's gate on the fight page's Lift control: 67 scripted frames where 'Lift <card> off block N' changes the fr
 - A3-keyword-words (to graphics, about yard/games/delve/client/index.tsx): Four keyword lines a card face marks say what the game does not (games/delve/client/index.tsx keywords). (1) edge: 'A card that
 - A3-alike-glyphs (to graphics, about yard/games/delve/client/glyphs.tsx): page.look-alike (advisory; B5.29-look-alike) reads real pairs that wear one glyph once laid and differ in what stays or leaves 
@@ -126,3 +121,4 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - A3-art-hook (to graphics, about yard/games/delve/content/pool/neutral.ts): A card now dealt needs its picture: Hook (delve_hook, neutral, common): the farthest foe moves to the front (run/art-handoff.
 - A3-lines-r2 (to graphics, about yard/games/delve/client/ops/status.tsx): Three op lines the fight page draws from a card's data miss what A3 r2 added (games/delve/client/ops): statusOnHits now has `fr
 - A3-art-frostwedge (to graphics, about yard/games/delve/art/subjects/relics.json): A new boss keepsake needs its picture and its brief: Frost Wedge (relic.delve_frostwedge, quarry road): as Wren's turn
+- A4-king-line-room (to graphics, about yard/games/delve/client/fight.tsx): The King's fight opens on his line with his rank of two Hall Miners standing in front of him (A4, content/act3/foes.ts KING.ra

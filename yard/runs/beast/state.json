@@ -827,7 +827,7 @@
       }
     },
     "A3": {
-      "status": "ready",
+      "status": "gating",
       "round": 2,
       "part": 0,
       "role": "critics-revision",
@@ -835,15 +835,15 @@
       "work": [
         "several"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-18T10:40:42.954Z",
+      "run": "wf_7caedeee-416",
+      "started": "2026-12-18T11:00:54.537Z",
+      "progress": "2026-12-18T15:51:27.569Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "its gate's measures: a job makes them before its checks read them",
       "loop": {
         "fix": 1,
         "premise": false,
