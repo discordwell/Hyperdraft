@@ -63,8 +63,9 @@ TIERS = ("regular", "hard")
 # p95 1.68 s, both over PLAN 1.4's 3 s and 1 s. So Hard plans 36 + 2 x 3 = 42 copies (a fifth fewer), and a
 # response plays out at most RESPOND_PLAYOUTS options-times-worlds. Regular is about half Hard's copies. Every
 # other decision still read p95 1.04-1.05 s over 4 pairs (run seed 101), its tail the responses of 12 to 18
-# options; ONE_PLY_OPTIONS, a Pass without the legal list and the seat's own priority passed in the game as in
-# the search brought it under (MTG-11's report, "Round 2").
+# options. With ONE_PLY_OPTIONS, a Pass applied without the legal list and the seat's own priority passed in the
+# game as in the search, 4 pairs read every other decision p95 499 ms (run seed 101) and 248 ms (run seed 102),
+# a whole turn p95 2.93 s and 2.30 s (MTG-11's report, "Round 2").
 BUDGETS = {
     "regular": Budget(search_nodes=18, beam=4, worlds=2, replay_lines=2, wall_ceiling_s=REGULAR.wall_ceiling_s),
     "hard": Budget(search_nodes=36, beam=5, worlds=3, replay_lines=3, wall_ceiling_s=HARD.wall_ceiling_s),
