@@ -44,12 +44,15 @@ with no decision (no attack, no block, no choice answered) and stops.
 
     pass                                  keep | mulligan
     land:<card>[|ab:<ability>]            cast:<card>[|s:<source>][|ab:<ability>][|x:<n>][|m:<i>,..][|t:<ids>;<ids>]
-    act:<source>[|c:<card>][|ab:<ability>][|x:<n>]     (and special:, adventure:, left:, right:, crew:, cycle:)
+    act:<source>[|c:<card>][|ab:<ability>][|x:<n>][|t:<ids>;<ids>]   (and special:, adventure:, left:, ...)
     attack:<attacker>><defender>,...      block:<blocker>><attacker>,...
     choose:<JSON list of the options chosen, as their ids>
 
 ``t:`` holds one group of target ids per target requirement (per chosen mode for Spree), groups
-split by ";" and ids by ",". Ids are the engine's, stable within a game and its forks.
+split by ";" and ids by ",". Ids are the engine's, stable within a game and its forks. A cast is listed
+once per legal choice of its targets, X (whenever the offer's cost holds X) and Spree modes; so is a
+registered activated ability (``activated:N``) with target requirements, whose targets the engine then
+takes as given. Any other activation's targets are asked after it, as a ``target`` decision.
 """
 from __future__ import annotations
 
@@ -94,10 +97,10 @@ SEGMENTS = (
 # when it differs. A trigger of another permanent (a landfall draw) is not counted.
 CHANCE_CARDS: frozenset[str] = frozenset({
     "Aang's Iceberg", "Agna Qel'a", "Analyze the Pollen", "Boomerang Basics", "Consult the Star Charts",
-    "Deep-Cavern Bat", "Duress", "Earthbender Ascension", "Elegant Parlor", "Escape Tunnel", "Fabled Passage",
-    "Fecund Greenshell", "Insatiable Avarice", "Jeskai Revelation", "Meticulous Archive", "Nature's Rhythm",
-    "Promising Vein", "Quantum Riddler", "Stock Up", "Thundering Falls", "Ugin, Eye of the Storms",
-    "Undercity Sewers", "Vivien Reid", "Winternight Stories",
+    "Deep-Cavern Bat", "Doomsday Excruciator", "Duress", "Earthbender Ascension", "Elegant Parlor",
+    "Escape Tunnel", "Fabled Passage", "Fecund Greenshell", "Insatiable Avarice", "Jeskai Revelation",
+    "Meticulous Archive", "Nature's Rhythm", "Promising Vein", "Quantum Riddler", "Stock Up", "The End",
+    "Thundering Falls", "Ugin, Eye of the Storms", "Undercity Sewers", "Vivien Reid", "Winternight Stories",
 })
 
 _PREFIX = {
@@ -595,9 +598,11 @@ def _target_choices(game: Any, card: Any, seat: str, requirements: list) -> list
     return choices
 
 
-def _max_x(game: Any, seat: str, card: Any) -> Optional[int]:
-    """The most X a normal cast of an X spell can pay, or None for a spell with no X."""
-    cost = ManaCost.parse(card.characteristics.mana_cost or "")
+def _max_x(game: Any, seat: str, card: Any, cost: Optional[ManaCost] = None) -> Optional[int]:
+    """The most X a cast of ``card`` for ``cost`` (the offer's; its printed cost by default) can pay, or None
+    when that cost holds no X."""
+    if cost is None:
+        cost = ManaCost.parse(card.characteristics.mana_cost or "")
     if not cost.x_count:
         return None
     ms = game.mana_system
@@ -660,8 +665,11 @@ def priority_actions(game: Any, seat: str) -> list[Action]:
         card = state.objects.get(la.card_id) if la.type == ActionType.CAST_SPELL else None
         if card is None or card.card_def is None:
             x = la.x_value or None
-            out.append(Action(_encode(prefix, main, base_fields + [("x", x)]), label, prefix, source=source,
-                              x=x, chance=chance))
+            for groups in _activation_targets(game, seat, la):
+                flat = tuple(t for g in groups for t in g)
+                text = label + (" → " + ", ".join(_name(game, t) for t in flat) if flat else "")
+                out.append(Action(_encode(prefix, main, base_fields + [("x", x), ("t", _groups_text(groups))]),
+                                  text, prefix, source=source, targets=flat, x=x, chance=chance))
             continue
         for x, modes, groups in _cast_variants(game, seat, card, la):
             flat = tuple(t for g in groups for t in g)
@@ -681,14 +689,37 @@ def priority_actions(game: Any, seat: str) -> list[Action]:
 
 
 def _cast_variants(game: Any, seat: str, card: Any, la: Any) -> list[tuple[Optional[int], tuple, tuple]]:
-    """(X, Spree modes, target groups) for each complete cast of ``card`` by this offer."""
+    """(X, Spree modes, target groups) for each complete cast of ``card`` by this offer. X runs from 0 to the
+    most the offer's cost can pay whenever that cost holds X: a normal cast's printed cost, or an alternative
+    one's (Nature's Rhythm's harmonize from the graveyard)."""
     if is_spree_card(card):
         return [(None, modes, groups) for modes, groups in _spree_variants(game, seat, card)]
     requirements = list(getattr(card.card_def, "target_requirements", None) or [])
     groups_list = _target_choices(game, card, seat, requirements) if requirements else [()]
-    top = _max_x(game, seat, card) if not la.ability_id else None
+    top = _max_x(game, seat, card, la.mana_cost)
     xs = [None] if top is None else list(range(top + 1))
     return [(x, (), groups) for x in xs for groups in groups_list][:MAX_LISTED]
+
+
+def _activation_targets(game: Any, seat: str, la: Any) -> list[tuple[tuple[str, ...], ...]]:
+    """The target groups of each complete activation of this offer: one per legal choice of targets for a
+    registered ability (``activated:N``) with ``target_requirements``, which the engine then takes as given
+    (``_handle_activate_registered_ability_sync``) instead of asking; ``[()]`` for any other offer. A
+    requirement that divides an amount among its targets is asked by the engine as before."""
+    if la.type != ActionType.ACTIVATE_ABILITY or not (la.ability_id or "").startswith("activated:"):
+        return [()]
+    source = game.state.objects.get(la.source_id or "")
+    if source is None:
+        return [()]
+    abilities = getattr(source.state, "activated_abilities", None) or []
+    try:
+        ability = abilities[int(la.ability_id.split(":", 1)[1])]
+    except (ValueError, IndexError):
+        return [()]
+    requirements = list(getattr(ability, "target_requirements", None) or [])
+    if not requirements or any(getattr(r, "divide_amount", None) is not None for r in requirements):
+        return [()]
+    return [groups for groups in _target_choices(game, source, seat, requirements) if any(groups)]
 
 
 def _pass_is_chance(game: Any, seat: str) -> bool:
@@ -1095,18 +1126,12 @@ class MTGPort:
 
     def outcome(self, game: Any) -> Optional[Outcome]:
         """The winner (None for a draw), the cause, the turn. The cause is the last PLAYER_LOSES
-        event's reason; a seat that drew from an empty library loses with no event (the mode
-        adapter sets ``has_lost``), so its cause is "empty library"."""
+        event's reason ("empty library" for a draw from one, the mode adapter's since PKM-7)."""
         if not game.is_game_over():
             return None
         state = game.state
         loses = [e for e in state.event_log if e.type == EventType.PLAYER_LOSES]
-        if loses:
-            cause = str(loses[-1].payload.get("reason") or "lost")
-        elif any(p.has_lost and not state.zones[f"library_{pid}"].objects for pid, p in state.players.items()):
-            cause = "empty library"
-        else:
-            cause = "lost"
+        cause = str(loses[-1].payload.get("reason") or "lost") if loses else "lost"
         return Outcome(game.get_winner(), cause, state.turn_number)
 
     def known_lists(self, game: Any) -> dict[str, list[str]]:
