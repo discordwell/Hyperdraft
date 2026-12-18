@@ -136,22 +136,35 @@ SCP legacy run, both on threads 4-6 times slower. It sits outside every call's r
 
 
 class _Calibration:
-    """The latest calibration in one thread: reference ms per ms of CPU here, and the thread's CPU time then."""
+    """The latest calibration in one thread: reference ms per ms of CPU here, and the thread's CPU time then; and
+    how many calls each thread holds open, so that no calibration is taken inside an open call's reading."""
 
     def __init__(self) -> None:
         self._thread: Optional[int] = None
         self._per_cpu_ms = 0.0
         self._at = 0.0
+        self._open: dict[int, int] = {}
 
     def calibrate(self) -> None:
         self._per_cpu_ms = REFERENCE_CALIBRATION_MS / cpu_ms(calibration)
         self._thread, self._at = threading.get_ident(), time.thread_time()
 
-    def per_cpu_ms(self) -> float:
-        """The latest calibration's factor, after a new calibration when none is fresh in this thread."""
-        if self._thread != threading.get_ident() or (time.thread_time() - self._at) * 1000 >= RECALIBRATE_MS:
+    def open(self) -> float:
+        """Opens a call in this thread and gives its factor. A call that no other call of this thread holds open
+        calibrates first when no calibration is fresh in this thread; a call inside another (SCP's legacy turn
+        reaches the port's own call) takes the open call's factor."""
+        me = threading.get_ident()
+        if not self._open.get(me) and (
+                self._thread != me or (time.thread_time() - self._at) * 1000 >= RECALIBRATE_MS):
             self.calibrate()
+        self._open[me] = self._open.get(me, 0) + 1
         return self._per_cpu_ms
+
+    def close(self) -> None:
+        me = threading.get_ident()
+        self._open[me] -= 1
+        if not self._open[me]:
+            del self._open[me]
 
 
 class Timings(defaultdict):
@@ -183,12 +196,13 @@ class Meter:
 
     @contextmanager
     def call(self, seat: int, kind: Optional[str] = None, turn: Optional[int] = None) -> Iterator[None]:
-        per_cpu_ms = self._calibration.per_cpu_ms()
+        per_cpu_ms = self._calibration.open()
         start = time.thread_time()
         try:
             yield
         finally:
             ms = (time.thread_time() - start) * 1000 * per_cpu_ms
+            self._calibration.close()
             label = self._labels[seat]
             self._sink[label].append(ms)
             if self._game is not None and kind is not None and turn is not None:

@@ -208,6 +208,24 @@ def test_the_meter_calibrates_at_its_first_call_and_again_once_its_interval_of_c
     assert before_call == [1, 4, 7, 10]  # 0.4 of the interval a call: the third call after one reaches it
 
 
+def test_a_call_inside_another_takes_no_calibration_inside_the_outer_reading(thread):
+    """Regression (the wave-6 closing; CORE-4's verifier): SCP's legacy turn opens a meter call that reaches the
+    port's own call, and once the interval had passed the inner call calibrated inside the outer call's reading."""
+    sink = bench.Timings()
+    meter = bench.Meter(["outer", "inner"], sink)
+    with meter.call(0):  # the first call calibrates, before its reading starts
+        thread.spend(bench.RECALIBRATE_MS * 1.2)
+        with meter.call(1):  # past the interval, but inside a reading: no calibration here
+            thread.spend(1.0)
+    factor = REFERENCE_CALIBRATION_MS / CAL
+
+    assert sink["outer"] == [pytest.approx((bench.RECALIBRATE_MS * 1.2 + 1.0) * factor)]
+    assert sink["inner"] == [pytest.approx(1.0 * factor)]
+    with meter.call(0):  # the next call that no other holds open calibrates again
+        pass
+    assert thread.now == pytest.approx((2 * CAL + bench.RECALIBRATE_MS * 1.2 + 1.0) / 1000)
+
+
 def test_a_run_of_short_games_calibrates_once_not_once_a_game(thread, monkeypatch):
     """A calibration costs a hundred random-legal calls; a run's meters share one."""
     calibrations: list[float] = []
