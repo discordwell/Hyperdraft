@@ -1,4 +1,4 @@
-# delve: waiting
+# delve: launches printed
 
 Play now: `pnpm yard play --game delve --build` builds the trunk's client as it stands; no stage has left a copy yet.
 
@@ -24,7 +24,7 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 | T8 | done, passed | 3 | following |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
-| A3 | gating | 2 | critics-revision | 14.1 h | its gate's measures: a job makes them before its checks read them | carried content.fire-census to A5, page.says-true to G4, balance.pool-seen to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6 | - Routes (final content, 79 min): bold.routes PASS (4 arranged routes), bold.spike-proved PASS (Stru |
+| A3 | ready | 3 | premise |  |  | carried content.fire-census to A5, page.says-true to G4, balance.pool-seen to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6 | - Routes (final content, 79 min): bold.routes PASS (4 arranged routes), bold.spike-proved PASS (Stru |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
@@ -45,11 +45,6 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 | F6 | pending | 1 | first |  | needs F4, F5 |  |  |
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
-
-## Measures running
-
-- A3's gate's measures (round 2) (process 92809, since 2026-12-18T01:37:24.876Z; its log jobs/A3/r2/gate/a45f19993468.log)
-  no progress file yet
 
 ## Measured gates
 
