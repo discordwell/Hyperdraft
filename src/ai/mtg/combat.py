@@ -618,6 +618,7 @@ class BlockPlan:
     cut: bool                   # more than 6 attackers or blockers: the 6-by-6 cut applied
     leaves: int                 # full assignments scored
     stopped: bool = False       # an assignment's score met the caller's ``stop``: the search ended there
+    out_of_work: bool = False   # the attack chooser's work budget ran out: the search ended unfinished
 
 
 @dataclass(frozen=True)
@@ -648,13 +649,37 @@ def plan_blocks(snapshot: Snapshot, attacks: Attack, score: Score = default_scor
     return _BlockSolver(snapshot, score).plan(attacks)
 
 
+class _Work:
+    """The block-search work of one ``plan_attack``: each assignment scored and each branch bounded is a unit.
+    ``arm`` starts the budget: from then on, a search that spends more than ``limit`` units ends unfinished."""
+
+    def __init__(self, limit: Optional[int]):
+        self.spent = 0
+        self.limit = limit
+        self.until: Optional[int] = None
+
+    def arm(self) -> None:
+        if self.limit is not None and self.until is None:
+            self.until = self.spent + self.limit
+
+    def charge(self) -> bool:
+        """Count one unit; True once an armed budget is spent."""
+        self.spent += 1
+        return self.until is not None and self.spent > self.until
+
+    @property
+    def out(self) -> bool:
+        return self.until is not None and self.spent >= self.until
+
+
 class _BlockSolver:
     """Block search over one snapshot. It keeps each attacker's candidate groups, so the
     attack chooser asks it once per attack."""
 
-    def __init__(self, snapshot: Snapshot, score: Score):
+    def __init__(self, snapshot: Snapshot, score: Score, work: Optional[_Work] = None):
         self.snapshot = snapshot
         self.score = score
+        self.work = work
         self.blockers = [u for u in snapshot.units if u.seat == snapshot.defender and u.can_block]
         kinds: dict = {}
         self.type_of = {u.id: kinds.setdefault(u.kind, len(kinds)) for u in snapshot.units}
@@ -718,7 +743,8 @@ class _BlockSolver:
 
         best: list = []          # [score, blockers used, enumeration key, blocks, outcome]
         chosen: list = [None] * n
-        counts = {"leaves": 0, "stopped": False}
+        counts = {"leaves": 0, "stopped": False, "out": False}
+        work = self.work
 
         def assigned(upto: int) -> tuple:
             """The fights so far, in declaration order (the order the engine deals damage in)."""
@@ -736,6 +762,8 @@ class _BlockSolver:
 
         def leaf() -> None:
             counts["leaves"] += 1
+            if work is not None and work.charge():
+                counts["out"] = True
             fights, pairs, used = assigned(n)
             outcome = _compose(snapshot, fights)
             value = score(outcome, snapshot.defender)
@@ -749,6 +777,9 @@ class _BlockSolver:
         def hopeless(i: int) -> bool:
             """No end of this branch beats the best found: its bound is below the best, or ties it
             and would lose the tie (it already uses more blockers, or as many with a later key)."""
+            if work is not None and work.charge():
+                counts["out"] = True
+                return True
             fights, _pairs, used = assigned(i)
             boost = sum(remaining[k] * link[k] for k in remaining)
             bound = score(_compose(snapshot, fights, tuple(a for a, _ in dfs_order[i:]), boost, optimistic=True),
@@ -777,12 +808,12 @@ class _BlockSolver:
                 dfs(i + 1)
                 for k, c in g.counts:
                     remaining[k] += c
-                if counts["stopped"]:
+                if counts["stopped"] or counts["out"]:
                     return
 
         dfs(0)
         return BlockPlan(blocks=best[3], outcome=best[4], score=best[0], cut=cut, leaves=counts["leaves"],
-                         stopped=counts["stopped"])
+                         stopped=counts["stopped"], out_of_work=counts["out"])
 
     def _open(self, attacker: str, target: str) -> tuple:
         """``attacker`` unblocked, as ``_compose`` takes a fight."""
@@ -964,14 +995,22 @@ class AttackPlan:
     solved: int                 # of those, the ones whose blocks were searched
     crack_backs: int            # crack-backs searched
     held: tuple                 # creatures able to attack left out by the 8-creature cut
+    work: int = 0               # block-search units spent (``_Work``)
+    budget_out: bool = False    # the work budget ended the search: attacks after it were not solved
 
 
-def best_attack(snapshot: Snapshot, score: Score = default_score) -> Attack:
+WORK = 6000
+"""Block-search units (``_Work``) ``plan_attack`` may spend once the empty attack is solved. Set so that the 30 worst-case positions of ``tests/ai/mtg/test_combat_time.py`` (8 attackers
+and a planeswalker against 6 blockers) answer within PLAN §1.4's 1 s at p95 on the reference machine, with room
+for a slower thread: see that test and MTG-11's report, step 2."""
+
+
+def best_attack(snapshot: Snapshot, score: Score = default_score, work: Optional[int] = WORK) -> Attack:
     """The attacker's best attack (module docstring, "The solvers")."""
-    return plan_attack(snapshot, score).attacks
+    return plan_attack(snapshot, score, work).attacks
 
 
-def plan_attack(snapshot: Snapshot, score: Score = default_score) -> AttackPlan:
+def plan_attack(snapshot: Snapshot, score: Score = default_score, work: Optional[int] = WORK) -> AttackPlan:
     """``best_attack`` with what it found.
 
     The search is minimax with alpha-beta cutoffs, which needs a zero-sum score
@@ -981,7 +1020,14 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score) -> AttackPlan:
     greedy reply (each attacker's best group alone, in turn) bound it, and attacks are tried
     best bound first; so does the crack-back of the defender's creatures no attacker here can kill, against an attacker
     that lost nothing and gained all its lifelink; and so does any reply or crack-back the search
-    meets. The empty attack goes first, since it wins every tie."""
+    meets. The empty attack goes first, since it wins every tie.
+
+    The budget. The empty attack is solved in full, crack-back included. After it, the search spends at most
+    ``work`` block-search units (None: no limit), on attacks in ceiling order, so a lethal one (its ceiling a
+    win) comes first: once they are spent, no further attack is tried, and an attack whose reply, doom bound or
+    crack-back was cut short is dropped. Every attack solved within the budget, a lethal one included, stays a
+    candidate. What it gives up: an attack later in the order (a lower ceiling) that would have scored better
+    than the best found; the plan says so (``budget_out``)."""
     able = [u for u in snapshot.units if u.seat == snapshot.attacker and u.can_attack]
     held: tuple = ()
     if len(able) > MAX_ATTACKERS:
@@ -989,7 +1035,8 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score) -> AttackPlan:
         keep = {u.id for u in sorted(able, key=lambda u: (-u.power, order[u.id]))[:MAX_ATTACKERS]}
         held = tuple(u.id for u in able if u.id not in keep)
         able = [u for u in able if u.id in keep]
-    solver = _BlockSolver(snapshot, score)
+    budget = _Work(work)
+    solver = _BlockSolver(snapshot, score, budget)
     assignments = list(itertools.islice(
         _attack_assignments([u.id for u in able], attack_targets(snapshot)), MAX_ATTACKS))
     unblocked = [resolve(snapshot, attacks, ()) for attacks in assignments]
@@ -1007,6 +1054,9 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score) -> AttackPlan:
         if best is not None:
             if _below(ceiling[index], best[0]):
                 break
+            budget.arm()
+            if budget.out:
+                break
             loses_ties = not (size < best[1] or (size == best[1] and index < best[2]))
 
             def cannot(value: float, alpha: float = best[0], strict: bool = loses_ties) -> bool:
@@ -1014,11 +1064,15 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score) -> AttackPlan:
 
             if cannot(ceiling[index]):
                 continue
-            doom = _doom_bound(snapshot, attacks, unblocked[index], score)
+            doom = _doom_bound(snapshot, attacks, unblocked[index], score, budget)
+            if doom is _OUT:
+                break
             if doom is not None and cannot(doom):
                 continue
         solved += 1
         reply = solver.plan(attacks, stop=None if cannot is None else (lambda v, c=cannot: c(-v)))
+        if reply.out_of_work:
+            break
         if reply.stopped:
             continue
         value = score(reply.outcome, snapshot.attacker)
@@ -1027,7 +1081,9 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score) -> AttackPlan:
         crack = None
         if not reply.outcome.lost:
             crack_backs += 1
-            found = _crack_back(_next_turn(snapshot, attacks, reply.outcome), score, cannot, value)
+            found = _crack_back(_next_turn(snapshot, attacks, reply.outcome), score, cannot, value, budget)
+            if found is _OUT:
+                break
             if found is _PRUNED:
                 continue
             if found is not None:
@@ -1037,14 +1093,17 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score) -> AttackPlan:
             best = (value, size, index, reply, crack)
     value, _size, index, reply, crack = best
     return AttackPlan(attacks=assignments[index], blocks=reply.blocks, outcome=reply.outcome, value=value,
-                      crack_back=crack, tried=len(assignments), solved=solved, crack_backs=crack_backs, held=held)
+                      crack_back=crack, tried=len(assignments), solved=solved, crack_backs=crack_backs, held=held,
+                      work=budget.spent, budget_out=budget.out)
 
 
-def _doom_bound(snapshot: Snapshot, attacks: Attack, unblocked: Outcome, score: Score) -> Optional[float]:
+def _doom_bound(snapshot: Snapshot, attacks: Attack, unblocked: Outcome, score: Score,
+                work: Optional[_Work] = None):
     """At most what the crack-back leaves the attacker, whatever the defender blocks (a monotone,
     zero-sum score): every defender creature that no attacker here can kill attacks the player,
     against the attacker with nothing lost, all its lifelink gained and the defender's life and
-    loyalty at their unblocked lowest. None when the attack may end the game or nothing attacks back."""
+    loyalty at their unblocked lowest. None when the attack may end the game or nothing attacks back;
+    ``_OUT`` when the work budget ran out first."""
     if unblocked.lost:
         return None
     attackers = [snapshot.by_id[a] for a, _ in attacks]
@@ -1058,7 +1117,8 @@ def _doom_bound(snapshot: Snapshot, attacks: Attack, unblocked: Outcome, score: 
     back = tuple((u.id, nxt.defender) for u in nxt.units if u.seat == nxt.attacker and u.can_attack and u.power > 0)
     if not back:
         return None
-    return _BlockSolver(nxt, score).plan(back, value_only=True).score
+    plan = _BlockSolver(nxt, score, work).plan(back, value_only=True)
+    return _OUT if plan.out_of_work else plan.score
 
 
 def _can_kill(attacker: Unit, blocker: Unit) -> bool:
@@ -1101,15 +1161,18 @@ def _next_turn(snapshot: Snapshot, attacks: Attack, outcome: Outcome) -> Snapsho
 
 
 _PRUNED = object()
+_OUT = object()
 
 
-def _crack_back(snapshot: Snapshot, score: Score, prune: Optional[Callable[[float], bool]], ceiling: float):
+def _crack_back(snapshot: Snapshot, score: Score, prune: Optional[Callable[[float], bool]], ceiling: float,
+                work: Optional[_Work] = None):
     """The defender's best next attack (``snapshot.attacker``'s), with no further turn;
     ``snapshot.defender``, who attacked this turn, blocks by ``plan_blocks``.
 
     Returns ``(value, attacks, blocks, outcome)`` for the attack that takes the old attacker's
     score lowest, when that is below ``ceiling`` (its score before the crack-back); None when no
-    attack lowers it; ``_PRUNED`` as soon as one gives a value ``prune`` takes. A creature no
+    attack lowers it; ``_PRUNED`` as soon as one gives a value ``prune`` takes; ``_OUT`` when the work
+    budget ran out first. A creature no
     blocker can stop always attacks, one with no power never does, and the rest are tried in every
     subset (the 8 with the most power), the biggest first. Each attacks the player, or, when the old
     attacker has planeswalkers, at most ``CRACK_AT_WALKERS`` of them attack its planeswalkers
@@ -1124,7 +1187,7 @@ def _crack_back(snapshot: Snapshot, score: Score, prune: Optional[Callable[[floa
         order = {u.id: i for i, u in enumerate(contested)}
         contested = sorted(contested, key=lambda u: (-u.power, order[u.id]))[:MAX_ATTACKERS]
         contested.sort(key=lambda u: order[u.id])
-    solver = _BlockSolver(snapshot, score)
+    solver = _BlockSolver(snapshot, score, work)
     walkers = snapshot.defender_walkers
     best = None
     for size in range(len(contested), -1, -1):
@@ -1133,6 +1196,8 @@ def _crack_back(snapshot: Snapshot, score: Score, prune: Optional[Callable[[floa
             sent = [u.id for u in snapshot.units if u.id in chosen]
             for attacks in _crack_assignments(sent, snapshot.defender, walkers):
                 reply = solver.plan(attacks, stop=lambda v, c=ceiling: not _below(v, c), value_only=True)
+                if reply.out_of_work:
+                    return _OUT
                 if reply.stopped or not _below(reply.score, ceiling):
                     continue
                 ceiling = reply.score
