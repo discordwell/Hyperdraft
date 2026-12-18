@@ -1819,3 +1819,6 @@
 {"at":"2026-12-18T06:55:17.923Z","key":"gate|G5|r1","event":"gate","stage":"G5","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/G5.json"}
 {"at":"2026-12-18T06:55:17.923Z","key":"merge|G5|r1","event":"merge","stage":"G5","round":1,"commit":"dc3543241ba7aa46bf10ee2757af40726fc0bfab","outcome":"passed"}
 {"at":"2026-12-18T06:55:17.923Z","key":"note-taken|LN202","event":"note","row":"LN202","state":"taken","by":["G5 r1 p0"]}
+{"at":"2026-12-18T08:42:29.609Z","key":"result|A3|r1|p1","event":"result","stage":"A3","round":1,"part":1,"work":"author","result":"results/A3/r1/p1.json"}
+{"at":"2026-12-18T08:42:29.609Z","key":"hours|A3|r1|p1","event":"agent-hours","stage":"A3","round":1,"hours":8.253672222222223,"from":"the workflow's wall time"}
+{"at":"2026-12-18T08:42:29.609Z","key":"measures|A3|r1|9656c9718d17|1","event":"gate","stage":"A3","round":1,"pid":28278,"measures":["player-cause","strength","strength-tiers","census","pool-seen","growth","fight-ends"],"asked":"full","then":"its checks run once the job's process is gone"}

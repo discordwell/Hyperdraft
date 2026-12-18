@@ -827,7 +827,7 @@
       }
     },
     "A3": {
-      "status": "running",
+      "status": "gating",
       "round": 1,
       "part": 1,
       "role": "first",
@@ -838,13 +838,13 @@
       ],
       "run": "wf_af82e089-657",
       "started": "2026-12-17T22:16:35.448Z",
-      "progress": "2026-12-18T00:26:09.003Z",
+      "progress": "2026-12-18T08:42:29.609Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "its gate's measures: a job makes them before its checks read them",
       "loop": {
         "fix": 0,
         "premise": false,
