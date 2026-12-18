@@ -9,7 +9,7 @@
 import { expect, test } from "@playwright/test";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import type { ShellHooks } from "../../src/page.ts";
-import { WORDS_PAST_FIT } from "../../src/ui/card/Card.tsx";
+import { NARROW_UNDER, WORDS_PAST_FIT } from "../../src/ui/card/Card.tsx";
 import { nameSteps } from "../../src/ui/card/name.ts";
 import { FROZEN_PAGE } from "../browser.ts";
 import { collectFacts } from "../facts.ts";
@@ -17,9 +17,6 @@ import { collectFacts } from "../facts.ts";
 type Win = { __yard: ShellHooks };
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page draws no card face");
-
-/** Card.tsx `Card`: a face narrower than this steps its title from 16 px, a wider one from 18. */
-const NARROW_UNDER = 136;
 
 for (const [width, height] of SIZE_GRID)
   test(`at ${width} by ${height}, no card's title with a step left is cut`, async ({ page }) => {

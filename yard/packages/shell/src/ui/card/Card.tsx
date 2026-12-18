@@ -306,13 +306,16 @@ export const windowGap = (height: number): number => (height === 0 ? 0 : 6);
 /** The smallest a face's own glyph is drawn in its picture window. */
 const GLYPH_LEAST = 16;
 
+/** A face narrower than this (px of the page's design) is narrow: its title's steps start smaller (name.ts `nameSteps`), its padding and marks too. */
+export const NARROW_UNDER = 136;
+
 export function Card(props: CardProps) {
   const f = props.face;
   const store = useStore();
   const flying = useFlying(f.uid);
   const slots = store.skin.card;
   const { w, h } = props;
-  const narrow = w < 136;
+  const narrow = w < NARROW_UNDER;
   // SPEC §5.6: text never clipped. The title starts at the spec's size and steps down until it fits, to 11 px and then
   // two lines; the text is drawn at the largest size that fits (`fitText`), to 11 px and then into the picture window's
   // height. The "+" of an upgraded title stands outside the part that can shrink, so an upgraded card never reads as
