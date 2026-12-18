@@ -1,6 +1,6 @@
 # Everybody Back In: the art handoff
 
-Written 2026-12-18 at commit `ea0732d6a`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
+Written 2026-12-18 at commit `000dfe21d`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
 
 ## Where things are
 
@@ -9,9 +9,9 @@ Written 2026-12-18 at commit `ea0732d6a`, from the game's content and its art ta
 - Or a painted picture goes in `art-runs/yard-beast/raw/gloss/` as `<file>.png` on the canvas below; `pnpm art:finals --game beast` then cuts it out, stands a figure on its baseline and writes its final and the manifest entry the stage reads.
 - The art tables: yard/games/beast/art/tables.ts (artTables). Each key's full prompt, where the tables have words for it, is in the data.
 
-## What changed since the handoff of 2026-12-17 (`../beast/scratch/A3/r1/p1/integrator/art-handoff-base.json`, commit `5e3c89b62`)
+## What changed since the handoff of 2026-12-18 (`../../yard-trunk/yard/runs/beast/art-handoff.json`, commit `000dfe21d`)
 
-- Added: `card.beast_across_hall`, `card.beast_bargain_bin`, `card.beast_bars_house`, `card.beast_bet_cant`, `card.beast_boo`, `card.beast_brace`, `card.beast_bring_friend`, `card.beast_bury_tape`, `card.beast_cage_match`, `card.beast_cardboard_box`, `card.beast_carry_set`, `card.beast_clear_shelves`, `card.beast_cold_spot`, `card.beast_conga_line`, `card.beast_contagious`, `card.beast_cut_to_black`, `card.beast_deluxe_cage`, `card.beast_domino`, `card.beast_dont_flinch`, `card.beast_double_feature`, `card.beast_eleven`, `card.beast_final_round`, `card.beast_flicker`, `card.beast_free_samples`, `card.beast_front_row`, `card.beast_ghost_story`, `card.beast_gift_card`, `card.beast_give_away`, `card.beast_giveaway`, `card.beast_going_live`, `card.beast_got_you`, `card.beast_group_photo`, `card.beast_help_me_out`, `card.beast_like_sub`, `card.beast_live_stream`, `card.beast_look_behind`, `card.beast_lose_count`, `card.beast_measure`, `card.beast_mic_drop`, `card.beast_monster_vents`, `card.beast_mosh_pit`, `card.beast_musical_chairs`, `card.beast_night_shift`, `card.beast_night_terrors`, `card.beast_nightmare_fuel`, `card.beast_not_you`, `card.beast_over_shoulder`, `card.beast_overnight`, `card.beast_packed_house`, `card.beast_peekaboo`, `card.beast_plus_one`, `card.beast_premiere`, `card.beast_quiet_set`, `card.beast_ringing_ears`, `card.beast_short_circuit`, `card.beast_shout_out`, `card.beast_sneak_peek`, `card.beast_speaker_stack`, `card.beast_stage_dive`, `card.beast_superfan`, `card.beast_tally_marks`, `card.beast_there_there`, `card.beast_thumbnail`, `card.beast_trick_or_treat`, `card.beast_triple_dog`, `card.beast_under_bed`, `card.beast_under_covers`, `card.beast_warehouse`, `card.beast_winner_takes`, `relic.beast_bedtime`, `relic.beast_blackout`, `relic.beast_boombox`, `relic.beast_catch_release`, `relic.beast_clearance`, `relic.beast_clicker`, `relic.beast_clipboard`, `relic.beast_clown_car`, `relic.beast_collector_shelf`, `relic.beast_commentary`, `relic.beast_creepy_doll`, `relic.beast_donation_box`, `relic.beast_echo_chamber`, `relic.beast_foam_finger`, `relic.beast_folding_chairs`, `relic.beast_found_footage`, `relic.beast_gaffer`, `relic.beast_gift_bag`, `relic.beast_glow_stick`, `relic.beast_hard_hat`, `relic.beast_late_checkout`, `relic.beast_laugh_track`, `relic.beast_name_tags`, `relic.beast_night_light`, `relic.beast_night_vision`, `relic.beast_poker_chip`, `relic.beast_prize_budget`, `relic.beast_prize_wheel`, `relic.beast_prop_box`, `relic.beast_reading_glasses`, `relic.beast_second_camera`, `relic.beast_seekers_lamp`, `relic.beast_snack_bag`, `relic.beast_sticky_note`, `relic.beast_studio_audience`, `relic.beast_tally_wall`, `relic.beast_teleprompter`, `relic.beast_toolbox`, `relic.beast_turnstile`, `relic.beast_velvet_rope`, `relic.beast_whistle`
+- Added: `relic.beast_must_go`
 - Dropped: none
 - Renamed: none
 - Its words changed: none
@@ -23,13 +23,13 @@ Written 2026-12-18 at commit `ea0732d6a`, from the game's content and its art ta
 | What | Keys | Final | Raw | Stand-in | Nothing |
 |---|---|---|---|---|---|
 | card | 131 | 8 | 0 | 0 | 123 |
-| relic | 59 | 3 | 0 | 0 | 56 |
+| relic | 61 | 3 | 0 | 0 | 58 |
 | pose | 57 | 41 | 0 | 0 | 16 |
 | face | 3 | 0 | 0 | 0 | 3 |
 | place | 25 | 0 | 0 | 0 | 25 |
 | panel | 4 | 4 | 0 | 0 | 0 |
 
-220 keys the art checks ask a picture of have no final yet.
+222 keys the art checks ask a picture of have no final yet.
 
 ## Still to paint
 
@@ -221,6 +221,7 @@ Written 2026-12-18 at commit `ea0732d6a`, from the game's content and its art ta
 | `relic.beast_double` | a trophy, checked | Double or Nothing | 1024x1024, clear ground | a big pale silver coin spinning on its edge, caught upright, both faces plain |
 | `relic.beast_earplugs` | a trophy, checked | Earplugs | 1024x1024, clear ground | a pair of soft round foam earplugs, pool-tile cyan, in a small open slate-blue case |
 | `relic.beast_echo_chamber` | a trophy, checked | Echo Chamber | 1024x1024, clear ground | none yet: no brief in art/subjects/relics.json |
+| `relic.beast_feedback_loop` | a trophy, checked | Feedback Loop | 1024x1024, clear ground | none yet: no brief in art/subjects/relics.json |
 | `relic.beast_foam_finger` | a trophy, checked | Foam Finger | 1024x1024, clear ground | none yet: no brief in art/subjects/relics.json |
 | `relic.beast_folding_chairs` | a trophy, checked | Folding Chairs | 1024x1024, clear ground | none yet: no brief in art/subjects/relics.json |
 | `relic.beast_found_footage` | a trophy, checked | Found Footage | 1024x1024, clear ground | none yet: no brief in art/subjects/relics.json |
@@ -232,6 +233,7 @@ Written 2026-12-18 at commit `ea0732d6a`, from the game's content and its art ta
 | `relic.beast_late_checkout` | a trophy, checked | Late Checkout | 1024x1024, clear ground | none yet: no brief in art/subjects/relics.json |
 | `relic.beast_laugh_track` | a trophy, checked | Laugh Track | 1024x1024, clear ground | none yet: no brief in art/subjects/relics.json |
 | `relic.beast_mixed_bag` | a trophy, checked | Mixed Bag | 1024x1024, clear ground | a small open drawstring bag of sage-green cloth spilling a jumble of odd small things: a pale silver key, a cream moth's feather, a small... |
+| `relic.beast_must_go` | a trophy, checked | Everything Must Go | 1024x1024, clear ground | none yet: no brief in art/subjects/relics.json |
 | `relic.beast_name_tags` | a trophy, checked | Name Tags | 1024x1024, clear ground | none yet: no brief in art/subjects/relics.json |
 | `relic.beast_night_light` | a trophy, checked | Night Light | 1024x1024, clear ground | none yet: no brief in art/subjects/relics.json |
 | `relic.beast_night_vision` | a trophy, checked | Night-Vision Camera | 1024x1024, clear ground | none yet: no brief in art/subjects/relics.json |

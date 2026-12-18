@@ -1864,3 +1864,7 @@
 {"at":"2026-12-18T10:40:42.954Z","key":"ready|A3|r2|p0","event":"ready","stage":"A3","round":2,"part":0,"work":"several","role":"critics-revision"}
 {"at":"2026-12-18T11:00:30.071Z","key":"note|LN432","event":"note","row":"LN432","by":"maintainer","what":"appended to late-notes.md","placed":"A3"}
 {"at":"2026-12-18T11:00:54.537Z","key":"started|A3|r2|p0|wf_7caedeee-416","event":"started","stage":"A3","round":2,"part":0,"work":"several","run":"wf_7caedeee-416"}
+{"at":"2026-12-18T15:51:27.569Z","key":"result|A3|r2|p0","event":"result","stage":"A3","round":2,"part":0,"work":"several","result":"results/A3/r2/p0.json"}
+{"at":"2026-12-18T15:51:27.569Z","key":"hours|A3|r2|p0","event":"agent-hours","stage":"A3","round":2,"hours":4.825788055555556,"from":"the workflow's wall time"}
+{"at":"2026-12-18T15:51:27.569Z","key":"measures|A3|r2|e769f773c0ae|1","event":"gate","stage":"A3","round":2,"pid":46659,"measures":["player-cause","strength","strength-tiers","census","pool-seen","growth","fight-ends"],"asked":"changed","then":"its checks run once the job's process is gone"}
+{"at":"2026-12-18T15:51:27.569Z","key":"note-taken|LN432","event":"note","row":"LN432","state":"taken","by":["A3 r2 p0"]}
