@@ -613,3 +613,253 @@ section's.
 
 Every unit merged, and nothing was left out. Nothing was resolved by hand. Three things remain the closing's, as
 listed above: the 81 on-purpose failures, the merge fault, and the two patches.
+
+## Closing
+
+Written 2026-12-18 by the wave's closer, on `hd-w6-all` from the late integration's `e55fd4f69`. Scratch files are
+under `<scratch>/hd/w6/_close/`, with the notes in `notes.md`.
+
+**What is true now.** **Verdict: green.** The whole suite on the box fails 250 tests: the base's 249, and
+`tests/test_auto_repair.py::test_verify_fix_runs_pytest_when_test_exists`, which fails at the base commit on the box
+today as well (the box's `python3` has no pytest), so no failure comes from the wave's code. Every changed outcome is
+one a unit's report or this closing names. The merge fault is settled: YGO-14 is right that Stamping Destruction needs a
+face-up Dragon, and YGO-6's test board now gives the person one. Every expectation a unit named is applied, each
+checked against the unit's report and the card's or rule's text. Seven of the verifiers' eleven open findings were
+real defects a player, a bot or a gate meets, and each is fixed at its cause with a regression test that fails
+without the fix; three were wrong words in two reports and a rules sheet, now corrected (CATS-10's also names a
+design weakness, left to the Cats track); one (DEP-10's threat) is work the brief asked for that the unit left
+undone, and it goes to DEP-11. The seven changed client-state
+recordings, the Depths event log and the SCP, Cats and Depths corpora are re-recorded; each recording at the closing
+head equals, path for path, the last unit's own recording of that mode, every step of that chain is a difference
+a unit's report names, and the one change of this closing's own is the Pokémon recording's cap, so its game reaches
+its end. CORE-4 is merged, so the fork waiver ended: both marks are gone and every ported game's
+turn-8 fork test passes both clauses. No unit was left out. Suite on the box at `a138f4bc3`: `250 failed, 21225 passed, 223 skipped, 153 xfailed`, against the base's `249 failed, 19894 passed, 223 skipped, 156 xfailed`. The client
+type-checks, its 991 tests pass, and it builds. `import src.server.main` exits 0.
+
+### What was fixed
+
+| Fault | Which side is right, and the fix | What proved it |
+|---|---|---|
+| The merge fault: `tests/test_yugioh_server_picks.py::test_each_targeted_card_in_a_served_deck_is_sent_with_its_targets` (YGO-6 × YGO-14), "the board holds no legal target for Stamping Destruction" | YGO-14 is right: the card reads "Activate only while you control a face-up Dragon-Type monster", and YGO-14 made its target need one. YGO-6's board gave the person only a face-down Luster Dragon. The board now also holds a face-up Luster Dragon of the person's, and its docstring says why (`a54923550`) | The file: `7 passed` |
+| MTG-21's verifier: No More Lies exiled a spell it failed to counter (Hexing Squelcher against No More Lies, a served pairing) | The rule exiles the spell only "if that spell is countered this way". `counter_unless_paid` now marks the stack item for exile only when the item can be countered (`57270af93`) | New `tests/cards/mtg/test_mtg_cards_murders_karlov_manor.py::test_no_more_lies_at_a_spell_that_cant_be_countered_leaves_it_to_its_graveyard`: with the fix reversed `1 failed`, with it the Shock goes to the graveyard and the file gives `6 passed`; `tests/cards/mtg` `97 passed` |
+| CORE-4's verifier: a meter call inside another calibrated inside the outer call's reading (SCP's legacy turn reaches the port's own call) | `RECALIBRATE_MS`'s docstring is right ("It sits outside every call's reading"). The calibration now counts the calls each thread holds open, and only a call no other holds open may calibrate; an inner call takes the open call's factor (`0960ac6c5`) | New `tests/ai/core/test_bench_meter.py::test_a_call_inside_another_takes_no_calibration_inside_the_outer_reading`: before the fix it read `259.065` where `257.355` is due (the verifier's numbers), after it passes; `test_bench_meter.py` and `test_bench.py` `31 passed` |
+| FIN-9's verifier: `test_hard_plays_every_position` let a blunder miss pass while at most one play_well position was missed, and the count depended on which tests ran first | The docstring is right: Hard passes every blunder position. A blunder position now asserts its pass; a play_well miss counts every play_well position and seed itself, whatever ran before (`f6a7867e0`, `5fed1ef53`) | New `test_a_missed_blunder_position_fails_whatever_the_play_well_count` (only the blunder positions miss): with the old gate `1 failed`, with the new `1 passed`; the whole file `100 passed in 48.32s`, so criterion 4 still holds |
+| DEP-10's verifier: two of the person's Skipjack Drones sunk at 1T asked a second modal whose only option was "Don't pay" | The owner's rule: no chooser with one choice. An offer whose pay the seat can no longer afford is declined without a prompt (`9e941d533`) | New `tests/test_depths_skipjack_offer.py::test_two_persons_skipjacks_sunk_at_1t_ask_once_and_the_second_offer_is_declined_unasked`: at the head it was asked twice, the second `["Don't pay"]`; now once, and one 1/1 Drone is made. With `test_depths_turn_server.py`: `14 passed` |
+| PKM-8's verifier: after an attack's answer (Aura Sphere) the port ran the checkup before the knockout check | The server checks knockouts right after an answer (`_run_human_turn`), so the port now does too, before the turn's end runs (`c678d5628`) | New `tests/ai/pokemon/test_port.py::test_an_answer_that_knocks_out_is_checked_before_the_turns_checkup`: before the fix `PKM_CHECKUP_POISON` came first, after it `["PKM_KNOCKOUT", "PKM_CHECKUP_POISON", "TURN_END"]`, the order the verifier's probe reads on the server path. `tests/ai/pokemon`: `198 passed in 607.60s` |
+| YGO-7's verifier: the Codex referee's fallback matches never attacked, since its `YGO_END_PHASE` always set Main Phase 2 | YGO-7's list is right: Main Phase 1's `end_phase` leads to the Battle Phase. The referee now takes the engine's own step (`_move_on`), and Main Phase 2's `end_phase` ends the turn; the dead `YGO_ENTER_BATTLE` branch is gone (`1da700734`) | New `tests/test_yugioh_codex_playtest.py::test_a_fallback_match_reaches_the_battle_phase_and_attacks`: failed before (no attack), passes now. The verifier's 5-seed smoke: 32 attacks (its cut read 33) |
+| PKM-7's verifier: the legacy Pokémon bot sent `PKM_RETREAT` and `PKM_ATTACK` with no Energy named, so with mixed Energy (Beyond Ravnica decks) both were refused | PKM-7's rule is right (a person picks the Energy). For a caller that does not choose, `pokemon_legal_actions.with_a_discard_named` names the first way to pay, and the legacy bot's three requests use it (`fe93fe098`). No served deck mixes Energy, so no served game changes | New `tests/test_pokemon_energy_choice.py::test_the_legacy_bot_names_the_energy_its_attack_and_its_retreat_discard`: failed before the bot used it (no attack), passes now. The verifier's probe, 10 games of Izzet against Fire: no "Choose the Energy" refusal, 32 retreats (its base 32, the merged head 27 with 10 refusals) |
+| The Pokémon recording never ended: PKM-7's coin gives the bot turn 1, and the seeded game ran past the recorder's cap of 80 points, so `test_client_state_matches_recording[pokemon]` fails "no end snapshot within the cap" once re-recorded | The recording test is right: a mode in `ENDS` must reach its end. Recorded with a high cap, the game ends after 85 points (turn 58, a deck-out), so its cap is 128, as Depths' and Finance's are set at 1.5 times their end (`98b40aa77`) | The first 160 points are those of the cap-80 recording; the recording tests `17 passed` |
+| Two client tests read the Cats corpus as it was: `CatsGameView.test.tsx` opened `seed-0.json.gz`, and `draft/cats.test.tsx`'s glossary test expected one tooltip on the first card, which in seed 0 had no rules text | CATS-10's corpus seeds are right (its report). The view test reads seed 2, the corpus's first; the glossary test looks for the Value tip among the tooltips, since the face's own rules tip shows beside it on a card with text (`a27d40209`) | The whole client run before: `2 failed | 85 passed` files; after: `87 passed`, `991 passed` |
+
+Wrong words, corrected:
+- MC-6's verifier: the Minecraft rules sheet still had the old Siege, a mob-only Infect and a Worker that never
+  mines on its first turn. It now says that an unblocked Siege attack destroys the block it hit if that block still
+  stands, that the avatar's attack has its weapon's and armor's Siege, Infect, Aerial and Climb, that an Infect
+  attack gives oil counters, and that a Haste Worker mines the turn it is played; a new sheet test holds the four
+  sentences (`bba67812a`).
+- MTG-21's verifier: its report named only Doomsday Excruciator in the chance-census flip. It now names The End too
+  and expects 26 cards; MTG-11's `CHANCE_CARDS` holds both (26 entries) and the census passes (`bfbe059ed`).
+- CATS-10's verifier: the report and `moods.py` said each retuned Mood uses "a test no other Mood uses". Each copies
+  another Mood's first test, and with a Mood's Value at 0 a second "highest" test gives the tie to any Pounce worth
+  more, so The Quiet Interrogation is a strictly better Aggressive Loafing, Sudden Suspicion a strictly worse The
+  Dignified Sulk, and The Inscrutable Stare a strictly worse Sitting In The Box. Both now say so (`344784bb7`). The
+  cards are left as they are: what each should do is a design call for the Cats track (below).
+- HS-8's note: the recorder's docstring said the Hearthstone person sends the legal-action packet; it says each
+  offer of `mode_state.legal` now, and that the SCP person plays the Insurgency and runs (`7e6140cf9`).
+
+### Test expectations the units named, applied
+
+Each was checked against the unit's report and against the card's or rule's text.
+
+| Tests | New expectation, and why | Unit, commit | Checked |
+|---|---|---|---|
+| `tests/test_yugioh_server_path.py`: Magic Cylinder, Ring of Destruction, Sakuretsu Armor, Bottomless Trap Hole at a wrong target; Monster Reborn, Brain Control and Nobleman of Crossout with none; Lava Golem with the person's own monsters; a face-down monster's effect | YGO-7's templates: "{card} can't target that.", "Pick {what}.", "Tribute 2 monsters your opponent controls.", "Tribe-Infecting Virus is not your face-up monster." Each refusal still names the rule the card prints (Ring of Destruction targets a face-up monster, Nobleman a face-down one) | YGO-7 (YGO-14 for Monster Reborn and Brain Control), `76874a45b` | with the six below, `89 passed` |
+| `tests/cards/yugioh/test_ygo14_control.py` (Brain Control with a full zone, Stamping Destruction with no Dragon) and `test_ygo14_targeted.py` (Book of Moon at a face-down monster, Snatch Steal with no room, Call of the Haunted with an empty Graveyard, Sword of Dark Destruction at a monster that is not DARK) | The same templates | YGO-7, `76874a45b` | as above |
+| `src/engine/mode_metrics.py`: Pokémon's expected `skips_turn_order_setup` | `True`: the coin decides who plays turn 1, as the Pokémon rules do | PKM-7, `92bfdcc32` | `test_non_mtg_mode_health.py`'s two ids pass |
+| `tests/test_depths_log_lines.py::test_each_template_writes_its_line` | The "empty deck" case writes "Human drew from an empty deck." then "Human lost: empty deck.": the Depths rules sheet says a seat that must draw from an empty deck loses | PKM-7 (Depths: DEP-10), `92bfdcc32` | passes |
+| `tests/cards/depths/test_depths_card_census.py::test_every_spell_is_cast_with_a_vessel_on_each_side[45 spells]` | A spell with no `depths_target` is sent no target, since one is now refused "Takes no target" | DEP-10, `1a53f713b` | the file `398 passed` with the loader test |
+| `tests/ai/depths/test_puzzles.py::test_loader_places_attachments_doctrines_and_attach_choices` | `attaches == {(host.id,)}`: a Crew never attaches to a Flagship (DEP-10's brief: only a Crew or a Weapon, onto your own Vessel that is not the Flagship) | DEP-10, `1a53f713b` | as above |
+| `frontend/src/draft/draft.test.tsx` > "SCP decks" | All ten decks for each seat, "Your deck" and "Bot's deck", grouped Foundation and Insurgency; Black-File Bait for the person still sends the bot Black Queen Cell. The person plays either faction (SCP-8) | SCP-8, `bd66d53be` | passes |
+| `frontend/src/data/rulesSheets/scp.test.tsx` > "teaches the turn, …" | The sheet's first three sentences: "You play the faction of the deck you pick; the bot plays the other." and the two win lines for each faction | SCP-8, `bd66d53be` | passes |
+| `frontend/src/pages/SCPGameView.test.tsx`: the two disabled-offer tooltips, and SCP-8's new flavor test | FE-5's patch (one tooltip: the reason, then the rules text), re-cut on SCP-8's "Not enough Funding"; the flavor test reads the joined tooltip text ("Not your turnTRAP. On access, deal 3 damage."), never the flavor | FE-5 × SCP-8, `7ca127005` | FE-5's scratch proof test and the six board files: `167 passed`, as FE-5's own proof read |
+| `tests/server/snapshot_recorder.py` | SCP-8's patch: the recorded SCP person plays Black Queen Cell against Site-19 Containment and takes its first offered run | SCP-8, `665f670a9` | the SCP recording equals SCP-8's own (below) |
+| `SpectatorGameBody.tsx`, `ReplayView.tsx`, `HSGameBoard.tsx`, `PKMGameBoard.tsx` | HS-8's follow-up patch, and PKM-7's break: both callers pass the two boards only `gameState` and `playerId`, and the boards' inert props and `[unread: string]: unknown` are gone | HS-8, PKM-7, `288cb83b7` | `tsc` exit 0; spectator, replay, Hearthstone and Pokémon tests `73 passed` |
+| `tests/play/test_walk_cats.py`'s `CORPUS_SEEDS` and `frontend/src/test/corpus/cats.test.tsx`'s seed list | `(2, 8)`: the fewest seeds that hold all seven frames the vitest reads | CATS-10, `5b4a20ef5` | the walk tests and the corpus vitest pass (below) |
+
+### Ids the units removed
+
+The integration listed 17 ids as MISSING, besides the 8 ids of CATS-10's two deleted files. Each is covered by the
+test that replaced it, which passed in the merged run (`missing_check.py`, `missing_check.txt`: `17 missing ids, 0
+not covered`):
+
+| Unit | Removed | What covers it |
+|---|---|---|
+| CLK-6 | 5 armor ids (`test_combat` 2, `test_clankers_core`, `_ethos` row 34, `_mirth` row 39) | The same tests under their new names (row 51: armor never leaves its host weaker) |
+| CATS-10 | `test_registry`'s two legacy-rung ids, `test_cats_smoke`'s two legacy-tier ids, three Mood ids, Gary's printed-Value id | `test_registry::test_a_run_replays_whatever_the_global_random_holds` and `::test_the_bench_loads_the_cats_registry`; `test_bot::test_every_choice_is_legal_over_50_games_in_either_seat[p1]`, `[p2]`; the three Mood tests of the new texts; `test_gary_the_one_eyed_tabby_looks_at_the_other_hand_before_a_round_when_behind` |
+| MTG-11 | `test_step_zero_case_resolves_as_the_engine_does[a planeswalker a hit takes to 0 dies at once: …]` | `[a lifelink hit at a planeswalker another attacker took to 0 in the same step gains its life]` |
+| SCP-8 | `test_scp_client_fields::test_a_spectator_sees_the_foundation_view_with_the_threshold` | `::test_a_spectator_sees_the_face_down_anomaly_with_its_heat_and_no_threshold` |
+| DEP-10 | `test_each_attack_refusal_is_in_a_players_words[Defender: can't attack]` | `[Has Defender]` |
+| MC-9 | `test_minecraft_targets::test_the_client_is_told_each_hand_cards_targets` | `test_minecraft_legal_server::test_the_person_is_told_each_hand_cards_targets_through_legal` |
+
+CATS-10's deleted `tests/test_cats_legacy_bot.py` (7 ids) and `tests/ai/cats/test_legacy.py` (1) tested the legacy
+bot it removed; its report names what covers each subject (`test_bot.py`'s and `test_hard.py`'s legal-choice tests,
+`test_cats_served_bot.py`'s hidden-hand and replay tests, the claim positions), and each of those passed in the merged
+run.
+
+### The verifiers' findings
+
+| Finding (unit, severity) | What became of it |
+|---|---|
+| CORE-4, should-fix: a nested meter call calibrates inside the outer reading | Fixed, with a regression test (above) |
+| PKM-7, should-fix: the legacy bot is refused retreats and attacks with mixed Energy | Fixed, with a regression test (above) |
+| MTG-21, should-fix: No More Lies exiles a spell it failed to counter | Fixed, with a regression test (above) |
+| MTG-21, should-fix: the chance-census flip in its report omits The End | Report corrected (above) |
+| MC-6, should-fix: the rules sheet states the old Siege and a mob-only Infect | Sheet corrected, with a sheet test (above) |
+| YGO-7, should-fix: the Codex referee's matches never attack | Fixed, with a regression test (above) |
+| DEP-10, should-fix: a chooser with one option | Fixed, with a regression test (above) |
+| DEP-10, should-fix: the threat leaves out the other seat's castable damage | Not a defect of what was built: work step 5.2 asked for and DEP-10 reports as not done. It goes to DEP-11 with the bar runs DEP-10 left (below) |
+| CATS-10, should-fix: three retuned Moods are strict copies of others | Real and confirmed from the specs (`moods.py`); the report and the comment are corrected. Which effect each card should have is a design call for the Cats track, measured as CATS-10 measured its retune (below) |
+| FIN-9, should-fix: the blunder half of criterion 4 is not enforced | Fixed, with a regression test (above) |
+| PKM-8, should-fix: the port's knockout check after an answer comes after the checkup | Fixed, with a regression test (above) |
+
+### The units left out
+
+None: all 21 units merged.
+
+### The recordings
+
+**Method.** Every mode and the Depths event log were recorded at `7e6140cf9` (`rec/head/`, `rec_all.sh`, each
+under `PYTHONHASHSEED=0`) and diffed against the committed fixtures (`jdiff.py`; `rec/diff/`). Finance, Depths and
+Clankers equal their fixtures. Each of the other seven, and the event log, equals path for path the recording the
+last unit that changed it made at its own head, and each link back to the fixture is a recording a unit's report
+names (`chain.py`, `rec/chain.txt`, every link `0` paths but the one in the Yu-Gi-Oh! row):
+
+| Mode | Snapshots | The chain, each step named by its unit's report |
+|---|---|---|
+| mtg | 160 → 160 | fixture = MTG-21's base; MTG-21's head (Bitter Triumph asks its target once, so the same game runs one point earlier with ids one lower) = MTG-11's cut = MTG-11's head (MTG-11: the Magic recording unchanged) = the closing's |
+| hearthstone | 56 → 52 | fixture = HS-7b's head (HS-7b: identical); HS-9's cut (HS-8 and HS-7b: the person's `mode_state.legal`, `costs` and refusals, and the person sends each offer's request, so it plays Dire Wolf Alpha at slot 0 and the game runs 26 points) = HS-9's head = the closing's |
+| pokemon | 100 → 174 | fixture = PKM-7's base; PKM-7's head (the coin picks the bot, so turn 1 is the bot's and the game is another) = PKM-8's cut = PKM-8's head (PKM-8: unchanged) = the closing's at the old cap; the closing's cap of 128 adds points 80 to 85 and the end (above) |
+| yugioh | 36 → 86 | fixture = YGO-6's base; YGO-6's head (every slot list has 5 entries; `mode_state.ygo_cards`). YGO-6's head → YGO-7's cut, 21 paths: YGO-14's Book of Moon turns the bot's Celtic Guardian face-down at snapshots 4 and 5 (11, its report), and YGO-14's declarations as YGO-6's field sends them (10: Monster Reborn's `what` trimmed to "a monster in either Graveyard, with room", Book of Moon's new target). YGO-7's step 4 (the deal from the state's RNG; Main Phase 1's `end_phase` to the Battle Phase) = the closing's |
+| minecraft | 134 → 134 | fixture = MC-6's base; MC-6's head (the Creeper Ambush token is the Creeper's copy: domain, `mc_cost`, text) = MC-9's cut; MC-9's final (`mode_state.legal` in place of `targets`, "Human did not block.") = the closing's |
+| cats | 28 → 26 | fixture = CATS-10's base; CATS-10's head (Regular's round-1 Pounce, the retuned decks) = the closing's |
+| scp | 32 → 70 | fixture = SCP-8's cut; SCP-8's patched recording (the person plays the Insurgency; "Not enough Funding") = the closing's |
+| Depths event log | 660 events, 30 turns → 618, 30 | fixture = DEP-10's cut; DEP-10's head (its fixes 1.2 and 1.6: the second shot's DAMAGE and two SPELL_CAST targets go) = the closing's |
+
+Written with `python3 -m tests.server.snapshot_recorder <mode> --write` and `python3
+tests/test_depths_event_log_unchanged.py --write` (`73691b108`); each written file equals its checked recording (`0
+differences`). `tests/server/test_client_state_snapshots.py` and `tests/test_depths_event_log_unchanged.py`: `17
+passed`.
+
+**The corpora.** Walked at the head to `walk/`: SCP 61, 4, 45, 5, 100; Cats 2, 8; Depths 20, 35, 40; Finance 0, 12;
+Pokémon 3, 6. Finance, Pokémon, Depths 40 and SCP 4 and 45 equal their committed files. SCP 61 and 5 differ in 18
+and 84 paths, as SCP-8's report counts them (Honeypot Cell's text and flavor, "Not enough Funding"); every SCP seed,
+100 included, equals SCP-8's own walk. Cats 2 and 8 equal CATS-10's walk. Depths 20 and 35 equal DEP-10's walk;
+the committed 20 differs from DEP-10's cut walk only in the last state's 50-line log window, where PKM-7's "Walker
+lost: empty deck." enters. Written with `python3 -m tests.play.walk <game> --seed … --write` (`c9606b273`;
+Cats seeds 0 and 3 removed). `tests/play/test_walk_{scp,cats,depths}.py`: `47 passed`; the corpus vitest `143
+passed`.
+
+### The fork
+
+CORE-4 is merged (`2abbc4577`) and had deleted both `DEEP_COPY_CLAUSE_WAIVED` marks and the name;
+`git grep -n DEEP_COPY_CLAUSE_WAIVED -- src tests scripts .claude` prints nothing. PLAN §4.13's waiver row now says
+the waiver ended in wave 6, with these readings (`a138f4bc3`). Each game's turn-8 fork test, run once alone on this
+Mac under nice 10 at load 12-25 (`fork/`), passes both clauses through `tests/time_bounds.py`; at turn 8, fork per
+deep copy and fork CPU ms on the reference machine:
+
+| Game (unit that reads it) | Fork per deep copy | Reference ms |
+|---|---:|---:|
+| Finance (FIN-9) | 0.55 | 2.93 |
+| Depths (DEP-10) | 0.62 | 2.47 |
+| Minecraft (MC-9) | 0.43 | 2.22 |
+| Pokémon (PKM-8) | 0.31 | 1.75 |
+| Yu-Gi-Oh! (YGO-7) | 0.38 | 1.86 |
+| SCP (SCP-8), and its actions' fork | 0.34, 0.37 | 1.59, 1.55 |
+| Hearthstone (HS-9) | 0.53 | 2.39 |
+| Magic (MTG-11): the core fixture, the served mirrors | 0.34, 0.49-0.58 | 2.09, 3.04-3.60 |
+| Cats (CATS-10): round 8, a live session's fork | 0.38, 0.42 | 0.14, 0.16 |
+| Clankers | 0.38 | 0.24 |
+
+SCP's live-session fork test and Magic's served-pairing fork test pass.
+
+### Final numbers
+
+- **Python suite**, on the box at `a138f4bc3` (the commits after it change two client test files and this report):
+  `SUITE_TOOLS=<scratch>/hd/base6 <scratch>/hd/remote_suite.sh <worktrees>/hd-w6/_integrate <scratch>/hd/w6/_close/suite w6close`
+  → `250 failed, 21225 passed, 223 skipped, 153 xfailed, 50 warnings in 5314.53s (1:28:34)`. The base (`base6`, hd-bots
+  `910384974`): `249 failed, 19894 passed, 223 skipped, 156 xfailed`. The merged head before this closing
+  (`05f20c138`): `332 failed, 21136 passed, 223 skipped, 153 xfailed`. The box finished, but the local `ssh` stayed
+  open (as HS-9 and PKM-8 met), so I copied the three files with `rsync` and stopped my own `ssh` by its process id.
+- **Against the base:** `python3 <scratch>/hd/base6/suite_diff.py <scratch>/hd/base6/base.xml w6close.xml --deleted
+  tests/ai/cats/test_legacy.py tests/test_cats_legacy_bot.py --direct <scratch>/hd/base6/base_direct.txt
+  w6close_direct.txt` → `20522 base ids, 21851 after, 1380 differences` (`suite_diff.txt`):
+  - 1,356 NEW: 1,355 passed (the units' 1,347 the integration listed, this closing's 7 regression tests, and the Cats
+    corpus ids `[2]` and `[8]`) and 1 skipped (MTG-21's strict xfail, which MTG-12 deletes once the redeal moves
+    `face_down`).
+  - 5 CHANGED: 4 skipped → passed (CORE-4's two fork gates, MTG-11's two Seam Rip positions), and
+    `tests.test_auto_repair::test_verify_fix_runs_pytest_when_test_exists` passed → failure, the box's environment:
+    rerun today at `910384974` in the box's `hd/wt/_land-refute1`, `1 failed in 1.23s`.
+  - 19 MISSING: the 17 above ("Ids the units removed") and the Cats corpus ids `[0]` and `[3]`, which CATS-10's seeds
+    replace with `[2]` and `[8]`.
+  - The 17 direct-run files exit as at the base (`diff` prints nothing).
+  - Every failure but `test_auto_repair` is a failure of `base.xml`; no failure of the base passes now.
+- **Against the merged head** (`vs_merged.py`, `vs_merged.txt`): 91 ids differ. 80 failure → passed: the 82 the units
+  made on purpose and the merge fault, less the two Cats corpus ids that are gone. 9 new and passed: this closing's 7
+  regression tests and the Cats corpus `[2]` and `[8]`. 2 failure → gone: the Cats corpus `[0]` and `[3]`. Nothing
+  passed → failure.
+- **Client**, from `frontend/` at `a27d40209`, with a scratch `cacheDir` (configs that import the real ones, as
+  `ci_quick.sh` writes them): `npx tsc --noEmit` exit 0, no output; `npx vitest run --minWorkers=1 --maxWorkers=2`
+  `Test Files 87 passed (87)`, `Tests 991 passed (991)` (the first run, at `a138f4bc3`, failed the two Cats tests fixed
+  in `a27d40209`); `tsc && vite build` into a scratch `--outDir`, `661 modules transformed`, `built in 1.54s`, exit 0.
+- `python3 -c "import src.server.main"`: exit 0.
+- FE-5's "`ci_quick.sh depths` cannot exit 0 until the two Depths tests settle": both pass now
+  (`test_depths_log_lines`, `test_walk_depths[20]`).
+
+### Still open for wave 6, by owner
+
+The integration's "Breaks for others" stand as filed, less what this closing settled (the merge fault, every named
+expectation, the two patches, the recordings and corpora, and the seven fixes above). From the verifiers and this
+closing:
+
+- **DEP-11:** DEP-10's threat leaves out the damage the other seat's hand can deal on its next turn's charges
+  (step 5.2), beside its unplayed bar runs (3a, 3b, the floor, Regular against legacy; about 18 CPU-hours).
+- **The Cats track:** The Quiet Interrogation, Sudden Suspicion and The Inscrutable Stare each copy another Mood's
+  test (one better, two worse). Give the worse two an effect of their own, or cut them and refill, and look again at
+  Aggressive Loafing; measure as CATS-10 did.
+- **HS-12 (the Hearthstone engine):** Cabal Shadow Priest's `GAIN_CONTROL` carries no duration, and the turn manager
+  never reads `_restore_controller_eot`, so its steal is permanent only by accident and Shadow Madness (unserved)
+  never ends (HS-7b's writer's note, which PLAN §4.15 left for this closer to place). No player meets it: the served
+  card does what it prints.
+- **The swaps not made:** SCP-8's bar is not met (3a 0.853 [0.831, 0.875] for the Foundation over 1,000 held-out
+  pairs against 0.95; 3b 0.535 [0.503, 0.569]), so the server still seats SCP's legacy bot; FIN-9 read Hard at 0.890
+  against random-legal and 0.550 [0.500, 0.600] against Regular on tuning seeds; DEP-10's and MTG-11's bar runs are
+  left to DEP-11 and MTG-12. Each report gives its numbers; this closing changed no bar and no reading.
+- **The Cats board:** hovering a glossary term on a Cats face with rules text shows the term's tip and the face's
+  rules tip at once (seen by `draft/cats.test.tsx` once the corpus moved to seed 2); the board unit decides whether
+  that is wanted.
+
+### Waits on the coordinator
+
+- **The suite box's `python3`.** `tests/test_auto_repair.py::test_verify_fix_runs_pytest_when_test_exists` fails on
+  the box because its `_verify_fix` runs `python3 -m pytest` and the box's `/usr/bin/python3` has no pytest. It is no
+  wave's code: rerun today at the base (`910384974`, the box's `hd/wt/_land-refute1`) it fails the same way (`1
+  failed`), and it passes on this Mac at the base and the head. The choices: install pytest for the box's system
+  `python3`, have `_verify_fix` run `sys.executable`, or keep reading it as the box's own.
+- **CORE-4's calibration reading.** Its moved calibration's best-of readings did not agree within 2% at nice 10 on
+  this Mac (no fast core); the paired medians agree within 1.4%. `REFERENCE_CALIBRATION_MS` is unchanged (§6 ask
+  14). Whether a fast-core reading is needed is still the coordinator's call.
+- **The bars that held the swaps back,** each with its report's numbers: SCP-8 (3a 0.853 [0.831, 0.875] for the
+  Foundation over 1,000 held-out pairs; 3b 0.535 [0.503, 0.569]; the swap, Part C, not made), FIN-9 (tuning seeds
+  only: Hard 0.890 against random-legal, 0.550 [0.500, 0.600] against Regular), DEP-10 (criterion 1 only; about 18
+  CPU-hours of bar runs left for DEP-11), MTG-11 (step 11's runs left for MTG-12), HS-9 (Frierenrift 0.573 [0.510,
+  0.635] against Regular). Only Cats was swapped this wave. Where these readings go in PLAN §4.13 and §5 is the
+  coordinator's; this closing changed no bar and no reading.
+- **Rows to place:** DEP-10's threat with DEP-11; the three Cats Moods with the next Cats unit; Cabal Shadow Priest's
+  end-of-turn mark with HS-12.
+- **The box's leftovers.** This closing's run left the worktree `hd/wt/w6close`, the branch `hd-suite/w6close` and
+  the folder `hd/out/w6close`; the units' own are named in their reports.
+- **The record handed to this seat.** The run script writes `JSON.stringify(UNITS).slice(0, 60000)` into the
+  closer's prompt, which cut the units record inside YGO-7's (wave 5's closer met the same). This closer rebuilt the
+  whole array from the run's journal, checked that its first 60,000 characters equal the text given, and wrote the
+  whole array to `<scratch>/hd/w6/_close/units.json` (the given text is beside it in `units.given.txt`), so the later
+  seats read all 21 records. The script should write the file itself, or not cut it.
