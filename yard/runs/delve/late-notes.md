@@ -1711,7 +1711,7 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - rule: A damage preview shows exactly what the fight then deals: for every card, trophy and status that changes a hit, the number previewed equals the number dealt.
 - quote: it isn't showing up in the damage preview, which I really expect to be as accurate as actual combat implementations.
 - mark: instruction, kept
-- placed: A1
+- placed: A4
 
 ## LN447
 
@@ -1720,7 +1720,7 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - rule: An effect that promises to fire more than once fires every time it promises: when an earlier firing removes what it was aimed at, the later firing lands on what stands next and is never lost.
 - quote: Things that promise firing twice should, if the first fire would mine the ore out, fire after that as well
 - mark: instruction, kept
-- placed: A1
+- placed: A4
 
 ## LN449
 
@@ -1738,14 +1738,14 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - rule: A rule term's root is used for one thing in a game's words, and a mark a card counts is something the screen shows.
 - quote: yeah that was my confusion. We are overloading the word "work"
 - mark: complaint, kept
-- placed: T4
+- placed: A4
 
 ## LN451
 
 - at: 2026-12-18T22:05:44.945Z
 - by: maintainer
 - rule: Fix the instance the owner named: block world uses 'work' for two things, the Work (the turn's act) and a 'worked' edge: 'worked' goes (from LN450).
-- placed: T4
+- placed: A4
 
 ## LN452
 
@@ -1761,4 +1761,46 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - at: 2026-12-18T22:05:46.651Z
 - by: maintainer
 - rule: Fix the instance the owner named: few cards put Cracks on a foe that has none (Wedge on the front foe, Plug Drill when laid on the face), against eight things that read Cracks: more starters are added, at more than one rarity and on more than the front foe (from LN452).
+- placed: A4
+
+## LN456
+
+- at: 2026-12-18T22:07:11.053Z
+- by: maintainer
+- rule: The designer's decision on LN449 and LN445 (the smith's cards, with no 'worked' mark): they count what stands on the row. Temper counts edges; Draw the Edge and Edge on Edge read edges, not a mark; Anvil, Keld's Mark and Hone do something a player can see (lift tiers, or another plain act of the round's choosing); Keld's Heirloom needs a new reason to be a rare; Bellows Chain follows Temper. Choose between two counts on measurement and say which and why: every edge to the right, or the edges raised at the forge (an edge above its starting metal, which shows on the card and is what LN449's second sentence took the word to mean, and which gives the smith a reason to take and raise edges late, beside LN439). Read why the earlier rounds ruled metal out before choosing. Every edge counting makes the count larger, so set the steps on measurement, down from strong. Whatever these cards add shows in the damage preview through the same function as the fight (LN446).
+- placed: A4
+
+## LN457
+
+- at: 2026-12-18T22:07:12.272Z
+- by: maintainer
+- rule: How LN446 is met in this game: the damage preview and the fight's resolution are one function, and a test over the whole pool holds it: for every card, trophy and status that changes a hit, on many seeded positions, the number previewed equals the number dealt. It fails before the mend on the instance LN445 names.
+- placed: A4
+
+## LN458
+
+- at: 2026-12-18T22:07:13.457Z
+- by: maintainer
+- rule: How LN447 is met in this game: decide what a later firing lands on when an earlier one mines the ore out (the designer's reading: the next ore), say it in the card's words where it needs saying, and test every repeat effect in the pool, not one card. The test fails before the mend.
+- placed: A4
+
+## LN459
+
+- at: 2026-12-18T22:07:14.659Z
+- by: maintainer
+- rule: How LN442 and LN444 are met: one count, the lights lit this turn; the rare light card, when it moves to the side, leaves a light that stays lit for the fight and counts in that one count; every card that makes a light or reads lights uses the count and nothing else counts light; the fight screen shows the count on its left; each fault of LN442 has a regression test that fails before its mend.
+- placed: A4
+
+## LN460
+
+- at: 2026-12-18T22:07:15.884Z
+- by: maintainer
+- rule: How LN452 is met: the quarry road gets more cards that start Cracks on a foe that has none, at more than one rarity and on more than the front foe; A3 round 2's rule that Quarryman's Bar and Brittle Ground add only to a foe already cracked is kept if its reason still holds, with starters added beside them; names and numbers are set on measurement. The round also reads the other statuses and roads for the same shape (few starters, many readers) in the pool's own table and reports what it finds.
+- placed: A4
+
+## LN461
+
+- at: 2026-12-18T22:07:17.111Z
+- by: maintainer
+- rule: How LN439 and LN440 are met: LN440's split (half of the upgradeable cards offered at the current tier, half one tier below) is built first as given, with a dated comment; its numbers may then move on measurement, toward LN439's principle that a card offered in Act 3 can be worth taking over what the deck holds. Old saves still open.
 - placed: A4
