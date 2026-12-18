@@ -1807,3 +1807,4 @@
 {"at":"2026-12-18T05:17:46.173Z","key":"carried|G2|r2|screen.glyphs","event":"listed","stage":"G2","round":2,"check":"screen.glyphs","cls":"gate","note":"LN424","placed":"G4"}
 {"at":"2026-12-18T05:17:46.173Z","key":"carried|G2|r2|screen.installed-card-seen","event":"listed","stage":"G2","round":2,"check":"screen.installed-card-seen","cls":"gate","note":"LN425","placed":"G4"}
 {"at":"2026-12-18T05:17:46.173Z","key":"ready|G5|r1|p0","event":"ready","stage":"G5","round":1,"part":0,"work":"solo","role":"first"}
+{"at":"2026-12-18T05:30:58.275Z","key":"started|G5|r1|p0|wf_bb47710d-8aa","event":"started","stage":"G5","round":1,"part":0,"work":"solo","run":"wf_bb47710d-8aa"}

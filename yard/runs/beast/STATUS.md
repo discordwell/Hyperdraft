@@ -1,6 +1,6 @@
-# beast: launches printed
+# beast: waiting
 
-Play now: `pnpm yard play --game beast` serves the copy G2's end built at b84fa1d037b4, of 2026-12-18, 0 minutes old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy G2's end built at b84fa1d037b4, of 2026-12-18, 13 minutes old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
@@ -24,7 +24,7 @@ Lanes: gameplay held by A3, graphics held by G5, words free, harness not made ye
 | T8 | done, passed | 1 | first |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
 | A2 | done, passed | 1 | first |  |  |  | - Report written: run/results/A2/r1/p1/solo.md. Late notes read last at the end: 131 rows, none new. |
-| A3 | running | 1 | first | 7 h (over 3 h) |  |  | - Checkpoint 6d1fcfa8fe21: plan.unfired (9 boss trophies), On Camera read on every thing (+ test, mu |
+| A3 | running | 1 | first | 7.2 h (over 3 h) |  |  | - Checkpoint 6d1fcfa8fe21: plan.unfired (9 boss trophies), On Camera read on every thing (+ test, mu |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
@@ -33,7 +33,7 @@ Lanes: gameplay held by A3, graphics held by G5, words free, harness not made ye
 | G2 | done, listed | 2 | look-fix |  |  | carried screen.clipping to G4, screen.glyphs to G4, screen.installed-card-seen to G4 | - 03:55Z Report written: run/results/G2/r2/p0/looker-screen.md. Late notes at last read: 131 rows (L |
 | G3 | pending | 1 | first |  | needs A4 |  |  |
 | G4 | pending | 1 | first |  | needs G3 |  |  |
-| G5 | ready | 1 | first |  |  |  |  |
+| G5 | running | 1 | first |  |  |  |  |
 | W1 | pending | 1 | first |  | needs A4 |  |  |
 | J1 | pending | 1 | first |  | needs A7, G4, G5, W1 |  |  |
 | J2 | pending | 1 | first |  | needs J1 |  |  |
@@ -48,12 +48,12 @@ Lanes: gameplay held by A3, graphics held by G5, words free, harness not made ye
 
 ## Measures running
 
-- discover:routes: 907 of 964 chunks done; oldest running lab 907 (lab, seed 0) for 0 s (lab/routes-tier.progress.json)
-    a chunk is stuck past 60 s (the fence over 907 finished chunks, Q3 6 s), and stopped past 10 min
-- discover:routes: 4275 of 4312 chunks done; oldest running lab 4275 (lab, seed 0) for 0 s (lab/routes.progress.json)
-    a chunk is stuck past 60 s (the fence over 4275 finished chunks, Q3 4 s), and stopped past 14 min
-- discover:tiers: 3050 of 3075 chunks done; oldest running lab 3050 (lab, seed 0) for 0 s (lab/strength-tiers.progress.json)
-    a chunk is stuck past 60 s (the fence over 3050 finished chunks, Q3 1 s), and stopped past 10 min
+- discover:routes: 911 of 964 chunks done; oldest running lab 911 (lab, seed 0) for 4 s (lab/routes-tier.progress.json)
+    a chunk is stuck past 60 s (the fence over 911 finished chunks, Q3 6 s), and stopped past 10 min
+- discover:routes: 4282 of 4312 chunks done; oldest running lab 4282 (lab, seed 0) for 6 s (lab/routes.progress.json)
+    a chunk is stuck past 60 s (the fence over 4282 finished chunks, Q3 4 s), and stopped past 14 min
+- discover:tiers: 3053 of 3075 chunks done; oldest running lab 3053 (lab, seed 0) for 0 s (lab/strength-tiers.progress.json)
+    a chunk is stuck past 60 s (the fence over 3053 finished chunks, Q3 1 s), and stopped past 10 min
 
 ## Measured gates
 
