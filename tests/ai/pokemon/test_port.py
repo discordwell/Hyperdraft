@@ -216,3 +216,57 @@ def test_a_whole_random_legal_game_plays_through_play_port_to_its_end():
         outcome = PORT.outcome(game)
         assert PORT.decision(game) is None and outcome is not None
         assert played.cause == outcome.cause in ("prizes", "no_pokemon", "deck_out")
+
+
+def _aura_sphere_table():
+    """Lucario (Fighting and Water attached) Active against a Poisoned Squirtle; the other seat's Benched Squirtle
+    has 40 damage, so Aura Sphere's 30 to a Benched Pokemon knocks it out."""
+    from src.cards.pokemon.sv_starter import FIGHTING_ENERGY, LUCARIO, NEST_BALL
+
+    game = Game(mode="pokemon")
+    me, them = game.add_player("Me").id, game.add_player("Them").id
+    for player in game.state.players.values():
+        player.prizes_remaining = 6
+    for pid in (me, them):
+        for _ in range(5):
+            game.create_object(name=NEST_BALL.name, owner_id=pid, zone=ZoneType.LIBRARY,
+                               characteristics=NEST_BALL.characteristics, card_def=NEST_BALL)
+    tm, ts = game.turn_manager, game.turn_manager.pkm_turn_state
+    ts.game_turn_count = ts.turn_number = 3
+    ts.first_player_id = me
+    tm.set_turn_order([me, them])
+
+    def mon(card, zone, owner, energy=(), damage=0):
+        obj = game.create_object(name=card.name, owner_id=owner, zone=zone, characteristics=card.characteristics,
+                                 card_def=card)
+        obj.state.turns_in_play, obj.state.damage_counters = 1, damage
+        for e in energy:
+            obj.state.attached_energy.append(game.create_object(
+                name=e.name, owner_id=owner, zone=ZoneType.BATTLEFIELD, characteristics=e.characteristics,
+                card_def=e).id)
+        return obj
+
+    mon(LUCARIO, ZoneType.ACTIVE_SPOT, me, (FIGHTING_ENERGY, WATER_ENERGY))
+    mon(SQUIRTLE, ZoneType.BENCH, me)
+    poisoned = mon(SQUIRTLE, ZoneType.ACTIVE_SPOT, them)
+    conditions = poisoned.state.status_conditions
+    conditions.add("poisoned") if isinstance(conditions, set) else conditions.append("poisoned")
+    benched = mon(SQUIRTLE, ZoneType.BENCH, them, damage=4)
+    mon(SQUIRTLE, ZoneType.BENCH, them)
+    tm.begin_turn(me)
+    return game, benched
+
+
+def test_an_answer_that_knocks_out_is_checked_before_the_turns_checkup():
+    """Regression (the wave-6 closing; PKM-8's verifier): the server checks knockouts right after an answer
+    (``_run_human_turn``), so Aura Sphere's knockout of a Benched Pokemon comes before the checkup's Poison;
+    the port ran the checkup first."""
+    game, benched = _aura_sphere_table()
+    attack = next(a for a in PORT.legal(game, PORT.decision(game)) if a.kind == "attack" and a.disabled_reason is None)
+    assert PORT.apply(game, attack).ok
+    d = PORT.decision(game)
+    assert d.kind == "choice"
+    pick = next(a for a in PORT.legal(game, d) if a.targets == (benched.id,))
+    shown = [n for n in PORT.apply(game, pick).events if n in {"PKM_KNOCKOUT", "PKM_CHECKUP_POISON", "TURN_END"}]
+
+    assert shown == ["PKM_KNOCKOUT", "PKM_CHECKUP_POISON", "TURN_END"]

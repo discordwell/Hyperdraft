@@ -367,6 +367,12 @@ class PokemonPort:
                 ok, reason, events = game.submit_choice(choice.id, seat, list(a.targets))
                 if not ok:
                     return Result(False, reason)
+                events = list(events)
+                # As the server's ``_run_human_turn``: an answer that knocks a Pokemon out (Aura Sphere's) is
+                # checked at once, before the turn's end runs its checkup.
+                ts = game.turn_manager.pkm_turn_state
+                if ts.ending == TurnEnd.BEFORE_CHECKUP and game.state.pending_choice is None and not over(game):
+                    events.extend(game.turn_manager._check_pokemon_knockouts())
             else:
                 payload = payload_of(game, seat, a)
                 if payload is None:
