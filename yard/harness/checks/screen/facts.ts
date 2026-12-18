@@ -52,9 +52,9 @@ export type Page = {
 
 /**
  * Whether the page's frame is held at a step's moment (page.ts MOMENT_TAG): it draws the replay part way, and the state
- * its facts give beside it is the step's end, so a check that holds the drawing to that state reads the frame of the
- * step's end instead, as the frames pass does (shell gfx/run.ts `atMoment`; asks beast T7-moment-truth-gate and
- * T7-moment-installed).
+ * its facts give beside it is the step's end, so a check that holds the drawing to that state does not read it, as the
+ * frames pass does not (shell gfx/run.ts `atMoment`; asks beast T7-moment-truth-gate and T7-moment-installed). The
+ * step's end is read only on a frame at rest there, where the game scripts one.
  */
 export const atMoment = (page: Pick<Page, "frame">): boolean => page.frame.tags.some((t) => t.startsWith(`${MOMENT_TAG}:`));
 

@@ -61,6 +61,6 @@ describe("screen.installed-card-seen", () => {
     expect(said(at)).toEqual(["card 7 stands at played and is not drawn on the page"]);
     const held = await seen.run(NO_GAME, plantRoot(t.ctx, "played-at-moment", [page("played", null, ["moment:play:1:e1"])]));
     expect(faultsOf(held)).toEqual([]);
-    expect(held.evidence).toMatch(/pages held at a step's moment, read at their step's end/);
+    expect(held.evidence).toMatch(/; 5 pages held at a step's moment, not read: they draw the replay part way$/);
   });
 });

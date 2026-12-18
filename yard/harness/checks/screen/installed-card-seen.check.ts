@@ -10,10 +10,11 @@
 //   (`data-card-zone`); a place with no slot ("board") is any zone but the hand.
 //
 // A game whose fights state no places has nothing to read here, and the evidence says so. The first game's own client
-// (facts version 1) is not read. A frame held at a step's moment is not read either (its step's end is): it draws the
-// replay part way, a card being played still in flight, while the places beside it are the step's end (ask beast
-// T7-moment-installed: every moment frame of a play failed, the card stood at "played" and was not there yet; the same
-// rule as screen.truth's, LN151).
+// (facts version 1) is not read. A frame held at a step's moment is not read either: it draws the replay part way, a
+// card being played still in flight, while the places beside it are the step's end (ask beast T7-moment-installed:
+// every moment frame of a play failed, the card stood at "played" and was not there yet; the same rule as
+// screen.truth's, LN151). That step's end is read only where the game scripts a frame at rest there: the client
+// template's blow frames have their twin at rest before the blow, not after it.
 
 import type { Check, Fault, Verdict } from "../types.ts";
 import type { Page } from "./facts.ts";
@@ -86,7 +87,7 @@ const check: Check = {
       faults.push(...r.faults);
     }
     const said = [
-      `${stated === 0 ? "no fight page read states where its cards are: nothing on a board to read" : `${stated} fight pages state where their cards are; ${held} cards stand on a board`}${moments > 0 ? `; ${moments} pages held at a step's moment, read at their step's end` : ""}`,
+      `${stated === 0 ? "no fight page read states where its cards are: nothing on a board to read" : `${stated} fight pages state where their cards are; ${held} cards stand on a board`}${moments > 0 ? `; ${moments} pages held at a step's moment, not read: they draw the replay part way` : ""}`,
     ];
     return { ...gateVerdict(check.id, ctx, got.set, faults, said), examined: held };
   },
