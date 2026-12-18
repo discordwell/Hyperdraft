@@ -37,6 +37,13 @@ class PokemonPhase(Enum):
     CHECKUP = auto()
 
 
+class TurnEnd(str, Enum):
+    """Where a turn's end stands once its main phase is over (``PokemonTurnState.ending``)."""
+    BEFORE_CHECKUP = "before_checkup"  # the promotions the main phase's knockouts owe, then the checkup
+    AFTER_CHECKUP = "after_checkup"  # the promotions the checkup's knockouts owe, then TURN_END
+    CLOSED = "closed"  # the turn is over and the next one has not begun
+
+
 @dataclass
 class PokemonTurnState:
     """Turn state for Pokemon TCG mode."""
@@ -45,6 +52,8 @@ class PokemonTurnState:
     phase: PokemonPhase = PokemonPhase.DRAW
     game_turn_count: int = 0  # Total turns played (for first-turn restrictions)
     first_player_id: Optional[str] = None  # Who went first
+    # None from the turn's start through its main phase; then the end's step (end_turn).
+    ending: Optional[TurnEnd] = None
 
     # Extra turns
     extra_turns: list[str] = field(default_factory=list)
@@ -88,7 +97,7 @@ class PokemonTurnManager(TurnManager):
         self.opening_choice_seats: set[str] = set()
         # A card that draws past the deck draws what is there; a player loses
         # for an empty deck only when the turn's own draw finds it empty
-        # (_run_draw_phase), as in the card game.
+        # (_draw_for_turn), as in the card game.
         state.empty_library_draw_loses = False
 
     async def setup_game(self) -> list[Event]:
@@ -158,71 +167,138 @@ class PokemonTurnManager(TurnManager):
         return events
 
     async def run_turn(self, player_id: str = None) -> list[Event]:
-        """Run a complete Pokemon TCG turn."""
-        events = []
-
-        # Determine active player
-        if player_id:
-            self.pkm_turn_state.active_player_id = player_id
-            if player_id in self.turn_order:
-                self.current_player_index = self.turn_order.index(player_id)
-        else:
-            self.pkm_turn_state.active_player_id = self.turn_order[self.current_player_index]
-
-        active_pid = self.pkm_turn_state.active_player_id
-        self.state.active_player = active_pid
-
-        self.pkm_turn_state.turn_number += 1
-        self.pkm_turn_state.game_turn_count += 1
-        self.state.turn_number = self.pkm_turn_state.turn_number
-        self.turn_state.turn_number = self.pkm_turn_state.turn_number
-
-        # Reset per-turn flags
-        self._reset_turn_flags(active_pid)
-
-        # Emit turn start
-        events.extend(await self._emit_turn_start())
-
-        # Draw Phase
-        self.pkm_turn_state.phase = PokemonPhase.DRAW
-        events.extend(await self._run_draw_phase())
+        """Run a complete Pokemon TCG turn: ``begin_turn``, the main phase,
+        then the steps of ``end_turn``, each awaiting a person's answer
+        where ``end_turn`` would stop for it."""
+        events = self.begin_turn(player_id)
         if self._is_game_over():
             return events
 
         # Main Phase
-        self.pkm_turn_state.phase = PokemonPhase.MAIN
+        active_pid = self.pkm_turn_state.active_player_id
         is_ai = self._is_ai_player(active_pid)
 
         if is_ai and self.pokemon_ai_handler:
             ai_events = await self._run_ai_turn()
             events.extend(ai_events)
+            self.pkm_turn_state.ending = TurnEnd.BEFORE_CHECKUP
             # The bot's attack may have knocked out a person's Active: the
             # promotion is answered before the checkup acts on the Active.
             events.extend(await self._await_human_choices())
         elif not is_ai and self.human_action_handler:
             human_events = await self._run_human_turn()
             events.extend(human_events)
+        self.pkm_turn_state.ending = TurnEnd.BEFORE_CHECKUP
 
-        # Between-turns checkup
-        if not self._is_game_over():
-            self.pkm_turn_state.phase = PokemonPhase.CHECKUP
-            events.extend(self._run_checkup())
-
-        # Check KOs from checkup
+        events.extend(self._checkup_step())
         if not self._is_game_over():
             events.extend(self._check_pokemon_knockouts())
             events.extend(await self._await_human_choices())
+        events.extend(self._close_turn())
+        return events
 
-        # End turn
+    def begin_turn(self, player_id: Optional[str] = None) -> list[Event]:
+        """Start a turn: the active seat and the turn counters, the turn's
+        flags, ``TURN_START``, then the draw (none for the seat going first,
+        on its first turn) or the deck-out that ends the game. The main
+        phase follows while the game is on.
+
+        ``player_id`` names the seat; by default it is the seat whose turn
+        is next in ``turn_order``.
+        """
+        ts = self.pkm_turn_state
+        if player_id:
+            ts.active_player_id = player_id
+            if player_id in self.turn_order:
+                self.current_player_index = self.turn_order.index(player_id)
+        else:
+            ts.active_player_id = self.turn_order[self.current_player_index]
+
+        active_pid = ts.active_player_id
+        self.state.active_player = active_pid
+        ts.ending = None
+
+        ts.turn_number += 1
+        ts.game_turn_count += 1
+        self.state.turn_number = ts.turn_number
+        self.turn_state.turn_number = ts.turn_number
+
+        self._reset_turn_flags(active_pid)
+        events = self._emit([Event(
+            type=EventType.TURN_START,
+            payload={'player': active_pid, 'turn_number': ts.turn_number},
+        )])
+
+        ts.phase = PokemonPhase.DRAW
+        events.extend(self._draw_for_turn())
         if not self._is_game_over():
-            events.extend(await self._emit_turn_end())
+            ts.phase = PokemonPhase.MAIN
+        return events
 
-        # Advance to next player
+    def end_turn(self) -> list[Event]:
+        """End the turn whose main phase is over (End turn, or an attack).
+
+        In order: the promotion the main phase's knockouts owe, answered
+        before the checkup; the checkup and its knockouts; the promotions
+        those owe; ``TURN_END``; then the next seat is the one whose turn is
+        next. While a seat owes a choice (``state.pending_choice``) it stops
+        and returns, with ``pkm_turn_state.ending`` naming the step it stands
+        at; called again once the choice is answered, it goes on from there.
+        Once the turn is over, ``ending`` is ``TurnEnd.CLOSED`` and
+        ``begin_turn`` starts the next.
+        """
+        ts = self.pkm_turn_state
+        events: list[Event] = []
+        if ts.ending in (None, TurnEnd.BEFORE_CHECKUP):
+            ts.ending = TurnEnd.BEFORE_CHECKUP
+            events.extend(self._open_owed_promotion())
+            if self.state.pending_choice is not None:
+                return events
+            events.extend(self._checkup_step())
+            if not self._is_game_over():
+                events.extend(self._check_pokemon_knockouts())
+        if ts.ending == TurnEnd.AFTER_CHECKUP:
+            events.extend(self._open_owed_promotion())
+            if self.state.pending_choice is not None:
+                return events
+            events.extend(self._close_turn())
+        return events
+
+    def _open_owed_promotion(self) -> list[Event]:
+        """Ask the next seat owed a promotion, when no choice is open."""
+        game = getattr(self.state, '_game', None)
+        combat = getattr(game, 'combat_manager', None)
+        if self.state.pending_choice is None and combat is not None:
+            return combat.open_owed_promotion()
+        return []
+
+    def _checkup_step(self) -> list[Event]:
+        """The checkup, while the game is on."""
+        events = []
+        if not self._is_game_over():
+            self.pkm_turn_state.phase = PokemonPhase.CHECKUP
+            events.extend(self._run_checkup())
+        self.pkm_turn_state.ending = TurnEnd.AFTER_CHECKUP
+        return events
+
+    def _close_turn(self) -> list[Event]:
+        """``TURN_END`` while the game is on; the next seat is the one whose turn is next."""
+        events = []
+        if not self._is_game_over():
+            events = self._emit([Event(
+                type=EventType.TURN_END,
+                payload={'player': self.pkm_turn_state.active_player_id,
+                         'turn_number': self.pkm_turn_state.turn_number},
+            )])
         self.current_player_index = (self.current_player_index + 1) % len(self.turn_order)
-
+        self.pkm_turn_state.ending = TurnEnd.CLOSED
         return events
 
     async def _run_draw_phase(self) -> list[Event]:
+        """``_draw_for_turn`` as a coroutine: tests/test_pokemon_checkup_log.py awaits the draw on its own."""
+        return self._draw_for_turn()
+
+    def _draw_for_turn(self) -> list[Event]:
         """Draw 1 card. Empty deck = lose."""
         events = []
         active_pid = self.pkm_turn_state.active_player_id
@@ -245,16 +321,7 @@ class PokemonTurnManager(TurnManager):
             )]))
             return events
 
-        # Draw 1 card
-        draw_event = Event(
-            type=EventType.DRAW,
-            payload={'player': active_pid, 'count': 1}
-        )
-        if self.pipeline:
-            self.pipeline.emit(draw_event)
-        events.append(draw_event)
-
-        return events
+        return self._emit([Event(type=EventType.DRAW, payload={'player': active_pid, 'count': 1})])
 
     async def _run_human_turn(self) -> list[Event]:
         """The human's main phase. Each action the handler returns goes through
@@ -274,6 +341,9 @@ class PokemonTurnManager(TurnManager):
 
             ok, reason, action_events = apply_pokemon_action(self.state._game, player_id, action)
             self.human_action_result = (ok, reason)
+            ends_turn = ok and action.get('action_type') in ('PKM_END_TURN', 'PKM_ATTACK')
+            if ends_turn:
+                self.pkm_turn_state.ending = TurnEnd.BEFORE_CHECKUP
             events.extend(action_events)
             events.extend(await self._await_human_choices())
             # An answer may knock a Pokemon out (Psychic Embrace's counters,
@@ -282,7 +352,7 @@ class PokemonTurnManager(TurnManager):
             if knockouts:
                 events.extend(knockouts)
                 events.extend(await self._await_human_choices())
-            if ok and action.get('action_type') in ('PKM_END_TURN', 'PKM_ATTACK'):
+            if ends_turn:
                 break
 
         return events
@@ -988,36 +1058,6 @@ class PokemonTurnManager(TurnManager):
             return True
         alive = [p for p in self.state.players.values() if not p.has_lost]
         return len(alive) <= 1
-
-    async def _emit_turn_start(self) -> list[Event]:
-        """Emit turn start event."""
-        events = []
-        turn_start = Event(
-            type=EventType.TURN_START,
-            payload={
-                'player': self.pkm_turn_state.active_player_id,
-                'turn_number': self.pkm_turn_state.turn_number,
-            }
-        )
-        if self.pipeline:
-            self.pipeline.emit(turn_start)
-        events.append(turn_start)
-        return events
-
-    async def _emit_turn_end(self) -> list[Event]:
-        """Emit turn end event."""
-        events = []
-        turn_end = Event(
-            type=EventType.TURN_END,
-            payload={
-                'player': self.pkm_turn_state.active_player_id,
-                'turn_number': self.pkm_turn_state.turn_number,
-            }
-        )
-        if self.pipeline:
-            self.pipeline.emit(turn_end)
-        events.append(turn_end)
-        return events
 
     # ---- AI Integration ----
 
