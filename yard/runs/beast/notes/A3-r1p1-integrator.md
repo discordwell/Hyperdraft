@@ -27,3 +27,8 @@
 - The gate's census-read checks call the census stale: players hash moved (my loops.ts fix restamped sim after the census started). The stage's job remakes it; readings stand as data.
 - Theory tests: Dread bars-for-makers 0/40 but lasts 5.05 fights (3.62); Overnight out no change. Crowd with Help Me Out + Packed House 2/40, deaths move to the boss (4 to 21); bars alone 0.
 - Checkpoint 6d1fcfa8fe21: plan.unfired (9 boss trophies), On Camera read on every thing (+ test, mutation-checked), Hype claims back to card only (my turn claim failed counts-explained on its reading deck).
+- 21:50 Late notes read again: 134 rows; LN423, LN424, LN425 added (placed G4, screen checks of graphics): not mine.
+- T5-second-route answered (yard ask --answer). Report written to run/results/A3/r1/p1/integrator.md; routes section waits on discover:routes.
+- pnpm game on head 6d1fcfa8f: 38/40 green; client 9 red (8 pool-new, 1 frame-claims timeout under load), art 1 red.
+- 22:10 Routes and routes-tier stopped unfinished (3.5 h, first phase not done on two shared workers); no process of mine left. Lane's art-handoff copies put back to the committed copy (run folder's handoff holds all 179 keys; lane copy kept in scratch). My stray run/verdicts/check.*.json moved to scratch run-verdicts/.
+- Report final at run/results/A3/r1/p1/integrator.md. Late notes at last read: 134 rows (LN423-425 G4, not mine).

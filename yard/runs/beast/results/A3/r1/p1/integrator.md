@@ -12,8 +12,9 @@ Every path is under `yard/games/beast/` unless it says otherwise.
 
 - **Joined.** The contract and the ten parts are joined in the lane as 15 checkpoints; the last three are the
   integrator's.
-- **The tests pass.** The beast suite passes 1190 of 1190, and every gate check run in the lane passes but the fire
-  census, whose list holds the stage only on a crash (it found none).
+- **The tests pass.** The beast suite passes 1190 of 1190. Every gate check that reads the code passes. The fire census
+  lists 27 cards, but it holds the stage only on a crash, and it found none. The gates that read a measure wait on the
+  stage's measures job for this head (3.1).
 - **The pool is in.** The pack equals the plan: 122 cards, 56 trophies, 55 scalers and six routes (`POOL_IN` true).
 - **Bold list and caps.** The bold list is built whole, and every cap the synthesis named is removed. Two caps are kept:
   60 plays a turn and a hand of 40. With the play limit lifted, the loop finder found no loop in 20,000 decks.
@@ -28,7 +29,8 @@ Every path is under `yard/games/beast/` unless it says otherwise.
   - beast's own drafter (A2's fit on the probe's faces) plays 22 of the 27, and leaves 20 others unplayed.
 - **Two routes clear no act at Act 2's size: the Dread and the Crowd.** Each has a tested theory (section 4.2).
 - **The client is red** on the pool's new cards, trophies and marks: 8 client tests and 1 art-table test, all in
-  graphics' paths. Ask `A3-client-reds` names each red test and the ask that mends it.
+  graphics' paths (a ninth client test timed out under load). Ask `A3-client-reds` names each red test and the ask
+  that mends it.
 
 ## 2. The join
 
@@ -37,12 +39,12 @@ The parts' work stood in the lane uncommitted. Each unit was committed with its 
 | Checkpoint | Unit | Paths |
 |---|---|---|
 | `5a9a12f81` | p0 synthesis's plan | `bible/plan.ts`, `test/plan.test.ts`, `test/scales.test.ts` |
-| `9f2c5e7ec` | contract | `mechanics/types.ts`, `cage/kind.ts`, `cage/cards.ts` (its shrink stated: the kinds moved to `cage/pool/`), `cage/ops/{family,index}.ts`, `content/pool/skeleton.ts`, `test/pool/{contract.test,kit}.ts` |
-| `600d0be56` | P-rules | the cage's rules, words, value, counts, scales, index, port, data and tuning; `cage/pool/starter.ts`, `content/index.ts`, `players/`, `examples/`; the 17 tests it rebased; `test/pool/rules.test.ts` |
+| `9f2c5e7ec` | contract | `mechanics/types.ts`, `mechanics/cage/kind.ts`, `mechanics/cage/cards.ts` (its shrink stated: the kinds moved to `mechanics/cage/pool/`), `mechanics/cage/ops/{family,index}.ts`, `content/pool/skeleton.ts`, `test/pool/{contract.test,kit}.ts` |
+| `600d0be56` | P-rules | the cage's rules, words, value, counts, scales, index, port, data and tuning; `mechanics/cage/pool/starter.ts`, `content/index.ts`, `players/`, `examples/`; the 17 tests it rebased; `test/pool/rules.test.ts` |
 | `b710dfd69` to `4989bde26` | P-marks, P-show, P-volume, P-dread, P-crowd, P-build, P-giveaway, P-dares, P-trophies | each part's pool file, family file and test, as the contract split them |
 | `ea0732d6a` | integrator: the parts joined | 31 files (2.1) |
 | `e74ff3b9d` | integrator: loop finder and fire census tools | `yard/packages/sim/src/loops.ts`, `yard/packages/sim/bin/coverage.ts`, `test/loops.test.ts` |
-| `6d1fcfa8f` | integrator after the measures | `bible/plan.ts` (`unfired`), `cage/ops/show.ts`, `cage/counts.ts`, `test/counts.test.ts`, `test/pool/show.test.ts` |
+| `6d1fcfa8f` | integrator after the measures | `bible/plan.ts` (`unfired`), `mechanics/cage/ops/show.ts`, `mechanics/cage/counts.ts`, `test/counts.test.ts`, `test/pool/show.test.ts` |
 
 ### 2.1 What the integrator joined (the parts' and contract's asks)
 
@@ -92,11 +94,12 @@ The parts' work stood in the lane uncommitted. Each unit was committed with its 
 ### 3.1 No gating fault from the pack's tests and the modules' checks
 
 - **The beast suite** (`vitest --project game --project game-isolated games/beast/test`): 1190 pass, 0 fail.
-- **`pnpm game --game beast`:** 38 of 40 steps are green. Two are red, both in graphics' paths:
-  - `games/beast/client tests` (8 tests);
-  - `games/beast/art tests` (1 test).
+- **`pnpm game --game beast`** on the head: 38 of 40 steps are green. Two are red, both in graphics' paths:
+  - `games/beast/client tests`: 9 tests. Eight fail on the pool's new cards, trophies and marks. The ninth,
+    `frame-claims`, timed out at 300 s under the machine's load.
+  - `games/beast/art tests`: 1 test, on the pool's new cards and trophies.
 
-  Each fails on the pool's new cards, trophies and marks (ask `A3-client-reds`). The client typecheck and its test
+  The pool's reds are ask `A3-client-reds`. The client typecheck and its test
   typecheck pass. A gameplay stage's end merges with such a red and carries it to the next stage that draws the game
   (`harness/run/client-suite.ts`).
 - **Checks run in the lane on the final head:**
@@ -148,7 +151,8 @@ greedy play, and 500 T2 runs (481 won). It found 0 problems, 0 crashes and 0 sta
   - The 25 that drafter never plays are exactly the cards it scores below a skip. It was fit at A2 on the probe's
     faces, and several of them changed here (Go Viral no longer used up, Louder! stacking). The new cards it reads by
     their module's worth alone.
-  - In the dud census, which deals each card at the run's start and does not draft, every one of them pays (4.1).
+  - The dud census deals each card at the run's start and does not draft. In it all of them pay, but four (4.1): Going
+    Live is unread, Reaction Shot and Squeeze In sit across the line, and Final Round feeds the run.
   - The fixer's finding: refit beast's drafter on the pool (`pnpm sim:fit --game beast`, as A2 did), then read the
     fire census by it (`--policy players/run-policy.json`). Ask `A3-fire-drafter` asks the harness to make a game's
     own drafter the fire census's default.
@@ -200,11 +204,30 @@ All fourteen are built, and each one's rule has a test in its part's file.
 
 ### 3.5 The routes
 
-ROUTES_PLACEHOLDER
+**The routes measure was not finished.** `pnpm discover:routes --game beast` and its reading at the tier a run reaches
+(`--tier reached`) ran 3.5 hours. They had two of the machine's workers, shared with delve's census and fights. Neither
+finished its first phase: each of the 55 scalers alone and among filler, up to 96 hands each. Both were stopped when
+this report was written. `bold.routes` and `bold.spike-proved` are therefore not read here; the stage's measures job
+reads them on this head.
+
+The six routes as built (synthesis 8.1), each with its scaler, its partners and what arranging it costs, beside what
+the act reading measured (4.2):
+
+| Route | Scaler | Partners: makers; multipliers; readers and converters | What arranging it costs | Acts of Act 2 cleared, of 40 |
+|---|---|---|---|---|
+| the Show | Hype | Turn It Up, Hype Man, Thumbnail Face; Megaphone, Go Viral; The Unboxing, Crowd Barrier, The Big Reveal | a big aimed scare overshoots into panic, and the spenders empty the count | 17 |
+| the Volume | the big noise this turn | Encore, Lights Out, Jump Scare; Make Some Noise!, Louder!; Air Horn and Wall of Sound held in hand, Mosh Pit | every big card's noise is panic on what is in, so the order is exact | 10 |
+| the Dread | Creeped Out | Under the Bed, Cold Spot, Overnight Challenge; Night Terrors, Double Feature; Lights Flicker, Boo! | slow while the stacks build; the landing runs things in before the hand | 0 |
+| the Crowd | heads in the cage, and the run-in chain | Bump in the Night, Plus One, Last One In; Everybody Back In, Special Guest; Head Count, Help Me Out, Packed House | one set of bars for the room, and the whole room out Cornered if they fail | 0 (2 with its Act 3 payers) |
+| the Build | bars kept past a door | Steel Bars, Scaffolding, Measure Twice; Double Up, Deluxe Cage; Rattle the Bars, Cage Match | a turn of building is a turn of the room's hits, and every spender leaves the cage bare | 5 |
+| the Giveaway | cards used up this fight | Give It Away, Gift Card, the prizes, the dares, Free Samples; Clearance Sale; Bargain Bin, Bars on the House, Empty the Warehouse | the count is the deck itself: a long fight thins the draw pile | 19 (readers out 7, makers out 2) |
+
+The Giveaway's two ablations show its height is arranged: neither its readers nor its makers carry it alone.
 
 ## 4. The measures
 
-Each was run in the lane on `e74ff3b9d`, written to `run/lab/`, on Hard with dev seeds.
+Each was run in the lane on the joined pool (`ea0732d6a`, then `e74ff3b9d`, which play alike), written to `run/lab/`,
+on Hard with dev seeds.
 
 ### 4.1 The dud census and growth
 
@@ -292,7 +315,9 @@ What this shows:
   - Jump Scare does the starter's work: 37% of the damage for 19% of the effort, +18.5 points;
   - after it come Bring a Friend (+15.3), Empty the Warehouse (+14.1) and Found You! (+11.9);
   - no card carries a deck with nothing arranged.
-- **At the tiers a run reaches** (`run/lab/strength-tiers.md`): TIERS_PLACEHOLDER
+- **At the tiers a run reaches** (`run/lab/strength-tiers.md`, tier 1): the median card is +0.8 health a fight, and
+  no card carries the raised starter. The strongest are Head Count +3.2, Bury the Tape +3.0, Help Me Out +2.5 and Wall
+  of Sound +2.5.
 
 ## 5. Defects found and mended here, each with its regression test
 
@@ -350,8 +375,8 @@ Each test was seen to fail with its mend taken out.
      Cardboard Box do;
    - Gift Card opens "Draw a card." as Check the Locks and Encore do.
 
-   Mend in `cage/words.ts` `MORE`: say `barsByUsed` and `scareByUsed` as one clause with their floor (P-giveaway's 4.4).
-   Gift Card needs a third word, or its picture to tell it apart.
+   Mend in `mechanics/cage/words.ts` `MORE`: say `barsByUsed` and `scareByUsed` as one clause with their floor
+   (P-giveaway's 4.4). Gift Card needs a third word, or its picture, to tell it apart.
 7. **Same play in every run** (4.1): fourteen cards whose own effect the census's runs never see. They are tuning data
    for the census's route decks, which hold few of them.
 8. **The Counting Man is slow**: 11 to 13 turns, where the ordinary fights end by turn 6 (fights end; A4 sizes the
@@ -387,6 +412,8 @@ Each test was seen to fail with its mend taken out.
 | The fire census gained an opt-in `--policy`, with its default unchanged | change its default to the game's drafter | the gate's command and the default are the harness's (B5.18); other games' fire census must not move under them | the harness takes `A3-fire-drafter` and sets the default |
 | The second-route reading used synthesis 8.3's Act 2 decks for all six routes, with the fork's two decks beside them | read only the fork's decks | the fork has decks for the Show and the Volume only; the ask names "each of the four new routes at its 8.3 deck" | read the routes in the fork's own runner once `players/decks.ts` holds six |
 | The nine boss trophies go in `plan.unfired` | leave them as faults | no boss reward is offered in a one-act pack | remove the entries once A4's acts offer them |
+| The routes measure and its tier reading were stopped unfinished when this report was written | let them run to their end | 3.5 hours on two shared workers did not finish their first phase; a process left in the lane refuses the stage's end | run `pnpm discover:routes --game beast` to its end (its cache is under `run/lab/`) |
+| The lane's two art-handoff files (`yard/runs/beast/art-handoff.*`, written there by the parts) were put back to the lane's committed copy | leave them changed | `yard/runs/` is no lane's path, so a stage end refuses them as a dirty lane; the run folder's handoff holds every key they held (179 of 179), and their copy is in scratch | write the handoff again in the lane with `pnpm art:handoff --game beast` |
 
 ## 9. Open, worst first
 
@@ -395,7 +422,9 @@ Each test was seen to fail with its mend taken out.
 3. The client and the art tables are red on the pool's new things (ask `A3-client-reds`).
 4. `content.counts-explained` and `content.core-share` (6.4, 6.5).
 5. The opening's three trophies in every run (`balance.pool-seen`; ask `A3-nan-draw`).
-6. The census-read checks read the census as stale until the stage's job makes it again on this head.
+6. The routes measure and its tier reading are unread (3.5): `bold.routes` and `bold.spike-proved` wait on the
+   stage's measures job.
+7. The census-read checks read the census as stale until the stage's job makes it again on this head.
 
 ## 10. Left
 
@@ -410,11 +439,13 @@ Each test was seen to fail with its mend taken out.
 
 ## 11. Late notes
 
-131 rows (LN6 to LN416, S1-Q1, S1-Q2). I read them at the start, at each append to the notes, and before this report;
-no row was added while I worked. The rows placed at A3 are taken:
+134 rows at my last read (LN6 to LN425, S1-Q1, S1-Q2). I read them at the start, at each append to the notes, and
+before this report. LN423, LN424 and LN425 came while I worked; they are placed at G4 (screen checks), so they are not
+mine. The rows placed at A3 are taken:
 
-- **LN176, LN183:** the pool joined. Every new card that acts on the pen, the bars, Fright, Hype, the pot and the tally
-  is in the pack and played.
+- **LN176, LN183:** the pool is joined. Every new card that acts on the pen, the bars, Fright, Hype, the pot and the
+  tally is in the pack, and each fires in sampled encounters. Whole runs play 27 of them only once the drafter is refit
+  (6.1).
 - **LN247:** 122 cards and 56 trophies, well past the probe's floor.
 - **LN256:** a deck of the bars (the Build) and of the crowd (the Crowd) was read: the Build clears 5 of 40, the Crowd
   none, each with a theory (6.3).

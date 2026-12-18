@@ -1,6 +1,6 @@
 # Each card at the tiers a run reaches: delve
 
-hard; the starter's tier 1, the top 4; the tiers the decks of 24 runs of the strongest player hold at act 2's boss (21 boards). Each card is read in the starter raised to the tier, itself at the tier, against the game's dead card in its place, over 100 fights at full health; content d366372f35629b86, engine 79c2c6a8ed8fb392.
+hard; the starter's tier 1, the top 4; the tiers the decks of 24 runs of the strongest player hold at act 2's boss (21 boards). Each card is read in the starter raised to the tier, itself at the tier, against the game's dead card in its place, over 100 fights at full health; content d366372f35629b86, engine 9f6f288c3c6c6ff9.
 
 ## Tier 2
 

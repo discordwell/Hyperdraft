@@ -1,15 +1,15 @@
 # beast: waiting
 
-Play now: `pnpm yard play --game beast` serves the copy G2's end built at b84fa1d037b4, of 2026-12-18, 13 minutes old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy G5's end built at dc3543241ba7, of 2026-12-18, 0 minutes old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 97.6 of 250 agent-hours planned; 99 model runs (not planned); most: T7 33.3 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, G2 9.4 of 8.9, T1 5.6 of 8.9
+Bill: 98.3 of 250 agent-hours planned; 100 model runs (not planned); most: T7 33.3 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, G2 9.4 of 8.9, T1 5.6 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 134 rows; 127 taken, 7 placed, 0 open, 0 red.
-Lanes: gameplay held by A3, graphics held by G5, words free, harness not made yet.
+Late notes: 134 rows; 128 taken, 6 placed, 0 open, 0 red.
+Lanes: gameplay held by A3, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
@@ -24,7 +24,7 @@ Lanes: gameplay held by A3, graphics held by G5, words free, harness not made ye
 | T8 | done, passed | 1 | first |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
 | A2 | done, passed | 1 | first |  |  |  | - Report written: run/results/A2/r1/p1/solo.md. Late notes read last at the end: 131 rows, none new. |
-| A3 | running | 1 | first | 7.2 h (over 3 h) |  |  | - Checkpoint 6d1fcfa8fe21: plan.unfired (9 boss trophies), On Camera read on every thing (+ test, mu |
+| A3 | running | 1 | first | 8.6 h (over 3 h) |  |  | - Report final at run/results/A3/r1/p1/integrator.md. Late notes at last read: 134 rows (LN423-425 G |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
@@ -33,9 +33,9 @@ Lanes: gameplay held by A3, graphics held by G5, words free, harness not made ye
 | G2 | done, listed | 2 | look-fix |  |  | carried screen.clipping to G4, screen.glyphs to G4, screen.installed-card-seen to G4 | - 03:55Z Report written: run/results/G2/r2/p0/looker-screen.md. Late notes at last read: 131 rows (L |
 | G3 | pending | 1 | first |  | needs A4 |  |  |
 | G4 | pending | 1 | first |  | needs G3 |  |  |
-| G5 | running | 1 | first |  |  |  |  |
+| G5 | done, passed | 1 | first |  |  |  | - Report written: run/results/G5/r1/p0/solo.md. Late notes read last at the end: 134 rows, none new. |
 | W1 | pending | 1 | first |  | needs A4 |  |  |
-| J1 | pending | 1 | first |  | needs A7, G4, G5, W1 |  |  |
+| J1 | pending | 1 | first |  | needs A7, G4, W1 |  |  |
 | J2 | pending | 1 | first |  | needs J1 |  |  |
 | F1 | pending | 1 | first |  | needs J2 |  |  |
 | F2 | pending | 1 | first |  | needs F1 |  |  |
@@ -48,12 +48,10 @@ Lanes: gameplay held by A3, graphics held by G5, words free, harness not made ye
 
 ## Measures running
 
-- discover:routes: 911 of 964 chunks done; oldest running lab 911 (lab, seed 0) for 4 s (lab/routes-tier.progress.json)
-    a chunk is stuck past 60 s (the fence over 911 finished chunks, Q3 6 s), and stopped past 10 min
-- discover:routes: 4282 of 4312 chunks done; oldest running lab 4282 (lab, seed 0) for 6 s (lab/routes.progress.json)
-    a chunk is stuck past 60 s (the fence over 4282 finished chunks, Q3 4 s), and stopped past 14 min
-- discover:tiers: 3053 of 3075 chunks done; oldest running lab 3053 (lab, seed 0) for 0 s (lab/strength-tiers.progress.json)
-    a chunk is stuck past 60 s (the fence over 3053 finished chunks, Q3 1 s), and stopped past 10 min
+- discover:routes: 1246 of 1288 chunks done; oldest running lab 1246 (lab, seed 0) for 52 min; STOPPED WITHOUT A WORD: process 3755 is gone, last heard 52 min ago (lab/routes-tier.progress.json)
+    a chunk is stuck past 60 s (the fence over 1246 finished chunks, Q3 7 s), and stopped past 12 min
+- discover:routes: 5218 of 5284 chunks done; oldest running lab 5218 (lab, seed 0) for 52 min; STOPPED WITHOUT A WORD: process 2378 is gone, last heard 52 min ago (lab/routes.progress.json)
+    a chunk is stuck past 60 s (the fence over 5218 finished chunks, Q3 4 s), and stopped past 14 min
 
 ## Measured gates
 
@@ -76,7 +74,7 @@ Lanes: gameplay held by A3, graphics held by G5, words free, harness not made ye
 - G2 carried screen.glyphs (gate, round 2) to G4 as late note LN424: the status starstruck of e3 shows no count
 - G2 carried screen.installed-card-seen (gate, round 2) to G4 as late note LN425: card 1 stands at played and is not drawn on the page
 
-## Open asks: 67 to the harness, 7 a stage must close, 138 with no stage named, 1 to the owner
+## Open asks: 71 to the harness, 6 a stage must close, 141 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - G1-busy-line (to owner, about docs/yard/beast/style/references.json): art.screens holds beast's fight screens to the first game's accepted fight screens (docs/yard/beast/style/references.json accepted
@@ -149,13 +147,16 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - G2-slot-beat (to harness, about yard/packages/lock/src/browsers.ts): withBrowser keeps its slot by a timer (setInterval every 30 s) that rewrites the holder file, and readHolders drops a holder whose 
 - G2-plus-frame (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The shell's Card draws an upgraded face's inner frame (framePath(w - 10, h - 10) translated 5 px, 1.5 px stroke) at the same
 - G2-syllable-x (to harness, about yard/packages/shell/src/ui/card/name.ts): The shell's name step of whole words breaks a word before an x that opens a syllable by its rule (consonant then vowel): 'THE
+- A3-count-turn-makers (to harness, about yard/harness/checks/content/counts-read.ts): content.counts-explained reads a count on the plain player's runs and on runs whose deck holds its card makers (cou
+- A3-count-feeds (to harness, about yard/harness/checks/content/counts-read.ts): content.counts-explained reads beast's On Camera as showing what it does in 2 of 49 fights (A3 r1 fixer). Its one move is
+- A3-share-heard (to harness, about yard/packages/sim/src/share.ts): content.core-share finds 0 trophies acting on beast's 'used up' where four do. Its trophy probe (packages/sim/src/share.ts relicRoles
+- A3-fate-count-words (to harness, about yard/harness/checks/page/look-alike.check.ts): page.look-alike (fateWords) reads the game's word for a card used up (Words.exhaust, 'Used up') anywhere past a ca
 
 A stage must close (each blocks that stage's end):
 - T5-walked-hard (to gameplay, for A4, about yard/games/beast/content/fights.ts): A walked-past Hard room sets a flag that says what was in it 'climbs the stairs ahead of you to the front gate', which t
 - T5-gus-early (to gameplay, for A4, about yard/games/beast/bible/story.ts): 'Gus is back in his locker' shows in the Lockers' win line before Gus is met (beast T5 r3, first-timer A[67], C[52]; r2 L15; 
 - T2-credit-wiki (to words, for W1, about yard/games/beast/bible/story.ts): The game's wiki owes a credits page (docs/yard/beast/research/licence.md section 5), and it now has one entry to credit there:
 - T5-block-job (to gameplay, for A4, about yard/games/beast/mechanics/cage/words.ts): The run line's block ('9 cells, the biggest of four things') has no job a player can find: no card, trophy or screen
-- T5-second-route (to gameplay, for A3, about yard/games/beast/mechanics/cage/cards.ts): Synthesis 25, open item 2: 'A3 owes a second route' if the Volume does not clear Act 2 on the trusted player. It 
 - A1-optional-steps (to gameplay, for A4, about yard/games/beast/content/fights.ts): The bible names an optional step for most of Act 1's rooms (bible/story.ts `optional`: Stay for tea pays a heal, Go t
 - S1-notice-write (to words, for W1, about docs/yard/beast/research/licence.md): The owner chose CC BY-SA 4.0 for beast's SCP-derived text and pictures (stop 1, S1-Q1: '4.0 is fine.'; BRIEF 5.48). Write
 
@@ -298,3 +299,6 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - G2-hype-says (to gameplay, about yard/games/beast/mechanics/cage/counts.ts): Hype's count sentence (mechanics/cage/counts.ts, the hype count's says: 'The cards that name it turn it into Fright, bars o
 - G2-event-room (to gameplay, about yard/games/beast/bible/screens.json): The screen list's Event line (bible/screens.json, changed) says the Unknown room has nobody to fight in it ('a person, a find, o
 - G2-tenant-man (to gameplay, about yard/games/beast/bible/story.ts): The Tenant's lines (bible/story.ts a1-tenant, as T7-tenant-moth closed them) still name a man the stage never draws: way in 'This ma
+- G5-pool-sounds (to gameplay, about yard/games/beast/audio/cues.ts): Beast's cue table (games/beast/audio/cues.ts, G5 r1) gives every event the cage and the dare declare on the trunk its sound or a sil
+- A3-read-offer (to graphics, about yard/games/beast/client/views.tsx): The Rest room's Read offer (client/views.tsx offerWords, study) says 'Make a card better' and its tip 'Pick one card of your deck,
+- A3-starstruck-line (to graphics, about yard/games/beast/client/index.tsx): The client's keyword line for Starstruck (client/index.tsx: 'Its hits next turn are ... softer.') says next turn; Starstruck 

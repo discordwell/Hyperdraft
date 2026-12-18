@@ -49,10 +49,10 @@
   "every": 1
  },
  "turns": {
-  "read": 2972,
-  "beaten": 78,
-  "share": 0.026244952893674293,
-  "meanGain": 40.59,
+  "read": 3943,
+  "beaten": 107,
+  "share": 0.027136697945726602,
+  "meanGain": 35.28,
   "chance": 0,
   "worst": [
    {
@@ -78,6 +78,14 @@
     "gain": 299.09,
     "made": "Work: Drystone Wall on 2, Drystone Wall on 4, Set a Prop on 5, Every Weak Spot on 6",
     "wider": "Work: Drystone Wall on 2, Mattock on 4, Drystone Wall on 6"
+   },
+   {
+    "seed": 1000437,
+    "fight": 13,
+    "turn": 1,
+    "gain": 163.17,
+    "made": "Work: Set a Prop on 1, Pick on 2, Crowbar on 3, Pick on 5, Drystone Wall on 6",
+    "wider": "Work: Set a Prop on 1, Raise the Fold on 2, Tailings Heap on 3, Pick on 4, Pick on 5, Drystone Wall on 6"
    },
    {
     "seed": 1000304,
@@ -112,59 +120,51 @@
     "wider": "Work: Double Shift on 1, Cairn on 3, Drystone Wall on 4, Drystone Wall on 6"
    },
    {
+    "seed": 1000416,
+    "fight": 8,
+    "turn": 1,
+    "gain": 72.73,
+    "made": "Work: Cairn on 1, Drystone Wall on 2, Hammer and Gad on 3, Set a Prop on 5, Brace on 6",
+    "wider": "Work: Cairn on 1, Raise the Fold on 2, Hammer and Gad on 3, Wedge on 5, Drystone Wall on 6"
+   },
+   {
     "seed": 1000115,
     "fight": 13,
     "turn": 1,
     "gain": 72,
     "made": "Work: Raise the Fold on 1, Drystone Wall on 2, Tailings Heap on 3",
     "wider": "Work: Raise the Fold on 1, Drystone Wall on 2, Tailings Heap on 3, Guide Stone on 4, Shim on 5, Hail of Stones on 6"
-   },
-   {
-    "seed": 1000241,
-    "fight": 11,
-    "turn": 4,
-    "gain": 70.51,
-    "made": "Work, laying no card",
-    "wider": "Work: Cairn on 1, Spit on Your Hands on 3, Pick on 6"
-   },
-   {
-    "seed": 1000129,
-    "fight": 11,
-    "turn": 2,
-    "gain": 59.35,
-    "made": "Work: Turf Wall on 3, Drystone Wall on 5, Pick on 6",
-    "wider": "Work: Cairn on 3, Shim on 5, Plug Drill on 6"
    }
   ]
  },
  "headline": {
   "name": "runs won",
-  "n": 50,
-  "base": 0.56,
-  "wider": 0.54,
-  "diff": -0.02,
-  "lo": -0.10836650949313319,
-  "hi": 0.06836650949313318,
-  "gained": 2,
+  "n": 60,
+  "base": 0.5833333333333334,
+  "wider": 0.5833333333333334,
+  "diff": 0,
+  "lo": -0.08069192302007658,
+  "hi": 0.08069192302007658,
+  "gained": 3,
   "lost": 3,
   "stalled": {
    "base": 0,
    "wider": 0
   }
  },
- "verdict": "open",
+ "verdict": "player",
  "reasons": [
-  "not settled on the runs read, so faulted nowhere: the turns beaten on 50 of 200 runs; runs won on 50 of 200 runs"
+  "a search 5 times as wide, scored by the same leaf, beat the play made by more than 1 HP in 107 of 3943 turns (2.7%, over the line of 2.0%), by 35.28 HP on average"
  ],
  "sample": {
   "base": {
-   "runs": 50,
+   "runs": 65,
    "of": 200,
    "full": false,
-   "settled": "open"
+   "settled": "above"
   },
   "wider": {
-   "runs": 50,
+   "runs": 60,
    "of": 200,
    "full": false,
    "settled": "open"
@@ -172,20 +172,19 @@
  },
  "budget": {
   "threadHours": 1,
-  "spent": 1.073,
+  "spent": 1.067,
   "before": 0,
   "passes": 4,
   "ended": "budget",
   "first": 10,
   "full": 200,
   "open": [
-   "cause:base",
    "cause:wider"
   ]
  },
  "spent": {
-  "runs": 100,
-  "threadHours": 1.073
+  "runs": 125,
+  "threadHours": 1.067
  },
  "contentHash": "d366372f35629b86",
  "making": {
@@ -206,8 +205,8 @@
   ]
  },
  "code": {
-  "engineHash": "79c2c6a8ed8fb392",
-  "playerHash": "fe3dd1fdfffa8729",
+  "engineHash": "9f6f288c3c6c6ff9",
+  "playerHash": "61b1aacd0e0e7d8c",
   "measuring": "--bot p4 --policy games/delve/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }

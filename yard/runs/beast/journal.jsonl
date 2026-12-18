@@ -1808,3 +1808,14 @@
 {"at":"2026-12-18T05:17:46.173Z","key":"carried|G2|r2|screen.installed-card-seen","event":"listed","stage":"G2","round":2,"check":"screen.installed-card-seen","cls":"gate","note":"LN425","placed":"G4"}
 {"at":"2026-12-18T05:17:46.173Z","key":"ready|G5|r1|p0","event":"ready","stage":"G5","round":1,"part":0,"work":"solo","role":"first"}
 {"at":"2026-12-18T05:30:58.275Z","key":"started|G5|r1|p0|wf_bb47710d-8aa","event":"started","stage":"G5","round":1,"part":0,"work":"solo","run":"wf_bb47710d-8aa"}
+{"at":"2026-12-18T05:40:15.274Z","key":"ask|T5-second-route|closed","event":"ask","ask":"T5-second-route","to":"gameplay","status":"closed","by":"integrator","how":"Read on the ask's own measure on A3 r1's joined pool (fork gate's as-decided arm, the trusted beam with the boss searched four turns ahead, decks of 17 from synthesis 8.3, an act of Act 2's size with health carried, 40 dev seeds; run/results/A3/r1/p1/integrator.md section 4.2): the Giveaway clears 19 of 40 (0.47) beside the uncut Show's 17 (0.42); its causes tested: its readers out 7, its makers out 2. The Volume moved from 0 to 6 on the fork's own deck (Air Horn and Wall of Sound now stay in hand) and clears 10 on its 8.3 deck (7 without Mosh Pit and Make Some Noise!). The Build clears 5, the Crowd and the Dread none (findings for the fixer, each with a tested theory); the best plain deck 1.","stage":"A3"}
+{"at":"2026-12-18T06:55:17.923Z","key":"result|G5|r1|p0","event":"result","stage":"G5","round":1,"part":0,"work":"solo","result":"results/G5/r1/p0.json"}
+{"at":"2026-12-18T06:55:17.923Z","key":"hours|G5|r1|p0","event":"agent-hours","stage":"G5","round":1,"hours":0.6744486111111111,"from":"the workflow's wall time"}
+{"at":"2026-12-18T06:55:17.923Z","key":"model-runs|G5|r1|p0","event":"model-runs","stage":"G5","round":1,"runs":1}
+{"at":"2026-12-18T06:55:17.923Z","key":"load|G5|r1","event":"load","stage":"G5","round":1,"load":16.82}
+{"at":"2026-12-18T06:55:17.923Z","key":"cell|G5|r1|audio.beds-under","event":"cell","stage":"G5","round":1,"check":"audio.beds-under","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-18T06:55:17.923Z","key":"cell|G5|r1|audio.heard","event":"cell","stage":"G5","round":1,"check":"audio.heard","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-18T06:55:17.923Z","key":"cell|G5|r1|audio.report","event":"cell","stage":"G5","round":1,"check":"audio.report","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-18T06:55:17.923Z","key":"gate|G5|r1","event":"gate","stage":"G5","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/G5.json"}
+{"at":"2026-12-18T06:55:17.923Z","key":"merge|G5|r1","event":"merge","stage":"G5","round":1,"commit":"dc3543241ba7aa46bf10ee2757af40726fc0bfab","outcome":"passed"}
+{"at":"2026-12-18T06:55:17.923Z","key":"note-taken|LN202","event":"note","row":"LN202","state":"taken","by":["G5 r1 p0"]}
