@@ -150,6 +150,48 @@ def test_a_persons_skipjack_sunk_on_the_bots_turn_is_asked_and_the_timeout_pays_
     assert drones == [] and torpedo == 2
 
 
+def test_two_persons_skipjacks_sunk_at_1t_ask_once_and_the_second_offer_is_declined_unasked():
+    """Regression (the wave-6 closing; DEP-10's verifier): with two of the person's Skipjack Drones sunk in one
+    volley at 1T, paying the first made the second ask a modal whose only option was "Don't pay". A choice of one
+    is not asked: the second offer, which 0T cannot pay, is declined without a prompt."""
+    from tests.play.walk import waits_on_person
+    from tests.test_depths_turn_server import _end, _put, _running
+
+    async def run():
+        async with _running() as (session, person, bot, loop_task):
+            while not waits_on_person(session, person):
+                assert not loop_task.done()
+                await asyncio.sleep(0.002)
+            game = session.game
+            state, tm = game.state, game.turn_manager
+            skips = [_put(game, person, "Skipjack Drone", ZoneType.BATTLEFIELD) for _ in range(2)]
+            raiders = [_put(game, bot, "Coastal Raider", ZoneType.BATTLEFIELD) for _ in range(2)]
+            for vessel in skips + raiders:
+                vessel.state.depth_band, vessel.state.summoning_sickness = SURFACE, False
+            state.players[person].tc, state.players[person].sc = 1, 0
+            adapter = tm._ai_handler(game, bot)
+            adapter.choose_attackers = lambda st, pid: [AttackerSpec(r.id, s.id, SURFACE) for r, s in zip(raiders, skips)]
+            asked = []
+
+            async def pay(pid, gs):
+                choice = gs.pending_choice
+                asked.append([o["label"] for o in choice.options])
+                choice.callback_data["handler"](choice, ["pay"], gs)
+            tm.human_choice_handler = pay
+
+            assert await session.handle_action(_end(person)) == (True, "Turn ended")
+            while not (waits_on_person(session, person) and state.turn_number == 3) and not session.is_finished:
+                assert not loop_task.done() or session.is_finished
+                await asyncio.sleep(0.002)
+            return asked, [s.zone for s in skips], _drones(game, person)
+
+    asked, zones, drones = asyncio.run(asyncio.wait_for(run(), timeout=120))
+
+    assert zones == [ZoneType.GRAVEYARD, ZoneType.GRAVEYARD]
+    assert asked == [["Don't pay", "Pay 1T: 1/1 Drone"]]
+    assert drones == [(1, 1, SURFACE)]
+
+
 # ---------------------------------------------------------------------------
 # A legacy game plays on: its bot pays when it can
 # ---------------------------------------------------------------------------

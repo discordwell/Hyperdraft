@@ -641,17 +641,18 @@ class DepthsTurnManager(TurnManager):
     async def _ask_offer(self, game, d: DepthsDecision) -> DepthsAction:
         """Pay or decline, through one ``modal`` PendingChoice whose first
         option is "Don't pay": unanswered (the server's timeout answer), the
-        seat pays nothing. A pay the seat can no longer afford is not offered."""
+        seat pays nothing. An offer the seat can no longer afford leaves only
+        "Don't pay", and a choice of one is not asked: it is declined."""
         pay, decline = A.legal_actions(game, d.seat)
+        if pay.disabled_reason is not None:
+            return decline
         picked: list[str] = []
 
         def record(choice, selected, state) -> list[Event]:
             picked.extend(s.get("id") if isinstance(s, dict) else s for s in selected)
             return []
 
-        options = [{"id": "decline", "label": decline.label}]
-        if pay.disabled_reason is None:
-            options.append({"id": "pay", "label": pay.label})
+        options = [{"id": "decline", "label": decline.label}, {"id": "pay", "label": pay.label}]
         choice = PendingChoice(
             choice_type="modal",
             player=d.seat,
@@ -668,7 +669,7 @@ class DepthsTurnManager(TurnManager):
         finally:
             if self.state.pending_choice is choice:
                 self.state.pop_pending_choice()
-        return pay if picked[:1] == ["pay"] and pay.disabled_reason is None else decline
+        return pay if picked[:1] == ["pay"] else decline
 
     @staticmethod
     async def _maybe_await(value):
