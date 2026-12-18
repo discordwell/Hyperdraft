@@ -1,4 +1,4 @@
-# delve: waiting
+# delve: launches printed
 
 Play now: `pnpm yard play --game delve --build` builds the trunk's client as it stands; no stage has left a copy yet.
 
@@ -8,7 +8,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 115.4 of 250 agent-hours planned; 117 model runs (not planned); most: A3 23.1 of 8.9, T7 21.9 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, G2 11.3 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 192 rows; 178 taken, 14 placed, 0 open, 0 red.
+Late notes: 198 rows; 178 taken, 20 placed, 0 open, 0 red.
 Lanes: gameplay held by A3, graphics free, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -24,7 +24,7 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 | T8 | done, passed | 3 | following |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
-| A3 | gating | 2 | critics-revision | 12 h | its gate's measures: a job makes them before its checks read them |  | - Routes (final content, 79 min): bold.routes PASS (4 arranged routes), bold.spike-proved PASS (Stru |
+| A3 | ready | 3 | premise |  |  | carried content.fire-census to A5, page.says-true to G4, balance.pool-seen to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6 | - Routes (final content, 79 min): bold.routes PASS (4 arranged routes), bold.spike-proved PASS (Stru |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
@@ -46,20 +46,18 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
-## Measures running
-
-- A3's gate's measures (round 2) (process 42754, since 2026-12-17T22:01:03.444Z; its log jobs/A3/r2/gate/c3d8fcd43145.log)
-  job:A3: 3 of 7 chunks done; oldest running census (census, seed 0) for 38 min
-    no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
-    discover:census: 131 of 135 chunks done; oldest running census 131 (strongest:route:mason:delve_gatepost:dead, seeds 1000003 to 1000066) for 6 min
-      a chunk is stuck past 4 min (the fence over 131 finished chunks, Q3 81 s), and stopped past 27 min
-      STUCK: chunk census 131 (strongest:route:mason:delve_gatepost:dead, seeds 1000003 to 1000066) running 6 min; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxs6qr7p-37zs91.json
-      STUCK: chunk census 132 (strongest:route:mason:delve_raisecourse:dead, seeds 1000003 to 1000066) running 5 min; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxs6smep-nrz5qx.json
-      STUCK: chunk census 133 (strongest:route:mason:delve_staggered:dead, seeds 1000003 to 1000066) running 5 min; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxs6t13d-vbjf15.json
-
 ## Measured gates
 
-- A3 measured round 1 in full (player-cause: 1 made, 0 stood; strength: 102 made, 0 stood; strength-tiers: 102 made, 0 stood; census: 271 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; fight-ends: 1 made, 0 stood)
+- A3 measured round 1 in full (player-cause: 1 made, 0 stood; strength: 102 made, 0 stood; strength-tiers: 102 made, 0 stood; census: 271 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; fight-ends: 1 made, 0 stood), round 2 changed only (player-cause: 1 made, 0 stood; strength: 106 made, 0 stood; strength-tiers: 106 made, 0 stood; census: 376 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; fight-ends: 1 made, 0 stood)
+
+## Carried, open: what a stage passed with, and the step backs the runner did not take
+
+- A3 carried content.fire-census (gate, round 2) to A5 as late note LN417: delve_muffle: a card no player played in 300 random and greedy runs and 500 turn-search runs
+- A3 carried page.says-true (gate, round 2) to G4 as late note LN418: Lift Drystone Wall off block 1 changes free 3 to 4, after-hit:hero 0 to 8, card:9 from block:0 to hand, and no claim on the page says so
+- A3 carried balance.pool-seen (band, round 2) to A6 as late note LN419: the stop:bench shows the same cards in every run it comes up (Cairn, Drystone Wall, Lampstone), in 68% of runs, over the line of 67% (pool.count-on-line†): a pl
+- A3 carried bold.spike-proved (band, round 2) to A6 as late note LN420: delve_drive: its partners are any of the pool's cards: hands of three drawn at random from the pool take it over the line pooled (2.65, against 2.50), and 1 of 
+- A3 carried content.core-share (band, round 2) to A6 as late note LN421: cairn: 0 of 106 card kinds make or pay it (0.0%; makes 0, pays 0 (multiplies 0, converts 0, cashes in 0)), under 8 cards and 6.7%. Its cards: none
+- A3 carried content.counts-explained (band, round 2) to A6 as late note LN422: Cairns standing (course.cairns): nothing raised it in 24 runs (80 fights), and no card of the pool makes it
 
 ## Open asks: 28 to the harness, 3 a stage must close, 24 with no stage named, 0 to the owner
 
