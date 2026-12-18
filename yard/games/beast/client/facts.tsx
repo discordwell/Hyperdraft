@@ -16,9 +16,16 @@
 // `turnBy`, a player that reads the turn's ends as the screen shows them; the worked example (synthesis 11) is played
 // card by card as the text plays it. A moment the script cannot reach is left out and named in `script(...).missed`,
 // and the client's test fails on any.
+//
+// G2 (the frames unit, 2026-12-17; run/results/G2/r1/p0/architect.md): the script opens every screen of the screen list
+// (parity.ts `PARITY`, bible/screens.json). What the pack does not hold yet (Acts 2 and 3, a boss's trophies, Ruth held,
+// the front gate and Day One) is played on the fixture (fixtures.ts), stepped by the same engine: Act 1's boss room of
+// the run on the plan, put on the fixture, offers its trophies and ends the act; Acts 2 and 3 are walked from their
+// starts; the cover's past videos and book show a device that played the frames' own finished runs. Every page reads
+// content through the run's own game (fixtures.ts `gameOf`, `gameAt`).
 
 import type { CardId, CaseDef, EnemyView, Game, GameState, Observation, PartView } from "../../../packages/core/src/index.ts";
-import { createLog, endTurnPlan, gameForRun, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, createLog, endTurnPlan, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import type { ActionKey, FactsTable, FigureFacts, FrameRecord, FrameSource } from "../../../packages/shell/src/game.ts";
 import { introScreens } from "../../../packages/shell/src/game.ts";
 import { INTRO_SCREEN_TAG, INTRO_TAG, MOMENT_TAG, MOTION_TAG, STAGING_TAG, encounterTag } from "../../../packages/shell/src/page.ts";
@@ -30,12 +37,18 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
-import { statusesShown } from "./cage.tsx";
+import { hypeDrawn, statusesShown } from "./cage.tsx";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
+import { FIXTURE, atAct, gameAt, gameOf, putOnFixture, ruthHeld } from "./fixtures.ts";
+import type { Finished } from "./history.tsx";
+import { NO_HISTORY, historyOf, keepPlan } from "./history.tsx";
 import { INTRO } from "./intro.ts";
-import type { BeastObs, BeastState, CageView, Composed, DareView, GlyphName, SceneShown, Shape } from "./shape.tsx";
-import { COMPOSED, HERO, SCENES_SHOWN, VALUE, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
+import { openRaised } from "./raised.tsx";
+import { seamAt, seamPictures } from "./seam.ts";
+import type { BeastObs, BeastState, CageView, Composed, DareView, GlyphName, History, KeptPlan, Msg, SceneShown, Shape } from "./shape.tsx";
+import { COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "./shape.tsx";
+import { endingPagesOf } from "./views.tsx";
 
 // ---- the facts ---------------------------------------------------------------------------------------------------------
 
@@ -97,8 +110,23 @@ function intentChips(x: EnemyView, turn: BeastObs["turn"]): FigureFacts["intent"
 /** Statuses as the state holds them, each by its chip's glyph, a count of 0 left out. */
 const heldStatuses = (s: Readonly<Record<string, number>>): Record<string, number> => Object.fromEntries(Object.entries(s).flatMap(([k, n]) => (n === 0 ? [] : [[statusGlyph(k), n]])));
 
-/** A thing's name as the screen gives it: its kind's (the plate and the staging both name a kind, never "Hall Moth 2"). */
-const kindName = (enemy: string): string => game.content.enemies[enemy as keyof typeof game.content.enemies]?.name ?? enemy;
+/**
+ * A thing's name as the screen gives it: its kind's (the plate and the staging both name a kind, never "Hall Moth 2"),
+ * from the game the observation is of (fixtures.ts `gameAt`: the fixture's acts stand their own things).
+ */
+const kindName = (o: Observation, enemy: string): string => (gameAt(o).content.enemies as Readonly<Record<string, { readonly name: string } | undefined>>)[enemy]?.name ?? enemy;
+
+/**
+ * The seam that began the act the observation is in (seam.ts `seamAt`: an act's closing and the next act's opening), as
+ * one scene playing now, with every line said in it; none in Act 1 and once the act's first row is behind him. The page
+ * draws it before the row's scenes (views.tsx `scenesNow`), and screen.scene-shown holds it drawn as a row's scene is.
+ */
+function seamScene(o: BeastObs): readonly { readonly id: string; readonly lines: readonly string[] }[] {
+  const seam = seamAt(o);
+  const pictures = seamPictures(seam);
+  if (seam === null || pictures.length === 0) return [];
+  return [{ id: `seam:${seam.ended}-${seam.began}`, lines: pictures.flatMap((p) => p.lines.map((l) => l.text)) }];
+}
 
 /** The cards played this turn that are out face up (`CageTurn.played`): the discard pile holds them until the turn ends. */
 const outNow = (o: BeastObs): ReadonlySet<number> => new Set(o.turn?.played ?? []);
@@ -125,11 +153,12 @@ export const facts: FactsTable<Shape> = {
       // What is in his cells this run: the dress's bell, on every dressed page.
       [VALUE.inCells]: o.inCells,
     };
-    const behind = behindCount(game, o);
+    const behind = behindCount(gameAt(o), o);
     if (behind !== null) t[VALUE.left] = behind;
     // His block between fights (synthesis 5): each cell's heads and its days, and "cells N" on the run line.
     o.block.forEach((c, i) => Object.assign(t, { [VALUE.cellHeads(i)]: c.heads, [VALUE.cellDays(i)]: c.days }));
     if (o.screen.view === "board") Object.assign(t, { [VALUE.cells]: o.block.length, "rest-heal": o.screen.restHeals });
+    if (o.paid !== undefined) t[VALUE.paid] = o.paid.pay;
     const e = fightOf(o);
     if (e === null) return t;
     // The draw pile, the cards out this turn (in the observation's discard pile until the turn ends), the discard pile
@@ -149,7 +178,8 @@ export const facts: FactsTable<Shape> = {
     const cage = cageOf(o);
     if (cage !== null) {
       Object.assign(t, { [VALUE.bars]: cage.bars, [VALUE.push]: cage.push, [VALUE.short]: cage.door.short, [VALUE.cells]: cage.cells, [VALUE.caught]: cage.caged, [VALUE.chalk]: o.turn?.chalk ?? 0 });
-      if (cage.hype !== null) t[VALUE.hype] = cage.hype;
+      const hype = hypeDrawn(cage, o.hype);
+      if (hype !== null) t[VALUE.hype] = hype.n;
       if (cage.noise !== null) t[VALUE.noise] = cage.noise;
       for (const x of cage.things) {
         const fig = thingFigure(x.uid);
@@ -193,15 +223,16 @@ export const facts: FactsTable<Shape> = {
     ];
   },
   pending: (o) => fightOf(o)?.pending?.choice ?? null,
-  // The scenes the run plays as it comes to a row of its map (core MapView.scenes), each with every line said in it.
-  scenes: (o) => (o.run.map?.scenes ?? []).map((x) => ({ id: x.id, lines: x.panels.flatMap((p) => p.lines.map((l) => l.says)) })),
+  // The scenes the run plays as it comes to a row of its map (core MapView.scenes), each with every line said in it; G2:
+  // after the seam that began the act, while it plays (`seamScene`).
+  scenes: (o) => [...seamScene(o), ...(o.run.map?.scenes ?? []).map((x) => ({ id: x.id, lines: x.panels.flatMap((p) => p.lines.map((l) => l.says)) }))],
   // On his turn the Beast acts, on the things loose in the room (a thing in the cage is no card's target, 2.4), each by
   // its kind's name. Nobody stands by: the fallen lie on the floor as the room's dress, out of the fight and still.
   staging: (o) => {
     const e = fightOf(o);
     if (e === null) return null;
     const inside = inCageNow(o);
-    return { actor: game.words?.hero ?? "the Beast", on: [...new Set(e.enemies.filter((x) => !inside.has(uidOf(x.uid))).map((x) => kindName(x.enemy)))], by: [] };
+    return { actor: game.words?.hero ?? "the Beast", on: [...new Set(e.enemies.filter((x) => !inside.has(uidOf(x.uid))).map((x) => kindName(o, x.enemy)))], by: [] };
   },
 };
 
@@ -240,6 +271,13 @@ export const RUN_SEED = 7;
  * scene (T7 r11).
  */
 export const PLAN_SEEDS: readonly number[] = [2, 8, 13, 3, 6, 9, 10, 11, 12, 14, 1, 4, 5, 7, 15, 16];
+/**
+ * The seeds the acts after Act 1 are walked from, on the fixture (G2), in order, until a run plays every frame the act
+ * asks for. The first wins both acts under each variant (2026-12-17; from seed 7 the frames' player falls at the
+ * Director under the variant with no held door); the rest are there for the day a tuned card loses it a fight, so that
+ * costs the frames a seed and never a screen.
+ */
+export const FIXTURE_SEEDS: readonly number[] = [2, RUN_SEED, 1, 3, 4, 5, 6, 8];
 /** The cold open's moments are played from this seed's: the Hall Moths, and two Surprise!, two Put Up Bars and Duck in the first hand. */
 export const OPENING_SEED = 1;
 
@@ -248,8 +286,8 @@ class Missed extends Error {}
 
 type S = BeastState;
 
-/** The game a run plays: the pack, or the pack under the run's variant. */
-const played = (s: S): Game => gameForRun(game, s.run);
+/** The game a run plays: the pack under the run's variant, with the fixture's acts on a run that carries the fixture's flag (fixtures.ts). */
+const played = (s: S): Game => gameOf(s);
 const inFight = (s: S): boolean => s.screen.screen === "encounter";
 /** The pack's own observation of a state, without the client's reads (which `engine.observe` adds). */
 const packObs = (s: S): Observation => observe(played(s), s);
@@ -411,6 +449,18 @@ function enter(c: CaseDef, setup: Setup): S {
 }
 
 /**
+ * A fight of the fixture's entered on a state of its (fixtures.ts `atAct`) as `enter` enters one of the pack's: core's
+ * `startEncounter` from the page it stands on, the row's scenes gone on from.
+ */
+function enterOn(from: S, caseId: string): S {
+  const s = structuredClone(pastScenes(from));
+  const id = caseId as CaseDef["id"];
+  if (s.screen.screen !== "encounter" || s.screen.enc.caseId !== id) startEncounter({ game: played(s), state: s, log: createLog(false) }, { caseId: id, soured: false, street: null });
+  if (s.screen.screen !== "encounter" || s.screen.enc.caseId !== id || s.screen.enc.outcome !== null) throw new Missed(`${caseId} does not open`);
+  return s;
+}
+
+/**
  * A fight entered as `enter` does, on the first seed from `from` whose first hand holds every card `want` names (a
  * card twice, twice): a moment that needs given cards in hand is played from a hand that holds them, never from a hand
  * changed by hand.
@@ -459,7 +509,7 @@ function pageTag(s: S): string {
 function caseTags(s: S): readonly string[] {
   if (s.screen.screen !== "encounter") return [];
   const id = s.screen.enc.caseId;
-  return [encounterTag(id), `act:${game.content.cases[id]?.act ?? s.run.act}`];
+  return [encounterTag(id), `act:${(played(s).content.cases as Readonly<Record<string, CaseDef | undefined>>)[id]?.act ?? s.run.act}`];
 }
 
 /** The scenes a state plays now, by id, and how many pictures they have between them. */
@@ -475,7 +525,7 @@ const keysOf = (s: S, t: string): ActionKey[] => packObs(s).legal.flatMap((l) =>
 // ---- the frames: what is drawn -------------------------------------------------------------------------------------
 
 /** The scripted frames under a variant, and each moment the script missed, with why. */
-export function script(variant: string | null = null): { readonly frames: readonly FrameRecord[]; readonly missed: readonly string[] } {
+export function script(variant: string | null = null): { readonly frames: readonly FrameRecord[]; readonly missed: readonly string[]; readonly history: History } {
   const out: FrameRecord[] = [
     { id: "title", tags: [], save: null },
     { id: "title-settings", tags: ["drawer:settings"], save: null },
@@ -531,6 +581,8 @@ export function script(variant: string | null = null): { readonly frames: readon
     sceneFrames(first);
     push("fight-deck", bare, ["drawer:deck"]);
     push("fight-map", bare, ["drawer:map"]);
+    // The draw pile opened from its count (G2 r1 p1, the looker-rules: the piles never opened).
+    push("fight-draw", bare, [`drawer:${DRAWER.draw}`]);
     // A Surprise! picked up, waiting for its thing: each line and the cage's plate show what it would do (the previews).
     push("fight-aim", bare, [`${AIM_TAG}:${cardIn(bare, "Surprise!")}`]);
   });
@@ -587,9 +639,13 @@ export function script(variant: string | null = null): { readonly frames: readon
       else if (want === "rest") restStop(t.state);
     }
   };
-  /** One run of Act 1 from a seed, framed as it goes: the scenes its rows played, by id. */
-  const planRun = (seedN: number): ReadonlySet<string> => {
+  /**
+   * One run of Act 1 from a seed, framed as it goes: the scenes its rows played, by id, and the state Act 1's boss room
+   * opened on (its last stop's fight), which G2's acts after Act 1 are played on from.
+   */
+  const planRun = (seedN: number): { readonly played: ReadonlySet<string>; readonly boss: S | null } => {
     const played = new Set<string>();
+    let boss: S | null = null;
     let s = newRunOf(seedN);
     let route: readonly string[] = [];
     for (let i = 0; i < 400 && s.screen.screen !== "over"; i++) {
@@ -610,6 +666,7 @@ export function script(variant: string | null = null): { readonly frames: readon
       }
       sceneFrames(s);
       if (s.screen.screen === "encounter") {
+        if (boss === null && map !== undefined && map.stops.find((x) => x.id === map.at)?.kind === LAST_STOP) boss = s;
         s = fightOut(s);
         continue;
       }
@@ -629,18 +686,22 @@ export function script(variant: string | null = null): { readonly frames: readon
     }
     if (s.screen.screen !== "over") throw new Missed("the run did not end");
     pushEnding(s);
-    return played;
+    return { played, boss };
   };
   // Framed from the first of `PLAN_SEEDS` whose run plays every scene of the plan. A run that falls short, or stops on a
   // room it cannot end, leaves no frame: what it pushed is taken back, and the next seed is tried. If none plays them
   // all, the last seed's run stands and the scene it lacks is a test's to name.
+  let atBoss: S | null = null;
+  /** The plans of Acts 1 and 2 as the frames' walks left them (history.tsx `keepPlan`): the three-act video's first two. */
+  const plans: { [act: number]: KeptPlan | null } = {};
   moment("the run on the plan", () => {
     const want = (game.content.map?.scenes ?? []).map((x) => x.id);
     for (const [k, seedN] of PLAN_SEEDS.entries()) {
       const last = k === PLAN_SEEDS.length - 1;
       const mark = { out: out.length, boards: boards.length, seen: [...seen] };
       try {
-        const played = planRun(seedN);
+        const { played, boss } = planRun(seedN);
+        atBoss = boss;
         if (last || want.every((id) => played.has(id))) return;
       } catch (e) {
         if (last || !(e instanceof Missed)) throw e;
@@ -693,6 +754,201 @@ export function script(variant: string | null = null): { readonly frames: readon
   moment("the ending, lost", () => pushEnding(endingLost(variant)));
   moment("the ending, won", () => pushEnding(endingWon(variant)));
 
+  // ---- G2: the acts after Act 1, on the fixture (fixtures.ts) --------------------------------------------------------
+  //
+  // The run on the plan is put on the fixture as Act 1's boss room opens (fixtures.ts `putOnFixture`: Act 1 is the
+  // pack's, so the room plays as it did) and wins it again: there the act is not the last, so the room offers three
+  // trophies or none (`boss-trophies`), and the step that takes one ends the act (`seam-1-2`). Acts 2 and 3 are walked
+  // from their starts (fixtures.ts `atAct`) on a run that has walked past no Hard room (`onFixtureRuns`): Act 2 to its
+  // end (its plan, Nan's hatch, a Rest room with Ruth held, the Director, `seam-2-3`), Act 3 to the front gate, whose
+  // fight then gives Day One and the end card. Each act is played once (the G2 architect: "Never play a whole act
+  // twice").
+
+  /**
+   * The frames of a step that ended an act, on the state it came to: one frame a picture of the seam (`seam`: the slice
+   * keeps the seam the step told, Msg `seamAt`), then of the scenes of the row it came to, which play after it
+   * (views.tsx `scenesNow`).
+   */
+  const seamFrames = (id: string, s: S) => {
+    const seam = seamPictures(seamAt(engine.observe(s))).length;
+    if (seam === 0) throw new Missed(`${id}: the step that ends act ${s.run.act - 1} tells no seam`);
+    const sc = scenesOf(s);
+    if (sc !== null) seen.add(`scene:${sc.id}`);
+    for (let k = 0; k < seam + (sc?.pictures ?? 0); k++) push(k === 0 ? id : `${id}-${k + 1}`, s, [SEAM_TAG, `${SCENE_PAST_TAG}:${k}`]);
+  };
+  /** A page of the plan that no seam plays over: the act's first row behind him (seam.ts `seamAt`). */
+  const planPage = (s: S): boolean => packObs(s).screen.view === "board" && keysOf(s, "offDuty").length === 0 && seamAt(engine.observe(s)) === null;
+  /**
+   * The act a state is in, walked by `turnBy` along the best way `worth` reads (`routeBy`, read again at every stop, as
+   * his health changes), sleeping at a Rest room while he is hurt; `see` frames what it wants of each state as it comes,
+   * and every row's scenes are framed as `sceneFrames` frames them. Ends with the state the run left the act on, or
+   * ended on, or that `until` stops at.
+   */
+  const walkAct = (s: S, see: (s: S) => void, worth: (s: S) => StopWorth, until: (s: S) => boolean = () => false): S => {
+    const act = s.run.act;
+    for (let i = 0; i < 400 && s.screen.screen !== "over" && s.run.act === act && !until(s); i++) {
+      see(s);
+      sceneFrames(s);
+      if (inFight(s)) {
+        s = fightOut(s);
+        continue;
+      }
+      const o = packObs(s);
+      const ends = o.screen.view === "board" ? keysOf(s, "offDuty") : [];
+      if (ends.length > 0) {
+        s = press(s, ends.find((k) => k.endsWith(hurtBy(s, 85) ? ":rest" : ":study")) ?? ends[0]!);
+        continue;
+      }
+      s = press(s, choiceOf(o, o.screen.view === "board" ? routeBy(s, worth(s)) : [], true));
+    }
+    return s;
+  };
+  /** Whether his health is under that share of its most, in percent. */
+  const hurtBy = (s: S, percent: number): boolean => s.run.hp * 100 < s.run.maxHp * percent;
+  /** Whether a reward page offers a choice of that kind now. */
+  const offers = (s: S, choice: string): boolean => {
+    const o = packObs(s);
+    return o.screen.view === "reward" && o.screen.choice.choice === choice;
+  };
+
+  moment("Act 1's boss on the fixture", () => {
+    if (atBoss === null) throw new Missed("the run on the plan never stood in Act 1's boss room");
+    let s = fightOut(putOnFixture(atBoss));
+    for (let i = 0; i < 6 && s.screen.screen === "reward" && !offers(s, "bossRelic"); i++) s = press(s, choiceOf(packObs(s), []));
+    if (!offers(s, "bossRelic")) throw new Missed(`Act 1's boss won on the fixture offers no trophies (${s.screen.screen})`);
+    push(FRAME.bossTrophies, pastScenes(s));
+    plans[1] = keepPlan(engine.observe(s));
+    const take = keysOf(s, "takeRelic")[0];
+    if (take === undefined) throw new Missed("no trophy of Act 1's boss can be taken");
+    // The rest of the room's rewards after the trophy, the last of them the step that ends the act.
+    let t = press(s, take);
+    for (let i = 0; i < 6 && t.screen.screen === "reward" && t.run.act === 1; i++) t = press(t, choiceOf(packObs(t), []));
+    if (t.run.act !== 2) throw new Missed(`Act 1's boss room on the fixture left the run in act ${t.run.act} (${t.screen.screen})`);
+    seamFrames(FRAME.seam12, t);
+  });
+  /**
+   * The runs the acts after Act 1 are walked on: the won ending's (Act 1's boss room entered with the plain finds,
+   * `WINNING_DECK`) put on the fixture, which has walked past no Hard room, from each of `FIXTURE_SEEDS` in turn until
+   * one plays every frame the moment asks for. A run that falls short leaves no frame: what it pushed is taken back, as
+   * the run on the plan's are. The run on the plan's own deck falls in Act 2 under the variant with no held door, and it
+   * walks past every Hard room of an act, whose things wait at the gate.
+   */
+  const onFixtureRuns = (name: string, make: (base: S) => void) =>
+    moment(name, () => {
+      for (const [k, seedN] of FIXTURE_SEEDS.entries()) {
+        const mark = { out: out.length, missed: missed.length, seen: [...seen] };
+        try {
+          return make(putOnFixture(enter(fight("boss"), { variant, seed: seedN, deck: WINNING_DECK })));
+        } catch (e) {
+          if (k === FIXTURE_SEEDS.length - 1 || !(e instanceof Missed)) throw e;
+        }
+        out.length = mark.out;
+        missed.length = mark.missed;
+        seen.clear();
+        for (const x of mark.seen) seen.add(x);
+      }
+    });
+  // Act 2 from its start (fixtures.ts `atAct`), walked to its end: its plan, Nan's hatch in Act 2, a Rest room while
+  // Ruth is held, the Director's room, and the step that ends the act (`seam-2-3`).
+  onFixtureRuns("Act 2", (base) => {
+    const director = FIXTURE.cases.director as string;
+    const t = walkAct(
+      atAct(base, 2),
+      (s) => {
+        const o = engine.observe(s);
+        plans[2] = keepPlan(o);
+        if (caseOf(s) === director) once(`encounter-${director}`, () => push(`encounter-${director}`, s));
+        if (planPage(s)) once(FRAME.runAct2, () => push(FRAME.runAct2, pastScenes(s)));
+        if (o.screen.view === "fence") once(FRAME.shopAct2, () => push(FRAME.shopAct2, pastScenes(s)));
+        // A Rest room while Ruth is held (story 6.4): his own reading, the page the study opens, aside from the walk.
+        const study = keysOf(s, "offDuty").find((k) => k.endsWith(":study"));
+        if (study !== undefined && ruthHeld(o)) once(FRAME.studyHeld, () => push(FRAME.studyHeld, pastScenes(press(s, study))));
+      },
+      // Nan's hatch until it is framed, a Rest room while he is hurt, and no Hard room: an act is a long walk for the
+      // frames' player.
+      (x) => {
+        const hurt = hurtBy(x, 70);
+        return (st) => ({ hard: -300, rest: hurt ? 200 : 20, shop: seen.has(FRAME.shopAct2) ? 10 : 100, stores: 30, odd: 5 })[st.kind] ?? 0;
+      },
+    );
+    if (t.run.act !== 3) throw new Missed(`Act 2 ended on ${t.screen.screen === "over" ? `a run ${t.screen.result}` : t.screen.screen} in act ${t.run.act}`);
+    for (const id of [FRAME.runAct2, FRAME.shopAct2, FRAME.studyHeld, `encounter-${director}`]) if (!seen.has(id)) throw new Missed(`Act 2 walked with no frame ${id}`);
+    seamFrames(FRAME.seam23, t);
+  });
+  // Act 3 from its start with two Hard rooms of Act 1 walked past, their things waiting at the gate (story 6.2): its plan
+  // and its rows' scenes, walked to the front gate by the way past the fewest Hard rooms of Act 3, the scene of the gate's
+  // row over its fight; then the gate's fight entered from the plan as the act's first room left it, as every fight of
+  // the pack is entered (`enter`), and fought out: Day One and the end card. Entered there, the gate holds SCP-3125 and
+  // the two things; at the end of the walk, the things of Act 3's Hard rooms walked past too (and on the run on the plan,
+  // which walks past every Hard room of three acts, ten things), where the frames' player falls.
+  onFixtureRuns("Act 3", (base) => {
+    const gate = FIXTURE.cases.gate as string;
+    let plan: S | null = null;
+    const end = walkAct(
+      atAct(base, 3, 2),
+      (x) => {
+        if (planPage(x))
+          once(FRAME.runAct3, () => {
+            plan = pastScenes(x);
+            push(FRAME.runAct3, plan);
+          });
+      },
+      // The way past the fewest Hard rooms (core run/map.ts `travel`: the rest of a row taken is walked past), then a
+      // Rest room while he is hurt, then the rooms with no fight.
+      (x) => {
+        const hurt = hurtBy(x, 70);
+        return (st, row) => -1000 * row.filter((y) => y.kind === "hard" && y !== st).length + (hurt && st.kind === "rest" ? 100 : 0) + (["rest", "shop", "stores"].includes(st.kind) ? 10 : 0);
+      },
+      (x) => caseOf(x) === gate,
+    );
+    if (caseOf(end) === gate) sceneFrames(end);
+    if (plan === null) throw new Missed(`Act 3 walked with no frame ${FRAME.runAct3}`);
+    const at = enterOn(plan, gate);
+    push(FRAME.gate, at);
+    const s = fightOut(at);
+    if (s.screen.screen !== "over" || s.screen.result !== "won") throw new Missed(`the front gate's fight ended on ${s.screen.screen === "over" ? `a run ${s.screen.result}` : s.screen.screen}`);
+    // The won run's ending (unit rooms, views.tsx `Ending`): Day One's pictures, then the video's end card, each a page
+    // gone on to as a scene's pictures are (the slice's `scene`).
+    push(FRAME.dayOne, s, [`${SCENE_PAST_TAG}:0`]);
+    push(FRAME.endCard, s, [`${SCENE_PAST_TAG}:${endCardAt(engine.observe(s))}`]);
+  });
+
+  // A card's raised face (shape.tsx RAISED_TAG; screens.json "Card reward": "the raised face shows wherever a card is
+  // inspected"): a hand card's on the cold open, and an offered card's on the first card reward, by its drawing's uid.
+  moment("a raised face", () => {
+    const bare = pastScenes(newRunOf(RUN_SEED));
+    const card = handOf(bare).find((h) => h.upgrade !== null);
+    if (card === undefined) throw new Missed("no card of the cold open's hand can be raised");
+    push(FRAME.handRaised, bare, [`${RAISED_TAG}:${uidOf(card.uid)}`]);
+    const reward = out.find((f) => f.id === "reward");
+    if (reward === undefined) throw new Missed("no card reward to read a raised face on");
+    push(FRAME.rewardRaised, reward.save as S, [`${RAISED_TAG}:${OFFERED_UID}`]);
+  });
+  // The deck from the plan (screens.json "Deck view": "Every card, its raised face on a toggle, sorted"), and with the
+  // toggle on.
+  moment("the deck from the plan", () => {
+    const run = out.find((f) => f.tags.includes(composeTag("run")));
+    if (run === undefined) throw new Missed("no frame of the plan");
+    push(FRAME.deckRun, run.save as S, [`drawer:${DRAWER.deck}`]);
+    push(FRAME.deckRaised, run.save as S, [`drawer:${DRAWER.deck}`, DECK_RAISED_TAG]);
+  });
+
+  // Every trophy the run's game holds, on the plan, the reward and a fight (FRAME.shelfRun, shelfReward, shelfFight): the
+  // bar folds what it has no room for into one chip. Regression (G2 r1 p1, the looker-screen, 2026-12-17): no frame held
+  // more than six, and at 1024 by 768 a seventh pushed Settings off the window's edge.
+  moment("a full shelf of trophies", () => {
+    const shelf = (id: string): S => {
+      const f = out.find((x) => x.id === id);
+      if (f === undefined || f.save === null) throw new Missed(`no ${id} frame to fill the shelf on`);
+      const x = structuredClone(f.save as S);
+      x.run.relics = Object.keys(gameOf(x).content.relics) as typeof x.run.relics;
+      return x;
+    };
+    push(FRAME.shelfRun, shelf(FRAME.runAct3));
+    push(FRAME.shelfReward, shelf("reward"));
+    push(FRAME.shelfFight, shelf("fight"));
+  });
+
   // Synthesis 11's room and deck, turn by turn, on the real module: each of the first three turns as it opens
   // (`example-<n>`) and with its cards laid (`example-<n>-laid`), the first thing run into the open cage as it stands
   // there (`example-1-in`, whichever turn it comes in), turn 4 as it opens, then by `turnBy` to the room's end.
@@ -719,6 +975,15 @@ export function script(variant: string | null = null): { readonly frames: readon
     if (inFight(s)) push("example-4", s, [EXAMPLE_TAG]);
     s = fightOut(s);
     if (s.screen.screen === "over" && s.screen.result === "won") pushEnding(s);
+  });
+
+  // The discard pile opened from its count, on the worked example's second turn, where it holds the first turn's cards.
+  moment("the discard pile opened", () => {
+    const f = out.find((x) => x.id === "example-2");
+    if (f === undefined || f.save === null) throw new Missed("no second turn of the worked example");
+    const e = fightOf(engine.observe(f.save as S));
+    if (e === null || e.discard.length === 0) throw new Missed("the worked example's second turn has an empty discard pile");
+    push("fight-discard", f.save as S, [`drawer:${DRAWER.discard}`]);
   });
 
   // The cold open's cage, from seed 1's first hand: Surprise! twice, Put Up Bars twice and Duck among three moths.
@@ -751,7 +1016,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     const shut = press(s, PRESS);
     push("caged", shut, [composeTag("caged")]);
     // The same run lost from there, every turn ended with nothing played: the lost ending of a run that caged something,
-    // whose report is one page and what it locked up the next (views.tsx `endingPages`).
+    // whose report is one page and what it locked up the next (views.tsx `endingPagesOf`).
     let lost = shut;
     for (let i = 0; i < 60 && inFight(lost); i++) lost = press(lost, PRESS);
     if (lost.screen.screen === "over" && lost.screen.result === "lost") push("ending-lost-caged", lost);
@@ -905,8 +1170,29 @@ export function script(variant: string | null = null): { readonly frames: readon
     (at.tags as string[]).push(FALLEN_TAG);
   });
 
+  // G2: the cover's past videos and the Site's book (history.tsx), on a device that has played the frames' own finished
+  // runs, oldest first (history.tsx `historyOf`; Msg `history`): one video a run, the one of three acts opened, with the
+  // plans of Acts 1 and 2 as the walks left them (on seed 2, both, so its first act's plan is the run on the plan's).
+  const kept = [plans[1], plans[2]].filter((p): p is KeptPlan => p !== null && p !== undefined);
+  const ended: Finished[] = ["ending-lost", "ending-lost-caged", "ending-won", FRAME.dayOne].flatMap((id) => out.filter((f) => f.id === id).map((f) => (id === FRAME.dayOne ? { state: f.save as S, plans: kept } : (f.save as S))));
+  let history: History = NO_HISTORY;
+  moment("the past videos and the Site's book", () => {
+    try {
+      history = historyOf(ended);
+    } catch (e) {
+      throw new Missed(e instanceof Error ? e.message : String(e));
+    }
+    if (history.videos.length === 0) throw new Missed(`a device that played ${ended.length} runs keeps no video`);
+    if (history.book.length === 0) throw new Missed("a device whose runs shut things in keeps no page of the Site's book");
+    out.push(
+      { id: FRAME.videos, tags: [`drawer:${DRAWER.videos}`, HISTORY_TAG], save: null },
+      { id: FRAME.video, tags: [`drawer:${DRAWER.videos}`, HISTORY_TAG, `${VIDEO_TAG}:${history.videos.length - 1}`], save: null },
+      { id: FRAME.book, tags: [`drawer:${DRAWER.book}`, HISTORY_TAG], save: null },
+    );
+  });
+
   for (const name of COMPOSED) if (!out.some((f) => f.tags.includes(composeTag(name as Composed)))) missed.push(`compose:${name}: no frame`);
-  return { frames: out, missed };
+  return { frames: out, missed, history };
 }
 
 /** Whether a guard of the room shows Cut the Bars now. */
@@ -914,11 +1200,14 @@ function cuts(s: S): boolean {
   return (fightOf(packObs(s))?.enemies ?? []).some((x) => x.intent?.parts.some((p) => p.part === "mech" && p.ev === "cut") === true);
 }
 
-/** The frames' choice off a fight: the next stop of `route`, a trophy before a card (the best card of `PICKS`), the shop left, the first card studied. */
-function choiceOf(o: Observation, route: readonly string[]): ActionKey {
+/**
+ * The frames' choice off a fight: the next stop of `route`, a trophy before a card (the best card of `PICKS`, or with
+ * `picky` only a card of `PICKS`, the deck kept lean), the shop left, the first card studied.
+ */
+function choiceOf(o: Observation, route: readonly string[], picky = false): ActionKey {
   const by = (t: string) => o.legal.find((l) => l.action.t === t);
   const travel = o.legal.find((l) => l.action.t === "travel" && route.includes(l.action.stop)) ?? by("travel");
-  const cards = o.legal.filter((l) => l.action.t === "takeCard");
+  const cards = o.legal.filter((l) => l.action.t === "takeCard" && (!picky || PICKS.includes(l.action.card as CardId)));
   const rank = (l: (typeof cards)[number]) => {
     const i = PICKS.indexOf(String(l.action.t === "takeCard" ? l.action.card : "") as CardId);
     return i < 0 ? PICKS.length : i;
@@ -949,6 +1238,19 @@ export function endingWon(variant: string | null): S {
 
 /** The core's row of the middle room (synthesis 12.6: `through` 5), from which the plan is composed. */
 const MIDDLE_ROW = 5;
+
+/** The uid the reward page draws its first offered card under (views.tsx `RewardPage`: an offer's cards from 1000). */
+const OFFERED_UID = 1000;
+
+/**
+ * The page of a won ending that is the video's end card, counted from 0 as the slice's `scene` goes on through them
+ * (views.tsx `endingPagesOf`: Day One's pictures, each its captions, then the card).
+ */
+function endCardAt(o: BeastObs): number {
+  const at = endingPagesOf(o).findIndex((p) => p.card === true);
+  if (at < 0) throw new Missed("the won ending has no end card");
+  return at;
+}
 
 /**
  * Long names on top of the starter: the hand's first seven are these four and three of the starter. The longest names
@@ -1007,6 +1309,30 @@ function routeOf(s: S): readonly string[] {
   return best.path;
 }
 
+/** What a stop on a way is worth to a walk of the frames' (`routeBy`), beside the other stops of its row. */
+type StopWorth = (stop: { readonly kind: string }, row: readonly { readonly kind: string }[]) => number;
+
+/** The way from where the run stands to the act's last fight whose stops are worth most together, by `worth`. */
+function routeBy(s: S, worth: StopWorth): readonly string[] {
+  const map = s.run.map;
+  if (map === undefined || map.at === null) return [];
+  const stops = new Map(map.stops.map((x) => [x.id, x]));
+  let best: { path: string[]; worth: number } = { path: [], worth: -Infinity };
+  const walk = (id: string, path: readonly string[], sum: number) => {
+    const st = stops.get(id);
+    if (st === undefined) return;
+    const here = path.length === 0 ? 0 : worth(st, map.stops.filter((x) => x.row === st.row));
+    const next = [...path, id];
+    if (st.to.length === 0) {
+      if (sum + here > best.worth) best = { path: next, worth: sum + here };
+      return;
+    }
+    for (const t of st.to) walk(t, next, sum + here);
+  };
+  walk(map.at, [], 0);
+  return best.path;
+}
+
 /** A stop of the plan as a route reads it: its kind and the stops of the next row it leads to. */
 type Stop = { readonly kind: string; readonly to: readonly string[] };
 
@@ -1034,28 +1360,52 @@ function routeTo(s: S, goal: (stop: Stop) => boolean): readonly string[] {
   return [];
 }
 
-/** The scripted frames by variant, made once a page: every reader of `__yard.frames()` gets the same list. */
-const made = new Map<string | null, readonly FrameRecord[]>();
+/**
+ * The scripted frames by variant, made once a page: every reader of `__yard.frames()` gets the same list. Beside them,
+ * the history a device that played their finished runs keeps, which `place` puts on the cover's frames (`history`).
+ */
+const made = new Map<string | null, { readonly frames: readonly FrameRecord[]; readonly history: History }>();
+/** The variant whose frames the page asked for last: the frames it places are of it (the page plays one variant). */
+let asked: string | null = null;
+
+function madeFor(variant: string | null): { readonly frames: readonly FrameRecord[]; readonly history: History } {
+  const have = made.get(variant);
+  if (have !== undefined) return have;
+  const s = script(variant);
+  const m = { frames: s.frames, history: s.history };
+  made.set(variant, m);
+  return m;
+}
+
+/** A tag's value (`name:<value>`), or undefined where no tag names it. */
+const tagOf = (tags: readonly string[], name: string): string | undefined => tags.find((t) => t.startsWith(`${name}:`))?.slice(name.length + 1);
 
 export const frames: FrameSource<Shape> = {
   scripted: (variant) => {
-    const v = variant ?? null;
-    const have = made.get(v);
-    if (have !== undefined) return have;
-    const f = script(v).frames;
-    made.set(v, f);
-    return f;
+    asked = variant ?? null;
+    return madeFor(asked).frames;
   },
   vocabulary: [],
   // The shell opens a drawer (`drawer:<name>`), the new-run page (`page:newRun`), the intro and a moment itself;
   // `rest:<n>` opens the rest page a Rest stop that healed n opens; `scene-past:<k>` goes on from k pictures of the scenes
-  // the run plays; `aim:<uid>` picks a hand card up, as a click on it does.
+  // the run plays; `aim:<uid>` picks a hand card up, as a click on it does. G2 (shape.tsx): `seam` keeps the seam that
+  // began the act, before the pictures are gone on from; `deck-raised` turns the deck drawer's toggle on; `history` puts
+  // on the page the history a device that played the frames' finished runs keeps, and `video:<n>` opens one of its
+  // videos; `raised:<uid>` opens the raised face of the card drawn under that uid (raised.tsx `openRaised`, the page's
+  // own and no slice's), and a frame without it shuts any left open.
   place: (tags, send) => {
-    const rest = tags.find((t) => t.startsWith(`${REST_TAG}:`));
-    if (rest !== undefined) send({ kind: "local", msg: { t: "rested", heal: Number(rest.slice(REST_TAG.length + 1)) } });
-    const past = tags.find((t) => t.startsWith(`${SCENE_PAST_TAG}:`));
-    for (let k = Number(past?.slice(SCENE_PAST_TAG.length + 1) ?? 0); k > 0; k--) send({ kind: "local", msg: { t: "scene" } });
-    const aim = tags.find((t) => t.startsWith(`${AIM_TAG}:`));
-    if (aim !== undefined) send({ kind: "local", msg: { t: "aim", card: Number(aim.slice(AIM_TAG.length + 1)) } });
+    const raised = tagOf(tags, RAISED_TAG);
+    openRaised(raised === undefined ? null : Number(raised));
+    const local = (msg: Msg) => send({ kind: "local", msg });
+    if (tags.includes(SEAM_TAG)) local({ t: "seamAt" });
+    const rest = tagOf(tags, REST_TAG);
+    if (rest !== undefined) local({ t: "rested", heal: Number(rest) });
+    for (let k = Number(tagOf(tags, SCENE_PAST_TAG) ?? 0); k > 0; k--) local({ t: "scene" });
+    const aim = tagOf(tags, AIM_TAG);
+    if (aim !== undefined) local({ t: "aim", card: Number(aim) });
+    if (tags.includes(DECK_RAISED_TAG)) local({ t: "raised" });
+    if (tags.includes(HISTORY_TAG)) local({ t: "history", history: madeFor(asked).history });
+    const video = tagOf(tags, VIDEO_TAG);
+    if (video !== undefined) local({ t: "video", n: Number(video) });
   },
 };

@@ -1,7 +1,9 @@
 // The dress unit's tests (T7 r10, unit "dress"; round 1's, kept on the cage): beast's video dress (dress.tsx) is never a
 // control nor drawn as one, each count on its bar anchors a tooltip (LN230), its lines said over a fight stand in twelve
 // words, the end-turn control keeps its plain words, no ink of it is red or orange (LN24: nobody's site, no red; packet
-// section 2), and the cover (cover.tsx) keeps the shell's title controls, each with its tooltip. From yard/:
+// section 2), the Route has a part for each act of the run and the chapter names its place, on the fixture's three acts
+// too (fixtures.ts; the unit run, G2, 2026-12-17), and the cover (cover.tsx) keeps the shell's title controls, each with
+// its tooltip. From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/dress.test.tsx
 import type { ReactNode } from "react";
 import { createElement } from "react";
@@ -20,7 +22,9 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { PIECES, SAID_BY_ROW, pieceCaseId, sceneOf } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { COVER_DISC, COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
-import { CHAPTER_NARROW, ChannelMark, DISC, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_CLOSES, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName } from "../dress.tsx";
+import { FIXTURE, FIXTURE_ROOMS, atAct, fixtureRun, gameAt, gameOf } from "../fixtures.ts";
+import { story } from "../../bible/story.ts";
+import { CARRIED, CHAPTER_NARROW, ChannelMark, DISC, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_CLOSES, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName } from "../dress.tsx";
 import type { BeastObs, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
@@ -221,6 +225,38 @@ describe("the lines said over a fight", () => {
     const guards = FIGHT_LINES.get(first.screen.view === "encounter" ? (first.screen.case.id as string) : "")!;
     expect(guards.at(-1)).toEqual([{ by: "The Beast", text: "You first." }]);
   });
+  // Regression (the G2 integrator and verifier, 2026-12-17): the lines were read off Act 1's pieces alone, so no caption
+  // stood over a fight of the fixture's Acts 2 and 3, the Director's and the gate's among them.
+  it("say each room's way in over the fixture's later acts' fights, the Director's and the gate's among them", () => {
+    const start = fixtureRun({ seed: 7, difficulty: "regular", variant: null });
+    const fights = FIXTURE_ROOMS.filter((r) => !SAID_BY_ROW.includes(r.kind) && story.scenes.find((x) => x.key === r.scene)?.opening !== undefined);
+    expect(fights.map((r) => r.case)).toEqual(expect.arrayContaining([FIXTURE.cases.director, FIXTURE.cases.gate]));
+    for (const act of [2, 3] as const) {
+      const s = atAct(start, act);
+      const o: BeastObs = { ...observe(gameOf(s), s), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] };
+      if (o.screen.view !== "encounter") throw new Error(`act ${act} opens on no fight`);
+      for (const r of fights.filter((x) => gameOf(s).content.cases[x.case]?.act === act)) {
+        const there: BeastObs = { ...o, screen: { ...o.screen, case: { id: r.case, name: r.scene } } };
+        const opening = story.scenes.find((x) => x.key === r.scene)!.opening!;
+        expect(captions(at(there, 1)).map((l) => l.text).join(" "), r.scene).toBe(beatsOf(speakerName(opening.by), opening.text)[0]!.map((l) => l.text).join(" "));
+      }
+    }
+  });
+  // Regression (the G2 fixer, 2026-12-17): the meeting room's way in and the gate's are one sentence of four captions,
+  // which stood four at once over the stage.
+  it("say a sentence too long for the captions that stand at once in runs of its whole clauses, a run a turn", () => {
+    const gate = "The Porter's standing in the open gate with the town's lights behind him, and everything still loose in the Site is coming across the yard.";
+    const beats = beatsOf("The Beast", gate);
+    expect(beats.length).toBe(2);
+    for (const b of beats) expect(b.length).toBeLessThanOrEqual(CAPTION_LINES);
+    expect(beats.flat().map((l) => l.text).join(" ").replaceAll(`${CARRIED} ${CARRIED}`, ", ")).toBe(gate);
+    expect(beats.map((b) => b[0]!.by)).toEqual(["The Beast", "The Beast"]);
+    // Regression (G2 r1 p1, the looker-screen, 2026-12-17): the first run stood at rest ending on a bare comma ("with the
+    // town's lights behind him,"), which read as cut text. It ends on a subtitle's "…", and the next begins on one.
+    expect(beats[0]!.at(-1)!.text).not.toMatch(/,$/);
+    expect(beats[0]!.at(-1)!.text).toMatch(new RegExp(`${CARRIED}$`));
+    expect(beats[1]![0]!.text.startsWith(CARRIED)).toBe(true);
+  });
   it("say nothing before the fight's first turn folds in, off a fight, or in a room whose lines its row's scene says", () => {
     const o = opening();
     expect(captions(at(o, 0))).toEqual([]);
@@ -298,6 +334,25 @@ describe("the window and the Route", () => {
     expect(after[0]).toBeCloseTo(1 / (map.rows + 1));
     expect(after.slice(1)).toEqual(game.content.acts.slice(1).map(() => 0));
     expect(route({ ...o, screen: { view: "over", result: "won", ending: [] } }).parts).toEqual(game.content.acts.map(() => 1));
+  });
+
+  // Regression (the unit run, G2, 2026-12-17): the Route and the chapter read the pack's one act, so on the fixture's
+  // Act 2 the Route was one part, whole, and the chapter said "Act 2" with no place.
+  it("draws the Route a part for each of the fixture's three acts, the acts behind him whole, and names each act's place", () => {
+    const start = fixtureRun({ seed: 7, difficulty: "regular", variant: null });
+    const at = (s: ReturnType<typeof fixtureRun>): BeastObs => ({ ...observe(gameOf(s), s), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] });
+    const [one, two, three] = [at(start), at(atAct(start, 2)), at(atAct(start, 3))];
+    expect(gameAt(one).content.acts.map((a) => a.act)).toEqual([1, 2, 3]);
+    // Each act's first fight, the room he stands in not behind him yet.
+    expect(route(one).parts).toEqual([0, 0, 0]);
+    expect(route(two).parts).toEqual([1, 0, 0]);
+    expect(route(three).parts).toEqual([1, 1, 0]);
+    expect(route({ ...three, screen: { view: "over", result: "won", ending: [] } }).parts).toEqual([1, 1, 1]);
+    for (const o of [one, two, three]) {
+      const place = gameAt(o).content.acts.find((a) => a.act === o.run.act)!.name;
+      expect(place, `act ${o.run.act}`).not.toBe("");
+      expect(markup(DRESS.middle!(o)), `act ${o.run.act}`).toContain(`<span data-chapter-wide="">Act ${o.run.act}: ${place}</span>`);
+    }
   });
 });
 

@@ -2,22 +2,22 @@
  "version": 1,
  "tool": "discover:pool-seen",
  "game": "beast",
- "at": "2026-12-15T04:11:37.544Z",
+ "at": "2026-12-18T05:04:41.924Z",
  "machine": "here",
- "workers": 4,
- "wallSeconds": 14.241,
+ "workers": 2,
+ "wallSeconds": 336.581,
  "chunks": {
   "total": 30,
   "played": 30,
   "partial": 0,
   "cached": 0
  },
- "threadSeconds": 39.071473121999986,
+ "threadSeconds": 334.2334091679999,
  "perChunk": {
-  "mean": 1.3023824373999995,
-  "q1": 1.2110201562499996,
-  "median": 1.2553830835,
-  "q3": 1.346376572999999,
-  "max": 1.655682041
+  "mean": 11.14111363893333,
+  "q1": 6.220339031000003,
+  "median": 7.343090396000013,
+  "q3": 16.542810510250003,
+  "max": 29.001555084000007
  }
 }

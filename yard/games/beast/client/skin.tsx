@@ -220,28 +220,34 @@ export function Loud(props: { readonly face: CardFace; readonly small?: boolean 
 /** Holes punched in a card's tag by rarity: none for a starter or a card given. */
 export const TAG_HOLES: Readonly<Record<CardFace["rarity"], number>> = { starter: 0, special: 0, common: 1, uncommon: 2, rare: 3 };
 
-const TAG_WORDS: Readonly<Record<"common" | "uncommon" | "rare", { readonly title: string; readonly line: string }>> = {
+const TAG_WORDS: Readonly<Record<CardFace["rarity"], { readonly title: string; readonly line: string }>> = {
+  starter: { title: "Starter", line: "Every run starts with it. It is never offered." },
+  special: { title: "Never offered", line: "The run puts it in your deck." },
   common: { title: "Common", line: "Offered most often of all cards." },
   uncommon: RARITY_WORDS.uncommon,
   rare: RARITY_WORDS.rare,
 };
 
-/** The tag's ink by rarity: steel, the doors' slate blue, his pink. */
-export const TAG_INK: Readonly<Record<"common" | "uncommon" | "rare", string>> = { common: PALETTE.steel, uncommon: PALETTE.door, rare: PALETTE.pink };
+/**
+ * The tag's ink by rarity: steel, the doors' slate blue, his pink; a starter's the card's own paper, a card never
+ * offered the dark steel. Regression (G2 r2 p0, the first-timer 9, 2026-12-17): Put Up Bars, Duck, Surprise! and
+ * Hello, Everybody! hung no tag, where every card won hung one, and the brief asks every face for its rarity mark.
+ */
+export const TAG_INK: Readonly<Record<CardFace["rarity"], string>> = { starter: PALETTE.paper, special: PALETTE.steelDark, common: PALETTE.steel, uncommon: PALETTE.door, rare: PALETTE.pink };
 
 /** How far the punched tag stands above its card's top edge: whatever lies above a card keeps this much clear. */
 export const TAG_ABOVE = 14;
 
 /**
  * The punched tag (packet section 3): a paper tag hung on its string from the card's top edge near its right corner,
- * with one, two or three holes. It hangs above the title bar, so it covers no word on the card.
+ * with one, two or three holes, a starter's and a card's never offered with none. It hangs above the title bar, so it
+ * covers no word on the card.
  */
 function Tag(props: { readonly face: CardFace }) {
   const r = props.face.rarity;
   const holes = TAG_HOLES[r];
-  const words = r === "common" || r === "uncommon" || r === "rare" ? TAG_WORDS[r] : { title: "", line: "" };
+  const words = TAG_WORDS[r];
   const tip = useTip(words, { focusable: false });
-  if (holes === 0 || !(r === "common" || r === "uncommon" || r === "rare")) return null;
   const ink = TAG_INK[r];
   const hole = (i: number) => <circle key={i} cx={7} cy={8 + i * 5} r={1.6} fill={PALETTE.ink} />;
   return (

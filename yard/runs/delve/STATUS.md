@@ -1,4 +1,4 @@
-# delve: launches printed
+# delve: waiting
 
 Play now: `pnpm yard play --game delve --build` builds the trunk's client as it stands; no stage has left a copy yet.
 
@@ -24,7 +24,7 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 | T8 | done, passed | 3 | following |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
-| A3 | ready | 3 | premise |  |  | carried content.fire-census to A5, page.says-true to G4, balance.pool-seen to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6 | - Routes (final content, 79 min): bold.routes PASS (4 arranged routes), bold.spike-proved PASS (Stru |
+| A3 | gating | 2 | critics-revision | 14.1 h | its gate's measures: a job makes them before its checks read them | carried content.fire-census to A5, page.says-true to G4, balance.pool-seen to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6 | - Routes (final content, 79 min): bold.routes PASS (4 arranged routes), bold.spike-proved PASS (Stru |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
@@ -46,6 +46,11 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
+## Measures running
+
+- A3's gate's measures (round 2) (process 92809, since 2026-12-18T01:37:24.876Z; its log jobs/A3/r2/gate/a45f19993468.log)
+  no progress file yet
+
 ## Measured gates
 
 - A3 measured round 1 in full (player-cause: 1 made, 0 stood; strength: 102 made, 0 stood; strength-tiers: 102 made, 0 stood; census: 271 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; fight-ends: 1 made, 0 stood), round 2 changed only (player-cause: 1 made, 0 stood; strength: 106 made, 0 stood; strength-tiers: 106 made, 0 stood; census: 376 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; fight-ends: 1 made, 0 stood)
@@ -59,7 +64,7 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 - A3 carried content.core-share (band, round 2) to A6 as late note LN421: cairn: 0 of 106 card kinds make or pay it (0.0%; makes 0, pays 0 (multiplies 0, converts 0, cashes in 0)), under 8 cards and 6.7%. Its cards: none
 - A3 carried content.counts-explained (band, round 2) to A6 as late note LN422: Cairns standing (course.cairns): nothing raised it in 24 runs (80 fights), and no card of the pool makes it
 
-## Open asks: 28 to the harness, 3 a stage must close, 24 with no stage named, 0 to the owner
+## Open asks: 29 to the harness, 3 a stage must close, 24 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T5-census-smith (to harness): For LN79's dud census (ask LN79-holder; harness unit HS): on delve the smith cannot be read either way (results/T5/r9/p0/looker-rules.md R5). Its plan with two worked edg
@@ -90,6 +95,7 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - A3-move-foe-event (to harness, about yard/packages/core/src/engine/damage.ts): core's moveEnemy (packages/core/src/engine/damage.ts, from 606e24875; ask A3-move-foe) moves a foe in the line and emits 
 - A3-stress-arrivals (to harness, about yard/packages/discover/src/shape.ts): The routes measure's stress (packages/discover/src/shape.ts `shaped`: every enemy's health times `stress`) scales the foes a
 - A3-counts-later (to harness, about yard/packages/sim/src/counts.ts): content.counts-explained reads a count's work on the one step it is taken away on (packages/sim/src/counts.ts `movesOf`), and says 
+- A3-pool-draws (to harness, about yard/harness/graph.ts): A3's gate reads the client's pages (page.every-card-renders, page.says-true) and A3 may not write the client. A pool that adds members a hand-d
 
 A stage must close (each blocks that stage's end):
 - T5-king-idles (to gameplay, for A4): The King still idles (results/T5/r9/p0/looker-rules.md R4; LN74, LN45, LN54): in 100 Hard runs a road for the strong player, Wren loses no health at all in 96 of 9

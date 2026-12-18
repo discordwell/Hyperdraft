@@ -151,4 +151,17 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   boss: { svg: grease("M3 19.6h5v-5h5v-5h5v-5h3", 2.4) + grease("M16.4 2.6v5.4M14.2 4.6l2.2-2.2 2.2 2.2", 1.8), title: "Boss" },
   left: { svg: chalk("M12 21V4.4M6.6 9.6L12 3.8l5.4 5.8", 2.4), title: "Walked past" },
   waits: { svg: inked(PERSON(7.6, 0.72) + PERSON(16.4, 0.72), PALETTE.lilac, 1.4), title: "Waiting" },
+
+  // ---- G2 (the unit "look", 2026-12-17): a card's raised face, the cover's past videos and the Site's book, the gate ----
+  // A card's raised face (screens.json "Card reward": the raised face shows wherever a card is inspected; "Deck view": on
+  // a toggle): a card of paper with two chevrons rising on it. Ruth's page raises a card, so nothing of it is his pink.
+  raised: { svg: inked("M5.6 3h12.8v18H5.6Z", PALETTE.paper) + line("M8.6 12.6L12 9.2l3.4 3.4M8.6 17.2L12 13.8l3.4 3.4", 2.2), title: "Raised face" },
+  // His past videos (screens.json "Run history"): a stack of them, the front one's picture a plain triangle in the
+  // current colour, so it never reads as the end-turn control's pink play button.
+  videos: { svg: line("M7.4 3.4h13.2v10", 1.6) + inked("M3.4 7h13.4v13.6H3.4Z", PALETTE.paper) + solid("M8.4 10.6v6.4l5.4-3.2Z"), title: "Past videos" },
+  // The Site's book: Ruth's fat cream ring binder (packet "Character colours"), its rings on the spine and a label.
+  book: { svg: inked("M5 3h14v18H5Z", PALETTE.cream) + line("M9 3v18", 1.6) + inked(ellipse(9, 8, 1.5, 1.5) + ellipse(9, 16, 1.5, 1.5), PALETTE.steel, 1) + inked("M11.6 6.6h5v3.4h-5Z", PALETTE.paper, 1.2), title: "The book" },
+  // Act 3's last stop, the front gate (story 6.1, 6.2), in the guards' grease pencil as the plan's other marks: two
+  // posts and a gate of bars braced corner to corner.
+  gate: { svg: grease("M3.4 21V3.4M20.6 21V3.4", 2.6) + grease("M3.4 7.2h17.2M3.4 19.4h17.2M3.6 19.2L20.4 7.4", 1.8) + grease("M9.1 7.2v12.2M14.9 7.2v12.2", 1.4), title: "Front gate" },
 };

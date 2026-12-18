@@ -12,8 +12,14 @@
 // Monitor, loose ahead"), and what was in it climbs ahead of him to the front gate (story 6.2, packet section 4: "A hard
 // room left behind: a chalk arrow up beside it, and the bar's count"); the fight that reads it is the acts' content
 // (ask T5-walked-hard). A flag a fight reads is said where it waits, as the template says it.
+//
+// On the three acts (the unit run, G2, 2026-12-17; story 6.2: "it is in the queue at the front gate in Act 3"): a thing
+// walked past in an earlier act waits at the fight of a later act that reads its flag, so a room walked past says where
+// (the act's last fight, or the later fight by its name), the bar counts every hard room the run walked past, this act's
+// and the earlier acts', and the act's last fight counts every thing it reads that the run's flags hold. A caller passes
+// the game the observation is read against (fixtures.ts `gameAt`).
 
-import type { CaseDef, Game, Observation } from "../../../packages/core/src/index.ts";
+import type { CaseDef, EnemySlot, Game, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, caseSlots } from "../../../packages/core/src/index.ts";
 import type { MapFacts } from "../../../packages/shell/src/page.ts";
 
@@ -22,14 +28,35 @@ export type Behind = {
   readonly left: readonly string[];
   /** Why each of them is marked: the flag it left is read by a later fight (`read`), or only named for the player. */
   readonly why: Readonly<Record<string, "read" | "named">>;
+  /**
+   * Where what each of them left waits, by stop id, for those a fight reads: `here` (this act's last fight, the act not
+   * the run's last), or the fight that reads it by its case's name ("The Front Gate"), a later act's or the run's last.
+   */
+  readonly where: Readonly<Record<string, string>>;
+  /** The hard rooms walked past in earlier acts that left something a fight reads or the game names: their flags held. */
+  readonly earlier: number;
   /** The act's last fight and the enemies that wait there by what was left, by name; null when none waits. */
   readonly waits: { readonly stop: string; readonly enemies: readonly string[] } | null;
 };
 
-/** The enemies a case brings only by one of `flags` (rule 105: an enemy slot there only with a flag), by name. */
-const byFlags = (g: Game, c: CaseDef, flags: ReadonlySet<string>): string[] => caseSlots(c).flatMap((slot) => (slot.ifFlag !== undefined && flags.has(slot.ifFlag) ? [g.content.enemies[slot.enemy]?.name ?? String(slot.enemy)] : []));
+/** The act's last fight, where a thing walked past waits (`Behind.where`). */
+export const HERE = "here";
 
-const NONE: Behind = { left: [], why: {}, waits: null };
+/** A slot's thing by the name the fight gives it: its fixed cast name (core `CastRef`), else its enemy's. */
+const slotName = (g: Game, slot: EnemySlot): string => (slot.cast?.cast === "fixed" ? slot.cast.name : (g.content.enemies[slot.enemy]?.name ?? String(slot.enemy)));
+
+/** The enemies a case brings only by one of `flags` (rule 105: an enemy slot there only with a flag), by name. */
+const byFlags = (g: Game, c: CaseDef, flags: ReadonlySet<string>): string[] => caseSlots(c).flatMap((slot) => (slot.ifFlag !== undefined && flags.has(slot.ifFlag) ? [slotName(g, slot)] : []));
+
+const NONE: Behind = { left: [], why: {}, where: {}, earlier: 0, waits: null };
+
+/** The case of the act's last fight as the core picks it between fights: the first variant whose flags the run holds, else the fallback. */
+export function lastCaseOf(g: Game, o: Pick<Observation, "run">): CaseDef | undefined {
+  const held = new Set<string>(o.run.flags);
+  const boss = g.content.acts.find((a) => a.act === o.run.act)?.boss;
+  const kase = boss === undefined ? undefined : (boss.variants.find((v) => v.when.every((c) => c.cond === "flag" && held.has(c.flag) === c.set))?.case ?? boss.fallback);
+  return kase === undefined ? undefined : g.content.cases[kase];
+}
 
 export function behindOf(g: Game, o: Observation | null): Behind {
   const map = o?.run.map;
@@ -38,32 +65,52 @@ export function behindOf(g: Game, o: Observation | null): Behind {
   const cases = Object.values(g.content.cases) as CaseDef[];
   const held = new Set<string>(o.run.flags);
   const named = o.run.flagNames ?? {};
-  const read = (flag: string) => cases.some((c) => caseSlots(c).some((slot) => slot.ifFlag === flag));
-  const flags = new Set<string>();
+  const readers = (flag: string) => cases.filter((c) => caseSlots(c).some((slot) => slot.ifFlag === flag));
+  const last = lastCaseOf(g, o);
+  // The run's last fight is said by its name (the front gate), as a later act's is; an act's boss before it, as the boss.
+  const runsLast = o.run.act === Math.max(...g.content.acts.map((a) => a.act));
   const why: Record<string, "read" | "named"> = {};
+  const where: Record<string, string> = {};
   const left = map.stops.flatMap((s) => {
     if (s.been !== "passed" || s.name === undefined) return [];
-    const mine = cases.flatMap((c) => (c.name === s.name && passed[c.id] !== undefined ? [passed[c.id]!] : [])).filter((f) => held.has(f));
-    const reads = mine.filter(read);
-    for (const f of reads) flags.add(f);
-    if (reads.length > 0) why[s.id] = "read";
-    else if (mine.some((f) => named[f] !== undefined)) why[s.id] = "named";
+    // This act's cases by the stop's name: the three acts' pieces may share a name, each act's under its own id.
+    const mine = cases.flatMap((c) => (c.name === s.name && c.act === o.run.act && passed[c.id] !== undefined ? [passed[c.id]!] : [])).filter((f) => held.has(f));
+    const read = mine.flatMap(readers);
+    if (read.length > 0) {
+      why[s.id] = "read";
+      const here = last !== undefined && read.some((c) => c.id === last.id);
+      where[s.id] = here && !runsLast ? HERE : here ? last.name : read[0]!.name;
+    } else if (mine.some((f) => named[f] !== undefined)) why[s.id] = "named";
     return why[s.id] === undefined ? [] : [s.id];
   });
-  // The act's last fight as the core picks it between fights: the first variant whose flags the run holds, else the fallback.
-  const boss = g.content.acts.find((a) => a.act === o.run.act)?.boss;
-  const kase = boss === undefined ? undefined : (boss.variants.find((v) => v.when.every((c) => c.cond === "flag" && held.has(c.flag) === c.set))?.case ?? boss.fallback);
-  const last = map.stops.find((s) => s.kind === LAST_STOP && s.been !== "taken");
-  const def = kase === undefined ? undefined : g.content.cases[kase];
-  const enemies = def === undefined ? [] : byFlags(g, def, flags);
-  return { left, why, waits: last === undefined || enemies.length === 0 ? null : { stop: last.id, enemies } };
+  // The earlier acts' hard rooms walked past: a flag of theirs the run holds, read by a fight or named for the player.
+  const earlierCases = new Set(cases.filter((c) => c.act < o.run.act).map((c) => c.id as string));
+  const earlier = Object.entries(passed).filter(([c, f]) => earlierCases.has(c) && held.has(f) && (named[f] !== undefined || readers(f).length > 0)).length;
+  // Every thing the last fight brings by a flag the run holds, this act's and the earlier acts'.
+  const stop = map.stops.find((s) => s.kind === LAST_STOP && s.been !== "taken");
+  const enemies = last === undefined ? [] : byFlags(g, last, held);
+  return { left, why, where, earlier, waits: stop === undefined || enemies.length === 0 ? null : { stop: stop.id, enemies } };
 }
 
 /** Names in a list a person would say: "A", "A and B", "A, B and C". */
 const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]!}`);
 
-/** What a stop walked past says it left: where it waits, when a later fight of this act reads it; else that it is loose ahead. */
-export const leftSays = (why: "read" | "named", last: string): string => (why === "read" ? `Walked past. It waits at the ${last}.` : "Walked past. What was in it is loose up ahead now.");
+/** A place by its name in a sentence: "The Front Gate" read after "at" as "the Front Gate". */
+const placeIn = (name: string): string => name.replace(/^The /, "the ");
+
+/**
+ * What a stop walked past says it left: where it waits, when a fight reads it (`where`: `HERE`, the act's last fight by
+ * its kind's word `last`; else a later fight by its name); else that it is loose ahead.
+ */
+export const leftSays = (where: string | null, last: string): string => (where === null ? `Walked past. What was in it ${CLIMBS}.` : `Walked past. It waits at ${where === HERE ? `the ${last}` : placeIn(where)}.`);
+
+/**
+ * Where what got out of a Hard room walked past goes, as the game's flag for it says (content fights.ts `FLAGS`:
+ * "what was in it climbs the stairs ahead of you to the front gate"; story 6.2). Regression (G2 r2 p0, the first-timer
+ * 4, 2026-12-17): every page said it "waits further on", so a route plotted by the warning was weighed against nothing
+ * a player could name. A test holds it to the flag's meaning.
+ */
+export const CLIMBS = "climbs the stairs ahead of you to the front gate";
 
 /** The run's map with what its route left behind said on its stops (page.ts `MapStopFacts.left`, `.waits`). */
 export function mapWithBehind(g: Game, map: MapFacts, o: Observation | null): MapFacts {
@@ -74,18 +121,20 @@ export function mapWithBehind(g: Game, map: MapFacts, o: Observation | null): Ma
     ...map,
     stops: map.stops.map((s) => ({
       ...s,
-      ...(b.why[s.id] === undefined ? {} : { left: { says: leftSays(b.why[s.id]!, last) } }),
+      ...(b.why[s.id] === undefined ? {} : { left: { says: leftSays(b.where[s.id] ?? null, last) } }),
       ...(b.waits?.stop === s.id ? { waits: { n: b.waits.enemies.length, says: `Waiting here too: ${listOf(b.waits.enemies)}.` } } : {}),
     })),
   };
 }
 
 /**
- * How many stops walked past left something a later fight reads or the game names, for the run bar (`data-value-of`
- * `left-behind`), or null when none has: a count the bar shows once there is one.
+ * How many hard rooms the run walked past that left something a later fight reads or the game names, this act's and
+ * the earlier acts', for the run bar (`data-value-of` `left-behind`), or null when none has: a count the bar shows once
+ * there is one.
  */
 export function behindCount(g: Game, o: Observation | null): number | null {
-  const n = behindOf(g, o).left.length;
+  const b = behindOf(g, o);
+  const n = b.left.length + b.earlier;
   return n === 0 ? null : n;
 }
 
@@ -107,7 +156,48 @@ export function moreAhead(g: Game, o: Pick<Observation, "screen" | "run"> | null
  * come (`moreAhead`), and is only said to have got out after that. Regression (the looker-screen, T7 r4, 2026-12-12): the
  * won ending's bar still said it "is waiting further on".
  */
+/** The kinds of stop whose fights leave something behind when walked past (content `MapRules.passed`): beast's Hard rooms. */
+export function leavingKinds(g: Game): ReadonlySet<string> {
+  const passed: Readonly<Record<string, unknown>> = g.content.map?.passed ?? {};
+  const kinds = g.content.map?.kinds ?? {};
+  return new Set(Object.entries(kinds).flatMap(([k, d]) => (d.does.does === "fight" && (d.does.cases ?? []).some((c) => passed[c as string] !== undefined) ? [k] : [])));
+}
+
+/** The stops reachable from `from` along the map's paths, `from` left out. */
+function reachFrom(map: Pick<MapFacts, "paths">, from: string): ReadonlySet<string> {
+  const out = new Set<string>();
+  const todo = [from];
+  while (todo.length > 0) {
+    const at = todo.pop()!;
+    for (const [a, b] of map.paths)
+      if (a === at && !out.has(b)) {
+        out.add(b);
+        todo.push(b);
+      }
+  }
+  return out;
+}
+
+/**
+ * The stops ahead whose fight leaves something walked past (`leavingKinds`) that going to `to` puts out of reach: each is
+ * reachable from where he stands and no longer from `to`, so the choice walks past it. Regression (G2 r1 p1, the
+ * first-timer, 2026-12-17): choosing the shop at row 7 walked past two Hard rooms, and only the bar said so, after.
+ */
+export function walksPast(g: Game, map: MapFacts, to: string): readonly string[] {
+  if (map.at === null) return [];
+  const kinds = leavingKinds(g);
+  const now = reachFrom(map, map.at);
+  const then = reachFrom(map, to);
+  return map.stops.flatMap((s) => (s.id !== to && kinds.has(s.kind) && s.been === undefined && now.has(s.id) && !then.has(s.id) ? [s.id] : []));
+}
+
+/** What choosing a way that walks past `n` such rooms says before it is taken, after what it holds. */
+export function walksPastLine(n: number, word: string): string {
+  const what = n === 1 ? `a ${word.toLowerCase()}` : `${n} ${word.toLowerCase()}s`;
+  return `Going here walks past ${what}: what is in ${n === 1 ? "it" : "them"} gets out and ${CLIMBS}.`;
+}
+
 export function behindTip(n: number, ahead: boolean): { readonly title: string; readonly line: string } {
   const what = `What was in ${n === 1 ? "it" : "them"} got out`;
-  return { title: `Hard rooms walked past: ${n}`, line: ahead ? `${what}, and is waiting further on.` : `${what}.` };
+  return { title: `Hard rooms walked past: ${n}`, line: ahead ? `${what}, and ${CLIMBS}.` : `${what}.` };
 }

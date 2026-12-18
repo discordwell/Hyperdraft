@@ -13,9 +13,12 @@ import { game } from "../../content/index.ts";
 import { FIGHT_KEYS } from "../../content/keys.ts";
 import { engine } from "../engine.tsx";
 import { AIM_TAG, EXAMPLE_TAG, FALLEN_TAG, REST_TAG, SCENE_PAST_TAG, endingLost, endingWon, facts, frames, script } from "../facts.tsx";
+import { FIXTURE, RUTH_HELD, onFixture, ruthHeld } from "../fixtures.ts";
 import { INTRO } from "../intro.ts";
+import { seamAt, seamPictures } from "../seam.ts";
+import { endingPagesOf } from "../views.tsx";
 import type { BeastObs, BeastState, Msg } from "../shape.tsx";
-import { COMPOSED, HERO, SCENES_SHOWN, VALUE, WHERE, composeTag, sceneTag, thingFigure } from "../shape.tsx";
+import { COMPOSED, DECK_RAISED_TAG, DRAWER, FRAME, HERO, HISTORY_TAG, RAISED_TAG, SCENES_SHOWN, SEAM_TAG, VALUE, VIDEO_TAG, WHERE, composeTag, sceneTag, thingFigure } from "../shape.tsx";
 
 const variants = [null, ...engine.variants.filter((v) => !v.isDefault).map((v) => v.name)];
 const scripts = new Map(variants.map((v) => [v, script(v)]));
@@ -109,7 +112,7 @@ describe("the scripted frames", () => {
     expect(engine.legal(obsOf("stores")).map((l) => l.action.t)).toEqual(expect.arrayContaining(["takeRelic", "leaveRelic"]));
     expect([obsOf("ending-won").screen, obsOf("ending-lost").screen].map((s) => s.view === "over" && s.result)).toEqual(["won", "lost"]);
     // A lost run that caged something has a frame of its own: its ending says the report on one page and what it locked
-    // up on the next (views.tsx `endingPages`; T7 r11), and the drawing loop counts the words of the first.
+    // up on the next (views.tsx `endingPagesOf`; T7 r11), and the drawing loop counts the words of the first.
     const caged = obsOf("ending-lost-caged");
     expect([caged.screen.view === "over" && caged.screen.result, caged.inCells > 0]).toEqual(["lost", true]);
     expect(obsOf("ending-lost").inCells).toBe(0);
@@ -209,6 +212,119 @@ describe("the scripted frames", () => {
 // r9), the script lost its second Surprise!, and 8 tests of this file had no frame of the example to read at the
 // stage's end. The frames are held here to the engine's own reading of each state, so a tuned number moves what they
 // show and nothing else.
+// G2 (the frames unit, 2026-12-17): the screen list's frames beyond Act 1 are made on the fixture (fixtures.ts), each by
+// the engine from a run as the pack's are: a boss's trophies and the step that ends the act, each act's pages, the front
+// gate and Day One, a raised face, the deck, and the cover's past videos and book.
+describe("the screen list's frames on the fixture", () => {
+  const tagged = (prefix: string): string[] => all.flatMap((f) => f.tags.filter((t) => t.startsWith(`${prefix}:`)).map((t) => t.slice(prefix.length + 1)));
+  const tagOf = (id: string, prefix: string): string => byId(id).tags.find((t) => t.startsWith(`${prefix}:`))!.slice(prefix.length + 1);
+  const pageOf = (s: BeastState): string => ({ encounter: "page:fight", board: "page:run", reward: "page:reward", over: "page:ending" } as Record<string, string>)[s.screen.screen] ?? "page:service";
+
+  it("offer one of three trophies from Act 1's boss room on the fixture, or none, and the step after it ends the act", () => {
+    const o = obsOf(FRAME.bossTrophies);
+    expect([onFixture(stateOf(FRAME.bossTrophies).run), o.run.act]).toEqual([true, 1]);
+    expect(o.screen).toMatchObject({ view: "reward", choice: { choice: "bossRelic" } });
+    const kinds = engine.legal(o).map((l) => l.action.t);
+    expect(kinds.filter((k) => k === "takeRelic")).toHaveLength(3);
+    expect(kinds).toContain("leaveRelic");
+    expect(obsOf(FRAME.seam12).run.act).toBe(2);
+  });
+
+  // B5.14-scene-shown at the seams: an act's closing and the next act's opening, one frame a picture, then the scenes of
+  // the row the step came to, each frame placed with the seam kept (`seam`) and k pictures gone on from.
+  it("draw each seam on the step that ends its act, a picture a frame, and state it as a scene playing now", () => {
+    for (const [id, ended] of [
+      [FRAME.seam12, 1],
+      [FRAME.seam23, 2],
+    ] as const) {
+      const family = all.filter((f) => f.id === id || f.id.startsWith(`${id}-`));
+      const o = obsOf(id);
+      const seam = seamAt(o);
+      const pictures = seamPictures(seam).length + (o.run.map?.scenes ?? []).reduce((n, x) => n + x.panels.length, 0);
+      expect([seam?.ended, seam?.began, o.run.day], id).toEqual([ended, ended + 1, 1]);
+      expect(seamPictures(seam).length, id).toBeGreaterThan(0);
+      expect(family.map((f) => f.tags.filter((t) => t === SEAM_TAG || t.startsWith(`${SCENE_PAST_TAG}:`))), id).toEqual(Array.from({ length: pictures }, (_, k) => [SEAM_TAG, `${SCENE_PAST_TAG}:${k}`]));
+      expect(facts.scenes!(o)[0], id).toEqual({ id: `seam:${ended}-${ended + 1}`, lines: seamPictures(seam).flatMap((p) => p.lines.map((l) => l.text)) });
+    }
+  });
+
+  // Regression (the frames unit, G2 r1, 2026-12-17): the front gate entered from Act 3's first day stated its seam on the
+  // gate, Day One and the end card, none of which draws it, so screen.scene-shown read three pages that play a scene and
+  // draw none. A seam is stated where a frame draws it, and nowhere else.
+  it("state a seam only on a frame that keeps it on the page", () => {
+    const stated = saved.filter((f) => facts.scenes!(engine.observe(f.save as BeastState)).some((x) => x.id.startsWith("seam:")));
+    expect(stated.length).toBeGreaterThan(0);
+    for (const f of stated) expect(f.tags, f.id).toContain(SEAM_TAG);
+  });
+
+  // Regression (the frames unit, G2 r1, 2026-12-17): the gate's fight was entered on the state the plan of Act 3 was
+  // framed on, and the frame drew the gate's fight under page:run. Each frame's save is the page its tag names.
+  it("keep each save as it was framed: its page tag is its state's page", () => {
+    for (const v of variants) for (const f of scripts.get(v)!.frames) if (f.save !== null && f.tags.some((t) => t.startsWith("page:") && t !== "page:rest")) expect(f.tags, `${v} ${f.id}`).toContain(pageOf(f.save as BeastState));
+  });
+
+  it("walk Act 2: its plan with no seam over it, Nan's hatch, a Rest room while Ruth is held, and the Director's room", () => {
+    const plan = obsOf(FRAME.runAct2);
+    expect([plan.run.act, plan.screen.view, seamAt(plan)]).toEqual([2, "board", null]);
+    expect([obsOf(FRAME.shopAct2).run.act, obsOf(FRAME.shopAct2).screen.view]).toEqual([2, "fence"]);
+    const held = obsOf(FRAME.studyHeld);
+    expect([held.run.act, held.screen.view, ruthHeld(held), held.run.flags.includes(RUTH_HELD)]).toEqual([2, "study", true, true]);
+    const director = fightOf(`encounter-${FIXTURE.cases.director}`);
+    expect(director.enemies.map((e) => e.enemy)).toContain(FIXTURE.enemies.director);
+    expect(byId(`encounter-${FIXTURE.cases.director}`).tags).toEqual(expect.arrayContaining([encounterTag(FIXTURE.cases.director), "act:2"]));
+  });
+
+  it("walk Act 3 to the front gate, fight it with SCP-3125 and the two things walked past, and end on Day One and the end card", () => {
+    const plan = obsOf(FRAME.runAct3);
+    expect([plan.run.act, plan.screen.view, seamAt(plan)]).toEqual([3, "board", null]);
+    const gate = fightOf(FRAME.gate);
+    expect(gate.enemies[0]?.enemy).toBe(FIXTURE.enemies.scp3125);
+    expect(gate.enemies).toHaveLength(3);
+    const won = obsOf(FRAME.dayOne);
+    expect(won.screen.view === "over" && won.screen.result).toBe("won");
+    expect(won.screen.view === "over" ? won.screen.ending.length : 0).toBeGreaterThan(0);
+    // The end card is the ending's last page (views.tsx `endingPagesOf`), after Day One's.
+    const pages = endingPagesOf(won);
+    expect([tagOf(FRAME.dayOne, SCENE_PAST_TAG), tagOf(FRAME.endCard, SCENE_PAST_TAG)]).toEqual(["0", String(pages.length - 1)]);
+    expect([pages[0]!.card, pages.at(-1)!.card]).toEqual([undefined, true]);
+    expect(stateOf(FRAME.endCard)).toEqual(stateOf(FRAME.dayOne));
+  });
+
+  it("open a raised face on a hand card and on an offered card, and the deck from the plan with its toggle off and on", () => {
+    const hand = Number(tagOf(FRAME.handRaised, RAISED_TAG));
+    expect(fightOf(FRAME.handRaised).hand.find((h) => (h.uid as number) === hand)?.upgrade).not.toBeNull();
+    expect(tagOf(FRAME.rewardRaised, RAISED_TAG)).toBe("1000");
+    expect(obsOf(FRAME.rewardRaised).screen).toMatchObject({ view: "reward", choice: { choice: "card" } });
+    expect(tagged(RAISED_TAG).sort()).toEqual([String(hand), "1000"].sort());
+    for (const id of [FRAME.deckRun, FRAME.deckRaised]) expect([obsOf(id).screen.view, tagOf(id, "drawer")], id).toEqual(["board", DRAWER.deck]);
+    expect(all.filter((f) => f.tags.includes(DECK_RAISED_TAG)).map((f) => f.id)).toEqual([FRAME.deckRaised]);
+  });
+
+  it("open the cover's past videos, one of them, and the Site's book on the history of the frames' own finished runs", () => {
+    const { history } = scripts.get(null)!;
+    for (const id of [FRAME.videos, FRAME.video, FRAME.book]) expect([byId(id).save, byId(id).tags.includes(HISTORY_TAG)], id).toEqual([null, true]);
+    expect([tagOf(FRAME.videos, "drawer"), tagOf(FRAME.video, "drawer"), tagOf(FRAME.book, "drawer")]).toEqual([DRAWER.videos, DRAWER.videos, DRAWER.book]);
+    // Lost, lost with things caged, Act 1 won on the pack, and the three acts won on the fixture: the last is opened.
+    expect(history.videos.map((v) => v.result)).toEqual(["lost", "lost", "won", "won"]);
+    expect(tagOf(FRAME.video, VIDEO_TAG)).toBe(String(history.videos.length - 1));
+    expect(history.videos.at(-1)!.plans.map((p) => p.act)).toEqual([1, 2, 3]);
+    expect(history.book.length).toBeGreaterThan(0);
+  });
+
+  it("place a G2 frame past its save as its tags say: the seam kept before its pictures, the deck's toggle, a history, a video", () => {
+    const sent = (tags: readonly string[]) => {
+      const out: unknown[] = [];
+      frames.place(tags, (x) => void out.push(x));
+      return out;
+    };
+    const local = (msg: Msg) => ({ kind: "local", msg });
+    expect(sent([SEAM_TAG, `${SCENE_PAST_TAG}:1`])).toEqual([local({ t: "seamAt" }), local({ t: "scene" })]);
+    expect(sent([DECK_RAISED_TAG])).toEqual([local({ t: "raised" })]);
+    frames.scripted();
+    expect(sent([HISTORY_TAG, `${VIDEO_TAG}:3`])).toEqual([local({ t: "history", history: scripts.get(null)!.history }), local({ t: "video", n: 3 })]);
+  });
+});
+
 describe("synthesis 11's room and deck on the real module, as the frames show it", () => {
   const ids = ["example-1", "example-1-in", "example-1-laid", "example-2", "example-2-laid", "example-3", "example-3-laid"];
   const starter = game.content.starterDeck.length;
