@@ -546,3 +546,13 @@ function where stated.
   each against leaving it (`packages/sim/test/hub-leave.test.ts`).
 - **`CountDef.standsIn`** (ask last-train T4-counts-reading): the cases whose fights alone a count stands in (a boss's own
   count); `content.counts-explained` lists such a count apart when no run met those fights.
+
+## What the harness backlog added
+
+Each is absent on the modules built before it, so their play and their readings are unchanged; each has its test.
+
+- **`CountDef.lands`** (ask delve A3-counts-later): the turns past the next turn's start a count's work may take to
+  show, a whole number from 1. `content.counts-explained` follows the fight the count was taken away on along the plays
+  as made through the rest of that turn and `lands` turns more, and reads every later step for what that step itself
+  did, each move at the gate where its own reading parts, a foe only one of the two fights holds read by what it does
+  (`yard/harness/test/counts-reading.test.ts`). The stand-ins of `content.count-twice` still compare the one step.

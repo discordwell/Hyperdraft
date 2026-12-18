@@ -1,14 +1,17 @@
 // The reading of counts (sim counts.ts, read in checks/content/counts-read.ts) on two faults the third game's T5 met
 // (harness unit HW-b): a count whose job is to pay money read as doing nothing (ask beast T5-count-money), and a count a
 // card reads played before the cards that raise it (ask beast T5-noise-order), with the makers of a count a module
-// shows only while its reader is in hand found by no probe (ask beast T4-gated-makers). Each on the scaffold's pack.
+// shows only while its reader is in hand found by no probe (ask beast T4-gated-makers); and a count whose work lands two
+// turns after the step it is taken away on, read on that step alone as doing nothing (ask delve A3-counts-later). Each
+// on the scaffold's pack.
 
 import { describe, expect, it } from "vitest";
 import type { Ctx, Game } from "../checks/types.ts";
-import type { ActionCardDef, CardFace, EncSim, Json, Mechanic, Op } from "../../packages/core/src/index.ts";
-import { cardId, gainGold, loseHp } from "../../packages/core/src/index.ts";
+import type { Action, ActionCardDef, CardFace, EncSim, EnemyId, GameState, Json, Mechanic, Op } from "../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, cardId, emitMech, gainGold, loseHp, step } from "../../packages/core/src/index.ts";
+import { countRefs, laterMoves, makeBot, newStats, playMeasuredRun, seedsOf, simIn, withCount } from "../../packages/sim/src/index.ts";
 import explained from "../checks/content/counts-explained.check.ts";
-import { stokers, watchCount, withWatch } from "../plants/content/counts-base.ts";
+import { heatGame, stokers, watchCount, withWatch } from "../plants/content/counts-base.ts";
 import { game as scaffold } from "../scaffold/content/index.ts";
 
 const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
@@ -142,4 +145,90 @@ describe("a boss's own count no run reached", () => {
     expect(v.entries).toEqual([{ path: "mechanic watch.due" }]);
     expect(v.evidence).toMatch(/due \(watch\.due\): stands only in scaffold_nowhere's fight, which none of the 24 runs reached: not read here/);
   }, 300_000);
+});
+
+describe("a count whose work lands two turns later", () => {
+  // The fuse (ask delve A3-counts-later): cards lay it; as each turn ends it is lit and goes out, and as the turn two past
+  // the next starts every foe loses as much health as it held. A lit fuse hisses at every turn's end, so with it taken
+  // away the copy and the fight as played part at the turn's end of each later step, before the hurt lands (delve's
+  // noise: the mark it passes is told as the next turn starts, and what it wakes comes in a turn or two after). Read on
+  // the step it is taken away on alone, it showed nothing (delve's noise on 670 steps).
+  const FUSE = watchCount("fuse", "Cards lay it; as each turn ends it is lit, and as the turn two past the next starts every foe loses that much health.", { raisedBy: ["card"], loweredBy: ["turn"], does: [{ move: "hurts", when: "turn-start" }] });
+  type Fuse = Record<string, number>;
+  /** The fuse game: its count with `lands` as stated; `burns` false, a fuse that is lit and hisses and never hurts. */
+  function fuseGame(lands: number | undefined, burns = true): Game {
+    const g = withWatch(scaffold as unknown as Game, [lands === undefined ? FUSE : { ...FUSE, lands }], [], stokers("fuse"));
+    const watch = g.rules.mechanics.risk!;
+    const due = (turn: number) => `due${turn}`;
+    const lit = (w: Fuse) => Object.entries(w).reduce((n, [k, v]) => (k.startsWith("due") ? n + v : n), 0);
+    const risk: Mechanic = {
+      ...watch,
+      hooks: {
+        turnEnd: (es: EncSim, s: Json) => {
+          const w = s as Fuse;
+          const n = w["fuse"] ?? 0;
+          if (n > 0) w[due(es.enc.turn + 3)] = (w[due(es.enc.turn + 3)] ?? 0) + n;
+          w["fuse"] = 0;
+          if (lit(w) > 0) emitMech(es, "watch", "hiss", lit(w));
+        },
+        turnStart: (es: EncSim, s: Json) => {
+          const w = s as Fuse;
+          const n = w[due(es.enc.turn)] ?? 0;
+          delete w[due(es.enc.turn)];
+          if (burns && n > 0) for (const e of [...es.enc.enemies]) loseHp(es, { unit: "enemy", uid: e.uid }, n);
+        },
+      },
+      // Worth its health on each foe standing at the leaf, laid or lit, so the players lay it.
+      value: (es: EncSim, s: Json) => ((s as Fuse)["fuse"] ?? 0) + lit(s as Fuse) * es.enc.enemies.length,
+    };
+    return { ...g, rules: { ...g.rules, mechanics: { ...g.rules.mechanics, risk } } } as Game;
+  }
+
+  it("is followed the two turns its module states, and shows that it hurts every foe as a later turn starts", async () => {
+    const v = await explained.run(fuseGame(2), ctx);
+    expect(v.evidence).toMatch(/fuse \(watch\.fuse\): stood in \d+ fights, raised by [1-9]\d* fights' cards and 0 fights' turns, showed what it does in [1-9]\d* \(followed 2 turns past the next turn's start\), most takes a foe's health as the next turn starts/);
+    expect(codes(v), v.evidence).toEqual([]);
+  }, 300_000);
+
+  it("shows nothing where it is read on its one step, followed a turn short, or followed and never hurts", async () => {
+    for (const [lands, burns] of [[undefined, true], [1, true], [2, false]] as const) {
+      const v = await explained.run(fuseGame(lands, burns), ctx);
+      expect(codes(v), `lands ${lands}, burns ${burns}: ${v.evidence}`).toEqual(["content.count-says-otherwise", "content.count-shows-nothing"]);
+      expect(v.faults!.find((f) => f.code === "content.count-shows-nothing")!.message).toMatch(lands === undefined ? /showed what it does in 0 \(taken away on \d+ steps, the step went/ : new RegExp(`showed what it does in 0 \\(taken away on \\d+ steps and followed ${lands === 1 ? "1 turn" : "2 turns"} past the next turn's start, the fight went`));
+    }
+  }, 600_000);
+
+  // A later step is taken by two fights that already differ (delve's noise brought a foe in that the copy never met, and
+  // the course's Work hit it at every turn's end: the noise read as hurting foes at the turn's end in 8 fights).
+  it("reads on a later step what that step did, on the foes both fights hold", () => {
+    const g = heatGame(scaffold as unknown as Game);
+    const heat = countRefs(g).find((c) => c.key === "watch.heat")!;
+    let at: { readonly state: GameState; readonly action: Action } | null = null;
+    playMeasuredRun(g, seedsOf("dev", 1)[0]!, makeBot(g, { bot: "greedy" }), newStats(), {
+      difficulty: "hard",
+      cap: 20_000,
+      tier0: "off",
+      onStep: (seen) => {
+        if (at === null && seen.before.screen.screen === "encounter" && seen.action.t === "endTurn") at = { state: seen.before, action: seen.action };
+      },
+    });
+    const { state, action } = at!;
+    // The copy: heat 3, burning every foe as the next turn starts. The fight as played: the same, with a foe the copy does
+    // not hold (just in, so it sits out the foes' turn, and the burn takes 3 of its 10 health) and 5 more money.
+    const pb = withCount(g, state, heat, 3);
+    const pa = withCount(g, state, heat, 3);
+    const enemy = Object.keys(g.content.enemies)[0] as EnemyId;
+    const es = simIn(g, pa);
+    addEnemy(es, enemy, { origin: arrivalOrigin(es, enemy), cast: null, ownStep: null, from: null, hp: 10 });
+    pa.run.gold += 5;
+    const taken = (s: GameState) => {
+      const r = step(g, s, action, { events: true });
+      if (!r.ok) throw new Error("the step was refused");
+      return { ok: true as const, state: r.state, events: r.events };
+    };
+    expect(laterMoves(g, action, pa, taken(pa), pb, taken(pb), countRefs(g), heat)).toEqual([]);
+    // With no heat on the copy, the foes both hold lose less there, as the next turn starts.
+    const cold = withCount(g, state, heat, 0);
+    expect(laterMoves(g, action, pa, taken(pa), cold, taken(cold), countRefs(g), heat)).toEqual([{ move: "hurts", when: "turn-start", on: "a foe" }]);
+  });
 });
