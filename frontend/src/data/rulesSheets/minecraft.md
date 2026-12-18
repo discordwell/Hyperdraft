@@ -12,11 +12,11 @@ Cards cost wood, stone, iron, redstone and diamond. Unspent materials stay for l
 
 ## Avatar
 
-Your avatar takes one action a turn: mine a biome, explore a biome, or attack a column. Exploring upgrades a biome to richer yields, at most twice. The avatar's attack hits a column the way a mob's does, cannot be blocked, and deals your weapon's damage, or 1 with no weapon. Armor takes its value off any damage to you. A tool adds its material when your avatar mines. A new weapon, armor or tool replaces the old one.
+Your avatar takes one action a turn: mine a biome, explore a biome, or attack a column. Exploring upgrades a biome to richer yields, at most twice. The avatar's attack hits a column the way a mob's does, cannot be blocked, and deals your weapon's damage, or 1 with no weapon. It has the Siege, Infect, Aerial and Climb of your weapon and armor. Armor takes its value off any damage to you. A tool adds its material when your avatar mines. A new weapon, armor or tool replaces the old one.
 
 ## Workers
 
-A Worker is a mob that can mine a biome. Mining taps it, and it cannot mine the turn it is played. Some add a material of their own.
+A Worker is a mob that can mine a biome. Mining taps it, and it cannot mine the turn it is played unless it has Haste. Some add a material of their own.
 
 ## Your 3×3
 
@@ -28,7 +28,7 @@ A card that names a target asks for it before you play it, and the board lights 
 
 ## Combat
 
-A mob can attack from your next turn on, or at once with Haste. You may send several mobs in one attack, each at a column, and they deal damage in the order you picked them. A mob hits the front card in its column, or the avatar if the column is empty. Aerial passes over blocks and Climb passes over Walls. The defender blocks each attacker with one untapped mob that has not blocked this turn, but only Aerial or Reach mobs can block Aerial. A blocker takes damage up to its remaining HP and the rest goes on to the column. A blocker hits back with its full power, bonuses included, unless the attacker has Ranged. After an unblocked Siege mob hits, a block at the front of that column is destroyed.
+A mob can attack from your next turn on, or at once with Haste. You may send several mobs in one attack, each at a column, and they deal damage in the order you picked them. A mob hits the front card in its column, or the avatar if the column is empty. Aerial passes over blocks and Climb passes over Walls. The defender blocks each attacker with one untapped mob that has not blocked this turn, but only Aerial or Reach mobs can block Aerial. A blocker takes damage up to its remaining HP and the rest goes on to the column. A blocker hits back with its full power, bonuses included, unless the attacker has Ranged. When an unblocked Siege attack hits a block that still stands, that block is destroyed.
 
 ## Day and night
 
@@ -40,4 +40,4 @@ A Bed is a structure. If your avatar drops to 0 HP while a Bed is in your 3×3, 
 
 ## Oil counters
 
-A mob with Infect that hits your avatar gives you oil counters equal to the damage, and some cards give them too. At 5 oil counters you lose, whatever your HP and even with a Bed.
+An Infect attack that hits your avatar gives you oil counters equal to the damage, and some cards give them too. At 5 oil counters you lose, whatever your HP and even with a Bed.

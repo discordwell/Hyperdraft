@@ -30,6 +30,16 @@ describe('Minecraft rules sheet', () => {
     expect(sheet).toHaveTextContent('The bottom row is the front.');
   });
 
+  it("states MC-6's combat rules: Siege takes only the block it hit, and the avatar's attack has its gear's keywords", () => {
+    const sheet = openSheetOnGamePage();
+
+    expect(sheet).toHaveTextContent('When an unblocked Siege attack hits a block that still stands, that block is destroyed.');
+    expect(sheet).toHaveTextContent('It has the Siege, Infect, Aerial and Climb of your weapon and armor.');
+    expect(sheet).toHaveTextContent('An Infect attack that hits your avatar gives you oil counters equal to the damage');
+    expect(sheet).toHaveTextContent('it cannot mine the turn it is played unless it has Haste.');
+    expect(sheet).not.toHaveTextContent('a block at the front of that column is destroyed');
+  });
+
   it('names nothing the engine does not have', () => {
     const sheet = openSheetOnGamePage();
 
