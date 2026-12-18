@@ -448,7 +448,7 @@
       }
     },
     "A3": {
-      "status": "ready",
+      "status": "running",
       "round": 3,
       "part": 0,
       "role": "premise",
@@ -456,9 +456,9 @@
       "work": [
         "solo"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-18T06:10:14.081Z",
+      "run": "wf_440e1431-cc4",
+      "started": "2026-12-18T06:55:16.277Z",
+      "progress": "2026-12-18T06:55:16.277Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
