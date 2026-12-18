@@ -1,4 +1,4 @@
-# beast: launches printed
+# beast: waiting
 
 Play now: `pnpm yard play --game beast` serves the copy A2's end built at be1a998f6b93, of 2026-12-17, 4 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
@@ -24,13 +24,13 @@ Lanes: gameplay held by A3, graphics held by G2, words free, harness not made ye
 | T8 | done, passed | 1 | first |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
 | A2 | done, passed | 1 | first |  |  |  | - Report written: run/results/A2/r1/p1/solo.md. Late notes read last at the end: 131 rows, none new. |
-| A3 | running | 1 | first | 3.9 h (over 3 h) |  |  | - Suite 1186+ pass. Running pnpm game loop. |
+| A3 | running | 1 | first | 4.1 h (over 3 h) |  |  | - Suite 1186+ pass. Running pnpm game loop. |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
 | G1 | done, listed | 2 | band |  |  | carried art.screens to G3 | - Report written: run/results/G1/r2/p0/pilot.md. Late notes read again before finishing: 130 rows, n |
-| G2 | ready | 2 | look-fix |  |  |  | - 17:50 Report written: run/results/G2/r1/p1/looker-screen.md. Late notes at last read: 131 rows (LN |
+| G2 | running | 2 | look-fix |  |  |  | - 17:50 Report written: run/results/G2/r1/p1/looker-screen.md. Late notes at last read: 131 rows (LN |
 | G3 | pending | 1 | first |  | needs A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |
 | G5 | pending | 1 | first |  | lane graphics (G2) |  |  |

@@ -1766,3 +1766,4 @@
 {"at":"2026-12-18T02:13:23.330Z","key":"gate|G2|r1","event":"gate","stage":"G2","round":1,"blocking":[],"soft":["screen.clipping","screen.glyphs","screen.installed-card-seen"],"bands":[],"frozen":[],"verdicts":"verdicts/G2.json"}
 {"at":"2026-12-18T02:13:23.330Z","key":"round|G2|r2","event":"round","stage":"G2","round":2,"role":"look-fix","why":"the gate failed on what leaves the game playable: screen.clipping (fail: the card name \"Lean In Hard\" is cut by its box at 437,834 to 581,1038); screen.glyphs (fail: the status starstruck of e3 shows no count); screen.installed-card-seen (fail: card 1 stands at played and is not drawn on the page)"}
 {"at":"2026-12-18T02:13:23.330Z","key":"ready|G2|r2|p0","event":"ready","stage":"G2","round":2,"part":0,"work":"look-fix","role":"look-fix"}
+{"at":"2026-12-18T02:24:31.717Z","key":"started|G2|r2|p0|wf_a9da0109-1eb","event":"started","stage":"G2","round":2,"part":0,"work":"look-fix","run":"wf_a9da0109-1eb"}

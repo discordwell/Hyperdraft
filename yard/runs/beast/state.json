@@ -1073,7 +1073,7 @@
       ]
     },
     "G2": {
-      "status": "ready",
+      "status": "running",
       "round": 2,
       "part": 0,
       "role": "look-fix",
@@ -1081,9 +1081,9 @@
       "work": [
         "look-fix"
       ],
-      "run": null,
-      "started": null,
-      "progress": "2026-12-18T02:13:23.330Z",
+      "run": "wf_a9da0109-1eb",
+      "started": "2026-12-18T02:24:31.717Z",
+      "progress": "2026-12-18T02:24:31.717Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
