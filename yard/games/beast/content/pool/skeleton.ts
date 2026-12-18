@@ -1,0 +1,389 @@
+// The pool as typed skeletons (A3 r1's contract, 2026-12-17; the run's results/A3/r1/p1/contract.md): a typed entry
+// for every card, trophy, status and mark of the pool A3's synthesis decided (results/A3/r1/p0/synthesis.md, as its
+// fixer amended it, results/A3/r1/p0/fixer.md), the starter, each route's spike, and the split into parts that share no
+// file. The authors write against it: a card's part writes it in its pool file (mechanics/cage/pool/<file>.ts) at the
+// shape named here (its group, route, role, rarity, kind, and each face's operations in order, its trailing Loud and an
+// aimed card's leading `aimed` aside), with its numbers from the synthesis (`draft` repeats them, every one a draft
+// number). test/pool/contract.test.ts and each part's test/pool/<part>.test.ts hold the pack to it.
+//
+// The contract's file: no part writes it. A part that finds a shape here wrong (a word in another order, a card in
+// another group) says so in its report with why, and the integrator changes it here.
+//
+// Keys are the cards' and trophies' roles or names, never the game's title or hook (LN12): Everybody Back In is
+// `pile_in`. The pack's keys carry its prefix (`beast_`), its namespace since T4.
+
+import type { CardGroup, CageCardEv, Route, RouteRole, ScalesCount, TrophyKey } from "../../mechanics/types.ts";
+import type { Part } from "../../mechanics/cage/ops/family.ts";
+
+/** A word on a kind's face: a cage word (not `aimed`, which an aimed card leads with, nor `loud`, its last), core's `block`, `topdeck`, `scry` or a give-away, or the dare's `bet`. */
+export type OpWord = Exclude<CageCardEv, "aimed" | "loud"> | "block" | "topdeck" | "scry" | "giveAway" | "bet";
+
+/** The pool file a card is written in (mechanics/cage/pool/<file>.ts). */
+export type PoolFile = "starter" | "plain" | "marks" | "show" | "volume" | "dread" | "crowd" | "build" | "giveaway" | "dares";
+
+/**
+ * A card of the pool. `group` is its archetype tag; `route` and `role` a route card's (types.ts `RouteRole`, the fixer's
+ * F2); `aimed`, `usedUp` (core `exhaust`), `power` (its act lasts the fight; used up too), `pocket` (it stays in hand),
+ * `kept` (Nan never takes its last copy) its kind; `base` and `better` its faces' operations in order; `reads` the count
+ * its `scales` names (LN14), if any; `probe` whether the probe pack holds it already (then its part rewrites it to this
+ * shape); `draft` the synthesis's faces with their numbers and Loud ("q" is quiet).
+ */
+export type CardSkel = {
+  readonly name: string;
+  readonly part: Part;
+  readonly file: PoolFile;
+  readonly group: CardGroup;
+  readonly route?: Route;
+  readonly role?: RouteRole;
+  readonly rarity: "starter" | "common" | "uncommon" | "rare";
+  readonly aimed: boolean;
+  readonly usedUp: boolean;
+  readonly power: boolean;
+  readonly pocket: boolean;
+  readonly kept: boolean;
+  readonly base: readonly OpWord[];
+  readonly better: readonly OpWord[];
+  readonly reads: ScalesCount | null;
+  readonly probe: boolean;
+  readonly draft: string;
+};
+
+/** A card that waits on an ask to the harness: no part writes it until the ask lands (bible/plan.ts `WAITING`). */
+export type WaitingSkel = { readonly name: string; readonly part: Part; readonly ask: string; readonly rarity: "common" | "uncommon" | "rare"; readonly draft: string };
+
+/** A trophy's rarity: the chassis's three, a boss's (offered after a boss), and Nan's shelf (`fence`: sold, never dropped). */
+export type TrophyRarity = "common" | "uncommon" | "rare" | "boss" | "fence";
+
+/**
+ * A trophy of the pool. `builder` builds its rule and its words from data (TT-0.3): the probe's thirteen of the cage
+ * P-rules' (rules.ts, index.ts), the dare's P-dares'; one that acts on a family's own state that family's part (in its
+ * ops file's `trophies`); the rest P-trophies' (mechanics/cage/trophies.ts). P-trophies writes every trophy's relic
+ * (content/relics.ts: its name, rarity, core passives). `readAt` the synthesis's point; `opening` one of Nan's ten for the
+ * run's first choice (ask A3-nan-draw); `probe` whether the probe pack holds it; `does` the synthesis's words, draft
+ * numbers.
+ */
+export type TrophySkel = {
+  readonly name: string;
+  readonly rarity: TrophyRarity;
+  readonly builder: Part;
+  readonly lean: string;
+  readonly readAt: string;
+  readonly opening: boolean;
+  readonly probe: boolean;
+  readonly does: string;
+};
+
+/** Every card of the decided pool, by key (A3 r1 synthesis 5.0 to 5.11, as its fixer amended them), less the three that wait on an ask (`WAITING_CARDS`). */
+export const CARDS = {
+  surprise: { name: "Surprise!", part: "P-rules", file: "starter", group: "starter", rarity: "starter", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["scare"], better: ["scare"], reads: null, probe: true, draft: "base `scare 5`, better `scare 8`, Loud 1/1" },
+  put_up_bars: { name: "Put Up Bars", part: "P-rules", file: "starter", group: "starter", rarity: "starter", aimed: false, usedUp: false, power: false, pocket: false, kept: true, base: ["bars"], better: ["bars"], reads: null, probe: true, draft: "base `bars 6`, better `bars 9`, Loud q (kept)" },
+  duck: { name: "Duck", part: "P-rules", file: "starter", group: "starter", rarity: "starter", aimed: false, usedUp: false, power: false, pocket: false, kept: true, base: ["block", "calm"], better: ["block", "calm"], reads: null, probe: true, draft: "base `block 5, calm`, better `block 8, calm`, Loud q (kept)" },
+  hello: { name: "Hello, Everybody!", part: "P-rules", file: "starter", group: "starter", rarity: "starter", aimed: false, usedUp: false, power: false, pocket: false, kept: true, base: ["scareLoose"], better: ["scareLoose"], reads: null, probe: true, draft: "base `scareLoose 2`, better `scareLoose 2`, Loud 2/4 (kept)" },
+  found_you: { name: "Found You!", part: "P-marks", file: "plain", group: "plain", rarity: "common", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["scare", "findAll"], better: ["scare", "findAll"], reads: null, probe: true, draft: "base `scare 9, *findAll`, better `scare 14, *findAll`, Loud 2/2" },
+  jump_scare: { name: "Jump Scare", part: "P-marks", file: "plain", group: "plain", rarity: "common", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["scare", "scareLoose"], better: ["scare", "scareLoose"], reads: null, probe: true, draft: "base `scare 10, scareLoose 2`, better `scare 15, scareLoose 2`, Loud 3/3" },
+  steel_bars: { name: "Steel Bars", part: "P-marks", file: "plain", group: "plain", rarity: "common", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["bars", "weld"], better: ["bars", "weld"], reads: null, probe: true, draft: "base `bars 9, *weld`, better `bars 14, *weld`, Loud q" },
+  take_cover: { name: "Take Cover", part: "P-marks", file: "plain", group: "plain", rarity: "common", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["block"], better: ["block"], reads: null, probe: true, draft: "base `block 8`, better `block 12`, Loud q" },
+  read_rules: { name: "Read Me the Rules", part: "P-marks", file: "plain", group: "plain", rarity: "common", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["draw", "topdeck"], better: ["draw", "topdeck"], reads: null, probe: true, draft: "base `draw 2, topdeck 1`, better `draw 3, topdeck 1`, Loud q" },
+  lights_out: { name: "Lights Out", part: "P-marks", file: "plain", group: "plain", rarity: "common", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: [], better: [], reads: null, probe: true, draft: "base `(its noise)`, better `(its noise)`, Loud 5/7" },
+  lean_on_it: { name: "Lean on It", part: "P-marks", file: "plain", group: "plain", rarity: "common", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["block", "bars"], better: ["block", "bars"], reads: null, probe: true, draft: "base `block 4, bars 4`, better `block 6, bars 4`, Loud q" },
+  hold_still: { name: "Hold Still", part: "P-marks", file: "plain", group: "plain", rarity: "common", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["calm", "bars"], better: ["calm", "bars"], reads: null, probe: true, draft: "base `calm, bars 4`, better `calm, bars 6`, Loud q" },
+  selfie: { name: "Selfie", part: "P-marks", file: "plain", group: "plain", rarity: "common", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["scare", "star"], better: ["scare", "star"], reads: null, probe: true, draft: "base `scare 4, star`, better `scare 6, star`, Loud q" },
+  creepy_mask: { name: "Creepy Mask", part: "P-marks", file: "plain", group: "plain", rarity: "common", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["scare", "spook"], better: ["scare", "spook"], reads: null, probe: true, draft: "base `scare 4, spook`, better `scare 6, spook`, Loud 1/1" },
+  cardboard_box: { name: "Cardboard Box", part: "P-marks", file: "plain", group: "plain", rarity: "common", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["bars", "draw"], better: ["bars", "draw"], reads: null, probe: false, draft: "base `bars 4, draw 1`, better `bars 6, draw 1`, Loud q" },
+  over_shoulder: { name: "Over Your Shoulder", part: "P-marks", file: "plain", group: "plain", rarity: "common", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["scare", "topdeck"], better: ["scare", "topdeck"], reads: null, probe: false, draft: "base `scare 8, topdeck 1`, better `scare 12, topdeck 1`, Loud 1/1" },
+  previously_on: { name: "Previously On", part: "P-marks", file: "plain", group: "plain", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["drawByDrawn"], better: ["drawByDrawn"], reads: "cards drawn this turn", probe: true, draft: "base `drawByDrawn 1`, better `drawByDrawn 2`, Loud q" },
+  sneak_peek: { name: "Sneak Peek", part: "P-marks", file: "plain", group: "plain", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["scry", "draw"], better: ["scry", "draw"], reads: null, probe: false, draft: "base `scry 3, draw 1`, better `scry 5, draw 1`, Loud q" },
+  quiet_set: { name: "Quiet on Set!", part: "P-marks", file: "plain", group: "plain", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["calm", "hushNext"], better: ["calm", "hushNext", "block"], reads: null, probe: false, draft: "base `calm, *hushNext`, better `calm, *hushNext, block 4`, Loud q" },
+  double_take: { name: "Double Take", part: "P-marks", file: "plain", group: "plain", rarity: "uncommon", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["doubleFright"], better: ["scare", "doubleFright"], reads: "its Fright", probe: true, draft: "base `doubleFright`, better `scare 3, doubleFright`, Loud 1/0" },
+  never_seen: { name: "Never Seen This Before", part: "P-marks", file: "plain", group: "plain", rarity: "uncommon", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["scare", "scareByStatuses"], better: ["scare", "scareByStatuses"], reads: "statuses on it", probe: true, draft: "base `scare 3, scareByStatuses 6`, better `scare 5, scareByStatuses 6`, Loud 1/1" },
+  night_shift: { name: "Night Shift", part: "P-marks", file: "plain", group: "plain", rarity: "rare", aimed: false, usedUp: true, power: true, pocket: false, kept: false, base: ["drawMore"], better: ["drawMore", "draw"], reads: null, probe: false, draft: "base `*drawMore 1`, better `*drawMore 1, draw 1`, Loud q" },
+  peekaboo: { name: "Peekaboo", part: "P-marks", file: "marks", group: "marks", rarity: "uncommon", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["jitter", "scare"], better: ["jitter", "scare"], reads: null, probe: false, draft: "base `*jitter 3, scare 3`, better `*jitter 5, scare 3`, Loud q" },
+  musical_chairs: { name: "Musical Chairs", part: "P-marks", file: "marks", group: "marks", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["jitterLoose"], better: ["jitterLoose"], reads: null, probe: false, draft: "base `*jitterLoose 2`, better `*jitterLoose 3`, Loud 1/1" },
+  short_circuit: { name: "Short Circuit", part: "P-marks", file: "marks", group: "marks", rarity: "uncommon", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["scare", "scareByStar", "unstar"], better: ["scare", "scareByStar", "unstar"], reads: "Starstruck on it", probe: false, draft: "base `scare 5, *scareByStar 6, *unstar`, better `scare 7, *scareByStar 8, *unstar`, Loud 2/2" },
+  free_samples: { name: "Free Samples", part: "P-marks", file: "marks", group: "marks", rarity: "common", aimed: false, usedUp: true, power: false, pocket: false, kept: false, base: ["starLoose"], better: ["starLoose", "block"], reads: null, probe: false, draft: "base `*starLoose`, better `*starLoose, block 4`, Loud q" },
+  got_you: { name: "Got You Again", part: "P-marks", file: "marks", group: "marks", rarity: "common", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["scare", "scareByEscapes"], better: ["scare", "scareByEscapes"], reads: "times it got out", probe: false, draft: "base `scare 5, *scareByEscapes 5`, better `scare 8, *scareByEscapes 5`, Loud 1/1" },
+  there_there: { name: "There, There", part: "P-marks", file: "marks", group: "marks", rarity: "common", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["uncorner", "scare"], better: ["uncorner", "scare"], reads: null, probe: false, draft: "base `*uncorner, scare 3`, better `*uncorner, scare 5`, Loud q" },
+  lose_count: { name: "Lose Count", part: "P-marks", file: "marks", group: "marks", rarity: "common", aimed: true, usedUp: true, power: false, pocket: false, kept: false, base: ["uncount", "scare"], better: ["uncount", "scare"], reads: null, probe: false, draft: "base `*uncount 4, scare 4`, better `*uncount 6, scare 4`, Loud q" },
+  cut_to_black: { name: "Cut to Black", part: "P-marks", file: "marks", group: "marks", rarity: "rare", aimed: true, usedUp: true, power: false, pocket: false, kept: false, base: ["unbonus", "scare", "star"], better: ["unbonus", "scare", "star"], reads: null, probe: false, draft: "base `*unbonus, scare 8, star`, better `*unbonus, scare 11, star`, Loud 1/0 (fixer F9)" },
+  slam: { name: "Slam the Door", part: "P-marks", file: "marks", group: "cage", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["shutNow"], better: ["shutNow"], reads: null, probe: true, draft: "base `shutNow`, better `shutNow`, Loud 3/2" },
+  last_one: { name: "Last One In", part: "P-marks", file: "marks", group: "cage", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["runNow"], better: ["runNow"], reads: null, probe: true, draft: "base `runNow`, better `runNow`, Loud 1/0" },
+  hundred_days: { name: "A Hundred Days", part: "P-marks", file: "marks", group: "cage", rarity: "rare", aimed: false, usedUp: true, power: false, pocket: false, kept: false, base: ["lockOne"], better: ["lockOne", "draw"], reads: null, probe: true, draft: "base `lockOne`, better `lockOne, draw 1`, Loud q" },
+  tally_marks: { name: "Tally Marks", part: "P-marks", file: "marks", group: "cage", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["bars", "barsByHundreds"], better: ["bars", "barsByHundreds"], reads: "cells A Hundred Days shut", probe: false, draft: "base `bars 4, *barsByHundreds 5`, better `bars 6, *barsByHundreds 5`, Loud q" },
+  prize: { name: "Prize Nobody Asked For", part: "P-marks", file: "marks", group: "cage", rarity: "common", aimed: true, usedUp: true, power: false, pocket: false, kept: false, base: ["prize"], better: ["prize"], reads: null, probe: true, draft: "base `prize`, better `prize`, Loud 1/0" },
+  house: { name: "You Won a House!", part: "P-marks", file: "marks", group: "cage", rarity: "rare", aimed: false, usedUp: true, power: false, pocket: false, kept: false, base: ["prizeAll"], better: ["prizeAll"], reads: null, probe: true, draft: "base `prizeAll`, better `prizeAll`, Loud 4/3" },
+  final_round: { name: "Final Round", part: "P-marks", file: "marks", group: "cage", rarity: "rare", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["holdNow"], better: ["holdNow", "block"], reads: null, probe: false, draft: "base `*holdNow`, better `*holdNow, block 5`, Loud 1/0" },
+  turn_it_up: { name: "Turn It Up", part: "P-show", file: "show", group: "show", route: "show", role: "reader", rarity: "common", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["hype", "drawByHype"], better: ["hype", "drawByHype"], reads: "your Hype", probe: true, draft: "base `hype 3, drawByHype 4`, better `hype 5, drawByHype 4`, Loud 1/1" },
+  hype_man: { name: "Hype Man", part: "P-show", file: "show", group: "show", route: "show", role: "maker", rarity: "common", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["hype"], better: ["hype"], reads: null, probe: true, draft: "base `hype 5`, better `hype 8`, Loud 3/3" },
+  wait_for_it: { name: "Wait For It", part: "P-show", file: "show", group: "show", route: "show", role: "maker", rarity: "common", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["hype", "block"], better: ["hype", "block"], reads: null, probe: true, draft: "base `hype 3, block 5`, better `hype 5, block 5`, Loud q" },
+  shout_out: { name: "Shout-Out", part: "P-show", file: "show", group: "show", route: "show", role: "maker", rarity: "common", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["scare", "hype"], better: ["scare", "hype"], reads: null, probe: false, draft: "base `scare 5, hype 2`, better `scare 8, hype 2`, Loud 1/1" },
+  thumbnail: { name: "Thumbnail Face", part: "P-show", file: "show", group: "show", route: "show", role: "maker", rarity: "common", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["scare", "onCamera"], better: ["scare", "onCamera"], reads: null, probe: false, draft: "base `scare 6, *onCamera`, better `scare 9, *onCamera`, Loud 1/1" },
+  unboxing: { name: "The Unboxing", part: "P-show", file: "show", group: "show", route: "show", role: "reader", rarity: "uncommon", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["scare", "scareByHype"], better: ["scare", "scareByHype"], reads: "your Hype", probe: true, draft: "base `scare 6, scareByHype 3`, better `scare 9, scareByHype 3`, Loud 1/1" },
+  crowd_barrier: { name: "Crowd Barrier", part: "P-show", file: "show", group: "show", route: "show", role: "reader", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["bars", "barsByHype"], better: ["bars", "barsByHype"], reads: "your Hype", probe: true, draft: "base `bars 6, barsByHype 2`, better `bars 9, barsByHype 2`, Loud 1/1" },
+  cool_down: { name: "Cool Down", part: "P-show", file: "show", group: "show", route: "show", role: "converter", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["block", "cooldown"], better: ["block", "cooldown"], reads: "your Hype", probe: true, draft: "base `block 5, cooldown 3`, better `block 8, cooldown 3`, Loud q" },
+  reaction_shot: { name: "Reaction Shot", part: "P-show", file: "show", group: "show", route: "show", role: "converter", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["hype", "hypeByPanic"], better: ["hype", "hypeByPanic"], reads: "panic in the cage", probe: true, draft: "base `hype 2, hypeByPanic`, better `hype 4, hypeByPanic`, Loud q" },
+  like_sub: { name: "Like and Subscribe", part: "P-show", file: "show", group: "show", route: "show", role: "maker", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["onCameraLoose"], better: ["onCameraLoose", "hype"], reads: null, probe: false, draft: "base `*onCameraLoose`, better `*onCameraLoose, hype 2`, Loud 2/1" },
+  going_live: { name: "Going Live", part: "P-show", file: "show", group: "show", route: "show", role: "reader", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["hype", "hypeByNoise"], better: ["hype", "hypeByNoise"], reads: "the big noise this turn", probe: false, draft: "base `hype 1, *hypeByNoise 50`, better `hype 2, *hypeByNoise 50`, Loud q" },
+  live_stream: { name: "Live Stream", part: "P-show", file: "show", group: "show", route: "show", role: "reader", rarity: "uncommon", aimed: false, usedUp: true, power: true, pocket: false, kept: false, base: ["stream", "hype"], better: ["stream", "hype"], reads: "On Camera things", probe: false, draft: "base `*stream 1, hype 2`, better `*stream 1, hype 3`, Loud 1/0 (fixer F2: a floor)" },
+  go_viral: { name: "Go Viral", part: "P-show", file: "show", group: "show", route: "show", role: "multiplier", rarity: "rare", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["doubleHype"], better: ["hype", "doubleHype"], reads: "your Hype", probe: true, draft: "base `doubleHype`, better `hype 2, doubleHype`, Loud 4/3" },
+  crowd_wild: { name: "The Crowd Goes Wild", part: "P-show", file: "show", group: "show", route: "show", role: "maker", rarity: "rare", aimed: false, usedUp: true, power: true, pocket: false, kept: false, base: ["wild", "hype"], better: ["wild", "hype"], reads: null, probe: true, draft: "base `wild 2, hype 2`, better `wild 2, hype 3`, Loud 1/0 (its power first, P-show: opening on Hype it read as the Hype cards that stay, B5.29-look-alike)" },
+  big_reveal: { name: "The Big Reveal", part: "P-show", file: "show", group: "show", route: "show", role: "converter", rarity: "rare", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["scareLoose", "reveal"], better: ["scareLoose", "reveal"], reads: "your Hype", probe: true, draft: "base `scareLoose 4, reveal 3`, better `scareLoose 6, reveal 3`, Loud q" },
+  megaphone: { name: "Megaphone", part: "P-show", file: "show", group: "show", route: "show", role: "multiplier", rarity: "rare", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["megaphone", "draw"], better: ["megaphone", "draw", "hype"], reads: "your Hype", probe: true, draft: "base `megaphone, draw 1`, better `megaphone, draw 1, hype 3`, Loud 1/0" },
+  front_row: { name: "The Front Row", part: "P-show", file: "show", group: "show", route: "show", role: "converter", rarity: "rare", aimed: false, usedUp: true, power: true, pocket: false, kept: false, base: ["hypeBlock"], better: ["hypeBlock", "hype"], reads: "your Hype", probe: false, draft: "base `*hypeBlock`, better `*hypeBlock, hype 2`, Loud 2/1 (its power first, P-show: B5.29-look-alike)" },
+  superfan: { name: "Superfan", part: "P-show", file: "show", group: "show", route: "show", role: "reader", rarity: "rare", aimed: false, usedUp: true, power: true, pocket: false, kept: false, base: ["hypeLoud", "hype"], better: ["hypeLoud", "hype"], reads: "Hype a card gives", probe: false, draft: "base `*hypeLoud 1, hype 2`, better `*hypeLoud 1, hype 3`, Loud 2/1 (fixer F2: a floor; its power first, P-show: opening on Hype it read as the Hype cards that stay, B5.29-look-alike)" },
+  premiere: { name: "Premiere Night", part: "P-show", file: "show", group: "show", route: "show", role: "converter", rarity: "rare", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["premiere"], better: ["premiere"], reads: "your Hype", probe: false, draft: "base `*premiere 6`, better `*premiere 8`, Loud 3/3 (fixer F1: not used up)" },
+  encore: { name: "Encore", part: "P-volume", file: "volume", group: "volume", route: "volume", role: "maker", rarity: "common", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["draw"], better: ["draw"], reads: null, probe: true, draft: "base `draw 1`, better `draw 1`, Loud 3/5" },
+  air_horn: { name: "Air Horn", part: "P-volume", file: "volume", group: "volume", route: "volume", role: "reader", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: true, kept: false, base: ["scareLoose", "scareByNoise"], better: ["scareLoose", "scareByNoise"], reads: "the big noise this turn", probe: true, draft: "base `scareLoose 3, scareByNoise 4`, better `scareLoose 5, scareByNoise 4`, Loud q" },
+  wall_of_sound: { name: "Wall of Sound", part: "P-volume", file: "volume", group: "volume", route: "volume", role: "reader", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: true, kept: false, base: ["bars", "barsByNoise"], better: ["bars", "barsByNoise"], reads: "the big noise this turn", probe: true, draft: "base `bars 6, barsByNoise 3`, better `bars 9, barsByNoise 3`, Loud q" },
+  louder: { name: "Louder!", part: "P-volume", file: "volume", group: "volume", route: "volume", role: "multiplier", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["louder"], better: ["louder", "draw"], reads: null, probe: true, draft: "base `louder`, better `louder, draw 1`, Loud 1/0" },
+  mosh_pit: { name: "Mosh Pit", part: "P-volume", file: "volume", group: "volume", route: "volume", role: "converter", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["scareLoose", "mosh"], better: ["scareLoose", "mosh"], reads: "panic in the cage", probe: false, draft: "base `scareLoose 2, *mosh 100`, better `scareLoose 2, *mosh 150`, Loud q" },
+  stage_dive: { name: "Stage Dive", part: "P-volume", file: "volume", group: "volume", route: "volume", role: "reader", rarity: "uncommon", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["scare", "aimByNoise"], better: ["scare", "aimByNoise"], reads: "the big noise this turn", probe: false, draft: "base `scare 4, *aimByNoise 3`, better `scare 6, *aimByNoise 4`, Loud q" },
+  ringing_ears: { name: "Ringing Ears", part: "P-volume", file: "volume", group: "volume", route: "volume", role: "reader", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["creepLoose", "creepLooseByNoise"], better: ["creepLoose", "creepLooseByNoise"], reads: "the big noise this turn", probe: false, draft: "base `*creepLoose 1, *creepLooseByNoise 33`, better `*creepLoose 2, *creepLooseByNoise 50`, Loud q (fixer F2: a floor)" },
+  make_noise: { name: "Make Some Noise!", part: "P-volume", file: "volume", group: "volume", route: "volume", role: "multiplier", rarity: "rare", aimed: false, usedUp: true, power: true, pocket: false, kept: false, base: ["amp", "draw"], better: ["amp", "draw"], reads: "loud cards of 3 or more", probe: true, draft: "base `amp, draw 1`, better `amp, draw 1`, Loud 3/4" },
+  speaker_stack: { name: "Speaker Stack", part: "P-volume", file: "volume", group: "volume", route: "volume", role: "reader", rarity: "rare", aimed: false, usedUp: true, power: true, pocket: false, kept: false, base: ["stack", "bars"], better: ["stack", "bars"], reads: "loud cards of 3 or more", probe: false, draft: "base `*stack 100, bars 4`, better `*stack 150, bars 6`, Loud 2/1 (fixer F2: a floor; its rule first, P-volume: opening on its bars it read as Put Up Bars, which stays where it is used up, B5.29-look-alike)" },
+  eleven: { name: "Up to Eleven", part: "P-volume", file: "volume", group: "volume", route: "volume", role: "maker", rarity: "rare", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["loudUp"], better: ["loudUp"], reads: null, probe: false, draft: "base `*loudUp 3`, better `*loudUp 4`, Loud 3/3" },
+  mic_drop: { name: "Mic Drop", part: "P-volume", file: "volume", group: "volume", route: "volume", role: "maker", rarity: "rare", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["calmAfter"], better: ["calmAfter"], reads: null, probe: false, draft: "base `*calmAfter`, better `*calmAfter`, Loud 6/8" },
+  under_bed: { name: "Under the Bed", part: "P-dread", file: "dread", group: "dread", route: "dread", role: "maker", rarity: "common", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["creep", "scare"], better: ["creep", "scare"], reads: null, probe: false, draft: "base `*creep 4, scare 2`, better `*creep 6, scare 2`, Loud q" },
+  cold_spot: { name: "Cold Spot", part: "P-dread", file: "dread", group: "dread", route: "dread", role: "maker", rarity: "common", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["creepLoose"], better: ["creepLoose"], reads: null, probe: false, draft: "base `*creepLoose 2`, better `*creepLoose 3`, Loud q" },
+  look_behind: { name: "Look Behind You", part: "P-dread", file: "dread", group: "dread", route: "dread", role: "maker", rarity: "common", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["scare", "creepOthers"], better: ["scare", "creepOthers"], reads: null, probe: false, draft: "base `scare 7, *creepOthers 2`, better `scare 10, *creepOthers 3`, Loud 1/1" },
+  overnight: { name: "Overnight Challenge", part: "P-dread", file: "dread", group: "dread", route: "dread", role: "maker", rarity: "uncommon", aimed: false, usedUp: true, power: true, pocket: false, kept: false, base: ["haunt"], better: ["haunt", "creepLoose"], reads: null, probe: false, draft: "base `*haunt 1`, better `*haunt 1, *creepLoose 2`, Loud 2/1" },
+  night_terrors: { name: "Night Terrors", part: "P-dread", file: "dread", group: "dread", route: "dread", role: "multiplier", rarity: "uncommon", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["creep", "doubleCreep"], better: ["creep", "doubleCreep"], reads: "its Creeped Out", probe: false, draft: "base `*creep 2, *doubleCreep`, better `*creep 4, *doubleCreep`, Loud q" },
+  flicker: { name: "Lights Flicker", part: "P-dread", file: "dread", group: "dread", route: "dread", role: "converter", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["creepLoose", "tickNow"], better: ["creepLoose", "tickNow"], reads: "Creeped Out on what is loose", probe: false, draft: "base `*creepLoose 1, *tickNow 300`, better `*creepLoose 2, *tickNow 400`, Loud 1/1" },
+  boo: { name: "Boo!", part: "P-dread", file: "dread", group: "dread", route: "dread", role: "reader", rarity: "uncommon", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["scare", "scareByCreep"], better: ["scare", "scareByCreep"], reads: "its Creeped Out", probe: false, draft: "base `scare 4, *scareByCreep 200`, better `scare 6, *scareByCreep 200`, Loud 2/2" },
+  ghost_story: { name: "Ghost Story", part: "P-dread", file: "dread", group: "dread", route: "dread", role: "reader", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["creepLoose", "creepByFright"], better: ["creepLoose", "creepByFright"], reads: "Fright on what is loose", probe: false, draft: "base `*creepLoose 1, *creepByFright 50`, better `*creepLoose 2, *creepByFright 75`, Loud q (fixer F2: a floor)" },
+  monster_vents: { name: "Monster in the Vents", part: "P-dread", file: "dread", group: "dread", route: "dread", role: "maker", rarity: "uncommon", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["creep", "spook"], better: ["creep", "spook"], reads: null, probe: false, draft: "base `*creep 3, spook`, better `*creep 5, spook`, Loud 1/1" },
+  under_covers: { name: "Under the Covers", part: "P-dread", file: "dread", group: "dread", route: "dread", role: "reader", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["block", "blockByCreep"], better: ["block", "blockByCreep"], reads: "Creeped Out on what is loose", probe: false, draft: "base `block 4, *blockByCreep 50`, better `block 6, *blockByCreep 75`, Loud q" },
+  across_hall: { name: "Across the Hall", part: "P-dread", file: "dread", group: "dread", route: "dread", role: "reader", rarity: "uncommon", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["creep", "copyCreep"], better: ["creep", "copyCreep"], reads: "its Creeped Out", probe: false, draft: "base `*creep 2, *copyCreep 50`, better `*creep 3, *copyCreep 75`, Loud 1/1" },
+  contagious: { name: "Contagious", part: "P-dread", file: "dread", group: "dread", route: "dread", role: "reader", rarity: "rare", aimed: false, usedUp: true, power: true, pocket: false, kept: false, base: ["contagion", "creepLoose"], better: ["contagion", "creepLoose"], reads: "its Creeped Out", probe: false, draft: "base `*contagion 100, *creepLoose 1`, better `*contagion 100, *creepLoose 2`, Loud 1/0 (fixer F2: a floor)" },
+  nightmare_fuel: { name: "Nightmare Fuel", part: "P-dread", file: "dread", group: "dread", route: "dread", role: "maker", rarity: "rare", aimed: false, usedUp: true, power: true, pocket: false, kept: false, base: ["creepOnDoor"], better: ["creepOnDoor"], reads: null, probe: false, draft: "base `*creepOnDoor 2`, better `*creepOnDoor 3`, Loud 2/1" },
+  double_feature: { name: "Double Feature", part: "P-dread", file: "dread", group: "dread", route: "dread", role: "multiplier", rarity: "rare", aimed: false, usedUp: true, power: true, pocket: false, kept: false, base: ["doubleTick", "creepLoose"], better: ["doubleTick", "creepLoose"], reads: "Creeped Out on what is loose", probe: false, draft: "base `*doubleTick, *creepLoose 1`, better `*doubleTick, *creepLoose 2`, Loud 1/0 (fixer F2: a floor)" },
+  bump: { name: "Bump in the Night", part: "P-crowd", file: "crowd", group: "crowd", route: "crowd", role: "maker", rarity: "common", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["scareLoose", "calm"], better: ["scareLoose", "calm"], reads: null, probe: true, draft: "base `scareLoose 4, calm`, better `scareLoose 6, calm`, Loud q" },
+  plus_one: { name: "Plus One", part: "P-crowd", file: "crowd", group: "crowd", route: "crowd", role: "maker", rarity: "common", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["scare", "guest"], better: ["scare", "guest"], reads: null, probe: false, draft: "base `scare 5, *guest`, better `scare 8, *guest`, Loud 1/1" },
+  lean_in_hard: { name: "Lean In Hard", part: "P-crowd", file: "crowd", group: "crowd", route: "crowd", role: "reader", rarity: "common", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["bars", "blockByHeads"], better: ["bars", "blockByHeads"], reads: "heads in the cage", probe: true, draft: "base `bars 6, *blockByHeads 2`, better `bars 9, *blockByHeads 2`, Loud q" },
+  head_count: { name: "Head Count", part: "P-crowd", file: "crowd", group: "crowd", route: "crowd", role: "reader", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["draw", "drawByHeads"], better: ["draw", "drawByHeads"], reads: "heads in the cage", probe: true, draft: "base `draw 1, drawByHeads 1`, better `draw 1, drawByHeads 2`, Loud q" },
+  squeeze_in: { name: "Squeeze In", part: "P-crowd", file: "crowd", group: "crowd", route: "crowd", role: "reader", rarity: "uncommon", aimed: false, usedUp: true, power: false, pocket: false, kept: false, base: ["barsByPush", "bars"], better: ["barsByPush", "bars"], reads: "the push in the cage", probe: true, draft: "base `barsByPush 100, bars 3`, better `barsByPush 150, bars 5`, Loud q (fixer F2: a floor; its reader first, P-crowd: opening on its bars it read as Put Up Bars and Steel Bars, which stay, B5.29-look-alike)" },
+  mixed_company: { name: "Mixed Company", part: "P-crowd", file: "crowd", group: "crowd", route: "crowd", role: "reader", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["bars", "barsByClasses"], better: ["bars", "barsByClasses"], reads: "classes in the cage", probe: true, draft: "base `bars 3, barsByClasses 6`, better `bars 5, barsByClasses 9`, Loud q (fixer F2: a floor)" },
+  peer_pressure: { name: "Peer Pressure", part: "P-crowd", file: "crowd", group: "crowd", route: "crowd", role: "reader", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["scareLoose", "scareLooseByPush"], better: ["scareLoose", "scareLooseByPush"], reads: "the push in the cage", probe: true, draft: "base `scareLoose 2, *scareLooseByPush 50`, better `scareLoose 2, *scareLooseByPush 75`, Loud q" },
+  group_photo: { name: "Group Photo", part: "P-crowd", file: "crowd", group: "crowd", route: "crowd", role: "reader", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["hype", "hypeByHeads"], better: ["hype", "hypeByHeads"], reads: "heads in the cage", probe: false, draft: "base `hype 1, *hypeByHeads 2`, better `hype 2, *hypeByHeads 3`, Loud 1/1" },
+  bring_friend: { name: "Bring a Friend", part: "P-crowd", file: "crowd", group: "crowd", route: "crowd", role: "maker", rarity: "uncommon", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["scare", "scareClass"], better: ["scare", "scareClass"], reads: null, probe: false, draft: "base `scare 5, *scareClass 5`, better `scare 8, *scareClass 8`, Loud 1/1" },
+  domino: { name: "Domino Effect", part: "P-crowd", file: "crowd", group: "crowd", route: "crowd", role: "reader", rarity: "uncommon", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["scare", "passOn"], better: ["scare", "passOn"], reads: "its Fright", probe: false, draft: "base `scare 5, *passOn`, better `scare 8, *passOn`, Loud 1/1" },
+  pile_in: { name: "Everybody Back In", part: "P-crowd", file: "crowd", group: "crowd", route: "crowd", role: "maker", rarity: "rare", aimed: false, usedUp: true, power: true, pocket: false, kept: false, base: ["echo"], better: ["echo"], reads: null, probe: true, draft: "base `echo 33`, better `echo 50`, Loud 1/0" },
+  conga_line: { name: "Conga Line", part: "P-crowd", file: "crowd", group: "crowd", route: "crowd", role: "maker", rarity: "rare", aimed: false, usedUp: true, power: false, pocket: false, kept: false, base: ["runAll"], better: ["runAll"], reads: null, probe: false, draft: "base `*runAll`, better `*runAll`, Loud 4/3" },
+  packed_house: { name: "Packed House", part: "P-crowd", file: "crowd", group: "crowd", route: "crowd", role: "reader", rarity: "rare", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["bars", "barsByHeads", "shutNow"], better: ["bars", "barsByHeads", "shutNow"], reads: "heads in the cage", probe: false, draft: "base `bars 4, *barsByHeads 4, shutNow`, better `bars 6, *barsByHeads 6, shutNow`, Loud 3/3 (fixer F2: a floor)" },
+  help_me_out: { name: "Help Me Out", part: "P-crowd", file: "crowd", group: "crowd", route: "crowd", role: "reader", rarity: "rare", aimed: false, usedUp: true, power: true, pocket: false, kept: false, base: ["barsOnRun", "bars"], better: ["barsOnRun", "bars"], reads: "the push of each runner", probe: false, draft: "base `*barsOnRun 50, bars 4`, better `*barsOnRun 75, bars 6`, Loud 2/1 (fixer F2: a floor; its power first, P-crowd: B5.29-look-alike)" },
+  measure: { name: "Measure Twice", part: "P-build", file: "build", group: "build", route: "build", role: "maker", rarity: "common", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["bars", "spareTurn"], better: ["bars", "spareTurn"], reads: null, probe: false, draft: "base `bars 5, *spareTurn`, better `bars 8, *spareTurn`, Loud q" },
+  double_up: { name: "Double Up", part: "P-build", file: "build", group: "build", route: "build", role: "multiplier", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["bars", "double"], better: ["bars", "double"], reads: "your bars", probe: true, draft: "base `bars 3, double`, better `bars 6, double`, Loud q" },
+  rattle: { name: "Rattle the Bars", part: "P-build", file: "build", group: "build", route: "build", role: "converter", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["rattle"], better: ["rattle"], reads: "your bars", probe: true, draft: "base `rattle 50`, better `rattle 75`, Loud q" },
+  behind: { name: "Behind the Bars", part: "P-build", file: "build", group: "build", route: "build", role: "converter", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["behind"], better: ["behind"], reads: "your bars", probe: true, draft: "base `behind 50`, better `behind 75`, Loud q" },
+  check_locks: { name: "Check the Locks", part: "P-build", file: "build", group: "build", route: "build", role: "reader", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["draw", "drawByBars"], better: ["draw", "drawByBars"], reads: "your bars", probe: true, draft: "base `draw 1, drawByBars 8`, better `draw 1, drawByBars 6`, Loud q (fixer F2: a floor)" },
+  scaffolding: { name: "Scaffolding", part: "P-build", file: "build", group: "build", route: "build", role: "maker", rarity: "uncommon", aimed: false, usedUp: true, power: true, pocket: false, kept: false, base: ["scaffold", "bars"], better: ["scaffold", "bars"], reads: null, probe: true, draft: "base `scaffold, bars 4`, better `scaffold, bars 6`, Loud q" },
+  brace: { name: "Brace Yourself", part: "P-build", file: "build", group: "build", route: "build", role: "maker", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["block", "cheapHold"], better: ["block", "cheapHold"], reads: null, probe: false, draft: "base `block 6, *cheapHold 1`, better `block 9, *cheapHold 1`, Loud q" },
+  not_you: { name: "Not You", part: "P-build", file: "build", group: "build", route: "build", role: "maker", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["releaseOne", "bars"], better: ["releaseOne", "bars"], reads: null, probe: false, draft: "base `*releaseOne, bars 4`, better `*releaseOne, bars 6`, Loud q (fixer F7: the thing in the cage that pushes least goes back out at half its nerve, not Cornered, no burst; on an empty cage nothing goes out)" },
+  carry_set: { name: "Carry the Set", part: "P-build", file: "build", group: "build", route: "build", role: "converter", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["bars", "blockToBars"], better: ["bars", "blockToBars"], reads: "your Block", probe: false, draft: "base `bars 7, *blockToBars 50`, better `bars 10, *blockToBars 50`, Loud 1/1" },
+  cage_match: { name: "Cage Match", part: "P-build", file: "build", group: "build", route: "build", role: "converter", rarity: "rare", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["aimRattle"], better: ["aimRattle"], reads: "your bars", probe: false, draft: "base `*aimRattle 100`, better `*aimRattle 150`, Loud q" },
+  deluxe_cage: { name: "Deluxe Cage", part: "P-build", file: "build", group: "build", route: "build", role: "multiplier", rarity: "rare", aimed: false, usedUp: true, power: true, pocket: false, kept: false, base: ["barsUp", "bars"], better: ["barsUp", "bars"], reads: "cards that put up bars", probe: false, draft: "base `*barsUp 50, bars 4`, better `*barsUp 50, bars 6`, Loud q (fixer F2: a floor)" },
+  give_away: { name: "Give It Away", part: "P-giveaway", file: "giveaway", group: "giveaway", route: "giveaway", role: "maker", rarity: "common", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["giveAway", "draw", "topdeck"], better: ["giveAway", "draw", "topdeck"], reads: null, probe: false, draft: "base `giveAway 1, draw 2, topdeck 1`, better `giveAway 1, draw 3, topdeck 1`, Loud q" },
+  bargain_bin: { name: "Bargain Bin", part: "P-giveaway", file: "giveaway", group: "giveaway", route: "giveaway", role: "reader", rarity: "common", aimed: true, usedUp: false, power: false, pocket: false, kept: false, base: ["giveAway", "scare", "scareByUsed"], better: ["giveAway", "scare", "scareByUsed"], reads: "cards used up this fight", probe: false, draft: "base `giveAway 1, scare 4, *scareByUsed 4`, better `giveAway 1, scare 6, *scareByUsed 4`, Loud 1/1" },
+  gift_card: { name: "Gift Card", part: "P-giveaway", file: "giveaway", group: "giveaway", route: "giveaway", role: "maker", rarity: "common", aimed: false, usedUp: true, power: false, pocket: false, kept: false, base: ["draw", "block"], better: ["draw", "block"], reads: null, probe: false, draft: "base `draw 1, block 6`, better `draw 1, block 9`, Loud q" },
+  clear_shelves: { name: "Clear the Shelves", part: "P-giveaway", file: "giveaway", group: "giveaway", route: "giveaway", role: "maker", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["giveAway", "block"], better: ["giveAway", "block"], reads: null, probe: false, draft: "base `giveAway 2, block 8`, better `giveAway 2, block 12`, Loud q" },
+  bars_house: { name: "Bars on the House", part: "P-giveaway", file: "giveaway", group: "giveaway", route: "giveaway", role: "reader", rarity: "uncommon", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["bars", "barsByUsed"], better: ["bars", "barsByUsed"], reads: "cards used up this fight", probe: false, draft: "base `bars 6, *barsByUsed 3`, better `bars 9, *barsByUsed 3`, Loud q" },
+  warehouse: { name: "Empty the Warehouse", part: "P-giveaway", file: "giveaway", group: "giveaway", route: "giveaway", role: "converter", rarity: "rare", aimed: false, usedUp: true, power: false, pocket: false, kept: false, base: ["giveAll", "scareLooseByUsed"], better: ["giveAll", "scareLooseByUsed"], reads: "cards used up this fight", probe: false, draft: "base `*giveAll, *scareLooseByUsed 5`, better `*giveAll, *scareLooseByUsed 6`, Loud 3/3" },
+  giveaway: { name: "Biggest Giveaway Ever", part: "P-giveaway", file: "giveaway", group: "giveaway", route: "giveaway", role: "reader", rarity: "rare", aimed: false, usedUp: true, power: true, pocket: false, kept: false, base: ["giveaway", "scareLoose"], better: ["giveaway", "scareLoose"], reads: "cards used up this fight", probe: false, draft: "base `*giveaway 3, scareLoose 2`, better `*giveaway 4, scareLoose 3`, Loud q (fixer F2: a floor; its rule first, P-giveaway: opening on its floor it read as Bump in the Night and Hello, Everybody!, which stay, B5.29-look-alike)" },
+  bury_tape: { name: "Bury the Tape", part: "P-giveaway", file: "giveaway", group: "giveaway", route: "giveaway", role: "reader", rarity: "rare", aimed: false, usedUp: true, power: false, pocket: false, kept: false, base: ["hypeByUsed", "giveAway", "draw"], better: ["hypeByUsed", "giveAway", "draw"], reads: "cards used up this fight", probe: false, draft: "base `*hypeByUsed 2, giveAway 1, draw 2`, better `*hypeByUsed 2, giveAway 1, draw 3`, Loud q (P-giveaway: the synthesis's face said itself in 43 words, over cards.words, and opened as Give It Away, which stays; its put-back dropped, a card less drawn)" },
+  last_to_leave: { name: "Last to Leave", part: "P-dares", file: "dares", group: "dare", rarity: "common", aimed: false, usedUp: true, power: false, pocket: false, kept: false, base: ["dared", "bet", "bars"], better: ["dared", "bet", "bars"], reads: null, probe: true, draft: "base `dared, bet 2, bars 14`, better `dared, bet 2, bars 21`, Loud q" },
+  dont_flinch: { name: "Don't Flinch", part: "P-dares", file: "dares", group: "dare", rarity: "common", aimed: false, usedUp: true, power: false, pocket: false, kept: false, base: ["dared", "bet", "block"], better: ["dared", "bet", "block"], reads: null, probe: false, draft: "base `dared, bet 2, block 12`, better `dared, bet 2, block 18`, Loud q" },
+  bet_i_can: { name: "I Bet I Can", part: "P-dares", file: "dares", group: "dare", rarity: "uncommon", aimed: false, usedUp: true, power: false, pocket: false, kept: false, base: ["dared", "bet", "scareLoose"], better: ["dared", "bet", "scareLoose"], reads: null, probe: true, draft: "base `dared, bet 3, scareLoose 5`, better `dared, bet 3, scareLoose 8`, Loud 4/4" },
+  double_dare: { name: "Double Dare", part: "P-dares", file: "dares", group: "dare", rarity: "uncommon", aimed: false, usedUp: true, power: false, pocket: false, kept: false, base: ["dared", "bet", "hype"], better: ["dared", "bet", "hype"], reads: null, probe: true, draft: "base `dared, bet 2, hype 6`, better `dared, bet 2, hype 9`, Loud 2/2" },
+  bet_cant: { name: "Bet You Can't", part: "P-dares", file: "dares", group: "dare", rarity: "uncommon", aimed: true, usedUp: true, power: false, pocket: false, kept: false, base: ["dared", "bet", "scare"], better: ["dared", "bet", "scare"], reads: null, probe: false, draft: "base `dared, bet 2, scare 14`, better `dared, bet 2, scare 21`, Loud 2/2" },
+  winner_takes: { name: "Winner Takes All", part: "P-dares", file: "dares", group: "dare", rarity: "uncommon", aimed: false, usedUp: true, power: false, pocket: false, kept: false, base: ["dared", "bet", "creepLoose"], better: ["dared", "bet", "creepLoose"], reads: null, probe: false, draft: "base `dared, bet 3, *creepLoose 3`, better `dared, bet 3, *creepLoose 5`, Loud 1/1" },
+  triple_dog: { name: "Triple Dog Dare", part: "P-dares", file: "dares", group: "dare", rarity: "rare", aimed: false, usedUp: true, power: false, pocket: false, kept: false, base: ["dared", "bet", "draw", "topdeck"], better: ["dared", "bet", "draw", "topdeck"], reads: null, probe: false, draft: "base `dared, bet 4, draw 3, topdeck 1`, better `dared, bet 4, draw 4, topdeck 1`, Loud 2/2" },
+  trick_or_treat: { name: "Trick or Treat", part: "P-marks", file: "marks", group: "variety", rarity: "rare", aimed: false, usedUp: false, power: false, pocket: false, kept: false, base: ["spookLoose", "creepLoose"], better: ["spookLoose", "creepLoose"], reads: null, probe: false, draft: "base `*spookLoose, *creepLoose 2`, better `*spookLoose, *creepLoose 3`, Loud 2/1" },
+} as const satisfies Readonly<Record<string, CardSkel>>;
+
+/** The decided pool's cards that wait on an ask to the harness (bible/plan.ts `WAITING`): written by no part until the ask lands. */
+export const WAITING_CARDS = {
+  instant_replay: { name: "Instant Replay", part: "P-marks", ask: "A3-replay", rarity: "rare", draft: "base `*replay`, better `*replay, draw 1`, Loud q" },
+  montage: { name: "Training Montage", part: "P-marks", ask: "A3-tier-up", rarity: "rare", draft: "base `*tierUp`, better `draw 1, *tierUp`, Loud q" },
+  gold_bars: { name: "Solid Gold Bars", part: "P-build", ask: "A3-spend-money", rarity: "rare", draft: "base `*goldBars`, better `*goldBars, block 10`, Loud q" },
+} as const satisfies Readonly<Record<string, WaitingSkel>>;
+
+/** Every trophy of the decided pool, by key (A3 r1 synthesis 6, the fixer's F1 words), less the four that wait (`WAITING_TROPHIES`). `builder` builds its rule and its words. */
+export const TROPHIES = {
+  chalk: { name: "The Stick of Chalk", rarity: "common", builder: "P-rules", lean: "Crowd", readAt: "cage door", opening: false, probe: true, does: "When a door shuts, your next card also gives every loose thing 3 Fright for each head past the first." },
+  biscuit: { name: "The Biscuit Tin", rarity: "common", builder: "P-rules", lean: "Show", readAt: "cage init", opening: true, probe: true, does: "Start each fight with 3 Hype." },
+  ring_light: { name: "Ring Light", rarity: "common", builder: "P-rules", lean: "Show", readAt: "cage door", opening: false, probe: true, does: "Each time a door shuts, Hype +2." },
+  stunt_mat: { name: "Stunt Mat", rarity: "common", builder: "P-dares", lean: "risk", readAt: "dare", opening: false, probe: true, does: "Every forfeit is halved." },
+  boombox: { name: "Old Boombox", rarity: "common", builder: "P-trophies", lean: "Volume", readAt: "cage init", opening: true, probe: false, does: "Each fight starts with the big noise at 4." },
+  creepy_doll: { name: "Creepy Doll", rarity: "common", builder: "P-dread", lean: "Dread", readAt: "cage init", opening: true, probe: false, does: "Each fight starts with every thing Creeped Out 2." },
+  bedtime: { name: "Bedtime Story", rarity: "common", builder: "P-dread", lean: "Dread", readAt: "cage creep words", opening: false, probe: false, does: "Each time you give Creeped Out, give 1 more." },
+  glow_stick: { name: "Glow Stick", rarity: "common", builder: "P-dread", lean: "Dread", readAt: "cage burst", opening: false, probe: false, does: "Each thing a burst lets out is Creeped Out 3." },
+  clicker: { name: "Clicker", rarity: "common", builder: "P-trophies", lean: "Crowd", readAt: "cage runIn", opening: true, probe: false, does: "Block 2 each time a thing runs in." },
+  toolbox: { name: "Toolbox", rarity: "common", builder: "P-trophies", lean: "Build", readAt: "cage init", opening: true, probe: false, does: "Each fight starts with 8 bars up." },
+  hard_hat: { name: "Hard Hat", rarity: "common", builder: "P-trophies", lean: "Build", readAt: "cage door", opening: false, probe: false, does: "Block 4 each time a door shuts." },
+  poker_chip: { name: "Poker Chip", rarity: "common", builder: "P-dares", lean: "risk", readAt: "cage dared", opening: true, probe: false, does: "5 bars for each dare you take." },
+  gift_bag: { name: "Gift Bag", rarity: "common", builder: "P-giveaway", lean: "Giveaway", readAt: "cage used-up (ask A3-give-choice for give-aways)", opening: true, probe: false, does: "Block 3 each time a card is used up." },
+  donation_box: { name: "Donation Box", rarity: "common", builder: "P-giveaway", lean: "Giveaway", readAt: "cage close", opening: false, probe: false, does: "As a fight closes, 2 prize money for each card used up in it." },
+  snack_bag: { name: "Snack Bag", rarity: "common", builder: "P-trophies", lean: "any", readAt: "core caseClosed", opening: true, probe: false, does: "Heal 4 after each fight." },
+  clipboard: { name: "Clipboard", rarity: "common", builder: "P-trophies", lean: "any", readAt: "core encounterStart", opening: true, probe: false, does: "Draw 2 more at the start of each fight." },
+  night_vision: { name: "Night-Vision Camera", rarity: "common", builder: "P-trophies", lean: "answer", readAt: "cage init", opening: true, probe: false, does: "Hiders show their intent from the fight's start." },
+  indoor: { name: "Indoor Voice", rarity: "uncommon", builder: "P-rules", lean: "aimed", readAt: "cage noise", opening: false, probe: true, does: "Cards of Loud 1 make no noise." },
+  popper: { name: "Party Popper", rarity: "uncommon", builder: "P-rules", lean: "Volume", readAt: "cage noise", opening: false, probe: true, does: "Every card of Loud 3 or more draws a card as it lands." },
+  padlock: { name: "The Old Padlock", rarity: "uncommon", builder: "P-rules", lean: "Build", readAt: "cage door", opening: false, probe: true, does: "Each door leaves standing half the bars it did not need." },
+  spare_key: { name: "Spare Key", rarity: "uncommon", builder: "P-rules", lean: "Build", readAt: "cage hold", opening: false, probe: true, does: "Holding the door costs 1 health for each bar short." },
+  padded: { name: "The Padded Cage", rarity: "uncommon", builder: "P-rules", lean: "burst", readAt: "cage burst", opening: false, probe: true, does: "A burst lets things out at three quarters of their nerve, not half." },
+  confetti: { name: "Confetti Cannon", rarity: "uncommon", builder: "P-rules", lean: "Show", readAt: "cage spend", opening: false, probe: true, does: "A card that spends all your Hype spends half." },
+  pleaser: { name: "Crowd Pleaser", rarity: "uncommon", builder: "P-rules", lean: "risk", readAt: "cage dared", opening: false, probe: true, does: "Each dare you take gives Hype +2." },
+  double: { name: "Double or Nothing", rarity: "uncommon", builder: "P-dares", lean: "risk", readAt: "dare", opening: false, probe: true, does: "A dare you win pays twice." },
+  whistle: { name: "Whistle", rarity: "uncommon", builder: "P-trophies", lean: "Volume", readAt: "cage noise", opening: false, probe: false, does: "Every card of Loud 3 or more also puts up 3 bars." },
+  laugh_track: { name: "Laugh Track", rarity: "uncommon", builder: "P-trophies", lean: "Show", readAt: "cage calm", opening: false, probe: false, does: "Each time the cage is calmed, Hype +1 for every 2 panic it took off." },
+  catch_release: { name: "Catch and Release", rarity: "uncommon", builder: "P-trophies", lean: "Show", readAt: "cage burst", opening: false, probe: false, does: "Hype +3 for each thing a burst lets out." },
+  foam_finger: { name: "Foam Finger", rarity: "uncommon", builder: "P-trophies", lean: "Crowd", readAt: "cage runIn", opening: false, probe: false, does: "Hype +1 each time a thing runs in." },
+  velvet_rope: { name: "Velvet Rope", rarity: "uncommon", builder: "P-crowd", lean: "Crowd", readAt: "cage push", opening: false, probe: false, does: "A Special Guest pushes half." },
+  name_tags: { name: "Name Tags", rarity: "uncommon", builder: "P-crowd", lean: "Crowd", readAt: "cage runIn", opening: false, probe: false, does: "A thing that runs in on another's echo is a Special Guest." },
+  folding_chairs: { name: "Folding Chairs", rarity: "uncommon", builder: "P-trophies", lean: "Build", readAt: "cage door", opening: false, probe: false, does: "A door leaves 2 bars standing for each head it shuts on." },
+  gaffer: { name: "Gaffer Tape", rarity: "uncommon", builder: "P-trophies", lean: "Build", readAt: "cage cut", opening: false, probe: false, does: "A cut takes half the bars it would." },
+  tally_wall: { name: "The Tally Wall", rarity: "uncommon", builder: "P-trophies", lean: "days", readAt: "cage init, reads the block", opening: false, probe: false, does: "Each fight starts with 3 bars for each cell A Hundred Days shut." },
+  prop_box: { name: "Prop Box", rarity: "uncommon", builder: "P-trophies", lean: "variety", readAt: "cage aimed", opening: false, probe: false, does: "Each card you aim frightens its target 2 more for each status and mark on it." },
+  sticky_note: { name: "Sticky Note", rarity: "uncommon", builder: "P-trophies", lean: "any", readAt: "core endOfTurnKeep", opening: false, probe: false, does: "The leftmost card of your hand stays as the turn ends." },
+  earplugs: { name: "Earplugs", rarity: "rare", builder: "P-rules", lean: "Volume", readAt: "cage noise", opening: false, probe: true, does: "Your noise never reaches what is in the cage." },
+  mixed_bag: { name: "Mixed Bag", rarity: "rare", builder: "P-rules", lean: "variety", readAt: "cage close", opening: false, probe: true, does: "A cell pays its prize money once more for each class in it past the first." },
+  teleprompter: { name: "Teleprompter", rarity: "rare", builder: "P-trophies", lean: "Show", readAt: "cage turnStart", opening: false, probe: false, does: "At each turn's start, after the deal, draw a card for every 10 Hype." },
+  studio_audience: { name: "Studio Audience", rarity: "rare", builder: "P-trophies", lean: "block", readAt: "cage init, reads the block", opening: false, probe: false, does: "Each fight starts with Hype +2 for each cell of three heads or more on your block." },
+  echo_chamber: { name: "Echo Chamber", rarity: "rare", builder: "P-trophies", lean: "Volume", readAt: "cage turnStart", opening: false, probe: false, does: "Half the big noise of a turn carries into the next." },
+  night_light: { name: "Night Light", rarity: "rare", builder: "P-dread", lean: "Dread", readAt: "cage tick", opening: false, probe: false, does: "Creeped Out that lands past a thing's nerve makes no panic." },
+  blackout: { name: "Blackout Curtains", rarity: "rare", builder: "P-dread", lean: "Dread", readAt: "cage tick", opening: false, probe: false, does: "Creeped Out lands once more on a Spooked thing for each Spooked." },
+  collector_shelf: { name: "Collector's Shelf", rarity: "rare", builder: "P-crowd", lean: "Crowd", readAt: "cage heads", opening: false, probe: false, does: "Each Special Guest counts as two more heads, not one." },
+  prize_wheel: { name: "The Prize Wheel", rarity: "rare", builder: "P-giveaway", lean: "Giveaway", readAt: "cage used-up", opening: false, probe: false, does: "Each card used up draws a card." },
+  turnstile: { name: "Turnstile", rarity: "rare", builder: "P-trophies", lean: "cage", readAt: "cage door", opening: false, probe: false, does: "Each door shut in the middle of a turn draws 2 cards." },
+  reading_glasses: { name: "Reading Glasses", rarity: "rare", builder: "P-trophies", lean: "any", readAt: "core economy studyUpgrades", opening: false, probe: false, does: "Ruth reads four cards their pages at a Rest room, not three." },
+  bullhorn: { name: "The Bullhorn", rarity: "boss", builder: "P-rules", lean: "Volume", readAt: "cage noise", opening: false, probe: true, does: "Every card of Loud 3 or more as printed is Loud 2 more. Every aimed card played after a big card this turn is Loud 1 more." },
+  second_camera: { name: "Second Camera", rarity: "boss", builder: "P-trophies", lean: "Show", readAt: "cage Hype readers", opening: false, probe: false, does: "Every card that reads Hype reads twice your Hype. Price: every card you aim is Loud 1 more." },
+  seekers_lamp: { name: "The Seeker's Lamp", rarity: "boss", builder: "P-trophies", lean: "aimed", readAt: "cage aimed", opening: false, probe: false, does: "Each card you aim frightens its target 4 more. Price: a thing you have aimed at this fight pushes 2 more in the cage." },
+  clown_car: { name: "Clown Car", rarity: "boss", builder: "P-crowd", lean: "Crowd", readAt: "cage push, hold", opening: false, probe: false, does: "Things push a quarter less in the cage. Price: a held door costs twice its price." },
+  commentary: { name: "Running Commentary", rarity: "boss", builder: "P-show", lean: "Show", readAt: "cage hype, draw", opening: false, probe: false, does: "Each time a card that gave Hype frightens a thing, draw a card after it. Price: your Hype cards are Loud 2 more." },
+  late_checkout: { name: "Late Checkout", rarity: "boss", builder: "P-trophies", lean: "Build", readAt: "cage hold", opening: false, probe: false, does: "A held door gives Block equal to the health it cost. Price: a held door costs 2 health more." },
+  prize_budget: { name: "Prize Budget", rarity: "boss", builder: "P-dares", lean: "risk", readAt: "cage prize, dare", opening: false, probe: false, does: "Each prize that takes a move draws you a card. Price: every forfeit is 2 more." },
+  found_footage: { name: "Found Footage", rarity: "boss", builder: "P-dread", lean: "Dread", readAt: "cage tick", opening: false, probe: false, does: "Fright a tick lands past a thing's nerve goes on to the loose thing with the least nerve left. Price: a Creeped Out thing pushes 2 more in the cage." },
+  clearance: { name: "Clearance Sale", rarity: "boss", builder: "P-giveaway", lean: "Giveaway", readAt: "cage used-up", opening: false, probe: false, does: "A card that counts cards used up counts each twice. Price: lose 2 health each time you use up a card from your hand." },
+} as const satisfies Readonly<Record<TrophyKey, TrophySkel>>;
+
+/** The decided pool's trophies that wait on ask A3-run-trophies: written by no part until it lands. */
+export const WAITING_TROPHIES = {
+  bookmark: { name: "Ruth's Bookmark", rarity: "boss", ask: "A3-run-trophies", does: "Every card offered to you is at its better face. Price: each offer holds one card fewer." },
+  house_account: { name: "House Account", rarity: "boss", ask: "A3-run-trophies", does: "Nan's hatch shows two more cards. Price: each costs 3 more." },
+  knitting: { name: "Knitting Basket", rarity: "fence", ask: "A3-run-trophies", does: "Nan takes a card out for half her price." },
+  tea_cosy: { name: "Tea Cosy", rarity: "fence", ask: "A3-run-trophies", does: "Sleeping at a Rest room heals 15 more." },
+} as const satisfies Readonly<Record<string, { readonly name: string; readonly rarity: TrophyRarity; readonly ask: string; readonly does: string }>>;
+
+
+/** The starter (synthesis 5.0, unchanged): four Surprise!, three Put Up Bars, two Duck and Hello, Everybody!. */
+export const STARTER: readonly (keyof typeof CARDS)[] = ["surprise", "surprise", "surprise", "surprise", "put_up_bars", "put_up_bars", "put_up_bars", "duck", "duck", "hello"];
+
+// ---- statuses, marks and the pool's counts (synthesis 7; the fixer's F1 and F3) ---------------------------------------
+
+/**
+ * A status (core's, content/statuses.ts) or a mark (the cage's own state, drawn as a chip). `words` the card words that
+ * put it on a thing; `byRule` what puts it on where no card does; `numbered` whether it is a count the fight keeps on the
+ * screen (then its family declares a `CountDef`, LN172); `part` who builds its rule.
+ */
+export type MarkSkel = {
+  readonly name: string;
+  readonly kind: "status" | "mark";
+  readonly part: Part;
+  readonly words: readonly OpWord[];
+  readonly byRule: string | null;
+  readonly numbered: boolean;
+};
+
+export const MARKS = {
+  cornered: { name: "Cornered", kind: "status", part: "P-marks", words: [], byRule: "a burst (rules.ts `burst`)", numbered: true },
+  starstruck: { name: "Starstruck", kind: "status", part: "P-marks", words: ["star", "starLoose"], byRule: null, numbered: true },
+  counted: { name: "Counted", kind: "status", part: "P-marks", words: [], byRule: "the cage, at each turn's start, for a boss that counts (rules.ts `turnStartRules`)", numbered: true },
+  spooked: { name: "Spooked", kind: "mark", part: "P-rules", words: ["spook", "spookLoose"], byRule: null, numbered: true },
+  prize: { name: "A prize", kind: "mark", part: "P-rules", words: ["prize", "prizeAll"], byRule: null, numbered: false },
+  hiding: { name: "Hiding", kind: "mark", part: "P-rules", words: [], byRule: "a thing's or its case's data (data.ts `hidersIn`)", numbered: false },
+  creeped: { name: "Creeped Out", kind: "mark", part: "P-dread", words: ["creep", "creepLoose", "creepOthers", "creepByFright", "copyCreep", "creepOnDoor", "creepLooseByNoise", "haunt"], byRule: null, numbered: true },
+  guest: { name: "Special Guest", kind: "mark", part: "P-crowd", words: ["guest"], byRule: null, numbered: true },
+  jittery: { name: "Jittery", kind: "mark", part: "P-marks", words: ["jitter", "jitterLoose"], byRule: null, numbered: true },
+  on_camera: { name: "On Camera", kind: "mark", part: "P-show", words: ["onCamera", "onCameraLoose"], byRule: null, numbered: true },
+} as const satisfies Readonly<Record<string, MarkSkel>>;
+
+/** The pool's new counts on a fight's screen that are no thing's mark (synthesis 7): the cards used up this fight (P-giveaway, its core mechanic "used up"). */
+export const POOL_COUNTS = {
+  used: { name: "Used up", part: "P-giveaway", mechanic: "used up" },
+} as const;
+
+// ---- the routes and their spikes (synthesis 8.1, 8.3; the fixer's F5) -------------------------------------------------
+
+/**
+ * Each route's spike, as the synthesis's best deck of it names it at Act 2 (8.3): the count it scales on, the scalers that
+ * read it (each grows with `count` by its `scales`), and the partners that make the spike (cards, and the trophies that
+ * change its best maker). L124: a deck's power spike, with no narrow condition; B5.24-routes: arranged, its count one
+ * the starter does not fill (LN297).
+ */
+export type SpikeSkel = { readonly count: ScalesCount; readonly scalers: readonly (keyof typeof CARDS)[]; readonly partners: readonly (keyof typeof CARDS)[]; readonly trophies: readonly TrophyKey[]; readonly part: Part };
+
+export const SPIKES = {
+  show: { count: "your Hype", scalers: ["unboxing", "crowd_barrier"], partners: ["turn_it_up", "hype_man", "go_viral", "megaphone"], trophies: ["biscuit", "ring_light"], part: "P-show" },
+  volume: { count: "the big noise this turn", scalers: ["air_horn", "wall_of_sound"], partners: ["make_noise", "lights_out", "encore", "jump_scare", "mosh_pit"], trophies: ["popper", "whistle"], part: "P-volume" },
+  dread: { count: "Creeped Out on what is loose", scalers: ["flicker"], partners: ["under_bed", "overnight", "night_terrors", "boo", "double_feature"], trophies: ["creepy_doll", "bedtime"], part: "P-dread" },
+  crowd: { count: "heads in the cage", scalers: ["packed_house", "head_count"], partners: ["pile_in", "bump", "plus_one", "last_one", "help_me_out", "squeeze_in"], trophies: ["clicker", "name_tags"], part: "P-crowd" },
+  build: { count: "your bars", scalers: ["double_up", "rattle", "cage_match"], partners: ["scaffolding", "steel_bars", "measure", "check_locks"], trophies: ["toolbox", "padlock"], part: "P-build" },
+  giveaway: { count: "cards used up this fight", scalers: ["bargain_bin", "warehouse"], partners: ["give_away", "gift_card", "prize", "free_samples", "last_to_leave", "giveaway"], trophies: ["gift_bag", "prize_wheel"], part: "P-giveaway" },
+} as const satisfies Readonly<Record<Route, SpikeSkel>>;
+
+// ---- the split: parts that share no file -------------------------------------------------------------------------------
+
+/**
+ * Each part's paths (from the repository root; `**` any depth) and what it builds. No two share a path
+ * (test/pool/contract.test.ts). The contract's own files (`CONTRACT_PATHS`) no part writes; `bible/**`, `game.json` and
+ * `tsconfig.json` are the integrator's. A part that needs a change in a path not its own says so in its report: what,
+ * where, why; the integrator makes it.
+ */
+export type PartSkel = { readonly paths: readonly string[]; readonly builds: string };
+
+const G = "yard/games/beast";
+
+export const CONTRACT_PATHS: readonly string[] = [
+  `${G}/mechanics/types.ts`,
+  `${G}/mechanics/cage/kind.ts`,
+  `${G}/mechanics/cage/cards.ts`,
+  `${G}/mechanics/cage/ops/family.ts`,
+  `${G}/mechanics/cage/ops/index.ts`,
+  `${G}/content/pool/skeleton.ts`,
+  `${G}/test/pool/contract.test.ts`,
+  `${G}/test/pool/kit.ts`,
+];
+
+export const INTEGRATOR_PATHS: readonly string[] = [`${G}/bible/**`, `${G}/game.json`, `${G}/tsconfig.json`, `${G}/test/plan.test.ts`, `${G}/test/promises.test.ts`, `${G}/test/rules-file.test.ts`, `${G}/test/story.test.ts`];
+
+const family = (f: string, file: PoolFile): readonly string[] => [`${G}/mechanics/cage/pool/${file}.ts`, `${G}/mechanics/cage/ops/${f}.ts`, `${G}/test/pool/${f}.test.ts`];
+
+export const PARTS: Readonly<Record<Part, PartSkel>> = {
+  "P-rules": {
+    paths: [
+      ...["rules", "words", "value", "counts", "scales", "index", "port", "data", "tuning"].map((f) => `${G}/mechanics/cage/${f}.ts`),
+      `${G}/mechanics/cage/pool/starter.ts`,
+      ...["index", "fights", "map", "things", "intro", "keys"].map((f) => `${G}/content/${f}.ts`),
+      `${G}/players/**`,
+      `${G}/examples/**`,
+      `${G}/variants/**`,
+      ...["cage-check", "cage", "cards", "census-routes", "counts", "end-said", "examples", "forks", "game.soak", "game", "map", "pack", "pair", "paths", "pilot", "probes-r5", "probes-r7", "probes-r8", "probes-r9", "put-back", "refused", "rules", "scales", "value", "variants", "words"].map((f) => `${G}/test/${f}.test.ts`),
+      `${G}/test/helpers/cage-fixture.ts`,
+      `${G}/test/helpers/fake-room.ts`,
+      `${G}/test/helpers/paths-fixture.ts`,
+      `${G}/test/fixtures/**`,
+      `${G}/test/pool/rules.test.ts`,
+    ],
+    builds:
+      "the probe's words and trophies as the pool changes them: B1's data aside, B2 to B5's copies (Make Some Noise!, Louder!, Megaphone, Scaffolding), B6 Starstruck's stacks (port and rule), B7 Spooked's stacks, B8 Party Popper, B12 Everybody Back In's third, B14 The Bullhorn, the caps of synthesis 2 on the probe's trophies (The Old Padlock, The Padded Cage, The Stick of Chalk, Mixed Bag; the fixer's F1 and F10), the fixer's F4 copy rule on the probe's powers, the floors on the probe's readers (F2), the heads readers' words (9.2), TT-0.1, TT-0.2 and TT-0.4, the probe's trophies' words from data (TT-0.3); the new marks' chips in the view (with a graphics ask each); the offers' odds, the rare pity, a boss's rare offer and the opening's list (12.4); the six census decks (F8); the starter",
+  },
+  "P-marks": { paths: [...family("marks", "plain").slice(0, 2), `${G}/mechanics/cage/pool/marks.ts`, `${G}/content/statuses.ts`, `${G}/test/pool/marks.test.ts`], builds: "the plain finds, the marks, the cage's own cards and the variety card (synthesis 5.1 to 5.3, 5.11); the marks family's words (Jittery, Starstruck's readers, Cornered and the count answered, findAll, weld, hushNext, drawMore, barsByHundreds, spookLoose); the statuses' notes (F3)" },
+  "P-show": { paths: family("show", "show"), builds: "the Show's cards (5.4) and words (On Camera, Live Stream, Going Live, The Front Row, Superfan, Premiere Night); Running Commentary" },
+  "P-volume": { paths: family("volume", "volume"), builds: "the Volume's cards (5.5) and words (Mosh Pit, Stage Dive, Speaker Stack, Up to Eleven, Mic Drop); Air Horn and Wall of Sound stay in hand (9.6)" },
+  "P-dread": { paths: family("dread", "dread"), builds: "the Dread's cards (5.6) and Creeped Out whole (9.1): its words, the tick, its count, its worth; Creepy Doll, Bedtime Story, Glow Stick, Night Light, Blackout Curtains, Found Footage" },
+  "P-crowd": { paths: family("crowd", "crowd"), builds: "the Crowd's cards (5.7) and words: Special Guest and its number (9.2, F1), the heads readers, the chain; Velvet Rope, Name Tags, Collector's Shelf, Clown Car" },
+  "P-build": { paths: family("build", "build"), builds: "the Build's cards (5.8) and words: Measure Twice, Brace Yourself, Not You (F7), Carry the Set (F2), Cage Match, Deluxe Cage, Final Round (9.12)" },
+  "P-giveaway": { paths: family("giveaway", "giveaway"), builds: "the Giveaway's cards (5.9) and words, the used-up count on the screen (9.8); Gift Bag, Donation Box, The Prize Wheel, Clearance Sale" },
+  "P-dares": { paths: [`${G}/mechanics/cage/pool/dares.ts`, `${G}/mechanics/dare/**`, `${G}/test/dare.test.ts`, `${G}/test/helpers/dare-fixture.ts`, `${G}/test/pool/dares.test.ts`], builds: "the dares (5.10), each opening with its bet; Stunt Mat (no first), Double or Nothing, Poker Chip, Prize Budget (the dare's halves in mechanics/dare/index.ts, the cage's in mechanics/dare/cage-side.ts)" },
+  "P-trophies": { paths: [`${G}/content/relics.ts`, `${G}/mechanics/cage/trophies.ts`, `${G}/test/pool/trophies.test.ts`], builds: "every trophy's relic (names, rarities with boss and Nan's shelf, core passives for Snack Bag, Clipboard, Sticky Note and Reading Glasses); the rules, words and worth of the trophies on the cage's shared counts (`TROPHIES` builder P-trophies)" },
+};
