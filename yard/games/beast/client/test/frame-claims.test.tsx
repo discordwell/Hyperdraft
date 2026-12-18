@@ -52,20 +52,31 @@ function planted(): C {
   };
 }
 
+// The sweep draws every card kind's own pages, about 160 s of one core on the pool's 250 kinds (A3, 2026-12-18), and drew
+// them twice in one test here: 280 s of its 300 alone, 374 s under the stage end's load. The comparison of the claims read
+// with and without the scripted frames is made on one kind's pages, where the scripted frames' claims are the same, and
+// the whole sweep once (sweep-sample.test.tsx, LN415).
 describe("the claims on this client's scripted frames", () => {
-  it("are read and held, beside the sweep's own pages", () => {
+  it("are held, with every claim on the sweep's own pages", () => {
     const all = sweep(client, game);
-    const none = sweep({ ...client, frames: { ...client.frames, scripted: () => [] } }, game);
     expect(all.says).toEqual([]);
-    expect(all.claims.read).toBeGreaterThan(none.claims.read);
     // Regression (page.says-true, T7 r10, 2026-12-14): a hand card's play drew no claim, the game spending no energy for
     // a cost mark to say, so 74 plays changed what the facts give with nothing on the page held to it. Each card says
     // it leaves the hand (fight.tsx `playSays`).
     expect(all.unclaimed.map((u) => `${u.frame}: ${u.name}`)).toEqual([]);
   });
 
+  it("are read beside the sweep's own pages", () => {
+    const kinds = [Object.keys(game.content.cards)[0]!];
+    const with_ = sweep(client, game, { kinds });
+    const none = sweep({ ...client, frames: { ...client.frames, scripted: () => [] } }, game, { kinds });
+    expect(none.claims.read).toBeGreaterThan(0);
+    expect(with_.claims.read).toBeGreaterThan(none.claims.read);
+  });
+
   it("find a wrong claim a frame's own placing draws, on that frame", () => {
-    const out = sweep(planted(), game);
+    // The planted claim is on a scripted frame, so one kind's own pages are read beside them.
+    const out = sweep(planted(), game, { kinds: [Object.keys(game.content.cards)[0]!] });
     const wrong = out.says.filter((f) => f.how === "scripted");
     expect(wrong.length).toBe(1);
     expect(wrong[0]!.kind).toMatch(/\+planted$/);
