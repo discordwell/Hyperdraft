@@ -13,6 +13,7 @@ import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
 import { MARKS } from "../mechanics/cage/words.ts";
 import { art, stage } from "./art.tsx";
+import { audio } from "./audio.ts";
 import { cues } from "./beats.tsx";
 import { HYPE_INTO } from "./cage.tsx";
 import { CREDITS } from "./credits.ts";
@@ -137,8 +138,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   gestures,
   frames,
   facts,
-  // No sound yet: the ambient beds are the audio stage's (LN202, G5).
-  audio: null,
+  // The game's sound (audio.ts; L47, LN202): its synthesized effects, a bed under every page, and the rules that choose them.
+  audio,
   hooks: null,
 };
 
