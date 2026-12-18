@@ -116,7 +116,7 @@ import {
 } from "../run/state.ts";
 import { type VerdictFile, advisoryListsOf } from "../run/verdict.ts";
 import { LANES, everyLane, readConfig, readRecord, sha, spares, topOf } from "../run/lanes.ts";
-import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endRefusedIn, endStage as endInLane, gateInLane, laneStateOf, machineOnly, markRound, outsideOnly, parkStage, stagePaths, startStage, statedOnly, trunkIntoHeld, ungranted, whereStage, withStageEnd, withoutStageEnd } from "../run/stage.ts";
+import { type EndOut, type TrunkIn, STAGE_END_CHECK, changedSince, checkpoint, dropStage, endRefusedIn, endStage as endInLane, gateInLane, laneStateOf, machineOnly, markRound, outsideOnly, parkStage, stagePaths, startStage, statedOnly, trunkIntoHeld, ungranted, whereStage, withStageEnd, withoutStageEnd } from "../run/stage.ts";
 import { RECORD_STAGE, recordReferences } from "../run/references.ts";
 import { backLine, carriedLines, carryOlderRound, fileCarried } from "../run/carry.ts";
 import { keepPlayable } from "../run/keep.ts";
@@ -619,8 +619,16 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   // A round that failed on a check is still read whole: its mend is the trunk's check, and the job keeps its measures
   // where the key stands and makes them again where the trunk moved what they rest on, as each check holds them to the
   // tree it reads (checks/content/lab-result.ts).
+  // That the end alone said no is read from the regated round's own gate row, which names every check that blocked it,
+  // and then from the verdict file, which must hold that end's refusal. The file is the stage's, written by its last
+  // `yard check`, not the round's: a later round whose check could not run (code 2: killed, hung, a lane's disk, a
+  // manifest it could not read) writes none, and an earlier round's file, its end's refusal in it, was read as the later
+  // round's checks, which never ran (the review of A3-pool-draws, 2026-12-18).
+  const lastGate = journal.filter((x) => x.event === "gate" && x.stage === id && x.key.startsWith(`gate|${id}|r`)).at(-1);
+  const blockedBy = Array.isArray(lastGate?.["blocking"]) ? (lastGate["blocking"] as string[]) : [];
   const vfile = join(dir, "verdicts", `${id}.json`);
-  const kept = g.lanes.length > 0 && (machine ? st.hold === PROCESS_HOLD || st.hold === TEST_HOLD : existsSync(vfile) && endRefusedIn(JSON.parse(readFileSync(vfile, "utf8")) as VerdictFile));
+  const endAlone = blockedBy.length === 1 && blockedBy[0] === STAGE_END_CHECK && existsSync(vfile) && endRefusedIn(JSON.parse(readFileSync(vfile, "utf8")) as VerdictFile);
+  const kept = g.lanes.length > 0 && (machine ? st.hold === PROCESS_HOLD || st.hold === TEST_HOLD : endAlone);
   const read = kept ? "end again, on the reading of its checks it made," : "gate again";
 
   const n = record.length + 1;
@@ -630,7 +638,6 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   // the same judgment and fail as before, and the stage would go on to a round the session no longer asks for (the
   // third game's mechanic, 2026-12-10: a third fail opened five new drafts over a judgment the session had taken back).
   // The judgment is withdrawn, kept beside the one that replaces it, and the gate waits for the session again.
-  const lastGate = journal.filter((x) => x.event === "gate" && x.stage === id && x.key.startsWith(`gate|${id}|r`)).at(-1);
   const failed = [...(Array.isArray(lastGate?.["blocking"]) ? (lastGate["blocking"] as string[]) : []), ...(Array.isArray(lastGate?.["soft"]) ? (lastGate["soft"] as string[]) : [])];
   const judgedAlone = !machine && failed.length === 1 && failed[0] === JUDGED_CHECK;
   // Only a judgment of fail is taken back: a gate the session passed and the stage's end then refused is read again

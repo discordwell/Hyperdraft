@@ -1439,7 +1439,11 @@ export function withStageEnd(file: VerdictFile | null, e: EndOut): VerdictFile |
   return { ...file, verdicts: [...file.verdicts, v], classes: { ...file.classes, [STAGE_END_CHECK]: "gate" }, holds: { ...file.holds, [STAGE_END_CHECK]: true }, blocking: [...file.blocking, STAGE_END_CHECK] };
 }
 
-/** Whether a gate's verdict file holds its stage end's refusal (`withStageEnd`): the end was read, so its checks let it end. */
+/**
+ * Whether a gate's verdict file holds its stage end's refusal (`withStageEnd`): the end was read, so its checks let it
+ * end. The file is the stage's last written, not a round's: which round wrote it is the journal's to say (advance.ts
+ * `regate`).
+ */
 export const endRefusedIn = (file: VerdictFile): boolean => file.verdicts.some((v) => v.check === STAGE_END_CHECK);
 
 /** The gate's verdict file as its checks left it, `withStageEnd` taken back, so its end can be read again on it. */

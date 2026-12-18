@@ -124,6 +124,39 @@ describe("a regate of a round whose checks let it end and whose end alone said n
   });
 });
 
+// The review of A3-pool-draws, 2026-12-18: whether the end alone said no was read from verdicts/<stage>.json, which is
+// the stage's last written file, not the regated round's. A later round whose `yard check` could not run (code 2: killed,
+// hung, a lane's disk, a manifest it could not read) writes none, so the earlier round's file, its end's refusal in it,
+// stood there, and a regate of the later round ended the stage on the earlier round's checks, its own never run.
+describe("a regate of a round whose gate could not run, an earlier round's end alone having said no", () => {
+  it("reads that round's gate whole, not the earlier round's checks", async () => {
+    const run = new DryRun({ name: "a regate on an earlier round's verdicts", stops: [], verdicts: { "dry.t1": { "1": { state: "pass" }, "2": { state: "fail", exit: 2 } } }, work: {} });
+    made.push(run);
+    // Round 1's checks pass and its end alone says no (the loop at the merged head is red), which opens round 2.
+    run.lanes.loop("fail");
+    await drive(run, () => undefined, () => run.journal().some((r) => r.key === "gate|T1|r2"));
+    const gates = ofKind(run.journal(), "gate");
+    expect(gates.find((r) => r.key === "gate|T1|r1")).toMatchObject({ blocking: ["run.stage-end"] });
+    expect(gates.find((r) => r.key === "gate|T1|r2")).toMatchObject({ blocking: ["yard check"] });
+    // Round 2's checks wrote no file: the one there is still round 1's, its end's refusal in it.
+    const vfile = join(run.dir, "verdicts", "T1.json");
+    expect((JSON.parse(readFileSync(vfile, "utf8")) as VerdictFile).verdicts.map((v) => v.check)).toContain("run.stage-end");
+    expect(run.state().stages["T1"]!.round).toBe(3);
+
+    // The machine is freed and the loop mended; round 2's own check, run now, fails on round 2's work.
+    writeFileSync(run.scriptFile, JSON.stringify({ "dry.t1": { "1": { state: "pass" }, "2": { state: "fail" } } }));
+    run.lanes.loop("pass");
+    const out = await run.advance({ regate: { stage: "T1", why: "the machine freed" } });
+    expect(out.lines[0]).toMatch(/^regated T1: round 2's gate read again \(the machine freed\) and failed again; round 3 \(\S+\) follows$/);
+    const j = run.journal();
+    expect(ofKind(j, "by hand").find((r) => String(r.key).startsWith("by-hand|regate|T1|r2"))?.["what"]).toMatch(/^read T1's round 2 gate again at the trunk /);
+    expect(ofKind(j, "gate").find((r) => r.key === "gate|T1|r2|regate1")).toMatchObject({ blocking: ["dry.t1"] });
+    const t1 = run.state().stages["T1"]!;
+    expect([t1.status, t1.round]).toEqual(["ready", 3]);
+    expect(git(run.lanes.repo, ["ls-tree", "--name-only", "main", "yard/games/probe/wiki/T1-r1-p0.md"])).toBe("");
+  });
+});
+
 describe("a regate of a round that failed on a check", () => {
   const twoChecks = (name: string): DryRun => new DryRun({ name, stops: [], verdicts: { "dry.t1": { "*": { state: "pass", needs: FIXED } }, "balance.growth-pays": { "*": MEASURED } }, work: {} }, [], { checks: [{ id: "balance.growth-pays", cls: "band", stage: "T1" }] });
 
