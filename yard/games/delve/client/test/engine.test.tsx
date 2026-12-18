@@ -10,7 +10,7 @@
 // run makes names one, so a recorded run replays as before (LN25).
 
 import { describe, expect, it } from "vitest";
-import type { GameEvent, GameState } from "../../../../packages/core/src/index.ts";
+import type { GameEvent, GameState, RelicId } from "../../../../packages/core/src/index.ts";
 import { gameForRun, legalAction, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Difficulty, Log, LogEntry } from "../../../../packages/shell/src/game.ts";
 import { encounterState, makeBot } from "../../../../packages/sim/src/index.ts";
@@ -20,6 +20,7 @@ import { fightId } from "../../content/fights.ts";
 import { workRules } from "../../mechanics/course/data.ts";
 import { forecastWork } from "../../mechanics/course/forecast.ts";
 import { harderPay, harderPayWords } from "../../mechanics/course/forge.ts";
+import { keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import type { KindKey } from "../../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../../mechanics/course/kinds.ts";
 import { payloadOf } from "../../mechanics/course/row.ts";
@@ -380,9 +381,9 @@ type Card = KindKey | readonly [KindKey, number];
  * A fight's first turn with a deck of five cards or fewer, so the first hand holds every one. Fight 1 is the meadow's
  * two wolves, fight 2 its walking rock with a seam.
  */
-function fightWith(fight: number, cards: readonly Card[]): DelveState {
+function fightWith(fight: number, cards: readonly Card[], relics: readonly string[] = []): DelveState {
   const deck = cards.map((k) => (typeof k === "string" ? { card: kindId(k), upgraded: true } : { card: kindId(k[0]), upgraded: true, tier: k[1] }));
-  return { inner: encounterState(game, { caseId: fightId(fight), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 3), row: [] };
+  return { inner: encounterState(game, { caseId: fightId(fight), difficulty: "regular", soured: false, deck, relics: relics.map((r) => r as RelicId), flags: [], hp: 70 }, 3), row: [] };
 }
 
 /** The hand's cards of a kind, by uid, laid or not. */
@@ -471,14 +472,48 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
     expect(folds.map((x) => x.count)).toEqual([2, 2]);
   });
 
+  // A3 r3 (2026-12-18; LN426): under the shipped bar (tuning.ts `temperBar` "card", A3 r2) a card works an edge and no
+  // metal does, so the worked edges here are Keld's Heirlooms and the bluesilver Pick beside them counts for nothing. The
+  // page read the count by the metal alone (standing.ts `isWorked`) and showed 0 beside a Work that lifted.
   it("reads Temper's worked edges and tiers: set this Work, it reads the worked edges to its right (ask T4-road-ops)", () => {
-    const s = fightWith(1, ["temper", ["pick", 2], ["pick", 2], "pick", "brace"]);
+    const s = fightWith(1, ["temper", ["heirloom", 2], ["heirloom", 2], ["pick", 2], "brace"]);
+    const temper = uidsOf(s, "temper")[0]!;
+    const worked = uidsOf(s, "heirloom");
+    const plain = uidsOf(s, "pick")[0]!;
+    const laid = layRow(s, [[worked[0]!, 0], [temper, 1], [worked[1]!, 2], [plain, 3]]);
+    const scales = engine.observe(laid).turn!.scales;
+    expect(scales[temper]).toEqual({ op: "edgeTier", count: 1, tiers: temperTiers(rules.t, 1, true), counts: true });
+    // What the page reads is what the Work does: the Temper's own number after the forecast's Work is its lift.
+    expect(courseAfter(laid).built.find((b) => b.uid === temper)!.n).toBe((scales[temper] as Extract<Scale, { readonly op: "edgeTier" }>).tiers);
+  });
+
+  // A keepsake changes what the Work counts (Keld's Stamp: your Picks are worked, keepsakes.ts), and the page's count is
+  // the Work's own, read off the dry run with the keepsakes held as the turn's end lays it (A3 r3, 2026-12-18).
+  it("reads Temper's count with the keepsakes held, as the Work does: Keld's Stamp works the Picks", () => {
+    const deck: readonly Card[] = ["temper", "pick", "pick", "brace"];
+    const counts = (relics: readonly string[]) => {
+      const s = fightWith(1, deck, relics);
+      const temper = uidsOf(s, "temper")[0]!;
+      const picks = uidsOf(s, "pick");
+      const laid = layRow(s, [[temper, 0], [picks[0]!, 1], [picks[1]!, 2]]);
+      const read = engine.observe(laid).turn!.scales[temper] as Extract<Scale, { readonly op: "edgeTier" }>;
+      expect(courseAfter(laid).built.find((b) => b.uid === temper)!.n, relics.join()).toBe(read.tiers);
+      return read.count;
+    };
+    expect(counts([])).toBe(0);
+    expect(counts([keepsakeId("stamp")])).toBe(2);
+  });
+
+  // An edge a card works only inside a Work (Keld's Mark laid in the same Work: ops/edges.ts `workedNow`) is one no read
+  // of the deck sees, so the page takes the lift the Work gave the Temper as it fired it, and the count that gives it.
+  it("reads the edges a Keld's Mark works in the same Work, as the Work counts them", () => {
+    const s = fightWith(1, ["temper", "mark", "pick", "pick", "brace"]);
     const temper = uidsOf(s, "temper")[0]!;
     const picks = uidsOf(s, "pick");
-    const worked = picks.filter((p) => s.inner.run.deck[p as keyof GameState["run"]["deck"]]!.tier === 2);
-    const plain = picks.find((p) => !worked.includes(p))!;
-    const scales = engine.observe(layRow(s, [[worked[0]!, 0], [temper, 1], [worked[1]!, 2], [plain, 3]])).turn!.scales;
-    expect(scales[temper]).toEqual({ op: "edgeTier", count: 1, tiers: temperTiers(rules.t, 1, true), counts: true });
+    const laid = layRow(s, [[temper, 0], [uidsOf(s, "mark")[0]!, 1], [picks[0]!, 2], [picks[1]!, 3]]);
+    const read = engine.observe(laid).turn!.scales[temper] as Extract<Scale, { readonly op: "edgeTier" }>;
+    expect(read).toEqual({ op: "edgeTier", count: 2, tiers: temperTiers(rules.t, 2, true), counts: true });
+    expect(courseAfter(laid).built.find((b) => b.uid === temper)!.n).toBe(read.tiers);
   });
 
   /**
@@ -495,11 +530,11 @@ describe("what the turn reads off the forecast's Work (round 9)", () => {
   // both read the worked edge laid to their right and both count, as the Work adds their lifts (work.ts `edgeTiers`).
   // The ask T7-temper-counts (which Temper the Work counts) is moot under "add".
   it("with two Tempers standing, both count and each reads the worked edges to its right (A3 r1 cap 4)", () => {
-    const first = fightWith(1, ["temper", "temper", ["pick", 2], ["pick", 2], "brace"]);
+    const first = fightWith(1, ["temper", "temper", ["heirloom", 2], ["heirloom", 2], "brace"]);
     const tempers = uidsOf(first, "temper");
-    const next = besideThenHand(["temper", "temper", ["pick", 2], ["pick", 2], "brace"], ["temper", "temper"]);
+    const next = besideThenHand(["temper", "temper", ["heirloom", 2], ["heirloom", 2], "brace"], ["temper", "temper"]);
     expect(tempers).toHaveLength(2);
-    const edge = uidsOf(next, "pick").find((p) => next.inner.run.deck[p as keyof GameState["run"]["deck"]]!.tier === 2)!;
+    const edge = uidsOf(next, "heirloom")[0]!;
     const scales = engine.observe(layRow(next, [[edge, 2]])).turn!.scales;
     const read = tempers.map((u) => scales[u] as Extract<Scale, { readonly op: "edgeTier" }>);
     expect(read.map((x) => x.op)).toEqual(["edgeTier", "edgeTier"]);

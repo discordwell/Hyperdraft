@@ -7,6 +7,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useSyncExternalStore } from "react";
+import { starterTier } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Drawn, Rect } from "../../../packages/shell/src/game.ts";
 import { LIMITS, SIZE_GRID } from "../../../harness/targets.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
@@ -22,6 +23,7 @@ import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardData } from "../mechanics/course/data.ts";
+import { workedRuleWords } from "../mechanics/course/ops/edges.ts";
 import { sizeAt } from "../mechanics/course/tiers.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { tierName } from "../mechanics/course/words.ts";
@@ -411,7 +413,8 @@ function scaleSaid(o: DelveObs, uid: number, s: Scale, tier?: number): Said {
   const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === uid);
   const played = playedGame(o.inner);
   const data = card === undefined ? null : cardData(played, card.card);
-  return scaleWords(card?.name ?? "", s, scaleSize(data, tier ?? card?.tier ?? 1, courseTuning(played)));
+  const t = courseTuning(played);
+  return scaleWords(card?.name ?? "", s, scaleSize(data, tier ?? card?.tier ?? 1, t), `${workedRuleWords(t, starterTier(played))}.`);
 }
 
 /**

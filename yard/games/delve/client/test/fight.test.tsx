@@ -859,9 +859,13 @@ describe("a foe's marks, intent and statuses", () => {
     const chips = statusChips({ rise: 2 } as unknown as Statuses);
     // The note under the title that names it: its own words as a sentence, not "Rise: ..." again (T7 r2 fixer,
     // 2026-12-09, looker-rules 7).
+    // The words are the game's own note (content/statuses.ts), read here and never pinned: the pool rewords a note and
+    // the chip follows (A3 r3, 2026-12-18; LN426).
     const note = game.statuses!.find((d) => d.id === "rise")!.note!;
-    expect(chips).toEqual([{ glyph: "rise", n: 2, tip: "Each point adds 1 to every hit this foe makes, for the rest of the fight." }]);
-    expect(note.toLowerCase()).toContain(chips[0]!.tip.slice(0, -1).toLowerCase());
+    const own = note.slice("Rise: ".length);
+    expect(note.startsWith("Rise: ")).toBe(true);
+    expect(chips).toEqual([{ glyph: "rise", n: 2, tip: `${own[0]!.toUpperCase()}${own.slice(1)}.` }]);
+    expect(chips[0]!.tip).not.toMatch(/^rise\b/i);
   });
 
   // T7 r2 fixer, 2026-12-09 (looker-first-timer F7): the run's first intent, "Howl: 2 Rise on itself", left Rise
@@ -869,7 +873,9 @@ describe("a foe's marks, intent and statuses", () => {
   it("says what a status does on the intent that brings it", () => {
     const i = { name: "Howl", text: "", hesitate: false, parts: [{ part: "status", status: "rise", stacks: 2, on: "self" }] } as unknown as IntentView;
     // In whole sentences with a verb (T7 r7 fixer, 2026-12-10, looker-rules 1: "Howl: 2 Rise on itself." had none).
-    expect(intentOf(i, false)!.chips[0]!.tip).toBe("Howl: it gives itself 2 Rise. Each point of Rise adds 1 to every hit this foe makes, for the rest of the fight.");
+    // What Rise does is the game's own note on it, said of the status by name (A3 r3, 2026-12-18; LN426).
+    const does = game.statuses!.find((d) => d.id === "rise")!.note!.slice("Rise: each point ".length);
+    expect(intentOf(i, false)!.chips[0]!.tip).toBe(`Howl: it gives itself 2 Rise. Each point of Rise ${does}.`);
   });
 
   it("puts Wren's statuses under her and a foe's under it, as the replay has folded them (M27, M28)", () => {

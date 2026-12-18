@@ -4,9 +4,12 @@
 // `virtual:yard-game`. Its id, title and hook are the manifest's, which the build hands in (packages/shell/vite.config.ts):
 // no line here carries the title or the hook (LN12), so changing either is one edit to game.json.
 
+import { starterTier } from "../../../packages/core/src/index.ts";
 import type { GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { CREDIT_PARTS } from "../audio/credits.ts";
+import { game } from "../content/index.ts";
+import { workedRuleWords } from "../mechanics/course/ops/edges.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import { numberWord, tierName } from "../mechanics/course/words.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
@@ -75,7 +78,8 @@ export const words: GameWords = {
     Wall: "A wall keeps its block and takes the foes' hits after your Guard and before your health. It starts with its first number and gains the second each time it fires after that.",
     flat: "A wall lying flat at 0 health keeps its block and stands again the next time it fires.",
     edge: "A card that hits, like a Pick, a Mattock or a Chisel. Temper lifts edges.",
-    worked: `An edge raised at the forge to ${tierName(2)} or better, or made worked by a card for its Work.`,
+    // A3 r3 (2026-12-18; LN426): the game's own sentence (course/ops/edges.ts), since the pool changed what works an edge.
+    worked: `${workedRuleWords(COURSE_TUNING, starterTier(game))}.`,
   },
 };
 

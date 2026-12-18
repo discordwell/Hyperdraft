@@ -510,6 +510,19 @@ describe("uninterrupted play", () => {
     }
   });
 
+  // A3 r3 (2026-12-18; LN426): a released save opens on the head's content whatever its hash is, so what guards a save
+  // is what it names: a run that holds a card or a keepsake the pack has since dropped cannot be played on.
+  it("opens a released save that names a card or a keepsake the pack no longer holds as another build's", () => {
+    const previous = "5669ff00d7cf546b";
+    const saved = frame(FRAME.seam);
+    const run = saved.inner.run;
+    const [uid, first] = Object.entries(run.deck)[0]!;
+    const slot = (over: object) => JSON.stringify({ game: client.ns, schema: engine.schema, v: ENVELOPE_VERSION, variant: null, contentHash: previous, state: { ...saved, inner: { ...saved.inner, contentHash: previous, run: { ...run, ...over } } } });
+    expect(openEnvelope<Shape>(slot({}), expectOf(client)).kind).toBe("ok");
+    expect(openEnvelope<Shape>(slot({ deck: { ...run.deck, [uid]: { ...first, card: "delve_gone" } } }), expectOf(client)).kind).toBe("stale");
+    expect(openEnvelope<Shape>(slot({ relics: [...run.relics, "delve_gone"] }), expectOf(client)).kind).toBe("stale");
+  });
+
   // The trunk keeps a won run's save so CONTINUE opens its ending (Envelope.won, ask G2-won-reload); Codex's line
   // migrates a save of the old content. Each line's test holds its own part; this holds both on one save.
   it("opens a won run's save of the old content with the run still won", () => {

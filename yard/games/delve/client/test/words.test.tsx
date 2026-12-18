@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { starterTier } from "../../../../packages/core/src/index.ts";
 import { keywordsIn } from "../../../../packages/shell/src/ui/card/keywords.ts";
 import { game } from "../../content/index.ts";
 import { KINDS } from "../../mechanics/course/kinds.ts";
+import { workedRuleWords } from "../../mechanics/course/ops/edges.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { cardText } from "../../mechanics/course/words.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
@@ -104,7 +106,9 @@ describe("the keywords that carry a kind's rule (A3 r1, LN159)", () => {
     expect(words.keywords["Wall"]).toMatch(/gains the second each time it fires after that/);
     expect(words.keywords["flat"]).toMatch(/stands again the next time it fires/);
     expect(words.keywords["edge"]).toMatch(/Temper lifts edges/);
-    expect(words.keywords["worked"]).toMatch(/bluesilver or better/);
+    // What works an edge is the pool's to change (tuning.ts `temperBar`), so the keyword says the game's own sentence.
+    expect(words.keywords["worked"]).toBe(`${workedRuleWords(COURSE_TUNING, starterTier(game))}.`);
+    if (COURSE_TUNING.temperBar === "card") expect(words.keywords["worked"]).toMatch(/no metal works an edge/);
     expect(words.keywords["noise"]).toMatch(/A card marked Noise and a number makes that much each time it fires/);
   });
 });

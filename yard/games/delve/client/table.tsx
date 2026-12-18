@@ -1480,8 +1480,9 @@ const plural = (n: number, one: string, many: string): string => (n === 1 ? `one
 /**
  * What a card that reads a count reads in the Work as laid, in words, for its count's chip (asks T4-road-ops,
  * T5-fold-chip). `size` is what one of it is worth at its tier: Drive Home's hit, the Fold's own size (a wall's step).
+ * `worked` is what a worked edge is, in the game's own sentence (course/ops/edges.ts `workedRuleWords`), for Temper's.
  */
-export function scaleWords(name: string, s: Scale, size: number): Said {
+export function scaleWords(name: string, s: Scale, size: number, worked = ""): Said {
   switch (s.op) {
     case "hitStanding":
       return {
@@ -1497,10 +1498,11 @@ export function scaleWords(name: string, s: Scale, size: number): Said {
     }
     case "edgeTier": {
       const title = `${name}: ${plural(s.count, "worked edge", "worked edges")}`;
-      const worked = "A worked edge is a Pick, Mattock, Sledge or Chisel of bluesilver or better.";
+      // A3 r3 (2026-12-18; LN426): the line follows the pool's rule. Temper keeps its block and reads the row to its
+      // right (rule course.temper-row), and what works an edge is the game's own sentence.
       if (!s.counts) return { title, line: "Two of these don't add up: only one counts, so this one raises nothing." };
-      if (s.count === 0 || s.tiers === 0) return { title, line: `${s.count === 0 ? "No worked edge is laid in this Work" : "Not enough worked edges are laid to its right in the Work it is laid"}, so it raises nothing. ${worked}` };
-      return { title, line: `${s.count === 1 ? "One worked edge is laid" : `${s.count} worked edges are laid`} in this Work, so each Pick, Mattock, Sledge or Chisel laid fires ${s.tiers} tiers higher. ${worked}` };
+      if (s.count === 0 || s.tiers === 0) return { title, line: `${s.count === 0 ? "No worked edge is laid to its right" : "Not enough worked edges are laid to its right in the Work it is laid"}, so it raises nothing. ${worked}`.trimEnd() };
+      return { title, line: `${s.count === 1 ? "One worked edge is laid" : `${s.count} worked edges are laid`} to its right, so each edge laid there fires ${s.tiers} tiers higher. ${worked}`.trimEnd() };
     }
   }
 }
