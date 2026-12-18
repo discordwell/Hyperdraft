@@ -1,6 +1,6 @@
 # beast: waiting
 
-Play now: `pnpm yard play --game beast` serves the copy G5's end built at dc3543241ba7, of 2026-12-18, 10 hours old; it is recorded and not on this machine, so `pnpm yard play --game beast --register dc3543241ba7` builds it again; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy G5's end built at dc3543241ba7, of 2026-12-18, 13 hours old; it is recorded and not on this machine, so `pnpm yard play --game beast --register dc3543241ba7` builds it again; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
@@ -24,7 +24,7 @@ Lanes: gameplay held by A3, graphics not made yet, words not made yet, harness n
 | T8 | done, passed | 1 | first |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
 | A2 | done, passed | 1 | first |  |  |  | - Report written: run/results/A2/r1/p1/solo.md. Late notes read last at the end: 131 rows, none new. |
-| A3 | gating | 2 | critics-revision | 6 h | its gate's measures: a job makes them before its checks read them |  | - Late notes re-read 14:10Z before finishing: 135 rows, none new. |
+| A3 | gating | 2 | critics-revision | 9.3 h | its gate's measures: a job makes them before its checks read them |  | - Late notes re-read 14:10Z before finishing: 135 rows, none new. |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
@@ -48,8 +48,8 @@ Lanes: gameplay held by A3, graphics not made yet, words not made yet, harness n
 
 ## Measures running
 
-- A3's gate's measures (round 2) (process 168154, since 2026-12-18T17:01:19.060Z; its log jobs/A3/r2/gate/4a87535e32b8.log)
-  no progress file yet
+- A3's gate's measures (round 2) (process 884417, since 2026-12-18T20:17:08.247Z; its log jobs/A3/r2/gate/4a87535e32b8.log)
+  job:A3: 6 of 7 chunks done; FAILED: 6 of 7 chunks done when this start ended
 
 ## Measured gates
 
@@ -73,7 +73,7 @@ Lanes: gameplay held by A3, graphics not made yet, words not made yet, harness n
 - G2 carried screen.glyphs (gate, round 2) to G4 as late note LN424: the status starstruck of e3 shows no count
 - G2 carried screen.installed-card-seen (gate, round 2) to G4 as late note LN425: card 1 stands at played and is not drawn on the page
 
-## Open asks: 76 to the harness, 6 a stage must close, 145 with no stage named, 1 to the owner
+## Open asks: 75 to the harness, 6 a stage must close, 145 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - G1-busy-line (to owner, about docs/yard/beast/style/references.json): art.screens holds beast's fight screens to the first game's accepted fight screens (docs/yard/beast/style/references.json accepted
@@ -142,7 +142,6 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - G2-tip-stuck (to harness, about yard/packages/shell/src/ui/Tip.tsx): A tooltip stays open over the hand at 1024 by 768: with the pointer resting on Encore in a hand of five, a play by two clicks draws
 - G2-card-squash (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The shell's Card at 1280 by 720 draws A Hundred Days' picture as a thin strip (the art window stepped down for a long text)
 - G2-plate-row (to harness, about yard/packages/shell/src/ui/plate/PlateParts.tsx): The shell's Plate always reserves its row of statuses (PlateParts StatusRow minHeight 27), so the hero's plate is a ta
-- A3-fire-drafter (to harness, about yard/packages/sim/bin/coverage.ts): The fire census (content.fire-census; `pnpm sim:coverage --game <id>`) plays its 500 T2 whole runs by the sim's default run polic
 - G2-slot-beat (to harness, about yard/packages/lock/src/browsers.ts): withBrowser keeps its slot by a timer (setInterval every 30 s) that rewrites the holder file, and readHolders drops a holder whose 
 - G2-plus-frame (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The shell's Card draws an upgraded face's inner frame (framePath(w - 10, h - 10) translated 5 px, 1.5 px stroke) at the same
 - G2-syllable-x (to harness, about yard/packages/shell/src/ui/card/name.ts): The shell's name step of whole words breaks a word before an x that opens a syllable by its rule (consonant then vowel): 'THE
