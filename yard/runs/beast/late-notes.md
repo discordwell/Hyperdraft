@@ -1051,3 +1051,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: screen.installed-card-seen still failed at G2's gate after its one fix round (round 2), and its failure leaves the game playable: card 1 stands at played and is not drawn on the page. It was carried here (LN385), not sent round again at G2: take it with this stage's work, or say why it stands.
 - placed: G4
+
+## LN432
+
+- at: 2026-12-18T11:00:30.071Z
+- by: maintainer
+- rule: A3's one fix round (r2): what holds the gate is fights.every-fight-ends on one position (The Counting Man, seed 1000080, the first-time player's run, hero at 36 of 70 health after his first turn: lost in 9 turns from there, won in 10 from the fight's start). The reading itself counts 0 fights that cannot end. Test with a cheap probe whether this is a lost fight that ends (block world's A3 r2 fixer found exactly that of its two faults); if so say it in the report, file the ask to the harness, and do not resize the boss for it (A4 sizes the bosses). The fire census of this gate was made before the trunk's census fix reached the lane: since the merge 000dfe21d packages/sim/bin/coverage.ts drafts its T2 runs by games/beast/players/run-policy.json by itself (ask A3-fire-drafter), so read the 27 never-played cards again on that before changing any card for it. bold.routes and bold.spike-proved fail only because runs/beast/lab/routes.json was never finished: run pnpm discover:routes --game beast once, niced, at most 2 workers. Spend the round on what a player meets: the Dread and the Crowd clearing no act, Going Live paying nothing, the opening's same three trophies, Starstruck and On Camera showing nothing. Whatever is still open after this round is carried to the stage that owns it (LN385).
+- placed: A3
