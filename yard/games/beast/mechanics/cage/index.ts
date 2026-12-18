@@ -10,8 +10,8 @@
 // Members, as 13.1 has them: `atZero: "stays"` and no `aimable` (core's default then aims at no thing at 0, which is
 // every thing in the cage); `init` an empty cage (The Biscuit Tin's Hype), the first hand's quiet Block card ordered
 // into the hand (promise 13), `written` from the case's enemies and waves; `run` the block (`close` on a win and on a
-// loss, LN229: the fight's cells to the block, prize money by the square of each cell's heads on a win, a cell of two
-// classes or more doubled under Mixed Bag); `hooks.turnStart` `turnStartRules`; `hooks.turnEnd` `endOfTurn` on the
+// loss, LN229: the fight's cells to the block, prize money by the square of each cell's heads on a win, once more for each
+// class past the first under Mixed Bag); `hooks.turnStart` `turnStartRules`; `hooks.turnEnd` `endOfTurn` on the
 // payload; `cardOp.apply` `applyCardEv` through a port made for the card; `enemyOp` `cut` and `call` (A4 builds
 // `open` and `forget`); `canPlay` refuses A Hundred Days with the cage empty and Last One In with no thing to pick
 // (by the room, never by a target: 13.5, G2), and a used-up card that would do nothing at all (`spentForNothing`);
@@ -26,15 +26,17 @@
 import type { CardFace, CardUid, EncSim, EnemyUid, Json, Mechanic } from "../../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, caseDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, RuleCtx } from "../types.ts";
-import { BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, POWER_EVS, key } from "../types.ts";
+import { BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
+import { trophyId } from "../../content/keys.ts";
+import { acts, at, poolRelicText } from "./ops/index.ts";
 import { cageCounts } from "./counts.ts";
 import { cageCheck, cageOps, caseDataOf, hidersIn, trophiesOf } from "./data.ts";
 import { cagePort, dryPort } from "./port.ts";
-import { applyCardEv, canHold, emptyCage, endOfTurn, pickLock, pickRunner, short, turnStartRules } from "./rules.ts";
+import { applyCardEv, canHold, emptyCage, endOfTurn, kitOf, pickLock, pickRunner, short, turnStartRules } from "./rules.ts";
 import { cageScales } from "./scales.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
-import { cageCardWorth, cageRelicWorth, cageValue } from "./value.ts";
-import { CAGE_RULES, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageTell, carriedText, doorForecast, enemyOpText, payloadName } from "./words.ts";
+import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
+import { CAGE_RULES, CAGE_TROPHY_KEYS, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageTell, cageTrophyText, carriedText, doorForecast, enemyOpText, payloadName } from "./words.ts";
 
 /** The cage's fight state, as the contract hands it over. */
 export const cageOf = (s: Json): CageState => s as unknown as CageState;
@@ -111,7 +113,7 @@ function nothingWhy(face: CardFace): string {
   const evs = ops.map((o) => o.ev);
   const loud = ops.some((o) => o.ev === "loud" && o.n > 0);
   if (evs.includes("doubleHype")) return REFUSED.hypeNone(loud);
-  if (POWER_EVS.some((p) => evs.includes(p))) return REFUSED.powerDown(loud);
+  // A3 r1 (the fixer's F4): a power's second copy adds to its count, so a power is never spent for nothing.
   return REFUSED.nothing();
 }
 
@@ -184,19 +186,30 @@ export const cage: Mechanic = {
   init: (es: EncSim): Json => {
     const t = cageTuning(es.game);
     openingBlock(es, t.firstHandBlock);
-    return emptyCage(writtenOf(es), trophiesOf(es).biscuit ? t.tin : 0) as unknown as Json;
+    const s = emptyCage(writtenOf(es), trophiesOf(es).biscuit ? t.tin : 0);
+    // A3 r1: the families' `init` (Creepy Doll, Toolbox, Old Boombox, The Tally Wall...), with the run's block.
+    if (acts("init")) {
+      const ctx = ruleCtx(es);
+      const port = cagePort(es, null);
+      const r = es.run.mech?.[CAGE];
+      at.init({ s, port, ctx, kit: kitOf(s, port, ctx), block: r === null || r === undefined ? [] : blockOf(r).cells });
+    }
+    return s as unknown as Json;
   },
   run: {
     init: (): Json => ({ cells: [] }) satisfies CageRun,
     // 2.8, 12.2, promise 22: the fight's cells go to the block, won or lost (LN229); a won fight pays each cell the
-    // square of its head count, twice under Mixed Bag for a cell of two classes or more. Nothing reads the turns the
-    // fight took or the days on a door.
+    // square of its head count, once more for each class past the first under Mixed Bag (A3 r1, the fixer's F1: no cap
+    // at two). Nothing reads the turns the fight took or the days on a door.
     close: (es: EncSim, s: Json, r: Json): Json => {
       const cells: readonly Cell[] = s === null ? [] : cageOf(s).cells;
-      if (es.enc.outcome === "victory") {
+      const won = es.enc.outcome === "victory";
+      // A3 r1: the families' `close` (Donation Box), won or lost; what it returns is paid on a win.
+      const more = s !== null && acts("close") ? at.close({ es, s: cageOf(s), ctx: ruleCtx(es), won }) : 0;
+      if (won) {
         const mixed = trophiesOf(es).mixed_bag;
         const doubled = (c: Cell): boolean => mixed && new Set(c.classes).size >= 2;
-        const pay = cells.reduce((sum, c) => sum + c.heads * c.heads * (doubled(c) ? 2 : 1), 0);
+        const pay = cells.reduce((sum, c) => sum + cellPay(c, mixed), 0) + more;
         // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2), Mixed Bag named
         // where it doubled a cell (T5 r8, looker-screen S4: the reason's numbers did not add up to the pay).
         if (pay > 0) cagePort(es, null).emit(cells.some(doubled) ? "paidMixed" : "paid", pay);
@@ -235,7 +248,9 @@ export const cage: Mechanic = {
       const st = cageOf(s);
       if (ev === "cut") {
         // A guard's Cut the Bars (12.1): bars down by n, told with what it took.
-        const took = Math.min(st.bars, Math.max(0, n));
+        // A3 r1: the families' `cut` (Gaffer Tape, Steel Bars' weld) first.
+        const cuts = acts("cut") ? at.cut({ s: st, ctx: ruleCtx(es) }, Math.max(0, n)) : Math.max(0, n);
+        const took = Math.min(st.bars, Math.max(0, cuts));
         if (took > 0) {
           st.bars -= took;
           cagePort(es, null).emit("cut", took, by ?? undefined);
@@ -286,7 +301,8 @@ export const cage: Mechanic = {
   // Promise 23: the things caged over those the fight writes, counted from its start; a burst takes back no cell.
   progress: (es: EncSim, s: Json): number => {
     const st = cageOf(s);
-    const caged = st.cells.reduce((n, c) => n + c.heads, 0);
+    // The things caged, each once (a cell's `kinds`): a Special Guest's heads count twice in its pay, never in progress.
+    const caged = st.cells.reduce((n, c) => n + c.kinds.length, 0);
     return st.written <= 0 ? (es.enc.enemies.length === 0 ? 1 : 0) : Math.min(1, caged / st.written);
   },
   value: (es: EncSim, s: Json, runWorth = 1) => cageValue(es, cageOf(s), runWorth),
@@ -296,6 +312,14 @@ export const cage: Mechanic = {
   cardWorth: cageCardWorth,
   scales: cageScales,
   counts: cageCounts(),
+  // A3 r1 (TT-0.3): a trophy's words from the data its rule reads: the probe's thirteen of the cage's here (words.ts
+  // `cageTrophyText`), each new one by the family that builds it.
+  relicText: (game, relic) => {
+    const k = TROPHY_KEYS.find((x) => trophyId(x) === relic.id);
+    if (k === undefined) return null;
+    const own = CAGE_TROPHY_KEYS.find((x) => x === k);
+    return own === undefined ? poolRelicText(game, k) : cageTrophyText(game, own);
+  },
   cardText: cageCardText,
   observe: (es: EncSim, s: Json) => cageObserve(es, cageOf(s)),
   narrate: cageNarrate,

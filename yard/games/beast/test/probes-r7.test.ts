@@ -112,14 +112,15 @@ describe("T5 r7: the screen's defects the lookers found", () => {
 
   // S3: a trophy changed a number and no line named it.
   it("S3: each trophy that changes a number names itself where it changes it", () => {
-    // T5 r9: The Bullhorn lifts the first big card (looker-rules finding 3): Jump Scare's 3.
+    // T5 r9: The Bullhorn lifts a big card (looker-rules finding 3): Jump Scare's 3. A3 r1 (B14): every big card.
     expect(playKind(handOf(packFight([...STARTER, "jump_scare"], { relics: ["bullhorn"] }), ["jump_scare"]), "jump_scare").lines).toContain(`The Bullhorn: this card is Loud ${3 + CAGE_TUNING.bullhorn}.`);
     expect(playKind(handOf(packFight(STARTER, { relics: ["indoor"] }), ["surprise"]), "surprise").lines).toContain("Indoor Voice: a card of Loud 1 makes no noise.");
     const confetti = ed(handOf(packFight([...STARTER, "cool_down"], { relics: ["confetti"] }), ["cool_down"]), (_es, c) => void (c.hype = 7));
     expect(playKind(confetti, "cool_down").lines).toEqual(expect.arrayContaining(["You spend 3 Hype.", "Confetti Cannon keeps 4 Hype."]));
     expect(playKind(handOf(packFight([...STARTER, "last_to_leave", "unboxing"], { relics: ["pleaser"] }), ["last_to_leave"]), "last_to_leave").lines).toContain(`Crowd Pleaser: you gain ${CAGE_TUNING.pleaser} Hype, to ${CAGE_TUNING.pleaser}.`);
     expect(told(mothIn(20, [...STARTER, "unboxing"], ["ring_light"]), (k) => k === "endTurn:press").lines).toContain(`Ring Light: you gain ${CAGE_TUNING.ringLight} Hype, to ${CAGE_TUNING.ringLight}.`);
-    expect(playKind(handOf(packFight([...STARTER, "jump_scare"], { relics: ["popper"] }), ["jump_scare"]), "jump_scare").lines).toContain("Party Popper: your first card of Loud 3 or more this turn draws a card.");
+    // A3 r1 (B8): it draws on every such card, so its line says this one.
+    expect(playKind(handOf(packFight([...STARTER, "jump_scare"], { relics: ["popper"] }), ["jump_scare"]), "jump_scare").lines).toContain("Party Popper: a card of Loud 3 or more, so you draw a card.");
   });
 
   // S4: "You lose 4 health." then "You hold the door, and lose 4 health.": the price told twice, the loss first.
@@ -215,12 +216,15 @@ describe("T5 r7: the screen's defects the lookers found", () => {
   it("finding 6: every trophy states what it is worth a fight, and the run policy weighs it", () => {
     const mods = [pack.rules.mechanics.defining, pack.rules.mechanics.risk!];
     const worth = (k: TrophyKey): number => mods.reduce((n, m) => n + (m.relicWorth?.(pack, trophyId(k)) ?? 0), 0);
-    for (const k of TROPHY_KEYS) expect([k, worth(k) > 0]).toEqual([k, true]);
+    // A3 r1: every trophy the pack holds (the pool's are added by their parts, and each must state its worth too).
+    const held = TROPHY_KEYS.filter((k) => trophyId(k) in pack.content.relics);
+    expect(held.length).toBeGreaterThan(0);
+    for (const k of held) expect([k, worth(k) > 0]).toEqual([k, true]);
     // Each trophy is read by one module.
-    for (const k of TROPHY_KEYS) expect([k, mods.filter((m) => (m.relicWorth?.(pack, trophyId(k)) ?? 0) > 0).length]).toEqual([k, 1]);
+    for (const k of held) expect([k, mods.filter((m) => (m.relicWorth?.(pack, trophyId(k)) ?? 0) > 0).length]).toEqual([k, 1]);
     expect(mods.reduce((n, m) => n + (m.relicWorth?.(pack, "beast_nothing" as never) ?? 0), 0)).toBe(0);
     const rates = { plays: 15, turns: 3, hooks: {} } as never;
-    for (const k of TROPHY_KEYS) expect([k, (relicFeatures(pack.content.relics[trophyId(k)]!, 15, rates, 0, pack)['misc'] ?? 0) > 0]).toEqual([k, true]);
+    for (const k of held) expect([k, (relicFeatures(pack.content.relics[trophyId(k)]!, 15, rates, 0, pack)['misc'] ?? 0) > 0]).toEqual([k, true]);
   });
 
   // Looker-rules finding 1: the forks' reference was the turn search at its defaults, which a search five times as wide

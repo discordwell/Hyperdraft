@@ -3,9 +3,10 @@
 // played on the pack through the engine and read as the text game narrates it. Each fails on the lane's head b7bf2483c
 // for the reason its name gives.
 
+import { CAGE_POOL, CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { caseId, economyValue, legalActions, observe, panelsOf, step } from "../../../packages/core/src/index.ts";
+import { caseId, economyValue, legalActions, observe, panelsOf, step, moduleRelicText } from "../../../packages/core/src/index.ts";
 import { narrate, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { game as pack } from "../content/index.ts";
@@ -91,12 +92,13 @@ describe("T5 r9: the defects this round's lookers found", () => {
 
   // Looker-rules 3 (LN139, LN297, LN296): The Bullhorn lifted the first loud card of any size, the starter's own Surprise!
   // every turn, a big card for Party Popper: with Popper and no card taken a run won 164 of 200.
-  it("R3: The Bullhorn lifts the first big card each turn, never the starter's Surprise!", () => {
+  // A3 r1 (synthesis 3, B14): every big card as printed, and a card aimed after one; never a Surprise! before one.
+  it("R3: The Bullhorn lifts a big card, never the starter's Surprise! before one", () => {
     const s = handOf(packFight([...STARTER, "jump_scare"], { relics: ["bullhorn"] }), ["surprise", "jump_scare"]);
     const first = playKind(s, "surprise");
     expect(first.lines.filter((l) => l.startsWith("The Bullhorn"))).toEqual([]);
-    expect(playKind(first.state, "jump_scare").lines).toContain("The Bullhorn: this card is Loud 6.");
-    expect(pack.content.relics[trophyId("bullhorn")]!.says).toBe("Your first card of Loud 3 or more each turn is Loud 3 more.");
+    expect(playKind(first.state, "jump_scare").lines).toContain(`The Bullhorn: this card is Loud ${3 + CAGE_TUNING.bullhorn}.`);
+    expect(moduleRelicText(pack, pack.content.relics[trophyId("bullhorn")]!)).toBe(`Every card of Loud 3 or more as printed is Loud ${CAGE_TUNING.bullhorn} more. Every card you aim after one this turn is Loud ${CAGE_POOL.bullhornAimed} more.`);
   });
 
   // Looker-rules 5 (LN319, LN77): Ruth read one card's page at a Rest, and on Hard, where nothing heals between fights,
@@ -111,9 +113,17 @@ describe("T5 r9: the defects this round's lookers found", () => {
   // LN323 (r8's open item, sharpened by R2): priced on the bars it leaves alone, The Old Padlock read under Party Popper,
   // so the strongest player took the Popper in 200 runs of 200, though forced it won 116 to the Padlock's 121, and with no
   // big card in the deck 77 to 88.
-  it("LN323: the run policy prices The Old Padlock over Party Popper while the starter holds no big card", () => {
-    const worth = (k: TrophyKey): number => pack.rules.mechanics.defining.relicWorth?.(pack, trophyId(k)) ?? 0;
-    expect(worth("padlock")).toBeGreaterThan(worth("popper"));
+  //
+  // A3 r1 (synthesis 2 and 3, B8): Party Popper now draws on every big card and The Old Padlock keeps half of every door's
+  // surplus, so the ordering measured on the old rules is read again by the census (results/A3/r1/p1/author-2-p-rules.md).
+  // What stands of the finding: the Popper is priced by the big cards a hand holds, so a starter with none gives it only
+  // what a deck that drafts them makes of it, and a starter with big cards raises it; the Padlock's price reads no card.
+  it("LN323: the run policy prices Party Popper by the big cards a hand holds, and The Old Padlock by none", () => {
+    const worth = (g: typeof pack, k: TrophyKey): number => g.rules.mechanics.defining.relicWorth?.(g, trophyId(k)) ?? 0;
+    const loud = { ...pack, content: { ...pack.content, starterDeck: [...pack.content.starterDeck, kindId("lights_out"), kindId("lights_out")] } };
+    expect(worth(loud, "popper")).toBeGreaterThan(worth(pack, "popper"));
+    expect(worth(loud, "padlock")).toBe(worth(pack, "padlock"));
+    expect(worth(pack, "popper")).toBeGreaterThan(0);
   });
 
   // Looker-rules 7 (LN253, LN141): a quiet Block card costs only its place; in the bare starter Take Cover at 9 led Jump
@@ -147,8 +157,9 @@ describe("T5 r9: the defects this round's lookers found", () => {
 
   // Looker-screen S4: Selfie said "its next attack is a quarter softer", and on a thing that lost its move to a prize
   // Starstruck ended with no attack: it lasts the thing's next turn, whatever it does then.
-  it("S4: Starstruck says it lasts the thing's next turn, not its next attack", () => {
-    expect(words("selfie")).toContain("its hits next turn are a quarter softer");
+  // A3 r1 (B6): it lasts until the thing is caged.
+  it("S4: Starstruck says how long it lasts, never its next attack", () => {
+    expect(words("selfie")).toContain("its hits are a quarter softer until it is caged");
     expect(words("selfie")).not.toContain("attack");
     expect(pack.statuses!.find((d) => d.id === STARSTRUCK)!.note).not.toContain("attack");
   });
@@ -166,7 +177,7 @@ describe("T5 r9: the defects this round's lookers found", () => {
     expect(playKind(wild, "slam").lines.some((l) => l.startsWith("The Crowd Goes Wild: you gain 1 Hype."))).toBe(true);
     // Megaphone on, the next aimed card frightens by the Hype too, and Megaphone is named for it.
     const loud = ed(handOf(packFight([...STARTER, "unboxing"]), ["unboxing"]), (_es, c) => {
-      c.megaphone = true;
+      c.megaphone = 1;
       c.hype = 6;
     });
     expect(playKind(loud, "unboxing").lines.some((l) => /^Megaphone: .* takes your 6 Hype as Fright\.$/.test(l))).toBe(true);
@@ -217,14 +228,15 @@ describe("T5 r9: the defects this round's lookers found", () => {
     const even = at(4);
     expect(even).toContain("the cell takes every bar");
     expect(even).not.toContain("The Old Padlock");
-    expect(at(30)).toContain("(The Old Padlock leaves the bars it does not need)");
+    // A3 r1 (no first): half of the bars a door does not need, at every door.
+    expect(at(30)).toContain("(The Old Padlock leaves half the bars it does not need)");
   });
 
   // Looker-first-timer F5: once the Stunt Mat had taken a carried forfeit, the fight's own dares read as if it still stood.
-  it("F5: a spent Stunt Mat says so while a forfeit can still land", () => {
+  // A3 r1 (synthesis 2, item 12; P-dares): it halves every dare's forfeit, so it is never spent, and no line says it is.
+  it("F5: the Stunt Mat is never spent, and no line says it is", () => {
     const taken = playKind(handOf(packFight([...STARTER, "last_to_leave"], { relics: ["stunt_mat"] }), ["last_to_leave"]), "last_to_leave").state;
-    expect(screen(taken)).toContain("The Stunt Mat takes the first forfeit this fight.");
-    const spent = ed(taken, (es) => void ((es.enc.mech as Record<string, { mat: boolean }>)["dare"]!.mat = true));
-    expect(screen(spent)).toContain("The Stunt Mat is spent: it took this fight's first forfeit.");
+    expect(screen(taken).filter((l) => /Stunt Mat (is spent|takes the first)/.test(l))).toEqual([]);
+    expect(moduleRelicText(pack, pack.content.relics[trophyId("stunt_mat")]!)).toMatch(/halved/);
   });
 });

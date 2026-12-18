@@ -1,26 +1,51 @@
 // The route decks the dud census reads a route's cards in (LN79: a card is a dud only when it lowers every deck it is
 // meant for; harness unit HY-b, gap 4; packages/discover/bin/census.ts reads `censusRoutes` here). Each is a route of
-// synthesis 8.1 and 8.2 as a deck that drafts it adds its cards to the starter over Act 1: its makers and its readers,
-// one copy each. T5 r9 (looker-rules finding 4): with no route stated, the census read the Show's floorless readers and
-// Double Dare in the bare starter and in its table drafter's deck, which takes no Hype reader, so a Hype maker met no
-// card that spends it and a reader met no Hype.
+// the pool's six (A3 r1 synthesis 8.1; types.ts `ROUTES`) as a deck that drafts it adds its cards to the starter over Act
+// 1: its makers and its readers from its Act 2 deck (synthesis 8.3), one copy each (A3 r1, the fixer's F8). T5 r9
+// (looker-rules finding 4): with no route stated, the census read the Show's floorless readers and Double Dare in the
+// bare starter and in its table drafter's deck, which takes no Hype reader, so a Hype maker met no card that spends it
+// and a reader met no Hype.
 //
 // Double Dare is the Show's: its Hype is a maker's, and Crowd Pleaser turns every dare into Hype (8.4). A dare is no
-// route of its own (8.3).
+// route of its own (8.3); Last to Leave is the Giveaway's, which counts it used up.
 
 import type { CensusRoute } from "../../../packages/discover/src/census-read.ts";
-import type { KindKey } from "../mechanics/cage/cards.ts";
-import { kindId } from "../mechanics/cage/cards.ts";
+import { cardId } from "../../../packages/core/src/index.ts";
+import { PREFIX } from "../mechanics/cage/kind.ts";
+import type { Route } from "../mechanics/types.ts";
+import type { CARDS } from "../content/pool/skeleton.ts";
 
-const deck = (keys: readonly KindKey[]): string[] => keys.map((k) => kindId(k) as string);
+/** A card of the decided pool by its key (content/pool/skeleton.ts): a route's deck names its cards before every part has written them. */
+export type PoolKey = keyof typeof CARDS;
 
-/** The Show (8.1): Hype's makers, then its readers. */
-export const SHOW_DECK: readonly KindKey[] = ["turn_it_up", "hype_man", "wait_for_it", "double_dare", "unboxing", "crowd_barrier", "big_reveal", "cool_down"];
+const deck = (keys: readonly PoolKey[]): string[] => keys.map((k) => cardId(`${PREFIX}${k}`) as string);
 
-/** The Volume (8.2): the big loud cards and Louder!, then the readers of the big noise and Make Some Noise!. */
-export const VOLUME_DECK: readonly KindKey[] = ["encore", "jump_scare", "lights_out", "louder", "air_horn", "wall_of_sound", "make_noise"];
+/** The Show (8.1): Hype's makers, then its readers; Thumbnail Face's On Camera and Megaphone with them (F8). */
+export const SHOW_DECK: readonly PoolKey[] = ["turn_it_up", "hype_man", "wait_for_it", "double_dare", "unboxing", "crowd_barrier", "big_reveal", "cool_down", "thumbnail", "megaphone"];
 
-export const censusRoutes: readonly CensusRoute[] = [
-  { id: "show", cards: deck(SHOW_DECK) },
-  { id: "volume", cards: deck(VOLUME_DECK) },
-];
+/** The Volume (8.1): the big loud cards and Louder!, then the readers of the big noise and Make Some Noise!; Mosh Pit for the full cage's panic (F8). */
+export const VOLUME_DECK: readonly PoolKey[] = ["encore", "jump_scare", "lights_out", "louder", "air_horn", "wall_of_sound", "make_noise", "mosh_pit"];
+
+/** The Dread (8.1): Creeped Out's makers once and spread, every turn, its multiplier and its cash-ins (F8). */
+export const DREAD_DECK: readonly PoolKey[] = ["under_bed", "cold_spot", "overnight", "night_terrors", "boo", "flicker"];
+
+/** The Crowd (8.1): the chain, the spread to half the nerve, Special Guest, and the heads readers (F8; LN256). */
+export const CROWD_DECK: readonly PoolKey[] = ["pile_in", "bump", "plus_one", "last_one", "squeeze_in", "head_count", "lean_in_hard"];
+
+/** The Build (8.1): the keepers, the bars, and the bars' readers (F8; LN256). */
+export const BUILD_DECK: readonly PoolKey[] = ["scaffolding", "steel_bars", "double_up", "rattle", "measure", "check_locks"];
+
+/** The Giveaway (8.1): the give-aways, the used-up cards, and the reader of the count (F8). */
+export const GIVEAWAY_DECK: readonly PoolKey[] = ["give_away", "gift_card", "prize", "bargain_bin", "bars_house", "free_samples", "last_to_leave"];
+
+/** Each route's deck, by its route. */
+export const ROUTE_DECKS: Readonly<Record<Route, readonly PoolKey[]>> = {
+  show: SHOW_DECK,
+  volume: VOLUME_DECK,
+  dread: DREAD_DECK,
+  crowd: CROWD_DECK,
+  build: BUILD_DECK,
+  giveaway: GIVEAWAY_DECK,
+};
+
+export const censusRoutes: readonly CensusRoute[] = (Object.keys(ROUTE_DECKS) as Route[]).map((id) => ({ id, cards: deck(ROUTE_DECKS[id]) }));

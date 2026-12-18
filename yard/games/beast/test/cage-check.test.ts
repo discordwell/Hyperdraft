@@ -37,8 +37,9 @@ const firstMoveAdds = (def: EnemyDef, ops: readonly Op[]): EnemyDef => ({
 });
 
 describe("cage.check on the fixture and the pack", () => {
-  it("promise 25: the fixture's 53 kinds, its things, its fights and its statuses hold the rules: no status lasts a number of turns", () => {
-    expect(KIND_KEYS).toHaveLength(53);
+  it("promise 25: the fixture's kinds, its things, its fights and its statuses hold the rules: no status lasts a number of turns", () => {
+    // A3 r1: the fixture deals every kind of the pack, the probe's 53 and the pool's.
+    expect(KIND_KEYS.length).toBeGreaterThanOrEqual(53);
     expect(cageCheck(fixture)).toEqual([]);
   });
 

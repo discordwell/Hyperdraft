@@ -32,13 +32,14 @@
 import type { CardId, CardUid, EncSim, EnemyState, Game, RelicId } from "../../../../packages/core/src/index.ts";
 import { caseDef, enemyDef, faceOf } from "../../../../packages/core/src/index.ts";
 import { CORNERED, trophyId } from "../../content/keys.ts";
-import { CAGE, DARE_TROPHIES, TROPHY_KEYS } from "../types.ts";
-import type { TrophyKey } from "../types.ts";
+import { BUILT_TROPHY_KEYS, CAGE, DARE_TROPHIES, TROPHY_KEYS } from "../types.ts";
+import type { BuiltTrophyKey } from "../types.ts";
+import { familyOf, poolValue, trophyRule } from "./ops/index.ts";
 import type { CageState, Cell, RuleCtx } from "../types.ts";
 import { cageOps, trophiesOf } from "./data.ts";
 import { cagePort, stacksOf } from "./port.ts";
 import { frightOf, inCage, pushOf } from "./rules.ts";
-import { cageTuning } from "./tuning.ts";
+import { CAGE_POOL, cageTuning } from "./tuning.ts";
 
 /** The leaf's price of a point of a thing's nerve left, and of a thing standing (eval.ts `EVAL_WEIGHTS.enemyHp`, `enemyAlive`). */
 export const FOE_HP = 0.6;
@@ -69,9 +70,12 @@ export function moneyWorth(game: Game): number {
 /** A point of prize money, in health, at the game's own card price, in this fight's game. */
 export const prizeWorth = (es: EncSim): number => moneyWorth(es.game);
 
-/** What a cell pays as the fight is won (12.2, promise 22): the square of its heads, twice under Mixed Bag for two classes or more. */
+/**
+ * What a cell pays as the fight is won (12.2, promise 22): the square of its heads, once more for each class in it past
+ * the first under Mixed Bag (A3 r1, the fixer's F1: two classes pay twice, as built; three, three times).
+ */
 export function cellPay(cell: Pick<Cell, "heads" | "classes">, mixedBag: boolean): number {
-  return cell.heads * cell.heads * (mixedBag && new Set(cell.classes).size >= 2 ? 2 : 1);
+  return cell.heads * cell.heads * (mixedBag ? Math.max(1, new Set(cell.classes).size) : 1);
 }
 
 /**
@@ -196,12 +200,16 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number): number {
   // Make Some Noise! doubles only a card of the big noise's size, and The Crowd Goes Wild's Hype is worth only what a
   // reader makes of it: each is worth nothing to a deck that holds none (A2 r1: worth 8 to a deck with no big card, the
   // power's own Loud 1 was played into a cage on bars that just held it).
+  // A3 r1 (B2, B5; the fixer's F4): each copy down adds its worth: a Make Some Noise! another landing of every big card,
+  // a Scaffolding past the first its bars at each door.
   const p = s.powers;
-  const amp = p.amp && deckHolds(es, (o) => o.ev === "loud" && o.n >= ctx.t.bigLoud);
+  const amp = deckHolds(es, (o) => o.ev === "loud" && o.n >= ctx.t.bigLoud) ? p.amp : 0;
   const wild = hypeRate(es, ctx, loose.length) > 0 ? p.wild : 0;
-  const powers = (p.scaffold ? POWER_WORTH.scaffold : 0) + (POWER_WORTH.echoAt25 * p.echo) / 25 + POWER_WORTH.wildEach * wild + (amp ? POWER_WORTH.amp : 0);
+  const scaffold = p.scaffold > 0 ? POWER_WORTH.scaffold + BAR * CAGE_POOL.scaffoldBars * (p.scaffold - 1) : 0;
+  const powers = scaffold + (POWER_WORTH.echoAt25 * p.echo) / 25 + POWER_WORTH.wildEach * wild + POWER_WORTH.amp * amp;
   if (powers > 0 && loose.length > 0) v += powers;
-  return v;
+  // A3 r1: each family's state at the leaf (its powers down, its stacks still to land; ops/family.ts `value`).
+  return v + poolValue(es, s, ctx);
 }
 
 // ---- what a trophy is worth to a run (core `Mechanic.relicWorth`) ----------------------------------------------------
@@ -244,37 +252,42 @@ const A_FIGHT = {
  */
 export function cageRelicWorth(game: Game, relic: RelicId): number {
   const found = TROPHY_KEYS.find((k) => trophyId(k) === relic);
-  if (found === undefined || DARE_TROPHIES.includes(found)) return 0;
-  const key = found as Exclude<TrophyKey, "stunt_mat" | "double">;
+  if (found === undefined) return 0;
+  // A3 r1: a trophy a family builds is worth what its family says (ops/family.ts `trophies`), the dare's cage side's too.
+  const built = trophyRule(found);
+  if (built !== undefined) return Math.round(built.worth(game) * 10) / 10;
+  if (DARE_TROPHIES.includes(found) || !(BUILT_TROPHY_KEYS as readonly string[]).includes(found)) return 0;
+  const key = found as Exclude<BuiltTrophyKey, "stunt_mat" | "double">;
   const t = cageTuning(game);
   const f = A_FIGHT;
   const hype = (n: number): number => n * f.perHype * FOE_HP * f.drawn * f.reader;
-  const worth: Readonly<Record<Exclude<TrophyKey, "stunt_mat" | "double">, number>> = {
-    // Louder by `bullhorn` on everything not shut in, on each turn a hand holds a big card (T5 r9: it lifts the first
-    // big card, which the starter holds none of): a loose thing's Fright, the cage's panic against it.
-    bullhorn: bigTurns(game, t.bigLoud, 1) * (t.bullhorn * FOE_HP * f.turns * Math.max(0, f.loose - 1) + t.bullhorn * FOE_HP * f.turns * 0.5),
+  const worth: Readonly<Record<Exclude<BuiltTrophyKey, "stunt_mat" | "double">, number>> = {
+    // Louder by `bullhorn` on everything not shut in, on each big card a hand holds (A3 r1, B14: every big card, and an
+    // aimed card after one by `bullhornAimed`; the starter holds no big card): a loose thing's Fright.
+    bullhorn: bigCards(game, t.bigLoud) * (t.bullhorn + CAGE_POOL.bullhornAimed * 0.5) * FOE_HP * f.turns * Math.max(0.5, f.loose - 0.5),
     // A Loud 1 card is silent: the starter's four Surprise! no longer panic the cage, nor frighten what is loose.
     indoor: f.loudInCage * BAR * f.turns * 0.5,
     // Noise never reaches the cage: the panic of the loud cards after a run-in, at a bar's price.
     earplugs: f.loudInCage * f.card * BAR * f.turns * 0.25,
-    // The first door keeps the bars past its push, standing for what is loose, and those bars spare a later door's hold
-    // and a burst (T5 r9, LN323: priced on the bars alone at 1.5, under the Popper's 3.1, the strongest player took the
-    // Popper in 200 runs of 200, though forced it won 116 to the Padlock's 121, and a deck with no big card 77 to 88).
-    padlock: f.card * BAR * LATER + LATER * (f.holds * Math.min(f.short, f.card) * t.doorPrice + f.hit * (t.cornerBps / BPS_FULL) * f.bursts),
+    // Every door keeps half the bars past its push (A3 r1: no first), standing for what is loose, and those bars spare a
+    // later door's hold and a burst (T5 r9, LN323: priced on the bars alone at 1.5, under the Popper's 3.1, the strongest
+    // player took the Popper in 200 runs of 200, though forced it won 116 to the Padlock's 121).
+    padlock: f.doors * 0.5 * (f.card * BAR * LATER + LATER * (f.holds * Math.min(f.short, f.card) * t.doorPrice + f.hit * (t.cornerBps / BPS_FULL) * f.bursts)),
     // A held door at the key's price a bar short in place of the door's.
     spare_key: (t.doorPrice - t.spareKey) * f.short * f.holds,
-    // The first burst corners nothing: Cornered's half again on the hit it lets out.
-    padded: f.hit * (t.cornerBps / BPS_FULL) * f.bursts,
-    // A door of two or more readies its Fright on every loose thing.
+    // Every burst lets things out nearer their nerve (the fixer's F10): the Fright it keeps on them, at the leaf's price.
+    padded: f.bursts * FOE_HP * ((CAGE_POOL.paddedBps - t.burstBps) / BPS_FULL) * f.hit * 2,
+    // A door of two or more readies its Fright for each head past the first on every loose thing (the fixer's F1).
     chalk: t.chalk * FOE_HP * f.loose * f.doors * f.doorsOfTwo,
-    // A card drawn on each turn whose hand holds its cards, at the starter's Surprise! (T5 r8).
-    popper: popperTurns(game) * f.card * FOE_HP * f.turns,
+    // A card drawn for each big card a hand holds (A3 r1, B8: every one), at the starter's Surprise! (T5 r8).
+    popper: bigCards(game, t.popperLoud) * f.card * FOE_HP * f.turns,
     // Hype, at the best reader's rate, where a deck holds a reader and draws it.
     biscuit: hype(t.tin),
     ring_light: hype(t.ringLight * f.doors),
     confetti: hype(1),
     pleaser: hype(t.pleaser * f.dares),
-    // A cell of two classes or more pays twice: four more prize money on a cell of two, at the game's card price.
+    // A cell pays once more for each class past the first (the fixer's F1): four more prize money on a cell of two of two
+    // classes, at the game's card price.
     mixed_bag: 4 * f.doorsOfTwo * moneyWorth(game),
   };
   return Math.round(worth[key] * 10) / 10;
@@ -283,37 +296,16 @@ export function cageRelicWorth(game: Game, relic: RelicId): number {
 /** Basis points of a whole. */
 const BPS_FULL = 10000;
 
-/** The chance a hand of `hand` cards from a deck of `size` holding `k` such cards holds `least` of them or more. */
-function handHolds(size: number, k: number, hand: number, least: number): number {
-  const choose = (n: number, r: number): number => {
-    if (r < 0 || r > n) return 0;
-    let x = 1;
-    for (let i = 1; i <= r; i++) x = (x * (n - r + i)) / i;
-    return x;
-  };
-  const all = choose(size, hand);
-  let below = 0;
-  for (let j = 0; j < least; j++) below += choose(k, j) * choose(size - k, hand - j);
-  return all === 0 ? 0 : Math.max(0, 1 - below / all);
-}
-
 /**
- * The share of turns a hand holds `least` cards of Loud `loud` or more: in the starter, and in the share of decks that
- * build for the big noise (`A_FIGHT.reader`), with two more such cards (T5 r8; T5 r9: the starter holds none).
+ * The cards of Loud `loud` or more a hand holds on the average turn: in the starter, and in the share of decks that build
+ * for the big noise (`A_FIGHT.reader`), with two more such cards (A3 r1: Party Popper and The Bullhorn read every one).
  */
-function bigTurns(game: Game, loud: number, least: number): number {
+function bigCards(game: Game, loud: number): number {
   const starter = game.content.starterDeck.map((id) => game.content.cards[id]).filter((d) => d !== undefined && d.type !== "junk");
   const k = starter.filter((d) => (cageOps(d!.base.effect).find((o) => o.ev === "loud")?.n ?? 0) >= loud).length;
   const hand = game.content.tuning.draw;
-  const plain = handHolds(starter.length, k, hand, least);
-  const built = handHolds(starter.length + 2, k + 2, hand, least);
-  return (1 - A_FIGHT.reader) * plain + A_FIGHT.reader * built;
-}
-
-/** The share of turns Party Popper draws (T5 r8): a hand holding its `popperNth` card of Loud `popperLoud` or more. */
-function popperTurns(game: Game): number {
-  const t = cageTuning(game);
-  return bigTurns(game, t.popperLoud, t.popperNth);
+  const share = (size: number, big: number): number => (size === 0 ? 0 : (hand * big) / size);
+  return (1 - A_FIGHT.reader) * share(starter.length, k) + A_FIGHT.reader * share(starter.length + 2, k + 2);
 }
 
 // ---- what one play of a card is worth (core `Mechanic.cardWorth`) ----------------------------------------------------
@@ -323,7 +315,7 @@ function popperTurns(game: Game): number {
  * push, the Loud the starter's hand makes, its big card and its bars card, and the Hype the Show's floor gives (The
  * Biscuit Tin). Each is the pack's own number; none is a win rate's.
  */
-type CardFight = {
+export type CardFight = {
   readonly nerve: number;
   readonly push: number;
   /** Things in the cage when a card lands: a turn after a run-in, the cage holds one, about half the time. */
@@ -461,15 +453,19 @@ function opWorth(o: FaceOp, k: CardFight, t: ReturnType<typeof cageTuning>): num
     case "lockOne":
       return f.hit + BAR * k.push;
     case "scaffold":
-      return POWER_WORTH.scaffold;
+      // A3 r1 (B5): a copy past the first is worth its bars at each door as much as the first's keeping.
+      return Math.max(POWER_WORTH.scaffold, BAR * CAGE_POOL.scaffoldBars * f.doors);
     case "echo":
       return (POWER_WORTH.echoAt25 * n) / 25;
     case "wild":
       return POWER_WORTH.wildEach * n;
     case "amp":
       return POWER_WORTH.amp;
-    default:
-      return 0;
+    default: {
+      // A3 r1: a pool word's worth is its family's (ops/family.ts `worth`).
+      const fam = familyOf(o.ev);
+      return fam === undefined ? 0 : fam.worth(o.ev as never, n, k);
+    }
   }
 }
 

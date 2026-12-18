@@ -8,7 +8,10 @@ import { describe, expect, it } from "vitest";
 import { statedRoutesOf } from "../../../packages/discover/src/census-read.ts";
 import { game as pack } from "../content/index.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
-import { ROUTES } from "../mechanics/types.ts";
+import type { CardId } from "../../../packages/core/src/index.ts";
+import { CAGE, ROUTES } from "../mechanics/types.ts";
+import { SPIKES } from "../content/pool/skeleton.ts";
+import { ROUTE_DECKS, censusRoutes } from "../players/census.ts";
 
 const FILE = fileURLToPath(new URL("../players/census.ts", import.meta.url));
 
@@ -22,5 +25,22 @@ describe("the route decks the census reads", () => {
     for (const k of ["double_dare", "big_reveal", "cool_down", "turn_it_up"] as const) expect([k, show.includes(kindId(k))]).toEqual([k, true]);
     const volume = routes.find((r) => r.id === "volume")!.cards;
     for (const k of ["air_horn", "wall_of_sound", "make_noise"] as const) expect([k, volume.includes(kindId(k))]).toEqual([k, true]);
+  });
+
+  // A3 r1 (the fixer's F8; LN256): each of the six routes' decks holds its makers and its readers from its Act 2 deck
+  // (synthesis 8.3), each a reward card of its route, and its scaler that reads the route's count.
+  it("each of the six routes' decks holds its route's cards, each a reward card of that route, its spike's scalers among them", () => {
+    const stated = statedRoutesOf(censusRoutes, pack.content.cards);
+    for (const route of ROUTES) {
+      const cards = stated.find((r) => r.id === route)!.cards;
+      const off = cards.flatMap((id) => {
+        const def = pack.content.cards[id as CardId];
+        const data = def === undefined || def.type === "junk" ? undefined : (def.mech?.[CAGE] as { readonly group?: string } | undefined);
+        const reward = def !== undefined && (def.rarity === "common" || def.rarity === "uncommon" || def.rarity === "rare");
+        return reward && (data?.group === route || ["double_dare", "jump_scare", "lights_out", "steel_bars", "prize", "free_samples", "last_to_leave", "last_one"].some((k) => kindId(k as never) === id)) ? [] : [`${route}: ${id}`];
+      });
+      expect(off).toEqual([]);
+      for (const k of SPIKES[route].scalers.filter((x) => ROUTE_DECKS[route].includes(x))) expect([route, k, cards.includes(kindId(k as never))]).toEqual([route, k, true]);
+    }
   });
 });

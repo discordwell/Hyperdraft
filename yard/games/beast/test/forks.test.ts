@@ -22,9 +22,9 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
 import type { ThingData } from "../mechanics/types.ts";
-import { ROUTES } from "../mechanics/types.ts";
+
 import type { DeckName } from "../players/decks.ts";
-import { DECKS_17, DECK_NAMES, DRAW3, GROW, IN_MAKERS_PLACES, IN_READERS_PLACES, PLAIN7, PLAIN_DECKS, PLAIN_KINDS, ROUTE_AT_24, ROUTE_CARDS, SUPPORT, deckFor, pairOf } from "../players/decks.ts";
+import { DECKS_17, DECK_NAMES, DECK_ROUTES, DRAW3, GROW, IN_MAKERS_PLACES, IN_READERS_PLACES, PLAIN7, PLAIN_DECKS, PLAIN_KINDS, ROUTE_AT_24, ROUTE_CARDS, SUPPORT, deckFor, pairOf } from "../players/decks.ts";
 import type { Unit } from "../players/forks.ts";
 import { ACT_ORDER, FIGHTS, FORKS_FILE, NAMES, PLAIN_FIGHTS, POPULATIONS, Seats, applySets, armGame, fightSeed, loadPack, playUnit, readForks, sortRecords } from "../players/forks.ts";
 import * as M from "../players/measures.ts";
@@ -176,18 +176,20 @@ describe("the decks (sim.py STARTER, PLAIN7, SUPPORT, ROUTES, routeDeck, threeWa
   });
 
   it("a route's deck is the starter, a Read Me the Rules, two Take Covers, its two readers and its two makers (8.0)", () => {
-    for (const r of ROUTES) {
+    for (const r of DECK_ROUTES) {
       const { readers, makers } = ROUTE_CARDS[r];
       expect(keys(r)).toEqual([...STARTER, ...SUPPORT, ...readers, ...makers]);
       for (const k of readers) expect(KINDS[k], k).toMatchObject({ route: r, role: "reader" });
-      for (const k of makers) if (k !== "jump_scare") expect(KINDS[k], k).toMatchObject({ route: r, role: "maker" });
+      // A3 r1 (the fixer's F2): Turn It Up makes Hype and reads it for its draw, so the pool calls it a reader; in the
+      // forks' decks it stands in a maker's slot for the Hype it makes.
+      for (const k of makers) if (k !== "jump_scare") expect([k, (KINDS[k] as { readonly route?: string }).route, ["maker", "reader"].includes((KINDS[k] as { readonly role?: string }).role ?? "")]).toEqual([k, r, true]);
     }
     // 8.2: the Volume's makers in its deck are Encore and Jump Scare, a plain find that is one of its big loud cards.
     expect(ROUTE_CARDS.volume.makers).toEqual(["encore", "jump_scare"]);
   });
 
   it("each half alone fills the other half's slots: Found You! and Lean on It for the makers, Found You! and Steel Bars for the readers", () => {
-    for (const r of ROUTES) {
+    for (const r of DECK_ROUTES) {
       const whole = keys(r);
       const differ = (d: KindKey[]) => d.flatMap((k, i) => (k === whole[i] ? [] : [[whole[i], k]]));
       expect(differ(keys(`${r}-readers`))).toEqual(ROUTE_CARDS[r].makers.map((k, i) => [k, IN_MAKERS_PLACES[i]]).filter(([a, b]) => a !== b));
@@ -201,14 +203,14 @@ describe("the decks (sim.py STARTER, PLAIN7, SUPPORT, ROUTES, routeDeck, threeWa
   });
 
   it("at twenty-four: a route adds its four route cards again, Found You!, Steel Bars and Take Cover; every other deck the plain finds", () => {
-    for (const r of ROUTES) expect(keys(`${r}-24`)).toEqual([...keys(r), ...ROUTE_CARDS[r].readers, ...ROUTE_CARDS[r].makers, ...ROUTE_AT_24]);
+    for (const r of DECK_ROUTES) expect(keys(`${r}-24`)).toEqual([...keys(r), ...ROUTE_CARDS[r].readers, ...ROUTE_CARDS[r].makers, ...ROUTE_AT_24]);
     expect(keys("plain-mix-24")).toEqual([...keys("plain-mix"), ...GROW]);
     expect(keys("show-readers-24")).toEqual([...keys("show-readers"), ...GROW]);
   });
 
   it("every deck holds the pack's kinds at seventeen or twenty-four; decks of one size are paired; a deck it does not know is refused", () => {
     for (const d of DECK_NAMES) expect(keys(d).length, d).toBe(d === "starter" ? 10 : d.endsWith("-24") ? 24 : 17);
-    expect(DECKS_17).toHaveLength(7 + 3 * ROUTES.length + 1);
+    expect(DECKS_17).toHaveLength(7 + 3 * DECK_ROUTES.length + 1);
     expect(PLAIN_DECKS).toHaveLength(7);
     expect(pairOf("plain-mix")).toBe(pairOf("show"));
     expect(pairOf("plain-mix-24")).toBe(pairOf("volume-24"));
