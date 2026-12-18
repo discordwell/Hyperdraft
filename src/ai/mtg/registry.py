@@ -8,7 +8,8 @@ Bots.
 - ``legacy`` is today's hard tier, ``AIEngine(MidrangeStrategy(), "hard")``, the server's
   strategy, frozen under that name until MTG-13's swap; ``legacy-medium`` is its medium tier.
 - ``random`` chooses uniformly among the enabled actions the port lists (``bench.RandomLegal``).
-- The new bot's ``regular`` and ``hard`` are MTG-11's.
+- ``regular`` and ``hard`` are the new bot (``src.ai.mtg.bot.Bot``, MTG-11): a planner over the whole turn
+  through the port, with the deck's plan and mulligan rule; Regular is the same bot with a smaller budget.
 
 The deal is ``tests/ai/core/conftest.py``'s: ``Game()``, the decks into the libraries, the
 state RNG seeded with the game's seed, both libraries shuffled, and the global ``random`` seeded
@@ -139,10 +140,19 @@ def _legacy(tier: str):
     return factory
 
 
+def _new(tier: str):
+    def factory(seed: int, deck: str):
+        from src.ai.mtg.bot import Bot
+        return lambda seat: Bot(seat, tier, bot_rng(seed), deck=deck)
+    return factory
+
+
 BOTS = {
     "legacy": _legacy("hard"),
     "legacy-medium": _legacy("medium"),
     "random": lambda seed, deck: lambda seat: RandomLegal(seat, bot_rng(seed)),
+    "regular": _new("regular"),
+    "hard": _new("hard"),
 }
 
 
@@ -230,7 +240,7 @@ def _play_port(match: Match, caps: Caps, meter: Meter) -> Played:
             return Played(None, DECISION_CAP, game.state.turn_number, tuple(calls))
         k = seats.index(decision.seat)
         bot = bots[decision.seat]
-        with meter.call(k):
+        with meter.call(k, decision.kind, game.state.turn_number):
             action = bot.decide(game, decision, PORT)
         calls[k] += 1
         result = PORT.apply(game, action)
