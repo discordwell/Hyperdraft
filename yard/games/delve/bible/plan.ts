@@ -73,7 +73,7 @@ export const PROMISES = [
   "The forecast shows each edge at the tier it will fire, Temper's lift in it, before Work.",
   // A3 r2 (2026-12-17; LN334, LN362, ask A3-seeds): three of the six roads' scalers, drawn by the run.
   "On the first morning Keld offers three things and Wren takes one: three of the six roads' scalers (Drive Home, Raise the Fold, Temper, Light the Room, Burst the Vein, Feather and Plug), drawn by the run.",
-  "Doing a thing twice is better than doing it once: the Cairns', the walls', the worked edges' and the lights' counts rise, so the second of a kind adds more than the first, and the third more again.",
+  "Doing a thing twice is better than doing it once: the Cairns', the walls', the edges' and the lights' counts rise, so the second of a kind adds more than the first, and the third more again.",
   // The A3 r1 fixer (2026-12-12; bold.spike-proved): Light the Room is no light, so it counts only the lights beside it.
   // A3 r2 fixer (the referee's F18): it reads the lights standing (the true-text C10), not those set this fight.
   // A4 r2 (2026-12-18, LN442, the owner: "it should, itself, count as a light source"): it is a light again, lit beside
@@ -102,7 +102,7 @@ export const plan: Plan = {
     people: story.cast.length,
     bosses: story.cast.filter((p) => p.role === "boss").length + story.cast.filter((p) => p.role === "villain").length,
     // A3 r1 synthesis (2026-12-12; the run's results/A3/r1/p0/synthesis.md): six archetypes, each a road whose scaler
-    // reads a count the player lays (cairn: Cairns standing; mason: walls; edge: worked edges; lamplight: lights set;
+    // reads a count the player lays (cairn: Cairns standing; mason: walls; edge: edges; lamplight: lights set;
     // lode: ore dug; quarry: Cracks on foes). The pool's sizes are the decided pool's, every one a draft number; the
     // harness's content plan is the target `content.counts`.
     archetypes: 6,
@@ -116,8 +116,9 @@ export const plan: Plan = {
     promises: PROMISES.length,
     // Reward cards, the starter's six kinds and Hard's Rubble not among them. A3 r2: three of the four that waited on asks
     // are in (LN359: Dig In, Counterweight, Break Guard) and Hook is held out (`unfired`), and the Anvil is added (bold R2):
-    // 100 dealt and Hook, 101 (the A3 r2 referee's F18).
-    cards: 101,
+    // 100 dealt and Hook, 101 (the A3 r2 referee's F18). A4 r2 (2026-12-18, the owner's LN452): three starters of Cracks,
+    // Scoring Iron, Drill the Line and Freeze and Thaw, 104.
+    cards: 104,
     // A3 r2 fixer (the referee's F7; LN362): Frost Wedge, the eleventh boss keepsake: 55.
     relics: 55,
     // Rise (foes and Wren), Ravenous, Cracks, Undermined, Blinded.
@@ -129,7 +130,8 @@ export const plan: Plan = {
   scalesSaid: {
     [SCALES.cairn]: "each Cairn standing on the course",
     [SCALES.wall]: "with more drystone walls on the course",
-    [SCALES.worked]: /tiers up when one of them is \S+ or better, \d+ when two are/,
+    // A4 r2 (LN456): Temper's steps by the edges to its right, and Edge on Edge's fire for each edge laid.
+    [SCALES.edges]: /with one edge\b[^.]*, \d+ with two|for each edge (there|laid|you lay this Work)\b/,
     [SCALES.oreDug]: "for each ore dug this fight",
     [SCALES.toppled]: /wall to the left: hit .* for their health/,
     [SCALES.turns]: /\d+ more each time it fires/,
@@ -141,7 +143,7 @@ export const plan: Plan = {
     "the ladder: a card's tier, raised at the forge, the last step a jump",
     "the row: next and to the right, fire twice and gain a tier",
     // A3 r2 fixer (the referee's F18): the counts as the pool now reads them.
-    "what a road counts: the Cairns standing for Drive Home, the walls standing for Raise the Fold, the worked edges to Temper's right, the lights lit for Light the Room, the ore dug beyond the seam's own for Burst the Vein, the Cracks that Feather and Plug doubles, each count rising",
+    "what a road counts: the Cairns standing for Drive Home, the walls standing for Raise the Fold, the edges to Temper's right, the lights lit for Light the Room, the ore dug beyond the seam's own for Burst the Vein, the Cracks that Feather and Plug doubles, each count rising",
     "the statuses: Rise on every hit, Undermined on every hit taken, Cracks at every foe's turn and never falling",
     "the draw: one card more each turn for every four different found cards in the deck",
     "keepsakes and the house",
