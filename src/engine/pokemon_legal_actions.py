@@ -454,6 +454,29 @@ def _energy_names(game, energy_ids: list[str]) -> str:
     return parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} and {parts[-1]}"
 
 
+def with_a_discard_named(game, player_id: str, action: dict[str, Any]) -> dict[str, Any]:
+    """``action`` with its first way to pay (``discard_choices``' order) named where a ``PKM_RETREAT``'s or a
+    ``PKM_ATTACK``'s attached Energy give a choice, for a caller that does not choose (the legacy bot); else
+    ``action`` as it is."""
+    if action.get(DISCARD_FIELD):
+        return action
+    active = _active_pokemon(game, player_id)
+    if active is None or not active.card_def:
+        return action
+    if action.get("action_type") == "PKM_RETREAT":
+        cost = _retreat_cost(active)
+    elif action.get("action_type") == "PKM_ATTACK":
+        attacks = active.card_def.attacks or []
+        index = action.get("attack_index")
+        if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < len(attacks):
+            return action
+        cost = attacks[index].get("discard_cost") or []
+    else:
+        return action
+    choices = PokemonEnergySystem(game.state).discard_choices(active.id, cost) if cost else []
+    return {**action, DISCARD_FIELD: choices[0]} if len(choices) > 1 else action
+
+
 def _with_discards(game, pokemon: GameObject, cost: list[dict], payload: dict[str, Any],
                    label: str) -> list[tuple[dict[str, Any], str]]:
     """``payload`` once with no Energy named where the attached Energy give no

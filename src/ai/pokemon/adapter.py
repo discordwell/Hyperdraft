@@ -14,7 +14,7 @@ from src.engine.types import (
 )
 from src.engine.pokemon_energy import PokemonEnergySystem
 from src.engine.pokemon_combat import PokemonCombatManager
-from src.engine.pokemon_legal_actions import apply_pokemon_action
+from src.engine.pokemon_legal_actions import apply_pokemon_action, with_a_discard_named
 from src.engine.pokemon_status import can_attack, can_retreat
 
 from src.ai.pokemon.context import TurnContext, EnergyPlan
@@ -1642,8 +1642,8 @@ class PokemonAIAdapter:
             # Urgency >= 50 forces retreat regardless
             if (urgency >= 50 or
                     replacement_score > active_score + phase_threshold + energy_penalty - urgency):
-                return apply_pokemon_action(
-                    state._game, player_id, {"action_type": "PKM_RETREAT", "bench_pokemon_id": replacement_id})[2]
+                return apply_pokemon_action(state._game, player_id, with_a_discard_named(
+                    state._game, player_id, {"action_type": "PKM_RETREAT", "bench_pokemon_id": replacement_id}))[2]
             return []
 
         # Fallback: original retreat logic
@@ -1693,8 +1693,8 @@ class PokemonAIAdapter:
                     forced = True
 
         if forced or best_bench_score > active_score + threshold:
-            return apply_pokemon_action(
-                state._game, player_id, {"action_type": "PKM_RETREAT", "bench_pokemon_id": best_bench_id})[2]
+            return apply_pokemon_action(state._game, player_id, with_a_discard_named(
+                state._game, player_id, {"action_type": "PKM_RETREAT", "bench_pokemon_id": best_bench_id}))[2]
 
         return []
 
@@ -1779,8 +1779,8 @@ class PokemonAIAdapter:
 
         attack_index = chosen.get('_index', 0)
 
-        return apply_pokemon_action(
-            game, player_id, {"action_type": "PKM_ATTACK", "attack_index": attack_index, "targets": []})[2]
+        return apply_pokemon_action(game, player_id, with_a_discard_named(
+            game, player_id, {"action_type": "PKM_ATTACK", "attack_index": attack_index, "targets": []}))[2]
 
     # ── Promote Active (after KO) ───────────────────────────────
 

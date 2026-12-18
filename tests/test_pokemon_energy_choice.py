@@ -13,7 +13,9 @@ import pytest
 
 from src.cards.pokemon.sv_starter import CHARMANDER, FIRE_ENERGY, SQUIRTLE, WATER_ENERGY
 from src.engine.game import Game
-from src.engine.pokemon_legal_actions import apply_pokemon_action, legal_pokemon_actions, refusal_reason
+from src.engine.pokemon_legal_actions import (
+    apply_pokemon_action, legal_pokemon_actions, refusal_reason, with_a_discard_named,
+)
 from src.engine.types import ZoneType
 
 
@@ -128,3 +130,26 @@ def test_a_pokemon_whose_energy_are_all_fire_is_listed_once_and_discards_as_befo
     ok, _, _ = apply_pokemon_action(t.game, t.me, {"action_type": "PKM_RETREAT", "bench_pokemon_id": bench.id})
     assert ok
     assert t.game.state.zones[f"graveyard_{t.me}"].objects == [first]
+
+
+def test_the_legacy_bot_names_the_energy_its_attack_and_its_retreat_discard(mixed):
+    """Regression (the wave-6 closing; PKM-7's verifier): the legacy bot sent ``PKM_ATTACK`` and ``PKM_RETREAT``
+    with no Energy named, so with a Fire and a Water attached (a Beyond Ravnica guild deck) both were refused
+    "Choose the Energy to discard." and it neither attacked nor retreated. It now names the first way to pay."""
+    import asyncio
+
+    from src.ai.pokemon_adapter import PokemonAIAdapter
+
+    bot = PokemonAIAdapter(difficulty="medium")
+    events = asyncio.run(bot._do_attack(mixed.me, mixed.game.state, mixed.game))
+    assert "PKM_ATTACK_DECLARE" in {e.type.name for e in events}
+    assert mixed.names(mixed.active) == ["Water Energy"] and mixed.discarded() == ["Fire Energy"]
+
+    t = Table()
+    active = t.pokemon(CHARMANDER, ZoneType.ACTIVE_SPOT, energy=(FIRE_ENERGY, WATER_ENERGY))
+    bench = t.pokemon(SQUIRTLE, ZoneType.BENCH)
+    t.pokemon(SQUIRTLE, ZoneType.ACTIVE_SPOT, owner=t.them)
+    ok, reason, _ = apply_pokemon_action(t.game, t.me, with_a_discard_named(
+        t.game, t.me, {"action_type": "PKM_RETREAT", "bench_pokemon_id": bench.id}))
+    assert (ok, reason) == (True, "")
+    assert t.names(active) == ["Water Energy"] and t.discarded() == ["Fire Energy"]
