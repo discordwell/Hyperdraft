@@ -1,14 +1,14 @@
-# beast: waiting
+# beast: launches printed
 
-Play now: `pnpm yard play --game beast` serves the copy A2's end built at be1a998f6b93, of 2026-12-17, 7 minutes old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy A2's end built at be1a998f6b93, of 2026-12-17, 113 minutes old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 86.1 of 250 agent-hours planned; 97 model runs (not planned); most: T7 33.3 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, T2 4.1 of 8.9
+Bill: 90.4 of 250 agent-hours planned; 97 model runs (not planned); most: T7 33.3 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, G2 4.4 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 131 rows; 116 taken, 15 placed, 0 open, 0 red.
+Late notes: 131 rows; 121 taken, 10 placed, 0 open, 0 red.
 Lanes: gameplay held by A3, graphics held by G2, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -24,13 +24,13 @@ Lanes: gameplay held by A3, graphics held by G2, words free, harness not made ye
 | T8 | done, passed | 1 | first |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
 | A2 | done, passed | 1 | first |  |  |  | - Report written: run/results/A2/r1/p1/solo.md. Late notes read last at the end: 131 rows, none new. |
-| A3 | running | 1 | first |  |  |  |  |
+| A3 | running | 1 | first | 1.8 h |  |  | - Lane: only plan.ts, plan.test.ts, scales.test.ts changed. Done; returning the result. |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
 | G1 | done, listed | 2 | band |  |  | carried art.screens to G3 | - Report written: run/results/G1/r2/p0/pilot.md. Late notes read again before finishing: 130 rows, n |
-| G2 | running | 1 | first | 2.6 h |  |  | - Breaks so far (24 of batch 1): survivors behind-any-act (behind.ts: a walked-past stop matched to  |
+| G2 | ready | 1 | first |  |  |  | - Report written: run/results/G2/r1/p0/verifier.md. Late notes at last read: 131 rows (LN6..LN416),  |
 | G3 | pending | 1 | first |  | needs A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |
 | G5 | pending | 1 | first |  | lane graphics (G2) |  |  |
@@ -64,7 +64,7 @@ Lanes: gameplay held by A3, graphics held by G2, words free, harness not made ye
 - T7 carried art.screens (band, round 10) to G1 as late note LN403: figure band 20.2% edges, over the accepted screens' 12.1% at 1024 wide: 12.5 points where the figures stand (rows 430 to 709), 7.6 under their feet (rows 709 to
 - G1 carried art.screens (band, round 2) to G3 as late note LN416: figure band 20.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 709), 7.9 under their feet (rows 709 to
 
-## Open asks: 51 to the harness, 7 a stage must close, 16 with no stage named, 1 to the owner
+## Open asks: 59 to the harness, 7 a stage must close, 16 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - G1-busy-line (to owner, about docs/yard/beast/style/references.json): art.screens holds beast's fight screens to the first game's accepted fight screens (docs/yard/beast/style/references.json accepted
@@ -121,6 +121,14 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - G2-seed (to harness, about yard/packages/shell/src/app/NewRun.tsx): The shell's new run has no seed. beast's screen list (yard/games/beast/bible/screens.json, 'Title and character select', changed: 'N
 - A2-choice-log (to harness, about yard/harness/jobs/A2.job.ts): The A2 job refuses each mechanic action's uses against the other choices of its turn (CHOICE_LOG_LACK), so beast's seat counted it by han
 - G2-rest-fade (to harness, about yard/packages/shell/src/stage/app.ts): The stage reports rest ARRIVE_FADE_MS plus TELL_FRAMES_MS (160 + 34 ms) after it tells the page who stands (packages/shell/src/st
+- G2-money-covered (to harness, about yard/harness/checks/screen/money-always-shown.check.ts): screen.money-always-shown holds a page to a money number drawn inside the window, and never asks whether a 
+- A3-replay (to harness, about yard/packages/core/src/ops.ts): A core turn flag that makes the next card played this turn run its operations twice: core's own (block, draw, topdeck) and a module's (each
+- A3-tier-up (to harness, about yard/packages/core/src/ops.ts): A core operation that puts every card in the hand at its better face for the rest of the fight (Ruth's page for the fight only, the deck u
+- A3-give-choice (to harness, about yard/packages/sim/src/turn-search.ts): Two things beast's Giveaway route needs from core and the sim. (1) The turn search answers exhaustFromHand by using up junk and
+- A3-used-words (to harness, about yard/packages/core/src/text/grammar.ts): Core words exhaustFromHand in its own nouns on every game: beast's Bargain Bin renders 'Exhaust up to 1 card from your hand' w
+- A3-spend-money (to harness, about yard/packages/core/src/mechanic.ts): A port verb that spends the run's prize money inside a fight and tells the module how much was spent, written on the run when the
+- A3-nan-draw (to harness, about yard/packages/core/src/content.ts): FirstChoice.draw for relics: the run's first choice offers N of its listed relics drawn by the run's key, as HW-b made it for cards (
+- A3-run-trophies (to harness, about yard/packages/core/src/ops.ts): Run-level relic statics beast's trophies need and core's EconomyField does not hold (offerSize, studyUpgrades, leadLifespan, offDutyP
 
 A stage must close (each blocks that stage's end):
 - T5-walked-hard (to gameplay, for A4, about yard/games/beast/content/fights.ts): A walked-past Hard room sets a flag that says what was in it 'climbs the stairs ahead of you to the front gate', which t

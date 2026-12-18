@@ -1715,3 +1715,11 @@
 {"at":"2026-12-17T22:09:08.722Z","key":"merge|A2|r1","event":"merge","stage":"A2","round":1,"commit":"be1a998f6b9344662c58a531b3dae46cc56dfac0","outcome":"passed"}
 {"at":"2026-12-17T22:09:08.722Z","key":"ready|A3|r1|p0","event":"ready","stage":"A3","round":1,"part":0,"work":"several","role":"first"}
 {"at":"2026-12-17T22:16:35.448Z","key":"started|A3|r1|p0|wf_ac86c4f0-3e7","event":"started","stage":"A3","round":1,"part":0,"work":"several","run":"wf_ac86c4f0-3e7"}
+{"at":"2026-12-18T00:02:24.909Z","key":"result|G2|r1|p0","event":"result","stage":"G2","round":1,"part":0,"work":"build","result":"results/G2/r1/p0.json"}
+{"at":"2026-12-18T00:02:24.909Z","key":"hours|G2|r1|p0","event":"agent-hours","stage":"G2","round":1,"hours":4.366058611111111,"from":"the workflow's wall time"}
+{"at":"2026-12-18T00:02:24.909Z","key":"ready|G2|r1|p1","event":"ready","stage":"G2","round":1,"part":1,"work":"look-fix","role":"first"}
+{"at":"2026-12-18T00:02:24.909Z","key":"note-taken|LN399","event":"note","row":"LN399","state":"taken","by":["G2 r1 p0"]}
+{"at":"2026-12-18T00:02:24.909Z","key":"note-taken|LN400","event":"note","row":"LN400","state":"taken","by":["G2 r1 p0"]}
+{"at":"2026-12-18T00:02:24.909Z","key":"note-taken|LN401","event":"note","row":"LN401","state":"taken","by":["G2 r1 p0"]}
+{"at":"2026-12-18T00:02:24.909Z","key":"note-taken|LN402","event":"note","row":"LN402","state":"taken","by":["G2 r1 p0"]}
+{"at":"2026-12-18T00:02:24.909Z","key":"note-taken|S1-Q2","event":"note","row":"S1-Q2","state":"taken","by":["G2 r1 p0"]}
