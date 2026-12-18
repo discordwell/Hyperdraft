@@ -16,11 +16,13 @@ The scripted human takes the first offered legal action it has not yet tried
 this turn, and passes or ends the turn when none is left:
 
 - MTG: the ``legal_actions`` of its own client state, a pass last.
-- Hearthstone, Pokemon, Yu-Gi-Oh: the engine's legal-action packet
+- Hearthstone: each offer's request in its client state's ``mode_state.legal``.
+- Pokemon, Yu-Gi-Oh: the engine's legal-action packet
   (``legal_<game>_actions``), turned into the request the client would send.
 - Minecraft, Finance, Depths, Clankers, SCP: each card in hand in hand order,
   then the end of the turn; when the engine asks the human while it is not the
-  active player, the empty block or detect answer. A Minecraft opening hand
+  active player, the empty block or detect answer. SCP's person plays the
+  Insurgency and also takes its first offered run each turn. A Minecraft opening hand
   the server offers the human is kept. A Depths card is played as the client
   plays it (``DEPTHS_PLAY_CARD``, read from ``mode_state.depths_cards``).
 - A choice the engine puts to the human: the first selection, in a fixed
