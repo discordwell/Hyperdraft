@@ -64,14 +64,13 @@ class HearthstoneTurnManager(TurnManager):
         # (ok, reason) of the human's last move, read by the server as its answer.
         self.human_action_result: tuple[bool, str] | None = None
 
-    async def run_turn(self, player_id: str = None) -> list[Event]:
+    def begin_turn(self, player_id: str = None) -> list[Event]:
         """
-        Run a complete Hearthstone turn.
-
-        Turn structure:
-        1. Draw step (gain mana crystal, draw card, check fatigue)
-        2. Main phase (player performs actions until ending turn)
-        3. End step (cleanup)
+        Start a turn, up to the point where the active player acts: the active
+        player is set, the turn number raised, the turn start emitted, the draw
+        phase run (mana, the draw or fatigue) and, unless that ended the game,
+        the main phase started. Synchronous, so a fork of a game can play a
+        turn on without the async loop (``src/ai/hearthstone/port.py``).
         """
         events = []
 
@@ -90,11 +89,11 @@ class HearthstoneTurnManager(TurnManager):
         self.state.turn_number = self.hs_turn_state.turn_number
         self.turn_state.turn_number = self.hs_turn_state.turn_number
 
-        events.extend(await self._emit_turn_start())
+        events.extend(self._turn_start())
 
         # Draw Phase
         self.hs_turn_state.phase = HearthstonePhase.DRAW
-        events.extend(await self._run_draw_phase())
+        events.extend(self._draw_phase())
 
         # If fatigue killed a player during draw, stop the turn immediately
         if self._is_game_over():
@@ -102,7 +101,37 @@ class HearthstoneTurnManager(TurnManager):
 
         # Main Phase (actions handled by player/AI, not automatic)
         self.hs_turn_state.phase = HearthstonePhase.MAIN
-        events.extend(await self._run_main_phase_start())
+        events.extend(self._main_phase_start())
+        return events
+
+    def finish_turn(self) -> list[Event]:
+        """
+        End the current turn: the end phase, the state-based check, the turn
+        end, and the next player's index. Synchronous, as ``begin_turn``.
+        """
+        events = []
+
+        self.hs_turn_state.phase = HearthstonePhase.END
+        events.extend(self._end_phase())
+
+        # Final SBA check before ending turn
+        self.check_state_based_actions()
+
+        events.extend(self._turn_end())
+
+        # Move to next player
+        self.current_player_index = (self.current_player_index + 1) % len(self.turn_order)
+
+        return events
+
+    async def run_turn(self, player_id: str = None) -> list[Event]:
+        """
+        Run a complete Hearthstone turn: ``begin_turn``, then the main phase
+        handed to the AI handler or the person, then (for the AI) ``end_turn``.
+        """
+        events = self.begin_turn(player_id)
+        if self._is_game_over():
+            return events
 
         # Main phase: dispatch to AI or human handler based on active player
         active_pid = self.hs_turn_state.active_player_id
@@ -126,25 +155,16 @@ class HearthstoneTurnManager(TurnManager):
 
     async def end_turn(self) -> list[Event]:
         """
-        End the current turn and perform cleanup.
+        End the current turn and perform cleanup (``finish_turn``).
         Called when active player explicitly ends their turn.
         """
-        events = []
-
-        self.hs_turn_state.phase = HearthstonePhase.END
-        events.extend(await self._run_end_phase())
-
-        # Final SBA check before ending turn
-        await self._check_state_based_actions()
-
-        events.extend(await self._emit_turn_end())
-
-        # Move to next player
-        self.current_player_index = (self.current_player_index + 1) % len(self.turn_order)
-
-        return events
+        return self.finish_turn()
 
     async def _run_draw_phase(self) -> list[Event]:
+        """The draw phase, for callers that await it."""
+        return self._draw_phase()
+
+    def _draw_phase(self) -> list[Event]:
         """
         Hearthstone draw phase:
         1. Gain mana crystal (max 10)
@@ -247,11 +267,15 @@ class HearthstoneTurnManager(TurnManager):
                 events.append(damage_event)
 
         # Check state-based actions (player death from fatigue, minion death, etc.)
-        await self._check_state_based_actions()
+        self.check_state_based_actions()
 
         return events
 
     async def _run_main_phase_start(self) -> list[Event]:
+        """The main phase's start, for callers that await it."""
+        return self._main_phase_start()
+
+    def _main_phase_start(self) -> list[Event]:
         """
         Start of main phase.
         Emit phase start event.
@@ -309,6 +333,10 @@ class HearthstoneTurnManager(TurnManager):
         return events
 
     async def _run_end_phase(self) -> list[Event]:
+        """The end phase, for callers that await it."""
+        return self._end_phase()
+
+    def _end_phase(self) -> list[Event]:
         """
         End phase cleanup:
         1. Clear "this turn" effects
@@ -410,6 +438,10 @@ class HearthstoneTurnManager(TurnManager):
         return events
 
     async def _emit_turn_start(self) -> list[Event]:
+        """The turn start, for callers that await it."""
+        return self._turn_start()
+
+    def _turn_start(self) -> list[Event]:
         """Emit turn start event."""
         events = []
         turn_start = Event(
@@ -425,6 +457,10 @@ class HearthstoneTurnManager(TurnManager):
         return events
 
     async def _emit_turn_end(self) -> list[Event]:
+        """The turn end, for callers that await it."""
+        return self._turn_end()
+
+    def _turn_end(self) -> list[Event]:
         """Emit turn end event."""
         events = []
         turn_end = Event(
