@@ -1,4 +1,4 @@
-# beast: waiting
+# beast: launches printed
 
 Play now: `pnpm yard play --game beast` serves the copy G5's end built at dc3543241ba7, of 2026-12-18, 4 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
@@ -48,9 +48,9 @@ Lanes: gameplay held by A3, graphics free, words free, harness not made yet.
 
 ## Measures running
 
-- discover:routes: 1246 of 1288 chunks done; oldest running lab 1246 (lab, seed 0) for 4.6 h; STOPPED WITHOUT A WORD: process 3755 is gone, last heard 4.6 h ago (lab/routes-tier.progress.json)
+- discover:routes: 1246 of 1288 chunks done; oldest running lab 1246 (lab, seed 0) for 4.9 h; STOPPED WITHOUT A WORD: process 3755 is gone, last heard 4.9 h ago (lab/routes-tier.progress.json)
     a chunk is stuck past 60 s (the fence over 1246 finished chunks, Q3 7 s), and stopped past 12 min
-- discover:routes: 5218 of 5284 chunks done; oldest running lab 5218 (lab, seed 0) for 4.6 h; STOPPED WITHOUT A WORD: process 2378 is gone, last heard 4.6 h ago (lab/routes.progress.json)
+- discover:routes: 5218 of 5284 chunks done; oldest running lab 5218 (lab, seed 0) for 4.9 h; STOPPED WITHOUT A WORD: process 2378 is gone, last heard 4.9 h ago (lab/routes.progress.json)
     a chunk is stuck past 60 s (the fence over 5218 finished chunks, Q3 4 s), and stopped past 14 min
 
 ## Measured gates
