@@ -226,6 +226,8 @@ async def _new_session(mode: str, seed: int):
         return made
 
     session_manager.create_session = seeded_create_session  # type: ignore[method-assign]
+    # SCP's person plays the Insurgency, the bot the Foundation (SCP-8): the corpus covers a Foundation person.
+    decks = {"player_deck_id": "SCP_black_queen_cell", "ai_deck_id": "SCP_site19_containment"} if mode == "scp" else {}
     try:
         response = await create_match(
             request=CreateMatchRequest(
@@ -233,6 +235,7 @@ async def _new_session(mode: str, seed: int):
                 game_mode=mode,
                 player_name="Human",
                 ai_difficulty=DIFFICULTY,
+                **decks,
             ),
             background_tasks=BackgroundTasks(),
         )
@@ -494,8 +497,9 @@ def _clankers_candidates(session, human):
 
 
 def _scp_candidates(session, human):
-    """At the person's main decision, each hand card's first offered play (with its place), then End
-    Turn; at any other decision of theirs (a rez, a sentry's choice, a discard), the first enabled offer."""
+    """At the person's main decision, each hand card's first offered play (with its place), the first
+    offered run, then End Turn; at any other decision of theirs (a break, a rez, a sentry's choice, a
+    discard), the first enabled offer."""
     from src.engine import scp_actions
     from src.server.modes.scp import _legal
 
@@ -512,6 +516,8 @@ def _scp_candidates(session, human):
         if entry["kind"] == "play":
             plays.setdefault(entry["request"]["card_id"], entry["request"])
     requests = [_request(player_id=human, **plays[cid]) for cid in _hand_ids(session, human) if cid in plays]
+    runs = [entry["request"] for entry in legal if entry["kind"] == "infiltrate"][:1]
+    requests += [_request(player_id=human, **request) for request in runs]
     return getattr(game.state, "turn_number", None), requests + [
         _request(action_type="SCP_END_TURN", player_id=human)]
 
