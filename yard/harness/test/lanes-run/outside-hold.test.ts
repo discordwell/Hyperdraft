@@ -84,10 +84,10 @@ describe("a stage end refused only for paths its lanes do not hold", () => {
   });
 
   it("names the files of one folder of the game's as that folder", () => {
-    const client = Array.from({ length: 30 }, (_, i) => `yard/games/delve/client/part-${i}.tsx`);
-    expect(grantsOf([...client, "yard/games/delve/audio/cues.ts", "yard/packages/client/src/a.ts", "yard/packages/client/src/b.ts", "yard/other.md"], "delve")).toEqual([
-      "yard/games/delve/client/** (30 files)",
-      "yard/games/delve/audio/cues.ts",
+    const client = Array.from({ length: 30 }, (_, i) => `yard/games/probe/client/part-${i}.tsx`);
+    expect(grantsOf([...client, "yard/games/probe/audio/cues.ts", "yard/packages/client/src/a.ts", "yard/packages/client/src/b.ts", "yard/other.md"], "probe")).toEqual([
+      "yard/games/probe/client/** (30 files)",
+      "yard/games/probe/audio/cues.ts",
       "yard/packages/client/** (2 files)",
       "yard/other.md",
     ]);
