@@ -185,6 +185,21 @@ def test_best_attack_values_as_the_unpruned_search_does_with_as_few_creatures(se
 # The solvers' rules
 # ---------------------------------------------------------------------------
 
+def test_a_crack_back_at_a_planeswalker_the_attack_left_unguarded_lowers_the_attacks_value():
+    """The attacker's 2/2 could hit for 2, but tapped it leaves its 1-loyalty planeswalker to the defender's 1/1,
+    which cannot block and attacks next turn: the crack-back goes at the planeswalker, and staying home wins."""
+    units = [unit("a", "A", 2, 2), unit("d", "D", 1, 1, block=False)]
+    guarded = snap(units, walkers=(("pw", "A", 1),))
+    attack = (("a", "D"),)
+    reply = plan_blocks(guarded, attack)
+    found = combat._crack_back(_next_turn(guarded, attack, reply.outcome), default_score, None,
+                               default_score(reply.outcome, "A"))
+    assert found is not None and found[1] == (("d", "pw"),)
+    assert found[0] < default_score(reply.outcome, "A")
+    assert plan_attack(guarded).attacks == ()
+    assert plan_attack(snap(units)).attacks == attack  # with no planeswalker to guard, the 2/2 attacks
+
+
 def test_past_six_attackers_the_six_most_dangerous_are_solved_and_the_cut_is_reported():
     attackers = [unit(f"a{i}", "A", i + 1, 9) for i in range(8)]
     plan = plan_blocks(snap(attackers + [unit("wall", "D", 0, 9)], life=(20, 40)), tuple((a.id, "D") for a in attackers))

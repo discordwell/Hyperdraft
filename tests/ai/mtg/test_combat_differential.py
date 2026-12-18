@@ -18,7 +18,8 @@ The engine must accept every declaration the solvers make.
 A served creature joins the pool only if its combat is one the model can see:
 alone, its attack into a vanilla 2/2 and its block of a vanilla 2/2 resolve as
 ``resolve`` says, and so does a lifelink fight beside it on either side (which
-catches a rule like Sunspine Lynx's "Players can't gain life").
+catches a rule like Sunspine Lynx's "Players can't gain life", which the model
+reads since MTG-11, as it reads Hired Claw's attack trigger).
 """
 from __future__ import annotations
 
@@ -53,12 +54,10 @@ WALKER = "Vivien Reid"
 # through can_attack and can_block.
 OTHER_KEYWORDS = ("haste", "defender", "cant_block", "unblockable")
 
-# The served creatures the model cannot see, and why (for MTG-11's plans.py). The test below
-# derives this from the engine; a change on either side shows here.
-LEFT_OUT = {
-    "Hired Claw": "its attack trigger deals 1 damage to the defending player",
-    "Sunspine Lynx": "players can't gain life while it is on the battlefield, so lifelink gains nothing",
-}
+# The served creatures the model cannot see, and why. The test below derives this from the engine; a
+# change on either side shows here. None since MTG-11, which models Hired Claw's attack trigger and Sunspine
+# Lynx's "Players can't gain life".
+LEFT_OUT: dict = {}
 
 
 @dataclass(frozen=True)
@@ -447,12 +446,30 @@ TABLE = {
     "a planeswalker dead after first strike takes nothing more, and its lifelink attacker gains nothing": (
         Position((_s(2, 2, "first_strike"), _s(3, 3, "lifelink")), (), loyalty=2), [(0, "walker"), (1, "walker")], [],
         "dies ['Vivien Reid']; life A 20 D 20"),
-    "a planeswalker a hit takes to 0 dies at once: the next attacker's lifelink hit on it is lost": (
+    "a lifelink hit at a planeswalker another attacker took to 0 in the same step gains its life": (
         Position((_s(3, 3), _s(2, 2, "lifelink")), (), loyalty=3), [(0, "walker"), (1, "walker")], [],
-        "dies ['Vivien Reid']; life A 20 D 20"),
+        "dies ['Vivien Reid']; life A 22 D 20"),
     "declared first, the lifelink hit lands before the planeswalker dies": (
         Position((_s(3, 3), _s(2, 2, "lifelink")), (), loyalty=3), [(1, "walker"), (0, "walker")], [],
         "dies ['Vivien Reid']; life A 22 D 20"),
+    "Hired Claw's attack deals 1 to the defender as it attacks, then its combat damage": (
+        Position((Spec(card="Hired Claw"),), ()), [(0, "player")], [],
+        "dies []; life A 20 D 18"),
+    "a Lizard's attack sets off the Hired Claw that stays home too": (
+        Position((Spec(card="Hired Claw"), Spec(card="Hired Claw")), ()), [(0, "player")], [],
+        "dies []; life A 20 D 17"),
+    "Hired Claw's trigger takes the defender to 0 before combat damage": (
+        Position((Spec(card="Hired Claw"), _s(0, 1, "lifelink")), (_s(2, 2, "lifelink"),), life=(20, 1)),
+        [(0, "player")], [(0, 0)],
+        "dies ['Hired Claw']; life A 20 D 2; lost ['D']"),
+    "a lifelink hit beside a Sunspine Lynx gains nothing": (
+        Position((_s(3, 3, "lifelink"), Spec(card="Sunspine Lynx")), (_s(2, 2, "lifelink"),)),
+        [(0, "player")], [(0, 0)],
+        "dies ['2/2 lifelink']; life A 20 D 20"),
+    "a Sunspine Lynx killed in the first-strike step lets the regular step's lifelink gain": (
+        Position((Spec(card="Sunspine Lynx"), _s(2, 2, "lifelink")), (_s(4, 4, "first_strike"),)),
+        [(0, "player"), (1, "player")], [(0, 0)],
+        "dies ['Sunspine Lynx']; life A 22 D 18"),
     "a trampler's excess goes to the planeswalker it attacks": (
         Position((_s(5, 5, "trample"),), (_s(2, 2),), loyalty=4), [(0, "walker")], [(0, 0)],
         "dies ['2/2']; life A 20 D 20; loyalty 1"),
@@ -510,6 +527,17 @@ def test_a_lone_blocker_on_a_menace_attacker_is_refused_by_both():
     menacer, lone = (u.id for u in snapshot.units)
     _accepted, refused = game.combat_manager.check_blocks(d.id, [BlockDeclaration(lone, menacer)])
     assert refused and not blocks_are_legal(snapshot, ((menacer, d.id),), ((lone, menacer),))
+
+
+def test_a_shadow_blocker_on_an_attacker_without_shadow_is_refused_by_both():
+    game, a, d, _ = _build(Position((_s(2, 2), _s(2, 2, "shadow")), (_s(2, 2, "shadow"),)))
+    snapshot = snapshot_of(game, a.id)
+    plain, shadowed, blocker = snapshot.units
+    refusal = game.combat_manager._block_refusal
+    assert (may_block(snapshot, blocker, plain), refusal(blocker.id, plain.id, d.id) is None) == (False, False)
+    assert (may_block(snapshot, blocker, shadowed), refusal(blocker.id, shadowed.id, d.id) is None) == (True, True)
+    _accepted, refused = game.combat_manager.check_blocks(d.id, [BlockDeclaration(blocker.id, plain.id)])
+    assert refused and not blocks_are_legal(snapshot, ((plain.id, d.id),), ((blocker.id, plain.id),))
 
 
 def test_a_flyer_is_blocked_by_reach_and_not_from_the_ground_by_both():
