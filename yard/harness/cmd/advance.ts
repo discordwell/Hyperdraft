@@ -703,6 +703,9 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   if (after.status === "gating" && after.hold === JUDGE_HOLD) return `regated ${id}: the session's judgment of round ${round}'s gate is withdrawn (${r.why}); the gate waits for the session's judgment again, with no round spent`;
   if (after.status === "gating" && after.hold === MEASURES_HOLD) return `regated ${id}: round ${round}'s gate is read again (${r.why}); its measures run first as a job in its lane, and its checks run at the first advance after the job ends, with no round spent. ${waitLine(o.game)}`;
   if (after.status === "gating" && after.hold === ASKS_HOLD) return `regated ${id}: round ${round}'s gate read again (${r.why}); its failing bands wait on asks to the harness, so it holds at its gate with no round spent`;
+  // Held at its end with no round opened: the line advance prints for the hold follows this one, and says what to do.
+  if (after.status === "gating" && after.hold === OUTSIDE_HOLD) return `regated ${id}: round ${round}'s gate read again (${r.why}); its checks passed or were carried, and its end was refused only for paths its lanes do not hold, so no round is opened: it waits at its gate on their grant, with no round spent. The line below names each path and the one command to run once they are granted`;
+  if (after.status === "gating" && after.hold === STATED_HOLD) return `regated ${id}: round ${round}'s gate read again (${r.why}); its checks passed, and its end asks only for what one line states, so no round is opened: it waits at its gate for that line, with no round spent. The line below names it`;
   return `regated ${id}: round ${round}'s gate read again (${r.why}) and failed again; round ${after.round} (${after.role}) follows`;
 }
 
