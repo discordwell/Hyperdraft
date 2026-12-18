@@ -95,11 +95,10 @@ WALK = CatsWalk()
 
 WALK_SEEDS = (0, 1, 2, 3, 4, 5)
 # The committed corpus: the fewest seeds whose walks hold every frame the corpus vitest reads
-# (frontend/src/test/corpus/cats.test.tsx). Seed 0 holds a claim with piles offered and one disabled,
-# a trick the bot won and claimed, a Sneaky trick, the person's own Snack forced into Snack, a Trinket
-# attached and the person's win; seed 3 the bot's win. Chosen over seeds 0 to 15 once CATS-7's refill
-# merged, which made the person win seed 1 (2026-12-15).
-CORPUS_SEEDS = (0, 3)
+# (frontend/src/test/corpus/cats.test.tsx). Chosen over seeds 0 to 15 once CATS-10 seated the new bots
+# and retuned the decks: seed 2 is the only walk the person wins, and seed 8 adds the frames seed 2
+# lacks (test_the_corpus_seeds_hold_every_frame_the_vitest_reads checks all seven).
+CORPUS_SEEDS = (2, 8)
 
 
 def run(seed: int, game=WALK):
