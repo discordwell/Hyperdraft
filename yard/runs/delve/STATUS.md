@@ -5,10 +5,10 @@ Play now: `pnpm yard play --game delve --build` builds the trunk's client as it 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-14T09:22:42.398Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 115.4 of 250 agent-hours planned; 117 model runs (not planned); most: A3 23.1 of 8.9, T7 21.9 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, G2 11.3 of 8.9
+Bill: 116.1 of 250 agent-hours planned; 117 model runs (not planned); most: A3 23.9 of 8.9, T7 21.9 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, G2 11.3 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 199 rows; 178 taken, 21 placed, 0 open, 0 red.
+Late notes: 199 rows; 179 taken, 20 placed, 0 open, 0 red.
 Lanes: gameplay held by A3, graphics free, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -24,7 +24,7 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 | T8 | done, passed | 3 | following |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
-| A3 | running | 3 | premise |  |  | carried content.fire-census to A5, page.says-true to G4, balance.pool-seen to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6 | - Routes (final content, 79 min): bold.routes PASS (4 arranged routes), bold.spike-proved PASS (Stru |
+| A3 | gating | 3 | premise | 0.8 h | its gate's measures: a job makes them before its checks read them | carried content.fire-census to A5, page.says-true to G4, balance.pool-seen to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6 | Asks A3-released-hash, A3-client-temper-bar and A3-client-rise-note closed with `pnpm yard ask --ans |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
@@ -46,6 +46,11 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
+## Measures running
+
+- A3's gate's measures (round 3) (process 9717, since 2026-12-18T07:41:19.070Z; its log jobs/A3/r3/gate/a45f19993468.log)
+  no progress file yet
+
 ## Measured gates
 
 - A3 measured round 1 in full (player-cause: 1 made, 0 stood; strength: 102 made, 0 stood; strength-tiers: 102 made, 0 stood; census: 271 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; fight-ends: 1 made, 0 stood), round 2 changed only (player-cause: 1 made, 0 stood; strength: 106 made, 0 stood; strength-tiers: 106 made, 0 stood; census: 376 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; fight-ends: 1 made, 0 stood)
@@ -59,7 +64,7 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 - A3 carried content.core-share (band, round 2) to A6 as late note LN421: cairn: 0 of 106 card kinds make or pay it (0.0%; makes 0, pays 0 (multiplies 0, converts 0, cashes in 0)), under 8 cards and 6.7%. Its cards: none
 - A3 carried content.counts-explained (band, round 2) to A6 as late note LN422: Cairns standing (course.cairns): nothing raised it in 24 runs (80 fights), and no card of the pool makes it
 
-## Open asks: 29 to the harness, 3 a stage must close, 24 with no stage named, 0 to the owner
+## Open asks: 29 to the harness, 3 a stage must close, 21 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T5-census-smith (to harness): For LN79's dud census (ask LN79-holder; harness unit HS): on delve the smith cannot be read either way (results/T5/r9/p0/looker-rules.md R5). Its plan with two worked edg
@@ -117,8 +122,5 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - A3-art-counterweight (to graphics, about yard/games/delve/content/pool/neutral.ts): A card now dealt needs its picture: Counterweight (delve_counterweight, neutral, uncommon): hit the front foe for as
 - A3-art-breakguard (to graphics, about yard/games/delve/content/pool/neutral.ts): A card now dealt needs its picture: Break Guard (delve_breakguard, neutral, common): the front foe loses all its Guard,
 - A3-art-hook (to graphics, about yard/games/delve/content/pool/neutral.ts): A card now dealt needs its picture: Hook (delve_hook, neutral, common): the farthest foe moves to the front (run/art-handoff.
-- A3-released-hash (to graphics, about yard/games/delve/client/engine.tsx): A3 r2 changes delve's content, so its content hash moves off d6dd3448e131bf4a and the client's guard (games/delve/client/test/
 - A3-lines-r2 (to graphics, about yard/games/delve/client/ops/status.tsx): Three op lines the fight page draws from a card's data miss what A3 r2 added (games/delve/client/ops): statusOnHits now has `fr
-- A3-client-temper-bar (to graphics, about yard/games/delve/client/test/engine.test.tsx): A3 r2 ships Temper's count by a card alone (mechanics/course/tuning.ts temperBar "card": Keld's Heirloom, Keld's
-- A3-client-rise-note (to graphics, about yard/games/delve/client/test/fight.test.tsx): The Rise status note now says 'each point adds 1 to every hit its holder makes' (content/statuses.ts; the true-tex
 - A3-art-frostwedge (to graphics, about yard/games/delve/art/subjects/relics.json): A new boss keepsake needs its picture and its brief: Frost Wedge (relic.delve_frostwedge, quarry road): as Wren's turn
