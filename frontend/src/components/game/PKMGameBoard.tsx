@@ -14,7 +14,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActionLog, DisabledReason, Inspector, RefusalNote, TurnBanner, appendedCount, useInspector, useRefusal, type LogEntry, type SubmitAnswer } from '../draft';
-import { PKMCard, isEnergy, isPokemon, pkmInspectorCard, type FaceSize } from './PKMCard';
+import { PKMCard, isEnergy, isPokemon, pkmInspectorCard, rulesText, type FaceSize } from './PKMCard';
 import { PKMPrizeCards } from './PKMPrizeCards';
 import { PKMActionBar } from './PKMActionBar';
 import { PKMChoiceModal } from './PKMChoiceModal';
@@ -393,7 +393,7 @@ function HandCard({ card, offers, faceProps, onChoose }: {
   const reason = enabled.length ? null : offers[0]?.disabled_reason ?? null;
   const onClick = enabled.length ? (targets.length ? hand.onClick : () => onChoose(enabled)) : undefined;
   return (
-    <DisabledReason reason={reason}>
+    <DisabledReason reason={reason} tip={rulesText(card) || null}>
       <PKMCard
         {...faceProps(card, 'hand', { lit: enabled.length > 0, dim: !enabled.length, onClick })}
         selected={hand.isPrimed}

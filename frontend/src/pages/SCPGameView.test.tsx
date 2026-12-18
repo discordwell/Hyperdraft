@@ -249,7 +249,9 @@ describe('SCPGameView placement', () => {
     const leviathan = button('SCP-169 Containment Leviathan');
     expect(leviathan).toBeDisabled();
     fireEvent.mouseEnter(leviathan.parentElement!);
-    expect(screen.getAllByRole('tooltip').map((t) => t.textContent)).toContain('Not enough Funding');
+    // One tooltip: the reason, then the card's rules text (FE-5).
+    expect(screen.getAllByRole('tooltip')).toHaveLength(1);
+    expect(screen.getByRole('tooltip').firstElementChild).toHaveTextContent(/^Not enough Funding$/);
   });
 });
 
@@ -268,7 +270,9 @@ describe('SCPGameView Activate', () => {
     const activate = button('Activate Site Director');
     expect(activate).toBeDisabled();
     fireEvent.mouseEnter(activate.parentElement!);
-    expect(screen.getAllByRole('tooltip').map((t) => t.textContent)).toContain('Not enough Funding');
+    // One tooltip: the reason, then the card's rules text (FE-5).
+    expect(screen.getAllByRole('tooltip')).toHaveLength(1);
+    expect(screen.getByRole('tooltip').firstElementChild).toHaveTextContent(/^Not enough Funding$/);
   });
 });
 
@@ -433,7 +437,8 @@ describe('SCPGameView regressions', () => {
     expect(container.innerHTML).not.toContain(lodge);
     fireEvent.mouseEnter(screen.getByText(honeypot.name));
     const tips = screen.getAllByRole('tooltip').map((t) => t.textContent);
-    expect(tips).toContain(honeypot.text);
+    // One tooltip: a disabled face's reason, then its rules text (FE-5); never the flavor.
+    expect(tips.join(' ')).toContain(honeypot.text);
     expect(tips.join(' ')).not.toContain(flavor);
 
     fireEvent.contextMenu(screen.getByText(honeypot.name));

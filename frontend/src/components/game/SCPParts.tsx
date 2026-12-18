@@ -250,6 +250,8 @@ export function SCPFace({
   const show = () => setShown(true);
   const hide = () => setShown(false);
   const tip = !face.hidden && face.text ? face.text : null;
+  // While its control has a reason, the rules text is drawn in the reason's tooltip, the one the face shows.
+  const ownTip = control?.disabledReason ? null : tip;
   const name = face.hidden ? null : <span className="leading-tight">{face.name}</span>;
   const tone = face.rezzed
     ? 'border-amber-500/70 bg-amber-950/30'
@@ -268,12 +270,12 @@ export function SCPFace({
       } ${control?.pressed ? 'ring-2 ring-violet-400' : ''} ${className}`}
     >
       {control ? (
-        <DisabledReason reason={control.disabledReason}>
+        <DisabledReason reason={control.disabledReason} tip={tip}>
           <button
             type="button"
             aria-label={control.label}
             aria-pressed={control.pressed}
-            aria-describedby={shown && tip ? tipId : undefined}
+            aria-describedby={shown && ownTip ? tipId : undefined}
             disabled={!!control.disabledReason || control.busy}
             onClick={control.onClick}
             onFocus={show}
@@ -291,13 +293,13 @@ export function SCPFace({
         )
       )}
       <div className="flex flex-wrap items-center gap-1.5 text-slate-300">{faceGlyphs(face, targets)}</div>
-      {shown && tip && (
+      {shown && ownTip && (
         <span
           role="tooltip"
           id={tipId}
           className="pointer-events-none absolute left-0 top-full z-[80] mt-1 w-max max-w-[16rem] rounded bg-gray-900 px-2 py-1 text-xs text-gray-100 shadow-lg ring-1 ring-gray-700"
         >
-          {tip}
+          {ownTip}
         </span>
       )}
     </div>

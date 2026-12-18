@@ -13,7 +13,7 @@
 
 import { memo, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import { KeywordTip, type FaceHandlers, type InspectorCard } from '../draft';
+import { KeywordTip, useTipCovered, type FaceHandlers, type InspectorCard } from '../draft';
 import type { CardData } from '../../types';
 
 export const TYPE_NAMES: Record<string, string> = {
@@ -168,6 +168,8 @@ export const PKMCard = memo(function PKMCard({
   onClick, inspect, dragProps, dropProps,
 }: PKMCardProps) {
   const [hover, setHover] = useState(false);
+  // A DisabledReason around the face shows its reason and this text in one tooltip.
+  const covered = useTipCovered();
   const text = rulesText(card);
   const kind = trainerKind(card);
   const pokemon = isPokemon(card);
@@ -251,7 +253,7 @@ export const PKMCard = memo(function PKMCard({
           {!kind && card.pokemon_type && <div className="relative mt-auto"><Pip type={card.pokemon_type} /></div>}
         </>
       )}
-      {hover && text && (
+      {hover && text && !covered && (
         <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-[70] mb-1 w-56 -translate-x-1/2 whitespace-pre-wrap rounded bg-gray-900 px-2 py-1 text-xs text-gray-100 shadow-lg ring-1 ring-gray-700">
           {text}
         </span>
