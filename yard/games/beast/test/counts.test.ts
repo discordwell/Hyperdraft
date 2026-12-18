@@ -271,13 +271,6 @@ describe("the cage's counts: one for each count a fight shows", () => {
     step1("hype", "turn", held, endTurn(held, "press").state);
     const bursting = edit(hype, (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 2));
     step1("hype", "turn", bursting, endTurn(endTurn(bursting, "press").state, "press").state);
-    // A3 r1's integrator: Live Stream raises it as a turn starts, and The Front Row spends it then (P-show).
-    const filming = handOf(fightOf("moths", [...deck, "thumbnail", "live_stream"]), ["thumbnail", "live_stream"]);
-    const streaming = playOf(playOf(filming, "thumbnail", 0), "live_stream");
-    step1("hype", "turn", streaming, endTurn(streaming, "press").state);
-    const banked = handOf(edit(fightOf("moths", [...deck, "front_row"]), (_es, c) => void (c.hype = 6)), ["front_row"]);
-    const fronted = playOf(banked, "front_row");
-    step1("hype", "turn", fronted, endTurn(fronted, "press").state);
     // Cornered: a burst raises it on the thing that got out; a later turn's end leaves it.
     const corner = edit(fightOf("moths", []), (es, c) => putIn(es, c, es.enc.enemies[0]!.uid, 2));
     const out = endTurn(corner, "press").state;

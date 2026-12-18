@@ -17,7 +17,8 @@ import { applyCardEv, endOfTurn, turnStartRules } from "../../mechanics/cage/rul
 import { cageCardWorth, cageValue } from "../../mechanics/cage/value.ts";
 import { cageCardText } from "../../mechanics/cage/words.ts";
 import type { CardInfo } from "../../mechanics/types.ts";
-import { cageIn, edit, endTurn, fightOf, inHand, play, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
+import { cageIn, deckOf, edit, endTurn, fightOf, fixture, inHand, play, read, thingAt, toHand } from "../helpers/cage-fixture.ts";
+import { countRefs, readCount, withCount } from "../../../../packages/sim/src/counts.ts";
 import type { Room, RoomOpts, ThingSpec } from "../helpers/fake-room.ts";
 import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
 import { cardFaults, plays, says, spikeFaults, trophyRuleFaults, wordsOf } from "./kit.ts";
@@ -305,11 +306,24 @@ describe("On Camera's count on the screen (LN172, LN229)", () => {
 
   it("reads each thing's On Camera and sets it as a card would", () => {
     let s = fightOf("moths", ["surprise", "surprise", "surprise", "surprise", "surprise"]);
-    const a = thingAt(s, 0);
+    const [a, b] = [thingAt(s, 0), thingAt(s, 1)];
     s = edit(s, (es, c) => def.set(es, c as never, 3, a));
-    expect(def.read(read(s), cageIn(s) as never)).toEqual({ [a]: 3 });
+    expect(def.read(read(s), cageIn(s) as never)).toEqual({ [a]: 3, [b]: 0 });
     s = edit(s, (es, c) => def.set(es, c as never, 0, a));
-    expect(def.read(read(s), cageIn(s) as never)).toEqual({});
+    expect(def.read(read(s), cageIn(s) as never)).toEqual({ [a]: 0, [b]: 0 });
+  });
+
+  // A3 r1's integrator: read only where it stood above 0, the sim set and compared it on no thing before a card made it,
+  // so content.counts-explained found "no card of the pool makes it" (P-crowd's report: Special Guest's fault, the same).
+  it("the sim sets it on every thing and sees Thumbnail Face raise it, as the measures read a count", () => {
+    let s = fightOf("moths", ["thumbnail", "surprise", "surprise", "duck", "put_up_bars"]);
+    const ref = countRefs(fixture).find((c) => c.key === "cage.onCamera")!;
+    const [a, b] = [thingAt(s, 0), thingAt(s, 1)];
+    expect(readCount(fixture, withCount(fixture, s, ref, 2), ref)).toEqual({ [a]: 2, [b]: 2 });
+    s = edit(s, (es) => toHand(es, deckOf(s, "thumbnail")[0]!));
+    expect(readCount(fixture, s, ref)).toEqual({ [a]: 0, [b]: 0 });
+    s = play(s, inHand(s, "thumbnail")[0]!, a).state;
+    expect(readCount(fixture, s, ref)).toEqual({ [a]: 1, [b]: 0 });
   });
 });
 

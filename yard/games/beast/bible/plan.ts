@@ -192,4 +192,12 @@ export const plan: Plan = {
   // 12.3: the cage sells nothing between fights. The story's rooms (story 6.4).
   hub: ["the bunk room", "the tray lift's hatch", "the block and Cell One"],
   promises: [...PROMISES],
+  // A3 r1's integrator (2026-12-17; the fire census at run/lab/coverage.json): the nine boss trophies never fire in a
+  // whole run, for the pack is one act and no boss's reward is offered until A4 writes the acts (G2-boss-trophies).
+  unfired: Object.fromEntries(
+    (["bullhorn", "second_camera", "seekers_lamp", "clown_car", "commentary", "late_checkout", "prize_budget", "found_footage", "clearance"] as const).map((k) => [
+      `beast_${k}`,
+      "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
+    ]),
+  ),
 };

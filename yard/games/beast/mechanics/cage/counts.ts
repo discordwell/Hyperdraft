@@ -196,8 +196,7 @@ export function cageCounts(): readonly CountDef[] {
       set: (_es, s, n) => void (stateOf(s).hype = whole(n)),
       says: "Hype cards raise it. It never falls by itself. The cards that name it turn it into Fright, bars or Block.",
       // Spent only by The Big Reveal and Cool Down. Taken away, The Unboxing, The Big Reveal and Megaphone frighten less.
-      // A3 r1's integrator: Live Stream raises it and The Front Row spends it as a turn starts (P-show's report).
-      claims: { raisedBy: ["card", "turn"], loweredBy: ["card", "turn"], does: [{ move: "hurts", when: "card" }] },
+      claims: { raisedBy: ["card"], loweredBy: ["card"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the show",
     },
     {

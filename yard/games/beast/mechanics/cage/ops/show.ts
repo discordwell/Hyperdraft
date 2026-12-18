@@ -343,13 +343,13 @@ function counts(): readonly CountDef[] {
       id: "onCamera",
       name: "On Camera",
       on: "foe",
+      // Every thing on the board, 0 where it has none, as Special Guest reads: the sim sets and compares a count on each
+      // foe only on the foes its read names (sim counts.ts `withCount`, share.ts `riseOf`), so read where it stood above
+      // 0 alone, no probe could raise it, and content.counts-explained found no card that makes it (A3 r1's integrator).
       read: (es, s) => {
         const st = peek(s as unknown as CageState);
         const out: Record<number, number> = {};
-        for (const e of es.enc.enemies) {
-          const n = st?.cam[key(e.uid)] ?? 0;
-          if (n > 0) out[e.uid] = n;
-        }
+        for (const e of es.enc.enemies) out[e.uid] = st?.cam[key(e.uid)] ?? 0;
         return out;
       },
       set: (es, s, n, foe) => {
