@@ -1,6 +1,6 @@
 # beast: waiting
 
-Play now: `pnpm yard play --game beast` serves the copy G5's end built at dc3543241ba7, of 2026-12-18, 9 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy G5's end built at dc3543241ba7, of 2026-12-18, 10 hours old; it is recorded and not on this machine, so `pnpm yard play --game beast --register dc3543241ba7` builds it again; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
@@ -9,7 +9,7 @@ Bill: 111.4 of 250 agent-hours planned; 100 model runs (not planned); most: T7 3
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
 Late notes: 135 rows; 129 taken, 6 placed, 0 open, 0 red.
-Lanes: gameplay held by A3, graphics free, words free, harness not made yet.
+Lanes: gameplay held by A3, graphics not made yet, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
@@ -24,7 +24,7 @@ Lanes: gameplay held by A3, graphics free, words free, harness not made yet.
 | T8 | done, passed | 1 | first |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
 | A2 | done, passed | 1 | first |  |  |  | - Report written: run/results/A2/r1/p1/solo.md. Late notes read last at the end: 131 rows, none new. |
-| A3 | gating | 2 | critics-revision | 4.8 h | its gate's measures: a job makes them before its checks read them |  | - Late notes re-read 14:10Z before finishing: 135 rows, none new. |
+| A3 | gating | 2 | critics-revision | 6 h | its gate's measures: a job makes them before its checks read them |  | - Late notes re-read 14:10Z before finishing: 135 rows, none new. |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
@@ -48,12 +48,8 @@ Lanes: gameplay held by A3, graphics free, words free, harness not made yet.
 
 ## Measures running
 
-- A3's gate's measures (round 2) (process 46659, since 2026-12-18T15:51:27.569Z; its log jobs/A3/r2/gate/e769f773c0ae.log)
+- A3's gate's measures (round 2) (process 168154, since 2026-12-18T17:01:19.060Z; its log jobs/A3/r2/gate/4a87535e32b8.log)
   no progress file yet
-- discover:routes: 1246 of 1288 chunks done; oldest running lab 1246 (lab, seed 0) for 9.8 h; STOPPED WITHOUT A WORD: process 3755 is gone, last heard 9.8 h ago (lab/routes-tier.progress.json)
-    a chunk is stuck past 60 s (the fence over 1246 finished chunks, Q3 7 s), and stopped past 12 min
-- discover:routes: 3572 of 3664 chunks done (194 from the cache); oldest running lab 3378 (lab, seed 0) for 17 s (lab/routes.progress.json)
-    a chunk is stuck past 60 s (the fence over 3378 finished chunks, Q3 5 s), and stopped past 10 min
 
 ## Measured gates
 

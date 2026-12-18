@@ -1868,3 +1868,4 @@
 {"at":"2026-12-18T15:51:27.569Z","key":"hours|A3|r2|p0","event":"agent-hours","stage":"A3","round":2,"hours":4.825788055555556,"from":"the workflow's wall time"}
 {"at":"2026-12-18T15:51:27.569Z","key":"measures|A3|r2|e769f773c0ae|1","event":"gate","stage":"A3","round":2,"pid":46659,"measures":["player-cause","strength","strength-tiers","census","pool-seen","growth","fight-ends"],"asked":"changed","then":"its checks run once the job's process is gone"}
 {"at":"2026-12-18T15:51:27.569Z","key":"note-taken|LN432","event":"note","row":"LN432","state":"taken","by":["A3 r2 p0"]}
+{"at":"2026-12-18T17:01:19.060Z","key":"measures|A3|r2|4a87535e32b8|1","event":"gate","stage":"A3","round":2,"pid":168154,"measures":["player-cause","strength","strength-tiers","census","pool-seen","growth","fight-ends"],"asked":"changed","then":"its checks run once the job's process is gone"}
