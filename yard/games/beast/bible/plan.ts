@@ -18,10 +18,17 @@
 // Act 2 in ten (the Show 13 of 40) and two routes clear acts (the Volume 5), the best plain deck 2. No promise changes:
 // the boss still counts, twice his own from Act 2.
 //
-// Counts are what the plan itself promises, and the probe pack's sizes (21, "What a check counts"), which
-// test/plan.test.ts holds equal to the pack. The game's pool, relics and encounters are A3's and A4's to write here when
-// they write them (LN246: the pack's 53 kinds and 15 trophies are the floor, not the game's pool). The harness's
-// content plan is the target `content.counts` in `yard/harness/targets.ts`, and no number of a target is copied here.
+// Counts are what the plan itself promises. A3 r1's synthesis (2026-12-17; the run's results/A3/r1/p0/synthesis.md)
+// wrote the pool's: its cards, trophies, marks, routes, scalers and growth systems, every one a draft number, while
+// things and encounters stay the probe's (21, "What a check counts") until A4 writes them. test/plan.test.ts holds the
+// pack within the pool while A3's authors write it, and equal to it once the pool is in (LN246, LN247: the probe's 53
+// kinds and 15 trophies are the floor, not the game's pool). The harness's content plan is the target `content.counts`
+// in `yard/harness/targets.ts`, and no number of a target is copied here.
+//
+// A3 r1's fixer (2026-12-17; the run's results/A3/r1/p0/fixer.md, the referee's F6): three cards and four trophies of
+// the decided pool wait on asks to the harness and have no operation yet. The plan counts them out (`WAITING`), so no
+// card's words promise what the engine does not do (L52) and the pack can equal the plan without them. When an ask
+// lands, its things leave `WAITING` and the counts take them back.
 
 import type { Plan } from "../../../harness/checks/types.ts";
 import { story } from "./story.ts";
@@ -86,7 +93,50 @@ const SCALES_SAID = {
   "statuses on it": "for each of these on it: Cornered, Spooked, Starstruck, a prize",
   "its Fright": /\bdouble its Fright\b/i,
   "cards drawn this turn": /\bfor each card a card has drawn you this turn\b/i,
+  // A3 r1's contract (2026-12-17; synthesis 12.2, "Reads"): the pool's new counts, in the words the synthesis gives each
+  // reader. A part that words its reader otherwise says so in its report, and the integrator moves the words here.
+  "its Creeped Out": /\b(?:double|twice|half|three quarters|a third of|a quarter of|three times) its Creeped Out\b/i,
+  "Creeped Out on what is loose": "the Creeped Out on every loose thing",
+  "Fright on what is loose": /\b(?:half|three quarters|a third of|a quarter of) its Fright\b/i,
+  "heads in the cage": "for each head in the cage",
+  "the push of each runner": /\b(?:half|three quarters|a third of|a quarter of|all) its push\b/i,
+  "On Camera things": "for each thing On Camera",
+  "Starstruck on it": "for each Starstruck on it",
+  "times it got out": "for each time it got out",
+  "Hype a card gives": "for each Hype it gives",
+  "your Block": /\b(?:half|three quarters|a third of|a quarter of|all) your Block\b/i,
+  "cards that put up bars": /\bevery card that puts up bars\b/i,
+  "cards used up this fight": "for each card used up this fight",
+  "cells A Hundred Days shut": "for each cell A Hundred Days shut",
 } as const;
+
+/**
+ * The decided pool's things that wait on an ask to the harness (A3 r1 synthesis 12.1; the fixer's F6), by key, each
+ * with its ask: none is in the pack, and the plan's counts leave each out until its ask lands. `scales` names the
+ * count each waiting card will read, so the scalers leave out those that read one.
+ */
+export const WAITING = {
+  cards: {
+    instant_replay: { ask: "A3-replay", scales: null },
+    montage: { ask: "A3-tier-up", scales: null },
+    gold_bars: { ask: "A3-spend-money", scales: "your prize money" },
+  },
+  trophies: {
+    bookmark: { ask: "A3-run-trophies" },
+    house_account: { ask: "A3-run-trophies" },
+    knitting: { ask: "A3-run-trophies" },
+    tea_cosy: { ask: "A3-run-trophies" },
+  },
+} as const;
+
+/**
+ * The decided pool (A3 r1 synthesis 5 and 6), its waiting things in: the starter's 4 kinds and 121 reward kinds (35
+ * common, 53 uncommon, 33 rare; the probe's 49 kept and 72 new); 60 trophies (17 common, 19 uncommon, 11 rare, 11 boss,
+ * 2 on Nan's shelf; the probe's 15 kept and 45 new); 56 scalers (the probe's 22, Lean In Hard now reading heads, and 33
+ * new cards; the probe's: 8.7's eighteen, Go Viral, Double Take, Previously On and Turn It Up, T5 r8, LN250).
+ */
+const DECIDED = { cards: 125, relics: 60, scalers: 56 } as const;
+const waitingCards = Object.values(WAITING.cards);
 
 export const plan: Plan = {
   source: "yard/games/beast/bible/plan.ts",
@@ -95,32 +145,42 @@ export const plan: Plan = {
     // The recurring cast and the bosses, as the story (bible/story.ts) names them.
     people: story.cast.length,
     bosses: story.cast.filter((p) => p.role === "boss" || p.role === "villain").length,
-    archetypes: 2,
-    // Every card the cage's `scales` gives a count: 8.7's eighteen, Go Viral, Double Take, Previously On and Turn It Up
-    // (T5 r8, LN250: its draw reads Hype).
-    scalers: 22,
-    growth: 4,
+    // A3 r1 synthesis (2026-12-17): six routes, each a scaler on a count the player arranges (the Show: Hype; the
+    // Volume: the big noise; the Dread: Creeped Out; the Crowd: heads in the cage and the run-in chain; the Build: your
+    // bars, which only its keepers bank past a door (the fixer's F5); the Giveaway: cards used up this fight). The
+    // probe's two were the Show and the Volume.
+    archetypes: 6,
+    // Every card the cage's `scales` gives a count in the decided pool (synthesis 8), less the waiting cards that read one.
+    scalers: DECIDED.scalers - waitingCards.filter((w) => w.scales !== null).length,
+    growth: 6,
     promises: PROMISES.length,
     forks: 7,
-    // The probe pack (20.1, item 4): the starter's 4 kinds and the pool's 49; the simulation's eight kinds of thing;
-    // Act 1's pieces on the Site's plan (content/fights.ts), the simulation's eight fights among them; the fifteen
-    // trophies as relics.
-    cards: 53,
+    // The decided pool less what waits on an ask (`DECIDED`, `WAITING`); core's three statuses (Cornered, Starstruck,
+    // Counted) and the cage's seven marks (Spooked, a prize, Hiding, and the new Creeped Out, Special Guest, Jittery and
+    // On Camera). The simulation's eight kinds of thing and Act 1's pieces on the Site's plan (content/fights.ts) are the
+    // probe's until A4 writes the acts.
+    cards: DECIDED.cards - waitingCards.length,
+    relics: DECIDED.relics - Object.keys(WAITING.trophies).length,
+    statuses: 3,
+    marks: 7,
     enemies: 8,
     encounters: 25,
-    relics: 15,
   },
   mechanics: { defining: "cage", risk: "dare" },
-  // Section 7: four systems that multiply.
+  // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.
   growth: [
     "the deck: a route's makers and readers, found and bought",
     "Ruth's pages: a card's better face",
     "trophies: what changes the best maker, lifts a limit of the cage, or leans into dares",
-    "the block: cells that pay by the square of their head count",
+    // A3 r1 fixer (F1): Special Guest and On Camera stack, a guest counting one more head for each.
+    "the block: cells that pay by the square of their heads, a Special Guest counting a head more for each, and the trophies that read the block",
+    "the marks that stack on a thing: Creeped Out landing again every turn, Spooked, Jittery, Starstruck, Special Guest and On Camera, each read by cards",
+    "the run-in chain: Everybody Back In, Contagious and Domino Effect turn one run-in into the next",
   ],
   scalesSaid: SCALES_SAID,
-  // Section 8: two routes. The cage's readers and the bars' parts belong to no route (8.3).
-  archetypes: ["show", "volume"],
+  // Section 8 and the pool (A3 r1 synthesis): six routes. The probe's were the Show and the Volume; the pool gives the
+  // bars' and the crowd's families decks of their own (LN256) and adds the Dread (L122) and the Giveaway.
+  archetypes: ["show", "volume", "dread", "crowd", "build", "giveaway"],
   // 12.3: the cage sells nothing between fights. The story's rooms (story 6.4).
   hub: ["the bunk room", "the tray lift's hatch", "the block and Cell One"],
   promises: [...PROMISES],

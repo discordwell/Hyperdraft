@@ -4,32 +4,65 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { PROMISES, plan } from "../bible/plan.ts";
+import { cardId, relicId } from "../../../packages/core/src/index.ts";
+import { PROMISES, WAITING, plan } from "../bible/plan.ts";
 import { game } from "../content/index.ts";
+import { PREFIX } from "../mechanics/cage/cards.ts";
 import { ROUTES } from "../mechanics/types.ts";
 
 const forks = (JSON.parse(readFileSync(new URL("../bible/forks.json", import.meta.url), "utf8")) as { readonly forks: readonly unknown[] }).forks;
 
-describe("the plan against the probe pack", () => {
+// A3 r1 (2026-12-17; the run's results/A3/r1/p0/synthesis.md): the plan states the pool A3's synthesis decided, and the
+// stage's authors write it into the pack. While they write it, the pack holds no more cards, trophies or scalers than the
+// plan and builds only routes the plan names; once the pool is in, they are equal, as T4 held them, and A3's integrator
+// turns `POOL_IN` true.
+const POOL_IN = false;
+
+/** The keys of `WAITING` the content holds, as card or relic ids. */
+function waitingIn(content: typeof game.content): string[] {
+  const ids = [...Object.keys(WAITING.cards), ...Object.keys(WAITING.trophies)].map((k) => `${PREFIX}${k}`);
+  return ids.filter((id) => id in content.cards || id in content.relics);
+}
+
+describe("the plan against the pack", () => {
   const c = game.content;
   const cards = Object.values(c.cards).filter((d) => d.type !== "junk");
 
-  it("counts the pack's cards, things, encounters and trophies", () => {
-    expect({ cards: plan.counts["cards"], enemies: plan.counts["enemies"], encounters: plan.counts["encounters"], relics: plan.counts["relics"] }).toEqual({
-      cards: cards.length,
-      enemies: Object.keys(c.enemies).length,
-      encounters: Object.keys(c.cases).length,
-      relics: Object.keys(c.relics).length,
-    });
+  it("counts the pack's things and encounters, and its cards and trophies against the decided pool", () => {
+    expect({ enemies: plan.counts["enemies"], encounters: plan.counts["encounters"] }).toEqual({ enemies: Object.keys(c.enemies).length, encounters: Object.keys(c.cases).length });
+    const pack = { cards: cards.length, relics: Object.keys(c.relics).length };
+    const planned = { cards: plan.counts["cards"], relics: plan.counts["relics"] };
+    if (POOL_IN) expect(pack).toEqual(planned);
+    else for (const k of ["cards", "relics"] as const) expect(pack[k]).toBeLessThanOrEqual(planned[k] ?? 0);
   });
 
   it("names the pack's two modules, its routes, and every card the cage's scales gives a count", () => {
     const { defining, risk } = game.rules.mechanics;
     expect(plan.mechanics).toEqual({ defining: defining.id, risk: risk?.id });
-    expect(plan.archetypes).toEqual(ROUTES);
-    expect(plan.counts["archetypes"]).toBe(ROUTES.length);
+    expect(plan.counts["archetypes"]).toBe(plan.archetypes?.length);
     const scalers = cards.filter((d) => (defining.scales?.(game, d) ?? []).length > 0);
-    expect(plan.counts["scalers"]).toBe(scalers.length);
+    if (POOL_IN) {
+      expect(plan.archetypes).toEqual(ROUTES);
+      expect(plan.counts["scalers"]).toBe(scalers.length);
+    } else {
+      expect(ROUTES.every((r) => plan.archetypes?.includes(r))).toBe(true);
+      expect(scalers.length).toBeLessThanOrEqual(plan.counts["scalers"] ?? 0);
+    }
+  });
+
+  // A3 r1 fixer (2026-12-17; the referee's F6): a thing that waits on an ask has no operation, so it is counted out of
+  // the plan and kept out of the pack; a stub of it would be words the engine does not do (L52).
+  it("counts out what waits on an ask, and the pack holds none of it", () => {
+    expect([plan.counts["cards"], plan.counts["relics"], plan.counts["scalers"]]).toEqual([125 - 3, 60 - 4, 56 - 1]);
+    expect(waitingIn(c)).toEqual([]);
+  });
+
+  it("break: a stub of Instant Replay or Tea Cosy in the pack, caught by the waiting list", () => {
+    const stub = { ...c.cards[cardId(`${PREFIX}surprise`)]!, id: cardId(`${PREFIX}instant_replay`) };
+    const card = { ...c, cards: { ...c.cards, [stub.id]: stub } };
+    expect(waitingIn(card)).toEqual([`${PREFIX}instant_replay`]);
+    const cosy = { ...c.relics[relicId(`${PREFIX}biscuit`)]!, id: relicId(`${PREFIX}tea_cosy`) };
+    expect(waitingIn({ ...c, relics: { ...c.relics, [cosy.id]: cosy } })).toEqual([`${PREFIX}tea_cosy`]);
   });
 
   it("counts its own growth systems, promises and forks", () => {
