@@ -1724,3 +1724,13 @@
 {"at":"2026-12-18T00:02:24.909Z","key":"note-taken|LN402","event":"note","row":"LN402","state":"taken","by":["G2 r1 p0"]}
 {"at":"2026-12-18T00:02:24.909Z","key":"note-taken|S1-Q2","event":"note","row":"S1-Q2","state":"taken","by":["G2 r1 p0"]}
 {"at":"2026-12-18T00:02:47.202Z","key":"started|G2|r1|p1|wf_8afd0821-46a","event":"started","stage":"G2","round":1,"part":1,"work":"look-fix","run":"wf_8afd0821-46a"}
+{"at":"2026-12-18T00:25:29.467Z","key":"result|A3|r1|p0","event":"result","stage":"A3","round":1,"part":0,"work":"several","result":"results/A3/r1/p0.json"}
+{"at":"2026-12-18T00:25:29.467Z","key":"hours|A3|r1|p0","event":"agent-hours","stage":"A3","round":1,"hours":2.1419194444444445,"from":"the workflow's wall time"}
+{"at":"2026-12-18T00:25:29.467Z","key":"model-runs|A3|r1|p0","event":"model-runs","stage":"A3","round":1,"runs":2}
+{"at":"2026-12-18T00:25:29.467Z","key":"ready|A3|r1|p1","event":"ready","stage":"A3","round":1,"part":1,"work":"author","role":"first"}
+{"at":"2026-12-18T00:25:29.467Z","key":"note-taken|LN247","event":"note","row":"LN247","state":"taken","by":["A3 r1 p0"]}
+{"at":"2026-12-18T00:25:29.467Z","key":"note-taken|LN256","event":"note","row":"LN256","state":"taken","by":["A3 r1 p0"]}
+{"at":"2026-12-18T00:25:29.467Z","key":"note-taken|LN388","event":"note","row":"LN388","state":"taken","by":["A3 r1 p0"]}
+{"at":"2026-12-18T00:25:29.467Z","key":"note-taken|LN389","event":"note","row":"LN389","state":"taken","by":["A3 r1 p0"]}
+{"at":"2026-12-18T00:25:29.467Z","key":"note-taken|LN390","event":"note","row":"LN390","state":"taken","by":["A3 r1 p0"]}
+{"at":"2026-12-18T00:25:29.467Z","key":"note-taken|S1-Q1","event":"note","row":"S1-Q1","state":"taken","by":["A3 r1 p0"]}

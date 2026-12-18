@@ -1,14 +1,14 @@
-# beast: waiting
+# beast: launches printed
 
-Play now: `pnpm yard play --game beast` serves the copy A2's end built at be1a998f6b93, of 2026-12-17, 114 minutes old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy A2's end built at be1a998f6b93, of 2026-12-17, 2 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 90.4 of 250 agent-hours planned; 97 model runs (not planned); most: T7 33.3 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, G2 4.4 of 8.9
+Bill: 92.6 of 250 agent-hours planned; 99 model runs (not planned); most: T7 33.3 of 8.9, T5 15.8 of 8.9, T3 13.9 of 8.9, T1 5.6 of 8.9, G2 4.4 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 131 rows; 121 taken, 10 placed, 0 open, 0 red.
+Late notes: 131 rows; 127 taken, 4 placed, 0 open, 0 red.
 Lanes: gameplay held by A3, graphics held by G2, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -24,13 +24,13 @@ Lanes: gameplay held by A3, graphics held by G2, words free, harness not made ye
 | T8 | done, passed | 1 | first |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
 | A2 | done, passed | 1 | first |  |  |  | - Report written: run/results/A2/r1/p1/solo.md. Late notes read last at the end: 131 rows, none new. |
-| A3 | running | 1 | first | 1.8 h |  |  | - Lane: only plan.ts, plan.test.ts, scales.test.ts changed. Done; returning the result. |
+| A3 | ready | 1 | first |  |  |  | - Lane: only plan.ts, plan.test.ts, scales.test.ts changed. Done; returning the result. |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
 | G1 | done, listed | 2 | band |  |  | carried art.screens to G3 | - Report written: run/results/G1/r2/p0/pilot.md. Late notes read again before finishing: 130 rows, n |
-| G2 | running | 1 | first | 4.4 h (over 3 h) |  |  | - Report written: run/results/G2/r1/p0/verifier.md. Late notes at last read: 131 rows (LN6..LN416),  |
+| G2 | running | 1 | first | 4.8 h (over 3 h) |  |  | - Late notes re-read: 131 rows, none new. |
 | G3 | pending | 1 | first |  | needs A4 |  |  |
 | G4 | pending | 1 | first |  | needs G2, G3 |  |  |
 | G5 | pending | 1 | first |  | lane graphics (G2) |  |  |
