@@ -11,6 +11,13 @@
 //   `CountGate`): a card's play, or the block of the turn's end where the two copies first part (the turn's end, the
 //   foes' turn, the next start). A count the turn's end raises from none is taken back off there, before the foes'
 //   turn, and the rest of the step read (core `StepOptions.betweenTurns`).
+// - What it does later: a count whose module states its work lands turns later (core `CountDef.lands`; ask delve
+//   A3-counts-later: the noise passes a mark as a turn ends, and what it wakes comes in a turn or two later) is followed
+//   on the copy along the plays as made, through the rest of the turn and that many turns more, and every later step is
+//   read for what the step itself moved (`laterMoves`). The copy and the played fight already differ there, so each move
+//   is read at the gate where its own reading first parts, a foe is one foe in both by its origin (core rule 129), not
+//   its uid, which the count's arrival moves, and a foe only one of them holds (one the count brought in) is read by
+//   what it does: a move made, a hit taken. A copy that refuses a play or a turn's end is followed no further.
 // - Whether one count stands in for another: with the first taken away, the second raised to the most it reached in the
 //   fights read (on the foes the first's move named, for a count on each foe), and the step taken again: where every
 //   move taking the first away made is given back, the second stands in for it there. Two counts both needed for one
@@ -18,11 +25,12 @@
 //   not stand-ins: raising one never gives back what taking the other away took.
 //
 // What it cannot see: a count the module shows and does not declare; a move that shows only past the next turn's start
-// (a count that pays at a far mark shows only on the step it is reached); a reason a person would give in words. The
-// readings of a sentence by a person are a reader seat's.
+// of a count whose module does not state `lands` (a count that pays at a far mark shows only on the step it is
+// reached), or past the turns it states; a stand-in for a count's later work (the stand-ins compare the one step); a
+// reason a person would give in words. The readings of a sentence by a person are a reader seat's.
 
 import type { Action, CountDef, CountGate, CountMove, CountSource, EncSim, EventBlock, Game, GameEvent, GameState, LogEntry, Mechanic } from "@yard/core";
-import { cloneState, contentHash, createLog, mechState, modulesOf, payloadsOf, step } from "@yard/core";
+import { COUNT_GATES, cloneState, contentHash, createLog, mechState, modulesOf, payloadsOf, step } from "@yard/core";
 import type { Bot } from "./bots.ts";
 import { playMeasuredRun } from "./harness.ts";
 import { newStats } from "./metrics.ts";
@@ -293,6 +301,101 @@ export function movesOf(game: Game, action: Action, a: Taken & { ok: true }, b: 
   return out;
 }
 
+/** A step's events, each with the gate of the block it stands in: every one at "card" for a play, as `gateOf` reads one. */
+function gated(action: Action, entries: readonly LogEntry[]): { readonly gate: CountGate; readonly block: string; readonly e: GameEvent }[] {
+  return walk(entries, "").map(({ block, e }) => ({ block, e, gate: action.t === "endTurn" ? (GATE_OF[block] ?? "turn-end") : "card" }));
+}
+
+/** The foes standing in a fight: each one's origin (core rule 129), by uid. */
+const originsOf = (state: GameState): Map<number, string> => new Map(state.screen.screen === "encounter" ? state.screen.enc.enemies.map((e) => [Number(e.uid), String(e.origin)] as const) : []);
+
+/**
+ * The moves count `c` makes on a step past the one it was taken away on (core CountDef.lands): `a` the step as played
+ * from `pa`, `b` the same action on the copy from `pb`. The two fights may already differ before the step, so a move is
+ * only what this step did otherwise: the health, Block and money it moved, the foes it took out, the moves the foes
+ * made, and what changed in the modules' progress and the other counts (a hand that already differed is not read again).
+ * Each move is read at the first gate where its own reading parts, not where the two steps' events first part: those
+ * part at the first event a foe only one fight holds stands in. A foe only one fight holds (one the count brought in or
+ * kept off) is read by what it does, a move made and a hit taken, never as a foe the count took out or hurt.
+ *
+ * A foe is one foe in both fights by its origin, never its uid: a uid is a foe's place among the fight's arrivals, so
+ * the arrival the count brought in or kept off moves every later one's (a wave's, a summon's) by one, and two foes
+ * would be read as one (review of ask delve A3-counts-later). The origin names a foe's rolls (core rule 129), so it is
+ * the same in both fights for a foe that came in alike.
+ */
+export function laterMoves(game: Game, action: Action, pa: GameState, a: Taken & { ok: true }, pb: GameState, b: Taken & { readonly refused?: true }, others: readonly CountRef[], c: CountRef): Move[] {
+  const refused: Move = { move: "play", when: action.t === "endTurn" ? "turn-end" : "card", on: "the play" };
+  if (!b.ok) return [refused];
+  const out: Move[] = b.refused === true ? [refused] : [];
+  const first = gateOf(action, a.events, b.events);
+  const add = (move: CountMove, on: string, when: CountGate | null): void => void out.push({ move, when: when ?? first, on });
+  const xa = gated(action, a.events);
+  const xb = gated(action, b.events);
+  /** The first gate, in the turn's order, where `fa` summed over the played step's events differs from `fb` over the copy's. */
+  const parts = (fa: (e: GameEvent) => number, fb: (e: GameEvent) => number = fa): CountGate | null => {
+    const at = (x: typeof xa, g: CountGate, f: (e: GameEvent) => number) => x.reduce((n, y) => (y.gate === g ? n + f(y.e) : n), 0);
+    return COUNT_GATES.find((g) => at(xa, g, fa) !== at(xb, g, fb)) ?? null;
+  };
+  // The foes both fights hold, each fight's by its uid there, named by origin.
+  const oa = originsOf(pa);
+  const ob = originsOf(pb);
+  const inB = new Set(ob.values());
+  const both = new Set([...oa.values()].filter((o) => inB.has(o)));
+  const sharedA = new Map([...oa].filter(([, o]) => both.has(o)));
+  const sharedB = new Map([...ob].filter(([, o]) => both.has(o)));
+  // Foes out, by origin, each at the gate its fall shows.
+  const fallen = (x: typeof xa, shared: ReadonlyMap<number, string>) => new Map(x.flatMap((y) => (y.e.e === "defeated" && shared.has(Number(y.e.enemy)) ? [[shared.get(Number(y.e.enemy))!, y.gate] as const] : [])));
+  const outA = fallen(xa, sharedA);
+  const outB = fallen(xb, sharedB);
+  for (const [u, g] of outA) if (!outB.has(u)) add("out", "a foe", g);
+  for (const [u, g] of outB) if (!outA.has(u)) add("keeps", "a foe", g);
+  // A foe's move is made in its block of the foes' turn.
+  const actA = actors(a.events);
+  const actB = actors(b.events);
+  const acting: CountGate = action.t === "endTurn" ? "foes" : "card";
+  if (actA.length < actB.length) add("stops", "a foe", acting);
+  else if (actA.length > actB.length) add("spurs", "a foe", acting);
+  const hA = healthLost(a.events);
+  const hB = healthLost(b.events);
+  const blockA = blockOf(a.state) - blockOf(pa);
+  const blockB = blockOf(b.state) - blockOf(pb);
+  const heroAt = parts((e) => (e.e === "hp" && e.unit.unit === "player" && e.delta < 0 ? -e.delta : 0)) ?? parts((e) => (e.e === "block" && e.unit.unit === "player" ? e.delta : 0));
+  if (hA.hero < hB.hero || (hA.hero === hB.hero && blockA > blockB)) add("guards", "the hero", heroAt);
+  else if (hA.hero > hB.hero || (hA.hero === hB.hero && blockA < blockB)) add("costs", "the hero", heroAt);
+  const foeLoss = (shared: ReadonlyMap<number, string>) => (e: GameEvent): number => (e.e === "hp" && e.unit.unit === "enemy" && shared.has(Number(e.unit.uid)) && e.delta < 0 ? -e.delta : 0);
+  const lossA = foeLoss(sharedA);
+  const lossB = foeLoss(sharedB);
+  if (xa.reduce((n, y) => n + lossA(y.e), 0) > xb.reduce((n, y) => n + lossB(y.e), 0)) add("hurts", "a foe", parts(lossA, lossB));
+  if (ended(a) !== ended(b)) {
+    // Where the fight that ended ended: the last event of its step's blocks.
+    const end = (ended(a) !== "going" ? xa : xb).filter((y) => y.block !== "").at(-1);
+    add("ends", "the fight", end?.gate ?? null);
+    return out;
+  }
+  const goldA = a.state.run.gold - pa.run.gold;
+  const goldB = b.state.run.gold - pb.run.gold;
+  const goldAt = parts((e) => (e.e === "gold" ? e.delta : 0));
+  if (goldA > goldB) add("pays", "the run", goldAt);
+  else if (goldA < goldB) add("charges", "the run", goldAt);
+  if (a.state.screen.screen !== "encounter" || b.state.screen.screen !== "encounter") return out;
+  const moved = (p: readonly number[], q: readonly number[]): string => JSON.stringify(q.map((n, i) => n - (p[i] ?? 0)));
+  if (moved(progressOf(game, pa), progressOf(game, a.state)) !== moved(progressOf(game, pb), progressOf(game, b.state))) add("objective", "the fight", null);
+  if (action.t === "endTurn" && handOf(a.state) !== handOf(b.state) && handOf(pa) === handOf(pb)) add("hand", "the hero", null);
+  for (const o of others) {
+    if (o.key === c.key) continue;
+    // What the step did to it: on each foe both fights hold, in the order of their origins, for a count on each foe.
+    const change = (p: GameState, q: GameState, shared: ReadonlyMap<number, string>): string => {
+      const vp = readCount(game, p, o);
+      const vq = readCount(game, q, o);
+      if (vp === null || vq === null) return "";
+      if (typeof vp === "number" || typeof vq === "number") return String(sum(vq) - sum(vp));
+      return JSON.stringify([...shared].sort(([, x], [, y]) => (x < y ? -1 : 1)).map(([u]) => (vq[u] ?? 0) - (vp[u] ?? 0)));
+    };
+    if (change(pa, a.state, sharedA) !== change(pb, b.state, sharedB)) add("count", o.def.name, null);
+  }
+  return out;
+}
+
 /** A move's signature: its kind, what it is on, and its gate. Two counts with one signature may do one job. */
 export const signature = (m: Pick<Move, "move" | "when" | "on">): string => `${m.move} ${m.on} at ${m.when}`;
 
@@ -325,6 +428,8 @@ export type CountSeen = {
   readonly with?: readonly string[];
   /** The cases whose fights alone it stands in, as its module declares (core CountDef.standsIn). */
   readonly standsIn?: readonly string[];
+  /** The turns past the next turn's start each step it was taken away on was followed, as its module declares (core CountDef.lands). */
+  readonly lands?: number;
 };
 
 export type CountsReading = {
@@ -352,6 +457,21 @@ export type CountsOptions = {
 /** A step a count moved something on, kept for the stand-ins: the step as played and the count. */
 type Kept = { readonly fight: number; readonly before: GameState; readonly action: Action; readonly count: string; readonly after: Taken & { ok: true } };
 
+/**
+ * A copy of the fight with count `c` taken away, followed along the plays as made while its work may still land (core
+ * CountDef.lands): the copy as it stands before the next step, the turn ends still to follow, and the moves already
+ * read for the step it was taken away on (each is counted once for that step).
+ */
+type Follow = { readonly c: CountRef; state: GameState; ends: number; readonly seen: Set<string> };
+
+/** The turns past the next turn's start a count's work is followed (core CountDef.lands), 0 where it states none. */
+function landsOf(c: CountRef): number {
+  const n = c.def.lands;
+  if (n === undefined) return 0;
+  if (!Number.isInteger(n) || n < 1) throw new Error(`the count ${c.key} states lands ${n}: the turns its work takes to land are a whole number from 1`);
+  return n;
+}
+
 type Tally = {
   stood: Set<number>;
   most: number;
@@ -364,9 +484,14 @@ type Tally = {
   tried: number;
   moved: Set<number>;
   standIns: Map<string, { gave: number; of: number }>;
+  /**
+   * The signatures of its own moves on the steps it was taken away on, not on the later steps a follow read: the
+   * stand-ins compare the one step, so another count is tried as one only for a job both show there.
+   */
+  oneStep: Set<string>;
 };
 
-const newTally = (): Tally => ({ stood: new Set(), most: 0, raisedCard: new Set(), raisedTurn: new Set(), cards: new Map(), loweredCard: new Set(), loweredTurn: new Set(), moves: new Map(), tried: 0, moved: new Set(), standIns: new Map() });
+const newTally = (): Tally => ({ stood: new Set(), most: 0, raisedCard: new Set(), raisedTurn: new Set(), cards: new Map(), loweredCard: new Set(), loweredTurn: new Set(), moves: new Map(), tried: 0, moved: new Set(), standIns: new Map(), oneStep: new Set() });
 
 /** Raises a stand-in is tried at one by one before they grow by half again each rung. */
 const FINE = 20;
@@ -400,7 +525,9 @@ function raised(game: Game, state: GameState, c: CountRef, by: number, foes: rea
 export function readCounts(game: Game, bot: Bot, arm: string, o: CountsOptions): CountsReading {
   const refs = countRefs(game);
   const tally = new Map(refs.map((c) => [c.key, newTally()]));
+  const lands = new Map(refs.map((c) => [c.key, landsOf(c)]));
   const kept: Kept[] = [];
+  let follows: Follow[] = [];
   let fights = 0;
   let met = 0;
   let roll = 0x9e3779b9;
@@ -429,17 +556,41 @@ export function readCounts(game: Game, bot: Bot, arm: string, o: CountsOptions):
         // Each count as the turn's end leaves it, before the foes' turn: a count raised there is read for what it does in
         // the rest of the step (ask beast T4-count-same-step).
         const mid = seen.action.t === "endTurn" ? atTurnEnd(game, seen.before, seen.action, refs) : null;
-        const tallyMoves = (t: Tally, moves: readonly Move[]): boolean => {
+        const tallyMoves = (t: Tally, moves: readonly Move[], later = false): boolean => {
           if (moves.length === 0) return false;
           t.moved.add(f);
           for (const m of moves) {
             const sig = signature(m);
+            if (!later && m.move !== "count" && m.move !== "play") t.oneStep.add(sig);
             const row = t.moves.get(sig) ?? { move: m.move, when: m.when, on: m.on, steps: 0, fights: new Set<number>() };
             row.steps++;
             row.fights.add(f);
             t.moves.set(sig, row);
           }
           return true;
+        };
+        // The copies of this fight still followed take the step as played. A move counts once for the step its count was
+        // taken away on, where it first shows. A copy that refuses the play, or a fight that ends, is followed no further:
+        // a turn's end the copy refuses is read ended on the menu's first end, as on the step taken away on, and past it
+        // the copy's plays are no longer the plays as made.
+        follows = follows.filter((fl) => {
+          const b = takeStep(game, fl.state, seen.action);
+          const fresh = laterMoves(game, seen.action, seen.before, a, fl.state, b, refs, fl.c).filter((m) => {
+            const sig = signature(m);
+            if (fl.seen.has(sig)) return false;
+            fl.seen.add(sig);
+            return true;
+          });
+          tallyMoves(tally.get(fl.c.key)!, fresh, true);
+          if (!b.ok || b.refused === true || b.state.screen.screen !== "encounter" || seen.after.screen.screen !== "encounter") return false;
+          fl.state = b.state;
+          return seen.action.t !== "endTurn" || --fl.ends > 0;
+        });
+        /** Follows the copy `b` of the step count `c` was taken away on, through the rest of the turn and `lands` turns more. */
+        const follow = (c: CountRef, b: Taken, moves: readonly Move[]): void => {
+          const n = lands.get(c.key)!;
+          if (n === 0 || !b.ok || b.state.screen.screen !== "encounter" || seen.after.screen.screen !== "encounter") return;
+          follows.push({ c, state: b.state, ends: n + (seen.action.t === "endTurn" ? 0 : 1), seen: new Set(moves.map(signature)) });
         };
         for (const c of refs) {
           const t = tally.get(c.key)!;
@@ -473,13 +624,18 @@ export function readCounts(game: Game, bot: Bot, arm: string, o: CountsOptions):
             t.stood.add(f);
             t.raisedTurn.add(f);
             t.tried++;
-            tallyMoves(t, movesOf(game, seen.action, a, takeRaiseBack(game, seen.before, seen.action, c, was), refs, c));
+            const back = takeRaiseBack(game, seen.before, seen.action, c, was);
+            const moves = movesOf(game, seen.action, a, back, refs, c);
+            tallyMoves(t, moves);
+            follow(c, back, moves);
             continue;
           }
           // What it does: taken away on a copy, the same action taken.
           if (was === null || sum(was) <= 0 || (seen.action.t !== "play" && seen.action.t !== "endTurn")) continue;
           t.tried++;
-          const moves = movesOf(game, seen.action, a, takeAway(game, seen.before, seen.action, c), refs, c);
+          const gone = takeAway(game, seen.before, seen.action, c);
+          const moves = movesOf(game, seen.action, a, gone, refs, c);
+          follow(c, gone, moves);
           if (!tallyMoves(t, moves)) continue;
           // A spread of the steps it moved something on, for the stand-ins (a reservoir: each as likely as any other).
           met++;
@@ -494,13 +650,16 @@ export function readCounts(game: Game, bot: Bot, arm: string, o: CountsOptions):
       },
     });
     fight = -1;
+    // A run cut inside a fight leaves its copies with no more steps.
+    follows = [];
   }
 
   // Stand-ins: with the count taken away, each other count whose moves share one of its signatures raised by a ladder
   // (1, 2, 3, 4, 6, 8, 12, 16, ... up to the most it reached), on the foes taking the count away treated otherwise for a
   // count on each foe; the least raise that gives every move back counts, since a raise past it can undo it again (a
-  // thing frightened past its nerve pushes the pen open).
-  const sigs = new Map(refs.map((c) => [c.key, new Set([...tally.get(c.key)!.moves.values()].filter((m) => m.move !== "count" && m.move !== "play").map((m) => signature(m)))]));
+  // thing frightened past its nerve pushes the pen open). The signatures are the one step's, as the trial compares: a
+  // count whose work lands later (core CountDef.lands) shares no job with another by what its follows read.
+  const sigs = new Map(refs.map((c) => [c.key, tally.get(c.key)!.oneStep]));
   for (const k of kept) {
     const c = refs.find((x) => x.key === k.count)!;
     const t = tally.get(c.key)!;
@@ -565,6 +724,7 @@ export function readCounts(game: Game, bot: Bot, arm: string, o: CountsOptions):
       moved: t.moved.size,
       standIns: Object.fromEntries(t.standIns),
       ...(c.def.standsIn === undefined ? {} : { standsIn: c.def.standsIn }),
+      ...(c.def.lands === undefined ? {} : { lands: c.def.lands }),
     };
   });
   return { tool: "counts", contentHash: contentHash(game.content), arm, runs: o.seeds.length, fights, counts };
