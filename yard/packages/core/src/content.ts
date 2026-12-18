@@ -666,6 +666,14 @@ export type Economy = {
   readonly offerOdds: { readonly normal: ByRarity<Bps>; readonly elite: ByRarity<Bps> }; // rule 123
   readonly rarePity: { readonly start: Bps; readonly perCommon: Bps }; // -500, +100 (rule 124)
   readonly upgradedOfferByAct: readonly [Bps, Bps, Bps]; // 0, 2500, 5000 (rule 125)
+  /**
+   * A4 r2 (2026-12-18; the second game's LN439, LN440, LN461: "an upgradeable card offered late arrives near the tier the
+   * deck has reached"): the tier a card a reward or the fence offers arrives at in each act, and the share (bps) of them
+   * that arrive one tier below it instead, rares among them, never below the found tier (rewards.ts `offerTier`).
+   * Absent: rule 125 as it was, the found tier and one tier more at `upgradedOfferByAct`'s chance, rares never, and the
+   * fence's cards at the found tier.
+   */
+  readonly offerTierByAct?: { readonly tier: readonly [number, number, number]; readonly below: readonly [Bps, Bps, Bps] };
   readonly offerSize: number; // 3
   /**
    * The decks' power cards (each deck's Demon Form): what a `power` card grant offers first (ops.ts RewardGrant; the

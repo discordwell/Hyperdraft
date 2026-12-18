@@ -3,7 +3,8 @@ import { starterTier } from "../../../../packages/core/src/index.ts";
 import { keywordsIn } from "../../../../packages/shell/src/ui/card/keywords.ts";
 import { game } from "../../content/index.ts";
 import { KINDS } from "../../mechanics/course/kinds.ts";
-import { workedRuleWords } from "../../mechanics/course/ops/edges.ts";
+import { edgeBarWords } from "../../mechanics/course/ops/edges.ts";
+import { glyphs } from "../glyphs.tsx";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { cardText } from "../../mechanics/course/words.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
@@ -101,14 +102,29 @@ describe("the keywords that carry a kind's rule (A3 r1, LN159)", () => {
     expect(words.keywords["seam"]).toContain(`no more than ${COURSE_TUNING.digReach === 1 ? "one metal" : `${COURSE_TUNING.digReach} metals`} softer than the seam`);
   });
 
-  it("Stays, Wall, flat, edge, worked and noise say the rules the faces leave to them", () => {
+  it("Stays, Wall, flat, edge and noise say the rules the faces leave to them", () => {
     expect(words.keywords["Stays"]).toMatch(/keeps its block for the rest of the fight and fires at every Work/);
     expect(words.keywords["Wall"]).toMatch(/gains the second each time it fires after that/);
     expect(words.keywords["flat"]).toMatch(/stands again the next time it fires/);
     expect(words.keywords["edge"]).toMatch(/Temper lifts edges/);
-    // What works an edge is the pool's to change (tuning.ts `temperBar`), so the keyword says the game's own sentence.
-    expect(words.keywords["worked"]).toBe(`${workedRuleWords(COURSE_TUNING, starterTier(game))}.`);
-    if (COURSE_TUNING.temperBar === "card") expect(words.keywords["worked"]).toMatch(/no metal works an edge/);
+    // A4 r2 (2026-12-18; LN449, LN456): which edges Temper counts is the edge keyword's to say, in the game's own sentence,
+    // and only where it counts fewer than every edge.
+    const bar = edgeBarWords(COURSE_TUNING, starterTier(game));
+    if (bar === null) expect(words.keywords["edge"]).toBe("A card that hits, like a Pick, a Mattock or a Chisel. Temper lifts edges.");
+    else expect(words.keywords["edge"]).toContain(bar);
     expect(words.keywords["noise"]).toMatch(/A card marked Noise and a number makes that much each time it fires/);
+  });
+});
+
+// The regression for LN449 and LN451 (the owner: "We are overloading the word 'work' / I thought it was an upgraded
+// card"): before A4 r2 the keyword "worked", the glyph "Worked edge", the keyword "Leaves its block" ("it keeps working")
+// and a keepsake's offer ("It works for the rest of the run") each said the root for something other than the Work.
+describe("A4 r2: 'Work' keeps one meaning on the page (LN449, LN450, LN451)", () => {
+  const other = (text: string): boolean => /\bwork(ed|s|ing|er|ers)?\b/i.test(text.replace(/\bWorks?\b/g, ""));
+  it("no keyword, and no keyword's words, says 'worked' or 'work' for anything but the Work", () => {
+    expect(Object.entries(words.keywords).filter(([k, v]) => other(k) || other(v))).toEqual([]);
+  });
+  it("no glyph's title says it either", () => {
+    expect(Object.entries(glyphs).filter(([, g]) => other(g.title)).map(([k, g]) => `${k}: ${g.title}`)).toEqual([]);
   });
 });

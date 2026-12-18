@@ -219,17 +219,17 @@ const twoAfter = (kind: KindKey): Grant[] => [{ kind, after: 3 }, { kind, after:
 
 /**
  * Each road from its first-morning seed with two of its kind (forks.json mason-blow): Cairns for the cairn road,
- * Drystone Walls for the mason, and for the smith two edges worked at the forge (no edge raised past the starter's tier
+ * Drystone Walls for the mason, and for the smith two edges raised at the forge (no edge raised past the starter's tier
  * once two are). light-room reads the smith the same way.
  */
 export const ROAD_PLANS: Readonly<Record<Road, RunPlan>> = {
-  cairn: { road: "cairn", grants: twoAfter("cairn"), forge: FORGE_CAIRN, workedCap: null },
-  mason: { road: "mason", grants: twoAfter("wall"), forge: FORGE_MASON, workedCap: null },
-  edge: { road: "edge", grants: [], forge: FORGE_SMITH, workedCap: 2 },
+  cairn: { road: "cairn", grants: twoAfter("cairn"), forge: FORGE_CAIRN, raisedCap: null },
+  mason: { road: "mason", grants: twoAfter("wall"), forge: FORGE_MASON, raisedCap: null },
+  edge: { road: "edge", grants: [], forge: FORGE_SMITH, raisedCap: 2 },
 };
 
-/** The smith with every edge it draws worked at the forge as ore allows (forks.json temper-step): no cap. */
-export const SMITH_EVERY_EDGE: RunPlan = { ...ROAD_PLANS.edge, workedCap: null };
+/** The smith with every edge it draws raised at the forge as ore allows (forks.json temper-step): no cap. */
+export const SMITH_EVERY_EDGE: RunPlan = { ...ROAD_PLANS.edge, raisedCap: null };
 
 /**
  * mason-blow's mason: its two walls and a Topple after the sixth fight won, in every arm, so that arm `topple-fold` (a

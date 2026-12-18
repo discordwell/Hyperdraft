@@ -321,8 +321,8 @@ describe("the probe pack", () => {
 // T4 round 4 (T3 rounds 5 and 6 with LN92; synthesis 16.0 items 9 and 14, 16.2 promises 31, 33 and 34): the first
 // morning's seeds as data, the two growing spikes offered again, and the whole-run reading that waits on T5.
 
-/** What each road's scaler counts (types.ts `FeedKind` and `WORKED`): the Cairns, the drystone walls, the worked edges. */
-const ROAD_COUNT: Readonly<Record<Road, string>> = { cairn: "cairn", mason: "wall", edge: "worked" };
+/** What each road's scaler counts (types.ts `FeedKind` and `EDGES`): the Cairns, the drystone walls, the edges. */
+const ROAD_COUNT: Readonly<Record<Road, string>> = { cairn: "cairn", mason: "wall", edge: "edges" };
 
 /**
  * The rolls promise 33 reads on each difficulty: over a thousand, the count 16.0 item 14 names (LN92 (1) turned its

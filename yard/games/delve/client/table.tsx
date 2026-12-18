@@ -19,6 +19,7 @@ import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" wi
 import { game } from "../content/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { isPoolOp } from "../mechanics/course/ops/index.ts";
+import { isLight } from "../mechanics/course/ops/counts.ts";
 import { cardText, tierName } from "../mechanics/course/words.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldSteps, goesBeside, temperTiers } from "../mechanics/course/standing.ts";
@@ -888,7 +889,9 @@ export function rowLights(o: DelveObs): boolean {
   const played = playedGame(o.inner);
   return o.row.some((l) => {
     const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === l.uid)?.card;
-    return card !== undefined && cardData(played, card)?.ops.some((op) => op.op === "light") === true;
+    // A4 r2 (LN444): a light is what the one count of light counts (ops/counts.ts `isLight`).
+    const data = card === undefined ? undefined : cardData(played, card);
+    return data !== undefined && data !== null && isLight(data);
   });
 }
 
@@ -931,8 +934,22 @@ export function foeSaid(name: string, hp: number, maxHp: number, intent: IntentV
  * `GameWords.block` (T7 r4 fixer, 2026-12-09, LN37 (2): delve's own shield beside the plate is gone). Its tooltip says
  * what her figure's does (LN158, the shell's `PlateModel.tip`: the plate said "Health 70 of 70.").
  */
-export function heroPlate(hp: number, maxHp: number, statuses: Statuses, block = 0): PlateModel {
-  return { figure: HERO, hp, maxHp, block, owner: "hero", statuses: statusChips(statuses), intent: null, tip: heroSaid(hp, maxHp).line };
+export function heroPlate(hp: number, maxHp: number, statuses: Statuses, block = 0, lights: number | null = null): PlateModel {
+  const lit = lights === null ? [] : [lightsChip(lights)];
+  return { figure: HERO, hp, maxHp, block, owner: "hero", statuses: [...statusChips(statuses), ...lit], intent: null, tip: heroSaid(hp, maxHp).line };
+}
+
+/**
+ * The lights lit (the course view's `lights`, ops/counts.ts `lightsLit`) as a chip on Wren's plate, on the fight page's
+ * left, shown at 0 too: the one count of light every card that makes or reads a light uses (A4 r2, 2026-12-18, LN444:
+ * "the fight screen shows the count on its left").
+ */
+export function lightsChip(n: number): StatusChip {
+  const said = n === 1 ? "1 light is lit" : `${n} lights are lit`;
+  const what = n > 0 ? "every foe is lit" : "a light you set lights every foe";
+  // The lamp, as a card's face draws the count of lights (ops/counts.tsx `countGlyph`), so the plate's number and a face's
+  // read as one count.
+  return { glyph: "lamp", n, tip: `Lights lit: ${said}, so ${what}. Every card that counts lights counts these.` };
 }
 
 /**
@@ -1095,7 +1112,7 @@ const fedGlyph = (kind: FeedKind): GlyphName => (kind === "cairn" ? "cairn" : ki
  * One op as glyphs and numbers at a tier; the card's sentence is its tooltip (L74: sentences sit behind a hover). Every
  * op has its line, and `tsc` holds the switch whole: an op with none left Drive Home's face blank, and the page with it
  * (LN107; T7 r9 fight unit, 2026-12-11). The three roads read as their first steps and the kind they count: Drive Home
- * its hits by its Cairns, the Fold a wall's mend more by its walls, Temper tiers by its worked edges (asks T4-drive-op,
+ * its hits by its Cairns, the Fold a wall's mend more by its walls, Temper tiers by its edges (asks T4-drive-op,
  * T4-road-ops; `steps`).
  */
 export function opLine(op: CourseOp, tier: number, t: CourseTuning, counted?: number): string {
@@ -1137,7 +1154,7 @@ export function opLine(op: CourseOp, tier: number, t: CourseTuning, counted?: nu
     case "light":
       return g("lit");
     case "edgeTier":
-      // The tiers it lifts each edge from beside the course, for one, two and three worked edges laid.
+      // The tiers it lifts each edge to its right, for one, two and three edges it counts laid there.
       return `${g("tier")}+${steps([1, 2, 3].map((k) => temperTiers(t, k, false)))}${g("edge")}`;
     case "foldMend": {
       // What each wall mends more, for the first three wall counts that pay (from its `from`th).
@@ -1160,6 +1177,22 @@ export function opLine(op: CourseOp, tier: number, t: CourseTuning, counted?: nu
 
 /** The mark after a hit whose overflow goes on to the next foe (A3 r1 S38: Crowbar). */
 const OVERFLOW = "↷";
+
+/**
+ * The hits a laid card deals in the Work as laid (A4 r2, LN446: CourseTurn `dealt`), in order, a run of equal hits as
+ * one number and how many ("8×2": a Pick fired twice), then whom its first op that names foes strikes. Empty for none.
+ */
+export function dealtLine(dealt: readonly number[], ops: readonly CourseOp[]): string {
+  const runs: { n: number; k: number }[] = [];
+  for (const n of dealt) {
+    const last = runs.at(-1);
+    if (last !== undefined && last.n === n) last.k++;
+    else runs.push({ n, k: 1 });
+  }
+  if (runs.length === 0) return "";
+  const first = ops.find((op) => "who" in op && typeof op.who === "string" && op.who in WHO) as { readonly who: Who } | undefined;
+  return runs.map((r) => `${g("hit")}${r.n}${r.k > 1 ? `×${r.k}` : ""}`).join(" ") + (first === undefined ? "" : WHO[first.who]);
+}
 
 /**
  * A wall's numbers on its face (2.5; A3 r1 S16): its health, or `per` for each of a count (Tailings Heap), and its gain
@@ -1214,7 +1247,7 @@ export function byMark(part: string): string[] {
  * A card's line of glyphs: its width as blocks, its tier, what it builds (a cairn for a card that stands, looker-rules
  * 5), what it does, what it digs. A line breaks only between its groups; with Names on, between its marks too (`faceFor`).
  */
-export function faceLine(data: CourseCardData | null, tier: number, width: number, t: CourseTuning, counted?: number): string {
+export function faceLine(data: CourseCardData | null, tier: number, width: number, t: CourseTuning, counted?: number, dealt?: readonly number[]): string {
   // A card the course never lays (Rubble) shows no width: width is what laying costs, and it has none to pay (T7 r7
   // fixer, 2026-12-10, looker-rules 5).
   if (data === null) return "";
@@ -1227,7 +1260,21 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   // A spike that grows says by how much; one that reads a count instead (the Fold, Temper) shows no number that never
   // moves (ask T5-fold-chip).
   if (data.spike !== undefined) parts.push(data.spike.grows > 0 ? `${g("spike")}+${data.spike.grows}` : g("spike"));
-  for (const op of data.ops) parts.push(opLine(op, tier, t, counted));
+  // A4 r2 (LN446, LN457): laid, with the Work as laid previewed, the hits it shows are the hits it deals (`dealt`, the
+  // preview's own turn end), in the place of its first op that hits; an op that hits and deals nothing this Work (a
+  // digger on the face, a foe already down) shows none. A wall or thing that strikes with no op of its own (a wall under
+  // the Fold) shows its hits after its ops.
+  const hits = dealt === undefined ? null : dealtLine(dealt, data.ops);
+  let shown = hits === null;
+  for (const op of data.ops) {
+    const line = opLine(op, tier, t, counted);
+    if (hits === null || !line.includes(g("hit"))) parts.push(line);
+    else if (!shown) {
+      shown = true;
+      if (hits !== "") parts.push(hits);
+    }
+  }
+  if (!shown && hits !== null && hits !== "") parts.push(hits);
   // A3 r1 (the integrator, P-counts's join): what a card counts as (a Cairn, two, a footing for the cards to its right).
   const field = fieldLine(data);
   if (field !== "") parts.push(field);
@@ -1276,8 +1323,8 @@ function namedMark(group: string): string {
 export function windowGlyph(data: CourseCardData | null): GlyphName {
   if (data === null) return "card";
   const has = (op: CourseOp["op"]) => data.ops.some((o) => o.op === op);
-  // Light the Room, the spike that reads the lights, never wears the Lampstone's lamp (LN108). It is no light itself (the
-  // A3 r1 fixer, 2026-12-12), so it is told by what it reads.
+  // Light the Room, the spike that reads the lights, never wears the Lampstone's lamp (LN108). It is a light too (A4 r2,
+  // LN442), so it is told by what it reads before by what it is.
   if (readsLights(data)) return "light-room";
   if (has("light")) return "lamp";
   // A wall that raises the walls is not the wall's picture (G2 r2, looker-first-timer F6: on the forge's tiles Drystone
@@ -1360,7 +1407,7 @@ export const withoutPeek = (line: string): string => (line.endsWith(` ${PEEK_LIN
  * width) is its tooltip. `width`: the course's (turn.widths), else its definition's. `scale`: what the card reads in
  * the Work as laid, when it is laid and reads a count: Drive Home's face then says what it strikes for.
  */
-export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: number, firesAt?: number, counted?: number, scale?: Scale | null): Faced {
+export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: number, firesAt?: number, counted?: number, scale?: Scale | null, dealt?: readonly number[]): Faced {
   const played = playedGame(o);
   const data = cardData(played, c.card);
   const t = courseTuning(played);
@@ -1377,7 +1424,7 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const peek = raisesTo(c) ? ` ${PEEK_LINE}` : "";
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
-    face: { uid, title: c.name, text: faceLine(data, tier, w, t, strikes), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
+    face: { uid, title: c.name, text: faceLine(data, tier, w, t, strikes, dealt), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
     said: { title: c.name, line: `${raised === null ? c.text : `This Work raises it to ${tierName(tier)}. ${raised}`}${dugSoFar(o, data)}${guardSaid(data)}${peek}` },
   };
 }
@@ -1480,9 +1527,10 @@ const plural = (n: number, one: string, many: string): string => (n === 1 ? `one
 /**
  * What a card that reads a count reads in the Work as laid, in words, for its count's chip (asks T4-road-ops,
  * T5-fold-chip). `size` is what one of it is worth at its tier: Drive Home's hit, the Fold's own size (a wall's step).
- * `worked` is what a worked edge is, in the game's own sentence (course/ops/edges.ts `workedRuleWords`), for Temper's.
+ * `bar` is which edges Temper counts, in the game's own sentence (course/ops/edges.ts `edgeBarWords`), for Temper's;
+ * empty where it counts every edge (A4 r2, 2026-12-18; LN449: no "worked edge").
  */
-export function scaleWords(name: string, s: Scale, size: number, worked = ""): Said {
+export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said {
   switch (s.op) {
     case "hitStanding":
       return {
@@ -1497,12 +1545,12 @@ export function scaleWords(name: string, s: Scale, size: number, worked = ""): S
       return { title, line: `${s.count} drystone walls stand, so each wall gains ${s.steps * size} more each time it fires, and hits the front foe for all it gains.` };
     }
     case "edgeTier": {
-      const title = `${name}: ${plural(s.count, "worked edge", "worked edges")}`;
+      const title = `${name}: ${plural(s.count, "edge", "edges")}`;
       // A3 r3 (2026-12-18; LN426): the line follows the pool's rule. Temper keeps its block and reads the row to its
-      // right (rule course.temper-row), and what works an edge is the game's own sentence.
+      // right (rule course.temper-row). A4 r2 (LN456): it counts the edges there, as the game's own sentence says.
       if (!s.counts) return { title, line: "Two of these don't add up: only one counts, so this one raises nothing." };
-      if (s.count === 0 || s.tiers === 0) return { title, line: `${s.count === 0 ? "No worked edge is laid to its right" : "Not enough worked edges are laid to its right in the Work it is laid"}, so it raises nothing. ${worked}`.trimEnd() };
-      return { title, line: `${s.count === 1 ? "One worked edge is laid" : `${s.count} worked edges are laid`} to its right, so each edge laid there fires ${s.tiers} tiers higher. ${worked}`.trimEnd() };
+      if (s.count === 0 || s.tiers === 0) return { title, line: `${s.count === 0 ? "No edge it counts is laid to its right" : "Not enough edges are laid to its right in the Work it is laid"}, so it raises nothing. ${bar}`.trimEnd() };
+      return { title, line: `${s.count === 1 ? "One edge is laid" : `${s.count} edges are laid`} to its right, so each edge laid there fires ${s.tiers} tiers higher. ${bar}`.trimEnd() };
     }
   }
 }

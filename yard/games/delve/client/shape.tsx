@@ -10,7 +10,7 @@
 //
 // Round 9 (the T7 architect, 2026-12-11) follows the owner's send-back (LN44, LN48, LN70): the story is The King Below
 // (T2 r3), the look is the voxel packet (T6 r5, docs/yard/delve/style/packet-voxel.md), and the course's roads read
-// counts (T3 r6, T4 r4, T5 r10: Drive Home's Cairns, the Fold's walls, Temper's worked edges; Temper, Light the Room and
+// counts (T3 r6, T4 r4, T5 r10: Drive Home's Cairns, the Fold's walls, Temper's edges; Temper, Light the Room and
 // the Lampstone stand beside the course after their Work). What it added here: `Outcome.onFace` (LN106), `Idle`'s count
 // to the right (ask T5-alone-line), `Beside` and `Scale` (asks T4-beside, T4-road-ops, T5-fold-chip, T5-beside-marks),
 // their `VALUE` fields, the glyphs they need, a harder way's pay (screen.harder-way), the voxel `Material` and `BuiltLook`
@@ -241,7 +241,7 @@ export type Beside = {
  *
  * - `hitStanding` (Drive Home): `count` Cairns standing as it fires; it hits `times` of its size.
  * - `foldMend` (Raise the Fold): `count` drystone walls standing; every wall mends `steps` times the Fold's own more.
- * - `edgeTier` (Temper): `count` worked edges laid this Work; every edge laid fires `tiers` higher.
+ * - `edgeTier` (Temper): `count` edges it counts laid this Work; every edge laid fires `tiers` higher.
  */
 export type Scale =
   | { readonly op: "hitStanding"; readonly count: number; readonly times: number }
@@ -273,6 +273,12 @@ export type CourseTurn = {
    * foe for in the Work as laid, the count as it stands when it fires (T7 r6 fixer, 2026-12-09, looker-first-timer F4).
    */
   readonly counted: Readonly<Record<number, number>>;
+  /**
+   * Each hit the Work as laid deals a foe, by the uid of the card or thing that deals it, in order: the amount core deals,
+   * every status, keepsake and later fire in it, read off the preview's own turn end (A4 r2, LN446, LN457; turn.tsx
+   * `dealtOf`). A card absent deals no hit.
+   */
+  readonly dealt: Readonly<Record<number, readonly number[]>>;
   /** Each thing beside the course, in the order the course view lists them (the order they fire as the Work starts). */
   readonly beside: readonly Beside[];
   /**
@@ -537,7 +543,7 @@ export const GLYPHS = [
   // word that finds nothing to change
   "width", "tier", "twice", "seam", "noise", "wall", "lamp", "spike", "frozen", "work", "lift", "stands", "idle",
   // round 9 (2026-12-11): Light the Room, never the Lampstone's lamp (LN108: a player tells the light that grows from
-  // the light that only lights); what the roads count (a Cairn standing, a worked edge laid; a wall is `wall`)
+  // the light that only lights); what the roads count (a Cairn standing, an edge laid; a wall is `wall`)
   "light-room", "cairn", "edge",
   // a card's own picture where it has none: a hit on the farthest foe, a wall knocked down (never a foe's intent glyph,
   // whose name says what a foe's hit does to you)

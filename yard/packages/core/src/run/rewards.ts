@@ -68,6 +68,24 @@ export function giveRelic(sim: Sim, relic: RelicId): void {
  */
 export const foundTier = (game: Game): number => game.content.tuning.starterTier ?? 0;
 
+/**
+ * The tier a card offered now arrives at (rule 125), `roll` a keyed roll in [0, 10000). Under `Economy.offerTierByAct`
+ * (A4 r2, 2026-12-18; the second game's LN439, LN440, LN461): the act's tier, or one below it at the act's share, rares
+ * among them, never below the found tier. Without it: the found tier, one more at `upgradedOfferByAct`'s chance, a rare
+ * never.
+ */
+export function offerTier(game: Game, run: RunState, rarity: RewardRarity, roll: () => number): number {
+  const eco = game.content.economy;
+  const by = eco.offerTierByAct;
+  if (by !== undefined) {
+    const act = Math.min(Math.max(run.act, 1), by.tier.length) - 1;
+    const below = by.below[act]! > 0 && roll() < by.below[act]! ? 1 : 0;
+    return Math.max(foundTier(game), by.tier[act]! - below);
+  }
+  const chance = rarity === "rare" ? 0 : eco.upgradedOfferByAct[run.act - 1]!;
+  return foundTier(game) + (chance > 0 && roll() < chance ? 1 : 0);
+}
+
 /** The reward pool: playable cards that are common, uncommon or rare. */
 export function rewardCards(game: Game): RewardCard[] {
   const out: RewardCard[] = [];
@@ -114,8 +132,7 @@ function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly Offer
     const card = drawFrom(run.seed, key, n + 1, from, (c) => c.id)!;
     if (card.rarity === "common") run.rarePity += eco.rarePity.perCommon;
     if (card.rarity === "rare") run.rarePity = eco.rarePity.start;
-    const chance = card.rarity === "rare" ? 0 : eco.upgradedOfferByAct[run.act - 1]!;
-    out.push({ card: card.id, tier: foundTier(game) + (chance > 0 && rollBelow(run.seed, key, n + 2, 10000) < chance ? 1 : 0) });
+    out.push({ card: card.id, tier: offerTier(game, run, card.rarity, () => rollBelow(run.seed, key, n + 2, 10000)) });
   });
   return out;
 }

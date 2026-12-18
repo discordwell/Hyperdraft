@@ -507,7 +507,7 @@ describe("fork dig-price: the ore's price as a player's policy, and the forge be
 const WHOLE_RUN_FORKS = ["mason-blow", "temper-step", "light-room"] as const;
 
 describe("the whole-run forks' measures on made-up runs", () => {
-  const work = (o: Partial<WorkRecord> = {}): WorkRecord => ({ stood: {}, beside: {}, walls: 0, row: ["pick"], laid: 1, worked: 0, free: 4, widths: 1, layable: 1, held: false, ...o });
+  const work = (o: Partial<WorkRecord> = {}): WorkRecord => ({ stood: {}, beside: {}, walls: 0, row: ["pick"], laid: 1, counted: 0, free: 4, widths: 1, layable: 1, held: false, ...o });
   const rf = (o: Partial<RunFight> = {}): RunFight => ({ fight: "delve_fight_1", name: "Wolves", act: 1, boss: false, won: true, stalled: false, hpStart: 70, hpEnd: 60, noise: 2, dealt: {}, deck: [], works: [work()], ...o });
   const run = (road: Road, won: boolean, fights: readonly RunFight[] = [rf()], o: Partial<M.ForkRun> = {}): M.ForkRun => ({
     road, seed: 1, result: won ? "won" : "lost", actsCleared: fights.filter((f) => f.boss && f.won).length, fights, granted: [], raised: [], taken: [], deck: road, control: "as-it-is", ...o,
@@ -604,7 +604,7 @@ describe("the whole-run forks' populations", () => {
       const topple = id === "mason-blow" ? [{ kind: "topple", after: 6 }] : [];
       expect(after(id, "mason").grants, id).toEqual([{ kind: "wall", after: 3 }, { kind: "wall", after: 6 }, ...topple]);
       expect(after(id, "edge").grants, id).toEqual([]);
-      expect(after(id, "edge").workedCap, id).toBe(id === "temper-step" ? null : 2);
+      expect(after(id, "edge").raisedCap, id).toBe(id === "temper-step" ? null : 2);
     }
   });
 

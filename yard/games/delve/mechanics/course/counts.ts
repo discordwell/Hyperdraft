@@ -1,5 +1,5 @@
 // The counts the course keeps on a fight's screen (core mechanic.ts `CountDef`; BRIEF 5.33; LN172, LN174, LN177, LN226;
-// A3 r2, the buildable critic's B4). Each reads what the screen shows: the Cairns and the lights standing (the course's
+// A3 r2, the buildable critic's B4). Each reads what the screen shows: the Cairns standing and the lights lit (the course's
 // blocks and what stands beside it, which the cards that count them read), and the ore dug this fight (the seam's line).
 // Each `set` changes the state as a card or a rule would: a Cairn or a light taken away leaves the course and stays in
 // the exhausted pile, where a thing waits while it stands, so the piles a turn draws from are as they were (the first
@@ -7,7 +7,7 @@
 // the seam's books.
 //
 // Not declared, with why: a wall's health is on its block (a thing's own number, as beast leaves out a card's Loud); the
-// worked edges are counted inside a Work and stand nowhere between Works (ask T7-temper-counts); Cracks, Undermined,
+// edges Temper counts are counted inside a Work and stand nowhere between Works (ask T7-temper-counts); Cracks, Undermined,
 // Blinded and Rise are the chassis's statuses.
 //
 // Each count's core mechanic (`CountDef.mechanic`) is its road's (LN190): cairn, lamplight, lode.
@@ -17,7 +17,7 @@
 import type { CountDef, EncSim, Json } from "../../../../packages/core/src/index.ts";
 import type { CourseState, FeedKind } from "../types.ts";
 import { dataFn } from "./data.ts";
-import { fedCount, feedWeight, onCourse } from "./ops/counts.ts";
+import { fedCount, feedWeight, lightsLit, onCourse } from "./ops/counts.ts";
 import { oreBeyondOf } from "./ops/dig.ts";
 
 const stateOf = (s: Json): CourseState => s as unknown as CourseState;
@@ -34,6 +34,8 @@ function throwDownTo(es: EncSim, c: CourseState, kind: FeedKind, n: number): voi
     if (fedCount(c, data, kind) <= n) return;
     c.built.splice(c.built.indexOf(b), 1);
   }
+  // A4 r2 (LN444): a lit fight's own light is one of the lights lit, and goes last.
+  if (kind === "light" && fedCount(c, data, kind) > n) (c as { litAlways: boolean }).litAlways = false;
 }
 
 const standing = (kind: FeedKind) => (es: EncSim, s: Json): number => fedCount(stateOf(s), dataFn(es.game), kind);
@@ -53,13 +55,16 @@ export function courseCounts(): readonly CountDef[] {
       claims: { raisedBy: ["turn"], loweredBy: ["turn"], does: [{ move: "hurts", when: "turn-end" }] },
       mechanic: "cairn",
     },
+    // A4 r2 (2026-12-18, LN444, the owner: "how many lights do you have going at any given turn ... show this on the
+    // left"): the one count of light (ops/counts.ts `lightsLit`), by the name every card says it by; the fight page draws
+    // it on Wren's side (client/table.tsx `lightsChip`).
     {
       id: "lights",
-      name: "lights standing",
+      name: "lights lit",
       on: "fight",
-      read: standing("light"),
+      read: (es, s) => lightsLit(stateOf(s), dataFn(es.game)),
       set: (es, s, n) => throwDownTo(es, stateOf(s), "light", whole(n)),
-      says: "Each light I set lights every foe, so foes in the dark cannot get past my Guard, and the lamplight cards count the lights standing.",
+      says: "Each light I set stays lit and lights every foe, so foes in the dark cannot get past my Guard, and the lamplight cards count the lights lit.",
       // Set as the Work fires; a light on a block goes when laid over or thrown down. Taken away, foes are in the dark and
       // their hits pass Guard. The first reading (24 Hard runs, 80 fights): it showed in 72, at the turn's end, and the
       // lamplight cards that count it met no run, so their hits are not claimed.

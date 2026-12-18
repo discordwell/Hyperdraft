@@ -121,10 +121,10 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   stands: { svg: block(3.6, 15.6, 16.8, 6.6, INK.stone) + block(9.6, 3, 4.8, 12.6, INK.slateLight) + flat(9.6, 3, 4.8, 1.8, INK.moss), title: "Stands" },
   // An arrow into an empty block: a word for the next card with nothing there to change (looker-rules 4).
   idle: { svg: line("M1.8 12H10.2M7.2 8.4L10.8 12L7.2 15.6", 2.2) + `<rect x="13.2" y="4.8" width="9" height="14.4" rx="0.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.6 2"/>`, title: "Changes nothing" },
-  // What the roads count (round 9): a Cairn standing, three stones stacked smaller up; a worked edge, a blade of
-  // bluesilver with its bright edge.
+  // What the roads count (round 9): a Cairn standing, three stones stacked smaller up; an edge, a blade of bluesilver
+  // with its bright edge (A4 r2, 2026-12-18, LN449: titled "Edge", since no edge is "worked").
   cairn: { svg: block(3, 16.8, 18, 5.4, INK.stone) + block(6, 10.8, 12, 5.4, INK.stone) + block(8.4, 4.8, 7.2, 5.4, INK.stone) + flat(10.8, 1.8, 2.4, 2.4, INK.lamp), title: "Cairn" },
-  edge: { svg: inked("M2.4 19.2L16.8 4.8L21.6 2.4L19.2 7.2L4.8 21.6Z", INK.bluesilver) + line("M5.4 17.4L18 4.8", 1.2, INK.paper) + block(1.2, 18, 4.8, 4.8, INK.wood), title: "Worked edge" },
+  edge: { svg: inked("M2.4 19.2L16.8 4.8L21.6 2.4L19.2 7.2L4.8 21.6Z", INK.bluesilver) + line("M5.4 17.4L18 4.8", 1.2, INK.paper) + block(1.2, 18, 4.8, 4.8, INK.wood), title: "Edge" },
 
   // A card's own picture where the art run has none, named for what the card does (T7 r6 fixer, 2026-12-09,
   // looker-first-timer F10).

@@ -59,10 +59,11 @@ describe("F3: the Fold's words say it is not one of the walls it counts", () => 
 });
 
 describe("F4: Temper's words say whose metal counts: the edges laid in the same Work", () => {
-  // A3 r1 (bold B1; the true-text judge's T3): the worked edges counted are those to its right in the Work, and "worked"
-  // is a keyword whose tooltip says its metal (client/test/words.test.tsx).
+  // A3 r1 (bold B1; the true-text judge's T3): the edges counted are those to its right in the Work. A4 r2 (LN449,
+  // LN456): no word "worked"; where the bar counts fewer than every edge, the card names the metal.
   it("the bar is read on the edges to its right, not on 'them'", () => {
-    expect(words("temper")).toContain("gains 2 tiers with one worked edge there");
+    expect(words("temper")).toMatch(/gains (a tier|\d+ tiers) with one edge( of \S+ or better)? there/);
+    expect(words("temper")).not.toMatch(/\bworked\b/);
     expect(words("temper")).not.toContain("if one of them is");
   });
 });

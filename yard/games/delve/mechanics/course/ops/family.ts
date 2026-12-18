@@ -93,8 +93,6 @@ export type WorkScratch = {
   readonly spread: boolean[];
   /** Blocks the course gains after this Work (`widen`). */
   widen: number;
-  /** Edges laid this Work are worked (`worked`, Keld's Mark): family `edges`' `workedNow` reads it. */
-  markWorked: boolean;
   /** After this Work everything standing fires once more (`again`, Long Shift): the Work calls family `row`'s `again`. */
   again: boolean;
   /** Things built this Work, in the order built. */
@@ -137,7 +135,7 @@ export type WorkCtx = {
   readonly sized: (tier: Tier, size: Size) => (foe: FoeRef) => number;
   /** The blocks `at` names from a card whose last block is `end` (work.ts `reach`). Nothing points left. */
   readonly reach: (at: Where, end: number) => number[];
-  /** A count as the Work reads it now (ops/counts.ts `countOf`); `self` the thing that reads it, for `own` and `worked`. */
+  /** A count as the Work reads it now (ops/counts.ts `countOf`); `self` the thing that reads it, for `own` and `edges`. */
   readonly count: (count: Count, self?: { readonly built: Built | null; readonly end: number }) => number;
   /** The face's block, or null (work.ts `faceOf`). */
   readonly face: () => number | null;

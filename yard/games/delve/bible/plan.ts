@@ -68,8 +68,9 @@ export const PROMISES = [
   "The dark hides a foe's next move and never the order of its moves.",
   // T5 r10 (2026-12-11, the fixer; LN111): the Fold that does not count rings nothing, as a second Temper does not.
   "While Raise the Fold stands, every wall mends (w-1)w/2 times the Fold's size more, w the walls standing, and strikes the front foe for what it mends; a wall built while the Fold stands strikes at once for the mend it will make; every Fold standing counts, what each gives adds up, and each rings.",
-  // A3 r2 (bold R1; LN297, LN301): a card works an edge and no metal does.
-  "Temper stands on its block for the fight; at every Work, the one it is set in among them, every edge to its right fires k(k+1) tiers higher, k the worked edges to its right (Keld's Heirloom, an edge laid with Keld's Mark, an edge laid to the right of an Anvil, or one Hone lifted); no metal works an edge; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it raises an edge.",
+  // A3 r2 (bold R1; LN297, LN301): a card works an edge and no metal does. A4 r2 (2026-12-18; LN449, LN456): no card
+  // marks an edge; Temper counts every edge to its right, 2 tiers for each (`temperBar` "every", `temperShape` "flat").
+  "Temper stands on its block for the fight; at every Work, the one it is set in among them, every edge to its right fires 2k tiers higher, k the edges to its right, whatever their metal; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it lifts an edge.",
   "The forecast shows each edge at the tier it will fire, Temper's lift in it, before Work.",
   // A3 r2 (2026-12-17; LN334, LN362, ask A3-seeds): three of the six roads' scalers, drawn by the run.
   "On the first morning Keld offers three things and Wren takes one: three of the six roads' scalers (Drive Home, Raise the Fold, Temper, Light the Room, Burst the Vein, Feather and Plug), drawn by the run.",

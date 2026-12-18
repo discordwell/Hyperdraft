@@ -11,13 +11,15 @@ import { idiv } from "../math.ts";
 import { endDay } from "./days.ts";
 import { onMap } from "./map.ts";
 import { spendOffDuty } from "./off-duty.ts";
-import { foundTier, gainGold, giveRelic, relicPool, rewardCards, rollRarity } from "./rewards.ts";
+import { foundTier, gainGold, giveRelic, offerTier, relicPool, rewardCards, rollRarity } from "./rewards.ts";
 
 // Roll counters within the visit's stream: two per card (rarity, pick), then
 // the half-price picks, then the relics. A pick is a draw (rng.ts drawFrom):
 // each candidate's own roll at that counter.
 const HALF_PRICE_ROLLS = 100;
 const RELIC_ROLLS = 200;
+/** The fence's card tiers' rolls (A4 r2: `Economy.offerTierByAct`), apart from the rarities', prices' and relics'. */
+const TIER_ROLLS = 300;
 
 /** Rule 127. Fence-only relics are priced as common ones. */
 function relicPrice(game: Game, rarity: "common" | "uncommon" | "rare" | "fence"): number {
@@ -47,7 +49,10 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
     const ofRarity = left.filter((c) => c.rarity === rarity);
     const from = ofRarity.length > 0 ? ofRarity : left;
     const card = drawFrom(run.seed, key, 2 * i + 1, from, (c) => c.id)!;
-    cards.push({ offer: { card: card.id, tier: foundTier(game) }, price: eco.cardPrice[card.rarity], sold: false });
+    // A4 r2 (2026-12-18; the second game's LN439, LN440): under `offerTierByAct` the fence's cards arrive at the act's
+    // tier as a reward's do; without it, at the found tier as before (no fence card was ever offered upgraded).
+    const tier = eco.offerTierByAct === undefined ? foundTier(game) : offerTier(game, run, card.rarity, () => rollBelow(run.seed, key, TIER_ROLLS + i, 10000));
+    cards.push({ offer: { card: card.id, tier }, price: eco.cardPrice[card.rarity], sold: false });
   }
   const full = cards.map((_, i) => i);
   for (let h = 0; h < eco.fence.halfPrice && full.length > 0; h++) {

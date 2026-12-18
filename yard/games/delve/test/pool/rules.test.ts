@@ -92,7 +92,7 @@ describe("P-rules: the course a fight opens on (cap 1)", () => {
     expect([courseIn(fightOf("tor", ["brace", "brace"], { game: g }), g).len, courseIn(fightOf("halltor", ["brace", "brace"], { game: g }), g).len]).toEqual([4, 6]);
   });
 
-  it("LN98 under B3: a spike that reads another count than the walls or the worked edges (Light the Room's lights) is dealt as any other card", () => {
+  it("LN98 under B3: a spike that reads another count than the walls or the edges (Light the Room's lights) is dealt as any other card", () => {
     const lights: CourseCardData = { kind: "spike", ops: [{ op: "light" }, { op: "tierPer", at: "right", count: "light", per: "rise", from: 2 }], spike: { grows: 0, ring: "ring" } };
     const g = withCard("lightroom", lights as unknown as Json);
     const deck: readonly Entry[] = ["lightroom", "lamp", "lamp", "pick", "pick", "pick", "pick", "pick", "pick", "pick", "pick", "pick"];

@@ -9,7 +9,7 @@ import type { GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { CREDIT_PARTS } from "../audio/credits.ts";
 import { game } from "../content/index.ts";
-import { workedRuleWords } from "../mechanics/course/ops/edges.ts";
+import { edgeBarWords } from "../mechanics/course/ops/edges.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import { numberWord, tierName } from "../mechanics/course/words.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
@@ -40,7 +40,7 @@ const LADDER = `${TIER_NAMES.slice(0, -1).join(", ")} and ${TIER_NAMES.at(-1)}, 
  * `keywords` are the course's terms in the cards' own text (course/words.ts `cardText`), each a tooltip away: the shell
  * marks a keyword wherever a card's text says it, any case, with a plural s (packages/shell/src/ui/card/keywords.ts), and
  * nowhere else. A term no card says is left out, since nothing would ever show it (test/words.test.tsx holds it): so no
- * "worked edge" (Temper's words name the cards, T5 r4 looker-screen S31) and no "King's Folk" (the run page counts them).
+ * "King's Folk" (the run page counts them). A4 r2 (2026-12-18; LN449): no card, rule or tooltip says "worked edge".
  * The statuses (Rise, Ravenous) carry their own words on their chips.
  */
 export const words: GameWords = {
@@ -56,7 +56,8 @@ export const words: GameWords = {
     // T7 r4 fixer, 2026-12-09 (looker-first-timer F5): the cards say "course" and nothing said what it is.
     course: "The row where you place cards. Work activates them from left to right.",
     // A3 r1 (LN159; the true-text judge's T1): a card that leaves says so in these words, and this is what it means.
-    "Leaves its block": "After the Work it is laid in, it moves beside the course. There it takes up no block, and it keeps working at every Work.",
+    // A4 r2 (2026-12-18; LN449): "Work" keeps one meaning, the turn's act, so beside the course a card fires, not "works".
+    "Leaves its block": "After the Work it is laid in, it moves beside the course. There it takes up no block, and it fires at every Work.",
     Width: "The number of blocks a card needs. There’s no energy cost.",
     Work: "Activate your row from left to right. Then enemies act.",
     Guard: GUARD_LINE,
@@ -64,7 +65,10 @@ export const words: GameWords = {
     Cairn: "A stack of stones that stays on its block. At every Work, every card to its right gains a tier.",
     front: "The foe nearest you. Your hits strike it unless the card says otherwise.",
     // A3 r1 (LN159): when a card digs is said here, since every digger follows it (course/words.ts; ask T7-dig-words's condition kept).
-    seam: `The vein of ore in the last block of the course. A card that digs, laid there, digs in place of what it does, if it is no more than ${numberWord(COURSE_TUNING.digReach)} ${COURSE_TUNING.digReach === 1 ? "metal" : "metals"} softer than the seam. Digging makes noise.`,
+    // A4 r2 (LN447, LN458): a fire after the seam is dug out is never lost. It lands on what stands next: the next ore
+    // while the seam holds any, and with none left the card does what it does (work.ts `faceOf`: no face on a seam dug
+    // out). Said here, the rule every digger follows, since Keld's Heirloom's face has no words to spare.
+    seam: `The vein of ore in the last block of the course. A card that digs, laid there, digs in place of what it does while the seam holds ore, if it is no more than ${numberWord(COURSE_TUNING.digReach)} ${COURSE_TUNING.digReach === 1 ? "metal" : "metals"} softer than the seam. A fire after the seam is dug out does what the card does, so a second fire is never lost. Digging makes noise.`,
     ore: "Spend ore at the forge between fights to upgrade cards.",
     // A3 r1 (LN159): "Noise 1." on a card is this keyword's form (the true-text judge's T1).
     noise: "Digging and some cards make noise. A card marked Noise and a number makes that much each time it fires. Fill the meter and another enemy arrives in one or two turns.",
@@ -77,9 +81,9 @@ export const words: GameWords = {
     Stays: "It keeps its block for the rest of the fight and fires at every Work.",
     Wall: "A wall keeps its block and takes the foes' hits after your Guard and before your health. It starts with its first number and gains the second each time it fires after that.",
     flat: "A wall lying flat at 0 health keeps its block and stands again the next time it fires.",
-    edge: "A card that hits, like a Pick, a Mattock or a Chisel. Temper lifts edges.",
-    // A3 r3 (2026-12-18; LN426): the game's own sentence (course/ops/edges.ts), since the pool changed what works an edge.
-    worked: `${workedRuleWords(COURSE_TUNING, starterTier(game))}.`,
+    // A4 r2 (2026-12-18; LN449, LN456): what Temper counts is said here, in the game's own sentence (course/ops/edges.ts),
+    // only where it counts fewer than every edge.
+    edge: `A card that hits, like a Pick, a Mattock or a Chisel. Temper lifts edges.${((bar) => (bar === null ? "" : ` ${bar}.`))(edgeBarWords(COURSE_TUNING, starterTier(game)))}`,
   },
 };
 

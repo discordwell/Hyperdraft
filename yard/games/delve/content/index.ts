@@ -79,7 +79,14 @@ const economy: Economy = {
   // the start (core rewards.ts `rollOffer`, rule 124).
   rarePity: { start: 0, perCommon: 100 },
   // From the second act an offer's card may come a tier up: a quarter of them in the second act, half in the third.
+  // A4 r2: `offerTierByAct` below takes its place; core rewards.ts `offerTier` reads this only where that is absent.
   upgradedOfferByAct: [0, 2500, 5000],
+  // A4 r2 (2026-12-18; LN439, LN440, LN461; the owner on Hard: an upgradeable card offered late arrives near the tier the
+  // deck has reached): LN440's split built as given, "Of the upgradeable cards offered, half arrive at the current tier
+  // and half one tier below, so that Act 3's offers are tier 3 or tier 4". The current tier is the act's seam metal
+  // (course tuning `seamMetal`: bluesilver, lake-iron, roots-metal, tiers 2, 3 and 4), what the forge raises a card to
+  // there. Every card a reward or the Trader offers is one the forge raises, rares among them.
+  offerTierByAct: { tier: [COURSE_TUNING.seamMetal[0]!, COURSE_TUNING.seamMetal[1]!, COURSE_TUNING.seamMetal[2]!], below: [5000, 5000, 5000] },
   // Three cards an offer; Pack Saddle adds one (core economy.ts `offerSize`, a keepsake's economy modifier).
   offerSize: 3,
   // A harder fight offers one keepsake (common to rare) beside its card.

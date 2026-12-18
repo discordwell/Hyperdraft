@@ -8,11 +8,12 @@
 import type { Game, GameEvent, GameState, IntentView, LogEntry, Observation } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
-import { forecast, forecastWork } from "../mechanics/course/forecast.ts";
+import type { Preview } from "../mechanics/course/forecast.ts";
+import { forecastWork, preview } from "../mechanics/course/forecast.ts";
 import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
-import { workedCard } from "../mechanics/course/ops/edges.ts";
+import { countedCard } from "../mechanics/course/ops/edges.ts";
 import { driveTimes, foldSteps, temperTiers } from "../mechanics/course/standing.ts";
 import { fedCount } from "../mechanics/course/ops/counts.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
@@ -88,6 +89,16 @@ function widthsOf(game: Game, inner: GameState, hand: readonly number[]): Record
 }
 
 type Forecast = ReturnType<typeof forecastWork>;
+
+/**
+ * Each hit the Work as laid deals a foe, by the uid of the card or thing that dealt it, in the Work's order: the amounts
+ * core deals, read off the preview's own turn end (A4 r2, LN446). A laid card's face shows these, not its size at a tier.
+ */
+export function dealtOf(p: Preview | null): Record<number, number[]> {
+  const out: Record<number, number[]> = {};
+  for (const d of p?.dealt ?? []) (out[d.card] ??= []).push(d.amount);
+  return out;
+}
 
 /**
  * A move's hits as its intent shows them, each part a number and how many times it lands; null for a move that hits
@@ -227,7 +238,7 @@ const scaleOpOf = (d: CourseCardData | null): ScaleOp | undefined => d?.ops.find
  * - Drive Home: the Cairns standing as it fires (those built to its left this Work count, those to its right do not
  *   yet), and its hits in sizes (`driveTimes`);
  * - Raise the Fold: the drystone walls standing once the Work is done, and its step (`foldSteps`);
- * - Temper: its tiers, the lift the Work gave it as it fired it (its number, promise 29), and the worked edges it read
+ * - Temper: its tiers, the lift the Work gave it as it fired it (its number, promise 29), and the edges it read
  *   for that lift (`temperTiers`: every one from beside the course, those to its right from its block).
  *
  * Whether the Work counts a Fold or a Temper: under `foldCopies` and `temperCopies` "add" (A3 r1 caps 4 and 5, as
@@ -289,13 +300,13 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         break;
       case "edgeTier": {
         // The Work's own lift: a Temper it fired holds it as its number, and the count is the one `temperTiers` gives
-        // that lift for (A3 r3, 2026-12-18; LN426: the count was read by the metal alone, standing.ts `isWorked`, and
-        // showed 0 beside a Work that lifted, once the pool's cards and keepsakes worked an edge). Where no one count
-        // gives the lift (no lift in the Work it is set, under `temperSet` "fewer" or "waits"), or the Work never
-        // reaches the Temper, the fight over first, the row is read as the deck is outside a Work (`workedCard`).
+        // that lift for (A3 r3, 2026-12-18; LN426: the count was read by the metal alone and showed 0 beside a Work that
+        // lifted). Where no one count gives the lift (no lift in the Work it is set, under `temperSet` "fewer" or
+        // "waits"), or the Work never reaches the Temper, the fight over first, the row is read as the deck is outside a
+        // Work (`countedCard`, A4 r2: the edges `temperBar` counts).
         const lift = firedNow.has(uid) ? (c.built.find((b) => b.uid === uid)?.n ?? null) : null;
         const fits = lift === null ? [] : laid.map((_, i) => i + 1).concat(0).filter((k) => temperTiers(r.t, k, s.laid) === lift);
-        const count = fits.length === 1 ? fits[0]! : laid.filter((l) => (s.end < 0 || l.at > s.end) && workedCard(l.data, l.tier, r.t, r.starterTier, c.seam.metal, c.kept?.[String(l.uid)] ?? 0)).length;
+        const count = fits.length === 1 ? fits[0]! : laid.filter((l) => (s.end < 0 || l.at > s.end) && countedCard(l.data, l.tier, r.t, r.starterTier, c.seam.metal)).length;
         out[uid] = { op: "edgeTier", count, tiers: lift ?? temperTiers(r.t, count, s.laid), counts: r.t.temperCopies === "add" || only("edgeTier") || rang.has(uid) };
         break;
       }
@@ -315,8 +326,10 @@ export const turnOf: TurnOf = (game, inner, row) => {
   const spots: Record<number, readonly Spot[]> = {};
   for (const uid of hand) if (!laid.has(uid)) spots[uid] = spotsOf(game, inner, row, uid, course.len);
   const payload = payloadOf(row);
-  const fires = forecast(game, inner, payload) ?? [];
-  const said = forecastWork(game, inner, payload);
+  // A4 r2 (LN446, LN457): one run of the step's own turn end gives the fires, what is said, each hit and the fight
+  // after (course/forecast.ts `preview`), so no number the page previews of the Work comes from a run of its own.
+  const said = preview(game, inner, payload);
+  const fires = said?.fires ?? [];
   const counts = countsOf(game, inner, said, fires);
   return {
     course,
@@ -326,6 +339,7 @@ export const turnOf: TurnOf = (game, inner, row) => {
     fires,
     idle: [...idleOf(said, fires, row), ...counts.empty],
     counted: counts.counted,
+    dealt: dealtOf(said),
     beside: besideOf(inner, course, fires),
     scales: scalesOf(game, inner, payload),
     // What the foes' shown hits take in their turn after the Work, past Guard and the walls (T7 r6 fixer, 2026-12-09,

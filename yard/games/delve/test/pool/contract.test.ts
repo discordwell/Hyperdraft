@@ -54,10 +54,10 @@ function missingByPart(): Record<string, string[]> {
 }
 
 describe("the skeleton itself: the decided pool, whole and consistent", () => {
-  // A3 r2 (bold R2): the Anvil, an uncommon, makes 101.
-  it("holds the plan's counts: 101 reward cards (39 common, 41 uncommon, 21 rare), the starter's six kinds, 54 keepsakes, 5 statuses, 6 archetypes", () => {
+  // A3 r2 (bold R2): the Anvil, an uncommon, makes 101. A4 r2 (2026-12-18, LN452): a starter of Cracks at each rarity, 104.
+  it("holds the plan's counts: 104 reward cards (40 common, 42 uncommon, 22 rare), the starter's six kinds, 54 keepsakes, 5 statuses, 6 archetypes", () => {
     const by = (r: string) => REWARDS.filter(([, c]) => c.rarity === r).length;
-    expect([REWARDS.length, by("common"), by("uncommon"), by("rare")]).toEqual([plan.counts["cards"], 39, 41, 21]);
+    expect([REWARDS.length, by("common"), by("uncommon"), by("rare")]).toEqual([plan.counts["cards"], 40, 42, 22]);
     expect(CARDS.length - REWARDS.length).toBe(6);
     expect(Object.keys(KEEPSAKE_POOL)).toHaveLength(plan.counts["relics"]!);
     expect(Object.keys(STATUS_POOL)).toHaveLength(plan.counts["statuses"]!);
@@ -166,7 +166,7 @@ describe("every card has a rarity and an archetype tag, and every written card i
         fields: [...(s.fields ?? [])].sort(),
         ops: s.shape.filter((op) => !(s.may ?? []).includes(op) || d.ops.some((o) => o.op === op)),
       };
-      const cardFields = ["feedsAs", "footing", "onBuild", "deep", "onFace", "worked", "forgeStep"].filter((f) => (d as Record<string, unknown>)[f] !== undefined);
+      const cardFields = ["feedsAs", "footing", "onBuild", "deep", "onFace", "forgeStep"].filter((f) => (d as Record<string, unknown>)[f] !== undefined);
       const wallFields = ["fall", "bites", "guards", "healthPer"].filter((f) => d.wall !== undefined && (d.wall as Record<string, unknown>)[f] !== undefined);
       const got = {
         name: def.name,

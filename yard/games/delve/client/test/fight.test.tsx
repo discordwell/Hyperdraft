@@ -1223,7 +1223,7 @@ describe("a card's line of glyphs, op by op", () => {
     topple: { op: "topple", who: "front" },
     stone: { op: "stone", who: "night", size: one },
     light: { op: "light" },
-    edgeTier: { op: "edgeTier", count: "worked" },
+    edgeTier: { op: "edgeTier", count: "edges" },
     foldMend: { op: "foldMend", who: "front", count: "wall", from: 2 },
     loose: { op: "loose", n: 1 },
     oreHits: { op: "oreHits", who: "every", per: 3 },

@@ -9,7 +9,7 @@
 // roads' fights are the Mason's (fight 14). A4 (2026-12-18): his first move sets a stone, 16 Guard and 3 Rise, and
 // strikes nothing, so the second Work's first 16 go into his Guard; his second breaks walls. Each road's count rising is played
 // where its own rule is: the Cairn's in drive-home and count-rises, the Fold's in fold-strike (one counted wall, then
-// two, in one row), Temper's in temper-row (one worked edge, then two).
+// two, in one row), Temper's in temper-row (two edges, one on the face).
 
 import type { ActionId, DeckEntry, ModuleExample } from "../../../packages/core/src/index.ts";
 import { actionId } from "../../../packages/core/src/index.ts";
@@ -207,16 +207,16 @@ const FOLD_TWO: ModuleExample = {
 };
 
 // course.temper-row, promise 29. A3 r1 (B1, LN167 R1, 2026-12-12): Temper stands on its block for the fight and reads
-// the row to its right at every Work. Every edge there fires 2 tiers up for one worked edge, the stone Pick too, and 6
-// for two; one laid on the seam's face to dig counts. A3 r2 (bold R1): Temper's step is 2 again, and the worked edges are
-// bluesilver Keld's Heirlooms, worked by their card, since no metal works an edge under the bar "card".
+// the row to its right at every Work; one laid on the seam's face to dig counts. A4 r2 (2026-12-18; LN449, LN456): it
+// counts every edge there, whatever its metal, and lifts each 2 tiers for each (`temperShape` "flat"): the stone Pick
+// counts and is lifted as the bluesilver ones are. No card marks an edge.
 const TEMPER_ROW: ModuleExample = {
   id: "temper-row",
-  title: "Temper on its block lifts every edge to its right 2 tiers for one worked edge there, and 6 for two",
+  title: "Temper on its block lifts every edge to its right 2 tiers for each edge there, a stone Pick and one laid on the face to dig among them",
   teaches: [],
   setup: {
     ...MASON,
-    deck: [card("Temper", "temper"), card("PickW", "heirloom", 2), card("PickS", "pick"), card("PickX", "heirloom", 2), card("PickY", "heirloom", 2), ...braces(2)],
+    deck: [card("Temper", "temper"), card("PickW", "pick", 2), card("PickS", "pick"), card("PickX", "pick", 2), card("PickY", "pick", 2), ...braces(2)],
     shuffles: [
       ["Temper", "PickW", "PickS", "PickX", "PickY", "BraceA", "BraceB"],
       ["PickW", "PickS", "PickX", "PickY", "BraceA", "BraceB"],
@@ -226,17 +226,15 @@ const TEMPER_ROW: ModuleExample = {
   script: [
     { act: { do: "endTurn", payload: "{Temper}@0" } },
     { expect: [{ check: "observed", id: "course", at: "blocks.0.stands.name", is: "Temper" }, { check: "observed", id: "course", at: "blocks.0.free", is: false }] },
-    // One worked edge to its right: 2 tiers up (A3 r2: Temper's step is 2). The bluesilver Heirloom fires at tier 4, the
-    // stone Pick at tier 3.
+    // Two edges to its right, one of them stone: 4 tiers up each. The bluesilver Pick fires at tier 6, the stone one at 5.
     { act: { do: "endTurn", payload: "{PickW}@1,{PickS}@2" } },
-    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:4@1/PickW", "fired:3@2/PickS"] }, { check: "enemyHp", enemy: "M", is: 393 }] },
-    // Two worked edges, one of them on the face: 6 tiers up. One hits; the other digs the seam's 6 ore. (The Work before
-    // put its first 16 into the Guard his stone gave him.)
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:6@1/PickW", "fired:5@2/PickS"] }, { check: "enemyHp", enemy: "M", is: 345 }] },
+    // Two edges, one of them on the face: 4 tiers up. One hits; the other digs the seam's 6 ore.
     { act: { do: "endTurn", payload: "{PickX}@1,{PickY}@4" } },
     {
       expect: [
-        { check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:8@1/PickX", "fired:8@4/PickY", "dug:6@4/PickY"] },
-        { check: "enemyHp", enemy: "M", is: 321 },
+        { check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:6@1/PickX", "fired:6@4/PickY", "dug:6@4/PickY"] },
+        { check: "enemyHp", enemy: "M", is: 297 },
         { check: "observed", id: "course", at: "dug", is: 6 },
       ],
     },
@@ -244,44 +242,44 @@ const TEMPER_ROW: ModuleExample = {
 };
 
 // course.temper-row. A3 r1 (cap 3, LN167 R1's "no wait", 2026-12-12): in the Work it is laid Temper lifts the edges to its
-// right as much as in any later Work: 6 tiers for two worked edges, 12 for three (A3 r2: `temperPer` 2). The edge to its
-// left fires at its own tier.
+// right as much as in any later Work. A4 r2 (LN456): 4 tiers for two edges, 6 for three. The edge to its left fires at
+// its own tier.
 const TEMPER_SET: ModuleExample = {
   id: "temper-set",
-  title: "In the Work it is laid, Temper lifts the edges to its right at once, 6 tiers for two and 12 for three, and not the one to its left",
+  title: "In the Work it is laid, Temper lifts the edges to its right at once, 4 tiers for two and 6 for three, and not the one to its left",
   teaches: [],
   setup: {
     ...MASON,
-    deck: [card("Temper", "temper"), card("PickW", "heirloom", 2), card("PickX", "heirloom", 2), card("PickY", "heirloom", 2), ...braces(3)],
+    deck: [card("Temper", "temper"), card("PickW", "pick", 2), card("PickX", "pick", 2), card("PickY", "pick", 2), ...braces(3)],
     shuffles: [["Temper", "PickW", "PickX", "PickY", "BraceA", "BraceB", "BraceC"]],
   },
   script: [
     {
       expect: [
-        { check: "forecast", payload: "{PickW}@0,{Temper}@1,{PickX}@2,{PickY}@3", fires: ["PickW@0:2", "Temper@1:1", "PickX@2:8", "PickY@3:8"] },
-        { check: "forecast", payload: "{Temper}@0,{PickW}@1,{PickX}@2,{PickY}@3", fires: ["Temper@0:1", "PickW@1:14", "PickX@2:14", "PickY@3:14"] },
+        { check: "forecast", payload: "{PickW}@0,{Temper}@1,{PickX}@2,{PickY}@3", fires: ["PickW@0:2", "Temper@1:1", "PickX@2:6", "PickY@3:6"] },
+        { check: "forecast", payload: "{Temper}@0,{PickW}@1,{PickX}@2,{PickY}@3", fires: ["Temper@0:1", "PickW@1:8", "PickX@2:8", "PickY@3:8"] },
       ],
     },
-    // The Heirloom on its left at its own tier, the two on its right 6 tiers up. Temper stays on its block.
+    // The Pick on its left at its own tier, the two on its right 4 tiers up. Temper stays on its block.
     { act: { do: "endTurn", payload: "{PickW}@0,{Temper}@1,{PickX}@2,{PickY}@3" } },
     {
       expect: [
-        { check: "events", id: "course", are: ["fired:2@0/PickW", "fired:1@1/Temper", "built:1@1/Temper", "rang:1@1/Temper", "fired:8@2/PickX", "fired:8@3/PickY"] },
-        { check: "enemyHp", enemy: "M", is: 261 },
+        { check: "events", id: "course", are: ["fired:2@0/PickW", "fired:1@1/Temper", "built:1@1/Temper", "rang:1@1/Temper", "fired:6@2/PickX", "fired:6@3/PickY"] },
+        { check: "enemyHp", enemy: "M", is: 309 },
       ],
     },
   ],
 };
 
-// course.temper-row, promise 30: the forecast shows each edge at the tier it will fire, Temper's lift in it, and a worked
-// edge added to the right lifts the edge before it. The Work fires them there.
+// course.temper-row, promise 30: the forecast shows each edge at the tier it will fire, Temper's lift in it, and an edge
+// added to the right lifts the edge before it. The Work fires them there.
 const TEMPER_FORECAST: ModuleExample = {
   id: "temper-forecast",
   title: "Before Work, the forecast shows each edge at the tier it will fire, Temper's lift in it",
   teaches: [],
   setup: {
     ...MASON,
-    deck: [card("Temper", "temper"), card("PickW", "heirloom", 2), card("PickX", "heirloom", 2), ...braces(4)],
+    deck: [card("Temper", "temper"), card("PickW", "pick", 2), card("PickX", "pick", 2), ...braces(4)],
     shuffles: [["Temper", "PickW", "PickX", "BraceA", "BraceB", "BraceC", "BraceD"], ["PickW", "PickX", "BraceA", "BraceB", "BraceC", "BraceD"]],
   },
   script: [
@@ -290,12 +288,12 @@ const TEMPER_FORECAST: ModuleExample = {
     {
       expect: [
         { check: "forecast", payload: "{PickW}@1", fires: ["Temper@0:1", "PickW@1:4"] },
-        { check: "forecast", payload: "{PickW}@1,{PickX}@2", fires: ["Temper@0:1", "PickW@1:8", "PickX@2:8"] },
+        { check: "forecast", payload: "{PickW}@1,{PickX}@2", fires: ["Temper@0:1", "PickW@1:6", "PickX@2:6"] },
       ],
     },
-    // The first 16 go into the Guard his stone gave him.
+    // The first hits go into the Guard his stone gave him.
     { act: { do: "endTurn", payload: "{PickW}@1,{PickX}@2" } },
-    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:8@1/PickW", "fired:8@2/PickX"] }, { check: "enemyHp", enemy: "M", is: 285 }] },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:6@1/PickW", "fired:6@2/PickX"] }, { check: "enemyHp", enemy: "M", is: 333 }] },
   ],
 };
 

@@ -23,8 +23,7 @@ import { ChipFace } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardData } from "../mechanics/course/data.ts";
-import { workedRuleWords } from "../mechanics/course/ops/edges.ts";
-import { sizeAt } from "../mechanics/course/tiers.ts";
+import { edgeBarWords } from "../mechanics/course/ops/edges.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { tierName } from "../mechanics/course/words.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
@@ -322,7 +321,8 @@ function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly t
   const width = props.turn?.widths[laid.uid] ?? o.turn?.widths[laid.uid];
   // The tier its last fire is at, as the block's mark says it.
   const tiers = (o.turn?.fires ?? []).filter((f) => f.uid === laid.uid).map((f) => f.tier);
-  const whole = c === undefined ? null : faceOf(c, laid.uid, o.inner, width, tiers.length === 0 ? undefined : Math.max(...tiers), o.turn?.counted[laid.uid], o.turn?.scales[laid.uid] ?? null);
+  // A4 r2 (LN446): its hits are the ones the preview's turn end deals (CourseTurn `dealt`), none where it deals none.
+  const whole = c === undefined ? null : faceOf(c, laid.uid, o.inner, width, tiers.length === 0 ? undefined : Math.max(...tiers), o.turn?.counted[laid.uid], o.turn?.scales[laid.uid] ?? null, o.turn === null || o.turn === undefined ? undefined : (o.turn.dealt[laid.uid] ?? []));
   const names = useSnap().shell.settings.labels;
   const faced = whole === null ? null : { ...whole, face: faceFor(laidFace(whole.face), names) };
   const r = cellAt(props.l.course, laid.at, width ?? 1);
@@ -391,7 +391,7 @@ export function idleWords(idle: Idle, data: CourseCardData | null): TipWords {
   return { title: "Changes nothing", line: "No card to its right is one it changes, so what it gives goes to waste." };
 }
 
-/** The glyph a road's count is drawn with: a Cairn, a drystone wall, a worked edge. */
+/** The glyph a road's count is drawn with: a Cairn, a drystone wall, an edge. */
 export const SCALE_GLYPH: Readonly<Record<Scale["op"], GlyphName>> = { hitStanding: "cairn", foldMend: "wall", edgeTier: "edge" };
 
 /**
@@ -414,7 +414,8 @@ function scaleSaid(o: DelveObs, uid: number, s: Scale, tier?: number): Said {
   const played = playedGame(o.inner);
   const data = card === undefined ? null : cardData(played, card.card);
   const t = courseTuning(played);
-  return scaleWords(card?.name ?? "", s, scaleSize(data, tier ?? card?.tier ?? 1, t), `${workedRuleWords(t, starterTier(played))}.`);
+  const bar = edgeBarWords(t, starterTier(played));
+  return scaleWords(card?.name ?? "", s, scaleSize(data, tier ?? card?.tier ?? 1, t), bar === null ? "" : `${bar}.`);
 }
 
 /**
@@ -524,16 +525,18 @@ export function noiseWords(n: NoiseView, closes = false): string {
 }
 
 /**
- * What a thing beside the course says of itself, by what it is: a Lampstone still lights; Light the Room lights, grows
- * and hits; Temper raises the edges laid, by its count this Work (asks T4-beside, T5-beside-marks: every thing there said
- * it "still lights every foe", Temper too). `per`: what Light the Room hits for, times its number.
+ * What a thing beside the course says of itself, by what it is: a Lampstone still lights; Light the Room stays lit and
+ * lifts the cards laid by the lights lit (A4 r2, LN442); Temper raises the edges laid, by its count this Work (asks
+ * T4-beside, T5-beside-marks: every thing there said it "still lights every foe", Temper too).
  */
-export function besideWords(b: Pick<BesideShown, "name" | "look" | "n">, count: Said | null, per: number): TipWords {
+export function besideWords(b: Pick<BesideShown, "name" | "look" | "n">, count: Said | null): TipWords {
   switch (b.look) {
     case "lamp":
       return { title: b.name, line: "It stands beside the course and still lights every foe." };
     case "light-room":
-      return { title: b.n === null ? b.name : `${b.name}: ${b.n}`, line: `It stands beside the course and lights every foe. As each Work starts it fires: its number grows by one, and it hits every foe for ${per} times its number.` };
+      // A4 r2 (2026-12-18, LN442 fault 1: "because it moves to the side it only activates once per battle"): it said it
+      // grew and hit every foe for 0, a card it no longer is. It is a light that stays lit, and it lifts at every Work.
+      return { title: b.name, line: "It stands beside the course, still lit for the rest of the fight: it is one of the lights lit, so every foe is lit. As each Work starts it lifts every card you lay by the lights lit, as its card says." };
     case "temper":
       return { title: count?.title ?? b.name, line: `It stands beside the course, and as each Work starts it raises the edges you lay.${count === null ? "" : ` ${count.line}`}` };
     default:
@@ -574,16 +577,11 @@ function Beside(props: { readonly m: Model; readonly o: DelveObs; readonly l: Fi
   const items = besideOf(props.m);
   const slots = besideSlots(props.l, items.length);
   const col = props.l.beside;
-  const played = playedGame(props.o.inner);
   return (
     <div data-zone={ZONE.beside} data-region="beside" style={{ ...place(col), pointerEvents: "none" }}>
       {items.map((b, k) => {
-        const data = b.card === null ? null : cardData(played, b.card);
-        // A3 r1 S15b: `per` may be a Size; a thing beside the course is read at stone, as its card is dealt.
-        const each = data?.ops.find((x): x is Extract<CourseOp, { readonly op: "hitPer" }> => x.op === "hitPer")?.per ?? 0;
-        const per = typeof each === "number" ? each : sizeAt(courseTuning(played), each, 1);
         const count = b.scale === null ? null : scaleSaid(props.o, b.uid, b.scale);
-        return <BesideItem key={b.uid} b={b} r={rel(slots[k]!, col)} pl={props.pl} lit={props.firing === b.uid} words={besideWords(b, count, per)} />;
+        return <BesideItem key={b.uid} b={b} r={rel(slots[k]!, col)} pl={props.pl} lit={props.firing === b.uid} words={besideWords(b, count)} />;
       })}
     </div>
   );

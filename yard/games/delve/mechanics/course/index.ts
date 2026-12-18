@@ -15,8 +15,9 @@ import { fires } from "./forecast.ts";
 import { forge, forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf } from "./forge.ts";
 import { atPoint, keptRow, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
+import { isLight, isLit, lightsLit } from "./ops/counts.ts";
 import { canDig, digsOf } from "./ops/dig.ts";
-import { workedCard, workedRuleWords } from "./ops/edges.ts";
+import { countedCard, edgeBarWords } from "./ops/edges.ts";
 import { revealed } from "./ops/lights.ts";
 import { guardKept, reachMeetsWalls, rowTurnStart, saltedNow } from "./ops/row.ts";
 import { courseCounts } from "./counts.ts";
@@ -24,7 +25,7 @@ import { unbattered } from "./ops/walls.ts";
 import { cardName, coursePort, emitAbout } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
-import { goesBeside, isWorked, temperTiers } from "./standing.ts";
+import { goesBeside, temperTiers } from "./standing.ts";
 import { reachesSeam, sizeAt } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
 import { courseValue, courseWonValue } from "./value.ts";
@@ -90,9 +91,14 @@ function forgeRule(t: CourseTuning): string {
   return `After each fight won, the forge raises cards one tier at a time while the ore lasts, each no higher than the metal of the ore it is paid in: ${prices.slice(0, -1).join(", ")} or ${prices.at(-1)} ore a tier.`;
 }
 
-/** A light set down on the course stands (a Lampstone, Light the Room): not Wren's own lamp, nor the kit's sack. */
+/**
+ * A light is lit (a Lampstone, Light the Room, a lit fight's own light): not Wren's own lamp. A4 r2 (2026-12-18, LN444:
+ * one count for light): the meadow's shy reads the one count (ops/counts.ts `isLit`), so a fight lit from its start
+ * (Sun-Stone) shies each night thing behind the front as its light first falls on it, as a standing light does to a foe
+ * that comes in.
+ */
 function lightStands(es: EncSim, c: CourseState): boolean {
-  return c.built.some((b) => cardData(es.game, b.card)?.ops.some((o) => o.op === "light") === true);
+  return isLit(c, dataFn(es.game));
 }
 
 /** Whether a foe is lit now (2.11): every foe is, while a light stands or the fight is lit; on the meadow (`fell`) the front foe stands in the light of Wren's lamp. */
@@ -245,27 +251,26 @@ function init(es: EncSim): Json {
     const d = dataOf(u);
     return d?.kind === "spike" && (d.spike?.grows ?? 0) > 0 ? "grows" : d?.kind;
   };
-  const fedBy = (u: CardUid): FeedKind | "worked" | null => {
+  const fedBy = (u: CardUid): FeedKind | "edges" | null => {
     const op = dataOf(u)?.ops.find((o) => o.op === "foldMend" || o.op === "edgeTier");
     return op === undefined ? null : op.count;
   };
   const deck = Object.values(es.run.deck);
   const starter = starterTier(es.game);
-  // How many cards of the deck a counting spike counts: the Fold's drystone walls, Temper's worked edges.
+  // How many cards of the deck a counting spike counts: the Fold's drystone walls, the edges Temper counts (A4 r2,
+  // LN456: as `temperBar` decides, ops/edges.ts `countedCard`).
   const feeding = (u: CardUid): number => {
     const count = fedBy(u);
     if (count === null) return 0;
     return deck.filter((d) => {
       const cd = cardData(es.game, d.card);
-      // A3 r1 (P-edge): a worked edge by every way the Work reads one, Keld's Heirloom's `worked` among them. A3 r2 (bold
-      // R1): under `temperBar` "card" a card that works an edge (Hone, Keld's Mark, the Anvil) counts as one.
-      const makes = t.temperBar === "card" && cd !== null && cd.ops.some((o) => o.op === "tierKeep" || o.op === "worked");
-      return cd !== null && (count === "worked" ? makes || workedCard(cd, d.tier, t, starter, data?.seam?.metal ?? t.seamMetal[pi]!) : cd.feeds === count);
+      return cd !== null && (count === "edges" ? countedCard(cd, d.tier, t, starter, data?.seam?.metal ?? t.seamMetal[pi]!) : cd.feeds === count);
     }).length;
   };
   const fed = (u: CardUid): boolean => feeding(u) > 0;
   const lightsNothing = (u: CardUid): boolean => {
-    if (dataOf(u)?.ops.some((o) => o.op === "light") !== true) return false;
+    const d = dataOf(u);
+    if (d === null || d === undefined || !isLight(d)) return false;
     if (data?.litWhen !== undefined && es.run.flags.includes(data.litWhen as never)) return true;
     const foes = es.enc.enemies;
     return place === "fell" ? foes.length < 2 : place === "salt" ? !foes.some((e) => isNight(es.game, e.enemy)) : false;
@@ -281,7 +286,7 @@ function init(es: EncSim): Json {
   const before = (u: CardUid, best: CardUid): boolean => feeding(u) > feeding(best) || (feeding(u) === feeding(best) && tierOf(u) > tierOf(best));
   const spike = built.filter((u) => kind(u) === "spike" && fed(u)).reduce<CardUid | undefined>((best, u) => (best === undefined || before(u, best) ? u : best), undefined);
   const counts = spike === undefined ? null : fedBy(spike);
-  const partner = counts === null || counts === "worked" ? undefined : built.find((u) => dataOf(u)?.feeds === counts);
+  const partner = counts === null || counts === "edges" ? undefined : built.find((u) => dataOf(u)?.feeds === counts);
   const rest = built.filter((u) => u !== spike && u !== partner && !(counts !== null && fedBy(u) === counts));
   const first = [...(spike === undefined ? [] : [spike]), ...(partner === undefined ? [] : [partner]), ...rest].slice(0, Math.max(0, t.firstHand));
   es.enc.piles.unseen = [...first, ...pile.filter((u) => !first.includes(u))];
@@ -414,6 +419,8 @@ function observe(es: EncSim, s: Json): Json {
     fixed: [...new Set([...handOf(es, r.t).map((h) => h.card), ...c.built.filter((b) => b.at >= 0).map((b) => b.card)].filter((k) => fixedNumbers(r.data(k), r.t)).map(name))],
     diggers: diggers.length,
     lit: lit(c, r.data),
+    // A4 r2 (LN444): the one count of light, as the cards read it.
+    lights: lightsLit(c, r.data),
     foes: es.enc.enemies.map((e) => ({
       uid: e.uid,
       name: es.game.content.enemies[e.enemy]?.name ?? e.enemy,
@@ -471,21 +478,22 @@ const STARTER_TIER = 1;
 
 /** Rule course.temper-row, by where Temper stands (B1), what it lifts in the Work it is set (`temperSet`) and its copies. */
 function temperRule(t: CourseTuning): string {
-  const steps = `${temperTiers(t, 1, false)}, ${temperTiers(t, 2, false)} and ${temperTiers(t, 3, false)} for one to three`;
-  // A3 r1 (S15, the referee's finding 2): Hone, Keld's Mark and Keld's Heirloom make an edge worked by their own words.
-  // The integrator (2026-12-12): every way the Work reads a worked edge, by the pack's own names (ops/edges.ts).
-  const worked = TEMPER_BESIDE ? "A worked edge is one of bluesilver or better, and one laid on the seam's face to dig counts." : `${workedRuleWords(t, STARTER_TIER)}. One laid on the seam's face to dig counts.`;
+  const tiersWord = (n: number): string => (n === 1 ? "a tier" : `${n} tiers`);
+  const steps = `${tiersWord(temperTiers(t, 1, false))} with one edge, ${temperTiers(t, 2, false)} with two, ${temperTiers(t, 3, false)} with three`;
+  // A4 r2 (2026-12-18; LN445, LN449, LN456): Temper counts the edges themselves; no card marks one, so the rule names no
+  // mark. Under a bar other than "every" it says which metals count (ops/edges.ts `edgeBarWords`).
+  const bar = edgeBarWords(t, STARTER_TIER);
+  const counted = `${bar === null ? "" : `${bar}. `}One laid on the seam's face to dig counts.`;
   const end = `${temperCopiesWords(t)} It rings as it is laid and in each Work it lifts an edge.`;
   if (TEMPER_BESIDE) {
     const set = t.temperSet === "fewer" ? `In the Work it is laid it lifts only the edges to its right, one step fewer: ${temperTiers(t, 2, true)} for two, ${temperTiers(t, 3, true)} for three.` : t.temperSet === "waits" ? "In the Work it is laid it lifts nothing." : "In the Work it is laid it lifts only the edges to its right, as much as later.";
-    return `Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts it reads the row: every edge laid (a Pick, Mattock, Sledge or Chisel) fires ${perStep(t)} higher for each step of the worked edges laid, so ${steps}. ${worked} ${set} ${end}`;
+    return `Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts, every edge laid fires higher by the edges laid: ${steps}. ${counted} ${set} ${end}`;
   }
   const set = t.temperSet === "fewer" ? ` In the Work it is laid it lifts them one step fewer: ${temperTiers(t, 2, true)} for two, ${temperTiers(t, 3, true)} for three.` : t.temperSet === "waits" ? " In the Work it is laid it lifts nothing." : "";
-  return `Temper stands on its block for the fight. At every Work it reads the row to its right: every edge there fires ${perStep(t)} higher for each step of the worked edges there, so ${steps}. ${worked}${set} ${end}`;
+  // A4 r2 (LN456): flat steps say the one number for each edge, then the steps.
+  const by = t.temperShape === "flat" ? `${tiersWord(temperTiers(t, 1, false))} higher for each edge there` : "higher by the edges there";
+  return `Temper stands on its block for the fight. At every Work, every edge to its right fires ${by}: ${steps}. ${counted}${set} ${end}`;
 }
-
-/** Temper's tiers a step as a rule says them: "a tier", "2 tiers" (the A3 r1 fixer: `temperPer` is 1 now). */
-const perStep = (t: CourseTuning): string => (t.temperPer === 1 ? "a tier" : `${t.temperPer} tiers`);
 
 /** The Fold's two-copies sentence (cap 5, `foldCopies`). */
 const foldCopiesWords = (t: CourseTuning): string => (t.foldCopies === "add" ? "Every Fold standing counts, what each gives adds up, and each rings." : "Two Folds do not add up: the larger counts, and the other is a wall that rings no noise.");
@@ -494,7 +502,7 @@ const foldCopiesWords = (t: CourseTuning): string => (t.foldCopies === "add" ? "
 // A3 r2 (the true-text W6): written for six roads, where it was three; each scaler's card says its own numbers, and the
 // lights count beside the course too.
 const countRule = (): string =>
-  `Each scaler counts its own kind, and its card says its numbers. Drive Home counts the Cairns standing, Raise the Fold the walls standing from the second, and Temper the worked edges ${TEMPER_BESIDE ? "laid in the Work" : "to its right"}. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing lying flat or gone counts for nothing. Lights count beside the course too; Cairns and walls count only on it. Drive Home's hits are separate: each lands on the front foe as it stands, so a hit that fells it passes the next one on.`;
+  `Each scaler counts its own kind, and its card says its numbers. Drive Home counts the Cairns standing, Raise the Fold the walls standing from the second, and Temper the edges ${TEMPER_BESIDE ? "laid in the Work" : "to its right"}. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing lying flat or gone counts for nothing. Lights count beside the course too; Cairns and walls count only on it. Drive Home's hits are separate: each lands on the front foe as it stands, so a hit that fells it passes the next one on.`;
 
 /**
  * Rule course.found-draw (B12): the found cards' draw, read off the pack's `DRAW_PER_FOUND` (the content sets the
@@ -552,7 +560,7 @@ const RULES: readonly MechRule[] = [
   // Round 6 (2.12, promise 20): a spike first. T5 r9 (looker-rules R2, looker-first-timer F3): a spike first only where
   // it counts something, never in place of its kind, and no light that lights nothing.
   // A1 (text.rule-sentence): its middle sentence, 62 words, said as five.
-  { id: "course.first-hand", text: "A fight's first hand holds Wren's built things first: up to two of the cards that stand. Raise the Fold comes first where the deck holds a wall, and Temper where it holds an edge above the starter's tier. Of the two, the one whose kind the deck holds more of comes first, and of two alike the higher tier. The Fold comes with a wall, then the rest in the shuffle's order, with no second of the first's kind. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. Light the Room and Struck Lode come as any other card." },
+  { id: "course.first-hand", text: `A fight's first hand holds Wren's built things first: up to two of the cards that stand. Raise the Fold comes first where the deck holds a wall, and Temper where it holds ${edgeBarWords(COURSE_TUNING, STARTER_TIER) === null ? "an edge" : "an edge it counts"}. Of the two, the one whose kind the deck holds more of comes first, and of two alike the higher tier. The Fold comes with a wall, then the rest in the shuffle's order, with no second of the first's kind. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. Light the Room and Struck Lode come as any other card.` },
   { id: "course.used-up", text: "A used-up card leaves the fight when it fires." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
   { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe." },
