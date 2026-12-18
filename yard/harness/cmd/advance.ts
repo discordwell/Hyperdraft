@@ -389,7 +389,8 @@ const statedFile = (dir: string, id: StageId, round: number): string => join(dir
  * playable build stand as they were (LN386). Each advance names every path no grant holds yet and the one command to
  * run once they are granted, `pnpm yard advance --game <id>`; that advance, finding them granted, takes the trunk
  * into the lane and reads the end again on the round's verdicts, with no check and no measure run again. A path the
- * stage should not have written is taken out of its branch instead, and the gate is then read again whole.
+ * stage should not have written is taken out of its branch instead, and the gate is then read again whole, as it is for
+ * a grant committed in the lane rather than on the trunk (`heldEnd`: a lane changed in its files); the line says both.
  */
 const OUTSIDE_HOLD = "a grant: its checks passed and its end was refused only for paths its lanes do not hold";
 
@@ -1965,7 +1966,7 @@ function outsideLine(o: AdvanceOptions, dir: string, id: StageId, round: number)
   }
   const lane = stageOf(id).lanes[0] ?? "gameplay";
   const what = grantsOf(left.length > 0 ? left : paths, o.game);
-  return `${id}'s checks passed or were carried, and its end was refused only for paths its lanes do not hold, so no round is opened: its work stays on its branch, and the playable build stands. ${left.length > 0 ? `Not granted: ${what.join(", ")}. Grant each to its ${lane} lane on the trunk (in yard/games/${o.game}/game.json, under "lanes": {"${lane}": [...]}) and commit it there, then run \`pnpm yard advance --game ${o.game}\`: it takes the trunk into the lane and reads the end again, with no check run again.` : `Granted on the trunk now: ${what.join(", ")}; \`pnpm yard advance --game ${o.game}\` reads the end again.`}`;
+  return `${id}'s checks passed or were carried, and its end was refused only for paths its lanes do not hold, so no round is opened: its work stays on its branch, and the playable build stands. ${left.length > 0 ? `Not granted: ${what.join(", ")}. Grant each to its ${lane} lane on the trunk (in yard/games/${o.game}/game.json, under "lanes": {"${lane}": [...]}) and commit it there, then run \`pnpm yard advance --game ${o.game}\`: it takes the trunk into the lane and reads the end again, with no check run again. A grant committed in the lane instead, or a path taken out of the branch, changes the lane's files, and that advance reads the gate again whole, its checks run again.` : `Granted on the trunk now: ${what.join(", ")}; \`pnpm yard advance --game ${o.game}\` reads the end again.`}`;
 }
 
 /** The line advance prints for a stage held for faults the session states, or null. */
