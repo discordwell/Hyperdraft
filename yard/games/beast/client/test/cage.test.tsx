@@ -549,7 +549,7 @@ describe("a thing's push chip", () => {
   // page named it.
   it("names behind its hover the class its mark shows", () => {
     for (const cls of ["safe", "euclid", "keter"] as const) {
-      const line = pushOfLine({ uid: 1, name: "x", cls, nerve: 8, fright: 0, panic: 0, push: 3, inCage: false, out: 0, marks: [] });
+      const line = pushOfLine({ uid: 1, name: "x", cls, nerve: 8, fright: 0, panic: 0, push: 3, inCage: false, out: 0, marks: [], family: [] });
       expect(line, cls).toContain(`class, ${CLASS_NAME[cls]}`);
     }
   });
