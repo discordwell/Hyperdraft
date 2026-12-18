@@ -43,7 +43,7 @@
       "hand": "A card in hand is about a two-drop's worth on the board (3.9) less the mana it still needs: 1.5 for beatdown, which spends its cards; 2.0 for control, which wins on cards (mtg.md 2: wins card advantage).",
       "lands": "Lands to 7: 0.6 for beatdown (its curve tops at 4-5), 0.8 for control (Marang 6, Ugin 7).",
       "clock": "Each turn of race lead: 1.0 for beatdown (who is the beatdown is set by the clocks), 0.4 for control, which plays to the late game.",
-      "held": "features.HOLD_VALUE per held instant (a counter 4, an answer 3): 0.6 for beatdown, which spends its mana on its turn; 1.2 for control, whose plan is to hold mana on their turn (mtg.md 2), so No More Lies' open mana outscores a tapped-out Riddler.",
+      "held": "features.HOLD_VALUE per held instant (a counter 4, an answer 3): 0.6 for beatdown, which spends its mana on its turn; 1.2 for control, whose plan is to hold mana on their turn (mtg.md 2). Too low for that plan as it stands: on mtg-stays-untapped-on-own-turn Hard taps out for Quantum Riddler on all five seeds, its board value (11) and its draw outscoring the held No More Lies and Aang's Iceberg (1.2 x 7). MTG-12 retunes it.",
       "lynx_nonbasics": "Each nonbasic land the opponent's unseen Sunspine Lynx would hit: 0.6 for control (mtg.md 2: against red, play basics first), 0.3 for beatdown."
     }
   }

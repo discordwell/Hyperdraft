@@ -34,7 +34,7 @@ from src.engine.types import EventType, ZoneType
 from tests.ai.mtg.test_port import _fund, census_position
 
 ROLES = ("removal", "burn", "counter", "draw", "threat")
-TIMINGS = (None, "hold", "main2", "opp_end")
+TIMINGS = (None, "hold", "opp_end")
 DOC = json.loads(HINTS.read_text())
 SERVED = sorted({cd.name for deck in ALL_DECKS.values() for cd in load_deck(ALL_CARDS, deck)})
 THEIR_SPELLS = ("Shock", "Lightning Strike", "The Unagi of Kyoshi Island")

@@ -1,5 +1,5 @@
 {
- "about": "One entry per served card (src/decks/served.py), keyed by name, with sha the sha256 of its rules text and stats (features.card_sha). timing: hold (keep its mana up on the opponent's turn), opp_end (cast it in their end step), main2 (cast it after combat), or null. role: removal, counter, burn, draw, threat or null, each checked by tests/ai/mtg/test_hints.py. reach: the damage a burn card deals a player. Drafted by hand by MTG-11 (no API key, PLAN 6 ask 3).",
+ "about": "One entry per served card (src/decks/served.py), keyed by name, with sha the sha256 of its rules text and stats (features.card_sha). timing: hold (keep its mana up on the opponent's turn), opp_end (cast it in their end step), or null. There is no main2 timing: the search port lists Pass before every cast in main 1, so of two lines that end alike the one that casts after combat wins, for every card. role: removal, counter, burn, draw, threat or null, each checked by tests/ai/mtg/test_hints.py. reach: the damage a burn card deals a player. Drafted by hand by MTG-11 (no API key, PLAN 6 ask 3).",
  "cards": {
   "Aang's Iceberg": {
    "bot_can_play": true,
@@ -83,13 +83,13 @@
    "bot_can_play": true,
    "role": "threat",
    "sha": "88d305b4dd8485c71f6247ff097d53fd6af2a8d53282428d3ceb10b991539b4b",
-   "timing": "main2"
+   "timing": null
   },
   "Burnout Bashtronaut": {
    "bot_can_play": true,
    "role": "threat",
    "sha": "7d0a2d9a87c349c568b03c84eb6d4a949d9c0ff624ba17da0f0725d857e3355b",
-   "timing": "main2"
+   "timing": null
   },
   "Burst Lightning": {
    "bot_can_play": true,
@@ -132,7 +132,7 @@
    "bot_can_play": true,
    "role": "threat",
    "sha": "f4efb63537128acea5a7a1f4f2f6b21f65a813605fea0f89f3e514226dd22b8c",
-   "timing": "main2"
+   "timing": null
   },
   "Demolition Field": {
    "bot_can_play": true,
@@ -144,7 +144,7 @@
    "bot_can_play": true,
    "role": "threat",
    "sha": "b8687a9bafb217049793f5d1cba122230cdebd16852d10f3d3c8b6841cbb2937",
-   "timing": "main2"
+   "timing": null
   },
   "Disdainful Stroke": {
    "bot_can_play": true,
@@ -156,7 +156,7 @@
    "bot_can_play": true,
    "role": "threat",
    "sha": "a78a4a6c1b5cdb674679944cd99531961614bef7c27c994975d7842e36ac6ffb",
-   "timing": "main2"
+   "timing": null
   },
   "Duress": {
    "bot_can_play": true,
@@ -192,7 +192,7 @@
    "bot_can_play": true,
    "role": "threat",
    "sha": "a4f1fcf85a5cda0bfa04778e0d7004052402c958a57a0dcf23f544cc21c6536c",
-   "timing": "main2"
+   "timing": null
   },
   "Firebending Lesson": {
    "bot_can_play": true,
@@ -216,7 +216,7 @@
    "bot_can_play": true,
    "role": "threat",
    "sha": "5a09d8049bd11e75cbcb515ff1d549622daf536aafca2ec7cf647b37ae2a45d4",
-   "timing": "main2"
+   "timing": null
   },
   "Gene Pollinator": {
    "bot_can_play": true,
@@ -240,7 +240,7 @@
    "bot_can_play": true,
    "role": "threat",
    "sha": "ca8e15335ca7c3af606e81aa9e1b37f19298bc12cd0ec572ae6472868a08d81f",
-   "timing": "main2"
+   "timing": null
   },
   "Hallowed Fountain": {
    "bot_can_play": true,
@@ -307,7 +307,7 @@
    "bot_can_play": true,
    "role": "threat",
    "sha": "970a91c534e05ff3953a87d9c3b2ae82dd82fcc6072c8a34ee569da7911eaaf3",
-   "timing": "main2"
+   "timing": null
   },
   "Lightning Helix": {
    "bot_can_play": true,
@@ -339,7 +339,7 @@
    "bot_can_play": true,
    "role": "threat",
    "sha": "391075ddd835488016eb7a8be9ae1c5fcfd4a77936d38c300f87a17abdb36124",
-   "timing": "main2"
+   "timing": null
   },
   "Meticulous Archive": {
    "bot_can_play": true,
@@ -429,13 +429,13 @@
    "bot_can_play": true,
    "role": "threat",
    "sha": "6f472ec4fa970301cdb8246da55037b68efb526c185240bdc7dc4fb68a121373",
-   "timing": "main2"
+   "timing": null
   },
   "Quantum Riddler": {
    "bot_can_play": true,
    "role": "threat",
    "sha": "995fbceeac7b206745cf48832f21d241159170727d13c69921db81dae842c036",
-   "timing": "main2"
+   "timing": null
   },
   "Requiting Hex": {
    "bot_can_play": true,
@@ -501,7 +501,7 @@
    "bot_can_play": true,
    "role": "threat",
    "sha": "cac5463bd98d4fb07c40bb9c743436f2ca5ae811ec05c8cfd3ac0d7dea28109b",
-   "timing": "main2"
+   "timing": null
   },
   "Shock": {
    "bot_can_play": true,
@@ -574,7 +574,7 @@
    "bot_can_play": true,
    "role": "threat",
    "sha": "7a09ce329c0776c2bf7a4820a9a526b96513ddc589a9eee07cce8960a9216aeb",
-   "timing": "main2"
+   "timing": null
   },
   "Swamp": {
    "bot_can_play": true,

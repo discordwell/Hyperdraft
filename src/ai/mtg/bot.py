@@ -16,9 +16,9 @@
 - **The prior** (``prior``): a land first, then ``best_attack``'s choice at an attack, a spell or ability, Pass,
   no attack. Casting a creature in main 2 (``mtg.md`` §2) comes from the search port's order instead: in a world
   it lists lands, then Pass, then the rest, so of two lines that end alike the one that passes to combat first
-  wins the planner's tie-break. A prior that put a ``main2`` creature after Pass would also send the lethal pass
-  through combat first, so it would take two turns' worth of risk to win with Sunspine Lynx's enter trigger
-  (``mtg-casts-lynx-into-nonbasics``).
+  wins the planner's tie-break, for every card (so the hints have no ``main2`` timing). A prior that put a
+  creature after Pass would also send the lethal pass through combat first, so it would take two turns' worth
+  of risk to win with Sunspine Lynx's enter trigger (``mtg-casts-lynx-into-nonbasics``).
 - **Its own priority at an empty stack outside its main phases** (a step of its combat, its end step): Pass,
   as the search port plays it.
 - **Responses** (``respond``): each enabled option is applied in ``RESPOND_WORLDS`` worlds (the one the planner
