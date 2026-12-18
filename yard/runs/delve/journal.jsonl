@@ -1932,3 +1932,4 @@
 {"at":"2026-12-18T22:10:10.372Z","key":"ready|A4|r2|p0","event":"ready","stage":"A4","round":2,"part":0,"work":"author","role":"again"}
 {"at":"2026-12-18T22:10:10.372Z","key":"trunk|A4|r2|p0|launch","event":"trunk","stage":"A4","round":2,"part":0,"when":"launch","from":"36ecdf9d02d44b26d68738bfffc13249c21c0861","to":"f4e18c714c83d348ecccb3500754b750a9b5e607"}
 {"at":"2026-12-18T22:10:44.106Z","key":"note|LN462","event":"note","row":"LN462","by":"maintainer","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-18T22:11:07.285Z","key":"started|A4|r2|p0|wf_86eb006d-e1c","event":"started","stage":"A4","round":2,"part":0,"work":"author","run":"wf_86eb006d-e1c"}
