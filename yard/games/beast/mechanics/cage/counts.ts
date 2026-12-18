@@ -226,9 +226,10 @@ export function cageCounts(): readonly CountDef[] {
       read: (es, s) => shown(es, stateOf(s)).noise ?? 0,
       set: (_es, s, n) => void (stateOf(s).noise = whole(n)),
       // TT-0.4 (A3 r1): the cards that read it are named by what they say, not listed here.
-      says: "The Loud of my big cards this turn, the ones of 3 or more, added up. The cards that name it read it. It is gone when the turn ends.",
-      // Raised by a card of Loud 3 or more; gone as the next turn starts. Taken away, Air Horn frightens less.
-      claims: { raisedBy: ["card"], loweredBy: ["turn"], does: [{ move: "hurts", when: "card" }] },
+      says: "The Loud of my big cards this turn, the ones of 3 or more, added up. The cards that name it read it. It is gone when the turn ends, but for what Echo Chamber carries over.",
+      // Raised by a card of Loud 3 or more, and as a turn starts by Echo Chamber's carry (A3 r1 fixer: the reading met it,
+      // content.counts-explained); gone as the next turn starts. Taken away, Air Horn frightens less.
+      claims: { raisedBy: ["card", "turn"], loweredBy: ["turn"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the cage",
     },
     {

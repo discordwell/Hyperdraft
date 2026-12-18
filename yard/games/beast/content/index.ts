@@ -218,7 +218,8 @@ const words: Partial<Words> = {
   junkRefused: "nothing plays it",
   dayOffName: { rest: "Rest", study: "Read", fence: "Shop" },
   // T5 r7, looker-first-timer F8: "read" beside "rest" did not say it makes a card better, as the map's stop says.
-  dayOffAction: { rest: "rest", study: "read: make three cards better", fence: "shop" },
+  // A3 r1 fixer: no count here, for Reading Glasses makes it four; the map's stop says how many (core map.ts doesSays).
+  dayOffAction: { rest: "rest", study: "read: make cards better", fence: "shop" },
   // Said as what SKIP does on the Read page (the looker-screen, T7 r6, 2026-12-12: its tooltip said "Close the book").
   finishUpgrades: "leave without making a card better",
   // The map and the heading say Shop, and no screen shows a hatch (T5 r2, S13 and L18).

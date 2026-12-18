@@ -242,6 +242,11 @@ const MORE: Readonly<Record<string, { readonly floor: string; readonly each: str
   // A3 r1 (the fixer's F2): the probe's readers' floors, said with their readers.
   drawByHeads: { floor: "draw", each: "for each head in the cage" },
   barsByClasses: { floor: "bars", each: "for each different class in the cage" },
+  // A3 r1 fixer (page.look-alike): Packed House and Bars on the House opened "Put up # bars." as Put Up Bars does; their
+  // floors are said with their readers, as P-giveaway's 4.4 asked.
+  barsByHeads: { floor: "bars", each: "for each head in the cage" },
+  barsByUsed: { floor: "bars", each: "for each card used up this fight" },
+  scareByUsed: { floor: "scare", each: "for each card used up this fight" },
 };
 
 /** A whole number's words as core words an amount: "6 bars", or the amount per a count as core says it. */

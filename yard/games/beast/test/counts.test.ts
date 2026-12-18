@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 import type { CountDef, EncSim, GameState, Json, StatusStacks } from "../../../packages/core/src/index.ts";
 import { COUNT_GATES, COUNT_MOVES, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import type { CountRef } from "../../../packages/sim/src/index.ts";
-import { countRefs, makeBot, movesOf, publicModel, readCount, withCount } from "../../../packages/sim/src/index.ts";
+import { countRefs, makeBot, movesOf, publicModel, readCount, readCounts, withCount } from "../../../packages/sim/src/index.ts";
+import { game as pack } from "../content/index.ts";
 import { CORNERED } from "../content/keys.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
@@ -256,6 +257,11 @@ describe("the cage's counts: one for each count a fight shows", () => {
     step1("noise", "card", inside, playOf(inside, "lights_out"));
     const loud = playOf(inside, "lights_out");
     step1("noise", "turn", loud, endTurn(loud, "press").state);
+    // A3 r1 fixer: Echo Chamber carries a share of the big noise into the next turn, as that turn starts.
+    const echo = handOf(edit(fightOf("eyes", deck, { trophies: ["echo_chamber"] }), (es, c) => putIn(es, c, es.enc.enemies[1]!.uid)), ["lights_out", "air_horn"]);
+    const echoed = playOf(echo, "lights_out");
+    const next = endTurn(echoed, "press").state;
+    step1("noise", "turn", edit(next, (_es, c) => void (c.noise = 0)), next);
     const bars = handOf(edit(fightOf("moths", deck), (_es, c) => void (c.bars = 10)), ["put_up_bars", "rattle"]);
     step1("bars", "card", bars, playOf(bars, "put_up_bars"));
     step1("bars", "card", bars, playOf(bars, "rattle"));
@@ -317,5 +323,17 @@ describe("the cage's counts: one for each count a fight shows", () => {
     // An empty cage keeps its bars into the next turn.
     const kept = endTurn(edit(fightOf("moths", []), (_es, c) => void (c.bars = 9)), "press").state;
     expect(total(count(kept, "bars"))).toBe(9);
+  });
+});
+
+// A3 r1 fixer: the counts reading (sim counts.ts) read every step but a card's play as the turn, so Give It Away's pick
+// from the hand, a choice its play pauses for, read as the turn raising Used up (content.counts-explained: "the turn
+// raised it in 10 fights, and its sentence does not say so").
+describe("the counts reading reads a choice a card's play pauses for as that card's", () => {
+  it("Give It Away's pick raises Used up as a card, never as the turn", () => {
+    const r = readCounts(pack, makeBot(pack, { bot: "greedy" }), "give-aways", { seeds: [1, 2], difficulty: "hard", steps: 40, fightTurns: 6, cards: [kindId("give_away"), kindId("give_away"), kindId("give_away")] });
+    const used = r.counts.find((c) => c.key === "cage.used")!;
+    expect(used.raised.turn).toBe(0);
+    expect(used.raised.cards[kindId("give_away")]).toBeGreaterThan(0);
   });
 });

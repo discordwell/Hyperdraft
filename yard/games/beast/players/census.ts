@@ -23,8 +23,12 @@ const deck = (keys: readonly PoolKey[]): string[] => keys.map((k) => cardId(`${P
 /** The Show (8.1): Hype's makers, then its readers; Thumbnail Face's On Camera and Megaphone with them (F8). */
 export const SHOW_DECK: readonly PoolKey[] = ["turn_it_up", "hype_man", "wait_for_it", "double_dare", "unboxing", "crowd_barrier", "big_reveal", "cool_down", "thumbnail", "megaphone"];
 
-/** The Volume (8.1): the big loud cards and Louder!, then the readers of the big noise and Make Some Noise!; Mosh Pit for the full cage's panic (F8). */
-export const VOLUME_DECK: readonly PoolKey[] = ["encore", "jump_scare", "lights_out", "louder", "air_horn", "wall_of_sound", "make_noise", "mosh_pit"];
+/**
+ * The Volume (8.1): the big loud cards and Louder!, then the readers of the big noise and Make Some Noise!; Mosh Pit for
+ * the full cage's panic (F8). Going Live, the Show's card that reads the big noise as Hype, is read here too: no other
+ * deck the census holds makes the big noise, so it went unread (A3 r1 integrator, census 4.1).
+ */
+export const VOLUME_DECK: readonly PoolKey[] = ["encore", "jump_scare", "lights_out", "louder", "air_horn", "wall_of_sound", "make_noise", "mosh_pit", "going_live"];
 
 /** The Dread (8.1): Creeped Out's makers once and spread, every turn, its multiplier and its cash-ins (F8). */
 export const DREAD_DECK: readonly PoolKey[] = ["under_bed", "cold_spot", "overnight", "night_terrors", "boo", "flicker"];

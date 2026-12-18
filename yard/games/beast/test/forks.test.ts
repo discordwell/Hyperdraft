@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { EnemyDef, Game, GameEvent, GameState, LogEntry, StatusStacks } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, enemyId, legalAction, step } from "../../../packages/core/src/index.ts";
-import { encounterState } from "../../../packages/sim/src/index.ts";
+import { encounterState, mix, mixString } from "../../../packages/sim/src/index.ts";
 import { COUNTED } from "../content/keys.ts";
 import { cage } from "../mechanics/cage/index.ts";
 import { STARTER as STARTER_KINDS, kindId } from "../mechanics/cage/cards.ts";
@@ -26,7 +26,7 @@ import type { ThingData } from "../mechanics/types.ts";
 import type { DeckName } from "../players/decks.ts";
 import { DECKS_17, DECK_NAMES, DECK_ROUTES, DRAW3, GROW, IN_MAKERS_PLACES, IN_READERS_PLACES, PLAIN7, PLAIN_DECKS, PLAIN_KINDS, ROUTE_AT_24, ROUTE_CARDS, SUPPORT, deckFor, pairOf } from "../players/decks.ts";
 import type { Unit } from "../players/forks.ts";
-import { ACT_ORDER, FIGHTS, FORKS_FILE, NAMES, PLAIN_FIGHTS, POPULATIONS, Seats, applySets, armGame, fightSeed, loadPack, playUnit, readForks, sortRecords } from "../players/forks.ts";
+import { ACT_ORDER, FIGHTS, FORKS_FILE, NAMES, PLAIN_FIGHTS, POPULATIONS, Seats, applySets, armGame, fightSeed, loadPack, playAct, playUnit, readForks, sortRecords } from "../players/forks.ts";
 import * as M from "../players/measures.ts";
 import type { ActRecord, FightRecord, TurnRecord } from "../players/record.ts";
 import { TURN_CAP, cageSaid, cagedIn, eventsIn, healthLostIn } from "../players/record.ts";
@@ -473,4 +473,22 @@ describe("fights of the pack, played and recorded with the forks' own players", 
     });
     expect(a.cleared).toBe(a.fights.length === ACT_ORDER.length && a.fights.every((f) => f.won));
   });
+
+  // A3 r1 fixer: a forfeit owed from the fight before lands as the next fight starts and can end the run there, so that
+  // fight's start is the run's end; the act's runner threw "playFight: the start is not a fight" on it. Found by the
+  // integrator's second-route reading: the Giveaway with its readers out, dev seed 1000129, at the guards.
+  it("a forfeit owed from the fight before that ends the run as the next fight starts loses the act at that fight", async () => {
+    const fork = readForks(JSON.parse(readFileSync(FORKS_FILE, "utf8")) as unknown).find((f) => f.id === "gate")!;
+    const arm = fork.arms.find((a) => a.name === "as-decided")!;
+    const seat = new Seats(armGame(fork, arm, await loadPack()), arm.sizes).seat(2, "reference");
+    const tier = seat.game.content.tuning.starterTier ?? 0;
+    // The starter less a Surprise!, then the Giveaway's eight with its readers out (synthesis 8.3's Act 2 deck).
+    const keys: KindKey[] = [...STARTER.slice(1), "give_away", "gift_card", "prize", "found_you", "found_you", "steel_bars", "free_samples", "last_to_leave"];
+    const deck = keys.map((k) => ({ card: kindId(k), tier }));
+    const seed = 1000129;
+    const a = playAct(seat, deck, { size: 2, deck: "giveaway-readers-out", player: "reference", seed }, (c) => mix(seed, mixString(c), mixString(`cards-${deck.length}`)));
+    const last = a.fights.at(-1)!;
+    expect({ cleared: a.cleared, hpEnd: a.hpEnd, fight: last.fight, won: last.won, turns: last.turns.length, hpEnd1: last.hpEnd }).toEqual({ cleared: false, hpEnd: 0, fight: fightId("guards"), won: false, turns: 0, hpEnd1: 0 });
+    expect(last.hpStart).toBe(a.fights.at(-2)!.hpEnd);
+  }, 60_000);
 });

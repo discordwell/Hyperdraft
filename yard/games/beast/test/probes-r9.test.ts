@@ -104,10 +104,12 @@ describe("T5 r9: the defects this round's lookers found", () => {
   // Looker-rules 5 (LN319, LN77): Ruth read one card's page at a Rest, and on Hard, where nothing heals between fights,
   // the strongest player rested on 348 days off of 352: a choice with one answer. She reads three, and it reads on 40 of
   // 354 (+2.5 [+0.7, +4.3] points of runs won).
-  it("R5: a Rest's reading makes three cards better, and its action says so", () => {
-    const run = packFight(STARTER).run;
-    expect(economyValue(pack, run, "studyUpgrades")).toBe(3);
-    expect(pack.words?.dayOffAction?.study).toBe("read: make three cards better");
+  // A3 r1 fixer: the action said "make three cards better", and under Reading Glasses Read makes four. The action names
+  // no count; the map's stop says the count the run's trophies give.
+  it("R5: a Rest's reading makes three cards better, four under Reading Glasses, and its action names no count", () => {
+    expect(economyValue(pack, packFight(STARTER).run, "studyUpgrades")).toBe(3);
+    expect(economyValue(pack, packFight(STARTER, { relics: ["reading_glasses"] }).run, "studyUpgrades")).toBe(4);
+    expect(pack.words?.dayOffAction?.study).toBe("read: make cards better");
   });
 
   // LN323 (r8's open item, sharpened by R2): priced on the bars it leaves alone, The Old Padlock read under Party Popper,

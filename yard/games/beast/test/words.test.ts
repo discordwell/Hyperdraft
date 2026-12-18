@@ -203,6 +203,13 @@ describe("openings: no two cards read alike and differ in what stays or leaves (
     expect(wordsAlike(seen(game, 1, PROBE))).toEqual([]);
   });
 
+  // A3 r1 fixer (page.look-alike): Packed House and Bars on the House opened "Put up # bars." as the bar cards that stay
+  // do, and Lights Flicker opened as Cold Spot does with "and is gone" after it; the first two say their floor with their
+  // reader, and Flicker says the stacks are spent with no word of leaving.
+  it("read by the gate's own reader, Packed House, Bars on the House and Lights Flicker read apart from every pool card, at either tier", () => {
+    for (const tier of [0, 1]) expect(wordsAlike(seen(game, tier)).filter((p) => /Packed House|Bars on the House|Lights Flicker/.test(p))).toEqual([]);
+  });
+
   it("break: a dare card that opens \"Put up 10 bars.\", caught by the look-alike reading beside Steel Bars", () => {
     const barsFirst: NonNullable<Mechanic["cardText"]> = (g, c, tier) => {
       const text = cageCardText(g, c, tier);

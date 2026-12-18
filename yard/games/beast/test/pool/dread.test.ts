@@ -159,7 +159,7 @@ describe("P-dread: each word played", () => {
     playKind(r, "flicker", null);
     expect(r.fright(1) - f0).toBe((4 + 1) * 3 + 1);
     expect(creepOf(r.s, 1)).toBe(0);
-    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toContain("frightens it three times over now, and is gone");
+    expect(cardTextAt({ game, combat: null }, game.content.cards[kindId("flicker")]!, 0)).toContain("frightens it three times over now, and then it has none");
   });
 
   it("tickNow with no Creeped Out on what is loose says there is none to read", () => {

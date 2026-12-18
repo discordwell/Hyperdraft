@@ -243,7 +243,6 @@ describe("T5 r7: the screen's defects the lookers found", () => {
 
   // F8: the Rest stop's actions were "rest" and "read", and nothing tied "read" to making a card better.
   it("F8: the Rest stop's second action says it makes a card better", () => {
-    // T5 r9 (looker-rules finding 5): Ruth reads three pages a Rest.
-    expect(pack.words?.dayOffAction?.study).toMatch(/make three cards better/);
+    expect(pack.words?.dayOffAction?.study).toMatch(/make cards better/);
   });
 });

@@ -228,6 +228,12 @@ function fightRecord(game: Game, t: Track, meta: FightMeta, won: boolean, capped
   return { fight: t.caseId, tier, ...meta, won, capped, hpStart: t.hpStart, hpEnd, turns: t.turns };
 }
 
+/** A fight the run ended as it started (a forfeit owed from the fight before took his last health): lost, with no turn. */
+export function lostAtStart(game: Game, caseId: CaseId, meta: FightMeta, hp: number): FightRecord {
+  const tier = game.content.cases[caseId]?.tier ?? "normal";
+  return { fight: caseId, tier, ...meta, won: false, capped: false, hpStart: hp, hpEnd: 0, turns: [] };
+}
+
 /** Plays one fight from `start` to its end with the seat's player, recording each turn. Returns the record and the state after. */
 export function playFight(seat: Seat, start: GameState, meta: FightMeta): { readonly record: FightRecord; readonly end: GameState } {
   if (start.screen.screen !== "encounter") throw new Error("playFight: the start is not a fight");

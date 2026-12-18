@@ -363,8 +363,9 @@ function counts(): readonly CountDef[] {
       // The fixer's F1 sentence.
       says: "Thumbnail Face put it on camera. Every card that reaches it gives me Hype, one for each.",
       // Raised by Thumbnail Face and Like and Subscribe; it goes only with the thing, into a cell. Taken away, the cards
-      // that reach it give no Hype (Hype, another count, moves), and a reader that card plays next frightens less.
-      claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "count", when: "card" }, { move: "hurts", when: "card" }] },
+      // that reach it give no Hype (Hype, another count, moves). A3 r1 fixer: it claimed a foe's health as well, through
+      // the reader played after, and taken away on 284 steps it never did; what it does is Hype's.
+      claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "count", when: "card" }] },
       mechanic: "the show",
     },
   ];

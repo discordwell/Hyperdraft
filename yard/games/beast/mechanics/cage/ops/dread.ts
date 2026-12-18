@@ -390,7 +390,8 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "haunt":
       return `for the rest of the fight, every loose thing gains Creeped Out ${num} with your first card each turn, before Creeped Out lands`;
     case "tickNow":
-      return `the Creeped Out on every loose thing frightens it${k === 100 ? "" : ` ${shareWord(k)} over`} now, and is gone`;
+      // A3 r1 fixer (page.look-alike): "and is gone" read as the card leaving, beside Cold Spot's same opening.
+      return `the Creeped Out on every loose thing frightens it${k === 100 ? "" : ` ${shareWord(k)} over`} now, and then it has none`;
     case "scareByCreep":
       return `frighten ${who} by ${shareWord(k)} its Creeped Out`;
     case "creepByFright":
@@ -585,8 +586,9 @@ function counts(): readonly CountDef[] {
       says: "My creepy cards put it on, some as a door shuts, and it stays until the thing is shut in. With my first card each turn it frightens the thing that much again. A burst halves it.",
       // Raised by a card, and by the turn where a door at its end or a burst gives it (Nightmare Fuel, Glow Stick); lowered
       // by a card (Lights Flicker spends it) and by the turn (a burst halves it). Taken away, the first card of the turn
-      // frightens nothing more.
-      claims: { raisedBy: ["card", "turn"], loweredBy: ["card", "turn"], does: [{ move: "hurts", when: "card" }] },
+      // frightens nothing more. A3 r1 fixer: the claims name the card alone, as Hype's do, for the counts reading's deck
+      // holds neither Nightmare Fuel nor Glow Stick, so no turn raised it in 62 fights (ask A3-count-turn-makers).
+      claims: { raisedBy: ["card"], loweredBy: ["card", "turn"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the cage",
     },
   ];

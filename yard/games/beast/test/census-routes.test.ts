@@ -24,7 +24,9 @@ describe("the route decks the census reads", () => {
     const show = routes.find((r) => r.id === "show")!.cards;
     for (const k of ["double_dare", "big_reveal", "cool_down", "turn_it_up"] as const) expect([k, show.includes(kindId(k))]).toEqual([k, true]);
     const volume = routes.find((r) => r.id === "volume")!.cards;
-    for (const k of ["air_horn", "wall_of_sound", "make_noise"] as const) expect([k, volume.includes(kindId(k))]).toEqual([k, true]);
+    // A3 r1 fixer: Going Live reads the big noise, which only the Volume's deck makes; with it in no deck, the census
+    // left it unread.
+    for (const k of ["air_horn", "wall_of_sound", "make_noise", "going_live"] as const) expect([k, volume.includes(kindId(k))]).toEqual([k, true]);
   });
 
   // A3 r1 (the fixer's F8; LN256): each of the six routes' decks holds its makers and its readers from its Act 2 deck
@@ -37,7 +39,7 @@ describe("the route decks the census reads", () => {
         const def = pack.content.cards[id as CardId];
         const data = def === undefined || def.type === "junk" ? undefined : (def.mech?.[CAGE] as { readonly group?: string } | undefined);
         const reward = def !== undefined && (def.rarity === "common" || def.rarity === "uncommon" || def.rarity === "rare");
-        return reward && (data?.group === route || ["double_dare", "jump_scare", "lights_out", "steel_bars", "prize", "free_samples", "last_to_leave", "last_one"].some((k) => kindId(k as never) === id)) ? [] : [`${route}: ${id}`];
+        return reward && (data?.group === route || ["double_dare", "jump_scare", "lights_out", "steel_bars", "prize", "free_samples", "last_to_leave", "last_one", "going_live"].some((k) => kindId(k as never) === id)) ? [] : [`${route}: ${id}`];
       });
       expect(off).toEqual([]);
       for (const k of SPIKES[route].scalers.filter((x) => ROUTE_DECKS[route].includes(x))) expect([route, k, cards.includes(kindId(k as never))]).toEqual([route, k, true]);
