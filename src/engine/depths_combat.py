@@ -262,7 +262,7 @@ FLAGSHIP_DOES_NOT_ATTACK = "The Flagship does not attack"
 FLAGSHIP_DOES_NOT_INTERCEPT = "The Flagship does not intercept"
 TAPPED = "Tapped"
 DEPLOYED_THIS_TURN = "Deployed this turn"
-DEFENDER_CANT_ATTACK = "Defender: can't attack"
+DEFENDER_CANT_ATTACK = "Has Defender"
 NO_BAND = "Has no band"
 NO_SUCH_BAND = "No such band"
 FIRES_FROM_DEEPER = "Can't fire from deeper"
@@ -764,7 +764,16 @@ class DepthsCombatManager:
 
     # ---------------------------------------------------------- damage
     def assign_damage(self, state: GameState) -> list[Event]:
-        """Emit DAMAGE events for the current combat. Simultaneous resolution.
+        """Emit DAMAGE events for the current combat, one shot at a time.
+
+        Shots resolve in declaration order, and a Vessel sinks as soon as its
+        damage reaches its hull (the mode adapter's check after each
+        ``DAMAGE``). So a shot whose target is no longer in play when it
+        resolves (an earlier shot sank it) deals nothing and emits nothing;
+        its attacker stays tapped. An intercepted attacker fires at its
+        interceptor, then the interceptor fires back with the power it had
+        before that shot, even when the shot sank it, at an attacker still in
+        play.
 
         Returns the (pre-pipeline) events emitted, in order, primarily for
         tests. The pipeline mutates payloads via the depth-modifier interceptor
@@ -800,7 +809,7 @@ class DepthsCombatManager:
                         emitted.append(ev)
                     # Interceptor -> attacker (interceptor fires from its own
                     # depth at the attacker's CURRENT depth)
-                    if int_power > 0:
+                    if int_power > 0 and attacker.zone == ZoneType.BATTLEFIELD:
                         ev = self._build_damage_event(
                             source=interceptor,
                             target_id=attacker.id,
@@ -811,10 +820,10 @@ class DepthsCombatManager:
                         emitted.append(ev)
                     continue
 
-            # Unintercepted (or interceptor vanished mid-combat) — hit declared
-            # target.
+            # Unintercepted (or interceptor vanished mid-combat): hit the
+            # declared target, if it is still in play.
             target_obj = state.objects.get(atk_spec.target_id)
-            if target_obj is None:
+            if target_obj is None or target_obj.zone != ZoneType.BATTLEFIELD:
                 continue
             ev = self._build_damage_event(
                 source=attacker,

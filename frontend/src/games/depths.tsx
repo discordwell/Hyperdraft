@@ -1347,6 +1347,7 @@ export function DepthsGameBoard({
   const phase = phaseWord(gameState.depths_phase);
   let prompt: string | null = null;
   if (myChoice?.choice_type === 'discard') prompt = `Discard ${myChoice.min_choices}`;
+  else if (myChoice?.choice_type === 'modal') prompt = myChoice.prompt;
   else if (isDetectionWindow) prompt = 'Detect?';
   else if (isInterceptor) prompt = 'Intercept?';
   else if (xAsk) prompt = 'Choose X';
@@ -1770,9 +1771,9 @@ export function DepthsGameBoard({
           ))}
         </div>
       </footer>
-      {pendingChoice?.choice_type === 'discard' && (
+      {(myChoice?.choice_type === 'discard' || myChoice?.choice_type === 'modal') && (
         <ChoiceModal
-          pendingChoice={pendingChoice}
+          pendingChoice={myChoice}
           battlefield={[]}
           hand={[]}
           graveyard={{}}

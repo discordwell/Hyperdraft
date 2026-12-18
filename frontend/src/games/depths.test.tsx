@@ -511,6 +511,47 @@ describe('DepthsGameBoard discards', () => {
   });
 });
 
+describe('DepthsGameBoard offers', () => {
+  afterEach(() => {
+    act(() => {
+      useGameStore.setState({ gameState: null, matchId: null, playerId: null });
+    });
+    vi.mocked(matchAPI.submitChoice).mockReset();
+  });
+
+  // DEP-10: a sunk Skipjack Drone asks its controller whether to pay {1T} for a 1/1 Drone.
+  it('asks your pay-or-decline choice with its two options and posts the one you click', async () => {
+    const choice = {
+      id: 'choice-9',
+      choice_type: 'modal',
+      player: 'p1',
+      prompt: 'Pay 1T: 1/1 Drone?',
+      options: [
+        { id: 'decline', label: "Don't pay" },
+        { id: 'pay', label: 'Pay 1T: 1/1 Drone' },
+      ],
+      source_id: 'skipjack',
+      min_choices: 1,
+      max_choices: 1,
+    };
+    const state = makeGameState({ pending_choice: choice } as Partial<GameState>);
+    vi.mocked(matchAPI.submitChoice).mockResolvedValue({ success: true, message: '', new_state: undefined } as never);
+    act(() => {
+      useGameStore.setState({ gameState: state, matchId: 'depths-test', playerId: 'p1' });
+    });
+    renderFight({ state: { pending_choice: choice } as Partial<GameState> });
+
+    expect(screen.getAllByText('Pay 1T: 1/1 Drone?').length).toBeGreaterThan(0);
+    expect(screen.getByText("Don't pay")).toBeTruthy();
+    fireEvent.click(screen.getByText('Pay 1T: 1/1 Drone'));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^Confirm/ }));
+    });
+
+    expect(matchAPI.submitChoice).toHaveBeenCalledWith('depths-test', 'choice-9', 'p1', ['pay']);
+  });
+});
+
 describe('DepthsGameBoard numbers', () => {
   it("reads both seats' charge caps from the state and drops the false lines", () => {
     renderFight({

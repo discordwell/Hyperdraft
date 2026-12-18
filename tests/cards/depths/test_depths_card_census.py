@@ -10,7 +10,7 @@ raised.
 ``UNDONE`` is the census of DEP-6b: every Depths card, SUBS and ABYS, whose
 printed text the code does not do, with why, found by running each card in the
 rig (``depths_card_rig``) through its canonical events. A served deck holds
-none of them but Skipjack Drone, whose served text this unit may not change.
+none of them (Skipjack Drone, the last, asks for its {1T} since DEP-10).
 Fix a card, then take it off the list.
 """
 
@@ -107,7 +107,6 @@ UNDONE: dict[str, str] = {
     "Catapult Officer": "the extra Drone goes to every Carrier you control, not only the equipped one",
     "Drone Catapult": "the extra Drone goes to every Carrier you control, not only the equipped one",
     # Names a choice no Depths path asks.
-    "Skipjack Drone": "creates the Drone for free and asks nothing: the {1T} is never paid",
     "Black Sea Veteran": "no path asks for the target: it detects the undetected opposing Vessel longest in play",
     "Implosion Strike": "no path asks which Vessel to sacrifice: the card takes your Vessel at DEEP with the most hull",
     "Kamikaze Run": "no path asks which Drone to sacrifice: the card takes your Drone with the least power",
@@ -124,8 +123,8 @@ UNDONE: dict[str, str] = {
     "Carrier Battle Group": DIRECT_WRITE + " (a per-player Drone bonus in turn_data)",
 }
 SERVED = ("SUBS_wolfpack", "SUBS_silent_hunter", "SUBS_carrier", "SUBS_deep_strike")
-# A served card in UNDONE: its served text is DEP-6's, which this unit may not change.
-SERVED_AND_UNDONE = {"Skipjack Drone"}
+# A served card in UNDONE: none.
+SERVED_AND_UNDONE: set[str] = set()
 FIXED_BY_DEP_6B = ("Echo Repeater", "Loaded Tubes", "Magma Intake", "Glass-Sphere Observer",
                    "Leviathan Wake", "Apex Sounding")
 

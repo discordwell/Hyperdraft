@@ -14,7 +14,8 @@ order:
                     1. Declare Attackers
                     2. Detection Resolution (defender spends Sonar)
                     3. Declare Interceptors (only on detected attackers)
-                    4. Damage (simultaneous, depth-modifier reduction)
+                    4. Damage (shot by shot in declaration order,
+                       depth-modifier reduction)
     REGROUP     — Same action loop as Maneuver (post-engagement main).
     SURFACE     — Cleanup: discard down to the hand limit (8),
                   Sonar Decay (``DEPTHS_PING_DECAY``),
@@ -76,6 +77,10 @@ action dict per call; the engine's ``(ok, reason)`` for it goes in
         ``state.depths_combat_context`` describes the open prompt.
     at SURFACE over the hand limit, through ``human_choice_handler``, which
         the server wires: one ``discard`` PendingChoice of exactly the excess.
+    when a card offers them a cost to pay (``depths_actions.owe_offer``:
+        Skipjack Drone sunk), through ``human_choice_handler``: one ``modal``
+        PendingChoice, "Don't pay" first, so the server's timeout answer pays
+        nothing. A bot seat pays when it can; any other seat declines.
 """
 
 from __future__ import annotations
@@ -319,6 +324,8 @@ class DepthsTurnManager(TurnManager):
                 events.extend(await self._attack(game, d))
             elif d.kind in (A.DETECT, A.INTERCEPT):
                 events.extend(await self._defend(game, d))
+            elif d.kind == A.PAY:
+                events.extend(await self._offer(game, d))
             else:
                 events.extend(await self._discard(game, d))
         return events
@@ -393,13 +400,14 @@ class DepthsTurnManager(TurnManager):
         On the seat's own main decision it is a step of the turn
         (``depths_actions.step``: the state-based checks follow it). Outside a
         turn (a test or a script acting on a game) it goes straight to the
-        engine's handler (``depths_actions.perform``). Unknown action types
-        return ``(False, "Unknown Depths action", [])``.
+        engine's handler (``depths_actions.perform``). A bot seat's move drops
+        the targets the rules would refuse (``depths_actions.legacy_move``).
+        Unknown action types return ``(False, "Unknown Depths action", [])``.
         """
         game = getattr(self.state, "_game", None)
         if game is None:
             return False, "Game not attached", []
-        move = A.move_of(game, player_id, action)
+        move = (A.legacy_move if self._is_bot(game, player_id) else A.move_of)(game, player_id, action)
         if move is None:
             return False, "Unknown Depths action", []
         d = A.decision(game)
@@ -611,6 +619,56 @@ class DepthsTurnManager(TurnManager):
             if self.state.pending_choice is choice:
                 self.state.pop_pending_choice()
         return [oid for oid in picked if oid in hand]
+
+    # ---------------------------------------------------------------------
+    # An offer (a cost a card lets the seat pay)
+    # ---------------------------------------------------------------------
+    async def _offer(self, game, d: DepthsDecision) -> list[Event]:
+        """The first owed offer, answered: a bot seat pays when it can
+        (``legacy_actions``), a person through ``human_choice_handler``, any
+        other seat declines."""
+        if self._is_bot(game, d.seat):
+            actions = A.legacy_actions(game, d, None)
+        elif self.human_choice_handler is not None:
+            actions = [await self._ask_offer(game, d)]
+        else:
+            actions = [a for a in A.legal_actions(game, d.seat) if a.kind == "decline"]
+        events: list[Event] = []
+        for action in actions:
+            events.extend(self._take(game, action))
+        return events
+
+    async def _ask_offer(self, game, d: DepthsDecision) -> DepthsAction:
+        """Pay or decline, through one ``modal`` PendingChoice whose first
+        option is "Don't pay": unanswered (the server's timeout answer), the
+        seat pays nothing. A pay the seat can no longer afford is not offered."""
+        pay, decline = A.legal_actions(game, d.seat)
+        picked: list[str] = []
+
+        def record(choice, selected, state) -> list[Event]:
+            picked.extend(s.get("id") if isinstance(s, dict) else s for s in selected)
+            return []
+
+        options = [{"id": "decline", "label": decline.label}]
+        if pay.disabled_reason is None:
+            options.append({"id": "pay", "label": pay.label})
+        choice = PendingChoice(
+            choice_type="modal",
+            player=d.seat,
+            prompt=f"{pay.label}?",
+            options=options,
+            source_id=pay.card,
+            min_choices=1,
+            max_choices=1,
+            callback_data={"handler": record},
+        )
+        self.state.push_pending_choice(choice)
+        try:
+            await self.human_choice_handler(d.seat, self.state)
+        finally:
+            if self.state.pending_choice is choice:
+                self.state.pop_pending_choice()
+        return pay if picked[:1] == ["pay"] and pay.disabled_reason is None else decline
 
     @staticmethod
     async def _maybe_await(value):

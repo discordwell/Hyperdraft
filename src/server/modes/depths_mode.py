@@ -530,6 +530,16 @@ def _destroyed_line(session: "GameSession", event: Event) -> Optional[GameLogEnt
     return _line(session, event, text, _acting_seat(session, event), "death", (obj.id,))
 
 
+def _ability_line(session: "GameSession", event: Event) -> Optional[GameLogEntry]:
+    """An ability's use, before the lines of what it did: "Human used Salvage Diver."."""
+    source = session.game.state.objects.get(event.payload.get("object_id"))
+    if source is None:
+        return None
+    player = event.payload.get("player") or source.controller
+    text = _fit(f"{_seat(session, player)} used {source.name}.", f"{source.name} was used.")
+    return _line(session, event, text, player, "ability", (source.id,))
+
+
 def _turn_line(session: "GameSession", event: Event) -> Optional[GameLogEntry]:
     return _line(session, event, f"{_seat(session, event.payload.get('player'))}'s turn.", None, "turn")
 
@@ -549,6 +559,7 @@ _LINES: dict[EventType, LineFn] = {
     EventType.DEPTHS_LAY_MINE: _lay_mine_line,
     EventType.SPELL_CAST: _cast_line,
     EventType.ATTACH: _attach_line,
+    EventType.ACTIVATE: _ability_line,
     EventType.DEPTHS_RESUPPLY: _charge_line,
     EventType.DRAW: _draw_line,
     EventType.DEPTHS_DIVE: _move_line("dove", "dive"),

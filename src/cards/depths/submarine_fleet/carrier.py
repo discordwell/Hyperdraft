@@ -36,7 +36,8 @@ Other notes that survive from the original design:
   it now actually fires.
 * Sacrifice payoffs (Kamikaze Run / Crash-Boat Pilot) emit SACRIFICE +
   DAMAGE with ``depths_ignore_modifier=True``.
-* Skipjack Drone's death trigger creates a free 2/1 Drone.
+* Skipjack Drone's death trigger offers its controller a 1/1 Drone for {1T}
+  (``depths_actions.owe_offer``), when they hold the Torpedo then.
 * Repair Crew's upkeep trigger uses the depths dive-phase variant.
 
 3. **Action-card cast effects don't run.** ``cast_effect_fn`` is set on
@@ -92,6 +93,7 @@ from src.engine.depths import (
     get_flagship,
     is_vessel,
 )
+from src.engine.depths_actions import DepthsOffer, owe_offer
 
 
 # Depths-aware phase triggers now live in _factories.py and are imported
@@ -451,12 +453,24 @@ HEAVY_CRUISER_ESCORT = make_vessel(
 
 
 # --- Skipjack Drone — when sunk, you may pay {1T} to create a 1/1 Drone ---
-# v1 simplification: we always create the Drone (no optional pay choice).
+
+SKIPJACK_COST = "{1T}"
+
+
+def skipjack_drone_paid(state: GameState, seat: str, source_id: str) -> list[Event]:
+    """What paying Skipjack Drone's {1T} makes: one 1/1 Drone at SURFACE, counted for Air Group
+    Doctrine as every Drone made is."""
+    _bump_drone_created_count(seat, state, 1)
+    return [_create_drone_event(seat, source_id, power=1, hull=1, card_def=DRONE_TOKEN)]
+
 
 def skipjack_drone_setup(obj: GameObject, state: GameState) -> list:
-    """When this is sunk, create a 1/1 Drone token at SURFACE."""
+    """When this is sunk, its controller may pay {1T} to create a 1/1 Drone token at SURFACE: an
+    offer owed to them (``depths_actions.owe_offer``) when they hold the Torpedo then, answered
+    before any other decision. Unpaid, no Drone."""
     def effect(event: Event, st: GameState) -> list[Event]:
-        return _emit_drone_swarm(obj.controller, obj.id, 1, state=st)
+        owe_offer(st, DepthsOffer(obj.controller, obj.id, SKIPJACK_COST, skipjack_drone_paid, "1/1 Drone"))
+        return []
     return [make_death_trigger(obj, effect)]
 
 

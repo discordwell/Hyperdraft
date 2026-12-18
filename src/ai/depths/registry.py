@@ -5,20 +5,23 @@ through this registry with no cap in reach: 100 legacy-against-legacy games (50 
 pairings, run seed 1; 82 ended with a Flagship sunk, 18 with a draw from an empty library) and 32
 random-against-random games (16 pairs). The longest legacy game ran 52 turns (each seat's turn
 counts one), so ``turns`` is ceil(1.5 x 52) = 78. The most bot calls in one game was 336 (random
-against random; 249 in the legacy games), so ``decisions`` is ceil(1.5 x 336) = 504.
+against random; 249 in the legacy games), so ``decisions`` is ceil(1.5 x 336) = 504. Measured again
+2026-12-17 with the new bot, on the tuning seeds: Hard against legacy (288 games, run seeds 101 and
+102, three candidates) ran at most 45 turns and 271 bot calls in one game, and Hard against random
+(40 games, run seeds 103 and 104) at most 26 turns and 159 calls; under 52 turns and 1.5 x 271 = 407
+calls, so both caps stand.
 
 Bots, each given ``bot_rng(seed)``.
 
-- ``random`` chooses uniformly among the enabled actions over this file's minimal port (``PORT``),
-  on either seat. DEP-10's port replaces it.
+- ``random`` chooses uniformly among the enabled actions of ``port.ENGINE_PORT``, the engine's whole list
+  (a fire at a time), on either seat.
+- ``regular`` and ``hard`` are ``bot.Bot`` at those tiers, on ``port.PORT``.
 - ``legacy`` is today's hard tier, ``DepthsAIAdapter("hard")``, which plays medium; ``legacy-easy``
   is the easy tier.
 
 Play. A game whose bots are all legacy runs as the server runs one: ``run_turn`` with each adapter
 as its seat's handler. A game with a port bot is played one decision at a time from
-``depths_actions.start``, each decision asked of its seat: a port bot through ``decide`` and
-``PORT.apply``; a legacy bot through ``depths_actions.legacy_answer`` and ``apply``, a main move
-the engine refuses asked again, as ``run_turn`` asks it, up to ``LEGACY_ASKS_PER_PHASE``.
+``depths_actions.start``, each decision asked of its seat (``_Driver``).
 """
 from __future__ import annotations
 
@@ -28,17 +31,17 @@ import json
 from collections import Counter
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Optional
+from typing import Any
 
 from src.ai.core.bench import DECISION_CAP, TURN_CAP, Caps, Meter, Played, RandomLegal, RefusedAction
 from src.ai.core.fork import game_ids, renumber
-from src.ai.core.port import Outcome, Result
 from src.ai.core.seeds import bot_rng
+from src.ai.depths.bot import Bot
+from src.ai.depths.port import ENGINE_PORT, KINDS, PORT, cause
 from src.ai.depths_adapter import DepthsAIAdapter
 from src.cards.depths.submarine_fleet.decks import SUBS_STARTER_DECKS, make_subs_flagship
-from src.engine import depths
 from src.engine import depths_actions as A
-from src.engine.depths_actions import DepthsAction, DepthsDecision
+from src.engine.depths_actions import DepthsAction
 from src.engine.game import Game
 from src.engine.types import CardType, EventType, ZoneType
 
@@ -50,45 +53,10 @@ CAPS = Caps(turns=78, decisions=504)
 LEGACY_ASKS_PER_PHASE = 200
 
 
-class _Port:
-    """The least a ladder bot needs, over ``depths_actions``: the decision, its legal actions and
-    ``apply``, and how a finished game ended. DEP-10's ``src/ai/depths/port.py`` replaces it."""
+class _RandomLegal(RandomLegal):
+    """Random over the rules: the engine's whole list (``ENGINE_PORT``), a fire at a time."""
 
-    def decision(self, game: Game) -> Optional[DepthsDecision]:
-        return A.decision(game)
-
-    def legal(self, game: Game, d: DepthsDecision) -> list[DepthsAction]:
-        return A.legal_actions(game, d.seat)
-
-    def apply(self, game: Game, a: DepthsAction) -> Result:
-        ok, reason, events = A.apply(game, a)
-        return Result(ok, "" if ok else reason, tuple(e.type.name for e in events))
-
-    def outcome(self, game: Game) -> Optional[Outcome]:
-        if not game.is_game_over():
-            return None
-        return Outcome(game.get_winner(), cause(game), game.state.turn_number)
-
-
-PORT = _Port()
-
-
-def cause(game: Game) -> str:
-    """How a finished game ended, for the loser (both, in a draw): a Flagship sunk, a fleet wiped
-    (no Vessel left in play, hand or library) or a draw from an empty library."""
-    state = game.state
-    causes = []
-    for player in state.players.values():
-        if not player.has_lost:
-            continue
-        flagship = depths.get_flagship(player.id, state)
-        if flagship is None or flagship.state.damage >= int(flagship.characteristics.toughness or depths.FLAGSHIP_HULL):
-            causes.append("Flagship sunk")
-        elif depths.count_vessels(player.id, state) == 0:
-            causes.append("fleet wiped")
-        else:
-            causes.append("drew from an empty library")
-    return " and ".join(sorted(set(causes))) or "not over"
+    port = ENGINE_PORT
 
 
 def _legacy(tier: str):
@@ -96,7 +64,9 @@ def _legacy(tier: str):
 
 
 BOTS = {
-    "random": lambda seed, deck: lambda seat: RandomLegal(seat, bot_rng(seed)),
+    "random": lambda seed, deck: lambda seat: _RandomLegal(seat, bot_rng(seed)),
+    "regular": lambda seed, deck: lambda seat: Bot(seat, "regular", bot_rng(seed)),
+    "hard": lambda seed, deck: lambda seat: Bot(seat, "hard", bot_rng(seed)),
     "legacy": _legacy("hard"),
     "legacy-easy": _legacy("easy"),
 }
@@ -193,11 +163,15 @@ def _played(game: Game, seats: list[str], calls: list[int]) -> Played:
 class _Driver:
     """One game with a port bot, a decision at a time; each decision answered by the seat that owes it.
 
-    | Seat's bot | Answer                                                                          |
-    |------------|---------------------------------------------------------------------------------|
-    | port bot   | ``bot.decide(game, decision, PORT)``, then ``PORT.apply``; a refusal is an error |
-    | legacy     | ``depths_actions.legacy_answer``, then ``apply``; a refused main move is asked   |
-    |            | again (``run_turn``'s no-op), up to ``LEGACY_ASKS_PER_PHASE`` per main phase     |
+    | Seat's bot | Answer                                                                                     |
+    |------------|--------------------------------------------------------------------------------------------|
+    | port bot   | ``bot.decide(game, port.decision(game), port)``, then ``port.apply``; a refusal is an error |
+    |            | (``port`` is the bot's own, ``ENGINE_PORT`` for random, else ``PORT``)                      |
+    | legacy     | ``depths_actions.legacy_answer``, then ``apply``; a refused main move is asked again        |
+    |            | (``run_turn``'s no-op), up to ``LEGACY_ASKS_PER_PHASE`` per main phase                       |
+
+    Each bot call is timed with its decision's kind and the turn (``meter.call``), so the run's timing
+    holds a seat's whole turn.
     """
 
     def __init__(self, match: Match, caps: Caps, meter: Meter):
@@ -205,14 +179,6 @@ class _Driver:
         self.seats = list(self.game.state.players)
         self.calls = [0] * len(self.seats)
         self.asks: Counter = Counter()
-
-    def _ask(self, d: DepthsDecision) -> list[DepthsAction]:
-        k, bot = self.seats.index(d.seat), self.bots[d.seat]
-        self.calls[k] += 1
-        with self.meter.call(k):
-            if _is_port(bot):
-                return [bot.decide(self.game, d, PORT)]
-            return A.legacy_answer(self.game, bot, d)
 
     def play(self) -> Played:
         game = self.game
@@ -222,12 +188,18 @@ class _Driver:
                 return Played(None, TURN_CAP, self.caps.turns, tuple(self.calls))
             if sum(self.calls) >= self.caps.decisions:
                 return Played(None, DECISION_CAP, game.state.turn_number, tuple(self.calls))
-            actions = self._ask(d)
-            if _is_port(self.bots[d.seat]):
-                result = PORT.apply(game, actions[0])
+            k, bot = self.seats.index(d.seat), self.bots[d.seat]
+            self.calls[k] += 1
+            if _is_port(bot):
+                port = getattr(bot, "port", PORT)
+                with self.meter.call(k, KINDS[d.kind], game.state.turn_number):
+                    action = bot.decide(game, port.decision(game), port)
+                result = port.apply(game, action)
                 if not result.ok:
-                    raise RefusedAction(f"{d.seat} chose {actions[0].id} ({actions[0].label}); refused: {result.reason}")
+                    raise RefusedAction(f"{d.seat} chose {action.id} ({action.label}); refused: {result.reason}")
                 continue
+            with self.meter.call(k, KINDS[d.kind], game.state.turn_number):
+                actions = A.legacy_answer(game, bot, d)
             if d.kind == A.MAIN:
                 key = (game.state.turn_number, d.phase)
                 self.asks[key] += 1

@@ -873,6 +873,18 @@ def lay_mine(
     return True, "Mine laid", events
 
 
+# Why an attachment, a cast's targets or an ability's targets are refused, in a player's words.
+NOT_AN_ATTACHMENT = "Not a Crew or Weapon"
+HOST_NOT_A_VESSEL = "Host is not a Vessel"
+HOST_IS_FLAGSHIP = "Can't attach to a Flagship"
+TAKES_NO_TARGET = "Takes no target"
+
+
+def too_many_targets(count: int) -> str:
+    """The refusal of more targets than a card or ability takes."""
+    return TAKES_NO_TARGET if count <= 0 else f"At most {count} target{'s' if count > 1 else ''}"
+
+
 def attach(
     game,
     player_id: str,
@@ -880,18 +892,28 @@ def attach(
     attachment_id: Optional[str] = None,
     target_id: Optional[str] = None,
 ) -> tuple[bool, str, list[Event]]:
-    """Pay cost, move attachment to BATTLEFIELD, emit ATTACH event."""
+    """Pay cost, move attachment to BATTLEFIELD, emit ATTACH event.
+
+    Only a Crew or a Weapon attaches, and only to a Vessel its controller
+    controls that is not a Flagship; anything else is refused before paying.
+    """
     state = game.state
     if not attachment_id or not target_id:
         return False, "attach requires attachment_id and target_id", []
     attachment = _hand_obj(state, player_id, attachment_id)
     if attachment is None:
         return False, "Attachment card not in hand", []
+    if not attachment.characteristics.types & {CardType.DEPTHS_CREW, CardType.DEPTHS_WEAPON}:
+        return False, NOT_AN_ATTACHMENT, []
     target = state.objects.get(target_id)
     if target is None or target.zone != ZoneType.BATTLEFIELD:
         return False, "Attach target not on battlefield", []
     if target.controller != player_id:
         return False, "Cannot attach to opposing permanent", []
+    if not is_vessel(target):
+        return False, HOST_NOT_A_VESSEL, []
+    if "Flagship" in target.characteristics.subtypes:
+        return False, HOST_IS_FLAGSHIP, []
 
     cost_str = _card_cost_str(attachment)
     cs = _charge_system(game)
@@ -987,10 +1009,12 @@ def cast_spell(
     """Pay cost, resolve a Doctrine / Action card from hand into the GRAVEYARD.
 
     Before paying: a card with an X cost and ``x`` below 1 is refused
-    "Choose X"; a card with ``depths_target`` is refused when a sent target is
+    "Choose X"; a card with no ``depths_target`` is refused when sent a
+    target; a card with ``depths_target`` is refused when a sent target is
     not legal (``target_refusal``) or more are sent than its count. The card's
     effect then reads ``obj.state.chosen_targets`` (what was sent; with none,
-    the card picks) and ``obj.state.x_value``.
+    the card picks) and ``obj.state.x_value``; ``SPELL_CAST`` names the same
+    targets.
 
     The current scaffold doesn't run cards through the MTG stack — Depths
     Doctrine cards are sorcery-speed effects that resolve immediately. We
@@ -1012,7 +1036,9 @@ def cast_spell(
     if has_x and x < 1:
         return False, "Choose X", []
     spec = getattr(obj.card_def, "depths_target", None) if obj.card_def else None
-    chosen = list(targets or []) if spec else []
+    chosen = list(targets or [])
+    if not spec and chosen:
+        return False, TAKES_NO_TARGET, []
     if spec and len(chosen) > spec.get("count", 1):
         return False, f"At most {spec['count']} targets", []
     for target_id in chosen:
@@ -1030,7 +1056,7 @@ def cast_spell(
         payload={
             "object_id": obj.id,
             "controller": player_id,
-            "targets": list(targets or []),
+            "targets": list(chosen),
             "modes": list(modes or []),
         },
         source=obj.id,
@@ -1070,12 +1096,14 @@ def activate_ability(
     or granted to a host by an attached Weapon. Depths reads ``cost_text``
     with ``parse_charge_cost`` (never the MTG cost parse), refuses before
     paying when the cost is short, a once-per-turn ability was used this turn,
-    a once-per-game ability was used, fewer targets are given than the
-    ability needs, or a target is not a Vessel on the battlefield or fails the
+    a once-per-game ability was used, fewer or more targets are given than the
+    ability takes, or a target is not a Vessel on the battlefield or fails the
     rule its ``target_kind`` names in TARGET_RULES ("Out of range"); then
-    calls ``effect_fn(source, state, targets)``, emits
-    what it returns, and counts the activation in ``activations_this_turn``,
-    ``last_activation_turn`` and ``total_activations``.
+    counts the activation in ``activations_this_turn``,
+    ``last_activation_turn`` and ``total_activations``, emits one
+    ``ACTIVATE`` (``object_id`` the source, ``player``, ``ability_index``,
+    ``targets``: the use, which the log writes before what it did), calls
+    ``effect_fn(source, state, targets)`` and emits what it returns.
     """
     state = game.state
     if not source_id:
@@ -1100,6 +1128,8 @@ def activate_ability(
         return False, "Already used", []
     if len(targets) < ability.targets_required:
         return False, "Needs a target", []
+    if len(targets) > ability.targets_required:
+        return False, too_many_targets(ability.targets_required), []
     for target in targets:
         reason = target_refusal(state, player_id, src, getattr(target, "object_id", target),
                                 rule=ability.target_kind)
@@ -1117,7 +1147,15 @@ def activate_ability(
     if ability.once_per_game:
         ability.once_per_game_used = True
 
-    events: list[Event] = []
+    used = Event(
+        type=EventType.ACTIVATE,
+        payload={"object_id": src.id, "player": player_id, "ability_index": index,
+                 "targets": [getattr(t, "object_id", t) for t in targets]},
+        source=src.id,
+        controller=player_id,
+    )
+    game.emit(used)
+    events: list[Event] = [used]
     for ev in ability.effect_fn(src, state, targets) or []:
         game.emit(ev)
         events.append(ev)
