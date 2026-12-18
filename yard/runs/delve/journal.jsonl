@@ -1884,3 +1884,4 @@
 {"at":"2026-12-18T07:41:55.875Z","key":"carried|A3|r3|page.look-alike","event":"listed","stage":"A3","round":3,"check":"page.look-alike","cls":"advisory","note":"LN430","placed":"A6"}
 {"at":"2026-12-18T07:41:55.875Z","key":"carried|A3|r3|players.growth-use","event":"listed","stage":"A3","round":3,"check":"players.growth-use","cls":"advisory","note":"LN431","placed":"A6"}
 {"at":"2026-12-18T07:41:55.875Z","key":"ready|A4|r1|p0","event":"ready","stage":"A4","round":1,"part":0,"work":"author","role":"first"}
+{"at":"2026-12-18T08:38:26.600Z","key":"started|A4|r1|p0|wf_9c9e5cb6-c19","event":"started","stage":"A4","round":1,"part":0,"work":"author","run":"wf_9c9e5cb6-c19"}
