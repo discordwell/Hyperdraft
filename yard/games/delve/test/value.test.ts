@@ -765,8 +765,11 @@ describe("the wave at the leaf: a written wave still to come is priced as its fo
     expect(after.enc.waves[0]!.came).toBe(1);
   }, 60_000);
 
+  // A4 r1 (the integrator, 2026-12-18): the pack states the chassis's roomWaves as well (test/room-waves.test.ts), which
+  // prices the same wave at the chassis's leaf; the leaf blind to the wave has neither.
   it("break: the leaf blind to the wave, caught by the last eel left standing behind the wall", () => {
-    const blind = leafed({ ...LEAF, waveTerm: 0 }, pack);
+    const { roomWaves: _waves, ...tuning } = pack.content.tuning;
+    const blind = leafed({ ...LEAF, waveTerm: 0 }, { ...pack, content: { ...pack.content, tuning } });
     expect(chosen(blind, lastEel(blind))).toBe("");
   }, 60_000);
 });

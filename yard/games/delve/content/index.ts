@@ -124,6 +124,11 @@ const tuning: DelveTuning = {
   // A3 r2 (the critics B3 and R6; L122, ask A3-tick-credit): each Cracks tick is credited to the cards that put its stacks
   // on, so the quarry's damage is its cards' own in every measure that reads damage by card.
   tickCredit: "stacks",
+  // A4 r1 (the integrator, 2026-12-18; ask T3-wave-leaf, harness HU-b): the acts bring many fights' second waves in as
+  // the room is cleared (rule 180), so the players price a wave still to come as foes already in the room. Unstated,
+  // felling the last foe read as a loss to the leaf, and on Crawlers (run seed 1000773, Hard) the strongest player and
+  // one five times as wide both held a last crawler at 10 health for 100 turns (fights.every-fight-ends).
+  roomWaves: true,
   // 2026-12-12, B12 (the synthesis 3, the distinct-reward draw; LN77: "the game holds a means that lessens what a
   // larger deck costs"): one card more each turn for every four different found cards in the deck as the fight opens,
   // the first morning's included (course/index.ts `foundDraw`). The pack's own switch over the course's default of 0.

@@ -83,7 +83,10 @@ export const TEMPER_TERM = 1;
  * Round 6's wave term (synthesis 13.15; `synthesis/r6/README.md`, `T3R6_WAVETERM=1`): a written wave still to come is
  * priced as its foes already in the room, at their health and their place in it. Without it the player, safe behind a
  * wall, left the last eel of "Out of the Lake" standing for sixty Works, since the eel its fall brings in costs more at
- * the leaf than one that never comes (the chassis's leaf prices a wave only by its turn, and this one has none).
+ * the leaf than one that never comes (the chassis's leaf prices a wave only by its turn, and this one has none). A4 r1
+ * (the integrator, 2026-12-18): the pack states the chassis's `roomWaves` too, which prices the same wave at the
+ * chassis's leaf; with this term alone the strongest player still held the last crawler of Crawlers' first wave for 100
+ * turns on Hard run seed 1000773 (test/room-waves.test.ts).
  */
 export const WAVE_TERM = 1;
 
