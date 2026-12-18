@@ -11,6 +11,7 @@ all 19 (``-s``).
 """
 from __future__ import annotations
 
+import sys
 import time
 
 import pytest
@@ -106,13 +107,34 @@ def test_hard_plays_every_position(position, seed):
     ok, shown = _check(position, "hard", seed)
     print(f"\n{position['id']} seed {seed}: {shown['kind']} {shown['source'] or ''} {shown['attackers'] or ''} "
           f"{shown['blocks'] or ''} in {_RESULTS[(position['id'], 'hard', seed)][2]:.2f} s")
-    if position["class"] == "blunder" or not ok:
-        assert ok or _play_well_misses() <= PLAY_WELL_MISSES_ALLOWED, shown
+    if position["class"] == "blunder":
+        assert ok, shown
+    elif not ok:
+        misses = _play_well_misses()
+        assert len(misses) <= PLAY_WELL_MISSES_ALLOWED, (shown, sorted(misses))
 
 
-def _play_well_misses() -> int:
-    failed = {pid for (pid, tier, _), (ok, _, _) in _RESULTS.items() if tier == "hard" and not ok}
-    return sum(1 for p in POSITIONS if p["class"] == "play_well" and p["id"] in failed)
+def _play_well_misses() -> set[str]:
+    """The play_well positions Hard misses at any bot seed. Every play_well position and seed is checked here if
+    no test checked it yet, so the count does not depend on which tests ran before (a ``-k`` run, an order)."""
+    for position in POSITIONS:
+        if position["class"] == "play_well":
+            for seed in SEEDS:
+                if (position["id"], "hard", seed) not in _RESULTS:
+                    _check(position, "hard", seed)
+    play_well = {p["id"] for p in POSITIONS if p["class"] == "play_well"}
+    return {pid for (pid, tier, _), (ok, _, _) in _RESULTS.items() if tier == "hard" and not ok and pid in play_well}
+
+
+def test_a_missed_blunder_position_fails_whatever_the_play_well_count(monkeypatch):
+    """Regression (the wave-6 closing; FIN-9's verifier): a blunder miss passed whenever at most one play_well
+    position was missed, since the gate counted only play_well misses."""
+    here = sys.modules[__name__]
+    monkeypatch.setattr(here, "_RESULTS", {})
+    monkeypatch.setattr(here, "passes", lambda action, position, built: False)
+    blunder = next(p for p in POSITIONS if p["class"] == "blunder")
+    with pytest.raises(AssertionError):
+        test_hard_plays_every_position(blunder, 0)
 
 
 @pytest.mark.parametrize("twin", TWINS)
