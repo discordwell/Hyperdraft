@@ -440,9 +440,9 @@ export const crowd: Family = {
   counts,
   value,
   // Help Me Out down, in its card's words, as the screen says the probe's powers.
-  shown: (s) => {
+  shown: (s, _ctx, say) => {
     const on = s.fam?.crowd?.onRun ?? 0;
-    return { fight: on > 0 ? [`each thing that runs in puts up bars equal to ${share(on, "its push", "all its push")}`] : [], turn: [] };
+    return { fight: on > 0 ? [say("barsOnRun", on)] : [], turn: [] };
   },
   // Special Guest, for the thing's chip and Never Seen This Before's list (TT-0.4).
   marks: { names: [GUEST], on: (s, th) => (guestsOf(s, th.uid) > 0 ? [GUEST] : []) },

@@ -13,10 +13,9 @@ import { ROUTES } from "../mechanics/types.ts";
 const forks = (JSON.parse(readFileSync(new URL("../bible/forks.json", import.meta.url), "utf8")) as { readonly forks: readonly unknown[] }).forks;
 
 // A3 r1 (2026-12-17; the run's results/A3/r1/p0/synthesis.md): the plan states the pool A3's synthesis decided, and the
-// stage's authors write it into the pack. While they write it, the pack holds no more cards, trophies or scalers than the
-// plan and builds only routes the plan names; once the pool is in, they are equal, as T4 held them, and A3's integrator
-// turns `POOL_IN` true.
-const POOL_IN = false;
+// stage's authors wrote it into the pack. The pool is in (A3 r1's integrator): the pack and the plan are equal, as T4
+// held them. `POOL_IN` false holds the pack within the plan instead, for a round that rewrites the pool.
+const POOL_IN = true;
 
 /** The keys of `WAITING` the content holds, as card or relic ids. */
 function waitingIn(content: typeof game.content): string[] {

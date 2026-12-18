@@ -19,15 +19,15 @@
 
 import type { Amount, CardDef, EncSim, EnemyId, Game, Json, MechEvent, MechRule, Op, TextCtx, Words } from "../../../../packages/core/src/index.ts";
 import { blockWord, hitFactors, quantity, sentence, wordsOf } from "../../../../packages/core/src/index.ts";
-import type { BuiltTrophyKey, CagePort, CageRun, CageState, CageTuning, DoorPayload, IdleWhy, RuleCtx, ThingClass, ThingView } from "../types.ts";
+import type { BuiltTrophyKey, CagePort, CageRun, CageState, CageTuning, DoorPayload, IdleWhy, PoolCardEv, RuleCtx, ThingClass, ThingView } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, key } from "../types.ts";
 import { trophiesOf } from "./data.ts";
-import { familyOf, poolCounts, poolLine } from "./ops/index.ts";
+import { familyOf, poolCounts, poolLine, poolShown } from "./ops/index.ts";
 import { guestTip } from "./ops/crowd.ts";
 import { CREEPED_TIP } from "./ops/dread.ts";
 import { jitteryTip } from "./ops/marks.ts";
 import { cagePort } from "./port.ts";
-import { STATUS_LIST, barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, pickLock, pickRunner, pushOf, short, spareShare, spookedOn } from "./rules.ts";
+import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, pickLock, pickRunner, pushOf, short, spareShare, spookedOn, statusNames } from "./rules.ts";
 import { CAGE_POOL, CAGE_TUNING, burstFright, cageTuning, popperRule } from "./tuning.ts";
 
 // ---- numbers, fractions and lists as a person says them -----------------------------------------------------------
@@ -149,7 +149,7 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
     case "scareByStatuses":
       // T5 r8, looker-first-timer F8: "status" was a word no screen used; the card names them. TT-0.4 (A3 r1): from the list
       // the rule counts (rules.ts `STATUS_LIST`), so the words and the count cannot part.
-      return `frighten ${who} ${num} for each of these on it: ${STATUS_LIST.map((x) => x.name).join(", ")}`;
+      return `frighten ${who} ${num} for each of these on it: ${statusNames().join(", ")}`;
     case "doubleFright":
       return a ? "pick a thing and double its Fright" : "double its Fright";
     case "scareLoose":
@@ -730,7 +730,8 @@ export type CageView = {
 };
 
 /** The cage words that read Hype, shown in a deck that holds one, and those that read the big noise, shown while one is in his hand (2.9). */
-const HYPE_EVS: ReadonlySet<string> = new Set(["doubleHype", "scareByHype", "barsByHype", "reveal", "cooldown", "megaphone", "drawByHype"]);
+// A3 r1's integrator: Premiere Night and The Front Row read it too.
+const HYPE_EVS: ReadonlySet<string> = new Set(["doubleHype", "scareByHype", "barsByHype", "reveal", "cooldown", "megaphone", "drawByHype", "premiere", "hypeBlock"]);
 /** Whether Hype is on the screen: a card in the deck reads it. */
 const hypeShown = (deck: ReadonlySet<string>): boolean => [...HYPE_EVS].some((e) => deck.has(e));
 
@@ -742,7 +743,9 @@ const hypeShown = (deck: ReadonlySet<string>): boolean => [...HYPE_EVS].some((e)
  * have frightened everything into a cage its bars already hold, and neither reader then changes anything (LN172).
  */
 function noiseUsable(s: CageState, things: readonly ThingView[], port: CagePort, ctx: RuleCtx, hand: ReadonlySet<string>): boolean {
-  if (hand.has("scareByNoise") && things.some((th) => !inCage(s, th.uid))) return true;
+  // A3 r1's integrator: Stage Dive and Ringing Ears read it onto a loose thing, and Going Live into Hype.
+  if (["scareByNoise", "aimByNoise", "creepLooseByNoise"].some((e) => hand.has(e)) && things.some((th) => !inCage(s, th.uid))) return true;
+  if (hand.has("hypeByNoise")) return true;
   if (!hand.has("barsByNoise")) return false;
   return s.inCage.length === 0 || short(s, port, ctx) > 0 || keepsSpare(s, ctx);
 }
@@ -796,16 +799,21 @@ export function cageView(
   const said = { ...NO_GAME, bigLoud: ctx.t.bigLoud };
   // What is down, said as the copies down make it (A3 r1, B2 to B5: copies stack), each in a card's words.
   const p = s.powers;
-  const fight = [
+  const fight: string[] = [
     p.scaffold > 0 ? `a shut door takes only the bars it needs${p.scaffold > 1 ? `, and puts up ${CAGE_POOL.scaffoldBars * (p.scaffold - 1)} bars` : ""}` : null,
     p.echo > 0 ? clauseOf("echo", p.echo, () => String(p.echo), "it", said) : null,
     p.wild > 0 ? clauseOf("wild", p.wild, () => String(p.wild), "it", said) : null,
     p.amp > 0 ? `every Loud number of ${ctx.t.bigLoud} or more counts ${timesWord(1 + p.amp)}` : null,
   ].flatMap((x) => (x === null ? [] : [x.replace(/^for the rest of the fight, /, "")]));
-  const turn = [
+  const turn: string[] = [
     s.louder > 0 ? `every Loud number counts ${timesWord(2 ** s.louder)}` : null,
     s.megaphone > 0 ? `each card you aim at a thing frightens it by your Hype${s.megaphone > 1 ? ` ${timesWord(s.megaphone)}` : " too"}` : null,
   ].flatMap((x) => (x === null ? [] : [x]));
+  // The pool's powers and this turn's effects, each family's in its card's words (A3 r1's integrator).
+  const say = (ev: PoolCardEv, n: number): string => clauseOf(ev, n, () => String(n), "it", said).replace(/^(?:for the rest of the fight|this turn), /, "");
+  const pool = poolShown(s, ctx, say);
+  fight.push(...pool.fight);
+  turn.push(...pool.turn);
   return {
     bars: s.bars,
     push: cagePush(s, port, ctx),

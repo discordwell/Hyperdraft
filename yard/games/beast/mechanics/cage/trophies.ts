@@ -32,7 +32,7 @@ import { TROPHIES, TROPHY_NUMBERS, TROPHY_PASSIVES } from "../../content/relics.
 import type { CageState, RuleCtx, TrophyKey } from "../types.ts";
 import { kindId } from "./cards.ts";
 import { cageOps } from "./data.ts";
-import { STATUS_LIST, statusesOn } from "./rules.ts";
+import { statusNames, statusesOn } from "./rules.ts";
 import type { Family, Points, TrophyRule } from "./ops/family.ts";
 import { famOf } from "./ops/index.ts";
 import { cageTuning } from "./tuning.ts";
@@ -227,7 +227,7 @@ const TROPHY_RULES: Readonly<Partial<Record<TrophyKey, TrophyRule>>> = {
   // Prop Box counts and says the statuses and marks Never Seen This Before counts, from the one list the cage keeps of
   // them (rules.ts `STATUS_LIST`, TT-0.4): a mark the list gains, Prop Box counts and says.
   prop_box: {
-    text: () => `Each card you aim frightens its thing ${N.prop_box.fright} more for each of these on it: ${andList(STATUS_LIST.map((m) => m.name))}.`,
+    text: () => `Each card you aim frightens its thing ${N.prop_box.fright} more for each of these on it: ${andList(statusNames())}.`,
     worth: () => N.prop_box.fright * FIGHT.aimed * FIGHT.marked * FOE_HP,
   },
   teleprompter: {

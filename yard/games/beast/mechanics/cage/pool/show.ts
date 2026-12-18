@@ -40,17 +40,17 @@ export const SHOW_KINDS = {
   // A3 r1 (synthesis 3, B1): not used up; it doubles Hype every time it comes round.
   go_viral: { name: "Go Viral", group: "show", route: "show", role: "multiplier", aimed: false, rarity: "rare", base: face(4, c("doubleHype")), upgraded: face(3, c("hype", 2), c("doubleHype")) },
   // A3 r1 (synthesis 5.4, d2 200): Hype now, and 2 Hype for each thing a door shuts on.
-  crowd_wild: { name: "The Crowd Goes Wild", group: "show", route: "show", role: "maker", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(1, c("hype", 2), c("wild", 2)), upgraded: face(0, c("hype", 3), c("wild", 2)) },
+  crowd_wild: { name: "The Crowd Goes Wild", group: "show", route: "show", role: "maker", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(1, c("wild", 2), c("hype", 2)), upgraded: face(0, c("wild", 2), c("hype", 3)) },
   // A3 r1 (synthesis 5.4, d2 201; the fixer's F2): a floor of Fright on every loose thing before the spend.
   big_reveal: { name: "The Big Reveal", group: "show", route: "show", role: "converter", aimed: false, rarity: "rare", base: face(0, c("scareLoose", 4), c("reveal", 3)), upgraded: face(0, c("scareLoose", 6), c("reveal", 3)) },
   // A3 r1 (synthesis 3, B4; d2 202): copies stack (P-rules' rule), and it draws a card.
   megaphone: { name: "Megaphone", group: "show", route: "show", role: "multiplier", aimed: false, rarity: "rare", base: face(1, c("megaphone"), c("draw", 1)), upgraded: face(0, c("megaphone"), c("draw", 1), c("hype", 3)) },
   // A3 r1 (synthesis 3, B10; d2 203; the fixer's F4): at each turn's start, Block of all the Hype, which is spent; a
   // second copy doubles the Block and spends the Hype once.
-  front_row: { name: "The Front Row", group: "show", route: "show", role: "converter", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(2, c("hypeBlock", 1)), upgraded: face(1, c("hype", 2), c("hypeBlock", 1)) },
+  front_row: { name: "The Front Row", group: "show", route: "show", role: "converter", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(2, c("hypeBlock", 1)), upgraded: face(1, c("hypeBlock", 1), c("hype", 2)) },
   // A3 r1 (synthesis 5.4, d2 204; the fixer's F2 and F4): each card that gives Hype is louder by what it gives; its
   // floor is Hype.
-  superfan: { name: "Superfan", group: "show", route: "show", role: "reader", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(2, c("hype", 2), c("hypeLoud", 1)), upgraded: face(1, c("hype", 3), c("hypeLoud", 1)) },
+  superfan: { name: "Superfan", group: "show", route: "show", role: "reader", aimed: false, usedUp: true, power: true, rarity: "rare", base: face(2, c("hypeLoud", 1), c("hype", 2)), upgraded: face(1, c("hypeLoud", 1), c("hype", 3)) },
   // A3 r1 (synthesis 5.4, d1 131; the fixer's F1: not used up, the Hype it spends is its limit): all the Hype on one thing.
   premiere: { name: "Premiere Night", group: "show", route: "show", role: "converter", aimed: true, rarity: "rare", base: face(3, c("premiere", 6)), upgraded: face(3, c("premiere", 8)) },
 } as const satisfies Record<string, Kind>;

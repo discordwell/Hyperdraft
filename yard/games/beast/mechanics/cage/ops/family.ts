@@ -224,8 +224,12 @@ export type Family = {
    * refused on an empty cage): Final Round on an empty cage, or at a price that would end the run (synthesis 9.12).
    */
   readonly refuse?: (ev: PoolCardEv, p: { readonly s: CageState; readonly port: CagePort; readonly ctx: RuleCtx }) => string | null;
-  /** What it has down on the fight's screen, each in a card's words (words.ts `cageView` `fight` and `turn`): its powers for the rest of the fight, and this turn's effects. */
-  readonly shown?: (s: CageState, ctx: RuleCtx) => { readonly fight: readonly string[]; readonly turn: readonly string[] };
+  /**
+   * What it has down on the fight's screen, each in a card's words (words.ts `cageView` `fight` and `turn`): its powers
+   * for the rest of the fight, and this turn's effects. `say` words one of its words at a number as the card does, with
+   * no "for the rest of the fight" or "this turn" before it (the screen's heading says which).
+   */
+  readonly shown?: (s: CageState, ctx: RuleCtx, say: (ev: PoolCardEv, n: number) => string) => { readonly fight: readonly string[]; readonly turn: readonly string[] };
   /**
    * The statuses and marks it puts on a thing, by name (TT-0.4: Never Seen This Before's words and its count, "statuses
    * on it", read one list): `names` every one it can put on, `on` those a thing has now. The probe's four (Cornered,

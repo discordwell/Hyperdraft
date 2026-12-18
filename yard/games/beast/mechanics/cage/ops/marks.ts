@@ -72,12 +72,8 @@ export const hundredsShut = (s: CageState): number => (s.fam?.marks?.hundreds ??
 
 // ---- the count's stacks ----------------------------------------------------------------------------------------------
 
-/**
- * The count's stacks on a thing, where the port reads them. `CagePort` has no such read (A3 r1, asked of the integrator
- * in results/A3/r1/p1/author-3-p-marks.md: `counted(uid)` in types.ts, port.ts, dryPort and the fake room). Until it
- * lands, Cut to Black takes no count off, so none is owed back.
- */
-const countedOf = (port: CagePort, uid: number): number => (port as CagePort & { readonly counted?: (uid: number) => number }).counted?.(uid) ?? 0;
+/** The count's stacks on a thing (core `hitBonus` under `COUNTED`). */
+const countedOf = (port: CagePort, uid: number): number => port.counted(uid);
 
 // ---- the words' acts --------------------------------------------------------------------------------------------------
 
@@ -470,4 +466,11 @@ export const marks: Family = {
     cut: ({ s, n }) => (s.fam?.marks?.welded === true ? 0 : n),
   },
   trophies: {},
+  shown: (s, _ctx, say) => {
+    const m = s.fam?.marks;
+    if (m === undefined) return { fight: [], turn: [] };
+    return { fight: m.drawMore > 0 ? [say("drawMore", m.drawMore)] : [], turn: [...(m.welded ? [say("weld", 1)] : []), ...(m.hush !== null ? [say("hushNext", 1)] : [])] };
+  },
+  // Jittery, for Never Seen This Before's and Prop Box's list (TT-0.4).
+  marks: { names: ["Jittery"], on: (s, th) => (jitteryOn(s, th.uid) > 0 ? ["Jittery"] : []) },
 };

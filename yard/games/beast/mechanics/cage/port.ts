@@ -142,6 +142,7 @@ export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched
       const e = find(uid);
       touch(e !== undefined && Math.max(0, n) !== stacksOf(e, STARSTRUCK));
     },
+    counted: real.counted,
     uncount: (uid, n) => {
       const e = find(uid);
       touch(e !== undefined && n > 0 && stacksOf(e, COUNTED) > 0);
@@ -232,6 +233,10 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     card: () => cardInfo(es, card),
     loseNerveFrom: (uid, n, from) => lose(uid, n, from === null ? undefined : { src: "card", card: from as CardUid, attack: false }),
     setStars: (uid, n) => setStacks(uid, STARSTRUCK, Math.max(0, n)),
+    counted: (uid) => {
+      const e = find(uid);
+      return e === undefined ? 0 : stacksOf(e, COUNTED);
+    },
     uncount: (uid, n) => {
       const e = find(uid);
       if (e !== undefined && n > 0) setStacks(uid, COUNTED, Math.max(0, stacksOf(e, COUNTED) - n));

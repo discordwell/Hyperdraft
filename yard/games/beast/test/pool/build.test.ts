@@ -184,7 +184,7 @@ describe("P-build: the Build's rules, played", () => {
 
   // Rules.ts `addBars` calls no family point yet: the integrator adds `barsPut` as its fold (this part's report). Until
   // then Deluxe Cage's power is down and lifts nothing, which this test reads.
-  it("Deluxe Cage lifts every card's bars in play: Put Up Bars' 6 go up as 9 (waits on the integrator's barsPut point)", () => {
+  it("Deluxe Cage lifts every card's bars in play: Put Up Bars' 6 go up as 9", () => {
     const r = fakeRoom([BIG], { card: { uid: 9, kind: "beast_put_up_bars", usedUp: false, aimed: false } });
     playKind(r, "deluxe_cage", null);
     const before = r.s.bars;
@@ -220,6 +220,20 @@ describe("P-build: the Build's rules, played", () => {
     const held = fakeRoom([IN(10), BIG], { inside: [1], s: { bars: 4 } });
     const holds = fakeRoom([IN(4), BIG], { inside: [1], s: { bars: 6 } });
     expect([holdNowRefusal(held.s, held.port, held.ctx), holdNowRefusal(holds.s, holds.port, holds.ctx)]).toEqual([null, null]);
+  });
+
+  // A3 r1's integrator: the cage's `canPlay` asked no family, so Final Round was played on an empty cage for its Loud alone.
+  it("Final Round cannot be played on an empty cage in a real fight, and can with a thing in it", () => {
+    const deck = ["final_round", ...Array.from({ length: 9 }, () => "take_cover" as const)] as Entry[];
+    let s = fightOf("moths", deck);
+    const [round] = deckOf(s, "final_round");
+    s = edit(s, (es) => toHand(es, round!));
+    expect(() => play(s, round!)).toThrow(/not legal/);
+    const inside = edit(s, (es, c) => {
+      putIn(es, c, thingAt(s, 0));
+      c.bars = 20;
+    });
+    expect(cageIn(play(inside, round!).state).inCage).toEqual([]);
   });
 
   it("Final Round's door is the last thing's: the room is shut and the fight closes on it", () => {

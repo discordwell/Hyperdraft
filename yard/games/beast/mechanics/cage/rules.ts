@@ -26,7 +26,7 @@
 import type { CageCardEv, CagePort, CageState, CageTuning, Cell, DoorPayload, EndResult, IdleWhy, PoolCardEv, RuleCtx, ThingView, TurnMark } from "../types.ts";
 import { IDLE_WHY, key } from "../types.ts";
 import type { PointCtx, RuleKit } from "./ops/family.ts";
-import { acts, at, familyOf } from "./ops/index.ts";
+import { acts, at, familyOf, poolMarkNames, poolMarksOn } from "./ops/index.ts";
 import { CAGE_POOL, burstFright } from "./tuning.ts";
 
 /** Basis points: tuning numbers read as shares of 10000. */
@@ -332,7 +332,7 @@ function door(s: CageState, port: CagePort, who: readonly number[], how: DoorHow
   // The cell takes its bars, said where it takes them (T5 r7, looker-first-timer F1: the bars were gone with no line).
   if (before > s.bars) port.emit("taken", before - s.bars);
   // B5: each Scaffolding past the first puts up its bars at a door it keeps the surplus of.
-  if (!how.held && !how.hundred && s.powers.scaffold > 1) addBars(s, port, CAGE_POOL.scaffoldBars * (s.powers.scaffold - 1));
+  if (!how.held && !how.hundred && s.powers.scaffold > 1) addBars(s, port, ctx, CAGE_POOL.scaffoldBars * (s.powers.scaffold - 1));
   port.cage(views.map((th) => th.uid));
   if (ctx.r.ring_light && ctx.t.ringLight > 0) {
     s.hype += ctx.t.ringLight;
@@ -399,12 +399,18 @@ export const STATUS_LIST: readonly { readonly name: string; readonly on: (s: Cag
   { name: "a prize", on: (s, th) => s.prized.includes(th.uid) },
 ];
 
-/** Different statuses and marks on a thing (Never Seen This Before), from `STATUS_LIST`. */
-export const statusesOn = (s: CageState, th: ThingView): number => STATUS_LIST.filter((x) => x.on(s, th)).length;
+/** Every status and mark a thing can hold, by name (TT-0.4): the cage's own `STATUS_LIST`, then the families' marks. */
+export const statusNames = (): readonly string[] => [...STATUS_LIST.map((x) => x.name), ...poolMarkNames()];
+
+/** Different statuses and marks on a thing (Never Seen This Before, Prop Box): the cage's own and the families'. */
+export const statusesOn = (s: CageState, th: ThingView): number => STATUS_LIST.filter((x) => x.on(s, th)).length + poolMarksOn(s, th).length;
 
 const pct = (x: number, n: number): number => Math.floor((x * n) / 100);
 
-function addBars(s: CageState, port: CagePort, n: number): void {
+/** Bars go up. A card's bars (a port made for a card) are first folded through the families' `barsPut` (Deluxe Cage). */
+function addBars(s: CageState, port: CagePort, ctx: RuleCtx, put: number): void {
+  const card = put > 0 && acts("barsPut") ? port.card() : null;
+  const n = card === null ? put : at.barsPut({ s, ctx, card }, put);
   if (n <= 0) return;
   s.bars += n;
   port.emit("barsUp", n);
@@ -467,7 +473,7 @@ export function kitOf(s: CageState, port: CagePort, ctx: RuleCtx): RuleKit {
     short: () => short(s, port, ctx),
     headsOf: (th) => headsOf(s, th, ctx),
     heads: () => headsIn(s, port, ctx),
-    addBars: (n) => addBars(s, port, n),
+    addBars: (n) => addBars(s, port, ctx, n),
     addHype: (n) => addHype(s, port, n),
     hype: () => hypeRead(s, ctx),
     spendHype: () => spendHype(s, port, ctx),
@@ -563,7 +569,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       frightenLoose(s, port, ctx, n);
       return;
     case "bars":
-      addBars(s, port, n);
+      addBars(s, port, ctx, n);
       return;
     case "hype":
       addHype(s, port, n);
@@ -606,7 +612,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       port.emit("louder", 0);
       return;
     case "barsByHype":
-      addBars(s, port, n * hypeRead(s, ctx));
+      addBars(s, port, ctx, n * hypeRead(s, ctx));
       return;
     case "reveal":
       frightenLoose(s, port, ctx, n * spendHype(s, port, ctx));
@@ -630,11 +636,11 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       frightenLoose(s, port, ctx, n * s.noise);
       return;
     case "barsByNoise":
-      addBars(s, port, n * s.noise);
+      addBars(s, port, ctx, n * s.noise);
       return;
     case "double":
       if (s.bars === 0) idle(port, "noBars");
-      addBars(s, port, s.bars);
+      addBars(s, port, ctx, s.bars);
       return;
     case "rattle": {
       // T5 r7 (the dud census, LN85): n% of the bars come down, and every loose thing takes that much Fright, as Behind
@@ -669,7 +675,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
     case "barsByPush": {
       const x = pct(cagePush(s, port, ctx), n);
       if (x <= 0) idle(port, s.inCage.length === 0 ? "emptyCage" : "noPush");
-      addBars(s, port, x);
+      addBars(s, port, ctx, x);
       return;
     }
     case "drawByHeads":
@@ -678,7 +684,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
       return;
     case "barsByClasses":
       if (s.inCage.length === 0) idle(port, "emptyCage");
-      addBars(s, port, n * new Set(caged(s, port).map((th) => th.cls)).size);
+      addBars(s, port, ctx, n * new Set(caged(s, port).map((th) => th.cls)).size);
       return;
     case "drawByDrawn":
       draw(s, port, n + s.drawn);

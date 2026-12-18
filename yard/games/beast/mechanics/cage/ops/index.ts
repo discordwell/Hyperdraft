@@ -145,8 +145,8 @@ export function poolRefusal(ev: string, p: { readonly s: CageState; readonly por
 }
 
 /** What the families have down on the fight's screen, each family's in order. */
-export function poolShown(s: CageState, ctx: RuleCtx): { readonly fight: readonly string[]; readonly turn: readonly string[] } {
-  const got = families().flatMap((f) => (f.shown === undefined ? [] : [f.shown(s, ctx)]));
+export function poolShown(s: CageState, ctx: RuleCtx, say: (ev: PoolCardEv, n: number) => string): { readonly fight: readonly string[]; readonly turn: readonly string[] } {
+  const got = families().flatMap((f) => (f.shown === undefined ? [] : [f.shown(s, ctx, say)]));
   return { fight: got.flatMap((g) => g.fight), turn: got.flatMap((g) => g.turn) };
 }
 

@@ -204,6 +204,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       x.stars = Math.max(0, n);
       x.star = x.stars > 0;
     },
+    counted: (uid: number) => onBoard(uid).count,
     uncount: (uid: number, n: number) => {
       const x = onBoard(uid);
       x.count = Math.max(0, x.count - Math.max(0, n));

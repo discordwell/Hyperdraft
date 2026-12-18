@@ -324,7 +324,7 @@ describe("the Show's words, as the cage renders them", () => {
     expect(text("live_stream")).toBe("For the rest of the fight, at each turn's start, gain 1 Hype for each On Camera on a loose thing. Gain 2 Hype. Used up. Loud 1.");
     expect(text("going_live")).toBe("Gain 1 Hype. Gain Hype equal to half the big noise this turn. Quiet.");
     expect(text("front_row")).toBe("For the rest of the fight, at each turn's start, spend all your Hype: gain 1 Block for each Hype spent. Used up. Loud 2.");
-    expect(text("superfan")).toBe("Gain 2 Hype. For the rest of the fight, each card that gives Hype is Loud 1 more for each Hype it gives. Used up. Loud 2.");
+    expect(text("superfan")).toBe("For the rest of the fight, each card that gives Hype is Loud 1 more for each Hype it gives. Gain 2 Hype. Used up. Loud 2.");
     expect(text("premiere")).toBe("Spend all your Hype: frighten a thing 6 for each Hype spent. Loud 3.");
   });
 

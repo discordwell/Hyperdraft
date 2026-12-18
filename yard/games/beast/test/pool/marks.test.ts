@@ -30,18 +30,16 @@ import { ctxOf, fakeRoom } from "../helpers/fake-room.ts";
 
 // ---- playing a card on a fake room ------------------------------------------------------------------------------------
 
-/** The fake room's port, made for one card (its uid, so Quiet on Set! tells two cards apart), with the count read where given. */
-function portFor(room: Room, card: CardInfo | null, counted = false): CagePort {
-  const port: CagePort & { counted?: (uid: number) => number } = { ...room.port, card: () => card };
-  if (counted) port.counted = (uid) => room.thing(uid).count;
-  return port;
+/** The fake room's port, made for one card (its uid, so Quiet on Set! tells two cards apart). */
+function portFor(room: Room, card: CardInfo | null): CagePort {
+  return { ...room.port, card: () => card };
 }
 
 /** Plays one kind on the room as the chassis plays its operations: `aimed` first on an aimed card, its words, core's Block, its Loud last. */
-function playOn(room: Room, k: KindKey, target: number | null, opts: { readonly uid?: number; readonly better?: boolean; readonly counted?: boolean } = {}): void {
+function playOn(room: Room, k: KindKey, target: number | null, opts: { readonly uid?: number; readonly better?: boolean } = {}): void {
   const kind = KINDS[k] as Kind;
   const face = opts.better === true ? kind.upgraded : kind.base;
-  const port = portFor(room, { uid: opts.uid ?? 100, kind: k, usedUp: kind.usedUp === true, aimed: kind.aimed }, opts.counted);
+  const port = portFor(room, { uid: opts.uid ?? 100, kind: k, usedUp: kind.usedUp === true, aimed: kind.aimed });
   const t = kind.aimed ? target : null;
   if (kind.aimed) applyCardEv(room.s, port, "aimed", 0, t, room.ctx);
   for (const o of face.ops) {
@@ -189,6 +187,23 @@ describe("Free Samples, used up, is refused when it would do nothing (index.ts s
   });
 });
 
+// A3 r1's integrator: the port had no read of the count, so Cut to Black took Cornered's bonus off and left the count,
+// while its words say it takes both (P-marks' report, item 1). The real port's `counted` reads it.
+describe("Cut to Black in a real fight, through the port's read of the count", () => {
+  it("takes the count off the thing it is aimed at", () => {
+    const deck = ["cut_to_black", ...Array.from({ length: 9 }, () => "take_cover" as const)] as KindKey[];
+    let s = fightOf("moths", deck);
+    const [cut] = deckOf(s, "cut_to_black") as [CardUid];
+    const a = thingAt(s, 0);
+    s = edit(s, (es) => {
+      toHand(es, cut);
+      (es.enc.enemies.find((x) => x.uid === a)!.statuses as unknown as Record<string, number>)[COUNTED] = 4;
+    });
+    expect(stacksOn(s, a, COUNTED)).toBe(4);
+    expect(stacksOn(play(s, cut, a).state, a, COUNTED)).toBe(0);
+  });
+});
+
 describe("Cornered and the count answered (synthesis 9.13; the fixer's F9)", () => {
   it("Got You Again frightens 5 for each time it got out", () => {
     const r = room([{ nerve: 60, push: 3, hit: 6 }], { s: { cornered: { [key(1)]: 2 } } });
@@ -219,13 +234,13 @@ describe("Cornered and the count answered (synthesis 9.13; the fixer's F9)", () 
     const cornered = corneredStacks(r.port.things()[0]!, 1, r.ctx);
     r.thing(1).cornered = cornered;
     r.thing(1).count = 4;
-    playOn(r, "cut_to_black", 1, { counted: true });
+    playOn(r, "cut_to_black", 1);
     expect([r.thing(1).cornered, r.thing(1).count]).toEqual([0, 0]);
     // Starstruck too: its hit is its shown 6, a quarter softer, with no bonus.
     expect(r.hits(1)).toBe(Math.floor(6 * 0.75));
     expect(r.s.cornered[key(1)]).toBe(1);
-    endOfTurn(r.s, portFor(r, null, true), "press", r.ctx);
-    turnStartRules(r.s, portFor(r, null, true), r.ctx, 2);
+    endOfTurn(r.s, portFor(r, null), "press", r.ctx);
+    turnStartRules(r.s, portFor(r, null), r.ctx, 2);
     // The cage counts the move it made (1), and the 4 held back come back; Cornered is sized again from its one escape.
     expect([r.thing(1).cornered, r.thing(1).count]).toEqual([cornered, 4 + 1]);
     expect(marksOf(r.s).unbonus).toEqual({});
@@ -234,9 +249,9 @@ describe("Cornered and the count answered (synthesis 9.13; the fixer's F9)", () 
   it("Lose Count after Cut to Black in one turn lowers the count it gets back", () => {
     const r = room([{ nerve: 60, push: 3, hit: 6, counts: 1 }]);
     r.thing(1).count = 5;
-    playOn(r, "cut_to_black", 1, { counted: true });
-    playOn(r, "lose_count", 1, { counted: true, uid: 101 });
-    turnStartRules(r.s, portFor(r, null, true), r.ctx, 2);
+    playOn(r, "cut_to_black", 1);
+    playOn(r, "lose_count", 1, { uid: 101 });
+    turnStartRules(r.s, portFor(r, null), r.ctx, 2);
     expect(r.thing(1).count).toBe(5 - 4 + 1);
   });
 
@@ -423,7 +438,7 @@ describe("the statuses' notes name the pack's answers (the fixer's F3)", () => {
     playOn(count, "lose_count", 1);
     expect(count.thing(1).count).toBe(1);
     expect(note(COUNTED)).toContain("Lose Count lowers it.");
-    playOn(count, "cut_to_black", 1, { counted: true, uid: 101 });
+    playOn(count, "cut_to_black", 1, { uid: 101 });
     expect(count.thing(1).count).toBe(0);
     expect(note(COUNTED)).toContain("Cut to Black skips it for one move.");
   });

@@ -28,7 +28,7 @@ import { addEnemy, arrivalOrigin, caseDef, enemyId, faceOf, gainGold, mechState 
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, RuleCtx } from "../types.ts";
 import { BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
-import { acts, at, poolRelicText } from "./ops/index.ts";
+import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
 import { cageCounts } from "./counts.ts";
 import { cageCheck, cageOps, caseDataOf, hidersIn, trophiesOf } from "./data.ts";
 import { cagePort, dryPort } from "./port.ts";
@@ -209,11 +209,12 @@ export const cage: Mechanic = {
       if (won) {
         const mixed = trophiesOf(es).mixed_bag;
         const doubled = (c: Cell): boolean => mixed && new Set(c.classes).size >= 2;
-        const pay = cells.reduce((sum, c) => sum + cellPay(c, mixed), 0) + more;
+        const pay = cells.reduce((sum, c) => sum + cellPay(c, mixed), 0);
         // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2), Mixed Bag named
-        // where it doubled a cell (T5 r8, looker-screen S4: the reason's numbers did not add up to the pay).
+        // where it doubled a cell (T5 r8, looker-screen S4: the reason's numbers did not add up to the pay). The cells'
+        // pay alone: a family's money more (Donation Box) says its own line (A3 r1's integrator, P-giveaway's report).
         if (pay > 0) cagePort(es, null).emit(cells.some(doubled) ? "paidMixed" : "paid", pay);
-        if (pay > 0) gainGold(es, pay);
+        if (pay + more > 0) gainGold(es, pay + more);
       }
       return { cells: [...blockOf(r).cells, ...cells] } satisfies CageRun;
     },
@@ -233,6 +234,11 @@ export const cage: Mechanic = {
     // S6), so it is refused as A Hundred Days is.
     if (evs.includes("barsByPush") && st.inCage.length === 0) return REFUSED.pushEmpty();
     if (evs.includes("runNow") && pickRunner(st, cagePort(es, null), ruleCtx(es)) === null) return REFUSED.runNone();
+    // A pool word its family refuses now (Final Round on an empty cage, or at a price that would end the run).
+    for (const ev of evs) {
+      const why = poolRefusal(ev, { s: st, port: cagePort(es, null), ctx: ruleCtx(es) });
+      if (why !== null) return why;
+    }
     // A used-up card that would do nothing at all is refused, so it is not spent for nothing (cage.picks' edge).
     return spentForNothing(es, st, face) ? nothingWhy(face) : null;
   },

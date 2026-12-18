@@ -354,4 +354,8 @@ export const giveaway: Family = {
   value,
   at: { beforeLoud: hear, close },
   trophies: TROPHY_RULES,
+  shown: (s, _ctx, say) => {
+    const g = s.fam?.giveaway;
+    return { fight: g !== undefined && g.giveaway > 0 ? [say("giveaway", g.giveaway)] : [], turn: [] };
+  },
 };

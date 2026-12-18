@@ -62,8 +62,10 @@ export const PROMISES = [
   "Put Up Bars, Duck and Hello, Everybody! are kept: Nan never takes the last of each out, and her page says why.",
   "A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it.",
   "Hype never falls but by a card that spends it. Megaphone lasts the turn it is played, works only through a card he aims at a thing, and is not used up.",
-  // T5 r7 (looker-rules finding 7): four readers have no floor, as synthesis 8.0 and 17 say, so the promise names them.
-  "A converter spends what it reads, and a route's reader has a floor, but for a boss's four, which A3 floors or prices: The Big Reveal, Cool Down, Megaphone and Make Some Noise! do nothing at no count but their Loud.",
+  // T5 r7 (looker-rules finding 7) named four readers with no floor; A3 r1 (2026-12-17; synthesis 9, the fixer's F2) gives
+  // each a floor (The Big Reveal's Fright, Cool Down's Block, Megaphone's and Make Some Noise!'s draw), so the exception
+  // goes, as the promise foresaw ("which A3 floors or prices").
+  "A converter spends what it reads, and a route's reader has a floor.",
   "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another.",
   "A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight, or, in the run's last fight, as it closes, never taking his last health.",
   "Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. A dare card is used up.",
@@ -81,8 +83,10 @@ export const PROMISES = [
  * none; Slam the Door's "if the bars hold" says none), and a scaler says its own at every tier.
  */
 const SCALES_SAID = {
-  "your Hype": /\bfor each Hype\b|\bby your Hype\b|\bdouble your Hype\b|\bfor every \d+ Hype\b/i,
-  "the big noise this turn": /\bfor each point of big noise\b/i,
+  // A3 r1's integrator (2026-12-17; the parts' reports): Superfan's "for each Hype it gives" is the Hype a card gives,
+  // not your Hype; Going Live and Ringing Ears read a share of the big noise.
+  "your Hype": /\bfor each Hype\b(?! it gives)|\bby your Hype\b|\bdouble your Hype\b|\bfor every \d+ Hype\b/i,
+  "the big noise this turn": /\bfor each point of big noise\b|\b(?:half|twice|all|three quarters of|a third of|a quarter of) the big noise this turn\b/i,
   "loud cards of 3 or more": /\bevery Loud number of 3 or more\b/i,
   "your bars": /\bdouble your bars\b|\btake (?:down )?(?:every bar|half your bars|(?:a quarter|three quarters|\d+%) of your bars)\b|\bfor every \d+ bars\b/i,
   "the push in the cage": "the push in the cage",
@@ -90,17 +94,21 @@ const SCALES_SAID = {
   "classes in the cage": "for each different class in the cage",
   "panic in the cage": "the panic in the cage",
   // T5 r8, looker-first-timer F8: the card names the four, for no screen calls them statuses.
-  "statuses on it": "for each of these on it: Cornered, Spooked, Starstruck, a prize",
-  "its Fright": /\bdouble its Fright\b/i,
+  // A3 r1's integrator (P-rules' report): the list after it grows as the families' marks join (TT-0.4).
+  "statuses on it": "for each of these on it",
+  // A3 r1's integrator (P-crowd's report): Domino Effect's Fright lands on the next loose thing too.
+  "its Fright": /\bdouble its Fright\b|\bits Fright lands on\b/i,
   "cards drawn this turn": /\bfor each card a card has drawn you this turn\b/i,
   // A3 r1's contract (2026-12-17; synthesis 12.2, "Reads"): the pool's new counts, in the words the synthesis gives each
   // reader. A part that words its reader otherwise says so in its report, and the integrator moves the words here.
-  "its Creeped Out": /\b(?:double|twice|half|three quarters|a third of|a quarter of|three times) its Creeped Out\b/i,
+  // A3 r1's integrator (P-dread's report): Contagious copies all of it; the better faces say "three quarters of".
+  "its Creeped Out": /\b(?:double|twice|half|all|three quarters(?: of)?|a third of|a quarter of|three times) its Creeped Out\b/i,
   "Creeped Out on what is loose": "the Creeped Out on every loose thing",
-  "Fright on what is loose": /\b(?:half|three quarters|a third of|a quarter of) its Fright\b/i,
+  "Fright on what is loose": /\b(?:half|three quarters(?: of)?|a third of|a quarter of) its Fright\b/i,
   "heads in the cage": "for each head in the cage",
   "the push of each runner": /\b(?:half|three quarters|a third of|a quarter of|all) its push\b/i,
-  "On Camera things": "for each thing On Camera",
+  // A3 r1's integrator (P-show's report; the fixer's F1): Live Stream reads the stacks on loose things.
+  "On Camera things": /\bfor each thing On Camera\b|\bfor each On Camera on a loose thing\b/i,
   "Starstruck on it": "for each Starstruck on it",
   "times it got out": "for each time it got out",
   "Hype a card gives": "for each Hype it gives",

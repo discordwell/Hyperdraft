@@ -13,7 +13,7 @@ import { cage } from "../../mechanics/cage/index.ts";
 import type { CardInfo, CageState } from "../../mechanics/types.ts";
 import { CAGE } from "../../mechanics/types.ts";
 import { game } from "../../content/index.ts";
-import { act, cageIn, edit, endTurn, fightOf, frightOf, inHand, play, read, thingAt, toHand, won } from "../helpers/cage-fixture.ts";
+import { act, cageIn, edit, endTurn, fightOf, flat, frightOf, inHand, play, read, thingAt, toHand, won } from "../helpers/cage-fixture.ts";
 import type { Entry } from "../helpers/cage-fixture.ts";
 import { ctxOf, fakeRoom } from "../helpers/fake-room.ts";
 import { cardFaults, plays, says, spikeFaults, trophyRuleFaults, wordsOf } from "./kit.ts";
@@ -233,6 +233,24 @@ describe("P-giveaway in a fixture fight", () => {
       return s.run.gold;
     };
     expect(close(["donation_box"]) - close([])).toBe(GIVEAWAY_TROPHIES.donation_box.money * 1);
+  });
+
+  // A3 r1's integrator (P-giveaway's report 4.3): the cells' line said the square of their heads while its number held
+  // Donation Box's money too, so the line's numbers did not add up. The line says the cells' pay alone.
+  it("with Donation Box, the cells' line says the cells' pay alone, and the gold takes both", () => {
+    let s = dealt("moth", ["gift_card", "put_up_bars", ...surprises(8)], ["gift_card"], { trophies: ["donation_box"] });
+    s = edit(s, (es, c) => {
+      const moth = es.enc.enemies[0]!;
+      moth.hp = 0;
+      c.inCage.push(moth.uid);
+      c.bars = 10;
+    });
+    s = play(s, inHand(s, "gift_card")[0]!).state;
+    const gold = s.run.gold;
+    const r = endTurn(s, "press");
+    const paid = flat(r.events).filter((x) => x.e === "mech" && x.ev === "paid").map((x) => (x as { n: number }).n);
+    expect(paid).toEqual([1]);
+    expect(r.state.run.gold - gold).toBe(1 + GIVEAWAY_TROPHIES.donation_box.money * 1);
   });
 
   it("the used-up count reads the pile, and a count set by hand is never heard as cards used up", () => {

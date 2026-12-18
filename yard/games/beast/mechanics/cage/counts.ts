@@ -27,8 +27,8 @@ import { cageTuning } from "./tuning.ts";
 import type { CageView } from "./words.ts";
 import { cageObserve } from "./words.ts";
 
-/** The cage's core mechanics, by the names its counts give them. */
-export const CORE_MECHANICS = ["the cage", "the show"] as const;
+/** The cage's core mechanics, by the names its counts and its families' give them (A3 r1 synthesis 11: used up is the Giveaway's). */
+export const CORE_MECHANICS = ["the cage", "the show", "used up"] as const;
 export type CoreMechanic = (typeof CORE_MECHANICS)[number];
 
 /** The ids of the counts the cage declares, in the order 2.9 lists them, then Spooked (A3 r1, B7: it stacks, so its number is a count). */
@@ -196,7 +196,8 @@ export function cageCounts(): readonly CountDef[] {
       set: (_es, s, n) => void (stateOf(s).hype = whole(n)),
       says: "Hype cards raise it. It never falls by itself. The cards that name it turn it into Fright, bars or Block.",
       // Spent only by The Big Reveal and Cool Down. Taken away, The Unboxing, The Big Reveal and Megaphone frighten less.
-      claims: { raisedBy: ["card"], loweredBy: ["card"], does: [{ move: "hurts", when: "card" }] },
+      // A3 r1's integrator: Live Stream raises it and The Front Row spends it as a turn starts (P-show's report).
+      claims: { raisedBy: ["card", "turn"], loweredBy: ["card", "turn"], does: [{ move: "hurts", when: "card" }] },
       mechanic: "the show",
     },
     {

@@ -14,7 +14,7 @@ import { CROWD_TROPHIES, crowd, guestTip, guestsOf } from "../../mechanics/cage/
 import { poolRelicText, trophyRule } from "../../mechanics/cage/ops/index.ts";
 import { applyCardEv, cagePush, endOfTurn, holdPrice } from "../../mechanics/cage/rules.ts";
 import { cageCardWorth, cellPay } from "../../mechanics/cage/value.ts";
-import { cageCardText, cageOpText } from "../../mechanics/cage/words.ts";
+import { cageCardText, cageOpText, cageView } from "../../mechanics/cage/words.ts";
 import type { CageState, PoolCardEv, TrophyKey } from "../../mechanics/types.ts";
 import { countRefs, readCount, withCount } from "../../../../packages/sim/src/counts.ts";
 import { cageIn, deckOf, edit, endTurn, fightOf, fixture, frighten, inHand, play, read, thingAt, toHand, won } from "../helpers/cage-fixture.ts";
@@ -220,7 +220,7 @@ describe("the chain and the crowd's bill", () => {
     playKind(r, "help_me_out");
     expect(r.s.fam?.crowd?.onRun).toBe(100);
     // The screen says what is down, in the card's words.
-    expect(crowd.shown!(r.s, r.ctx)).toEqual({ fight: ["each thing that runs in puts up bars equal to all its push"], turn: [] });
+    expect(cageView(r.port.things(), new Map(), r.s, r.port, r.ctx, new Set()).fight).toEqual(["each thing that runs in puts up bars equal to all its push"]);
     applyCardEv(r.s, r.port, "aimed", 0, 1, r.ctx);
     applyCardEv(r.s, r.port, "scare", 30 - r.fright(1), 1, r.ctx);
     applyCardEv(r.s, r.port, "loud", 0, 1, r.ctx);

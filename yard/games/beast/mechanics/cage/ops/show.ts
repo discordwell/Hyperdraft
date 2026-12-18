@@ -410,4 +410,14 @@ export const show: Family = {
   value,
   at,
   trophies: { commentary },
+  shown: (s, _ctx, say) => {
+    const st = peek(s);
+    if (st === undefined) return { fight: [], turn: [] };
+    return { fight: [...(st.stream > 0 ? [say("stream", st.stream)] : []), ...(st.front > 0 ? [say("hypeBlock", st.front)] : []), ...(st.fan > 0 ? [say("hypeLoud", st.fan)] : [])], turn: [] };
+  },
+  // What a point of Hype is worth to a word that spends it (value.ts `hypeRate`): Premiere Night's Fright on one thing,
+  // The Front Row's Block.
+  hypeWorth: (ev, n) => (ev === "premiere" ? n * FOE_HP : ev === "hypeBlock" ? n * BLOCK : 0),
+  // On Camera, for Never Seen This Before's and Prop Box's list (TT-0.4).
+  marks: { names: ["On Camera"], on: (s, th) => (onCameraOf(s, th.uid) > 0 ? ["On Camera"] : []) },
 };

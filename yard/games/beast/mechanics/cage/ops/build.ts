@@ -16,13 +16,12 @@
 // - `aimRattle` n (Cage Match): n percent of the bars, rounded down, as Fright on the card's thing; every bar comes down
 //   at 100 or more, the share below it. A converter spends what it reads (promise 17).
 // - `barsUp` n (Deluxe Cage, a power; F4: copies add): every card that puts up bars puts up n percent more, rounded
-//   down. Where a card's bars go up is rules.ts `addBars`, which calls no family yet: `barsPut` below is the rule, and
-//   the integrator wires it as a fold point of addBars for a port made for a card (this part's report).
+//   down. Where a card's bars go up is rules.ts `addBars`, which folds a card's bars through the `barsPut` point.
 // - `holdNow` (Final Round; synthesis 9.12): the door shuts now on everything in the cage, held at the door's price for
 //   each bar short (`holdPrice`, so Spare Key, Brace Yourself and the trophies' prices hold), a door in the middle of the
 //   turn the dare judges (LN248). Refused on an empty cage and when the price would end the run (promise 6), as A
-//   Hundred Days is: `holdNowRefusal` is the refusal, which index.ts `canPlay` reads once the integrator wires it; the
-//   word itself does nothing then and says why.
+//   Hundred Days is: `holdNowRefusal` is the refusal, which index.ts `canPlay` reads (the family's `refuse`); the word
+//   itself does nothing then and says why.
 //
 // Scaffolding's copies (B5) are the probe's `scaffold`, P-rules' in rules.ts.
 //
@@ -201,12 +200,11 @@ function apply(ev: PoolCardEv, w: WordAct): void {
   }
 }
 
-// ---- Deluxe Cage's lift, for the point the integrator adds ----------------------------------------------------------
+// ---- Deluxe Cage's lift ---------------------------------------------------------------------------------------------
 
 /**
- * Deluxe Cage (`barsUp`): the bars a card that puts up `n` bars puts up, its percent more rounded down. A fold point of
- * rules.ts `addBars` for a port made for a card (`card` not null); the integrator adds the point and its call
- * (this part's report). Until then no card's bars are lifted.
+ * Deluxe Cage (`barsUp`): the bars a card that puts up `n` bars puts up, its percent more rounded down. The `barsPut`
+ * point of rules.ts `addBars`, for a port made for a card (`card` not null).
  */
 export function barsPut(p: { readonly s: CageState; readonly card: CardInfo | null; readonly n: number }): number {
   if (p.card === null || p.n <= 0) return p.n;
@@ -228,6 +226,7 @@ const points: Points = {
     const perBar = ctx.r.spare_key ? ctx.t.spareKey : ctx.t.doorPrice;
     return cheap > 0 && cheap < perBar ? Math.ceil((price * cheap) / perBar) : price;
   },
+  barsPut: ({ s, card, n }) => barsPut({ s, card, n }),
 };
 
 // ---- the words --------------------------------------------------------------------------------------------------------
@@ -358,4 +357,10 @@ export const build: Family = {
   value: (es, s) => value(es, s),
   at: points,
   trophies: {},
+  refuse: (ev, { s, port, ctx }) => (ev === "holdNow" ? holdNowRefusal(s, port, ctx) : null),
+  shown: (s, _ctx, say) => {
+    const st = s.fam?.build;
+    if (st === undefined) return { fight: [], turn: [] };
+    return { fight: st.up > 0 ? [say("barsUp", st.up)] : [], turn: [...(st.spare > 0 ? [say("spareTurn", 1)] : []), ...(st.cheap > 0 ? [say("cheapHold", st.cheap)] : [])] };
+  },
 };

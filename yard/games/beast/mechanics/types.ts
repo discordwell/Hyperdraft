@@ -485,6 +485,8 @@ export type CagePort = {
   readonly loseNerveFrom: (uid: number, n: number, card: number | null) => number;
   /** Set a thing's Starstruck stacks to n (0 takes it off: Short Circuit's `unstar`). */
   readonly setStars: (uid: number, n: number) => void;
+  /** A thing's count now (core `hitBonus` under `COUNTED`): Cut to Black takes it off for one move and owes it back. */
+  readonly counted: (uid: number) => number;
   /** Lower a thing's count (core `hitBonus` under `COUNTED`) by n, never under 0 (Lose Count). */
   readonly uncount: (uid: number, n: number) => void;
   /** His Block now, and take n of it off (Carry the Set); `loseBlock` returns what it took. */

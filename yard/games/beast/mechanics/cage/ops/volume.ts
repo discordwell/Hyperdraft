@@ -253,4 +253,8 @@ export const volume: Family = {
   value,
   at,
   trophies: {},
+  shown: (s, _ctx, say) => {
+    const v = s.fam?.volume;
+    return { fight: v !== undefined && v.stack > 0 ? [say("stack", v.stack)] : [], turn: v !== undefined && v.loudUp > 0 ? [say("loudUp", v.loudUp)] : [] };
+  },
 };

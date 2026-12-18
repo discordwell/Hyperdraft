@@ -34,7 +34,7 @@ import { caseDef, enemyDef, faceOf } from "../../../../packages/core/src/index.t
 import { CORNERED, trophyId } from "../../content/keys.ts";
 import { BUILT_TROPHY_KEYS, CAGE, DARE_TROPHIES, TROPHY_KEYS } from "../types.ts";
 import type { BuiltTrophyKey } from "../types.ts";
-import { familyOf, poolValue, trophyRule } from "./ops/index.ts";
+import { familyOf, poolHypeWorth, poolValue, trophyRule } from "./ops/index.ts";
 import type { CageState, Cell, RuleCtx } from "../types.ts";
 import { cageOps, trophiesOf } from "./data.ts";
 import { cagePort, stacksOf } from "./port.ts";
@@ -116,6 +116,8 @@ function hypeRate(es: EncSim, ctx: RuleCtx, looseCount: number): number {
       else if (o.ev === "cooldown") per += n * BLOCK;
       else if (o.ev === "megaphone") per += FOE_HP;
       else if (o.ev === "aimed" && ctx.t.hypeRule === "aimed") per += FOE_HP;
+      // A3 r1's integrator: a pool word that reads Hype (Premiere Night, The Front Row), at its family's rate.
+      else per += poolHypeWorth(o.ev, n, looseCount);
     }
     best = Math.max(best, per);
   }

@@ -142,7 +142,7 @@
     {
       "id": "cage.count",
       "by": "cage",
-      "text": "A thing that counts raises its count after each of its moves, a move a prize takes too. Each of its hits lands harder by its count, which never comes down.",
+      "text": "A thing that counts raises its count after each of its moves, a move a prize takes too. Each of its hits lands harder by its count.",
       "kind": "exact",
       "examples": [
         "count-prize"
@@ -163,7 +163,7 @@
     {
       "id": "cage.big-noise",
       "by": "cage",
-      "text": "The big noise is the Loud of every card of Loud 3 or more played this turn, as it landed. It is gone when the turn ends.",
+      "text": "The big noise is the Loud of every card of Loud 3 or more played this turn, as it landed, and the cards that name it read it. It is gone when the turn ends.",
       "kind": "stacks",
       "examples": [
         "big-noise",
@@ -469,7 +469,7 @@
     },
     {
       "n": 17,
-      "text": "A converter spends what it reads, and a route's reader has a floor, but for a boss's four, which A3 floors or prices: The Big Reveal, Cool Down, Megaphone and Make Some Noise! do nothing at no count but their Loud.",
+      "text": "A converter spends what it reads, and a route's reader has a floor.",
       "rules": [],
       "examples": [],
       "test": "test/rules.test.ts: promise 17"

@@ -10,7 +10,7 @@ import { PREFIX } from "../../mechanics/cage/cards.ts";
 import { STATUS_LIST, applyCardEv, statusesOn } from "../../mechanics/cage/rules.ts";
 import { cellPay } from "../../mechanics/cage/value.ts";
 import { cageCounts } from "../../mechanics/cage/counts.ts";
-import { cageOpText } from "../../mechanics/cage/words.ts";
+import { cageOpText, cageView } from "../../mechanics/cage/words.ts";
 import { BUILT_TROPHY_KEYS, DARE_TROPHIES } from "../../mechanics/types.ts";
 import { game } from "../../content/index.ts";
 import { NAN_THREE, NAN_TEN } from "../../content/relics.ts";
@@ -139,6 +139,31 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
     r.s.prized.push(1);
     r.thing(1).stars = 1;
     expect(statusesOn(r.s, r.port.things()[0]!)).toBe(STATUS_LIST.length);
+  });
+
+  // A3 r1's integrator: the list held the cage's four alone, so a thing Creeped Out, Jittery, On Camera or a Special
+  // Guest counted none of them, and the words named four of eight (TT-0.4; P-rules' report, item 2).
+  it("TT-0.4: the families' marks join the list, in the words and in the count", () => {
+    const words = cageOpText("scareByStatuses", 6, () => "6");
+    for (const name of ["Jittery", "On Camera", "Creeped Out", "Special Guest"]) expect([name, words.includes(name)]).toEqual([name, true]);
+    const r = fakeRoom([BIG, { nerve: 60, push: 3, hit: 4 }]);
+    for (const k of ["peekaboo", "thumbnail", "under_bed", "plus_one"] as const) playKind(r, k, 1);
+    expect(statusesOn(r.s, r.port.things()[0]!)).toBe(4);
+    expect(statusesOn(r.s, r.port.things()[1]!)).toBe(0);
+  });
+
+  // A3 r1's integrator: the fight screen listed the probe's powers alone, so a pool power down showed nowhere after its
+  // card's line (P-build's and P-volume's reports).
+  it("the fight screen lists the pool's powers down and this turn's effects, in their cards' words", () => {
+    const r = fakeRoom([BIG]);
+    for (const k of ["deluxe_cage", "speaker_stack", "live_stream", "measure", "eleven"] as const) playKind(r, k);
+    const v = cageView(r.port.things(), new Map(), r.s, r.port, r.ctx, new Set());
+    expect(v.fight.join(" | ")).toMatch(/every card that puts up bars puts up/);
+    expect(v.fight.join(" | ")).toMatch(/On Camera on a loose thing/);
+    expect(v.fight.length).toBe(3);
+    expect(v.turn.join(" | ")).toMatch(/a shut door takes only the bars it needs/);
+    expect(v.turn.length).toBe(2);
+    for (const line of [...v.fight, ...v.turn]) expect(line).not.toMatch(/^(?:for the rest of the fight|this turn),/);
   });
 
   // Synthesis 12.4 and B5.14-rarity-boss: the chance of a rare rises a point for each common offered, and a boss offers

@@ -9,6 +9,7 @@ import { caseId, createLog, legalActions, observe, step } from "../../../package
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { relicFeatures } from "../../../packages/sim/src/policy.ts";
+import { PRIOR_RATES } from "../../../packages/sim/src/run-policy.ts";
 import { REFERENCE } from "../players/forks.ts";
 import { game as pack } from "../content/index.ts";
 import { PREFIX, trophyId } from "../content/keys.ts";
@@ -216,15 +217,21 @@ describe("T5 r7: the screen's defects the lookers found", () => {
   it("finding 6: every trophy states what it is worth a fight, and the run policy weighs it", () => {
     const mods = [pack.rules.mechanics.defining, pack.rules.mechanics.risk!];
     const worth = (k: TrophyKey): number => mods.reduce((n, m) => n + (m.relicWorth?.(pack, trophyId(k)) ?? 0), 0);
-    // A3 r1: every trophy the pack holds (the pool's are added by their parts, and each must state its worth too).
+    // A3 r1: every trophy the pack holds (the pool's are added by their parts, and each must state its worth too). The
+    // four core acts through its own passives (Snack Bag, Clipboard, Sticky Note, Reading Glasses) state no module worth:
+    // the run policy weighs their passives, and a module worth on top would count each twice (P-trophies' report).
     const held = TROPHY_KEYS.filter((k) => trophyId(k) in pack.content.relics);
-    expect(held.length).toBeGreaterThan(0);
-    for (const k of held) expect([k, worth(k) > 0]).toEqual([k, true]);
-    // Each trophy is read by one module.
-    for (const k of held) expect([k, mods.filter((m) => (m.relicWorth?.(pack, trophyId(k)) ?? 0) > 0).length]).toEqual([k, 1]);
+    const byCore = (k: TrophyKey): boolean => { const p = pack.content.relics[trophyId(k)]!.passives; return p.triggers.length + p.statics.length > 0; };
+    const moduleRead = held.filter((k) => !byCore(k));
+    expect(moduleRead.length).toBeGreaterThan(0);
+    for (const k of moduleRead) expect([k, worth(k) > 0]).toEqual([k, true]);
+    // Each trophy is read by one module, or by core's passives alone.
+    for (const k of moduleRead) expect([k, mods.filter((m) => (m.relicWorth?.(pack, trophyId(k)) ?? 0) > 0).length]).toEqual([k, 1]);
+    for (const k of held.filter(byCore)) expect([k, worth(k)]).toEqual([k, 0]);
     expect(mods.reduce((n, m) => n + (m.relicWorth?.(pack, "beast_nothing" as never) ?? 0), 0)).toBe(0);
     const rates = { plays: 15, turns: 3, hooks: {} } as never;
-    for (const k of held) expect([k, (relicFeatures(pack.content.relics[trophyId(k)]!, 15, rates, 0, pack)['misc'] ?? 0) > 0]).toEqual([k, true]);
+    for (const k of moduleRead) expect([k, (relicFeatures(pack.content.relics[trophyId(k)]!, 15, rates, 0, pack)['misc'] ?? 0) > 0]).toEqual([k, true]);
+    for (const k of held.filter(byCore)) expect([k, Object.values(relicFeatures(pack.content.relics[trophyId(k)]!, 15, PRIOR_RATES, 0, pack)).some((v) => v > 0)]).toEqual([k, true]);
   });
 
   // Looker-rules finding 1: the forks' reference was the turn search at its defaults, which a search five times as wide

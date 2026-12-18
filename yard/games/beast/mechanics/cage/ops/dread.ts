@@ -641,4 +641,13 @@ export const dread: Family = {
   value,
   at,
   trophies: TROPHIES,
+  shown: (s, _ctx, say) => {
+    const d = s.fam?.dread;
+    if (d === undefined) return { fight: [], turn: [] };
+    const sum = (ps: readonly DreadPower[]): number => ps.reduce((n, p) => n + p.n, 0);
+    const down: readonly (readonly [PoolCardEv, readonly DreadPower[]])[] = [["haunt", d.haunt], ["contagion", d.contagion], ["creepOnDoor", d.onDoor], ["doubleTick", d.doubleTick]];
+    return { fight: down.flatMap(([ev, ps]) => (ps.length > 0 ? [say(ev, ev === "doubleTick" ? ps.length : sum(ps))] : [])), turn: [] };
+  },
+  // Creeped Out, for Never Seen This Before's and Prop Box's list (TT-0.4).
+  marks: { names: ["Creeped Out"], on: (s, th) => (creepOf(s, th.uid) > 0 ? ["Creeped Out"] : []) },
 };
