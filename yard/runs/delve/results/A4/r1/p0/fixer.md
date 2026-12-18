@@ -3,8 +3,12 @@
 The integrator's four findings are each another stage's, the owner's or the graphics lane's, and none of them is
 fixed in the gameplay lane. Reading the joined run for its first finding, a Hard run harder than `hard.band`, turned up
 one fault of the acts' own: act three's cold open Lamp-eaters cost more health than either of the act's harder fights.
-It now brings its two Lamp-eaters in order. One regression test holds it. Every gate of the stage passes except
+It now brings its two Lamp-eaters in order. One regression test holds it. Every gate read here passes except
 `content.act-seams`, which waits on the owner.
+
+This round was taken up on a second machine (LN433). The change was never committed on the first, so it is made again
+here from the notes, with its test on decks harvested again. The bench numbers below were read on the first machine and
+are not read again (LN433: no bench is repeated).
 
 ## What was done
 
@@ -12,7 +16,8 @@ It now brings its two Lamp-eaters in order. One regression test holds it. Every 
 
 A run meets one of the Old Country's three cold opens first, straight after the act's heal. Lamp-eaters brought two
 Lamp-eaters together, and each Lamp-eater hits past every wall, so only Guard answers them. Each fight below was played
-from the decks a player brought into act three (scratch `bench3.ts`, Hard dev seeds, coming in at 67 or 68 of 70):
+from the decks a player brought into act three (a bench on the first machine, Hard dev seeds, coming in at 67 or 68 of
+70; its script was lost with that machine's scratch):
 
 | Player | Fight | Lost on a win | 90th percentile | Runs ended |
 |---|---|---|---|---|
@@ -28,28 +33,32 @@ from the decks a player brought into act three (scratch `bench3.ts`, Hard dev se
 Together, an ordinary fight that every road may meet first took more than half of a healthy health bar from the
 strongest player. It cost more than either harder fight, so the harder way was not the harder one. In order, the second
 Lamp-eater comes in as the room is cleared, as the act's other fights of two waves do (rule 180). The Lamp-eater, its
-numbers, the fight's line and its picture are unchanged.
+numbers, the fight's line and its picture are unchanged, and its line ("Things that eat light come for your lamp.")
+stays true.
 
 - `yard/games/delve/content/act3/fights.ts`: fight 17 is `foes: ["hungry"], then: ["hungry"]`, with the reading in its
   comment. `content/act3/foes.ts`: the Lamp-eater's comment says so.
 - `yard/games/delve/test/act3.test.ts`, "from the same decks, T2 loses less health at Lamp-eaters than at the
-  Lamp-thief or at the Shield-bearer": T2 plays the three fights from four act-three decks on two seeds each. Without the
-  fix, Lamp-eaters cost 502 health in all, against 392 for the Lamp-thief. With the fix the test passes in about a second.
+  Lamp-thief or at the Shield-bearer": T2 plays the three fights from four decks the reference player brought into act
+  three (Hard dev seeds 1000003, 1000005, 1000011 and 1000017, at 70 health), on run seeds 1 and 2. Without the fix,
+  Lamp-eaters cost 302 health in all, against 190 at the Lamp-thief and 196 at the Shield-bearer, and the test fails.
+  With the fix it costs 90, and the test passes in about 16 s.
 - `yard/games/delve/test/pack.test.ts`: the first-wave table holds fight 17 as one Lamp-eater.
 
-On whole runs (the reference, 300 Hard dev runs) Lamp-eaters now costs 9.8 health and ends no run, where it cost 34.1
-and ended 1 of 34. The run is won 62 times, where it was won 59 times, which is within the spread.
+On whole runs (the reference, 300 Hard dev runs, on the first machine) Lamp-eaters cost 9.8 health after the fix and
+ended no run, where it cost 34.1 and ended 1 of 34. The run was won 62 times, where it was won 59 times, which is within
+the spread.
 
 ### Asks
 
 - The three this stage must close were closed or declined before this seat: `T5-king-idles` (closed, the act-three
   author), `A3-arrivals-long` (closed, the integrator) and `A1-bread` (declined, the integrator; the owner is asked as
   `A4-bread`).
-- Four open asks to the lane that the pack already met are now closed: `G2-piece-lines` (all 47 fights open on a line of
-  12 words or fewer), `G2-piece-narrated` (44 of 47 ways in are marked narrated; the other three are said by Wren, the
-  Mason and the King), `G2-opening-colon` (the title is "Choose a starting card" at its source, with no colon) and
-  `G2-keepsakes` (the pool's 48 keepsakes; a choice of three boss keepsakes after the first two bosses; one keepsake at a
-  harder fight; no cache, per LN325).
+- Four open asks to the lane that the pack already met were closed on the first machine and stand in the ledger:
+  `G2-piece-lines` (all 47 fights open on a line of 12 words or fewer), `G2-piece-narrated` (44 of 47 ways in are
+  marked narrated; the other three are said by Wren, the Mason and the King), `G2-opening-colon` (the title is "Choose
+  a starting card" at its source, with no colon) and `G2-keepsakes` (the pool's 48 keepsakes; a choice of three boss
+  keepsakes after the first two bosses; one keepsake at a harder fight; no cache, per LN325).
 
 ### LN319 and LN325, read against the round
 
@@ -61,14 +70,26 @@ Nothing in the round needed a change for them.
 
 ## Measures
 
-At the lane's head, with the fix in the working tree, on dev seeds:
+On this machine, with the fix in the lane's working tree at 748b4a873:
 
-- **Whole runs**, 100 each: random and greedy play, Regular and Hard. All 400 runs end and none is capped. All are lost
-  in Act 1, as on the base.
-- **Delve's tests** (`vitest run games/delve/test`): 59 files, 1,273 passed, 5 expected failures, 0 failed.
-- **The gate**: GATE
-- **The loop**: `pnpm game --game delve` passes with the fix, in 694 s, every step green. The fast tests: 7,310 passed
-  (the new test among them) and 2 expected failures. The client: 561 passed and 2 expected failures.
+- **The fix's tests**: `act3.test.ts`, `pack.test.ts` and `value.test.ts` (which reads Lamp-eaters) pass.
+- **The loop**: `pnpm game --game delve` ran in 1,968 s under a load of up to 47 on 8 cores; 39 of 41 steps are green.
+  The fast tests: 7,308 passed and 2 expected failures, with the new test among them. One file timed out under load and
+  passed when run again alone (12 tests). The client: 561 passed and 2 expected failures. The two red steps are the art
+  check tests and the harness tests' `research.test.ts`. They fail because this machine's python3 has no numpy, scipy
+  or Pillow, and because the research tools' argparse refuses names here. Neither step holds a game file (ask
+  `A4-machine-python`, to the harness).
+- **The gate**, read check by check in the lane (`pnpm yard check --check <id>`): `content.board-ways`,
+  `content.map-made`, `content.owner-numbers`, `engine.player-text-words`, `fights.boss-acts`, `fights.harder-pays`,
+  `story.dates-agree`, `story.no-text-says-no-effect`, `story.pieces-read-as-intended` and `story.spine-must` pass.
+  `content.act-seams` fails, as it did before (the owner's). `fights.every-fight-ends` is a 30-minute lab reading and
+  was not read again (LN433). The stage's end reads it on the new content. In the regression test, all 8 Lamp-eaters
+  fights end in a win.
+
+Read on the first machine and not read again (LN433):
+
+- **Whole runs** at 748b4a873, 100 each: random and greedy play, Regular and Hard. All 400 runs end and none is capped.
+  All are lost in Act 1, so the change to act three cannot move them.
 
 ## The integrator's findings
 
@@ -103,6 +124,8 @@ At the lane's head, with the fix in the working tree, on dev seeds:
 3. `content.boss-threatens` (band) is untrusted, because the measuring player is the cause.
 4. The King's line at 1024x768 (`A4-king-line-room`, graphics).
 5. Food (`A4-bread`, the owner's).
+6. The loop's art check tests and research tool tests fail on this machine's Python (`A4-machine-python`, the
+   harness's).
 
 ## Left
 
