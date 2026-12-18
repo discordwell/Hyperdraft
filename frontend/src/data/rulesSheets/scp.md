@@ -6,7 +6,7 @@ You play the faction of the deck you pick; the bot plays the other. The **Founda
 
 You start with 5 **Funding**. Each turn you get **4 actions**, your assets pay out, and you draw 1. Unspent actions are lost. One action each: gain 2 Funding; draw a card; play a card for its Funding cost; advance your anomaly for 1 Funding; contain an anomaly whose heat has reached its threshold.
 
-At the end of your turn, cards over 5 (6 with Site-19 Command) are discarded at random.
+At the end of your turn, you discard down to 5 cards (6 with Site-19 Command), and you pick them.
 
 ## Anomalies
 

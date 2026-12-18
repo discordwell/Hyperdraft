@@ -32,7 +32,7 @@ describe('SCP rules sheet', () => {
       'You start with 5 Funding.',
       'Each turn you get 4 actions, your assets pay out, and you draw 1. Unspent actions are lost.',
       'One action each: gain 2 Funding; draw a card; play a card for its Funding cost; advance your anomaly for 1 Funding; contain an anomaly whose heat has reached its threshold.',
-      'At the end of your turn, cards over 5 (6 with Site-19 Command) are discarded at random.',
+      'At the end of your turn, you discard down to 5 cards (6 with Site-19 Command), and you pick them.',
       'Contained at its threshold, it scores its Value: Safe 3 → 1, Euclid 4 → 2, Keter 5 → 3.',
       'A sentry trashes a breaker, or deals 1 damage if there is none; Kill-on-Sight Order deals 2 damage.',
       'Liberation and Total Breach rise by its Value (Breach 5 for Worldspine Wurm and Keter Horror).',
