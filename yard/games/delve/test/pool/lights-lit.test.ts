@@ -37,7 +37,9 @@ const hall = (built: Built[], litAlways = false): CourseState => courseOf("hall"
 /** The course's CountDef by id, read as the screen reads it. */
 const readCount = (id: string, c: CourseState): number => {
   const def = courseCounts().find((d) => d.id === id)!;
-  return def.read({ game } as unknown as EncSim, c as unknown as Json);
+  const n = def.read({ game } as unknown as EncSim, c as unknown as Json);
+  if (typeof n !== "number") throw new Error(`count ${id} read per side, not one number`);
+  return n;
 };
 
 describe("LN442: Light the Room is a light that stays lit beside the course for the rest of the fight", () => {
