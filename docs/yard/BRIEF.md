@@ -2478,6 +2478,130 @@ Said in answer to the two questions of the Beast's first stop.
   names in words. It does not reach copying another maker's pictures or
   designs, which earlier rows and the maintainer's own limit still cover.)
 
+### 5.49 Work moves to Boat while the owner travels (2026-12-18)
+
+> All right I'm about to go on a car trip and then a plane trip. I want
+> you to start moving work to boat. And putting a coordinator on boat as
+> well
+
+> okay this is good. Yeah you can go ahead and top it up for safety; I
+> like to have boat available I also need to continue to use
+> long-running agents
+
+> okay very nice, thank you kindly. I've added boat credtis and am about
+> to get on a plane so go ahead and complete wave 6 on boat machines.
+
+Rows LN454 and LN455. Three messages to the session on his Mac, before a
+car trip and a flight, while the Mac was to sleep for the trip. "Boat" is
+the rented machines the runs can work on. The third message's "wave 6" is
+the card games' work, which is not YARD's and has no row here.
+
+- **The games' work moves to Boat machines, with a coordinator there**
+  (LN454). The runs carry on while he travels and his Mac is off; the
+  coordinator there decides what it can undo, writes down what it chose
+  and why, and leaves him what only he can answer.
+- **Boat is kept available** (LN455). He allowed the session he spoke to
+  to top its credit up for safety; he wants Boat there and long-running
+  agents to go on. (The maintainer's reading: this allowed that top-up. It
+  does not let a run spend money by itself.)
+
+### 5.50 Block world played on Hard: light, a word with two meanings, late offers, Cracks (2026-12-18)
+
+> some thoughts on the reworked block world: it's tricky to get started
+> (in hard mode) but very easy once you get a run rolling. Perhaps this
+> is simply me being greedy; I'll try another run where I really
+> conserve because in general in these games I tend to play greedy.
+>
+> it's rarely worth taking upgradeable cards later on because they all
+> start at tier 1 and if you've done a good job of keeping up most of
+> your deck is going to be at the current tier. maybe make half of them
+> the current tier and half a tier below, so like your available
+> selections for Act 3 are either T3 or T4.
+>
+> some of the new cards, e.g. rain of stones, are incredibly powerful.
+> some others don't seem to work properly. the light the way IDK what
+> it's called but it's the rare light card is supposed to bump the level
+> of everything with a light but 1) because it moves to the side it only
+> activates once per battle and 2) it should, itself, count as a light
+> source. Maybe it's something that's absurdly powerful if you go
+> through the effort to set up up properly, which is fine, but stuff
+> like the reminder text being off makes me wonder about how well it's
+> coded.
+>
+> we should probably have a single system for light, if cards are
+> starting to reference light sources. So, like, how many lights do you
+> have going at any given turn.
+
+> show this on the left
+
+> I think it should create a persistent light if it's going to "move to
+> the side"
+
+> also the whole "worked edge" I don't understand and the implementation
+> seems jank. or at least it isn't showing up in the damage preview,
+> which I really expect to be as accurate as actual combat
+> implementations. Things that promise firing twice should, if the first
+> fire would mine the ore out, fire after that as well
+
+> yeah that was my confusion. We are overloading the word "work"
+
+> I thought it was an upgraded card
+
+> how do I give a foe cracks? not seeing a lot of cards that do it
+
+Rows LN438 to LN453. Said while he played The King Below on Hard, on the
+build of the acts stage (A4) as its first round left it. The first four
+paragraphs are one message; the rest came one at a time. "show this on the
+left" is of the count of lights. "yeah that was my confusion" answers the
+session's account of the worked edge (a mark with four sources that four
+of the smith's cards read) and its proposal to drop the word; "I thought
+it was an upgraded card" is what he had taken the word to mean. Earlier
+the same day, before playing, of the reference player's 16 wins in 100 on
+Hard, he had said "we'll see if 16/100 is comparable to my human prowess",
+and after playing, "okay that is genuinely impressive". His examples are
+examples; the principles are his.
+
+- **A damage preview is exactly as accurate as the fight** (LN446, every
+  game). For every card, trophy and status that changes a hit, the number
+  previewed equals the number dealt. Held by a gate the harness writes;
+  the preview and the fight are one function.
+- **A second firing is never lost** (LN447, every game). An effect that
+  promises to fire more than once fires every time: when an earlier firing
+  removes what it was aimed at, the later one lands on what stands next.
+- **One word, one meaning** (LN450, every game). A rule term's root is
+  used for one thing in a game's words, and a mark a card counts is
+  something the screen shows. Held by a census of the class.
+- **"Worked" goes from block world** (LN449, with LN445). No card, rule,
+  tooltip, glyph title or wiki page says "worked edge", no edge carries a
+  mark the player cannot see, and "Work" means only the Work, the turn's
+  act. What the smith's cards count instead is the maintainer's, on
+  measurement.
+- **The rare light card leaves a light** (LN442). If it moves to the side,
+  it leaves a light that stays lit for the fight and counts as one, and
+  its reminder words say so.
+- **One count for light, shown on the left** (LN444): the lights lit this
+  turn. Every card that makes or reads a light uses it.
+- **Words against effect, the whole pool** (LN443). His doubt is the code
+  behind the new cards: every card's and trophy's reminder words are read
+  against what the engine does, and each mismatch is mended at its cause
+  with a test.
+- **A card offered late can be worth taking** (LN439). Upgradeable cards
+  offered late arrive near the tier the deck has reached. His example
+  (LN440, loose): half at the current tier and half one below.
+- **More cards start Cracks** (LN452): at more than one rarity and on more
+  than the front foe, so that a player offered a card that reads Cracks
+  can expect to find a starter.
+- **Hard once a run is rolling** (LN438, loose; he may have played greedy
+  and will try a careful run). The later acts are measured against the
+  build that leaves Act 1 strong; the tricky opening stays, as he has
+  asked before.
+- **Rain of Stones stands** (LN441, loose). A stronger card is no fault
+  (5.46); it is checked only for whether it wins a run by itself.
+
+Each fault he reported gets a regression test that fails before its fix.
+None of this opens an extra gate round (5.46, 5.47): the acts stage mends
+what is built in one round, and the tuning stages take the rest.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

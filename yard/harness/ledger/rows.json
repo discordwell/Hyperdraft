@@ -6546,5 +6546,243 @@
       "observation": "a stop's page asks no question about a name being in or out, and no open item gives a name in a game's words as its fault"
     },
     "proposed": []
+  },
+  {
+    "id": "LN438",
+    "date": "2026-12-18",
+    "quote": "it's tricky to get started (in hard mode) but very easy once you get a run rolling. Perhaps this is simply me being greedy; I'll try another run where I really conserve because in general in these games I tend to play greedy.",
+    "rule": "On Hard, block world still asks something of the player once a run is rolling: the later acts are measured and tuned against the build that leaves Act 1 strong, and the tricky opening is kept as it is.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:delve",
+    "alone": "A report of this game on Hard as he played it; that no pick turns a run into a cruise is every game's row already (LN296).",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A6's mid-check reads its stage's result against it",
+      "told": "On Hard, block world still asks something of the player once a run is rolling: the later acts are measured and tuned against the build that leaves Act 1 strong, and the tricky opening is kept as it is."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN439",
+    "date": "2026-12-18",
+    "quote": "it's rarely worth taking upgradeable cards later on because they all start at tier 1 and if you've done a good job of keeping up most of your deck is going to be at the current tier.",
+    "rule": "An upgradeable card offered late in a run arrives near the tier the deck has reached, so that a card offered in Act 3 can be worth taking over what the deck already holds.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "Block world's cards carry tiers; the remark is about this game's offers.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "An upgradeable card offered late in a run arrives near the tier the deck has reached, so that a card offered in Act 3 can be worth taking over what the deck already holds."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN440",
+    "date": "2026-12-18",
+    "quote": "maybe make half of them the current tier and half a tier below, so like your available selections for Act 3 are either T3 or T4.",
+    "rule": "Of the upgradeable cards offered, half arrive at the current tier and half one tier below, so that Act 3's offers are tier 3 or tier 4.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:delve",
+    "alone": "This game's tiers.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN441",
+    "date": "2026-12-18",
+    "quote": "some of the new cards, e.g. rain of stones, are incredibly powerful.",
+    "rule": "A new card that is very strong stands as it is: Rain of Stones is checked only for whether it wins a run by itself.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:delve",
+    "alone": "This game's card.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A6's mid-check reads its stage's result against it",
+      "told": "A new card that is very strong stands as it is: Rain of Stones is checked only for whether it wins a run by itself."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN442",
+    "date": "2026-12-18",
+    "quote": "the light the way IDK what it's called but it's the rare light card is supposed to bump the level of everything with a light but 1) because it moves to the side it only activates once per battle and 2) it should, itself, count as a light source. / I think it should create a persistent light if it's going to \"move to the side\"",
+    "rule": "The rare light card that lifts the level of everything with a light leaves, when it moves to the side, a light that stays lit for the rest of the fight; that light counts as a light, and the card's reminder words say so.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's card.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer reads its stage's result against it",
+      "told": "The rare light card that lifts the level of everything with a light leaves, when it moves to the side, a light that stays lit for the rest of the fight; that light counts as a light, and the card's reminder words say so."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN443",
+    "date": "2026-12-18",
+    "quote": "some others don't seem to work properly. / stuff like the reminder text being off makes me wonder about how well it's coded.",
+    "rule": "Every card's and trophy's reminder words in block world's pool say what the engine does, and each mismatch is mended at its cause with a test.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "A doubt about this game's new cards after he played them; that a card says what it does is every game's rule already (B5.21-card-words, L102).",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.words-match-effect-census",
+      "told": "Every card's and trophy's reminder words in block world's pool say what the engine does, and each mismatch is mended at its cause with a test."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN444",
+    "date": "2026-12-18",
+    "quote": "we should probably have a single system for light, if cards are starting to reference light sources. So, like, how many lights do you have going at any given turn. / show this on the left",
+    "rule": "Block world has one count for light, the lights lit this turn: every card that makes a light or reads lights uses it, nothing else counts light, and the fight screen shows the count on its left.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's light.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer reads its stage's result against it",
+      "told": "Block world has one count for light, the lights lit this turn: every card that makes a light or reads lights uses it, nothing else counts light, and the fight screen shows the count on its left."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN445",
+    "date": "2026-12-18",
+    "quote": "also the whole \"worked edge\" I don't understand and the implementation seems jank.",
+    "rule": "Worked edge is said in a few words and seen in the damage preview, so that a player understands it after playing, or it is cut or replaced.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's mechanic.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer reads its stage's result against it",
+      "told": "Worked edge is said in a few words and seen in the damage preview, so that a player understands it after playing, or it is cut or replaced."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN446",
+    "date": "2026-12-18",
+    "quote": "it isn't showing up in the damage preview, which I really expect to be as accurate as actual combat implementations.",
+    "rule": "A damage preview shows exactly what the fight then deals: for every card, trophy and status that changes a hit, the number previewed equals the number dealt.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.preview-equals-fight",
+      "told": "A damage preview shows exactly what the fight then deals: for every card, trophy and status that changes a hit, the number previewed equals the number dealt."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN447",
+    "date": "2026-12-18",
+    "quote": "Things that promise firing twice should, if the first fire would mine the ore out, fire after that as well",
+    "rule": "An effect that promises to fire more than once fires every time it promises: when an earlier firing removes what it was aimed at, the later firing lands on what stands next and is never lost.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.repeat-firings-kept",
+      "told": "An effect that promises to fire more than once fires every time it promises: when an earlier firing removes what it was aimed at, the later firing lands on what stands next and is never lost."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN449",
+    "date": "2026-12-18",
+    "quote": "yeah that was my confusion. We are overloading the word \"work\" / I thought it was an upgraded card",
+    "rule": "Block world drops the word 'worked': no card, rule, tooltip, glyph title or wiki page says 'worked edge', no edge carries a mark the player cannot see, and 'Work' keeps one meaning, the Work, the turn's act.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's words and its smith's cards.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer and W1's lookers read their stage's result against it, row by row",
+      "told": "Block world drops the word 'worked': no card, rule, tooltip, glyph title or wiki page says 'worked edge', no edge carries a mark the player cannot see, and 'Work' keeps one meaning, the Work, the turn's act."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN450",
+    "date": "2026-12-18",
+    "quote": "yeah that was my confusion. We are overloading the word \"work\"",
+    "rule": "A rule term's root is used for one thing in a game's words, and a mark a card counts is something the screen shows.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.one-word-one-meaning-census",
+      "told": "A rule term's root is used for one thing in a game's words, and a mark a card counts is something the screen shows."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN452",
+    "date": "2026-12-18",
+    "quote": "how do I give a foe cracks? not seeing a lot of cards that do it",
+    "rule": "Block world's pool holds enough cards that put Cracks on a foe that has none, at more than one rarity and on more than the front foe, so that a player offered a card that reads Cracks can expect to find a starter.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's quarry road; that a core mechanic has many cards acting on it, the ones that apply it plentiful, is every game's row already (LN177).",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.cracks-starters-census",
+      "told": "Block world's pool holds enough cards that put Cracks on a foe that has none, at more than one rarity and on more than the front foe, so that a player offered a card that reads Cracks can expect to find a starter."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN454",
+    "date": "2026-12-18",
+    "quote": "I want you to start moving work to boat. And putting a coordinator on boat as well",
+    "rule": "While the owner travels and his own machine is off, the games' runs are carried on rented machines by a coordinator there, which makes every choice it can undo, writes down what it chose and why, and leaves him what only he can answer.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the coordinating session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN455",
+    "date": "2026-12-18",
+    "quote": "Yeah you can go ahead and top it up for safety; I like to have boat available I also need to continue to use long-running agents",
+    "rule": "The rented machines are kept available and long-running agents go on; the session he spoke to was allowed to top their credit up for safety, and no run spends money by itself.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the coordinating session"
+    },
+    "proposed": []
   }
 ]
