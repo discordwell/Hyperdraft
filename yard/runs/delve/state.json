@@ -448,7 +448,7 @@
       }
     },
     "A3": {
-      "status": "running",
+      "status": "gating",
       "round": 2,
       "part": 0,
       "role": "critics-revision",
@@ -456,15 +456,15 @@
       "work": [
         "several"
       ],
-      "run": "wf_21ef1b77-c60",
+      "run": null,
       "started": "2026-12-17T11:30:41.275Z",
-      "progress": "2026-12-17T11:30:41.275Z",
+      "progress": "2026-12-18T01:37:24.876Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "its gate's measures: a job makes them before its checks read them",
       "loop": {
         "fix": 1,
         "premise": false,
@@ -476,7 +476,7 @@
         "flat": 0,
         "gap": null,
         "since": "2026-12-12T13:33:44.656Z",
-        "cost": null,
+        "cost": "due",
         "read": 1
       },
       "listed": {
@@ -542,10 +542,115 @@
                 "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
               }
             ]
+          },
+          {
+            "round": 2,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "strength",
+                "mode": "changed",
+                "made": 106,
+                "stood": 0,
+                "why": "the engine changed (67cd859237e0a41d to 79c2c6a8ed8fb392)"
+              },
+              {
+                "lab": "strength-tiers",
+                "mode": "changed",
+                "made": 106,
+                "stood": 0,
+                "why": "the engine changed (67cd859237e0a41d to 79c2c6a8ed8fb392)"
+              },
+              {
+                "lab": "census",
+                "mode": "changed",
+                "made": 376,
+                "stood": 0,
+                "why": "the engine changed (67cd859237e0a41d to 79c2c6a8ed8fb392)"
+              },
+              {
+                "lab": "pool-seen",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "the engine changed (67cd859237e0a41d to 79c2c6a8ed8fb392)"
+              },
+              {
+                "lab": "growth",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (67cd859237e0a41d to 79c2c6a8ed8fb392)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
           }
         ]
       },
-      "follow": null
+      "follow": null,
+      "carried": [
+        {
+          "check": "content.fire-census",
+          "cls": "gate",
+          "round": 2,
+          "what": "delve_muffle: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "to": "A5",
+          "note": "LN417"
+        },
+        {
+          "check": "page.says-true",
+          "cls": "gate",
+          "round": 2,
+          "what": "Lift Drystone Wall off block 1 changes free 3 to 4, after-hit:hero 0 to 8, card:9 from block:0 to hand, and no claim on the page says so",
+          "to": "G4",
+          "note": "LN418"
+        },
+        {
+          "check": "balance.pool-seen",
+          "cls": "band",
+          "round": 2,
+          "what": "the stop:bench shows the same cards in every run it comes up (Cairn, Drystone Wall, Lampstone), in 68% of runs, over the line of 67% (pool.count-on-line†): a player counts on what it names",
+          "to": "A6",
+          "note": "LN419"
+        },
+        {
+          "check": "bold.spike-proved",
+          "cls": "band",
+          "round": 2,
+          "what": "delve_drive: its partners are any of the pool's cards: hands of three drawn at random from the pool take it over the line pooled (2.65, against 2.50), and 1 of 24 hands do by themselves (4%); alone 0.93",
+          "to": "A6",
+          "note": "LN420"
+        },
+        {
+          "check": "content.core-share",
+          "cls": "band",
+          "round": 2,
+          "what": "cairn: 0 of 106 card kinds make or pay it (0.0%; makes 0, pays 0 (multiplies 0, converts 0, cashes in 0)), under 8 cards and 6.7%. Its cards: none",
+          "to": "A6",
+          "note": "LN421"
+        },
+        {
+          "check": "content.counts-explained",
+          "cls": "band",
+          "round": 2,
+          "what": "Cairns standing (course.cairns): nothing raised it in 24 runs (80 fights), and no card of the pool makes it",
+          "to": "A6",
+          "note": "LN422"
+        }
+      ]
     },
     "A4": {
       "status": "pending",

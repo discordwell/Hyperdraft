@@ -16,5 +16,11 @@
     "why": "the harness now carries a green loop past its budget (loop.hard-stop, merged 677f0a2c9); round 2's end failed on pnpm game's time alone with its gate passed",
     "at": "2026-12-17T19:20:49.817Z",
     "trunk": "677f0a2c945ac36cf7735ba79ae4b3a66e61a138"
+  },
+  {
+    "round": 2,
+    "why": "the end's only red was two G1 art tests that read the art run's raw folder, which a rules lane does not check out; they now skip there (trunk commit)",
+    "at": "2026-12-17T19:29:51.655Z",
+    "trunk": "0ea876b97a87b69fbec4fa60a0b2e78bb0488af9"
   }
 ]

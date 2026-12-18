@@ -2,22 +2,22 @@
  "version": 1,
  "tool": "discover:growth",
  "game": "delve",
- "at": "2026-12-17T04:16:11.842Z",
+ "at": "2026-12-18T00:26:30.236Z",
  "machine": "here",
  "workers": 4,
- "wallSeconds": 755.579,
+ "wallSeconds": 1471.002,
  "chunks": {
-  "total": 31,
-  "played": 31,
+  "total": 52,
+  "played": 52,
   "partial": 0,
   "cached": 0
  },
- "threadSeconds": 1949.684929127,
+ "threadSeconds": 3026.740992336,
  "perChunk": {
-  "mean": 62.89306222990323,
-  "q1": 23.61467552099998,
-  "median": 51.768136,
-  "q3": 87.69012141699999,
-  "max": 182.07800441700005
+  "mean": 58.20655754492308,
+  "q1": 16.17180766675004,
+  "median": 34.327161812000014,
+  "q3": 63.168432708750075,
+  "max": 406.086402125
  }
 }
