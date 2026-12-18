@@ -6,7 +6,7 @@
 // browser: gfx/input/fill.spec.ts and gfx/input/names.spec.ts.
 
 import { describe, expect, it } from "vitest";
-import { WORDS_PAST_FIT, fitText, windowGap, wordsFit, wordsPast } from "../src/ui/card/Card.tsx";
+import { WORDS_PAST_FIT, fitText, nameFits, windowGap, wordsFit, wordsPast } from "../src/ui/card/Card.tsx";
 
 type Rect = { left: number; right: number; top: number; bottom: number; width: number; height: number };
 const rect = (left: number, top: number, width: number, height: number): Rect => ({ left, top, width, height, right: left + width, bottom: top + height });
@@ -51,6 +51,39 @@ describe("a card face's words against their box", () => {
     const t = { ...WHOLE, getBoundingClientRect: () => rect(0, 0, 0, 0), ownerDocument: { createRange: () => ({ selectNodeContents: () => undefined }) } } as unknown as HTMLElement;
     expect(wordsPast(t)).toBe(0);
     expect(wordsFit(t)).toBe(true);
+  });
+});
+
+// Regression (ask beast T7-name-slack, its T7 round 10): the title's fit stepped a name down while its whole numbers
+// stood more than a pixel apart, and the walker calls a name cut when its words' line boxes stand more than 1 window px
+// past its box (gfx/facts.ts `sidesPast`). The shop's upgraded Surprise! on a 96 px face stopped at 15 px with
+// `scrollWidth` 74 against `clientWidth` 73, its words 1.44 px past, and `screen.clipping` failed the shop at 1440, 1920
+// and 2560 wide. The fit now reads the walker's rects, in CSS px, against the face's own slack.
+describe("a card's title against its box", () => {
+  const TITLE = { scrollHeight: 20, clientHeight: 20, scrollWidth: 74, clientWidth: 73, offsetHeight: 20 };
+
+  it("does not fit when its words stand 1.44 px past, though its whole numbers are within their pixel", () => {
+    const t = text(rect(0, 0, 73, 20), [rect(0, 3, 74.44, 15)], TITLE);
+    expect(t.scrollWidth <= t.clientWidth + 1, "the whole numbers alone").toBe(true);
+    expect(wordsPast(t, "across")).toBeCloseTo(1.44, 2);
+    expect(nameFits(t)).toBe(false);
+  });
+
+  it("fits within the face's slack, and is then no name the walker calls cut at any size of the grid", () => {
+    for (const k of [0.906, 1, 1.188, 1.584]) {
+      const at = (r: Rect): Rect => rect(r.left * k, r.top * k, r.width * k, r.height * k);
+      const t = text(at(rect(0, 0, 73, 20)), [at(rect(0, 3, 73 + WORDS_PAST_FIT - 0.01, 15))], TITLE);
+      expect(nameFits(t), `at ${k}`).toBe(true);
+      // The walker's reading, in window px: past 1 is cut.
+      expect(wordsPast(t, "across") * k, `at ${k}`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("is read at its sides alone, as the walker reads it, and by its whole numbers too", () => {
+    expect(nameFits(text(rect(0, 0, 73, 20), [rect(0, 3, 60, 19)], TITLE))).toBe(true);
+    expect(nameFits(text(rect(0, 0, 73, 20), [rect(-0.5, 3, 60, 15)], TITLE))).toBe(false);
+    expect(nameFits(text(rect(0, 0, 73, 20), [rect(0, 3, 60, 15)], { ...TITLE, scrollWidth: 75 }))).toBe(false);
+    expect(nameFits(text(rect(0, 0, 73, 20), [rect(0, 3, 60, 15)], { ...TITLE, scrollHeight: 22 }))).toBe(false);
   });
 });
 

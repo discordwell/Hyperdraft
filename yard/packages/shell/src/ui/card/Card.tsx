@@ -233,27 +233,38 @@ export function windowHeight(artW: number, h: number, pad: number, step: number)
 export const wordsFit = (text: HTMLElement): boolean => text.scrollHeight <= text.clientHeight && text.scrollWidth <= text.clientWidth && wordsPast(text) <= WORDS_PAST_FIT;
 
 /**
- * The most the words' line boxes may stand past their box for the face to fit, in CSS px. The checks read the same
- * rects in window px: the input loop's names spec fails a face over 0.5 and `screen.clipping` one at 1 or over, and the
- * grid's largest window draws a CSS px as 1.6 (2560 by 1440), so 0.3 here is under both at every size of the grid.
+ * The most the words' line boxes may stand past their box for the face to fit, in CSS px, its title's as its text's
+ * (`nameFits`). The checks read the same rects in window px: the input loop's names spec fails a face over 0.5,
+ * `screen.clipping` its text at 1 or over and its title past 1 (gfx/facts.ts `sidesPast`), and the grid's largest window
+ * draws a CSS px as 1.6 (2560 by 1440), so 0.3 here is under each at every size of the grid.
  */
 export const WORDS_PAST_FIT = 0.3;
 
 /**
- * How far the words' line boxes stand past their box, in CSS px: the measure the checks make (gfx/facts.ts `wordsPast`,
- * gfx/input/names.spec.ts), divided by the scale the face is drawn at. Regression (asks G2-fit-subpixel and
- * G2-fit-input, the second game's G2, 2026-12-12): the fit read the whole numbers `scrollHeight` and `clientHeight`
- * alone, so words 0.83 CSS px past their box passed it, and the check, which reads window px, passed the same face at
- * 1920 by 1080 (0.99) and failed it at 2560 by 1440 (1.33). 0 where the page lays nothing out.
+ * Whether a card's title fits its box as the facts walker reads it (gfx/facts.ts, a card's `title.cut`): no wider and no
+ * taller than the whole numbers allow with a pixel's slack, and its words' line boxes no further past its left or right
+ * than `WORDS_PAST_FIT`. Regression (ask beast T7-name-slack, its T7 round 10): the fit read the whole numbers alone, so
+ * the shop's upgraded Surprise! on a 96 px face stopped at 15 px with `scrollWidth` 74 against `clientWidth` 73 while its
+ * words ran 1.44 px past its box, and `screen.clipping` called the name cut at 1440, 1920 and 2560 wide.
  */
-export function wordsPast(text: HTMLElement): number {
+export const nameFits = (name: HTMLElement): boolean => name.scrollWidth <= name.clientWidth + 1 && name.scrollHeight <= name.clientHeight + 1 && wordsPast(name, "across") <= WORDS_PAST_FIT;
+
+/**
+ * How far the words' line boxes stand past their box, in CSS px: the measure the checks make (gfx/facts.ts `wordsPast`,
+ * gfx/input/names.spec.ts), divided by the scale the face is drawn at; `across`, past its left or right alone, as the
+ * walker reads a title (gfx/facts.ts `sidesPast`). Regression (asks G2-fit-subpixel and G2-fit-input, the second game's
+ * G2, 2026-12-12): the fit read the whole numbers `scrollHeight` and `clientHeight` alone, so words 0.83 CSS px past
+ * their box passed it, and the check, which reads window px, passed the same face at 1920 by 1080 (0.99) and failed it
+ * at 2560 by 1440 (1.33). 0 where the page lays nothing out.
+ */
+export function wordsPast(text: HTMLElement, sides: "all" | "across" = "all"): number {
   const range = text.ownerDocument.createRange();
   if (typeof range.getClientRects !== "function") return 0;
   range.selectNodeContents(text);
   const b = text.getBoundingClientRect();
   const scale = text.offsetHeight > 0 && b.height > 0 ? b.height / text.offsetHeight : 1;
   let past = 0;
-  for (const x of range.getClientRects()) if (x.width > 0.5 && x.height > 0.5) past = Math.max(past, x.right - b.right, b.left - x.left, x.bottom - b.bottom, b.top - x.top);
+  for (const x of range.getClientRects()) if (x.width > 0.5 && x.height > 0.5) past = Math.max(past, x.right - b.right, b.left - x.left, ...(sides === "all" ? [x.bottom - b.bottom, b.top - x.top] : []));
   return past / scale;
 }
 
@@ -329,8 +340,7 @@ export function Card(props: CardProps) {
     const pic = windowRef.current;
     if (name === null || text === null || pic === null) return;
     let next: Fit = now;
-    const nameCut = name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1;
-    if (nameCut && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
+    if (!nameFits(name) && now.name < names.length - 1) next = { ...next, name: now.name + 1 };
     // The text, fitted to the box as drawn now; a title that steps to two lines draws again and is fitted again.
     const pad = narrow ? 5 : 7;
     const t = fitText(text, pic, (step) => windowHeight(w - 2 * pad, h, pad, step));
