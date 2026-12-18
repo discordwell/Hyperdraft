@@ -3,9 +3,8 @@
 // step's moment is not read (its step's end is). Read from frame
 // facts of either version; the facts step reads the state beside the page (loops/held.ts).
 
-import { MOMENT_TAG } from "../../../packages/shell/src/page.ts";
 import type { Check, Fault } from "../types.ts";
-import { GRID_NAMES, gateVerdict, noFacts, openFacts, pageFault } from "./facts.ts";
+import { GRID_NAMES, atMoment, gateVerdict, noFacts, openFacts, pageFault } from "./facts.ts";
 import { heldOf, truthProblems } from "./truth.ts";
 
 const check: Check = {
@@ -32,7 +31,7 @@ const check: Check = {
       // beside is the step's end: its truth is read on the frame of the step's end (ask beast T7-moment-truth-gate,
       // 2026-12-11: the frames pass was given this rule, shell gfx/run.ts `frameProblems`, and this check was not, so
       // every moment frame of a blow failed the gate whatever the page drew).
-      if (page.frame.tags.some((t) => t.startsWith(`${MOMENT_TAG}:`))) {
+      if (atMoment(page)) {
         moments++;
         continue;
       }

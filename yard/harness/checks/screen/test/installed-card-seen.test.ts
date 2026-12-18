@@ -1,7 +1,9 @@
 // screen.installed-card-seen (LN222, the owner on the fourth game: "Every installed carriage visibly changes your
 // train."): a card a module stands on its board is drawn where the state places it. It fails its plant, passes the card
 // drawn in its carriage, fails it drawn in the hand or in another carriage, and reads a place with no slot as any zone
-// but the hand.
+// but the hand. A frame held at a step's moment is not read (ask beast T7-moment-installed: the third game's run-in, held
+// as Surprise! is played, placed card 1 at "played" from the step's end while the page drew it still in flight, and
+// failed at every size).
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import seen from "../installed-card-seen.check.ts";
@@ -21,9 +23,10 @@ beforeEach(() => {
 });
 afterEach(() => t.remove());
 
-/** The base fight page whose state places card 7 at `place`, drawn in `zone` (or not at all). */
-function page(place: string, zone: string | null): BaseFrame<FrameFactsV2> {
-  const f = baseFrameV2("fight");
+/** The base fight page whose state places card 7 at `place`, drawn in `zone` (or not at all), its frame tagged as given. */
+function page(place: string, zone: string | null, tags: readonly string[] = []): BaseFrame<FrameFactsV2> {
+  const base = baseFrameV2("fight");
+  const f = { ...base, tags: [...base.tags, ...tags] };
   for (const p of Object.values(f.pages) as Mutable<FrameFactsV2>[]) {
     p.frame = { ...p.frame, id: `installed-${place}-${zone}` };
     p.game = { ...(p.game ?? { budget: null, reach: [], truth: {} }), where: { "card:7": place, "card:1": "hand" } };
@@ -51,5 +54,13 @@ describe("screen.installed-card-seen", () => {
   it("reads a place with no slot as any zone but the hand", async () => {
     expect(faultsOf(await seen.run(NO_GAME, plantRoot(t.ctx, "board", [page("board", "bench")])))).toEqual([]);
     expect((await seen.run(NO_GAME, plantRoot(t.ctx, "board-hand", [page("board", "hand")]))).state).toBe("fail");
+  });
+
+  it("does not read a frame held at a step's moment, where the card played is still in flight, and says how many it left", async () => {
+    const at = await seen.run(NO_GAME, plantRoot(t.ctx, "played-at-rest", [page("played", null)]));
+    expect(said(at)).toEqual(["card 7 stands at played and is not drawn on the page"]);
+    const held = await seen.run(NO_GAME, plantRoot(t.ctx, "played-at-moment", [page("played", null, ["moment:play:1:e1"])]));
+    expect(faultsOf(held)).toEqual([]);
+    expect(held.evidence).toMatch(/pages held at a step's moment, read at their step's end/);
   });
 });

@@ -10,11 +10,14 @@
 //   (`data-card-zone`); a place with no slot ("board") is any zone but the hand.
 //
 // A game whose fights state no places has nothing to read here, and the evidence says so. The first game's own client
-// (facts version 1) is not read.
+// (facts version 1) is not read. A frame held at a step's moment is not read either (its step's end is): it draws the
+// replay part way, a card being played still in flight, while the places beside it are the step's end (ask beast
+// T7-moment-installed: every moment frame of a play failed, the card stood at "played" and was not there yet; the same
+// rule as screen.truth's, LN151).
 
 import type { Check, Fault, Verdict } from "../types.ts";
 import type { Page } from "./facts.ts";
-import { gateVerdict, noFacts, openFacts, pageFault } from "./facts.ts";
+import { atMoment, gateVerdict, noFacts, openFacts, pageFault } from "./facts.ts";
 import { isV2 } from "./screen.ts";
 
 /** The chassis's piles: a card at one of these is no module's. */
@@ -69,15 +72,22 @@ const check: Check = {
     const faults: Fault[] = [];
     let stated = 0;
     let held = 0;
+    let moments = 0;
     for (const page of got.set.pages()) {
       const f = page.facts;
       if (!isV2(f) || f.game?.where === undefined) continue;
+      if (atMoment(page)) {
+        moments++;
+        continue;
+      }
       stated++;
       const r = installedFaults(page);
       held += r.held;
       faults.push(...r.faults);
     }
-    const said = [stated === 0 ? "no fight page states where its cards are: nothing on a board to read" : `${stated} fight pages state where their cards are; ${held} cards stand on a board`];
+    const said = [
+      `${stated === 0 ? "no fight page read states where its cards are: nothing on a board to read" : `${stated} fight pages state where their cards are; ${held} cards stand on a board`}${moments > 0 ? `; ${moments} pages held at a step's moment, read at their step's end` : ""}`,
+    ];
     return { ...gateVerdict(check.id, ctx, got.set, faults, said), examined: held };
   },
 };
