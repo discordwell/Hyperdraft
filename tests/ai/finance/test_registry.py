@@ -21,7 +21,7 @@ def _meter() -> Meter:
 def test_the_registry_is_finances():
     assert FINANCE is R and R.GAME == "finance"
     assert len(R.pairings()) == 121 and len(set(R.pairings())) == 121
-    assert R.CAPS == Caps(turns=128, decisions=485)
+    assert R.CAPS == Caps(turns=128, decisions=504)
     assert sorted(R.BOTS) == ["hard", "legacy", "legacy-easy", "legacy-medium", "random", "regular"]
 
 
