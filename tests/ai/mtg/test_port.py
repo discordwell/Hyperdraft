@@ -519,6 +519,48 @@ def test_a_registered_ability_with_targets_is_listed_once_per_legal_target_and_a
     assert {game.state.objects[a].zone for a in angels - set(first.targets)} == {ZoneType.BATTLEFIELD}
 
 
+def _optional_flyer_ability(game, seat):
+    """A Grizzly Bears of ``seat`` with "{1}: up to one target creature with flying" (an optional target), and
+    the target lists its activations resolved with."""
+    from src.engine.activated import register_activated_ability
+    from src.engine.targeting import TargetFilter, TargetRequirement
+    from src.engine.types import CardType
+
+    resolved = []
+
+    def effect(obj, state, targets):
+        resolved.append([getattr(t, "id", t) for t in targets])
+        return []
+
+    bears = _put(game, seat, "Grizzly Bears", ZoneType.BATTLEFIELD)
+    flyer = TargetRequirement(filter=TargetFilter(types={CardType.CREATURE}, abilities=["flying"]), count=1,
+                              count_type="up_to", optional=True)
+    register_activated_ability(bears, "{1}", effect, description="up to one flyer", target_requirements=[flyer])
+    return bears, resolved
+
+
+def test_an_activation_whose_target_is_optional_is_listed_with_no_target_too():
+    """An optional target: with no flyer on the battlefield the ability is listed once, with no target, and
+    resolves with none (the engine offers it, CR 602.2b allows it); with two Serra Angels across it is listed
+    with no target and once per Angel."""
+    game, seat, opp = _census_fork()
+    bears, resolved = _optional_flyer_ability(game, seat)
+    d = _main(game, seat)
+    mine = [a for a in PORT.legal(game, d) if a.source == bears.id]
+    assert [a.targets for a in mine] == [()]
+    assert PORT.apply(game, mine[0]).ok
+    assert PORT.decision(game).kind == "respond" and game.state.pending_choice is None
+    _play_out(game, seat, lambda d, legal: legal[0])
+    assert resolved == [[]]
+
+    game, seat, opp = _census_fork()
+    bears, _resolved = _optional_flyer_ability(game, seat)
+    angels = {_put(game, opp, "Serra Angel", ZoneType.BATTLEFIELD).id for _ in range(2)}
+    d = _main(game, seat)
+    assert sorted(a.targets for a in PORT.legal(game, d) if a.source == bears.id) == [()] + sorted(
+        (t,) for t in angels)
+
+
 def test_x_is_listed_for_every_cast_whose_cost_holds_x():
     """Nature's Rhythm ({X}{G}{G}) from the hand and its harmonize ({X}{G}{G}{G}{G}) from the graveyard: both
     list X from 0 to the most the pool pays, and the harmonize cast goes on the stack with the X chosen."""

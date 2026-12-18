@@ -705,7 +705,9 @@ def _activation_targets(game: Any, seat: str, la: Any) -> list[tuple[tuple[str, 
     """The target groups of each complete activation of this offer: one per legal choice of targets for a
     registered ability (``activated:N``) with ``target_requirements``, which the engine then takes as given
     (``_handle_activate_registered_ability_sync``) instead of asking; ``[()]`` for any other offer. A
-    requirement that divides an amount among its targets is asked by the engine as before."""
+    requirement that divides an amount among its targets is asked by the engine as before. The choice of no
+    target at all (every requirement allows none) is listed too: its id carries no ``t:``, so the engine asks
+    when a target is legal (none among its options) and activates with none when none is."""
     if la.type != ActionType.ACTIVATE_ABILITY or not (la.ability_id or "").startswith("activated:"):
         return [()]
     source = game.state.objects.get(la.source_id or "")
@@ -719,7 +721,7 @@ def _activation_targets(game: Any, seat: str, la: Any) -> list[tuple[tuple[str, 
     requirements = list(getattr(ability, "target_requirements", None) or [])
     if not requirements or any(getattr(r, "divide_amount", None) is not None for r in requirements):
         return [()]
-    return [groups for groups in _target_choices(game, source, seat, requirements) if any(groups)]
+    return _target_choices(game, source, seat, requirements)
 
 
 def _pass_is_chance(game: Any, seat: str) -> bool:
