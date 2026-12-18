@@ -88,8 +88,10 @@ const act1: Scene[] = [
     ],
   },
   // Act 1's cold opens: a run sees one. Each is the first night's fight, at your own door.
+  // A4 r1 (2026-12-18, the act-one author; ask G2-piece-lines): every Act 1 fight's opening is said over its stage
+  // (content/act1/index.ts reads it here), so each is 12 words or fewer (core content.ts `Line`, lint 20).
   { key: "a1.open.wolves", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Wolves at the Door", fight: true,
-    opening: n("Wolves come down off the hill ahead of his miners, straight for your door."), close: n("The last of them runs back up the hill.") },
+    opening: n("Wolves come down off the hill, straight for your door."), close: n("The last of them runs back up the hill.") },
   { key: "a1.open.rocks", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Walking Rocks", fight: true,
     opening: n("The rocks in the meadow get up and walk toward your light."), close: n("They fall apart in front of your door.") },
   { key: "a1.open.floor", act: 1, day: 1, slot: "cold-open", group: "a1.open", title: "Under the Floor", fight: true, names: HOUSE,
@@ -121,7 +123,7 @@ const act1: Scene[] = [
   {
     key: "a1.mid", act: 1, day: 6, slot: "midpoint", title: "An Old Tunnel", fight: true,
     meets: meet(["surveyor", "narrator"]), names: { people: ["boss-1", "villain"] }, states: ["world.under", "boss-1.way"],
-    opening: n("Your pick breaks into an old tunnel. An old man stands in it with a lamp, and the rocks have him cornered."),
+    opening: n("In an old tunnel, a rock has an old man cornered."),
     lines: [
       say("surveyor", "Fifty years I've dug under this meadow, and you're the first company I've had.", { when: "after the fight", dates: [{ since: "surveyor.came", years: 50 }] }),
       say("surveyor", "Under this meadow are caves, and under the caves is his country.", { when: "after the fight" }),
@@ -131,7 +133,7 @@ const act1: Scene[] = [
   },
   {
     key: "a1.late", act: 1, day: 10, slot: "late", title: "The Bottom of the Hole", fight: true, names: { people: ["boss-1"] },
-    opening: n("At the bottom of the hole, rocks stand in a ring round something much bigger."),
+    opening: n("At the bottom of the hole, rocks stand round something much bigger."),
     close: say("player", "I can hear it breathing."),
   },
   {
@@ -153,33 +155,34 @@ const act1: Scene[] = [
   fight("a1.rock", 1, 2, "The Lone Rock", n("There's a rock in the field that wasn't there yesterday."), n("It falls apart into good square stone."),
     { optional: { name: "Haul the stone home", pays: [{ kind: "card" }] } }),
   { key: "a1.rocks", act: 1, day: 3, slot: "follow-up", follows: "a1.rock", title: "More Rocks", fight: true, names: { people: ["trader"], ...HOUSE },
-    opening: n("This morning there are three more rocks in the field, all facing your house."), close: n("They are three heaps of stone now. Tansy will buy some of that."),
+    opening: n("Three more rocks stand in the field, all facing your house."), close: n("They are three heaps of stone now. Tansy will buy some of that."),
     optional: { name: "Sell her the stone", pays: [{ kind: "gold", amount: 25 }] } },
-  fight("a1.flock", 1, 2, "The Wild Flock", n("There are wild sheep on the meadow, and wolves have come up out of the hole after them."), n("The sheep follow you home."),
+  // The fight the owner played as Three Wolves keeps its name (story 12); the flock is who the wolves came for.
+  fight("a1.flock", 1, 2, "Three Wolves", n("Wolves have come up out of the hole after the wild sheep."), n("The sheep follow you home."),
     { optional: { name: "Pen them by your door", pays: [{ kind: "heal", amount: 8 }] } }),
   fight("a1.orchard", 1, 2, "The Orchard", n("Something is digging under the trees of an old orchard."), n("The digging stops, and the apples are ripe."),
     { optional: { name: "Fill your pack", pays: [{ kind: "heal", amount: 6 }] } }),
-  fight("a1.bear", 1, 3, "Bear in the Hill", n("Your pick breaks into a cave, and a bear in there wakes up."), n("The bear lies down and doesn't get up."),
+  fight("a1.bear", 1, 3, "Bear in the Hill", n("Your pick breaks into a cave, and a bear wakes up."), n("The bear lies down and doesn't get up."),
     { optional: { name: "Light the back of the cave", pays: [{ kind: "card" }] } }),
-  fight("a1.vein", 1, 3, "Bluesilver", n("Your pick rings on bluesilver, loud enough for the whole hill to hear."), n("The rocks that came to the noise lie in pieces, and the vein is yours."),
+  fight("a1.vein", 1, 3, "Bluesilver", n("Your pick rings on bluesilver, loud enough for the hill to hear."), n("The rocks that came to the noise lie in pieces, and the vein is yours."),
     { optional: { name: "Dig out the whole vein", pays: [{ kind: "gold", amount: 25 }] } }),
   find("a1.cottage", 1, 4, "Keld's Cottage", n("Keld's cottage lies flat to the ground, with one footprint across it as long as a cart."), n("Under the stones is her old anvil, still in one piece."),
     { names: { people: ["smith"] }, optional: { name: "Carry the anvil home", pays: [{ kind: "card" }] } }),
-  fight("a1.tinker", 1, 4, "Caught Out", n("A tinker sits up a tree with his pack, and the night's things are waiting underneath."), n("The tinker climbs down. \"Light a lamp before you dig,\" he says. \"They come to the sound.\""),
+  fight("a1.tinker", 1, 4, "Caught Out", n("A tinker sits up a tree, and the night's things wait underneath."), n("The tinker climbs down. \"Light a lamp before you dig,\" he says. \"They come to the sound.\""),
     { optional: { name: "Walk him to your door", pays: [{ kind: "gold", amount: 20 }] } }),
-  elite("a1.ice", 1, 4, "The Ice Cave", n("Your pick opens a cave of blue ice, and something in the ice is thawing."), n("It stops moving, and the ice keeps the rest.")),
-  fight("a1.down", 1, 5, "Straight Down", n("You dig straight down, and the floor drops you into a den of wolves."), n("Next time, you'll dig down in steps.")),
-  fight("a1.burrow", 1, 5, "The Burrow", n("The ground under your tunnel is hollow. Something has been digging toward your house."), n("Their tunnel runs back down, toward the hole."),
+  elite("a1.ice", 1, 4, "The Ice Cave", n("Your pick opens a cave of blue ice. Something in it thaws."), n("It stops moving, and the ice keeps the rest.")),
+  fight("a1.down", 1, 5, "Straight Down", n("You dig straight down and drop into a den of wolves."), n("Next time, you'll dig down in steps.")),
+  fight("a1.burrow", 1, 5, "The Burrow", n("The ground under your tunnel is hollow, dug toward your house."), n("Their tunnel runs back down, toward the hole."),
     { names: HOUSE, optional: { name: "Follow it a way", pays: [{ kind: "tip" }] } }),
-  { key: "a1.diggers", act: 1, day: 7, slot: "follow-up", follows: "a1.burrow", title: "The Burrow's End", fight: true,
-    opening: n("At the end of their tunnel, diggers as big as a cart are coming up in a line."), close: n("They pile up in the tunnel, and the rest turn back.") },
-  elite("a1.ring", 1, 6, "The Stone Ring", n("Seven rocks stand in a ring on the hill, and tonight they're all facing in."), n("The ring is broken, and the hill is quieter.")),
-  fight("a1.diggings", 1, 7, "Marl's Old Diggings", n("Marl's old tunnels are propped with timber, and something is chewing the props."), n("His marks on the wall point deeper."),
+  { key: "a1.diggers", act: 1, day: 7, slot: "follow-up", follows: "a1.burrow", title: "The Burrow's End", fight: true, names: HOUSE,
+    opening: n("Diggers as big as carts are tunnelling toward your house."), close: n("They pile up in the tunnel, and the rest turn back.") },
+  elite("a1.ring", 1, 6, "The Stone Ring", n("Rocks stand in a ring on the hill, all facing in."), n("The ring is broken, and the hill is quieter.")),
+  fight("a1.diggings", 1, 7, "Marl's Old Diggings", n("Something is chewing the timber props in Marl's old tunnels."), n("His marks on the wall point deeper."),
     { names: { people: ["surveyor"] }, optional: { name: "Read his marks", pays: [{ kind: "tip" }] } }),
   // 5.3 (LN53): the dark's answer where a player sees it work before he needs it.
   find("a1.seam", 1, 8, "A Lampstone Seam", n("There's a seam of lampstone in the rock, glowing faintly, and two rocks frozen half out of the wall beside it."), n("You chip the lampstone out, and the rocks don't move."),
     { optional: { name: "Take the whole seam", pays: [{ kind: "card" }] } }),
-  fight("a1.mule", 1, 9, "Tansy's Mule", n("Tansy's mule has run off down your tunnel, and something has it cornered."), say("trader", "That mule owes you. So do I."),
+  fight("a1.mule", 1, 9, "Tansy's Mule", n("Tansy's mule ran off down your tunnel, and something has it cornered."), say("trader", "That mule owes you. So do I."),
     { names: { people: ["trader"] }, optional: { name: "Lead it home", pays: [{ kind: "gold", amount: 20 }] } }),
 ];
 
