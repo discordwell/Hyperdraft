@@ -24,7 +24,7 @@
 
 import type { Action, CardView, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
-import type { Fire } from "../mechanics/course/forecast.ts";
+import type { Fire, Struck } from "../mechanics/course/forecast.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
 import type { Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
@@ -278,7 +278,7 @@ export type CourseTurn = {
    * every status, keepsake and later fire in it, read off the preview's own turn end (A4 r2, LN446, LN457; turn.tsx
    * `dealtOf`). A card absent deals no hit.
    */
-  readonly dealt: Readonly<Record<number, readonly number[]>>;
+  readonly dealt: Readonly<Record<number, readonly Struck[]>>;
   /** Each thing beside the course, in the order the course view lists them (the order they fire as the Work starts). */
   readonly beside: readonly Beside[];
   /**

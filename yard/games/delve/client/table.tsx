@@ -33,6 +33,7 @@ import { poolLine } from "./ops/index.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
 import { GUARD_LINE, HERO, foeFigure, toldFigure } from "./shape.tsx";
+import type { Struck } from "../mechanics/course/forecast.ts";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
 
@@ -1179,18 +1180,30 @@ export function opLine(op: CourseOp, tier: number, t: CourseTuning, counted?: nu
 const OVERFLOW = "↷";
 
 /**
- * The hits a laid card deals in the Work as laid (A4 r2, LN446: CourseTurn `dealt`), in order, a run of equal hits as
- * one number and how many ("8×2": a Pick fired twice), then whom its first op that names foes strikes. Empty for none.
+ * The hits a laid card deals in the Work as laid (A4 r2, LN446: CourseTurn `dealt`), in order, a run of the same as one
+ * number and how many ("8×2": a Pick fired twice), then whom its first op that names foes strikes. A card that strikes
+ * every foe says what each foe takes at each fire ("12 all"; "12/18 all" where one foe takes more). Empty for none.
  */
-export function dealtLine(dealt: readonly number[], ops: readonly CourseOp[]): string {
-  const runs: { n: number; k: number }[] = [];
-  for (const n of dealt) {
+export function dealtLine(dealt: readonly Struck[], ops: readonly CourseOp[]): string {
+  if (dealt.length === 0) return "";
+  const first = ops.find((op) => "who" in op && typeof op.who === "string" && op.who in WHO) as { readonly who: Who } | undefined;
+  const each: string[] = [];
+  if (first?.who === "every") {
+    // One fire's hits, one on each foe, are one strike: its amounts, each once.
+    let fire: number | null = null;
+    for (const d of dealt) {
+      const amounts = fire === d.fire && d.fire >= 0 ? each.pop()!.split("/") : [];
+      if (!amounts.includes(`${d.amount}`)) amounts.push(`${d.amount}`);
+      each.push(amounts.join("/"));
+      fire = d.fire;
+    }
+  } else for (const d of dealt) each.push(`${d.amount}`);
+  const runs: { n: string; k: number }[] = [];
+  for (const n of each) {
     const last = runs.at(-1);
     if (last !== undefined && last.n === n) last.k++;
     else runs.push({ n, k: 1 });
   }
-  if (runs.length === 0) return "";
-  const first = ops.find((op) => "who" in op && typeof op.who === "string" && op.who in WHO) as { readonly who: Who } | undefined;
   return runs.map((r) => `${g("hit")}${r.n}${r.k > 1 ? `×${r.k}` : ""}`).join(" ") + (first === undefined ? "" : WHO[first.who]);
 }
 
@@ -1247,7 +1260,7 @@ export function byMark(part: string): string[] {
  * A card's line of glyphs: its width as blocks, its tier, what it builds (a cairn for a card that stands, looker-rules
  * 5), what it does, what it digs. A line breaks only between its groups; with Names on, between its marks too (`faceFor`).
  */
-export function faceLine(data: CourseCardData | null, tier: number, width: number, t: CourseTuning, counted?: number, dealt?: readonly number[]): string {
+export function faceLine(data: CourseCardData | null, tier: number, width: number, t: CourseTuning, counted?: number, dealt?: readonly Struck[]): string {
   // A card the course never lays (Rubble) shows no width: width is what laying costs, and it has none to pay (T7 r7
   // fixer, 2026-12-10, looker-rules 5).
   if (data === null) return "";
@@ -1407,7 +1420,7 @@ export const withoutPeek = (line: string): string => (line.endsWith(` ${PEEK_LIN
  * width) is its tooltip. `width`: the course's (turn.widths), else its definition's. `scale`: what the card reads in
  * the Work as laid, when it is laid and reads a count: Drive Home's face then says what it strikes for.
  */
-export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: number, firesAt?: number, counted?: number, scale?: Scale | null, dealt?: readonly number[]): Faced {
+export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: number, firesAt?: number, counted?: number, scale?: Scale | null, dealt?: readonly Struck[]): Faced {
   const played = playedGame(o);
   const data = cardData(played, c.card);
   const t = courseTuning(played);

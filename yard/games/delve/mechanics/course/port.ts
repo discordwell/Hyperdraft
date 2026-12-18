@@ -62,6 +62,31 @@ function leaveHand(es: EncSim, card: number): void {
   toExhausted(es, uid);
 }
 
+/**
+ * What a watcher of the turn's end sees as it is made (forecast.ts `preview`, the one function the damage preview and
+ * the fight share; A4 r2, LN446, LN457): each fire the Work makes, and each hit a card makes, the hit dealt inside
+ * `deal`, so the watcher credits the hit core says to the card that made it. The real port reports to it only while
+ * `watchingWork` runs; the fight itself is never watched.
+ */
+export type WorkWatch = {
+  readonly fired: (at: number, card: number, tier: number, times: number) => void;
+  readonly hitting: (card: number, foe: number, deal: () => void) => void;
+};
+
+/** The watcher of the turn's end being run now, if any (`watchingWork`). */
+let watch: WorkWatch | null = null;
+
+/** Runs `run` with `w` watching every course port's fires and hits, and puts the watcher before it back after. */
+export function watchingWork<T>(w: WorkWatch, run: () => T): T {
+  const was = watch;
+  watch = w;
+  try {
+    return run();
+  } finally {
+    watch = was;
+  }
+}
+
 /** The port the course module gives the Work: core's verbs on this encounter. */
 export function coursePort(es: EncSim): WorkPort {
   return {
@@ -87,7 +112,9 @@ export function coursePort(es: EncSim): WorkPort {
       // Keepsake point `hit` (Stonemason's Gloves: more for each Cairn standing), before the foe's statuses.
       const amount = dealt <= 0 ? dealt : atPoint("hit", { es, c: courseState(es), n: dealt });
       if (amount <= 0) return;
-      dealHit(es, { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true);
+      const deal = (): void => void dealHit(es, { src: "card", card: card as CardUid, attack: true }, { unit: "player" }, { unit: "enemy", uid: foe as EnemyUid }, amount, true);
+      if (watch === null) deal();
+      else watch.hitting(card, foe, deal);
     },
     guard: (amount) => addBlock(es, { unit: "player" }, amount),
     stone: (foe) => hesitate(es, foe as EnemyUid),
@@ -98,7 +125,8 @@ export function coursePort(es: EncSim): WorkPort {
     // Each fire is said, by its block, its card and its tier (T5 r3 looker-screen S17); only the narration reads it. A
     // thing beside the course fires from no block (`at` -1, T4 round 4), and its line says so (words.ts `fireText`). The
     // event names its card and block, so a reader credits a fire's hits without reading its words (players/runs.ts).
-    fired: (at, card, tier, times) =>
+    fired: (at, card, tier, times) => {
+      watch?.fired(at, card, tier, times);
       emitMech(
         es,
         COURSE,
@@ -110,7 +138,8 @@ export function coursePort(es: EncSim): WorkPort {
           return fireText(cardName(es, card), at, tier, times, inst?.tier ?? tier, data !== null && tiered(data, courseTuning(es.game)));
         },
         { card: card as CardUid, block: at },
-      ),
+      );
+    },
     over: () => es.enc.outcome !== null,
     // A3 r1 S38: what fells a foe now, its health and its Guard (a hit's overflow carries what passes it).
     toFell: (foe) => {

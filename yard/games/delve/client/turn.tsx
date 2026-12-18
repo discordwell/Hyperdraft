@@ -8,7 +8,7 @@
 import type { Game, GameEvent, GameState, IntentView, LogEntry, Observation } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, endTurnPlan, legalAction, observe, step } from "../../../packages/core/src/index.ts";
 import { cardData, cardWidth, courseOf, laidCards, rowView, workRules } from "../mechanics/course/data.ts";
-import type { Preview } from "../mechanics/course/forecast.ts";
+import type { Preview, Struck } from "../mechanics/course/forecast.ts";
 import { forecastWork, preview } from "../mechanics/course/forecast.ts";
 import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort } from "../mechanics/course/port.ts";
@@ -94,9 +94,9 @@ type Forecast = ReturnType<typeof forecastWork>;
  * Each hit the Work as laid deals a foe, by the uid of the card or thing that dealt it, in the Work's order: the amounts
  * core deals, read off the preview's own turn end (A4 r2, LN446). A laid card's face shows these, not its size at a tier.
  */
-export function dealtOf(p: Preview | null): Record<number, number[]> {
-  const out: Record<number, number[]> = {};
-  for (const d of p?.dealt ?? []) (out[d.card] ??= []).push(d.amount);
+export function dealtOf(p: Preview | null): Record<number, Struck[]> {
+  const out: Record<number, Struck[]> = {};
+  for (const d of p?.dealt ?? []) (out[d.card] ??= []).push({ amount: d.amount, fire: d.fire });
   return out;
 }
 
