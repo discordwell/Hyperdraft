@@ -1,0 +1,159 @@
+// Act two's encounters, the King's Stair (A4, the acts rough, the act-two author, 2026-12-18), written from the story's
+// act (bible/story.ts `act2`; story synthesis 7.2): its three cold opens, its middle fight, its pool, its two harder
+// fights and its boss. The probe pack's seven caves fights keep their ids and foes (`delve_fight_8` to `14`), so every
+// frame, fixture and measure that plays one still plays it; the story's other pieces are new, each `delve_a2_<piece>`.
+//
+// Words. Since the join (LN306, LN370) the game has no story pages, so each fight carries its own telling: its way in is
+// the line its stage opens on (core `CaseDef.opening`, narrated: LN227), its way out the line the log says as it closes
+// (`told`). Both are its story piece's, read from scenes.ts, their one home; the boss opens on his own line, kept from
+// the join (content/told.ts).
+//
+// Staging. A fight has no steps here: the cleared room wins it (rule 181), so its stages are its waves. Wren stands at
+// the left facing right, the course running from her to the foes; the foes stand at her right facing her, the first
+// listed nearest (the front foe her row strikes first), the rest behind in their order. A fight of one wave says
+// "together"; one of two says "in order": the second wave comes in at the back of the room as the first is cleared (core
+// rule 180), so no turn brings it and nothing counts down.
+//
+// Its optional step is its seam, as every fight's is: digging it pays ore (promise 7), and Lake-iron's seam holds more
+// (the story's "Dig the whole bed"). The noise wakes what lives where the fight is: a lake eel at the water, a crawler
+// off the walls and the stair. Every number of a fight here is a draft; A6 tunes it.
+
+import type { CaseDef, CaseId, CaseTier, EnemySlot, Line, WaveDef } from "../../../../packages/core/src/index.ts";
+import { HERO, caseId } from "../../../../packages/core/src/index.ts";
+import type { Line as StoryLine } from "../../../../packages/lint/src/story/types.ts";
+import type { CourseCaseData, NoiseCaseData } from "../../mechanics/types.ts";
+import type { Piece } from "../kit.ts";
+import { gives } from "../kit.ts";
+import { bossOpening } from "../told.ts";
+import type { InActTwo } from "./foes.ts";
+import { foeIdTwo } from "./foes.ts";
+import { sceneTwo } from "./scenes.ts";
+
+/** Where a fight stands in the act (story 6.1): what the act's map makes of it. */
+export type Slot = "cold-open" | "midpoint" | "pool" | "elite" | "boss";
+
+/** One encounter of the act, as the story writes it. */
+export type ActTwoFight = {
+  /** Its story piece (scenes.ts), whose title names it and whose lines it says. */
+  readonly key: string;
+  readonly id: CaseId;
+  readonly slot: Slot;
+  /** The first wave, on the board as the fight opens. */
+  readonly foes: readonly InActTwo[];
+  /** In order: the second wave, which the cleared room brings in. Absent: together, one wave. */
+  readonly then?: readonly InActTwo[];
+  /** What the noise wakes here. */
+  readonly sends: "eel" | "crawler";
+  /** Its seam where it is not the caves' plain one (tuning seamMetal and seamOre). */
+  readonly seam?: CourseCaseData["seam"];
+  /** The piece of the King's kit it gives as it closes. */
+  readonly gives?: Piece;
+};
+
+/**
+ * The kit's piece as a fight's map stop says it before the stop is chosen (core `CaseDef.marks`): the words act three's
+ * fights mark theirs with (content/act3/fights.ts `PIECE_MARKS`), so a route can be dug toward the horn in either act.
+ */
+const PIECE_MARK: Readonly<Partial<Record<Piece, string>>> = { song: "The King's horn" };
+
+const kept = (n: number): CaseId => caseId(`delve_fight_${n}`);
+const own = (piece: string): CaseId => caseId(`delve_a2_${piece}`);
+
+export const FIGHTS_TWO: readonly ActTwoFight[] = [
+  // ---- the cold opens: a run meets one, as the act's first fight -------------------------------------------------------
+  // In order: two eels, then a third (the probe pack's fight 8).
+  { key: "a2.open.lake", id: kept(8), slot: "cold-open", foes: ["eel", "eel"], then: ["eel"], sends: "eel" },
+  // In order: two, then a third (the probe pack's three at once cost a first turn laid bare up to 61 health of 70).
+  { key: "a2.open.crawlers", id: kept(10), slot: "cold-open", foes: ["crawler", "crawler"], then: ["crawler"], sends: "crawler" },
+  // In order: one comes down off the shelf, then the other (the two at once cost the strong player 24 health as a cold
+  // open, 2 of 14 runs lost there, where as the probe pack's middle fight they cost 16).
+  { key: "a2.open.watch", id: kept(11), slot: "cold-open", foes: ["watch"], then: ["watch"], sends: "crawler" },
+
+  // ---- the middle fight, every route's: the Mason takes Marl (story 7.2, boss-2.harm) ----------------------------------
+  // In order: one of the watch who took him, come back for the lamp, with a crawler it drew; then another crawler.
+  { key: "a2.mid", id: own("lamp"), slot: "midpoint", foes: ["watch", "crawler"], then: ["crawler"], sends: "crawler" },
+
+  // ---- the pool ----------------------------------------------------------------------------------------------------
+  // Together: the shell-beast alone (the probe pack's fight 9).
+  { key: "a2.shellbeast", id: kept(9), slot: "pool", foes: ["shell"], sends: "eel" },
+  // Together: the shell-beast and an eel (the probe pack's fight 12).
+  { key: "a2.shell", id: kept(12), slot: "pool", foes: ["shell", "eel"], sends: "eel" },
+  // In order: two eels, then what moves under the water comes up when they fall.
+  { key: "a2.lake", id: own("lake"), slot: "pool", foes: ["eel", "eel"], then: ["shell"], sends: "eel" },
+  // In order: two crawlers grazing, then two more off the wall.
+  { key: "a2.moss", id: own("moss"), slot: "pool", foes: ["crawler", "crawler"], then: ["crawler", "crawler"], sends: "crawler" },
+  // Story 7.4: the one piece of the King's kit an earlier act carries in. The King's horn-blower alone on the stair,
+  // calling his miners up one at a time (act three's Horn Hall puts one in front of him); fell him and the horn is Wren's,
+  // and fewer come when the King calls.
+  { key: "a2.horn", id: own("horn"), slot: "pool", foes: ["hornblower"], sends: "crawler", gives: "song" },
+  // In order: two climb out, then two more.
+  { key: "a2.ravine", id: own("ravine"), slot: "pool", foes: ["climber", "climber"], then: ["climber", "climber"], sends: "crawler" },
+  // The story's "Dig the whole bed": a seam of half as much ore again. In order: what heard the pick, then an eel.
+  { key: "a2.iron", id: own("iron"), slot: "pool", foes: ["crawler", "eel"], then: ["eel"], sends: "eel", seam: { metal: 3, ore: 9 } },
+  // Together: the watch in front, the hod-carrier behind it shoring it up.
+  { key: "a2.scaffold", id: own("scaffold"), slot: "pool", foes: ["watch", "hod"], sends: "crawler" },
+
+  // ---- the harder fights -------------------------------------------------------------------------------------------
+  { key: "a2.serpent", id: kept(13), slot: "elite", foes: ["serpent"], sends: "eel" },
+  // The story's follow-up to the Scaffold, built as the act's second harder fight (story 12): it reads alone.
+  { key: "a2.foreman", id: own("foreman"), slot: "elite", foes: ["foreman"], sends: "crawler" },
+
+  // ---- the boss ------------------------------------------------------------------------------------------------------
+  { key: "a2.boss", id: kept(14), slot: "boss", foes: ["maren"], sends: "crawler" },
+];
+
+/** A fight's tier, by its slot. */
+export const tierOf = (s: Slot): CaseTier => (s === "elite" ? "elite" : s === "boss" ? "boss" : "normal");
+
+/** A story line as said over a fight: the narrator's marked narrated (LN227), Wren's her own. */
+function said(l: StoryLine): Line {
+  if (l.by === "narrator") return { who: HERO, says: l.text, narrated: true };
+  if (l.by === "player") return { who: HERO, says: l.text };
+  throw new Error(`content/act2/fights.ts: nobody in the act's fights says the story's ${l.by}`);
+}
+
+/** A fight's way in: the boss's own line (told.ts), else its piece's opening. */
+export function openingOf(f: ActTwoFight): Line {
+  if (f.slot === "boss") return bossOpening(2);
+  const o = sceneTwo(f.key).opening;
+  if (o === undefined) throw new Error(`content/act2/fights.ts: the piece ${f.key} has no opening`);
+  return said(o);
+}
+
+/** A fight's way out, as the log says it. */
+export function closeOf(f: ActTwoFight): string {
+  const c = sceneTwo(f.key).close;
+  if (c === undefined) throw new Error(`content/act2/fights.ts: the piece ${f.key} has no close`);
+  return c.text;
+}
+
+/** A fight's name: its piece's title. */
+export const nameOf = (f: ActTwoFight): string => sceneTwo(f.key).title;
+
+const slotOf = (key: InActTwo): EnemySlot => ({ enemy: foeIdTwo(key), cast: null, ownStep: null });
+
+function caseOf(f: ActTwoFight): CaseDef {
+  const course: CourseCaseData = f.seam === undefined ? { place: "salt" } : { place: "salt", seam: f.seam };
+  const noise: NoiseCaseData = { sends: foeIdTwo(f.sends) };
+  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: f.then.map(slotOf) as [EnemySlot, ...EnemySlot[]], turn: null }];
+  return {
+    id: f.id, name: nameOf(f), act: 2, tier: tierOf(f.slot), street: false,
+    place: { plate: `bg/case/${f.id}`, mirror: false, ways: [] },
+    opening: openingOf(f), people: [], enemies: f.foes.map(slotOf), waves,
+    scene: { name: "The King's Stair", pattern: null },
+    // No step: the cleared room passes the case (content/fights.ts).
+    beats: [],
+    optional: null, rival: null,
+    onClose: f.gives === undefined ? [] : gives(f.gives),
+    followUps: [],
+    ...(f.gives === undefined || PIECE_MARK[f.gives] === undefined ? {} : { marks: [PIECE_MARK[f.gives]!] }),
+    told: closeOf(f),
+    mech: { course, noise },
+  };
+}
+
+/** Act two's encounters, as the content's cases. */
+export const ACT_TWO_CASES: readonly CaseDef[] = FIGHTS_TWO.map(caseOf);
+
+/** The fights of one slot, in the act's order. */
+export const fightsIn = (s: Slot): readonly ActTwoFight[] => FIGHTS_TWO.filter((f) => f.slot === s);

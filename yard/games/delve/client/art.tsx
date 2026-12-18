@@ -363,6 +363,14 @@ const FOE_LOOK: Readonly<Record<string, FigureLook>> = {
   delve_thaw: { family: "thaw", kin: "beast", inks: { M: INK.ice, S: INK.bluesilver, E: INK.key } },
   // "A crag with shoulders, which falls into blocks."
   delve_tor: { family: "stone", kin: "stone", inks: { M: INK.slateDeep, S: INK.slate, A: INK.moss, E: INK.litEye } },
+  // A4 r1 (the act-one author, content/act1/foes.ts): the meadow's new kinds, each its own inks until G3 paints it. A
+  // Fieldstone is a small pale field rock; a Standing Stone a tall stone of the ring, rimed; the Den Mother a dark
+  // she-wolf; a Great Digger a Digger as big as a cart, darker; a Root Gnawer a small pale burrowing beast.
+  delve_pebble: { family: "stone", kin: "stone", inks: { M: INK.slateLight, S: INK.slate, A: INK.turf, E: INK.lamp } },
+  delve_ringstone: { family: "stone", kin: "stone", inks: { M: INK.stone, S: INK.slateDeep, A: INK.rime, E: INK.litEye } },
+  delve_dam: { family: "beast", kin: "beast", inks: { M: INK.furDeep, S: INK.mane, E: INK.litEye, A: INK.paper } },
+  delve_delver: { ...PERSON(INK.furDeep, INK.folkDeep, INK.mane, INK.mask, INK.wood, "pick"), inks: { M: INK.furDeep, S: INK.folkDeep, H: INK.mane, F: INK.mask, A: INK.wood, B: INK.hair, E: INK.folkDeep } },
+  delve_gnawer: { family: "beast", kin: "beast", inks: { M: INK.furPale, S: INK.wood, E: INK.eye, A: INK.paper } },
   // The King's Stair
   delve_eel: { family: "serpent", kin: "beast", inks: { M: INK.lakeIron, S: INK.water, E: INK.eye, A: INK.paper } },
   delve_shell: { family: "shell", kin: "beast", inks: { M: INK.shell, S: INK.shellDeep, s: INK.water, A: INK.paperDim, E: INK.eye } },
@@ -370,6 +378,12 @@ const FOE_LOOK: Readonly<Record<string, FigureLook>> = {
   delve_watch: PERSON(INK.trouser, INK.slateDeep, INK.hair, INK.skin, INK.lamp, "maul"),
   delve_serpent: { family: "serpent", kin: "beast", inks: { M: INK.mantleDeep, S: INK.water, E: INK.litEye, A: INK.paper } },
   delve_maren: PERSON(INK.iron, INK.folkDeep, INK.greyHair, INK.skin, INK.apron, "maul"),
+  // A4 r1 (the act-two author, content/act2/foes.ts): the caves' new kinds, each its own inks until G3 paints it. The
+  // Hod-carrier is one of the Mason's crew with a load of stone; the Ravine Climber a pale long-armed thing of the dark;
+  // the Foreman a big man of the crew with his hammer.
+  delve_hod: PERSON(INK.pack, INK.slateDeep, INK.hair, INK.skin, INK.stone, "trowel"),
+  delve_climber: { family: "crawler", kin: "beast", inks: { M: INK.furPale, S: INK.slateDeep, E: INK.litEye, A: INK.slate } },
+  delve_foreman: PERSON(INK.workDeep, INK.iron, INK.greyHair, INK.skin, INK.lamp, "maul"),
   // The Old Country: the King's folk and keepers wear his green.
   delve_household: PERSON(INK.folk, INK.folkDeep, INK.mantle, INK.mask, INK.mantle, "maul"),
   delve_tender: PERSON(INK.dress, INK.folkDeep, INK.mantle, INK.mask, INK.paperDim, "trowel"),
