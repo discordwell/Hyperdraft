@@ -449,16 +449,16 @@
     },
     "A3": {
       "status": "running",
-      "round": 2,
+      "round": 3,
       "part": 0,
-      "role": "critics-revision",
-      "why": "the gate failed: fights.every-fight-ends (fail: The Great Tor (act 1, boss) in the first-time player's run, seed 1000003, its fight 4: from its turn 2 (the hero at 64 of the 70 health he began it with) the strongest player lost in 11 turns, and a player 5 times as wide lost in 11 turns; from the fight's start the strongest player lost in 11 turns. No play wins it from there (nor in 4 more fights like it): the Starving Wolf #3's health climbs from 16 to 21 and comes back, 2 times over its last turns. The board where it was left: Act 1, day 7 (hard). Health 64/70, gold 69, deck 10\nThe Great Tor, turn 2\nYou: Guard 0\nEnemies:\n  The Great Tor: health 131/136, Guard 0; intends Gather: gains 10 Guard and 2 Rise\n    Moves: Slam, Gather (next), Batter, Hail over and over\n  Starving Wolf: health 16/16, Guard 0; just in, does not act this turn; next turn: intent hidden\n    Moves: picks at random from Bite, Tear, Howl\nClear the room and the fight is won.\nNote: Rise: each point adds 1 to every hit this foe makes, for the rest of the fight\nIncoming: 0, 0 after your Guard and walls, and what the hidden intents bring\nCourse (the meadow, 4 blocks): 1 free | 2 free | 3 free | 4 free\n  Tiers, low to high: wood, stone, bluesilver, lake-iron, roots-metal, then roots-metal +1 and on. A card's numbers grow with its tier.\n  Seam: dug out; 4 dug this fight, yours when the fight is won; nothing left to take.\n  The foes behind the front are in the dark. You can't see what they will do, and their hits get past your Guard, though walls still stop them. A light you set down lights them all, and a night thing still in the dark when the light reaches it loses its next move.\n  Foes, front first: The Great Tor (front, lit, night thing); Starving Wolf (in the dark, night thing).\n  The Great Tor snaps back 6 when a card you lay hits it and no wall stands, unless that hit fells it or stops it still.\n  Starving Wolf snaps back 6 when a card you lay hits it and no wall stands, unless that hit fells it or stops it still.\n  To lay several cards, type them left to right with their blocks, counted from 1: \"Work: Brace (stone) #6 on 1, Pick (bluesilver) #1 on 2\".\nNoise: 1 of 3. At 3 the dark hears you, and a Starving Wolf (26 health, each hit 4 harder) wakes.\nThe noise of your earlier fights in this act still carries here.\nA Starving Wolf (21 health, each hit 2 harder) is coming. It gets here next turn or the one after.\nHand (each card is laid on the course, and fires when you Work):\n  Brace (stone) #6: Guard 6. Width 1.\n  Pick (bluesilver) #1: Hit the front foe for 8. On the seam's face it digs 3 ore instead. Width 1.\n  Brace (stone) #8: Guard 6. Width 1.\n  Lampstone (stone) #10: Every foe is lit. Leaves its block after its Work, still shining. Width 1.\n  Brace (stone) #7: Guard 6. Width 1.\n  Drystone Wall (stone) #9: Wall 10, +5 each fire. At 0 health it breaks. Width 1.\nDraw pile: 4 (4 unseen). Discard: 0. Exhausted: 0.\nActions:\n  1. Work, laying no card\n  2. Work: Brace (stone) #6 on 1\n  3. Work: Brace (stone) #6 on 2\n  4. Work: Brace (stone) #6 on 3\n  5. Work: Brace (stone) #6 on 4\n  6. Work: Pick (bluesilver) #1 on 1\n  7. Work: Pick (bluesilver) #1 on 2\n  8. Work: Pick (bluesilver) #1 on 3\n  9. Work: Pick (bluesilver) #1 on 4\n  10. Work: Lampstone (stone) #10 on 1\n  11. Work: Lampstone (stone) #10 on 2\n  12. Work: Lampstone (stone) #10 on 3\n  13. Work: Lampstone (stone) #10 on 4\n  14. Work: Drystone Wall (stone) #9 on 1\n  15. Work: Drystone Wall (stone) #9 on 2\n  16. Work: Drystone Wall (stone) #9 on 3\n  17. Work: Drystone Wall (stone) #9 on 4); besides, failing and not holding the game: content.fire-census, page.says-true",
+      "role": "premise",
+      "why": "a premise attack: A3 is at twice its plan in agent-hours",
       "work": [
-        "several"
+        "solo"
       ],
-      "run": "wf_21ef1b77-c60",
-      "started": "2026-12-17T11:30:41.275Z",
-      "progress": "2026-12-17T11:30:41.275Z",
+      "run": "wf_440e1431-cc4",
+      "started": "2026-12-18T06:55:16.277Z",
+      "progress": "2026-12-18T06:55:16.277Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -467,7 +467,7 @@
       "hold": null,
       "loop": {
         "fix": 1,
-        "premise": false,
+        "premise": true,
         "look": 0,
         "redo": 0,
         "amended": false,
@@ -476,7 +476,7 @@
         "flat": 0,
         "gap": null,
         "since": "2026-12-12T13:33:44.656Z",
-        "cost": null,
+        "cost": "taken",
         "read": 1
       },
       "listed": {
@@ -542,10 +542,115 @@
                 "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
               }
             ]
+          },
+          {
+            "round": 2,
+            "asked": "changed",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "strength",
+                "mode": "changed",
+                "made": 106,
+                "stood": 0,
+                "why": "the engine changed (67cd859237e0a41d to 79c2c6a8ed8fb392)"
+              },
+              {
+                "lab": "strength-tiers",
+                "mode": "changed",
+                "made": 106,
+                "stood": 0,
+                "why": "the engine changed (67cd859237e0a41d to 79c2c6a8ed8fb392)"
+              },
+              {
+                "lab": "census",
+                "mode": "changed",
+                "made": 376,
+                "stood": 0,
+                "why": "the engine changed (67cd859237e0a41d to 79c2c6a8ed8fb392)"
+              },
+              {
+                "lab": "pool-seen",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "the engine changed (67cd859237e0a41d to 79c2c6a8ed8fb392)"
+              },
+              {
+                "lab": "growth",
+                "mode": "changed",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (67cd859237e0a41d to 79c2c6a8ed8fb392)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "changed",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
           }
         ]
       },
-      "follow": null
+      "follow": null,
+      "carried": [
+        {
+          "check": "content.fire-census",
+          "cls": "gate",
+          "round": 2,
+          "what": "delve_muffle: a card no player played in 300 random and greedy runs and 500 turn-search runs",
+          "to": "A5",
+          "note": "LN417"
+        },
+        {
+          "check": "page.says-true",
+          "cls": "gate",
+          "round": 2,
+          "what": "Lift Drystone Wall off block 1 changes free 3 to 4, after-hit:hero 0 to 8, card:9 from block:0 to hand, and no claim on the page says so",
+          "to": "G4",
+          "note": "LN418"
+        },
+        {
+          "check": "balance.pool-seen",
+          "cls": "band",
+          "round": 2,
+          "what": "the stop:bench shows the same cards in every run it comes up (Cairn, Drystone Wall, Lampstone), in 68% of runs, over the line of 67% (pool.count-on-line†): a player counts on what it names",
+          "to": "A6",
+          "note": "LN419"
+        },
+        {
+          "check": "bold.spike-proved",
+          "cls": "band",
+          "round": 2,
+          "what": "delve_drive: its partners are any of the pool's cards: hands of three drawn at random from the pool take it over the line pooled (2.65, against 2.50), and 1 of 24 hands do by themselves (4%); alone 0.93",
+          "to": "A6",
+          "note": "LN420"
+        },
+        {
+          "check": "content.core-share",
+          "cls": "band",
+          "round": 2,
+          "what": "cairn: 0 of 106 card kinds make or pay it (0.0%; makes 0, pays 0 (multiplies 0, converts 0, cashes in 0)), under 8 cards and 6.7%. Its cards: none",
+          "to": "A6",
+          "note": "LN421"
+        },
+        {
+          "check": "content.counts-explained",
+          "cls": "band",
+          "round": 2,
+          "what": "Cairns standing (course.cairns): nothing raised it in 24 runs (80 fights), and no card of the pool makes it",
+          "to": "A6",
+          "note": "LN422"
+        }
+      ]
     },
     "A4": {
       "status": "pending",

@@ -13,15 +13,16 @@
 //   than the room that walks in after it and a searching player shuts the last door (LN38). Only such a room is
 //   credited: a cell worth a whole room everywhere would make a held door worth any price (sim.py met the same and
 //   capped the door in its pilot, `HOLDK`; the harness's players have no such cap).
-// - Bars standing for what is loose: an empty cage keeps its bars, so they stand into the next turn. Each covers half a
-//   point of what a loose thing would push, since the leaf cannot know which the next hand brings in (bars built over
-//   turns for a big thing, 12.4).
+// - Bars standing for what is loose: an empty cage keeps its bars, so they stand into the next turn. They hold the push
+//   of what the next hand brings in, which the leaf cannot know (bars built over turns for a big thing, 12.4): a thing
+//   at half its nerve or more comes in, any other with a chance of a half, and the bars are worth what they hold on
+//   average over those sets (`barsHeld`).
 // - A Cornered thing by its worse hits: its next move's extra, which the leaf's flat price does not see.
 // - The Stick of Chalk ready for his next card: its Fright on each loose thing, as far as the thing's nerve, as the leaf
 //   would price it had it landed at the door (T5 r6).
 // - Hype by the readers the deck holds: what its best reader makes of it, held at the share of a hand a card is drawn
 //   in, and never more than the room can still take.
-// - A power down, by the turns the room has left.
+// - A power down, while anything is loose: never by the turns the room has left, which Fright shortens.
 //
 // The search reads this once a line has ended the turn and the things' turn has run (core `Mechanic.value`; ask
 // T5-leaf-after-end, LN354): the hand is discarded and the cage is empty, so no term prices a card in hand or a cage the
@@ -33,10 +34,10 @@ import { caseDef, enemyDef, faceOf } from "../../../../packages/core/src/index.t
 import { CORNERED, trophyId } from "../../content/keys.ts";
 import { CAGE, DARE_TROPHIES, TROPHY_KEYS } from "../types.ts";
 import type { TrophyKey } from "../types.ts";
-import type { CageState, Cell, RuleCtx, ThingView } from "../types.ts";
+import type { CageState, Cell, RuleCtx } from "../types.ts";
 import { cageOps, trophiesOf } from "./data.ts";
 import { cagePort, stacksOf } from "./port.ts";
-import { inCage, pushOf } from "./rules.ts";
+import { frightOf, inCage, pushOf } from "./rules.ts";
 import { cageTuning } from "./tuning.ts";
 
 /** The leaf's price of a point of a thing's nerve left, and of a thing standing (eval.ts `EVAL_WEIGHTS.enemyHp`, `enemyAlive`). */
@@ -54,10 +55,9 @@ export const BLOCK = 0.6;
  */
 const CHASSIS_DOLLAR = 0.1;
 const CHASSIS_COMMON = 50;
-/** The share of a loose thing's push a standing bar is worth for it: the leaf cannot know which the next hand brings in. */
+/** The chance a loose thing short of half its nerve comes in on the next hand (`barsHeld`): the leaf cannot know which the next hand brings in. The Old Padlock's worth reads it as the share of a later door's cost its bars spare. */
 const LATER = 0.5;
-/** A power down, at `sim.py`'s `POWER_WORTH`, whole while the room has this many turns left or more. */
-const POWER_TURNS = 2;
+/** A power down, at `sim.py`'s `POWER_WORTH`, whole while anything is loose. */
 const POWER_WORTH = { scaffold: 5, echoAt25: 8, wildEach: 4, amp: 8 } as const;
 
 /** A point of prize money, in health, at the game's own card price. */
@@ -118,6 +118,12 @@ function hypeRate(es: EncSim, ctx: RuleCtx, looseCount: number): number {
   return best;
 }
 
+/** Whether a card of the fight's deck still to play (hand and piles, not used up) has a cage operation `is` holds for. */
+function deckHolds(es: EncSim, is: (o: ReturnType<typeof cageOps>[number]) => boolean): boolean {
+  const p = es.enc.piles;
+  return [...p.hand.map((h) => h.uid), ...p.window, ...p.unseen, ...p.discard].some((uid) => opsOf(es, uid).some(is));
+}
+
 /** The share of a hand a card of the fight's deck is drawn in. */
 function drawShare(es: EncSim): number {
   const p = es.enc.piles;
@@ -125,21 +131,36 @@ function drawShare(es: EncSim): number {
   return cards === 0 ? 0 : Math.min(1, es.game.content.tuning.draw / cards);
 }
 
-/** The turns the room has left: its nerve left over the Fright the deck lands a turn, at least one while anything is loose. */
-function turnsLeft(es: EncSim, loose: readonly ThingView[]): number {
-  if (loose.length === 0) return 0;
-  const p = es.enc.piles;
-  const uids = [...p.hand.map((h) => h.uid), ...p.window, ...p.unseen, ...p.discard];
-  let fright = 0;
-  for (const uid of uids)
-    for (const o of opsOf(es, uid)) {
-      const n = Number.isFinite(o.n) ? o.n : 0;
-      if (o.ev === "loud" || o.ev === "scareLoose") fright += n * loose.length;
-      else if (o.ev === "scare") fright += n;
+/** Loose things past which `barsHeld` prices the rest as one: the sets it reads double with each thing. */
+const HELD_THINGS = 10;
+
+/**
+ * The bars standing bars hold, on average over the loose things the next hand may bring in (A2 r1): each comes in with
+ * its chance, `runs` (a thing at half its nerve or more, Last One In's line and the rules' own for a thing about to
+ * run, surely; any other at `LATER`), and the bars hold the push of those that come, as far as they go. So each bar is
+ * worth the chance that a set of things that needs it comes in, falling bar by bar, and none past the push of
+ * everything loose. Until A2 the bars were capped at half of every loose push: six bars stood for the Thing with a
+ * Thousand Eyes two from its nerve with a push of 11, so the searching player left Put Up Bars in hand and held the door
+ * short the turn after; and bars past that half were worth nothing, so Duck before the noise lost four bars the Old
+ * Padlock's door would have left standing.
+ */
+export function barsHeld(bars: number, loose: readonly { readonly push: number; readonly runs: number }[]): number {
+  if (bars <= 0) return 0;
+  const things = loose.slice(0, HELD_THINGS);
+  const rest = loose.slice(HELD_THINGS).reduce((n, th) => n + th.push * th.runs, 0);
+  let held = 0;
+  const walk = (i: number, chance: number, push: number): void => {
+    if (chance <= 0) return;
+    if (i === things.length) {
+      held += chance * Math.min(bars, push + rest);
+      return;
     }
-  const aTurn = uids.length === 0 ? 0 : (fright * Math.min(uids.length, es.game.content.tuning.draw)) / uids.length;
-  const left = loose.reduce((n, th) => n + th.left, 0);
-  return aTurn <= 0 ? POWER_TURNS : Math.max(1, Math.ceil(left / aTurn));
+    const th = things[i]!;
+    walk(i + 1, chance * th.runs, push + th.push);
+    walk(i + 1, chance * (1 - th.runs), push);
+  };
+  walk(0, 1, 0);
+  return held;
 }
 
 /** The cage's fight state's worth to the player at a leaf, in health. Reads and writes nothing else. */
@@ -154,8 +175,7 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number): number {
   const byUid = new Map<number, EnemyState>(es.enc.enemies.map((e) => [e.uid, e]));
 
   // Bars standing for what is loose.
-  const need = loose.reduce((n, th) => n + pushOf(s, th, ctx) * LATER, 0);
-  v += BAR * Math.min(s.bars, need);
+  v += BAR * barsHeld(s.bars, loose.map((th) => ({ push: pushOf(s, th, ctx), runs: frightOf(s, th) * 2 >= th.nerve ? 1 : LATER })));
 
   // The Stick of Chalk's Fright, landing with his next card.
   if (s.chalk.ready > 0) for (const th of loose) v += FOE_HP * Math.min(s.chalk.ready, th.left);
@@ -170,10 +190,17 @@ export function cageValue(es: EncSim, s: CageState, runWorth: number): number {
   const room = loose.reduce((n, th) => n + FOE_HP * th.left + BAR * pushOf(s, th, ctx), 0);
   if (s.hype > 0) v += Math.min(room, s.hype * hypeRate(es, ctx, loose.length)) * drawShare(es);
 
-  // A power down, for the turns the room has left.
+  // A power down, while anything is loose. A2 r1: priced by the turns the room had left, it fell as Fright landed, so the
+  // searching player under Make Some Noise! left Hello, Everybody! in hand to keep the Thing with a Thousand Eyes four
+  // nerve further from its cage (8 at two turns left, 4 at one, against 2.4 for the nerve).
+  // Make Some Noise! doubles only a card of the big noise's size, and The Crowd Goes Wild's Hype is worth only what a
+  // reader makes of it: each is worth nothing to a deck that holds none (A2 r1: worth 8 to a deck with no big card, the
+  // power's own Loud 1 was played into a cage on bars that just held it).
   const p = s.powers;
-  const powers = (p.scaffold ? POWER_WORTH.scaffold : 0) + (POWER_WORTH.echoAt25 * p.echo) / 25 + POWER_WORTH.wildEach * p.wild + (p.amp ? POWER_WORTH.amp : 0);
-  if (powers > 0) v += powers * Math.min(1, turnsLeft(es, loose) / POWER_TURNS);
+  const amp = p.amp && deckHolds(es, (o) => o.ev === "loud" && o.n >= ctx.t.bigLoud);
+  const wild = hypeRate(es, ctx, loose.length) > 0 ? p.wild : 0;
+  const powers = (p.scaffold ? POWER_WORTH.scaffold : 0) + (POWER_WORTH.echoAt25 * p.echo) / 25 + POWER_WORTH.wildEach * wild + (amp ? POWER_WORTH.amp : 0);
+  if (powers > 0 && loose.length > 0) v += powers;
   return v;
 }
 

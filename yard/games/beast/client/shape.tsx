@@ -11,10 +11,17 @@
 // (run/results/T7/r10/p0/architect.md) and change this file only by asking for it in their report: a shape changed by
 // one unit is a break for the others. Section numbers are docs/yard/beast/mechanic/synthesis.md's; "the packet" is
 // docs/yard/beast/style/packet-gloss.md.
+//
+// G2 (the architect, 2026-12-17; run/results/G2/r1/p0/architect.md): the client grows from the slice to the whole screen
+// list (bible/screens.json). What the pack does not hold yet (Acts 2 and 3, a boss's trophies, Ruth held, the last boss
+// and Day One) is drawn on one fixture, the three acts (fixtures.ts), carried in the state as a run flag, so `BeastState`
+// stays the pack's own. The section "G2" at the end of this file holds the new shapes and names; the units own the
+// files the architect's report names and change this file only by asking for it in their report.
 
-import type { EncounterView, Game, GameState, Observation, Profile, View, Action, GameEvent } from "../../../packages/core/src/index.ts";
+import type { Difficulty, EncounterView, Game, GameState, Observation, Profile, View, Action, GameEvent } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
-import type { MapStopFacts } from "../../../packages/shell/src/page.ts";
+import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
+import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import type { CageThing, CageView, DoorForecast, ThingMark } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import type { DoorPayload, ThingClass } from "../mechanics/types.ts";
@@ -148,16 +155,49 @@ export type BeastObs = Observation & {
   readonly owed: readonly number[];
   /** The fallen on this fight's floor (`fallenIn`); empty off a fight. */
   readonly fallen: readonly Fallen[];
+  /**
+   * The heads of each cell shut this fight, in the order shut (the cage's `cells`), so the things one door shut stand in
+   * one cell; absent or empty, each shut thing stands in a cell of its own.
+   */
+  readonly cellHeads?: readonly number[];
+  /** His Hype in a fight, as the cage holds it (`CageState.hype`), shown or not by the cage's view; absent off a fight. */
+  readonly hype?: number;
+  /** What the fight just won paid for its cells, on the reward pages after it (engine.tsx `paidOf`); absent elsewhere. */
+  readonly paid?: Paid;
 };
+
+/**
+ * What a won fight's cells paid as it closed (the cage's run close: each cell the square of its head count, twice under
+ * Mixed Bag for a cell of two classes or more): each cell of the fight, in the order shut, and the pay in all.
+ */
+export type Paid = { readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean };
 
 // ---- what the views hold (slice.tsx) ----------------------------------------------------------------------------------
 
 /**
  * Before an action: a card picked up, waiting for its target (a click on the card, then on a thing); a rest just taken,
  * shown on its own page until the next step; how many pictures of the scenes the run plays now the player has gone on
- * from. The plan is the observation's, so `Slice.kept` is absent.
+ * from (an act's seam's first, then the row's).
+ *
+ * G2: the fields marked optional are new; absent reads as none, so a literal of the slice's four fields stays a `Local`.
+ * `plans` rides the save (`Slice.kept`), `history` the device (`Slice.device`); the rest is the page's own.
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly told: CageTold | null };
+export type Local = {
+  readonly aim: number | null;
+  readonly rest: { readonly heal: number } | null;
+  readonly scene: number;
+  readonly told: CageTold | null;
+  /** The act seam the last step told (seam.ts `seamOf`), drawn before the row's scenes; null or absent: none. */
+  readonly seam?: Seam | null;
+  /** The deck's drawer shows every card's raised face (screens.json "Deck view": "its raised face on a toggle"). */
+  readonly raised?: boolean;
+  /** The plans of the acts this run has left, Act 1 first (history.tsx `keepPlan`): the run's video takes them as it ends. */
+  readonly plans?: readonly KeptPlan[];
+  /** What this device keeps across runs (history.tsx): its past videos and the Site's book. */
+  readonly history?: History;
+  /** The past video open in its drawer, by its place in `history.videos`; null or absent: the list. */
+  readonly video?: number | null;
+};
 
 /**
  * Who the cage holds as a step's replay has told it so far, over the page's observation of before the step: the things
@@ -175,8 +215,34 @@ export type CageTold = {
    * met by the door that ended the fight paid on the reward page with no word that it was won.
    */
   readonly dares?: readonly ("won" | "lost")[];
+  /**
+   * The bars a door told since the step began took, once a door has shut on the cage (absent: none has). The door shuts
+   * on everything in the cage and its cell takes the bars, so the plate draws the cage emptied. Regression (G2 r2 p0, the
+   * first-timer 1, 2026-12-17): through the door's beat the plate kept its bars, push and short chip.
+   */
+  readonly shut?: number;
 };
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" };
+export type Msg =
+  | { readonly t: "aim"; readonly card: number }
+  | { readonly t: "drop" }
+  | { readonly t: "rested"; readonly heal: number }
+  | { readonly t: "restSeen" }
+  | { readonly t: "scene" }
+  /** G2: the deck drawer's toggle between each card's face and its raised face. */
+  | { readonly t: "raised" }
+  /** G2: a past video opened in its drawer, by its place in the list, or back to the list (null). */
+  | { readonly t: "video"; readonly n: number | null }
+  /**
+   * G2, the frames' own (facts.tsx `frames.place`): the seam that began the act the observation is in (seam.ts
+   * `seamAt`), as the step that ended the act would have kept it, for a frame opened on that step's state. No control
+   * sends it.
+   */
+  | { readonly t: "seamAt" }
+  /**
+   * G2, the frames' own (facts.tsx `frames.place`): a device's history put on the page, as a device that played those
+   * runs holds it (history.tsx `historyOf`). No control sends it; a real device's history is `Slice.device`'s.
+   */
+  | { readonly t: "history"; readonly history: History };
 
 /** What the views draw from (Slice.model). */
 export type Model = {
@@ -192,6 +258,11 @@ export type Model = {
   /** Who the cage holds as the replay has told it so far (`Local.told`); absent or null off a replay. */
   readonly told?: CageTold | null;
   readonly shell: ShellState;
+  /** G2, from `Local` as it holds them (absent: none): the seam over the page, the deck's raised toggle, the device's history and the video open. */
+  readonly seam?: Seam | null;
+  readonly raised?: boolean;
+  readonly history?: History;
+  readonly video?: number | null;
 };
 
 /** A place of the run layer: a stop of the Site's plan, as the page's facts carry it. */
@@ -246,7 +317,23 @@ export const DROP = { thing: (uid: number) => thingFigure(uid), stage: "stage" }
  * disc is `end-turn` (the shell's name, read by `screen.dress` and the frames runner) and carries `endTurn:press`; the
  * held door is `hold-door` and carries `endTurn:hold`, drawn only while the pack offers it.
  */
-export const CONTROL = { endTurn: "end-turn", holdDoor: "hold-door", deck: "deck", map: "map", toTitle: "to-title", draw: "draw-pile", discard: "discard-pile" } as const;
+export const CONTROL = {
+  endTurn: "end-turn",
+  holdDoor: "hold-door",
+  deck: "deck",
+  map: "map",
+  toTitle: "to-title",
+  draw: "draw-pile",
+  discard: "discard-pile",
+  /** G2: the deck drawer's raised-face toggle; the cover's past videos and the Site's book; a past video in its list. */
+  raised: "raised",
+  videos: "videos",
+  book: "book",
+  video: "video",
+} as const;
+
+/** The game's drawers (`Views.drawers`), by name: the deck and the plan over any page; G2's past videos and the Site's book, from the cover. */
+export const DRAWER = { deck: "deck", map: "map", videos: "videos", book: "book", draw: "draw", discard: "discard" } as const;
 
 /**
  * The numbers the screen shows, by the field its `data-value-of` names, beside the shell's own for a figure
@@ -292,6 +379,8 @@ export const VALUE = {
   hitsPast: "hits-past",
   /** Heads in his cells (`BeastObs.inCells`): the dress's bell, the subscribed. */
   inCells: "in-cells",
+  /** What the fight just won paid for its cells (`BeastObs.paid`), on the reward pages after it. */
+  paid: "paid",
   /** A cell of his block between fights, by its place: its heads and its days. */
   cellHeads: (i: number) => `cell-heads:${i}`,
   cellDays: (i: number) => `cell-days:${i}`,
@@ -323,6 +412,9 @@ export const GLYPHS = [
   "cell", "days",
   // the plan's grease-pencil marks (packet section 4) by map kind, and a hard room walked past (his chalk arrow)
   "fight", "hard", "unknown", "stores", "rest", "page", "shop", "boss", "left", "waits",
+  // G2: a card's raised face (the deck's toggle, a raised face shown anywhere); the cover's past videos and the Site's
+  // book; Act 3's last stop, the front gate, where what he walked past waits
+  "raised", "videos", "book", "gate",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
@@ -364,6 +456,19 @@ export const ART = {
   lost: "panel/loss",
   /** A fallen person, lying (LN208): stood in by the nearest picture the game has until the 3D redo paints them (LN193). */
   fallen: (role: FallenRole) => `fallen/${role}`,
+  /**
+   * G2 (screens.json "Death and victory"; story 8): the video's end card, his cell with one mark on the wall, which
+   * offers the next video; and his own reading at a Rest room while Ruth is held (story 6.4: the book upside down). Each
+   * stands in on the nearest picture the game has until the 3D redo paints it (LN193, LN200).
+   */
+  endCard: "panel/end_card",
+  reading: "panel/reading",
+  /**
+   * Nan at the bars of Cell One, holding out what she has kept (screens.json "Neow (run start)", "Merchant"): over her
+   * three things and her hatch. Stood in on the nearest pictures the game has, her painted figure on his block's plate,
+   * until the 3D redo paints it (LN193, LN200).
+   */
+  nan: "panel/nan",
 } as const;
 
 /**
@@ -487,7 +592,7 @@ export type ThingLineProps = {
 export type EndsProps = { readonly ends: readonly EndOffer[]; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
 
 /** The counts by his plate that a card brings (2.9): Hype once a card names it, the big noise on the speaker, the Stick of Chalk. */
-export type CageCountsProps = { readonly cage: CageView; readonly chalk: number; readonly box: Rect; readonly preview: PlayPreview | null };
+export type CageCountsProps = { readonly cage: CageView; readonly chalk: number; readonly box: Rect; readonly preview: PlayPreview | null; readonly held?: number | undefined };
 
 /** The open dares and the forfeits due, as chips by his plate (6): the bet, the forfeit, the pay. */
 export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly number[]; readonly box: Rect; readonly told?: readonly ("won" | "lost")[] };
@@ -513,3 +618,121 @@ export type Look = {
   /** His camera set down in the room and pointed at him (packet section 2; LN18, LN26), drawn on a fight's floor. */
   camera: Drawn;
 };
+
+// ---- G2: every screen of the screen list (the G2 architect, 2026-12-17) ---------------------------------------------------
+//
+// What each new file exports (the stubs the architect wrote; each unit fills its own, the signatures stay):
+//
+// fixtures.ts   `ACTS_FIXTURE`, `RUTH_HELD`, `FIXTURE`, `onFixture`, `putOnFixture`, `gameOf`, `gameAt`, `ruthHeld`,
+//               `fixtureRun`, `atAct`: the three acts, carried in a state by a run flag (unit fixtures)
+// raised.tsx    `raisedOf`, `RaisedFace`: a card's raised face, shown anywhere a card is (unit fight)
+// seam.ts       `seamOf`, `seamAt`, `seamPictures`: an act's seam as a step tells it (unit run)
+// history.tsx   `keepPlan`, `plansAfter`, `videoOf`, `historyAfter`, `readHistory`, `writeHistory`, `historyOf`,
+//               `Videos`, `Book`: past videos and the Site's book (unit history)
+// parity.ts     `PARITY`: each line of the screen list, its frames and what waits on an ask (the architect; unit frames)
+
+/**
+ * An act's seam as a step tells it (core `actEnded`, `actStarted`; content `ActDef.closing`, `ActDef.opening`): the act
+ * that ended, the act that began and its name, and every picture of the closing then the opening, in order, as the
+ * shell's ScenePanel draws one. The core keeps no seam on the state (ask G2-seam-state), so the slice keeps the step's
+ * (seam.ts `seamOf`) until the player has gone on from its last picture or acts; a reload shows the next act without it.
+ * `closing`: how many of the pictures are the closing's, which the bar's chapter names by the act that ended (the G2
+ * fixer, 2026-12-17: the bar read "ACT 2" while Act 1's closing played).
+ */
+export type Seam = { readonly ended: number; readonly began: number; readonly name: string; readonly closing: number; readonly pictures: readonly ScenePicture[] };
+
+/**
+ * One act's plan as he left it (story 6.1, "The record": "At the end of a run the three plans are its history"): the
+ * act, and its map as the run page drew it at the act's end, the rooms he went through `been: "taken"` (each a door he
+ * shut and chalked) and the rooms walked past `been: "passed"`.
+ */
+export type KeptPlan = { readonly act: number; readonly map: MapFacts };
+
+/**
+ * A past video: one finished run on this device (screens.json "Run history and compendium": "Past runs are his past
+ * videos. Each replays as its three plans, with his chalk route and a mark on every door that run shut").
+ */
+export type PastVideo = {
+  /** Its number on this device, from 1: the title's "#n". */
+  readonly n: number;
+  readonly seed: number;
+  readonly difficulty: Difficulty;
+  readonly result: "won" | "lost";
+  /** Each act's plan as he left it, Act 1 first: one for each act the run reached. */
+  readonly plans: readonly KeptPlan[];
+  /** The kinds of thing this run shut in, by content id, each once, in the order first shut in. */
+  readonly caged: readonly string[];
+  /** The hard rooms it walked past (the bar's count): caught at the gate on a won run. */
+  readonly left: number;
+};
+
+/**
+ * What this device keeps across runs (`Slice.device`, under `yard.<ns>.device`): its past videos, newest last, at most
+ * `VIDEOS_KEPT`; and the Site's book (screens.json: "a page a thing, in the file's flat voice, for every kind this player
+ * has caged"), every kind of thing shut in on this device, by content id, in the order first shut in.
+ */
+export type History = { readonly videos: readonly PastVideo[]; readonly book: readonly string[] };
+
+/** The past videos a device keeps: the oldest goes when a new one would pass this. */
+export const VIDEOS_KEPT = 12;
+
+/**
+ * The scripted frames G2 adds (facts.tsx `script`), by id: each opens a screen of the screen list (parity.ts `PARITY`).
+ * The three acts' are made on the fixture (fixtures.ts); the cover's on a history the frames put on the page.
+ */
+export const FRAME = {
+  // the three acts, on the fixture
+  /** Act 1's boss beaten, the act not the last: one of three trophies from his room, or none. */
+  bossTrophies: "boss-trophies",
+  /** The step that ends Act 1: its closing over the page, then Act 2's opening (one frame a picture, `scene-past:<k>`). */
+  seam12: "seam-1-2",
+  /** The step that ends Act 2. */
+  seam23: "seam-2-3",
+  /** Act 2's plan from its first row: sheet 2 of 3, the bar's Route at its second part. */
+  runAct2: "run-act2",
+  /** A Rest room in Act 2 with Ruth held: his own reading, the book upside down. */
+  studyHeld: "study-held",
+  /** Nan's hatch in Act 2, her prices up. */
+  shopAct2: "shop-act2",
+  /** Act 3's plan: its last stop the front gate, with a mark for each hard room walked past waiting there. */
+  runAct3: "run-act3",
+  /** The last fight, at the front gate. */
+  gate: "gate",
+  /** The won run's ending: Act 3's own pictures (Day One). */
+  dayOne: "ending-day-one",
+  /** The video's end card after the won ending: his cell with one mark, the run's block, what waited at the gate caught. */
+  endCard: "ending-card",
+  // anywhere a card is
+  /** A card offered with its raised face shown. */
+  rewardRaised: "reward-raised",
+  /** A hand card's raised face. */
+  handRaised: "fight-raised",
+  /** The deck from the plan, sorted; and with every raised face toggled on. */
+  deckRun: "deck-run",
+  deckRaised: "deck-raised",
+  // the bar
+  /** Every trophy of the run's game held: on the plan, the reward and a fight, the bar folds the rest into one chip. */
+  shelfRun: "shelf-run",
+  shelfReward: "shelf-reward",
+  shelfFight: "shelf-fight",
+  // the cover
+  /** Past videos: this device's finished runs. */
+  videos: "videos",
+  /** One past video: its plans, his chalk route, a mark on every door shut. */
+  video: "video",
+  /** The Site's book: a page a kind of thing caged on this device. */
+  book: "book",
+} as const;
+export type FrameId = (typeof FRAME)[keyof typeof FRAME];
+
+/**
+ * The frame tags G2 adds, which `frames.place` reads: `raised:<uid>` shows that card's raised face (a hand card, or an
+ * offered card by its drawing's uid); `deck-raised` turns the deck drawer's toggle on; `seam` keeps the seam that began
+ * the act (Msg `seamAt`); `history` puts the frames' history on the page (Msg `history`); `video:<n>` opens that past
+ * video.
+ */
+export const RAISED_TAG = "raised";
+export const DECK_RAISED_TAG = "deck-raised";
+export const SEAM_TAG = "seam";
+export const HISTORY_TAG = "history";
+export const VIDEO_TAG = "video";

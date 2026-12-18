@@ -15,10 +15,13 @@ import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/p
 import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/src/game.ts";
 import { fallenIn } from "../art/fallen.ts";
 import { game } from "../content/index.ts";
+import { trophiesOf } from "../mechanics/cage/data.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
-import type { CageRun, DareRun } from "../mechanics/types.ts";
+import { cellPay } from "../mechanics/cage/value.ts";
+import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
-import type { BeastObs, BlockCell, CageView, Fallen, Shape } from "./shape.tsx";
+import { gameAt, gameOf } from "./fixtures.ts";
+import type { BeastObs, BlockCell, CageView, Fallen, Paid, Shape } from "./shape.tsx";
 import { turnFrom } from "./turn.tsx";
 
 /** The template's tests import these two from here. */
@@ -55,7 +58,11 @@ function reveals(e: GameEvent): boolean {
 /** The player's own steps: a press during their replay ends it; any other replay a press skips. */
 const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
 
-const played = (state: GameState) => gameForRun(game, state.run);
+/**
+ * The game a state is played against: the pack under the run's tuning, with the three acts where the run is on the
+ * fixture (fixtures.ts; G2, 2026-12-17). `newRun` never puts a run on it, and the content hash stays the pack's.
+ */
+const played = gameOf;
 
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
@@ -75,7 +82,8 @@ function planRow(state: GameState): number {
 /**
  * His block (synthesis 5, 12.2): every cell shut in an earlier fight, in order, each with a chalk mark for each row of
  * the plan climbed since it was shut, and the hundred (`CageTuning.hundred`, the owner's number, LN7) more for a cell A
- * Hundred Days shut. A cell records its row and not its act: the game has one act, so rows climbed are counted in it.
+ * Hundred Days shut. A cell records its row and not its act: the pack has one act, so rows climbed are counted in it. On
+ * the three-act fixture a cell of an earlier act counts from its row in this act (ask G2-cell-act).
  */
 function blockOf(state: GameState): BlockCell[] {
   const run = state.run.mech?.[CAGE] as unknown as CageRun | undefined;
@@ -95,10 +103,43 @@ function inCellsOf(state: GameState, o: Observation, block: readonly BlockCell[]
   return kept + ((o.screen.mech?.[CAGE] as unknown as CageView | undefined)?.caged ?? 0);
 }
 
+/**
+ * The heads of each cell shut in this fight, in the order shut (the cage's fight state, `cells`): the things a door shut
+ * together stand in one cell (table.tsx `cellGroups`). Empty off a fight.
+ */
+function cellHeadsOf(state: GameState): readonly number[] {
+  return (cageIn(state)?.cells ?? []).map((c) => c.heads);
+}
+
+/** The cage's fight state, or null off a fight. */
+function cageIn(state: GameState): CageState | null {
+  const s = state.screen;
+  return s.screen === "encounter" ? ((s.enc.mech?.[CAGE] as unknown as CageState | null | undefined) ?? null) : null;
+}
+
 /** The fight just won, by its case id, on the reward page after it (core `run.lastEncounter`); null elsewhere. */
 function wonLastOf(state: GameState, o: Observation): string | null {
   const last = state.run.lastEncounter;
   return o.screen.view === "reward" && last !== null && last.result === "victory" ? (last.case as string) : null;
+}
+
+/**
+ * What the fight just won paid for its cells, on the reward pages after it (not Nan's opening, which follows the first
+ * fight's own): the cells the run's close added, at the end of his block on the row he stands on (a won fight adds at
+ * least one, and rows only climb within an act), each paid as the cage pays it (value.ts `cellPay`). Absent where none
+ * paid. Regression (G2 r2 p0, the looker-rules 1 and the first-timer 8, 2026-12-17): the pay and its reason were told
+ * only to a screen reader, and the money rose on the reward page with no word of how much or why.
+ */
+function paidOf(state: GameState, o: Observation): Paid | undefined {
+  if (wonLastOf(state, o) === null || (o.screen.view === "reward" && o.screen.opening === true)) return undefined;
+  const cells = (state.run.mech?.[CAGE] as unknown as CageRun | undefined)?.cells ?? [];
+  const now = planRow(state);
+  let at = cells.length;
+  while (at > 0 && cells[at - 1]!.row === now) at--;
+  const mixed = trophiesOf({ run: state.run } as never).mixed_bag;
+  const shut = cells.slice(at).map((c) => ({ heads: c.heads, pays: cellPay(c, mixed) }));
+  const pay = shut.reduce((n, c) => n + c.pays, 0);
+  return pay === 0 ? undefined : { pay, cells: shut, mixed: shut.some((c) => c.pays > c.heads * c.heads) };
 }
 
 /** The fallen on this fight's floor (LN203 to LN208: dress, read by no rule), from the run's seed, the act, the plan's row and the case; none off a fight. */
@@ -121,7 +162,7 @@ export const engine: Engine<Shape> = {
     const o = observe(g, state);
     const block = blockOf(state);
     const owed = ((state.run.mech?.[DARE] as unknown as DareRun | undefined)?.owed ?? []).slice();
-    return { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state) };
+    return { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)) };
   },
   // Every action the pack offers, both ends of the turn among them: `endTurn:press` always in a fight's turn, and
   // `endTurn:hold` while the cage is short (synthesis 2.6), each drawn as its own control (fight.tsx, cage.tsx `Ends`).
@@ -162,7 +203,7 @@ export const engine: Engine<Shape> = {
   },
   closesChunk: (log) => walk(asBlocks(log), (e) => e.e === "encounterEnded" || e.e === "day" || e.e === "runEnded"),
   // Each fight, each card played in it and the hero's health, for `pnpm yard runs`: the pack's events say them.
-  marks: (log, before) => coreMarks(game, asBlocks(log), before),
+  marks: (log, before) => coreMarks(gameAt(before), asBlocks(log), before),
   // A run opens on a cold open fight: no step opens it, so the first observation says it.
   opening: (first) => coreOpening(first),
   seedIfOver: (state) => (state.screen.screen === "over" ? state.run.seed : null),

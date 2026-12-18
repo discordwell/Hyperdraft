@@ -767,7 +767,7 @@
       "carried": []
     },
     "A2": {
-      "status": "running",
+      "status": "done",
       "round": 1,
       "part": 1,
       "role": "first",
@@ -778,9 +778,9 @@
       ],
       "run": "wf_8c81e164-9a6",
       "started": "2026-12-17T19:39:49.598Z",
-      "progress": "2026-12-17T19:40:55.940Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-17T22:09:08.722Z",
+      "merged": "be1a998f6b9344662c58a531b3dae46cc56dfac0",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -795,35 +795,56 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-17T19:39:49.598Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "players.growth-use"
+        ]
+      },
+      "measured": {
+        "full": 1,
+        "reads": [
+          {
+            "round": 1,
+            "asked": "full",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "full",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          }
+        ]
       }
     },
     "A3": {
-      "status": "pending",
+      "status": "running",
       "round": 1,
-      "part": 0,
+      "part": 1,
       "role": "first",
       "why": "its first round",
       "work": [
         "several",
         "author"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_af82e089-657",
+      "started": "2026-12-17T22:16:35.448Z",
+      "progress": "2026-12-18T00:26:09.003Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A2",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1052,26 +1073,25 @@
       ]
     },
     "G2": {
-      "status": "running",
-      "round": 1,
+      "status": "done",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "look-fix",
+      "why": "the gate failed on what leaves the game playable: screen.clipping (fail: the card name \"Lean In Hard\" is cut by its box at 437,834 to 581,1038); screen.glyphs (fail: the status starstruck of e3 shows no count); screen.installed-card-seen (fail: card 1 stands at played and is not drawn on the page)",
       "work": [
-        "build",
         "look-fix"
       ],
-      "run": "wf_c92505ec-827",
-      "started": "2026-12-17T19:40:22.523Z",
-      "progress": "2026-12-17T19:40:22.523Z",
-      "merged": null,
-      "outcome": null,
+      "run": "wf_a9da0109-1eb",
+      "started": "2026-12-18T02:24:31.717Z",
+      "progress": "2026-12-18T05:17:46.173Z",
+      "merged": "b84fa1d037b44da6f542505d283899b6c7e2fd85",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -1080,15 +1100,68 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-17T19:40:22.523Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "With a deck of 30 or more at 1024 by 768, Nan's deck row lays faces 44 px wide: some names do not fit the shell's name box (AIR HOR, CRO BAR RIER), and those faces keep their marks behind the hover",
+          "screen.clipping fails 46 screen.name-cut faults, each a name 1 to 1.7 px past its box: the shell's card and the facts walker disagree on a pixel's slack (same faults as r1) (waits on ask T7-name-slack)",
+          "screen.glyphs fails 5 faults on the marks frame: Starstruck is on or off, so its chip draws no count (waits on ask T7-onoff-starstruck)",
+          "screen.installed-card-seen fails 85 faults, all on frames held at a step's moment with the played card in flight (waits on ask T7-moment-installed)",
+          "The Unboxing+ reads cut in the hand at 1280 by 720: the shell's upgraded inner frame stands on a narrow face's content (first-timer 3) (waits on ask G2-plus-frame)",
+          "The days on a cell's door have no job a player can name (LN171, first-timer 5) (waits on ask T7-days-job)",
+          "Nan offers her three things before her scene says who she is (waits on ask T4-nan-order)",
+          "Nothing walked past comes back in this build; the pages now name the front gate as the flag does (waits on ask T5-walked-hard)",
+          "The Hype count's own sentence leaves out the cards Turn It Up draws (waits on ask G2-hype-says)",
+          "The shell's last name step breaks THE UNBO-XING before the x (waits on ask G2-syllable-x)",
+          "The Unknown room is a fight, where the screen list's Event line says nobody fights in it (waits on ask G2-event-room)",
+          "The Tenant's lines name a man the stage never draws (waits on ask G2-tenant-man)",
+          "The plan's corridors run side by side where one stop leads to every stop of the next row (waits on ask G2-map-fan)",
+          "A tooltip can stay over the hand after the hand is laid out again under a still pointer (waits on ask G2-tip-stuck)",
+          "A Hundred Days' picture is a strip at 1280 by 720 (waits on ask G2-card-squash)",
+          "His plate keeps an empty status row in a fight with no status (waits on ask G2-plate-row)",
+          "The deck drawer below the grid's smallest size is narrower than its cards (waits on ask G2-drawer-narrow)",
+          "The Stores offers two trophies where the screen list says one (waits on ask G2-stores-one)",
+          "Hard's curse names Nan on the first fight, before she is met (waits on ask G2-curse-nan)",
+          "Ruth's finish keeps the engine's spoken name 'leave without making a card better' (waits on ask G2-finish-word)",
+          "New run has no seed (waits on ask G2-seed)",
+          "The Site's book gives moves and no page in the file's voice (waits on ask G2-book-lines)",
+          "After a won run, CONTINUE replays the act's close (waits on ask T7-continue-won)",
+          "A stop with one way on goes into the next page with no map seen (waits on ask T7-map-skipped)"
+        ],
         "pictures": [],
         "advisories": []
-      }
+      },
+      "follow": null,
+      "carried": [
+        {
+          "check": "screen.clipping",
+          "cls": "gate",
+          "round": 2,
+          "what": "the card name \"Lean In Hard\" is cut by its box at 437,834 to 581,1038",
+          "to": "G4",
+          "note": "LN423"
+        },
+        {
+          "check": "screen.glyphs",
+          "cls": "gate",
+          "round": 2,
+          "what": "the status starstruck of e3 shows no count",
+          "to": "G4",
+          "note": "LN424"
+        },
+        {
+          "check": "screen.installed-card-seen",
+          "cls": "gate",
+          "round": 2,
+          "what": "card 1 stands at played and is not drawn on the page",
+          "to": "G4",
+          "note": "LN425"
+        }
+      ]
     },
     "G3": {
       "status": "pending",
@@ -1146,7 +1219,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs G2, G3",
+      "hold": "needs G3",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1168,7 +1241,7 @@
       }
     },
     "G5": {
-      "status": "pending",
+      "status": "done",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1176,15 +1249,15 @@
       "work": [
         "solo"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
-      "merged": null,
-      "outcome": null,
+      "run": "wf_bb47710d-8aa",
+      "started": "2026-12-18T05:30:58.275Z",
+      "progress": "2026-12-18T06:55:17.923Z",
+      "merged": "dc3543241ba7aa46bf10ee2757af40726fc0bfab",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "lane graphics (G2)",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1195,8 +1268,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-18T05:30:58.275Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
@@ -1262,7 +1336,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A7, G4, G5, W1",
+      "hold": "needs A7, G4, W1",
       "loop": {
         "fix": 0,
         "premise": false,

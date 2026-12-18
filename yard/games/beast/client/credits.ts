@@ -4,10 +4,12 @@
 // game's data: each of the bible's `credits/` strings as written (bible/story.ts), and a share-alike one with the words
 // that what the game makes from it is shared under the same licence. Beside them, as research/licence.md section 5 asks:
 // one line for the setting, the SCP Wiki and its authors under CC BY-SA 3.0 with the licence's page, and one that the
-// wiki does not endorse the game. The game has no recorded sound and no picture from elsewhere, so it credits none.
+// wiki does not endorse the game. Then the music, a bed a line made from the audio table's beds (audio/credits.ts), and
+// a line that every effect is synthesized. The game has no picture from elsewhere, so it credits none.
 
 import type { CreditLine, Credits } from "../../../packages/protocol/src/credits.ts";
 import { shareAlike } from "../../../packages/protocol/src/credits.ts";
+import { AUDIO_CREDITS } from "../audio/credits.ts";
 import { story } from "../bible/story.ts";
 
 /** The SCP Wiki's own address: an entry's page is its page name under it (`scp-3125`). */
@@ -33,4 +35,5 @@ export const CREDITS: Credits = [
       { line: "The SCP Wiki and its authors have not endorsed this game.", page: null },
     ],
   },
+  ...AUDIO_CREDITS,
 ];

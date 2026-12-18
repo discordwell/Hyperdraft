@@ -20,7 +20,9 @@
     "gameplay": [
       "yard/games/delve/test/**",
       "yard/games/delve/tsconfig.json",
-      "yard/games/delve/game.json"
+      "yard/games/delve/game.json",
+      "yard/games/delve/client/**",
+      "yard/games/delve/audio/cues.ts"
     ],
     "graphics": [
       "yard/games/delve/game.json",
