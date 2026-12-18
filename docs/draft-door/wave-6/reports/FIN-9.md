@@ -26,9 +26,11 @@ Branch `hd-w6/FIN-9`, cut at `b536b3938` (`hd-w6-all` with CORE-4 and CORE-5 mer
 | `adea0b7ab` | 12 (tuning) | the threat nets the Traders both sides lose |
 | `afbf6b746` | 10 | budgets, the combat model's fights cached, the threat bounded |
 | `6deeb6cd4` | 11 | the registry's docstring: rungs and caps |
-| this report | | |
+| `a20e31d8e` | | this report, while step 12 ran |
+| `22ad6f911` | 11 | `CAPS.decisions` 504, from step 12's counts |
+| the report's last commit | | this report |
 
-## Files changed (`git diff --numstat b536b3938..6deeb6cd4`)
+## Files changed (`git diff --numstat b536b3938..22ad6f911`, and this report)
 
 | File | + | − |
 |---|---:|---:|
@@ -39,7 +41,7 @@ Branch `hd-w6/FIN-9`, cut at `b536b3938` (`hd-w6-all` with CORE-4 and CORE-5 mer
 | `src/ai/finance/features.py` (new) | 392 | 0 |
 | `src/ai/finance/hints.json` (new) | 81 | 0 |
 | `src/ai/finance/port.py` (new) | 345 | 0 |
-| `src/ai/finance/registry.py` | 59 | 51 |
+| `src/ai/finance/registry.py` | 61 | 52 |
 | `src/ai/finance/weights.json` (new) | 29 | 0 |
 | `src/engine/finance_actions.py` | 6 | 1 |
 | `tests/ai/finance/puzzle_setup.py` | 16 | 4 |
@@ -52,7 +54,7 @@ Branch `hd-w6/FIN-9`, cut at `b536b3938` (`hd-w6-all` with CORE-4 and CORE-5 mer
 | `tests/ai/finance/test_hints.py` (new) | 123 | 0 |
 | `tests/ai/finance/test_port.py` (new) | 355 | 0 |
 | `tests/ai/finance/test_redeal.py` (new) | 185 | 0 |
-| `tests/ai/finance/test_registry.py` | 31 | 1 |
+| `tests/ai/finance/test_registry.py` | 32 | 2 |
 | `tests/test_finance_activation_event.py` (new) | 90 | 0 |
 | `docs/draft-door/wave-6/reports/FIN-9.md` (new) | this file | |
 
@@ -72,7 +74,7 @@ Each from the worktree root with `PYTHONPATH=.`; outputs in `<scratch>/hd/w6/FIN
    ```
    The one that passes at the base is the refused activation's, a guard: a refusal logged nothing before either.
 
-2. **The legacy and random rungs are unchanged** (`ladder.base.json`, `ladder.step2.json`, `ladder.step4.json`). `bench.run(finance, "legacy", "legacy-medium", 10, run_seed=101)` and `bench.run(finance, "random", "legacy", 10, run_seed=101)`, without `timing`: `cmp ladder.base.json ladder.step4.json` prints nothing (IDENTICAL), after the port (step 2) and after the combat model (step 4). No later commit touches a legacy or random path. Legacy against legacy-medium 0.125 [0.0, 0.25]; random against legacy 0.900 [0.75, 1.0].
+2. **The legacy and random rungs are unchanged** (`ladder.base.json`, `ladder.step2.json`, `ladder.step4.json`). `bench.run(finance, "legacy", "legacy-medium", 10, run_seed=101)` and `bench.run(finance, "random", "legacy", 10, run_seed=101)`, without `timing`: `cmp ladder.base.json ladder.step4.json` prints nothing (IDENTICAL), after the port (step 2) and after the combat model (step 4). At the cap commit (`22ad6f911`, `ladder.final.json`) the two runs give every game of the base's; the JSON differs only in its `caps` field (`decisions` 504 for 485), which a script that pops `caps` from both shows: `equal but for caps: True`. The one capped game of these runs (High Frequency v Dark Arbitrage, legacy-medium repeating a refused play) passed 504 calls inside one turn, so it stops where it stopped. Legacy against legacy-medium 0.125 [0.0, 0.25]; random against legacy 0.900 [0.75, 1.0].
 
 3. **The positions** (`proof3.txt`): `python3 -m pytest -q -p no:cacheprovider tests/ai/finance/test_bot_puzzles.py tests/ai/finance/test_puzzles.py -rA -s` → `266 passed in 54.47s`. The table is under "The positions".
 
@@ -80,9 +82,9 @@ Each from the worktree root with `PYTHONPATH=.`; outputs in `<scratch>/hd/w6/FIN
 
 5. **Fork and redeal** (`proof5.txt`): `tests/ai/finance/test_fork.py tests/ai/finance/test_redeal.py -s -rA` → `12 passed in 3.93s`, `test_the_fork_is_cheap_at_turn_8` passing with no mark. Readings (fork CPU here, deep copy CPU here, fork per deep copy, fork on the reference machine, ms): turn 4 3.19 / 7.04 / 0.45 / 2.42; turn 8 3.31 / 7.67 / 0.44 / 2.47; turn 12 3.52 / 7.26 / 0.53 / 2.85. The redeal (median of 15, CPU here / reference): turn 4 0.067 / 0.051, turn 8 0.059 / 0.046, turn 12 0.061 / 0.046.
 
-6. **The port, the hints, the features, the bot, the registry** (`proof6.txt`): `tests/ai/finance/test_port.py test_hints.py test_features.py test_bot.py test_registry.py -s -rA` → `49 passed in 291.09s`, the chance census and both same-view tests among them. The replay test's digests: `hard against random, seed 71: 0 15 7674f05b...0fbd0d | 0 15 7674f05b...0fbd0d`.
+6. **The port, the hints, the features, the bot, the registry** (`proof6.txt`): `tests/ai/finance/test_port.py test_hints.py test_features.py test_bot.py test_registry.py -s -rA` → `49 passed in 291.09s` at `6deeb6cd4`, the chance census and both same-view tests among them; at the cap commit `tests/ai/finance/test_registry.py tests/ai/core/test_bench.py` → `30 passed in 192.85s`. The replay test's digests: `hard against random, seed 71: 0 15 7674f05b...0fbd0d | 0 15 7674f05b...0fbd0d`.
 
-7. **The time**: under "Budgets" and step 12's table. Hard's whole turn p95 2.08 to 2.12 s and any other Hard decision's p95 0.13 to 0.16 s on the reference machine (CORE-4's meter, 4-pair runs on run seed 101 on this Mac); step 12's suite-box readings are in its table.
+7. **The time**, through CORE-4's meter on the reference machine: Hard's whole turn p95 1.66 to 2.69 s and any other Hard decision's p95 0.19 to 0.45 s over step 12's runs on the suite box (step 12's table), and 2.08 to 2.12 s and 0.13 to 0.16 s in the 4-pair runs on run seed 101 on this Mac. Within PLAN §1.4's 3 s and 1 s.
 
 8. **The Finance suite and its neighbours** (`step0_tests.base.txt`, `step0_tests.head.txt`): step 0's command (with the new `tests/test_finance_activation_event.py` added at the head). Base: `5 failed, 373 passed, 1 deselected`; head: `5 failed, 546 passed, 1 deselected`. The same 5 fail at both (`test_client_state_matches_recording[mtg|hearthstone|pokemon|yugioh|minecraft]`, other games' recordings, not Finance's); no id changed outcome; 173 new ids, all passed.
 
@@ -191,7 +193,7 @@ Profiles (`profile_game.py`, `profile_turn.py`): before the cache a 17-Trader bo
 
 ### The registry
 
-Rungs `random` (over `ENGINE_PORT`), `legacy`, `legacy-medium`, `legacy-easy`, `regular`, `hard`. The driver: random → `ENGINE_PORT`, a port bot → `PORT` (decide, then apply, with the forced answers), legacy → `legacy_step`; each port call metered with its kind and turn. `CAPS` stays `Caps(128, 485)`: see step 12 for the counts.
+Rungs `random` (over `ENGINE_PORT`), `legacy`, `legacy-medium`, `legacy-easy`, `regular`, `hard`. The driver: random → `ENGINE_PORT`, a port bot → `PORT` (decide, then apply, with the forced answers), legacy → `legacy_step`; each port call metered with its kind and turn. `CAPS` is `Caps(128, 504)`: the decision cap 1.5 times the most bot calls in one game of step 12's runs (336), the turn cap kept (78 turns at most).
 
 ## The positions
 
@@ -224,17 +226,32 @@ Hard, bot seed `seed_for(1, <id or twin group>, k)`; criterion 4: every blunder 
 
 ## Step 12
 
-STEP12_TABLE
+| Run | Share [95% interval] | W-L-D-error | Causes | Most calls in a game | Longest game | Bot ms per call p50 / p95, whole turn p50 / p95, other decision p95 (reference machine) | Shard wall s, box load |
+|---|---|---|---|---|---|---|---|
+| Hard against legacy (50 pairs, run seed 101) | 0.940 [0.890, 0.980] | 94-6-0-0 | bankruptcy 100 | 286 | 72 | hard 0.3 / 1242, 908 / 2496, 355 | [1531, 2152], 3.7, 4.9 |
+| Hard against random (50 pairs, run seed 102) | 0.890 [0.830, 0.940] | 89-11-0-0 | bankruptcy 100 | 276 | 55 | hard 0.3 / 840, 637 / 1656, 188 | [1781, 5605], 4.2, 6.0 |
+| Hard against Regular (50 pairs, run seed 103) | 0.550 [0.500, 0.600] | 55-45-0-0 | bankruptcy 100 | 308 | 71 | hard 0.4 / 1179, 807 / 2688, 300; regular 0.6 / 458, 348 / 1037, 382 | [10507, 8246], 4.6, 3.0 |
+| Regular against Regular (the floor) (200 pairs, run seed 104) | 0.495 [0.475, 0.515] | 198-202-0-0 | bankruptcy 400 | 336 | 78 | regular 0.7 / 431, 370 / 885, 357 | [3466, 3348, 3197, 3460], 2.0, 2.0, 2.0, 1.0 |
+| Dark Arbitrage against Quant, Hard both seats (20 pairs, run seed 105) | 0.550 [0.500, 0.625] | 22-18-0-0 | bankruptcy 40 | 179 | 33 | hard 0.4 / 1233, 942 / 2333, 452 | [1441, 1220], 2.0, 2.8 |
 
-The runs, at `6deeb6cd4`, on the Linux suite box under `nice -n 19` (`<scratch>/hd/w6/FIN-9/box/`: `shard.py` plays pairs `lo` to `hi - 1` of a run as `bench.run` plays them, `remote_ladder.sh` is `remote_suite.sh` with its run line changed, two shards at once, `merge.py` joins the shards into `bench.run`'s result and its tables). Times are CORE-4's meter (reference machine); the box ran other units' jobs beside these.
+The runs, at `6deeb6cd4` (the cap commit `22ad6f911` after them changes no game below 485 calls, and none of these 840 games reached 337), on the Linux suite box under `nice -n 19` (`<scratch>/hd/w6/FIN-9/box/`: `shard.py` plays pairs `lo` to `hi - 1` of a run as `bench.run` plays them, `remote_ladder.sh` is `remote_suite.sh` with its run line changed, two shards at once, `merge.py` joins the shards into `bench.run`'s result and its tables, `out/` holds every shard's JSON and the merged ones). Times are CORE-4's meter, on the reference machine; the box ran two other units' jobs beside these for the first hours. Zero errors in all five runs; every game ended by bankruptcy.
+
+- **Hard against legacy** (criterion 1's shape; FIN-10 reads it on the bar's seeds): 0.940 [0.890, 0.980]. Per deck (Hard's paired share, pairs), none flagged by Holm: High Frequency 1.00 (15), Derivatives 0.93 (15), Quant 0.90 (15), Dark Arbitrage 0.97 (15), Credit Covenant 0.95 (10), Treasury Coupon 0.90 (5), Risk Hedge 0.88 (4), Activist All-In 1.00 (4), Distressed Restructure 0.88 (4), M&A Buyback 1.00 (4), Voltron 0.88 (4). Hard's 6 lost games: Derivatives v Credit Covenant (Hard on Covenant, 15 turns), Derivatives v Distressed Restructure (Hard on Restructure, 11), the Quant mirror (72), Quant v Treasury Coupon (Hard on Quant, 63), Quant v Risk Hedge (Hard on Quant, 67), Dark Arbitrage v Voltron (Hard on Voltron, 19).
+- **Hard against random** (criterion 3a's shape, which FIN-10 reads on 1,000 held-out pairs): 0.890 [0.830, 0.940]. Per deck: High Frequency 0.87, Derivatives 0.97, Quant 0.83, Dark Arbitrage 0.97 (15 pairs each), Credit Covenant 0.90 (10), Treasury Coupon 0.60 (5), Risk Hedge 0.75, Activist All-In 0.75, Distressed Restructure 1.00, M&A Buyback 0.88, Voltron 1.00 (4 each). The 11 lost games, with Hard's deck: High Frequency v Dark Arbitrage (Dark Arbitrage, 21 turns), High Frequency v Treasury Coupon (Treasury Coupon, 39), High Frequency v Risk Hedge (High Frequency, 26), High Frequency v Activist All-In (Activist All-In, 33), Derivatives v Treasury Coupon (Derivatives, 17), Quant v Treasury Coupon (Quant, 48), Quant v Risk Hedge (Quant, 55), Quant v Activist All-In (Quant, 54), Quant v M&A Buyback (Quant, 38), Credit Covenant v Quant (Quant, 35), Credit Covenant v Treasury Coupon (Treasury Coupon, 25). Hard piloting Quant loses long games to random-legal FINM decks: a plan for FIN-12 or a position for FIN-10.
+- **Hard against Regular** (criterion 3b): 0.550 [0.500, 0.600]: the share is at the 0.55 line and the lower bound at, not above, 0.50. Per deck: High Frequency 0.60, Derivatives 0.53, Quant 0.53, Dark Arbitrage 0.57 (15 each), Credit Covenant 0.50 (10), Treasury Coupon 0.50 (5), Activist All-In 0.75, M&A Buyback 0.62, Risk Hedge 0.50, Distressed Restructure 0.50, Voltron 0.38 (4 each), none flagged. As PLAN §4.13's SCP-7 row says, I lowered neither budget: Hard's whole turn is 2.69 s at p95 here, inside 3 s, and Hard has three times Regular's copies.
+- **Regular against Regular, the floor**: 0.495 [0.475, 0.515] over 200 pairs: a half-width of 2.0 points against the binomial 4.9, so pairing narrows the interval by more than half on Finance; no deck flagged (each 0.45 to 0.52 over 28 to 39 pairs).
+- **Dark Arbitrage against Quant, Hard on both seats** (PLAN §4.8: the legacy Hard hit a 60-turn cap there): 40 games of 15 to 33 turns (median 21), none near a cap; Dark Arbitrage won 34 of 40.
+- **Caps**: the most bot calls in one game was 336 (Regular against Regular; 308 Hard against Regular, 286 against legacy, 276 against random, 179 in the mirror of Hard), the longest game 78 turns; so `CAPS.decisions` is ceil(1.5 × 336) = 504 (`22ad6f911`) and `CAPS.turns` stays 128 (78 < 85). The legacy and random runs of proof 2 give the base's games at 504: the JSON differs only in its `caps` field (`ladder.final.json`).
+- **Time**, through CORE-4's meter: Hard's whole turn p95 1.66 s (against random), 2.50 s (legacy), 2.69 s (Regular), 2.33 s (mirror); any other Hard decision p95 0.19 to 0.45 s; a Hard call p95 0.84 to 1.24 s. Regular's whole turn p95 0.88 to 1.04 s. Both inside PLAN §1.4's 3 s and 1 s.
+- **The fire census** (`fire`, every served card the new bot never played, by deck): against legacy, Derivatives never played Carry Trade, Gamma Hedge, Short Squeeze, Vega Spike; Quant never the two counters (no target Strategy came); Dark Arbitrage Liquidity Event; Treasury Coupon Coupon Central Bank Swap Line, Coupon Repo Window, Coupon Treasury Bill; Risk Hedge Hedge Variance Cap; Activist All-In All-In Dawn Raid, All-In Partner; Distressed Restructure Restructure Bankruptcy Courtroom, Restructure Workout Desk; Voltron Cover Short, Delta Hedger, Liquidity Provision, Position Audit, Short Squeeze, The Black-Scholes Model. Against random: Derivatives Carry Trade; Treasury Coupon Coupon Carry Warehouse and the three above; Activist All-In All-In Control Bloc; Distressed Restructure Restructure Fulcrum Security; M&A Buyback Buyback Data Room, Buyback Synergy Capture; Voltron Cover Short, Delta Neutral Wrap, Position Audit. Every other served card was played. Vega Spike and Gamma Hedge do nothing through a targetless play (see "Breaks"). Treasury Coupon's Coupon Repo Window and Coupon Treasury Bill gain in the turn what they cost, and its Coupon Assets pay at a later Pre-Market, outside the effect table's window, so the bot values them at a net 0 or 0: a limit of the effect table (a card's value after the turn it is played) that FIN-12's deck work will meet.
 
 ## suite_diff
 
-The whole suite at `6deeb6cd4` (the last code commit; this report is the only later change) on the Linux suite box, through `remote_suite.sh` with `SUITE_TOOLS=<scratch>/hd/base6b`, label `after-FIN-9` (the plain `after` label is shared by every unit's runs on the box), the three files then named `after.xml`, `after_direct.txt`, `after.pytest.log` in `<scratch>/hd/w6/FIN-9/`. The local `ssh` hung after the remote run had ended (no output for 3 h 40 min); I stopped it by its id and copied the box's files with `rsync`, the script's own last step.
+The whole suite on the Linux suite box through `remote_suite.sh` with `SUITE_TOOLS=<scratch>/hd/base6b`, twice: at `6deeb6cd4` (label `after-FIN-9`), and at `22ad6f911`, the last code commit, after step 12's counts moved `CAPS.decisions` (label `after-FIN-9b`; this report is the only later change). A label of its own per run, since the plain `after` label is shared by every unit's runs on the box; the second run's three files are then `after.xml`, `after_direct.txt`, `after.pytest.log` in `<scratch>/hd/w6/FIN-9/`, and `after.head` reads `22ad6f9111fcd0b60eb11031026c10dc39c7ffed`. Both times the local `ssh` hung after the remote run had ended (no output for the run's length); I stopped it by its id and copied the box's files with `rsync`, the script's own last step.
 
-- Pytest's last line: `350 failed, 20291 passed, 223 skipped, 155 xfailed, 50 warnings in 13211.57s (3:40:11)` (the box was shared with two other units' runs and FIN-9's shards); the base `base6b` at `b536b3938`: `350 failed, 20118 passed, 223 skipped, 155 xfailed` in 44:38.
-- `python3 <scratch>/hd/base6b/suite_diff.py <scratch>/hd/base6b/base.xml <scratch>/hd/w6/FIN-9/after.xml --direct <scratch>/hd/base6b/base_direct.txt <scratch>/hd/w6/FIN-9/after_direct.txt`: `20846 base ids, 21019 after, 173 differences`, all of them `NEW ... passed` (the 173 ids of "Tests added"); no id changed outcome, no direct-run file changed. No test deleted (`--deleted` empty).
-- The report commit changes no test outcome: `tests/test_doc_paths.py` passes at the head with it (below).
+- Pytest's last line at `22ad6f911`: `350 failed, 20291 passed, 223 skipped, 155 xfailed, 50 warnings in 3188.22s (0:53:08)`; at `6deeb6cd4` the same counts in 3:40:11 (the box then ran two other units' jobs and FIN-9's shards); the base `base6b` at `b536b3938`: `350 failed, 20118 passed, 223 skipped, 155 xfailed` in 44:38.
+- `python3 <scratch>/hd/base6b/suite_diff.py <scratch>/hd/base6b/base.xml <scratch>/hd/w6/FIN-9/after.xml --direct <scratch>/hd/base6b/base_direct.txt <scratch>/hd/w6/FIN-9/after_direct.txt`: `20846 base ids, 21019 after, 173 differences`, every one `NEW ... passed` (the 173 ids of "Tests added"); no id changed outcome and no direct-run file changed, at both commits. No test deleted (`--deleted` empty). No flaky id to rerun.
+- The report commit changes no test outcome: `tests/test_doc_paths.py` passes at the head with it.
 
 ## Tests added, changed in body or replaced
 
@@ -269,4 +286,4 @@ The whole suite at `6deeb6cd4` (the last code commit; this report is the only la
 - **PUZ-fin / FIN-10**: `finance-swing-wide-into-one-blocker`'s `why` ("any lone 5/1 is simply blocked and killed") does not count Risk Manager dying in that block (1/4, takes 4 after its guard). The bot trades Flash Crash Bot for it; the position stands, and is Hard's one play_well miss.
 - **CORE (bench)**: a seat's whole turn in `bench._timing` sums only its `main` calls, so a Finance turn's `attack` decision counts as an "other" decision even when the plan queued it. A legacy seat's `_Counted` wrapper held the run's `Timings`, which does not unpickle; a fork of such a game failed, which FIN-9 fixed in its own registry (`_Counted.__reduce__`); any registry that wraps a seat for counting and lets a planner fork the game has the same trap.
 - **FIN-12**: `known_lists` gives each seat's true list (the Draft door names both decks). If the deck picker hides the bot's deck, the redeal needs a belief over the lists, as SCP-7's.
-- **FIN-10 (criterion 3a)**: Hard is not near 0.95 against random-legal on the tuning runs (step 12): see the games lost there; random-legal High Frequency wins by width, and the Hard bot plays aggro decks cautiously.
+- **FIN-10 (criteria 3a and 3b)**: on the tuning seeds Hard is 0.890 against random-legal (criterion 3a needs 0.95 on 1,000 held-out pairs) and 0.550 [0.500, 0.600] against Regular (3b needs the lower bound above 0.50). Hard loses long games with Quant to random-legal FINM decks (step 12 lists them); the effect table values a card only by what it does in its own turn, so Coupon Assets and Leverage pumps look worthless to the bot.
