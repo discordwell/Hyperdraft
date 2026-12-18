@@ -18,7 +18,7 @@
  */
 
 import { lazy, Suspense, useMemo } from 'react';
-import type { CardData, GameState, PlayerData } from '../../types';
+import type { CardData, GameState } from '../../types';
 
 // Lazy-load each engine board so spectating an MTG match does NOT pull
 // in PKM/YGO/MC/FIN/DPT JS — same code-splitting pattern App.tsx uses
@@ -64,7 +64,6 @@ const DEPTHS_MINE_TYPES = new Set(['DEPTHS_MINE']);
 // real interaction in spectator mode.
 const noop = () => undefined;
 const noopFalse = () => false;
-const noopEmpty = () => [];
 
 // ─── HS ────────────────────────────────────────────────────────────────
 function SpectatorHSBoard({ gameState, playerId }: SpectatorGameBodyProps) {
@@ -72,78 +71,14 @@ function SpectatorHSBoard({ gameState, playerId }: SpectatorGameBodyProps) {
     <HSGameBoard
       gameState={gameState}
       playerId={playerId}
-      isMyTurn={false}
-      canPlayCard={noopFalse}
-      canAttuneCard={noopFalse}
-      canAttack={noopFalse}
-      canUseHeroPower={false}
-      getAttackableTargets={noopEmpty as (id: string) => string[]}
-      onPlayCard={noop}
-      onAttuneCard={noop}
-      onAttack={noop}
-      onHeroPower={noop}
-      onEndTurn={noop}
     />
   );
 }
 
 // ─── PKM ───────────────────────────────────────────────────────────────
 function SpectatorPKMBoard({ gameState, playerId }: SpectatorGameBodyProps) {
-  // Mirror usePokemonGame derivations — but from the spectated player's
-  // POV (whichever id we picked first).
-  const opponentId = useMemo(() => (
-    Object.keys(gameState.players).find((id) => id !== playerId) || null
-  ), [gameState.players, playerId]);
-
-  const myPlayer = useMemo<PlayerData | null>(
-    () => gameState.players[playerId] || null,
-    [gameState.players, playerId],
-  );
-  const opponentPlayer = useMemo<PlayerData | null>(
-    () => (opponentId ? gameState.players[opponentId] || null : null),
-    [gameState.players, opponentId],
-  );
-
-  const myActivePokemon = gameState.active_pokemon?.[playerId] || null;
-  const opponentActivePokemon = opponentId
-    ? gameState.active_pokemon?.[opponentId] || null
-    : null;
-
-  const myBench = gameState.bench?.[playerId] || [];
-  const opponentBench = opponentId ? gameState.bench?.[opponentId] || [] : [];
-
-  const stadiumCard = gameState.stadium_card || null;
-  const myGraveyard = gameState.graveyard?.[playerId] || [];
-  const opponentGraveyard = opponentId
-    ? gameState.graveyard?.[opponentId] || []
-    : [];
-
-  return (
-    <PKMGameBoard
-      gameState={gameState}
-      playerId={playerId}
-      isMyTurn={false}
-      myPlayer={myPlayer}
-      opponentPlayer={opponentPlayer}
-      myActivePokemon={myActivePokemon}
-      opponentActivePokemon={opponentActivePokemon}
-      myBench={myBench}
-      opponentBench={opponentBench}
-      stadiumCard={stadiumCard}
-      hand={gameState.hand || []}
-      myGraveyard={myGraveyard}
-      opponentGraveyard={opponentGraveyard}
-      canPlayCard={noopFalse}
-      canAttachEnergy={noopFalse}
-      onPlayCard={noop}
-      onAttachEnergy={noop}
-      onAttack={noop}
-      onRetreat={noop}
-      onEvolve={noop}
-      onUseAbility={noop}
-      onEndTurn={noop}
-    />
-  );
+  // With no `send`, the board only shows the state, from the spectated player's side.
+  return <PKMGameBoard gameState={gameState} playerId={playerId} />;
 }
 
 // ─── YGO ───────────────────────────────────────────────────────────────

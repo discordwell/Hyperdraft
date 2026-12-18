@@ -71,60 +71,12 @@ function ReplayBoardSwitch({ gameState, playerId }: ReplayBoardSwitchProps) {
       <HSGameBoard
         gameState={gameState}
         playerId={playerId}
-        isMyTurn={false}
-        canPlayCard={() => false}
-        canAttuneCard={() => false}
-        canAttack={() => false}
-        canUseHeroPower={false}
-        getAttackableTargets={() => []}
-        onPlayCard={noop}
-        onAttuneCard={noop}
-        onAttack={noop}
-        onHeroPower={noop}
-        onEndTurn={noop}
       />
     );
   }
 
   if (mode === 'pokemon') {
-    const opponentId = Object.keys(gameState.players).find((id) => id !== playerId) || '';
-    const myPlayer = gameState.players[playerId] || null;
-    const opponentPlayer = opponentId ? gameState.players[opponentId] : null;
-    const myActivePokemon = gameState.active_pokemon?.[playerId] ?? null;
-    const opponentActivePokemon = opponentId ? gameState.active_pokemon?.[opponentId] ?? null : null;
-    const myBench = gameState.bench?.[playerId] ?? [];
-    const opponentBench = opponentId ? gameState.bench?.[opponentId] ?? [] : [];
-    const stadiumCard = gameState.stadium_card ?? null;
-    const hand = gameState.hand ?? [];
-    const myGraveyard = gameState.graveyard?.[playerId] ?? [];
-    const opponentGraveyard = opponentId ? gameState.graveyard?.[opponentId] ?? [] : [];
-
-    return (
-      <PKMGameBoard
-        gameState={gameState}
-        playerId={playerId}
-        isMyTurn={false}
-        myPlayer={myPlayer}
-        opponentPlayer={opponentPlayer}
-        myActivePokemon={myActivePokemon}
-        opponentActivePokemon={opponentActivePokemon}
-        myBench={myBench}
-        opponentBench={opponentBench}
-        stadiumCard={stadiumCard}
-        hand={hand}
-        myGraveyard={myGraveyard}
-        opponentGraveyard={opponentGraveyard}
-        canPlayCard={() => false}
-        canAttachEnergy={() => false}
-        onPlayCard={noop}
-        onAttachEnergy={noop}
-        onAttack={noop}
-        onRetreat={noop}
-        onEvolve={noop}
-        onUseAbility={noop}
-        onEndTurn={noop}
-      />
-    );
+    return <PKMGameBoard gameState={gameState} playerId={playerId} />;
   }
 
   if (mode === 'yugioh') {

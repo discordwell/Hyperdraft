@@ -87,21 +87,6 @@ interface HSGameBoardProps {
   moves?: HSMoves;
   /** Sends an offer's request; answers the server's `{ ok, reason }`. */
   send?: (offer: HSOffer) => Promise<SubmitAnswer>;
-  /**
-   * Read by nothing. `SpectatorGameBody.tsx` and `ReplayView.tsx` (not the Hearthstone track's
-   * files this wave) still pass these to a board that only shows; they go when those two files
-   * stop passing them.
-   */
-  canPlayCard?: unknown;
-  canAttuneCard?: unknown;
-  canAttack?: unknown;
-  canUseHeroPower?: unknown;
-  getAttackableTargets?: unknown;
-  onPlayCard?: unknown;
-  onAttuneCard?: unknown;
-  onAttack?: unknown;
-  onHeroPower?: unknown;
-  onEndTurn?: unknown;
 }
 
 /**

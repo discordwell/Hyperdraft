@@ -78,9 +78,6 @@ export interface PKMGameBoardProps {
   /** Without these the board only shows the state (a spectator's or a replay's view). */
   send?: (request: PKMRequest) => Promise<SubmitAnswer>;
   submitChoice?: (choiceId: string, selected: string[]) => Promise<SubmitAnswer>;
-  /** `SpectatorGameBody` and `ReplayView` (not this board's files) still pass the old board's props; the board
-   *  reads none of them. They go when those two callers stop passing them. */
-  [unread: string]: unknown;
 }
 
 export function PKMGameBoard({ gameState, playerId, send, submitChoice }: PKMGameBoardProps) {
