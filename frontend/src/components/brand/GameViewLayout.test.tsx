@@ -5,7 +5,8 @@
  * code, MATCH / TURN / PHASE breadcrumb, opponent vs player names,
  * ⌥P discoverability hint (hidden when pipelineOpen=true), and the
  * ← Lab exit button. Covers Phases C1 + D1 of docs/design/buildplan.md.
- * During a live match both exits ask "Leave the match?" first.
+ * During a live match both exits ask "Leave the match?" first; with
+ * onConcede, Leave on ← Lab concedes and stays on the match.
  *
  * The body below the strip is intentionally untouched — these tests
  * exercise the seam, not the per-engine game chrome.
@@ -14,7 +15,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { GameViewLayout } from './GameViewLayout';
+import { GameViewLayout, LeaveMatchDialog } from './GameViewLayout';
 
 function Where() {
   return <div data-testid="where">{useLocation().pathname}</div>;
@@ -87,9 +88,9 @@ describe('GameViewLayout header strip', () => {
 });
 
 describe('GameViewLayout exits during a live match', () => {
-  it('asks on ← Lab, and Stay keeps the match without calling onExit', () => {
-    const onExit = vi.fn();
-    renderLayout({ matchId: 'm1', onExit });
+  it('asks on ← Lab, and Stay keeps the match without calling onConcede', () => {
+    const onConcede = vi.fn();
+    renderLayout({ matchId: 'm1', onConcede });
 
     fireEvent.click(labButton());
     expect(dialog()).toBeInTheDocument();
@@ -100,22 +101,32 @@ describe('GameViewLayout exits during a live match', () => {
     expect(dialog()).not.toBeInTheDocument();
     expect(where()).toBe('/game/m1');
     expect(screen.getByTestId('board-body')).toBeInTheDocument();
-    expect(onExit).not.toHaveBeenCalled();
+    expect(onConcede).not.toHaveBeenCalled();
   });
 
-  it('Leave calls onExit once and goes to the Draft page', () => {
-    const onExit = vi.fn();
-    renderLayout({ matchId: 'm1', onExit });
+  it('Leave calls onConcede once and stays on the match', () => {
+    const onConcede = vi.fn();
+    renderLayout({ matchId: 'm1', onConcede });
 
     fireEvent.click(labButton());
     fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
-    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(onConcede).toHaveBeenCalledTimes(1);
+    expect(dialog()).not.toBeInTheDocument();
+    expect(where()).toBe('/game/m1');
+    expect(screen.getByTestId('board-body')).toBeInTheDocument();
+  });
+
+  it('without onConcede, Leave goes to the Draft page', () => {
+    renderLayout({ matchId: 'm1' });
+
+    fireEvent.click(labButton());
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
     expect(where()).toBe('/draft');
   });
 
   it('asks on the HYPERDRAFT mark too, and Leave goes to the front door', () => {
-    const onExit = vi.fn();
-    renderLayout({ matchId: 'm1', onExit });
+    const onConcede = vi.fn();
+    renderLayout({ matchId: 'm1', onConcede });
 
     fireEvent.click(screen.getByRole('button', { name: /HYPERDRAFT home/i }));
     expect(dialog()).toBeInTheDocument();
@@ -123,38 +134,55 @@ describe('GameViewLayout exits during a live match', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
     expect(where()).toBe('/');
-    expect(onExit).not.toHaveBeenCalled();
+    expect(onConcede).not.toHaveBeenCalled();
   });
 
   it('Escape closes the question and stays', () => {
-    const onExit = vi.fn();
-    renderLayout({ matchId: 'm1', onExit });
+    const onConcede = vi.fn();
+    renderLayout({ matchId: 'm1', onConcede });
 
     fireEvent.click(labButton());
     fireEvent.keyDown(screen.getByRole('button', { name: 'Stay' }), { key: 'Escape' });
     expect(dialog()).not.toBeInTheDocument();
     expect(where()).toBe('/game/m1');
-    expect(onExit).not.toHaveBeenCalled();
+    expect(onConcede).not.toHaveBeenCalled();
   });
 
   it('a click outside the question closes it and stays', () => {
-    const onExit = vi.fn();
-    renderLayout({ matchId: 'm1', onExit });
+    const onConcede = vi.fn();
+    renderLayout({ matchId: 'm1', onConcede });
 
     fireEvent.click(labButton());
     fireEvent.click(dialog()!.parentElement!);
     expect(dialog()).not.toBeInTheDocument();
     expect(where()).toBe('/game/m1');
-    expect(onExit).not.toHaveBeenCalled();
+    expect(onConcede).not.toHaveBeenCalled();
   });
 
-  it('with live={false}, ← Lab leaves at once', () => {
-    const onExit = vi.fn();
-    renderLayout({ matchId: 'm1', onExit, live: false });
+  it('with live={false}, ← Lab leaves at once and calls nothing', () => {
+    const onConcede = vi.fn();
+    renderLayout({ matchId: 'm1', onConcede, live: false });
 
     fireEvent.click(labButton());
     expect(dialog()).not.toBeInTheDocument();
-    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(onConcede).not.toHaveBeenCalled();
     expect(where()).toBe('/draft');
+  });
+});
+
+describe('LeaveMatchDialog, the question a view\'s own Concede asks', () => {
+  it('says "Leave the match?" with Stay focused; Leave and Stay answer, Escape stays', () => {
+    const onLeave = vi.fn();
+    const onStay = vi.fn();
+    render(<LeaveMatchDialog onLeave={onLeave} onStay={onStay} />);
+
+    expect(dialog()).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Stay' })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Stay' }), { key: 'Escape' });
+    expect(onStay).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Leave' }));
+    expect(onLeave).toHaveBeenCalledTimes(1);
+    expect(onStay).toHaveBeenCalledTimes(1);
+    expect(dialog()!.parentElement).toHaveStyle({ zIndex: '45' });
   });
 });

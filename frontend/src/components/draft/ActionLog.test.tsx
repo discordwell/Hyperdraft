@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { countWords } from '../../test/wordsAtRest';
-import { ActionLog, LOG_ICONS, LOG_LINES_AT_REST, appendedCount, type LogEntry } from './ActionLog';
+import { ActionLog, LOG_COLORS, LOG_ICONS, LOG_LINES_AT_REST, appendedCount, type LogEntry } from './ActionLog';
 
 const ME = 'p-me';
 const BOT = 'p-bot';
@@ -197,3 +197,68 @@ describe('ActionLog', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
   });
 });
+
+describe('ActionLog on any board', () => {
+  // CATS-8: the log's colours were made for a dark ground, so on a light board it could not be read.
+  it('draws every colour at 4.5:1 or more against its own ground', () => {
+    for (const [name, color] of Object.entries(LOG_COLORS)) {
+      if (name === 'ground') continue;
+      expect(contrast(color, LOG_COLORS.ground), name).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each([['white', '#ffffff'], ['black', '#000000']])('reads on a %s board: each line, Log and Skip on the log\'s own ground', (_, board) => {
+    const opening = [entry(ME, 'You played Biscuit', { amount: 2 }), entry(BOT, 'Bot played Duchess Velvet'), entry(null, 'Round 2')];
+    const { container, rerender } = render(
+      <div style={{ background: board }}>
+        <ActionLog entries={opening} viewer={ME} className="bg-[#3e2c1c] text-black" />
+      </div>,
+    );
+    rerender(
+      <div style={{ background: board }}>
+        <ActionLog entries={[...opening, entry(BOT, 'Bot attacked'), entry(BOT, 'Bot drew 1')]} viewer={ME} className="bg-[#3e2c1c] text-black" />
+      </div>,
+    );
+    const section = container.querySelector('section')!;
+    const lines = Array.from(container.querySelectorAll<HTMLElement>('[data-log-line]'));
+    expect(new Set(lines.map((l) => l.getAttribute('data-seat')))).toEqual(new Set(['you', 'other', 'none']));
+    const drawn = [...lines, screen.getByRole('button', { name: 'Log' }), screen.getByRole('button', { name: 'Skip' })];
+    for (const el of drawn) {
+      const ground = groundOf(el);
+      expect(ground, el.textContent ?? '').toBe(section);
+      expect(el.style.color, el.textContent ?? '').not.toBe('');
+      expect(contrast(el.style.color, ground!.style.background), el.textContent ?? '').toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// WCAG contrast, as games/cats.test.tsx reads it
+// ---------------------------------------------------------------------------
+
+/** The nearest element, from `el` up, with an inline background. */
+function groundOf(el: HTMLElement): HTMLElement | null {
+  for (let e: HTMLElement | null = el; e; e = e.parentElement) if (e.style.background) return e;
+  return null;
+}
+
+function rgb(color: string): [number, number, number] {
+  const hex = color.match(/#([0-9a-f]{6})/i);
+  if (hex) return [0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16)) as [number, number, number];
+  const parts = color.match(/rgba?\(([^)]+)\)/);
+  if (!parts) throw new Error(`no color in ${JSON.stringify(color)}`);
+  return parts[1].split(',').slice(0, 3).map((p) => Number(p.trim())) as [number, number, number];
+}
+
+function luminance(color: string): number {
+  const [r, g, b] = rgb(color).map((c) => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}

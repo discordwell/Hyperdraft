@@ -9,7 +9,11 @@
  *
  * During a live match the two exits (the mark and ← Lab) ask "Leave the
  * match?" first, with the words of Minecraft's Menu: Leave goes, Stay
- * (or Escape, or a click outside) keeps the match.
+ * (or Escape, or a click outside) keeps the match. A view that concedes
+ * through ← Lab (Depths, Finance) passes `onConcede`: there Leave concedes
+ * and the layout stays on the match, whose view shows the end. The
+ * question is exported (`LeaveMatchDialog`), so a view's own Concede
+ * button asks the same one (the coordinator, 2026-12-15).
  *
  * The strip itself is rendered with the lab tokens (paper / ink /
  * sodium, Geist Mono telemetry, hairline rule below) so it reads as a
@@ -36,8 +40,12 @@ export interface GameViewLayoutProps {
   showExit?: boolean;
   /** Render content edge-to-edge (default) vs in a centered max-width container. */
   contained?: boolean;
-  /** Optional callback fired when the player leaves by the exit chip (e.g. concede). */
-  onExit?: () => void;
+  /**
+   * Concedes the match. With it, Leave on "← Lab" in a live match calls it
+   * and stays on the match, whose view then shows the end; without it, or
+   * once the match is over, "← Lab" goes to the Draft page.
+   */
+  onConcede?: () => void;
   /**
    * Whether a match is in progress, so the exits ask "Leave the match?"
    * before leaving. Defaults to true when `matchId` is given.
@@ -62,7 +70,7 @@ export function GameViewLayout({
   rightRail,
   showExit = true,
   contained = false,
-  onExit,
+  onConcede,
   live = Boolean(matchId),
   pipelineOpen = false,
   children,
@@ -71,12 +79,9 @@ export function GameViewLayout({
   const meta = getMode(mode);
   const [pendingExit, setPendingExit] = useState<Exit | null>(null);
   const leave = (exit: Exit) => {
-    if (exit === 'lab') {
-      if (onExit) onExit();
-      navigate(DRAFT);
-    } else {
-      navigate(DOOR);
-    }
+    if (exit === 'door') navigate(DOOR);
+    else if (live && onConcede) onConcede();
+    else navigate(DRAFT);
   };
   const requestExit = (exit: Exit) => (live ? setPendingExit(exit) : leave(exit));
   const modeCode = meta?.code ?? mode.toUpperCase();
@@ -205,9 +210,10 @@ type Exit = 'lab' | 'door';
  * "Leave the match?" — a modal at z-index 45: over the header (30) and the
  * board's own prompts (40), under every end screen and game modal (50 and
  * up, Minecraft's and Yu-Gi-Oh!'s end screens among them), so a game that
- * ends while it is open still covers it.
+ * ends while it is open still covers it. The header's exits ask it, and so
+ * does a view's own Concede button.
  */
-function LeaveMatchDialog({ onLeave, onStay }: { onLeave: () => void; onStay: () => void }) {
+export function LeaveMatchDialog({ onLeave, onStay }: { onLeave: () => void; onStay: () => void }) {
   const titleId = useId();
   const leaveRef = useRef<HTMLButtonElement>(null);
   const stayRef = useRef<HTMLButtonElement>(null);

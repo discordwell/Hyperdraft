@@ -3,6 +3,8 @@
  *
  * Dedicated game view for Hearthstone-engine games (vanilla HS, Stormrift, etc).
  * The board plays the moves the useHSGame hook reads from the server's offers.
+ * Concede asks the layout's one question, and a conceded game ends on the kit's
+ * EndScreen, "You conceded" (the coordinator, 2026-12-15).
  */
 
 import { useEffect, useCallback, useState, useMemo, useRef } from 'react';
@@ -19,6 +21,8 @@ import { matchAPI } from '../services/api';
 import { ChoiceModal } from '../components/actions/ChoiceModal';
 import { usePendingChoice } from '../hooks/usePendingChoice';
 import { GameViewLayout } from '../components/brand';
+import { LeaveMatchDialog } from '../components/brand/GameViewLayout';
+import { CONCEDED_CAUSE, EndScreen, useConcede } from '../components/draft';
 import { useDiscoveryStore } from '../stores/discoveryStore';
 import { getMode } from '../components/brand/modes';
 import { DRAFT } from '../routes';
@@ -171,52 +175,48 @@ export function HSGameView() {
     }
   }, [matchId, storeMatchId, storePlayerId, gameState, navigate, setGameState, setError]);
 
-  // Concede handler
-  const handleConcede = useCallback(async () => {
-    if (!matchId || !playerId) return;
-    if (!confirm('Are you sure you want to concede?')) return;
-
-    try {
-      await matchAPI.concede(matchId, playerId);
-      navigate(DRAFT);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to concede');
-    }
-  }, [matchId, playerId, navigate, setError]);
+  // A failed concede shows with the sidebar's errors.
+  const concede = useConcede(matchId, () => matchAPI.concede(matchId!, playerId!), setError);
+  const [askingConcede, setAskingConcede] = useState(false);
 
   const leaveToDraft = useCallback(() => navigate(DRAFT), [navigate]);
 
   // A new match from the request this one was made from (`match_config`):
   // the same variant, hero class, difficulty and decks, opened in place. A
   // deck or class that request left to the server is dealt again at random.
-  // A state from before `match_config` replays the variant only.
-  const handleRematch = useCallback(async () => {
+  // A state from before `match_config` replays the variant only. It rejects on
+  // a failure, which the kit's EndScreen shows; HSEndOverlay's Rematch catches it.
+  const startRematch = useCallback(async () => {
     if (!gameState || !playerId) return;
+    const created = await matchAPI.create(gameState.match_config ?? {
+      mode: 'human_vs_bot',
+      game_mode: 'hearthstone',
+      variant: gameState.variant ?? undefined,
+      player_name: gameState.players[playerId]?.name,
+    });
+    await matchAPI.start(created.match_id);
+    const state = await matchAPI.getState(created.match_id, created.player_id);
+    // One render for the store and the URL: the store's update would
+    // otherwise land first, and the URL guard above would see two match
+    // ids and leave for the Draft page.
+    flushSync(() => {
+      setConnection(created.match_id, created.player_id, false);
+      setGameState(state);
+      navigate(`/game/${created.match_id}${getMode('hearthstone')?.gameViewSuffix ?? ''}`);
+    });
+  }, [gameState, playerId, setConnection, setGameState, navigate]);
+
+  const handleRematch = useCallback(async () => {
     setRematchPending(true);
     setRematchError(null);
     try {
-      const created = await matchAPI.create(gameState.match_config ?? {
-        mode: 'human_vs_bot',
-        game_mode: 'hearthstone',
-        variant: gameState.variant ?? undefined,
-        player_name: gameState.players[playerId]?.name,
-      });
-      await matchAPI.start(created.match_id);
-      const state = await matchAPI.getState(created.match_id, created.player_id);
-      // One render for the store and the URL: the store's update would
-      // otherwise land first, and the URL guard above would see two match
-      // ids and leave for the Draft page.
-      flushSync(() => {
-        setConnection(created.match_id, created.player_id, false);
-        setGameState(state);
-        navigate(`/game/${created.match_id}${getMode('hearthstone')?.gameViewSuffix ?? ''}`);
-      });
+      await startRematch();
     } catch (err) {
       setRematchError(err instanceof Error ? err.message : 'Could not start a rematch');
     } finally {
       setRematchPending(false);
     }
-  }, [gameState, playerId, setConnection, setGameState, navigate]);
+  }, [startRematch]);
 
   // Loading state
   if (!gameState || !playerId) {
@@ -237,6 +237,8 @@ export function HSGameView() {
     ? (opponentEntry[1] as { name?: string }).name
     : undefined;
   const me = gameState?.players?.[playerId] as { name?: string } | undefined;
+  // A concede the server took ends the game here, before its final state arrives.
+  const over = gameState.is_game_over || concede.conceded;
 
   return (
     <GameViewLayout
@@ -246,6 +248,7 @@ export function HSGameView() {
       phase={gameState.is_game_over ? 'game over' : isMyTurn() ? 'your turn' : 'opponent'}
       opponentName={opponentName}
       playerName={me?.name}
+      live={!over}
     >
     <div className="min-h-[calc(100vh-3.5rem)] bg-brand-ink flex">
       {/* Main Game Area */}
@@ -271,7 +274,7 @@ export function HSGameView() {
             </span>
           </div>
           <button
-            onClick={handleConcede}
+            onClick={() => setAskingConcede(true)}
             className="text-xs text-red-400 hover:text-red-300"
           >
             Concede
@@ -377,7 +380,28 @@ export function HSGameView() {
           isLoading={isSubmittingChoice}
         />
       )}
-      {gameState.is_game_over && (
+      {askingConcede && (
+        <LeaveMatchDialog
+          onLeave={() => {
+            setAskingConcede(false);
+            void concede.concede();
+          }}
+          onStay={() => setAskingConcede(false)}
+        />
+      )}
+      {concede.conceded ? (
+        <EndScreen
+          outcome="loss"
+          cause={CONCEDED_CAUSE}
+          numbers={[
+            { label: 'Your Health', value: gameState.players[playerId]?.life ?? 0 },
+            { label: `${opponentName ?? 'Opponent'}'s Health`, value: opponentEntry ? opponentEntry[1].life : 0 },
+            { label: 'Turn', value: gameState.turn_number },
+          ]}
+          onRematch={startRematch}
+          onBack={leaveToDraft}
+        />
+      ) : gameState.is_game_over && (
         <HSEndOverlay
           won={gameState.winner === playerId}
           rematchPending={rematchPending}

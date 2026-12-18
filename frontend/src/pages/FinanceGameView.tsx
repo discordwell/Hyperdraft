@@ -6,6 +6,8 @@
  * over, the kit's EndScreen names the winner and the cause (from the
  * server's `finance_end`), shows both seats' final Capital Reserve, and
  * offers Rematch (the same match, from `match_config`) and Back to Draft.
+ * "← Lab" concedes after the layout's one question, and the end shows "You
+ * conceded" as soon as the server takes it (the coordinator, 2026-12-15).
  */
 
 import { useEffect, useCallback } from 'react';
@@ -21,7 +23,7 @@ import { matchAPI } from '../services/api';
 import { ChoiceModal } from '../components/actions/ChoiceModal';
 import { usePendingChoice } from '../hooks/usePendingChoice';
 import { GameViewLayout, getMode } from '../components/brand';
-import { EndScreen, type Outcome } from '../components/draft';
+import { CONCEDED_CAUSE, EndScreen, useConcede, type Outcome } from '../components/draft';
 import { useDiscoveryStore } from '../stores/discoveryStore';
 import { DRAFT } from '../routes';
 import type { GameState } from '../types';
@@ -122,16 +124,8 @@ export function FinanceGameView() {
     }
   }, [matchId, storeMatchId, storePlayerId, gameState, location.search, navigate, setConnection, setGameState, setError]);
 
-  const handleConcede = useCallback(async () => {
-    if (!matchId || !playerId) return;
-    if (!confirm('Concede?')) return;
-    try {
-      await matchAPI.concede(matchId, playerId);
-      navigate(DRAFT);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to concede');
-    }
-  }, [matchId, playerId, navigate, setError]);
+  // A failed concede shows in the page's error line, below.
+  const concede = useConcede(matchId, () => matchAPI.concede(matchId!, playerId!));
 
   // The same match again, opened in place: the state's match_config is the
   // request this match was made from (MCGameView's rematch).
@@ -164,7 +158,9 @@ export function FinanceGameView() {
   const opponentName = opponentPlayer?.name || 'Opponent';
   // A target or discard among cards you can see is drawn as those cards.
   const choiceOptions = pendingChoice ? choiceCards(pendingChoice, gameState.battlefield, gameState.hand) : null;
-  const over = gameState.is_game_over;
+  // A concede the server took ends the game here, before its final state arrives.
+  const over = gameState.is_game_over || concede.conceded;
+  const shownError = concede.error ?? error;
 
   return (
     <GameViewLayout
@@ -174,14 +170,14 @@ export function FinanceGameView() {
       phase={over ? undefined : phaseLabel(currentPhase)}
       opponentName={opponentName}
       playerName={myPlayer?.name}
-      onExit={handleConcede}
+      onConcede={concede.concede}
       live={!over}
     >
     <div className="min-h-[calc(100vh-3.5rem)]" style={{ background: '#03080f' }}>
 
-      {error && (
+      {shownError && (
         <div role="alert" className="px-4 py-1 text-xs font-mono text-amber-300 bg-red-900/20 border-b border-red-800">
-          {error}
+          {shownError}
         </div>
       )}
 
@@ -248,8 +244,8 @@ export function FinanceGameView() {
       )}
       {over && (
         <EndScreen
-          outcome={outcomeOf(gameState, playerId)}
-          cause={endCause(financeModeState(gameState).finance_end, playerId, opponentName)}
+          outcome={concede.conceded ? 'loss' : outcomeOf(gameState, playerId)}
+          cause={concede.conceded ? CONCEDED_CAUSE : endCause(financeModeState(gameState).finance_end, playerId, opponentName)}
           numbers={[
             { label: 'Your Capital', value: myPlayer?.life ?? 0 },
             { label: `${opponentName}'s Capital`, value: opponentPlayer?.life ?? 0 },

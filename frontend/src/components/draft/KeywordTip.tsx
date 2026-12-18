@@ -1,11 +1,23 @@
 /**
- * A keyword, or an icon with a number, that names itself (PLAN §3.2 rule 6): on hover or focus a
- * tooltip gives the term and its one sentence, mounted only while shown, and the term links to its
- * entry in the game's wiki glossary, opened in a new tab so a live match is never left.
+ * A keyword, or an icon with a number, that names itself (PLAN §3.2 rule 6): on hover a tooltip gives
+ * the term and its one sentence, mounted only while shown. It has two forms:
+ * - Outside a control, the term links to its entry in the game's wiki glossary, opened in a new tab so
+ *   a live match is never left, and the tooltip shows on keyboard focus too.
+ * - Inside a control (a face that is a button, say: `CONTROL`), the term is plain text with the
+ *   tooltip on hover, since a control may not hold a link. There the glossary link is in the face's
+ *   inspector (right-click), whose keyword list links each term (`Inspector.tsx`).
+ * It renders the plain form first and switches to the link once a layout effect finds no control
+ * around it, so a control never holds a link, even for one frame. The effect checks again after each
+ * of its renders, so a face that becomes a control (a hand card once it is the person's turn) drops
+ * the link in that same commit, and gets it back when it stops being one. A board that sets a control's
+ * role around a subtree that does not render with it (a memo'd face whose props did not change) must
+ * re-render that subtree. While a `DisabledReason` around it shows its reason, its own tooltip stays
+ * closed: the control shows one tooltip.
  */
 
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { GameModeId } from '../brand/modes';
+import { useTipCovered } from './RefusalNote';
 
 /**
  * A term's glossary anchor: lowercased, each run of characters outside a-z and 0-9 replaced by one
@@ -22,6 +34,10 @@ export function glossaryHref(game: GameModeId, term: string): string {
   return `/draft/${game}/wiki#glossary-${glossarySlug(term)}`;
 }
 
+/** An element a link may not sit in: the interactive elements and roles. */
+export const CONTROL =
+  'a[href], button, summary, label, select, textarea, [role="button"], [role="link"], [role="menuitem"], [role="option"], [role="tab"], [role="checkbox"], [role="switch"]';
+
 export interface KeywordTipProps {
   game: GameModeId;
   term: string;
@@ -34,21 +50,44 @@ export interface KeywordTipProps {
 
 export function KeywordTip({ game, term, meaning, children, className = '' }: KeywordTipProps) {
   const [shown, setShown] = useState(false);
+  const [linked, setLinked] = useState(false);
+  const rootRef = useRef<HTMLSpanElement>(null);
   const id = useId();
+  const covered = useTipCovered();
+  const open = shown && !covered;
+
+  useLayoutEffect(() => {
+    const next = !rootRef.current?.parentElement?.closest(CONTROL);
+    if (next !== linked) setLinked(next);
+  });
+
+  const look = 'underline decoration-dotted underline-offset-2';
+  const describedBy = open ? id : undefined;
   return (
-    <span className={`relative inline-block ${className}`} onMouseEnter={() => setShown(true)} onMouseLeave={() => setShown(false)}>
-      <a
-        href={glossaryHref(game, term)}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-describedby={shown ? id : undefined}
-        onFocus={() => setShown(true)}
-        onBlur={() => setShown(false)}
-        className="underline decoration-dotted underline-offset-2"
-      >
-        {children ?? term}
-      </a>
-      {shown && (
+    <span
+      ref={rootRef}
+      className={`relative inline-block ${className}`}
+      onMouseEnter={() => setShown(true)}
+      onMouseLeave={() => setShown(false)}
+    >
+      {linked ? (
+        <a
+          href={glossaryHref(game, term)}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-describedby={describedBy}
+          onFocus={() => setShown(true)}
+          onBlur={() => setShown(false)}
+          className={look}
+        >
+          {children ?? term}
+        </a>
+      ) : (
+        <span aria-describedby={describedBy} className={look}>
+          {children ?? term}
+        </span>
+      )}
+      {open && (
         <span
           role="tooltip"
           id={id}

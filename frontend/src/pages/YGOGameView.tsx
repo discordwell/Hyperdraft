@@ -3,9 +3,12 @@
  *
  * Dedicated game view for Yu-Gi-Oh! engine games.
  * Dark + Gold themed with tabbed sidebar (Info / Log).
+ * Concede asks the layout's one question, and a conceded game ends on the kit's
+ * EndScreen, "You conceded" (the coordinator, 2026-12-15).
  */
 
 import { useEffect, useCallback, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useYGOGame } from '../hooks/useYGOGame';
 import { useGameStore } from '../stores/gameStore';
@@ -17,7 +20,9 @@ import { matchAPI } from '../services/api';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChoiceModal } from '../components/actions/ChoiceModal';
 import { usePendingChoice } from '../hooks/usePendingChoice';
-import { GameViewLayout } from '../components/brand';
+import { GameViewLayout, getMode } from '../components/brand';
+import { LeaveMatchDialog } from '../components/brand/GameViewLayout';
+import { CONCEDED_CAUSE, EndScreen, useConcede } from '../components/draft';
 import { useDiscoveryStore } from '../stores/discoveryStore';
 import { DRAFT } from '../routes';
 
@@ -78,6 +83,7 @@ export function YGOGameView() {
   const storeMatchId = useGameStore((state) => state.matchId);
   const storePlayerId = useGameStore((state) => state.playerId);
   const setGameState = useGameStore((state) => state.setGameState);
+  const setConnection = useGameStore((state) => state.setConnection);
 
   const {
     pendingChoice,
@@ -120,18 +126,25 @@ export function YGOGameView() {
     }
   }, [matchId, storeMatchId, storePlayerId, gameState, navigate, setGameState, setError]);
 
-  // Concede handler
-  const handleConcede = useCallback(async () => {
-    if (!matchId || !playerId) return;
-    if (!confirm('Are you sure you want to concede?')) return;
+  // A failed concede shows in the error toast.
+  const concede = useConcede(matchId, () => matchAPI.concede(matchId!, playerId!), setError);
+  const [askingConcede, setAskingConcede] = useState(false);
 
-    try {
-      await matchAPI.concede(matchId, playerId);
-      navigate(DRAFT);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to concede');
-    }
-  }, [matchId, playerId, navigate, setError]);
+  // The same match again, opened in place, from the request it was made from.
+  const matchConfig = gameState?.match_config;
+  const handleRematch = useCallback(async () => {
+    if (!matchConfig) return;
+    const created = await matchAPI.create(matchConfig);
+    await matchAPI.start(created.match_id);
+    const next = await matchAPI.getState(created.match_id, created.player_id);
+    // One render for the store and the URL, or the guard above sees two
+    // match ids and leaves for the Draft.
+    flushSync(() => {
+      setConnection(created.match_id, created.player_id, false);
+      setGameState(next);
+      navigate(`/game/${created.match_id}${getMode('yugioh')?.gameViewSuffix ?? ''}`);
+    });
+  }, [matchConfig, setConnection, setGameState, navigate]);
 
   // Loading state
   if (!gameState || !playerId) {
@@ -153,6 +166,9 @@ export function YGOGameView() {
     ? (opponentEntryYgo[1] as { name?: string }).name
     : undefined;
   const meYgo = gameState?.players?.[playerId] as { name?: string } | undefined;
+  // A concede the server took ends the game here, before its final state arrives.
+  const over = gameState.is_game_over || concede.conceded;
+  const lpOf = (id: string | undefined) => (id ? gameState.players[id]?.lp ?? gameState.players[id]?.life ?? 0 : 0);
 
   return (
     <GameViewLayout
@@ -162,6 +178,7 @@ export function YGOGameView() {
       phase={(PHASE_LABELS[ygoPhase] || ygoPhase).toLowerCase()}
       opponentName={opponentNameYgo}
       playerName={meYgo?.name}
+      live={!over}
     >
     <div className="h-[calc(100vh-3.5rem)] flex"
       style={{ background: 'linear-gradient(to bottom, #0a0e1a, #0f1425, #0a0e1a)' }}
@@ -227,7 +244,7 @@ export function YGOGameView() {
             </span>
           </div>
           <button
-            onClick={handleConcede}
+            onClick={() => setAskingConcede(true)}
             className="text-xs text-red-400 hover:text-red-300 transition-colors"
           >
             Concede
@@ -338,6 +355,29 @@ export function YGOGameView() {
           players={gameState.players}
           onSubmit={handleChoiceSubmit}
           isLoading={isSubmittingChoice}
+        />
+      )}
+      {askingConcede && (
+        <LeaveMatchDialog
+          onLeave={() => {
+            setAskingConcede(false);
+            void concede.concede();
+          }}
+          onStay={() => setAskingConcede(false)}
+        />
+      )}
+      {/* Over the board's own end panel, which mounts once the final state arrives. */}
+      {concede.conceded && (
+        <EndScreen
+          outcome="loss"
+          cause={CONCEDED_CAUSE}
+          numbers={[
+            { label: 'Your LP', value: lpOf(playerId) },
+            { label: `${opponentNameYgo ?? 'Opponent'}'s LP`, value: lpOf(opponentEntryYgo?.[0]) },
+            { label: 'Turn', value: gameState.turn_number },
+          ]}
+          onRematch={matchConfig ? handleRematch : null}
+          onBack={() => navigate(DRAFT)}
         />
       )}
     </div>

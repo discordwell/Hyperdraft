@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { countWords } from '../../test/wordsAtRest';
+import { KeywordTip } from './KeywordTip';
 import { DisabledReason, REFUSED_WITHOUT_REASON, RefusalNote, useRefusal, type SubmitAnswer } from './RefusalNote';
 
 /** A board with one control: each click sends the next queued answer. */
@@ -120,5 +121,43 @@ describe('DisabledReason', () => {
     expect(wrapper).not.toHaveAttribute('tabindex');
     fireEvent.mouseEnter(wrapper);
     expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+});
+
+describe('DisabledReason shows one tooltip', () => {
+  // SCP-5: on a disabled face, the reason and the face's own tooltip showed together.
+  const face = (reason: string | null, tip?: string) => (
+    <DisabledReason reason={reason} tip={tip}>
+      <button type="button" disabled={!!reason}>
+        Crumpet <KeywordTip game="cats" term="Sneaky" meaning="Wins a tied trick.">🎭7</KeywordTip>
+      </button>
+    </DisabledReason>
+  );
+
+  it('a disabled button holding a KeywordTip shows only the reason, on a hover of the wrapper and of the term', () => {
+    const { container } = render(face('Not your turn'));
+    fireEvent.mouseEnter(container.firstElementChild!);
+    fireEvent.mouseEnter(screen.getByText('🎭7'));
+    expect(screen.getAllByRole('tooltip')).toHaveLength(1);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(/^Not your turn$/);
+  });
+
+  it('draws the control\'s own text in the same tooltip, under the reason', () => {
+    const { container } = render(face('Not your turn', 'Pounce: highest wins.'));
+    fireEvent.mouseEnter(container.firstElementChild!);
+    const tips = screen.getAllByRole('tooltip');
+    expect(tips).toHaveLength(1);
+    expect(Array.from(tips[0].children, (part) => part.textContent)).toEqual(['Not your turn', 'Pounce: highest wins.']);
+    fireEvent.mouseLeave(container.firstElementChild!);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('leaves the term its own tooltip while the control has no reason, and shows no text of its own', () => {
+    const { container } = render(face(null, 'Pounce: highest wins.'));
+    fireEvent.mouseEnter(container.firstElementChild!);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.mouseEnter(screen.getByText('🎭7'));
+    expect(screen.getAllByRole('tooltip')).toHaveLength(1);
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Sneaky Wins a tied trick.');
   });
 });
