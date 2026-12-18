@@ -49,99 +49,99 @@
   "every": 1
  },
  "turns": {
-  "read": 2995,
-  "beaten": 15,
-  "share": 0.005008347245409015,
-  "meanGain": 68.61,
-  "chance": 736,
+  "read": 2987,
+  "beaten": 20,
+  "share": 0.006695681285570807,
+  "meanGain": 18.28,
+  "chance": 633,
   "worst": [
    {
-    "seed": 1000780,
-    "fight": 8,
-    "turn": 1,
-    "gain": 994,
-    "made": "Duck, then Lean on It, then End turn",
-    "wider": "Lean on It, then Jump Scare, then Surprise!, then Surprise!, then Duck, then End turn"
-   },
-   {
-    "seed": 1000913,
-    "fight": 6,
-    "turn": 1,
-    "gain": 6.7,
-    "made": "Found You!, then Put Up Bars, then Jump Scare, then Duck, then End turn",
-    "wider": "Jump Scare, then Put Up Bars, then Surprise!, then Found You!, then Duck, then End turn: hold the door"
-   },
-   {
-    "seed": 1000423,
+    "seed": 1000542,
     "fight": 4,
     "turn": 1,
-    "gain": 4.8,
-    "made": "Duck, then Surprise!, then Surprise!, then Surprise!, then Put Up Bars, then End turn",
-    "wider": "Surprise!, then Surprise!, then Surprise!, then Duck, then Put Up Bars, then End turn"
+    "gain": 152.6,
+    "made": "Bargain Bin, then Short Circuit, then Hello, Everybody!, then Duck, then End turn",
+    "wider": "Surprise!, then Short Circuit, then Bargain Bin, then Hello, Everybody!, then Duck, then End turn: hold the door"
    },
    {
-    "seed": 1001256,
-    "fight": 7,
-    "turn": 1,
-    "gain": 3.4,
-    "made": "Duck, then Surprise!, then Surprise!, then Put Up Bars, then End turn",
-    "wider": "Surprise!, then Surprise!, then Duck, then Put Up Bars, then End turn"
-   },
-   {
-    "seed": 1001249,
-    "fight": 2,
-    "turn": 1,
-    "gain": 3.1,
-    "made": "Selfie, then Duck, then Surprise!, then Surprise!, then Put Up Bars, then End turn",
-    "wider": "Surprise!, then Surprise!, then Duck, then Put Up Bars, then Selfie, then End turn"
-   },
-   {
-    "seed": 1000003,
-    "fight": 8,
-    "turn": 2,
-    "gain": 2.9,
-    "made": "Duck, then Creepy Mask, then Surprise!, then Surprise!, then Surprise!, then End turn",
-    "wider": "Creepy Mask, then Surprise!, then Surprise!, then Surprise!, then Duck, then End turn: hold the door"
-   },
-   {
-    "seed": 1001263,
+    "seed": 1001291,
     "fight": 6,
     "turn": 1,
-    "gain": 2.1,
-    "made": "Surprise!, then Selfie, then Put Up Bars, then Surprise!, then Duck, then End turn",
-    "wider": "Surprise!, then Put Up Bars, then Surprise!, then Duck, then Selfie, then End turn"
+    "gain": 137.88,
+    "made": "Cool Down, then Shout-Out, then Speaker Stack, then Jump Scare, then End turn",
+    "wider": "Shout-Out, then Surprise!, then Cool Down, then Speaker Stack, then Jump Scare, then End turn: hold the door"
    },
    {
-    "seed": 1000556,
-    "fight": 6,
-    "turn": 1,
-    "gain": 2,
-    "made": "Duck, then Jump Scare, then Put Up Bars, then Surprise!, then End turn",
-    "wider": "Put Up Bars, then Jump Scare, then Duck, then End turn"
-   },
-   {
-    "seed": 1000962,
-    "fight": 5,
+    "seed": 1000521,
+    "fight": 4,
     "turn": 2,
-    "gain": 2,
-    "made": "Surprise!, then Surprise!, then Found You!, then End turn: hold the door",
-    "wider": "Surprise!, then Found You!, then Surprise!, then End turn: hold the door"
+    "gain": 12,
+    "made": "Domino Effect, then Look Behind You, then Surprise!, then End turn: hold the door",
+    "wider": "Look Behind You, then Surprise!, then Surprise!, then Under the Bed, then End turn"
    },
    {
     "seed": 1001333,
     "fight": 6,
     "turn": 2,
-    "gain": 2,
-    "made": "Surprise!, then The Unboxing, then Surprise!, then End turn: hold the door",
-    "wider": "The Unboxing, then Surprise!, then Hello, Everybody!, then End turn: hold the door"
+    "gain": 12,
+    "made": "Surprise!, then The Unboxing, then Hello, Everybody!, then Monster in the Vents, then End turn: hold the door",
+    "wider": "Monster in the Vents, then The Unboxing, then Surprise!, then End turn: hold the door"
+   },
+   {
+    "seed": 1001039,
+    "fight": 5,
+    "turn": 1,
+    "gain": 10.6,
+    "made": "Found You!, then Bargain Bin, then Duck, then Night Shift, then Put Up Bars, then Hello, Everybody!, then End turn",
+    "wider": "Found You!, then Night Shift, then Bargain Bin, then Hello, Everybody!, then Duck, then Put Up Bars, then End turn"
+   },
+   {
+    "seed": 1001319,
+    "fight": 6,
+    "turn": 1,
+    "gain": 6.1,
+    "made": "Hello, Everybody!, then Surprise!, then Look Behind You, then Surprise!, then End turn: hold the door",
+    "wider": "Look Behind You, then Surprise!, then Surprise!, then Don't Flinch, then End turn"
+   },
+   {
+    "seed": 1001305,
+    "fight": 8,
+    "turn": 1,
+    "gain": 4.2,
+    "made": "The Unboxing, then Surprise!, then Bet You Can't, then Duck, then End turn",
+    "wider": "The Unboxing, then Surprise!, then Bet You Can't, then Short Circuit, then Duck, then End turn"
+   },
+   {
+    "seed": 1000640,
+    "fight": 7,
+    "turn": 1,
+    "gain": 3.88,
+    "made": "Over Your Shoulder, then Surprise!, then Never Seen This Before, then Measure Twice, then End turn",
+    "wider": "Surprise!, then Never Seen This Before, then Don't Flinch, then Measure Twice, then Over Your Shoulder, then End turn"
+   },
+   {
+    "seed": 1001389,
+    "fight": 3,
+    "turn": 1,
+    "gain": 3.21,
+    "made": "Over Your Shoulder, then Surprise!, then Wait For It, then End turn",
+    "wider": "Surprise!, then Duck, then Wait For It, then Over Your Shoulder, then End turn"
+   },
+   {
+    "seed": 1000017,
+    "fight": 5,
+    "turn": 1,
+    "gain": 3.1,
+    "made": "Hello, Everybody!, then Surprise!, then Don't Flinch, then Surprise!, then Surprise!, then End turn",
+    "wider": "Surprise!, then Surprise!, then Surprise!, then Hello, Everybody!, then Don't Flinch, then End turn: hold the door"
    }
   ]
  },
  "headline": {
   "name": "runs won",
   "n": 200,
-  "base": 0.94,
-  "wider": 0.94,
+  "base": 0.97,
+  "wider": 0.97,
   "diff": 0,
   "lo": 0,
   "hi": 0,
@@ -170,7 +170,7 @@
  },
  "budget": {
   "threadHours": 1,
-  "spent": 0.196,
+  "spent": 0.365,
   "before": 0,
   "passes": 6,
   "ended": "full",
@@ -182,9 +182,9 @@
  },
  "spent": {
   "runs": 400,
-  "threadHours": 0.196
+  "threadHours": 0.365
  },
- "contentHash": "626606ad0ea005d8",
+ "contentHash": "4b71cb3d9609c8e6",
  "making": {
   "version": 1,
   "mode": "full",
@@ -203,8 +203,8 @@
   ]
  },
  "code": {
-  "engineHash": "63b6c2d2c6b3b08a",
-  "playerHash": "093a7c6af7178b59",
+  "engineHash": "c0e81e62d7510e98",
+  "playerHash": "dc832d09e741212a",
   "measuring": "--bot p4 --policy games/beast/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000"
  }
 }

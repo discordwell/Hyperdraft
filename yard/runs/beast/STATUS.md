@@ -1,6 +1,6 @@
 # beast: waiting
 
-Play now: `pnpm yard play --game beast` serves the copy G5's end built at dc3543241ba7, of 2026-12-18, 107 minutes old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy G5's end built at dc3543241ba7, of 2026-12-18, 4 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
@@ -24,7 +24,7 @@ Lanes: gameplay held by A3, graphics free, words free, harness not made yet.
 | T8 | done, passed | 1 | first |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
 | A2 | done, passed | 1 | first |  |  |  | - Report written: run/results/A2/r1/p1/solo.md. Late notes read last at the end: 131 rows, none new. |
-| A3 | gating | 1 | first | 10.4 h | its gate's measures: a job makes them before its checks read them |  | - Report final at run/results/A3/r1/p1/integrator.md. Late notes at last read: 134 rows (LN423-425 G |
+| A3 | ready | 2 | critics-revision |  |  |  | - Report final at run/results/A3/r1/p1/integrator.md. Late notes at last read: 134 rows (LN423-425 G |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
@@ -48,11 +48,9 @@ Lanes: gameplay held by A3, graphics free, words free, harness not made yet.
 
 ## Measures running
 
-- A3's gate's measures (round 1) (process 28278, since 2026-12-18T08:42:29.609Z; its log jobs/A3/r1/gate/9656c9718d17.log)
-  no progress file yet
-- discover:routes: 1246 of 1288 chunks done; oldest running lab 1246 (lab, seed 0) for 2.7 h; STOPPED WITHOUT A WORD: process 3755 is gone, last heard 2.7 h ago (lab/routes-tier.progress.json)
+- discover:routes: 1246 of 1288 chunks done; oldest running lab 1246 (lab, seed 0) for 4.6 h; STOPPED WITHOUT A WORD: process 3755 is gone, last heard 4.6 h ago (lab/routes-tier.progress.json)
     a chunk is stuck past 60 s (the fence over 1246 finished chunks, Q3 7 s), and stopped past 12 min
-- discover:routes: 5218 of 5284 chunks done; oldest running lab 5218 (lab, seed 0) for 2.7 h; STOPPED WITHOUT A WORD: process 2378 is gone, last heard 2.7 h ago (lab/routes.progress.json)
+- discover:routes: 5218 of 5284 chunks done; oldest running lab 5218 (lab, seed 0) for 4.6 h; STOPPED WITHOUT A WORD: process 2378 is gone, last heard 4.6 h ago (lab/routes.progress.json)
     a chunk is stuck past 60 s (the fence over 5218 finished chunks, Q3 4 s), and stopped past 14 min
 
 ## Measured gates
@@ -60,6 +58,7 @@ Lanes: gameplay held by A3, graphics free, words free, harness not made yet.
 - T5 measured round 9 changed only (player-cause: 1 made, 0 stood; strength: 53 made, 0 stood; strength-tiers: 53 made, 0 stood; census: 124 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 4 made, 0 stood; fight-ends: 1 made, 0 stood)
 - A1 measured round 1 in full (fight-ends: 1 made, 0 stood), round 2 changed only (fight-ends: 1 made, 0 stood)
 - A2 measured round 1 in full (player-cause: 1 made, 0 stood)
+- A3 measured round 1 in full (player-cause: 1 made, 0 stood; strength: 122 made, 0 stood; strength-tiers: 122 made, 0 stood; census: 293 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; fight-ends: 1 made, 0 stood)
 
 ## Carried, open: what a stage passed with, and the step backs the runner did not take
 

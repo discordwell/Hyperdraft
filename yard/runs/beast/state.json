@@ -827,26 +827,25 @@
       }
     },
     "A3": {
-      "status": "gating",
-      "round": 1,
-      "part": 1,
-      "role": "first",
-      "why": "its first round",
+      "status": "ready",
+      "round": 2,
+      "part": 0,
+      "role": "critics-revision",
+      "why": "the gate failed: fights.every-fight-ends (fail: The Counting Man (act 1, boss) in the first-time player's run, seed 1000080, its fight 91: from its turn 2 (the hero at 36 of the 36 health he began it with) the strongest player lost in 9 turns, and a player 5 times as wide lost in 9 turns; from the fight's start the strongest player won in 10 turns. No play wins it from there: nothing in its log says why. The board where it was left: Act 1, day 12 (hard). Health 36/70, prize money 55, 10 cells, the biggest of three things, deck 14, trophies: Old Boombox\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 75/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 8/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 8/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 12 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 0 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 0 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 0 of nerve 8; loose; in the cage it would push 4.\nDare: the next door shuts on two or more. Won, it pays 10 prize money. Lost, a forfeit of 7 health.\nHand:\n  Surprise! #3: Frighten a thing 5. Loud 1.\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Don't Flinch+ #13: Dare: next door catches two or more. Won: 10 prize money. Lost: 7 health. Gain 18 Block. Used up. Quiet.\n  Put Up Bars #7: Put up 6 bars. Quiet.\nWindow: empty\nDraw pile: 3 (3 unseen). Discard: 4. Used up: 2.\nActions:\n  1. play Surprise! #3 -> The Counting Man 1\n  2. play Surprise! #3 -> Hall Moth 2\n  3. play Surprise! #3 -> Hall Moth 3\n  4. play Surprise! #2 -> The Counting Man 1\n  5. play Surprise! #2 -> Hall Moth 2\n  6. play Surprise! #2 -> Hall Moth 3\n  7. play Don't Flinch+ #13\n  8. play Put Up Bars #7\n  9. End turn); besides, failing and not holding the game: content.fire-census",
       "work": [
-        "several",
-        "author"
+        "several"
       ],
-      "run": "wf_af82e089-657",
-      "started": "2026-12-17T22:16:35.448Z",
-      "progress": "2026-12-18T08:42:29.609Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-18T10:40:42.954Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -855,15 +854,77 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-17T22:16:35.448Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
         "advisories": []
-      }
+      },
+      "measured": {
+        "full": 1,
+        "reads": [
+          {
+            "round": 1,
+            "asked": "full",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "full",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "strength",
+                "mode": "full",
+                "made": 122,
+                "stood": 0,
+                "why": "the engine changed (968bf5042651347d to c0e81e62d7510e98)"
+              },
+              {
+                "lab": "strength-tiers",
+                "mode": "full",
+                "made": 122,
+                "stood": 0,
+                "why": "the engine changed (968bf5042651347d to c0e81e62d7510e98)"
+              },
+              {
+                "lab": "census",
+                "mode": "full",
+                "made": 293,
+                "stood": 0,
+                "why": "the engine changed (968bf5042651347d to c0e81e62d7510e98)"
+              },
+              {
+                "lab": "pool-seen",
+                "mode": "full",
+                "made": 1,
+                "stood": 0,
+                "why": "the engine changed (968bf5042651347d to c0e81e62d7510e98)"
+              },
+              {
+                "lab": "growth",
+                "mode": "full",
+                "made": 10,
+                "stood": 0,
+                "why": "the engine changed (968bf5042651347d to c0e81e62d7510e98)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "full",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          }
+        ]
+      },
+      "follow": null
     },
     "A4": {
       "status": "pending",
