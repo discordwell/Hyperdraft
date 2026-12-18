@@ -36,21 +36,22 @@ const fs = node.getBuiltinModule('node:fs') as NodeFs;
 const zlib = node.getBuiltinModule('node:zlib') as NodeZlib;
 const HERE = decodeURIComponent(import.meta.url.replace(/^file:\/\//, '')).replace(/[^/]*$/, '');
 const FOLDER = `${HERE}../../../tests/fixtures/corpus/cats/`;
-const SEED_0 = JSON.parse(new TextDecoder().decode(zlib.gunzipSync(fs.readFileSync(`${FOLDER}seed-0.json.gz`)))) as {
+// The corpus's first seed (tests/play/test_walk_cats.py's CORPUS_SEEDS): the person plays cards and the game ends.
+const SEED = JSON.parse(new TextDecoder().decode(zlib.gunzipSync(fs.readFileSync(`${FOLDER}seed-2.json.gz`)))) as {
   person: string;
   states: { state: GameState }[];
 };
 
 /** The first state the person met in which they play a card, under the match id `m1`. */
 const PLAYABLE = (() => {
-  for (const { state } of SEED_0.states) {
+  for (const { state } of SEED.states) {
     const cats = (state as unknown as { cats: { game_over: boolean; phase: string; lead_player: string; current_trick: { winner: string | null } } }).cats;
     const toMove = cats.phase === 'pounce' ? (cats.lead_player === 'me' ? 'opponent' : 'me') : cats.phase === 'counter_pounce' ? cats.lead_player : null;
     if (!cats.game_over && toMove === 'me') return { ...state, match_id: 'm1' } as GameState;
   }
   throw new Error('the corpus holds no state in which the person plays a card');
 })();
-const OVER = { ...SEED_0.states[SEED_0.states.length - 1].state, match_id: 'm1' } as GameState;
+const OVER = { ...SEED.states[SEED.states.length - 1].state, match_id: 'm1' } as GameState;
 
 function installStorage(storage: Pick<Storage, 'getItem' | 'setItem'>) {
   Object.defineProperty(window, 'localStorage', { value: storage, configurable: true, writable: true });
@@ -69,7 +70,7 @@ async function load(state: GameState = PLAYABLE) {
   vi.resetModules();
   const { CatsGameView } = await import('./CatsGameView');
   const { useGameStore } = await import('../stores/gameStore');
-  useGameStore.setState({ matchId: 'm1', playerId: SEED_0.person, gameState: state });
+  useGameStore.setState({ matchId: 'm1', playerId: SEED.person, gameState: state });
   const page = () =>
     render(
       <MemoryRouter initialEntries={['/game/m1/cats']}>

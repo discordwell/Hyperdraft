@@ -100,7 +100,9 @@ describe('the Cats introduction', () => {
     const card = OPENINGS[0].view.cats.player.hand.find((c) => c.card_type !== 'Commander')!;
     render(<CatsCardFace card={card} />);
     fireEvent.mouseEnter(document.querySelector('a[href="/draft/cats/wiki#glossary-value"]')!.parentElement!);
-    expect(screen.getByRole('tooltip')).toHaveTextContent(`Value ${CATS_GLOSSARY.Value}`);
+    // The face's own rules text may show beside it (a card with text); the Value tip is the glossary's.
+    const tips = screen.getAllByRole('tooltip').map((t) => t.textContent?.replace(/\s+/g, ' ').trim());
+    expect(tips).toContain(`Value ${CATS_GLOSSARY.Value}`);
     cleanup();
   });
 
