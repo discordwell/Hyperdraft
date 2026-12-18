@@ -26,9 +26,9 @@ describe('SCP rules sheet', () => {
       expect(screen.getByText(heading, { selector: 'h2' })).toBeInTheDocument();
     }
     for (const sentence of [
-      'You play the Foundation and move first. The bot plays the Chaos Insurgency.',
-      'You win at Containment 6, or when the Insurgency burns out.',
-      'It wins at Liberation 7, Total Breach 24, or collapse: your Containment plus the Value of every anomaly left in your hand, deck and cells is below 6 while it holds 2 or more cards.',
+      'You play the faction of the deck you pick; the bot plays the other.',
+      'The Foundation moves first and wins at Containment 6, or when the Insurgency burns out.',
+      "The Chaos Insurgency wins at Liberation 7, Total Breach 24, or collapse: the Foundation's Containment plus the Value of every anomaly left in its hand, deck and cells is below 6 while the Insurgency holds 2 or more cards.",
       'You start with 5 Funding.',
       'Each turn you get 4 actions, your assets pay out, and you draw 1. Unspent actions are lost.',
       'One action each: gain 2 Funding; draw a card; play a card for its Funding cost; advance your anomaly for 1 Funding; contain an anomaly whose heat has reached its threshold.',

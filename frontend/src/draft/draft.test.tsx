@@ -206,15 +206,23 @@ describe('copy', () => {
 });
 
 describe('SCP decks', () => {
-  it('lists only Foundation decks for the player, labelled Foundation, and Insurgency decks for the bot', async () => {
+  it('lists all ten decks for each seat, grouped Foundation and Insurgency, and sends the picks', async () => {
     renderDraft();
     selectGame('SCP: Subvert');
     openCustomize();
-    const mine = screen.getByRole('combobox', { name: 'Foundation' });
+    const mine = screen.getByRole('combobox', { name: 'Your deck' });
+    const theirs = screen.getByRole('combobox', { name: "Bot's deck" });
     const values = (select: HTMLElement) => within(select).getAllByRole('option').map((o) => (o as HTMLOptionElement).value);
-    expect(values(mine)).toEqual(['SCP_site19_containment', 'SCP_blackfile_bait']);
-    const [, theirs] = screen.getAllByRole('combobox');
-    expect(values(theirs)).toEqual(['SCP_black_queen_cell', 'SCP_containment_breach']);
+    const groups = (select: HTMLElement) => Array.from(select.querySelectorAll('optgroup')).map((g) => g.getAttribute('label'));
+    const all = [
+      'SCP_site19_containment', 'SCP_blackfile_bait', 'SCP_recontainment', 'SCP_sentry_aggro', 'SCP_dr_light',
+      'SCP_blacksite_interrogation', 'SCP_black_queen_cell', 'SCP_containment_breach', 'SCP_black_lodge_cell',
+      'SCP_discordwell_gambit',
+    ];
+    for (const select of [mine, theirs]) {
+      expect(values(select)).toEqual(all);
+      expect(groups(select)).toEqual(['Foundation', 'Insurgency']);
+    }
 
     fireEvent.change(mine, { target: { value: 'SCP_blackfile_bait' } });
     fireEvent.click(screen.getByTestId('match-builder-open'));
