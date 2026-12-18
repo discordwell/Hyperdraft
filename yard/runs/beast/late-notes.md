@@ -1030,3 +1030,24 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: art.screens still failed at G1's gate after its fix round (round 2, a band): figure band 20.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 709), 7.9 under their feet (rows 709 to 880). It was carried here as open tuning (LN377), not sent round again at G1: take it with this stage's tuning, or say why it stands.
 - placed: G3
+
+## LN423
+
+- at: 2026-12-18T05:17:46.173Z
+- by: maintainer
+- rule: screen.clipping still failed at G2's gate after its one fix round (round 2), and its failure leaves the game playable: the card name "Lean In Hard" is cut by its box at 437,834 to 581,1038. It was carried here (LN385), not sent round again at G2: take it with this stage's work, or say why it stands.
+- placed: G4
+
+## LN424
+
+- at: 2026-12-18T05:17:46.173Z
+- by: maintainer
+- rule: screen.glyphs still failed at G2's gate after its one fix round (round 2), and its failure leaves the game playable: the status starstruck of e3 shows no count. It was carried here (LN385), not sent round again at G2: take it with this stage's work, or say why it stands.
+- placed: G4
+
+## LN425
+
+- at: 2026-12-18T05:17:46.173Z
+- by: maintainer
+- rule: screen.installed-card-seen still failed at G2's gate after its one fix round (round 2), and its failure leaves the game playable: card 1 stands at played and is not drawn on the page. It was carried here (LN385), not sent round again at G2: take it with this stage's work, or say why it stands.
+- placed: G4
