@@ -131,7 +131,7 @@ def test_a_missed_blunder_position_fails_whatever_the_play_well_count(monkeypatc
     position was missed, since the gate counted only play_well misses."""
     here = sys.modules[__name__]
     monkeypatch.setattr(here, "_RESULTS", {})
-    monkeypatch.setattr(here, "passes", lambda action, position, built: False)
+    monkeypatch.setattr(here, "passes", lambda action, position, built: position["class"] != "blunder")
     blunder = next(p for p in POSITIONS if p["class"] == "blunder")
     with pytest.raises(AssertionError):
         test_hard_plays_every_position(blunder, 0)
