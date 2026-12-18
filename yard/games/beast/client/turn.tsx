@@ -32,9 +32,9 @@ const said = (mech: readonly MechEvent[], by: string, ev: string): number[] => m
 
 /**
  * The bars that stand once an end's door has played: the modules' own turn end (core `runTurnEnd`) run on a copy, so
- * the cell takes what the rules make it take (every bar; only those it needs under The Old Padlock's first door or
- * Scaffolding; none for a burst, which leaves none). Regression (T7 r10 p1, looker-first-timer 2, 2026-12-15): with The
- * Old Padlock, END TURN said "The cell takes every bar" where the door left 8 of 12 standing.
+ * the cell takes what the rules make it take (every bar; only those it needs under Scaffolding; all but half the rest
+ * under The Old Padlock; none for a burst, which leaves none). Regression (T7 r10 p1, looker-first-timer 2,
+ * 2026-12-15): with The Old Padlock, END TURN said "The cell takes every bar" where the door left 8 of 12 standing.
  */
 export function barsAfterEnd(game: Game, state: GameState, payload: DoorPayload): number {
   const copy = cloneState(state);

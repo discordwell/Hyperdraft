@@ -20,12 +20,12 @@ import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { tiny } from "../../../../packages/shell/test/fixture/game.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { fightId } from "../../content/keys.ts";
+import { fightId, trophyId } from "../../content/keys.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE_COUNT_IDS } from "../../mechanics/cage/counts.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
-import type { CageState } from "../../mechanics/types.ts";
+import type { CageState, TrophyKey } from "../../mechanics/types.ts";
 import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
 import { CLASS_NAME, CageCounts, CagePlate, COUNT_SAYS, DareChips, END_TURN_WORDS, Ends, ThingLine, burstClause, endClaims, endLine, heldOffLine, judgedSoFar, pushOfLine, statusesShown, thingPick } from "../cage.tsx";
 import { toldAfter } from "../slice.tsx";
@@ -43,9 +43,9 @@ type Deck = readonly (readonly [KindKey, number])[];
 
 const deckOf = (d: Deck) => d.flatMap(([k, n]) => Array.from({ length: n }, () => ({ card: kindId(k), upgraded: false })));
 
-/** A fight of the moths' room (three Hall Moths) with this deck, on a run seed. */
-function fight(d: Deck, runSeed = 1, caseKey: Parameters<typeof fightId>[0] = "moths"): GameState {
-  return encounterState(game, { caseId: fightId(caseKey), difficulty: "regular", soured: false, deck: deckOf(d), relics: [], flags: [], hp: game.content.economy.maxHp }, runSeed);
+/** A fight of the moths' room (three Hall Moths) with this deck, on a run seed, his trophies held. */
+function fight(d: Deck, runSeed = 1, caseKey: Parameters<typeof fightId>[0] = "moths", relics: readonly TrophyKey[] = []): GameState {
+  return encounterState(game, { caseId: fightId(caseKey), difficulty: "regular", soured: false, deck: deckOf(d), relics: relics.map(trophyId), flags: [], hp: game.content.economy.maxHp }, runSeed);
 }
 
 /** The first run seed whose first hand holds at least these cards. */
@@ -92,8 +92,8 @@ const cageOf = (state: GameState): CageState => (state.screen.screen === "encoun
 const SURPRISES: Deck = [["surprise", 10]];
 
 /** A moth frightened past its nerve into the cage, the bars at none: the cage short, both ends offered. */
-function shortCage(): GameState {
-  const s0 = fight(SURPRISES);
+function shortCage(relics: readonly TrophyKey[] = []): GameState {
+  const s0 = fight(SURPRISES, 1, "moths", relics);
   const moth = enemies(s0)[0]!.uid;
   return play(play(s0, "surprise", moth), "surprise", moth);
 }
@@ -460,6 +460,20 @@ describe("what the cage's parts must show (each held here, as nothing else held 
     const press = turn(short).ends.find((o) => o.payload === "press")!;
     expect(press.does).toBe("burst");
     expect(endLine(press)).toContain(`${said} its nerve`);
+  });
+
+  // Regression (ask A3-trophy-client-words, 2026-12-18): The Padded Cage lost its "first" in A3 r1, and every burst lets
+  // things out at three quarters of their nerve, still Cornered; the burst's words said it left them uncornered.
+  it("say what a burst leaves under The Padded Cage as it leaves it, still Cornered", () => {
+    const short = shortCage(["padded"]);
+    const t = turn(short);
+    expect(t.cage.padded).toBe(true);
+    const out = turn(stepped(short, { t: "endTurn", payload: "press" } as Action)).cage.things.find((x) => x.out > 0)!;
+    expect(out.fright / out.nerve).toBe(0.75);
+    const press = t.ends.find((o) => o.payload === "press")!;
+    const line = endLine(press, t.cage);
+    expect(line).toContain("out at three quarters of its nerve (The Padded Cage), Cornered");
+    expect(line).not.toContain("uncornered");
   });
 
   it("count the hits that reach him past his Block, as the press lands them", () => {

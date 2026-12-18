@@ -65,8 +65,9 @@ export type EndOffer = {
   /** The things' hits on him after this end: all of it, what gets past his Block, and whether a part cannot be known. */
   readonly hits: { readonly total: number; readonly afterBlock: number; readonly unknown: boolean };
   /**
-   * The bars that stand once the door has shut (`does: "shut"`): none where the cell takes every bar, more under The Old
-   * Padlock's first door or Scaffolding, whose cell takes only the bars it needs. The module's own turn end, on a copy.
+   * The bars that stand once the door has shut (`does: "shut"`): none where the cell takes every bar, more under
+   * Scaffolding, whose cell takes only the bars it needs, or The Old Padlock, whose door leaves half the bars it did not
+   * need. The module's own turn end, on a copy.
    */
   readonly barsLeft: number;
   /** This end takes the last of his health, so the run ends: its press stepped on a copy, never told from a hidden move. */

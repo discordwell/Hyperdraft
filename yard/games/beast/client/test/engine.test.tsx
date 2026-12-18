@@ -195,23 +195,25 @@ describe("each end's offer is what its press does", () => {
   });
 
   // Regression (T7 r10 p1, looker-first-timer 2, 2026-12-15): with The Old Padlock, END TURN said "The cell takes every
-  // bar" where the door took only the bars it needed and left the rest up.
-  it("says the bars a shut leaves standing, every bar taken or only those the cell needs under The Old Padlock", () => {
+  // bar" where the door took only the bars it needed and left the rest up. A3 r1 (ask A3-trophy-client-words): the
+  // Padlock now leaves half the bars a door did not need, at every door, so of a surplus of 8 it leaves 4.
+  it("says the bars a shut leaves standing, every bar taken or half those the cell did not need under The Old Padlock", () => {
     const shut = (relics: readonly TrophyKey[]) => {
       const s = cloneState(twoChairs(relics));
       cageOf(s).bars += 8;
-      const press = engine.observe(s).turn!.ends.find((e) => e.payload === "press")!;
+      const turn = engine.observe(s).turn!;
+      const press = turn.ends.find((e) => e.payload === "press")!;
       const a = act(s, press.key);
       // What stood once the door shut: the bars after the step, and any a guard cut in the things' turn after it.
       const cut = mechOf(a.log, CAGE, "cut").reduce((n, e) => n + (e as { n: number }).n, 0);
-      return { said: press.barsLeft, stood: cageOf(a.state).bars + cut, line: endLine(press) };
+      return { said: press.barsLeft, stood: cageOf(a.state).bars + cut, line: endLine(press, turn.cage) };
     };
     const plain = shut([]);
     expect(plain).toMatchObject({ said: 0, stood: 0 });
     expect(plain.line).toContain("The cell takes every bar");
     const lock = shut(["padlock"]);
-    expect(lock).toMatchObject({ said: 8, stood: 8 });
-    expect(lock.line).toContain("The cell takes only the bars it needs, so 8 bars stay up");
+    expect(lock).toMatchObject({ said: 4, stood: 4 });
+    expect(lock.line).toContain("The Old Padlock leaves half the bars the cell did not need, so 4 bars stay up");
     expect(lock.line).not.toContain("every bar");
   });
 
