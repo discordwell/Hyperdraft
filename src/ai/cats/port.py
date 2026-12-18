@@ -90,7 +90,9 @@ def claim_action(state: C.CatsState, seat: int, pile: str) -> Action:
                   disabled_reason=C.check(state, C.Action(C.CLAIM_PILE, seat, pile=pile)))
 
 
-def _core_action(state: C.CatsState, a: Action) -> C.Action | str:
+def core_action(state: C.CatsState, a: Action) -> C.Action | str:
+    """The core action a port action asks of the seat to move, or the reason it names none (the server applies a
+    bot's move through it)."""
     turn = C.to_move(state)
     if turn is None:
         return "The game is over."
@@ -118,7 +120,7 @@ class CatsPort:
         return [play_action(state, cid) for cid in state.seats[seat].hand]
 
     def apply(self, game: CatsGame, a: Action) -> Result:
-        action = _core_action(game.state, a)
+        action = core_action(game.state, a)
         if isinstance(action, str):
             return Result(False, action)
         step = C.apply(game.state, action)

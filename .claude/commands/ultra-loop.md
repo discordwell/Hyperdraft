@@ -62,6 +62,10 @@ Print the inferred game in the discovery block so it's visible.
 
 Before spawning anything, discover engine specifics:
 
+0. If `src/ai/<game>/registry.py` exists, stop with one line: "`<game>`'s
+   bot is tuned in `src/ai/<game>/` and measured with `scripts/ladder.py`;
+   this loop tunes bias presets, which it does not have." Every other game
+   goes on to step 1.
 1. Confirm `src/cards/<game>/`, `src/ai/<game>_adapter.py` exist.
 2. Find the wet-test harness. Order of preference:
    - `scripts/play/<game>_wet_test.py`

@@ -4,9 +4,9 @@ Regressions:
 - cats.play.md break 6: Watch bot vs bot ended with "Game over · Draw · total
   turns: 101" while the board still read "Round 1 of 9". The bot game looped
   the Magic turn manager, which plays no Cats round, to its 100-turn limit.
-- A Cats match at Ultra never started: ``CatsAIAdapter("ultra")`` raised
-  ``ValueError: Unknown difficulty: ultra`` in ``setup_game``. Ultra now plays
-  the Hard logic, and a Cats seat with the Claude Code brain starts no agent.
+- A Cats match at Ultra never started: the bot of the time refused "ultra"
+  (``ValueError: Unknown difficulty: ultra``) in ``setup_game``. Ultra now
+  seats the Hard bot, and a Cats seat with the Claude Code brain starts no agent.
 
 Every test patches ``_spawn_ultra_subprocess`` with a recorder: a real call
 starts ``scripts/launch_ultra_agent.sh``.
@@ -132,6 +132,6 @@ def test_claude_code_brain_on_cats_plays_hard_in_process(agent_spawns):
     bot1 = session.player_ids[0]
 
     assert agent_spawns == []
-    assert session._cats_ai_adapters[bot1].difficulty == "hard"
+    assert session._cats_bots[bot1].difficulty == "hard"
     assert state.phase == C.OVER and state.round == C.ROUNDS + 1
     assert "nothing" not in game["rounds"]

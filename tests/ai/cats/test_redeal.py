@@ -1,6 +1,7 @@
 """The Cats port's redeal deals the hidden cards again from what the seat may see, so no world holds the true future (PLAN §1.3)."""
 from __future__ import annotations
 
+import itertools
 import math
 import random
 from dataclasses import replace
@@ -76,9 +77,18 @@ def other_true_state(state: C.CatsState, me: int) -> C.CatsState:
     return replace(state, seats=tuple(seats), seed=state.seed + 1, rng=state.rng + 3)
 
 
+def _with_an_unseen_hand_card(me: int) -> CatsGame:
+    """The first mid-game from game 19 on where the other seat holds a card this seat has not seen (Gary's look
+    can show it the whole hand)."""
+    for i in itertools.count(19):
+        g = mid_game(i)
+        if set(g.state.seats[1 - me].hand) - set(g.state.seats[me].known):
+            return g
+
+
 @pytest.mark.parametrize("me", [0, 1])
 def test_two_true_states_with_one_view_deal_the_same_world(me):
-    a = mid_game(19)
+    a = _with_an_unseen_hand_card(me)
     b = CatsGame(other_true_state(a.state, me))
     seat = SEATS[me]
     assert PORT.view(a, seat) == PORT.view(b, seat)

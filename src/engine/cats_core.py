@@ -634,6 +634,25 @@ def claim_piles(state: CatsState) -> tuple[tuple[str, ...], str | None]:
     return _claim_piles(state, trick.winner, _played_by_winner(state), len(trick.claim))
 
 
+def forced_claim(state: CatsState, seat: int, card: str, other: str | None = None) -> tuple[str, tuple[str, ...]] | None:
+    """Where a trick the seat wins with `card` is claimed when rule 6 forces the claim, and the cards it claims;
+    None when such a win's claim is the winner's choice.
+
+    The claim takes the trick's cards as `apply` takes them, the Pounce first. The trick's other card is `other`
+    when given. Otherwise, at a Counter the seat owes, it is the Pounce on the table, and after a Trinket Pounce
+    (rule 11: a forfeit) there is none, so `card` is claimed alone. At a Pounce the Counter is not played yet, so
+    it is assumed to be a second copy of `card`: exact for what a pile scores by its count of cards, off only where
+    the unknown card's Category or its own pile effects would count, or where it is a Trinket.
+    """
+    if state.phase == COUNTER and seat == state.lead:
+        pounce = state.trick.pounce if other is None else other
+        cards = (card,) if state.spec(pounce).kind == TRINKET else (pounce, card)
+    else:
+        cards = (card, card if other is None else other)
+    piles, forced = _claim_piles(state, seat, card, len(cards))
+    return None if forced is None else (piles[0], cards)
+
+
 _TURN_WORDS = {POUNCE: "play the Pounce", COUNTER: "play the Counter", CLAIM: "claim a pile"}
 
 

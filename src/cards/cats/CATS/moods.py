@@ -42,8 +42,11 @@ KNOCKING_THINGS_OFF_TABLES = card(
     flavor="Items will fall. The small ones are doing the most damage.",
 )
 
+# The Quiet Interrogation, Sudden Suspicion and The Inscrutable Stare were "As Counter: highest Value wins",
+# which a Mood's own 0 wins only against a Pounce worth 0. Each now decides by a test no other Mood uses
+# (CATS-10's retune, measured with Hard on both seats).
 THE_QUIET_INTERROGATION = card(
-    CardSpec("The Quiet Interrogation", MOOD, effects=(CounterRule(HIGHEST),)),
+    CardSpec("The Quiet Interrogation", MOOD, effects=(CounterRule(MORE_PILES),)),
     rarity="common",
     flavor="The stare. Presence matters in court.",
 )
@@ -55,13 +58,13 @@ THE_DIGNIFIED_SULK = card(
 )
 
 SUDDEN_SUSPICION = card(
-    CardSpec("Sudden Suspicion", MOOD, effects=(CounterRule(HIGHEST),)),
+    CardSpec("Sudden Suspicion", MOOD, effects=(CounterRule(FEWER_PILES, HIGHEST),)),
     rarity="common",
     flavor="Something is wrong. (Nothing is wrong.)",
 )
 
 THE_INSCRUTABLE_STARE = card(
-    CardSpec("The Inscrutable Stare", MOOD, effects=(CounterRule(HIGHEST),)),
+    CardSpec("The Inscrutable Stare", MOOD, effects=(CounterRule(FEWER_HAND, HIGHEST),)),
     rarity="mythic",
     flavor="What does it want.",
 )

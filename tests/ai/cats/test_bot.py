@@ -115,7 +115,8 @@ def test_a_counter_keeps_the_low_scrappy_card_for_its_next_pounce():
     # Gary Junior 1, Tabitha 2 and Crumpet 4 all win; Gary Junior is the hand's best Pounce (line 33), so a
     # cheaper winner is spent.
     g = at("Shadow Cats", "Couch Empire", round=1, pounce="The Yowling Stranger",
-           seats=({"hand": ["Gary Junior", "Crumpet", "Tabitha", "Mister Whiskers", "Lord Tufts"]}, {"hand": ["Biscuit"]}))
+           seats=({"hand": ["Gary Junior", "Crumpet", "Tabitha", "Mister Whiskers", "One-Tooth Eduardo"]},
+                  {"hand": ["Biscuit"]}))
     assert choice(g) == "Tabitha"
 
 
@@ -209,7 +210,7 @@ def test_bartholomew_is_claimed_into_nap():
                     seats=({"hand": ["Crumpet", "Tabitha", "Biscuit"],
                             "territory": ["The Brigadier", "Sergeant Snuggles", ("Toby the Tubster", 1), ("Tabitha", 1)],
                             "nap": ["Empress Pomf", "Mister Whiskers", ("Crumpet", 1), ("Cinnamon Bun", 1)]},
-                           {"hand": ["Biscuit", "Duchess Velvet", "Marshmallow"],
+                           {"hand": ["Biscuit", "Duchess Velvet", "Pillow Princess"],
                             "snack": ["That One Thing Off The Counter", "The Whole Roast Chicken", ("Lord Tufts", 0),
                                       ("The Yowling Stranger", 0)]}))
     assert choice(g) == "Nap"
@@ -242,7 +243,7 @@ def test_territorys_third_claim_pays_seven():
                             "nap": ["Empress Pomf", "Mister Whiskers", ("Biscuit", 1), ("Sergeant Snuggles", 1)],
                             "snack": ["The Whole Roast Chicken", "That One Thing Off The Counter", ("Mister Whiskers", 1),
                                       ("The Yowling Stranger", 1)]},
-                           {"hand": ["Marshmallow"],
+                           {"hand": ["Pillow Princess"],
                             "territory": ["Empress Pomf", "Duchess Velvet", ("Lord Tufts", 0), ("Crumpet", 0)]}))
     assert choice(g) == "Territory"
 
@@ -251,7 +252,7 @@ def test_a_claim_keeps_the_own_snack_below_4_while_the_hand_holds_own_snacks():
     # Line 43. Snack at 2: a claim there scores +6 now, but then each own Snack in hand that wins a later trick
     # is forced into Snack at 4 for -6. With three in hand, Nap's +4 is worth more; with none, Snack's +6 is.
     def claim_at(hand):
-        return claim_after("Snack Rush", "Couch Empire", round=3, pounce="Mittens McSophisticated",
+        return claim_after("Snack Rush", "Couch Empire", round=3, pounce="Duchess Velvet",
                            counter="The Brigadier",
                            seats=({"hand": ["The Brigadier", *hand],
                                    "snack": ["Tabitha", ("Tabitha", 1)], "nap": ["Crumpet", ("Crumpet", 1)]},

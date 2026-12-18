@@ -1,8 +1,8 @@
 """Cats first set (CATS): the 56 cards are well formed, and decks drawn from the whole pool play on the core.
 
 Two decks of 30 cards are sampled with replacement from the playable pool
-(Cats, Moods, Snacks, Trinkets), each with its own Commander, and two medium
-bots play them to the end of round 9.
+(Cats, Moods, Snacks, Trinkets), each with its own Commander, and Regular on both
+seats plays them through the port to the end of round 9.
 """
 
 from __future__ import annotations
@@ -10,7 +10,9 @@ from __future__ import annotations
 import random
 
 import src.engine.cats_core as C
-from src.ai.cats_adapter import CatsAIAdapter
+from src.ai.cats.bot import Bot
+from src.ai.cats.port import PORT, SEATS, CatsGame, core_action
+from src.ai.core.seeds import bot_rng
 from src.cards.cats.CATS import (
     ALL_CARDS,
     COMMANDERS,
@@ -32,14 +34,16 @@ def _build_deck(seed: int) -> list:
 
 
 def test_cats_first_set_full_game():
-    """Medium bots play two sampled decks with two different Commanders through round 9."""
+    """Regular on both seats plays two sampled decks with two different Commanders through round 9."""
     for seed in range(20):
         commanders = random.Random(seed).sample(COMMANDERS, 2)
         state = C.new_game(((commanders[0], _build_deck(seed)), (commanders[1], _build_deck(seed + 1))), seed)
-        bots = (CatsAIAdapter("medium", seat=0), CatsAIAdapter("medium", seat=1))
+        bots = {seat: Bot(seat, "regular", bot_rng(0)) for seat in SEATS}
         kinds: set[type] = set()
-        while (turn := C.to_move(state)) is not None:
-            step = C.apply(state, bots[turn[0]].choose(state))
+        while (d := PORT.decision(CatsGame(state))) is not None:
+            action = bots[d.seat].decide(CatsGame(state), d, PORT)
+            assert action in [a for a in PORT.legal(CatsGame(state), d) if a.disabled_reason is None], (seed, d)
+            step = C.apply(state, core_action(state, action))
             assert step.ok, step.reason
             kinds.update(type(e) for e in step.events)
             state = step.state

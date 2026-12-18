@@ -67,12 +67,14 @@ def test_knocking_things_off_tables_wins_as_counter_by_lowest_value():
     assert (ev.rule, ev.set_by, ev.values, ev.winner) == ("lowest", "Knocking Things Off Tables", (7, 0), 0)
 
 
-@card_test(MOODS, "The Quiet Interrogation", text_sha="9b10fb41cfe16f0632d525055da868fadb885af06e7cf9b7497e2c730dbb3555")
-@covers("As Counter: highest Value wins.")
-def test_the_quiet_interrogation_wins_as_counter_only_a_tie_at_0():
-    assert countered("Tabitha", "The Quiet Interrogation").winner == 1
-    ev = countered("Sudden Suspicion", "The Quiet Interrogation")
-    assert (ev.rule, ev.values, ev.winner, ev.tie) == ("highest", (0, 0), 0, "the Counter")
+@card_test(MOODS, "The Quiet Interrogation", text_sha="f6cda3a9b9e3b5ae011aa609b6bb3643b5532bf87d775bbd8cdcaaa51619f039")
+@covers("As Counter: more pile cards wins.")
+def test_the_quiet_interrogation_wins_as_counter_unless_its_seat_is_behind():
+    ev = countered("The Brigadier", "The Quiet Interrogation", seats=({"nap": ["Crumpet"] * 2}, {}))
+    assert (ev.rule, ev.set_by, ev.values, ev.winner) == ("more_piles", "The Quiet Interrogation", (0, 2), 0)
+    ev = countered("The Brigadier", "The Quiet Interrogation")  # equal pile cards: the tie is the Counter's
+    assert (ev.winner, ev.tie) == (0, "the Counter")
+    assert countered("Tabitha", "The Quiet Interrogation", seats=({}, {"nap": ["Crumpet"]})).winner == 1
 
 
 @card_test(MOODS, "The Dignified Sulk", text_sha="e49c38025dd52182eade4fb96e01e3f64233d55aec67227a9fd9d29135bf887f")
@@ -83,17 +85,21 @@ def test_the_dignified_sulk_wins_as_counter_with_fewer_pile_cards():
     assert countered("The Brigadier", "The Dignified Sulk", seats=({"territory": ["Crumpet"]}, {})).winner == 1
 
 
-@card_test(MOODS, "Sudden Suspicion", text_sha="9b10fb41cfe16f0632d525055da868fadb885af06e7cf9b7497e2c730dbb3555")
-@covers("As Counter: highest Value wins.")
-def test_sudden_suspicion_wins_as_counter_only_a_tie_at_0():
-    assert countered("Crumpet", "Sudden Suspicion").winner == 1
-    ev = countered("The Quiet Interrogation", "Sudden Suspicion")
-    assert (ev.rule, ev.winner, ev.tie) == ("highest", 0, "the Counter")
+@card_test(MOODS, "Sudden Suspicion", text_sha="445184e31ba959a010b13a5aee5611d937fc47a87f9633160ec64ac0300e0b3a")
+@covers("As Counter: fewer pile cards wins, then highest Value.")
+def test_sudden_suspicion_wins_as_counter_while_its_seat_is_behind():
+    ev = countered("The Brigadier", "Sudden Suspicion", seats=({}, {"territory": ["Crumpet"]}))
+    assert (ev.rule, ev.values, ev.winner) == ("fewer_piles", (1, 0), 0)
+    ev = countered("Crumpet", "Sudden Suspicion")  # equal pile cards: highest Value, and the Mood is worth 0
+    assert (ev.winner, ev.tie) == (1, "highest Value")
+    assert countered("Tabitha", "Sudden Suspicion", seats=({"nap": ["Crumpet"]}, {})).winner == 1
 
 
-@card_test(MOODS, "The Inscrutable Stare", text_sha="9b10fb41cfe16f0632d525055da868fadb885af06e7cf9b7497e2c730dbb3555")
-@covers("As Counter: highest Value wins.")
-def test_the_inscrutable_stare_gives_its_seat_the_tie():
-    ev = countered("Sudden Suspicion", "The Inscrutable Stare")
-    assert (ev.rule, ev.values, ev.winner, ev.tie) == ("highest", (0, 0), 0, "the Counter")
-    assert countered("Tabitha", "The Inscrutable Stare").winner == 1
+@card_test(MOODS, "The Inscrutable Stare", text_sha="c86504e67f0ac54949bc0b019563a5d68d92621cd9eb721f871f8c4683397da7")
+@covers("As Counter: fewer cards in hand wins, then highest Value.")
+def test_the_inscrutable_stare_wins_as_counter_with_the_smaller_hand():
+    ev = countered("The Brigadier", "The Inscrutable Stare", seats=({}, {"hand": [FILLER]}))  # hands 1 against 2
+    assert (ev.rule, ev.values, ev.winner) == ("fewer_hand", (2, 1), 0)
+    ev = countered("Tabitha", "The Inscrutable Stare")  # equal hands: highest Value, and the Mood is worth 0
+    assert (ev.winner, ev.tie) == (1, "highest Value")
+    assert countered("Tabitha", "The Inscrutable Stare", seats=({"hand": [FILLER]}, {})).winner == 1

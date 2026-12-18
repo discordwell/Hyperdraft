@@ -8,7 +8,9 @@ from __future__ import annotations
 import pytest
 
 import src.engine.cats_core as C
-from src.ai.cats_adapter import CatsAIAdapter
+from src.ai.cats.bot import Bot
+from src.ai.cats.port import PORT, SEATS, CatsGame
+from src.ai.core.seeds import bot_rng
 from src.cards.cats.CATS import COMMANDERS as ALL_COMMANDERS
 from src.cards.cats.CATS.decks import CATS_DECKS
 from src.engine.types import CardType
@@ -50,15 +52,21 @@ def test_all_decks_legal():
             )
 
 
+def _regular_game(decks, seed: int) -> C.CatsState:
+    """One game with Regular on both seats through the port; every action is one `port.legal` enables."""
+    game = CatsGame(C.new_game(decks, seed))
+    bots = {seat: Bot(seat, "regular", bot_rng(0)) for seat in SEATS}
+    while (d := PORT.decision(game)) is not None:
+        action = bots[d.seat].decide(game, d, PORT)
+        assert action in [a for a in PORT.legal(game, d) if a.disabled_reason is None], (seed, d, action)
+        assert PORT.apply(game, action).ok
+    return game.state
+
+
 @pytest.mark.parametrize("deck_name", list(CATS_DECKS.keys()))
 def test_deck_plays_complete_game(deck_name: str):
-    """The named deck plays a whole 9-round game against itself on the core, medium bots on both seats."""
+    """The named deck plays a whole 9-round game against itself on the core, Regular on both seats."""
     deck = CATS_DECKS[deck_name]
-    state = C.new_game((deck, deck), 123 + sorted(CATS_DECKS).index(deck_name))
-    bots = (CatsAIAdapter("medium", seat=0), CatsAIAdapter("medium", seat=1))
-    while (turn := C.to_move(state)) is not None:
-        step = C.apply(state, bots[turn[0]].choose(state))
-        assert step.ok, step.reason
-        state = step.state
+    state = _regular_game((deck, deck), 123 + sorted(CATS_DECKS).index(deck_name))
     assert (state.phase, state.round) == (C.OVER, C.ROUNDS + 1), deck_name
     assert C.outcome(state) is not None

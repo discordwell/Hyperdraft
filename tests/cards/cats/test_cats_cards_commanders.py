@@ -53,17 +53,19 @@ def test_greg_draws_before_a_round_when_behind_on_pile_cards():
     assert not any(isinstance(e, C.Drew) for e in ahead.events)
 
 
-@card_test(COMMANDERS, "Gary the One-Eyed Tabby", text_sha="0d99b4bd67ff7d8ff4cb825bc4a7f26686e8b2084fc9039999c760904b1ea510")
-@covers("Under Sneaky, your cards use their printed Value.")
-def test_gary_the_one_eyed_tabby_plays_his_seats_sneaky_cards_at_their_printed_value():
-    t = trick("Whispertoes", "Sergeant Snuggles", commanders=(None, "Gary the One-Eyed Tabby"))
+@card_test(COMMANDERS, "Gary the One-Eyed Tabby", text_sha="01b24c4ab21a85defc24f437a2143bbf0cedac08f1155dce8944836e11129cc2")
+@covers("Before each round, look at your opponent's hand if behind.")
+def test_gary_the_one_eyed_tabby_looks_at_the_other_hand_before_a_round_when_behind():
+    t = trick("Tabitha", "Crumpet", seats=({"hand": ["Biscuit"]}, LIBRARY), commanders=(None, "Gary the One-Eyed Tabby"))
+    t.play(0, "Crumpet")
     with play(t):
-        t.play(0, "Sergeant Snuggles")
-    ev = t.event(C.TrickResolved)
-    assert (ev.rule, ev.values, ev.winner) == ("Sneaky", (2, 8), 0)
-    hidden = trick("Whispertoes", "Sergeant Snuggles")
-    hidden.play(0, "Sergeant Snuggles")
-    assert (hidden.event(C.TrickResolved).values, hidden.event(C.TrickResolved).winner) == ((9, 8), 1)
+        t.claim(C.NAP)  # seat 0 holds 2 pile cards, Gary's seat none: round 2 starts with Gary's look
+    hand = t.state.seats[0].hand
+    assert t.event(C.Peeked) == C.Peeked(1, hand, "Gary the One-Eyed Tabby", None) and t.state.seats[1].known == hand
+    ahead = trick("Tabitha", "Crumpet", seats=(LIBRARY, {}), commanders=("Gary the One-Eyed Tabby", None))
+    ahead.play(0, "Crumpet")
+    ahead.claim(C.NAP)
+    assert not any(isinstance(e, C.Peeked) for e in ahead.events) and ahead.state.seats[0].known == ()
 
 
 @card_test(COMMANDERS, "Karen the Dignified Calico", text_sha="39d905bfffaae2811d7614cc74dcedf35c2e77e90f648b282e938337549a3b7e")

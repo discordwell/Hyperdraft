@@ -9,12 +9,22 @@ routes read them through ``cats_state`` and ``seat_of``:
 - ``_cats_cards`` and ``_cats_commanders``: each card id's definition and each
   seat's Commander definition, for the rules text and flavor sent to the client;
 - ``_cats_last_trick``: the last ``TrickResolved`` and the ``Claimed`` that followed it;
-- ``_cats_ai_adapters``: the legacy bot of each bot seat, by player id.
+- ``_cats_bots``: the bot of each bot seat, by player id (``src.ai.cats.bot.Bot``):
+  Regular at Easy and Medium, Hard at Hard and Ultra.
 
 The shared ``session.game`` stays the session's shell (players, ``start_game``,
 the turn manager); nothing here reads its zones. The core's seed is one draw
 from the shared game's RNG (``_get_rng``), so a seeded ``state.rng_seed`` replays
 the game (unseeded, that RNG takes its seed once from Python's global generator).
+Each bot's generator comes from the core's seed and its seat (``seed_for``), so
+the bots replay too.
+
+A seat's bot is built once and kept for the whole game: Hard keeps what its
+seat has seen. At each of that seat's decisions it is handed a ``CatsGame``
+around the session's state (``_bot_game``: the state only, no reference to the
+session), it answers with an action the port lists, and that action is taken
+through ``_take`` as a person's move is. The server alone gives Hard a wall
+ceiling (``hard.SERVER_CEILING_S``).
 
 A person's request is refused before the core is asked when another seat owes
 the move; otherwise the core's ``check`` is the answer. A taken move writes one
@@ -30,6 +40,10 @@ import dataclasses
 import time
 from typing import TYPE_CHECKING, Any, Optional
 
+from src.ai.cats import hard
+from src.ai.cats.bot import Bot
+from src.ai.cats.port import PORT, SEATS, CatsGame, core_action
+from src.ai.core.seeds import bot_rng, seed_for
 from src.engine import cats_core as C
 from src.server.models import GameLogEntry
 
@@ -40,9 +54,9 @@ if TYPE_CHECKING:
     from src.server.session import GameSession
 
 
-# The bot logic each requested level plays. Ultra seats no external agent in
-# Cats: it plays the Hard logic in-process.
-_BOT_LOGIC_FOR_LEVEL = {"easy": "easy", "medium": "medium", "hard": "hard", "ultra": "hard"}
+# The bot each requested level seats: Regular at Easy and Medium, Hard at Hard
+# and Ultra. Ultra seats no external agent in Cats; it plays Hard in-process.
+_BOT_LOGIC_FOR_LEVEL = {"easy": "regular", "medium": "regular", "hard": "hard", "ultra": "hard"}
 
 
 def _bot_logic(level: Any) -> str:
@@ -86,15 +100,24 @@ def _take(session: "GameSession", action: C.Action) -> None:
             round_now = event.round + 1
 
 
+def _bot_game(session: "GameSession") -> CatsGame:
+    """What a bot is handed at its decision: the port's game around the session's state, and nothing else."""
+    return CatsGame(session._cats_state)
+
+
 def _bot_move(session: "GameSession") -> bool:
     """The bot seat that owes the move makes it; False when a person owes it or the game is over."""
     turn = C.to_move(session._cats_state)
     if turn is None:
         return False
-    bot = session._cats_ai_adapters.get(session._cats_seats[turn[0]])
+    bot = session._cats_bots.get(session._cats_seats[turn[0]])
     if bot is None:
         return False
-    _take(session, bot.choose(session._cats_state))
+    game = _bot_game(session)
+    action = core_action(game.state, bot.decide(game, PORT.decision(game), PORT))
+    if isinstance(action, str):
+        raise RuntimeError(f"Cats bot {bot.seat} named no move: {action}")
+    _take(session, action)
     return True
 
 
@@ -339,33 +362,17 @@ def _laid(state: C.CatsState, seat: int, pile: str, cards: tuple[str, ...]) -> d
 def _forced_claim(state: C.CatsState, seat: int, cid: str) -> dict:
     """Where a trick the seat wins with its own Snack ``cid`` is claimed, and what that claim adds to its total.
 
-    A win with an own Snack is always forced (``claim_piles``: Snack while it
-    has room, else Attention). As ``src/ai/cats/plans.py``'s ``_forced_gain``
-    does, the claim's cards are laid into that pile and the score is read
-    before and after: the pile's points and every standing effect, not the
+    A win with an own Snack is always forced (rule 6: Snack while it has room,
+    else Attention). The pile and the cards are ``cats_core.forced_claim``'s:
+    at a Counter, the real Pounce card and ``cid`` (``cid`` alone after a
+    Trinket Pounce), which is exact; at a Pounce, where the Counter is not
+    known, two copies of ``cid``. As ``src/ai/cats/plans.py``'s
+    ``_forced_gain`` does, those cards are laid into that pile and the score is
+    read before and after: the pile's points and every standing effect, not the
     claimed cards' own effects as they enter.
-
-    - At a Counter whose card wins the real trick, the pile and the cards are
-      the ones ``apply`` claims (with the real Pounce card, or ``cid`` alone
-      after a Trinket Pounce), so the number is exact.
-    - At a Counter whose card loses, the claim of a win is the real Pounce
-      card and ``cid``.
-    - At a Pounce the Counter card is not known yet, so the claim is counted
-      as two copies of ``cid``: exact for the points a pile gives by its card
-      count, off only where the unknown card's Category or in-pile effects
-      would count.
     """
-    if state.phase == C.COUNTER:
-        step = _what_if(state, C.Action(C.PLAY, seat, card=cid))
-        won = next((e for e in step.events if isinstance(e, C.Claimed) and e.seat == seat), None)
-        if won is not None:
-            return _laid(state, seat, won.pile, won.cards)
-        claim = (state.trick.pounce, cid)
-    else:
-        claim = (cid, cid)
-    trick = C.Trick(pounce=claim[0], counter=claim[1], winner=seat, claim=claim)
-    pile = C.claim_piles(dataclasses.replace(state, phase=C.CLAIM, trick=trick))[0][0]
-    return _laid(state, seat, pile, claim)
+    pile, cards = C.forced_claim(state, seat, cid)
+    return _laid(state, seat, pile, cards)
 
 
 def _claim_preview(state: C.CatsState, seat: int) -> Optional[dict]:
@@ -397,10 +404,9 @@ def _claim_preview(state: C.CatsState, seat: int) -> Optional[dict]:
 
 
 class CatsModeAdapter(ModeAdapter):
-    """Cats: the core game, the legacy bot on its seats, the ``cats`` payload and ``last_trick``."""
+    """Cats: the core game, a bot on each bot seat, the ``cats`` payload and ``last_trick``."""
 
     async def setup_game(self, session: "GameSession") -> None:
-        from src.ai.cats_adapter import CatsAIAdapter
         from src.cards.cats.CATS.decks import CATS_DECKS
         from src.engine.turn_state import _get_rng
 
@@ -414,16 +420,18 @@ class CatsModeAdapter(ModeAdapter):
             for index, definition in enumerate(cards)
         }
         session._cats_last_trick = None
-        session._cats_state = C.new_game(decks, _get_rng(session.game.state).getrandbits(32))
+        seed = _get_rng(session.game.state).getrandbits(32)
+        session._cats_state = C.new_game(decks, seed)
 
-        adapters: dict[str, Any] = {}
+        bots: dict[str, Bot] = {}
         for seat, pid in enumerate(seats):
             if pid in session.human_players:
                 continue
             profile = session.ai_profiles_by_player.get(pid) or {}
             level = profile.get("difficulty") or session.ai_difficulty or "medium"
-            adapters[pid] = CatsAIAdapter(_bot_logic(level), seat=seat)
-        session._cats_ai_adapters = adapters
+            bots[pid] = Bot(SEATS[seat], _bot_logic(level), bot_rng(seed_for(seed, "cats bot", seat)),
+                            ceiling=hard.SERVER_CEILING_S)
+        session._cats_bots = bots
 
         if session.mode == "human_vs_bot":
             _drive_bots(session)  # the bot's round-1 Pounce

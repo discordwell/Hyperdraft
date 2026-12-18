@@ -11,7 +11,7 @@ from src.cards.cats.CATS.decks import CATS_DECKS
 def test_the_bench_loads_the_cats_registry():
     assert bench.load("cats") is registry
     assert registry.GAME == "cats"
-    assert set(registry.BOTS) == {"random", "regular", "hard", "legacy", "legacy-medium", "legacy-easy"}
+    assert set(registry.BOTS) == {"random", "regular", "hard"}
 
 
 def test_pairings_are_the_36_ordered_pairs_of_the_served_decks():
@@ -36,18 +36,11 @@ def test_ten_pairs_of_regular_against_random_have_no_error_and_replay_exactly():
     assert _without_timing(first) == _without_timing(second)
 
 
-def test_a_run_against_legacy_easy_replays_whatever_the_global_random_holds():
+def test_a_run_replays_whatever_the_global_random_holds():
     random.seed(1)
-    first = bench.run(registry, "regular", "legacy-easy", 5, run_seed=3)
+    first = bench.run(registry, "regular", "random", 5, run_seed=3)
     random.seed(2)
     random.random()
-    second = bench.run(registry, "regular", "legacy-easy", 5, run_seed=3)
+    second = bench.run(registry, "regular", "random", 5, run_seed=3)
     assert first["outcomes"]["error"] == 0
     assert _without_timing(first) == _without_timing(second)
-
-
-def test_one_pair_of_each_legacy_rung_against_regular_has_no_error():
-    for rung in ("legacy", "legacy-medium", "legacy-easy"):
-        result = bench.run(registry, rung, "regular", 1)
-        assert result["outcomes"]["error"] == 0, [g["error"] for g in result["games"] if g["error"]]
-        assert all(g["turns"] == 9 for g in result["games"])
