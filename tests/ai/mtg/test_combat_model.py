@@ -33,6 +33,7 @@ from src.ai.mtg.combat import (
     resolve,
     snapshot_of,
 )
+from src.ai.mtg.features import unit_value
 from src.cards import ALL_CARDS
 from src.engine import Game
 from src.engine.types import ZoneType
@@ -284,7 +285,8 @@ def test_snapshot_of_reads_keywords_value_who_may_attack_and_loyalty():
     by_id = snapshot.by_id
     assert (snapshot.attacker, snapshot.defender) == (a.id, d.id)
     assert by_id[revenant.id].keywords == {"flying", "deathtouch", "lifelink"}
-    assert by_id[revenant.id].value == 3 + 3 + 3      # {1}{B}{B}, a 3/3
+    # The evaluation's unit value (MTG-11): {1}{B}{B}, a 3/3 with flying, deathtouch and lifelink.
+    assert by_id[revenant.id].value == unit_value(3, 3, frozenset({"flying", "deathtouch", "lifelink"}), 3)
     assert (by_id[revenant.id].can_attack, by_id[wall.id].attacks_next_turn) == (True, False)
     assert by_id[wall.id].keywords == {"menace"} and not may_block(snapshot, by_id[wall.id], by_id[revenant.id])
     assert snapshot.planeswalkers == ((walker.id, d.id, 5),)

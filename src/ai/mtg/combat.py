@@ -125,8 +125,8 @@ the attack that sends fewer creatures, then to the earlier one. Its pruning
 (``plan_attack``) is minimax with alpha-beta cutoffs and needs a zero-sum score
 as well: ``score(o, attacker) == -score(o, defender)``.
 
-``default_score`` is a placeholder MTG-11 replaces with the game's evaluation;
-see its docstring.
+The bot scores combat with the evaluation's combat part (``features.CombatScore``, its deck plan's weights);
+``default_score`` is that score with every weight 1, which the tests use.
 """
 from __future__ import annotations
 
@@ -169,7 +169,7 @@ class Unit:
     keywords: frozenset         # those of KEYWORDS it has
     can_attack: bool            # CombatManager._can_attack for its controller, now
     can_block: bool             # in CombatManager._get_legal_blockers of its controller, now
-    value: float                # what losing it costs, for the default score
+    value: float                # what losing it costs (``features.unit_value``)
     attacks_next_turn: bool = True  # no defender and no "can't attack": it may attack on its controller's turn
     lizard: bool = False        # a Lizard: its attack sets off its seat's pings
     ping: int = 0               # damage it deals the defending player when its seat attacks with a Lizard
@@ -239,7 +239,10 @@ Score = Callable[[Outcome, str], float]
 # ---------------------------------------------------------------------------
 
 def snapshot_of(game, attacking_seat: str) -> Snapshot:
-    """The combat as the engine reads it now, with ``attacking_seat`` attacking."""
+    """The combat as the engine reads it now, with ``attacking_seat`` attacking. A unit's ``value`` is the
+    evaluation's (``features.unit_value``)."""
+    from src.ai.mtg.features import unit_value
+
     state = game.state
     combat = game.combat_manager
     defender = next(pid for pid in state.players if pid != attacking_seat)
@@ -258,7 +261,7 @@ def snapshot_of(game, attacking_seat: str) -> Snapshot:
                 keywords=frozenset(keywords),
                 can_attack=combat._can_attack(oid, obj.controller),
                 can_block=oid in legal_blockers[obj.controller],
-                value=_mana_value(obj) + power + toughness,
+                value=unit_value(power, toughness, frozenset(keywords), _mana_value(obj)),
                 attacks_next_turn=not (has_ability(obj, "defender", state) or has_ability(obj, "cant_attack", state)),
                 lizard="Lizard" in obj.characteristics.subtypes,
                 ping=_ping_left(state, obj, attacking_seat, declared),
@@ -575,11 +578,11 @@ def life_value(life: int) -> float:
 
 
 def default_score(outcome: Outcome, seat: str) -> float:
-    """How good ``outcome`` is for ``seat``: a placeholder MTG-11 replaces with the game's evaluation.
+    """How good ``outcome`` is for ``seat``: ``features.CombatScore`` with every weight 1.
 
     ``WIN`` (the planner's) when the opponent has lost and ``seat`` has not, ``-WIN`` the other
     way, 0 when both have. Otherwise, the value of ``seat``'s surviving creatures less the
-    opponent's (a unit's ``value``: its mana value plus power plus toughness), the same for
+    opponent's (a unit's ``value``, ``features.unit_value`` in a snapshot of a game), the same for
     planeswalkers (``WALKER_BASE`` plus ``WALKER_LOYALTY`` per loyalty), plus
     ``life_value(own life) − life_value(their life)``. The life term is small far from 0 and
     steep near it: the race-clock idea of ``docs/draft-door/games/mtg.md`` §2 (who is the
@@ -997,6 +1000,7 @@ class AttackPlan:
     held: tuple                 # creatures able to attack left out by the 8-creature cut
     work: int = 0               # block-search units spent (``_Work``)
     budget_out: bool = False    # the work budget ended the search: attacks after it were not solved
+    stay: float = 0.0           # the empty attack's value, crack-back included
 
 
 WORK = 6000
@@ -1088,13 +1092,15 @@ def plan_attack(snapshot: Snapshot, score: Score = default_score, work: Optional
                 continue
             if found is not None:
                 value, crack = found[0], found[1:]
+        if best is None:
+            stay = value
         if best is None or _better(value, size, best[0], best[1]) or (
                 _close(value, best[0]) and size == best[1] and index < best[2]):
             best = (value, size, index, reply, crack)
     value, _size, index, reply, crack = best
     return AttackPlan(attacks=assignments[index], blocks=reply.blocks, outcome=reply.outcome, value=value,
                       crack_back=crack, tried=len(assignments), solved=solved, crack_backs=crack_backs, held=held,
-                      work=budget.spent, budget_out=budget.out)
+                      work=budget.spent, budget_out=budget.out, stay=stay)
 
 
 def _doom_bound(snapshot: Snapshot, attacks: Attack, unblocked: Outcome, score: Score,
