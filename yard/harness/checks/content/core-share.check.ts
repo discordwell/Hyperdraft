@@ -15,7 +15,9 @@
 // A game may overrule a floor for one mechanic in its plan (`plan.shareFloors`), with its reason; the check prints both.
 //
 // What it cannot see: a card that acts on a count only in a state the probe fights never reach (a power read at a later
-// turn), a trophy that acts only at such a moment, and whether a card's role is the reason it is in the pool.
+// turn), a trophy that acts only at such a moment, and whether a card's role is the reason it is in the pool. A count
+// that stood on no probe (none held it and its `set` builds none, as the second game's Cairns) has its payers unread:
+// the check says so beside the share it fails, so a game is not sent to add payers the probe could not see.
 
 import type { ShareReading } from "../../../packages/sim/src/index.ts";
 import type { Check, Fault, Game, Plan, Verdict } from "../types.ts";
@@ -92,22 +94,25 @@ const check: Check = {
       const cardsBecause = own?.strict === undefined && own?.cards === undefined ? "" : because;
       const relicsBecause = own?.relics === undefined ? "" : because;
       const roles = `makes ${m.makes.length}, pays ${m.pays.length} (multiplies ${m.multiplies.length}, converts ${m.converts.length}, cashes in ${m.cashes.length})`;
-      lines.push(`${m.mechanic} (${m.counts.join(", ")}): strict ${m.strict.length} of ${m.kinds} card kinds (${pct(m.strict.length, m.kinds)}), ${roles}; wide ${m.wide.length} (${pct(m.wide.length, m.kinds)})${m.wide.length * 100 < widePct * m.kinds ? `, under ${widePct}%` : ""}; trophies ${m.relics.length} of ${relicCount}, ${m.relicsMake.length} making or spending it`);
+      const unstood = m.counts.filter((k) => share.unstood.includes(k));
+      const unread = unstood.length === 0 ? null : `${unstood.join(", ")} stood on no card's or trophy's probe (none held it and its count's set builds none), so nothing could be seen to pay it`;
+      const readFirst = unread === null ? "" : "its payers are the probe's to read first (sim share.ts stands a count by its set alone): count what pays it by play before adding any; then ";
+      lines.push(`${m.mechanic} (${m.counts.join(", ")}): strict ${m.strict.length} of ${m.kinds} card kinds (${pct(m.strict.length, m.kinds)}), ${roles}; wide ${m.wide.length} (${pct(m.wide.length, m.kinds)})${m.wide.length * 100 < widePct * m.kinds ? `, under ${widePct}%` : ""}; trophies ${m.relics.length} of ${relicCount}, ${m.relicsMake.length} making or spending it${unread === null ? "" : `; its payers unread: ${unread}`}`);
       if (m.strict.length < floorCards || m.strict.length * 100 < floorPct * m.kinds)
         faults.push({
           code: "content.share-thin",
           path: `mechanic ${m.mechanic}`,
-          message: `${m.mechanic}: ${m.strict.length} of ${m.kinds} card kinds make or pay it (${pct(m.strict.length, m.kinds)}; ${roles}), under ${floorCards} cards and ${floorPct}%${cardsBecause}. Its cards: ${m.strict.join(", ") || "none"}`,
+          message: `${m.mechanic}: ${m.strict.length} of ${m.kinds} card kinds make or pay it (${pct(m.strict.length, m.kinds)}; ${roles}), under ${floorCards} cards and ${floorPct}%${cardsBecause}. Its cards: ${m.strict.join(", ") || "none"}${unread === null ? "" : `. Its payers are unread, not none: ${unread}`}`,
           row: ROW,
-          fix: "give it more cards that make it in shapes of their own and cards that pay, multiply, convert or cash it in (the share document's section 6: each maker grows its own way, one multiplier multiplies them all), or set its own floor in plan.shareFloors with the reason",
+          fix: `${readFirst}give it more cards that make it in shapes of their own and cards that pay, multiply, convert or cash it in (the share document's section 6: each maker grows its own way, one multiplier multiplies them all), or set its own floor in plan.shareFloors with the reason`,
         });
       if (floorRelics > 0 && (m.relics.length < floorRelics || m.relicsMake.length < 1))
         faults.push({
           code: "content.share-relics",
           path: `mechanic ${m.mechanic}`,
-          message: `${m.mechanic}: ${m.relics.length} trophies act on it (${m.relics.join(", ") || "none"}), ${m.relicsMake.length} of them making or spending it; at least ${floorRelics}, one making or spending it${relicsBecause}`,
+          message: `${m.mechanic}: ${m.relics.length} trophies act on it (${m.relics.join(", ") || "none"}), ${m.relicsMake.length} of them making or spending it; at least ${floorRelics}, one making or spending it${relicsBecause}${unread === null ? "" : `. Its payers are unread, not none: ${unread}`}`,
           row: ROW,
-          fix: "give it trophies that change how it plays: which maker is best, when to cash it in, what counts as its fuel",
+          fix: `${readFirst}give it trophies that change how it plays: which maker is best, when to cash it in, what counts as its fuel`,
         });
     }
     const together = new Set(all.flatMap((m) => m.strict));

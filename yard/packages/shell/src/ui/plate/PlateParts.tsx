@@ -112,7 +112,7 @@ export function StatusChip(props: { readonly figure: FigureId; readonly chip: St
   // its glyph alone, a hit's bonus what it adds (StatusChip.shown).
   const count = c.shown === "none" ? null : c.shown === "adds" ? `+${c.n}` : String(c.n);
   return (
-    <ChipFace glyph={c.glyph} u={props.u} label={`${title}${count === null ? "" : ` ${count}`}. ${c.tip}`} attrs={{ ...tip, "data-status-of": props.figure, "data-status": c.glyph }}>
+    <ChipFace glyph={c.glyph} u={props.u} label={`${title}${count === null ? "" : ` ${count}`}. ${c.tip}`} attrs={{ ...tip, "data-status-of": props.figure, "data-status": c.glyph, ...(c.shown === undefined ? {} : { "data-status-count": c.shown }) }}>
       {count !== null && <span>{count}</span>}
     </ChipFace>
   );

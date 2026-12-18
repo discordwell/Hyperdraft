@@ -10,19 +10,31 @@
 // - converts: pays it into another count;
 // - cashes in: pays it by taking a foe out, raising the objective or ending the fight.
 // Strict is makes, pays or both, as the research's strict. A card is probed on fights the plain player reached, put in
-// the hand with energy to play it, at its first target, the count set where it stood at none.
+// the hand at the tier a card found in the run joins at, with energy to play it, at its first target, the count set where
+// it stood at none.
+//
+// A card of a game that lays its cards in the turn's end (the defining module grows its payloads, as the loop probe
+// reads such a game) has no play: it is laid alone, in each place the module lists for it, and what it does is read
+// against the turn's end that lays nothing, since that end fires what stands and the foes act after it whatever is laid.
+// It makes a count that stands higher at the turn's end, before the foes' turn, than with nothing laid; it pays where
+// taking the count away changes its turn in a way it does not change the turn that lays nothing (ask delve
+// A3-share-laid: the second game lays every card in its Work, so every card read "never playable on a probe").
 //
 // A trophy acts on a count when the plain player's own plays of a fight, played again with the trophy held, move the
 // count otherwise (it makes it when it stands higher at a step). It cannot see a trophy that reads a count only at a
 // moment those fights never reach, nor the leans and bears a reader judges (wide): a game states those in its plan.
+// Nor can it see a card or a trophy pay a count that stood on no probe (`unstood`): no probe of a card (the card in the
+// hand) or of a trophy (a fight's start) held it, and its `set` builds none. It names those counts rather than read
+// their payers as none.
 
-import type { Action, CardId, Game, GameState, RelicId } from "@yard/core";
-import { cloneState, contentHash, createCard, gainPlace, legalActions, step } from "@yard/core";
+import type { Action, CardId, CardUid, EventBlock, Game, GameState, RelicId } from "@yard/core";
+import { cloneState, contentHash, createCard, foundTier, gainPlace, legalActions, step } from "@yard/core";
 import type { Bot } from "./bots.ts";
-import type { CountRef } from "./counts.ts";
-import { countRefs, movesOf, readCount, withCount } from "./counts.ts";
+import type { CountRef, Move } from "./counts.ts";
+import { atTurnEnd, countRefs, movesOf, readCount, withCount } from "./counts.ts";
 import { playMeasuredRun } from "./harness.ts";
 import { newStats } from "./metrics.ts";
+import { simIn } from "./model.ts";
 
 export type CardRole = "makes" | "pays" | "multiplies" | "converts" | "cashes";
 
@@ -37,6 +49,13 @@ export type ShareReading = {
   /** Each card kind of the pool (junk left out) and each trophy, with its roles; a card never playable on a probe is listed apart. */
   readonly cards: Readonly<Record<string, Roles>>;
   readonly unplayed: readonly string[];
+  /**
+   * Each count that stood on no probe: at none on every card's probe (the card in the hand) and every trophy's fight
+   * start, its `set` raising it on none (the second game's Cairns, which its count throws down and never builds). A card
+   * pays a count only where it stands, and a trophy's fights with it and without start alike, so nothing can be seen to
+   * pay one of these: its payers are unread, not none (the review of ask delve A3-share-laid).
+   */
+  readonly unstood: readonly string[];
   readonly relics: Readonly<Record<string, Roles>>;
   /** Whether each card kind is a starter's. */
   readonly starter: readonly string[];
@@ -66,11 +85,15 @@ export function probeStates(game: Game, bot: Bot, seeds: readonly number[], diff
   return { states: states.filter((_, i) => i % stride === 0).slice(0, most), fights };
 }
 
-/** A copy of `s` with card `id` in the hand and energy to play it; its uid. */
+/**
+ * A copy of `s` with card `id` in the hand and energy to play it; its uid. The card joins at the tier a card found in the
+ * run does (core `foundTier`, the starter's): at tier 0 the second game's cards were a tier below any its runs hold, and
+ * a Pick below the seam's reach digs nothing (ask delve A3-share-laid).
+ */
 function withCard(game: Game, s: GameState, id: CardId): { state: GameState; uid: number } {
   const copy = cloneState(s);
   if (copy.screen.screen !== "encounter") throw new Error("share: not a fight");
-  const uid = createCard(copy.run, id, 0, "encounter", gainPlace(copy));
+  const uid = createCard(copy.run, id, foundTier(game), "encounter", gainPlace(copy));
   copy.screen.enc.piles.hand.push({ uid, paired: false });
   copy.screen.enc.player.energy = 99;
   return { state: copy, uid: Number(uid) };
@@ -86,39 +109,101 @@ function playOf(game: Game, s: GameState, uid: number): Action | null {
   return legalActions(game, s).find((l) => l.action.t === "play" && Number(l.action.card) === uid)?.action ?? null;
 }
 
-/** A card's roles on every count, over the probe states. */
-function cardRoles(game: Game, id: CardId, states: readonly GameState[], refs: readonly CountRef[], most: ReadonlyMap<string, number>): Roles | null {
+/** How a probe plays a card: its action, and for a card laid in the turn's end, the end that lays nothing (`bare`). */
+type Act = { readonly action: Action; readonly bare: Action | null };
+
+/** Card `uid`'s acts on `s`: its first legal play; else each turn's end that lays it alone (`laysOf`). */
+function actsOf(game: Game, s: GameState, uid: number): Act[] {
+  const play = playOf(game, s, uid);
+  return play !== null ? [{ action: play, bare: null }] : laysOf(game, s, uid);
+}
+
+/**
+ * Each end of the turn the defining module lists (its menu, then its search's seeds) that lays card `uid` alone, one for
+ * each place it lists for it, with the end that lays nothing; a card of its kind and tier stands in for it where the
+ * module lists one end for the two (the second game lists one row for two Picks on a block). Every place, not the first:
+ * where a laid card goes is what it does there (the second game's last block is the seam's face, and a card that digs
+ * digs only there). None where the module does not grow its payloads: a game whose cards are played, or spent in the
+ * turn's end as the first game's are, is probed as it was. Ask delve A3-share-laid.
+ */
+function laysOf(game: Game, s: GameState, uid: number): Act[] {
+  // Read, not `payloadsOf`, which throws for a module with no payloads.
+  const p = game.rules.mechanics.defining.endTurn;
+  if (p?.search.grow === undefined) return [];
+  const es = simIn(game, s);
+  const kind = (u: number): string => {
+    const c = s.run.deck[u as CardUid];
+    return c === undefined ? "" : `${c.card}:${c.tier}`;
+  };
+  const alone = (x: string): number | null => {
+    const cards = p.cards(x);
+    return cards.length === 1 ? Number(cards[0]) : null;
+  };
+  const ends = [...new Set([...p.menu(es), ...p.search.seeds(es, false)])].filter((x) => alone(x) !== null && p.problem(es, x) === null);
+  const own = ends.filter((x) => alone(x) === uid);
+  const bare: Action = { t: "endTurn", payload: p.none(es) };
+  return (own.length > 0 ? own : ends.filter((x) => kind(alone(x)!) === kind(uid))).map((payload) => ({ action: { t: "endTurn", payload }, bare }));
+}
+
+/** A step taken and kept. */
+type Taken = { readonly state: GameState; readonly events: readonly EventBlock[] };
+
+/** The moves of count `c` on `action`: `a`, the action taken with the count as it stands, against it taken on `gone`, the count taken away. */
+function movesOn(game: Game, action: Action, a: Taken, gone: GameState, refs: readonly CountRef[], c: CountRef): Move[] {
+  const b = step(game, gone, action, { events: true });
+  return movesOf(game, action, { ok: true, state: a.state, events: a.events }, b.ok ? { ok: true, state: b.state, events: b.events } : { ok: false }, refs, c);
+}
+
+/**
+ * The moves of count `c` on the turn's end that lays nothing (`bare`), by kind and what each is on: what stands fires on
+ * every turn's end and the foes act after it, so a count that guards the hero there moves every turn's end whatever is
+ * laid, and none of that is a laid card's.
+ */
+function bareMoves(game: Game, bare: Action, state: GameState, gone: GameState, refs: readonly CountRef[], c: CountRef): Set<string> {
+  const x = step(game, state, bare, { events: true });
+  return new Set(x.ok ? movesOn(game, bare, x, gone, refs, c).map((m) => `${m.move} ${m.on}`) : []);
+}
+
+/** A card's roles on every count, over the probe states; each count that stood as the card was probed is added to `stood`. */
+function cardRoles(game: Game, id: CardId, states: readonly GameState[], refs: readonly CountRef[], most: ReadonlyMap<string, number>, stood: Set<string>): Roles | null {
   const out = new Map<string, Set<CardRole>>();
   // Playable at all on a probe (with the counts as they stood), whatever counts the game declares.
   let played = states.some((s0) => {
     const base = withCard(game, s0, id);
-    return playOf(game, base.state, base.uid) !== null;
+    return actsOf(game, base.state, base.uid).length > 0;
   });
   for (const s0 of states) {
     for (const c of refs) {
       const base = withCard(game, standing(game, s0, c, most.get(c.key) ?? 1), id);
-      const play = playOf(game, base.state, base.uid);
-      if (play === null) continue;
+      // Read with the card in the hand: a count a module shows only while a reader is in hand stands once one joins.
+      if (total(readCount(game, base.state, c)) > 0) stood.add(c.key);
+      const acts = actsOf(game, base.state, base.uid);
+      if (acts.length === 0) continue;
       played = true;
-      const roles = out.get(c.key) ?? new Set<CardRole>();
-      const a = step(game, base.state, play, { events: true });
-      if (!a.ok) continue;
-      for (const r of riseRoles(game, base.state, play, a.state, id, c)) roles.add(r);
-      // Taken away first: the play parts on something else.
       const gone = withCount(game, base.state, c, 0);
-      const b = step(game, gone, play, { events: true });
-      const moves = movesOf(game, play, { ok: true, state: a.state, events: a.events }, b.ok ? { ok: true, state: b.state, events: b.events } : { ok: false }, refs, c);
-      if (moves.length > 0) roles.add("pays");
-      if (moves.some((m) => m.move === "count")) roles.add("converts");
-      if (moves.some((m) => m.move === "out" || m.move === "objective" || m.move === "ends")) roles.add("cashes");
-      out.set(c.key, roles);
+      let bare: Set<string> | undefined;
+      for (const act of acts) {
+        const roles = out.get(c.key) ?? new Set<CardRole>();
+        const a = step(game, base.state, act.action, { events: true });
+        if (!a.ok) continue;
+        for (const r of riseRoles(game, base.state, act, a.state, id, c)) roles.add(r);
+        // Taken away first: the play parts on something else; a laid card's turn, on what the turn laying nothing does not.
+        const all = movesOn(game, act.action, a, gone, refs, c);
+        const turns = act.bare === null ? null : (bare ??= bareMoves(game, act.bare, base.state, gone, refs, c));
+        const moves = turns === null ? all : all.filter((m) => !turns.has(`${m.move} ${m.on}`));
+        if (moves.length > 0) roles.add("pays");
+        if (moves.some((m) => m.move === "count")) roles.add("converts");
+        if (moves.some((m) => m.move === "out" || m.move === "objective" || m.move === "ends")) roles.add("cashes");
+        out.set(c.key, roles);
+      }
     }
   }
   return played ? Object.fromEntries([...out].map(([k, v]) => [k, [...v].sort()])) : null;
 }
 
-/** Whether a play from `before` to `after` makes count `c` (it rises), and multiplies it (it rises more where it stands twice as high). */
-function riseRoles(game: Game, before: GameState, play: Action, after: GameState, id: CardId, c: CountRef): CardRole[] {
+/** Whether an act from `before` to `after` makes count `c` (it rises), and multiplies it (it rises more where it stands twice as high). */
+function riseRoles(game: Game, before: GameState, act: Act, after: GameState, id: CardId, c: CountRef): CardRole[] {
+  if (act.bare !== null) return laidRiseRoles(game, before, act.action, act.bare, c);
   const was = readCount(game, before, c);
   const now = after.screen.screen === "encounter" ? readCount(game, after, c) : null;
   const rise = now === null ? 0 : riseOf(was, now);
@@ -130,6 +215,21 @@ function riseRoles(game: Game, before: GameState, play: Action, after: GameState
 }
 
 /**
+ * A laid card's makes and multiplies: the count at the turn's end, before the foes' turn, above where the end laying
+ * nothing (`bare`) leaves it; and above by more with the count standing twice as high, the card laid in the same place.
+ */
+function laidRiseRoles(game: Game, before: GameState, laid: Action, bare: Action, c: CountRef): CardRole[] {
+  const rise = (s: GameState): number => {
+    const x = atTurnEnd(game, s, laid, [c])?.get(c.key);
+    const y = atTurnEnd(game, s, bare, [c])?.get(c.key);
+    return x === undefined || y === undefined ? 0 : riseOf(y, x);
+  };
+  const r = rise(before);
+  if (r <= 0) return [];
+  return rise(withCount(game, before, c, doubled(readCount(game, before, c)))) > r ? ["makes", "multiplies"] : ["makes"];
+}
+
+/**
  * Whether card `id` makes count `c` with a reader of it, `beside`, held in the hand: a count a module shows only while a
  * reader is in hand (the third game's big noise) reads 0 on every probe with the card alone, so no card made it (ask
  * beast T4-gated-makers, and through it T5-noise-order: the plain player could not see which cards to play first).
@@ -138,11 +238,11 @@ function gatedRoles(game: Game, id: CardId, beside: CardId, states: readonly Gam
   const out = new Set<CardRole>();
   for (const s0 of states) {
     const base = withCard(game, standing(game, withCard(game, s0, beside).state, c, most), id);
-    const play = playOf(game, base.state, base.uid);
-    if (play === null) continue;
-    const a = step(game, base.state, play, { events: true });
-    if (!a.ok) continue;
-    for (const r of riseRoles(game, base.state, play, a.state, id, c)) out.add(r);
+    for (const act of actsOf(game, base.state, base.uid)) {
+      const a = step(game, base.state, act.action, { events: true });
+      if (!a.ok) continue;
+      for (const r of riseRoles(game, base.state, act, a.state, id, c)) out.add(r);
+    }
     if (out.has("multiplies")) break;
   }
   return [...out];
@@ -198,12 +298,14 @@ function replay(game: Game, start: GameState, relic: RelicId, actions: readonly 
  * higher with it; it pays (reads or spends it) where it lowers the count, or where it changes the fight on more steps
  * with the count standing than with it taken away.
  */
-function relicRoles(game: Game, relic: RelicId, fights: readonly { start: GameState; actions: readonly Action[] }[], refs: readonly CountRef[], most: ReadonlyMap<string, number>): Roles {
+function relicRoles(game: Game, relic: RelicId, fights: readonly { start: GameState; actions: readonly Action[] }[], refs: readonly CountRef[], most: ReadonlyMap<string, number>, stood: Set<string>): Roles {
   const out = new Map<string, Set<CardRole>>();
   for (const f of fights) {
     if (f.start.run.relics.includes(relic)) continue;
     for (const c of refs) {
-      const on = replay(game, standing(game, f.start, c, most.get(c.key) ?? 1), relic, f.actions, c);
+      const start = standing(game, f.start, c, most.get(c.key) ?? 1);
+      if (total(readCount(game, start, c)) > 0) stood.add(c.key);
+      const on = replay(game, start, relic, f.actions, c);
       const off = replay(game, withCount(game, f.start, c, 0), relic, f.actions, c);
       const roles = out.get(c.key) ?? new Set<CardRole>();
       if (on.up) roles.add("makes");
@@ -220,12 +322,13 @@ export function readShare(game: Game, bot: Bot, o: { readonly seeds: readonly nu
   const { states, fights } = probeStates(game, bot, o.seeds, o.difficulty, o.probes);
   const most = new Map<string, number>();
   for (const s of states) for (const c of refs) most.set(c.key, Math.max(most.get(c.key) ?? 0, total(readCount(game, s, c))));
+  const stood = new Set<string>();
   const cards: Record<string, Roles> = {};
   const unplayed: string[] = [];
   const starter = new Set<string>(game.content.starterDeck);
   for (const [id, def] of Object.entries(game.content.cards)) {
     if (def.type === "junk") continue;
-    const r = cardRoles(game, id as CardId, states, refs, most);
+    const r = cardRoles(game, id as CardId, states, refs, most, stood);
     if (r === null) unplayed.push(id);
     else cards[id] = r;
   }
@@ -241,6 +344,7 @@ export function readShare(game: Game, bot: Bot, o: { readonly seeds: readonly nu
   }
   const relics: Record<string, Roles> = {};
   const some = fights.slice(0, o.relicFights);
-  for (const id of Object.keys(game.content.relics)) relics[id] = relicRoles(game, id as RelicId, some, refs, most);
-  return { tool: "share", contentHash: contentHash(game.content), probes: states.length, cards, unplayed, relics, starter: [...starter].filter((x) => Object.hasOwn(cards, x) || unplayed.includes(x)) };
+  for (const id of Object.keys(game.content.relics)) relics[id] = relicRoles(game, id as RelicId, some, refs, most, stood);
+  const unstood = states.length === 0 ? [] : refs.map((c) => c.key).filter((k) => !stood.has(k));
+  return { tool: "share", contentHash: contentHash(game.content), probes: states.length, cards, unplayed, unstood, relics, starter: [...starter].filter((x) => Object.hasOwn(cards, x) || unplayed.includes(x)) };
 }
