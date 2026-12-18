@@ -155,6 +155,13 @@ export type BeastObs = Observation & {
   readonly owed: readonly number[];
   /** The fallen on this fight's floor (`fallenIn`); empty off a fight. */
   readonly fallen: readonly Fallen[];
+  /**
+   * The heads of each cell shut this fight, in the order shut (the cage's `cells`), so the things one door shut stand in
+   * one cell; absent or empty, each shut thing stands in a cell of its own.
+   */
+  readonly cellHeads?: readonly number[];
+  /** His Hype in a fight, as the cage holds it (`CageState.hype`), shown or not by the cage's view; absent off a fight. */
+  readonly hype?: number;
 };
 
 // ---- what the views hold (slice.tsx) ----------------------------------------------------------------------------------
@@ -312,7 +319,7 @@ export const CONTROL = {
 } as const;
 
 /** The game's drawers (`Views.drawers`), by name: the deck and the plan over any page; G2's past videos and the Site's book, from the cover. */
-export const DRAWER = { deck: "deck", map: "map", videos: "videos", book: "book" } as const;
+export const DRAWER = { deck: "deck", map: "map", videos: "videos", book: "book", draw: "draw", discard: "discard" } as const;
 
 /**
  * The numbers the screen shows, by the field its `data-value-of` names, beside the shell's own for a figure
@@ -440,6 +447,12 @@ export const ART = {
    */
   endCard: "panel/end_card",
   reading: "panel/reading",
+  /**
+   * Nan at the bars of Cell One, holding out what she has kept (screens.json "Neow (run start)", "Merchant"): over her
+   * three things and her hatch. Stood in on the nearest pictures the game has, her painted figure on his block's plate,
+   * until the 3D redo paints it (LN193, LN200).
+   */
+  nan: "panel/nan",
 } as const;
 
 /**
@@ -563,7 +576,7 @@ export type ThingLineProps = {
 export type EndsProps = { readonly ends: readonly EndOffer[]; readonly box: Rect; readonly send: Send<Shape>; readonly disabled: boolean };
 
 /** The counts by his plate that a card brings (2.9): Hype once a card names it, the big noise on the speaker, the Stick of Chalk. */
-export type CageCountsProps = { readonly cage: CageView; readonly chalk: number; readonly box: Rect; readonly preview: PlayPreview | null };
+export type CageCountsProps = { readonly cage: CageView; readonly chalk: number; readonly box: Rect; readonly preview: PlayPreview | null; readonly held?: number | undefined };
 
 /** The open dares and the forfeits due, as chips by his plate (6): the bet, the forfeit, the pay. */
 export type DareChipsProps = { readonly dare: DareView; readonly owed: readonly number[]; readonly box: Rect; readonly told?: readonly ("won" | "lost")[] };
@@ -607,8 +620,10 @@ export type Look = {
  * that ended, the act that began and its name, and every picture of the closing then the opening, in order, as the
  * shell's ScenePanel draws one. The core keeps no seam on the state (ask G2-seam-state), so the slice keeps the step's
  * (seam.ts `seamOf`) until the player has gone on from its last picture or acts; a reload shows the next act without it.
+ * `closing`: how many of the pictures are the closing's, which the bar's chapter names by the act that ended (the G2
+ * fixer, 2026-12-17: the bar read "ACT 2" while Act 1's closing played).
  */
-export type Seam = { readonly ended: number; readonly began: number; readonly name: string; readonly pictures: readonly ScenePicture[] };
+export type Seam = { readonly ended: number; readonly began: number; readonly name: string; readonly closing: number; readonly pictures: readonly ScenePicture[] };
 
 /**
  * One act's plan as he left it (story 6.1, "The record": "At the end of a run the three plans are its history"): the
@@ -679,6 +694,11 @@ export const FRAME = {
   /** The deck from the plan, sorted; and with every raised face toggled on. */
   deckRun: "deck-run",
   deckRaised: "deck-raised",
+  // the bar
+  /** Every trophy of the run's game held: on the plan, the reward and a fight, the bar folds the rest into one chip. */
+  shelfRun: "shelf-run",
+  shelfReward: "shelf-reward",
+  shelfFight: "shelf-fight",
   // the cover
   /** Past videos: this device's finished runs. */
   videos: "videos",

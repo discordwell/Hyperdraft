@@ -22,10 +22,20 @@ const capital = (s: string): string => (s === "" ? s : s[0]!.toUpperCase() + s.s
 /** A cutscene's picture as the page draws a scene's: its picture, and its lines by who says them. */
 const pictureOf = (p: EndingPanel): ScenePicture => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? capital(l.name) : l.name, text: l.says })) });
 
-/** The seam of an act that ended and the act that began, or null where neither has a picture (nothing to draw). */
-function seamFrom(ended: number, began: number, name: string, panels: readonly EndingPanel[]): Seam | null {
-  return panels.length === 0 ? null : { ended, began, name, pictures: panels.map(pictureOf) };
+/**
+ * The seam of an act that ended and the act that began, its closing's pictures then its opening's, or null where neither
+ * has a picture (nothing to draw).
+ */
+function seamFrom(ended: number, began: number, name: string, closing: readonly EndingPanel[], opening: readonly EndingPanel[]): Seam | null {
+  const panels = [...closing, ...opening];
+  return panels.length === 0 ? null : { ended, began, name, closing: closing.length, pictures: panels.map(pictureOf) };
 }
+
+/**
+ * The act a seam's picture `n` (from 0) belongs to: the act that ended through its closing's pictures, then the act
+ * that began. The bar names it as the video's chapter while the picture stands over the page.
+ */
+export const seamActAt = (seam: Seam, n: number): number => (n < seam.closing ? seam.ended : seam.began);
 
 type Ended = Extract<BeastEvent, { readonly e: "actEnded" }>;
 type Started = Extract<BeastEvent, { readonly e: "actStarted" }>;
@@ -46,7 +56,7 @@ export function seamOf(shown: Log<BeastEvent> | readonly (BeastEvent | Block<Bea
   const e = ended as Ended | null;
   const s = started as Started | null;
   if (e === null && s === null) return null;
-  return seamFrom(e?.act ?? s!.act - 1, s?.act ?? e!.act + 1, s?.name ?? "", [...(e?.panels ?? []), ...(s?.panels ?? [])]);
+  return seamFrom(e?.act ?? s!.act - 1, s?.act ?? e!.act + 1, s?.name ?? "", e?.panels ?? [], s?.panels ?? []);
 }
 
 /**
@@ -65,7 +75,16 @@ export function seamAt(o: BeastObs | null, g = gameAt(o)): Seam | null {
   // Only the run's flags and kit are read between fights (core run/flags.ts `runCondition`); the view holds both.
   const run = { flags: o.run.flags, kit: o.run.kit ?? [] } as unknown as RunState;
   const panels = (slots: readonly EndingSlot[] | undefined): EndingPanel[] => panelsOf(g, run, slots ?? []);
-  return seamFrom(ended.act, began.act, began.name, [...panels(ended.closing), ...panels(began.opening)]);
+  return seamFrom(ended.act, began.act, began.name, panels(ended.closing), panels(began.opening));
+}
+
+/**
+ * The act the bar's chapter names while a seam's picture stands over the page (the slice's `scene` counts the pictures
+ * gone on from), or undefined once the seam is gone through or where none is: the page's own act then.
+ */
+export function chapterAct(m: { readonly seam?: Seam | null; readonly scene: number }): number | undefined {
+  const seam = m.seam ?? null;
+  return seam === null || m.scene >= seam.pictures.length ? undefined : seamActAt(seam, m.scene);
 }
 
 /** A seam's pictures, in order, each with its lines by who says them, as the page draws a scene's. */

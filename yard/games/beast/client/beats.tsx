@@ -413,7 +413,10 @@ function cellOf(cue: EventCue): { readonly caught: readonly number[]; readonly f
 function cellBeats(caught: readonly number[], at: At): readonly Beat[] {
   const falls = caught.map((uid): Beat => ({ beat: "defeat", who: thingFigure(uid), how: "fall", weight: weightOf(thingFigure(uid), at) }));
   const ends = at.obs !== null && at.obs.screen.view !== "encounter";
-  return ends && falls.length > 0 ? [...falls, hold(HOLD.lastCell, at)] : falls;
+  // Held at every motion level, the heads it holds its number: at off a hold with no number holds nothing, and the page
+  // cut to the reward as the door shut. Regression (G2 r1 p1, the first-timer, 2026-12-17): the Tenant's cell stood 250
+  // to 500 ms before the reward page.
+  return ends && falls.length > 0 ? [...falls, hold(HOLD.lastCell, at, caught.length)] : falls;
 }
 
 const healOf = (e: BeastEvent): e is Of<"hp"> & { readonly unit: OnThing } => e.e === "hp" && e.cause === "heal" && e.delta > 0 && e.unit.unit === "enemy";

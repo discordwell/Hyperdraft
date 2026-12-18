@@ -19,7 +19,7 @@ import { Book, NO_HISTORY, PastPlan, bookFit, SEED_UNREAD, Videos, doorShut, his
 import client from "../index.tsx";
 import { slice } from "../slice.tsx";
 import type { BeastObs, History, KeptPlan, Local, Shape } from "../shape.tsx";
-import { VIDEOS_KEPT } from "../shape.tsx";
+import { DRAWER, VIDEOS_KEPT } from "../shape.tsx";
 import { game } from "../../content/index.ts";
 
 type Step = Parameters<typeof videoOf>[0];
@@ -165,6 +165,20 @@ describe("what a device stored", () => {
     expect(readHistory(raw)).toEqual(h);
   });
 
+  // Regressions (the G2 verifier's breaks read-uncapped and read-any-been, 2026-12-17): a stored history read with every
+  // video it held, and a stored stop with any `been`, passed every test and check.
+  it("reads at most the videos a device keeps, the newest, and drops a plan whose stop was neither taken nor passed", () => {
+    const h = good();
+    const raw = JSON.parse(JSON.stringify(writeHistory(h))) as { videos: { n: number; plans: { map: { stops: Record<string, unknown>[] } }[] }[]; book: unknown[] };
+    const many = Array.from({ length: VIDEOS_KEPT + 3 }, (_, i) => ({ ...structuredClone(raw.videos[0]!), n: i + 1 }));
+    const read = readHistory({ ...raw, videos: many });
+    expect(read.videos.map((v) => v.n)).toEqual(many.slice(-VIDEOS_KEPT).map((v) => v.n));
+    const odd = structuredClone(raw.videos[0]!);
+    odd.plans[0]!.map.stops[0]!["been"] = "skipped";
+    expect(readHistory({ ...raw, videos: [odd] })).toEqual(readHistory({ ...raw, videos: [] }));
+    expect(readPlans([{ act: 1, map: odd.plans[0]!.map }])).toEqual([]);
+  });
+
   it("over a reload, keeps the run's plans that read whole (Slice.kept)", () => {
     const plan = keepPlan(lostObs())!;
     const local: Local = { aim: null, rest: null, scene: 0, told: null, plans: [plan] };
@@ -181,6 +195,14 @@ describe("the drawers", () => {
     const plan2: KeptPlan = { ...keepPlan(engine.observe(lost))!, act: 2 };
     return historyOf([lost, { state: endingWon(null), plans: [keepPlan(engine.observe(lost))!, plan2] }]);
   };
+
+  // Regression (the G2 verifier's break drawer-words-gone, 2026-12-17): without the game's words for the two new
+  // drawers, the shell titled them by their keys ("VIDEOS", "BOOK") and every test and check passed.
+  it("are titled in the game's own words, every drawer a page opens", () => {
+    const titled: Readonly<Record<string, string | undefined>> = client.words.drawers;
+    for (const k of Object.keys(client.views.drawers)) expect(titled[k]?.trim() ?? "", k).not.toBe("");
+    expect(Object.keys(client.views.drawers)).toEqual(expect.arrayContaining([DRAWER.videos, DRAWER.book]));
+  });
 
   it("list each video newest first, each a control with a tooltip", () => {
     const html = drawn(Videos, h());
@@ -228,9 +250,11 @@ describe("the drawers", () => {
 
   it("draw a past plan with his chalk down every corridor he walked, a tally on every door he shut, his arrow by a hard room walked past", () => {
     const p1 = keepPlan(lostObs())!;
-    // A route walked up the plan to row 7, every room below it walked past, the hard rooms among them leaving something.
+    // A route walked up the plan past the last hard room's row, every room below it walked past, the hard rooms among them
+    // leaving something.
+    const hardTop = Math.max(...p1.map.stops.filter((s) => s.kind === "hard").map((s) => s.row ?? 0));
     const route = [p1.map.at!];
-    for (let r = 1; r < 7; r++) route.push(p1.map.paths.filter(([a]) => a === route.at(-1)).map(([, b]) => b)[0]!);
+    while ((p1.map.stops.find((s) => s.id === route.at(-1))!.row ?? 0) <= hardTop) route.push(p1.map.paths.filter(([a]) => a === route.at(-1)).map(([, b]) => b)[0]!);
     const top = Math.max(...route.map((id) => p1.map.stops.find((s) => s.id === id)!.row ?? 0));
     const stops = p1.map.stops.map((s) => (route.includes(s.id) ? { ...s, been: "taken" as const } : (s.row ?? 0) <= top ? { ...s, been: "passed" as const, ...(s.kind === "hard" ? { left: { says: "Walked past." } } : {}) } : s));
     const plan: KeptPlan = { act: 1, map: { ...p1.map, at: route.at(-1)!, stops } };
@@ -242,8 +266,11 @@ describe("the drawers", () => {
     // Every room of the route but the one the video ends in has his tally on its door.
     expect([...html.matchAll(/data-past-door="([^"]+)"/g)].map((m) => m[1]).sort()).toEqual(route.slice(0, -1).sort());
     const left = stops.filter((s) => s.left !== undefined).map((s) => s.id);
+    // Regression (the G2 verifier's break past-left-gone, 2026-12-17): no hard room was walked past on this route, so the
+    // arrow went undrawn with every test passing. The route leaves at least one.
+    expect(left.length).toBeGreaterThan(0);
     expect([...html.matchAll(/data-past-left="([^"]+)"/g)].map((m) => m[1]).sort()).toEqual(left.sort());
-    expect(html).toContain('data-tip-line="The video ends here."');
+    expect(html).toMatch(/data-tip-line="[^"]*The video ends here\."/);
     expect(html).not.toMatch(MAP_AHEAD);
   });
 

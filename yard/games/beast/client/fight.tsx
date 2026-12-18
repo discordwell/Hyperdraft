@@ -39,8 +39,8 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../content/index.ts";
 import { REFUSED, numberWord } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
-import { behindCount, behindTip, moreAhead } from "./behind.ts";
-import { STORY_URLS, look, warmPictures } from "./art.tsx";
+import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
+import { STORY_URLS, lensSmudgeSvg, look, onLens, warmPictures } from "./art.tsx";
 import { CageCounts, CagePlate, DareChips, Ends, ThingLine } from "./cage.tsx";
 import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK } from "./dress.tsx";
@@ -49,8 +49,9 @@ import { gameAt } from "./fixtures.ts";
 import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageTurn, GlyphName, Keys, Model, PlayPreview, Shape } from "./shape.tsx";
-import { CONTROL, DROP, HERO, VALUE, ZONE, thingFigure } from "./shape.tsx";
+import { CONTROL, DRAWER, DROP, HERO, VALUE, ZONE, thingFigure } from "./shape.tsx";
 import { CHALK, Loud } from "./skin.tsx";
+import { chapterAct } from "./seam.ts";
 import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, FightLayout, HandCard, Stand } from "./table.tsx";
 import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, betOf, cageOf, cagedOf, cardNumbers, caughtByEvery, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, heroPlate, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, pageObs, pickOf, presentedHand, revealed, sizeOf, spinesNamed, stageDress, standing, thingNow, turnShown } from "./table.tsx";
@@ -155,14 +156,79 @@ export const PRIZE_LINE = "Every door you shut pays it, more the more it holds. 
 export const DECK_LINE = "Every card you own.";
 export const MAP_LINE = "Every room on this floor, and the ways between them.";
 
-/** The trophies the run holds, in the run bar: each a small picture that says its name and what it does when pointed at. */
+/** A trophy's room on the bar: its picture (the shell's ThingHeld, 24) and the gap after it. */
+const TROPHY_GAP = 4;
+export const TROPHY_SLOT = 24 + TROPHY_GAP;
+
+/**
+ * How many trophies the bar draws one by one in `room` px, the rest folded into one chip that takes a trophy's room:
+ * every one where all fit, else as many as leave the chip its room. Regression (G2 r1 p1, the looker-screen,
+ * 2026-12-17): the trophies stood in one row that never wrapped, so at 1024 by 768 a seventh pushed Settings off the
+ * window's edge, a tenth the map, and fifteen the deck and the cells.
+ */
+export function trophiesShown(total: number, room: number, slot = TROPHY_SLOT): number {
+  // k pictures stand k slots less the last one's gap.
+  if (total * slot - TROPHY_GAP <= room) return total;
+  return Math.max(0, Math.min(total - 1, Math.floor((room + TROPHY_GAP) / slot) - 1));
+}
+
+/**
+ * The room the bar's row leaves the trophies: their own width now, what the row's spacers hold free, less what the
+ * row runs past its edge. Read from the laid-out row, so it holds whatever else the bar draws (a forfeit owed, the act's
+ * chapter); null before the row is laid out.
+ */
+function trophyRoom(shelf: HTMLElement): number | null {
+  const row = shelf.parentElement;
+  if (row === null || row.clientWidth === 0) return null;
+  let free = 0;
+  for (const c of Array.from(row.children)) {
+    if (!(c instanceof HTMLElement) || c === shelf || c.childElementCount > 0 || (c.textContent ?? "") !== "") continue;
+    if (getComputedStyle(c).flexGrow !== "0") free += c.offsetWidth;
+  }
+  return shelf.offsetWidth + free - Math.max(0, row.scrollWidth - row.clientWidth);
+}
+
+/**
+ * The trophies the run holds, in the run bar (on every page): each a small picture that says its name and what it does
+ * when pointed at, as many as the bar has room for, and the rest in one chip that names each behind its hover. Fitted
+ * before the page is painted, and again when the bar's width changes.
+ */
 export function Held(props: { readonly o: Observation }) {
-  if (props.o.run.relics.length === 0) return null;
+  const relics = props.o.run.relics;
+  const ref = useRef<HTMLSpanElement>(null);
+  const [shown, setShown] = useState(relics.length);
+  useLayoutEffect(() => {
+    const shelf = ref.current;
+    if (shelf === null) return;
+    const fit = () => {
+      const room = trophyRoom(shelf);
+      if (room !== null) setShown(trophiesShown(relics.length, room));
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined" || shelf.parentElement === null) return;
+    const watch = new ResizeObserver(fit);
+    watch.observe(shelf.parentElement);
+    return () => watch.disconnect();
+  }, [relics.length]);
+  if (relics.length === 0) return null;
+  const n = Math.min(shown, relics.length);
+  const rest = relics.slice(n);
   return (
-    <span data-region="relics" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
-      {props.o.run.relics.map((r) => (
+    <span ref={ref} data-region="relics" className="row" style={{ gap: TROPHY_GAP, alignItems: "center", flexWrap: "nowrap", flex: "none" }}>
+      {relics.slice(0, n).map((r) => (
         <ThingHeld key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} />
       ))}
+      {rest.length > 0 && <MoreTrophies rest={rest} all={relics.length} />}
+    </span>
+  );
+}
+
+/** The trophies the bar has no room for: one chip, "+3", that names each and what it does behind its hover. */
+function MoreTrophies(props: { readonly rest: readonly { readonly relic: string; readonly name: string; readonly text: string }[]; readonly all: number }) {
+  const tip = useTip({ title: `${props.rest.length} more ${props.rest.length === 1 ? "trophy" : "trophies"} (${props.all} in all)`, line: props.rest.map((r) => `${r.name}: ${r.text}`).join(" ") });
+  return (
+    <span {...tip} role="img" aria-label={`${props.rest.length} more trophies`} data-held-more={props.rest.length} className="display" style={{ display: "inline-grid", placeItems: "center", width: 24, height: 24, flex: "none", borderRadius: 12, fontSize: "var(--fs-sm)", border: "var(--stroke-hair) solid var(--line)", whiteSpace: "nowrap" }}>
+      +{props.rest.length}
     </span>
   );
 }
@@ -176,6 +242,18 @@ function LeftBehind(props: { readonly o: Observation }) {
 }
 
 // ---- small parts -------------------------------------------------------------------------------------------------------
+
+/** Where his plate's row of statuses stands, under its health row (the shell's Plate: 3 padding, a 22 row, a 5 gap, 27 tall). */
+export const plateRowOf = (plate: Rect): Rect => ({ x: plate.x + 6, y: plate.y + 30, w: plate.w - 12, h: 27 });
+
+/**
+ * Where his dares stand: one dare, while he has no status, on his plate's row of statuses, which is his and stood empty;
+ * else over his plate, as before. Regression (G2 r1 p1, the looker-screen, 2026-12-17): the dare's chip stood on his feet,
+ * over his figure, above a plate whose row of statuses stood empty in every fight.
+ */
+export function daresAt(l: Pick<FightLayout, "heroPlate" | "dares">, statuses: number, chips: number): Rect {
+  return statuses === 0 && chips === 1 ? plateRowOf(l.heroPlate) : l.dares;
+}
 
 /** A drawing made in code (art.tsx `look`), as markup in a box: the open cage, a shut cell, his camera. */
 export function DrawnBox(props: { readonly svg: string; readonly w: number; readonly h: number; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>> }) {
@@ -225,21 +303,40 @@ export const PILE_TIPS = {
   exhausted: { title: "Used up", line: "Cards used up this fight. They come back for the next one." },
 } as const;
 
-/** A pile: its glyph and its count, its words a hover; a count not known yet (the fight's first turn has not begun) is left blank. */
-function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly n: number | null; readonly rect: Rect }) {
-  const words = PILE_TIPS[props.pile];
+/** What a press on a pile that opens says after its words. */
+export const PILE_OPENS = "Click it to see its cards.";
+
+/**
+ * A pile: its glyph and its count, its words a hover; a count not known yet (the fight's first turn has not begun) is left
+ * blank. The draw and discard piles open a drawer of their cards while they hold one (`send`). Regression (G2 r1 p1, the
+ * looker-rules, 2026-12-17): a click on either did nothing, so what was left to draw or had gone by was never seen.
+ */
+function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly n: number | null; readonly rect: Rect; readonly send?: (() => void) | undefined }) {
+  const opens = props.send !== undefined && props.n !== null && props.n > 0 ? props.send : undefined;
+  const words = opens === undefined ? PILE_TIPS[props.pile] : { ...PILE_TIPS[props.pile], line: `${PILE_TIPS[props.pile].line} ${PILE_OPENS}` };
   const tip = useTip(words);
   const field = VALUE[props.pile];
+  const style: CSSProperties = { ...at(props.rect), display: "inline-flex", alignItems: "center", fontSize: "var(--fs-xl)", ...(props.pile === "played" || props.pile === "exhausted" ? { opacity: 0.85, fontSize: "var(--fs-lg)" } : {}) };
+  const label = props.n === null ? words.title : `${words.title}: ${props.n}`;
+  const body = (
+    // The name stands under the glyph and its count together, so it never pushes the count out of the piles' column.
+    <NamedUnder glyph={props.pile} name={PILE_NAMES[props.pile]}>
+      <span data-pile-count="" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+        <Glyph name={props.pile} size={props.pile === "draw" || props.pile === "discard" ? 26 : 22} />
+        {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={field}>{props.n}</span>}
+      </span>
+    </NamedUnder>
+  );
+  if (opens === undefined)
+    return (
+      <span {...tip} data-zone={ZONE[props.pile]} role="img" aria-label={label} className="display" style={style}>
+        {body}
+      </span>
+    );
   return (
-    <span {...tip} data-zone={ZONE[props.pile]} role="img" aria-label={props.n === null ? words.title : `${words.title}: ${props.n}`} className="display" style={{ ...at(props.rect), display: "inline-flex", alignItems: "center", fontSize: "var(--fs-xl)", ...(props.pile === "played" || props.pile === "exhausted" ? { opacity: 0.85, fontSize: "var(--fs-lg)" } : {}) }}>
-      {/* The name stands under the glyph and its count together, so it never pushes the count out of the piles' column. */}
-      <NamedUnder glyph={props.pile} name={PILE_NAMES[props.pile]}>
-        <span data-pile-count="" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-          <Glyph name={props.pile} size={props.pile === "draw" || props.pile === "discard" ? 26 : 22} />
-          {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={field}>{props.n}</span>}
-        </span>
-      </NamedUnder>
-    </span>
+    <button type="button" {...tip} data-zone={ZONE[props.pile]} data-control={props.pile === "draw" ? CONTROL.draw : CONTROL.discard} aria-label={label} className="display" onClick={opens} style={{ ...style, padding: 0, minHeight: 0, minWidth: 0, border: "none", background: "transparent", color: "inherit", justifyContent: "flex-start" }}>
+      {body}
+    </button>
   );
 }
 
@@ -397,6 +494,25 @@ export function narrowChipsSmall(numbers: readonly CardNumber[], loud: number | 
 
 /** The gap between a narrow face's chips. */
 const NARROW_CHIP_GAP = 4;
+
+/**
+ * What a face drawn without its rules does, as the glyphs and numbers its rules print (`cardNumbers`), in the room its
+ * rules leave, over the Loud chip at its foot where it has one (`LoudOver` `under`). Regression (G2 r1 p1, the
+ * looker-screen, 2026-12-17): the deck drawer, Nan's deck row and a crowded Ruth's page drew each card as its name, its
+ * glyph and an empty words box, which read as a card whose words failed to draw.
+ */
+export function FaceNumbers(props: { readonly numbers: readonly CardNumber[]; readonly w: number; readonly h: number; readonly loud: boolean }) {
+  if (props.numbers.length === 0) return null;
+  const small = narrowChipsSmall(props.numbers, null, props.w);
+  const bottom = props.loud ? props.h - loudFoot(props.h) + 3 : 8;
+  return (
+    <span data-face-numbers="" aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom, display: "flex", justifyContent: "center", alignItems: "flex-end", gap: small ? 2 : NARROW_CHIP_GAP, flexWrap: "wrap", pointerEvents: "none", color: "var(--on-card)" }}>
+      {props.numbers.map((x, i) => (
+        <NumberChip key={i} x={x} small={small} />
+      ))}
+    </span>
+  );
+}
 
 /** One of a narrow face's or a spine's numbers: its glyph, its number, and what a scaler counts. */
 function NumberChip(props: { readonly x: CardNumber; readonly small: boolean }) {
@@ -767,10 +883,18 @@ export const cellDrawn = (painted: boolean, theatre: boolean): boolean => theatr
  * stand-in leans its idle for the caged pose, so without it the thing stood in the room like a fighter (round 1's
  * lookers, 2026-12-11: the Office Chair shut in).
  */
-function CellOver(props: { readonly s: Stand; readonly enemy: string; readonly g: Game }) {
-  const h = Math.round(props.s.height * 1.1);
-  const w = Math.max(Math.round(props.s.height * 0.8), Math.min(Math.round(props.s.height * 1.4), figureWidth(props.s.height, props.enemy, props.g) + Math.round(props.s.height * 0.1)));
-  return <DrawnBox svg={look.cell({ w, h })} w={w} h={h} attrs={{ "data-cell-drawn": props.s.id }} style={{ position: "absolute", left: props.s.feet.x - w / 2, top: props.s.feet.y - h, zIndex: 1 }} />;
+function CellOver(props: { readonly stands: readonly Stand[]; readonly enemies: readonly string[]; readonly g: Game }) {
+  const first = props.stands[0]!;
+  const tall = Math.max(...props.stands.map((s) => s.height));
+  const h = Math.round(tall * 1.1);
+  const half = (k: number): number => figureWidth(props.stands[k]!.height, props.enemies[k] ?? "", props.g) / 2;
+  const from = Math.min(...props.stands.map((s, k) => s.feet.x - half(k)));
+  const to = Math.max(...props.stands.map((s, k) => s.feet.x + half(k)));
+  // One thing: as before, a little wider than it reaches. A cell of more: round all of them, one cell (`cellGroups`).
+  const most = props.stands.length === 1 ? Math.round(tall * 1.4) : Number.POSITIVE_INFINITY;
+  const w = Math.round(Math.max(tall * 0.8, Math.min(most, to - from + tall * 0.1)));
+  const x = (from + to) / 2;
+  return <DrawnBox svg={look.cell({ w, h })} w={w} h={h} attrs={{ "data-cell-drawn": first.id, "data-cell-heads": String(props.stands.length) }} style={{ position: "absolute", left: x - w / 2, top: first.feet.y - h, zIndex: 1 }} />;
 }
 
 /** How far a row of the caged things' intents may reach past the cage's sides, each side. */
@@ -928,6 +1052,55 @@ export function captionSpot(l: Pick<FightLayout, "window">, figures: readonly St
   const right = Math.min(l.window.x + l.window.w - 16 - MARK_ROOM, ...things.map((f) => f.intent.x - CAPTION_CLEAR));
   if (right - left >= CAPTION_LEAST) return { position: "absolute", left, width: right - left, top, alignItems: "flex-start", textWrap: "balance" };
   return { position: "absolute", left, width: wide, top, textWrap: "balance" };
+}
+
+/**
+ * Where each row of the lines said over the stage stands, as `captionSpot` lays them: centred across the window's top,
+ * or from its left on his side.
+ */
+export function captionBoxes(l: Pick<FightLayout, "window">, figures: readonly Stand[], said: readonly Said[]): readonly Rect[] {
+  if (said.length === 0) return [];
+  const spot = captionSpot(l, figures, said);
+  const left = Number(spot.left);
+  const width = Number(spot.width);
+  const centred = spot.justifyContent === "center";
+  return captionRows(said, width).map((w, i) => ({ x: centred ? left + (width - w) / 2 : left, y: Number(spot.top) + i * (CAPTION_H + CAPTION_GAP), w, h: CAPTION_H }));
+}
+
+/** SCP-3125 on his lens: the most it is drawn wide (a card in the hand), the least, and its drawing's height to its width. */
+export const LENS = { most: SLOT.w, least: 36, tall: 176 / 122 } as const;
+
+/**
+ * Where SCP-3125 sits on his lens over a fight's picture (packet, "It keeps its place": the picture's upper left, over the
+ * wall behind him, about as wide as a card in the hand, and never on a figure, a plate, an intent, a caption or a card):
+ * in the stage's top left corner, at the widest that stands clear of every figure, intent and caption, else under the
+ * captions; null where it stands clear nowhere at its least size. Regression (the G2 integrator, 2026-12-17): it was
+ * drawn in the scenes alone, and the packet puts it in every shot from the control room on, fights among them.
+ */
+export function lensSpot(l: Pick<FightLayout, "window" | "stage">, figures: readonly Stand[], said: readonly Said[]): Rect | null {
+  const captions = captionBoxes(l, figures, said);
+  const bodies = figures.map((f) => ({ x: f.feet.x - f.height * 0.32, y: f.feet.y - f.height, w: f.height * 0.64, h: f.height }));
+  const intents = figures.filter((f) => f.id !== HERO).map((f) => ({ x: f.intent.x - INTENT_REACH, y: f.intent.y - INTENT_ROOM, w: 2 * INTENT_REACH, h: INTENT_ROOM }));
+  const keep = [...captions, ...bodies, ...intents];
+  const apart = (a: Rect, b: Rect): boolean => a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y;
+  const x = l.stage.x + MARK.inset;
+  const tops = [l.stage.y + MARK.inset, ...captions.map((c) => c.y + c.h + CAPTION_GAP)];
+  for (const y of tops)
+    for (let w = LENS.most; w >= LENS.least; w -= 4) {
+      const box = { x, y, w, h: Math.round(w * LENS.tall) };
+      if (box.y + box.h <= l.stage.y + l.stage.h / 2 && keep.every((k) => apart(box, k))) return box;
+    }
+  return null;
+}
+
+/**
+ * Whether SCP-3125 sits on his lens in this fight: from the Offices' control room on (art.tsx `onLens`), but not in the
+ * run's last fight, where it has left the lens and stands in the yard (packet, "The thing at the gate").
+ */
+export function lensOn(o: Observation, g: Game = gameAt(o)): boolean {
+  if (o.screen.view !== "encounter" || !onLens(o.run.act, o.run.day)) return false;
+  const runsLast = o.run.act === Math.max(...g.content.acts.map((a) => a.act));
+  return !(runsLast && o.screen.case.id === lastCaseOf(g, o)?.id);
 }
 
 /** The room the channel mark takes from the captions' right: the mark, its inset, and a gap. */
@@ -1135,11 +1308,13 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const total = (cage?.caged ?? caged.length) + enc.enemies.length;
   const over = (uid: number) => (on: boolean) => setOverThing((x) => (on ? uid : x === uid ? null : x));
   const landed = forfeitLanded(o, dare, v?.turn ?? enc.turn);
+  const heroModel = heroPlate(o, enc, v, hp);
+  const lens = lensOn(o, played) ? lensSpot(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said) : null;
   return (
     <div data-region="fight" style={PAGE}>
       <RunBar
         style={{ ...at(l.bar) }}
-        {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}
+        {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o, chapterAct(m)) })}
         left={<BarItem glyph="prize" n={o.run.gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: PRIZE_LINE }} />}
         right={
           <>
@@ -1157,6 +1332,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
       {/* His channel's mark in the picture's top corner, faint: the fight is his video (LN18, LN26). A picture, never a control. */}
       {dress?.mark !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x + l.stage.w - MARK.size - MARK.inset, top: l.stage.y + MARK.inset, pointerEvents: "none" }}>{dress.mark(MARK.size)}</div>}
+      {/* SCP-3125 on his lens, from the control room on: a picture, never a control (`lensSpot`). */}
+      {lens !== null && <DrawnBox svg={lensSmudgeSvg({ w: lens.w, h: lens.h })} w={lens.w} h={lens.h} attrs={{ "data-lens-smudge": "" }} style={{ position: "absolute", left: lens.x, top: lens.y }} />}
       {/* His camera set down on the floor, pointed at him: the fight is his video (LN18, LN26). A picture, never a control. */}
       {l.camera.w > 24 && <DrawnBox svg={look.camera({ w: l.camera.w, h: l.camera.h })} w={l.camera.w} h={l.camera.h} attrs={{ "data-camera": "" }} style={{ position: "absolute", left: l.camera.x, top: l.camera.y }} />}
       {/* The fallen's hovers first, so a fighter's own hover stays on top where the two meet (LN205). */}
@@ -1176,7 +1353,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const line = figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e, v)));
         return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, enemyOf(t.uid), played)} id={t.figure} actionKey={key} onOver={over(t.uid)} title={e.name} line={moves === null ? line : `${line} ${moves}`} />;
       })}
-      <Plate plate={heroPlate(o, enc, v, hp)} name="You" rect={l.heroPlate} />
+      <Plate plate={heroModel} name="You" rect={l.heroPlate} />
       {(m.rest !== null || landed !== null) && (
         <div style={{ ...at(l.notes), display: "flex", alignItems: "flex-end", gap: 8, zIndex: "var(--z-live)", pointerEvents: "none" }}>
           <span style={{ pointerEvents: "auto", display: "inline-flex", gap: 8 }}>
@@ -1188,13 +1365,14 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {preview !== null && preview.block !== (v?.block ?? enc.block) && <BlockAfter n={preview.block} plate={l.heroPlate} />}
       {/* No number of the fight before the replay has dealt it (the recipe, step 6: a step that cuts to a fight through
           another cut draws its page before the fight's start folds in). */}
-      {dealt && cage !== null && <CageCounts cage={cage} chalk={shownTurn?.chalk ?? 0} box={l.counts} preview={preview} />}
-      {dealt && dare !== null && <DareChips dare={dare} owed={o.owed ?? []} box={l.dares} told={m.told?.dares ?? []} />}
+      {dealt && cage !== null && <CageCounts cage={cage} chalk={shownTurn?.chalk ?? 0} box={l.counts} preview={preview} held={pageObs(m)?.hype} />}
+      {dealt && dare !== null && <DareChips dare={dare} owed={o.owed ?? []} box={daresAt(l, heroModel.statuses.length, dare.open.length + dare.due.length + (o.owed ?? []).length)} told={m.told?.dares ?? []} />}
       {/* Each shut thing down in its cell; the open cage over what stands in it, bars in front (2.4; packet 9). */}
-      {l.things.map((t) => {
-        if (t.stand !== "shut") return null;
-        const enemy = enemyOf(t.uid);
-        return cellDrawn(look.cagePainted(look.figureArt(enemy)), theatre) ? <CellOver key={`cell-${t.uid}`} s={l.stands.get(t.figure)!} enemy={enemy} g={played} /> : null;
+      {l.cells.map((cell) => {
+        const enemies = cell.map((f) => enemyOf(l.things.find((t) => t.figure === f)?.uid ?? -1));
+        // A cell of more than one is drawn round them all, a painted caged pose or not: one door, one cell.
+        const drawn = cell.length > 1 || enemies.some((enemy) => cellDrawn(look.cagePainted(look.figureArt(enemy)), theatre));
+        return drawn ? <CellOver key={`cell-${cell[0]}`} stands={cell.map((f) => l.stands.get(f)!)} enemies={enemies} g={played} /> : null;
       })}
       <OpenCage rect={l.cage} heads={inCage} play={freeAim} shut={l.things.some((t) => t.stand === "cage" && caged.some((c) => c.uid === t.uid))} />
       {dealt && cage !== null && <CagePlate cage={cage} box={l.plate} preview={preview} />}
@@ -1337,8 +1515,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         </div>
       </div>
       {/* The piles at the band's left (2.2): drawn from, discarded to, played this turn, used up this fight. */}
-      <Pile pile="draw" n={held.draw} rect={l.piles.draw} />
-      <Pile pile="discard" n={held.discard} rect={l.piles.discard} />
+      <Pile pile="draw" n={held.draw} rect={l.piles.draw} send={() => send({ kind: "drawer", open: DRAWER.draw })} />
+      <Pile pile="discard" n={held.discard} rect={l.piles.discard} send={() => send({ kind: "drawer", open: DRAWER.discard })} />
       <OutCards cards={held.out} rect={l.piles.played} o={o} />
       <Pile pile="exhausted" n={held.exhausted} rect={l.exhausted} />
       {/* The ends of the turn, or the pending choice in their place: never over the hand, never drawn as the turn's end (L100). */}

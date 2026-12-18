@@ -16,7 +16,7 @@ import type { ActionKey, Engine, Log, Variant } from "../../../packages/shell/sr
 import { fallenIn } from "../art/fallen.ts";
 import { game } from "../content/index.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
-import type { CageRun, DareRun } from "../mechanics/types.ts";
+import type { CageRun, CageState, DareRun } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { gameAt, gameOf } from "./fixtures.ts";
 import type { BeastObs, BlockCell, CageView, Fallen, Shape } from "./shape.tsx";
@@ -101,6 +101,20 @@ function inCellsOf(state: GameState, o: Observation, block: readonly BlockCell[]
   return kept + ((o.screen.mech?.[CAGE] as unknown as CageView | undefined)?.caged ?? 0);
 }
 
+/**
+ * The heads of each cell shut in this fight, in the order shut (the cage's fight state, `cells`): the things a door shut
+ * together stand in one cell (table.tsx `cellGroups`). Empty off a fight.
+ */
+function cellHeadsOf(state: GameState): readonly number[] {
+  return (cageIn(state)?.cells ?? []).map((c) => c.heads);
+}
+
+/** The cage's fight state, or null off a fight. */
+function cageIn(state: GameState): CageState | null {
+  const s = state.screen;
+  return s.screen === "encounter" ? ((s.enc.mech?.[CAGE] as unknown as CageState | null | undefined) ?? null) : null;
+}
+
 /** The fight just won, by its case id, on the reward page after it (core `run.lastEncounter`); null elsewhere. */
 function wonLastOf(state: GameState, o: Observation): string | null {
   const last = state.run.lastEncounter;
@@ -127,7 +141,7 @@ export const engine: Engine<Shape> = {
     const o = observe(g, state);
     const block = blockOf(state);
     const owed = ((state.run.mech?.[DARE] as unknown as DareRun | undefined)?.owed ?? []).slice();
-    return { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state) };
+    return { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }) };
   },
   // Every action the pack offers, both ends of the turn among them: `endTurn:press` always in a fight's turn, and
   // `endTurn:hold` while the cage is short (synthesis 2.6), each drawn as its own control (fight.tsx, cage.tsx `Ends`).

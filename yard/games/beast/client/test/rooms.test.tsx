@@ -24,11 +24,12 @@ import { makeBot, parseFlags, publicModel } from "../../../../packages/sim/src/i
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { CAPTION_LINES, speakerName } from "../dress.tsx";
-import { RUTH_HELD } from "../fixtures.ts";
+import { ACTS_FIXTURE, RUTH_HELD, gameAt } from "../fixtures.ts";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, BlockCell, Model, Shape } from "../shape.tsx";
 import { ART, CONTROL } from "../shape.tsx";
-import { HELD_TIP, STUDY_WORDS_LEAST, WON_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, viewsOf } from "../views.tsx";
+import { cardNumbers } from "../table.tsx";
+import { STUDY_WORDS_LEAST, heldTip, WON_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, viewsOf } from "../views.tsx";
 
 vi.mock("../raised.tsx", () => ({
   raisedOf: (c: CardFaceView, uid: number) =>
@@ -159,6 +160,7 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
     const reading = renderView(state, study, modelOf(held(o)));
     expect(free).not.toContain("data-reading");
     expect(count(reading, "data-reading")).toBe(1);
+    const HELD_TIP = heldTip(game.content.economy.studyUpgrades);
     expect(html2text(reading)).toContain(`aria-label="${HELD_TIP.title}"`);
     expect(reading).toContain(`data-tip-line="${HELD_TIP.line.replaceAll("'", "&#x27;")}"`);
     // The same cards, each still its control.
@@ -190,6 +192,7 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
   });
 
   it("says on the Rest room's choice that he reads it himself, and never that Ruth reads it", () => {
+    const HELD_TIP = heldTip(game.content.economy.studyUpgrades);
     expect(offerWords("study", 10, true).tip).toEqual(HELD_TIP);
     expect(offerWords("study", 10).tip.title).toBe("Ruth reads you a page");
     const state = PAGES.get("choice")!;
@@ -325,6 +328,23 @@ describe("the ending (screens.json 'Death and victory')", () => {
     expect(gateTip([name]).title).toBe("Caught at the gate: 1");
     expect(gateTip([name]).line).toContain(name);
   });
+
+  // Regression (the G2 verifier's break gate-caught-hidden, 2026-12-17): with GateCaught drawing nothing, every test and
+  // check passed, and the end card never showed the hard rooms caught at the gate (screens.json "Death and victory").
+  it("draws the gate's mark and how many it caught on the won run's end card, on the fixture's three acts", () => {
+    const base = over("won", DAY_ONE, BLOCK);
+    const fx = gameAt({ run: { ...base.run, flags: [ACTS_FIXTURE] } });
+    const passed = Object.values(fx.content.map!.passed ?? {});
+    expect(passed.length).toBeGreaterThan(1);
+    const won = (flags: readonly string[]): BeastObs => ({ ...base, run: { ...base.run, flags: [ACTS_FIXTURE, ...flags] as never } });
+    const two = won(passed.slice(0, 2));
+    expect(caughtAtGate(fx, two).length).toBe(2);
+    const card = draw(two, endingPagesOf(two).length - 1);
+    expect(card).toContain('data-gate-caught="2"');
+    expect(card).toContain(`data-tip="${gateTip(caughtAtGate(fx, two)).title}"`);
+    // None walked past: no mark.
+    expect(draw(won([]), endingPagesOf(won([])).length - 1)).not.toContain("data-gate-caught");
+  });
 });
 
 describe("the deck drawer (screens.json 'Deck view': every card, its raised face on a toggle, sorted)", () => {
@@ -398,6 +418,31 @@ describe("the deck drawer (screens.json 'Deck view': every card, its raised face
     piles.hand = [];
     const draw = (s: GameState) => renderView(s, deck, modelOf(obsOf(s)));
     expect(draw(moved)).toBe(draw(fight));
+  });
+});
+
+describe("a face drawn without its rules", () => {
+  // Regression (G2 r1 p1, the looker-screen, 2026-12-17): the deck drawer, Nan's deck row and a crowded Ruth's page drew
+  // each card as its name, its glyph and an empty words box, which read as a card whose words failed to draw; the deck
+  // drawer's "Made better" toggle changed only a "+" on the names.
+  it("shows what it does as glyphs and numbers where its words would be, made better on the toggle", () => {
+    const state = PAGES.get("fence")!;
+    const o = obsOf(state);
+    const deck = viewsOf(null).drawers["deck"]!;
+    const plain = renderView(state, deck, modelOf(o));
+    const faces = plain.split("data-bare-face=").slice(1);
+    expect(faces.length).toBeGreaterThan(0);
+    expect(count(plain, "data-face-numbers=")).toBeGreaterThan(0);
+    // Every face whose card prints a number shows it.
+    const numbered = deckGroups(o.run.deck).filter((g) => cardNumbers(o, g.card).length > 0).length;
+    expect(count(plain, "data-face-numbers=")).toBe(numbered);
+    // The shop's deck row and a crowded Ruth's page draw their bare faces the same way.
+    expect(count(renderPage(state), "data-face-numbers=")).toBeGreaterThan(0);
+    // Made better on the toggle: a number the raised face prints differently is drawn so.
+    const raised = renderView(state, deck, { ...modelOf(o), raised: true } as Model);
+    const nums = (m: string): string => m.split("data-face-numbers=").slice(1).map((x) => x.split("data-bare-face=")[0]!.replace(/<[^>]*>/g, " ").replace(/[^0-9]+/g, " ").trim()).join("|");
+    expect(nums(plain)).not.toBe("");
+    expect(nums(raised)).not.toBe(nums(plain));
   });
 });
 

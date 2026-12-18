@@ -45,7 +45,7 @@ import { CAGE } from "../mechanics/types.ts";
 import { DiscFace } from "./dress.tsx";
 import { CHALK } from "./skin.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageView, DareChipsProps, DareView, EndOffer, EndsProps, GlyphName, ThingLineProps } from "./shape.tsx";
-import { CLASS_GLYPH, CONTROL, MARK_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
+import { CLASS_GLYPH, CONTROL, HERO, MARK_GLYPH, VALUE, WHERE, thingFigure } from "./shape.tsx";
 
 // ---- words ---------------------------------------------------------------------------------------------------------------
 
@@ -218,6 +218,7 @@ function barsLine(cage: CagePlateProps["cage"]): string {
  * (`preview`), dashed after it.
  */
 export function CagePlate(props: CagePlateProps) {
+  const arrived = useArrived(HERO);
   const c = props.cage;
   const pv = props.preview;
   const short = c.door.short;
@@ -231,7 +232,7 @@ export function CagePlate(props: CagePlateProps) {
       aria-label="The cage"
       className="plate"
       {...CLEAR}
-      style={{ ...at(props.box), display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "2px 10px", boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", borderRadius: Math.min(props.box.h / 2, 18), zIndex: "var(--z-live)" }}
+      style={{ ...at(props.box), display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: "2px 10px", boxSizing: "border-box", background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", borderRadius: Math.min(props.box.h / 2, 18), zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}
     >
       <Count glyph="bars" n={c.bars} field={VALUE.bars} ghost={ghostOf(c.bars, pv?.bars)} tip={{ title: `Bars: ${c.bars}`, line: barsLine(c) }} />
       <span aria-hidden="true" className="display" style={{ fontSize: 18, opacity: 0.6 }}>
@@ -258,8 +259,13 @@ export function pushOfLine(x: CageThing): string {
   const own = x.push - x.panic;
   const why = x.panic > 0 ? ` That is ${own} of its own and ${x.panic} for its panic.` : "";
   const where = x.inCage ? `In your cage it pushes on the bars with ${x.push}.${why}` : `Once it is in your cage, it will push on the bars with ${x.push}.`;
-  return `${where} Each thing has its own push: big old things push hard.`;
+  // The chip's picture is its class's mark, said by name. Regression (G2 r1 p1, the first-timer, 2026-12-17): moths wore
+  // a box, the guards a box with an eye, the Eyes a third mark, and nothing on the fight page said what the marks were.
+  return `${where} Its mark is its class, ${CLASS_NAME[x.cls]}: the harder the class, the harder it pushes.`;
 }
+
+/** A class by the name the Site's book gives it (history.tsx), said on a thing's push. */
+export const CLASS_NAME: Readonly<Record<CageThing["cls"], string>> = { safe: "Safe", euclid: "Euclid", keter: "Keter" };
 
 /** Cornered's hover: the count's sentence, and how many times it got out. */
 export function corneredLine(out: number): string {
@@ -538,10 +544,17 @@ export const underShown = (o: EndOffer): boolean => o.payload === "hold" || o.do
  * Regression (T7 r10 p1, looker-screen 5, 2026-12-15): under HOLD DOOR and END TURN the rows stood side by side as
  * "✚−12 ✷4+? ▥1 ✷10+?", and which numbers were whose was not plain.
  */
+/**
+ * What an end of the turn forecasts, under its control. The counts with no figure of their own (this, the cage's plate,
+ * the counts and dares by his plate) wait for him to stand in his place, as a figure's plate waits for its figure.
+ * Regression (G2 r1 p1, the first-timer, 2026-12-17): the cage's plate, the Hype chip and END TURN's "✸12" stood on the
+ * page for about 600 ms before he and the things walked in.
+ */
 function EndUnder(props: { readonly o: EndOffer; readonly children: ReactNode }) {
+  const arrived = useArrived(HERO);
   const shown = underShown(props.o);
   return (
-    <span data-end-under={props.o.payload} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, height: UNDER_H, boxSizing: "border-box", ...(shown ? { padding: "0 6px", borderRadius: UNDER_H / 2, border: "var(--stroke-hair) solid var(--chip-frame)" } : {}) }}>
+    <span data-end-under={props.o.payload} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, height: UNDER_H, boxSizing: "border-box", ...(shown ? { padding: "0 6px", borderRadius: UNDER_H / 2, border: "var(--stroke-hair) solid var(--chip-frame)" } : {}), ...arrivedStyle(arrived) }}>
       {props.children}
     </span>
   );
@@ -642,18 +655,34 @@ export function powersLine(cage: CageCountsProps["cage"]): string {
  * next card (T5-chalk-shown); the cards still at work, their words behind a hover. Nothing while none is drawn.
  */
 export function CageCounts(props: CageCountsProps) {
+  const arrived = useArrived(HERO);
   const c = props.cage;
   const pv = props.preview;
   const powers = c.fight.length + c.turn.length;
-  if (c.hype === null && c.noise === null && props.chalk <= 0 && powers === 0) return null;
+  const hype = hypeDrawn(c, props.held);
+  if (hype === null && c.noise === null && props.chalk <= 0 && powers === 0) return null;
   return (
-    <div data-region="cage-counts" style={{ ...at(props.box), display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", gap: 6, zIndex: "var(--z-live)" }}>
-      {c.hype !== null && <Count glyph="hype" chip n={c.hype} field={VALUE.hype} ghost={ghostOf(c.hype, pv?.hype)} attrs={CLEAR} tip={{ title: `Hype: ${c.hype}`, line: says("hype") }} />}
+    <div data-region="cage-counts" style={{ ...at(props.box), display: "flex", flexWrap: "wrap", alignItems: "center", alignContent: "center", gap: 6, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
+      {hype !== null && <Count glyph="hype" chip n={hype.n} field={VALUE.hype} ghost={hype.read ? ghostOf(hype.n, pv?.hype) : null} attrs={CLEAR} tip={{ title: `Hype: ${hype.n}`, line: hype.read ? says("hype") : HYPE_UNREAD }} />}
       {c.noise !== null && <Count glyph="noise" chip n={c.noise} field={VALUE.noise} ghost={ghostOf(c.noise, pv?.noise)} attrs={CLEAR} tip={{ title: `Big noise this turn: ${c.noise}`, line: says("noise") }} />}
       {props.chalk > 0 && <Count glyph="chalk" tone="his" n={props.chalk} field={VALUE.chalk} attrs={CLEAR} tip={{ title: `${TROPHIES.chalk.name}: ${props.chalk}`, line: `Your next card also gives every loose thing ${props.chalk} Fright.` }} />}
       {powers > 0 && <Count glyph="power" chip n={null} attrs={{ "data-powers": String(powers) }} tip={{ title: powers === 1 ? "A card still at work" : `${cap(numberWord(powers))} cards still at work`, line: powersLine(c) }} />}
     </div>
   );
+}
+
+/** What Hype says while no card in the deck reads it: what turns it into something, and that none is held yet. */
+export const HYPE_UNREAD = "A card that names Hype turns it into Fright, bars or Block, and no such card is in your deck yet. It never falls by itself.";
+
+/**
+ * Hype as the page draws it: the cage's view's, once a card in the deck reads it (`read`); else his Hype as the cage
+ * holds it, once a card or a trophy has raised it, with what turns it into something behind its hover. Null while there
+ * is none to show. Regression (G2 r1 p1, the first-timer, 2026-12-17): with The Biscuit Tin ("Start each fight with 3
+ * Hype") and Wait For It ("Gain 2 Hype") in a deck that read none, no Hype was on the page, and both looked broken.
+ */
+export function hypeDrawn(cage: Pick<CageView, "hype"> | null, held: number | undefined): { readonly n: number; readonly read: boolean } | null {
+  if (cage?.hype !== null && cage?.hype !== undefined) return { n: cage.hype, read: true };
+  return held !== undefined && held > 0 ? { n: held, read: false } : null;
 }
 
 // ---- the dares (6) -----------------------------------------------------------------------------------------------------------------
@@ -713,11 +742,12 @@ export function judgedSoFar(open: DareView["open"], told: readonly ("won" | "los
  * forfeit due at the next turn's start, and each owed from the last room, a chip of its own.
  */
 export function DareChips(props: DareChipsProps) {
+  const arrived = useArrived(HERO);
   const v = props.dare;
   if (v.open.length + v.due.length + props.owed.length === 0) return null;
   const open = judgedSoFar(v.open, props.told ?? []);
   return (
-    <div data-region="dares" style={{ ...at(props.box), display: "flex", flexWrap: "wrap", alignItems: "flex-start", alignContent: "flex-start", gap: 4, zIndex: "var(--z-live)" }}>
+    <div data-region="dares" style={{ ...at(props.box), display: "flex", flexWrap: "wrap", alignItems: "flex-start", alignContent: "flex-start", gap: 4, zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
       {open.map((d, i) => (
         <DareChip key={`o${i}`} i={i} d={d} mat={v.mat} />
       ))}

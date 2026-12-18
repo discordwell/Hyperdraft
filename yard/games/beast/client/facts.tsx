@@ -37,7 +37,7 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import { behindCount } from "./behind.ts";
-import { statusesShown } from "./cage.tsx";
+import { hypeDrawn, statusesShown } from "./cage.tsx";
 import { CREDITS } from "./credits.ts";
 import { engine } from "./engine.tsx";
 import { FIXTURE, atAct, gameAt, gameOf, putOnFixture, ruthHeld } from "./fixtures.ts";
@@ -177,7 +177,8 @@ export const facts: FactsTable<Shape> = {
     const cage = cageOf(o);
     if (cage !== null) {
       Object.assign(t, { [VALUE.bars]: cage.bars, [VALUE.push]: cage.push, [VALUE.short]: cage.door.short, [VALUE.cells]: cage.cells, [VALUE.caught]: cage.caged, [VALUE.chalk]: o.turn?.chalk ?? 0 });
-      if (cage.hype !== null) t[VALUE.hype] = cage.hype;
+      const hype = hypeDrawn(cage, o.hype);
+      if (hype !== null) t[VALUE.hype] = hype.n;
       if (cage.noise !== null) t[VALUE.noise] = cage.noise;
       for (const x of cage.things) {
         const fig = thingFigure(x.uid);
@@ -579,6 +580,8 @@ export function script(variant: string | null = null): { readonly frames: readon
     sceneFrames(first);
     push("fight-deck", bare, ["drawer:deck"]);
     push("fight-map", bare, ["drawer:map"]);
+    // The draw pile opened from its count (G2 r1 p1, the looker-rules: the piles never opened).
+    push("fight-draw", bare, [`drawer:${DRAWER.draw}`]);
     // A Surprise! picked up, waiting for its thing: each line and the cage's plate show what it would do (the previews).
     push("fight-aim", bare, [`${AIM_TAG}:${cardIn(bare, "Surprise!")}`]);
   });
@@ -929,6 +932,22 @@ export function script(variant: string | null = null): { readonly frames: readon
     push(FRAME.deckRaised, run.save as S, [`drawer:${DRAWER.deck}`, DECK_RAISED_TAG]);
   });
 
+  // Every trophy the run's game holds, on the plan, the reward and a fight (FRAME.shelfRun, shelfReward, shelfFight): the
+  // bar folds what it has no room for into one chip. Regression (G2 r1 p1, the looker-screen, 2026-12-17): no frame held
+  // more than six, and at 1024 by 768 a seventh pushed Settings off the window's edge.
+  moment("a full shelf of trophies", () => {
+    const shelf = (id: string): S => {
+      const f = out.find((x) => x.id === id);
+      if (f === undefined || f.save === null) throw new Missed(`no ${id} frame to fill the shelf on`);
+      const x = structuredClone(f.save as S);
+      x.run.relics = Object.keys(gameOf(x).content.relics) as typeof x.run.relics;
+      return x;
+    };
+    push(FRAME.shelfRun, shelf(FRAME.runAct3));
+    push(FRAME.shelfReward, shelf("reward"));
+    push(FRAME.shelfFight, shelf("fight"));
+  });
+
   // Synthesis 11's room and deck, turn by turn, on the real module: each of the first three turns as it opens
   // (`example-<n>`) and with its cards laid (`example-<n>-laid`), the first thing run into the open cage as it stands
   // there (`example-1-in`, whichever turn it comes in), turn 4 as it opens, then by `turnBy` to the room's end.
@@ -955,6 +974,15 @@ export function script(variant: string | null = null): { readonly frames: readon
     if (inFight(s)) push("example-4", s, [EXAMPLE_TAG]);
     s = fightOut(s);
     if (s.screen.screen === "over" && s.screen.result === "won") pushEnding(s);
+  });
+
+  // The discard pile opened from its count, on the worked example's second turn, where it holds the first turn's cards.
+  moment("the discard pile opened", () => {
+    const f = out.find((x) => x.id === "example-2");
+    if (f === undefined || f.save === null) throw new Missed("no second turn of the worked example");
+    const e = fightOf(engine.observe(f.save as S));
+    if (e === null || e.discard.length === 0) throw new Missed("the worked example's second turn has an empty discard pile");
+    push("fight-discard", f.save as S, [`drawer:${DRAWER.discard}`]);
   });
 
   // The cold open's cage, from seed 1's first hand: Surprise! twice, Put Up Bars twice and Duck among three moths.

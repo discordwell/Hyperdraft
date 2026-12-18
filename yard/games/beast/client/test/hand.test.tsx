@@ -28,6 +28,7 @@ import { DRESS } from "../dress.tsx";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
+import { ZONE } from "../shape.tsx";
 import { PICK_LIFT, Peek, handTipAnchor, keepPlaces, liftOf, peekOf, placesKey } from "../fight.tsx";
 import { placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { SLOT, framedOf, layoutFrom, revealed } from "../table.tsx";
@@ -185,10 +186,24 @@ describe("the peek over the hand", () => {
     const hand = engine.observe(s).screen;
     if (hand.view !== "encounter") throw new Error("no fight");
     const picked = hand.hand[2]!.uid as unknown as number;
+    const draw = (): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: box.box })));
+    const before = draw();
     store.send({ kind: "local", msg: { t: "aim", card: picked } });
-    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: box.box })));
+    const markup = draw();
     expect(markup).toContain(`data-card-uid="${picked}"`);
     expect(markup).not.toContain("data-peek=");
+    // Regression (the G2 verifier's break pick-lift-zero, 2026-12-17): with PICK_LIFT at 0 every test and check passed,
+    // and the spine picked no longer rose. It rises out of the fan by PICK_LIFT, at least a title's line, and the rest
+    // keep their places.
+    const tops = (m: string): number[] => {
+      const zone = m.slice(m.indexOf(`data-zone="${ZONE.hand}"`));
+      return [...zone.matchAll(/<div style="position:absolute;left:[\d.-]+(?:px)?;top:([\d.-]+)(?:px)?;width:[\d.]+px;height:[\d.]+px;z-index:(\d+)"/g)].slice(0, 9).map((x) => Number(x[1]));
+    };
+    const [was, now] = [tops(before), tops(markup)];
+    expect(now.length).toBe(9);
+    expect(was[2]! - now[2]!).toBe(PICK_LIFT);
+    expect(PICK_LIFT).toBeGreaterThanOrEqual(16);
+    expect(now.filter((_, i) => i !== 2)).toEqual(was.filter((_, i) => i !== 2));
   });
 
   // Regression (T7 r10 p1, looker-screen 4, 2026-12-15): at 1024 a narrow card's own tooltip opened over its peek's words.

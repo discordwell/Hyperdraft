@@ -122,6 +122,27 @@ export function wonByThisStep(m: Pick<Model, "obs" | "shown">): boolean {
   return encounterOf(pageObs(m)) !== null && now !== null && now.view !== "encounter" && !(now.view === "over" && now.result === "lost");
 }
 
+/**
+ * The cells shut this fight, each by the uids of the things in it, in the order shut: the caught (`cagedOf`, in the order
+ * shut) cut by each cell's heads (`BeastObs.cellHeads`); what the replay has shut past the page's observation is one
+ * cell, the door the step shuts. Regression (G2 r1 p1, the first-timer, 2026-12-17): a door shut on two moths drew two
+ * cells, each moth back at its own home, while the engine made one cell of two, which pays four where two cells of one
+ * pay two; the drawing hid the reason to shut two in one door.
+ */
+export function cellGroups(m: Pick<Model, "obs" | "shown" | "view">): readonly (readonly number[])[] {
+  const caged = cagedOf(m).map((c) => c.uid);
+  const heads = pageObs(m)?.cellHeads ?? [];
+  const out: number[][] = [];
+  let at = 0;
+  for (const n of heads) {
+    if (at >= caged.length) break;
+    out.push(caged.slice(at, at + n));
+    at += n;
+  }
+  if (at < caged.length) out.push(...(heads.length === 0 ? caged.slice(at).map((u) => [u]) : [caged.slice(at)]));
+  return out;
+}
+
 /** Every thing of the page's fight the stage has a home for: the page's things, those the view has folded in, and the shut. */
 function placesOf(m: Pick<Model, "obs" | "shown" | "view">): readonly { readonly uid: number; readonly enemy: string }[] {
   const enc = encounterOf(pageObs(m));
@@ -241,6 +262,8 @@ export type FightLayout = Layout & {
   readonly stands: ReadonlyMap<FigureId, Stand>;
   /** Each thing's line under its home, by uid: the same all fight. */
   readonly lines: ReadonlyMap<number, Rect>;
+  /** The cells shut this fight, each the figures standing in it (`cellGroups`): one door's things stand in one cell. */
+  readonly cells: readonly (readonly FigureId[])[];
   /** By his plate, from the plate up: the counts a card brings (Hype, the big noise, the chalk), his dares, a note. */
   readonly counts: Rect;
   readonly dares: Rect;
@@ -313,6 +336,8 @@ export type LayoutInput = {
   readonly sizes: ReadonlyMap<number, FigureSize>;
   /** How each thing stands now; a thing left out is loose. */
   readonly stands: ReadonlyMap<number, ThingStand>;
+  /** The cells shut this fight, each by its things' uids (`cellGroups`); absent, each shut thing is a cell of its own. */
+  readonly cells?: readonly (readonly number[])[];
   readonly fallen: readonly Fallen[];
   /** How each body lies, carried from the reference floor (`layoutWith`); absent, found here. */
   readonly fallenShares?: ReadonlyMap<FigureId, Lain>;
@@ -375,6 +400,35 @@ export function layoutFrom(i: LayoutInput): FightLayout {
     stands.set(s.id, s);
     things.push({ figure: s.id, box: boxOf(s, size(uid).reach), uid, stand: i.stands.get(uid) ?? "loose" });
   });
+  // A cell of more than one thing stands together where its things' homes are: across their homes where they stand side
+  // by side, else at the first one's home, huddled as the cage huddles them and shrunk to fit (`cellGroups`).
+  const cells: FigureId[][] = [];
+  for (const group of i.cells ?? i.roster.filter((uid) => i.stands.get(uid) === "shut").map((uid) => [uid])) {
+    const members = i.roster.filter((uid) => group.includes(uid) && i.stands.get(uid) === "shut");
+    if (members.length === 0) continue;
+    cells.push(members.map(thingFigure));
+    if (members.length < 2) continue;
+    const ks = members.map((uid) => i.roster.indexOf(uid));
+    const side = ks.every((k, n) => n === 0 || k === ks[n - 1]! + 1);
+    const first = ks[0]!;
+    const last = side ? ks[ks.length - 1]! : first;
+    const left = starts[first]! + GAP / 2;
+    const roomW = starts[last]! + widths[last]! - GAP / 2 - left;
+    const tallOf = (uid: number): number => Math.min(styled(uid), roomW / 2 / Math.max(size(uid).reach, BOX_HALF));
+    const wideOf = members.map((uid) => 2 * Math.max(size(uid).reach, BOX_HALF) * tallOf(uid));
+    const span = wideOf.reduce((a, x, k) => a + x - (k === 0 ? 0 : HUDDLE * Math.min(x, wideOf[k - 1]!)), 0);
+    const fit = span <= roomW ? 1 : roomW / span;
+    let x0 = left + (roomW - span * fit) / 2;
+    members.forEach((uid, k) => {
+      const w = wideOf[k]! * fit;
+      if (k > 0) x0 -= HUDDLE * Math.min(w, wideOf[k - 1]! * fit);
+      const st = stand(thingFigure(uid), x0 + w / 2, tallOf(uid) * fit);
+      x0 += w;
+      stands.set(st.id, st);
+      const t = things.findIndex((x) => x.uid === uid);
+      if (t >= 0) things[t] = { ...things[t]!, box: boxOf(st, size(uid).reach) };
+    });
+  }
   // The things in the cage, huddled inside its bars: each at its style's height, neighbours overlapping by `HUDDLE` of
   // the narrower, all shrunk by one measure where the huddle is wider than the cage, the outer two inside its bars. A
   // crowd in a cage stands close; two moths each held to half the cage stood a third of their size (the fight unit's
@@ -432,6 +486,7 @@ export function layoutFrom(i: LayoutInput): FightLayout {
     fallen,
     stands,
     lines,
+    cells,
     counts,
     dares: { ...counts, y: counts.y - 34 },
     notes: { ...counts, y: counts.y - 68 },
@@ -485,7 +540,7 @@ export function layoutWith(dress: Dress | null): LayoutOf {
     const o = pageObs(m);
     if (o === null || encounterOf(o) === null) return null;
     const roster = rosterOf(m);
-    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), fallen: fallenOf(m) };
+    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), cells: cellGroups(m), fallen: fallenOf(m) };
     if (input.fallen.length === 0 || !FALLEN_FLOOR.ok) return layoutFrom(input);
     const ref = layoutFrom({ ...input, box: FALLEN_FLOOR.box, framed: framedOf(dress, FALLEN_FLOOR.box, o) });
     return layoutFrom({ ...input, fallenShares: fallenShares(ref.fallen, { stage: ref.stage, ground: ref.ground, tall: ref.stands.get(HERO)!.height }) });
@@ -632,6 +687,24 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
     return f === undefined ? [] : [{ ...f, uid, playable: false, why: null }];
   });
   return { hand, draw: v.unseen.length, discard: v.discard.length - inDiscard, played: lying.length, exhausted: v.exhausted.length, out: outCards };
+}
+
+/**
+ * The cards of the draw pile or the discard pile as the page shows the pile's count (`presentedHand`): the draw pile's
+ * cards still to draw, the discard pile's less the cards out this turn, which the played column draws. Each faced as the
+ * deck faces it, in no order a draw could be read from (the drawer sorts them). Empty off a fight or before it is dealt.
+ */
+export function pileCards(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }, pile: "draw" | "discard"): readonly (CardFaceView & { readonly uid: number })[] {
+  const v = m.view?.encounter ?? null;
+  const o = m.obs ?? m.shown;
+  if (v === null || v.turn === 0 || o === null || encounterOf((m.shown ?? m.obs) as BeastObs | null) === null) return [];
+  const out = new Set<number>([...((m.shown as BeastObs | null)?.turn?.played ?? []), ...((m.obs as BeastObs | null)?.turn?.played ?? [])]);
+  const uids = pile === "draw" ? v.unseen.map((u) => u as unknown as number) : v.discard.map((u) => u as unknown as number).filter((u) => !out.has(u));
+  const deck = new Map(o.run.deck.map((c) => [c.uid as unknown as number, c as CardFaceView & { readonly uid: number }]));
+  return uids.flatMap((u) => {
+    const c = deck.get(u);
+    return c === undefined ? [] : [c];
+  });
 }
 
 // ---- a card's face -------------------------------------------------------------------------------------------------------

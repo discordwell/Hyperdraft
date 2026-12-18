@@ -319,6 +319,9 @@ function placed(act: 2 | 3): Placed[] {
 const PLACED: readonly Placed[] = [...placed(2), ...placed(3)];
 const roomsOf = (act: 2 | 3, kind: PieceKind): CaseId[] => PLACED.filter((p) => p.act === act && p.kind === kind).map((p) => p.case.id);
 
+/** A room of the fixture's later acts by its case id: the bible's scene it plays and its kind, as content/fights.ts `PIECES` gives Act 1's. */
+export type FixtureRoom = { readonly case: CaseId; readonly scene: string; readonly kind: PieceKind };
+
 // ---- the hard rooms walked past ------------------------------------------------------------------------------------------
 
 /** Each act's Hard rooms, in order: Act 1's the pack's (content/fights.ts `HARD`), the later acts' the fixture's. */
@@ -380,6 +383,16 @@ const GATE: CaseDef = caseOf(FIXTURE.cases.gate, sceneOf("a3-boss"), 3, "boss", 
   slotOf(FIXTURE.enemies.scp3125),
   ...([1, 2, 3] as const).flatMap((act) => HARD_BY_ACT[act].map((c) => slotOf(firstThing(c), PASSED[c]))),
 ]);
+
+/**
+ * Every room of the fixture's later acts, its two bosses' among them, with the bible's scene it plays (the G2 fixer,
+ * 2026-12-17): the fight's captions read each room's lines here as Act 1's read `PIECES` (dress.tsx `FIGHT_LINES`).
+ */
+export const FIXTURE_ROOMS: readonly FixtureRoom[] = [
+  ...PLACED.map((p) => ({ case: p.case.id, scene: p.room.scene, kind: p.kind })),
+  { case: FIXTURE.cases.director, scene: "a2-boss", kind: "boss" },
+  { case: FIXTURE.cases.gate, scene: "a3-boss", kind: "boss" },
+];
 
 /** A Hard room's thing: the first in its room. */
 function firstThing(c: CaseId): EnemyId {

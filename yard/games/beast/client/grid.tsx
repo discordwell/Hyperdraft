@@ -30,7 +30,8 @@
 // On the three acts (the unit run, G2, 2026-12-17; story 6.1, 6.2): every content read goes through the game the run is
 // on (fixtures.ts `gameAt`), so the sheet reads "SHEET n OF 3" and the act's place on the fixture; Act 3's last stop is
 // the front gate, drawn with the gate's mark and the page pinned beside it with a number where its name should be; and
-// what waits at the gate stands there in a queue, one mark for each thing a hard room walked past let out.
+// what waits at the gate stands there in a queue, one mark for each thing a hard room walked past let out. Every act
+// pins its boss's page beside its last stop, its name and its drawing (the G2 fixer, 2026-12-17).
 
 import type { CSSProperties } from "react";
 import { useSyncExternalStore } from "react";
@@ -44,8 +45,8 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
-import { look } from "./art.tsx";
-import { behindCount, behindTip, mapWithBehind, moreAhead } from "./behind.ts";
+import { art, look } from "./art.tsx";
+import { behindCount, behindTip, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
 import { gameAt, ruthHeld } from "./fixtures.ts";
 import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
@@ -97,7 +98,9 @@ export function stopsOpen(legal: readonly Legal<Shape>[]): Readonly<Record<strin
 }
 
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"] as const;
-const word = (n: number): string => NUMBER_WORDS[n] ?? String(n);
+/** A small number in words ("three"), as the plan says it; past ten, its digits. */
+export const numberWord = (n: number): string => NUMBER_WORDS[n] ?? String(n);
+const word = numberWord;
 const list = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]!}`);
 
 /** What a stop pays, in the game's words: prize money, a trophy, a card (the core says "gold" and "a relic": asks T4-money-words, T4-relic-words). */
@@ -182,7 +185,7 @@ export function eitherSays(o: Observation, of: readonly ("rest" | "study" | "fen
 
 /**
  * The game each plan was read against (`planOf`), so the sheet a page draws from the plan (`SitePlan`) names the acts,
- * and pins the gate's page, from the same game as its stops (fixtures.ts `gameAt`). A plan made otherwise reads the pack.
+ * and pins the boss's page, from the same game as its stops (fixtures.ts `gameAt`). A plan made otherwise reads the pack.
  */
 const PLAN_GAME = new WeakMap<MapFacts, Game>();
 
@@ -306,8 +309,35 @@ export function titleBlockOf(sheet: Sheet): Rect {
   return { x: g.x + g.w - w - 2, y: g.y + g.h - h - 2, w, h };
 }
 
-/** The page pinned beside the gate (story 6.1): the gate's room on the sheet, and the number where its name should be. */
-export type GatePage = { readonly room: Room; readonly number: string | null };
+/**
+ * The boss's page pinned beside the act's last stop (story 6.1, synthesis 489 and 503: "the boss's page pinned beside the
+ * stair"; packet section 4: "its picture and its rule"): the stop's room on the sheet, the boss's name for its title (in
+ * the gate's act the number where its name should be), and the art key of its drawing (SCP-3125's is the thumb's pale
+ * smear the packet puts on its page). Regression (the G2 verifier, 2026-12-17): only Act 3 pinned a page; the stairs of
+ * Acts 1 and 2 had none (run-1a, run-act2).
+ */
+export type BossPage = { readonly room: Room; readonly title: string | null; readonly figure: string | null };
+
+/**
+ * The act's boss as its page names it: the thing of the act's last fight that comes by no flag (a thing let out of a
+ * hard room comes by its flag) and is a boss, else the first such thing, by its fixed cast name or its enemy's, and its
+ * figure's art key. Null where the act has no last fight.
+ */
+export function bossOf(g: Game, act: number): { readonly name: string; readonly figure: string } | null {
+  const boss = g.content.acts.find((a) => a.act === act)?.boss;
+  const kase = boss === undefined ? undefined : g.content.cases[boss.fallback];
+  if (kase === undefined) return null;
+  const slots = caseSlots(kase).filter((slot) => slot.ifFlag === undefined);
+  const slot = slots.find((x) => g.content.enemies[x.enemy]?.role === "boss") ?? slots[0];
+  if (slot === undefined) return null;
+  return { name: slot.cast?.cast === "fixed" ? slot.cast.name : (g.content.enemies[slot.enemy]?.name ?? ""), figure: `enemy/${slot.enemy}` };
+}
+
+/** The boss's page of an act, pinned beside `room`: its title (the gate's number in the gate's act) and its drawing. */
+export function bossPage(g: Game, act: number, room: Room): BossPage {
+  const boss = bossOf(g, act);
+  return { room, title: act === GATE_ACT ? (gateNumber(g, act) ?? boss?.name ?? null) : (boss?.name ?? null), figure: boss?.figure ?? null };
+}
 
 /**
  * The number the gate's page carries where its name should be (story 6.1, 7.3: "This one's got a number where its name
@@ -322,39 +352,68 @@ export function gateNumber(g: Game, act: number): string | null {
 }
 
 /**
- * The gate's page in the sheet's box: a page of the Site's file pinned to the sheet beside the gate's room, on the side
- * away from what waits there (`RoomMark`, toward the sheet's middle), as tall as its row lets it stand.
+ * The least size the boss's page letters its title at, in design px, and the share of a letter's size its width takes.
+ * Above the least text a page may show at the grid's smallest size (targets.ts `screen.text-floor`). Regression (G2 r1
+ * p1, the looker-screen, 2026-12-17): at 6, "THE COUNTING MAN" stood about 5 px tall at 1024 and 1280 by 720.
  */
-export function gatePageOf(sheet: Sheet, room: Room): Rect {
-  const h = Math.round(Math.max(24, Math.min(sheet.rowH * 0.92, 64)));
-  const w = Math.round(h * 0.78);
-  const x = Math.max(sheet.grid.x + 2, room.box.x - GATE_PAGE_GAP - w);
-  return { x, y: Math.round(room.cy - h / 2), w, h };
+const PAGE_TITLE = { least: 9, width: 0.62 } as const;
+
+/** A page's title in lines of whole words: one, or two as even as its words let them be. */
+export function titleLines(title: string): readonly string[] {
+  const words = title.split(/\s+/).filter((w) => w !== "");
+  if (words.length <= 1 || title.length <= 9) return [title];
+  let best: readonly string[] = [title];
+  for (let i = 1; i < words.length; i++) {
+    const two = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
+    if (Math.max(...two.map((l) => l.length)) < Math.max(...best.map((l) => l.length))) best = two;
+  }
+  return best;
 }
 
-/** The room kept between the gate's room and its page, in design px. */
-const GATE_PAGE_GAP = 10;
+/**
+ * The boss's page in the sheet's box: a page of the Site's file pinned to the sheet beside the last stop's room, on the
+ * side away from what waits there (`RoomMark`, toward the sheet's middle), as tall as its row lets it stand, and wide
+ * enough for its title's longest line at the least size it is lettered.
+ */
+export function bossPageOf(sheet: Sheet, page: Pick<BossPage, "room" | "title">): Rect {
+  const h = Math.round(Math.max(24, Math.min(sheet.rowH * 0.92, 64)));
+  const longest = Math.max(0, ...titleLines(page.title ?? "").map((l) => l.length));
+  const w = Math.round(Math.max(h * 0.78, longest * PAGE_TITLE.least * PAGE_TITLE.width + 8));
+  const x = Math.max(sheet.grid.x + 2, page.room.box.x - BOSS_PAGE_GAP - w);
+  return { x, y: Math.round(page.room.cy - h / 2), w, h };
+}
 
-/** The gate's page as the sheet draws it: paper a little askew under a drawing pin, its number for a title, typed lines. */
-function gatePageSvg(sheet: Sheet, page: GatePage, font: string): string {
-  const r = gatePageOf(sheet, page.room);
+/** The room kept between the last stop's room and its page, in design px. */
+const BOSS_PAGE_GAP = 10;
+
+/**
+ * The boss's page as the sheet draws it: paper a little askew under a drawing pin, the boss's name for a title, and its
+ * drawing under it (the stand-in drawn in code, which the sheet's own picture can hold), else typed lines.
+ */
+function bossPageSvg(sheet: Sheet, page: BossPage, font: string): string {
+  const r = bossPageOf(sheet, page);
   const x = r.x - sheet.paper.x;
   const y = r.y - sheet.paper.y;
+  const said = titleLines(page.title ?? "").map((l) => xml(l.toUpperCase()));
+  const longest = Math.max(1, ...said.map((l) => l.length));
+  const size = Math.max(PAGE_TITLE.least, Math.min(Math.round(r.h * 0.2), Math.floor((r.w - 6) / (PAGE_TITLE.width * longest))));
+  const top = y + 8;
+  const title = said.map((l, i) => `<text x="${x + r.w / 2}" y="${top + size * (i + 1)}" text-anchor="middle" font-size="${size}" fill="${PALETTE.ink}" ${font}>${l}</text>`).join("");
+  const under = said.length === 0 || said[0] === "" ? y + r.h * 0.4 : top + size * said.length + 3;
+  const room = { w: r.w - 8, h: y + r.h - 3 - under };
+  const drawing = page.figure === null || room.h < 8 ? null : art.standIn(page.figure)({ w: room.w, h: room.h }).replace(/^<svg /, `<svg x="${x + 4}" y="${under}" `);
   const lines = [0.5, 0.62, 0.74, 0.86].map((k, i) => `<path d="M${x + r.w * 0.14} ${y + r.h * k}H${x + r.w * (i === 3 ? 0.6 : 0.86)}" stroke="${PALETTE.printLight}" stroke-width="1.4"/>`).join("");
-  const n = page.number === null ? "" : xml(page.number);
-  const size = Math.max(6, Math.min(Math.round(r.h * 0.2), Math.floor((r.w - 6) / (0.62 * Math.max(1, n.length)))));
-  const title = n === "" ? "" : `<text x="${x + r.w / 2}" y="${y + r.h * 0.34}" text-anchor="middle" font-size="${size}" fill="${PALETTE.ink}" ${font}>${n}</text>`;
-  return `<g data-gate-page="" transform="rotate(-5 ${x + r.w / 2} ${y + r.h / 2})"><rect x="${x}" y="${y}" width="${r.w}" height="${r.h}" fill="${PALETTE.paper}" stroke="${PALETTE.steelDark}" stroke-width="1"/>${title}${lines}<circle cx="${x + r.w / 2}" cy="${y + 4}" r="3.5" fill="${PALETTE.tile}" stroke="${PALETTE.ink}" stroke-width="1.2"/></g>`;
+  return `<g data-boss-page="" transform="rotate(-5 ${x + r.w / 2} ${y + r.h / 2})"><rect x="${x}" y="${y}" width="${r.w}" height="${r.h}" fill="${PALETTE.paper}" stroke="${PALETTE.steelDark}" stroke-width="1"/>${title}${drawing ?? lines}<circle cx="${x + r.w / 2}" cy="${y + 4}" r="3.5" fill="${PALETTE.tile}" stroke="${PALETTE.ink}" stroke-width="1.2"/></g>`;
 }
 
 /**
  * The sheet itself as a picture drawn in code (packet section 4): pale paper in a thin print frame held by four
  * drawing pins, row numbers 0 to 12 down the margin, columns A to G across the top, his block's guard post printed at
  * row 0, and the title block in the corner with the act's place and its sheet of the run's acts (`g`, the game the plan
- * was read against). In the gate's act, the gate's page pinned beside its room (`gate`). Its lettering is the drawing's,
+ * was read against). The boss's page pinned beside the act's last stop (`page`). Its lettering is the drawing's,
  * as the kept plan's is.
  */
-export function sheetSvg(sheet: Sheet, act: number, g: Game = game, gate: GatePage | null = null): string {
+export function sheetSvg(sheet: Sheet, act: number, g: Game = game, page: BossPage | null = null): string {
   const { paper: p, grid: gr, rowH, colW } = sheet;
   const w = p.w;
   const h = p.h;
@@ -387,7 +446,7 @@ export function sheetSvg(sheet: Sheet, act: number, g: Game = game, gate: GatePa
     `<text x="${tbx + 7}" y="${tby + tb.h * 0.64}" font-size="${small}" fill="${PALETTE.print}" ${font}>PLAN</text>`,
     // A sheet for each act of the run (the looker-rules, T7 r3: "SHEET 1 OF 3" on a run of one act).
     `<text x="${tbx + 7}" y="${tby + tb.h * 0.88}" font-size="${small}" fill="${PALETTE.print}" ${font}>SHEET ${act} OF ${g.content.acts.length}</text>`,
-    gate === null ? "" : gatePageSvg(sheet, gate, font),
+    page === null ? "" : bossPageSvg(sheet, page, font),
     pin(9, 9),
     pin(w - 9, 9),
     pin(9, h - 9),
@@ -902,15 +961,20 @@ function PayMark(props: { readonly size: number }) {
  * waits there, and what a click does to the course (`plot`). Regression (the lookers, T7 r5, 2026-12-12): "Win a card.
  * The Night Shift's Lockers Click to plot your course through it."
  */
-export function roomLine(s: MapStopFacts, plot: string): string {
+export function roomLine(s: MapStopFacts, plot: string, choosing = false): string {
   const says = s.says === undefined || s.says === "" ? "" : `${s.says.charAt(0).toUpperCase()}${s.says.slice(1)}.`;
   const named = s.name === undefined ? "" : /[.!?]$/.test(s.name) ? s.name : `${s.name}.`;
-  const been = s.name !== undefined ? "" : s.been === "taken" ? "Done." : s.been === "passed" ? "Walked past." : "";
+  // The room he stands in while its choice is open is not done: it waits on him. Regression (G2 r1 p1, the looker-rules,
+  // 2026-12-17): the Rest room he stood in said "Done." while it still offered sleep or Ruth's page.
+  const been = choosing ? CHOOSING_LINE : s.name !== undefined ? "" : s.been === "taken" ? "Done." : s.been === "passed" ? "Walked past." : "";
   return [named, says, been, s.left?.says ?? "", s.waits?.says ?? "", plot].filter((x) => x !== "").join(" ");
 }
 
+/** What the room he stands in says while it waits on his choice. */
+export const CHOOSING_LINE = "You're here: pick what to do here first.";
+
 /** One room: its kind's mark in the guards' pencil; a control where it is open now (taken by its action) or ahead (plotted). */
-function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; readonly room: Room; readonly state: RoomState; readonly here: boolean; readonly fighting: boolean; readonly planned: boolean; readonly actionKey: ActionKey | undefined; readonly glyph: GlyphName; readonly plot: (id: string) => void }) {
+function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; readonly room: Room; readonly state: RoomState; readonly here: boolean; readonly fighting: boolean; readonly choosing?: boolean; readonly boss?: string | null; readonly past?: number; readonly pastWord?: string; readonly planned: boolean; readonly actionKey: ActionKey | undefined; readonly glyph: GlyphName; readonly plot: (id: string) => void }) {
   const s = props.stop;
   const word = props.map.kinds[s.kind] ?? s.kind;
   // The tooltip says the kind and what it holds and pays, so a harder fight says its pay before it is chosen; a room
@@ -919,11 +983,15 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // as four lines of shouting (the first-timer, T7 r4, 2026-12-12). A room ahead says what a click does to the course.
   // An open room says a click goes there (the looker-screen, T7 r6, 2026-12-12: "FIGHT Win a card." said not what a
   // click does, where the rooms ahead said "Click to plot your course through it.").
-  const plot = props.state === "ahead" ? (props.planned ? "It's on your course: click to take it off." : "Click to plot your course through it.") : props.state === "open" && props.actionKey !== undefined ? "Click to go there." : "";
-  const line = roomLine(s, plot);
+  // An open room that walks past a Hard room says so before it is taken (B5.24-harder-shown: what a way costs is drawn
+  // on the choice).
+  const leaves = (props.past ?? 0) > 0 ? `${walksPastLine(props.past!, props.pastWord ?? "Hard fight")} ` : "";
+  const plot = props.state === "ahead" ? (props.planned ? "It's on your course: click to take it off." : "Click to plot your course through it.") : props.state === "open" && props.actionKey !== undefined ? `${leaves}Click to go there.` : "";
+  const line = roomLine(s, plot, props.choosing === true);
   // A harder room keeps its pay in its title, short, so it is said on the choice itself (B5.24-harder-shown; the gate's
   // screen.harder-way reads a way's own words and its tooltip's title).
-  const tip = useTip({ title: paysTrophy(s) ? `${word}: pays a trophy` : word, line });
+  // The act's last stop names who waits there, as its page by the stair does (G2 r1 p1, the looker-screen: it said "Boss").
+  const tip = useTip({ title: paysTrophy(s) ? `${word}: pays a trophy` : props.boss !== undefined && props.boss !== null && props.boss !== "" ? `${word}: ${props.boss}` : word, line });
   const b = props.room.box;
   const look: CSSProperties = {
     position: "absolute",
@@ -988,9 +1056,9 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
  * The plan of the floor (packet section 4), at `w` by `h`: the sheet, its corridors and rooms, his face pinned where he
  * is, what the route left behind, and the key beside it where there is room. `open`: the rooms he may enter now, each by
  * the legal action that takes it; empty, the plan is looked at (the drawer) and nothing on it is taken. `game`: the game
- * the plan's act is read from (its place, the run's acts, the gate's page); absent, the one `planOf` read the plan with.
+ * the plan's act is read from (its place, the run's acts, the boss's page); absent, the one `planOf` read the plan with.
  */
-export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly act: number; readonly legend?: boolean; readonly fighting?: boolean; readonly block?: readonly BlockCell[]; readonly game?: Game }) {
+export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly act: number; readonly legend?: boolean; readonly fighting?: boolean; readonly choosing?: boolean; readonly block?: readonly BlockCell[]; readonly game?: Game }) {
   const { map } = props;
   const g = props.game ?? planGame(map);
   const keyW = props.legend === false ? 0 : 196;
@@ -1013,10 +1081,10 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
   const cw = corridorWidths(lines);
   const face = 26;
   const p = sheet.paper;
-  // The gate's page, pinned beside its room in the gate's act (story 6.1).
-  const gateStop = props.act === GATE_ACT ? map.stops.find((s) => s.kind === LAST_STOP) : undefined;
-  const gateRoom = gateStop === undefined ? undefined : sheet.rooms.get(gateStop.id);
-  const gate: GatePage | null = gateRoom === undefined ? null : { room: gateRoom, number: gateNumber(g, props.act) };
+  // The boss's page, pinned beside the act's last stop: the stair, and in the gate's act the gate (story 6.1).
+  const lastStop = map.stops.find((s) => s.kind === LAST_STOP);
+  const lastRoom = lastStop === undefined ? undefined : sheet.rooms.get(lastStop.id);
+  const page: BossPage | null = lastRoom === undefined ? null : bossPage(g, props.act, lastRoom);
   const middle = sheet.grid.x + sheet.grid.w / 2;
   const edge = { lo: sheet.grid.x, hi: sheet.grid.x + sheet.grid.w };
   return (
@@ -1024,7 +1092,7 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
       {withKey && <Key map={map} glyphs={glyphs} w={keyW} game={g} />}
       <div data-region="map" style={{ position: "relative", width: sheetW, height: props.h, flex: "none" }}>
         {/* The act's sheet, by the art key of its plan (shape.tsx `ART.plan`), which the 3D redo may paint (LN193). */}
-        <img alt="" aria-hidden="true" draggable={false} data-plan-sheet={ART.plan(props.act)} {...(gate === null ? {} : { "data-gate-page": gate.number ?? "" })} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheetSvg(sheet, props.act, g, gate))}`} style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, display: "block" }} />
+        <img alt="" aria-hidden="true" draggable={false} data-plan-sheet={ART.plan(props.act)} {...(page === null ? {} : { "data-boss-page": page.title ?? "" })} src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sheetSvg(sheet, props.act, g, page))}`} style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h, display: "block" }} />
         <svg width={sheetW} height={props.h} viewBox={`0 0 ${sheetW} ${props.h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
           {/* The corridors: the plan's print under its pale blue tint; one out of reach washed grey. Each is drawn whole
               in turn over a margin of the sheet's paper, the shut ones first, so where two cross the later passes over the
@@ -1057,7 +1125,9 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
         {map.stops.map((s) => {
           const room = sheet.rooms.get(s.id);
           if (room === undefined) return null;
-          return <RoomOf key={s.id} stop={s} map={map} room={room} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
+          const past = props.open[s.id] === undefined ? 0 : walksPast(g, map, s.id).length;
+          const boss = s.kind === LAST_STOP ? (bossOf(g, props.act)?.name ?? null) : null;
+          return <RoomOf key={s.id} stop={s} map={map} room={room} boss={boss} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
         })}
         {/* What the route left behind, beside the rooms, never washed with a room walked past (BRIEF 5.27). */}
         {map.stops.flatMap((s) => {

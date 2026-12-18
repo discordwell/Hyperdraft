@@ -148,6 +148,47 @@ export function moreAhead(g: Game, o: Pick<Observation, "screen" | "run"> | null
  * come (`moreAhead`), and is only said to have got out after that. Regression (the looker-screen, T7 r4, 2026-12-12): the
  * won ending's bar still said it "is waiting further on".
  */
+/** The kinds of stop whose fights leave something behind when walked past (content `MapRules.passed`): beast's Hard rooms. */
+export function leavingKinds(g: Game): ReadonlySet<string> {
+  const passed: Readonly<Record<string, unknown>> = g.content.map?.passed ?? {};
+  const kinds = g.content.map?.kinds ?? {};
+  return new Set(Object.entries(kinds).flatMap(([k, d]) => (d.does.does === "fight" && (d.does.cases ?? []).some((c) => passed[c as string] !== undefined) ? [k] : [])));
+}
+
+/** The stops reachable from `from` along the map's paths, `from` left out. */
+function reachFrom(map: Pick<MapFacts, "paths">, from: string): ReadonlySet<string> {
+  const out = new Set<string>();
+  const todo = [from];
+  while (todo.length > 0) {
+    const at = todo.pop()!;
+    for (const [a, b] of map.paths)
+      if (a === at && !out.has(b)) {
+        out.add(b);
+        todo.push(b);
+      }
+  }
+  return out;
+}
+
+/**
+ * The stops ahead whose fight leaves something walked past (`leavingKinds`) that going to `to` puts out of reach: each is
+ * reachable from where he stands and no longer from `to`, so the choice walks past it. Regression (G2 r1 p1, the
+ * first-timer, 2026-12-17): choosing the shop at row 7 walked past two Hard rooms, and only the bar said so, after.
+ */
+export function walksPast(g: Game, map: MapFacts, to: string): readonly string[] {
+  if (map.at === null) return [];
+  const kinds = leavingKinds(g);
+  const now = reachFrom(map, map.at);
+  const then = reachFrom(map, to);
+  return map.stops.flatMap((s) => (s.id !== to && kinds.has(s.kind) && s.been === undefined && now.has(s.id) && !then.has(s.id) ? [s.id] : []));
+}
+
+/** What choosing a way that walks past `n` such rooms says before it is taken, after what it holds. */
+export function walksPastLine(n: number, word: string): string {
+  const what = n === 1 ? `a ${word.toLowerCase()}` : `${n} ${word.toLowerCase()}s`;
+  return `Going here walks past ${what}: what is in ${n === 1 ? "it" : "them"} gets out and waits further on.`;
+}
+
 export function behindTip(n: number, ahead: boolean): { readonly title: string; readonly line: string } {
   const what = `What was in ${n === 1 ? "it" : "them"} got out`;
   return { title: `Hard rooms walked past: ${n}`, line: ahead ? `${what}, and is waiting further on.` : `${what}.` };

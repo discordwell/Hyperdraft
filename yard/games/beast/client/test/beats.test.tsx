@@ -277,6 +277,10 @@ describe("beast's cue table on the cage", () => {
     const cell = laid.find((c) => eventOf(c)?.e === "defeated")!;
     expect(beatsOf(cell, "defeat")).toEqual([{ beat: "defeat", who: thingFigure(1), how: "fall", weight: "boss" }]);
     expect(beatsOf(cell, "hold").some((h) => h.ms >= 500)).toBe(true);
+    // Regression (G2 r1 p1, the first-timer, 2026-12-17): at motion off the last cell held nothing, and the page cut to
+    // the reward as the door shut.
+    const off = layOut(view, log, reward, boss, "off").find((c) => eventOf(c)?.e === "defeated")!;
+    expect(beatsOf(off, "hold").some((h) => h.ms >= readMs(1))).toBe(true);
     expect(cell.at).toBeGreaterThan(lock.at);
     expect(all(laid, "pose").filter((x) => x.b.pose === "attack")).toEqual([]);
     // A card used up flies on from played to the used-up pile.

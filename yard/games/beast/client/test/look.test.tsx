@@ -31,7 +31,10 @@ import { glyphs } from "../glyphs.tsx";
 import type { FallenRole } from "../shape.tsx";
 import { ART, GLYPHS, HERO_ART, THING_ART } from "../shape.tsx";
 import { CHALK, PALETTE, TAG_HOLES, gloss, skins, speakerSvg } from "../skin.tsx";
-import { INKS as INKS_DRESS } from "../dress.tsx";
+import { DRESS, INKS as INKS_DRESS } from "../dress.tsx";
+import type { DesignBox } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { DIRECTOR, SMUDGE, makeCast } from "../skin/cast.ts";
 import { ACTS_FIXTURE, FIXTURE, gameAt } from "../fixtures.ts";
 import { cast } from "../skin/theatre.tsx";
@@ -674,6 +677,37 @@ describe("what the three acts' fixture names (G2), on the nearest picture the ga
     expect(reading).toContain('data-book="upside-down"');
     expect(reading).toMatch(/data-book="upside-down">.*rotate\(180 /s);
     expect(reading).toMatch(/data-who-painted="player"/);
+  });
+
+  // Regression (the G2 verifier, 2026-12-17): the card is drawn `xMinYMax slice`, so a window wider than the plate cuts
+  // the plate's top; the mark stood at 130 to 226 and at 1440 by 900 the card showed the plate from 212 down, so only
+  // the mark's foot showed (ending-card).
+  it("draws the end card's one mark whole on the wall at every shape its window takes", () => {
+    const shownTop = (w: number, h: number): number => PLATE.h - h / Math.max(w / PLATE.w, h / PLATE.h);
+    const markOf = (svg: string): [number, number] => {
+      const m = /data-tally="1"><path d="M[\d.]+ ([\d.]+)L[\d.]+ ([\d.]+)"/.exec(svg);
+      if (m === null) throw new Error("no mark on the end card");
+      return [Number(m[1]), Number(m[2])];
+    };
+    // The ending's window at each size of the grid, its picture drawn three quarters of its height (the shell's
+    // SceneWindow), and every shape from square to more than three times as wide as tall.
+    const grid = SIZE_GRID.map(([w, h]) => {
+      const b = boxFor({ w, h });
+      if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+      const r = DRESS.frame.window(b.box as DesignBox);
+      return { w: Math.round(r.w), h: Math.round(r.h * 0.75) };
+    });
+    const sweep = Array.from({ length: 23 }, (_, i) => ({ w: 1200, h: Math.round(1200 / (1 + i * 0.1)) }));
+    for (const size of [...grid, ...sweep]) {
+      const [top, foot] = markOf(at(ART.endCard, size.w, size.h));
+      const shown = shownTop(size.w, size.h);
+      const label = `${size.w} by ${size.h}`;
+      // Clear of the cut top by a twentieth of what shows, and on the tally board (106 to 561 down).
+      expect(top, label).toBeGreaterThanOrEqual(shown + 0.05 * (PLATE.h - shown));
+      expect(top, label).toBeGreaterThanOrEqual(106);
+      expect(foot, label).toBeLessThanOrEqual(561);
+      expect(foot - top, label).toBeGreaterThan(80);
+    }
   });
 
   it("titles each later act's plan with its place and its sheet", () => {

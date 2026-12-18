@@ -3,15 +3,25 @@
 // first. A frame opened on that step's state reads the same seam from the observation (`seamAt`). From yard/:
 //   node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts test/seam.test.tsx
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { ActDef, EndingSlot, Game, GameEvent, GameState } from "../../../../packages/core/src/index.ts";
 import { HERO, NEW_PROFILE, flagId, legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
-import type { Block } from "../../../../packages/shell/src/game.ts";
+import type { Block, DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
-import { atAct, gameOf, putOnFixture } from "../fixtures.ts";
-import { seamAt, seamOf, seamPictures } from "../seam.ts";
-import type { BeastObs } from "../shape.tsx";
+import { DRESS } from "../dress.tsx";
+import { atAct, fixtureRun, gameOf, putOnFixture } from "../fixtures.ts";
+import client from "../index.tsx";
+import { chapterAct, seamActAt, seamAt, seamOf, seamPictures } from "../seam.ts";
+import { slice } from "../slice.tsx";
+import type { BeastObs, BeastState, Shape } from "../shape.tsx";
 
 const RUTH = Object.values(game.content.people)[0]!;
 const HELD = flagId("seam_test_held");
@@ -49,6 +59,7 @@ describe("the seam a step tells", () => {
       ended: 1,
       began: 2,
       name: "The Offices",
+      closing: 2,
       pictures: [
         { picture: "scene/a1-close-1", lines: [{ by: "the Beast", text: "That's the last of them." }] },
         { picture: "scene/a1-close-2", lines: [{ by: "Ruth", text: "Up we go." }] },
@@ -56,6 +67,19 @@ describe("the seam a step tells", () => {
       ],
     });
     expect(seamPictures(seam)).toBe(seam!.pictures);
+  });
+
+  // Regression (the G2 verifier's break slice-seam-dropped, 2026-12-17): the frames open a seam by `seamAt`, so with
+  // the slice's onStep dropping the step's seam every test and check passed, and a real run never played an act's seam.
+  it("is kept by the slice from the step that tells it, over the page that step came to, from its first picture", () => {
+    const shown = [ended, block([started])];
+    const before = obsAt(1, 1);
+    const kept = slice.onStep!({ key: "x", action: { t: "endTurn" }, before, after: before, shown, lines: [], ended: null } as never, { ...slice.init(), scene: 3 });
+    expect(kept.seam).toEqual(seamOf(shown));
+    expect(kept.scene).toBe(0);
+    // A step that tells no seam leaves the one kept until the player goes on from it.
+    const next = slice.onStep!({ key: "y", action: { t: "endTurn" }, before, after: before, shown: [], lines: [], ended: null } as never, kept);
+    expect(next.seam).toBeUndefined();
   });
 
   it("is none on a step that ends no act, and none where the seam has no picture to draw", () => {
@@ -130,5 +154,49 @@ describe.runIf(built)("the seam on the fixture's acts", () => {
 describe("the fixture's builders", () => {
   it("are written, so the seam is read on the fixture's own acts", () => {
     expect(built, "fixtures.ts `putOnFixture` and `atAct` still throw: the seam is proved on a hand-made second act only").toBe(true);
+  });
+});
+
+// ---- the chapter the bar names while a seam plays -----------------------------------------------------------------------
+
+/** The page a state draws at 1440 by 900, after the local messages `msgs`, as the shell draws it. */
+function pageAfter(state: GameState, msgs: readonly { readonly t: string }[]): string {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(JSON.parse(JSON.stringify(state)) as BeastState);
+  for (const msg of msgs) store.send({ kind: "local", msg } as never);
+  const b = boxFor({ w: 1440, h: 900 });
+  if (!b.ok) throw new Error("no box at 1440 by 900");
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
+}
+
+/** The chapter's wide words on a drawn page: "Act 2: The Offices". */
+const chapterOn = (html: string): string | null => /<span data-chapter-wide="">([^<]*)<\/span>/.exec(html)?.[1] ?? null;
+
+describe("the chapter while a seam plays", () => {
+  // Regression (the G2 integrator and verifier, 2026-12-17): the step that ends Act 1 is already in Act 2, so the bar
+  // read "ACT 2: THE OFFICES" over Act 1's closing pictures (seam-1-2), and "ACT 3" over Act 2's (seam-2-3).
+  it("names the act that ended through its closing's pictures, then the act begun, then the page's own act", () => {
+    const seam = { ended: 1, began: 2, name: "The Offices", closing: 2, pictures: [0, 1, 2].map((i) => ({ picture: `p${i}`, lines: [] })) };
+    expect([0, 1, 2].map((n) => seamActAt(seam, n))).toEqual([1, 1, 2]);
+    expect([0, 1, 2, 3].map((scene) => chapterAct({ seam, scene }))).toEqual([1, 1, 2, undefined]);
+    expect(chapterAct({ seam: null, scene: 0 })).toBeUndefined();
+    expect(chapterAct({ scene: 0 })).toBeUndefined();
+  });
+
+  it.runIf(built)("draws the bar's chapter by that act over the fixture's seams, on the page each seam stands over", () => {
+    const start = fixtureRun({ seed: 7, difficulty: "regular", variant: null });
+    for (const act of [2, 3] as const) {
+      const s = atAct(start, act);
+      const o = { ...observe(gameOf(s), s), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] } as unknown as BeastObs;
+      const seam = seamAt(o)!;
+      expect(seam.closing, `act ${act}`).toBeGreaterThan(0);
+      const place = (a: number): string => gameOf(s).content.acts.find((x) => x.act === a)!.name;
+      const scene = Array.from({ length: seam.closing }, () => ({ t: "scene" }));
+      expect(chapterOn(pageAfter(s, [{ t: "seamAt" }])), `act ${act}, the closing`).toBe(`Act ${act - 1}: ${place(act - 1)}`);
+      expect(chapterOn(pageAfter(s, [{ t: "seamAt" }, ...scene])), `act ${act}, past the closing`).toBe(`Act ${act}: ${place(act)}`);
+      expect(chapterOn(pageAfter(s, [])), `act ${act}, no seam`).toBe(`Act ${act}: ${place(act)}`);
+      expect(renderToStaticMarkup(createElement("div", null, DRESS.middle!(o, act - 1)))).toContain(`Act ${act - 1}: ${place(act - 1)}`);
+    }
   });
 });

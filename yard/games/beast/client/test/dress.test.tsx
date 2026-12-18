@@ -22,8 +22,9 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { PIECES, SAID_BY_ROW, pieceCaseId, sceneOf } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { COVER_DISC, COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
-import { atAct, fixtureRun, gameAt, gameOf } from "../fixtures.ts";
-import { CHAPTER_NARROW, ChannelMark, DISC, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_CLOSES, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName } from "../dress.tsx";
+import { FIXTURE, FIXTURE_ROOMS, atAct, fixtureRun, gameAt, gameOf } from "../fixtures.ts";
+import { story } from "../../bible/story.ts";
+import { CARRIED, CHAPTER_NARROW, ChannelMark, DISC, DRESS, DRESS_TIPS, DRESSED_BAR, DiscFace, FIGHT_CLOSES, FIGHT_LINES, CAPTION_LINES, IN_CELLS_FIELD, INKS, JOKE, LIKES, WATCHING, beatsOf, likes, watching, captions, captionsOf, route, speakerName } from "../dress.tsx";
 import type { BeastObs, Shape } from "../shape.tsx";
 import { GLYPHS } from "../shape.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
@@ -223,6 +224,38 @@ describe("the lines said over a fight", () => {
     const first = inRoom(opening(), "guards");
     const guards = FIGHT_LINES.get(first.screen.view === "encounter" ? (first.screen.case.id as string) : "")!;
     expect(guards.at(-1)).toEqual([{ by: "The Beast", text: "You first." }]);
+  });
+  // Regression (the G2 integrator and verifier, 2026-12-17): the lines were read off Act 1's pieces alone, so no caption
+  // stood over a fight of the fixture's Acts 2 and 3, the Director's and the gate's among them.
+  it("say each room's way in over the fixture's later acts' fights, the Director's and the gate's among them", () => {
+    const start = fixtureRun({ seed: 7, difficulty: "regular", variant: null });
+    const fights = FIXTURE_ROOMS.filter((r) => !SAID_BY_ROW.includes(r.kind) && story.scenes.find((x) => x.key === r.scene)?.opening !== undefined);
+    expect(fights.map((r) => r.case)).toEqual(expect.arrayContaining([FIXTURE.cases.director, FIXTURE.cases.gate]));
+    for (const act of [2, 3] as const) {
+      const s = atAct(start, act);
+      const o: BeastObs = { ...observe(gameOf(s), s), turn: null, block: [], inCells: 0, wonLast: null, owed: [], fallen: [] };
+      if (o.screen.view !== "encounter") throw new Error(`act ${act} opens on no fight`);
+      for (const r of fights.filter((x) => gameOf(s).content.cases[x.case]?.act === act)) {
+        const there: BeastObs = { ...o, screen: { ...o.screen, case: { id: r.case, name: r.scene } } };
+        const opening = story.scenes.find((x) => x.key === r.scene)!.opening!;
+        expect(captions(at(there, 1)).map((l) => l.text).join(" "), r.scene).toBe(beatsOf(speakerName(opening.by), opening.text)[0]!.map((l) => l.text).join(" "));
+      }
+    }
+  });
+  // Regression (the G2 fixer, 2026-12-17): the meeting room's way in and the gate's are one sentence of four captions,
+  // which stood four at once over the stage.
+  it("say a sentence too long for the captions that stand at once in runs of its whole clauses, a run a turn", () => {
+    const gate = "The Porter's standing in the open gate with the town's lights behind him, and everything still loose in the Site is coming across the yard.";
+    const beats = beatsOf("The Beast", gate);
+    expect(beats.length).toBe(2);
+    for (const b of beats) expect(b.length).toBeLessThanOrEqual(CAPTION_LINES);
+    expect(beats.flat().map((l) => l.text).join(" ").replaceAll(`${CARRIED} ${CARRIED}`, ", ")).toBe(gate);
+    expect(beats.map((b) => b[0]!.by)).toEqual(["The Beast", "The Beast"]);
+    // Regression (G2 r1 p1, the looker-screen, 2026-12-17): the first run stood at rest ending on a bare comma ("with the
+    // town's lights behind him,"), which read as cut text. It ends on a subtitle's "…", and the next begins on one.
+    expect(beats[0]!.at(-1)!.text).not.toMatch(/,$/);
+    expect(beats[0]!.at(-1)!.text).toMatch(new RegExp(`${CARRIED}$`));
+    expect(beats[1]![0]!.text.startsWith(CARRIED)).toBe(true);
   });
   it("say nothing before the fight's first turn folds in, off a fight, or in a room whose lines its row's scene says", () => {
     const o = opening();

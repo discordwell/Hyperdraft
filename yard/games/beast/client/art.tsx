@@ -798,6 +798,16 @@ function presentIn(key: string): { readonly people: readonly string[]; readonly 
   return { people: IN_SCENES.map((c) => c.who).filter((p) => by.has(p) && !heard(p, id, whens(p))), voice: [...by].some((p) => heard(p, id, whens(p))) };
 }
 
+/** The Offices' control room (a2-late), where SCP-3125 first sits on his lens (packet, "It keeps its place"): its act and day. */
+const LENS_FROM: { readonly act: number; readonly day: number } = (() => {
+  const s = story.scenes.find((x) => x.key === "a2-late");
+  if (s === undefined) throw new Error("art.tsx: the bible has no scene a2-late");
+  return { act: s.act, day: s.day };
+})();
+
+/** Whether SCP-3125 sits on his lens on a day of an act: from the Offices' control room on, in every shot. */
+export const onLens = (act: number, day: number): boolean => act > LENS_FROM.act || (act === LENS_FROM.act && day >= LENS_FROM.day);
+
 /**
  * Where SCP-3125 is in a story picture (packet "The last boss and the ending", "It keeps its place"): on his lens from
  * the Offices' control room on (a2-late, day 10 of Act 2) in every shot, standing in the yard at the gate (a3-boss),
@@ -807,7 +817,16 @@ export function smudgeIn(scene: Scene | undefined): "lens" | "standing" | "caged
   if (scene === undefined) return null;
   if (scene.key === "a3-boss") return "standing";
   if (scene.key === "a3-end") return "caged";
-  return scene.act === 3 || (scene.act === 2 && scene.day >= 10) ? "lens" : null;
+  return onLens(scene.act, scene.day) ? "lens" : null;
+}
+
+/**
+ * SCP-3125 on his lens over a fight's picture (packet: "a fight, the plan, home, a scene"), drawn to `size`: the smudge
+ * alone, with no line and no colour of its own, its gradient under its own id so it stands beside the page's drawings.
+ */
+export function lensSmudgeSvg(size: Size): string {
+  const d = smudge("lens-smudge");
+  return svg(size, d.body, d.box, "xMidYMid meet");
 }
 
 /**
@@ -884,6 +903,7 @@ function panel(key: string): Drawn {
   if (key === ART.lost) return lostPanel;
   if (key === ART.endCard) return endCard;
   if (key === ART.reading) return reading;
+  if (key === ART.nan) return nanAtBars;
   const scene = sceneOf(key);
   const plate = groundOf(scene);
   const room = roomPropsOf(key);
@@ -939,6 +959,31 @@ function panel(key: string): Drawn {
   };
 }
 
+/** The plate's tally board on his cell wall (bg.block.home), in the plate's measure: 70 to 616 across, 106 to 561 down. */
+export const TALLY_BOARD = { x: 72, y: 108, w: 542, h: 451 } as const;
+
+/** The end card's one mark: its height in the plate's measure, and the share of the shown plate kept clear above it. */
+export const END_MARK = { tall: 96, clear: 0.12 } as const;
+
+/**
+ * The plate's top row the end card shows at `size` (the card is drawn `xMinYMax slice`: the plate's foot and left edge
+ * stay, and a window wider than the plate cuts its top), in the plate's measure.
+ */
+export const endCardTop = (size: Size): number => Math.max(0, PLATE.h - (PLATE.w * size.h) / size.w);
+
+/**
+ * The end card's one mark, top and foot, in the plate's measure: at the board's top left where the first mark stood, and
+ * lower where the window cuts the plate's top, so it is drawn whole on the board at every shape. Regression (the G2
+ * verifier, 2026-12-17): at 1440 by 900 the mark stood at 130 to 226 and the card showed the plate from 212 down, so only
+ * its foot showed, and the card no longer read as "the same cell with one mark on the wall".
+ */
+export function endMarkAt(size: Size): { readonly top: number; readonly foot: number } {
+  const shown = endCardTop(size);
+  const lowest = TALLY_BOARD.y + TALLY_BOARD.h - END_MARK.tall - 12;
+  const top = Math.min(lowest, Math.max(130, shown + END_MARK.clear * (PLATE.h - shown)));
+  return { top, foot: top + END_MARK.tall };
+}
+
 /**
  * The video's end card until it is painted (screens.json "Death and victory": "the video's end card, which offers the
  * next one: the same cell with one mark on the wall"): his block's plate, his cell wall's ninety-nine marks washed off
@@ -949,13 +994,34 @@ const endCard: Drawn = (size) => {
   const { w, h } = PLATE;
   const home = PLATES["bg.block.home"];
   let out = home === undefined ? inner(hall("end-card")(PLATE)) : `<image data-plate="bg.block.home" href="${home}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
-  // The plate's tally board runs 70 to 616 across and 106 to 561 down (its marks inside it): its own green over them.
-  if (home !== undefined) out += flat(box(72, 108, 542, 451), PALETTE.wallDark);
+  // The board's marks inside it: its own green over them.
+  if (home !== undefined) out += flat(box(TALLY_BOARD.x, TALLY_BOARD.y, TALLY_BOARD.w, TALLY_BOARD.h), PALETTE.wallDark);
   // One mark, bolder than the ninety-nine were: the whole wall is for it now.
-  out += `<g data-tally="1">${chalk("M124 130L114 226", 10)}</g>`;
+  const mark = endMarkAt(size);
+  out += `<g data-tally="1">${chalk(`M124 ${n(mark.top)}L114 ${n(mark.foot)}`, 10)}</g>`;
   const him = painted(HERO_ART, "idle", w * 0.52, h * 0.92, storyScale(h, 0.56));
   out += `<g data-who="player">${him ?? ""}</g>`;
   return svg(size, out, `0 0 ${w} ${h}`, "xMinYMax slice");
+};
+
+/**
+ * Nan at the bars of Cell One (`ART.nan`): his block's plate, her painted figure from the waist up in the middle, turned
+ * to him, and the cell's bars either side of the gap she holds things out through. Regression (G2 r1 p1, the
+ * looker-rules and the looker-screen, 2026-12-17): her three things and her hatch were drawn on the bare page colour,
+ * with no Nan and no bars.
+ */
+const nanAtBars: Drawn = (size) => {
+  const { w, h } = size;
+  let out = PLATES["bg.block.home"] === undefined ? inner(hall("nan")(size)) : inner(plateOver("bg.block.home")(size));
+  // In her armchair, most of the picture's height (her figure is 0.21 of the stage's unit to his 0.47).
+  const s = storyScale(h, 1.9);
+  const nan = painted("trader", "idle", w * 0.5, h * 0.97, s, true);
+  out += `<g data-who="trader">${nan ?? person("trader", w * 0.5, h * 0.95, h / 120)}</g>`;
+  const bar = Math.max(3, Math.round(Math.min(w, h) * 0.05));
+  const gap = Math.max(w * 0.34, h * 0.8);
+  for (const x of [w * 0.06, w * 0.18, (w - gap) / 2 - bar, (w + gap) / 2, w * 0.82 - bar, w * 0.94 - bar]) out += inked(box(x, -bar, bar, h + 2 * bar), PALETTE.steel, Math.max(1, bar * 0.25));
+  out += inked(box(-bar, h * 0.06, w + 2 * bar, bar), PALETTE.steel, Math.max(1, bar * 0.25));
+  return svg(size, out, `0 0 ${n(w)} ${n(h)}`, "none");
 };
 
 /**

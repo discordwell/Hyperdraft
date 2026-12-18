@@ -61,7 +61,7 @@ export const words: GameWords = {
   title: env["VITE_YARD_TITLE"] ?? id,
   hook: env["VITE_YARD_HOOK"] ?? null,
   // G2: the cover's two drawers (history.tsx); the history unit settles their words.
-  drawers: { deck: "Deck", map: "Map", videos: "Past videos", book: "The Site's book" },
+  drawers: { deck: "Deck", map: "Map", videos: "Past videos", book: "The Site's book", draw: "Draw pile", discard: "Discard pile" },
   block: { word: "Block", line: BLOCK_LINE },
   keywords: {
     Frighten: "Gives it that much Fright. The moment a thing's Fright reaches its nerve, it runs into the cage.",
@@ -80,7 +80,8 @@ export const words: GameWords = {
     "big noise": `The Loud of your cards of Loud ${cage.bigLoud} or more played this turn, added up. It is gone when the turn ends.`,
     // How Hype is gained, said first (the first-timer, T7 r3, 2026-12-12: a reward card's Hype tip said only "It does
     // nothing by itself", and Megaphone was offered twice before any card that gains it). LN175: understood as built.
-    Hype: 'A count you build up in a fight: a card that says "gain Hype" adds to it. It never falls by itself, and the cards that name it turn it into Fright, bars or Block. It starts each fight at 0.',
+    // "at 0" alone was false while The Biscuit Tin was held (G2 r1 p1, the first-timer, 2026-12-17).
+    Hype: 'A count you build up in a fight: a card that says "gain Hype" adds to it. It never falls by itself, and the cards that name it turn it into Fright, bars or Block. It starts each fight at 0, unless a trophy gives you some.',
     Block: BLOCK_LINE,
     Cornered: `It got out when the cage burst. Each of its hits lands ${share(cage.cornerBps)} again as hard for each time it got out, until you cage it.`,
     Spooked: MARKS.spooked.tip,

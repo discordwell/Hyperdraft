@@ -26,11 +26,12 @@ import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE_COUNT_IDS } from "../../mechanics/cage/counts.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 import type { CageState } from "../../mechanics/types.ts";
-import { CageCounts, CagePlate, COUNT_SAYS, DareChips, END_TURN_WORDS, Ends, ThingLine, burstClause, endClaims, endLine, heldOffLine, judgedSoFar, statusesShown, thingPick } from "../cage.tsx";
+import { PresenceContext } from "../../../../packages/shell/src/ui/presence.ts";
+import { CLASS_NAME, CageCounts, CagePlate, COUNT_SAYS, DareChips, END_TURN_WORDS, Ends, ThingLine, burstClause, endClaims, endLine, heldOffLine, judgedSoFar, pushOfLine, statusesShown, thingPick } from "../cage.tsx";
 import { toldAfter } from "../slice.tsx";
 import { glyphs } from "../glyphs.tsx";
 import type { CageTurn, DareView, Shape } from "../shape.tsx";
-import { CONTROL, VALUE, WHERE, thingFigure } from "../shape.tsx";
+import { CONTROL, HERO, VALUE, WHERE, thingFigure } from "../shape.tsx";
 import { gloss } from "../skin.tsx";
 import { turnOf } from "../turn.tsx";
 import { engine } from "../engine.tsx";
@@ -540,5 +541,40 @@ describe("a hold not offered", () => {
     const markup = draw(offered, turn(offered).ends);
     expect(markup).toContain(`data-control="${CONTROL.holdDoor}"`);
     expect(markup).not.toContain("You can&#x27;t hold the door");
+  });
+});
+
+describe("a thing's push chip", () => {
+  // Regression (G2 r1 p1, the first-timer, 2026-12-17): the chip's picture was the thing's class, and nothing on the fight
+  // page named it.
+  it("names behind its hover the class its mark shows", () => {
+    for (const cls of ["safe", "euclid", "keter"] as const) {
+      const line = pushOfLine({ uid: 1, name: "x", cls, nerve: 8, fright: 0, panic: 0, push: 3, inCage: false, out: 0, marks: [] });
+      expect(line, cls).toContain(`class, ${CLASS_NAME[cls]}`);
+    }
+  });
+});
+
+describe("the counts with no figure of their own", () => {
+  // Regression (G2 r1 p1, the first-timer, 2026-12-17): at a fight's start the cage's plate, the Hype chip and END
+  // TURN's "✸12" stood on the page for about 600 ms before he and the things walked in.
+  it("wait for him to stand in his place, as a plate waits for its figure", () => {
+    const state = shortCage();
+    const t = turn(state);
+    const el = (present: ReadonlySet<string>) =>
+      createElement(
+        PresenceContext.Provider,
+        { value: present as never },
+        createElement(CagePlate, { cage: t.cage, box: BOX, preview: null }),
+        createElement(Ends, { ends: t.ends, box: ENDS_BOX, send, disabled: false }),
+        createElement(CageCounts, { cage: { ...t.cage, hype: t.cage.hype ?? 1 }, chalk: 0, box: BOX, preview: null }),
+      );
+    const before = render(el(new Set()));
+    const after = render(el(new Set([HERO])));
+    for (const region of ['data-region="cage"', 'data-region="cage-counts"', "data-end-under="]) {
+      const tagOf = (m: string) => new RegExp(`<[^>]*${region}[^>]*>`).exec(m)?.[0] ?? "";
+      expect(tagOf(before), region).toContain("visibility:hidden");
+      expect(tagOf(after), region).not.toContain("visibility:hidden");
+    }
   });
 });

@@ -9,7 +9,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameState, Observation } from "../../../../packages/core/src/index.ts";
+import type { Game, GameState, Observation } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, NEW_PROFILE, UNKNOWN_STOP, gameForRun, legalAction, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, GameShape, Legal, ShellState } from "../../../../packages/shell/src/game.ts";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
@@ -25,16 +25,18 @@ import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import { kindId } from "../../mechanics/cage/cards.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
-import { behindCount, behindOf, behindTip, moreAhead } from "../behind.ts";
-import { RUTH_HELD } from "../fixtures.ts";
+import { behindCount, behindOf, behindTip, leavingKinds, moreAhead, walksPast, walksPastLine } from "../behind.ts";
+import { RUTH_HELD, atAct, fixtureRun, gameOf } from "../fixtures.ts";
 import { DRESS, FIGHT_CLOSES } from "../dress.tsx";
 import { gestures } from "../gestures.tsx";
 import {
   BLOCK_W,
   KEY_ROW_CHARS,
+  CHOOSING_LINE,
   KEY_WORDS,
   PLAN_COLS,
   PLAN_ROWS,
+  SitePlan,
   TALLY_MOST,
   blockFit,
   cellTip,
@@ -61,11 +63,15 @@ import {
 } from "../grid.tsx";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, BlockCell, Model, Shape } from "../shape.tsx";
-import { GLYPHS, VALUE } from "../shape.tsx";
+import { ART, FRAME, GLYPHS, VALUE } from "../shape.tsx";
+import { art } from "../art.tsx";
+import { TROPHY_SLOT, trophiesShown } from "../fight.tsx";
+import { script } from "../facts.tsx";
 import { faceOf } from "../table.tsx";
 import {
   ENDS_VISIT,
   KEPT_LINE,
+  NAN_TIP,
   NARROW_FACE,
   RESTED_WORDS,
   SHOP_BODY,
@@ -78,6 +84,7 @@ import {
   deckGroups,
   endingLines,
   endingPagesOf,
+  evenRow,
   fitCards,
   keptWhy,
   offerWords,
@@ -91,10 +98,15 @@ import {
   shopDeckSize,
   shopParts,
   small,
+  cardsWord,
+  finishWords,
+  studyHeading,
+  studyLabel,
   studyParts,
   takeOutKey,
   takeOutTip,
   takenOutWords,
+  pickOutLine,
   viewsOf,
   wasOf,
 } from "../views.tsx";
@@ -192,6 +204,22 @@ const BLOCK: readonly BlockCell[] = [
   { heads: 1, kinds: ["beast_guard"], classes: ["euclid"], days: 103, hundred: true },
   { heads: 3, kinds: ["beast_rats", "beast_rats", "beast_moth"], classes: ["euclid", "euclid", "safe"], days: 0, hundred: false },
 ];
+
+describe("the prize money in the bar", () => {
+  // Regression (the G2 verifier, 2026-12-17; LN294): the run bar drew the money on its right, and the deck drawer, which
+  // opens on the page's right (the shell's Drawer), covered it at every size (deck-run, deck-raised). The fight bar drew
+  // it on its left, so fight-deck showed it.
+  it("stands among the bar's left items on every page between fights, where a drawer opened on the right never covers it", () => {
+    for (const p of ["board", "card", "fence", "study"] as const) {
+      const html = renderPage(bare(PAGES.get(p)!));
+      const bar = html.slice(html.indexOf('data-region="run-bar"'));
+      const gold = bar.indexOf(`data-value-of="${VALUE.prize}"`);
+      expect(gold, p).toBeGreaterThan(0);
+      // The bar's left items stand before its first spacer (the shell's RunBar), its right items after it.
+      expect(gold, p).toBeLessThan(bar.indexOf('style="flex:1"'));
+    }
+  });
+});
 
 describe("the hard rooms walked past, in the bar", () => {
   // Regression (the looker-screen, T7 r4, 2026-12-12): after the run was won, the tip said what got out "is waiting further on".
@@ -316,6 +344,24 @@ describe("the run on the Site's plan", () => {
     expect(behindCount(game, o)).toBeGreaterThanOrEqual(walked.length);
     // The template's rule marked nothing here: none of the act's fights reads a Hard room's flag.
     expect(Object.values(behindOf(game, o).why).every((w) => w === "named")).toBe(true);
+  });
+
+  // Regression (the G2 verifier's break behind-any-act, 2026-12-17): a stop walked past is matched to its case by name,
+  // and the acts may share a name; matched in any act, a flag Act 1 left marked Act 2's room of that name, with every
+  // test and check passing.
+  it("matches a stop walked past to a case of its own act alone, where another act has a case of the same name", () => {
+    const s2 = atAct(fixtureRun({ seed: 7, difficulty: "regular", variant: null }), 2);
+    const fx = gameOf(s2);
+    const o = observe(fx, s2);
+    const passed = fx.content.map!.passed!;
+    const own = Object.keys(passed).map((id) => fx.content.cases[id as keyof typeof fx.content.cases]!).find((c) => c.act === 2)!;
+    const other = Object.keys(passed).map((id) => fx.content.cases[id as keyof typeof fx.content.cases]!).find((c) => c.act === 1)!;
+    const stop = o.run.map!.stops.find((x) => x.kind === "hard")!;
+    // Act 1's hard room renamed as Act 2's, its flag held, Act 2's not; Act 2's room of that name walked past.
+    const g = { ...fx, content: { ...fx.content, cases: { ...fx.content.cases, [other.id]: { ...other, name: own.name } } } } as Game;
+    const walked = (flags: readonly string[]): Observation => ({ ...o, run: { ...o.run, flags: [...o.run.flags, ...flags] as never, map: { ...o.run.map!, stops: o.run.map!.stops.map((x) => (x.id === stop.id ? { ...x, been: "passed" as const, name: own.name } : x)) } } });
+    expect(behindOf(g, walked([passed[other.id]!])).left).not.toContain(stop.id);
+    expect(behindOf(g, walked([passed[own.id]!])).left).toContain(stop.id);
   });
 
   it("says what each stop ahead holds and pays in the game's words, with the core's numbers", () => {
@@ -606,6 +652,20 @@ describe("a Rest room, one thing or the other (LN125, LN126)", () => {
     expect(markup).not.toMatch(/data-stop-been="next"/);
   });
 
+  // Regression (G2 r1 p1, the looker-rules, 2026-12-17): the Rest room he stood in said "Done." behind its hover while
+  // its choice was still open.
+  it("says the room he stands in waits on his choice, never that it is done, while the choice is open", () => {
+    const state = PAGES.get("choice")!;
+    const o = obsOf(state);
+    const markup = renderPage(state);
+    const here = new RegExp(`<[^>]*data-stop="${o.run.map!.at}"[^>]*>`).exec(markup)?.[0] ?? "";
+    expect(here).not.toBe("");
+    const line = html2text(/data-tip-line="([^"]*)"/.exec(here)?.[1] ?? "");
+    expect(line).toContain(CHOOSING_LINE);
+    expect(line).not.toMatch(/\bDone\./);
+    expect(roomLine({ ...o.run.map!.stops.find((x) => x.id === o.run.map!.at)!, been: "taken" }, "")).toContain("Done.");
+  });
+
   it("opens Ruth's page with BACK while no card is made better, and BACK goes back to the choice", () => {
     const state = PAGES.get("study")!;
     const o = obsOf(state);
@@ -621,6 +681,129 @@ describe("a Rest room, one thing or the other (LN125, LN126)", () => {
     expect(r.ok).toBe(true);
     const back = obsOf((r as { state: GameState }).state);
     expect(choiceParts(modelOf(back)).things.map((t) => t.what).sort()).toEqual(["rest", "study"]);
+  });
+});
+
+describe("a card of his deck at Nan's hatch", () => {
+  // Regression (G2 r1 p1, the looker-rules, 2026-12-17): its hover was the card's own text, and a press on it picked it
+  // to be taken out, which only TAKE A CARD OUT's hover said, and only once a card was picked.
+  it("says behind its hover what a press on it does", () => {
+    const markup = renderPage(PAGES.get("fence")!);
+    const row = markup.slice(markup.indexOf('data-zone="remove"'));
+    const lines = [...row.matchAll(/data-rules-hover=""|data-tip-line="([^"]*)"/g)].flatMap((m) => (m[1] === undefined ? [] : [html2text(m[1])]));
+    expect(lines.some((l) => l.endsWith(pickOutLine(false)))).toBe(true);
+  });
+});
+
+describe("a way on that walks past a Hard room", () => {
+  // Regression (G2 r1 p1, the first-timer, 2026-12-17): choosing the shop at row 7 walked past two Hard rooms, whose
+  // doors that choice shut, and only the bar said so, after it was made.
+  it("says on the room it opens, before it is taken, how many Hard rooms it walks past and what that costs", () => {
+    expect([...leavingKinds(game)]).toEqual(["hard"]);
+    const o = page("board");
+    const real = o.run.map!;
+    const stop = (id: string, kind: string, row: number, col: number) => ({ id, kind, row, col });
+    const map = { ...real, at: "a", stops: [stop("a", "fight", 0, 1), stop("b", "fight", 1, 0), stop("c", "shop", 1, 2), stop("h", "hard", 2, 0), stop("d", "fight", 2, 2), stop("e", "fight", 3, 1)], paths: [["a", "b"], ["a", "c"], ["b", "h"], ["c", "d"], ["h", "e"], ["d", "e"]], scenes: [] } as unknown as typeof real;
+    expect(walksPast(game, map, "c")).toEqual(["h"]);
+    expect(walksPast(game, map, "b")).toEqual([]);
+    const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: storeOf(PAGES.get("board")!) as unknown as Store<GameShape> }, createElement(SitePlan, { map, open: { b: "travel:b" as ActionKey, c: "travel:c" as ActionKey }, w: 900, h: 600, act: 1, game })));
+    const tipOf = (id: string): string => html2text(/data-tip-line="([^"]*)"/.exec(new RegExp(`<button[^>]*data-stop="${id}"[^>]*>`).exec(markup)?.[0] ?? "")?.[1] ?? "");
+    expect(tipOf("c")).toContain(walksPastLine(1, "Hard fight"));
+    expect(tipOf("b")).not.toContain("walks past");
+  });
+});
+
+describe("Nan on her pages", () => {
+  // Regression (G2 r1 p1, the looker-rules and the looker-screen, 2026-12-17): Nan's three things and her hatch were
+  // drawn on the bare page colour with no Nan, no bars of Cell One, so the screen list's "Nan holds three things out
+  // through the bars of Cell One" and her hatch drew no one.
+  it("draws her at the bars of Cell One over her three things and beside her hatch's heading, a picture and no control", () => {
+    const drawn = art.standIn(ART.nan)({ w: 300, h: 220 });
+    expect(drawn).toContain('data-who="trader"');
+    expect(art.picture(ART.nan)).toBeNull();
+    for (const p of ["opening", "fence"] as const) {
+      for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
+        const markup = renderPage(PAGES.get(p)!, w, h);
+        expect(markup.split("data-nan=").length - 1, `${p} ${w}`).toBe(1);
+        expect(/<button[^>]*data-nan/.test(markup), p).toBe(false);
+        expect(html2text(markup), p).toContain(`data-tip="${NAN_TIP.title}"`);
+      }
+    }
+    expect(renderPage(PAGES.get("card")!)).not.toContain("data-nan=");
+  });
+});
+
+describe("the trophies in the bar", () => {
+  // Regression (G2 r1 p1, the looker-screen, 2026-12-17): the bar's trophies were one row that never wrapped, so at 1024
+  // by 768 a seventh pushed Settings off the window's edge, a tenth the map, and fifteen the deck and the cells.
+  it("draws each where all fit, and folds the rest into one chip that takes a trophy's room", () => {
+    const width = (n: number): number => n * TROPHY_SLOT - 4;
+    expect(trophiesShown(6, width(6))).toBe(6);
+    expect(trophiesShown(7, width(6))).toBe(5);
+    expect(trophiesShown(15, 0)).toBe(0);
+    for (const total of [1, 2, 7, 15, 30])
+      for (const room of [0, 23, 24, 52, 168, 400, 1000]) {
+        const n = trophiesShown(total, room);
+        const drawn = n + (n < total ? 1 : 0);
+        expect(n, `${total} in ${room}`).toBeLessThanOrEqual(total);
+        if (room >= TROPHY_SLOT) expect(width(drawn), `${total} in ${room}`).toBeLessThanOrEqual(room);
+        if (width(total) <= room) expect(n, `${total} in ${room}`).toBe(total);
+      }
+  });
+
+  it("is scripted with every trophy held on the plan, the reward and a fight, where the gate reads the bar whole", () => {
+    const frames = script().frames;
+    for (const id of [FRAME.shelfRun, FRAME.shelfReward, FRAME.shelfFight]) {
+      const f = frames.find((x) => x.id === id);
+      expect(f, id).toBeDefined();
+      expect((f!.save as BeastState).run.relics.length, id).toBeGreaterThan(10);
+    }
+  });
+});
+
+describe("Ruth's page, which makes more than one card better", () => {
+  // Regression (G2 r1 p1, the looker-rules and the first-timer, 2026-12-17): the plan said "Ruth makes three of your cards
+  // better", and the Rest room's choice said "Pick one card of your deck", the page was headed "Make one card better" all
+  // three times, and after one card SKIP still said "Leave without making a card better". A player who believed the page
+  // pressed SKIP and gave up two.
+  it("says how many she makes on the choice and the page, then how many are left, and that SKIP gives up the rest", () => {
+    const all = game.content.economy.studyUpgrades;
+    expect(all).toBeGreaterThan(1);
+    const w = offerWords("study", 10);
+    expect(w.label).toBe(studyLabel(all));
+    expect(w.label).toContain(cardsWord(all));
+    expect(w.tip.line).toContain(cardsWord(all));
+    expect(w.tip.line).not.toMatch(/\bone card\b/);
+    const choice = PAGES.get("choice")!;
+    const b = /<button[^>]*data-control="choose-study"[^>]*>[\s\S]*?<\/button>/.exec(renderPage(choice))?.[0] ?? "";
+    expect(html2text(b)).toContain(`>${studyLabel(all)}<`);
+
+    const state = PAGES.get("study")!;
+    const first = renderPage(state);
+    expect(first).toContain(`>${studyHeading(all, all)}<`);
+    expect(studyHeading(all, all)).toBe(`Make ${cardsWord(all)} better`);
+    // One card made better: the page stays, headed by what is left, and its finish says it gives up the rest.
+    const parts = studyParts(modelOf(obsOf(state)));
+    const up = parts.cards.find((c) => c.k !== null)!;
+    const g = gameForRun(game, state.run);
+    const r = step(g, state, legalAction(g, state, up.k! as never)!.action);
+    expect(r.ok).toBe(true);
+    const after = (r as { state: GameState }).state;
+    const o = obsOf(after);
+    expect(o.screen.view).toBe("study");
+    const left = o.screen.view === "study" ? o.screen.left : -1;
+    expect(left).toBe(all - 1);
+    const markup = renderPage(after);
+    expect(markup).toContain(`>${studyHeading(left, all)}<`);
+    expect(markup).not.toContain(`>${studyHeading(all, all)}<`);
+    const finish = finishWords(left, all)!;
+    const fb = /<button[^>]*data-action-key="[^"]*finishStudy[^"]*"[^>]*>[\s\S]*?<\/button>/.exec(markup)?.[0] ?? "";
+    expect(fb).toContain(`>${finish.label}<`);
+    expect(html2text(fb)).toContain(`data-tip="${finish.tip.title}"`);
+    // The visible tooltip is the client's; the engine's own name for the action (its aria-label) is the pack's words,
+    // asked of gameplay (G2-finish-word).
+    expect(html2text(/data-tip-line="([^"]*)"/.exec(fb)?.[1] ?? "")).toBe(finish.tip.line);
+    expect(finishWords(all, all)).toBeNull();
   });
 });
 
@@ -711,6 +894,9 @@ describe("the pages between fights", () => {
     expect(drawn).toContain("+21<");
     // Regression (T7 r10 p1, looker-first-timer 15, 2026-12-15): the way on is drawn as a control, not left unseen.
     expect(drawn).toMatch(new RegExp(`data-go-on=""[^>]*>${RESTED_WORDS.go}<`));
+    // Regression (G2 r1 p1, the looker-rules, 2026-12-17): the panel covered the bar and drew no health.
+    const fo = page("fence");
+    expect(drawn).toMatch(new RegExp(`data-rested-health=""[\\s\\S]*?>${fo.run.hp}/${fo.run.maxHp}<`));
   });
 
   // Regression (T7 r10 p1, looker-rules 9, 2026-12-15): he slept at 9B, the next row's scene played, and only then the
@@ -964,7 +1150,7 @@ describe("the pages between fights", () => {
       expect(was.title, String(c.uid)).toBe(`Now: ${o.run.deck.find((d) => d.uid === c.uid)!.name}`);
     }
     const markup = renderPage(study);
-    expect(markup).toContain(">Make one card better<");
+    expect(markup).toContain(`>${studyHeading(game.content.economy.studyUpgrades, game.content.economy.studyUpgrades)}<`);
     expect(markup.split("data-was=").length - 1).toBe(parts.cards.length);
     expect(markup).not.toContain(">DONE<");
   });
@@ -1039,6 +1225,25 @@ describe("the pages between fights", () => {
     // its tip still said "Pick a card of your deck, then take it out here."
     expect(takeOutTip(null, 15).line).toMatch(/^Pick a card of your deck/);
     expect(takeOutTip("Surprise!", 15)).toEqual({ title: "Take out Surprise! for 15 prize money", line: "Click to take Surprise! out of your deck for good, or pick another card first." });
+  });
+
+  // Regression (G2 r1 p1, the looker-screen, 2026-12-17): at 1280 by 800 Nan's deck row laid twelve cards and left Lean In
+  // Hard alone under them.
+  it("lays a row of cards as evenly as its count lets it, no card alone under a full row", () => {
+    expect(evenRow(13, 12)).toBe(7);
+    expect(evenRow(12, 12)).toBe(12);
+    expect(evenRow(25, 12)).toBe(9);
+    expect(evenRow(3, 12)).toBe(3);
+    expect(evenRow(0, 12)).toBe(0);
+    for (let n = 1; n <= 40; n++)
+      for (const most of [1, 5, 7, 12, 13]) {
+        const per = evenRow(n, most);
+        const rows = Math.ceil(n / per);
+        expect(per, `${n} in ${most}`).toBeLessThanOrEqual(most);
+        expect(rows, `${n} in ${most}`).toBe(Math.ceil(n / most));
+        // The last row is short of the others by fewer cards than there are rows above it.
+        if (rows > 1) expect(per - (n - (rows - 1) * per), `${n} in ${most}`).toBeLessThan(rows);
+      }
   });
 
   it("lays any deck the shop shows inside the room it has, never wider than asked", () => {
