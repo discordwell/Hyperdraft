@@ -1,14 +1,14 @@
 {
   "game": "beast",
   "ran": {
-    "check": "players.wins-through"
+    "stage": "G5"
   },
-  "at": "2026-12-18T05:21:55.928Z",
+  "at": "2026-12-18T06:55:52.605Z",
   "machine": {
     "mechanicsHash": "7f0a587566df2c31",
-    "contentHash": "4b71cb3d9609c8e6",
-    "commit": "e74ff3b9d9f9+dirty",
-    "load": 94.3
+    "contentHash": "626606ad0ea005d8",
+    "commit": "721e308ba35f",
+    "load": 13.54
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
@@ -16,17 +16,15 @@
       "acts": 3,
       "people": 17,
       "bosses": 4,
-      "archetypes": 6,
-      "scalers": 55,
-      "growth": 6,
+      "archetypes": 2,
+      "scalers": 22,
+      "growth": 4,
       "promises": 25,
       "forks": 7,
-      "cards": 122,
-      "relics": 56,
-      "statuses": 3,
-      "marks": 7,
+      "cards": 53,
       "enemies": 8,
-      "encounters": 25
+      "encounters": 25,
+      "relics": 15
     },
     "mechanics": {
       "defining": "cage",
@@ -36,9 +34,7 @@
       "the deck: a route's makers and readers, found and bought",
       "Ruth's pages: a card's better face",
       "trophies: what changes the best maker, lifts a limit of the cage, or leans into dares",
-      "the block: cells that pay by the square of their heads, a Special Guest counting a head more for each, and the trophies that read the block",
-      "the marks that stack on a thing: Creeped Out landing again every turn, Spooked, Jittery, Starstruck, Special Guest and On Camera, each read by cards",
-      "the run-in chain: Everybody Back In, Contagious and Domino Effect turn one run-in into the next"
+      "the block: cells that pay by the square of their head count"
     ],
     "scalesSaid": {
       "your Hype": {},
@@ -49,30 +45,13 @@
       "things in the cage": "for each thing in the cage",
       "classes in the cage": "for each different class in the cage",
       "panic in the cage": "the panic in the cage",
-      "statuses on it": "for each of these on it",
+      "statuses on it": "for each of these on it: Cornered, Spooked, Starstruck, a prize",
       "its Fright": {},
-      "cards drawn this turn": {},
-      "its Creeped Out": {},
-      "Creeped Out on what is loose": "the Creeped Out on every loose thing",
-      "Fright on what is loose": {},
-      "heads in the cage": "for each head in the cage",
-      "the push of each runner": {},
-      "On Camera things": {},
-      "Starstruck on it": "for each Starstruck on it",
-      "times it got out": "for each time it got out",
-      "Hype a card gives": "for each Hype it gives",
-      "your Block": {},
-      "cards that put up bars": {},
-      "cards used up this fight": "for each card used up this fight",
-      "cells A Hundred Days shut": "for each cell A Hundred Days shut"
+      "cards drawn this turn": {}
     },
     "archetypes": [
       "show",
-      "volume",
-      "dread",
-      "crowd",
-      "build",
-      "giveaway"
+      "volume"
     ],
     "hub": [
       "the bunk room",
@@ -96,7 +75,7 @@
       "Put Up Bars, Duck and Hello, Everybody! are kept: Nan never takes the last of each out, and her page says why.",
       "A hider's intent shows from the moment a card is aimed at it. A card's Loud number alone does not find it.",
       "Hype never falls but by a card that spends it. Megaphone lasts the turn it is played, works only through a card he aims at a thing, and is not used up.",
-      "A converter spends what it reads, and a route's reader has a floor.",
+      "A converter spends what it reads, and a route's reader has a floor, but for a boss's four, which A3 floors or prices: The Big Reveal, Cool Down, Megaphone and Make Some Noise! do nothing at no count but their Loud.",
       "A Hundred Days shuts the thing in the cage that pushes hardest in a cell of its own, whatever the bars, with a hundred days on its door, and leaves the bars standing. With the cage empty it cannot be played. No card may be played on one loose thing and not on another.",
       "A dare names its bet. It is judged at the next door that shuts after it is taken, held or not, in the middle of a turn or at its end: of two doors after it in one turn the first judges it, a door shut before it never does, and a door in the middle of a turn that clears the room judges it as the fight closes, before the case pays. A burst before its door loses it. Won, it pays prize money. Lost, its forfeit lands at the start of the next turn, or at the first turn of the next fight, or, in the run's last fight, as it closes, never taking his last health.",
       "Each dare open when another is taken raises the new one's forfeit. Nothing refuses a dare. A dare card is used up.",
@@ -108,47 +87,68 @@
     ]
   },
   "classes": {
-    "players.wins-through": "gate"
+    "audio.beds-under": "advisory",
+    "audio.heard": "gate",
+    "audio.report": "gate"
   },
   "holds": {
-    "players.wins-through": false
+    "audio.beds-under": false,
+    "audio.heard": false,
+    "audio.report": false
   },
   "verdicts": [
     {
-      "check": "players.wins-through",
-      "state": "fail",
-      "examined": 0,
+      "check": "audio.beds-under",
+      "state": "pass",
+      "examined": 49,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
         "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "e74ff3b9d9f9+dirty",
-        "load": 94.3
+        "contentHash": "626606ad0ea005d8",
+        "commit": "721e308ba35f",
+        "load": 13.54
       },
-      "faults": [
-        {
-          "code": "content.stale-census",
-          "path": "runs/beast/lab/census.json",
-          "message": "the census measure was read by players 72869df5d231274c; the players' code is 4a925ec9733b66bf now",
-          "row": "B5.29-wins-through",
-          "fix": "run it again: pnpm discover:census --game beast"
-        },
-        {
-          "code": "verdict.harness-unread",
-          "path": "runs/beast/lab/census.json",
-          "message": "nothing examined: the harness cannot read the census measure: its gate's measures job did not make it for this tree, and advance makes no measure in line",
-          "row": null,
-          "fix": null
-        }
-      ],
-      "evidence": "no census at runs/beast/lab/census.json"
+      "entries": [],
+      "evidence": "9 pages of the table (every kind, in 1 acts) and 40 pages of the game's frames; 0 without a bed"
+    },
+    {
+      "check": "audio.heard",
+      "state": "pass",
+      "examined": 61,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "7f0a587566df2c31",
+        "contentHash": "626606ad0ea005d8",
+        "commit": "721e308ba35f",
+        "load": 13.54
+      },
+      "faults": [],
+      "evidence": "21 steps whose cues the table voices (10 sounds named by a beat), 40 pages and their beds; nothing before the first press"
+    },
+    {
+      "check": "audio.report",
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "7f0a587566df2c31",
+        "contentHash": "626606ad0ea005d8",
+        "commit": "721e308ba35f",
+        "load": 13.54
+      },
+      "state": "pass",
+      "examined": 244,
+      "faults": [],
+      "evidence": "beast: the audio report (DESIGN 7.6)\n  cues: 49 of 49 pass\n  sounds: 69 of 69 pass\n  effects: 119 of 119 pass\n  beds: 7 of 7 pass\n    ok   cell (music): \"The Fridge is Hungry\" by congusbongus, CC0, https://opengameart.org/content/the-fridge-is-hungry\n    ok   deep-cells (music): \"Horror Atmosphere\" by SubspaceAudio, CC0, https://opengameart.org/content/horror-atmosphere\n    ok   offices (music): \"Which Brand Of Mustard Shall I Buy\" by congusbongus, CC0, https://opengameart.org/content/which-brand-of-mustard-shall-i-buy\n    ok   yard (music): \"Unsolved Investigation\" by isaiah658, CC0, https://opengameart.org/content/unsolved-investigation\n    ok   boss (music): \"ring master\" by Bobjt, CC0, https://opengameart.org/content/ring-master\n    ok   gate (music): \"Menacing Otherworld\" by Ruskerdax, CC0, https://opengameart.org/content/menacing-otherworld\n    ok   ending (music): \"End of the trip\" by Loyalty Freak Music, CC0, https://opengameart.org/content/end-of-the-trip\n  silent by choice: actEnded, ending, piece, waveIn, intent, turnStarted, told, flag, energy, drunk, spendLimit, paired, marked, spent, hunch, floor, placed, symbolsLost, held, stepFilled, rewritten, beatOpened, stepWorked, meter, meterFull, pieceRefused, leadArrived, leadGone\n  Whether the music suits the game is not judged.\nPASS"
     }
   ],
   "refused": [],
-  "blocking": [
-    "players.wins-through"
-  ]
+  "blocking": []
 }
