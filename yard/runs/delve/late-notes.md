@@ -1617,3 +1617,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: players.growth-use still failed at A3's gate after its fix round (round 3, a advisory): untrusted: no reading at runs/delve/lab/growth-use.json: pnpm sim:growth --game delve --hard --out runs/delve/lab/growth-use.json (with the measuring player's flags). It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
 - placed: A6
+
+## LN433
+
+- at: 2026-12-18T17:02:57.712Z
+- by: maintainer
+- rule: This round was taken up on a second machine on 2026-12-18 at 17:00 UTC, with new agents that continue from the notes files. Only what the lane's head 748b4a873 holds came across, with the reports in run/results/A4/r1/p0 and the notes. Every change a notes file describes that was never committed is gone and is made again from the notes: the fixer's Lamp-eaters order in content/act3/fights.ts, its test in test/act3.test.ts and pack.test's first-wave table. Scratch files are gone too. Check the tree before trusting a notes line. A seat whose work is all in the lane returns its report as written and repeats no long measure the lane's tree still stands for; the fixer makes its lost change again, runs its tests and the game's loop, and repeats no bench.
+- placed: A4
