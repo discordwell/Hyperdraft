@@ -107,7 +107,7 @@ function unlogged(es: EncSim, f: () => void): void {
 }
 
 /** Each count's value after the turn's end of an end-of-turn step, before the foes' turn; null where the fight ends there. */
-function atTurnEnd(game: Game, before: GameState, action: Action, refs: readonly CountRef[]): Map<string, CountValue> | null {
+export function atTurnEnd(game: Game, before: GameState, action: Action, refs: readonly CountRef[]): Map<string, CountValue> | null {
   let got: Map<string, CountValue> | null = null;
   step(game, before, action, {
     events: false,
