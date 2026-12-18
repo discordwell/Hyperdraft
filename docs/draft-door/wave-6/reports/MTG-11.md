@@ -29,7 +29,7 @@ No player meets the bot yet (MTG-13 seats it).
 | `f409117b322461a212acc596037dff16e59b1a37` mtg-ai: Magic's bot on the shared planner, at regular and hard (with `test_bot_puzzles.py`, which `test_bot.py` imports) | 8 |
 | `d07b3360010c276d88ec8ab0367229d99044cc97` mtg-ai: the registry seats the new bot as regular and hard, and times its turns | 9 |
 | `1a4d825d7d5081f8439cddb7b8d24e75ab05a55c` test(mtg-ai): the empty-stack counter is posed respond, Seam Rip's cast and target are two positions | 10 |
-| `54ac8115a…` mtg-ai: Hard plans 42 copies and a response plays out at most 8 options by worlds | 11 (time) |
+| `54ac8115adb73d0e698b325b4836bf002d7b4431` mtg-ai: Hard plans 42 copies and a response plays out at most 8 options by worlds | 11 (time) |
 | this report | — |
 
 ## Files changed (`git diff --numstat b536b3938..54ac8115a`)
@@ -220,4 +220,12 @@ Per deck (4 pairs, pairing 0-3: Azorius against Azorius, Mono-Red, Mono-Green, G
 
 ## suite_diff
 
-(filled in below once the box run is back)
+`SUITE_TOOLS=<scratch>/hd/base6b <scratch>/hd/remote_suite.sh <worktrees>/hd-w6/MTG-11 <scratch>/hd/w6/MTG-11 after`, then `python3 <scratch>/hd/base6b/suite_diff.py base.xml after.xml --direct base_direct.txt after_direct.txt` (`out/suite_diff.txt`). The box tested `54ac8115a` (the HEAD when the script started; `after.head` reads `ffb44e888`, this report's first commit, made while the box ran, which adds only this file). pytest's last line on the box: `263 failed, 20475 passed, 223 skipped, 153 xfailed, 50 warnings in 2866.40s`. `20846 base ids, 21114 after, 358 differences`; no direct-run file differs. Every difference is one this unit meant:
+
+- `NEW` × 269, all `passed`: this unit's tests (243 in the six new files, the rest in the files it extended and the new position's ids in `test_puzzles.py` and `test_port.py`).
+- `CHANGED … failure -> passed` × 85 in `test_combat_differential.py`: MTG-21's 84 shadow ids and `…random_blocks[128]`.
+- `CHANGED tests.ai.mtg.test_port::test_chance_cards_are_the_served_cards_whose_play_draws_searches_reveals_or_uses_the_rng: failure -> passed`: MTG-21's Doomsday flip.
+- `CHANGED tests.ai.mtg.test_puzzles::test_expected_action_is_legal[mtg-seam-rip-takes-squelcher]` and `::test_expected_action_applies_through_the_engine[mtg-seam-rip-takes-squelcher]: skipped -> passed`: the re-posed Seam Rip (its xfails).
+- `MISSING …test_step_zero_case_resolves_as_the_engine_does[a planeswalker a hit takes to 0 dies at once: the next attacker's lifelink hit on it is lost] (was failure)`: replaced by `[a lifelink hit at a planeswalker another attacker took to 0 in the same step gains its life]` (passed, among the new ids).
+
+No base id went from passed to failure. Reruns of the differing ids here (`test_combat_differential.py`, the census, `test_puzzles.py`): at the cut, `87 failed, 854 passed, 2 xfailed` twice (step 0 and `out/rerun.cut.txt`); at the head, all passed twice (proof 2 and `out/rerun.head.txt`). None is flaky. **Passed** by PLAN §2.1's rule.
