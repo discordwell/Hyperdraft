@@ -42,7 +42,7 @@ import hashlib
 import json
 import random
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Iterator
@@ -192,37 +192,44 @@ def _legacy_choice(game: Game, seat: str, bot: Legacy) -> Action:
     return Action("legacy", "legacy's answer", "choice", targets=tuple(picked))
 
 
-def play(match: Match, caps: Caps, meter: Meter) -> Played:
+def step(match: Match, meter: Meter | None = None) -> None:
+    """Ask the seat that owes the game's decision for its answer and make it (the table above)."""
     game, bots = match.game, match.bots
+    d = PORT.decision(game)
+    k = list(game.state.players).index(d.seat)
+    bot = bots[d.seat]
+    timed = meter.call(k, d.kind, game.state.turn_number) if meter is not None else nullcontext()
+    if isinstance(bot, Legacy) and d.kind == "main":
+        legacy = {pid: b for pid, b in bots.items() if isinstance(b, Legacy)}
+        with timed, _answering(game, legacy):
+            asyncio.run(game.turn_manager._run_ai_turn())
+        match.calls[k] += 1
+        game.turn_manager.pkm_turn_state.ending = TurnEnd.BEFORE_CHECKUP
+        settle(game)
+        return
+    with timed:
+        action = _legacy_choice(game, d.seat, bot) if isinstance(bot, Legacy) else bot.decide(game, d, PORT)
+    match.calls[k] += 1
+    result = PORT.apply(game, action)
+    if not result.ok:
+        raise RefusedAction(f"{d.seat} chose {action.id} ({action.label}); refused: {result.reason}")
+
+
+def play(match: Match, caps: Caps, meter: Meter) -> Played:
+    game = match.game
     seats = list(game.state.players)
-    calls = match.calls
-    while (d := PORT.decision(game)) is not None:
+    while PORT.decision(game) is not None:
         turn = game.state.turn_number
         if turn > caps.turns:
-            return Played(None, TURN_CAP, caps.turns, tuple(calls))
-        if sum(calls) >= caps.decisions:
-            return Played(None, DECISION_CAP, turn, tuple(calls))
-        k = seats.index(d.seat)
-        bot = bots[d.seat]
-        legacy = {pid: b for pid, b in bots.items() if isinstance(b, Legacy)}
-        if isinstance(bot, Legacy) and d.kind == "main":
-            with meter.call(k, d.kind, turn), _answering(game, legacy):
-                asyncio.run(game.turn_manager._run_ai_turn())
-            calls[k] += 1
-            game.turn_manager.pkm_turn_state.ending = TurnEnd.BEFORE_CHECKUP
-            settle(game)
-            continue
-        with meter.call(k, d.kind, turn):
-            action = _legacy_choice(game, d.seat, bot) if isinstance(bot, Legacy) else bot.decide(game, d, PORT)
-        calls[k] += 1
-        result = PORT.apply(game, action)
-        if not result.ok:
-            raise RefusedAction(f"{d.seat} chose {action.id} ({action.label}); refused: {result.reason}")
+            return Played(None, TURN_CAP, caps.turns, tuple(match.calls))
+        if sum(match.calls) >= caps.decisions:
+            return Played(None, DECISION_CAP, turn, tuple(match.calls))
+        step(match, meter)
     outcome = PORT.outcome(game)
     if outcome is None:
         raise RuntimeError("the Pokémon game stopped with no decision and no outcome")
     winner = None if outcome.winner is None else seats.index(outcome.winner)
-    return Played(winner, outcome.cause, outcome.turns, tuple(calls))
+    return Played(winner, outcome.cause, outcome.turns, tuple(match.calls))
 
 
 _PLAYS = {EventType.PKM_PLAY_ITEM: "card_name", EventType.PKM_PLAY_SUPPORTER: "card_name",

@@ -471,7 +471,7 @@ class PokemonPort:
             "players": {pid: {"prizes_remaining": p.prizes_remaining,
                               **{key: bool(getattr(p, attr, False)) for key, attr in FLAGS.items()}}
                         for pid, p in state.players.items()},
-            "pokemon": {pid: [[o.id, o.state.turns_in_play, *pokemon_facts(game, o).values()]
+            "pokemon": {pid: [{"id": o.id, "turns_in_play": o.state.turns_in_play, **pokemon_facts(game, o)}
                               for o in in_play(game, pid)] for pid in state.players},
             "choice": None if choice is None else [choice.player, (choice.callback_data or {}).get("pkm_choice"),
                                                    [_option_id(o) for o in choice.options],
