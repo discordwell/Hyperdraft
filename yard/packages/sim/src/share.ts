@@ -12,17 +12,25 @@
 // Strict is makes, pays or both, as the research's strict. A card is probed on fights the plain player reached, put in
 // the hand with energy to play it, at its first target, the count set where it stood at none.
 //
+// A card of a game that lays its cards in the turn's end (the defining module grows its payloads, as the loop probe
+// reads such a game) has no play: it is laid alone, in each place the module lists for it, and what it does is read
+// against the turn's end that lays nothing, since that end fires what stands and the foes act after it whatever is laid.
+// It makes a count that stands higher at the turn's end, before the foes' turn, than with nothing laid; it pays where
+// taking the count away changes its turn in a way it does not change the turn that lays nothing (ask delve
+// A3-share-laid: the second game lays every card in its Work, so every card read "never playable on a probe").
+//
 // A trophy acts on a count when the plain player's own plays of a fight, played again with the trophy held, move the
 // count otherwise (it makes it when it stands higher at a step). It cannot see a trophy that reads a count only at a
 // moment those fights never reach, nor the leans and bears a reader judges (wide): a game states those in its plan.
 
-import type { Action, CardId, Game, GameState, RelicId } from "@yard/core";
+import type { Action, CardId, CardUid, EventBlock, Game, GameState, RelicId } from "@yard/core";
 import { cloneState, contentHash, createCard, gainPlace, legalActions, step } from "@yard/core";
 import type { Bot } from "./bots.ts";
-import type { CountRef } from "./counts.ts";
-import { countRefs, movesOf, readCount, withCount } from "./counts.ts";
+import type { CountRef, Move } from "./counts.ts";
+import { atTurnEnd, countRefs, movesOf, readCount, withCount } from "./counts.ts";
 import { playMeasuredRun } from "./harness.ts";
 import { newStats } from "./metrics.ts";
+import { simIn } from "./model.ts";
 
 export type CardRole = "makes" | "pays" | "multiplies" | "converts" | "cashes";
 
@@ -86,39 +94,99 @@ function playOf(game: Game, s: GameState, uid: number): Action | null {
   return legalActions(game, s).find((l) => l.action.t === "play" && Number(l.action.card) === uid)?.action ?? null;
 }
 
+/** How a probe plays a card: its action, and for a card laid in the turn's end, the end that lays nothing (`bare`). */
+type Act = { readonly action: Action; readonly bare: Action | null };
+
+/** Card `uid`'s acts on `s`: its first legal play; else each turn's end that lays it alone (`laysOf`). */
+function actsOf(game: Game, s: GameState, uid: number): Act[] {
+  const play = playOf(game, s, uid);
+  return play !== null ? [{ action: play, bare: null }] : laysOf(game, s, uid);
+}
+
+/**
+ * Each end of the turn the defining module lists (its menu, then its search's seeds) that lays card `uid` alone, one for
+ * each place it lists for it, with the end that lays nothing; a card of its kind and tier stands in for it where the
+ * module lists one end for the two (the second game lists one row for two Picks on a block). Every place, not the first:
+ * where a laid card goes is what it does there (the second game's last block is the seam's face, and a card that digs
+ * digs only there). None where the module does not grow its payloads: a game whose cards are played, or spent in the
+ * turn's end as the first game's are, is probed as it was. Ask delve A3-share-laid.
+ */
+function laysOf(game: Game, s: GameState, uid: number): Act[] {
+  // Read, not `payloadsOf`, which throws for a module with no payloads.
+  const p = game.rules.mechanics.defining.endTurn;
+  if (p?.search.grow === undefined) return [];
+  const es = simIn(game, s);
+  const kind = (u: number): string => {
+    const c = s.run.deck[u as CardUid];
+    return c === undefined ? "" : `${c.card}:${c.tier}`;
+  };
+  const alone = (x: string): number | null => {
+    const cards = p.cards(x);
+    return cards.length === 1 ? Number(cards[0]) : null;
+  };
+  const ends = [...new Set([...p.menu(es), ...p.search.seeds(es, false)])].filter((x) => alone(x) !== null && p.problem(es, x) === null);
+  const own = ends.filter((x) => alone(x) === uid);
+  const bare: Action = { t: "endTurn", payload: p.none(es) };
+  return (own.length > 0 ? own : ends.filter((x) => kind(alone(x)!) === kind(uid))).map((payload) => ({ action: { t: "endTurn", payload }, bare }));
+}
+
+/** A step taken and kept. */
+type Taken = { readonly state: GameState; readonly events: readonly EventBlock[] };
+
+/** The moves of count `c` on `action`: `a`, the action taken with the count as it stands, against it taken on `gone`, the count taken away. */
+function movesOn(game: Game, action: Action, a: Taken, gone: GameState, refs: readonly CountRef[], c: CountRef): Move[] {
+  const b = step(game, gone, action, { events: true });
+  return movesOf(game, action, { ok: true, state: a.state, events: a.events }, b.ok ? { ok: true, state: b.state, events: b.events } : { ok: false }, refs, c);
+}
+
+/**
+ * The moves of count `c` on the turn's end that lays nothing (`bare`), by kind and what each is on: what stands fires on
+ * every turn's end and the foes act after it, so a count that guards the hero there moves every turn's end whatever is
+ * laid, and none of that is a laid card's.
+ */
+function bareMoves(game: Game, bare: Action, state: GameState, gone: GameState, refs: readonly CountRef[], c: CountRef): Set<string> {
+  const x = step(game, state, bare, { events: true });
+  return new Set(x.ok ? movesOn(game, bare, x, gone, refs, c).map((m) => `${m.move} ${m.on}`) : []);
+}
+
 /** A card's roles on every count, over the probe states. */
 function cardRoles(game: Game, id: CardId, states: readonly GameState[], refs: readonly CountRef[], most: ReadonlyMap<string, number>): Roles | null {
   const out = new Map<string, Set<CardRole>>();
   // Playable at all on a probe (with the counts as they stood), whatever counts the game declares.
   let played = states.some((s0) => {
     const base = withCard(game, s0, id);
-    return playOf(game, base.state, base.uid) !== null;
+    return actsOf(game, base.state, base.uid).length > 0;
   });
   for (const s0 of states) {
     for (const c of refs) {
       const base = withCard(game, standing(game, s0, c, most.get(c.key) ?? 1), id);
-      const play = playOf(game, base.state, base.uid);
-      if (play === null) continue;
+      const acts = actsOf(game, base.state, base.uid);
+      if (acts.length === 0) continue;
       played = true;
-      const roles = out.get(c.key) ?? new Set<CardRole>();
-      const a = step(game, base.state, play, { events: true });
-      if (!a.ok) continue;
-      for (const r of riseRoles(game, base.state, play, a.state, id, c)) roles.add(r);
-      // Taken away first: the play parts on something else.
       const gone = withCount(game, base.state, c, 0);
-      const b = step(game, gone, play, { events: true });
-      const moves = movesOf(game, play, { ok: true, state: a.state, events: a.events }, b.ok ? { ok: true, state: b.state, events: b.events } : { ok: false }, refs, c);
-      if (moves.length > 0) roles.add("pays");
-      if (moves.some((m) => m.move === "count")) roles.add("converts");
-      if (moves.some((m) => m.move === "out" || m.move === "objective" || m.move === "ends")) roles.add("cashes");
-      out.set(c.key, roles);
+      let bare: Set<string> | undefined;
+      for (const act of acts) {
+        const roles = out.get(c.key) ?? new Set<CardRole>();
+        const a = step(game, base.state, act.action, { events: true });
+        if (!a.ok) continue;
+        for (const r of riseRoles(game, base.state, act, a.state, id, c)) roles.add(r);
+        // Taken away first: the play parts on something else; a laid card's turn, on what the turn laying nothing does not.
+        const all = movesOn(game, act.action, a, gone, refs, c);
+        const turns = act.bare === null ? null : (bare ??= bareMoves(game, act.bare, base.state, gone, refs, c));
+        const moves = turns === null ? all : all.filter((m) => !turns.has(`${m.move} ${m.on}`));
+        if (moves.length > 0) roles.add("pays");
+        if (moves.some((m) => m.move === "count")) roles.add("converts");
+        if (moves.some((m) => m.move === "out" || m.move === "objective" || m.move === "ends")) roles.add("cashes");
+        out.set(c.key, roles);
+      }
     }
   }
   return played ? Object.fromEntries([...out].map(([k, v]) => [k, [...v].sort()])) : null;
 }
 
-/** Whether a play from `before` to `after` makes count `c` (it rises), and multiplies it (it rises more where it stands twice as high). */
-function riseRoles(game: Game, before: GameState, play: Action, after: GameState, id: CardId, c: CountRef): CardRole[] {
+/** Whether an act from `before` to `after` makes count `c` (it rises), and multiplies it (it rises more where it stands twice as high). */
+function riseRoles(game: Game, before: GameState, act: Act, after: GameState, id: CardId, c: CountRef): CardRole[] {
+  if (act.bare !== null) return laidRiseRoles(game, before, act.action, act.bare, c);
   const was = readCount(game, before, c);
   const now = after.screen.screen === "encounter" ? readCount(game, after, c) : null;
   const rise = now === null ? 0 : riseOf(was, now);
@@ -130,6 +198,21 @@ function riseRoles(game: Game, before: GameState, play: Action, after: GameState
 }
 
 /**
+ * A laid card's makes and multiplies: the count at the turn's end, before the foes' turn, above where the end laying
+ * nothing (`bare`) leaves it; and above by more with the count standing twice as high, the card laid in the same place.
+ */
+function laidRiseRoles(game: Game, before: GameState, laid: Action, bare: Action, c: CountRef): CardRole[] {
+  const rise = (s: GameState): number => {
+    const x = atTurnEnd(game, s, laid, [c])?.get(c.key);
+    const y = atTurnEnd(game, s, bare, [c])?.get(c.key);
+    return x === undefined || y === undefined ? 0 : riseOf(y, x);
+  };
+  const r = rise(before);
+  if (r <= 0) return [];
+  return rise(withCount(game, before, c, doubled(readCount(game, before, c)))) > r ? ["makes", "multiplies"] : ["makes"];
+}
+
+/**
  * Whether card `id` makes count `c` with a reader of it, `beside`, held in the hand: a count a module shows only while a
  * reader is in hand (the third game's big noise) reads 0 on every probe with the card alone, so no card made it (ask
  * beast T4-gated-makers, and through it T5-noise-order: the plain player could not see which cards to play first).
@@ -138,11 +221,11 @@ function gatedRoles(game: Game, id: CardId, beside: CardId, states: readonly Gam
   const out = new Set<CardRole>();
   for (const s0 of states) {
     const base = withCard(game, standing(game, withCard(game, s0, beside).state, c, most), id);
-    const play = playOf(game, base.state, base.uid);
-    if (play === null) continue;
-    const a = step(game, base.state, play, { events: true });
-    if (!a.ok) continue;
-    for (const r of riseRoles(game, base.state, play, a.state, id, c)) out.add(r);
+    for (const act of actsOf(game, base.state, base.uid)) {
+      const a = step(game, base.state, act.action, { events: true });
+      if (!a.ok) continue;
+      for (const r of riseRoles(game, base.state, act, a.state, id, c)) out.add(r);
+    }
     if (out.has("multiplies")) break;
   }
   return [...out];
