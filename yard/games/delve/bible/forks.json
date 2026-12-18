@@ -417,9 +417,9 @@
           }
         },
         {
-          "name": "whole",
+          "name": "fewer",
           "sets": {
-            "tuning.mech.course.temperSet": "whole"
+            "tuning.mech.course.temperSet": "fewer"
           }
         },
         {
@@ -2709,14 +2709,14 @@
         "to": 200
       },
       {
-        "id": "temper-step-whole-0",
+        "id": "temper-step-fewer-0",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "whole",
+          "fewer",
           "--pool",
           "dev",
           "--from",
@@ -2732,14 +2732,14 @@
         "to": 20
       },
       {
-        "id": "temper-step-whole-1",
+        "id": "temper-step-fewer-1",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "whole",
+          "fewer",
           "--pool",
           "dev",
           "--from",
@@ -2755,14 +2755,14 @@
         "to": 40
       },
       {
-        "id": "temper-step-whole-2",
+        "id": "temper-step-fewer-2",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "whole",
+          "fewer",
           "--pool",
           "dev",
           "--from",
@@ -2778,14 +2778,14 @@
         "to": 60
       },
       {
-        "id": "temper-step-whole-3",
+        "id": "temper-step-fewer-3",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "whole",
+          "fewer",
           "--pool",
           "dev",
           "--from",
@@ -2801,14 +2801,14 @@
         "to": 80
       },
       {
-        "id": "temper-step-whole-4",
+        "id": "temper-step-fewer-4",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "whole",
+          "fewer",
           "--pool",
           "dev",
           "--from",
@@ -2824,14 +2824,14 @@
         "to": 100
       },
       {
-        "id": "temper-step-whole-5",
+        "id": "temper-step-fewer-5",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "whole",
+          "fewer",
           "--pool",
           "dev",
           "--from",
@@ -2847,14 +2847,14 @@
         "to": 120
       },
       {
-        "id": "temper-step-whole-6",
+        "id": "temper-step-fewer-6",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "whole",
+          "fewer",
           "--pool",
           "dev",
           "--from",
@@ -2870,14 +2870,14 @@
         "to": 140
       },
       {
-        "id": "temper-step-whole-7",
+        "id": "temper-step-fewer-7",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "whole",
+          "fewer",
           "--pool",
           "dev",
           "--from",
@@ -2893,14 +2893,14 @@
         "to": 160
       },
       {
-        "id": "temper-step-whole-8",
+        "id": "temper-step-fewer-8",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "whole",
+          "fewer",
           "--pool",
           "dev",
           "--from",
@@ -2916,14 +2916,14 @@
         "to": 180
       },
       {
-        "id": "temper-step-whole-9",
+        "id": "temper-step-fewer-9",
         "cmd": [
           "node",
           "games/delve/players/forks.ts",
           "--fork",
           "temper-step",
           "--arm",
-          "whole",
+          "fewer",
           "--pool",
           "dev",
           "--from",

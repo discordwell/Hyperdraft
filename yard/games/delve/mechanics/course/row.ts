@@ -145,6 +145,29 @@ export function grown(v: RowView, row: readonly Laid[]): Laid[][] {
 }
 
 /**
+ * The turn search's pair seeds (A3 r2 fixer, the referee's F1; LN90): every two hand cards that stay on the course (a
+ * thing that stands, a spike), side by side on the first free blocks each fits, in both orders. Two such things often
+ * pay only together (the Anvil works the edges Temper lifts; a Fold reads the walls), and the search grows a row a card
+ * at a time under a beam that the one-card rows of plain hits fill, one row a block: with "Anvil, Temper" worth -116 at
+ * the leaf and either alone -788 and -842 against a Pick's -771, the row holding both was never grown. Distinct by card
+ * and tier, as `grown`'s rows are.
+ */
+export function standPairs(v: RowView): Laid[][] {
+  const stays = v.hand.filter((h, i) => (h.kind === "stands" || h.kind === "spike") && v.hand.findIndex((x) => x.card === h.card && x.tier === h.tier) === i);
+  const out: Laid[][] = [];
+  for (const a of stays)
+    for (const b of stays) {
+      if (a === b) continue;
+      const first = Array.from({ length: v.len }, (_, at) => at).find((at) => fits(v, a, at));
+      if (first === undefined) continue;
+      const row = [{ uid: a.uid, at: first }];
+      const second = Array.from({ length: v.len }, (_, at) => at).find((at) => at >= first + a.width && fitsBeside(v, row, b).some((s) => s.from === at));
+      if (second !== undefined) out.push([...row, { uid: b.uid, at: second }]);
+    }
+  return out;
+}
+
+/**
  * Every row that lays one more hand card on any free block the row leaves open: before, between or after the cards
  * already laid, each legal and each distinct (two copies of one card at one tier at one block grow one row). The turn
  * search grows rows by this, not by `grown`: a row fires left to right, so a card that changes the cards to its right

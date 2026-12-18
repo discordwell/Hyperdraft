@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 import type { CardId, CaseId, RelicId } from "@yard/core";
 import { createLog, legalActions, parseSpendPayload, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { encounterState, neverFired, newCoverage, recordStart, recordStep } from "../src/index.ts";
+import { encounterState, manifestOf, neverFired, newCoverage, recordStart, recordStep, tableOf } from "../src/index.ts";
+import { censusT2 } from "../src/census-bot.ts";
 
 const setup = (relics: string[]) => ({
   caseId: "ninth_street_shakedown" as CaseId,
@@ -46,7 +47,31 @@ describe("the fire census", () => {
     const r2 = step(noir, s, end.action);
     if (!r2.ok) throw new Error("rejected");
     recordStep(cov, noir, s, end.action, r2.state, r2.events);
+    // The spent one is played too: the turn's end took it (ask A3-coverage-laid).
+    expect([cov.played["jab"], cov.spent["jab"]]).toEqual([2, 1]);
+    expect(neverFired(noir, cov).cardsNeverPlayed).not.toContain("jab");
+  });
+
+  // Regression (ask A3-coverage-laid, 2026-12-12): a game that lays every card through its turn's end (the second
+  // game's course) read as playing none of them, so the census listed every card as never fired.
+  it("counts a card the turn's end takes, and never played from the hand, as played", () => {
+    const cov = newCoverage();
+    const s = encounterState(noir, setup([]), 5);
+    const end = legalActions(noir, s).find((l) => l.action.t === "endTurn" && parseSpendPayload(l.action.payload)!.spend.length === 1)!;
+    const r = step(noir, s, end.action);
+    if (!r.ok) throw new Error("rejected");
+    recordStep(cov, noir, s, end.action, r.state, r.events);
     expect([cov.played["jab"], cov.spent["jab"]]).toEqual([1, 1]);
     expect(neverFired(noir, cov).cardsNeverPlayed).not.toContain("jab");
+  });
+
+  // Regression (2026-12-12, the A3 r1 fixer): the census's T2 drafted by the first game's table, which weighs none of a
+  // later game's cards, so it skipped every reward and the second game's census laid no reward card in 800 runs.
+  it("drafts by the run policy the game's pilot stage fitted, and the first game by the sim's own table", () => {
+    const delve = censusT2(manifestOf("delve"));
+    expect(delve.policy).toMatch(/games\/delve\/players\/run-policy\.json$/);
+    const weights = Object.keys(tableOf(delve).weights);
+    expect(weights.some((w) => w.includes("delve_"))).toBe(true);
+    expect(censusT2(manifestOf("four-dollars")).policy).toBeUndefined();
   });
 });

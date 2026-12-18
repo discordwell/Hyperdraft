@@ -8,6 +8,7 @@ import type { CardUid, EncSim, EventBlock, Game, GameState, PayloadFire } from "
 import { cloneState, createLog, encSim, runTurnEnd } from "../../../../packages/core/src/index.ts";
 import type { Laid } from "../types.ts";
 import { courseOf, laidCards, rowView, workRules } from "./data.ts";
+import { keptRow, withHeld } from "./keepsakes.ts";
 import { coursePort } from "./port.ts";
 import { rowOf, rowProblem } from "./row.ts";
 import { work } from "./work.ts";
@@ -22,9 +23,9 @@ export type Fire = { readonly at: number; readonly uid: number; readonly tier: n
 /** The Work of `row` run on `es` through the module's own port, each fire recorded (`fired`, which the real port ignores). */
 function workFires(es: EncSim, row: readonly Laid[]): Fire[] {
   const c = courseOf(es);
-  const r = workRules(es.game, c.place);
+  const r = withHeld(workRules(es.game, c.place), es.run.relics);
   const out: Fire[] = [];
-  work(c, laidCards(es, row, r.t), { ...coursePort(es), fired: (at, uid, tier, times) => void out.push({ at, uid, tier, times }) }, r);
+  work(c, keptRow(es.run.relics, laidCards(es, row, r.t)), { ...coursePort(es), fired: (at, uid, tier, times) => void out.push({ at, uid, tier, times }) }, r);
   return out;
 }
 

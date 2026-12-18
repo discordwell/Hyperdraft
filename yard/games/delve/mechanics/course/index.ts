@@ -8,28 +8,76 @@
 
 import type { CardUid, EncSim, EnemyUid, Game, HitAnswer, IncomingHit, Json, Mechanic, MechRule } from "../../../../packages/core/src/index.ts";
 import { cardOnScreen, changeStacks, emitMech, hesitate, starterTier, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
-import type { Built, CourseRun, CourseState, CourseTuning, FeedKind, Place } from "../types.ts";
+import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, FeedKind, Place } from "../types.ts";
 import { COURSE, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
 import { fires } from "./forecast.ts";
-import { forge, forgePrice, harderPay, harderPayWords, harderPays, oreOf } from "./forge.ts";
+import { forge, forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf } from "./forge.ts";
+import { atPoint, keptRow, withHeld } from "./keepsakes.ts";
+import { KINDS } from "./kinds.ts";
+import { canDig, digsOf } from "./ops/dig.ts";
+import { workedCard, workedRuleWords } from "./ops/edges.ts";
+import { revealed } from "./ops/lights.ts";
+import { guardKept, reachMeetsWalls, rowTurnStart, saltedNow } from "./ops/row.ts";
+import { courseCounts } from "./counts.ts";
+import { unbattered } from "./ops/walls.ts";
 import { cardName, coursePort, emitAbout } from "./port.ts";
-import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, swapped } from "./row.ts";
+import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
-import { isWorked, temperTiers } from "./standing.ts";
-import { reachesSeam } from "./tiers.ts";
+import { goesBeside, isWorked, temperTiers } from "./standing.ts";
+import { reachesSeam, sizeAt } from "./tiers.ts";
 import { COURSE_TUNING, courseTuning } from "./tuning.ts";
-import { courseValue } from "./value.ts";
+import { courseValue, courseWonValue } from "./value.ts";
 import type { BlockView, CourseView } from "./words.ts";
 import { cardText, courseLines, fixedNumbers, numberWord, oreText, tell, tierName, timesWord } from "./words.ts";
 import { faceOf, freeBlocks, lit, tierAt, work } from "./work.ts";
 
 const st = (s: Json): CourseState => s as unknown as CourseState;
 
+/**
+ * 2026-12-12, B12 (the pool's synthesis 3, the distinct-reward draw; LN77, the owner's row: "the game holds a means that
+ * lessens what a larger deck costs"): the pack's `drawPerFound`, one card more each turn for every this many different
+ * found cards in the deck (content/index.ts sets it; the rule course.draw says it). A draft number (P8: moves on
+ * evidence, with its cause in the run's changes.tsv).
+ */
+export const DRAW_PER_FOUND = 4;
+
+/**
+ * A found card: one the run took on its way, a reward's kind (common, uncommon or rare), the first morning's and the
+ * bench's Cairn among them. The starter's kinds (rarity starter, a second wall or Lampstone from the bench included) and
+ * junk (Hard's Rubble, Heavy Pack's) are none.
+ */
+const isFound = (game: Game, card: string): boolean => {
+  const r = game.content.cards[card as never]?.rarity;
+  return r === "common" || r === "uncommon" || r === "rare";
+};
+
+/**
+ * B12, the distinct-reward draw: the cards more a turn the deck's different found cards give, one for every
+ * `drawPerFound` of them (0: off). Read off the run's deck, which no fight changes, so it is the deck as the fight
+ * opened. Two copies of one card are one; a found card's tier is no matter.
+ */
+export function foundDraw(game: Game, deck: Readonly<Record<string, { readonly card: string; readonly lifetime?: string }>>, t: CourseTuning): number {
+  return t.drawPerFound <= 0 ? 0 : Math.floor(foundCount(game, deck) / t.drawPerFound);
+}
+
+/** The deck's different found cards (B12): a card made for one fight (a keepsake's Cairn, lifetime `encounter`) was not found on the way (P-keepsakes). */
+function foundCount(game: Game, deck: Readonly<Record<string, { readonly card: string; readonly lifetime?: string }>>): number {
+  return new Set(Object.values(deck).filter((d) => d.lifetime !== "encounter").map((d) => d.card).filter((card) => isFound(game, card))).size;
+}
+
+/** A3 r2 (bold R12): the blocks the found cards add to the course as a fight opens, one for every `widthPerFound` (0: none). */
+export function foundWidth(game: Game, deck: Readonly<Record<string, { readonly card: string; readonly lifetime?: string }>>, t: CourseTuning): number {
+  return t.widthPerFound <= 0 ? 0 : Math.floor(foundCount(game, deck) / t.widthPerFound);
+}
+
+/** The course's length a fight opens with: the place's, at most the cap where there is one (cap 1, bold B8: 0 is no top). */
+const openLength = (t: CourseTuning, pi: number): number => (t.cap > 0 ? Math.min(t.cap, t.lengths[pi]!) : t.lengths[pi]!);
+
 /** Rule course.fold-strike's sentence for a wall built under the Fold, by `foldFresh` (fork mason-blow). */
 const FOLD_FRESH: Readonly<Record<CourseTuning["foldFresh"], string>> = {
-  whole: "A drystone wall built while the Fold stands hits at once, for what it will gain. ",
-  base: "A drystone wall built while the Fold stands hits at once, for its own gain alone. ",
+  whole: "A wall built while the Fold stands hits at once, for what it will gain. ",
+  base: "A wall built while the Fold stands hits at once, for its own gain alone. ",
   none: "",
 };
 
@@ -80,7 +128,9 @@ function ravenous(es: EncSim, c: CourseState, t: CourseTuning): void {
 }
 
 /** Rime (2.8): the rightmost `n` free blocks freeze through Wren's next turn. Two rimes in one foes' turn add up (sim.ts `nextFrozen`). */
-function rime(es: EncSim, c: CourseState, n: number): void {
+function rime(es: EncSim, c: CourseState, frost: number): void {
+  // Keepsake point `rime` (Salt Pouch: one block fewer); nothing freezes while Sand the Blocks holds (ops/row.ts).
+  const n = saltedNow(c) ? 0 : atPoint("rime", { es, c, n: frost });
   if (n <= 0) return;
   const until = es.enc.turn + 1;
   c.rime = { n: c.rime.until === until ? c.rime.n + n : n, until };
@@ -92,11 +142,14 @@ function rime(es: EncSim, c: CourseState, n: number): void {
  * hard. A wall at no health lies flat and keeps its block, or under `wallFlat` "leaves" goes to the discard pile (a
  * spike that is a wall always keeps its block). Returns what passes them.
  */
-function strikeWalls(es: EncSim, c: CourseState, amount: number, times: number, t: CourseTuning): number {
+function strikeWalls(es: EncSim, c: CourseState, amount: number, batter: number, t: CourseTuning, by: EnemyUid): number {
   let pass = amount;
+  const data = dataFn(es.game);
   const walls = c.built.filter((b) => b.at >= 0 && !b.flat && b.health > 0 && cardData(es.game, b.card)?.wall !== undefined).sort((a, b) => b.at - a.at);
   for (const w of walls) {
     if (pass <= 0) break;
+    // A3 r1 S19: a Gatepost to its left has a batter hit strike this wall as a plain one (ops/walls.ts `unbattered`).
+    const times = batter > 1 && unbattered(c, data, w.at) ? 1 : batter;
     const took = Math.min(w.health, pass * times);
     w.health -= took;
     pass -= Math.ceil(took / times);
@@ -106,9 +159,12 @@ function strikeWalls(es: EncSim, c: CourseState, amount: number, times: number, 
     // It carries its about as every other wall event does (LN38), so a screen knows which wall took the batter.
     if (times > 1) emitMech(es, COURSE, "walled", took, () => `${cardName(es, w.uid)} on block ${w.at + 1} takes ${took}: a battering hit of ${Math.ceil(took / times)} strikes a wall ${times === 2 ? "twice" : `${times} times`} as hard.`, { card: w.uid as CardUid, block: w.at });
     else emitAbout(es, "walled", took, about);
+    const wd = data(w.card).wall!;
+    // A3 r1 S16 `bites` (Gate Hurdle): the foe whose hit the wall takes gains the status, sized at the wall's tier.
+    if (wd.bites !== undefined && took > 0) coursePort(es).status(by, wd.bites.status, sizeAt(t, wd.bites.stacks, w.tier), w.uid);
     if (w.health > 0) continue;
     w.flat = true;
-    if (t.wallFlat === "leaves" && cardData(es.game, w.card)?.kind !== "spike") {
+    if (wallLeaves(data(w.card), t)) {
       // It leaves: narrated as leaving, never as lying flat (T5 r2 looker-rules F5).
       emitAbout(es, "broke", 1, about);
       c.built = c.built.filter((b) => b !== w);
@@ -116,6 +172,15 @@ function strikeWalls(es: EncSim, c: CourseState, amount: number, times: number, 
     } else emitAbout(es, "flat", 1, about);
   }
   return Math.max(0, pass);
+}
+
+/**
+ * What a wall does at no health (2.5): a spike that is a wall lies flat; another wall by its own `fall` (A3 r1 S16: Turf
+ * Wall "flat"), else by the tuning's `wallFlat` ("leaves" to the discard pile; "flat" and "open" lie flat).
+ */
+function wallLeaves(d: CourseCardData, t: CourseTuning): boolean {
+  if (d.kind === "spike") return false;
+  return (d.wall?.fall ?? (t.wallFlat === "leaves" ? "leaves" : "flat")) === "leaves";
 }
 
 /** Frost, in the one word the course line and the Work use (T5 r4 looker-first-timer F4, looker-screen S32). */
@@ -145,11 +210,13 @@ function beforeBlock(es: EncSim, s: Json, hit: IncomingHit): HitAnswer {
     if (n !== null) rime(es, c, n);
   }
   const by = hit.source.src === "enemy" ? hit.source.enemy : null;
-  const unseen = by !== null && c.place === "fell" && t.fellDark === "strike" && !foeLit(es, c, by);
-  if (by === null || hit.flags.includes("reach")) return { pass: hit.amount, block: !unseen };
+  // Keepsake point `foeHit` (Hard Hat): 1 while an unlit foe's hit on the meadow passes Guard, 0 once it meets it.
+  const unseen = by !== null && c.place === "fell" && t.fellDark === "strike" && !foeLit(es, c, by) && atPoint("foeHit", { es, c, n: 1 }) > 0;
+  // A reach hit passes the walls, unless Get Behind the Wall holds this turn (ops/row.ts `reachMeetsWalls`).
+  if (by === null || (hit.flags.includes("reach") && !reachMeetsWalls(c))) return { pass: hit.amount, block: !unseen };
   // Guard first (F2's other way): it takes its share before the walls see the rest.
   const guarded = t.wallsFirst || unseen ? 0 : Math.min(es.enc.player.block, hit.amount);
-  const past = strikeWalls(es, c, hit.amount - guarded, hit.flags.includes("batter") ? t.batter : 1, t);
+  const past = strikeWalls(es, c, hit.amount - guarded, hit.flags.includes("batter") ? t.batter : 1, t, by);
   return { pass: guarded + past, block: !unseen };
 }
 
@@ -159,7 +226,8 @@ function init(es: EncSim): Json {
   const place: Place = placeOf(es.game, es.enc.caseId, es.run.act);
   const pi = placeIndex(place);
   const data = caseData(es.game, es.enc.caseId);
-  const ore = data?.seam?.ore ?? t.seamOre[pi]!;
+  // Keepsake point `seam` (Bottomless Sack): what the fight's seam holds.
+  const ore = atPoint("seam", { es, c: null, n: data?.seam?.ore ?? t.seamOre[pi]! });
   // The first hand (2.12; round 6, promise 20): up to `firstHand` of the cards that stand go to the top of the pile, a
   // spike first and then the rest in the shuffle's order: a road's scaler must stand before
   // its kind pays. The window is empty after the first shuffle, and they are all drawn at turn 1, so the pile below keeps
@@ -189,7 +257,10 @@ function init(es: EncSim): Json {
     if (count === null) return 0;
     return deck.filter((d) => {
       const cd = cardData(es.game, d.card);
-      return cd !== null && (count === "worked" ? isWorked({ kind: cd.kind, tier: d.tier }, t, starter, data?.seam?.metal ?? t.seamMetal[pi]!) : cd.feeds === count);
+      // A3 r1 (P-edge): a worked edge by every way the Work reads one, Keld's Heirloom's `worked` among them. A3 r2 (bold
+      // R1): under `temperBar` "card" a card that works an edge (Hone, Keld's Mark, the Anvil) counts as one.
+      const makes = t.temperBar === "card" && cd !== null && cd.ops.some((o) => o.op === "tierKeep" || o.op === "worked");
+      return cd !== null && (count === "worked" ? makes || workedCard(cd, d.tier, t, starter, data?.seam?.metal ?? t.seamMetal[pi]!) : cd.feeds === count);
     }).length;
   };
   const fed = (u: CardUid): boolean => feeding(u) > 0;
@@ -200,8 +271,9 @@ function init(es: EncSim): Json {
     return place === "fell" ? foes.length < 2 : place === "salt" ? !foes.some((e) => isNight(es.game, e.enemy)) : false;
   };
   // A counting spike with nothing of its kind in the deck counts nothing: a Fold then stands as a wall, in the shuffle's
-  // order with the other built things, and a Temper is dealt as any other card.
-  const built = pile.filter((u) => (kind(u) === "stands" || (kind(u) === "spike" && (fedBy(u) === null || fed(u) || dataOf(u)?.wall !== undefined))) && !lightsNothing(u));
+  // order with the other built things, and a Temper is dealt as any other card. A3 r1 (LN98; B3): a spike that reads
+  // another count (Light the Room's lights) is dealt as any other card, as the spikes that grow are.
+  const built = pile.filter((u) => (kind(u) === "stands" || (kind(u) === "spike" && (fed(u) || dataOf(u)?.wall !== undefined))) && !lightsNothing(u));
   // Of two roads' spikes, the one whose kind the deck holds more of (a mason's Fold before a Temper it took); of two that
   // count as many, the higher tier, since two Folds do not add up and the larger counts (T5 r10 looker-rules R3: a stone
   // Fold opened about half the fights of a deck whose other Fold the forge had raised); then the shuffle's first.
@@ -215,7 +287,7 @@ function init(es: EncSim): Json {
   es.enc.piles.unseen = [...first, ...pile.filter((u) => !first.includes(u))];
   const c: CourseState = {
     place,
-    len: Math.min(t.cap, t.lengths[pi]!),
+    len: openLength(t, pi) + foundWidth(es.game, es.run.deck, t),
     built: [],
     rime: { n: 0, until: 0 },
     seam: { metal: data?.seam?.metal ?? t.seamMetal[pi]!, ore, start: ore },
@@ -224,13 +296,19 @@ function init(es: EncSim): Json {
     litAlways: data?.litWhen !== undefined && es.run.flags.includes(data.litWhen as never),
     shied: [],
   };
+  // Keepsake point `fightStart` (Stone Annex's longer course; the things that stand with no card, S24): the course's
+  // length, with the keepsakes writing what stands to the state.
+  c.len = atPoint("fightStart", { es, c, n: c.len });
   return c as unknown as Json;
 }
 
-/** The ore the pack is paid as a fight is won (2.9, F4): every ore, or under "whole" the seam's only when dug out; loose ore always. */
+/**
+ * The ore the pack is paid as a fight is won (2.9, F4): every ore, or under "whole" the seam's only when dug out; loose
+ * ore always; and the ore put in the pack beside what was dug (A3 r1 S28, S45: Ore Cart's, Lucky Find's `extra`).
+ */
 function paid(c: CourseState, t: CourseTuning): number {
   const seam = t.seamPays === "by-ore" || (c.seam.ore === 0 && c.seam.start > 0) ? c.dug : 0;
-  return seam + c.loose;
+  return seam + c.loose + (c.extra ?? 0);
 }
 
 /**
@@ -265,7 +343,9 @@ function observe(es: EncSim, s: Json): Json {
   // beside the course raising it as the Work does (`tierAt`). One that does not fit is said to need its blocks, never to
   // be too low a tier.
   const open = face !== null && free[face] === true;
-  const diggers = handOf(es, r.t).filter((h) => h.digs > 0);
+  // The integrator (2026-12-12; P-lode's join 5): a hand card digs as the Work's dig reads it, with the keepsakes held
+  // (Keld's Stamp's Picks dig nothing) and a deep digger's any metal (the Auger).
+  const diggers = handOf(es, r.t).filter((h) => digsOf(h.card, r.data(h.card), es.run.relics) > 0);
   const firstOf = (h: { readonly width: number }) => (face ?? 0) - h.width + 1;
   const fits = (h: { readonly width: number }) => firstOf(h) >= 0 && free.slice(firstOf(h), (face ?? 0) + 1).every((f) => f);
   // T5 r8 F3 (player-model-d: "no digging card in your hand is a high enough tier", and the next Work a Pick laid right
@@ -275,7 +355,7 @@ function observe(es: EncSim, s: Json): Json {
   const lifters = handOf(es, r.t).filter((h) => r.data(h.card).ops.some((o) => o.op === "tier" || o.op === "edgeTier"));
   const digsWith = (h: (typeof diggers)[number], before: readonly { readonly uid: number; readonly at: number }[]): boolean => {
     const [laid, ...rest] = laidCards(es, [{ uid: h.uid, at: firstOf(h) }, ...before], r.t);
-    return reachesSeam(r.t, tierAt(c, laid!, r, rest) ?? h.tier, c.seam.metal);
+    return canDig(laid!.data, tierAt(c, laid!, r, rest) ?? h.tier, r.t, c.seam.metal, digsOf(h.card, laid!.data, es.run.relics));
   };
   /** Each way to lay these lifters, in this order, in the free blocks left of `end`: every start for one, the first that fits for the next. */
   const placings = (cards: readonly (typeof lifters)[number][], end: number): { uid: number; at: number }[][] => {
@@ -318,6 +398,8 @@ function observe(es: EncSim, s: Json): Json {
     seam: { ...c.seam },
     dug: c.dug,
     loose: c.loose,
+    // A3 r1 (LN167 R5): the ore beyond the seam's own, Burst the Vein's count.
+    beyond: c.beyond ?? 0,
     // Only while there is a face a card may be laid on: a thing built on the last block covers it (rule
     // course.face-covered), and rime on it leaves no card a way there this turn (T5 r2 looker-screen S8). Each card by
     // name, at the block it is laid on to end on the face, and only where its blocks are free (T5 r4 looker-rules R5).
@@ -345,33 +427,113 @@ function observe(es: EncSim, s: Json): Json {
   return view as unknown as Json;
 }
 
+// ---- the rules' words from the cards and the tuning (A3 r1) ------------------------------------------------------------
+// The pool changes which things leave their block, which spikes grow and which count, Temper's place and whether copies
+// of a scaler add (B1, B3, caps 3 to 5). Each sentence below is read off the kinds' data and the tuning's switches, so
+// the rule says what the Work does whichever arm a part builds (L52: what the text says is what the game does).
+
+/** "A, B and C". */
+const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+
+/** A card's name as a rule names one of it: "a Lampstone", but "Light the Room", whose name is a phrase. */
+const aName = (name: string): string => (/ the /.test(name) ? name : `a ${name}`);
+
+const upFirst = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
+
+/** The kinds' course data, in the pack's order. */
+const KIND_DATA: readonly { readonly name: string; readonly d: CourseCardData }[] = Object.values(KINDS).map((k) => ({ name: k.name, d: k.course }));
+
+/** Whether Temper leaves its block after its Work (T4 round 4) or stands on it for the fight (B1). */
+const TEMPER_BESIDE = KIND_DATA.some((k) => k.d.ops.some((o) => o.op === "edgeTier") && goesBeside(k.d, COURSE_TUNING));
+
+/** Rule course.stands: what keeps its block, and what leaves it after its Work, by the kinds that do (`goesBeside`). */
+function standsRule(t: CourseTuning): string {
+  const beside = KIND_DATA.filter((k) => goesBeside(k.d, t)).map((k) => k.name);
+  const first = "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work.";
+  if (beside.length === 0) return first;
+  const one = beside.length === 1;
+  return `${first} ${upFirst(listOf(beside.map(aName)))} ${one ? "keeps its block only for the Work it is laid, then stands beside the course: it holds no block, it fires there" : "keep their block only for the Work they are laid, then stand beside the course: they hold no block, they fire there"} as each later Work starts, and a light there still lights.`;
+}
+
+/** Rule course.spike: the spikes that grow and those that read a count, by their data, in the order of their names. */
+function spikeRule(): string {
+  const spikes = KIND_DATA.filter((k) => k.d.kind === "spike");
+  const named = (grows: boolean) => spikes.filter((k) => ((k.d.spike?.grows ?? 0) > 0) === grows).map((k) => k.name).sort();
+  const as = (names: readonly string[]) => (names.length === 0 ? "" : `, as ${listOf(names)} ${names.length === 1 ? "does" : "do"}`);
+  return `A spike stands, on its block or beside the course, and fires at every Work with no further act. It either adds to its own number each time it fires${as(named(true))}, or reads a count${as(named(false))}; never both, and neither has a top. It rings, and its noise goes on to the act's count.`;
+}
+
+/** Temper's two-copies sentence (cap 4, `temperCopies`). */
+const temperCopiesWords = (t: CourseTuning): string => (t.temperCopies === "add" ? "Every Temper standing lifts, and their lifts add up." : "Two Tempers do not add up.");
+
+/** The starter's tier as the content states it (content/index.ts `starterTier`: stone), for the rules' words. */
+const STARTER_TIER = 1;
+
+/** Rule course.temper-row, by where Temper stands (B1), what it lifts in the Work it is set (`temperSet`) and its copies. */
+function temperRule(t: CourseTuning): string {
+  const steps = `${temperTiers(t, 1, false)}, ${temperTiers(t, 2, false)} and ${temperTiers(t, 3, false)} for one to three`;
+  // A3 r1 (S15, the referee's finding 2): Hone, Keld's Mark and Keld's Heirloom make an edge worked by their own words.
+  // The integrator (2026-12-12): every way the Work reads a worked edge, by the pack's own names (ops/edges.ts).
+  const worked = TEMPER_BESIDE ? "A worked edge is one of bluesilver or better, and one laid on the seam's face to dig counts." : `${workedRuleWords(t, STARTER_TIER)}. One laid on the seam's face to dig counts.`;
+  const end = `${temperCopiesWords(t)} It rings as it is laid and in each Work it lifts an edge.`;
+  if (TEMPER_BESIDE) {
+    const set = t.temperSet === "fewer" ? `In the Work it is laid it lifts only the edges to its right, one step fewer: ${temperTiers(t, 2, true)} for two, ${temperTiers(t, 3, true)} for three.` : t.temperSet === "waits" ? "In the Work it is laid it lifts nothing." : "In the Work it is laid it lifts only the edges to its right, as much as later.";
+    return `Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts it reads the row: every edge laid (a Pick, Mattock, Sledge or Chisel) fires ${perStep(t)} higher for each step of the worked edges laid, so ${steps}. ${worked} ${set} ${end}`;
+  }
+  const set = t.temperSet === "fewer" ? ` In the Work it is laid it lifts them one step fewer: ${temperTiers(t, 2, true)} for two, ${temperTiers(t, 3, true)} for three.` : t.temperSet === "waits" ? " In the Work it is laid it lifts nothing." : "";
+  return `Temper stands on its block for the fight. At every Work it reads the row to its right: every edge there fires ${perStep(t)} higher for each step of the worked edges there, so ${steps}. ${worked}${set} ${end}`;
+}
+
+/** Temper's tiers a step as a rule says them: "a tier", "2 tiers" (the A3 r1 fixer: `temperPer` is 1 now). */
+const perStep = (t: CourseTuning): string => (t.temperPer === 1 ? "a tier" : `${t.temperPer} tiers`);
+
+/** The Fold's two-copies sentence (cap 5, `foldCopies`). */
+const foldCopiesWords = (t: CourseTuning): string => (t.foldCopies === "add" ? "Every Fold standing counts, what each gives adds up, and each rings." : "Two Folds do not add up: the larger counts, and the other is a wall that rings no noise.");
+
+/** Rule course.count: what each road counts; Temper's edges by where it stands (B1). */
+// A3 r2 (the true-text W6): written for six roads, where it was three; each scaler's card says its own numbers, and the
+// lights count beside the course too.
+const countRule = (): string =>
+  `Each scaler counts its own kind, and its card says its numbers. Drive Home counts the Cairns standing, Raise the Fold the walls standing from the second, and Temper the worked edges ${TEMPER_BESIDE ? "laid in the Work" : "to its right"}. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing lying flat or gone counts for nothing. Lights count beside the course too; Cairns and walls count only on it. Drive Home's hits are separate: each lands on the front foe as it stands, so a hit that fells it passes the next one on.`;
+
+/**
+ * Rule course.found-draw (B12): the found cards' draw, read off the pack's `DRAW_PER_FOUND` (the content sets the
+ * tuning's `drawPerFound` to it).
+ */
+const foundDrawRule = (): string =>
+  `Each turn Wren also draws one card more for every ${numberWord(DRAW_PER_FOUND)} different cards she has found, counted as the fight opens: a card taken on the way counts, the first morning's too, and a card she started with does not. Two of one card count once.`;
+
 /** 6.1's rules, one entry each, with its text. */
 const RULES: readonly MechRule[] = [
   { id: "course.work-order", text: "Work fires the course once, from left to right: each laid card once in its block, and every built thing, the one built this turn included." },
   { id: "course.width", text: "A card takes as many touching free blocks as its width. Width is its only cost: there is no energy, and no card is played alone." },
-  { id: "course.next", text: "\"Next\" is the block just right of a card's last block; with nothing there the effect does nothing. \"To the right\" is every block right of it. No card changes a card to its left." },
+  { id: "course.next", text: "\"Next\" is the block just right of a card's last block; with nothing there the effect does nothing. \"To the right\" is every block right of it. No card changes a card to its left unless its words say so." },
   { id: "course.tier", text: "A card fires at its tier, raised by every tier it gained to its left this Work. A gained tier lasts this Work, stacks, and has no top." },
   // The rules' words follow the forks T5 r1 closed (bible/forks.json `settled`): fell-turn's flat-wall-leaves, walls'
   // guard-first, fell-light's lamp-free, which T3 round 3 made every place's (LN53). T4 round 4: Temper (round 5) stands
   // beside the course as a Lampstone does, and fires there (2.5, 6.1). Light the Room kept its block (LN99) until T5 r8 retuned it
   // to leave it as Temper does (LN88, LN102; the run's results/T5/r8/p1/fixer.md).
-  { id: "course.stands", text: "A card that stands is built when the Work reaches it, keeps its block for the fight and fires at every Work. A Lampstone, a Temper and Light the Room keep their block only for the Work they are laid, then stand beside the course: they hold no block, they fire there as each later Work starts, and a light there still lights." },
+  // A3 r1 (B1, B3): Temper and Light the Room keep their block for the fight; the sentence names what leaves it, by data.
+  { id: "course.stands", text: standsRule(COURSE_TUNING) },
   // T5 r3 (LN32 (2), looker-screen S1): built things and rime filled the course, and only an empty Work was left.
   { id: "course.full", text: "When no block is free, the course is full: a card may be laid over a thing that stands. The thing goes to the discard pile as the Work starts, and the card takes its block. Blocks under rime stay frozen." },
-  { id: "course.wall-flat", text: "A drystone wall at no health goes to the discard pile, and its block is free. A spike that is a wall lies flat instead: it takes no hit, keeps its block, and stands again when it next fires." },
+  // A3 r1 S16 (Turf Wall's `fall`): a wall whose card says it lies flat does so as a spike that is a wall does.
+  { id: "course.wall-flat", text: "A wall at no health goes to the discard pile, and its block is free. A spike that is a wall, and a wall whose card says it lies flat, lie flat instead: each takes no hit, keeps its block, and stands again when it next fires." },
   // Round 5 (16.0 item 7): a spike grows or counts, never both, never neither (`check` holds it).
-  { id: "course.spike", text: "A spike stands, on its block or beside the course, and fires at every Work with no further act. It either adds to its own number each time it fires, as Light the Room and Struck Lode do, or reads a count, as Raise the Fold and Temper do; never both, and neither has a top. It rings, and its noise goes on to the act's count." },
+  // A3 r1 (B3): Light the Room reads a count; the spikes are named by their data.
+  { id: "course.spike", text: spikeRule() },
   // Round 5 (2.4, "What a card counts" and "The rise"; 16.0 item 7): what a road counts, and the rise. A `stacks` rule.
-  { id: "course.count", text: "Each road counts its own kind, and the count rises: one is 1, two is 3, three is 6, four is 10. Drive Home counts the Cairns standing, Raise the Fold the drystone walls standing from the second, and Temper the worked edges laid in the Work. A card that counts what stands reads the course as it fires: a thing built to its left this Work counts, one laid to its right does not yet, and a thing beside the course, lying flat or gone is no road's." },
+  { id: "course.count", text: countRule() },
   // Rounds 5 and 6 (section 3, promise 28); T5 r8 closed fork mason-blow on strike-base, so its first strike is read off
   // the tuning as decided (`foldFresh`). An `exact` rule.
   // A1 (text.rule-sentence, at most 45 words a sentence): its first sentence split in two.
-  { id: "course.fold-strike", text: `While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built. It gains the Fold's own size once for each step of the drystone walls standing, counted from the second: nothing with one, 1 with two, 3 with three and 6 with four. Each wall hits the front foe for all it gains. ${FOLD_FRESH[COURSE_TUNING.foldFresh]}Two Folds do not add up: the larger counts, and the other is a wall that rings no noise.` },
+  { id: "course.fold-strike", text: `While Raise the Fold stands and is not flat, each wall, the Fold among them, gains more each time it fires after it is built. It gains the Fold's own size once for each step of the walls standing, counted from the second: nothing with one, 1 with two, 3 with three and 6 with four. Each wall hits the front foe for all it gains. ${FOLD_FRESH[COURSE_TUNING.foldFresh]}${foldCopiesWords(COURSE_TUNING)}` },
   // Round 5 (section 3, promise 29), with LN92 (4) (2026-12-11, the maintainer): in the Work it is set Temper lifts the
   // edges to its right one step fewer, as decided (`temperSet` "fewer"; fork temper-step), and no rule forbids a
   // first-Work kill (LN74). An `exact` rule.
   // T5 r8 closed fork temper-step on two-a-step: its steps are read off the tuning as decided (`temperPer`).
-  { id: "course.temper-row", text: `Temper keeps its block for the Work it is laid, then stands beside the course. As each later Work starts it reads the row: every edge laid (a Pick, Mattock, Sledge or Chisel) fires ${COURSE_TUNING.temperPer} tiers higher for each step of the worked edges laid, so ${temperTiers(COURSE_TUNING, 1, false)}, ${temperTiers(COURSE_TUNING, 2, false)} and ${temperTiers(COURSE_TUNING, 3, false)} for one to three. A worked edge is one of bluesilver or better, and one laid on the seam's face to dig counts. In the Work it is laid it lifts only the edges to its right, one step fewer: ${temperTiers(COURSE_TUNING, 2, true)} for two, ${temperTiers(COURSE_TUNING, 3, true)} for three. Two Tempers do not add up. It rings as it is laid and in each Work it lifts an edge.` },
+  // A3 r1 (B1, LN167 R1): where Temper stands, its wait and its copies are read off its data and the tuning.
+  { id: "course.temper-row", text: temperRule(COURSE_TUNING) },
   // A1 r1 verifier finding 16: the numbers in these sentences are read off the tuning (`batter`, `digReach`, `drawOver`),
   // as the cards' words are, never written by hand.
   { id: "course.guard-first", text: `A hit on Wren meets her Guard first, then her walls, the standing wall nearest the foes first, then her. Batter strikes walls ${timesWord(COURSE_TUNING.batter)} as hard; reach passes them.` },
@@ -382,14 +544,18 @@ const RULES: readonly MechRule[] = [
   // Raises while the ore lasts (LN43; forge.ts `forgeMenu`), read off the tuning's prices (`forgeOre`) and its seams'
   // metals (`seamMetal`).
   { id: "course.forge", text: forgeRule(COURSE_TUNING) },
+  // A3 r1 S45: Keld's Heirloom's step and Keld's Commission's raises for nothing (forge.ts `raiseOf`).
+  { id: "course.forge-more", text: "A card whose words say it rises two tiers a raise rises both for one raise's price, no higher than the metal of the ore it is paid in. A raise Keld owes for nothing costs no ore, and lifts a card no higher than the metal of the act's own seams." },
   { id: "course.draw", text: COURSE_TUNING.draw === "over" ? `Each turn Wren draws ${numberWord(COURSE_TUNING.drawOver)} more cards than the course has blocks.` : `Each turn Wren draws ${numberWord(COURSE_TUNING.drawFixed)} cards.` },
+  // A3 r1 (B12): the distinct-reward draw.
+  { id: "course.found-draw", text: foundDrawRule() },
   // Round 6 (2.12, promise 20): a spike first. T5 r9 (looker-rules R2, looker-first-timer F3): a spike first only where
   // it counts something, never in place of its kind, and no light that lights nothing.
   // A1 (text.rule-sentence): its middle sentence, 62 words, said as five.
-  { id: "course.first-hand", text: "A fight's first hand holds Wren's built things first: up to two of the cards that stand. Raise the Fold comes first where the deck holds a drystone wall, and Temper where it holds an edge above the starter's tier. Of the two, the one whose kind the deck holds more of comes first, and of two alike the higher tier. The Fold comes with a wall, then the rest in the shuffle's order, with no second of the first's kind. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. Light the Room and Struck Lode come as any other card." },
+  { id: "course.first-hand", text: "A fight's first hand holds Wren's built things first: up to two of the cards that stand. Raise the Fold comes first where the deck holds a wall, and Temper where it holds an edge above the starter's tier. Of the two, the one whose kind the deck holds more of comes first, and of two alike the higher tier. The Fold comes with a wall, then the rest in the shuffle's order, with no second of the first's kind. No light comes where it would light nothing: on the meadow with one foe, in the caves with no night thing, or in a fight already lit. Light the Room and Struck Lode come as any other card." },
   { id: "course.used-up", text: "A used-up card leaves the fight when it fires." },
   // The rules' ids keep the old places' words (6.1); their text takes this world's (T3 round 3).
-  { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A lampstone lights every foe." },
+  { id: "light.fell", text: "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls. A light lights every foe." },
   // T5 r2 (LN27): the meadow's first foes ask for an order.
   // A1 (text.rule-sentence): its first sentence split in two.
   { id: "course.snaps", text: "A foe that snaps, struck by a card laid this Work while no wall stands on the course, snaps back at Wren at once for its number. The snap is a hit of its own: it meets her Guard even from the dark, and its Rise does not add to it. A wall laid to the left of the hits stands before they land. A foe the hit fells or stops still does not snap, and neither does one struck by a thing that stood before this Work." },
@@ -411,40 +577,53 @@ export const course: Mechanic = {
   tuning: COURSE_TUNING,
   rules: RULES,
   check: (game) => courseFaults(game),
+  // A3 r2 (the buildable critic's B4; LN226): the counts the fight's screen shows.
+  counts: courseCounts(),
   init: (es) => init(es),
   run: {
     init: () => ({ ore: {} }) satisfies CourseRun,
     // The ore paid goes to the pack as the seam's metal, loose ore with it (4.2: ore keeps its metal).
+    // The run state's other fields (the forge's free raises, forge.ts `freeOf`) are carried through as they stand.
     close: (es, s, r): CourseRun => {
       const ore = oreOf(r);
-      if (s === null) return { ore };
+      const keep = (o: CourseRun["ore"]): CourseRun => ({ ...((r ?? {}) as object), ore: o });
+      if (s === null) return keep(ore);
       const c = st(s);
-      const n = paid(c, courseTuning(es.game));
+      // Keepsake point `close` (Ore Sack): the ore a fight won pays.
+      const n = es.enc.outcome === "victory" ? atPoint("close", { es, c, n: paid(c, courseTuning(es.game)) }) : paid(c, courseTuning(es.game));
       const dug = n === 0 ? ore : { ...ore, [c.seam.metal]: (ore[c.seam.metal] ?? 0) + n };
       // LN117 (2026-12-11, the maintainer): a harder fight pays ore beyond what was dug (forge.ts `harderPay`), and says so.
       const more = harderPay(es.game, es.enc.caseId);
-      if (more === null) return { ore: dug };
+      if (more === null) return keep(dug);
       emitMech(es, COURSE, "harder", more.n, () => `The harder fight pays ${harderPayWords(more)}.`);
-      return { ore: { ...dug, [more.metal]: (dug[more.metal] ?? 0) + more.n } };
+      return keep({ ...dug, [more.metal]: (dug[more.metal] ?? 0) + more.n });
     },
     carried: (game, r) => oreText(oreOf(r), (m) => forgePrice(courseTuning(game), m)),
   },
   // What the close above pays beyond the ore dug, said as data for the harness's reading of a fight's pay (LN118,
   // 2026-12-11, the maintainer; ask T7-pay-module): read off the same `harderPay`.
   pays: harderPays,
+  // A3 r2 (the critics B1 and R8; ask A3-guard-stays answered): Dig In's mark keeps Wren's Guard through her next turn's
+  // start. Core reads it before the modules' turn start, and the course's turn start clears the mark.
+  keepsBlock: (es, s) => (guardKept(st(s)) ? es.enc.player.block : 0),
   hooks: {
     turnStart: (es, s) => {
       const c = st(s);
       const t = courseTuning(es.game);
       if (c.rime.n > 0 && es.enc.turn > c.rime.until) c.rime = { n: 0, until: 0 };
+      // The row's marks (Sand the Blocks, Get Behind the Wall, Dig In) hold until Wren's next turn starts.
+      rowTurnStart(c);
       shy(es, c, t);
       ravenous(es, c, t);
+      // Keepsake point `turnStart` (Splitting Wedges): the keepsake acts on the fight as Wren's turn starts.
+      atPoint("turnStart", { es, c, n: 0 });
     },
     turnEnd: (es, s, end) => {
       const c = st(s);
       const row = rowOf(end.payload);
       if (row === null) throw new Error(`course: "${end.payload}" is not a row`);
-      const r = workRules(es.game, c.place);
+      // A3 r1 P-keepsakes: the Work reads the keepsakes held through its rules and each card's data.
+      const r = withHeld(workRules(es.game, c.place), es.run.relics);
       // A light set down falls on the foes as it is built, before the cards to its right fire (rule light.fell-shy): a
       // night thing in the dark then shies, though the front foe falls later in the same Work (T5 r1 finding F4).
       const port = coursePort(es);
@@ -452,7 +631,10 @@ export const course: Mechanic = {
         port.built(card);
         shy(es, c, r.t);
       };
-      work(c, laidCards(es, row, r.t), { ...port, built }, r);
+      const laid = keptRow(es.run.relics, laidCards(es, row, r.t));
+      work(c, laid, { ...port, built }, r);
+      // Keepsake point `workEnd`: the rings the keepsakes make once the Work is done (Ever-Lit Stone, Stone Annex, ...).
+      atPoint("workEnd", { es, c, n: 0, row: laid });
       if (es.enc.outcome !== null) return;
       shy(es, c, r.t);
       ravenous(es, c, r.t);
@@ -479,7 +661,11 @@ export const course: Mechanic = {
     // runs it on a public copy of the fight, and every screen reads it there.
     forecast: fires,
     search: {
-      seeds: (es) => ["", ...grown(rowView(es, courseOf(es)), []).map(payloadOf)],
+      // A3 r2 fixer (F1; LN90): and every two things that stay on the course side by side (row.ts `standPairs`).
+      seeds: (es) => {
+        const v = rowView(es, courseOf(es));
+        return ["", ...grown(v, []).map(payloadOf), ...standPairs(v).map(payloadOf)];
+      },
       // By insertion (LN100), and any two cards of one width swapped (T5 r9 looker-rules R1; LN90; A2, row.ts `swapped`).
       grow: (es, payload) => {
         const row = rowOf(payload);
@@ -490,16 +676,21 @@ export const course: Mechanic = {
     },
   },
   beforeBlock,
+  // The turn's draw (rule course.draw): the course's length and `drawOver`, the chassis's own change, and the found cards'
+  // (B12, `foundDraw`); then the keepsakes' points, `firstHand` on a fight's first turn (Hobnail Boots) and `draw`.
   draw: (es, s, chassis) => {
     const c = st(s);
     const t = courseTuning(es.game);
-    return (t.draw === "over" ? c.len + t.drawOver : t.drawFixed) + (chassis - es.game.content.tuning.draw);
+    const n = (t.draw === "over" ? c.len + t.drawOver : t.drawFixed) + (chassis - es.game.content.tuning.draw) + foundDraw(es.game, es.run.deck, t);
+    return atPoint("draw", { es, c, n: es.enc.turn === 1 ? atPoint("firstHand", { es, c, n }) : n });
   },
   intentHidden: (es, s, enemy) => {
     const c = st(s);
-    if (lit(c, dataFn(es.game))) return false;
-    if (c.place === "hall") return true;
-    return c.place === "fell" && courseTuning(es.game).fellDark !== "none" && enemy !== frontOf(es);
+    // A3 r1 S39: once Night Eyes has fired, no foe's move is hidden for the rest of the fight.
+    if (lit(c, dataFn(es.game)) || revealed(c)) return false;
+    const hidden = c.place === "hall" || (c.place === "fell" && courseTuning(es.game).fellDark !== "none" && enemy !== frontOf(es));
+    // Keepsake point `reveal` (Pocket Mirror): a hidden move, `block` the foe's uid, shows when the point gives back 1.
+    return hidden && atPoint("reveal", { es, c, n: 0, block: enemy }) === 0;
   },
   progress: (_es, s) => {
     const c = st(s);
@@ -508,6 +699,8 @@ export const course: Mechanic = {
   // LN112 (2026-12-11, the maintainer): the run's price of ore (the game's `Tuning.runWorth`) multiplies only the ore the
   // fight carries into the run, as every harness player prices it.
   value: (es, s, runWorth) => courseValue(es, st(s), runWorth ?? 1),
+  // A3 r2 fixer (the referee's F3; LN291): what a won leaf now would hold of it, the ore the run carries out (value.ts).
+  wonValue: (es, s, runWorth) => courseWonValue(es, st(s), runWorth ?? 1),
   // What stands on the course and beside it waits in the exhausted pile while it stands, and is not spent (LN40; harness
   // HH): the screen counts it apart from the cards used up.
   standing: (_es, s) => st(s).built.map((b) => b.uid as CardUid),

@@ -20,7 +20,7 @@ import type { Leaf } from "../mechanics/course/value.ts";
 import { LEAF, courseValue, orePrice } from "../mechanics/course/value.ts";
 import type { CourseState } from "../mechanics/types.ts";
 import type { Entry } from "./helpers/course-fixture.ts";
-import { courseEvents, courseIn, deckOf, edit, fightOf, fixture, raise, read, withCourse, withTuning, work } from "./helpers/course-fixture.ts";
+import { courseEvents, courseIn, deckOf, edit, fightOf, fixture, inHand, raise, read, withCourse, withTuning, work } from "./helpers/course-fixture.ts";
 import { plantedCopy } from "./helpers/planted.ts";
 
 const BRACES: readonly Entry[] = ["brace", "brace", "brace", "brace", "brace"];
@@ -483,9 +483,12 @@ describe("the cairn road at the leaf: a Cairn standing is worth what a later Dri
     expect(laid(fixture, secondCase(fixture))).toEqual(["cairn", "drive"]);
   }, 60_000);
 
-  it("break: the leaf blind to where a Cairn stands, caught by Drive Home laid before the Cairn in LN89's second case", () => {
+  // A3 r1 (bold B2): Drive Home's hits are separate, so the Cairn laid first gives it a hit more this Work, which goes on
+  // to the second wolf: the leaf orders this row by the Work's own hits, and the Cairn's place term is not what decides
+  // it. The break that was caught here (a leaf blind to where a Cairn stands) has no case left in this example.
+  it("B2: the leaf blind to where a Cairn stands still lays the Cairn first in LN89's second case, by this Work's own hits", () => {
     const blind = leafed({ ...LEAF, cairnPlace: 0 }, fixture);
-    expect(laid(blind, secondCase(blind))).toEqual(["drive", "cairn"]);
+    expect(laid(blind, secondCase(blind))).toEqual(["cairn", "drive"]);
   }, 60_000);
 });
 
@@ -601,12 +604,20 @@ const workedInDeck = (game: Game = fixture): GameState =>
   atTheTor(["temper", "pick", "chisel", "brace", "brace", "swing", "wall", worked("pick"), worked("chisel"), worked("mattock")], [], ["temper", "pick", "brace", "brace"], null, game);
 
 /**
- * What Temper's term pays past its road's bonus (the T4 r4 verifier's finding 2, break V11): the Great Tor, three walls
- * standing and one block free, Temper and Struck Lode in hand, three worked edges in the draw pile. The bonus alone pays
- * Temper less than Struck Lode.
+ * Temper on the last free block (A3 r1, bold B1): the Great Tor, three walls standing on its first three blocks and one
+ * block free, Temper and Struck Lode in hand, three worked edges in the draw pile. Temper there would have no block to
+ * its right, so it lifts nothing, and Struck Lode goes there.
  */
 const temperOrLode = (game: Game = fixture): GameState =>
   atTheTor(["temper", "lode", "wall", "wall", "wall", worked("pick"), worked("chisel"), worked("mattock"), "pick", "brace", "brace"], THREE_WALLS, ["temper", "lode"], null, game);
+
+/**
+ * What Temper's term pays past its road's bonus (the T4 r4 verifier's finding 2, break V11), on its block (A3 r1, bold
+ * B1): the Great Tor with nothing standing, Temper and Struck Lode in hand, three worked edges in the draw pile. Temper
+ * goes on the first block, where every block is to its right; the bonus alone sets Struck Lode there.
+ */
+const temperFirst = (game: Game = fixture): GameState =>
+  atTheTor(["temper", "lode", "wall", worked("pick"), worked("chisel"), worked("mattock"), "pick", "brace", "brace"], [], ["temper", "lode"], null, game);
 
 describe("the smith's road at the leaf: a Temper standing is worth the worked edges the deck will lay (rounds 5 and 6)", () => {
   it("16.0 item 8: with Temper beside the course, two worked edges and a wall in hand on two free blocks, the player lays the two edges", () => {
@@ -631,18 +642,26 @@ describe("the smith's road at the leaf: a Temper standing is worth the worked ed
     const planted = await plantedLeaf(
       fixture,
       ["const draws = drawShare(es, c, t, worked);", "const draws = 1;"],
-      ['if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, worked))', 'if (!temperPaid && d.ops.some((o) => o.op === "edgeTier"))'],
+      ['if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && deckHolds(es, worked) && temperRoom(thing, c) > 0)', 'if (!temperPaid && d.ops.some((o) => o.op === "edgeTier") && temperRoom(thing, c) > 0)'],
     );
     expect(laid(planted, noWorked(planted))).toContain("temper");
   }, 60_000);
 
-  it("with three worked edges in the deck and one free block, the player sets Temper over Struck Lode", () => {
-    expect(laid(fixture, temperOrLode())).toEqual(["temper"]);
+  it("B1: with three worked edges in the deck and only the last block free, Temper would lift nothing there, and the player sets Struck Lode", () => {
+    expect(laid(fixture, temperOrLode())).toEqual(["lode"]);
   }, 60_000);
 
-  it("break: the leaf with no Temper term and its road bonus kept, caught by Struck Lode set where Temper goes", () => {
-    const planted = leafed({ ...LEAF, temperTerm: 0 }, fixture);
-    expect(laid(planted, temperOrLode(planted))).toEqual(["lode"]);
+  // The A3 r1 fixer (2026-12-12): at `temperPer` 2 the search set Struck Lode on the second block beside it; at 1 it keeps
+  // that block for the edges Temper lifts and Struck Lode in hand. What the term holds is Temper on the first block.
+  it("with three worked edges in the deck and the course open, the player sets Temper on the first block", () => {
+    expect(chosen(fixture, temperFirst()).split(",")[0]).toBe(`${inHand(temperFirst(), "temper")[0]}@0`);
+  }, 60_000);
+
+  // A3 r2 fixer (F1): the turn search now seeds every two staying things side by side (row.ts `standPairs`), so with the
+  // road bonus kept the search finds Temper first even without the term; the break takes both away.
+  it("break: the leaf with no Temper term and no road bonus for the edge, caught by Struck Lode set on the first block where Temper goes", () => {
+    const planted = leafed({ ...LEAF, temperTerm: 0, roadBonus: { ...LEAF.roadBonus, edge: 0 } }, fixture);
+    expect(laid(planted, temperFirst(planted))[0]).toBe("lode");
   }, 60_000);
 });
 

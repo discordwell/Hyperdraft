@@ -8,6 +8,7 @@ import { cardOnScreen, raiseTier } from "../../../../packages/core/src/index.ts"
 import type { CourseRun, CourseTuning, OreByMetal } from "../types.ts";
 import { placeIndex } from "../types.ts";
 import { cardData, caseData, placeOf } from "./data.ts";
+import { atPoint } from "./keepsakes.ts";
 import { kindId } from "./kinds.ts";
 import type { KindKey } from "./kinds.ts";
 import { courseTuning } from "./tuning.ts";
@@ -20,8 +21,23 @@ const RANK: ReadonlyMap<string, number> = new Map(FORGE_ORDER.map((k, i) => [kin
 /** A spike that reads a count (Raise the Fold, Temper), of which two do not add up: the larger counts. */
 export const countsOne = (game: Game, card: string): boolean => cardData(game, card)?.kind === "spike" && (cardData(game, card)?.ops.some((o) => o.op === "foldMend" || o.op === "edgeTier") ?? false);
 
+/**
+ * The run state the forge reads (`run.mech.course`): the pack's ore by metal, and the raises the forge owes for nothing
+ * (A3 r1 S45, Keld's Commission's `forgeFree`). The course's close carries `free` through as it stands.
+ */
+export type ForgeRun = CourseRun & { readonly free?: number };
+
 /** The pack's ore by metal (`run.mech.course`). */
 export const oreOf = (r: Json | null): OreByMetal => (r as CourseRun | null)?.ore ?? {};
+
+/** The raises the forge owes for nothing (Keld's Commission). */
+export const freeOf = (r: Json | null): number => (r as ForgeRun | null)?.free ?? 0;
+
+/**
+ * The run state with `n` more raises owed for nothing (S45 `forgeFree`): what the port's `forgeFree` writes to
+ * `run.mech.course` inside a fight (family `row`), and the close then carries.
+ */
+export const withFree = (r: Json | null, n: number): ForgeRun => ({ ...((r ?? {}) as object), ore: oreOf(r), free: freeOf(r) + n });
 
 /** The ore in the pack of every metal. */
 export const oreCount = (r: Json | null): number => Object.values(oreOf(r)).reduce((a, n) => a + n, 0);
@@ -63,15 +79,63 @@ export function harderPays(game: Game, caseId: string): readonly ModulePay[] {
   return more === null ? [] : [{ what: "ore", n: more.n, words: harderPayWords(more) }];
 }
 
-/** The metal a card at `tier` is raised with: the lowest metal past its tier the pack holds a tier's price of, or null. */
-function payWith(game: Game, ore: OreByMetal, tier: number): number | null {
+/** A raise the ore pays for: the metal it is paid in, its price in that metal, and the tier it lifts the card to. */
+type Paid = { readonly metal: number; readonly price: number; readonly to: number };
+
+/**
+ * How the pack's ore raises a card at `tier`: the lowest metal past its tier the pack holds the price of, a tier at a
+ * time no higher than that metal. A card that rises `step` tiers a raise (Keld's Heirloom) takes the lowest such metal
+ * that lets it rise all of them, where the pack holds one. Each price passes the keepsakes' point `forge` (Keld's File,
+ * Heavy Hammer); where the point `past` gives a multiple (Keld's Old Apron), a metal no harder than the card's tier
+ * raises it too, past the metal, at that many times the price. Null when the ore pays for no raise.
+ */
+function payWith(game: Game, run: RunState, ore: OreByMetal, card: string, tier: number, step = 1): Paid | null {
   const t = courseTuning(game);
-  if (tier + 1 > (game.content.tuning.topTier ?? 1)) return null;
+  const top = game.content.tuning.topTier ?? 1;
+  if (tier + 1 > top) return null;
+  const priceOf = (m: number): number => atPoint("forge", { run, game, c: null, n: forgePrice(t, m), card });
   const metals = Object.keys(ore)
     .map(Number)
-    .filter((m) => m > tier && (ore[m] ?? 0) >= forgePrice(t, m))
     .sort((a, b) => a - b);
-  return metals[0] ?? null;
+  const within = metals.filter((m) => m > tier && (ore[m] ?? 0) >= priceOf(m));
+  const m = within.find((x) => x >= tier + step) ?? within[0];
+  if (m !== undefined) return { metal: m, price: priceOf(m), to: Math.min(tier + step, m, top) };
+  const times = atPoint("past", { run, game, c: null, n: 0 });
+  if (times <= 0) return null;
+  const past = metals.find((x) => x <= tier && (ore[x] ?? 0) >= priceOf(x) * times);
+  return past === undefined ? null : { metal: past, price: priceOf(past) * times, to: Math.min(tier + step, top) };
+}
+
+/**
+ * The tiers a raise lifts a card (A3 r1 S45 `forgeStep`): its card's step, 1 when it says none (Keld's Heirloom: 2), no
+ * higher than the metal it is paid in nor the top tier.
+ */
+const stepOf = (game: Game, card: string): number => cardData(game, card)?.forgeStep ?? 1;
+
+/**
+ * The highest metal a raise for nothing reaches (Keld's Commission): the seam's metal of the place the run is in, so a
+ * free raise is one the act's own ore could pay for.
+ */
+function freeMetal(game: Game, run: RunState): number {
+  const t = courseTuning(game);
+  return t.seamMetal[Math.min(Math.max(run.act, 1), t.seamMetal.length) - 1]!;
+}
+
+/** One raise the forge can make of a card: the metal and price it is paid in (null: for nothing), and the tier it reaches. */
+type Raise = { readonly metal: number | null; readonly price: number; readonly to: number };
+
+/**
+ * The raise the forge makes of a card now, or null: for nothing while the forge owes one and the card is below the act's
+ * metal; else paid in ore as `payWith` finds it.
+ */
+function raiseOf(game: Game, run: RunState, r: Json | null, uid: CardUid): Raise | null {
+  const inst = run.deck[uid];
+  if (inst === undefined || !raisable(game, run, uid)) return null;
+  const top = game.content.tuning.topTier ?? 1;
+  const step = stepOf(game, inst.card);
+  const cap = Math.min(top, freeMetal(game, run));
+  if (freeOf(r) > 0 && cap > inst.tier) return { metal: null, price: 0, to: Math.min(inst.tier + step, cap) };
+  return payWith(game, run, oreOf(r), inst.card, inst.tier, step);
 }
 
 /**
@@ -96,13 +160,14 @@ const raisable = (game: Game, run: RunState, uid: CardUid): boolean => {
  * and 85 of 200 with raises while ore lasts (results/A1/r1/p0/verifier.md finding 2). The run grows at the forge (LN95).
  */
 export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[] {
-  const ore = oreOf(r);
   const t = courseTuning(game);
+  // Where two copies of a counting spike do not add up, the larger counts (caps 4 and 5 off: `temperCopies`, `foldCopies`).
+  const largest = (card: string): boolean => cardData(game, card)?.ops.some((o) => (o.op === "foldMend" ? t.foldCopies : o.op === "edgeTier" ? t.temperCopies : "add") === "largest") === true;
   const seen = new Set<string>();
   const out: { readonly offer: HubOffer; readonly rank: number; readonly counted: number; readonly uid: number }[] = [];
   for (const inst of Object.values(run.deck)) {
-    const metal = raisable(game, run, inst.uid) ? payWith(game, ore, inst.tier) : null;
-    if (metal === null) continue;
+    const raise = raiseOf(game, run, r, inst.uid);
+    if (raise === null) continue;
     const sig = `${inst.card}:${inst.tier}`;
     if (seen.has(sig)) continue;
     seen.add(sig);
@@ -111,30 +176,37 @@ export function forgeMenu(game: Game, run: RunState, r: Json | null): HubOffer[]
     // core's `cardOnScreen`, its tier said as every screen says it (LN36 (1): "Forge Mattock #3 to salt-iron" named a
     // bluesilver Mattock bare).
     const name = def === undefined ? `${inst.card} #${inst.uid}` : cardOnScreen(game, def, inst.tier, inst.uid);
-    const gives = def === undefined ? null : cardText(game, def, inst.tier + 1);
+    const gives = def === undefined ? null : cardText(game, def, raise.to);
+    // A raise owed for nothing (Keld's Commission) is said so in place of its ore.
+    const price = raise.metal === null ? "no ore" : `${raise.price} ${tierName(raise.metal)} ore`;
     out.push({
-      offer: { payload: `raise:${inst.uid}`, name: `Forge ${name} to ${tierName(inst.tier + 1)}`, price: `${forgePrice(t, metal)} ${tierName(metal)} ore`, ...(gives === null ? {} : { gives }) },
+      offer: { payload: `raise:${inst.uid}`, name: `Forge ${name} to ${tierName(raise.to)}`, price, ...(gives === null ? {} : { gives }) },
       rank: RANK.get(inst.card) ?? FORGE_ORDER.length,
       // 2026-12-12, A2 (ask T5-forge-fold; LN90): of two Folds or two Tempers the larger counts and the other adds
       // nothing (rules course.fold-strike, course.temper-row), so the copy that counts is offered first: a player who
-      // takes the first offer raised the two in turn.
-      counted: countsOne(game, inst.card) ? -inst.tier : 0,
+      // takes the first offer raised the two in turn. A3 r1 (caps 4 and 5): only while copies do not add.
+      counted: countsOne(game, inst.card) && largest(inst.card) ? -inst.tier : 0,
       uid: inst.uid,
     });
   }
   return out.sort((a, b) => a.rank - b.rank || a.counted - b.counted || a.uid - b.uid).map((x) => x.offer);
 }
 
-/** Takes one offer: raises the card a tier (core's `raiseTier`) and spends a tier's price of the metal it is paid in. */
+/**
+ * Takes one offer: raises the card to the tier its raise reaches (core's `raiseTier`, once a tier) and spends a tier's
+ * price of the metal it is paid in, or one raise the forge owes for nothing.
+ */
 export function forgeApply(sim: Sim, r: Json | null, payload: string): Json {
   const m = /^raise:([1-9][0-9]*)$/.exec(payload);
   const run = sim.state.run;
   const ore = oreOf(r);
   const uid = Number(m?.[1]) as CardUid;
-  const metal = m === null || !raisable(sim.game, run, uid) ? null : payWith(sim.game, ore, run.deck[uid]!.tier);
-  if (metal === null) throw new Error(`the forge does not take ${payload} now`);
-  raiseTier(sim, uid);
-  return { ore: { ...ore, [metal]: ore[metal]! - forgePrice(courseTuning(sim.game), metal) } } satisfies CourseRun;
+  const raise = m === null ? null : raiseOf(sim.game, run, r, uid);
+  if (raise === null) throw new Error(`the forge does not take ${payload} now`);
+  for (let tier = run.deck[uid]!.tier; tier < raise.to; tier++) raiseTier(sim, uid);
+  const rest = { ...((r ?? {}) as object) } as ForgeRun;
+  if (raise.metal === null) return { ...rest, ore, free: freeOf(r) - 1 } satisfies ForgeRun;
+  return { ...rest, ore: { ...ore, [raise.metal]: ore[raise.metal]! - raise.price } } satisfies ForgeRun;
 }
 
 /** The forge as the course's `hub`. */

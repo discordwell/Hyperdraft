@@ -16,13 +16,15 @@ import { FIGHTS, fightId } from "../content/fights.ts";
 import type { FoeKey } from "../content/foes.ts";
 import { FOE_KEYS, foeId } from "../content/foes.ts";
 import { KIT, PIECES } from "../content/kit.ts";
-import { SEEDS } from "../content/seeds.ts";
+import { OPENING, OPENING_DRAW, SEEDS } from "../content/seeds.ts";
 import { isNight } from "../mechanics/course/data.ts";
 import { forgeMenu } from "../mechanics/course/forge.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
-import { courseText } from "../mechanics/course/words.ts";
+import { courseText, edgeNames } from "../mechanics/course/words.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../mechanics/course/kinds.ts";
+import { POOL } from "../content/pool/skeleton.ts";
+import type { PoolKey } from "../content/pool/skeleton.ts";
 import type { CourseCaseData, CourseCardData, CourseState, NoiseCaseData, Place, Road } from "../mechanics/types.ts";
 import { COURSE, ROADS, TIER_NAMES } from "../mechanics/types.ts";
 
@@ -147,11 +149,13 @@ describe("the probe pack ports the simulation", () => {
     }
   });
 
-  it("a card's width is its cost on both faces, as section 3 gives it", () => {
+  // A3 r1: the pool's widths are the decided pool's (content/pool/skeleton.ts), section 3's for the kinds it kept.
+  it("a card's width is its cost on both faces, as section 3 and the decided pool give it", () => {
     for (const k of Object.keys(KINDS) as KindKey[]) {
       const def = game.content.cards[kindId(k)]!;
       if (def.type === "junk") throw new Error(`${k} is junk`);
-      expect([k, def.base.cost, def.upgraded.cost]).toEqual([k, WIDE[k] ?? 1, WIDE[k] ?? 1]);
+      const width = WIDE[k] ?? (k in POOL ? POOL[k as PoolKey].width : 1);
+      expect([k, def.base.cost, def.upgraded.cost]).toEqual([k, width, width]);
     }
   });
 
@@ -221,7 +225,9 @@ describe("the pack's names (T4 round 3: the new world's)", () => {
 
   it("break: a pack that kept the last story's King, his move and his hall, caught by the dropped-words test", () => {
     const planted = [...packWords(), ["delve_stowe", "Aldous Stowe"], ["delve_stowe.stowe_2", "Stand in the Glare"], ["act 3", "The Noon Hall"]] as const;
-    expect(dropped(planted).map(([id]) => id)).toEqual(["delve_stowe", "delve_stowe.stowe_2", "act 3"]);
+    // What the plants add to what the pack itself carries (the test above holds that to none).
+    const own = new Set(dropped(packWords()).map(([id]) => id));
+    expect(dropped(planted).map(([id]) => id).filter((id) => !own.has(id))).toEqual(["delve_stowe", "delve_stowe.stowe_2", "act 3"]);
   });
 });
 
@@ -255,12 +261,14 @@ describe("the probe pack", () => {
     for (const k of Object.keys(KINDS) as KindKey[]) {
       const def = game.content.cards[kindId(k)]!;
       // Temper's words name the game's edges by their cards' names (T5 r4 looker-screen S31): the rest is courseText.
-      // Drive Home is a move from T3 round 4, so Temper names four edges (synthesis 16.1 item 2).
-      const edges = "Pick, Mattock, Sledge or Chisel";
+      // Drive Home is a move from T3 round 4 (synthesis 16.1 item 2); A3 r1's pool adds its own edges, so the list is the
+      // game's (words.ts `edgeNames`).
+      const edges = edgeNames(game);
       // T5 r10 looker-first-timer F5: the starter holds no Cairn, so Drive Home's words say where Cairns come from.
       const unseen = k === "drive" ? " You find Cairns among the rewards." : "";
-      // Ask T7-width-opening (A1): the words open on what the card does and end on its width.
-      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `${courseText(KINDS[k].course, tier, t, edges)}${unseen} Width ${KINDS[k].width}.`]);
+      // Ask T7-width-opening (A1): the words open on what the card does and end on its width. A3 r1 (the integrator): a
+      // thing that counts as a Cairn says so by its own name's measure (words.ts `fieldText`).
+      for (let tier = 0; tier <= topTier(game); tier++) expect([k, tier, cardTextAt(tc, def, tier)]).toEqual([k, tier, `${courseText(KINDS[k].course, tier, t, edges, undefined, undefined, def.name)}${unseen} Width ${KINDS[k].width}.`]);
     }
   });
 
@@ -355,16 +363,24 @@ describe("the roads' seeds and the growing spikes' offer (T4 round 4; T3 rounds 
     expect(foundTier(game)).toBe(game.content.tuning.starterTier);
   });
 
-  // LN122 (2026-12-12, the maintainer): "The run opens on the first morning as the chassis's own first choice:
-  // content.firstChoice at start names content/seeds.ts's three cards".
-  it("promise 31: the run opens on the first morning: Keld offers the three seeds, Wren takes one, and its card is in the deck at the first fight", () => {
-    for (const sd of SEEDS)
+  // LN122 (2026-12-12, the maintainer): "The run opens on the first morning as the chassis's own first choice". A3 r2
+  // (LN334, LN362): Keld lays out three of the six roads' scalers, drawn by the run's key.
+  it("promise 31: the run opens on the first morning: Keld offers three of the six roads' scalers, drawn by the run, Wren takes one, and its card is in the deck at the first fight", () => {
+    const shown = new Map<string, number>(OPENING.map((k) => [kindId(k), 0]));
+    const RUNS = 60;
+    for (let n = 0; n < RUNS; n++)
       for (const difficulty of ["regular", "hard"] as const) {
-        const s = newRun(game, { seed: seed(31), difficulty });
+        const s = newRun(game, { seed: seed(31 + n), difficulty });
         if (s.screen.screen !== "reward" || s.screen.opening !== true) throw new Error("the run did not open on the first morning");
         const head = s.screen.queue[0]!;
-        expect(head.choice === "card" ? head.options.map((o) => o.card) : []).toEqual(SEEDS.flatMap((x) => x.cards).map(kindId));
-        const card = kindId(sd.cards[0]!);
+        const offered = head.choice === "card" ? head.options.map((o) => o.card) : [];
+        // Three different cards of the list, in the list's order.
+        expect(offered).toHaveLength(OPENING_DRAW);
+        expect(new Set(offered).size).toBe(OPENING_DRAW);
+        expect(offered).toEqual(OPENING.map(kindId).filter((c) => offered.includes(c)));
+        if (difficulty === "hard") for (const c of offered) shown.set(c, (shown.get(c) ?? 0) + 1);
+        if (n >= 3) continue;
+        const card = offered[n % OPENING_DRAW]!;
         const l = legalAction(game, s, `takeCard:${card}`);
         if (l === null) throw new Error(`${card} cannot be taken`);
         const r = step(game, s, l.action);
@@ -373,8 +389,10 @@ describe("the roads' seeds and the growing spikes' offer (T4 round 4; T3 rounds 
         const enc = r.state.screen.enc;
         const pile = [...enc.piles.hand.map((h) => h.uid), ...enc.piles.window, ...enc.piles.unseen, ...enc.piles.discard];
         const held = pile.filter((uid) => r.state.run.deck[uid]!.card === card).map((uid) => r.state.run.deck[uid]!.tier);
-        expect([sd.road, difficulty, held]).toEqual([sd.road, difficulty, [foundTier(game)]]);
+        expect([card, difficulty, held]).toEqual([card, difficulty, [foundTier(game)]]);
       }
+    // Every scaler opens some runs, and none opens every run (LN334: no card a player counts on).
+    for (const [c, k] of shown) expect([c, k > 0, k < RUNS]).toEqual([c, true, true]);
   });
 
   it(`promise 33: over ${OFFER_ROLLS} reward rolls on each difficulty, Light the Room and Struck Lode are each offered (LN92 (1), LN78, LN80)`, () => {

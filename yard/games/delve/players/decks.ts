@@ -13,6 +13,7 @@
 // goes (players/runs.ts).
 
 import type { DelveArchetype, Place, Road, Tier } from "../mechanics/types.ts";
+import type { KeepsakeKey, PoolKey } from "../content/pool/skeleton.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, STARTER } from "../mechanics/course/kinds.ts";
 import { SEEDS } from "../content/seeds.ts";
@@ -22,8 +23,11 @@ export type DeckCard = { readonly key: KindKey; readonly tier: Tier };
 /** [kind, tier, copies]: sim.ts's `Spec` in the kinds' words. */
 type Spec = readonly (readonly [KindKey, Tier, number?])[];
 
-/** The archetypes with a deck by place, which the settled forks play fight by fight (sim.ts). The cairn road has none: it is played in whole runs from its seed. */
-export type PlaceArchetype = Exclude<DelveArchetype, "cairn">;
+/**
+ * The archetypes with a deck by place, which the settled forks play fight by fight (sim.ts). The cairn road has none: it
+ * is played in whole runs from its seed. The pool's quarry (A3 r1) is no fork's: it has none either.
+ */
+export type PlaceArchetype = Exclude<DelveArchetype, "cairn" | "quarry">;
 
 export const ARCHETYPES: readonly PlaceArchetype[] = ["edge", "mason", "lamplight", "lode"];
 
@@ -122,4 +126,76 @@ export function swapped(deck: readonly DeckCard[], from: KindKey, to: KindKey): 
 function kindKey(k: string): KindKey {
   if (!(k in KINDS)) throw new Error(`no card kind "${k}" (mechanics/course/kinds.ts)`);
   return k as KindKey;
+}
+
+// ---- the pool's best decks (A3 r1; LN166) -------------------------------------------------------------------------------
+
+/**
+ * One archetype's best deck at a run's end in the Old Country, after Tansy's removals (the pool's synthesis 10.3): its
+ * cards by the decided pool's keys (content/pool/skeleton.ts), what the forge raises first, and its keepsakes. LN166 (2):
+ * a card worth its partner is measured as a pair, in a deck that holds the partner; these are the decks the routes and
+ * the census read a road's cards in. A3 r1, author-2-p-rules, 2026-12-12; draft decks, tuned on the built pool.
+ */
+export type BestDeck = { readonly cards: readonly PoolKey[]; readonly forgeFirst: readonly PoolKey[]; readonly keepsakes: readonly KeepsakeKey[] };
+
+const times = (k: PoolKey, n: number): PoolKey[] => Array.from({ length: n }, () => k);
+
+export const BEST_DECKS: Readonly<Record<DelveArchetype, BestDeck>> = {
+  cairn: {
+    cards: [...times("drive", 2), ...times("cairn", 2), "waymark", "standing", "heaped", "guide", "capstone", "foot", "landslide", "counting", "behindstones", "spit", "swing", "mattock", ...times("brace", 2)],
+    forgeFirst: ["drive", "mattock"],
+    keepsakes: ["mallet", "masongloves", "dovetail"],
+  },
+  mason: {
+    cards: ["fold", ...times("wall", 3), "turf", "hurdle", "rampart", "buttress", "gatepost", "raisecourse", "staggered", "rebuild", "topple", "behindwall", "prop", "mattock", ...times("brace", 2)],
+    forgeFirst: ["fold", "wall", "turf", "hurdle", "rampart"],
+    keepsakes: ["crook", "masonplumb", "annex"],
+  },
+  // A3 r2 fixer (the referee's F11): under the card bar only a card works an edge, so the Anvil, a maker that stands, takes
+  // the Hatchet's place; the census reads the edge road with it (players/census.ts).
+  edge: {
+    cards: ["temper", ...times("pick", 3), "mattock", "chisel", "hammer", "anvil", "crowbar", "hone", "drawedge", "edgeonedge", "heirloom", "mark", "brace"],
+    forgeFirst: ["mattock", "chisel", "hammer", "crowbar", "heirloom", "pick"],
+    keepsakes: ["stamp", "file", "bellows"],
+  },
+  lamplight: {
+    cards: ["lightroom", "mirror", ...times("lamp", 2), ...times("glowworm", 2), "moonstone", "niche", ...times("ineyes", 2), "dazzle", "noon", "cast", "eyes", "mattock", ...times("brace", 2)],
+    forgeFirst: ["ineyes"],
+    keepsakes: ["everlit", "glowglass", "sunstone"],
+  },
+  lode: {
+    cards: [...times("burst", 2), "motherlode", "gad", "auger", "follow", "dowsing", "cart", "echo", "tailings", "lode", "shake", "muffle", "paydirt", "mattock", ...times("brace", 2), "lamp"],
+    forgeFirst: ["burst", "auger", "mattock"],
+    keepsakes: ["bottomless", "ropebell", "echostone"],
+  },
+  quarry: {
+    cards: [...times("wedge", 3), ...times("featherplug", 2), "runcrack", "split", "shatter", "bar", "brittle", "faultline", "drill", "holdsplit", "swing", ...times("brace", 2), "wall", "lamp"],
+    forgeFirst: ["wedge"],
+    keepsakes: ["wedgebag", "splitting", "crackedbell"],
+  },
+};
+
+/** Keld's bench's kinds (content/map.ts `BENCH`): a starter kind among them may join a deck beyond the starter's copies. */
+const BENCH_KINDS: ReadonlySet<string> = new Set(["cairn", "wall", "lamp"]);
+
+/**
+ * How a run reaches a best deck from the starter: the starter's cards it must remove at Tansy's door, and the starter
+ * kinds it holds more of than the starter and the bench can give (empty for a deck a run can build). The referee's
+ * finding 15: each best deck leans on several removals at a door whose price rises.
+ */
+export function bestDeckReach(deck: BestDeck): { readonly removals: number; readonly unreachable: readonly PoolKey[] } {
+  const starter = new Map<string, number>();
+  for (const k of STARTER) starter.set(k, (starter.get(k) ?? 0) + 1);
+  const held = new Map<string, number>();
+  for (const k of deck.cards) held.set(k, (held.get(k) ?? 0) + 1);
+  let removals = 0;
+  for (const [k, n] of starter) removals += Math.max(0, n - (held.get(k) ?? 0));
+  const unreachable = [...held].filter(([k, n]) => starter.has(k) && !BENCH_KINDS.has(k) && n > starter.get(k)!).map(([k]) => k as PoolKey);
+  return { removals, unreachable };
+}
+
+/** A best deck as cards a run deals, at `tier`: the kinds the pack holds, and the decided cards not yet in it. */
+export function bestDeckFor(a: DelveArchetype, tier: Tier): { readonly deck: readonly DeckCard[]; readonly unwritten: readonly PoolKey[] } {
+  const cards = BEST_DECKS[a].cards;
+  return { deck: cards.filter((k) => k in KINDS).map((k) => ({ key: k as KindKey, tier })), unwritten: [...new Set(cards.filter((k) => !(k in KINDS)))] };
 }

@@ -526,8 +526,9 @@ export const GLYPHS = [
   "health", "gold", "ore", "deck", "draw", "discard", "exhausted",
   // intents and a hit's words (core PartView `flags`, course types.ts HitFlag)
   "hit", "guard", "rise", "ravenous", "reach", "batter", "rime", "snap", "arrive", "flee", "act", "unread", "waits",
-  // the chassis's four statuses, for a scripted frame only
-  "grit", "exposed", "shaken", "bleeding",
+  // the statuses: the pool's Cracks, and the chassis's four (exposed and shaken are the pool's Undermined and Blinded;
+  // grit and bleeding for a scripted frame only)
+  "cracks", "grit", "exposed", "shaken", "bleeding",
   // a foe's marks on the course (CourseView.foes): in Wren's lamp, lit, in the dark, a night thing; turned to stone (a
   // card's word); a move lost, whatever took it
   "front", "lit", "dark", "night", "stone", "lost",

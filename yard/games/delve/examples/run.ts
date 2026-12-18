@@ -1,6 +1,6 @@
 // The examples that end a fight and read the run (unit examples-noise, A1): a harder fight's pay, Keld's forge after a
 // fight won (the course's `hub`, taken by a `MechAction`), and the King's kit. Owed, by id: harder-pay, forge-raise,
-// kit-bucket. Which rule each plays is bible/rules.json's. The fights are built as the noise's examples build theirs
+// forge-step, forge-free, kit-bucket. Which rule each plays is bible/rules.json's. The fights are built as the noise's examples build theirs
 // (noise.ts): each deck dealt in its listed order, a hand for every turn played.
 
 import type { ModuleExample } from "../../../packages/core/src/index.ts";
@@ -48,6 +48,46 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
       expect({ check: "ended", result: "victory" }, { check: "carried", id: COURSE, at: "ore", is: { "2": 4 } }, { check: "tier", card: "Mattock", is: 1 }),
       { act: { do: "hub", id: COURSE, payload: "raise:{Mattock}" } },
       expect({ check: "tier", card: "Mattock", is: 2 }, { check: "carried", id: COURSE, at: "ore", is: { "2": 1 } }),
+    ],
+  },
+  {
+    // course.forge-more (A3 r1 S45, 2026-12-12): Keld's Heirloom rises two tiers a raise. In the caves a Muffle quiets a
+    // roots-metal Pick that digs the seam's 6 lake-iron ore, and a roots-metal Sledge fells the three Crawlers. Then the
+    // stone Heirloom rises to lake-iron for one raise's price, 4 of the 6.
+    id: "forge-step",
+    title: "Keld's Heirloom rises two tiers for one raise's price, no higher than the ore's metal: stone to lake-iron for 4 lake-iron ore",
+    teaches: [],
+    setup: fight(10, [card("Muffle", "muffle"), card("PickA", "pick", 4), ...cards("Brace", "brace", 5), card("Sledge", "sledge", 4), card("Heirloom", "heirloom"), ...cards("Brace", "brace", 5, 6)], {
+      act: 2,
+      enemies: { CrawlerA: 1, CrawlerB: 2, CrawlerC: 3 },
+    }),
+    script: [
+      work("{Muffle}@3,{PickA}@4"),
+      work("{Sledge}@0"),
+      expect({ check: "ended", result: "victory" }, { check: "carried", id: COURSE, at: "ore", is: { "3": 6 } }, { check: "tier", card: "Heirloom", is: 1 }),
+      { act: { do: "hub", id: COURSE, payload: "raise:{Heirloom}" } },
+      expect({ check: "tier", card: "Heirloom", is: 3 }, { check: "carried", id: COURSE, at: "ore", is: { "3": 2 } }),
+    ],
+  },
+  {
+    // course.forge-more (A3 r1 S45, 2026-12-12): Keld's Commission, used up as it fires, has the forge owe one raise for
+    // nothing. As forge-raise: a roots-metal Pick digs the meadow's 4 bluesilver ore and two more fell the Diggers. Keld
+    // raises the stone Mattock to bluesilver, the meadow's metal, for no ore; the next raise, a Brace's, is paid, 3 of
+    // the 4.
+    id: "forge-free",
+    title: "Keld's Commission has the forge raise one card for no ore, as high as the act's own metal; the next raise is paid",
+    teaches: [],
+    setup: fight(3, [card("PickA", "pick", 4), card("Commission", "commission"), ...cards("Brace", "brace", 2), card("Mattock", "mattock"), card("Brace4", "brace"), card("PickB", "pick", 4), card("PickC", "pick", 4), ...cards("Brace", "brace", 4, 5)], {
+      enemies: { DiggerA: 1, DiggerB: 2 },
+    }),
+    script: [
+      work("{Brace1}@0,{Brace2}@1,{Commission}@2,{PickA}@3"),
+      work("{PickB}@0,{PickC}@1"),
+      expect({ check: "ended", result: "victory" }, { check: "carried", id: COURSE, at: "ore", is: { "2": 4 } }, { check: "carried", id: COURSE, at: "free", is: 1 }),
+      { act: { do: "hub", id: COURSE, payload: "raise:{Mattock}" } },
+      expect({ check: "tier", card: "Mattock", is: 2 }, { check: "carried", id: COURSE, at: "ore", is: { "2": 4 } }, { check: "carried", id: COURSE, at: "free", is: 0 }),
+      { act: { do: "hub", id: COURSE, payload: "raise:{Brace1}" } },
+      expect({ check: "tier", card: "Brace1", is: 2 }, { check: "carried", id: COURSE, at: "ore", is: { "2": 1 } }),
     ],
   },
   {

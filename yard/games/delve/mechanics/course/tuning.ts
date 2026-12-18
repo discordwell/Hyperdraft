@@ -15,7 +15,9 @@ export const COURSE_TUNING: CourseTuning = {
   dig: [1, 2, 3, 4, 7],
   digPast: 3,
   lengths: [4, 5, 6],
-  cap: 8,
+  // A3 r1 cap 1 (2026-12-12; synthesis section 2, bold B8): the course has no top, so a prop always adds its blocks. 0 is
+  // no top (types.ts `CourseTuning.cap`); it was 8.
+  cap: 0,
   draw: "over",
   drawOver: 2,
   drawFixed: 5,
@@ -63,14 +65,37 @@ export const COURSE_TUNING: CourseTuning = {
   toppleFold: 0,
   // T5 r8 closed fork temper-step on its arm two-a-step: Temper's steps are 2, 6 and 12 tiers (the smith 97.5% of Hard
   // runs, the Great Tor, the Mason and the King felled on their first Work in 5.5%, 3.0% and 0% of runs, against 99.5%
-  // and 4.0%, 7.0% and 18.5% at 3 a step).
+  // and 4.0%, 7.0% and 18.5% at 3 a step). A3 r1 (bold B1, LN167 R1): arm 1 is 2 and arm 2 is 1, the first lift taken
+  // away (R1: "step temperPer to 1 before any other lift is taken away").
+  // The A3 r1 fixer (2026-12-12; LN138, LN145, LN167 R1, bold.far-stronger): 1, so its steps are 1, 3 and 6 tiers. At 2
+  // Temper carried the starter raised to tier 2 by itself, +40.5 health a fight over the median card, 2.2 times the next
+  // (Cairn, +18.0) against the line's 1.6 (run/lab/strength-tiers.md), and the fitted player took it on every offer.
+  // A3 r2 (bold R1; LN295, LN296, LN297, LN300, LN301, LN302; the revise brief: a card that wins a run by itself keeps
+  // its height and is made to need arranging): with the count arranged (`temperBar` "card" below) the step is 2 again.
+  // Measured on the measuring player's whole Hard runs from the starter with Temper (run/results/A3/r2/p0/revise.md):
+  // with no card taken after it, 9 of 100 won at "card" and 2 (47 of 100 under the old bar at 1); taking cards as it
+  // goes, 55 of 100 (32 of 100 under the old bar at 1).
   temperPer: 2,
   temperRings: true,
-  temperBar: "worked",
+  // A3 r2 (bold R1; LN297, LN301, LN302): a worked edge is one a card works (Hone's kept tier, Keld's Mark, Keld's
+  // Heirloom, Keld's Stamp, the Anvil), and no metal works one: the forge's raises of the starter's own edges fed
+  // Temper for free, and the run was a cruise once they came. Measured on the measuring player's whole Hard runs, Temper
+  // added to the starter with no card taken after it (LN302; run/results/A3/r2/p0/revise.md): 47 of 100 won under the
+  // old bar at step 1, 9 of 100 under this one even at step 2, beside the bare starter's 7% (the census).
+  temperBar: "card",
   // LN92 (4) (2026-12-11, the maintainer): Temper's wait is one arm of a fork whose other arms lie between never and
-  // often, with no rule that forbids a first-Work kill (LN74). As decided here, between the two T3 read: one step fewer
-  // in the Work it is set (the T3 r6 referee's finding 5 names it); T5 settles it (LN93).
-  temperSet: "fewer",
+  // often, with no rule that forbids a first-Work kill (LN74). A3 r1 (2026-12-12; synthesis cap 3, bold B1, LN167 R1:
+  // "Build 'no wait' and 'every Temper counts' as switches of their own beside temperPer"): no wait, "whole". Its arms
+  // are read in the run's results/A3/r1/p1/author-1-p-roads.md.
+  temperSet: "whole",
+  // A3 r1's switches (types.ts CourseTuning). Cap 4 (2026-12-12; synthesis section 2, LN167 R1 "every Temper counts"):
+  // every Temper standing lifts the edges to its right and the lifts add. Cap 5 (synthesis section 2; R3 stands, LN111):
+  // every Fold standing counts, mends and rings. B12's draw is P-rules's.
+  temperCopies: "add",
+  foldCopies: "add",
+  drawPerFound: 0,
+  // A3 r2 (bold R12): built at 0, so the course's length is the place's until LN303's measure sets it (LN298).
+  widthPerFound: 0,
 };
 
 /** The course's tuning in this game: the content's `tuning.mech.course` over the defaults. */

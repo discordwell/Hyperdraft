@@ -1,0 +1,256 @@
+// The op families' contract (A3 r1, the contract seat, 2026-12-12; the run's results/A3/r1/p1/contract.md): what each
+// family's file gives the Work, the words, the leaf, the parser and the measure for the pool's new ops (types.ts
+// `PoolOp`), so the pool's parts write side by side and share no file. Each family's file (ops/<family>.ts) is one
+// part's; this file and ops/index.ts are the contract's and no part writes them. The ops the course fired before the
+// pool (types.ts `TodayOp`) stay in work.ts, words.ts and value.ts, the part P-roads's.
+//
+// How a family's op reaches each reader:
+//   - the parser (data.ts `parseOp`) reads `fields`;
+//   - the Work (work.ts `fire`) calls `fire` when the op's card fires, with the Work as `FireCtx` gives it; a rider that
+//     acts while its card stands (`onHit`, `onFall`) is called by the Work's `strike` for every thing standing;
+//   - the words (words.ts `opText`) call `words`; the leaf (value.ts `opYield`) calls `worth`; the measure
+//     (scales.ts `courseScales`) calls `scales`; the client (client/ops/index.tsx) holds each op's line.
+// A part that needs the Work to read its op somewhere this file does not name says so in its report; the integrator
+// joins it.
+
+import type { Json } from "../../../../../packages/core/src/index.ts";
+import type { Built, Count, CourseCardData, CourseState, FoeRef, LaidCard, OpOf, PoolOp, PoolPort, Size, StatusUnit, StatusWord, Tier, Where, Who, WorkPort, WorkRules } from "../../types.ts";
+import { COUNTS, FEED_KINDS, STATUS_WORDS } from "../../types.ts";
+import type { ScaleWord } from "../scales.ts";
+import type { Reading } from "../value.ts";
+import type { Say } from "../words.ts";
+
+/** The parts of A3 r1's author round (results/A3/r1/p1/contract.md, "The split"), as an op's builder names them. */
+export type Part = "P-roads" | "P-rules" | "P-counts" | "P-cairn" | "P-mason" | "P-edge" | "P-lamplight" | "P-lode" | "P-quarry" | "P-neutral" | "P-noise" | "P-keepsakes";
+
+/** A pool op's name. */
+export type PoolOpName = PoolOp["op"];
+
+// ---- the parser's field tests ---------------------------------------------------------------------------------------
+
+/** A test of one field of an op's JSON; an optional field's test passes `undefined`. */
+export type FieldTest = (v: Json | undefined) => boolean;
+
+type Obj = { readonly [key: string]: Json };
+const isObj = (v: Json | undefined): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+const oneOf =
+  <T extends string>(xs: readonly T[]): FieldTest =>
+  (v) =>
+    typeof v === "string" && (xs as readonly string[]).includes(v);
+
+/** The field tests every family's parser is written with. */
+export const is = {
+  int: ((v) => typeof v === "number" && Number.isInteger(v)) as FieldTest,
+  /** A whole number from 1. */
+  count: ((v) => typeof v === "number" && Number.isInteger(v) && v >= 1) as FieldTest,
+  /** A whole number from 0. */
+  nat: ((v) => typeof v === "number" && Number.isInteger(v) && v >= 0) as FieldTest,
+  num: ((v) => typeof v === "number" && Number.isFinite(v)) as FieldTest,
+  bool: ((v) => typeof v === "boolean") as FieldTest,
+  /** A Size: `{ m, plus }`, both numbers, nothing else. */
+  size: ((v) => isObj(v) && typeof v["m"] === "number" && typeof v["plus"] === "number" && Object.keys(v).every((k) => k === "m" || k === "plus")) as FieldTest,
+  who: oneOf<Who>(["front", "farthest", "every", "lit", "night", "arrived"]),
+  where: oneOf<Where>(["next", "right"]),
+  counted: oneOf<Count>(COUNTS),
+  feed: oneOf(FEED_KINDS),
+  status: oneOf<StatusWord>(STATUS_WORDS),
+  /** Exactly this word. */
+  word:
+    (w: string): FieldTest =>
+    (v) =>
+      v === w,
+  oneOf,
+  /** The test, or absent. */
+  opt:
+    (test: FieldTest): FieldTest =>
+    (v) =>
+      v === undefined || test(v),
+  /** Either test. */
+  or:
+    (a: FieldTest, b: FieldTest): FieldTest =>
+    (v) =>
+      a(v) || b(v),
+  /** A list of ops; each is parsed again by data.ts (`parseOp` reads a field that is a list of ops as ops). */
+  ops: ((v) => Array.isArray(v) && v.every((o) => isObj(o) && typeof o["op"] === "string")) as FieldTest,
+};
+
+// ---- the Work as a family's op sees it ------------------------------------------------------------------------------
+
+/**
+ * What one Work keeps as it fires, block by block (work.ts). The family that names a field writes it; the Work reads it
+ * where its comment says.
+ */
+export type WorkScratch = {
+  /** Tiers gained this Work from the left (`tier`, `tierPer`): the Work adds them to the card's tier. */
+  readonly gain: number[];
+  /** Extra fires this Work (`twice`, `timesPer`, `repeat`, `refire`): the Work fires the block once more for each. */
+  readonly extra: number[];
+  /** Digs made quiet (`muffle`): family `dig` reads it. */
+  readonly quiet: boolean[];
+  /** A card there digs as if on the face (`faceAt`): family `dig` reads it. */
+  readonly faceAt: boolean[];
+  /** A card there strikes every foe with each hit (`spread`): the Work's `foes` reads it for that block's fires. */
+  readonly spread: boolean[];
+  /** Blocks the course gains after this Work (`widen`). */
+  widen: number;
+  /** Edges laid this Work are worked (`worked`, Keld's Mark): family `edges`' `workedNow` reads it. */
+  markWorked: boolean;
+  /** After this Work everything standing fires once more (`again`, Long Shift): the Work calls family `row`'s `again`. */
+  again: boolean;
+  /** Things built this Work, in the order built. */
+  readonly builtNow: Built[];
+  /** The uids of the cards laid this Work. */
+  readonly laidNow: ReadonlySet<number>;
+};
+
+/** What fires in one block this Work: a laid card, or a thing already built there. A laid card that stands is `built` once the Work reaches it. */
+export type Slot = {
+  readonly uid: number;
+  readonly card: string;
+  readonly tier: Tier;
+  readonly width: number;
+  readonly data: CourseCardData;
+  readonly laid: boolean;
+  built: Built | null;
+};
+
+/** How a strike is made: `stoned` a foe turned to stone by the hit's own card does not snap; `block` and `edge` the hitting card's, which riders read. */
+export type StrikeOpts = { readonly stoned?: boolean; readonly block?: number; readonly edge?: boolean };
+
+/** One hit a card landed, as a standing rider reads it (`onHit`). */
+export type Hit = { readonly card: number; readonly block: number; readonly edge: boolean; readonly foe: FoeRef; readonly amount: number };
+
+/** The Work as every fire of it sees it (work.ts builds one a Work). */
+export type WorkCtx = {
+  readonly c: CourseState;
+  readonly row: readonly LaidCard[];
+  readonly port: WorkPort;
+  readonly r: WorkRules;
+  readonly w: WorkScratch;
+  /** What fires in each block this Work, by its first block. */
+  readonly slots: readonly (Slot | null)[];
+  /** The foes `who` names now, front to back (2.11's lit and the meadow's lamp included). */
+  readonly foes: (who: Who) => FoeRef[];
+  /** Hits each foe still standing for what `amount` gives it, with the snap and the riders (work.ts `strike`). */
+  readonly strike: (card: number, foes: readonly FoeRef[], amount: (foe: FoeRef) => number, opts?: StrikeOpts) => void;
+  /** A sized hit at `tier`, a tier higher per `litTier` against a lit foe. */
+  readonly sized: (tier: Tier, size: Size) => (foe: FoeRef) => number;
+  /** The blocks `at` names from a card whose last block is `end` (work.ts `reach`). Nothing points left. */
+  readonly reach: (at: Where, end: number) => number[];
+  /** A count as the Work reads it now (ops/counts.ts `countOf`); `self` the thing that reads it, for `own` and `worked`. */
+  readonly count: (count: Count, self?: { readonly built: Built | null; readonly end: number }) => number;
+  /** The face's block, or null (work.ts `faceOf`). */
+  readonly face: () => number | null;
+};
+
+/** One fire of one block (work.ts `fire`): its slot, its first and last block (-1 beside the course), its tier, and what it built. */
+export type FireCtx = WorkCtx & {
+  readonly s: Slot;
+  readonly b: number;
+  readonly end: number;
+  readonly tier: Tier;
+  /** The thing it stands as, once built; null for a card that does not stand. */
+  readonly self: Built | null;
+  /** It was built in this fire. */
+  readonly fresh: boolean;
+  /** `strike` with this card as the striker, its block and whether it is an edge filled in. */
+  readonly hit: (foes: readonly FoeRef[], amount: (foe: FoeRef) => number, stoned?: boolean) => void;
+};
+
+/** A thing standing, as its rider sees the Work (`onHit`, `onFall`). */
+export type StandCtx = WorkCtx & { readonly thing: Built; readonly data: CourseCardData };
+
+// ---- an op's handler --------------------------------------------------------------------------------------------------
+
+/** Each field of an op besides `op`, with its test; optional fields too, whose tests pass `undefined`. */
+export type Fields<K extends PoolOpName> = { readonly [F in Exclude<keyof OpOf<K>, "op">]-?: FieldTest };
+
+/**
+ * One pool op, as its family builds it. `fields` is written by the contract and kept; every other member is its part's,
+ * and until the part builds it, a stub that throws "not built" (`stub`).
+ */
+export type OpHandler<K extends PoolOpName> = {
+  readonly part: Part;
+  readonly fields: Fields<K>;
+  /** The op fires (work.ts `fire`). */
+  readonly fire: (op: OpOf<K>, x: FireCtx) => void;
+  /** Its words at a tier, one sentence or several joined by ". ", without the last full stop (words.ts `opText`). */
+  readonly words: (op: OpOf<K>, s: Say) => string;
+  /** HP it yields at one Work while its thing stands, `n` the thing's number then (value.ts `opYield`). */
+  readonly worth: (op: OpOf<K>, n: number, thing: Built, r: Reading) => number;
+  /** The counts it grows with (scales.ts `courseScales`); empty for none. */
+  readonly scales: (op: OpOf<K>) => readonly ScaleWord[];
+  /** While its thing stands: a hit a card landed this Work (Quarryman's Bar, Brittle Ground). */
+  readonly onHit?: (op: OpOf<K>, x: StandCtx, hit: Hit) => void;
+  /** While its thing stands: a foe fell to a card's hit this Work, holding `held` of each status as it fell (Fault Line). */
+  readonly onFall?: (op: OpOf<K>, x: StandCtx, foe: FoeRef, held: Readonly<Partial<Record<StatusWord, number>>>) => void;
+};
+
+/** A family's ops, each with its handler. */
+export type Family<K extends PoolOpName> = { readonly [P in K]: OpHandler<P> };
+
+/** The error a stub throws: the op and the part that builds it. */
+export function notBuilt(part: Part, what: string): never {
+  throw new Error(`course: ${what} is not built yet; ${part} builds it (A3 r1, results/A3/r1/p1/contract.md)`);
+}
+
+/** A handler with the contract's fields and every other member a stub that throws, for `part` to replace. */
+export function stub<K extends PoolOpName>(part: Part, op: K, fields: Fields<K>): OpHandler<K> {
+  return {
+    part,
+    fields,
+    fire: () => notBuilt(part, `op ${op}'s Work`),
+    words: () => notBuilt(part, `op ${op}'s words`),
+    worth: () => notBuilt(part, `op ${op}'s worth at the leaf`),
+    scales: () => notBuilt(part, `op ${op}'s scales`),
+  };
+}
+
+/** Whether a handler is still the contract's stub: its Work throws "not built". */
+export function isStub(h: { readonly fire: (op: never, x: never) => void }): boolean {
+  try {
+    h.fire(undefined as never, undefined as never);
+    return false;
+  } catch (e) {
+    return e instanceof Error && e.message.includes("is not built yet");
+  }
+}
+
+// ---- the port's pool verbs ------------------------------------------------------------------------------------------
+
+/** A family's slice of the real port (port.ts joins them): the verbs `PoolPort` names for that family. */
+export type PortSlice<K extends keyof PoolPort> = { readonly [P in K]: PoolPort[P] };
+
+/** A port slice whose verbs throw "not built", for `part` to replace. */
+export function stubPort<K extends keyof PoolPort>(part: Part, verbs: readonly K[]): PortSlice<K> {
+  return Object.fromEntries(verbs.map((v) => [v, () => notBuilt(part, `the port's ${String(v)}`)])) as unknown as PortSlice<K>;
+}
+
+/**
+ * The pool's verbs on a port that touches nothing: the dry run's (work.ts `tierAt`), which reads only the tiers the Work
+ * fires at. Reads answer nothing; acts do nothing.
+ */
+export const QUIET_POOL_PORT: PoolPort = {
+  status: () => undefined,
+  stacks: () => 0,
+  statuses: () => 0,
+  lose: () => undefined,
+  strip: () => 0,
+  wrenGuard: () => 0,
+  fromDiscard: () => null,
+  reveal: () => undefined,
+  drawNext: () => undefined,
+  keep: () => undefined,
+  returnNext: () => undefined,
+  pull: () => undefined,
+  mend: () => undefined,
+  exhaustJunk: () => 0,
+  ore: () => 0,
+  spendOre: () => false,
+  forgeFree: () => undefined,
+  guardStays: () => undefined,
+  reachToWalls: () => undefined,
+  marks: () => 0,
+  hush: () => undefined,
+  arrived: () => [],
+};

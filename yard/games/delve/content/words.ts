@@ -22,4 +22,6 @@ export const words: Partial<Words> = {
   hits: "reached",
   statusEnds: "ends",
   opening: "Choose a starting card",
+  // A3 r1 (the integrator, 2026-12-12): the pack holds keepsakes, and the game's word for a relic is keepsake.
+  relic: "keepsake",
 };

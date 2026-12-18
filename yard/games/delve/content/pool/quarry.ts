@@ -1,0 +1,49 @@
+// The pool's quarry cards (A3 r1; part P-quarry): the quarry road (synthesis 8.6): Feather and Plug doubles the Cracks
+// on every foe. Each entry is a kind (mechanics/course/kinds.ts `Kind`) written in the course's ops at draft numbers,
+// its identity (name, width, kind, rarity, archetype) the decided pool's (content/pool/skeleton.ts, which
+// test/pool/contract.test.ts holds it to). The contract seat moved the kinds T3 and T5 built here from kinds.ts
+// unchanged (2026-12-12); P-quarry wrote the archetype's ten here (2026-12-12).
+//
+// The road (synthesis 10.1, 10.2): Cracks tick at each foe's turn start, past Guard, and never fall (L122). The
+// appliers put them on (Wedge anywhere, Plug Drill on the face, Quarryman's Bar and Brittle Ground on the hits laid to
+// their right); Feather and Plug doubles them; Split the Stone and Shatter cash them, Run the Crack and Fault Line
+// spread them, Hold the Split turns them into Guard. What the player decides, late too (LN137): when to double, when to
+// cash, when to spread. Every stack a card puts on is sized by M (bold B9; the referee's finding 1), so the forge raises
+// each applier; numbers err high (synthesis: tuning comes down from strong).
+
+import type { Kind } from "../../mechanics/course/kinds.ts";
+
+const s = (m: number, plus = 0) => ({ m, plus });
+
+export const QUARRY_KINDS = {
+  // The road's scaler: it reads the Cracks the appliers put on (`cracksFront` is its measure's word) and doubles them on
+  // every foe. Its price is its width and three rings a doubling (synthesis 10.4 line 1: twice behind Swing Through is
+  // six rings).
+  featherplug: {
+    name: "Feather and Plug", width: 2, type: "skill", rarity: "rare",
+    course: { kind: "move", arch: "quarry", ops: [{ op: "double", who: "every", status: "cracks" }, { op: "noise", n: 3 }] },
+  },
+  wedge: { name: "Wedge", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "quarry", ops: [{ op: "status", who: "front", status: "cracks", stacks: s(1) }] } },
+  // A digger that cracks the room as it digs (S31; T14: it says so on its own face). Off the face it is a plain hit. Its
+  // Cracks are M, not D: the decided "Cracks D" is a flat ladder a Size cannot say, and B9 sizes every stack by M.
+  drill: {
+    name: "Plug Drill", width: 1, type: "attack", rarity: "common",
+    course: { kind: "edge", arch: "quarry", digs: 1, ops: [{ op: "hit", who: "front", size: s(1) }], onFace: [{ op: "status", who: "every", status: "cracks", stacks: s(1) }] },
+  },
+  // B6: the standing appliers, each on the hits laid to its right: the Bar on an edge's, Brittle Ground on any card's
+  // (Drive Home's separate hits each give Cracks). Brittle Ground is sized by M (the referee's finding 1).
+  // A3 r2 (bold R5; B5.24-routes, LN297): each gives Cracks only to a foe already cracked, at 2M, so the starter's own hits
+  // feed neither until a Wedge, a Plug Drill or a keepsake has cracked the foe: a count the player arranges, the height
+  // kept by doubling the stacks. Alone in the starter, Brittle Ground cleared the growth line at 8.32 and the Bar at 7.67
+  // at tier 2, and four scalers rode them (run/results/A3/r2/p0/judge-bold.md section 4).
+  bar: { name: "Quarryman's Bar", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "quarry", ops: [{ op: "statusOnHits", at: "right", by: "edge", status: "cracks", stacks: s(2), from: 1 }] } },
+  brittle: { name: "Brittle Ground", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "quarry", ops: [{ op: "statusOnHits", at: "right", by: "hit", status: "cracks", stacks: s(2), from: 1 }] } },
+  split: { name: "Split the Stone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "quarry", ops: [{ op: "tick", who: "every", status: "cracks" }] } },
+  shatter: { name: "Shatter", width: 1, type: "attack", rarity: "uncommon", course: { kind: "move", arch: "quarry", ops: [{ op: "hitStatus", who: "front", status: "cracks", per: 2, clear: true }] } },
+  runcrack: { name: "Run the Crack", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "quarry", ops: [{ op: "copyStatus", from: "front", to: "every", status: "cracks" }] } },
+  // Guard 1 for each Crack on the front foe. Its count is already sized by M (each applier's M), so its size per Crack
+  // stays 1: M a Crack would square the ladder (Guard 50 at stone behind ten Cracks). Its tier lifts nothing, so the
+  // forge does not offer it (forge.ts `raisable`); the referee's finding 9 lists it as a number that stays, and why.
+  holdsplit: { name: "Hold the Split", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "quarry", ops: [{ op: "guardPer", count: "cracksFront", size: s(0, 1) }] } },
+  faultline: { name: "Fault Line", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "quarry", ops: [{ op: "carryStatus", status: "cracks", to: "front" }] } },
+} as const satisfies Record<string, Kind>;

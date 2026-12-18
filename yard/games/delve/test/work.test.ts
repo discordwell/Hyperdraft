@@ -1,14 +1,17 @@
 // The Work's promises on a fake fight (docs/yard/delve/mechanic/synthesis.md 16.2; the T4 architect's unit "work"):
-// 1, 3, 4, 5, 7, 12, 18 (the Work's part), 19, 22, 25, 28, 29, 32 and 33 (the Work's part). Each example is a function
+// 1, 3, 4, 5, 7, 12, 18 (the Work's part), 19, 22, 25, 28, 29 and 32; promise 33's example goes with its rewrite to the
+// pool's Light the Room (bold B3, P-lamplight's). Each example is a function
 // of the module it tests, so each deliberate break of 16.3 runs the same example on a planted copy of work.ts (a line or
 // two changed) and is caught. T4 round 4 (2026-12-10) wrote the three roads' examples (T3 rounds 5 and 6, with LN92's
-// five changes) and what stands beside the course.
+// five changes) and what stands beside the course. A3 r1 (P-roads, 2026-12-12) rewrote them to the pool's rules: Temper
+// stands on its block and waits for nothing (bold B1, caps 3 and 4), Drive Home's hits are separate (B2), and every Fold
+// counts (cap 5); a thing that stands and lifts in these examples is the Cairn, since the pool's Hone is a move.
 
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
 import { courseFaults } from "../mechanics/course/data.ts";
 import { KINDS, kindId, type KindKey } from "../mechanics/course/kinds.ts";
-import { digAt, magnitudeAt, reachesSeam } from "../mechanics/course/tiers.ts";
+import { digAt, magnitudeAt, reachesSeam, sizeAt } from "../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import * as real from "../mechanics/course/work.ts";
 import type { Built, CourseState, CourseTuning, LaidCard, Place } from "../mechanics/types.ts";
@@ -45,6 +48,9 @@ const mendsOf = (calls: readonly Call[], uid: number): number[] => callsOf(calls
 /** The things the Work moved beside the course: each card and the block it left. */
 const movedBeside = (calls: readonly Call[]) => callsOf(calls, "emit").filter((x) => x.ev === "beside").map((x) => x.about);
 
+/** `k` separate hits of `n` (A3 r1 B2: Drive Home's hits). */
+const hits = (k: number, n: number): number[] => new Array<number>(k).fill(n);
+
 // ---- the examples ------------------------------------------------------------------------------------------------
 
 /** Promise 1: the course fires from left to right, laid cards and built things alike. */
@@ -62,7 +68,7 @@ function promise1(m: Course): void {
   // A thing built in an earlier Work fires in its block among the laid cards, in block order, and raises the next.
   const c = plain("salt");
   const f = fakeFight();
-  m.work(c, [lay(9, "hone", 1)], fakeFight().port, r);
+  m.work(c, [lay(9, "cairn", 1)], fakeFight().port, r);
   m.work(c, [lay(3, "brace", 0), lay(4, "pick", 2)], f.port, r);
   expect(callsOf(f.calls, "fired").map((x) => [x.at, x.card, x.tier])).toEqual([[0, 3, STONE], [1, 9, STONE], [2, 4, BLUESILVER]]);
 }
@@ -127,42 +133,43 @@ function promise4(m: Course): void {
 
 /**
  * Promise 5: a built thing keeps its block for the fight and fires at every Work; a thing set beside the course (a
- * Lampstone, Temper) keeps its block only for the Work it is laid, then stands beside the course, in every place, where
- * a light still lights (T3 round 3, LN53; LN87). The course says each one went. Light the Room keeps its block (LN99).
+ * Lampstone) keeps its block only for the Work it is laid, then stands beside the course, in every place, where a light
+ * still lights (T3 round 3, LN53; LN87). The course says each one went. A3 r1 (bold B1): Temper keeps its block.
  */
 function promise5(m: Course): void {
   const r = rulesOf("salt");
   const c = plain("salt");
   const one = fakeFight();
-  m.work(c, [lay(1, "hone", 1), lay(2, "pick", 2)], one.port, r);
+  m.work(c, [lay(1, "cairn", 1), lay(2, "pick", 2)], one.port, r);
   expect(callsOf(one.calls, "built").map((x) => x.card)).toEqual([1]);
   expect(hitsBy(one.calls, 2)).toEqual([M(BLUESILVER)]);
   expect(m.freeBlocks(c, 2, r)).toEqual([true, false, true, true, true]);
-  expect(movedBeside(one.calls), "a Hone stays on its block").toEqual([]);
+  expect(movedBeside(one.calls), "a Cairn stays on its block").toEqual([]);
   const two = fakeFight();
   m.work(c, [lay(3, "pick", 2)], two.port, r);
   expect(callsOf(two.calls, "built")).toEqual([]);
   expect(callsOf(two.calls, "fired").map((x) => [x.at, x.card])).toEqual([[1, 1], [2, 3]]);
   expect(hitsBy(two.calls, 3)).toEqual([M(BLUESILVER)]);
-  // A Lampstone and a Temper, each set in the caves and in the Old Country: each block is free on the next turn, and the
-  // course says the thing went beside it. A light there still lights every foe, so Dazzle (which hits only lit foes)
-  // reaches them all.
+  // A Lampstone, set in the caves and in the Old Country: its block is free on the next turn, and the course says it went
+  // beside it. A light there still lights every foe, so Dazzle (which hits only lit foes) reaches them all. A Temper set
+  // there keeps its block for the fight (A3 r1, bold B1) and says it went nowhere.
   for (const place of ["salt", "hall"] as const) {
-    for (const key of ["lamp", "temper"] as const) {
-      const label = `${KINDS[key].name} in ${place}`;
-      const rp = rulesOf(place);
-      const set = plain(place);
-      const first = fakeFight([{}, {}]);
-      m.work(set, [lay(1, key, 0)], first.port, rp);
-      expect(m.freeBlocks(set, 2, rp), label).toEqual(new Array(set.len).fill(true));
-      expect(builtOf(set, 1), label).toMatchObject({ at: -1, width: 0 });
-      expect(movedBeside(first.calls), label).toEqual([{ card: 1, block: 0 }]);
-      if (key === "temper") continue;
-      expect(m.lit(set, rp.data), label).toBe(true);
-      const next = fakeFight([{}, {}]);
-      m.work(set, [lay(2, "dazzle", 0)], next.port, rp);
-      expect(callsOf(next.calls, "hit").filter((x) => x.card === 2).map((x) => x.foe), label).toEqual([100, 101]);
-    }
+    const label = `${KINDS.lamp.name} in ${place}`;
+    const rp = rulesOf(place);
+    const set = plain(place);
+    const first = fakeFight([{}, {}]);
+    m.work(set, [lay(1, "lamp", 0)], first.port, rp);
+    expect(m.freeBlocks(set, 2, rp), label).toEqual(new Array(set.len).fill(true));
+    expect(builtOf(set, 1), label).toMatchObject({ at: -1, width: 0 });
+    expect(movedBeside(first.calls), label).toEqual([{ card: 1, block: 0 }]);
+    expect(m.lit(set, rp.data), label).toBe(true);
+    const next = fakeFight([{}, {}]);
+    m.work(set, [lay(2, "dazzle", 0)], next.port, rp);
+    expect(callsOf(next.calls, "hit").filter((x) => x.card === 2).map((x) => x.foe), label).toEqual([100, 101]);
+    const temper = plain(place);
+    const kept = fakeFight([{}, {}]);
+    m.work(temper, [lay(3, "temper", 0)], kept.port, rp);
+    expect([m.freeBlocks(temper, 2, rp)[0], builtOf(temper, 3)?.at, movedBeside(kept.calls)], `Temper in ${place} keeps its block`).toEqual([false, 0, []]);
   }
 }
 
@@ -208,15 +215,16 @@ function promise7(m: Course): void {
 }
 
 /**
- * Promise 12 (round 5): a spike stands or is set beside the course, rings, and has no top. Light the Room and Struck
- * Lode fire at every Work with no further act and add one to their number; Raise the Fold and Temper read a count and
- * never grow with the Works that pass.
+ * Promise 12 (round 5): a spike stands on its block, rings, and has no top. Struck Lode fires at every Work with no
+ * further act and adds one to its number; Raise the Fold and Temper read a count and never grow with the Works that
+ * pass. A3 r1: the pool's Light the Room reads a count too (bold B3, P-lamplight's), so the growing spike here is
+ * Struck Lode alone.
  */
 function promise12(m: Course): void {
   const r = rulesOf("salt");
-  // Each growing spike on its block (Light the Room then fires from beside the course) reads forty after forty Works,
-  // and rings at each. Swing Through before it as it is set: it fires twice, adds two and rings at each fire.
-  for (const spike of ["lightroom", "lode"] as const) {
+  // The growing spike on its block reads forty after forty Works, and rings at each. Swing Through before it as it is
+  // set: it fires twice, adds two and rings at each fire.
+  for (const spike of ["lode"] as const) {
     const c = plain("salt");
     const f = fakeFight([{}, {}]);
     m.work(c, [lay(1, spike, 0)], f.port, r);
@@ -245,16 +253,17 @@ function promise12(m: Course): void {
   expect(mended[39], "the Fold's step at Work 40").toEqual(mended[1]);
   expect(builtOf(fold, 1)?.n, "the Fold's number").toBe(0);
   expect(rings, "the Fold rings at every Work").toEqual(new Array(40).fill(1));
-  // Temper beside the course for forty Works of stone edges lifts nothing and does not ring; it rang as it was set.
+  // Temper on its block (A3 r1, bold B1) for forty Works of stone edges to its right lifts nothing and does not ring; it
+  // rang as it was set.
   const temper = plain("salt");
   const set = fakeFight();
   m.work(temper, [lay(1, "temper", 0), lay(2, "pick", 1)], set.port, r);
   expect(eventsOf(set.calls, "rang"), "Temper rings as it is set").toEqual([1]);
   const after = fakeFight();
-  for (let w = 2; w <= 40; w++) m.work(temper, [lay(10 + w, "pick", 0), lay(100 + w, "mattock", 1)], after.port, r);
-  expect([...new Set(callsOf(after.calls, "fired").filter((x) => x.at >= 0).map((x) => x.tier))], "Temper beside stone edges lifts nothing").toEqual([STONE]);
+  for (let w = 2; w <= 40; w++) m.work(temper, [lay(10 + w, "pick", 1), lay(100 + w, "mattock", 2)], after.port, r);
+  expect([...new Set(callsOf(after.calls, "fired").filter((x) => x.card !== 1).map((x) => x.tier))], "Temper beside stone edges lifts nothing").toEqual([STONE]);
   expect(eventsOf(after.calls, "rang"), "Temper beside stone edges does not ring").toEqual([]);
-  expect(callsOf(after.calls, "fired").filter((x) => x.at === -1), "Temper fires from beside the course at each Work").toHaveLength(39);
+  expect(callsOf(after.calls, "fired").filter((x) => x.card === 1 && x.at === 0), "Temper fires on its block at each Work").toHaveLength(39);
 }
 
 /**
@@ -325,11 +334,14 @@ function promise22(m: Course): void {
   m.work(c, [lay(2, "muffle", 0)], muffled.port, r);
   expect(eventsOf(muffled.calls, "rang")).toEqual([]);
   expect(eventsOf(muffled.calls, "quiet")).toEqual([1]);
-  // Burst the Vein counts its ore; the seam's own dug ore does not move.
+  // Burst the Vein counts its ore (A3 r1, LN167 R5: loose ore is ore beyond the seam's own, which it reads at its own
+  // size a count, P-lode's); the seam's own dug ore does not move.
   const burst = fakeFight([{}, {}]);
   m.work(c, [lay(3, "burst", 2)], burst.port, r);
-  expect(c.loose).toBe(3);
-  expect(hitsBy(burst.calls, 3)).toEqual([3, 3]);
+  expect([c.loose, c.beyond]).toEqual([3, 3]);
+  const per = KINDS.burst.course.ops.find((op) => op.op === "hitPer")!.per;
+  const each = 3 * (typeof per === "number" ? per : sizeAt(t, per, STONE));
+  expect(hitsBy(burst.calls, 3)).toEqual([each, each]);
   expect(c.dug).toBe(0);
   // While it stands each ore dug from the seam also hits every foe for 3.
   expect(reachesSeam(t, BLUESILVER, c.seam.metal)).toBe(true);
@@ -362,19 +374,20 @@ function toppleLeft(m: Course): void {
 
 /**
  * 2.4: no card on the course changes a card to its left. Temper on its block reads and lifts the edges to its right
- * only: in the Work it is set, a worked edge to its left is neither counted nor lifted (under `temperSet` "whole", so
- * the right's count shows); and a Temper kept on its block after that (its card's `beside` off, a content path) never
- * lifts an edge laid to its left, in a later Work either.
+ * only: in the Work it is set, a worked edge to its left is neither counted nor lifted (under `temperSet` "whole", as
+ * decided since A3 r1, so the right's count shows); and a Temper kept on its block after that (bold B1, the pool's
+ * Temper; here its card's `beside` held off, so the example holds whatever the pack's data) never lifts an edge laid to
+ * its left, in a later Work either.
  */
 function leftUntouched(m: Course): void {
   const r = rulesOf("salt", { temperSet: "whole" });
   const f = fakeFight();
   m.work(plain("salt"), [lay(1, "pick", 0, BLUESILVER), lay(2, "temper", 1), lay(3, "pick", 2, BLUESILVER), lay(4, "pick", 3, BLUESILVER)], f.port, r);
   expect(firedTiers(f.calls, 1), "the worked edge to Temper's left").toEqual([BLUESILVER]);
-  // Two worked edges to its right: six tiers, not three edges' twelve.
-  expect([firedTiers(f.calls, 3), firedTiers(f.calls, 4)], "the worked edges to Temper's right").toEqual([[BLUESILVER + 6], [BLUESILVER + 6]]);
-  // Kept on its block: set on block 3 with two worked edges to its right (as decided, two tiers), then at the next Work
-  // a worked edge laid to its left fires at its own tier, and the two to its right six tiers up.
+  // Two worked edges to its right: three tiers, not three edges' six (`temperPer` 1, the A3 r1 fixer's step).
+  expect([firedTiers(f.calls, 3), firedTiers(f.calls, 4)], "the worked edges to Temper's right").toEqual([[BLUESILVER + 3], [BLUESILVER + 3]]);
+  // Kept on its block: set on block 3 with two worked edges to its right (three tiers, as decided), then at the next Work
+  // a worked edge laid to its left fires at its own tier, and the two to its right three tiers up.
   const temper = kindId("temper");
   const kept = { ...rulesOf("salt"), data: (card: string) => (card === temper ? { ...dataOf(card), beside: false } : dataOf(card)) };
   const c = plain("salt");
@@ -383,14 +396,14 @@ function leftUntouched(m: Course): void {
   const g = fakeFight();
   m.work(c, [lay(5, "pick", 0, BLUESILVER), lay(6, "pick", 3, BLUESILVER), lay(7, "pick", 4, BLUESILVER)], g.port, kept);
   expect(firedTiers(g.calls, 5), "the worked edge to the left of a Temper kept on its block").toEqual([BLUESILVER]);
-  expect([firedTiers(g.calls, 6), firedTiers(g.calls, 7)], "the worked edges to the right of a Temper kept on its block").toEqual([[BLUESILVER + 6], [BLUESILVER + 6]]);
+  expect([firedTiers(g.calls, 6), firedTiers(g.calls, 7)], "the worked edges to the right of a Temper kept on its block").toEqual([[BLUESILVER + 3], [BLUESILVER + 3]]);
 }
 
 /**
  * Promise 25 (round 5; LN44, LN71; synthesis 2.4, 16.2): Drive Home hits its size once, and once more for each step of
- * the Cairns standing on the course as it fires: with c Cairns, 1 + c(c+1)/2 sizes. Nothing else adds to it, and Temper
- * does not raise it. Every case of 16.2's row, at stone (M 5; a tier up, bluesilver, M 8) unless it says otherwise.
- * Drive Home is card 1 in every row.
+ * the Cairns standing on the course as it fires: with c Cairns, 1 + c(c+1)/2 hits. Nothing else adds to it, and Temper
+ * does not raise it. A3 r1 (bold B2): each is a separate hit of its size. Every case of 16.2's row, at stone (M 5; a tier
+ * up, bluesilver, M 8) unless it says otherwise. Drive Home is card 1 in every row.
  */
 function promise25(m: Course): void {
   /** Drive Home's hits when `row` is worked on `c`, against one foe that stands through anything. */
@@ -406,59 +419,59 @@ function promise25(m: Course): void {
     return c;
   };
 
-  // No Cairn: M. Behind two Picks, nothing standing: M; a card laid before it adds nothing.
-  expect(drive(plain("fell"), [lay(1, "drive", 0)]), "no Cairn").toEqual([M(STONE)]);
-  expect(drive(plain("fell"), [lay(2, "pick", 0), lay(3, "pick", 1), lay(1, "drive", 2)]), "behind two Picks").toEqual([M(STONE)]);
+  // No Cairn: one hit of M. Behind two Picks, nothing standing: M; a card laid before it adds nothing.
+  expect(drive(plain("fell"), [lay(1, "drive", 0)]), "no Cairn").toEqual(hits(1, M(STONE)));
+  expect(drive(plain("fell"), [lay(2, "pick", 0), lay(3, "pick", 1), lay(1, "drive", 2)]), "behind two Picks").toEqual(hits(1, M(STONE)));
 
-  // With the starter's Cairn standing: 2M a tier up, 16 at bluesilver, from any free block to the Cairn's right.
-  expect(2 * M(BLUESILVER)).toBe(16);
-  for (const at of [1, 2, 3]) expect(drive(standing([[10, "cairn", 0]]), [lay(1, "drive", at)]), `the starter's Cairn, Drive Home on ${at + 1}`).toEqual([2 * M(BLUESILVER)]);
-  // With a wall, a Hone and a spike standing beside that Cairn: still 2M (the caves' five blocks; the Hone raises only
-  // the Fold beside it).
-  const others = standing([[10, "cairn", 0], [11, "wall", 1], [12, "hone", 2], [13, "fold", 3]], "salt");
-  expect(drive(others, [lay(1, "drive", 4)], "salt"), "a wall, a Hone and a spike beside the Cairn").toEqual([2 * M(BLUESILVER)]);
+  // With the starter's Cairn standing: two hits a tier up, 8 each at bluesilver, from any free block to the Cairn's right.
+  expect(M(BLUESILVER)).toBe(8);
+  for (const at of [1, 2, 3]) expect(drive(standing([[10, "cairn", 0]]), [lay(1, "drive", at)]), `the starter's Cairn, Drive Home on ${at + 1}`).toEqual(hits(2, M(BLUESILVER)));
+  // With a wall, a light and a spike standing beside that Cairn: still two (the caves' five blocks; the Lampstone stands
+  // beside the course after its Work).
+  const others = standing([[10, "cairn", 0], [11, "wall", 1], [12, "lamp", 2], [13, "fold", 3]], "salt");
+  expect(drive(others, [lay(1, "drive", 4)], "salt"), "a wall, a light and a spike beside the Cairn").toEqual(hits(2, M(BLUESILVER)));
 
-  // Two Cairns: 4M. Three: 7M. Four: 11M. Each stands to its right, so none raises its tier.
+  // Two Cairns: four hits. Three: seven. Four: eleven. Each stands to its right, so none raises its tier.
   const cairns = (n: number, place: Place): CourseState => standing(Array.from({ length: n }, (_, i) => [20 + i, "cairn", 1 + i] as const), place);
-  expect(drive(cairns(2, "fell"), [lay(1, "drive", 0)]), "two Cairns").toEqual([4 * M(STONE)]);
-  expect(drive(cairns(3, "fell"), [lay(1, "drive", 0)]), "three Cairns").toEqual([7 * M(STONE)]);
-  expect(drive(cairns(4, "salt"), [lay(1, "drive", 0)], "salt"), "four Cairns").toEqual([11 * M(STONE)]);
-  // Two Cairns to its left raise it two tiers as well: 4M at lake-iron.
-  expect(drive(standing([[10, "cairn", 0], [11, "cairn", 1]]), [lay(1, "drive", 2)]), "two Cairns to its left").toEqual([4 * M(LAKE_IRON)]);
-  // After Swing Through: twice, the same each.
-  expect(drive(standing([[10, "cairn", 0]]), [lay(13, "swing", 1), lay(1, "drive", 2)]), "after Swing Through").toEqual([2 * M(BLUESILVER), 2 * M(BLUESILVER)]);
+  expect(drive(cairns(2, "fell"), [lay(1, "drive", 0)]), "two Cairns").toEqual(hits(4, M(STONE)));
+  expect(drive(cairns(3, "fell"), [lay(1, "drive", 0)]), "three Cairns").toEqual(hits(7, M(STONE)));
+  expect(drive(cairns(4, "salt"), [lay(1, "drive", 0)], "salt"), "four Cairns").toEqual(hits(11, M(STONE)));
+  // Two Cairns to its left raise it two tiers as well: four hits at lake-iron.
+  expect(drive(standing([[10, "cairn", 0], [11, "cairn", 1]]), [lay(1, "drive", 2)]), "two Cairns to its left").toEqual(hits(4, M(LAKE_IRON)));
+  // After Swing Through: it fires twice, two hits each time.
+  expect(drive(standing([[10, "cairn", 0]]), [lay(13, "swing", 1), lay(1, "drive", 2)]), "after Swing Through").toEqual(hits(4, M(BLUESILVER)));
 
   // A Cairn built to its left in the same Work counts; one built to its right in the same Work does not yet, and counts
   // at the next Work.
-  expect(drive(plain("fell"), [lay(10, "cairn", 0), lay(1, "drive", 1)]), "a Cairn built to its left this Work").toEqual([2 * M(BLUESILVER)]);
+  expect(drive(plain("fell"), [lay(10, "cairn", 0), lay(1, "drive", 1)]), "a Cairn built to its left this Work").toEqual(hits(2, M(BLUESILVER)));
   const right = plain("fell");
-  expect(drive(right, [lay(1, "drive", 0), lay(10, "cairn", 1)]), "a Cairn laid to its right this Work").toEqual([M(STONE)]);
-  expect(drive(right, [lay(1, "drive", 0)]), "that Cairn at the next Work").toEqual([2 * M(STONE)]);
+  expect(drive(right, [lay(1, "drive", 0), lay(10, "cairn", 1)]), "a Cairn laid to its right this Work").toEqual(hits(1, M(STONE)));
+  expect(drive(right, [lay(1, "drive", 0)]), "that Cairn at the next Work").toEqual(hits(2, M(STONE)));
 
   // A Cairn laid over on a full course no longer counts: the meadow full with two Cairns and two walls, Drive Home laid
-  // over the last wall counts both (4M, two tiers up), and laid over the second Cairn only the first (2M, a tier up).
+  // over the last wall counts both (four hits, two tiers up), and laid over the second Cairn only the first (two, a tier up).
   const full = (): CourseState => standing([[10, "cairn", 0], [11, "cairn", 1], [14, "wall", 2], [15, "wall", 3]]);
-  expect(drive(full(), [lay(1, "drive", 3)]), "on a full course over a wall").toEqual([4 * M(LAKE_IRON)]);
-  expect(drive(full(), [lay(1, "drive", 1)]), "laid over a Cairn on a full course").toEqual([2 * M(BLUESILVER)]);
+  expect(drive(full(), [lay(1, "drive", 3)]), "on a full course over a wall").toEqual(hits(4, M(LAKE_IRON)));
+  expect(drive(full(), [lay(1, "drive", 1)]), "laid over a Cairn on a full course").toEqual(hits(2, M(BLUESILVER)));
 
-  // A worked edge and a Temper beside the course raise it no tier: Drive Home is a move, not an edge. Temper beside the
-  // course holds no block and is no road's kind.
+  // A worked edge and a Temper raise it no tier: Drive Home is a move, not an edge. Temper on its block (A3 r1, bold B1)
+  // is no road's kind for Drive Home.
   const temper = standing([[10, "cairn", 0], [16, "temper", 1]]);
-  expect(builtOf(temper, 16)).toMatchObject({ at: -1 });
+  expect(builtOf(temper, 16)).toMatchObject({ at: 1 });
   const f = fakeFight();
-  m.work(temper, [lay(2, "pick", 1, BLUESILVER), lay(1, "drive", 2)], f.port, rulesOf("fell"));
+  m.work(temper, [lay(2, "pick", 2, BLUESILVER), lay(1, "drive", 3)], f.port, rulesOf("fell"));
   expect(firedTiers(f.calls, 1), "Drive Home's tier beside Temper").toEqual([BLUESILVER]);
-  expect(hitsBy(f.calls, 1), "Drive Home beside Temper").toEqual([2 * M(BLUESILVER)]);
-  // The worked Pick beside it is an edge, and Temper lifts it two tiers over the Cairn's: Temper does reach this far.
-  expect(firedTiers(f.calls, 2)).toEqual([BLUESILVER + 1 + 2]);
+  expect(hitsBy(f.calls, 1), "Drive Home beside Temper").toEqual(hits(2, M(BLUESILVER)));
+  // The worked Pick beside it is an edge to Temper's right, and Temper lifts it a tier over the Cairn's.
+  expect(firedTiers(f.calls, 2)).toEqual([BLUESILVER + 1 + 1]);
 }
 
 /**
  * Promise 28 (round 6; synthesis 2.4, 6.1): while Raise the Fold stands, every wall, the Fold among them, mends (w-1)w/2
  * times the Fold's M more, w the drystone walls standing, and strikes the front foe for what it mends; a drystone wall
  * built while the Fold stands strikes at once for the mend it will make (fork mason-blow's strike-whole, as T5 r9 wrote it
- * back; T5 r8 had its own mend alone); two Folds do not add up. In the caves, every
- * card bluesilver: M 8, so a wall's mend is 8 and the Fold's step 8 a step.
+ * back; T5 r8 had its own mend alone); A3 r1 cap 5: every Fold counts, its step adding to every wall's mend, and rings.
+ * In the caves, every card bluesilver: M 8, so a wall's mend is 8 and the Fold's step 8 a step.
  */
 function promise28(m: Course): void {
   const r = rulesOf("salt");
@@ -510,17 +523,17 @@ function promise28(m: Course): void {
   expect(hitsBy(sides, 1), "a wall built to the Fold's left in its Work").toEqual([]);
   expect(hitsBy(sides, 3), "a wall built to the Fold's right in its Work").toEqual([2 * m8]);
 
-  // Two Folds: the larger's step, once. A bluesilver Fold and a stone one with two walls: each wall mends 8 and 8, not
-  // 8 and 13.
+  // Two Folds (A3 r1 cap 5): each Fold's step adds. A bluesilver Fold and a stone one with two walls: each wall mends 8
+  // and the bluesilver Fold's 8 and the stone one's 5, 21 in all.
   const two = plain("salt");
   workOn(two, [lay(1, "fold", 0, B), lay(2, "fold", 1, STONE), lay(3, "wall", 2, B), lay(4, "wall", 3, B)]);
   const folds = workOn(two, []);
-  expect([mendsOf(folds, 3), mendsOf(folds, 4)], "two Folds: the larger's step, once").toEqual([[2 * m8], [2 * m8]]);
-  // The stone Fold is a wall like the rest: its own M and the larger Fold's step.
-  expect(mendsOf(folds, 2), "the second Fold").toEqual([M(STONE) + m8]);
-  // T5 r10 (LN111, the fixer): the second Fold is a wall and nothing more, the noise included: only the larger rings.
-  // Rung, a second Fold took the mason from 90% to 50% of Hard runs; silent, with the larger dealt first, to 78%.
-  expect(callsOf(folds, "emit").filter((x) => x.ev === "rang").map((x) => x.about?.card), "two Folds: only the larger rings").toEqual([1]);
+  expect([mendsOf(folds, 3), mendsOf(folds, 4)], "two Folds: each Fold's step adds").toEqual([[m8 + m8 + M(STONE)], [m8 + m8 + M(STONE)]]);
+  // The stone Fold is a wall like the rest: its own M and both Folds' steps.
+  expect(mendsOf(folds, 2), "the second Fold").toEqual([M(STONE) + m8 + M(STONE)]);
+  // Both count, so both ring: a ring is the bill for a count it makes (T5 r10, LN111, made it a silent second Fold's
+  // under "largest").
+  expect(callsOf(folds, "emit").filter((x) => x.ev === "rang").map((x) => x.about?.card), "two Folds: both ring").toEqual([1, 2]);
 
   // A wall built while the Fold lies flat does not strike. The flat Fold stands again as it fires, and a wall built to
   // its right after that does.
@@ -535,17 +548,18 @@ function promise28(m: Course): void {
 }
 
 /**
- * Promise 29 (LN92 (4); LN74; synthesis 2.4, 6.1): Temper holds its block for the Work it is set, then stands beside
- * the course; in each later Work every edge laid fires k(k+1) tiers higher, k the worked edges laid in that Work (T5 r8:
- * fork temper-step's two-a-step, written back; round 6 had 3k(k+1)/2)
- * (an edge above the starter's tier); in the Work it is set it lifts the edges to its right by the tuning's `temperSet`
- * ("fewer", as decided: one step fewer; "waits": nothing; "whole": the whole count); two Tempers do not add up; it rings
- * when set and in each Work it lifts an edge. In the caves; Picks and the Mattock at bluesilver are worked.
+ * Promise 29 (LN92 (4); LN74; synthesis 2.4, 6.1; A3 r1 bold B1 and LN167 R1): Temper stands on its block for the fight
+ * and lifts the edges to its right: each fires k(k+1)/2 tiers higher, k the worked edges laid to its right in that Work
+ * (the A3 r1 fixer's `temperPer` 1, LN167 R1; T5 r8's two-a-step had k(k+1), round 6 3k(k+1)/2) (an edge above the
+ * starter's tier); in the
+ * Work it is set by the tuning's `temperSet` ("whole", as decided since A3 r1: no wait; "fewer": one step fewer;
+ * "waits": nothing); two Tempers' lifts add (`temperCopies` "add", cap 4); it rings when set and in each Work it lifts an
+ * edge. In the caves; Picks and the Mattock at bluesilver are worked.
  */
 function promise29(m: Course, set: CourseTuning["temperSet"]): void {
   const r = rulesOf("salt", { temperSet: set });
   const B = BLUESILVER;
-  const lift = { fewer: 2, waits: 0, whole: 6 }[set];
+  const lift = { fewer: 1, waits: 0, whole: 3 }[set];
   const workOn = (c: CourseState, row: readonly LaidCard[]): Call[] => {
     const f = fakeFight();
     m.work(c, row, f.port, r);
@@ -558,34 +572,34 @@ function promise29(m: Course, set: CourseTuning["temperSet"]): void {
   expect([firedTiers(first, 2), firedTiers(first, 3)], `${set}: the Work it is set`).toEqual([[B + lift], [B + lift]]);
   expect(hitsBy(first, 2), `${set}: the Work it is set`).toEqual([M(B + lift)]);
   expect(eventsOf(first, "rang"), `${set}: it rings as it is set`).toEqual([1]);
-  // Its block is free at the next Work: it stands beside the course.
-  expect(m.freeBlocks(c, 2, r), `${set}: its block at the next Work`).toEqual([true, true, true, true, true]);
-  // The next Work, the same two edges laid anywhere: six tiers each, and a ring. A Mattock hits 2M + 2 at bluesilver and
-  // six.
-  const next = workOn(c, [lay(4, "mattock", 0, B), lay(5, "pick", 3, B)]);
-  expect(callsOf(next, "fired")[0], `${set}: Temper fires from beside the course first`).toMatchObject({ at: -1, card: 1 });
-  expect([hitsBy(next, 4), hitsBy(next, 5)], `${set}: two worked edges at the next Work`).toEqual([[2 * M(B + 6) + 2], [M(B + 6)]]);
+  // Its block is held at the next Work: it stands on it for the fight.
+  expect(m.freeBlocks(c, 2, r), `${set}: its block at the next Work`).toEqual([false, true, true, true, true]);
+  // The next Work, two worked edges laid to its right: three tiers each, and a ring. A Mattock hits 2M + 2 at bluesilver
+  // and three. Temper fires on its block, first.
+  const next = workOn(c, [lay(4, "mattock", 1, B), lay(5, "pick", 3, B)]);
+  expect(callsOf(next, "fired")[0], `${set}: Temper fires on its block first`).toMatchObject({ at: 0, card: 1 });
+  expect([hitsBy(next, 4), hitsBy(next, 5)], `${set}: two worked edges at the next Work`).toEqual([[2 * M(B + 3) + 2], [M(B + 3)]]);
   expect(eventsOf(next, "rang"), `${set}: it rings when it lifts`).toEqual([1]);
-  // Three worked edges: twelve.
-  const three = workOn(c, [lay(6, "pick", 0, B), lay(7, "pick", 1, B), lay(8, "pick", 2, B)]);
-  expect([6, 7, 8].map((u) => firedTiers(three, u)), `${set}: three worked edges`).toEqual([[B + 12], [B + 12], [B + 12]]);
-  // A stone Pick and a stone Chisel beside two worked edges are lifted six and count for nothing.
-  const stone = workOn(c, [lay(9, "pick", 0, STONE), lay(10, "pick", 1, B), lay(11, "pick", 2, B), lay(12, "chisel", 4, STONE)]);
-  expect([9, 10, 11, 12].map((u) => firedTiers(stone, u)), `${set}: a stone Pick and a stone Chisel count for nothing`).toEqual([[STONE + 6], [B + 6], [B + 6], [STONE + 6]]);
+  // Three worked edges: six.
+  const three = workOn(c, [lay(6, "pick", 1, B), lay(7, "pick", 2, B), lay(8, "pick", 3, B)]);
+  expect([6, 7, 8].map((u) => firedTiers(three, u)), `${set}: three worked edges`).toEqual([[B + 6], [B + 6], [B + 6]]);
+  // A stone Pick and a stone Chisel beside two worked edges are lifted three and count for nothing.
+  const stone = workOn(c, [lay(9, "pick", 1, STONE), lay(10, "pick", 2, B), lay(11, "pick", 3, B), lay(12, "chisel", 4, STONE)]);
+  expect([9, 10, 11, 12].map((u) => firedTiers(stone, u)), `${set}: a stone Pick and a stone Chisel count for nothing`).toEqual([[STONE + 3], [B + 3], [B + 3], [STONE + 3]]);
   // A row of stone edges: nothing lifted, and no ring (the Chisel raises the Mattock a tier, as it always does).
-  const stones = workOn(c, [lay(13, "pick", 0, STONE), lay(14, "chisel", 1, STONE), lay(15, "mattock", 2, STONE)]);
+  const stones = workOn(c, [lay(13, "pick", 1, STONE), lay(14, "chisel", 2, STONE), lay(15, "mattock", 3, STONE)]);
   expect([13, 14, 15].map((u) => firedTiers(stones, u)), `${set}: a row of stone edges`).toEqual([[STONE], [STONE], [B]]);
   expect(eventsOf(stones, "rang"), `${set}: a row of stone edges`).toEqual([]);
   // Drive Home is not lifted: it is a move.
-  const drive = workOn(c, [lay(16, "pick", 0, B), lay(17, "pick", 1, B), lay(18, "drive", 2)]);
+  const drive = workOn(c, [lay(16, "pick", 1, B), lay(17, "pick", 2, B), lay(18, "drive", 3)]);
   expect(firedTiers(drive, 18), `${set}: Drive Home is not lifted`).toEqual([STONE]);
-  // A second Temper changes nothing: set beside the first's lift it lifts no higher, and once beside the course the two
-  // lift six, not twelve, with one ring.
-  const second = workOn(c, [lay(20, "temper", 0), lay(21, "pick", 1, B), lay(22, "pick", 2, B)]);
-  expect([firedTiers(second, 21), firedTiers(second, 22)], `${set}: a second Temper as it is set`).toEqual([[B + 6], [B + 6]]);
-  const both = workOn(c, [lay(23, "pick", 0, B), lay(24, "pick", 1, B)]);
-  expect([firedTiers(both, 23), firedTiers(both, 24)], `${set}: a second Temper changes nothing`).toEqual([[B + 6], [B + 6]]);
-  expect(eventsOf(both, "rang"), `${set}: a second Temper does not ring`).toEqual([1]);
+  // A second Temper's lift adds (cap 4): set on block 2 beside the first, the two worked edges to the right of both get
+  // the first's three and the second's `lift`; at the next Work six, and both ring.
+  const second = workOn(c, [lay(20, "temper", 1), lay(21, "pick", 2, B), lay(22, "pick", 3, B)]);
+  expect([firedTiers(second, 21), firedTiers(second, 22)], `${set}: a second Temper as it is set`).toEqual([[B + 3 + lift], [B + 3 + lift]]);
+  const both = workOn(c, [lay(23, "pick", 2, B), lay(24, "pick", 3, B)]);
+  expect([firedTiers(both, 23), firedTiers(both, 24)], `${set}: a second Temper adds its lift`).toEqual([[B + 6], [B + 6]]);
+  expect(eventsOf(both, "rang"), `${set}: both Tempers ring`).toEqual([1, 1]);
 
   // A worked edge laid to Temper's left in the Work it is set is not counted and not lifted.
   const left = workOn(plain("salt"), [lay(30, "pick", 0, B), lay(31, "temper", 1), lay(32, "pick", 2, B), lay(33, "pick", 3, B)]);
@@ -594,10 +608,10 @@ function promise29(m: Course, set: CourseTuning["temperSet"]): void {
 
 /**
  * Promise 32 (L26): doing a thing twice is better than doing it once: every road's count rises, so the second of a kind
- * adds more than the first, and the third more again. Drive Home with one, two and three Cairns: 2M, 4M, 7M. The
- * Fold's step with one, two and three walls: 0, 1, 3 (round 6). Temper with one, two and three worked edges: 2, 6, 12
- * (T5 r8's two-a-step).
- * Two Swing Throughs before a card: three fires.
+ * adds more than the first, and the third more again. Drive Home with one, two and three Cairns: 2, 4, 7 hits of M (A3
+ * r1 B2: separate hits). The Fold's step with one, two and three walls: 0, 1, 3 (round 6). Temper with one, two and
+ * three worked edges to its right: 1, 3, 6 (the A3 r1 fixer's `temperPer` 1). Two Swing Throughs before a card: three
+ * fires.
  */
 function promise32(m: Course): void {
   for (const [n, sizes] of [[1, 2], [2, 4], [3, 7]] as const) {
@@ -605,7 +619,7 @@ function promise32(m: Course): void {
     m.work(c, Array.from({ length: n }, (_, i) => lay(10 + i, "cairn", 1 + i)), fakeFight().port, rulesOf("fell"));
     const f = fakeFight();
     m.work(c, [lay(1, "drive", 0)], f.port, rulesOf("fell"));
-    expect(hitsBy(f.calls, 1), `Drive Home with ${n} Cairns`).toEqual([sizes * M(STONE)]);
+    expect(hitsBy(f.calls, 1), `Drive Home with ${n} Cairns`).toEqual(hits(sizes, M(STONE)));
   }
   for (const [n, step] of [[1, 0], [2, 1], [3, 3]] as const) {
     const c = plain("salt");
@@ -614,56 +628,16 @@ function promise32(m: Course): void {
     m.work(c, [], f.port, rulesOf("salt"));
     expect(mendsOf(f.calls, 1), `the Fold with ${n} walls`).toEqual([M(STONE) + step * M(STONE)]);
   }
-  for (const [n, tiers] of [[1, 2], [2, 6], [3, 12]] as const) {
+  for (const [n, tiers] of [[1, 1], [2, 3], [3, 6]] as const) {
     const c = plain("salt");
     m.work(c, [lay(1, "temper", 0)], fakeFight().port, rulesOf("salt"));
     const f = fakeFight();
-    m.work(c, Array.from({ length: n }, (_, i) => lay(10 + i, "pick", i, BLUESILVER)), f.port, rulesOf("salt"));
+    m.work(c, Array.from({ length: n }, (_, i) => lay(10 + i, "pick", 1 + i, BLUESILVER)), f.port, rulesOf("salt"));
     expect(firedTiers(f.calls, 10), `Temper with ${n} worked edges`).toEqual([BLUESILVER + tiers]);
   }
   const swings = fakeFight();
   m.work(plain("salt"), [lay(1, "swing", 0), lay(2, "swing", 1), lay(3, "pick", 2)], swings.port, rulesOf("salt"));
   expect(callsOf(swings.calls, "fired").filter((x) => x.card === 3).map((x) => x.times), "two Swing Throughs").toEqual([1, 2, 3]);
-}
-
-/**
- * Promise 33, the Work's part (LN99, 2026-12-11, which settles LN92 (2) against LN88; LN87): Light the Room keeps its
- * block for the fight, where it lights every foe and at each later Work adds one to its number, rings and strikes every
- * foe. In every place, and in each way it can be set: alone, fired twice behind Swing Through, on the last block, and
- * laid over a thing on a full course. LN87's "it didn't disappear sometimes": the light that left in some places was
- * the Lampstone (yard/notes/delve-why/WHY.md), which promise 5 holds leaving in every place; this light never leaves.
- */
-function promise33(m: Course): void {
-  for (const place of PLACES) {
-    const label = `Light the Room in ${place}`;
-    const r = rulesOf(place);
-    const c = plain(place);
-    const one = fakeFight([{}, {}]);
-    m.work(c, [lay(1, "lightroom", 0)], one.port, r);
-    expect(hitsBy(one.calls, 1), `${label}, as it is set`).toEqual([5, 5]);
-    expect(movedBeside(one.calls), `${label} leaves its block`).toEqual([{ card: 1, block: 0 }]);
-    expect(m.freeBlocks(c, 2, r)[0], `${label} leaves its block`).toBe(true);
-    const two = fakeFight([{}, {}]);
-    m.work(c, [lay(2, "pick", 0)], two.port, r);
-    expect(callsOf(two.calls, "fired")[0], `${label} fires from beside the course first`).toMatchObject({ at: -1, card: 1 });
-    expect(builtOf(c, 1)?.n, `${label} at Work 2`).toBe(2);
-    expect(hitsBy(two.calls, 1), `${label} at Work 2`).toEqual([10, 10]);
-    expect(eventsOf(two.calls, "rang"), `${label} rings at Work 2`).toEqual([1]);
-    expect(m.lit(c, r.data), `${label} lights`).toBe(true);
-  }
-  // Each way it can be set leaves its block after the Work: fired twice behind Swing Through, on the last block, and
-  // over a thing standing on a full course.
-  const r = rulesOf("salt");
-  const swung = plain("salt");
-  m.work(swung, [lay(2, "swing", 0), lay(1, "lightroom", 1)], fakeFight().port, r);
-  expect(builtOf(swung, 1), "Light the Room behind Swing Through").toMatchObject({ at: -1, width: 0, n: 2 });
-  const last = plain("salt");
-  m.work(last, [lay(1, "lightroom", 4)], fakeFight().port, r);
-  expect(builtOf(last, 1), "Light the Room on the last block").toMatchObject({ at: -1, width: 0 });
-  const full = plain("fell");
-  m.work(full, [lay(10, "cairn", 0), lay(11, "wall", 1), lay(12, "hone", 2), lay(13, "wall", 3)], fakeFight().port, rulesOf("fell"));
-  m.work(full, [lay(1, "lightroom", 2)], fakeFight().port, rulesOf("fell"));
-  expect(builtOf(full, 1), "Light the Room laid over a Hone on a full course").toMatchObject({ at: -1, width: 0 });
 }
 
 // ---- the tests ---------------------------------------------------------------------------------------------------
@@ -708,20 +682,19 @@ describe("the Work's promises", () => {
   it("promise 1: the course fires from left to right, laid cards and built things alike", () => promise1(real));
   it("promise 3: next is the block after a card's last block; an empty one does nothing, and the Work says so, as it does for a word to the right with nothing there", () => promise3(real));
   it("promise 4: a tier gained lasts this Work, stacks, and has no top", () => promise4(real));
-  it("promise 5: a built thing keeps its block for the fight and fires at every Work; a Lampstone and a Temper free their blocks after their Work in the caves and the Old Country, and a light still lights", () => promise5(real));
+  it("promise 5: a built thing keeps its block for the fight and fires at every Work; a Lampstone frees its block after its Work in the caves and the Old Country, and a light still lights; Temper keeps its block (A3 r1, bold B1)", () => promise5(real));
   it("promise 7: a stone Pick on the meadow's face digs, a wood one hits, and a prop moves the face", () => promise7(real));
   it("promise 12: the growing spikes read forty after forty Works; the Fold's step at Work 40 is its step at Work 2; Temper beside stone edges lifts nothing and does not ring", () => promise12(real));
   it("promise 18: a spike that is a wall lies flat, keeps its block and stands again at its next fire; Topple to its right throws down a drystone wall and frees its block", () => promise18(real));
   it("promise 19: no card digs while a wall stands on the last block; a prop moves the face past it", () => promise19(real));
   it("promise 22: Struck Lode's ore is ore dug, not the seam's; its ring is that ore; a Muffle quiets it", () => promise22(real));
-  it("promise 25: Drive Home hits 1 + c(c+1)/2 sizes for the c Cairns standing as it fires; nothing else adds, and Temper does not raise it", () => promise25(real));
-  it("promise 28: while the Fold stands every wall mends (w-1)w/2 times its M more and strikes for it; a wall built under it strikes at once; two Folds do not add up", () => promise28(real));
-  it("promise 29: Temper set with two worked edges to its right lifts them two tiers (temperSet fewer, as decided), then lifts every edge laid by 2, 6, 12 from beside the course", () => promise29(real, "fewer"));
+  it("promise 25: Drive Home makes 1 + c(c+1)/2 separate hits for the c Cairns standing as it fires (A3 r1, bold B2); nothing else adds, and Temper does not raise it", () => promise25(real));
+  it("promise 28: while the Fold stands every wall mends (w-1)w/2 times its M more and strikes for it; a wall built under it strikes at once; two Folds' steps add (A3 r1 cap 5)", () => promise28(real));
+  it("promise 29: Temper stands on its block and lifts the edges to its right by 1, 3, 6, from the Work it is set (temperSet whole, as decided: A3 r1, bold B1); two Tempers' lifts add", () => promise29(real, "whole"));
+  it("promise 29: under temperSet fewer (the rule before A3 r1) Temper lifts one step less in the Work it is set", () => promise29(real, "fewer"));
   it("promise 29: under temperSet waits (round 6's arm of fork temper-step) Temper lifts nothing in the Work it is set", () => promise29(real, "waits"));
-  it("promise 29: under temperSet whole (round 5's arm of fork temper-step) Temper lifts the whole count in the Work it is set", () => promise29(real, "whole"));
-  it("promise 32: every road's count rises: Drive Home 2M, 4M, 7M; the Fold's step 0, 1, 3; Temper 2, 6, 12; two Swing Throughs make three fires", () => promise32(real));
+  it("promise 32: every road's count rises: Drive Home 2, 4, 7 hits; the Fold's step 0, 1, 3; Temper 1, 3, 6; two Swing Throughs make three fires", () => promise32(real));
   it.todo("promise 32: two removals at Tansy's are better than one (section 7.1): waits on A1's door, the run layer's deck manipulation");
-  it("promise 33: Light the Room holds its block only for the Work it is set, in every place and every way it is set, then from beside the course lights, adds one, rings and strikes", () => promise33(real));
 });
 
 describe("the Work's rules beside the promises", () => {
@@ -733,14 +706,15 @@ describe("the Work's rules beside the promises", () => {
     expect(eventsOf(f.calls, "mended")).toEqual([M(STONE)]);
   });
 
-  it("Light the Room lights every foe and pulses its number times five; a False Dawn turns night things to stone", () => {
+  it("a light lights every foe; a False Dawn turns night things to stone", () => {
+    // A3 r1: the light is the Lampstone (the pool's Light the Room is P-lamplight's, bold B3).
     const c = plain("fell");
     const r = rulesOf("fell");
     expect(real.lit(c, r.data)).toBe(false);
     const f = fakeFight([{ night: true }, { night: false }]);
-    real.work(c, [lay(1, "lightroom", 0), lay(2, "pail", 1), lay(3, "dazzle", 2)], f.port, r);
+    real.work(c, [lay(1, "lamp", 0), lay(2, "pail", 1), lay(3, "dazzle", 2)], f.port, r);
     expect(real.lit(c, r.data)).toBe(true);
-    expect(hitsBy(f.calls, 1)).toEqual([5, 5]);
+    expect(hitsBy(f.calls, 1)).toEqual([]);
     expect(callsOf(f.calls, "stone").map((x) => x.foe)).toEqual([100]);
     expect(eventsOf(f.calls, "stoned")).toEqual([1]);
     expect(hitsBy(f.calls, 2)).toEqual([10]);
@@ -759,17 +733,18 @@ describe("the Work's rules beside the promises", () => {
   it("2.4: Temper set on its block neither counts nor lifts a worked edge to its left", () => leftUntouched(real));
 
   it("things beside the course fire first, in the order they were set; a Lampstone's fire does nothing", () => {
+    // A3 r1 (bold B1): Temper keeps its block, so the things beside the course are two Lampstones.
     const r = rulesOf("salt");
     const c = plain("salt");
     real.work(c, [lay(1, "lamp", 2)], fakeFight([{}, {}]).port, r);
-    real.work(c, [lay(2, "temper", 1)], fakeFight([{}, {}]).port, r);
+    real.work(c, [lay(2, "lamp", 1)], fakeFight([{}, {}]).port, r);
     expect(c.built.map((b) => [b.uid, b.at])).toEqual([[1, -1], [2, -1]]);
     const f = fakeFight([{}, {}]);
     real.work(c, [lay(4, "pick", 0, BLUESILVER)], f.port, r);
     expect(callsOf(f.calls, "fired").map((x) => [x.at, x.card])).toEqual([[-1, 1], [-1, 2], [0, 4]]);
-    expect(hitsBy(f.calls, 1)).toEqual([]);
-    expect(callsOf(f.calls, "emit").filter((x) => x.ev === "rang").map((x) => x.about)).toEqual([{ card: 2 }]);
-    expect(firedTiers(f.calls, 4)).toEqual([BLUESILVER + 2]);
+    expect([hitsBy(f.calls, 1), hitsBy(f.calls, 2)]).toEqual([[], []]);
+    expect(eventsOf(f.calls, "rang")).toEqual([]);
+    expect(firedTiers(f.calls, 4)).toEqual([BLUESILVER]);
   });
 
   it("section 3: Chisel hits the farthest foe, a Pick the front one", () => {
@@ -813,11 +788,12 @@ describe("the Work's rules beside the promises", () => {
     expect(c.dug).toBe(0);
   });
 
-  it("a Light the Room on block 1 that ends the fight as it fires: no laid card to its right fires, and the Work says so", () => {
+  it("a spike on block 1 that ends the fight as it fires: no laid card to its right fires, and the Work says so", () => {
+    // A3 r1: the spike is Struck Lode, 3 then 6 to every foe (the pool's Light the Room grows by nothing, bold B3).
     const r = rulesOf("salt");
     const c = plain("salt");
-    real.work(c, [lay(1, "lightroom", 0)], fakeFight([{}]).port, r);
-    const f = fakeFight([{ hp: 10 }]);
+    real.work(c, [lay(1, "lode", 0)], fakeFight([{}]).port, r);
+    const f = fakeFight([{ hp: 6 }]);
     real.work(c, [lay(2, "pick", 1)], f.port, r);
     expect(callsOf(f.calls, "fired").map((x) => x.card)).toEqual([1]);
     expect(eventsOf(f.calls, "unfired")).toEqual([1]);
@@ -826,7 +802,7 @@ describe("the Work's rules beside the promises", () => {
   it("rime freezes the rightmost free blocks through its turn", () => {
     const c = plain("salt", { rime: { n: 2, until: 3 } });
     const r = rulesOf("salt");
-    real.work(c, [lay(1, "hone", 4)], fakeFight().port, r);
+    real.work(c, [lay(1, "cairn", 4)], fakeFight().port, r);
     expect(real.freeBlocks(c, 3, r)).toEqual([true, true, false, false, false]);
     expect(real.freeBlocks(c, 4, r)).toEqual([true, true, true, true, false]);
   });
@@ -853,10 +829,13 @@ describe("the Work's rules beside the promises", () => {
     expect(real.lit(c, r.data)).toBe(true);
   });
 
-  it("lampFree false, fork fell-light's arm lamp-keeps-its-block: a Lampstone keeps its block in every place, the meadow's too, and Temper still leaves its own", () => {
+  it("lampFree false, fork fell-light's arm lamp-keeps-its-block: a Lampstone keeps its block in every place, the meadow's too, and a spike set beside the course by its card still leaves its own", () => {
+    // A3 r1 (bold B1): the pool's Temper keeps its block, so the spike that leaves is a Temper whose card says beside.
+    const temper = kindId("temper");
     for (const place of PLACES) {
       const c = plain(place);
-      const r = rulesOf(place, { lampFree: false });
+      const base = rulesOf(place, { lampFree: false });
+      const r = { ...base, data: (card: string) => (card === temper ? { ...dataOf(card), beside: true } : dataOf(card)) };
       const f = fakeFight();
       real.work(c, [lay(1, "lamp", 0), lay(2, "temper", 1)], f.port, r);
       expect(builtOf(c, 1), place).toMatchObject({ at: 0, width: 1 });
@@ -867,7 +846,8 @@ describe("the Work's rules beside the promises", () => {
   });
 
   it("spikeWidth 2: a spike keeps two blocks, and its right is the blocks after them", () => {
-    const t = { ...COURSE_TUNING, spikeWidth: 2 };
+    // A3 r2: the bluesilver Pick below is worked by its metal (the bar "worked"; the shipped bar is "card").
+    const t = { ...COURSE_TUNING, spikeWidth: 2, temperBar: "worked" as const, temperPer: 1 };
     // The Fold keeps blocks 1 and 2; a wall laid on block 3 is to its right and strikes as it stands.
     const r = rulesOf("salt", t);
     const c = plain("salt");
@@ -876,20 +856,24 @@ describe("the Work's rules beside the promises", () => {
     expect(real.freeBlocks(c, 2, r)).toEqual([false, false, false, true, true]);
     expect(hitsBy(f.calls, 2)).toEqual([M(STONE)]);
     // Temper set on blocks 1 and 2 lifts the worked edge on block 3 (its whole count, under `temperSet` "whole"), and
-    // frees both blocks after its Work.
+    // keeps both blocks after its Work (A3 r1, bold B1).
     const w = rulesOf("salt", { ...t, temperSet: "whole" });
     const d = plain("salt");
     const g = fakeFight();
     real.work(d, [lay(3, "temper", 0, STONE, t), lay(4, "pick", 2, BLUESILVER)], g.port, w);
-    expect(firedTiers(g.calls, 4)).toEqual([BLUESILVER + 2]);
-    expect(real.freeBlocks(d, 2, w)).toEqual([true, true, true, true, true]);
+    expect(firedTiers(g.calls, 4)).toEqual([BLUESILVER + 1]);
+    expect(real.freeBlocks(d, 2, w)).toEqual([false, false, true, true, true]);
   });
 
-  it("a prop past the cap adds only what the cap leaves", () => {
+  it("a prop past a cap adds only what the cap leaves; with no top (cap 0, A3 r1 cap 1) it adds every block", () => {
     const c = plain("hall", { len: 7 });
     const f = fakeFight();
-    real.work(c, [lay(1, "swing", 0), lay(2, "prop", 1)], f.port, rulesOf("hall"));
-    expect([c.len, eventsOf(f.calls, "widened")]).toEqual([COURSE_TUNING.cap, [1]]);
+    real.work(c, [lay(1, "swing", 0), lay(2, "prop", 1)], f.port, rulesOf("hall", { cap: 8 }));
+    expect([c.len, eventsOf(f.calls, "widened")]).toEqual([8, [1]]);
+    const d = plain("hall", { len: 7 });
+    const g = fakeFight();
+    real.work(d, [lay(1, "swing", 0), lay(2, "prop", 1)], g.port, rulesOf("hall", { cap: 0 }));
+    expect([d.len, eventsOf(g.calls, "widened")]).toEqual([9, [2]]);
   });
 });
 
@@ -929,15 +913,17 @@ describe("the roads' switches each change the Work (forks mason-blow and temper-
     expect([thrown(0), thrown(1)]).toEqual([[90], [90 * 4]]);
   });
 
-  it("temperPer 3 (three-a-step, round 6's step): Temper's steps are 3, 9, 18", () => {
-    for (const [n, tiers] of [[1, 3], [2, 9], [3, 18]] as const) {
-      const r = rulesOf("salt", { temperPer: 3 });
-      const c = plain("salt");
-      real.work(c, [lay(1, "temper", 0)], fakeFight().port, r);
-      const f = fakeFight();
-      real.work(c, Array.from({ length: n }, (_, i) => lay(10 + i, "pick", i, BLUESILVER)), f.port, r);
-      expect(firedTiers(f.calls, 10), `${n} worked edges`).toEqual([BLUESILVER + tiers]);
-    }
+  it("temperPer 3 (three-a-step, round 6's step) and 1 (LN167 R1's arm 2): Temper's steps are 3, 9, 18 and 1, 3, 6", () => {
+    for (const [per, steps] of [[3, [3, 9, 18]], [1, [1, 3, 6]]] as const)
+      for (const [i, tiers] of steps.entries()) {
+        const n = i + 1;
+        const r = rulesOf("salt", { temperPer: per });
+        const c = plain("salt");
+        real.work(c, [lay(1, "temper", 0)], fakeFight().port, r);
+        const f = fakeFight();
+        real.work(c, Array.from({ length: n }, (_, k) => lay(10 + k, "pick", 1 + k, BLUESILVER)), f.port, r);
+        expect(firedTiers(f.calls, 10), `${n} worked edges at temperPer ${per}`).toEqual([BLUESILVER + tiers]);
+      }
   });
 
   it("temperRings false (quiet): Temper rings as it is set and not when it lifts", () => {
@@ -946,8 +932,8 @@ describe("the roads' switches each change the Work (forks mason-blow and temper-
     const set = fakeFight();
     real.work(c, [lay(1, "temper", 0)], set.port, r);
     const lifts = fakeFight();
-    real.work(c, [lay(2, "pick", 0, BLUESILVER)], lifts.port, r);
-    expect([eventsOf(set.calls, "rang"), eventsOf(lifts.calls, "rang"), firedTiers(lifts.calls, 2)]).toEqual([[1], [], [BLUESILVER + 2]]);
+    real.work(c, [lay(2, "pick", 1, BLUESILVER)], lifts.port, r);
+    expect([eventsOf(set.calls, "rang"), eventsOf(lifts.calls, "rang"), firedTiers(lifts.calls, 2)]).toEqual([[1], [], [BLUESILVER + 1]]);
   });
 
   it("temperBar place (bar-by-place): an edge is worked at the place's own metal or better, not above the starter's tier", () => {
@@ -957,11 +943,11 @@ describe("the roads' switches each change the Work (forks mason-blow and temper-
       const c = plain("salt", { seam: { metal: LAKE_IRON, ore: 0, start: 0 } });
       real.work(c, [lay(1, "temper", 0)], fakeFight().port, r);
       const f = fakeFight();
-      real.work(c, [lay(2, "pick", 0, BLUESILVER), lay(3, "pick", 1, LAKE_IRON)], f.port, r);
+      real.work(c, [lay(2, "pick", 1, BLUESILVER), lay(3, "pick", 2, LAKE_IRON)], f.port, r);
       return [firedTiers(f.calls, 2)[0]! - BLUESILVER, firedTiers(f.calls, 3)[0]! - LAKE_IRON];
     };
-    expect(caves("worked"), "above the starter's tier: both are worked").toEqual([6, 6]);
-    expect(caves("place"), "at the caves' lake-iron: only the lake-iron Pick").toEqual([2, 2]);
+    expect(caves("worked"), "above the starter's tier: both are worked").toEqual([3, 3]);
+    expect(caves("place"), "at the caves' lake-iron: only the lake-iron Pick").toEqual([1, 1]);
   });
 });
 
@@ -981,9 +967,9 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
     expect(() => promise19(m)).toThrow(/expected/);
   });
 
-  it("break: a spike with a top (Light the Room stops at three), caught by promise 12", async () => {
+  it("break: a spike with a top (Struck Lode stops at three), caught by promise 12", async () => {
     const m = await planted(["self.n += s.data.spike.grows;", "self.n = Math.min(3, self.n + s.data.spike.grows);"]);
-    expect(() => promise12(m)).toThrow(/lightroom after forty Works: expected/);
+    expect(() => promise12(m)).toThrow(/lode after forty Works: expected/);
   });
 
   it("break: Temper on its block lifting every edge on the course, those to its left too, caught by the left-untouched example", async () => {
@@ -1001,14 +987,9 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
     expect(() => promise5(m)).toThrow(/Lampstone in salt: expected/);
   });
 
-  // T5 r8 (the fixer; LN88, LN102): Light the Room keeping its block for the fight, as LN99 had it, is the break.
-  it("break: Light the Room that keeps its block for the fight (LN99's rule, which T5 r8 retuned), caught by promise 33", async () => {
-    const m = await planted(["!goesBeside(r.data(b.card), t)) continue;", "!goesBeside(r.data(b.card), t) || r.data(b.card).ops.some((op) => op.op === \"hitPer\" && op.count === \"own\" && op.per === 5)) continue;"]);
-    expect(() => promise33(m)).toThrow(/Light the Room in fell leaves its block: expected/);
-  });
-
   // Promise 25's breaks (16.3; T3 rounds 3 to 5). Each names the case of the example that catches it.
-  const DRIVE = "const times = driveTimes(op, c, r.data);";
+  // The integrator (2026-12-12): Drive Home reads its count through the one reader (S14, a footing counts).
+  const DRIVE = "const times = op.base + rise(x.count(op.count, { built: self, end }));";
   /** Inline counts for a planted Drive Home: the Cairns standing, and every thing standing. */
   const CAIRNS = "c.built.filter((x) => x.at >= 0 && !x.flat && r.data(x.card).feeds === \"cairn\").length";
   const STANDING = "c.built.filter((x) => x.at >= 0 && !x.flat).length";
@@ -1022,14 +1003,20 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
     expect(() => promise25(m)).toThrow(/behind two Picks: expected/);
   });
 
-  it("break: Drive Home counting every thing standing (round 4's rule, with its base), caught by promise 25 with a wall, a Hone and a spike beside the Cairn", async () => {
+  it("break: Drive Home counting every thing standing (round 4's rule, with its base), caught by promise 25 with a wall, a light and a spike beside the Cairn", async () => {
     const m = await planted([DRIVE, `const times = ((n) => 1 + (n * (n + 1)) / 2)(${STANDING});`]);
-    expect(() => promise25(m)).toThrow(/a wall, a Hone and a spike beside the Cairn: expected/);
+    expect(() => promise25(m)).toThrow(/a wall, a light and a spike beside the Cairn: expected/);
   });
 
   it("break: Drive Home counting a wall as a Cairn, caught by promise 25 with a wall beside the Cairn", async () => {
     const m = await planted([DRIVE, "const times = ((n) => 1 + (n * (n + 1)) / 2)(c.built.filter((x) => x.at >= 0 && !x.flat && r.data(x.card).feeds !== undefined).length);"]);
-    expect(() => promise25(m)).toThrow(/a wall, a Hone and a spike beside the Cairn: expected/);
+    expect(() => promise25(m)).toThrow(/a wall, a light and a spike beside the Cairn: expected/);
+  });
+
+  // A3 r1 B2: Drive Home's hits are separate; one hit of their sum is the rule before the pool.
+  it("break: Drive Home's hits made one hit of their sum (the rule before A3 r1's B2), caught by promise 25 with the starter's Cairn", async () => {
+    const m = await planted(["for (let k = 0; k < times && !port.over(); k++) fx.hit(fx.foes(op.who), each);", "fx.hit(fx.foes(op.who), (f) => times * each(f));"]);
+    expect(() => promise25(m)).toThrow(/the starter's Cairn, Drive Home on 2: expected/);
   });
 
   it("break: Drive Home with no base (M with one Cairn, nothing with none), caught by promise 25 with no Cairn", async () => {
@@ -1071,9 +1058,10 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
     expect(() => promise28(m)).toThrow(/the second wall, as it stands: expected/);
   });
 
-  it("break: Folds that add up, caught by promise 28 with two Folds", async () => {
-    const m = await planted(["if (best === null || more > best.more) best = { uid: f.uid, more, who: op.who, count: op.count };", "best = { uid: f.uid, more: (best?.more ?? 0) + more, who: op.who, count: op.count };"]);
-    expect(() => promise28(m)).toThrow(/two Folds: the larger's step, once: expected/);
+  // A3 r1 cap 5: every Fold counts; the largest alone is the rule before the pool.
+  it("break: Folds whose steps do not add under foldCopies add (the largest alone), caught by promise 28 with two Folds", async () => {
+    const m = await planted(['return best === null || t.foldCopies !== "add" ? best : { ...best, more: all };', "return best;"]);
+    expect(() => promise28(m)).toThrow(/two Folds: each Fold's step adds: expected/);
   });
 
   it("break: a wall built before the Fold stands that strikes (the Fold read from the row), caught by promise 28 with a wall to the Fold's left in its Work", async () => {
@@ -1081,14 +1069,14 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
     expect(() => promise28(m)).toThrow(/a wall built to the Fold's left in its Work: expected/);
   });
 
-  // T5 r10 (LN111): a Fold that the Work does not count rang at every fire, the spike's bill for a count it did not make.
-  it("break: a second Fold that rings, caught by promise 28 with two Folds", async () => {
-    const m = await planted(["      if (foldOf(s.data) !== undefined) rings = foldNow(self)?.uid === self.uid;\n", ""]);
-    expect(() => promise28(m)).toThrow(/two Folds: only the larger rings: expected/);
+  // A3 r1 cap 5: every Fold counts, so every Fold rings; a Fold the Work counts that is silent pays no bill for it.
+  it("break: a second Fold that counts and is silent (T5 r10's rule under largest, kept under add), caught by promise 28 with two Folds", async () => {
+    const m = await planted(['rings = t.foldCopies === "add" || foldNow(self)?.uid === self.uid;', "rings = foldNow(self)?.uid === self.uid;"]);
+    expect(() => promise28(m)).toThrow(/two Folds: both ring: expected/);
   });
 
   it("break: a Fold lying flat read as down when it rings, caught by promise 28", async () => {
-    const m = await planted(["rings = foldNow(self)?.uid === self.uid;", "rings = foldNow()?.uid === self.uid;"]);
+    const m = await planted(['rings = t.foldCopies === "add" || foldNow(self)?.uid === self.uid;', 'rings = t.foldCopies === "add" ? onCourse(self) : foldNow()?.uid === self.uid;']);
     expect(() => promise28(m)).toThrow(/the flat Fold rings as it stands again: expected/);
   });
 
@@ -1110,9 +1098,10 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
     expect(() => promise29(m, "fewer")).toThrow(/a stone Pick and a stone Chisel count for nothing: expected/);
   });
 
-  it("break: a Temper that keeps its block after the Work it is set, caught by promise 29", async () => {
-    const m = await planted(["!goesBeside(r.data(b.card), t)) continue;", "!goesBeside(r.data(b.card), t) || isTemper(r.data(b.card))) continue;"]);
-    expect(() => promise29(m, "fewer")).toThrow(/fewer: its block at the next Work: expected/);
+  // A3 r1 (bold B1): Temper keeps its block for the fight; leaving it after its Work is the rule before the pool.
+  it("break: a Temper that leaves its block after the Work it is set, caught by promise 29", async () => {
+    const m = await planted(["!goesBeside(r.data(b.card), t)) continue;", "!(goesBeside(r.data(b.card), t) || isTemper(r.data(b.card)))) continue;"]);
+    expect(() => promise29(m, "whole")).toThrow(/whole: its block at the next Work: expected/);
   });
 
   it("break: a Temper that adds one at every Work (the rule before round 5), caught by promise 12", async () => {
@@ -1121,7 +1110,7 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
   });
 
   it("break: a Temper that rings in a Work it lifts nothing, caught by promise 12", async () => {
-    const m = await planted(["rings = builtNow.includes(self) || (t.temperRings && self.n > temperBest);", "rings = true;"]);
+    const m = await planted(['rings = builtNow.includes(self) || (t.temperRings && self.n > (t.temperCopies === "add" ? 0 : temperBest));', "rings = true;"]);
     expect(() => promise12(m)).toThrow(/Temper beside stone edges does not ring: expected/);
   });
 
@@ -1135,14 +1124,15 @@ describe("the deliberate breaks (16.3), each a planted copy of work.ts", () => {
     expect(() => promise29(m, "fewer")).toThrow(/fewer: the Work it is set: expected/);
   });
 
-  it("break: Tempers that add up, caught by promise 29", async () => {
-    const m = await planted(["n = Math.max(n, s.n);", "n += s.n;"]);
-    expect(() => promise29(m, "fewer")).toThrow(/fewer: a second Temper/);
+  // A3 r1 cap 4: every Temper counts; the largest alone is the rule before the pool.
+  it("break: Tempers whose lifts do not add under temperCopies add (the largest alone), caught by promise 29", async () => {
+    const m = await planted(['if (t.temperCopies === "add") n += s.n;', 'if (t.temperCopies === "add") n = Math.max(n, s.n);']);
+    expect(() => promise29(m, "whole")).toThrow(/whole: a second Temper as it is set: expected/);
   });
 
   it("each planted copy is the real module with its one line put back: every example passes on an unchanged copy", async () => {
     const m = await planted(["return end + 1 < len ? [end + 1] : [];", "return end + 1 < len ? [end + 1] : [];"]);
-    for (const example of [promise1, promise3, promise4, promise5, promise7, promise12, promise18, promise19, promise22, promise25, promise28, promise32, promise33, muffledDig, toppleLeft, leftUntouched]) example(m);
+    for (const example of [promise1, promise3, promise4, promise5, promise7, promise12, promise18, promise19, promise22, promise25, promise28, promise32, muffledDig, toppleLeft, leftUntouched]) example(m);
     for (const set of ["fewer", "waits", "whole"] as const) promise29(m, set);
   });
 });

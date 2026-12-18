@@ -6,8 +6,9 @@
 // The measure groups routes by these words: change one only with the reading again.
 
 import type { CardDef, Game } from "../../../../packages/core/src/index.ts";
-import type { FeedKind } from "../types.ts";
+import type { Count } from "../types.ts";
 import { cardData } from "./data.ts";
+import { isPoolOp, poolScales } from "./ops/index.ts";
 
 /** The counts a course card grows with, in the module's words (`course:`) or core's (`turns`). */
 export const SCALES = {
@@ -23,7 +24,24 @@ export const SCALES = {
   toppled: "course:health of the walls to its left",
   /** Light the Room and Struck Lode: their own number rises each Work with no top (core's word for a thing that grows each turn by itself). */
   turns: "turns",
-} as const satisfies Record<FeedKind | "worked" | "oreDug" | "toppled" | "turns", string>;
+  // A3 r1 (the contract seat, 2026-12-12): the pool's counts (types.ts `Count`), each a word a family's `scales` names.
+  /** Light the Room, Lamp in the Eyes, Bright as Day: the lights set this fight, on the course and beside it (S10). */
+  light: "course:lights set this fight",
+  /** Burst the Vein (LN167 R5): the ore dug this fight beyond the seam's own. */
+  oreBeyond: "course:ore dug beyond the seam's own this fight",
+  /** Deep Echo, Echo Stone: the times the dark has heard you this fight. */
+  marks: "course:times the dark has heard you this fight",
+  /** Brace the Door: the foes standing. */
+  foes: "course:foes standing",
+  /** Every Weak Spot, Tinker's Box: the different statuses on the front foe. */
+  statuses: "course:different statuses on the front foe",
+  /** Tinker's Kit: the kinds laid or standing this Work. */
+  kinds: "course:kinds laid or standing this Work",
+  /** Shatter, Hold the Split: the Cracks on the front foe; Feather and Plug doubles every foe's. */
+  cracksFront: "course:Cracks on the front foe",
+  /** Counterweight (A3 r2 fixer, the referee's F15; bold R8): the Guard Wren has as it fires, which it spends. */
+  guard: "course:Guard Wren has",
+} as const satisfies Record<Exclude<Count, "own"> | "toppled" | "turns" | "guard", string>;
 export type ScaleWord = (typeof SCALES)[keyof typeof SCALES];
 
 /**
@@ -38,9 +56,14 @@ export function courseScales(game: Game, card: CardDef): readonly ScaleWord[] {
   for (const op of data.ops) {
     if (op.op === "hitStanding" || op.op === "foldMend") out.push(SCALES[op.count]);
     else if (op.op === "edgeTier") out.push(SCALES.worked);
-    else if (op.op === "hitPer" && op.count === "oreDug") out.push(SCALES.oreDug);
+    else if (op.op === "hitPer" && op.count !== "own") out.push(SCALES[op.count]);
     else if (op.op === "topple") out.push(SCALES.toppled);
+    // A3 r1: a pool op's counts are its family's to name (ops/index.ts).
+    else if (isPoolOp(op)) out.push(...poolScales(op));
   }
+  // A3 r1 S16: a wall whose health is a count's as it is built (Tailings Heap: the ore dug this fight).
+  const per = data.wall?.healthPer;
+  if (per !== undefined && per.count !== "own") out.push(SCALES[per.count]);
   // A spike that grows: its own number, which its ops read as the count `own`, rises at every Work by itself.
   if (data.spike !== undefined && data.spike.grows > 0) out.push(SCALES.turns);
   return out;
