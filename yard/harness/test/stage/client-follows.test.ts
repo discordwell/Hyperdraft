@@ -109,12 +109,13 @@ describe("a stage the client follows", () => {
     }
   }, 240_000);
 
+  // The pilot, not the pool: the pool holds a client that draws its members by hand (pool-draws.test.ts).
   it("a stage the client does not follow still may not write it", () => {
     const s = withClient();
-    const lane = started(s, "A3");
-    expect(stagePaths(a(s, "A3"))).not.toContain("yard/games/demo/client");
+    const lane = started(s, "A2");
+    expect(stagePaths(a(s, "A2"))).not.toContain("yard/games/demo/client");
     write(lane, "yard/games/demo/client/index.tsx", CLIENT(["hit"]));
-    expect(checkpoint({ ...a(s, "A3"), unit: "client", paths: ["yard/games/demo/client"] }).faults.map((f) => f.code)).toContain("path.outside");
+    expect(checkpoint({ ...a(s, "A2"), unit: "client", paths: ["yard/games/demo/client"] }).faults.map((f) => f.code)).toContain("path.outside");
   });
 });
 

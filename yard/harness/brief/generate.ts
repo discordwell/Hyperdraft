@@ -18,7 +18,7 @@ import { type Carry, carriedAt, lineOf, readCarry } from "../intake/carry.ts";
 import { asksOf, readAsks } from "../run/asks.ts";
 import { dutyOf } from "./roles.ts";
 import { amendsGameDocs, gameDocsDir, ownDocsFolder, primaryOf, writesGameDocs } from "../run/lanes.ts";
-import { clientFolderOf } from "../run/guard.ts";
+import { heldClient } from "../run/guard.ts";
 import { CLIENT_CHECK } from "../run/client-suite.ts";
 import { homeRelative, workerFolder } from "./worker.ts";
 import { makeSeatScratch, scratchCommand } from "../run/scratch.ts";
@@ -240,13 +240,13 @@ function manifestOf(input: BriefInput): { readonly pack: string | null; readonly
 }
 
 /**
- * The client's folder when this stage's work is one the client follows (graph.ts `clientFollows`) and the game has a
- * client the shell draws: the stage holds it beside its lanes' paths (run/guard.ts `declaredPaths`). Null otherwise.
+ * The client's folder this stage holds beside its lanes' paths (run/guard.ts `heldClient`, which `declaredPaths` reads):
+ * a stage the client follows, or the pool where the client is a module of the game (graph.ts `clientDraws`). Null
+ * otherwise.
  */
-function clientFollowed(input: BriefInput): string | null {
-  if (stageOf(input.id).clientFollows !== true) return null;
+function clientHeld(input: BriefInput): string | null {
   const file = join(input.harness ?? HARNESS, "..", "games", input.game, "game.json");
-  return existsSync(file) ? clientFolderOf(readFileSync(file, "utf8")) : null;
+  return existsSync(file) ? heldClient(input.id, input.game, stageOf(input.id).lanes, readFileSync(file, "utf8")) : null;
 }
 
 /**
@@ -255,7 +255,7 @@ function clientFollowed(input: BriefInput): string | null {
  * lane by hand): one unit brings the client along, its look left to the next screen stage, and the gate runs its suite.
  */
 function clientPart(input: BriefInput): string[] {
-  const folder = clientFollowed(input);
+  const folder = stageOf(input.id).clientFollows === true ? clientHeld(input) : null;
   if (folder === null) return [];
   return [
     "## The game's client",
@@ -408,15 +408,22 @@ function scratchPart(input: BriefInput, seat: Seat): string[] {
 /**
  * What the screen takes from a gameplay stage after the mechanic in text whose work the client does not follow (the
  * probes, the pool, the tuning; LN381, 2026-12-14): a tuned or new card asks the graphics lane for its own picture and
- * animation, and a change to the core mechanic is a step back to the mechanic, which sends the slice round.
+ * animation, and a change to the core mechanic is a step back to the mechanic, which sends the slice round. Where the
+ * pool holds the client's folder (graph.ts `clientDraws`: a client that draws its cards by hand), a card it adds is
+ * drawn there too, since its gate reads every card's pages (ask A3-pool-draws, 2026-12-18).
  */
 function screenPart(input: BriefInput): string[] {
   const g = stageOf(input.id);
   if (!g.lanes.includes("gameplay") || g.lanes.includes("graphics") || g.clientFollows === true || !needsOf(input.id).has("T4")) return [];
+  const drawn = g.clientDraws === true ? clientHeld(input) : null;
+  const client =
+    drawn === null
+      ? "and no change to the client"
+      : `and, since this game's client draws its cards by hand in \`${drawn}/\`, which this stage holds, the card's own drawing there: a card the client does not draw yet is drawn with the shell's own parts (\`yard/packages/shell\`), so every card renders and every page says true things, as the gate reads them (\`page.every-card-renders\`, \`page.says-true\`); the rest of the client, and how its pages look, stay the screen stages'`;
   return [
     "## What the screen takes from this stage",
     "",
-    "The screen draws this game's content as it stands. A card you tune or add needs only its own picture and animation: an ask to `graphics` in `run/asks.jsonl` (see Asks above), one a card, and no change to the client. A change to the core mechanic (the plan's promises, a module's members) is a step back to T3 in your result's `stepBack`, which sends the slice round: never an edit of the screen.",
+    `The screen draws this game's content as it stands. A card you tune or add needs only its own picture and animation: an ask to \`graphics\` in \`run/asks.jsonl\` (see Asks above), one a card, ${client}. A change to the core mechanic (the plan's promises, a module's members) is a step back to T3 in your result's \`stepBack\`, which sends the slice round: never an edit of the screen.`,
     "",
   ];
 }
@@ -434,7 +441,7 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     round: String(input.round),
     round_role: input.role,
     shape: input.shape,
-    paths: pathsOf(seat, input.id, input.game, clientFollowed(input)),
+    paths: pathsOf(seat, input.id, input.game, clientHeld(input)),
     commit_rule: dutyOf(seat.duty).commits ? " You commit a checkpoint at each unit's result, naming each path; never with a catch-all." : " Do not commit: the integrator or the stage's end does.",
     loop: g.lanes.length ? g.lanes.map((l) => LOOP(input.game)[l]).join(" ") : "This stage holds no lane.",
     lane: g.lanes[0] ?? "session",
