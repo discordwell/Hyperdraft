@@ -6,7 +6,11 @@
 //
 // A chip may show no number when its glyph has none to show (an intent kept hidden, a turn spent hesitating): the
 // facts carry no engine amount for a chip that is not a hit, so only a hit chip is held to its number here. Whether a
-// shown number is the engine's is screen truth, another check.
+// shown number is the engine's is screen truth, another check. So may a status the game states on or off (its words'
+// `statusCounts` "none", harness HV-c: beast's Starstruck, only-skating's Rattled and Slowed), drawn by its glyph
+// alone: a chip that says so (`data-status-count` none, which the shell's status chip writes from `StatusChip.shown`)
+// passes with no count, and any other status chip with no count fails as before (asks beast T7-onoff-starstruck,
+// only-skating T7-onoff-count).
 
 import type { Check, Fault } from "../types.ts";
 import type { FrameFacts } from "./facts.ts";
@@ -26,7 +30,7 @@ export function glyphProblems(f: FrameFacts): readonly string[] {
     }
   }
   for (const st of s.statuses) {
-    if (st.shown === null) out.push(`the status ${st.status} of ${st.owner} shows no count`);
+    if (st.shown === null && st.count !== "none") out.push(`the status ${st.status} of ${st.owner} shows no count`);
     if (st.under !== null && st.under.length > 0) {
       const cx = st.box.x + st.box.w / 2;
       if (!st.under.some((o) => cx >= o.x - 1 && cx <= o.x + o.w + 1)) out.push(`the status ${st.status} of ${st.ownerName} is not drawn under it`);
