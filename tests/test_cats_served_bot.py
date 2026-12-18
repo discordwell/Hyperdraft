@@ -93,6 +93,9 @@ async def test_a_served_hard_seat_pounces_the_same_card_whatever_the_persons_hid
 
 
 # ── Replay: the bots draw from the session's seed ───────────────────────────
+#
+# The server's wall ceiling stops a Hard decision by the clock, so a seeded Hard match replays only while no
+# decision reaches it; these tests read the seed, so they turn it off.
 
 
 async def _views(difficulty: str, rng_seed: int, global_seed: int) -> list:
@@ -107,7 +110,8 @@ async def _views(difficulty: str, rng_seed: int, global_seed: int) -> list:
 
 
 @pytest.mark.parametrize("difficulty", ["medium", "hard"])
-async def test_two_matches_with_one_rng_seed_send_the_same_states(difficulty):
+async def test_two_matches_with_one_rng_seed_send_the_same_states(difficulty, monkeypatch):
+    monkeypatch.setattr(hard, "SERVER_CEILING_S", None)
     first = await _views(difficulty, 11, global_seed=1)
     again = await _views(difficulty, 11, global_seed=2)
     assert first == again
@@ -116,7 +120,9 @@ async def test_two_matches_with_one_rng_seed_send_the_same_states(difficulty):
 
 _DIGEST_GAME = """
 import asyncio, hashlib, json, sys
+from src.ai.cats import hard
 from tests.test_cats_served_bot import _views
+hard.SERVER_CEILING_S = None
 views = asyncio.run(_views(sys.argv[1], int(sys.argv[2]), global_seed=int(sys.argv[3])))
 print(len(views), hashlib.sha256(json.dumps(views, sort_keys=True).encode()).hexdigest())
 """
