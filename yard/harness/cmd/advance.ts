@@ -116,7 +116,7 @@ import {
 } from "../run/state.ts";
 import { type VerdictFile, advisoryListsOf } from "../run/verdict.ts";
 import { LANES, everyLane, readConfig, readRecord, sha, spares, topOf } from "../run/lanes.ts";
-import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, markRound, parkStage, stagePaths, startStage, statedOnly, trunkIntoHeld, whereStage, withStageEnd } from "../run/stage.ts";
+import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, markRound, outsideOnly, parkStage, stagePaths, startStage, statedOnly, trunkIntoHeld, ungranted, whereStage, withStageEnd } from "../run/stage.ts";
 import { RECORD_STAGE, recordReferences } from "../run/references.ts";
 import { backLine, carriedLines, carryOlderRound, fileCarried } from "../run/carry.ts";
 import { keepPlayable } from "../run/keep.ts";
@@ -377,6 +377,40 @@ const STATED_HOLD = "a line the session states: its checks passed and its end as
 const statedFile = (dir: string, id: StageId, round: number): string => join(dir, "results", id, `r${round}`, "stated.json");
 
 /**
+ * The hold of a stage whose checks passed or were carried and whose end was refused only for paths outside its declared
+ * paths (stage.ts `outsideOnly`): ask A3-pool-draws, 2026-12-18, where the second game's pool wrote the client files
+ * that draw its new cards, its end was refused on path.outside alone, and the runner opened a premise round.
+ *
+ * Neither round fits. A premise round sends the work back as if what it rested on were wrong, and a fix round would
+ * have the stage's agents undo work the game needs (the pages that draw each new card) or widen their own lane, while
+ * what is missing is a grant: a decision about which paths the game's lanes hold, which the session makes on the trunk
+ * (the game's manifest, `lanes`, or the harness). So no round is opened. The stage waits at its gate alone, and the rest
+ * of the run goes on (BRIEF 5.47): its work stays whole on its branch in its lane (LN384), and the trunk and its
+ * playable build stand as they were (LN386). Each advance names every path no grant holds yet and the one command to
+ * run once they are granted, `pnpm yard advance --game <id>`; that advance, finding them granted, takes the trunk
+ * into the lane and reads the end again on the round's verdicts, with no check and no measure run again. A path the
+ * stage should not have written is taken out of its branch instead, and the gate is then read again whole.
+ */
+const OUTSIDE_HOLD = "a grant: its checks passed and its end was refused only for paths its lanes do not hold";
+
+/** Where an outside hold keeps the paths its end was refused for, and the lane's head when it was set. */
+const outsideFile = (dir: string, id: StageId, round: number): string => join(dir, "results", id, `r${round}`, "outside.json");
+
+/**
+ * The paths an outside hold names, as grants: the files under one folder of the game's own (or of one package) as that
+ * folder, when there are more than one, so the second game's 30 client files read as `yard/games/delve/client/**`.
+ */
+export function grantsOf(paths: readonly string[], game: string): readonly string[] {
+  const groups = new Map<string, string[]>();
+  for (const p of paths) {
+    const m = new RegExp(`^(yard/games/${game}/[^/]+|yard/packages/[^/]+)/.+`).exec(p);
+    const key = m === null ? p : `${m[1]}/**`;
+    groups.set(key, [...(groups.get(key) ?? []), p]);
+  }
+  return [...groups].map(([key, files]) => (files.length === 1 ? files[0]! : `${key} (${files.length} files)`));
+}
+
+/**
  * A judgment the session withdrew by a regate (`judged/<stage>.r<round>.withdrawn-<n>.json`): kept beside the one that
  * replaces it. The session's own judgment is a reading like any check's, and a reading found wrong is read again.
  */
@@ -515,6 +549,8 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   if (st === undefined) throw new Error(`--regate ${id}: no such stage`);
   const record = readRegated(dir, id);
   if (record.some((x) => x.why === r.why)) return null; // read again for this reason already: the line was run twice
+  // Its gate did not fail: its end waits on a grant, and the advance after it reads the end again (OUTSIDE_HOLD).
+  if (st.status === "gating" && st.hold === OUTSIDE_HOLD) throw new Error(`--regate ${id}: ${outsideLine(o, dir, id, st.round) ?? `${id} waits on a grant of the paths its end was refused for`}`);
   // A stage the machine's halt keeps at its gate, or the machine holds there (state.ts `atGate`), whether or not the
   // run's one halt still names it: no fix round was opened, so none is given back.
   const named = s.halt?.reason === "machine" && s.halt.stage === id;
@@ -1241,6 +1277,8 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     const st = s.stages[g.id]!;
     const said = st.status === "gating" && st.hold === STATED_HOLD ? statedLine(dir, o.game, g.id, st.round) : null;
     if (said !== null) lines.push(said);
+    const outside = st.status === "gating" && st.hold === OUTSIDE_HOLD ? outsideLine(o, dir, g.id, st.round) : null;
+    if (outside !== null) lines.push(outside);
     if (st.status === "gating" && st.hold === ASKS_HOLD && st.waitsOn) lines.push(asksWaitLine(g.id, st.waitsOn, stillOpen(dir, st.waitsOn.asks), o.game));
     const machine = st.status === "gating" && st.hold === MACHINE_HOLD && !haltsRun(s) ? machineLine(dir, o.game, g.id, st.round) : null;
     if (machine !== null) lines.push(machine);
@@ -1362,8 +1400,8 @@ async function readGate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunSt
   }
   // Waiting for the session's judgment, with still no check registered: nothing to run again, so nothing changes.
   if (st.hold === JUDGE_HOLD && readJudged(dir, id, st.round) === null && ((await briefIndex(o.harness)).checks[id] ?? []).length === 0) return false;
-  if (st.hold === STATED_HOLD || st.hold === MACHINE_HOLD) {
-    const read = await heldEnd(o, dir, run, s, t, id, lineOf, st.hold === MACHINE_HOLD ? "machine" : "stated");
+  if (st.hold === STATED_HOLD || st.hold === MACHINE_HOLD || st.hold === OUTSIDE_HOLD) {
+    const read = await heldEnd(o, dir, run, s, t, id, lineOf, st.hold === MACHINE_HOLD ? "machine" : st.hold === OUTSIDE_HOLD ? "outside" : "stated");
     if (read !== "gate again") return read;
   }
   const roundDir = join(dir, "results", id, `r${st.round}`);
@@ -1489,6 +1527,8 @@ async function readGate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunSt
   if (machineOnly(e)) return machineRefused(o, dir, s, t, id, e);
   // Refused only for what the session states in a line, changing no file: no round is opened (STATED_HOLD).
   if (statedOnly(e)) return holdStated(o, dir, st, t, id, e);
+  // Refused only for paths its lanes do not hold: no round, premise or fix, is opened; a grant frees it (OUTSIDE_HOLD).
+  if (outsideOnly(e)) return holdOutside(o, dir, st, t, id, e);
   // The refusal is the stage's last gate: the fix round's brief points at this file.
   file = withStageEnd(file, { ...e, faults: e.faults.map((f) => ({ ...f, path: scrub(f.path), message: scrub(f.message) })) })!;
   writeFileSync(vfile, `${JSON.stringify(file, null, 2)}\n`);
@@ -1870,6 +1910,32 @@ function holdStated(o: AdvanceOptions, dir: string, st: RunState["stages"][strin
   return true;
 }
 
+/** Holds a stage at its gate for paths outside its declared paths (OUTSIDE_HOLD), and records them with the lane's head. */
+function holdOutside(o: AdvanceOptions, dir: string, st: RunState["stages"][string], t: Tx, id: StageId, e: EndOut): boolean {
+  const scrub = scrubber(o);
+  const paths = [...new Set(e.faults.map((f) => scrub(f.path)))];
+  st.hold = OUTSIDE_HOLD;
+  writeFileSync(outsideFile(dir, id, st.round), `${JSON.stringify({ head: sha(whereStage({ repo: o.repo, game: o.game, stage: id }), "HEAD"), paths, at: t.at }, null, 2)}\n`);
+  t.log("gate", `outside|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, paths: grantsOf(paths, o.game), then: "no round: the session grants each path on the trunk, and the next advance reads the end again" });
+  return true;
+}
+
+/** The line advance prints for a stage held for paths its lanes do not hold, or null: each path, and the one command. */
+function outsideLine(o: AdvanceOptions, dir: string, id: StageId, round: number): string | null {
+  const f = outsideFile(dir, id, round);
+  if (!existsSync(f)) return null;
+  const { paths } = JSON.parse(readFileSync(f, "utf8")) as { paths: string[] };
+  let left: readonly string[] = paths;
+  try {
+    left = ungranted({ repo: o.repo, game: o.game, stage: id }, paths);
+  } catch {
+    // The lane is not held: the next advance reads the gate again whole.
+  }
+  const lane = stageOf(id).lanes[0] ?? "gameplay";
+  const what = grantsOf(left.length > 0 ? left : paths, o.game);
+  return `${id}'s checks passed or were carried, and its end was refused only for paths its lanes do not hold, so no round is opened: its work stays on its branch, and the playable build stands. ${left.length > 0 ? `Not granted: ${what.join(", ")}. Grant each to its ${lane} lane on the trunk (in yard/games/${o.game}/game.json, under "lanes": {"${lane}": [...]}) and commit it there, then run \`pnpm yard advance --game ${o.game}\`: it takes the trunk into the lane and reads the end again, with no check run again.` : `Granted on the trunk now: ${what.join(", ")}; \`pnpm yard advance --game ${o.game}\` reads the end again.`}`;
+}
+
 /** The line advance prints for a stage held for faults the session states, or null. */
 function statedLine(dir: string, game: string, id: StageId, round: number): string | null {
   const f = statedFile(dir, id, round);
@@ -1916,17 +1982,24 @@ function machineLine(dir: string, game: string, id: StageId, round: number): str
   return `${id}'s checks passed, and the machine refused its end (${faults.map((x) => x.code).join(", ")}, at ${at}), so no round is opened: \`pnpm yard advance --game ${game}\` reads its end again by itself from ${new Date(Date.parse(at) + MACHINE_READ_GAP_MS).toISOString()}. ${faults[0]?.message ?? ""}`;
 }
 
-/** Where a stage held at its end keeps its lane's head and faults: one the session states, or one the machine refused. */
-const heldFile = (dir: string, id: StageId, round: number, kind: "stated" | "machine"): string => (kind === "stated" ? statedFile(dir, id, round) : join(dir, "results", id, `r${round}`, "machine.json"));
+/** Where a stage held at its end keeps its lane's head and faults: one the session states, one the machine refused, or
+ * one refused for paths its lanes do not hold. */
+const heldFile = (dir: string, id: StageId, round: number, kind: HeldKind): string => (kind === "stated" ? statedFile(dir, id, round) : kind === "outside" ? outsideFile(dir, id, round) : join(dir, "results", id, `r${round}`, "machine.json"));
+
+type HeldKind = "stated" | "machine" | "outside";
+
+/** What each hold at a stage's end is said to have been, when the lane changed under it. */
+const HELD_FOR: Readonly<Record<HeldKind, string>> = { stated: "asked for a stated line", machine: "refused by the machine", outside: "refused for paths its lanes do not hold" };
 
 /**
- * A stage held at its end, its checks passed: for faults the session states (STATED_HOLD), or by the machine
- * (MACHINE_HOLD). One the session states waits while its lane holds nothing new; once its lane holds only commits that
- * change no file (the stated lines), its end is read again. One the machine refused is read again at once, each
- * advance. Either is read on the round's verdicts, with no check run and no round spent; a lane changed in its files is
- * gated again whole.
+ * A stage held at its end, its checks passed: for faults the session states (STATED_HOLD), by the machine
+ * (MACHINE_HOLD), or for paths its lanes do not hold (OUTSIDE_HOLD). One the session states waits while its lane holds
+ * nothing new; once its lane holds only commits that change no file (the stated lines), its end is read again. One the
+ * machine refused is read again at once, each advance. One outside its paths waits until the trunk grants every path,
+ * then takes the trunk into its lane, which the end's guard reads its lanes from. Each is read on the round's verdicts,
+ * with no check run and no round spent; a lane changed in its files is gated again whole.
  */
-async function heldEnd(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState, t: Tx, id: StageId, lineOf: (check: string) => Line, kind: "stated" | "machine"): Promise<boolean | "gate again"> {
+async function heldEnd(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState, t: Tx, id: StageId, lineOf: (check: string) => Line, kind: HeldKind): Promise<boolean | "gate again"> {
   const st = s.stages[id]!;
   const a = { repo: o.repo, game: o.game, stage: id, now: o.now };
   const rec = heldFile(dir, id, st.round, kind);
@@ -1941,16 +2014,27 @@ async function heldEnd(o: AdvanceOptions, dir: string, run: RunConfig, s: RunSta
   if (kind === "machine" && Date.parse(o.now) - Date.parse((JSON.parse(readFileSync(rec, "utf8")) as { at: string }).at) < MACHINE_READ_GAP_MS) return false;
   if (changedSince(a, held).length > 0) {
     st.hold = null;
-    t.log("gate", `${kind}-changed|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, what: `the lane changed in its files since its end was ${kind === "stated" ? "asked for a stated line" : "refused by the machine"}: the gate is read again whole` });
+    t.log("gate", `${kind}-changed|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, what: `the lane changed in its files since its end was ${HELD_FOR[kind]}: the gate is read again whole` });
     return "gate again";
+  }
+  // One outside its paths: nothing moves while a path is not granted. Once all are, the lane takes the trunk that
+  // grants them, as its end will, so the end's guard reads its lanes there; a trunk that does not merge is the end's
+  // refusal, which the stage's own round mends.
+  let refused: EndOut | null = null;
+  if (kind === "outside") {
+    if (ungranted(a, (JSON.parse(readFileSync(rec, "utf8")) as { paths: string[] }).paths).length > 0) return false;
+    const m = await trunkIntoHeld(a);
+    if (m.kind === "waits") return false;
+    if (m.kind === "merged") t.log("trunk", `trunk|${id}|r${st.round}|granted|${t.at}`, { stage: id, round: st.round, when: "granted", from: m.from, to: m.to });
+    if (m.kind === "conflict") refused = { stage: id, game: o.game, state: "refused", merged: null, pushed: null, faults: [m.fault], lines: [], checkFiles: [] };
   }
   const vfile = join(dir, "verdicts", `${id}.json`);
   const file = existsSync(vfile) ? (JSON.parse(readFileSync(vfile, "utf8")) as VerdictFile) : null;
-  const e = await endInLane({ ...a, runs: o.runs });
+  const e = refused ?? (await endInLane({ ...a, runs: o.runs }));
   const scrub = scrubber(o);
   const roundDir = join(dir, "results", id, `r${st.round}`);
   // The reading before keeps its log beside this one's.
-  if (kind === "machine" && existsSync(join(roundDir, "stage-end.log"))) renameSync(join(roundDir, "stage-end.log"), join(roundDir, `stage-end.before-${t.at.replace(/[^0-9A-Za-z]/g, "")}.log`));
+  if (kind !== "stated" && existsSync(join(roundDir, "stage-end.log"))) renameSync(join(roundDir, "stage-end.log"), join(roundDir, `stage-end.before-${t.at.replace(/[^0-9A-Za-z]/g, "")}.log`));
   writeFileSync(join(roundDir, "stage-end.log"), `${scrub([...e.lines, ...e.faults.map((f) => `${f.code} ${f.path}: ${f.message}`), `stage end: ${e.state}`].join("\n"))}\n`);
   t.log("gate", `${kind}-read|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, end: e.state, faults: e.faults.map((f) => f.code) });
   if (statedOnly(e)) return holdStated(o, dir, st, t, id, e);
@@ -1958,6 +2042,7 @@ async function heldEnd(o: AdvanceOptions, dir: string, run: RunConfig, s: RunSta
     machineRefused(o, dir, s, t, id, e);
     return false;
   }
+  if (outsideOnly(e)) return holdOutside(o, dir, st, t, id, e);
   st.hold = null;
   const results: StageResult[] = st.work.map((_, p) => gatedResult(dir, id, st.round, p));
   const ended = e.state === "merged" ? file : withStageEnd(file, { ...e, faults: e.faults.map((f) => ({ ...f, path: scrub(f.path), message: scrub(f.message) })) });
