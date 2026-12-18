@@ -106,6 +106,15 @@ export type EndTurnPayloads = {
   readonly search: {
     readonly seeds: (es: EncSim, all: boolean) => readonly string[];
     readonly grow?: (es: EncSim, payload: string) => readonly string[];
+    /**
+     * The order of a turn's card plays matters past what the turn search's beam keeps: the search plays its best line
+     * again with one play moved, one left out, or an aimed one at another thing, and keeps a line the leaf rates higher
+     * (sim turn-search.ts `polish`). A depth's beam keeps the lines that are best to end the turn on, so a card worth
+     * more later (a calm after the noise that panics the cage, a doubler after the Fright it doubles) was played first
+     * in every kept line (A2 r1, beast: the measuring player held the door for 2 to 4 health more than the same cards in
+     * another order). Absent: the search keeps its beam's best, as the earlier games' players and records play.
+     */
+    readonly reorder?: true;
   };
 };
 

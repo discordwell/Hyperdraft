@@ -5,10 +5,10 @@ Play now: `pnpm yard play --game delve --build` builds the trunk's client as it 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-14T09:22:42.398Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 104.9 of 250 agent-hours planned; 117 model runs (not planned); most: T7 21.9 of 8.9, T3 17.5 of 8.9, A3 12.6 of 8.9, T5 12.2 of 8.9, G2 11.3 of 8.9
+Bill: 115.4 of 250 agent-hours planned; 117 model runs (not planned); most: A3 23.1 of 8.9, T7 21.9 of 8.9, T3 17.5 of 8.9, T5 12.2 of 8.9, G2 11.3 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 192 rows; 145 taken, 47 placed, 0 open, 0 red.
+Late notes: 192 rows; 178 taken, 14 placed, 0 open, 0 red.
 Lanes: gameplay held by A3, graphics free, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -24,7 +24,7 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 | T8 | done, passed | 3 | following |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: results/A1/r2/p0/verifier.md. Late notes at last read: 140 rows, last LN162. |
 | A2 | done, passed | 1 | first |  |  |  | - 12:37 done. countsOne shared (forge.ts export, runs.ts import); delve suite 746 pass. Final late-n |
-| A3 | running | 2 | critics-revision |  |  |  | - 16:55 ends check stopped after 31 min unread; no process of mine left; lane clean at 8750004aa. Re |
+| A3 | gating | 2 | critics-revision | 12 h | its gate's measures: a job makes them before its checks read them |  | - Routes (final content, 79 min): bold.routes PASS (4 arranged routes), bold.spike-proved PASS (Stru |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
@@ -46,11 +46,22 @@ Lanes: gameplay held by A3, graphics free, words not made yet, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
+## Measures running
+
+- A3's gate's measures (round 2) (process 42754, since 2026-12-17T22:01:03.444Z; its log jobs/A3/r2/gate/c3d8fcd43145.log)
+  job:A3: 3 of 7 chunks done; oldest running census (census, seed 0) for 38 min
+    no stuck fence yet: a job's chunks are different measures: each tool draws its own fence over its own chunks
+    discover:census: 131 of 135 chunks done; oldest running census 131 (strongest:route:mason:delve_gatepost:dead, seeds 1000003 to 1000066) for 6 min
+      a chunk is stuck past 4 min (the fence over 131 finished chunks, Q3 81 s), and stopped past 27 min
+      STUCK: chunk census 131 (strongest:route:mason:delve_gatepost:dead, seeds 1000003 to 1000066) running 6 min; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxs6qr7p-37zs91.json
+      STUCK: chunk census 132 (strongest:route:mason:delve_raisecourse:dead, seeds 1000003 to 1000066) running 5 min; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxs6smep-nrz5qx.json
+      STUCK: chunk census 133 (strongest:route:mason:delve_staggered:dead, seeds 1000003 to 1000066) running 5 min; it plays alone with: node packages/discover/bin/chunks.ts one ../../../yard-trunk/yard/runs/delve/lab/census.chunks/mxs6t13d-vbjf15.json
+
 ## Measured gates
 
 - A3 measured round 1 in full (player-cause: 1 made, 0 stood; strength: 102 made, 0 stood; strength-tiers: 102 made, 0 stood; census: 271 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; fight-ends: 1 made, 0 stood)
 
-## Open asks: 22 to the harness, 3 a stage must close, 11 with no stage named, 0 to the owner
+## Open asks: 28 to the harness, 3 a stage must close, 24 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - T5-census-smith (to harness): For LN79's dud census (ask LN79-holder; harness unit HS): on delve the smith cannot be read either way (results/T5/r9/p0/looker-rules.md R5). Its plan with two worked edg
@@ -75,6 +86,12 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - LN297-holder (to harness, about yard/harness/ledger/rows.json): Row LN297 ("A scaler does not pay for what a deck starts with or would take anyway, such as the starter's attacks and their upgrades: wh
 - LN298-holder (to harness, about yard/harness/ledger/rows.json): Row LN298 ("Set a Prop is close to required to win, which he reads as a fault of how the deck scales against the course's width and not 
 - A3-scaler-as-run-plays (to harness, about yard/packages/discover/src/routes.ts): The lab reads a scaler in fights whose deck holds none of the run's growth between fights. delve's Temper counts worked
+- A3-share-laid (to harness, about packages/sim/src/share.ts): content.core-share cannot read delve: its probe (packages/sim/src/share.ts playOf, cardRoles) finds a card's `play` action, and delve lays 
+- A3-bench-draw (to harness, about packages/core/src/content.ts): A prize stop's stated cards drawn by the run's key: core PrizeCard `cards` with a `draw` (N of the list), as FirstChoice.draw does for t
+- A3-alike-standing (to harness, about yard/harness/checks/page/look-alike.check.ts): page.look-alike reads 'standing' in a count's noun as words about what stays or leaves: its FATE pattern (harness/ch
+- A3-move-foe-event (to harness, about yard/packages/core/src/engine/damage.ts): core's moveEnemy (packages/core/src/engine/damage.ts, from 606e24875; ask A3-move-foe) moves a foe in the line and emits 
+- A3-stress-arrivals (to harness, about yard/packages/discover/src/shape.ts): The routes measure's stress (packages/discover/src/shape.ts `shaped`: every enemy's health times `stress`) scales the foes a
+- A3-counts-later (to harness, about yard/packages/sim/src/counts.ts): content.counts-explained reads a count's work on the one step it is taken away on (packages/sim/src/counts.ts `movesOf`), and says 
 
 A stage must close (each blocks that stage's end):
 - T5-king-idles (to gameplay, for A4): The King still idles (results/T5/r9/p0/looker-rules.md R4; LN74, LN45, LN54): in 100 Hard runs a road for the strong player, Wren loses no health at all in 96 of 9
@@ -93,3 +110,16 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - G2-piece-narrated (to gameplay, about yard/games/delve/content/told.ts): Once the core can say a line is narration (ask G2-narrated-line), delve's content keeps the story's narration apart from Wren's
 - G2-after-scene (to gameplay, about yard/games/delve/content/map.ts): The scene after each act's middle fight draws the scene before it: content/map.ts SCENES builds it with scene(`${mid.key}.after`, a
 - G2-opening-colon (to gameplay, about yard/games/delve/content/words.ts): The run's opening title is 'Take one before they reach your door:' (content/words.ts `opening`, held by test/words.test.ts). It
+- A3-lift-says (to graphics, about yard/games/delve/client/course.tsx): page.says-true fails A3's gate on the fight page's Lift control: 67 scripted frames where 'Lift <card> off block N' changes the fr
+- A3-keyword-words (to graphics, about yard/games/delve/client/index.tsx): Four keyword lines a card face marks say what the game does not (games/delve/client/index.tsx keywords). (1) edge: 'A card that
+- A3-alike-glyphs (to graphics, about yard/games/delve/client/glyphs.tsx): page.look-alike (advisory; B5.29-look-alike) reads real pairs that wear one glyph once laid and differ in what stays or leaves 
+- A3-art-anvil (to graphics, about yard/games/delve/content/pool/edge.ts): A new card needs its picture: Anvil (delve_anvil, edge road, uncommon, stands): every edge laid to its right is worked while it
+- A3-art-digin (to graphics, about yard/games/delve/content/pool/neutral.ts): A card now dealt needs its picture: Dig In (delve_digin, neutral, common): Guard M, and Wren's Guard stays to her next turn 
+- A3-art-counterweight (to graphics, about yard/games/delve/content/pool/neutral.ts): A card now dealt needs its picture: Counterweight (delve_counterweight, neutral, uncommon): hit the front foe for as
+- A3-art-breakguard (to graphics, about yard/games/delve/content/pool/neutral.ts): A card now dealt needs its picture: Break Guard (delve_breakguard, neutral, common): the front foe loses all its Guard,
+- A3-art-hook (to graphics, about yard/games/delve/content/pool/neutral.ts): A card now dealt needs its picture: Hook (delve_hook, neutral, common): the farthest foe moves to the front (run/art-handoff.
+- A3-released-hash (to graphics, about yard/games/delve/client/engine.tsx): A3 r2 changes delve's content, so its content hash moves off d6dd3448e131bf4a and the client's guard (games/delve/client/test/
+- A3-lines-r2 (to graphics, about yard/games/delve/client/ops/status.tsx): Three op lines the fight page draws from a card's data miss what A3 r2 added (games/delve/client/ops): statusOnHits now has `fr
+- A3-client-temper-bar (to graphics, about yard/games/delve/client/test/engine.test.tsx): A3 r2 ships Temper's count by a card alone (mechanics/course/tuning.ts temperBar "card": Keld's Heirloom, Keld's
+- A3-client-rise-note (to graphics, about yard/games/delve/client/test/fight.test.tsx): The Rise status note now says 'each point adds 1 to every hit its holder makes' (content/statuses.ts; the true-tex
+- A3-art-frostwedge (to graphics, about yard/games/delve/art/subjects/relics.json): A new boss keepsake needs its picture and its brief: Frost Wedge (relic.delve_frostwedge, quarry road): as Wren's turn

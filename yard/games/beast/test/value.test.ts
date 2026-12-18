@@ -13,7 +13,7 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { cage } from "../mechanics/cage/index.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
-import { BAR, FOE_HP, FOE_STANDS, cageValue, prizeWorth } from "../mechanics/cage/value.ts";
+import { BAR, FOE_HP, FOE_STANDS, barsHeld, cageValue, prizeWorth } from "../mechanics/cage/value.ts";
 import type { TrophyKey } from "../mechanics/types.ts";
 import type { Entry } from "./helpers/cage-fixture.ts";
 import { STARTER_DECK, THING, act, cageIn, edit, endTurn, fightOf, fixture, frighten, putIn, read, withCage, withTuning } from "./helpers/cage-fixture.ts";
@@ -145,15 +145,21 @@ describe("the cage's value: its state in health at a search's leaf", () => {
     expect(turnOf(fixture, at("surprise")).keys).toEqual(["endTurn:press"]);
   });
 
-  it("bars standing are worth half a bar for each point of push of what is loose, and nothing past it", () => {
-    // The moth 4 from its nerve, the eyes untouched, nothing in hand: what the leaf after the things' turn holds.
+  // A2 r1: the bars were worth half of every loose thing's push and nothing past it, so six bars stood for the Eyes two
+  // from its nerve and the searching player left Put Up Bars in hand; and four bars a door would have left were worth
+  // nothing, so it played Duck before the noise. Now each loose thing comes in with its chance (at half its nerve or
+  // more surely, else a half), and the bars are worth what they hold on average.
+  it("bars standing hold what the next hand brings in: a thing at half its nerve surely, any other at a half, nothing past all", () => {
+    // The moth 4 from its nerve (half of 8: it comes in), the eyes untouched (a half), nothing in hand.
     const at = (bars: number) =>
       value(emptyHand(edit(fightOf("eyes", STARTER_DECK), (es, c) => {
         frighten(es, es.enc.enemies[1]!.uid, THING.moth.nerve - 4);
         c.bars = bars;
       })));
     expect(at(4) - at(0)).toBeCloseTo(4 * BAR, 9);
-    expect(at(40) - at(0)).toBeCloseTo(((THING.moth.push + THING.eyes.push) / 2) * BAR, 9);
+    expect(at(8) - at(0)).toBeCloseTo((0.5 * 4 + 0.5 * 8) * BAR, 9);
+    expect(at(40) - at(0)).toBeCloseTo((0.5 * THING.moth.push + 0.5 * (THING.moth.push + THING.eyes.push)) * BAR, 9);
+    expect(barsHeld(100, [{ push: 4, runs: 1 }, { push: 11, runs: 0.5 }])).toBeCloseTo(9.5, 9);
   });
 
   // LN354 (T5 r7; ask T5-leaf-after-end): the search reads the value after the turn's end and the things' turn, with the
@@ -206,7 +212,9 @@ describe("the cage's value: its state in health at a search's leaf", () => {
     expect(at(nerve + 10) - at(0)).toBeCloseTo(FOE_HP * nerve, 9);
   });
 
-  it("a power down is worth less as the room nears its end, and nothing once nothing is left loose", () => {
+  // A2 r1: priced by the turns the room had left, a power fell as Fright landed, so the searching player under Make Some
+  // Noise! left Hello, Everybody! in hand to keep the Eyes four nerve further from its cage.
+  it("a power down is worth its whole while anything is loose, however near the room's end, and nothing once nothing is", () => {
     // The boss's room: the Counting Man and two moths, each untouched, or each one Fright from its nerve, or all caged.
     const at = (left: number | null, scaffold: boolean, caged = false) =>
       value(edit(fightOf("boss", STARTER_DECK), (es, c) => {
@@ -218,9 +226,15 @@ describe("the cage's value: its state in health at a search's leaf", () => {
       }));
     const whole = at(null, true) - at(null, false);
     expect(whole).toBeGreaterThan(0);
-    expect(at(1, true) - at(1, false)).toBeLessThan(whole);
-    expect(at(1, true) - at(1, false)).toBeGreaterThan(0);
+    expect(at(1, true) - at(1, false)).toBeCloseTo(whole, 9);
     expect(at(null, true, true) - at(null, false, true)).toBeCloseTo(0, 9);
+  });
+
+  it("Make Some Noise! down is worth nothing to a deck with no card of Loud 3 or more", () => {
+    const at = (deck: readonly Entry[], amp: boolean) => value(edit(fightOf("boss", deck), (_es, c) => void (c.powers.amp = amp)));
+    expect(at(STARTER_DECK, true) - at(STARTER_DECK, false)).toBeCloseTo(0, 9);
+    const loud: readonly Entry[] = [...STARTER_DECK, "jump_scare"];
+    expect(at(loud, true) - at(loud, false)).toBeGreaterThan(0);
   });
 
   it("a won fight's leaf carries the cells' prize money, by the square of their heads, and only that is multiplied by runWorth", () => {

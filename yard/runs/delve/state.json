@@ -448,7 +448,7 @@
       }
     },
     "A3": {
-      "status": "running",
+      "status": "gating",
       "round": 2,
       "part": 0,
       "role": "critics-revision",
@@ -458,13 +458,13 @@
       ],
       "run": "wf_21ef1b77-c60",
       "started": "2026-12-17T11:30:41.275Z",
-      "progress": "2026-12-17T11:30:41.275Z",
+      "progress": "2026-12-17T22:01:03.444Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "its gate's measures: a job makes them before its checks read them",
       "loop": {
         "fix": 1,
         "premise": false,
@@ -476,7 +476,7 @@
         "flat": 0,
         "gap": null,
         "since": "2026-12-12T13:33:44.656Z",
-        "cost": null,
+        "cost": "due",
         "read": 1
       },
       "listed": {
