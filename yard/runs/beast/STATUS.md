@@ -1,6 +1,6 @@
-# beast: waiting
+# beast: launches printed
 
-Play now: `pnpm yard play --game beast` serves the copy G5's end built at dc3543241ba7, of 2026-12-18, 13 hours old; it is recorded and not on this machine, so `pnpm yard play --game beast --register dc3543241ba7` builds it again; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy G5's end built at dc3543241ba7, of 2026-12-18, 14 hours old; it is recorded and not on this machine, so `pnpm yard play --game beast --register dc3543241ba7` builds it again; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
@@ -8,7 +8,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 111.4 of 250 agent-hours planned; 100 model runs (not planned); most: T7 33.3 of 8.9, T5 15.8 of 8.9, A3 15.2 of 8.9, T3 13.9 of 8.9, G2 9.4 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 135 rows; 129 taken, 6 placed, 0 open, 0 red.
+Late notes: 139 rows; 129 taken, 10 placed, 0 open, 0 red.
 Lanes: gameplay held by A3, graphics not made yet, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -24,7 +24,7 @@ Lanes: gameplay held by A3, graphics not made yet, words not made yet, harness n
 | T8 | done, passed | 1 | first |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
 | A2 | done, passed | 1 | first |  |  |  | - Report written: run/results/A2/r1/p1/solo.md. Late notes read last at the end: 131 rows, none new. |
-| A3 | gating | 2 | critics-revision | 9.3 h | its gate's measures: a job makes them before its checks read them |  | - Late notes re-read 14:10Z before finishing: 135 rows, none new. |
+| A3 | ready | 3 | critics-revision |  |  | carried bold.routes to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6 | - Late notes re-read 14:10Z before finishing: 135 rows, none new. |
 | A4 | pending | 1 | first |  | needs A3 |  |  |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
@@ -46,17 +46,12 @@ Lanes: gameplay held by A3, graphics not made yet, words not made yet, harness n
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
-## Measures running
-
-- A3's gate's measures (round 2) (process 884417, since 2026-12-18T20:17:08.247Z; its log jobs/A3/r2/gate/4a87535e32b8.log)
-  job:A3: 6 of 7 chunks done; FAILED: 6 of 7 chunks done when this start ended
-
 ## Measured gates
 
 - T5 measured round 9 changed only (player-cause: 1 made, 0 stood; strength: 53 made, 0 stood; strength-tiers: 53 made, 0 stood; census: 124 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 4 made, 0 stood; fight-ends: 1 made, 0 stood)
 - A1 measured round 1 in full (fight-ends: 1 made, 0 stood), round 2 changed only (fight-ends: 1 made, 0 stood)
 - A2 measured round 1 in full (player-cause: 1 made, 0 stood)
-- A3 measured round 1 in full (player-cause: 1 made, 0 stood; strength: 122 made, 0 stood; strength-tiers: 122 made, 0 stood; census: 293 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; fight-ends: 1 made, 0 stood)
+- A3 measured round 1 in full (player-cause: 1 made, 0 stood; strength: 122 made, 0 stood; strength-tiers: 122 made, 0 stood; census: 293 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; fight-ends: 1 made, 0 stood), round 2 changed only (player-cause: 1 made, 0 stood; strength: 122 made, 0 stood; strength-tiers: 122 made, 0 stood; census: 322 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; fight-ends: 1 made, 0 stood)
 
 ## Carried, open: what a stage passed with, and the step backs the runner did not take
 
@@ -68,6 +63,10 @@ Lanes: gameplay held by A3, graphics not made yet, words not made yet, harness n
 - T7 carried screen.installed-card-seen (gate, round 10) to G2 as late note LN401: card 1 stands at played and is not drawn on the page
 - T7 carried screen.words-at-rest-fight (gate, round 10) to G2 as late note LN402: a block of 5 words: A Prize Nobody Asked For
 - T7 carried art.screens (band, round 10) to G1 as late note LN403: figure band 20.2% edges, over the accepted screens' 12.1% at 1024 wide: 12.5 points where the figures stand (rows 430 to 709), 7.6 under their feet (rows 709 to
+- A3 carried bold.routes (band, round 2) to A6 as late note LN434: no scaling measure for beast
+- A3 carried bold.spike-proved (band, round 2) to A6 as late note LN435: no scaling measure for beast
+- A3 carried content.core-share (band, round 2) to A6 as late note LN436: used up: 1 trophies act on it (beast_must_go), 1 of them making or spending it; at least 3, one making or spending it
+- A3 carried content.counts-explained (band, round 2) to A6 as late note LN437: big noise (cage.noise) (read on runs whose deck holds beast_jump_scare, beast_lights_out, beast_house, beast_air_horn, beast_wall_of_sound, beast_going_live): "
 - G1 carried art.screens (band, round 2) to G3 as late note LN416: figure band 20.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 709), 7.9 under their feet (rows 709 to
 - G2 carried screen.clipping (gate, round 2) to G4 as late note LN423: the card name "Lean In Hard" is cut by its box at 437,834 to 581,1038
 - G2 carried screen.glyphs (gate, round 2) to G4 as late note LN424: the status starstruck of e3 shows no count

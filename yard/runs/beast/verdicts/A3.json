@@ -3,12 +3,12 @@
   "ran": {
     "stage": "A3"
   },
-  "at": "2026-12-18T10:58:34.924Z",
+  "at": "2026-12-18T21:29:47.463Z",
   "machine": {
-    "mechanicsHash": "7f0a587566df2c31",
-    "contentHash": "4b71cb3d9609c8e6",
-    "commit": "73ee2b107473",
-    "load": 31.67
+    "mechanicsHash": "287c450481602c0b",
+    "contentHash": "5b75337f44cc5a89",
+    "commit": "dd0016f1528b",
+    "load": 0.73
   },
   "plan": {
     "source": "yard/games/beast/bible/plan.ts",
@@ -17,12 +17,12 @@
       "people": 17,
       "bosses": 4,
       "archetypes": 6,
-      "scalers": 55,
+      "scalers": 56,
       "growth": 6,
       "promises": 25,
       "forks": 7,
       "cards": 122,
-      "relics": 56,
+      "relics": 58,
       "statuses": 3,
       "marks": 7,
       "enemies": 8,
@@ -63,7 +63,7 @@
       "Hype a card gives": "for each Hype it gives",
       "your Block": {},
       "cards that put up bars": {},
-      "cards used up this fight": "for each card used up this fight",
+      "cards used up this fight": {},
       "cells A Hundred Days shut": "for each cell A Hundred Days shut"
     },
     "archetypes": [
@@ -115,7 +115,9 @@
       "beast_late_checkout": "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
       "beast_prize_budget": "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
       "beast_found_footage": "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
-      "beast_clearance": "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none"
+      "beast_clearance": "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
+      "beast_feedback_loop": "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
+      "beast_double": "a dare trophy the deck-blind drafter never takes: it fires in sampled encounters, and its worth waits on a run's deck (ask A3-deck-worth)"
     }
   },
   "classes": {
@@ -147,7 +149,8 @@
     "players.growth-use": "advisory",
     "players.wins-through": "gate",
     "research.entries-list": "advisory",
-    "research.names-list": "advisory"
+    "research.names-list": "advisory",
+    "run.stage-end": "gate"
   },
   "holds": {
     "balance.growth-pays": false,
@@ -171,14 +174,15 @@
     "engine.player-text-words": false,
     "engine.promise-examples": false,
     "engine.text-from-data": false,
-    "fights.every-fight-ends": true,
+    "fights.every-fight-ends": false,
     "page.every-card-renders": false,
     "page.look-alike": false,
     "page.says-true": false,
     "players.growth-use": false,
     "players.wins-through": false,
     "research.entries-list": false,
-    "research.names-list": false
+    "research.names-list": false,
+    "run.stage-end": true
   },
   "verdicts": [
     {
@@ -190,13 +194,13 @@
         "difficulty": "hard",
         "acts": "whole runs",
         "seeds": "dev from 0, 200 runs an arm",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "faults": [],
-      "evidence": "the growth measure runs/beast/lab/growth.json (910 runs, 0.271 thread-hours; the table: the census's pay for strongest, ../../../yard-trunk/yard/runs/beast/lab/census.json); the measuring player is trusted (runs/beast/lab/player-cause.json); read by act 1's boss (growth.act); first against none +0.25 [+0.01, +0.49] on 40 runs, beats it; random against none +0.03 [-0.09, +0.14] on 200 runs, not settled: listed for tuning, faulted nowhere; table against none +0.30 [+0.07, +0.54] on 40 runs, beats it; one dead card added costs +0.79 [+0.35, +1.23] fights a run (+50.0 points of runs won); one live card added costs -0.09 [-0.18, -0.01] fights a run (-6.9 points of runs won); five dead cards cost +2.92 [+1.40, +4.45]"
+      "evidence": "the growth measure runs/beast/lab/growth.json (1100 runs, 0.883 thread-hours; the table: the census's pay for strongest, ../../../../hyperdraft/yard/runs/beast/lab/census.json); whether the measuring player is the cause is not settled on the runs read, so faulted nowhere (not settled on the runs read, so faulted nowhere: runs won on 70 of 200 runs; runs/beast/lab/player-cause.json); read by act 1's boss (growth.act); first against none +0.03 [-0.05, +0.12] on 200 runs, not settled: listed for tuning, faulted nowhere; random against none +0.03 [-0.07, +0.12] on 200 runs, not settled: listed for tuning, faulted nowhere; table against none +0.33 [+0.08, +0.57] on 20 runs, beats it; one dead card added costs +0.65 [+0.15, +1.16] fights a run (+30.0 points of runs won); one live card added costs -0.00 [-0.11, +0.10] fights a run (-4.5 points of runs won); five dead cards cost +2.65 [+1.30, +4.00]"
     },
     {
       "check": "balance.no-cruise",
@@ -207,38 +211,30 @@
         "difficulty": "hard",
         "acts": "whole runs",
         "seeds": "dev from 0, 200 runs an arm",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "faults": [],
-      "evidence": "the dud census runs/beast/lab/census.json; the measuring player is trusted (runs/beast/lab/player-cause.json); the lines: runs won at or over 75% (cruise.wins-line†) and a cost curve at or under 0.33 of the starter's climb (cruise.cost-share†); strongest: the starter alone wins 83%, its fights cost 10% of the most in a run's first 3 and 20% after (2.05 times as much); Jump Scare wins 100%, later fights 1.93 times its first (0.94 of the starter's climb); Bump in the Night wins 100%, later fights 2.28 times its first (1.12 of the starter's climb); Double Take wins 100%, later fights 1.94 times its first (0.95 of the starter's climb); You Won a House! wins 100%, later fights 2.56 times its first (1.25 of the starter's climb); Check the Locks wins 100%, later fights 1.47 times its first (0.72 of the starter's climb); every card's arm read"
+      "evidence": "the dud census runs/beast/lab/census.json; whether the measuring player is the cause is not settled on the runs read, so faulted nowhere (not settled on the runs read, so faulted nowhere: runs won on 70 of 200 runs; runs/beast/lab/player-cause.json); the lines: runs won at or over 75% (cruise.wins-line†) and a cost curve at or under 0.33 of the starter's climb (cruise.cost-share†); strongest: the starter alone wins 85%, its fights cost 10% of the most in a run's first 3 and 19% after (1.95 times as much); Found You! wins 100%, later fights 1.82 times its first (0.94 of the starter's climb); Jump Scare wins 100%, later fights 1.69 times its first (0.87 of the starter's climb); Take Cover wins 100%, later fights 1.63 times its first (0.84 of the starter's climb); Lights Out wins 100%, later fights 2.03 times its first (1.04 of the starter's climb); Lean on It wins 100%, later fights 1.93 times its first (0.99 of the starter's climb); every card's arm read"
     },
     {
       "check": "balance.pool-seen",
-      "state": "fail",
+      "state": "pass",
       "examined": 300,
       "stamp": {
         "player": "greedy",
         "difficulty": "hard",
         "acts": "whole runs",
         "seeds": "dev from 0, 300 runs an arm",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
-      "faults": [
-        {
-          "code": "balance.pool-named-slot",
-          "path": "opening",
-          "message": "the opening shows the same relics in every run it comes up (The Biscuit Tin, Old Boombox, Toolbox), in 100% of runs, over the line of 67% (pool.count-on-line†): a player counts on what it names",
-          "row": "LN340",
-          "fix": "the opening draws its relics from the pool (or from a list long enough that a given one shows in at most 67% of runs); then run pnpm discover:pool-seen --game beast"
-        }
-      ],
-      "evidence": "the pool census runs/beast/lab/pool-seen.json (300 whole runs of 300); the line: a given uncommon, rare, relic or boss relic shown in at most 67% of runs (pool.count-on-line†); commons 34% (13.92 a run from 35; reference 92% to 94%; repeats 15%, runs shown one twice 91%, two runs alike 20%); uncommons 17% (10.05 a run from 53; reference 62% to 65%; repeats 8%, runs shown one twice 57%, two runs alike 10%); rares 9% (2.7 a run from 30; reference 44% to 50%; repeats 2%, runs shown one twice 7%, two runs alike 5%); relics 9% (4.19 a run from 46; reference 15%; runs shown one twice 9%); boss relics 0% (0 a run from 9; reference 27%; runs shown one twice 0%); named slot opening: The Biscuit Tin, Old Boombox, Toolbox in 100% of runs"
+      "faults": [],
+      "evidence": "the pool census runs/beast/lab/pool-seen.json (300 whole runs of 300); the line: a given uncommon, rare, relic or boss relic shown in at most 67% of runs (pool.count-on-line†); commons 33% (13.92 a run from 35; reference 92% to 94%; repeats 16%, runs shown one twice 92%, two runs alike 20%); uncommons 17% (10 a run from 53; reference 62% to 65%; repeats 8%, runs shown one twice 57%, two runs alike 10%); rares 9% (2.63 a run from 30; reference 44% to 50%; repeats 2%, runs shown one twice 7%, two runs alike 5%); relics 14% (7.17 a run from 48; reference 15%; runs shown one twice 24%); boss relics 0% (0 a run from 10; reference 27%; runs shown one twice 0%)"
     },
     {
       "check": "balance.taking-everything-loses",
@@ -249,10 +245,10 @@
         "difficulty": "hard",
         "acts": "whole runs",
         "seeds": "dev from 0, 200 runs an arm",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "faults": [],
       "evidence": "no module offers what the player may leave: nothing to read"
@@ -260,17 +256,17 @@
     {
       "check": "bold.far-stronger",
       "state": "pass",
-      "value": 1.06,
+      "value": 1.1,
       "examined": 122,
       "stamp": {
         "player": "the lab's pilot (t2)",
         "difficulty": "hard",
         "acts": "25 cases at full health",
         "seeds": "seed 1: 100 fights a card in the starter, 4 drafts",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "faults": [],
       "entries": [
@@ -278,7 +274,7 @@
           "path": "beast_jump_scare"
         }
       ],
-      "evidence": "for tuning, no fault (LN380): Jump Scare (a reward card, one copy added to the starter) takes 37% of the health the starter with it takes off foes for 19% of the effort of its cards that take any (+18.5 points, at least +13.3 beyond the noise; the next of the starter's cards that take any, Hello, Everybody!, 21% for 20%): it carries any starter that takes it; the line is 18 points (strength.work, proposed: move it in targets.ts); make what Jump Scare feeds on something the player builds or chooses, not what the starter deals, or give the starter's other cards their share of the damage; keep its height, never cap it (L125). Then run pnpm discover:strength --game beast again; the strength measure runs/beast/lab/strength.json (seed 1, 0.618 thread-hours); the line: 1.6 times the next strongest (strength.times†), bound 1.2 (strength.bound†), 5% of the starting health a fight (strength.share†), one card at a time (strength.group†); a starter card's damage share over its effort share by 18 points (strength.work†); the starter's work over 100 fights: Hello, Everybody! 21% of the damage for 20% of the effort, Surprise! 79% of the damage for 80% of the effort; in the starter: Help Me Out +2.8 [+2.1, +3.6], Bury the Tape +2.6 [+1.9, +3.5], Encore +2.6 [+1.9, +3.5], Packed House +2.6 [+1.9, +3.4]; the strongest 1.1 times the next (bound 0.8); the median card +2.7; 100 fights a card; at tier 1: Head Count +3.2, Bury the Tape +3.0, Help Me Out +2.5; the strongest 1.1 times the next; in random drafts (printed; they decide nothing): Help Me Out +2.6 [+1.6, +3.9], Gift Card +2.3 [+1.4, +3.3], Bury the Tape +1.4 [+0.7, +2.4], Cardboard Box +1.4 [+0.8, +2.2]; the strongest 1.1 times the next (bound 0.6); the median card +2.4; 100 fights a card; 1 cards carry a deck with nothing arranged, given to tuning; a card that wins a run by itself is balance.no-cruise's"
+      "evidence": "for tuning, no fault (LN380): Jump Scare (a reward card, one copy added to the starter) takes 37% of the health the starter with it takes off foes for 19% of the effort of its cards that take any (+18.5 points, at least +13.3 beyond the noise; the next of the starter's cards that take any, Hello, Everybody!, 21% for 20%): it carries any starter that takes it; the line is 18 points (strength.work, proposed: move it in targets.ts); make what Jump Scare feeds on something the player builds or chooses, not what the starter deals, or give the starter's other cards their share of the damage; keep its height, never cap it (L125). Then run pnpm discover:strength --game beast again; the strength measure runs/beast/lab/strength.json (seed 1, 2.655 thread-hours); the line: 1.6 times the next strongest (strength.times†), bound 1.2 (strength.bound†), 5% of the starting health a fight (strength.share†), one card at a time (strength.group†); a starter card's damage share over its effort share by 18 points (strength.work†); the starter's work over 100 fights: Hello, Everybody! 21% of the damage for 20% of the effort, Surprise! 79% of the damage for 80% of the effort; in the starter: Lights Flicker +3.1 [+2.1, +4.0], Help Me Out +2.8 [+2.0, +3.6], Bury the Tape +2.6 [+1.8, +3.4], Encore +2.6 [+1.8, +3.5]; the strongest 1.1 times the next (bound 0.8); the median card +2.7; 100 fights a card; at tier 1: Head Count +3.0, Lights Flicker +2.9, Bury the Tape +2.9; the strongest 1.1 times the next; in random drafts (printed; they decide nothing): Lights Flicker +2.0 [+1.1, +2.9], Gift Card +1.9 [+1.3, +2.8], Help Me Out +1.7 [+0.9, +2.6], Packed House +1.2 [+0.6, +1.9]; the strongest 1.0 times the next (bound 0.5); the median card +2.6; 100 fights a card; 1 cards carry a deck with nothing arranged, given to tuning; a card that wins a run by itself is balance.no-cruise's"
     },
     {
       "check": "bold.routes",
@@ -290,10 +286,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "faults": [
         {
@@ -323,10 +319,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "faults": [
         {
@@ -356,10 +352,10 @@
         "difficulty": "both",
         "acts": "1-3",
         "seeds": "none",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "faults": [],
       "evidence": "246 card faces read (every card at tiers 0 to 1); the longest 40 words; 0 over 40"
@@ -374,21 +370,21 @@
         "difficulty": "hard",
         "acts": "all",
         "seeds": "14 probe states",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "faults": [
         {
           "code": "content.share-relics",
           "path": "mechanic used up",
-          "message": "used up: 0 trophies act on it (none), 0 of them making or spending it; at least 3, one making or spending it",
+          "message": "used up: 1 trophies act on it (beast_must_go), 1 of them making or spending it; at least 3, one making or spending it",
           "row": "LN177",
           "fix": "give it trophies that change how it plays: which maker is best, when to cash it in, what counts as its fuel"
         }
       ],
-      "evidence": "122 card kinds (3 never playable on a probe: beast_squeeze_in, beast_hundred_days, beast_final_round), 56 trophies; the cage (cage.fright, cage.panic, cage.push, cage.bars, cage.cornered, cage.noise, cage.spooked, cage.jittery, cage.starstruck, cage.creeped, cage.guest): strict 119 of 122 card kinds (97.5%), makes 96, pays 119 (multiplies 9, converts 119, cashes in 0); wide 119 (97.5%); trophies 31 of 56, 31 making or spending it; the show (cage.hype, cage.onCamera): strict 84 of 122 card kinds (68.9%), makes 21, pays 77 (multiplies 1, converts 76, cashes in 0); wide 84 (68.9%); trophies 12 of 56, 12 making or spending it; used up (cage.used): strict 32 of 122 card kinds (26.2%), makes 30, pays 3 (multiplies 1, converts 3, cashes in 0); wide 32 (26.2%); trophies 0 of 56, 0 making or spending it; all together 119 (97.5%)"
+      "evidence": "122 card kinds (3 never playable on a probe: beast_squeeze_in, beast_hundred_days, beast_final_round), 58 trophies; the cage (cage.fright, cage.panic, cage.push, cage.bars, cage.cornered, cage.noise, cage.spooked, cage.jittery, cage.starstruck, cage.creeped, cage.guest): strict 119 of 122 card kinds (97.5%), makes 98, pays 119 (multiplies 8, converts 119, cashes in 0); wide 119 (97.5%); trophies 33 of 58, 33 making or spending it; the show (cage.hype, cage.onCamera): strict 82 of 122 card kinds (67.2%), makes 21, pays 75 (multiplies 1, converts 74, cashes in 0); wide 82 (67.2%); trophies 13 of 58, 13 making or spending it; used up (cage.used): strict 32 of 122 card kinds (26.2%), makes 30, pays 3 (multiplies 1, converts 3, cashes in 0); wide 32 (26.2%); trophies 1 of 58, 1 making or spending it; all together 119 (97.5%)"
     },
     {
       "check": "content.count-twice",
@@ -400,13 +396,13 @@
         "difficulty": "hard",
         "acts": "all",
         "seeds": "dev 0 to 23",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "faults": [],
-      "evidence": "24 Hard runs (greedy (G1) with a count's makers before its readers, the expert's draft; the first-time player (every card it can play)), 185 fights; 15 counts, 8 read for stand-ins: Fright (cage.fright) given back by cage.panic on 0 of 37, cage.push on 0 of 37, cage.bars on 0 of 37, dare.dares on 0 of 37, cage.panic+cage.push+cage.bars+dare.dares on 0 of 37; panic (cage.panic) given back by cage.fright on 4 of 6, cage.push on 6 of 6, cage.bars on 0 of 6, dare.dares on 0 of 6, cage.fright+cage.push+cage.bars+dare.dares on 0 of 6; push (cage.push) given back by cage.fright on 1 of 3, cage.panic on 1 of 3, cage.bars on 0 of 3, dare.dares on 0 of 3, cage.fright+cage.panic+cage.bars+dare.dares on 0 of 3; bars (cage.bars) given back by cage.fright on 0 of 30, cage.panic on 0 of 30, cage.push on 0 of 30, dare.dares on 0 of 30, cage.fright+cage.panic+cage.push+dare.dares on 0 of 30; Spooked (cage.spooked) given back by cage.creeped on 3 of 19; Creeped Out (cage.creeped) given back by cage.spooked on 2 of 16; Special Guest (cage.guest) given back by cage.fright on 0 of 9, cage.bars on 0 of 9, dare.dares on 0 of 9, cage.fright+cage.bars+dare.dares on 0 of 9; open dares (dare.dares) given back by cage.fright on 1 of 5, cage.panic on 1 of 5, cage.push on 1 of 5, cage.bars on 0 of 5, cage.fright+cage.panic+cage.push+cage.bars on 0 of 5"
+      "evidence": "24 Hard runs (greedy (G1) with a count's makers before its readers, the expert's draft; the first-time player (every card it can play)), 183 fights; 15 counts, 14 read for stand-ins: Fright (cage.fright) given back by cage.panic on 1 of 39, cage.push on 0 of 39, cage.bars on 0 of 39, dare.dares on 0 of 39, cage.panic+cage.push+cage.bars+dare.dares on 1 of 39; panic (cage.panic) given back by cage.fright on 2 of 5, cage.push on 5 of 5, cage.bars on 0 of 5, dare.dares on 0 of 5, cage.fright+cage.push+cage.bars+dare.dares on 0 of 5; push (cage.push) given back by cage.fright on 3 of 4, cage.panic on 3 of 4, cage.bars on 0 of 4, dare.dares on 0 of 4, cage.fright+cage.panic+cage.bars+dare.dares on 1 of 4; bars (cage.bars) given back by cage.fright on 0 of 42, cage.panic on 0 of 42, cage.push on 0 of 42, dare.dares on 0 of 42, cage.fright+cage.panic+cage.push+dare.dares on 0 of 42; Hype (cage.hype) given back by cage.creeped on 0 of 2; big noise (cage.noise) given back by cage.creeped on 0 of 1; Spooked (cage.spooked) given back by cage.fright on 29 of 29, cage.creeped on 6 of 29, cage.fright+cage.creeped on 28 of 29; Jittery (cage.jittery) given back by cage.fright on 22 of 22, cage.creeped on 0 of 22, cage.fright+cage.creeped on 22 of 22; Starstruck (cage.starstruck) given back by cage.fright on 10 of 28, cage.creeped on 8 of 28, cage.fright+cage.creeped on 6 of 28; On Camera (cage.onCamera) given back by cage.fright on 0 of 6, cage.hype on 6 of 6, cage.fright+cage.hype on 1 of 6; Creeped Out (cage.creeped) given back by cage.fright on 20 of 20, cage.spooked on 6 of 20, cage.fright+cage.spooked on 18 of 20; Special Guest (cage.guest) given back by cage.fright on 1 of 16, cage.bars on 0 of 16, cage.creeped on 1 of 16, dare.dares on 0 of 16, cage.fright+cage.bars+cage.creeped+dare.dares on 0 of 16; Used up (cage.used) given back by cage.creeped on 1 of 6; open dares (dare.dares) given back by cage.fright on 0 of 4, cage.panic on 0 of 4, cage.push on 0 of 4, cage.bars on 0 of 4, cage.fright+cage.panic+cage.push+cage.bars on 0 of 4"
     },
     {
       "check": "content.counts-explained",
@@ -417,25 +413,18 @@
         "difficulty": "hard",
         "acts": "all",
         "seeds": "dev 0 to 11, each arm",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "faults": [
         {
-          "code": "content.count-shows-nothing",
-          "path": "mechanic cage.starstruck",
-          "message": "Starstruck (cage.starstruck) (read on runs whose deck holds beast_selfie, beast_free_samples, beast_cut_to_black, beast_surprise, beast_found_you, beast_jump_scare): it stood in 54 fights of 24 runs and showed what it does in 23 (taken away on 357 steps, the step went otherwise in 23 fights): a person plays a run and does not see what it is for. It says: \"My Selfies put it on. Until it is caged its hits are a quarter softer, and Short Circuit cashes it in.\"",
+          "code": "content.count-says-otherwise",
+          "path": "mechanic cage.noise",
+          "message": "big noise (cage.noise) (read on runs whose deck holds beast_jump_scare, beast_lights_out, beast_house, beast_air_horn, beast_wall_of_sound, beast_going_live): \"The Loud of my big cards this turn, the ones of 3 or more, added up. The cards that name it read it. It is gone when the turn ends, but for what Echo Chamber and Feedback Loop carry over.\" it says the turn raises it, and no turn did in 46 fights",
           "row": "LN172",
-          "fix": "make it do something a fight shows while it stands, every step it rises if it can (a reading at every point, as Shaken reads half a thing's nerve), or take it off the screen"
-        },
-        {
-          "code": "content.count-shows-nothing",
-          "path": "mechanic cage.onCamera",
-          "message": "On Camera (cage.onCamera) (read on runs whose deck holds beast_thumbnail, beast_like_sub, beast_surprise, beast_hello, beast_found_you): it stood in 49 fights of 24 runs and showed what it does in 2 (taken away on 284 steps, the step went otherwise in 2 fights): a person plays a run and does not see what it is for. It says: \"Thumbnail Face put it on camera. Every card that reaches it gives me Hype, one for each.\"",
-          "row": "LN172",
-          "fix": "make it do something a fight shows while it stands, every step it rises if it can (a reading at every point, as Shaken reads half a thing's nerve), or take it off the screen"
+          "fix": "say what play shows, or make it do what it says"
         }
       ],
       "entries": [
@@ -443,241 +432,43 @@
           "path": "mechanic cage.cornered"
         }
       ],
-      "evidence": "24 Hard runs (greedy (G1) with a count's makers before its readers, the expert's draft; the first-time player (every card it can play)), 185 fights; 15 counts declared; Fright (cage.fright): stood in 185 fights, raised by 185 fights' cards and 0 fights' turns, showed what it does in 181, most takes a foe out at the turn's end; panic (cage.panic): stood in 170 fights, raised by 170 fights' cards and 0 fights' turns, showed what it does in 143, most costs the hero health at the turn's end; push (cage.push): stood in 181 fights, raised by 181 fights' cards and 0 fights' turns, showed what it does in 143, most costs the hero health at the turn's end; bars (cage.bars): stood in 179 fights, raised by 179 fights' cards and 0 fights' turns, showed what it does in 175, most takes a foe out at the turn's end; Hype (cage.hype): stood in 66 fights, raised by 66 fights' cards and 0 fights' turns, showed what it does in 40 (with beast_turn_it_up, beast_hype_man, beast_wait_for_it, beast_unboxing, beast_crowd_barrier, beast_big_reveal in the deck), most takes a foe's health as a card is played; Cornered (cage.cornered): stood in 4 fights, raised by 0 fights' cards and 4 fights' turns, showed what it does in 2 (with beast_surprise, beast_found_you, beast_jump_scare in the deck), most costs the hero health in the foes' turn; big noise (cage.noise): stood in 55 fights, raised by 35 fights' cards and 2 fights' turns, showed what it does in 37 (with beast_jump_scare, beast_lights_out, beast_house, beast_air_horn, beast_wall_of_sound, beast_stage_dive in the deck), most takes a foe's health as a card is played; Spooked (cage.spooked): stood in 59 fights, raised by 59 fights' cards and 0 fights' turns, showed what it does in 43 (with beast_creepy_mask, beast_trick_or_treat, beast_monster_vents, beast_surprise, beast_hello, beast_found_you in the deck), most takes a foe's health as a card is played; Jittery (cage.jittery): stood in 45 fights, raised by 45 fights' cards and 0 fights' turns, showed what it does in 37 (with beast_peekaboo, beast_musical_chairs, beast_surprise, beast_found_you, beast_jump_scare in the deck), most takes a foe's health as a card is played; Starstruck (cage.starstruck): stood in 54 fights, raised by 54 fights' cards and 0 fights' turns, showed what it does in 23 (with beast_selfie, beast_free_samples, beast_cut_to_black, beast_surprise, beast_found_you, beast_jump_scare in the deck), most saves the hero health or gives Block in the foes' turn; On Camera (cage.onCamera): stood in 49 fights, raised by 49 fights' cards and 0 fights' turns, showed what it does in 2 (with beast_thumbnail, beast_like_sub, beast_surprise, beast_hello, beast_found_you in the deck), most moves another count as a card is played; Creeped Out (cage.creeped): stood in 62 fights, raised by 62 fights' cards and 0 fights' turns, showed what it does in 30 (with beast_trick_or_treat, beast_ringing_ears, beast_under_bed, beast_surprise, beast_found_you, beast_jump_scare in the deck), most takes a foe's health as a card is played; Special Guest (cage.guest): stood in 41 fights, raised by 41 fights' cards and 0 fights' turns, showed what it does in 28 (with beast_plus_one, beast_surprise, beast_found_you, beast_jump_scare in the deck), most pays the run money at the turn's end; Used up (cage.used): stood in 124 fights, raised by 124 fights' cards and 0 fights' turns, showed what it does in 55 (with beast_prize, beast_house, beast_scaffolding, beast_bars_house, beast_warehouse, beast_bury_tape in the deck), most takes a foe's health as a card is played; open dares (dare.dares): stood in 52 fights, raised by 52 fights' cards and 0 fights' turns, showed what it does in 44, most pays the run money at the turn's end; Cornered (cage.cornered): seldom met, in 4 fights of 24 runs"
+      "evidence": "24 Hard runs (greedy (G1) with a count's makers before its readers, the expert's draft; the first-time player (every card it can play)), 183 fights; 15 counts declared; Fright (cage.fright): stood in 182 fights, raised by 182 fights' cards and 0 fights' turns, showed what it does in 179, most takes a foe out at the turn's end; panic (cage.panic): stood in 164 fights, raised by 164 fights' cards and 0 fights' turns, showed what it does in 138, most costs the hero health at the turn's end; push (cage.push): stood in 179 fights, raised by 179 fights' cards and 0 fights' turns, showed what it does in 138, most costs the hero health at the turn's end; bars (cage.bars): stood in 177 fights, raised by 177 fights' cards and 0 fights' turns, showed what it does in 175, most takes a foe out at the turn's end; Hype (cage.hype): stood in 69 fights, raised by 69 fights' cards and 0 fights' turns, showed what it does in 43 (with beast_turn_it_up, beast_hype_man, beast_wait_for_it, beast_unboxing, beast_crowd_barrier, beast_big_reveal in the deck), most takes a foe's health as a card is played; Cornered (cage.cornered): stood in 3 fights, raised by 0 fights' cards and 3 fights' turns, showed what it does in 1 (with beast_never_seen, beast_got_you in the deck), most costs the hero health in the foes' turn; big noise (cage.noise): stood in 46 fights, raised by 45 fights' cards and 0 fights' turns, showed what it does in 24 (with beast_jump_scare, beast_lights_out, beast_house, beast_air_horn, beast_wall_of_sound, beast_going_live in the deck), most takes a foe's health as a card is played; Spooked (cage.spooked): stood in 54 fights, raised by 54 fights' cards and 0 fights' turns, showed what it does in 42 (with beast_creepy_mask, beast_trick_or_treat, beast_monster_vents, beast_surprise, beast_hello, beast_found_you in the deck), most takes a foe's health as a card is played; Jittery (cage.jittery): stood in 50 fights, raised by 50 fights' cards and 0 fights' turns, showed what it does in 40 (with beast_peekaboo, beast_musical_chairs, beast_surprise, beast_found_you, beast_jump_scare in the deck), most takes a foe's health as a card is played; Starstruck (cage.starstruck): stood in 69 fights, raised by 69 fights' cards and 0 fights' turns, showed what it does in 38 (with beast_selfie, beast_free_samples, beast_cut_to_black, beast_never_seen, beast_short_circuit in the deck), most saves the hero health or gives Block in the foes' turn; On Camera (cage.onCamera): stood in 55 fights, raised by 55 fights' cards and 0 fights' turns, showed what it does in 46 (with beast_thumbnail, beast_like_sub, beast_surprise, beast_hello, beast_found_you in the deck), most saves the hero health or gives Block as a card is played; Creeped Out (cage.creeped): stood in 88 fights, raised by 69 fights' cards and 0 fights' turns, showed what it does in 68 (with beast_trick_or_treat, beast_ringing_ears, beast_under_bed, beast_never_seen, beast_flicker, beast_boo in the deck), most takes a foe's health as a card is played; Special Guest (cage.guest): stood in 62 fights, raised by 62 fights' cards and 0 fights' turns, showed what it does in 50 (with beast_plus_one, beast_never_seen in the deck), most pays the run money at the turn's end; Used up (cage.used): stood in 123 fights, raised by 123 fights' cards and 0 fights' turns, showed what it does in 52 (with beast_prize, beast_house, beast_scaffolding, beast_bars_house, beast_warehouse, beast_bury_tape in the deck), most takes a foe's health as a card is played; open dares (dare.dares): stood in 43 fights, raised by 43 fights' cards and 0 fights' turns, showed what it does in 34, most costs the hero health at the turn's end; Cornered (cage.cornered): seldom met, in 3 fights of 24 runs"
     },
     {
       "check": "content.dud-census",
-      "state": "fail",
-      "value": 0.7,
+      "state": "pass",
+      "value": 0.65,
       "examined": 118,
       "stamp": {
         "player": "strongest,expert",
         "difficulty": "hard",
         "acts": "whole runs",
         "seeds": "dev from 0, 200 runs an arm",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
-      "faults": [
-        {
-          "code": "content.dud-card",
-          "path": "beast_going_live",
-          "message": "Going Live takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to +0.00 [-0.10, +0.10] fights a run against a card that is never played (runs won +0.0 points), and -0.03 [-0.13, +0.08] in the deck the census's table drafter grows through the run, not above the line of 0.1 (census.pay-line, proposed: move it in targets.ts); a place costs +0.70 [+0.51, +0.88]. Why, as measured: it is in the first hand in 42% of fights, about what an even deal gives (43%); it adds -0.2 damage a turn up to turn 2 and -0.0 after, and half the fights are over by turn 2; in the deck of its route volume it pays +0.00 [-0.10, +0.10]",
-          "row": "LN79",
-          "fix": "retune Going Live from its cause (LN85): over a card never played it adds -0.2 damage a turn early and -0.0 late and still costs the run, so what it does is not worth the play it takes. Keep the card and the round: never drop it or redo the round for it. Then run pnpm discover:census --game beast again"
-        }
-      ],
+      "faults": [],
       "entries": [],
-      "evidence": "the dud census runs/beast/lab/census.json (5820 runs, 4.075 thread-hours); census: all 293 arms made on this content: the engine changed (968bf5042651347d to c0e81e62d7510e98); the measuring player wins 75 of 90 runs, a sample of the full 200 too small to say it wins under 5 of 200 (measure.least-wins): faulted nowhere; the measuring player is trusted (runs/beast/lab/player-cause.json); the line: pay above 0.1 fights a run (census.pay-line†); strongest (the ladder's reference rung: the search with this game's leaf and its fitted drafter: the reference, a module's act between fights chosen by rollouts (--bot p4 --policy games/beast/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000)): the starter wins 75 of 90; a place costs +0.70 [+0.51, +0.88] fights a run (+27.8 points of runs won); expert (the shipped expert: the search at its own beam on the sim's run policy): the starter wins 0 of 0; a place costs +0.00 [-Infinity, +Infinity] fights a run (+0.0 points of runs won); 109 cards pay, 1 fail, 2 feed the run, 0 pay only beside their partners, 0 only in a grown deck, 0 not read in the route deck they are meant for, 6 not settled; not settled at the line on the runs read, so listed for tuning and faulted nowhere (harness unit IB): Hold Still +0.23 [+0.07, +0.39] on 90 runs, Mixed Company +0.24 [+0.08, +0.40] on 90 runs, Reaction Shot +0.13 [+0.02, +0.25] on 80 runs, Last to Leave +0.23 [+0.07, +0.38] on 90 runs, Tally Marks +0.21 [+0.04, +0.37] on 80 runs, Not You +0.20 [+0.04, +0.37] on 80 runs; 5 passes this start, 10 runs an arm first and up to 200; 4.075 of 4 thread-hours spent; it ended at the budget, 151 arms not settled: read as far as their runs go, listed for tuning and faulted nowhere.; route decks: show, volume, dread, crowd, build, giveaway; Steel Bars feeds the run (LN81): its pay +0.22 [+0.06, +0.38], and at act 1's end +0.27 [+0.07, +0.47] raises over the dead card, gold +0.71 [-0.36, +1.79]; Bars on the House feeds the run (LN81): its pay +0.22 [+0.05, +0.39], and at act 1's end +0.23 [+0.02, +0.43] raises over the dead card, gold +0.71 [-0.49, +1.91]; no card's pay changes sign between the players; Slam the Door, Hype Man, Air Horn play the same in every run, score for score: what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing); the stage finds which; Go Viral, The Big Reveal, Lights Flicker play the same in every run, score for score: what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing); the stage finds which; The Crowd Goes Wild, Live Stream play the same in every run, score for score: what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing); the stage finds which; Crowd Barrier, Carry the Set play the same in every run, score for score: what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing); the stage finds which; Got You Again, Shout-Out play the same in every run, score for score: what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing); the stage finds which; no rule deals cards first"
+      "evidence": "the dud census runs/beast/lab/census.json (2680 runs, 4.072 thread-hours); census: all 322 arms made on this content: the engine changed (c0e81e62d7510e98 to 1e5e2070be1936a9); the measuring player wins 17 of 20 runs, a sample of the full 200 too small to say it wins under 5 of 200 (measure.least-wins): faulted nowhere; whether the measuring player is the cause is not settled on the runs read, so faulted nowhere (not settled on the runs read, so faulted nowhere: runs won on 70 of 200 runs; runs/beast/lab/player-cause.json); the line: pay above 0.1 fights a run (census.pay-line†); strongest (the ladder's reference rung: the search with this game's leaf and its fitted drafter: the reference, a module's act between fights chosen by rollouts (--bot p4 --policy games/beast/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000)): the starter wins 17 of 20; a place costs +0.65 [+0.15, +1.16] fights a run (+30.0 points of runs won); expert (the shipped expert: the search at its own beam on the sim's run policy): the starter wins 0 of 0; a place costs +0.00 [-Infinity, +Infinity] fights a run (+0.0 points of runs won); 69 cards pay, 0 fail, 0 feed the run, 3 pay only beside their partners, 0 only in a grown deck, 0 not read in the route deck they are meant for, 46 not settled; not settled at the line on the runs read, so listed for tuning and faulted nowhere (harness unit IB): Read Me the Rules -0.01 [-0.63, +0.60] on 10 runs, Previously On +0.23 [-0.23, +0.68] on 10 runs, Hold Still +0.19 [-0.16, +0.54] on 10 runs, Peer Pressure +0.21 [-0.16, +0.58] on 10 runs, Never Seen This Before +0.26 [-0.24, +0.75] on 10 runs, Mixed Company +0.17 [-0.18, +0.53] on 10 runs, Everybody Back In +0.27 [-0.11, +0.65] on 10 runs, Hype Man +0.20 [-0.30, +0.71] on 10 runs, Megaphone +0.28 [-0.21, +0.76] on 10 runs, Air Horn +0.21 [-0.30, +0.71] on 10 runs, Last to Leave +0.08 [-0.32, +0.47] on 10 runs, I Bet I Can -0.06 [-0.61, +0.49] on 10 runs, Double Dare -0.06 [-0.54, +0.42] on 10 runs, Sneak Peek +0.16 [-0.26, +0.59] on 10 runs, Quiet on Set! +0.11 [-0.44, +0.66] on 10 runs, Tally Marks +0.19 [-0.16, +0.54] on 10 runs, Final Round +0.21 [-0.31, +0.74] on 10 runs, Like and Subscribe +0.01 [-0.49, +0.51] on 10 runs, Going Live +0.20 [-0.25, +0.66] on 10 runs, The Front Row +0.12 [-0.31, +0.55] on 10 runs, Superfan +0.30 [-0.22, +0.83] on 10 runs, Premiere Night +0.20 [-0.30, +0.70] on 10 runs, Mosh Pit -0.05 [-0.56, +0.45] on 10 runs, Ringing Ears +0.10 [-0.30, +0.51] on 10 runs, Speaker Stack +0.29 [-0.21, +0.79] on 10 runs, Up to Eleven -0.25 [-1.25, +0.76] on 10 runs, Cold Spot +0.01 [-0.45, +0.48] on 10 runs, Overnight Challenge +0.30 [-0.21, +0.81] on 10 runs, Ghost Story +0.30 [-0.17, +0.77] on 10 runs, Across the Hall +0.17 [-0.27, +0.61] on 10 runs, Double Feature +0.22 [-0.21, +0.66] on 10 runs, Plus One +0.16 [-0.28, +0.60] on 10 runs, Group Photo +0.10 [-0.31, +0.51] on 10 runs, Domino Effect +0.32 [-0.19, +0.84] on 10 runs, Conga Line +0.29 [-0.20, +0.78] on 10 runs, Measure Twice +0.20 [-0.15, +0.55] on 10 runs, Not You +0.14 [-0.21, +0.49] on 10 runs, Carry the Set +0.15 [-0.28, +0.57] on 10 runs, Cage Match -0.25 [-0.60, +0.11] on 20 runs, Give It Away +0.02 [-0.61, +0.66] on 10 runs, Gift Card +0.50 [+0.09, +0.90] on 10 runs, Bars on the House +0.08 [-0.32, +0.49] on 10 runs, Don't Flinch +0.31 [-0.17, +0.78] on 10 runs, Bet You Can't +0.22 [-0.30, +0.73] on 10 runs, Winner Takes All +0.10 [-0.32, +0.53] on 10 runs, Triple Dog Dare -0.05 [-0.78, +0.68] on 10 runs; 2 passes this start, 10 runs an arm first and up to 200; 4.072 of 4 thread-hours spent; it ended at the budget, 232 arms not settled: read as far as their runs go, listed for tuning and faulted nowhere.; route decks: show, volume, dread, crowd, build, giveaway, volume-show, crowd-show; Rattle the Bars pays only beside its partners (LN79): +0.18 [-0.29, +0.65] in the starter, +0.77 [+0.26, +1.28] in the deck of its route build; Crowd Barrier pays only beside its partners (LN79): +0.14 [-0.28, +0.57] in the starter, +0.95 [+0.22, +1.68] in the deck of its route show, +0.85 [+0.32, +1.37] in the deck of its route volume-show, +0.68 [+0.15, +1.21] in the deck of its route crowd-show; Wall of Sound pays only beside its partners (LN79): +0.22 [-0.14, +0.57] in the starter, +0.50 [+0.10, +0.90] in the deck of its route volume; no card's pay changes sign between the players; The Crowd Goes Wild, Live Stream play the same in every run, score for score: what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing); the stage finds which; Got You Again, Shout-Out play the same in every run, score for score: what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing); the stage finds which; no rule deals cards first"
     },
     {
       "check": "content.fire-census",
-      "state": "fail",
-      "examined": 179,
+      "state": "pass",
+      "examined": 181,
       "stamp": {
         "player": "random, greedy, t2",
         "difficulty": "regular",
         "acts": "1-3",
         "seeds": "300 a policy, 500 t2",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
-      "faults": [
-        {
-          "code": "content.never-fired",
-          "path": "beast_previously_on",
-          "message": "beast_previously_on: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_bump",
-          "message": "beast_bump: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_last_one",
-          "message": "beast_last_one: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_pile_in",
-          "message": "beast_pile_in: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_crowd_wild",
-          "message": "beast_crowd_wild: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_big_reveal",
-          "message": "beast_big_reveal: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_megaphone",
-          "message": "beast_megaphone: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_hundred_days",
-          "message": "beast_hundred_days: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_quiet_set",
-          "message": "beast_quiet_set: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_peekaboo",
-          "message": "beast_peekaboo: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_musical_chairs",
-          "message": "beast_musical_chairs: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_trick_or_treat",
-          "message": "beast_trick_or_treat: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_like_sub",
-          "message": "beast_like_sub: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_going_live",
-          "message": "beast_going_live: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_mosh_pit",
-          "message": "beast_mosh_pit: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_speaker_stack",
-          "message": "beast_speaker_stack: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_mic_drop",
-          "message": "beast_mic_drop: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_night_terrors",
-          "message": "beast_night_terrors: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_boo",
-          "message": "beast_boo: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_monster_vents",
-          "message": "beast_monster_vents: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_contagious",
-          "message": "beast_contagious: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_nightmare_fuel",
-          "message": "beast_nightmare_fuel: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_group_photo",
-          "message": "beast_group_photo: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_conga_line",
-          "message": "beast_conga_line: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_packed_house",
-          "message": "beast_packed_house: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_warehouse",
-          "message": "beast_warehouse: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        },
-        {
-          "code": "content.never-fired",
-          "path": "beast_giveaway",
-          "message": "beast_giveaway: a card no player played in 300 random and greedy runs and 500 turn-search runs",
-          "row": "P6",
-          "fix": "make it worth firing (its cost, its number, its trigger), or state why it never fires in the plan's unfired"
-        }
-      ],
-      "evidence": "yard/runs/beast/lab/coverage.json: 300 random and greedy runs, 500 turn-search runs; 27 faults"
+      "faults": [],
+      "evidence": "yard/runs/beast/lab/coverage.json: 300 random and greedy runs, 500 turn-search runs; every card, relic and habit fired, or the plan says why"
     },
     {
       "check": "content.map-made",
@@ -689,10 +480,10 @@
         "difficulty": "none",
         "acts": "1",
         "seeds": "1-500",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "faults": [],
       "evidence": "500 maps of 500 runs: 0 with faults of their own, 0 with a stop off the way to the last fight, 0 with a route of no real choice; each kind on the maps of fight 100%, hard 100%, odd 100%, stores 87%, rest 100%, shop 97%, open 100%, middle 100%, post 100% of runs (line 50%)"
@@ -706,13 +497,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "faults": [],
-      "evidence": "the owner gave beast no number of its own; read 165 files under games/beast; each marked and pinned"
+      "evidence": "the owner gave beast no number of its own; read 185 files under games/beast; each marked and pinned"
     },
     {
       "check": "content.player-cause",
@@ -723,13 +514,13 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "entries": [],
-      "evidence": "the measuring player is trusted on game=beast p4 probes=true,distinct=true,maxSteps=50000 policy=games/beast/players/run-policy.json lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199 (runs/beast/lab/player-cause.json); no fight the strongest player stalls in that a wider player ends"
+      "evidence": "whether the measuring player is the cause on game=beast p4 probes=true,distinct=true,maxSteps=50000 policy=games/beast/players/run-policy.json lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199 is not settled on the runs read, so faulted nowhere: not settled on the runs read, so faulted nowhere: runs won on 70 of 200 runs (runs/beast/lab/player-cause.json); no fight the strongest player stalls in that a wider player ends"
     },
     {
       "check": "content.players-weigh-an-offer-census",
@@ -740,10 +531,10 @@
         "difficulty": "hard",
         "acts": "whole runs",
         "seeds": "dev from 0, 200 runs an arm",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "faults": [],
       "evidence": "no module offers what the player may leave (the census read no arm taking or leaving every offer)"
@@ -757,10 +548,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "entries": [],
       "evidence": "rare pity: start 0, +100 a common offered; 1 boss encounters; the core draws a boss's card reward from rares alone"
@@ -768,19 +559,19 @@
     {
       "check": "engine.player-text-words",
       "state": "pass",
-      "examined": 561,
+      "examined": 563,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "faults": [],
-      "evidence": "561 strings a player reads; none from the workshop"
+      "evidence": "563 strings a player reads; none from the workshop"
     },
     {
       "check": "engine.promise-examples",
@@ -789,10 +580,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "state": "pass",
       "examined": 25,
@@ -802,44 +593,36 @@
     {
       "check": "engine.text-from-data",
       "state": "pass",
-      "examined": 187,
+      "examined": 189,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "faults": [],
       "entries": [],
-      "evidence": "187 cards, relics and foes read; no rules text written by hand; 56 relics worded by their module from their data; no relic's words written by hand"
+      "evidence": "189 cards, relics and foes read; no rules text written by hand; 58 relics worded by their module from their data; no relic's words written by hand"
     },
     {
       "check": "fights.every-fight-ends",
-      "state": "fail",
-      "examined": 1522,
+      "state": "pass",
+      "examined": 1527,
       "stamp": {
         "player": "game=beast p4 probes=true,distinct=true,maxSteps=50000 policy=games/beast/players/run-policy.json lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199",
         "difficulty": "hard",
         "acts": "whole runs",
-        "seeds": "1522 fights",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "seeds": "1527 fights",
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
-      "faults": [
-        {
-          "code": "fights.soft-lock",
-          "path": "beast_boss",
-          "message": "The Counting Man (act 1, boss) in the first-time player's run, seed 1000080, its fight 91: from its turn 2 (the hero at 36 of the 36 health he began it with) the strongest player lost in 9 turns, and a player 5 times as wide lost in 9 turns; from the fight's start the strongest player won in 10 turns. No play wins it from there: nothing in its log says why. The board where it was left: Act 1, day 12 (hard). Health 36/70, prize money 55, 10 cells, the biggest of three things, deck 14, trophies: Old Boombox\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 75/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 8/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 8/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 12 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 0 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 0 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 0 of nerve 8; loose; in the cage it would push 4.\nDare: the next door shuts on two or more. Won, it pays 10 prize money. Lost, a forfeit of 7 health.\nHand:\n  Surprise! #3: Frighten a thing 5. Loud 1.\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Don't Flinch+ #13: Dare: next door catches two or more. Won: 10 prize money. Lost: 7 health. Gain 18 Block. Used up. Quiet.\n  Put Up Bars #7: Put up 6 bars. Quiet.\nWindow: empty\nDraw pile: 3 (3 unseen). Discard: 4. Used up: 2.\nActions:\n  1. play Surprise! #3 -> The Counting Man 1\n  2. play Surprise! #3 -> Hall Moth 2\n  3. play Surprise! #3 -> Hall Moth 3\n  4. play Surprise! #2 -> The Counting Man 1\n  5. play Surprise! #2 -> Hall Moth 2\n  6. play Surprise! #2 -> Hall Moth 3\n  7. play Don't Flinch+ #13\n  8. play Put Up Bars #7\n  9. End turn",
-          "row": "LN154",
-          "fix": "give the player an answer he always holds to the state a foe is driven into (a card every deck holds from the first fight, shown on the screen), or mend the rule so the state does not undo his work every turn"
-        }
-      ],
+      "faults": [],
       "entries": [
         {
           "path": "beast_boss"
@@ -995,94 +778,7 @@
           "path": "beast_boss"
         },
         {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
           "path": "beast_cell_nine"
-        },
-        {
-          "path": "beast_cell_nine"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_cell_nine"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_cell_nine"
-        },
-        {
-          "path": "beast_cell_nine"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_monitor"
-        },
-        {
-          "path": "beast_boss"
-        },
-        {
-          "path": "beast_boss"
         },
         {
           "path": "beast_boss"
@@ -1094,27 +790,57 @@
           "path": "beast_boss"
         },
         {
-          "path": "beast_crates"
+          "path": "beast_boss"
+        },
+        {
+          "path": "beast_boss"
+        },
+        {
+          "path": "beast_boss"
+        },
+        {
+          "path": "beast_boss"
+        },
+        {
+          "path": "beast_boss"
+        },
+        {
+          "path": "beast_boss"
+        },
+        {
+          "path": "beast_boss"
+        },
+        {
+          "path": "beast_boss"
+        },
+        {
+          "path": "beast_boss"
+        },
+        {
+          "path": "beast_boss"
+        },
+        {
+          "path": "beast_lockers"
         }
       ],
-      "evidence": "the reading runs/beast/lab/fight-ends.json: game=beast p4 probes=true,distinct=true,maxSteps=50000 policy=games/beast/players/run-policy.json lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199; 1522 fights; a long fight is past 5 turns (the far fence over 1292 ordinary fights: median 2, quartiles 1 and 2) or cut off at 100; 0 the game's that cannot end, 65 the game's that end slowly, 0 the player's; 4 runs people and lookers played (0 not read: none), 4 long fights in them, 0 that cannot end; 0 stop inside a fight, 0 where no player wins from where it stops; the first-time player: 30 runs, 215 fights, 24 not won, each played on from its second turn by the strongest player and a wider one: 1 soft locks, 16 lost positions, 7 won from there; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000010, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001116, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000696, its fight 9: the strongest player played 8 turns, won; a player 5 times as wide played 8 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000759, its fight 7: the strongest player played 8 turns, won; a player 5 times as wide played 8 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001340, its fight 9: the strongest player played 8 turns, won; a player 5 times as wide played 8 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000122, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000171, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000395, its fight 7: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000451, its fight 8: the strongest player played 7 turns, lost; a player 5 times as wide played 7 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000570, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000584, its fight 6: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000647, its fight 7: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000661, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000745, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000899, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000948, its fight 9: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001004, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001088, its fight 9: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001137, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001193, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001242, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001319, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001326, its fight 8: the strongest player played 7 turns, lost; a player 5 times as wide played 7 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001382, its fight 7: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000066, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000087, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000115, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000150, its fight 6: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000241, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000262, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000269, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000374, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000381, its fight 9: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000416, its fight 9: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000528, its fight 9: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000556, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000577, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000605, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000619, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000626, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000668, its fight 8: the strongest player played 6 turns, lost; a player 5 times as wide played 6 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000682, its fight 6: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000689, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000703, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000710, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000717, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000724, its fight 9: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000773, its fight 6: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000808, its fight 6: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000864, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000871, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000976, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000983, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001025, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001053, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001081, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001109, its fight 6: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001130, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001179, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001200, its fight 9: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001228, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001256, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001291, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001375, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001389, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly (a run played by others): The Counting Man (act 1, boss), in the walk run-hard-1001522 (results/T5/r2/p0/looker-screen.md), by the expert, its fight 9: the run's own player played 8 turns, won; a player 5 times as wide played 8 turns, won; nothing in its log says why; the game's, and it ends, slowly (a run played by others): The Counting Man (act 1, boss), in the walk run-hard-1001410 (results/T5/r2/p0/looker-screen.md), by the expert, its fight 8: the run's own player played 8 turns, won; a player 5 times as wide played 8 turns, won; nothing in its log says why; the game's, and it ends, slowly (a run played by others): The Counting Man (act 1, boss), in the walk run-hard-1001487 (results/T5/r2/p0/looker-screen.md), by the expert, its fight 9: the run's own player played 8 turns, won; a player 5 times as wide played 8 turns, won; nothing in its log says why; the game's, and it ends, slowly (a run played by others): The Counting Man (act 1, boss), in the walk run-hard-1001515 (results/T5/r3/p0/looker-screen.md), by the expert, its fight 8: the run's own player played 8 turns, lost; a player 5 times as wide played 7 turns, lost; nothing in its log says why; a lost position, not a soft lock: Cell Nine in the first-time player's run, seed 1000003, its fight 7: from its turn 2 (the hero at 1 of the 3 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 3 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: Cell Nine in the first-time player's run, seed 1000017, its fight 23: from its turn 1 (the hero at 6 of the 6 health he began it with) the strongest player lost in 1 turns, and a player 5 times as wide lost in 1 turns; from the fight's start the strongest player lost in 1 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000024, its fight 31: from its turn 2 (the hero at 44 of the 44 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000031, its fight 37: from its turn 2 (the hero at 47 of the 47 health he began it with) the strongest player lost in 6 turns, and a player 5 times as wide lost in 6 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: Cell Nine in the first-time player's run, seed 1000045, its fight 52: from its turn 2 (the hero at 1 of the 1 health he began it with) the strongest player lost in 3 turns, and a player 5 times as wide lost in 3 turns; from the fight's start the strongest player lost in 3 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000052, its fight 60: from its turn 2 (the hero at 27 of the 27 health he began it with) the strongest player lost in 6 turns, and a player 5 times as wide lost in 6 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: Cell Nine in the first-time player's run, seed 1000059, its fight 67: from its turn 2 (the hero at 13 of the 22 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player won in 4 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: Cell Nine in the first-time player's run, seed 1000066, its fight 74: from its turn 1 (the hero at 4 of the 4 health he began it with) the strongest player lost in 1 turns, and a player 5 times as wide lost in 1 turns; from the fight's start the strongest player lost in 1 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000094, its fight 107: from its turn 2 (the hero at 26 of the 35 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player won in 9 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Hall Monitor in the first-time player's run, seed 1000108, its fight 118: from its turn 2 (the hero at 6 of the 18 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 2 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000122, its fight 133: from its turn 2 (the hero at 44 of the 44 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000143, its fight 155: from its turn 2 (the hero at 20 of the 29 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player lost in 6 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000164, its fight 176: from its turn 2 (the hero at 36 of the 39 health he began it with) the strongest player lost in 5 turns, and a player 5 times as wide lost in 5 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Barricade in the first-time player's run, seed 1000185, its fight 195: from its turn 1 (the hero at 5 of the 5 health he began it with) the strongest player lost in 1 turns, and a player 5 times as wide lost in 1 turns; from the fight's start the strongest player lost in 1 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000192, its fight 203: from its turn 2 (the hero at 31 of the 37 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player won in 10 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: A Thousand Crates in the first-time player's run, seed 1000206, its fight 215: from its turn 1 (the hero at 5 of the 5 health he began it with) the strongest player lost in 1 turns, and a player 5 times as wide lost in 1 turns; from the fight's start the strongest player lost in 1 turns, nothing repeating: a lost position; nothing in its log says why"
+      "evidence": "the reading runs/beast/lab/fight-ends.json: game=beast p4 probes=true,distinct=true,maxSteps=50000 policy=games/beast/players/run-policy.json lookahead={\"kinds\":[\"hub\"],\"rollout\":{\"beam\":4},\"samples\":2,\"horizon\":0} hard, hard, dev seeds 0 to 199; 1527 fights; a long fight is past 5 turns (the far fence over 1300 ordinary fights: median 2, quartiles 1 and 2) or cut off at 100; 0 the game's that cannot end, 47 the game's that end slowly, 0 the player's; 4 runs people and lookers played (0 not read: none), 4 long fights in them, 0 that cannot end; 0 stop inside a fight, 0 where no player wins from where it stops; the first-time player: 30 runs, 220 fights, 22 not won, each played on from its second turn by the strongest player and a wider one: 0 soft locks, 15 lost positions, 7 won from there; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000010, its fight 7: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001249, its fight 8: the strongest player played 9 turns, won; a player 5 times as wide played 9 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000073, its fight 8: the strongest player played 8 turns, won; a player 5 times as wide played 8 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001053, its fight 7: the strongest player played 8 turns, won; a player 5 times as wide played 8 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001326, its fight 8: the strongest player played 8 turns, won; a player 5 times as wide played 8 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001340, its fight 9: the strongest player played 8 turns, won; a player 5 times as wide played 8 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000122, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000227, its fight 7: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000451, its fight 8: the strongest player played 7 turns, lost; a player 5 times as wide played 8 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000479, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000605, its fight 7: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000661, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000745, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000899, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000976, its fight 7: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001004, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001088, its fight 9: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001137, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001242, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001319, its fight 8: the strongest player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000003, its fight 8: the strongest player played 6 turns, lost; a player 5 times as wide played 6 turns, lost; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000087, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000171, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000262, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000269, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000388, its fight 9: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000465, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000493, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000577, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000619, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000626, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000682, its fight 6: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000689, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000696, its fight 9: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000717, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000794, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1000864, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001025, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001116, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001130, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001172, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001256, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001291, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001298, its fight 9: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001354, its fight 7: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001375, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly: The Counting Man (act 1, boss), run seed 1001389, its fight 8: the strongest player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly (a run played by others): The Counting Man (act 1, boss), in the walk run-hard-1001522 (results/T5/r2/p0/looker-screen.md), by the expert, its fight 9: the run's own player played 7 turns, won; a player 5 times as wide played 7 turns, won; nothing in its log says why; the game's, and it ends, slowly (a run played by others): The Counting Man (act 1, boss), in the walk run-hard-1001410 (results/T5/r2/p0/looker-screen.md), by the expert, its fight 8: the run's own player played 6 turns, won; a player 5 times as wide played 6 turns, won; nothing in its log says why; the game's, and it ends, slowly (a run played by others): The Counting Man (act 1, boss), in the walk run-hard-1001487 (results/T5/r2/p0/looker-screen.md), by the expert, its fight 9: the run's own player played 8 turns, won; a player 5 times as wide played 8 turns, won; nothing in its log says why; the game's, and it ends, slowly (a run played by others): The Counting Man (act 1, boss), in the walk run-hard-1001515 (results/T5/r3/p0/looker-screen.md), by the expert, its fight 8: the run's own player played 9 turns, won; a player 5 times as wide played 8 turns, won; nothing in its log says why; a lost position, not a soft lock: Cell Nine in the first-time player's run, seed 1000003, its fight 7: from its turn 2 (the hero at 1 of the 3 health he began it with) the strongest player lost in 2 turns, and a player 5 times as wide lost in 2 turns; from the fight's start the strongest player lost in 3 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000024, its fight 27: from its turn 2 (the hero at 49 of the 49 health he began it with) the strongest player lost in 8 turns, and a player 5 times as wide lost in 8 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Barricade in the first-time player's run, seed 1000045, its fight 47: from its turn 2 (the hero at 24 of the 24 health he began it with) the strongest player lost in 3 turns, and a player 5 times as wide lost in 3 turns; from the fight's start the strongest player won in 5 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000052, its fight 55: from its turn 2 (the hero at 27 of the 27 health he began it with) the strongest player lost in 6 turns, and a player 5 times as wide lost in 6 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000059, its fight 63: from its turn 2 (the hero at 21 of the 25 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000094, its fight 103: from its turn 2 (the hero at 30 of the 39 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player won in 9 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000122, its fight 133: from its turn 2 (the hero at 44 of the 44 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 8 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000136, its fight 147: from its turn 2 (the hero at 28 of the 29 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000157, its fight 169: from its turn 2 (the hero at 25 of the 25 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000164, its fight 177: from its turn 2 (the hero at 32 of the 32 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000171, its fight 185: from its turn 2 (the hero at 29 of the 34 health he began it with) the strongest player lost in 4 turns, and a player 5 times as wide lost in 4 turns; from the fight's start the strongest player lost in 4 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000185, its fight 199: from its turn 2 (the hero at 47 of the 47 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player lost in 7 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000192, its fight 207: from its turn 2 (the hero at 31 of the 37 health he began it with) the strongest player lost in 7 turns, and a player 5 times as wide lost in 7 turns; from the fight's start the strongest player won in 10 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Counting Man in the first-time player's run, seed 1000199, its fight 215: from its turn 2 (the hero at 22 of the 22 health he began it with) the strongest player lost in 6 turns, and a player 5 times as wide lost in 6 turns; from the fight's start the strongest player lost in 6 turns, nothing repeating: a lost position; nothing in its log says why; a lost position, not a soft lock: The Night Shift's Lockers in the first-time player's run, seed 1000206, its fight 220: from its turn 2 (the hero at 1 of the 11 health he began it with) the strongest player lost in 3 turns, and a player 5 times as wide lost in 3 turns; from the fight's start the strongest player won in 1 turns, nothing repeating: a lost position; nothing in its log says why"
     },
     {
       "check": "page.every-card-renders",
       "state": "pass",
-      "examined": 59879,
+      "examined": 58715,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "faults": [],
-      "evidence": "59879 pages: 123 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
+      "evidence": "58715 pages: 123 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 0 pages failed"
     },
     {
       "check": "page.look-alike",
@@ -1125,40 +851,34 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "entries": [
         {
-          "path": "words: Check the Locks and Gift Card open alike (\"Draw a card.\"), and only later do their words differ on what stays or leaves (Check the Locks: nothing; Gift Card: \"Used up.\")"
-        },
-        {
-          "path": "words: Encore and Gift Card open alike (\"Draw a card.\"), and only later do their words differ on what stays or leaves (Encore: nothing; Gift Card: \"Used up.\")"
-        },
-        {
-          "path": "words: Give It Away and Bargain Bin open alike (\"Exhaust up to # card from your hand.\"), and only later do their words differ on what stays or leaves (Give It Away: nothing; Bargain Bin: \"Frighten a thing #, and # more for each card used up this fight.\")"
+          "path": "words: Give It Away and Bargain Bin open alike (\"You may use up a card from your hand.\"), and only later do their words differ on what stays or leaves (Give It Away: nothing; Bargain Bin: \"Frighten a thing #, and # more for each card used up this fight.\")"
         }
       ],
-      "evidence": "123 card kinds read from the engine's words, 104 played by the chassis's own play; 123 card kinds drawn, 104 with their place once the turn has ended; 3 look-alike pairs"
+      "evidence": "123 card kinds read from the engine's words, 102 played by the chassis's own play; 123 card kinds drawn, 102 with their place once the turn has ended; 1 look-alike pairs"
     },
     {
       "check": "page.says-true",
       "state": "pass",
-      "examined": 150389,
+      "examined": 149682,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "faults": [],
-      "evidence": "59879 pages: 123 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 150389 claims read, 150389 held to the engine's step, 0 not, 0 unread"
+      "evidence": "58715 pages: 123 card kinds in 25 places, each in hand, laid or played, and offered, at two sizes; 149682 claims read, 149682 held to the engine's step, 0 not, 0 unread"
     },
     {
       "check": "players.growth-use",
@@ -1168,10 +888,10 @@
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "examined": 0,
       "evidence": "untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's flags)"
@@ -1179,54 +899,54 @@
     {
       "check": "players.wins-through",
       "state": "pass",
-      "value": 75,
-      "examined": 90,
+      "value": 17,
+      "examined": 20,
       "stamp": {
         "player": "strongest,expert",
         "difficulty": "hard",
         "acts": "whole runs",
         "seeds": "dev from 0, 200 runs an arm",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "faults": [],
-      "evidence": "the census runs/beast/lab/census.json: the ladder's reference rung: the search with this game's leaf and its fitted drafter: the reference, a module's act between fights chosen by rollouts (--bot p4 --policy games/beast/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000) wins 75 of 90 runs with the starter; a measure is read on 5 or more (measure.least-wins); the measuring player wins 75 of 90 runs, a sample of the full 200 too small to say it wins under 5 of 200 (measure.least-wins): faulted nowhere"
+      "evidence": "the census runs/beast/lab/census.json: the ladder's reference rung: the search with this game's leaf and its fitted drafter: the reference, a module's act between fights chosen by rollouts (--bot p4 --policy games/beast/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000) wins 17 of 20 runs with the starter; a measure is read on 5 or more (measure.least-wins); the measuring player wins 17 of 20 runs, a sample of the full 200 too small to say it wins under 5 of 200 (measure.least-wins): faulted nowhere"
     },
     {
       "check": "research.entries-list",
       "state": "pass",
-      "examined": 8524,
+      "examined": 9857,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
-      "evidence": "8524 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 109 entries of docs/yard/beast/research: no hit"
+      "evidence": "9857 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 109 entries of docs/yard/beast/research: no hit"
     },
     {
       "check": "research.names-list",
       "state": "pass",
-      "examined": 9015,
+      "examined": 10370,
       "stamp": {
         "player": "none",
         "difficulty": "none",
         "acts": "none",
         "seeds": "none",
-        "mechanicsHash": "7f0a587566df2c31",
-        "contentHash": "4b71cb3d9609c8e6",
-        "commit": "73ee2b107473",
-        "load": 31.67
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
       },
       "entries": [
         {
-          "path": "yard/games/beast/client/fight.tsx:784: The cage is the title \"The Cage\" (SCP-7428; the SCP Wiki, the pages SCP Series 1 - SCP Foundation, SCP Series 2 - SCP Foundation, SCP Series 3 - SCP Foundation, SCP Series 4 - SCP Foundation, SCP Series 5 - SCP Foundation, SCP Series 6 - SCP Foundation, SCP Series 7 - SCP Foundation, SCP Series 8 - SCP Foundation, SCP Series 9 - SCP Foundation, SCP Series 10 - SCP Foundation, Joke SCPs - SCP Foundation, read 2026-12-10)"
+          "path": "yard/games/beast/client/fight.tsx:1051: The cage is the title \"The Cage\" (SCP-7428; the SCP Wiki, the pages SCP Series 1 - SCP Foundation, SCP Series 2 - SCP Foundation, SCP Series 3 - SCP Foundation, SCP Series 4 - SCP Foundation, SCP Series 5 - SCP Foundation, SCP Series 6 - SCP Foundation, SCP Series 7 - SCP Foundation, SCP Series 8 - SCP Foundation, SCP Series 9 - SCP Foundation, SCP Series 10 - SCP Foundation, Joke SCPs - SCP Foundation, read 2026-12-10)"
         },
         {
           "path": "yard/games/beast/client/glyphs.tsx:77: Quiet is the title \"The Quiet\" (SCP-8178; the SCP Wiki, the pages SCP Series 1 - SCP Foundation, SCP Series 2 - SCP Foundation, SCP Series 3 - SCP Foundation, SCP Series 4 - SCP Foundation, SCP Series 5 - SCP Foundation, SCP Series 6 - SCP Foundation, SCP Series 7 - SCP Foundation, SCP Series 8 - SCP Foundation, SCP Series 9 - SCP Foundation, SCP Series 10 - SCP Foundation, Joke SCPs - SCP Foundation, read 2026-12-10)"
@@ -1247,12 +967,36 @@
           "path": "yard/games/beast/client/skin.tsx:203: Quiet is the title \"The Quiet\" (SCP-8178; the SCP Wiki, the pages SCP Series 1 - SCP Foundation, SCP Series 2 - SCP Foundation, SCP Series 3 - SCP Foundation, SCP Series 4 - SCP Foundation, SCP Series 5 - SCP Foundation, SCP Series 6 - SCP Foundation, SCP Series 7 - SCP Foundation, SCP Series 8 - SCP Foundation, SCP Series 9 - SCP Foundation, SCP Series 10 - SCP Foundation, Joke SCPs - SCP Foundation, read 2026-12-10)"
         }
       ],
-      "evidence": "8524 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 324 rows of docs/yard/beast/research: no hit; 491 names from yard/games/beast/game.json, yard/games/beast/bible/story.ts, yard/games/beast/content/index.ts, yard/games/beast/client, held to 10425 titles of docs/yard/beast/research: 7 hits"
+      "evidence": "9857 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 324 rows of docs/yard/beast/research: no hit; 513 names from yard/games/beast/game.json, yard/games/beast/bible/story.ts, yard/games/beast/content/index.ts, yard/games/beast/client, held to 10425 titles of docs/yard/beast/research: 7 hits"
+    },
+    {
+      "check": "run.stage-end",
+      "state": "fail",
+      "examined": 1,
+      "stamp": {
+        "player": "none",
+        "difficulty": "none",
+        "acts": "none",
+        "seeds": "none",
+        "mechanicsHash": "287c450481602c0b",
+        "contentHash": "5b75337f44cc5a89",
+        "commit": "dd0016f1528b",
+        "load": 0.73
+      },
+      "faults": [
+        {
+          "code": "loop.failed",
+          "path": "pnpm game",
+          "message": "pnpm game failed at the merged head (exit 1): FAIL tsc games/beast/client/test (20.9 s): games/beast/client/test/cage.test.tsx(552,31): error TS2741: Property 'family' is missing in type '{ uid: number; name: string; cls: \"euclid\" | \"keter\" | \"sa; FAIL story check tests (23.4 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL games/beast/art tests (25.5 s): Test Files 1 failed (1); Tests 2 failed | 19 passed (21); FAIL screen check tests (43.0 s): Test Files 1 failed | 29 passed (30); Tests 263 passed | 2 skipped (265) (its whole output: <the trunk's checkout>/.git/yard/ending/beast/A3.pnpm-game.log)",
+          "row": null,
+          "fix": null
+        }
+      ],
+      "evidence": "stage end failed: loop.failed"
     }
   ],
   "refused": [],
   "blocking": [
-    "content.fire-census",
-    "fights.every-fight-ends"
+    "run.stage-end"
   ]
 }

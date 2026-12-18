@@ -453,7 +453,8 @@ export type ModulePay = { readonly what: string; readonly n: number; readonly wo
 
 /**
  * What a count moves in a fight, in the engine's own terms: what changes when it is taken away (set to 0) on a copy of
- * the fight and the same plays go on to the next turn's start (sim counts.ts). Each is said from the count's side:
+ * the fight and the same plays go on to the next turn's start, or as many turns past it as the count's work takes to land
+ * (`CountDef.lands`; sim counts.ts). Each is said from the count's side:
  * - "out": it takes a foe out of the fight (killed, fled or caged); taken away, the foe stays;
  * - "keeps": it keeps a foe in; taken away, the foe leaves;
  * - "stops": it stops a foe's move; taken away, the foe makes a move it did not;
@@ -524,6 +525,14 @@ export type CountDef<S extends Json = Json> = {
    * raised by nothing or showing nothing (ask last-train T4-counts-reading). Absent: it can stand in any fight.
    */
   readonly standsIn?: readonly string[];
+  /**
+   * The turns past the next turn's start its work may take to show, a whole number from 1 (ask delve A3-counts-later:
+   * the noise passes a mark as a turn ends, tells what it woke as the next turn starts, and the arrival comes in a turn
+   * or two after and hits a turn after that). The reading follows the fight it was taken away on along the plays as
+   * made, through the rest of that turn and `lands` turns more, and reads every later step for what it moved. Absent:
+   * its work is read on the step it is taken away on alone.
+   */
+  readonly lands?: number;
 };
 
 /** A game's modules: one defining, at most one risk. */

@@ -196,8 +196,12 @@ export type IntentFact = {
   readonly chips: readonly { readonly glyph: string | null; readonly n: number | null; readonly times: number | null; readonly text: string; readonly box: Box }[];
 };
 
-/** A status chip (`data-status-of`, `data-status`): its count is its text's first number. */
-export type StatusFact = { readonly owner: string; readonly status: string; readonly shown: number | null; readonly box: Box };
+/**
+ * A status chip (`data-status-of`, `data-status`): its count is its text's first number. `count`: how the chip says its
+ * count is drawn (`data-status-count`), "none" for a state on or off drawn by its glyph alone, "adds" for a hit's bonus;
+ * absent, its count.
+ */
+export type StatusFact = { readonly owner: string; readonly status: string; readonly shown: number | null; readonly count?: "none" | "adds"; readonly box: Box };
 
 /** The plate under a figure (`data-plate-of`): its statuses are drawn under it. */
 export type PlateFact = { readonly of: string; readonly box: Box };
@@ -857,7 +861,11 @@ export async function collectFacts(input: { readonly png: string | null }): Prom
     })),
   }));
   const ownerOf = (el: Element): string => el.closest("[data-status-of]")?.getAttribute("data-status-of") ?? regionOf(el) ?? "page";
-  const statuses = [...document.querySelectorAll("[data-status]")].filter(shownOf).map((el) => ({ owner: ownerOf(el), status: el.getAttribute("data-status")!, shown: numOf(el), box: boxOf(el.getBoundingClientRect()) }));
+  const countOf = (el: Element): { readonly count?: "none" | "adds" } => {
+    const v = el.getAttribute("data-status-count");
+    return v === "none" || v === "adds" ? { count: v } : {};
+  };
+  const statuses = [...document.querySelectorAll("[data-status]")].filter(shownOf).map((el) => ({ owner: ownerOf(el), status: el.getAttribute("data-status")!, shown: numOf(el), ...countOf(el), box: boxOf(el.getBoundingClientRect()) }));
   const plates = [...document.querySelectorAll("[data-plate-of]")].filter(shownOf).map((el) => ({ of: el.getAttribute("data-plate-of")!, box: boxOf(el.getBoundingClientRect()) }));
 
   // ---- Numbers: every visible run with a digit; a marked one (`data-value-of`) beside the engine's value.

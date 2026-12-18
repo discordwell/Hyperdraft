@@ -57,3 +57,20 @@ test("the walker reads every frame of the contract page by the contract's names"
   expect(map.map?.stops.map((s) => s.id).sort()).toEqual(map.game?.map?.stops.map((s) => s.id).sort());
   expect(map.map?.paths.map((p) => p.id).sort()).toEqual(map.game?.map?.paths.map(([a, b]) => `${a}>${b}`).sort());
 });
+
+// A status chip says how its count is drawn (page.ts ATTR.statusCount), and the walker records it: a state on or off
+// drawn by its glyph alone reads as none with no count, a bonus as adds, and a chip that says nothing as a count (asks
+// beast T7-onoff-starstruck, only-skating T7-onoff-count: the walker had no word for a chip whose count is none).
+test("the walker reads how a status chip's count is drawn", async ({ page }) => {
+  await page.goto(`${server!.url}${FROZEN_PAGE}`);
+  await page.evaluate(() => (window as unknown as Hooks).__yard.ready());
+  const fight = (await pageFrames(page)).find((f) => f.id === "contract/fight")!;
+  await page.evaluate((save) => (window as unknown as Hooks).__yard.loadSave(save), fight.save);
+  await page.evaluate(() => (window as unknown as Hooks).__yard.settled());
+  await page.evaluate(() => {
+    const plate = document.querySelector("[data-plate-of=hero]")!;
+    plate.insertAdjacentHTML("beforeend", '<span class="chip" data-status-of="hero" data-status="dazed" data-status-count="none">*</span><span class="chip" data-status-of="hero" data-status="riled" data-status-count="adds">+4</span>');
+  });
+  const read = await page.evaluate(collectFacts, { png: null });
+  expect(read.statuses.map((s) => [s.status, s.shown, s.count ?? null])).toEqual([["weak", 2, null], ["guard", 5, null], ["dazed", null, "none"], ["riled", 4, "adds"]]);
+});

@@ -1897,3 +1897,39 @@
 {"at":"2026-12-18T17:03:37.772Z","key":"by-hand|taken|A4|r1|p0|wf_9c9e5cb6-c19","event":"by hand","stage":"A4","round":1,"what":"A4's round 1 was running as wf_9c9e5cb6-c19 on another machine when the game was taken over; that run cannot be revived here (no transcript), so the round is launched again with the same briefs and its agents continue from the notes files and the lane's checkpoints"}
 {"at":"2026-12-18T17:03:39.797Z","key":"started|A4|r1|p0|wf_55f6a28b-771","event":"started","stage":"A4","round":1,"part":0,"work":"author","run":"wf_55f6a28b-771"}
 {"at":"2026-12-18T18:07:38.478Z","key":"ask|A4-machine-python|closed","event":"ask","ask":"A4-machine-python","to":"harness","status":"closed","by":"maintainer","how":"The machine is set up as the loop expects: a Python 3.13 with numpy, scipy and Pillow is first on the path of every shell the coordinator and its agents start, and YARD_DICT names the BSD web2 word list (the Mac's /usr/share/dict/words). At the gameplay lane's tree the art check tests pass (84) and harness research.test.ts passes (19). The older system Python's argparse refused a name after an option; 3.13 takes it."}
+{"at":"2026-12-18T22:05:43.147Z","key":"note|LN438","event":"note","row":"LN438","by":"owner","what":"appended to late-notes.md","placed":"A6"}
+{"at":"2026-12-18T22:05:43.147Z","key":"note|LN439","event":"note","row":"LN439","by":"owner","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-18T22:05:43.147Z","key":"note|LN440","event":"note","row":"LN440","by":"owner","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-18T22:05:43.147Z","key":"note|LN441","event":"note","row":"LN441","by":"owner","what":"appended to late-notes.md","placed":"A6"}
+{"at":"2026-12-18T22:05:43.147Z","key":"note|LN442","event":"note","row":"LN442","by":"owner","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-18T22:05:43.147Z","key":"note|LN443","event":"note","row":"LN443","by":"owner","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-18T22:05:43.147Z","key":"note|LN448","event":"note","row":"LN448","by":"maintainer","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-18T22:05:43.147Z","key":"note|LN444","event":"note","row":"LN444","by":"owner","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-18T22:05:43.147Z","key":"note|LN445","event":"note","row":"LN445","by":"owner","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-18T22:05:43.147Z","key":"note|LN446","event":"note","row":"LN446","by":"owner","what":"appended to late-notes.md","placed":"A1"}
+{"at":"2026-12-18T22:05:43.147Z","key":"note|LN447","event":"note","row":"LN447","by":"owner","what":"appended to late-notes.md","placed":"A1"}
+{"at":"2026-12-18T22:05:43.147Z","key":"intake|2026-12-18T22:05:43.147Z","event":"note","what":"intake","rows":["LN438","LN439","LN440","LN441","LN442","LN443","LN444","LN445","LN446","LN447"],"fixes":["LN448"]}
+{"at":"2026-12-18T22:05:44.945Z","key":"note|LN449","event":"note","row":"LN449","by":"owner","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-18T22:05:44.945Z","key":"note|LN450","event":"note","row":"LN450","by":"owner","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-18T22:05:44.945Z","key":"note|LN451","event":"note","row":"LN451","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-18T22:05:44.945Z","key":"intake|2026-12-18T22:05:44.945Z","event":"note","what":"intake","rows":["LN449","LN450"],"fixes":["LN451"]}
+{"at":"2026-12-18T22:05:46.651Z","key":"note|LN452","event":"note","row":"LN452","by":"owner","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-18T22:05:46.651Z","key":"note|LN453","event":"note","row":"LN453","by":"maintainer","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-18T22:05:46.651Z","key":"intake|2026-12-18T22:05:46.651Z","event":"note","what":"intake","rows":["LN452"],"fixes":["LN453"]}
+{"at":"2026-12-18T22:06:42.712Z","key":"note-placed|LN451|A4","event":"note","row":"LN451","what":"placed","placed":"A4"}
+{"at":"2026-12-18T22:07:07.364Z","key":"note-placed|LN446|A4","event":"note","row":"LN446","what":"placed","placed":"A4"}
+{"at":"2026-12-18T22:07:08.595Z","key":"note-placed|LN447|A4","event":"note","row":"LN447","what":"placed","placed":"A4"}
+{"at":"2026-12-18T22:07:09.856Z","key":"note-placed|LN450|A4","event":"note","row":"LN450","what":"placed","placed":"A4"}
+{"at":"2026-12-18T22:07:11.053Z","key":"note|LN456","event":"note","row":"LN456","by":"maintainer","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-18T22:07:12.272Z","key":"note|LN457","event":"note","row":"LN457","by":"maintainer","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-18T22:07:13.457Z","key":"note|LN458","event":"note","row":"LN458","by":"maintainer","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-18T22:07:14.659Z","key":"note|LN459","event":"note","row":"LN459","by":"maintainer","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-18T22:07:15.884Z","key":"note|LN460","event":"note","row":"LN460","by":"maintainer","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-18T22:07:17.111Z","key":"note|LN461","event":"note","row":"LN461","by":"maintainer","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-18T22:07:27.826Z","key":"orphan|A4|r1","event":"stale","stage":"A4","round":1,"run":"wf_55f6a28b-771","what":"it was running: the owner named it to be made again, so its result will not be read; what its round left in its lane stays on its branch as round 1's, and round 2 starts from it"}
+{"at":"2026-12-18T22:07:27.826Z","key":"round|A4|r2","event":"round","stage":"A4","round":2,"role":"again","why":"the owner sent the run back here (LN439, LN440, LN442, LN443, LN444, LN445, LN446, LN447, LN449, LN450, LN452): he played block world on Hard on round 1's build and reported faults in what is built (BRIEF 5.50)"}
+{"at":"2026-12-18T22:07:27.826Z","key":"back|A4|keep:|LN439,LN440,LN442,LN443,LN444,LN445,LN446,LN447,LN449,LN450,LN452","event":"step-back","by":"the owner","to":["A4"],"keep":[],"notes":["LN439","LN440","LN442","LN443","LN444","LN445","LN446","LN447","LN449","LN450","LN452"],"stands":["the three acts as round 1 wrote and joined them: their fights, foes, maps and bosses","the pool's cards and trophies that his words do not name"],"why":"he played block world on Hard on round 1's build and reported faults in what is built (BRIEF 5.50)","stages":[{"id":"A4","how":"again","kept":false,"from":1,"round":2,"was":"running"}],"notYet":["A5","A6","A7","G3","G4","W1","J1","J2","F1","F2","F3","F4","F5","F6","F7","F8"]}
+{"at":"2026-12-18T22:10:10.372Z","key":"ready|A4|r2|p0","event":"ready","stage":"A4","round":2,"part":0,"work":"author","role":"again"}
+{"at":"2026-12-18T22:10:10.372Z","key":"trunk|A4|r2|p0|launch","event":"trunk","stage":"A4","round":2,"part":0,"when":"launch","from":"36ecdf9d02d44b26d68738bfffc13249c21c0861","to":"f4e18c714c83d348ecccb3500754b750a9b5e607"}
+{"at":"2026-12-18T22:10:44.106Z","key":"note|LN462","event":"note","row":"LN462","by":"maintainer","what":"appended to late-notes.md","placed":"A4"}
+{"at":"2026-12-18T22:11:07.285Z","key":"started|A4|r2|p0|wf_86eb006d-e1c","event":"started","stage":"A4","round":2,"part":0,"work":"author","run":"wf_86eb006d-e1c"}

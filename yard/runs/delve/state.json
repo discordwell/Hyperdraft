@@ -762,16 +762,16 @@
     },
     "A4": {
       "status": "running",
-      "round": 1,
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "again",
+      "why": "the owner sent the run back here (LN439, LN440, LN442, LN443, LN444, LN445, LN446, LN447, LN449, LN450, LN452): he played block world on Hard on round 1's build and reported faults in what is built (BRIEF 5.50)",
       "work": [
         "author"
       ],
-      "run": "wf_55f6a28b-771",
-      "started": "2026-12-18T08:38:26.600Z",
-      "progress": "2026-12-18T17:03:39.797Z",
+      "run": "wf_86eb006d-e1c",
+      "started": "2026-12-18T22:11:07.285Z",
+      "progress": "2026-12-18T22:11:07.285Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -789,14 +789,16 @@
         "flat": 0,
         "gap": null,
         "since": null,
-        "cost": null
+        "cost": null,
+        "read": null
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
         "advisories": []
-      }
+      },
+      "follow": null
     },
     "A5": {
       "status": "pending",
@@ -1588,5 +1590,17 @@
   ],
   "outbox": [],
   "finished": null,
-  "sentBack": null
+  "sentBack": [
+    {
+      "id": "A4",
+      "how": "again",
+      "kept": false,
+      "from": 1,
+      "round": 2,
+      "was": "running",
+      "keys": [
+        "back|A4|keep:|LN439,LN440,LN442,LN443,LN444,LN445,LN446,LN447,LN449,LN450,LN452"
+      ]
+    }
+  ]
 }

@@ -1624,3 +1624,190 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: This round was taken up on a second machine on 2026-12-18 at 17:00 UTC, with new agents that continue from the notes files. Only what the lane's head 748b4a873 holds came across, with the reports in run/results/A4/r1/p0 and the notes. Every change a notes file describes that was never committed is gone and is made again from the notes: the fixer's Lamp-eaters order in content/act3/fights.ts, its test in test/act3.test.ts and pack.test's first-wave table. Scratch files are gone too. Check the tree before trusting a notes line. A seat whose work is all in the lane returns its report as written and repeats no long measure the lane's tree still stands for; the fixer makes its lost change again, runs its tests and the game's loop, and repeats no bench.
 - placed: A4
+
+## LN438
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: On Hard, block world still asks something of the player once a run is rolling: the later acts are measured and tuned against the build that leaves Act 1 strong, and the tricky opening is kept as it is.
+- quote: it's tricky to get started (in hard mode) but very easy once you get a run rolling. Perhaps this is simply me being greedy; I'll try another run where I really conserve because in general in these games I tend to play greedy.
+- mark: guideline, loose
+- placed: A6
+
+## LN439
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: An upgradeable card offered late in a run arrives near the tier the deck has reached, so that a card offered in Act 3 can be worth taking over what the deck already holds.
+- quote: it's rarely worth taking upgradeable cards later on because they all start at tier 1 and if you've done a good job of keeping up most of your deck is going to be at the current tier.
+- mark: instruction, kept
+- placed: A4
+
+## LN440
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: Of the upgradeable cards offered, half arrive at the current tier and half one tier below, so that Act 3's offers are tier 3 or tier 4.
+- quote: maybe make half of them the current tier and half a tier below, so like your available selections for Act 3 are either T3 or T4.
+- mark: example, loose
+- placed: A4
+
+## LN441
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: A new card that is very strong stands as it is: Rain of Stones is checked only for whether it wins a run by itself.
+- quote: some of the new cards, e.g. rain of stones, are incredibly powerful.
+- mark: guideline, loose
+- placed: A6
+
+## LN442
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: The rare light card that lifts the level of everything with a light leaves, when it moves to the side, a light that stays lit for the rest of the fight; that light counts as a light, and the card's reminder words say so.
+- quote: the light the way IDK what it's called but it's the rare light card is supposed to bump the level of everything with a light but 1) because it moves to the side it only activates once per battle and 2) it should, itself, count as a light source. / I think it should create a persistent light if it's going to "move to the side"
+- mark: instruction, kept
+- placed: A4
+
+## LN443
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: Every card's and trophy's reminder words in block world's pool say what the engine does, and each mismatch is mended at its cause with a test.
+- quote: some others don't seem to work properly. / stuff like the reminder text being off makes me wonder about how well it's coded.
+- mark: complaint, kept
+- placed: A4
+
+## LN448
+
+- at: 2026-12-18T22:05:43.147Z
+- by: maintainer
+- rule: Fix the instance the owner named: the reminder words of every card and trophy of block world's pool are read against what the engine does, by test where a test can read it, and each mismatch is mended at its cause; the count of mismatches is reported (from LN443).
+- placed: A4
+
+## LN444
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: Block world has one count for light, the lights lit this turn: every card that makes a light or reads lights uses it, nothing else counts light, and the fight screen shows the count on its left.
+- quote: we should probably have a single system for light, if cards are starting to reference light sources. So, like, how many lights do you have going at any given turn. / show this on the left
+- mark: instruction, kept
+- placed: A4
+
+## LN445
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: Worked edge is said in a few words and seen in the damage preview, so that a player understands it after playing, or it is cut or replaced.
+- quote: also the whole "worked edge" I don't understand and the implementation seems jank.
+- mark: instruction, kept
+- placed: A4
+
+## LN446
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: A damage preview shows exactly what the fight then deals: for every card, trophy and status that changes a hit, the number previewed equals the number dealt.
+- quote: it isn't showing up in the damage preview, which I really expect to be as accurate as actual combat implementations.
+- mark: instruction, kept
+- placed: A4
+
+## LN447
+
+- at: 2026-12-18T22:05:43.147Z
+- by: owner
+- rule: An effect that promises to fire more than once fires every time it promises: when an earlier firing removes what it was aimed at, the later firing lands on what stands next and is never lost.
+- quote: Things that promise firing twice should, if the first fire would mine the ore out, fire after that as well
+- mark: instruction, kept
+- placed: A4
+
+## LN449
+
+- at: 2026-12-18T22:05:44.945Z
+- by: owner
+- rule: Block world drops the word 'worked': no card, rule, tooltip, glyph title or wiki page says 'worked edge', no edge carries a mark the player cannot see, and 'Work' keeps one meaning, the Work, the turn's act.
+- quote: yeah that was my confusion. We are overloading the word "work" / I thought it was an upgraded card
+- mark: instruction, kept
+- placed: A4
+
+## LN450
+
+- at: 2026-12-18T22:05:44.945Z
+- by: owner
+- rule: A rule term's root is used for one thing in a game's words, and a mark a card counts is something the screen shows.
+- quote: yeah that was my confusion. We are overloading the word "work"
+- mark: complaint, kept
+- placed: A4
+
+## LN451
+
+- at: 2026-12-18T22:05:44.945Z
+- by: maintainer
+- rule: Fix the instance the owner named: block world uses 'work' for two things, the Work (the turn's act) and a 'worked' edge: 'worked' goes (from LN450).
+- placed: A4
+
+## LN452
+
+- at: 2026-12-18T22:05:46.651Z
+- by: owner
+- rule: Block world's pool holds enough cards that put Cracks on a foe that has none, at more than one rarity and on more than the front foe, so that a player offered a card that reads Cracks can expect to find a starter.
+- quote: how do I give a foe cracks? not seeing a lot of cards that do it
+- mark: complaint, kept
+- placed: A4
+
+## LN453
+
+- at: 2026-12-18T22:05:46.651Z
+- by: maintainer
+- rule: Fix the instance the owner named: few cards put Cracks on a foe that has none (Wedge on the front foe, Plug Drill when laid on the face), against eight things that read Cracks: more starters are added, at more than one rarity and on more than the front foe (from LN452).
+- placed: A4
+
+## LN456
+
+- at: 2026-12-18T22:07:11.053Z
+- by: maintainer
+- rule: The designer's decision on LN449 and LN445 (the smith's cards, with no 'worked' mark): they count what stands on the row. Temper counts edges; Draw the Edge and Edge on Edge read edges, not a mark; Anvil, Keld's Mark and Hone do something a player can see (lift tiers, or another plain act of the round's choosing); Keld's Heirloom needs a new reason to be a rare; Bellows Chain follows Temper. Choose between two counts on measurement and say which and why: every edge to the right, or the edges raised at the forge (an edge above its starting metal, which shows on the card and is what LN449's second sentence took the word to mean, and which gives the smith a reason to take and raise edges late, beside LN439). Read why the earlier rounds ruled metal out before choosing. Every edge counting makes the count larger, so set the steps on measurement, down from strong. Whatever these cards add shows in the damage preview through the same function as the fight (LN446).
+- placed: A4
+
+## LN457
+
+- at: 2026-12-18T22:07:12.272Z
+- by: maintainer
+- rule: How LN446 is met in this game: the damage preview and the fight's resolution are one function, and a test over the whole pool holds it: for every card, trophy and status that changes a hit, on many seeded positions, the number previewed equals the number dealt. It fails before the mend on the instance LN445 names.
+- placed: A4
+
+## LN458
+
+- at: 2026-12-18T22:07:13.457Z
+- by: maintainer
+- rule: How LN447 is met in this game: decide what a later firing lands on when an earlier one mines the ore out (the designer's reading: the next ore), say it in the card's words where it needs saying, and test every repeat effect in the pool, not one card. The test fails before the mend.
+- placed: A4
+
+## LN459
+
+- at: 2026-12-18T22:07:14.659Z
+- by: maintainer
+- rule: How LN442 and LN444 are met: one count, the lights lit this turn; the rare light card, when it moves to the side, leaves a light that stays lit for the fight and counts in that one count; every card that makes a light or reads lights uses the count and nothing else counts light; the fight screen shows the count on its left; each fault of LN442 has a regression test that fails before its mend.
+- placed: A4
+
+## LN460
+
+- at: 2026-12-18T22:07:15.884Z
+- by: maintainer
+- rule: How LN452 is met: the quarry road gets more cards that start Cracks on a foe that has none, at more than one rarity and on more than the front foe; A3 round 2's rule that Quarryman's Bar and Brittle Ground add only to a foe already cracked is kept if its reason still holds, with starters added beside them; names and numbers are set on measurement. The round also reads the other statuses and roads for the same shape (few starters, many readers) in the pool's own table and reports what it finds.
+- placed: A4
+
+## LN461
+
+- at: 2026-12-18T22:07:17.111Z
+- by: maintainer
+- rule: How LN439 and LN440 are met: LN440's split (half of the upgradeable cards offered at the current tier, half one tier below) is built first as given, with a dated comment; its numbers may then move on measurement, toward LN439's principle that a card offered in Act 3 can be worth taking over what the deck holds. Old saves still open.
+- placed: A4
+
+## LN462
+
+- at: 2026-12-18T22:10:44.106Z
+- by: maintainer
+- rule: Round 2's parts, by seat. The three acts as round 1 wrote and joined them are in the lane (its head holds them, with the Lamp-eaters fix) and are carried over whole, as the send-back's own list of what was not faulted says: each author reads its act once against the rows below and changes in it what they need. Beside its act, author-act-one takes the light (LN442, LN444, LN459) and the starters of Cracks (LN452, LN453, LN460); author-act-two takes the smith's road without the word 'worked' (LN449, LN445, LN450, LN451, LN456) and the late offers (LN439, LN440, LN461); author-act-three takes the preview that is the fight (LN446, LN457) and the later firings (LN447, LN458), and owns the one function the preview and the fight share: the other seats write what their cards need of it in their notes files and leave its file to that seat. The integrator joins the three, then reads every card's and trophy's reminder words against the engine over the whole pool (LN443, LN448) and reports the count of mismatches mended, writes the art handoff again, and runs the whole-game loop. Each fault a person reported gets a regression test that fails before its mend. Seats work in one lane at once: checkpoint your own paths often, and run only your own tests until the integrator's join.
+- placed: A4
