@@ -610,9 +610,9 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
     if (m.kind === "waits") throw new Error(`--regate ${id}: the trunk was not merged into the lane: ${m.reasons.join("; ")}`);
   }
   // A round whose checks let the stage end, and whose end alone said no, has only its end read again, on the reading of
-  // its checks the round made (`kept`): the end's refusal is in the gate's verdicts (`endRefusedIn`), or the end was
-  // refused for a process no stage started or a test that is not the game's, which hold the stage before any refusal is
-  // written (`machineRefused`). A measured gate is measured in full once, and its end does not send it through its
+  // its checks the round made (`kept`): the round's gate was blocked by its end alone (`endAlone`, below), or the end
+  // was refused for a process no stage started or a test that is not the game's, which hold the stage at the round's
+  // gate before any refusal is written (`machineRefused`). A measured gate is measured in full once, and its end does not send it through its
   // measures again (BRIEF 5.46, LN377). Read whole, the regate did whenever the trunk it merged had moved the rules' or
   // the players' code that the measures' key rests on (jobs/gate.ts `measuresStamp`), with no check to read again: the
   // second game's A3, 2026-12-18, refused at its end on path.outside alone, was granted the paths on the trunk and
@@ -620,6 +620,7 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   // A round that failed on a check is still read whole: its mend is the trunk's check, and the job keeps its measures
   // where the key stands and makes them again where the trunk moved what they rest on, as each check holds them to the
   // tree it reads (checks/content/lab-result.ts).
+  //
   // That the end alone said no is read from the regated round's own gate row, which names every check that blocked it,
   // and then from the verdict file, which must hold that end's refusal. The file is the stage's, written by its last
   // `yard check`, not the round's: a later round whose check could not run (code 2: killed, hung, a lane's disk, a
