@@ -1,146 +1,146 @@
 # The dud census: beast
 
-hard, 200 runs an arm on dev seeds from 0, paired by seed; content 4b71cb3d9609c8e6, engine c0e81e62d7510e98, players dc832d09e741212a. Pay is in fights a run (fights won and the health left as a share of the most), beside runs won in points. A card fails when its pay is not above 0.1 (census.pay-line), unless it feeds the run (LN81).
+hard, 200 runs an arm on dev seeds from 0, paired by seed; content 5b75337f44cc5a89, engine 1e5e2070be1936a9, players 507adbabf5870ddb. Pay is in fights a run (fights won and the health left as a share of the most), beside runs won in points. A card fails when its pay is not above 0.1 (census.pay-line), unless it feeds the run (LN81).
 
 ## How these readings were made
 
-- census: all 293 arms made on this content: the engine changed (968bf5042651347d to c0e81e62d7510e98)
+- census: all 309 arms made on this content: the engine changed (c0e81e62d7510e98 to 1e5e2070be1936a9)
 
 ## How far it went
 
-5 passes this start, 10 runs an arm first and up to 200; 4.075 of 4 thread-hours spent; it ended at the budget, 151 arms not settled: read as far as their runs go, listed for tuning and faulted nowhere.
+0 passes done this start and one under way, 10 runs an arm first and up to 200; 1.991 of 4 thread-hours spent so far; 263 arms not settled yet.
 
 ## The players and the price of a place
 
-- strongest (the ladder's reference rung: the search with this game's leaf and its fitted drafter: the reference, a module's act between fights chosen by rollouts (--bot p4 --policy games/beast/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000)): the starter wins 75 of 90; a place costs +0.70 [+0.51, +0.88] fights a run, +27.8 [+18.5, +37.1] points of runs won; 0 runs of all its arms stalled (scored as they stood)
+- strongest (the ladder's reference rung: the search with this game's leaf and its fitted drafter: the reference, a module's act between fights chosen by rollouts (--bot p4 --policy games/beast/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000)): the starter wins 8 of 10; a place costs +0.20 [-0.25, +0.66] fights a run, +10.0 [-30.6, +50.6] points of runs won; 0 runs of all its arms stalled (scored as they stood)
 - expert (the shipped expert: the search at its own beam on the sim's run policy): the starter wins 0 of 0; a place costs +0.00 [-Infinity, +Infinity] fights a run, +0.0 [-Infinity, +Infinity] points of runs won; 0 runs of all its arms stalled (scored as they stood)
 
 The starter's engine as the modules state it: none.
 
-The decks a card is meant for (LN79), each the starter and its route's cards: show (Turn It Up, Hype Man, Wait For It, Double Dare, The Unboxing, Crowd Barrier, The Big Reveal, Cool Down, Thumbnail Face, Megaphone); volume (Encore, Jump Scare, Lights Out, Louder!, Air Horn, Wall of Sound, Make Some Noise!, Mosh Pit, Going Live); dread (Under the Bed, Cold Spot, Overnight Challenge, Night Terrors, Boo!, Lights Flicker); crowd (Everybody Back In, Bump in the Night, Plus One, Last One In, Squeeze In, Head Count, Lean In Hard); build (Scaffolding, Steel Bars, Double Up, Rattle the Bars, Measure Twice, Check the Locks); giveaway (Give It Away, Gift Card, Prize Nobody Asked For, Bargain Bin, Bars on the House, Free Samples, Last to Leave).
+The decks a card is meant for (LN79), each the starter and its route's cards: show (Turn It Up, Hype Man, Wait For It, Double Dare, The Unboxing, Crowd Barrier, The Big Reveal, Cool Down, Thumbnail Face, Like and Subscribe, Megaphone); volume (Encore, Jump Scare, Lights Out, Louder!, Air Horn, Wall of Sound, Make Some Noise!, Mosh Pit, Going Live); dread (Under the Bed, Cold Spot, Overnight Challenge, Night Terrors, Boo!, Lights Flicker); crowd (Everybody Back In, Bump in the Night, Plus One, Last One In, Squeeze In, Head Count, Lean In Hard); build (Scaffolding, Steel Bars, Double Up, Rattle the Bars, Measure Twice, Check the Locks); giveaway (Give It Away, Gift Card, Prize Nobody Asked For, Bargain Bin, Bars on the House, Free Samples, Last to Leave); volume-show (Encore, Jump Scare, Lights Out, Going Live, Superfan, The Unboxing, Crowd Barrier, Premiere Night); crowd-show (Everybody Back In, Bump in the Night, Plus One, Group Photo, The Crowd Goes Wild, The Unboxing, Crowd Barrier).
 
 ## strongest
 
 | Card | Runs | Pay | Runs won | Verdict | Why |
 |---|---|---|---|---|---|
-| Going Live | 40 | +0.00 [-0.10, +0.10] | +0.0 [-7.4, +7.4] | dud | it is in the first hand in 42% of fights, about what an even deal gives (43%); it adds -0.2 damage a turn up to turn 2 and -0.0 after, and half the fights are over by turn 2; in the deck of its route volume it pays +0.00 [-0.10, +0.10] |
-| Reaction Shot | 80 | +0.13 [+0.02, +0.25] | +2.5 [-2.5, +7.5] | not settled | it is in the first hand in 42% of fights, about what an even deal gives (42%); it adds -0.0 damage a turn up to turn 2 and +0.0 after, and half the fights are over by turn 2 |
-| Not You | 80 | +0.20 [+0.04, +0.37] | +3.8 [-1.7, +9.2] | not settled | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds +0.0 damage a turn up to turn 2 and +0.1 after, and half the fights are over by turn 2 |
-| Tally Marks | 80 | +0.21 [+0.04, +0.37] | +3.8 [-1.7, +9.2] | not settled | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds +0.0 damage a turn up to turn 2 and +0.1 after, and half the fights are over by turn 2 |
-| Bars on the House | 80 | +0.22 [+0.05, +0.39] | +3.8 [-2.6, +10.1] | feeds (act 1: raises +0.23 [+0.02, +0.43]) | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds +0.0 damage a turn up to turn 2 and +0.1 after, and half the fights are over by turn 2; in the deck of its route giveaway it pays +0.20 [+0.03, +0.37] |
-| Steel Bars | 90 | +0.22 [+0.06, +0.38] | +3.3 [-2.4, +9.0] | feeds (act 1: raises +0.27 [+0.07, +0.47]) | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds +0.1 damage a turn up to turn 2 and +0.2 after, and half the fights are over by turn 2; in the deck of its route build it pays +0.12 [+0.03, +0.20] |
-| Last to Leave | 90 | +0.23 [+0.07, +0.38] | +3.3 [-2.4, +9.0] | not settled | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds +0.0 damage a turn up to turn 2 and +0.3 after, and half the fights are over by turn 2; in the deck of its route giveaway it pays -0.00 [-0.10, +0.10] |
-| Hold Still | 90 | +0.23 [+0.07, +0.39] | +3.3 [-1.6, +8.2] | not settled | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds +0.1 damage a turn up to turn 2 and +0.2 after, and half the fights are over by turn 2 |
-| Mixed Company | 90 | +0.24 [+0.08, +0.40] | +5.6 [-0.1, +11.2] | not settled | it is in the first hand in 41% of fights, about what an even deal gives (42%); it adds +0.0 damage a turn up to turn 2 and +0.3 after, and half the fights are over by turn 2 |
-| Double Dare | 40 | +0.36 [+0.18, +0.53] | +20.0 [+6.4, +33.6] | pays |  |
-| Final Round | 40 | +0.37 [+0.19, +0.55] | +17.5 [+4.4, +30.6] | pays (act 1: raises +0.35 [+0.05, +0.65]) |  |
-| Triple Dog Dare | 10 | +0.38 [-0.07, +0.84] | +40.0 [+3.1, +76.9] | pays |  |
-| Group Photo | 20 | +0.44 [+0.16, +0.72] | +30.0 [+7.3, +52.7] | pays |  |
-| Winner Takes All | 20 | +0.45 [+0.10, +0.80] | +35.0 [+7.6, +62.4] | pays |  |
-| The Crowd Goes Wild | 10 | +0.55 [+0.11, +1.00] | +30.0 [-5.8, +65.8] | pays |  |
-| Live Stream | 10 | +0.55 [+0.11, +1.00] | +30.0 [-5.8, +65.8] | pays |  |
-| Ringing Ears | 10 | +0.56 [+0.11, +1.02] | +40.0 [+3.1, +76.9] | pays |  |
-| Squeeze In | 10 | +0.58 [+0.14, +1.02] | +30.0 [-5.8, +65.8] | pays |  |
-| Quiet on Set! | 20 | +0.59 [+0.14, +1.04] | +25.0 [+3.0, +47.0] | pays (act 1: raises +0.45 [+0.01, +0.89]) |  |
-| Double Up | 10 | +0.59 [+0.15, +1.03] | +30.0 [-5.8, +65.8] | pays |  |
-| Wall of Sound | 10 | +0.61 [+0.16, +1.06] | +30.0 [-5.8, +65.8] | pays |  |
-| Measure Twice | 10 | +0.61 [+0.16, +1.06] | +30.0 [-5.8, +65.8] | pays |  |
-| Lean In Hard | 10 | +0.62 [+0.17, +1.06] | +30.0 [-5.8, +65.8] | pays |  |
-| Plus One | 10 | +0.65 [+0.18, +1.12] | +40.0 [+3.1, +76.9] | pays |  |
-| Behind the Bars | 10 | +0.66 [+0.08, +1.23] | +40.0 [+3.1, +76.9] | pays |  |
-| I Bet I Can | 20 | +0.66 [+0.05, +1.27] | +40.0 [+8.2, +71.8] | pays |  |
-| Give It Away | 10 | +0.67 [+0.11, +1.24] | +40.0 [+3.1, +76.9] | pays |  |
-| Don't Flinch | 10 | +0.68 [-0.15, +1.51] | +50.0 [+12.3, +87.7] | pays |  |
-| Turn It Up | 10 | +0.69 [+0.24, +1.14] | +40.0 [+3.1, +76.9] | pays |  |
-| Crowd Barrier | 10 | +0.70 [+0.26, +1.14] | +40.0 [+3.1, +76.9] | pays |  |
-| Carry the Set | 10 | +0.70 [+0.26, +1.14] | +40.0 [+3.1, +76.9] | pays |  |
-| Cool Down | 10 | +0.70 [+0.16, +1.24] | +50.0 [+12.3, +87.7] | pays |  |
-| Cage Match | 10 | +0.70 [+0.27, +1.14] | +40.0 [+3.1, +76.9] | pays |  |
-| Cold Spot | 10 | +0.71 [+0.26, +1.15] | +40.0 [+3.1, +76.9] | pays |  |
-| Wait For It | 10 | +0.71 [+0.16, +1.27] | +50.0 [+12.3, +87.7] | pays |  |
-| Read Me the Rules | 20 | +0.72 [+0.21, +1.23] | +35.0 [+11.7, +58.3] | pays |  |
-| There, There | 10 | +0.73 [+0.27, +1.18] | +40.0 [+3.1, +76.9] | pays |  |
-| A Hundred Days | 10 | +0.73 [+0.19, +1.27] | +40.0 [+3.1, +76.9] | pays |  |
-| Sneak Peek | 10 | +0.74 [+0.30, +1.19] | +40.0 [+3.1, +76.9] | pays |  |
-| Stage Dive | 10 | +0.75 [+0.29, +1.21] | +40.0 [+3.1, +76.9] | pays |  |
-| Night Terrors | 10 | +0.77 [+0.33, +1.20] | +40.0 [+3.1, +76.9] | pays |  |
-| Got You Again | 10 | +0.78 [+0.32, +1.25] | +40.0 [+3.1, +76.9] | pays |  |
-| Shout-Out | 10 | +0.78 [+0.32, +1.25] | +40.0 [+3.1, +76.9] | pays |  |
-| Take Cover | 10 | +0.79 [+0.24, +1.34] | +50.0 [+12.3, +87.7] | pays |  |
-| Like and Subscribe | 10 | +0.79 [+0.24, +1.35] | +40.0 [+3.1, +76.9] | pays |  |
-| Ghost Story | 10 | +0.80 [+0.26, +1.34] | +40.0 [+3.1, +76.9] | pays |  |
-| Previously On | 10 | +0.81 [+0.34, +1.28] | +50.0 [+12.3, +87.7] | pays |  |
-| Peekaboo | 10 | +0.83 [+0.38, +1.29] | +40.0 [+3.1, +76.9] | pays |  |
-| Megaphone | 10 | +0.84 [+0.27, +1.41] | +50.0 [+12.3, +87.7] | pays |  |
-| Across the Hall | 10 | +0.84 [+0.37, +1.32] | +50.0 [+12.3, +87.7] | pays |  |
-| Under the Covers | 10 | +0.85 [+0.44, +1.27] | +50.0 [+12.3, +87.7] | pays |  |
-| Never Seen This Before | 10 | +0.86 [+0.41, +1.30] | +40.0 [+3.1, +76.9] | pays |  |
-| Clear the Shelves | 10 | +0.86 [+0.30, +1.42] | +50.0 [+12.3, +87.7] | pays |  |
-| Everybody Back In | 10 | +0.87 [+0.33, +1.41] | +50.0 [+12.3, +87.7] | pays |  |
-| Deluxe Cage | 10 | +0.87 [+0.45, +1.30] | +50.0 [+12.3, +87.7] | pays |  |
-| Under the Bed | 10 | +0.88 [+0.45, +1.31] | +50.0 [+12.3, +87.7] | pays |  |
-| Peer Pressure | 10 | +0.88 [+0.35, +1.42] | +50.0 [+12.3, +87.7] | pays |  |
-| Mosh Pit | 10 | +0.89 [+0.34, +1.44] | +50.0 [+12.3, +87.7] | pays |  |
-| Scaffolding | 10 | +0.90 [+0.47, +1.33] | +50.0 [+12.3, +87.7] | pays |  |
-| Lose Count | 10 | +0.90 [+0.46, +1.34] | +50.0 [+12.3, +87.7] | pays |  |
-| Look Behind You | 10 | +0.91 [+0.21, +1.60] | +60.0 [+23.1, +96.9] | pays |  |
-| Head Count | 10 | +0.92 [+0.49, +1.35] | +50.0 [+12.3, +87.7] | pays |  |
-| Contagious | 10 | +0.92 [+0.34, +1.50] | +60.0 [+23.1, +96.9] | pays |  |
-| Empty the Warehouse | 10 | +0.93 [+0.43, +1.42] | +50.0 [+12.3, +87.7] | pays |  |
-| Double Feature | 10 | +0.93 [+0.36, +1.51] | +60.0 [+23.1, +96.9] | pays |  |
-| Thumbnail Face | 10 | +0.93 [+0.28, +1.59] | +60.0 [+23.1, +96.9] | pays |  |
-| The Front Row | 10 | +0.94 [+0.46, +1.43] | +50.0 [+12.3, +87.7] | pays |  |
-| Bet You Can't | 10 | +0.95 [+0.50, +1.39] | +50.0 [+12.3, +87.7] | pays |  |
-| The Unboxing | 10 | +0.95 [+0.30, +1.59] | +60.0 [+23.1, +96.9] | pays |  |
-| Cardboard Box | 10 | +0.95 [+0.52, +1.38] | +50.0 [+12.3, +87.7] | pays |  |
-| Nightmare Fuel | 10 | +0.96 [+0.45, +1.46] | +50.0 [+12.3, +87.7] | pays |  |
-| Musical Chairs | 10 | +0.99 [+0.49, +1.48] | +50.0 [+12.3, +87.7] | pays |  |
-| Night Shift | 10 | +0.99 [+0.58, +1.40] | +50.0 [+12.3, +87.7] | pays |  |
-| Boo! | 10 | +1.00 [+0.50, +1.49] | +50.0 [+12.3, +87.7] | pays |  |
-| Creepy Mask | 10 | +1.00 [+0.33, +1.66] | +60.0 [+23.1, +96.9] | pays |  |
-| Gift Card | 10 | +1.02 [+0.46, +1.58] | +60.0 [+23.1, +96.9] | pays |  |
-| Conga Line | 10 | +1.02 [+0.49, +1.56] | +60.0 [+23.1, +96.9] | pays |  |
-| Bargain Bin | 10 | +1.02 [+0.56, +1.49] | +60.0 [+23.1, +96.9] | pays |  |
-| Slam the Door | 10 | +1.02 [+0.48, +1.56] | +50.0 [+12.3, +87.7] | pays |  |
-| Hype Man | 10 | +1.02 [+0.48, +1.56] | +50.0 [+12.3, +87.7] | pays |  |
-| Air Horn | 10 | +1.02 [+0.48, +1.56] | +50.0 [+12.3, +87.7] | pays |  |
-| Lean on It | 10 | +1.03 [+0.58, +1.48] | +60.0 [+23.1, +96.9] | pays |  |
-| Help Me Out | 10 | +1.03 [+0.55, +1.52] | +60.0 [+23.1, +96.9] | pays |  |
-| Premiere Night | 10 | +1.03 [+0.50, +1.57] | +50.0 [+12.3, +87.7] | pays |  |
-| Monster in the Vents | 10 | +1.04 [+0.56, +1.51] | +60.0 [+23.1, +96.9] | pays |  |
-| Over Your Shoulder | 10 | +1.04 [+0.61, +1.47] | +50.0 [+12.3, +87.7] | pays |  |
-| Rattle the Bars | 10 | +1.04 [+0.45, +1.64] | +60.0 [+23.1, +96.9] | pays |  |
-| Short Circuit | 10 | +1.05 [+0.57, +1.52] | +60.0 [+23.1, +96.9] | pays |  |
-| Prize Nobody Asked For | 10 | +1.05 [+0.65, +1.45] | +50.0 [+12.3, +87.7] | pays |  |
-| Domino Effect | 10 | +1.06 [+0.56, +1.56] | +60.0 [+23.1, +96.9] | pays |  |
-| Encore | 10 | +1.06 [+0.55, +1.57] | +60.0 [+23.1, +96.9] | pays |  |
-| Brace Yourself | 10 | +1.08 [+0.63, +1.54] | +60.0 [+23.1, +96.9] | pays |  |
-| Speaker Stack | 10 | +1.09 [+0.51, +1.67] | +60.0 [+23.1, +96.9] | pays |  |
-| Free Samples | 10 | +1.09 [+0.56, +1.62] | +60.0 [+23.1, +96.9] | pays |  |
-| Found You! | 10 | +1.11 [+0.58, +1.64] | +60.0 [+23.1, +96.9] | pays |  |
-| Bury the Tape | 10 | +1.13 [+0.61, +1.66] | +60.0 [+23.1, +96.9] | pays |  |
-| Up to Eleven | 10 | +1.14 [+0.56, +1.73] | +70.0 [+34.2, +105.8] | pays |  |
-| Overnight Challenge | 10 | +1.14 [+0.67, +1.62] | +60.0 [+23.1, +96.9] | pays |  |
-| Packed House | 10 | +1.15 [+0.59, +1.72] | +70.0 [+34.2, +105.8] | pays |  |
-| Selfie | 10 | +1.17 [+0.65, +1.68] | +60.0 [+23.1, +96.9] | pays |  |
-| Lights Out | 10 | +1.17 [+0.71, +1.63] | +60.0 [+23.1, +96.9] | pays |  |
-| Make Some Noise! | 10 | +1.18 [+0.62, +1.74] | +70.0 [+34.2, +105.8] | pays |  |
-| Bring a Friend | 10 | +1.22 [+0.68, +1.75] | +70.0 [+34.2, +105.8] | pays |  |
-| Last One In | 10 | +1.22 [+0.76, +1.69] | +60.0 [+23.1, +96.9] | pays |  |
-| Trick or Treat | 10 | +1.23 [+0.76, +1.71] | +60.0 [+23.1, +96.9] | pays |  |
-| Jump Scare | 10 | +1.26 [+0.70, +1.83] | +70.0 [+34.2, +105.8] | pays |  |
-| Louder! | 10 | +1.27 [+0.80, +1.74] | +70.0 [+34.2, +105.8] | pays |  |
-| Go Viral | 10 | +1.28 [+0.76, +1.80] | +70.0 [+34.2, +105.8] | pays |  |
-| The Big Reveal | 10 | +1.28 [+0.76, +1.80] | +70.0 [+34.2, +105.8] | pays |  |
-| Lights Flicker | 10 | +1.28 [+0.76, +1.80] | +70.0 [+34.2, +105.8] | pays |  |
-| Biggest Giveaway Ever | 10 | +1.28 [+0.77, +1.79] | +70.0 [+34.2, +105.8] | pays |  |
-| Mic Drop | 10 | +1.29 [+0.78, +1.79] | +70.0 [+34.2, +105.8] | pays |  |
-| Superfan | 10 | +1.29 [+0.77, +1.82] | +70.0 [+34.2, +105.8] | pays |  |
-| You Won a House! | 10 | +1.29 [+0.70, +1.89] | +70.0 [+34.2, +105.8] | pays |  |
-| Bump in the Night | 10 | +1.29 [+0.76, +1.83] | +70.0 [+34.2, +105.8] | pays |  |
-| Double Take | 10 | +1.32 [+0.85, +1.80] | +70.0 [+34.2, +105.8] | pays |  |
-| Cut to Black | 10 | +1.33 [+0.81, +1.84] | +70.0 [+34.2, +105.8] | pays |  |
-| Check the Locks | 10 | +1.35 [+0.87, +1.83] | +70.0 [+34.2, +105.8] | pays |  |
+| Cage Match | 10 | -0.37 [-0.99, +0.26] | -20.0 [-65.2, +25.2] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +1.0 damage a turn up to turn 2 and +1.3 after, and half the fights are over by turn 2; its extra lost runs fall in act 1 (2 more than with the dead card) |
+| Up to Eleven | 10 | -0.25 [-1.25, +0.76] | +0.0 [-47.6, +47.6] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +4.1 damage a turn up to turn 2 and +5.2 after, and half the fights are over by turn 2 |
+| Double Dare | 10 | -0.06 [-0.54, +0.42] | -10.0 [-50.6, +30.6] | not settled | it is in the first hand in 45% of fights, about what an even deal gives (48%); it adds +0.7 damage a turn up to turn 2 and +1.7 after, and half the fights are over by turn 2; its extra lost runs fall in act 1 (1 more than with the dead card); in the deck of its route show it pays +0.54 [-0.86, +1.94] |
+| I Bet I Can | 10 | -0.06 [-0.61, +0.49] | +10.0 [-30.6, +50.6] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +2.8 damage a turn up to turn 2 and +3.8 after, and half the fights are over by turn 2 |
+| Triple Dog Dare | 10 | -0.05 [-0.78, +0.68] | +10.0 [-42.7, +62.7] | not settled | it is in the first hand in 51% of fights, about what an even deal gives (48%); it adds +2.2 damage a turn up to turn 2 and +2.5 after, and half the fights are over by turn 2 |
+| Mosh Pit | 10 | -0.05 [-0.56, +0.45] | -10.0 [-50.6, +30.6] | not settled | it is in the first hand in 47% of fights, about what an even deal gives (48%); it adds +1.4 damage a turn up to turn 2 and +1.9 after, and half the fights are over by turn 2; its extra lost runs fall in act 1 (1 more than with the dead card); in the deck of its route volume it pays +0.05 [-0.26, +0.36] |
+| Read Me the Rules | 10 | -0.01 [-0.63, +0.60] | +0.0 [-47.6, +47.6] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +1.1 damage a turn up to turn 2 and +2.3 after, and half the fights are over by turn 2 |
+| Like and Subscribe | 10 | +0.01 [-0.49, +0.51] | +0.0 [-34.1, +34.1] | not settled | it is in the first hand in 50% of fights, about what an even deal gives (48%); it adds +1.2 damage a turn up to turn 2 and +1.7 after, and half the fights are over by turn 2; in the deck of its route show it pays +0.02 [-0.34, +0.37] |
+| Cold Spot | 10 | +0.01 [-0.45, +0.48] | +0.0 [-34.1, +34.1] | not settled | it is in the first hand in 51% of fights, about what an even deal gives (48%); it adds +0.8 damage a turn up to turn 2 and +2.0 after, and half the fights are over by turn 2; in the deck of its route dread it pays -0.04 [-0.34, +0.27] |
+| Give It Away | 10 | +0.02 [-0.61, +0.66] | +0.0 [-47.6, +47.6] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +1.1 damage a turn up to turn 2 and +1.9 after, and half the fights are over by turn 2; in the deck of its route giveaway it pays +0.00 [-Infinity, +Infinity] |
+| Last to Leave | 10 | +0.08 [-0.31, +0.46] | +0.0 [-34.1, +34.1] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.2 damage a turn up to turn 2 and +0.2 after, and half the fights are over by turn 2; in the deck of its route giveaway it pays +0.00 [-Infinity, +Infinity] |
+| Bars on the House | 10 | +0.08 [-0.30, +0.47] | +0.0 [-34.1, +34.1] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.3 damage a turn up to turn 2 and +0.3 after, and half the fights are over by turn 2; in the deck of its route giveaway it pays +0.00 [-Infinity, +Infinity] |
+| Group Photo | 10 | +0.10 [-0.29, +0.49] | +0.0 [-34.1, +34.1] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +0.2 damage a turn up to turn 2 and +1.5 after, and half the fights are over by turn 2; in the deck of its route crowd-show it pays +0.00 [-Infinity, +Infinity] |
+| Winner Takes All | 10 | +0.10 [-0.32, +0.52] | +10.0 [-19.5, +39.5] | not settled | it is in the first hand in 51% of fights, about what an even deal gives (48%); it adds +0.8 damage a turn up to turn 2 and +2.5 after, and half the fights are over by turn 2 |
+| Ringing Ears | 10 | +0.10 [-0.29, +0.50] | +0.0 [-34.1, +34.1] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +0.3 damage a turn up to turn 2 and +1.8 after, and half the fights are over by turn 2 |
+| Quiet on Set! | 10 | +0.11 [-0.44, +0.66] | +0.0 [-47.6, +47.6] | not settled | it is in the first hand in 47% of fights, about what an even deal gives (48%); it adds +0.8 damage a turn up to turn 2 and +1.2 after, and half the fights are over by turn 2 |
+| The Front Row | 10 | +0.12 [-0.31, +0.55] | +10.0 [-30.6, +50.6] | not settled | it is in the first hand in 50% of fights, about what an even deal gives (48%); it adds +1.1 damage a turn up to turn 2 and +1.8 after, and half the fights are over by turn 2 |
+| Crowd Barrier | 10 | +0.14 [-0.28, +0.56] | +0.0 [-34.1, +34.1] | partners | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.6 damage a turn up to turn 2 and +1.6 after, and half the fights are over by turn 2; in the deck of its route show it pays +0.95 [+0.22, +1.68]; in the deck of its route volume-show it pays +0.00 [-Infinity, +Infinity]; in the deck of its route crowd-show it pays +0.00 [-Infinity, +Infinity] |
+| Not You | 10 | +0.14 [-0.19, +0.48] | +10.0 [-19.5, +39.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.1 damage a turn up to turn 2 and +0.8 after, and half the fights are over by turn 2 |
+| Carry the Set | 10 | +0.15 [-0.28, +0.57] | +0.0 [-34.1, +34.1] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.6 damage a turn up to turn 2 and +1.6 after, and half the fights are over by turn 2 |
+| Plus One | 10 | +0.16 [-0.28, +0.60] | +10.0 [-30.6, +50.6] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +1.7 damage a turn up to turn 2 and +1.7 after, and half the fights are over by turn 2; in the deck of its route crowd it pays +0.25 [-0.24, +0.73]; in the deck of its route crowd-show it pays +0.00 [-Infinity, +Infinity] |
+| Sneak Peek | 10 | +0.16 [-0.26, +0.58] | +0.0 [-34.1, +34.1] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.8 damage a turn up to turn 2 and +0.5 after, and half the fights are over by turn 2 |
+| Across the Hall | 10 | +0.17 [-0.27, +0.61] | +10.0 [-30.6, +50.6] | not settled | it is in the first hand in 50% of fights, about what an even deal gives (48%); it adds +1.1 damage a turn up to turn 2 and +4.1 after, and half the fights are over by turn 2 |
+| Mixed Company | 10 | +0.17 [-0.17, +0.51] | +10.0 [-19.5, +39.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.1 damage a turn up to turn 2 and +0.6 after, and half the fights are over by turn 2 |
+| Rattle the Bars | 10 | +0.18 [-0.29, +0.65] | +10.0 [-30.6, +50.6] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +1.2 damage a turn up to turn 2 and +1.7 after, and half the fights are over by turn 2; in the deck of its route build it pays +0.00 [-Infinity, +Infinity] |
+| Tally Marks | 10 | +0.19 [-0.14, +0.53] | +10.0 [-19.5, +39.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.1 damage a turn up to turn 2 and +0.9 after, and half the fights are over by turn 2 |
+| Hold Still | 10 | +0.19 [-0.14, +0.53] | +10.0 [-19.5, +39.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.1 damage a turn up to turn 2 and +0.9 after, and half the fights are over by turn 2 |
+| Premiere Night | 10 | +0.20 [-0.30, +0.70] | +10.0 [-30.6, +50.6] | not settled | it is in the first hand in 47% of fights, about what an even deal gives (48%); it adds +1.3 damage a turn up to turn 2 and +2.2 after, and half the fights are over by turn 2; in the deck of its route volume-show it pays +0.00 [-Infinity, +Infinity] |
+| Hype Man | 10 | +0.20 [-0.30, +0.71] | +10.0 [-30.6, +50.6] | not settled | it is in the first hand in 47% of fights, about what an even deal gives (48%); it adds +1.3 damage a turn up to turn 2 and +2.3 after, and half the fights are over by turn 2; in the deck of its route show it pays +0.70 [-0.43, +1.82] |
+| Measure Twice | 10 | +0.20 [-0.13, +0.54] | +10.0 [-19.5, +39.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.1 damage a turn up to turn 2 and +0.9 after, and half the fights are over by turn 2; in the deck of its route build it pays +0.00 [-Infinity, +Infinity] |
+| Going Live | 10 | +0.20 [-0.25, +0.66] | +10.0 [-30.6, +50.6] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.7 damage a turn up to turn 2 and +1.0 after, and half the fights are over by turn 2; in the deck of its route volume it pays -0.10 [-0.47, +0.27]; in the deck of its route volume-show it pays +0.00 [-Infinity, +Infinity] |
+| Air Horn | 10 | +0.21 [-0.30, +0.71] | +10.0 [-30.6, +50.6] | not settled | it is in the first hand in 47% of fights, about what an even deal gives (48%); it adds +1.3 damage a turn up to turn 2 and +2.4 after, and half the fights are over by turn 2; in the deck of its route volume it pays -0.27 [-0.66, +0.12] |
+| Peer Pressure | 10 | +0.21 [-0.15, +0.57] | +10.0 [-19.5, +39.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.9 damage a turn up to turn 2 and +2.6 after, and half the fights are over by turn 2 |
+| Final Round | 10 | +0.21 [-0.31, +0.74] | +10.0 [-30.6, +50.6] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.9 damage a turn up to turn 2 and +2.0 after, and half the fights are over by turn 2 |
+| Bet You Can't | 10 | +0.22 [-0.30, +0.73] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +2.6 damage a turn up to turn 2 and +1.5 after, and half the fights are over by turn 2 |
+| Wall of Sound | 10 | +0.22 [-0.12, +0.55] | +10.0 [-19.5, +39.5] | partners | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.1 damage a turn up to turn 2 and +1.1 after, and half the fights are over by turn 2; in the deck of its route volume it pays +0.50 [+0.12, +0.89] |
+| Double Feature | 10 | +0.22 [-0.21, +0.66] | +10.0 [-19.5, +39.5] | not settled | it is in the first hand in 51% of fights, about what an even deal gives (48%); it adds +1.2 damage a turn up to turn 2 and +1.0 after, and half the fights are over by turn 2 |
+| Previously On | 10 | +0.23 [-0.23, +0.68] | +10.0 [-30.6, +50.6] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.7 damage a turn up to turn 2 and +1.0 after, and half the fights are over by turn 2 |
+| Never Seen This Before | 10 | +0.26 [-0.24, +0.75] | +10.0 [-30.6, +50.6] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +1.1 damage a turn up to turn 2 and +2.0 after, and half the fights are over by turn 2 |
+| Turn It Up | 10 | +0.27 [-0.08, +0.61] | +10.0 [-19.5, +39.5] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +0.3 damage a turn up to turn 2 and +1.9 after, and half the fights are over by turn 2; in the deck of its route show it pays +0.10 [-0.50, +0.70] |
+| Everybody Back In | 10 | +0.27 [-0.10, +0.63] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 50% of fights, about what an even deal gives (48%); it adds +1.6 damage a turn up to turn 2 and +2.3 after, and half the fights are over by turn 2; in the deck of its route crowd it pays -0.16 [-0.82, +0.50]; in the deck of its route crowd-show it pays +0.00 [-Infinity, +Infinity] |
+| Megaphone | 10 | +0.28 [-0.21, +0.76] | +10.0 [-30.6, +50.6] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.8 damage a turn up to turn 2 and +2.0 after, and half the fights are over by turn 2; in the deck of its route show it pays +0.64 [-0.72, +2.00] |
+| Conga Line | 10 | +0.29 [-0.20, +0.78] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 50% of fights, about what an even deal gives (48%); it adds +1.9 damage a turn up to turn 2 and +1.8 after, and half the fights are over by turn 2 |
+| Speaker Stack | 10 | +0.29 [-0.21, +0.79] | +10.0 [-30.6, +50.6] | not settled | it is in the first hand in 47% of fights, about what an even deal gives (48%); it adds +1.0 damage a turn up to turn 2 and +1.9 after, and half the fights are over by turn 2 |
+| Contagious | 10 | +0.30 [-0.07, +0.67] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 51% of fights, about what an even deal gives (48%); it adds +0.9 damage a turn up to turn 2 and +2.1 after, and half the fights are over by turn 2 |
+| Ghost Story | 10 | +0.30 [-0.17, +0.77] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 51% of fights, about what an even deal gives (48%); it adds +0.9 damage a turn up to turn 2 and +10.5 after, and half the fights are over by turn 2 |
+| Overnight Challenge | 10 | +0.30 [-0.21, +0.81] | +20.0 [-25.2, +65.2] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +1.4 damage a turn up to turn 2 and +4.1 after, and half the fights are over by turn 2; in the deck of its route dread it pays -0.02 [-0.33, +0.28] |
+| Superfan | 10 | +0.30 [-0.22, +0.83] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 50% of fights, about what an even deal gives (48%); it adds +1.7 damage a turn up to turn 2 and +1.4 after, and half the fights are over by turn 2; in the deck of its route volume-show it pays +0.00 [-Infinity, +Infinity] |
+| Squeeze In | 10 | +0.31 [-0.07, +0.68] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.1 damage a turn up to turn 2 and +0.9 after, and half the fights are over by turn 2; in the deck of its route crowd it pays -0.04 [-0.38, +0.29] |
+| Don't Flinch | 10 | +0.31 [-0.17, +0.78] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 55% of fights, about what an even deal gives (48%); it adds +0.4 damage a turn up to turn 2 and +1.4 after, and half the fights are over by turn 2 |
+| Empty the Warehouse | 10 | +0.32 [-0.03, +0.66] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +2.4 damage a turn up to turn 2 and +1.5 after, and half the fights are over by turn 2 |
+| Domino Effect | 10 | +0.32 [-0.19, +0.84] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +3.4 damage a turn up to turn 2 and +2.6 after, and half the fights are over by turn 2 |
+| Double Up | 10 | +0.32 [-0.05, +0.69] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.2 damage a turn up to turn 2 and +1.0 after, and half the fights are over by turn 2; in the deck of its route build it pays +0.00 [-Infinity, +Infinity] |
+| Steel Bars | 10 | +0.33 [-0.04, +0.70] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.2 damage a turn up to turn 2 and +1.0 after, and half the fights are over by turn 2; in the deck of its route build it pays +0.00 [-Infinity, +Infinity] |
+| A Hundred Days | 10 | +0.33 [-0.05, +0.71] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.3 damage a turn up to turn 2 and +0.8 after, and half the fights are over by turn 2 |
+| The Crowd Goes Wild | 10 | +0.34 [-0.02, +0.70] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +0.2 damage a turn up to turn 2 and +1.9 after, and half the fights are over by turn 2; in the deck of its route crowd-show it pays +0.00 [-Infinity, +Infinity] |
+| Live Stream | 10 | +0.34 [-0.02, +0.70] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +0.2 damage a turn up to turn 2 and +1.9 after, and half the fights are over by turn 2 |
+| There, There | 10 | +0.34 [-0.03, +0.72] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.8 damage a turn up to turn 2 and +2.9 after, and half the fights are over by turn 2 |
+| Night Terrors | 10 | +0.35 [-0.03, +0.73] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +0.6 damage a turn up to turn 2 and +7.6 after, and half the fights are over by turn 2; in the deck of its route dread it pays +0.03 [-0.30, +0.37] |
+| Stage Dive | 10 | +0.36 [-0.02, +0.75] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.9 damage a turn up to turn 2 and +2.6 after, and half the fights are over by turn 2 |
+| Behind the Bars | 10 | +0.37 [+0.01, +0.74] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.1 damage a turn up to turn 2 and +0.9 after, and half the fights are over by turn 2 |
+| Head Count | 10 | +0.37 [-0.13, +0.88] | +20.0 [-25.2, +65.2] | not settled | it is in the first hand in 47% of fights, about what an even deal gives (48%); it adds +1.1 damage a turn up to turn 2 and +1.6 after, and half the fights are over by turn 2; in the deck of its route crowd it pays +0.28 [-0.10, +0.66] |
+| Under the Covers | 10 | +0.38 [+0.02, +0.73] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 55% of fights, about what an even deal gives (48%); it adds +0.2 damage a turn up to turn 2 and +0.8 after, and half the fights are over by turn 2 |
+| Bump in the Night | 10 | +0.38 [-0.18, +0.95] | +20.0 [-25.2, +65.2] | not settled | it is in the first hand in 47% of fights, about what an even deal gives (48%); it adds +1.6 damage a turn up to turn 2 and +2.1 after, and half the fights are over by turn 2; in the deck of its route crowd it pays +0.33 [-0.31, +0.97]; in the deck of its route crowd-show it pays +0.00 [-Infinity, +Infinity] |
+| Boo! | 10 | +0.38 [-0.02, +0.78] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +1.3 damage a turn up to turn 2 and +2.7 after, and half the fights are over by turn 2; in the deck of its route dread it pays -0.08 [-0.41, +0.24] |
+| Wait For It | 10 | +0.39 [+0.03, +0.75] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 53% of fights, about what an even deal gives (48%); it adds +0.2 damage a turn up to turn 2 and +0.8 after, and half the fights are over by turn 2; in the deck of its route show it pays -0.11 [-0.42, +0.20] |
+| Lean In Hard | 10 | +0.39 [+0.00, +0.78] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.2 damage a turn up to turn 2 and +1.1 after, and half the fights are over by turn 2; in the deck of its route crowd it pays +0.00 [-Infinity, +Infinity] |
+| Help Me Out | 10 | +0.39 [-0.09, +0.88] | +20.0 [-25.2, +65.2] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +1.3 damage a turn up to turn 2 and +1.8 after, and half the fights are over by turn 2 |
+| Nightmare Fuel | 10 | +0.41 [+0.02, +0.80] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.8 damage a turn up to turn 2 and +2.9 after, and half the fights are over by turn 2 |
+| Cardboard Box | 10 | +0.41 [-0.08, +0.90] | +20.0 [-25.2, +65.2] | not settled | it is in the first hand in 47% of fights, about what an even deal gives (48%); it adds +0.9 damage a turn up to turn 2 and +1.4 after, and half the fights are over by turn 2 |
+| Over Your Shoulder | 10 | +0.42 [-0.18, +1.02] | +20.0 [-25.2, +65.2] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +1.5 damage a turn up to turn 2 and +3.6 after, and half the fights are over by turn 2 |
+| Got You Again | 10 | +0.42 [+0.01, +0.83] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +1.3 damage a turn up to turn 2 and +2.5 after, and half the fights are over by turn 2 |
+| Shout-Out | 10 | +0.42 [+0.01, +0.83] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +1.3 damage a turn up to turn 2 and +2.5 after, and half the fights are over by turn 2 |
+| Cool Down | 10 | +0.43 [+0.07, +0.78] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 53% of fights, about what an even deal gives (48%); it adds +0.2 damage a turn up to turn 2 and +0.8 after, and half the fights are over by turn 2; in the deck of its route show it pays +0.30 [-0.50, +1.09] |
+| Packed House | 10 | +0.43 [+0.06, +0.80] | +30.0 [-4.5, +64.5] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +1.7 damage a turn up to turn 2 and +2.8 after, and half the fights are over by turn 2 |
+| Reaction Shot | 10 | +0.45 [+0.09, +0.80] | +20.0 [-12.5, +52.5] | not settled | it is in the first hand in 52% of fights, about what an even deal gives (48%); it adds +0.5 damage a turn up to turn 2 and +0.9 after, and half the fights are over by turn 2 |
+| Short Circuit | 10 | +0.45 [+0.08, +0.83] | +30.0 [-4.5, +64.5] | not settled | it is in the first hand in 50% of fights, about what an even deal gives (48%); it adds +1.6 damage a turn up to turn 2 and +2.3 after, and half the fights are over by turn 2 |
+| Under the Bed | 10 | +0.47 [+0.08, +0.86] | +30.0 [-4.5, +64.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +1.3 damage a turn up to turn 2 and +4.9 after, and half the fights are over by turn 2; in the deck of its route dread it pays +0.02 [-0.30, +0.33] |
+| Deluxe Cage | 10 | +0.47 [+0.09, +0.86] | +30.0 [-4.5, +64.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.2 damage a turn up to turn 2 and +1.6 after, and half the fights are over by turn 2 |
+| Look Behind You | 10 | +0.47 [+0.08, +0.87] | +30.0 [-4.5, +64.5] | not settled | it is in the first hand in 50% of fights, about what an even deal gives (48%); it adds +1.9 damage a turn up to turn 2 and +5.0 after, and half the fights are over by turn 2 |
+| Scaffolding | 10 | +0.49 [+0.09, +0.88] | +30.0 [-4.5, +64.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.1 damage a turn up to turn 2 and +1.8 after, and half the fights are over by turn 2; in the deck of its route build it pays +0.00 [-Infinity, +Infinity] |
+| The Big Reveal | 10 | +0.49 [+0.06, +0.93] | +30.0 [-4.5, +64.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +1.4 damage a turn up to turn 2 and +2.4 after, and half the fights are over by turn 2; in the deck of its route show it pays -0.05 [-0.47, +0.36] |
+| Gift Card | 10 | +0.50 [+0.11, +0.89] | +30.0 [-4.5, +64.5] | pays |  |
+| Go Viral | 10 | +0.50 [+0.06, +0.94] | +30.0 [-4.5, +64.5] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +1.4 damage a turn up to turn 2 and +2.3 after, and half the fights are over by turn 2 |
+| Found You! | 10 | +0.50 [+0.09, +0.92] | +30.0 [-4.5, +64.5] | not settled | it is in the first hand in 51% of fights, about what an even deal gives (48%); it adds +2.0 damage a turn up to turn 2 and +4.9 after, and half the fights are over by turn 2 |
+| Encore | 10 | +0.51 [-0.07, +1.08] | +20.0 [-25.2, +65.2] | not settled | it is in the first hand in 49% of fights, about what an even deal gives (48%); it adds +1.8 damage a turn up to turn 2 and +2.5 after, and half the fights are over by turn 2; in the deck of its route volume it pays -0.04 [-0.44, +0.36]; in the deck of its route volume-show it pays +0.00 [-Infinity, +Infinity] |
+| The Unboxing | 10 | +0.52 [+0.12, +0.93] | +30.0 [-4.5, +64.5] | pays |  |
+| Lose Count | 10 | +0.53 [+0.13, +0.92] | +30.0 [-4.5, +64.5] | pays |  |
+| Night Shift | 10 | +0.53 [+0.16, +0.91] | +30.0 [-4.5, +64.5] | pays |  |
+| Slam the Door | 10 | +0.54 [+0.16, +0.92] | +30.0 [-4.5, +64.5] | pays |  |
+| Lean on It | 10 | +0.54 [+0.18, +0.90] | +30.0 [-4.5, +64.5] | pays |  |
+| Monster in the Vents | 10 | +0.54 [+0.15, +0.94] | +30.0 [-4.5, +64.5] | pays |  |
+| Louder! | 10 | +0.54 [+0.11, +0.98] | +30.0 [-4.5, +64.5] | pays |  |
+| Bury the Tape | 10 | +0.55 [-0.07, +1.16] | +20.0 [-25.2, +65.2] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +1.5 damage a turn up to turn 2 and +1.2 after, and half the fights are over by turn 2 |
+| Peekaboo | 10 | +0.55 [+0.16, +0.94] | +30.0 [-4.5, +64.5] | pays |  |
+| Lights Flicker | 10 | +0.56 [+0.15, +0.97] | +30.0 [-4.5, +64.5] | pays |  |
+| Creepy Mask | 10 | +0.56 [+0.12, +1.00] | +30.0 [-4.5, +64.5] | pays |  |
+| Selfie | 10 | +0.56 [+0.19, +0.94] | +30.0 [-4.5, +64.5] | pays |  |
+| Check the Locks | 10 | +0.57 [+0.01, +1.13] | +20.0 [-25.2, +65.2] | not settled | it is in the first hand in 48% of fights, about what an even deal gives (48%); it adds +0.9 damage a turn up to turn 2 and +4.2 after, and half the fights are over by turn 2; in the deck of its route build it pays +0.00 [-Infinity, +Infinity] |
+| Make Some Noise! | 10 | +0.57 [+0.17, +0.97] | +30.0 [-4.5, +64.5] | pays |  |
+| Mic Drop | 10 | +0.57 [+0.11, +1.04] | +30.0 [-4.5, +64.5] | pays |  |
+| Brace Yourself | 10 | +0.57 [+0.21, +0.93] | +30.0 [-4.5, +64.5] | pays |  |
+| You Won a House! | 10 | +0.57 [+0.13, +1.02] | +30.0 [-4.5, +64.5] | pays |  |
+| Lights Out | 10 | +0.58 [+0.17, +0.99] | +30.0 [-4.5, +64.5] | pays |  |
+| Bargain Bin | 10 | +0.59 [+0.20, +0.97] | +30.0 [-4.5, +64.5] | pays |  |
+| Musical Chairs | 10 | +0.59 [+0.20, +0.98] | +30.0 [-4.5, +64.5] | pays |  |
+| Biggest Giveaway Ever | 10 | +0.59 [+0.17, +1.02] | +30.0 [-4.5, +64.5] | pays |  |
+| Prize Nobody Asked For | 10 | +0.59 [+0.22, +0.97] | +30.0 [-4.5, +64.5] | pays |  |
+| Take Cover | 10 | +0.60 [+0.24, +0.96] | +30.0 [-4.5, +64.5] | pays |  |
+| Trick or Treat | 10 | +0.60 [+0.18, +1.02] | +30.0 [-4.5, +64.5] | pays |  |
+| Last One In | 10 | +0.62 [+0.22, +1.01] | +30.0 [-4.5, +64.5] | pays |  |
+| Bring a Friend | 10 | +0.62 [+0.18, +1.06] | +30.0 [-4.5, +64.5] | pays |  |
+| Thumbnail Face | 10 | +0.63 [+0.23, +1.03] | +30.0 [-4.5, +64.5] | pays |  |
+| Double Take | 10 | +0.64 [+0.23, +1.06] | +30.0 [-4.5, +64.5] | pays |  |
+| Jump Scare | 10 | +0.64 [+0.22, +1.07] | +30.0 [-4.5, +64.5] | pays |  |
+| Clear the Shelves | 10 | +0.68 [+0.29, +1.06] | +30.0 [-4.5, +64.5] | pays |  |
+| Cut to Black | 10 | +0.70 [+0.29, +1.11] | +30.0 [-4.5, +64.5] | pays |  |
+| Free Samples | 10 | +0.74 [+0.37, +1.12] | +30.0 [-4.5, +64.5] | pays |  |
 
 ## expert
 
@@ -267,12 +267,91 @@ The decks a card is meant for (LN79), each the starter and its route's cards: sh
 
 ## Not settled: for tuning, faulted nowhere
 
-- Hold Still: +0.23 [+0.07, +0.39] fights a run on 90 runs, across the line of 0.1
-- Mixed Company: +0.24 [+0.08, +0.40] fights a run on 90 runs, across the line of 0.1
-- Reaction Shot: +0.13 [+0.02, +0.25] fights a run on 80 runs, across the line of 0.1
-- Last to Leave: +0.23 [+0.07, +0.38] fights a run on 90 runs, across the line of 0.1
-- Tally Marks: +0.21 [+0.04, +0.37] fights a run on 80 runs, across the line of 0.1
-- Not You: +0.20 [+0.04, +0.37] fights a run on 80 runs, across the line of 0.1
+- Found You!: +0.50 [+0.09, +0.92] fights a run on 10 runs, across the line of 0.1
+- Steel Bars: +0.33 [-0.04, +0.70] fights a run on 10 runs, across the line of 0.1
+- Read Me the Rules: -0.01 [-0.63, +0.60] fights a run on 10 runs, across the line of 0.1
+- Previously On: +0.23 [-0.23, +0.68] fights a run on 10 runs, across the line of 0.1
+- Hold Still: +0.19 [-0.14, +0.53] fights a run on 10 runs, across the line of 0.1
+- Bump in the Night: +0.38 [-0.18, +0.95] fights a run on 10 runs, across the line of 0.1
+- Peer Pressure: +0.21 [-0.15, +0.57] fights a run on 10 runs, across the line of 0.1
+- Never Seen This Before: +0.26 [-0.24, +0.75] fights a run on 10 runs, across the line of 0.1
+- Double Up: +0.32 [-0.05, +0.69] fights a run on 10 runs, across the line of 0.1
+- Rattle the Bars: +0.18 [-0.29, +0.65] fights a run on 10 runs, across the line of 0.1
+- Behind the Bars: +0.37 [+0.01, +0.74] fights a run on 10 runs, across the line of 0.1
+- Check the Locks: +0.57 [+0.01, +1.13] fights a run on 10 runs, across the line of 0.1
+- Scaffolding: +0.49 [+0.09, +0.88] fights a run on 10 runs, across the line of 0.1
+- Lean In Hard: +0.39 [+0.00, +0.78] fights a run on 10 runs, across the line of 0.1
+- Squeeze In: +0.31 [-0.07, +0.68] fights a run on 10 runs, across the line of 0.1
+- Mixed Company: +0.17 [-0.17, +0.51] fights a run on 10 runs, across the line of 0.1
+- Everybody Back In: +0.27 [-0.10, +0.63] fights a run on 10 runs, across the line of 0.1
+- Head Count: +0.37 [-0.13, +0.88] fights a run on 10 runs, across the line of 0.1
+- Turn It Up: +0.27 [-0.08, +0.61] fights a run on 10 runs, across the line of 0.1
+- Hype Man: +0.20 [-0.30, +0.71] fights a run on 10 runs, across the line of 0.1
+- Wait For It: +0.39 [+0.03, +0.75] fights a run on 10 runs, across the line of 0.1
+- Go Viral: +0.50 [+0.06, +0.94] fights a run on 10 runs, across the line of 0.1
+- The Crowd Goes Wild: +0.34 [-0.02, +0.70] fights a run on 10 runs, across the line of 0.1
+- Reaction Shot: +0.45 [+0.09, +0.80] fights a run on 10 runs, across the line of 0.1
+- The Big Reveal: +0.49 [+0.06, +0.93] fights a run on 10 runs, across the line of 0.1
+- Cool Down: +0.43 [+0.07, +0.78] fights a run on 10 runs, across the line of 0.1
+- Megaphone: +0.28 [-0.21, +0.76] fights a run on 10 runs, across the line of 0.1
+- Air Horn: +0.21 [-0.30, +0.71] fights a run on 10 runs, across the line of 0.1
+- Encore: +0.51 [-0.07, +1.08] fights a run on 10 runs, across the line of 0.1
+- A Hundred Days: +0.33 [-0.05, +0.71] fights a run on 10 runs, across the line of 0.1
+- Last to Leave: +0.08 [-0.31, +0.46] fights a run on 10 runs, across the line of 0.1
+- I Bet I Can: -0.06 [-0.61, +0.49] fights a run on 10 runs, across the line of 0.1
+- Double Dare: -0.06 [-0.54, +0.42] fights a run on 10 runs, across the line of 0.1
+- Cardboard Box: +0.41 [-0.08, +0.90] fights a run on 10 runs, across the line of 0.1
+- Over Your Shoulder: +0.42 [-0.18, +1.02] fights a run on 10 runs, across the line of 0.1
+- Sneak Peek: +0.16 [-0.26, +0.58] fights a run on 10 runs, across the line of 0.1
+- Quiet on Set!: +0.11 [-0.44, +0.66] fights a run on 10 runs, across the line of 0.1
+- Short Circuit: +0.45 [+0.08, +0.83] fights a run on 10 runs, across the line of 0.1
+- Got You Again: +0.42 [+0.01, +0.83] fights a run on 10 runs, across the line of 0.1
+- There, There: +0.34 [-0.03, +0.72] fights a run on 10 runs, across the line of 0.1
+- Tally Marks: +0.19 [-0.14, +0.53] fights a run on 10 runs, across the line of 0.1
+- Final Round: +0.21 [-0.31, +0.74] fights a run on 10 runs, across the line of 0.1
+- Shout-Out: +0.42 [+0.01, +0.83] fights a run on 10 runs, across the line of 0.1
+- Like and Subscribe: +0.01 [-0.49, +0.51] fights a run on 10 runs, across the line of 0.1
+- Going Live: +0.20 [-0.25, +0.66] fights a run on 10 runs, across the line of 0.1
+- Live Stream: +0.34 [-0.02, +0.70] fights a run on 10 runs, across the line of 0.1
+- The Front Row: +0.12 [-0.31, +0.55] fights a run on 10 runs, across the line of 0.1
+- Superfan: +0.30 [-0.22, +0.83] fights a run on 10 runs, across the line of 0.1
+- Premiere Night: +0.20 [-0.30, +0.70] fights a run on 10 runs, across the line of 0.1
+- Mosh Pit: -0.05 [-0.56, +0.45] fights a run on 10 runs, across the line of 0.1
+- Stage Dive: +0.36 [-0.02, +0.75] fights a run on 10 runs, across the line of 0.1
+- Ringing Ears: +0.10 [-0.29, +0.50] fights a run on 10 runs, across the line of 0.1
+- Speaker Stack: +0.29 [-0.21, +0.79] fights a run on 10 runs, across the line of 0.1
+- Up to Eleven: -0.25 [-1.25, +0.76] fights a run on 10 runs, across the line of 0.1
+- Under the Bed: +0.47 [+0.08, +0.86] fights a run on 10 runs, across the line of 0.1
+- Cold Spot: +0.01 [-0.45, +0.48] fights a run on 10 runs, across the line of 0.1
+- Look Behind You: +0.47 [+0.08, +0.87] fights a run on 10 runs, across the line of 0.1
+- Overnight Challenge: +0.30 [-0.21, +0.81] fights a run on 10 runs, across the line of 0.1
+- Night Terrors: +0.35 [-0.03, +0.73] fights a run on 10 runs, across the line of 0.1
+- Boo!: +0.38 [-0.02, +0.78] fights a run on 10 runs, across the line of 0.1
+- Ghost Story: +0.30 [-0.17, +0.77] fights a run on 10 runs, across the line of 0.1
+- Under the Covers: +0.38 [+0.02, +0.73] fights a run on 10 runs, across the line of 0.1
+- Across the Hall: +0.17 [-0.27, +0.61] fights a run on 10 runs, across the line of 0.1
+- Contagious: +0.30 [-0.07, +0.67] fights a run on 10 runs, across the line of 0.1
+- Nightmare Fuel: +0.41 [+0.02, +0.80] fights a run on 10 runs, across the line of 0.1
+- Double Feature: +0.22 [-0.21, +0.66] fights a run on 10 runs, across the line of 0.1
+- Plus One: +0.16 [-0.28, +0.60] fights a run on 10 runs, across the line of 0.1
+- Group Photo: +0.10 [-0.29, +0.49] fights a run on 10 runs, across the line of 0.1
+- Domino Effect: +0.32 [-0.19, +0.84] fights a run on 10 runs, across the line of 0.1
+- Conga Line: +0.29 [-0.20, +0.78] fights a run on 10 runs, across the line of 0.1
+- Packed House: +0.43 [+0.06, +0.80] fights a run on 10 runs, across the line of 0.1
+- Help Me Out: +0.39 [-0.09, +0.88] fights a run on 10 runs, across the line of 0.1
+- Measure Twice: +0.20 [-0.13, +0.54] fights a run on 10 runs, across the line of 0.1
+- Not You: +0.14 [-0.19, +0.48] fights a run on 10 runs, across the line of 0.1
+- Carry the Set: +0.15 [-0.28, +0.57] fights a run on 10 runs, across the line of 0.1
+- Cage Match: -0.37 [-0.99, +0.26] fights a run on 10 runs, across the line of 0.1
+- Deluxe Cage: +0.47 [+0.09, +0.86] fights a run on 10 runs, across the line of 0.1
+- Give It Away: +0.02 [-0.61, +0.66] fights a run on 10 runs, across the line of 0.1
+- Bars on the House: +0.08 [-0.30, +0.47] fights a run on 10 runs, across the line of 0.1
+- Empty the Warehouse: +0.32 [-0.03, +0.66] fights a run on 10 runs, across the line of 0.1
+- Bury the Tape: +0.55 [-0.07, +1.16] fights a run on 10 runs, across the line of 0.1
+- Don't Flinch: +0.31 [-0.17, +0.78] fights a run on 10 runs, across the line of 0.1
+- Bet You Can't: +0.22 [-0.30, +0.73] fights a run on 10 runs, across the line of 0.1
+- Winner Takes All: +0.10 [-0.32, +0.52] fights a run on 10 runs, across the line of 0.1
+- Triple Dog Dare: -0.05 [-0.78, +0.68] fights a run on 10 runs, across the line of 0.1
 
 ## A card whose pay changes sign between the players
 
@@ -280,10 +359,7 @@ None.
 
 ## Cards that play the same in every run
 
-- Slam the Door, Hype Man, Air Horn: the same score in every run, so what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing)
-- Go Viral, The Big Reveal, Lights Flicker: the same score in every run, so what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing)
 - The Crowd Goes Wild, Live Stream: the same score in every run, so what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing)
-- Crowd Barrier, Carry the Set: the same score in every run, so what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing)
 - Got You Again, Shout-Out: the same score in every run, so what sets them apart does nothing the runs see (a count nothing in the starter feeds, or an effect that does nothing)
 
 ## Rules that deal cards first

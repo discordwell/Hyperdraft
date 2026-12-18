@@ -49,20 +49,12 @@
   "every": 1
  },
  "turns": {
-  "read": 2717,
-  "beaten": 17,
-  "share": 0.006256900993743099,
-  "meanGain": 3.36,
-  "chance": 696,
+  "read": 987,
+  "beaten": 8,
+  "share": 0.008105369807497468,
+  "meanGain": 2.75,
+  "chance": 277,
   "worst": [
-   {
-    "seed": 1000892,
-    "fight": 3,
-    "turn": 1,
-    "gain": 10.5,
-    "made": "Hello, Everybody!, then Surprise!, then Put Up Bars, then Duck, then End turn",
-    "wider": "Surprise!, then Put Up Bars, then Bet You Can't, then Hello, Everybody!, then Duck, then End turn: hold the door"
-   },
    {
     "seed": 1000451,
     "fight": 7,
@@ -70,46 +62,6 @@
     "gain": 8,
     "made": "Bet You Can't, then Surprise!, then Tally Marks, then Duck, then End turn: hold the door",
     "wider": "Surprise!, then Bet You Can't, then Duck, then Put Up Bars, then Tally Marks, then End turn"
-   },
-   {
-    "seed": 1000983,
-    "fight": 6,
-    "turn": 1,
-    "gain": 4.6,
-    "made": "Overnight Challenge, then Surprise!, then Put Up Bars, then Duck, then Surprise!, then End turn",
-    "wider": "Overnight Challenge, then Surprise!, then Surprise!, then Duck, then Put Up Bars, then End turn: hold the door"
-   },
-   {
-    "seed": 1001389,
-    "fight": 3,
-    "turn": 1,
-    "gain": 3.21,
-    "made": "Over Your Shoulder, then Surprise!, then Wait For It, then End turn",
-    "wider": "Surprise!, then Duck, then Wait For It, then Over Your Shoulder, then End turn"
-   },
-   {
-    "seed": 1000640,
-    "fight": 7,
-    "turn": 1,
-    "gain": 3.2,
-    "made": "Cool Down, then Over Your Shoulder, then Surprise!, then Measure Twice, then End turn",
-    "wider": "Cool Down, then Surprise!, then Never Seen This Before, then Measure Twice, then Over Your Shoulder, then End turn: hold the door"
-   },
-   {
-    "seed": 1000612,
-    "fight": 7,
-    "turn": 1,
-    "gain": 3.1,
-    "made": "Packed House, then The Unboxing, then Got You Again, then Surprise!, then Duck, then End turn",
-    "wider": "The Unboxing, then Got You Again, then Duck, then Surprise!, then Packed House, then End turn"
-   },
-   {
-    "seed": 1001228,
-    "fight": 2,
-    "turn": 1,
-    "gain": 3.1,
-    "made": "Duck, then Night Terrors, then Surprise!, then Surprise!, then Put Up Bars, then End turn",
-    "wider": "Surprise!, then Surprise!, then Duck, then Put Up Bars, then Night Terrors, then End turn"
    },
    {
     "seed": 1000136,
@@ -120,60 +72,94 @@
     "wider": "You Won a House!, then Reaction Shot, then Duck, then Duck, then Carry the Set, then Surprise!, then End turn"
    },
    {
-    "seed": 1001221,
-    "fight": 5,
-    "turn": 1,
-    "gain": 3,
-    "made": "Jump Scare, then Prize Nobody Asked For, then Duck, then Surprise!, then Wait For It, then End turn",
-    "wider": "Jump Scare, then Duck, then Wait For It, then Surprise!, then Surprise!, then Duck, then End turn"
-   },
-   {
     "seed": 1000248,
     "fight": 5,
     "turn": 1,
     "gain": 2.7,
     "made": "Duck, then Surprise!, then Surprise!, then Put Up Bars, then Lose Count, then End turn",
     "wider": "Surprise!, then Surprise!, then Duck, then Put Up Bars, then Lose Count, then End turn: hold the door"
+   },
+   {
+    "seed": 1000486,
+    "fight": 4,
+    "turn": 1,
+    "gain": 2.4,
+    "made": "Found You!, then Surprise!, then Duck, then End turn",
+    "wider": "You Won a House!, then Surprise!, then Found You!, then Duck, then End turn"
+   },
+   {
+    "seed": 1000381,
+    "fight": 4,
+    "turn": 1,
+    "gain": 2,
+    "made": "Take Cover, then Domino Effect, then Surprise!, then Surprise!, then End turn: hold the door",
+    "wider": "Surprise!, then Surprise!, then Domino Effect, then Selfie, then End turn: hold the door"
+   },
+   {
+    "seed": 1000213,
+    "fight": 7,
+    "turn": 1,
+    "gain": 1.43,
+    "made": "Domino Effect, then Plus One, then Surprise!, then Duck, then End turn: hold the door",
+    "wider": "Plus One, then Surprise!, then Domino Effect, then Duck, then End turn: hold the door"
+   },
+   {
+    "seed": 1000136,
+    "fight": 3,
+    "turn": 1,
+    "gain": 1.4,
+    "made": "Surprise!, then Selfie, then Put Up Bars, then Duck, then Surprise!, then End turn",
+    "wider": "Surprise!, then Put Up Bars, then Surprise!, then Duck, then Selfie, then End turn"
+   },
+   {
+    "seed": 1000045,
+    "fight": 6,
+    "turn": 1,
+    "gain": 1.08,
+    "made": "Shout-Out, then Thumbnail Face, then Surprise!, then Put Up Bars, then Hello, Everybody!, then Duck, then End turn",
+    "wider": "Shout-Out, then Thumbnail Face, then Surprise!, then Put Up Bars, then Hello, Everybody!, then Duck, then End turn"
    }
   ]
  },
  "headline": {
   "name": "runs won",
-  "n": 200,
-  "base": 0.965,
-  "wider": 0.965,
-  "diff": 0,
-  "lo": -0.013894071618163382,
-  "hi": 0.013894071618163382,
+  "n": 70,
+  "base": 0.9428571428571428,
+  "wider": 0.9571428571428572,
+  "diff": 0.014285714285714285,
+  "lo": -0.013714285714285715,
+  "hi": 0.04228571428571429,
   "gained": 1,
-  "lost": 1,
+  "lost": 0,
   "stalled": {
    "base": 0,
    "wider": 0
   }
  },
- "verdict": "trusted",
- "reasons": [],
+ "verdict": "open",
+ "reasons": [
+  "not settled on the runs read, so faulted nowhere: runs won on 70 of 200 runs"
+ ],
  "sample": {
   "base": {
-   "runs": 200,
+   "runs": 75,
    "of": 200,
-   "full": true,
+   "full": false,
    "settled": "below"
   },
   "wider": {
-   "runs": 200,
+   "runs": 70,
    "of": 200,
-   "full": true,
+   "full": false,
    "settled": "open"
   }
  },
  "budget": {
   "threadHours": 1,
-  "spent": 0.8,
+  "spent": 1.389,
   "before": 0,
-  "passes": 6,
-  "ended": "full",
+  "passes": 4,
+  "ended": "budget",
   "first": 10,
   "full": 200,
   "open": [
@@ -181,8 +167,8 @@
   ]
  },
  "spent": {
-  "runs": 400,
-  "threadHours": 0.8
+  "runs": 145,
+  "threadHours": 1.389
  },
  "contentHash": "5b75337f44cc5a89",
  "making": {
