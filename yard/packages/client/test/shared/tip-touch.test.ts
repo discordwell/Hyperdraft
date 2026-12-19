@@ -154,8 +154,7 @@ describe("which anchors act", () => {
     expect(actsOf(el(false), true)).toBe(true);
   });
 
-  // Regression (unit hermark-phone, 2026-12-19; the desk's scry by touch): a tap on a scried card that landed on a
-  // symbol of its face opened the symbol's words and swallowed the tap, so the card picked was not moved.
+  // A tap on a hand card or a scried card that lands on a symbol of its face is the card's (touch rule 2).
   it("an anchor that only explains, inside a card or a control, leaves it the tap; inside a disabled one it does not", () => {
     const part = (matches: boolean, attrs: Record<string, string> = {}, disabled = false) => ({ matches: () => matches, getAttribute: (k: string) => attrs[k] ?? null, disabled }) as unknown as Element;
     const inside = (p: Element | null) => ({ matches: () => false, getAttribute: () => null, parentElement: { closest: () => p } }) as unknown as Element;

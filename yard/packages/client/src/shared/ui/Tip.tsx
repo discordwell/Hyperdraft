@@ -102,9 +102,9 @@ const ACTING_PART = `${ACTING}, [${TIP_ACTS}="true"]`;
  * Whether an anchor acts when tapped: `acts` when the anchor says, else whether it is a control and not a disabled one
  * (a disabled control does nothing on a tap, so a tap reads why: touch rule 4), else whether it lies inside a part that
  * acts. Inside a card or a control, an anchor that only explains (a keyword's stamp, a symbol on the face) takes no
- * tap: the tap is the card's, and the anchor's words open on a hold, the innermost anchor's (touch rule 2). Regression
- * (unit hermark-phone, 2026-12-19; the desk's scry by touch): a tap on a scried card that landed on a symbol of its face
- * opened the symbol's words and swallowed the tap, so the card picked was not moved.
+ * tap: the tap is the card's, and the anchor's words open on a hold, the innermost anchor's (touch rule 2). Else a tap
+ * on a hand card or a scried card that lands on a symbol of its face would open the symbol's words and swallow the tap,
+ * so the card would not be picked (the shell's touch notes say the same of a card's kind tag; unit hermark-phone).
  */
 export function actsOf(el: Element, acts?: boolean): boolean {
   const said = acts ?? (el.getAttribute(TIP_ACTS) === null ? undefined : el.getAttribute(TIP_ACTS) === "true");

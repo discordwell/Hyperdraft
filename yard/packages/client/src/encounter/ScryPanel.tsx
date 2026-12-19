@@ -118,9 +118,13 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
     const hidden = (ev: Event) => {
       if (document.visibilityState === "hidden") cancel(ev);
     };
-    if (e.pointerType !== "mouse") {
+    // A finger's press is held to what it pressed, the innermost part (as encounter/drag.ts holds a hand card's): held to
+    // the card's frame instead, its release never reached the face inside, whose long-press peek then opened on every
+    // tap. Regression (unit hermark-phone, 2026-12-19; gfx/input/scry.spec.ts "by touch"): a tap picked the card and
+    // opened its upgrade's peek, and the next tap only closed the peek.
+    if (e.pointerType !== "mouse" && e.target instanceof Element) {
       try {
-        e.currentTarget.setPointerCapture(e.pointerId);
+        e.target.setPointerCapture(e.pointerId);
       } catch {
         // A pointer the browser no longer knows: its moves still come to the window.
       }
