@@ -31,6 +31,7 @@ import type { Floor } from "../fallen.tsx";
 import type { Placed, ThingStand } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
+import { sharesOf } from "../shares.ts";
 import { fightBarSlots } from "./bar.tsx";
 import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
 
@@ -84,35 +85,6 @@ const CAMERA_TALL = 88 / 120;
 const CAMERA_TUCK = 0.5;
 
 const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n));
-
-/**
- * Widths that fill `span`, one for each of `wants`: table.tsx `sharesOf`, copied so this file reads nothing of the
- * shell but its types (table.tsx draws on the shell's hand and bar). The tests hold the two equal on a grid of inputs,
- * so a change to either fails there.
- */
-export function phoneShares(span: number, wants: readonly number[], least: number, keep: readonly boolean[] = []): readonly number[] {
-  const n = wants.length;
-  if (n === 0) return [];
-  if (least * n >= span) return wants.map(() => span / n);
-  const kept = wants.reduce((a, x, i) => a + (keep[i] === true ? Math.max(least, x) : 0), 0);
-  const others = wants.filter((_, i) => keep[i] !== true).length;
-  const plain = (k: number) => wants.map((x, i) => (keep[i] === true ? Math.max(least, x) : Math.max(least, x * k)));
-  const at = keep.some((x) => x) && others > 0 && kept + least * others <= span && plain(1).reduce((a, b) => a + b, 0) > span ? plain : (k: number) => wants.map((x) => Math.max(least, x * k));
-  const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
-  let k = 1;
-  if (sum(at(1)) > span) {
-    let lo = 0;
-    for (let i = 0; i < 40; i++) {
-      const mid = (lo + k) / 2;
-      if (sum(at(mid)) > span) k = mid;
-      else lo = mid;
-    }
-    k = lo;
-  }
-  const xs = at(k);
-  const extra = (span - sum(xs)) / n;
-  return xs.map((x) => x + extra);
-}
 
 // ---- the shape ----------------------------------------------------------------------------------------------------
 
@@ -224,7 +196,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const wants = i.roster.map((uid) => 2 * size(uid).reach * styled(uid) + LINE_GAP);
   // A crowd's homes share the room evenly (kept wider, the boss and the Hard ones left the regulars a few px each), its
   // figures huddling over them; its lines stand apart from its homes.
-  const widths = crowded ? i.roster.map(() => (to - from + LINE_GAP) / n) : phoneShares(to - from + LINE_GAP, wants, CROWD_SHARE, i.roster.map((uid) => size(uid).keep === true));
+  const widths = crowded ? i.roster.map(() => (to - from + LINE_GAP) / n) : sharesOf(to - from + LINE_GAP, wants, CROWD_SHARE, i.roster.map((uid) => size(uid).keep === true));
   const starts = widths.map((_, k) => from - LINE_GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
 
   // Each thing's line: under its home in one row; in a crowd, the homes taken in turn to a lower and an upper row (the

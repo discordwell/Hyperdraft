@@ -18,11 +18,11 @@ import { fallenPlaces } from "../fallen.tsx";
 import type { ThingStand } from "../shape.tsx";
 import { HERO } from "../shape.tsx";
 import type { LayoutInput } from "../table.tsx";
-import { sharesOf, sizeOf } from "../table.tsx";
+import { sizeOf } from "../table.tsx";
 import { BAR_ITEM, fightBarSlots, phoneBar } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { CAPTION_PX, HUDDLE, LINE, TAB_PAD, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, phoneShares, sheetHolds } from "../phone/fight.tsx";
+import { CAPTION_PX, HUDDLE, LINE, TAB_PAD, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
 import type { FightNeeds } from "../phone/pages.tsx";
 import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTakeOutLayout, phoneTitleLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
@@ -192,13 +192,6 @@ const overlap = (a: Rect, b: Rect, slack = 0.5): boolean => a.x + a.w > b.x + sl
 const holds = (a: Rect, b: Rect, slack = 1): boolean => a.x >= b.x - slack && a.y >= b.y - slack && a.x + a.w <= b.x + b.w + slack && a.y + a.h <= b.y + b.h + slack;
 
 describe("the fight on a phone", () => {
-  it("keeps the desk's sharing sums (table.tsx `sharesOf`) in its copy", () => {
-    for (const span of [120, 333, 480, 777])
-      for (const wants of [[40, 60, 80], [200, 10, 90, 90], [33], [70, 70, 70, 70, 70, 70, 70, 70, 70, 70]])
-        for (const least of [0, 30, 48])
-          for (const keep of [[], wants.map((_, k) => k === 0), wants.map((_, k) => k % 2 === 1)]) expect(phoneShares(span, wants, least, keep)).toEqual(sharesOf(span, wants, least, keep));
-  });
-
   it("stands every part inside the box, none over another, every tap a finger's size, at every size and count", () => {
     for (const s of SIZES)
       for (let n = 1; n <= MOST_THINGS; n++)

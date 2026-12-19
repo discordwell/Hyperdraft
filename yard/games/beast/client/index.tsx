@@ -186,6 +186,8 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // The game's sound (audio.ts; L47, LN202): its synthesized effects, a bed under every page, and the rules that choose them.
   audio,
   hooks: null,
+  // The kit's stage 2 (2026-12-19): the owner asked to play beast on a phone, by touch alone, held sideways (phone/).
+  forms: ["desk", "phone"],
 };
 
 export default defineGame<Shape>(clientWith(DRESS));
