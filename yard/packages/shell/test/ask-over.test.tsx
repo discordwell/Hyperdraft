@@ -34,7 +34,8 @@ function appAt(store: Store<GameShape>, w: number, h: number): string {
 
 /** A store in a fight, with the deck's drawer open. */
 function inFight(forms: typeof tiny.forms) {
-  const { store } = testStore({ game: { ...tiny, ...(forms === undefined ? {} : { forms }) } });
+  const { forms: _, ...desk } = tiny;
+  const { store } = testStore({ game: forms === undefined ? desk : { ...tiny, forms } });
   store.newRun("regular", { seed: 1, mode: "fixture" });
   store.closeIntro();
   store.openDrawer("deck");

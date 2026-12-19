@@ -30,6 +30,9 @@ export default defineGame<Shape>({
     drawers: { deck: "Deck" },
     keywords: { Block: "Taken off a hit before health.", Exposed: "Takes more from each hit.", Grit: "Adds to each hit it makes.", Shaken: "Deals less with each hit.", Bleeding: "Loses health each turn." },
   },
+  // Drawn on a phone held landscape too, in the phone form's box (layout/screens.ts FORMS.phone): the fight and the
+  // pages between fights have a phone layout (phone/), the rest is the template's, which fits.
+  forms: ["desk", "phone"],
   engine,
   skin: skins,
   art,
