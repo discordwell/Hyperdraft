@@ -75,6 +75,18 @@ describe("the parts on the phone form", () => {
     expect(drawn(DESK_BOX, createElement(Drawer, { title: "Deck", kind: "deck", children: createElement("p", null, "cards") }))).not.toContain("data-sheet");
   });
 
+  // Regression (the YARD kit, 2026-12-19): the desk drawer's width became a third of the box, not of the window, and
+  // every desk drawer in a window under 1024 wide grew (125 to 209 CSS px at 615x461). A desk drawer keeps the width it
+  // shipped with, in a desk-only game and in a phone-form game drawn on a desk.
+  it("keeps the desk drawer's shipped width", () => {
+    for (const box of [DESK_BOX, at(615, 461), at(900, 700)]) {
+      const [drawer] = tagsWith(drawn(box, createElement(Drawer, { title: "Deck", kind: "deck", children: null })), { "data-region": "drawer-deck" });
+      expect(drawer).toContain("width:min(384px, 34vw)");
+    }
+    const [sheet] = tagsWith(drawn(PHONE_BOX, createElement(Drawer, { title: "Deck", kind: "deck", children: null })), { "data-region": "drawer-deck" });
+    expect(sheet).not.toContain("vw");
+  });
+
   it("stands a scene's picture beside its lines on a phone, over them on a desk", () => {
     const scene = (box: DesignBox) => drawn(box, createElement(SceneWindow, { at: { rect: { x: 16, y: 64, w: box.size.w - 32, h: box.size.h - 80 }, radius: 12 }, picture: null, lines: [{ by: null, text: "A line." }], words: "story", children: createElement("button", { type: "button" }, "CONTINUE") }));
     expect(tagsWith(scene(PHONE_BOX), { "data-region": "scene" })[0]).toContain("flex-direction:row");

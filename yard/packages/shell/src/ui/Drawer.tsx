@@ -14,11 +14,14 @@ import { focusQuietly } from "./Tip.tsx";
 export const CLOSE_TIP = { title: "Close", line: "Back to the game." } as const;
 
 /**
- * The drawer's width: at most 384 and a third of the box (a share of the box it stands in, never of the window: inside
- * the scaled box a `vw` is the window's, not the box's); on a phone a sheet over most of the page, its left edge
- * leaving a strip of the page in sight.
+ * The drawer's width. On a phone a sheet over most of the page, its left edge leaving a strip of the page in sight: a
+ * share of the box it stands in, never of the window (inside the scaled box a `vw` is the window's, not the box's).
+ * On a desk the shipped width, as it was: at most 384 and a third of the window, so narrower than a third of the box
+ * in a window under 1024 wide. Regression (the YARD kit, 2026-12-19): the desk's was made a third of the box, which
+ * grew every desk drawer in a window under 1024 wide (125 to 209 CSS px at 615x461: the deck's one column of cards
+ * became two).
  */
-export const drawerWidth = (phone: boolean): string => (phone ? "max(360px, 64%)" : "min(384px, 34%)");
+export const drawerWidth = (phone: boolean): string => (phone ? "max(360px, 64%)" : "min(384px, 34vw)");
 
 export function Drawer(props: { readonly title: string; readonly kind: string; readonly children: ReactNode }) {
   const store = useStore();
