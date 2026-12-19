@@ -22,7 +22,7 @@ import { Card } from "../shared/ui/card/Card.tsx";
 import { swallowReleaseClick } from "../shared/ui/click.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
-import { useTip } from "../shared/ui/Tip.tsx";
+import { tips, useTip } from "../shared/ui/Tip.tsx";
 import { designPoint } from "./drag.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -82,16 +82,25 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
     const sy = e.clientY;
     let moved = false;
     const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
       if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
+      // A card lifted is no press to read (Tip.tsx `lifted`).
+      if (!moved) tips.lifted(e.pointerId);
       moved = true;
       const q = local(ev.clientX, ev.clientY);
       setHeld({ uid, x: q.x, y: q.y, dx: p0.x - corner.x, dy: p0.y - corner.y, to: dropAt(q.x, q.y) });
     };
-    const up = (ev: PointerEvent) => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
+    const stop = () => {
+      window.removeEventListener("pointermove", move, { capture: true });
+      window.removeEventListener("pointerup", up, { capture: true });
+      window.removeEventListener("pointercancel", cancel, { capture: true });
+      window.removeEventListener("orientationchange", cancel);
+      document.removeEventListener("visibilitychange", hidden);
       setHeld(null);
+    };
+    const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
+      stop();
       if (!moved) return;
       // The click a mouse drag's release makes is not a tap, wherever it lands (a touch drag makes none).
       swallowReleaseClick();
@@ -101,9 +110,26 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
       if (to === "tray") set(discard(now, uid));
       else if (to !== null) set(moveTo(now, uid, to));
     };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
+    // A drag the browser takes (a pan, a turned phone, a hidden page) moves nothing: the card goes back where it was.
+    const cancel = (ev: Event) => {
+      if ("pointerId" in ev && ev.pointerId !== e.pointerId) return;
+      stop();
+    };
+    const hidden = (ev: Event) => {
+      if (document.visibilityState === "hidden") cancel(ev);
+    };
+    if (e.pointerType !== "mouse") {
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // A pointer the browser no longer knows: its moves still come to the window.
+      }
+    }
+    window.addEventListener("pointermove", move, { capture: true });
+    window.addEventListener("pointerup", up, { capture: true });
+    window.addEventListener("pointercancel", cancel, { capture: true });
+    window.addEventListener("orientationchange", cancel);
+    document.addEventListener("visibilitychange", hidden);
   };
   const glyph = Math.max(16, 24 * layout.u);
   const marker = held?.to ?? null;
