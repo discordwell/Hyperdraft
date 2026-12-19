@@ -329,8 +329,8 @@ export type TurnMark =
   | { readonly kind: "burst"; readonly out: number };
 
 /**
- * One cell shut this fight (12.2): its head count, the kinds in it (enemy ids), their classes, the plan's row the fight
- * was on (a chalk mark a row climbed since, section 5), and whether A Hundred Days shut it (its door starts at the
+ * One cell shut this fight (12.2): its head count, the kinds in it (enemy ids), their classes, the run's row the fight
+ * was on (`CagePort.row`: a chalk mark a row climbed since, section 5, across the acts' seams), and whether A Hundred Days shut it (its door starts at the
  * hundred). Days are a record: nothing in a fight reads them, and they pay nothing (L76).
  */
 export type Cell = { readonly heads: number; readonly kinds: readonly string[]; readonly classes: readonly ThingClass[]; readonly row: number; readonly hundred: boolean };
@@ -489,7 +489,7 @@ export type CagePort = {
   readonly hurt: (n: number) => void;
   /** His health now. */
   readonly health: () => number;
-  /** The plan's row the fight is on (a cell's chalk), 0 off the map. */
+  /** The run's row the fight is on (a cell's chalk): the rows of the acts before, then the plan's row plus one; 0 off the map. */
   readonly row: () => number;
   /** A public event of the cage (`emitMech`, with `about.foe` where one thing is named, and the card where there is one). */
   readonly emit: (ev: CageEvent, n: number, foe?: number) => void;

@@ -238,6 +238,23 @@ describe("the probe pack", () => {
     for (const s of fights) expect(cagePort(encSim({ game, state: s, log: createLog(false) }), null).row()).toBe(2);
   });
 
+  // Regression (ask G2-cell-act, A4 r1, the integrator): a cell recorded the plan's row and not the act, so a cell shut on
+  // Act 1's row 9 read no days on Act 2's row 2. A fight's row is the run's: every row of the acts before, then its own.
+  it("a fight of Act 2 writes its cells on the run's row, past every row of Act 1", () => {
+    const board = cloneState(newRun(game, { seed: seed(DEV[0]!), difficulty: "regular" }));
+    const map = board.run.map!;
+    map.at = map.stops.find((x) => x.row === 0)!.id;
+    board.screen = { screen: "board" };
+    board.run.day = 2;
+    board.run.act = 2;
+    const fights = legalActions(game, board)
+      .filter((l) => l.action.t === "travel")
+      .map((l) => step(game, board, l.action))
+      .flatMap((r) => (r.ok && r.state.screen.screen === "encounter" ? [r.state] : []));
+    expect(fights.length).toBeGreaterThan(0);
+    for (const s of fights) expect(cagePort(encSim({ game, state: s, log: createLog(false) }), null).row()).toBe(game.content.map!.rows + 2);
+  });
+
   it("states the chassis's fields off, the better face as tier 1, a played card kept out, Starstruck a quarter softer, and both modules' tunings", () => {
     const t = game.content.tuning as BeastTuning;
     expect([t.spendLimit, t.draw, t.topTier, t.starterTier, t.playedStaysOut, t.shakenBps]).toEqual([0, 5, 1, 0, true, 7500]);
