@@ -9,8 +9,9 @@
 import type { ComponentType, ReactNode } from "react";
 import type { Credits } from "../../protocol/src/credits.ts";
 import type { FigureFacts, FrameRecord, GamePageFacts, Gesture, IntroFacts, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe, AheadFacts } from "./page.ts";
+import type { Form } from "./layout/screens.ts";
 
-export type { FigureFacts, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
+export type { FigureFacts, Form, FrameRecord, GamePageFacts, Gesture, MapFacts, PageKind, Point, Rect, SceneFacts, Size, StageProbe };
 
 export * from "./engine.ts";
 import type { ActionKey, ActionOf, Block, Difficulty, Engine, EventOf, GameEvent, GameShape, Legal, Log, LocalOf, ModelOf, MsgOf, ObsOf, PlaceOf, ProfileOf, StateOf, ViewOf } from "./engine.ts";
@@ -284,10 +285,16 @@ export type DesignBox = {
   readonly size: Size;
   readonly scale: number;
   readonly offset: Point;
-  /** 0 at 1024 wide, 1 at 1440 (clamped): rectangles interpolate between their narrow and wide places. */
+  /** 0 at 1024 wide, 1 at 1440 (clamped), in the desk form: rectangles interpolate between their narrow and wide places. */
   readonly fx: number;
   /** 0 at 768 high, 1 at 900 (clamped). */
   readonly fy: number;
+  /**
+   * The form it is laid out for (layout/screens.ts `Form`): every box `boxFor` and `boxOf` make says it; absent means desk,
+   * so a box written out by hand (a test's) is a desk box. In the phone form `fx` and `fy` are 0 at its narrow size and 1
+   * at its wide (`FORMS.phone`), so `between()` works in either.
+   */
+  readonly form?: Form;
 };
 
 export type ViewProps<G extends GameShape> = { readonly box: DesignBox; readonly model: ModelOf<G>; readonly send: Send<G> };
@@ -1097,6 +1104,12 @@ export type GameClient<G extends GameShape> = {
   readonly hooks: GameHooks<G> | null;
   /** The window its pages stand in (`Frame`); absent for a game drawn on the page's ground. */
   readonly frame?: Frame;
+  /**
+   * The design boxes its pages are laid out for, the first that fits the window drawn (layout/screens.ts `boxOf`);
+   * absent means `["desk"]`, and the game is drawn as it always was. A game that lists `"phone"` branches on `box.form`
+   * in every view, its stage, its frame's window and its layout functions.
+   */
+  readonly forms?: readonly Form[];
 };
 
 // ---------------------------------------------------------------------------
