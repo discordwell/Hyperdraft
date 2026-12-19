@@ -403,8 +403,10 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * The defining module's only: whether a card may aim at this enemy now (rule 71). Absent: every enemy on the board, but
    * one at 0 under `atZero: "stays"`. beast's pen aims at any thing not behind its door, one at its nerve included (T5
    * r2, finding L1: a loose thing at its nerve could not be aimed at, so Surprise! and Room for One More went dead).
+   * `card`: the card in hand being aimed (LN2066, the architect's item 5: pelagic's Grab and Long Jet aim at a kin alone,
+   * never the hunter); a module that lets every card aim alike ignores it.
    */
-  readonly aimable?: (es: EncSim, s: S, enemy: EnemyUid) => boolean;
+  readonly aimable?: (es: EncSim, s: S, enemy: EnemyUid, card: CardUid) => boolean;
   /**
    * The defining module's only: a card's weight in the roll of a card reward, read from the run as the choice comes up
    * (ask T3-weights, T3-reward-weight; LN2066 (1), narrowed by LN2068a: pelagic's rewards lean toward the deck's colours,
@@ -883,11 +885,11 @@ export function mechStanding(es: EncSim): readonly CardUid[] | null {
   return es.enc.piles.exhausted.filter((uid) => said.has(uid));
 }
 
-/** Whether the defining module lets a card aim at this enemy now (`aimable`), or null where it does not say. */
-export function mechAimable(es: EncSim, enemy: EnemyUid): boolean | null {
+/** Whether the defining module lets this card aim at this enemy now (`aimable`), or null where it does not say. */
+export function mechAimable(es: EncSim, enemy: EnemyUid, card: CardUid): boolean | null {
   const m = es.game.rules.mechanics.defining;
   const say = m.aimable;
-  return say === undefined ? null : guarded(es, m, "aimable", () => say(es, mechState(es, m), enemy));
+  return say === undefined ? null : guarded(es, m, "aimable", () => say(es, mechState(es, m), enemy, card));
 }
 
 /**

@@ -149,7 +149,7 @@ export function playActionsOf(es: EncSim): Action[] {
     if (!canPlayCard(es, uid)) continue;
     const face = faceOf(es.game, es.run, uid);
     if (face !== null && needsTarget(face)) {
-      for (const e of aimable(es)) out.push({ t: "play", card: uid, target: e.uid });
+      for (const e of aimable(es, uid)) out.push({ t: "play", card: uid, target: e.uid });
     } else {
       out.push({ t: "play", card: uid, target: null });
     }

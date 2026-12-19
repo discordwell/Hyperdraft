@@ -225,7 +225,7 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   const cost = playCost(es, uid, face);
   const paid = cost !== face.cost;
   if (cost > enc.player.energy) return `it costs ${cost} energy${paid ? " to hit" : ""} and you have ${enc.player.energy}${cite(15)}`;
-  if (needsTarget(face) && aimable(es).length === 0) return enc.enemies.length === 0 ? `it targets an enemy and none is on the board${cite(71)}` : "it needs a target, and none can be aimed at now";
+  if (needsTarget(face) && aimable(es, uid).length === 0) return enc.enemies.length === 0 ? `it targets an enemy and none is on the board${cite(71)}` : "it needs a target, and none can be aimed at now";
   return mechRefusal(es, uid, face);
 }
 
@@ -403,11 +403,12 @@ export function staysAtZero(game: Game): boolean {
 }
 
 /**
- * The enemies a card can aim at now (rule 71): those the defining module names (`aimable`), or with none named every
- * one on the board, but one a game keeps at 0 (`atZero: "stays"`), which nothing aims at until its module removes it.
+ * The enemies a card in hand can aim at now (rule 71): those the defining module names for it (`aimable`), or with none
+ * named every one on the board, but one a game keeps at 0 (`atZero: "stays"`), which nothing aims at until its module
+ * removes it.
  */
-export function aimable(es: EncSim): EnemyState[] {
-  if (es.game.rules.mechanics.defining.aimable !== undefined) return es.enc.enemies.filter((e) => mechAimable(es, e.uid) === true);
+export function aimable(es: EncSim, card: CardUid): EnemyState[] {
+  if (es.game.rules.mechanics.defining.aimable !== undefined) return es.enc.enemies.filter((e) => mechAimable(es, e.uid, card) === true);
   return staysAtZero(es.game) ? es.enc.enemies.filter((e) => e.hp > 0) : es.enc.enemies;
 }
 
