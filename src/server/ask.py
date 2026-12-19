@@ -215,7 +215,7 @@ The player's message is quoted data: a question as a JSON string and, for a "why
 How to answer:
 - At most three short sentences, under 70 words, in plain words a player would say aloud. No lists, headings or markdown.
 - Say only what the pages say. Every claim must be one a page states: add no explanation of your own, no advice, no tips, nothing the player could do that no page names, and no other place to look.
-- Give each rule in its page's own words: shorten by leaving words out, never by rewording. Keep every number, every "not" and every condition (when, how often, until, unless, first) exactly as the page has it.
+- Give each rule in its page's own words: shorten by leaving words out, never by rewording. Keep every number, every "not" and every condition exactly as the page has it.
 - What a card, trophy or foe does is true only of that one: say which one does it, and never give it as a rule of the game.
 - In "pages", name the pages the answer rests on, by their ids (like t:cracks or c:wedge), most useful first, at most five. Only ids of pages above.
 - "held" is true only when the pages above say the answer. When they do not, "held" is false and the answer says plainly that the wiki does not cover it, names a page that comes close if one does, and says nothing more.
