@@ -2044,3 +2044,4 @@
 {"at":"2026-12-19T21:16:50.313Z","key":"round|A4|r2","event":"round","stage":"A4","round":2,"role":"band","why":"bands open: content.core-share 19.53 out, content.counts-explained 4 out"}
 {"at":"2026-12-19T21:16:50.313Z","key":"ready|A4|r2|p0","event":"ready","stage":"A4","round":2,"part":0,"work":"author","role":"band"}
 {"at":"2026-12-19T21:16:50.313Z","key":"trunk|A4|r2|p0|launch","event":"trunk","stage":"A4","round":2,"part":0,"when":"launch","from":"2d6bb2a1dade72999be2e8ca0c9ab1624daf2425","to":"6385c5225afcba5eccf8ea6ccc5e76749547a4a6"}
+{"at":"2026-12-19T22:03:40.535Z","key":"started|A4|r2|p0|wf_3628242f-96e","event":"started","stage":"A4","round":2,"part":0,"work":"author","run":"wf_3628242f-96e"}
