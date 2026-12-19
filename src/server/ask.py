@@ -1,9 +1,10 @@
 """The roguelikes' ask: ``POST /roguelike/<id>/ask`` answers a visitor's question about a game from its wiki alone.
 
 The game's build writes ``wiki/ask.json`` beside its page: every page of its wiki as plain text, with the ids the
-pages link by. That file is everything the model is told about the game: its pages go in the system prompt as data, cached so
-that a second question about the same build reads them from the prompt cache. The visitor's question, and for a
-``why`` the fight's state, go in the user turn as JSON strings, quoted data that is never an instruction. The model
+pages link by. That file is everything the model is told about the game: the few pages that bear on the question
+(``pick``), each under a heading that names it, go in the system prompt as data, before the instructions. The
+visitor's question, and for a ``why`` the fight's action, reason, hand and table, go in the user turn as JSON strings,
+quoted data that is never an instruction. The model
 answers through a JSON schema: a few plain sentences, whether the wiki holds the answer, and the pages it rests on,
 which are kept only when the file holds them. A refusal, an empty answer or a model that does not answer is a 503,
 and the client then answers from its own search of the same file.
@@ -65,8 +66,8 @@ MAX_STATE = 4 * 1024
 STATE_KEYS = ("action", "reason", "hand", "table")
 # Past MAX_BODY a body is read and thrown away up to here, then no further.
 DRAIN = 1 << 20
-# What one prompt carries of a wiki: the pages that bear on the question, whole, until this many characters or this
-# many pages. Measured on Haiku 4.5 over the fixed list (ask-mend): at 3,000 and 12 the answers were as right or more
+# What one prompt carries of a wiki: the pages that bear on the question, whole, until this many characters (about
+# 1,500 tokens on Haiku 5.5) or this many pages. Measured on Haiku 4.5 over the fixed list (ask-mend): at 3,000 and 12 the answers were as right or more
 # than at 6,000 and 20 on every question tried, and shorter, since every page sent is one more the model sums up.
 PICK_CHARS = 3_000
 PICK_PAGES = 12
@@ -481,9 +482,10 @@ def request_for(wiki: Wiki, settings: AskSettings, question: str, kind: str, sta
     prompt; the question and the state as quoted data in the user turn. No parameter that Haiku 4.5 or 5.5 rejects (no
     effort, no sampling parameter, no prefill); thinking is off, which both accept at 5.5's default effort.
 
-    Nothing is marked for the prompt cache. The part that is the same for every question about a game, the
-    instructions, is about 580 tokens on Haiku 5.5: a read from the cache would save about $0.00005 a call, a write
-    costs a quarter more than no cache, Haiku 4.5 caches nothing under 4,096 tokens, and Haiku 5.5 nothing under 512."""
+    Nothing is marked for the prompt cache. The pages differ with each question and come first, since Haiku 4.5
+    followed the instructions better after them (ask-mend's measured list), so no prefix repeats from one question to
+    the next. The instructions alone are about 1,000 tokens on Haiku 5.5: read from the cache they would save about
+    $0.0001 a call. A whole call is about 2,500 tokens on Haiku 5.5 (at most about 3,100)."""
     said = f"Kind: {kind}\nThe player's question, as a JSON string:\n{_quote(question)}"
     if state is not None:
         said += f"\nThe fight's state, as JSON the player's page sent:\n{_quote(state)}"
