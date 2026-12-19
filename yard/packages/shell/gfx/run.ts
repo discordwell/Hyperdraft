@@ -113,18 +113,38 @@ async function fresh(w: Worker): Promise<void> {
 type Hooks = { __yard: { loadSave(s: unknown): Promise<void>; place(t: readonly string[]): Promise<void>; settled(): Promise<void>; errors(): readonly string[] } };
 
 /**
- * Every legal action has its control on the game's page drawn now, where its gesture says (page.ts `gesture`): a page
- * that leaves one out leaves the player with no way to take it. Run in the page; the shell's own title and new-run
- * pages, before a run, are not the game's.
+ * Each legal action's control as the page drawn now holds it (page.ts `gesture`): the selector of the control it is
+ * made on and whether it is on the page, and for a click behind a click (`Gesture.behind`), the opener's. Run in the
+ * page; the shell's own title and new-run pages, before a run, are not the game's.
  */
-function controlsMissing(): string[] {
+export type ControlsRead = { readonly kind: string | null; readonly controls: readonly { readonly key: string; readonly at: string; readonly on: boolean; readonly behind: { readonly sel: string; readonly on: boolean } | null }[] };
+
+export function controlsRead(): ControlsRead {
   const y = (window as unknown as { __yard: Partial<ShellHooks> }).__yard;
   const kind = document.body.getAttribute("data-page-kind");
-  if (y.legal === undefined || y.gesture === undefined || kind === "title" || kind === "newRun") return [];
-  return y.legal().flatMap((l) => {
-    const g = y.gesture!(l.key);
-    const at = g === null ? null : g.kind === "click" ? g.at : g.kind === "drag" ? g.from : null;
-    return at !== null && document.querySelector(at) === null ? [`${l.key} is legal and its control ${at} is not on the ${kind} page`] : [];
+  if (y.legal === undefined || y.gesture === undefined || kind === "title" || kind === "newRun") return { kind, controls: [] };
+  return {
+    kind,
+    controls: y.legal().flatMap((l) => {
+      const g = y.gesture!(l.key);
+      const at = g === null ? null : g.kind === "click" ? g.at : g.kind === "drag" ? g.from : null;
+      if (at === null) return [];
+      const behind = g !== null && g.kind === "click" && g.behind !== undefined ? { sel: g.behind, on: document.querySelector(g.behind) !== null } : null;
+      return [{ key: l.key, at, on: document.querySelector(at) !== null, behind }];
+    }),
+  };
+}
+
+/**
+ * Every legal action has its control on the game's page drawn now, where its gesture says: a page that leaves one out
+ * leaves the player with no way to take it. A control behind a click (LN539: a shop's removal shows the deck only once
+ * a control is pressed) is not missing while the control that opens it is on the page; with neither, it is.
+ */
+export function controlsMissing(r: ControlsRead): string[] {
+  return r.controls.flatMap((c) => {
+    if (c.on || c.behind?.on === true) return [];
+    if (c.behind === null) return [`${c.key} is legal and its control ${c.at} is not on the ${r.kind} page`];
+    return [`${c.key} is legal and neither its control ${c.at} nor ${c.behind.sel}, which opens it, is on the ${r.kind} page`];
   });
 }
 
@@ -163,7 +183,7 @@ async function shoot(w: Worker, f: Frame, size: Size, out: string, shots: boolea
     const said = await page.evaluate(() => (window as unknown as Hooks).__yard.errors());
     const read = await page.evaluate(collectFacts, { png: null });
     const loads = w.console.filter((e) => e.startsWith("page:") || e.includes("Failed to load resource"));
-    const missing = atMoment(f) ? [] : await page.evaluate(controlsMissing);
+    const missing = atMoment(f) ? [] : controlsMissing(await page.evaluate(controlsRead));
     const problems = frameProblems(f, { said, loads, page: pageProblems(read, fightBudget()), missing });
     return { frame: f.id, size: label, file, ms: performance.now() - t0, problems, failed: null };
   } catch (e) {

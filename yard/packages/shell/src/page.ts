@@ -165,11 +165,21 @@ export const sel = {
   control: (name: string): string => attrIs(ATTR.control, name),
 } as const;
 
-/** How a player makes a legal action, as selectors from `sel`: the input tests and the lockstep driver read it. */
+/**
+ * How a player makes a legal action, as selectors from `sel`: the input tests and the lockstep driver read it. A click's
+ * `behind`: the control on the page drawn now that opens what holds `at`, where `at` is drawn only once it is pressed
+ * (gfx/drive.ts presses it first); what it opens has a way back, a control marked `data-control="back"` that closes it
+ * and takes no action.
+ */
 export type Gesture =
-  | { readonly kind: "click"; readonly at: string }
+  // The owner, 2026-12-19 (ledger row LN539), on a shop's card removal: "should only show your deck when you click and
+  // should allow you to back out". So an action's control may stand behind a click, and the harness holds the way back.
+  | { readonly kind: "click"; readonly at: string; readonly behind?: string }
   | { readonly kind: "drag"; readonly from: string; readonly to: string }
   | { readonly kind: "key"; readonly key: string };
+
+/** The `data-control` name of the way back from what a click's `behind` opens (`sel.control(WAY_BACK)`). */
+export const WAY_BACK = "back";
 
 /**
  * One frame the graphics loop draws: an id, its tags, and a state as the game's engine writes it and the session loads

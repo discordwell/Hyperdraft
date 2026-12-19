@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Shot } from "../run.ts";
-import { frameProblems, threw } from "../run.ts";
+import { controlsMissing, frameProblems, threw } from "../run.ts";
 
 const shot = (over: Partial<Shot>): Shot => ({ frame: "f", size: "1440x900", file: null, ms: 1, problems: [], failed: null, ...over });
 
@@ -24,5 +24,23 @@ describe("a frame held at a step's moment", () => {
   it("is not held to the step's last numbers or its next controls; every other fault stands", () => {
     expect(frameProblems({ tags: ["moment:endTurn:hold"] }, got)).toEqual(["words: 31 words at rest"]);
     expect(frameProblems({ tags: ["page:fight"] }, got)).toEqual(["truth: fright:e1 shows 5, the engine says 6", "words: 31 words at rest", "control: play:8 is legal and its control [data-action-key=play:8] is not on the fight page"]);
+  });
+});
+
+// The owner, 2026-12-19 (LN539), on a shop's card removal: "should only show your deck when you click and should allow
+// you to back out". Delve's phone run failed at its shop: "removeCard:4 is legal and its control
+// [data-action-key="removeCard:4"] is not on the service page", where the removals are drawn once take-out is pressed.
+// A click's gesture names the control that opens it (page.ts `Gesture.behind`), and the frames pass reads that.
+describe("a legal action whose control stands behind a click", () => {
+  const at = '[data-action-key="removeCard:4"]';
+  const behind = '[data-control="remove-card"]';
+  const read = (on: boolean, opener: { readonly on: boolean } | null) => ({ kind: "service", controls: [{ key: "removeCard:4", at, on, behind: opener === null ? null : { sel: behind, on: opener.on } }] });
+  it("is not missing while the control that opens it is on the page, or while it is open", () => {
+    expect(controlsMissing(read(false, { on: true }))).toEqual([]);
+    expect(controlsMissing(read(true, { on: false }))).toEqual([]);
+  });
+  it("is missing, by name, when neither it nor its opener is on the page; with no opener, as before", () => {
+    expect(controlsMissing(read(false, { on: false }))).toEqual([`removeCard:4 is legal and neither its control ${at} nor ${behind}, which opens it, is on the service page`]);
+    expect(controlsMissing(read(false, null))).toEqual([`removeCard:4 is legal and its control ${at} is not on the service page`]);
   });
 });
