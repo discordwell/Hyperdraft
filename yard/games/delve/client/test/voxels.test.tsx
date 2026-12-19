@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { INK, ramp, stageInk } from "../skin.tsx";
 import { courseStone, room } from "../skin/rooms.ts";
 import { chamber, entrance } from "../skin/world.ts";
+import { Sheet } from "../skin/batch.ts";
 import { Raster } from "../skin/voxels.ts";
 
 describe("textured cubes (LN471)", () => {
@@ -73,5 +74,24 @@ describe("textured cubes (LN471)", () => {
     expect(stageInk(INK.coat, "flash")).toBe(INK.rime);
     expect(ramp(INK.stone)).toContain(stageInk(INK.coat, "stone"));
     expect(stageInk(INK.coal, "stone")).not.toBe(stageInk(INK.lamp, "stone"));
+  });
+
+  it("keeps live tiles intact until the texture sheet is flushed, including successive resized rooms", () => {
+    const sheet = new Sheet();
+    const uploads: number[][] = [];
+    const upload = (x: number, y: number) => { uploads.push([x, y]); };
+    const original = { width: 288, height: 84 };
+    const actor = { width: 48, height: 37 };
+    expect(sheet.locate(original, upload)).toEqual([0, 0]);
+    expect(sheet.locate(actor, upload)).toEqual([288, 0]);
+    expect(sheet.locate(original, upload)).toEqual([0, 0]);
+    expect(uploads).toHaveLength(2);
+    for (let i = 1; i < 6; i++) expect(sheet.locate({ width: 288 + i, height: 84 }, upload)).toEqual([0, 84*i]);
+    expect(sheet.locate({ width: 300, height: 84 }, upload)).toBeNull();
+    expect(sheet.locate(actor, upload)).toEqual([288, 0]);
+    expect(uploads).toHaveLength(7);
+    sheet.clear();
+    expect(sheet.locate(actor, upload)).toEqual([0, 0]);
+    expect(uploads).toHaveLength(8);
   });
 });

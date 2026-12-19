@@ -8,10 +8,11 @@ import { figure } from "./cast.ts";
 import { BLOCK, pitch, room } from "./rooms.ts";
 import { chamber, entrance } from "./world.ts";
 import type { Fx } from "../../../../packages/shell/src/stage/director.ts";
-import type { Raster } from "./voxels.ts";
+import { batch, type Stamp } from "./batch.ts";
+import { Raster, cached } from "./voxels.ts";
 
-// Upload each projection once. The whole stage is then one blit for the room
-// plus a shadow and a blit per actor. No GPU extensions or image decoding.
+// The title and reward use these surfaces directly. The fight uploads
+// each distinct surface to the GPU once per sheet.
 const surfaces = new WeakMap<Raster, Map<Lighting, HTMLCanvasElement>>();
 function surface(r: Raster, light: Lighting = 0) {
   const variants = surfaces.get(r) ?? new Map<Lighting, HTMLCanvasElement>();
@@ -36,6 +37,12 @@ function surface(r: Raster, light: Lighting = 0) {
   return canvas;
 }
 
+const solid = cached(12, ink => {
+  const r = new Raster(1, 1);
+  r.fill(0, 0, 1, 1, ink);
+  return surface(r);
+});
+
 function size(canvas: HTMLCanvasElement, w: number, h: number, scale: number) {
   const ratio = stageResolution(devicePixelRatio || 1, scale);
   const width = Math.max(1, Math.round(w*ratio)), height = Math.max(1, Math.round(h*ratio));
@@ -43,31 +50,22 @@ function size(canvas: HTMLCanvasElement, w: number, h: number, scale: number) {
     canvas.width = width;
     canvas.height = height;
   }
-  const ctx = canvas.getContext("2d")!;
-  ctx.setTransform(width/w, 0, 0, height/h, 0, 0);
-  ctx.imageSmoothingEnabled = false;
-  return ctx;
 }
 
-function drawFigure(ctx: CanvasRenderingContext2D, key: string, pose: string, x: number, y: number, height: number,
+function drawFigure(stamp: Stamp, key: string, pose: string, x: number, y: number, height: number,
   light: Lighting = 0, alpha = 1, rise = 0, ground = y) {
   const unit = height / figure(key).h;
   const r = figure(key, pose);
   const w = Math.round(r.w*unit), h = Math.round(r.h*unit + rise);
   const box = { x: Math.round(x-w/2), y: Math.round(y-h), w, h };
-  ctx.save();
-  ctx.globalAlpha = alpha * .54;
-  ctx.fillStyle = I.coal;
-  ctx.fillRect(Math.round(x-w*.39), Math.round(ground-unit), Math.round(w*.78), Math.max(2, Math.round(unit)));
-  ctx.globalAlpha = alpha;
-  ctx.drawImage(surface(r, light), box.x, box.y, w, h);
-  ctx.restore();
+  stamp(solid(I.coal), Math.round(x-w*.39), Math.round(ground-unit), Math.round(w*.78), Math.max(2, Math.round(unit)), alpha * .54);
+  stamp(surface(r, light), box.x, box.y, w, h, alpha);
   return box;
 }
 
 // Contact marks are short-lived clusters of square chips. Use the director's
 // own strike clock, including hit pause and the motion-off setting.
-function contact(ctx: CanvasRenderingContext2D, figures: StageProbe["figures"], fx: readonly Fx[], now: number) {
+function contact(stamp: Stamp, figures: StageProbe["figures"], fx: readonly Fx[], now: number) {
   for (const f of fx) {
     if (now < f.t0 || now >= f.t1) continue;
     const target = figures.find(p => p.id === f.who);
@@ -78,15 +76,13 @@ function contact(ctx: CanvasRenderingContext2D, figures: StageProbe["figures"], 
       const x = Math.round(target.x - f.toward*target.box.w*.31);
       const y = Math.round(target.y - f.high*target.box.h);
       if (f.kind === "guard") {
-        ctx.fillStyle = I.guard;
-        ctx.fillRect(x-2*unit,y-4*unit,4*unit,3*unit);
-        ctx.fillRect(x-5*unit,y,4*unit,3*unit);
-        ctx.fillRect(x+unit,y,4*unit,3*unit);
+        stamp(solid(I.guard),x-2*unit,y-4*unit,4*unit,3*unit);
+        stamp(solid(I.guard),x-5*unit,y,4*unit,3*unit);
+        stamp(solid(I.guard),x+unit,y,4*unit,3*unit);
       } else {
         const reach = Math.round((.15+progress)*f.size);
         for (const i of [-1,1]) for (const j of [-1,1]) {
-          ctx.fillStyle = j > 0 ? I.amber : I.lamp;
-          ctx.fillRect(x+i*reach,y+j*reach,unit,unit);
+          stamp(solid(j > 0 ? I.amber : I.lamp),x+i*reach,y+j*reach,unit,unit);
         }
       }
     } else if (f.kind === "throw") {
@@ -94,8 +90,7 @@ function contact(ctx: CanvasRenderingContext2D, figures: StageProbe["figures"], 
       if (!to?.box) continue;
       const x = target.x + (to.x-target.x)*progress;
       const y = target.y - target.box.h*.55 + (target.box.h-to.box.h)*progress*.55;
-      ctx.fillStyle = I.slateLight;
-      ctx.fillRect(Math.round(x),Math.round(y-80*progress*(1-progress)),3*unit,3*unit);
+      stamp(solid(I.slateLight),Math.round(x),Math.round(y-80*progress*(1-progress)),3*unit,3*unit);
     }
   }
 }
@@ -107,10 +102,17 @@ function Scenery({ title }: { title: boolean }) {
     function paint() {
       const { clientWidth: w, clientHeight: h } = el;
       if (!w || !h) return;
-      const ctx = size(el, w, h, 1);
+      size(el, w, h, 1);
+      const ctx = el.getContext("2d")!;
+      ctx.setTransform(el.width/w, 0, 0, el.height/h, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      const stamp: Stamp = (image, x, y, width, height, opacity = 1) => {
+        ctx.globalAlpha = opacity;
+        ctx.drawImage(image, x, y, width, height);
+      };
       const world = (title ? entrance : chamber)(Math.round(168*w/h), 168);
-      ctx.drawImage(surface(world), 0, 0, w, h);
-      if (title) drawFigure(ctx, "hero", "idle", w*.733, h*.85, h*.58);
+      stamp(surface(world), 0, 0, w, h);
+      if (title) drawFigure(stamp, "hero", "idle", w*.733, h*.85, h*.58);
     }
     paint();
     const resize = new ResizeObserver(paint);
@@ -138,6 +140,9 @@ export function Theatre(props: StageProps) {
   const { rect, backdrop } = props.scene;
   useLayoutEffect(() => {
     const el = canvas.current!;
+    const gl = el.getContext("webgl2", { alpha: false, depth: false, antialias: false, preserveDrawingBuffer: true });
+    if (!gl) throw new Error("Cannot start the mine stage");
+    let gpu = batch(gl);
     const { clock, replay, table } = latest.current;
     const driver = new StageDriver(clock, replay, { poses: table.poses, looks: table.looks, pictured: () => true });
     const { director, time } = driver;
@@ -150,14 +155,15 @@ export function Theatre(props: StageProps) {
       const level = levelOf(p.motion()), reduced = level === "off";
       const now = time.now();
       const { w, h } = p.scene.rect;
-      const ctx = size(el, w, h, p.scale);
+      size(el, w, h, p.scale);
+      gpu.begin(w, h);
       const k = BLOCK / pitch(p.scene.rect);
       const rw = Math.round(w*k), rh = Math.round(h*k);
       if (background?.width !== rw || background.height !== rh) {
         const act = backdrop.includes("stair") ? "salt" : backdrop.includes("hall") ? "hall" : "fell";
         background = surface(room(act, rw, rh));
       }
-      ctx.drawImage(background, 0, 0, w, h);
+      gpu.stamp(background, 0, 0, w, h);
       director.level = reduced ? "light" : level;
       director.prune(now);
       const figures = Array.from(director.rigs.values(), rig => {
@@ -168,12 +174,13 @@ export function Theatre(props: StageProps) {
         const x = s.x + director.punchAt(now), y = s.y + director.punchDownAt(now);
         const shade = Math.round(Math.min(0,s.value-1)*9 - s.rim*4);
         const light = s.flash ? "flash" : s.stone ? "stone" : Math.max(-8,shade);
-        const box = drawFigure(ctx, rig.art, pose, x, y, rig.height*s.sy, light, s.alpha, rise, s.ground);
+        const box = drawFigure(gpu.stamp, rig.art, pose, x, y, rig.height*s.sy, light, s.alpha, rise, s.ground);
         // Poses move the joints on the model lattice. The canvas itself
         // remains upright through a strike or recoil.
         return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
       });
-      if (!reduced) contact(ctx, figures, director.fx, now);
+      if (!reduced) contact(gpu.stamp, figures, director.fx, now);
+      gpu.flush();
       facts = { t: now, acting: director.lit(), figures, moving: director.moving(now), renders: ++renders };
       const ids = director.present(now);
       if (shown !== ids.join("|")) {
@@ -181,6 +188,13 @@ export function Theatre(props: StageProps) {
         p.onPresent(ids);
       }
     }
+    const lost = (e: Event) => e.preventDefault();
+    const restore = () => {
+      gpu = batch(gl);
+      draw();
+    };
+    el.addEventListener("webglcontextlost", lost);
+    el.addEventListener("webglcontextrestored", restore);
     place.current = () => {
       const p = latest.current;
       driver.place(p.scene, levelOf(p.motion()) === "off", replay.progress() !== null);
@@ -205,6 +219,9 @@ export function Theatre(props: StageProps) {
     });
     return () => {
       active = false;
+      el.removeEventListener("webglcontextlost", lost);
+      el.removeEventListener("webglcontextrestored", restore);
+      gpu.dispose();
       off();
       replay.setReach(null);
       replay.setGoing(null);
