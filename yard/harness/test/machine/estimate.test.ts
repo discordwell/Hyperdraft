@@ -6,12 +6,12 @@
 // machine held by live processes.
 
 import { spawn } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { billLines, jobPlace, parseSpec } from "../../cmd/job.ts";
 import { benchSeconds, machineLines, measureSpeeds } from "../../cmd/machines.ts";
-import { BUDGET_FLOOR_S, BUDGET_MARGIN, placeJob } from "../../jobs/estimate.ts";
+import { BUDGET_FLOOR_S, BUDGET_MARGIN, STOPPED_GROWTH, placeJob, stoppedChunk, stoppedFile } from "../../jobs/estimate.ts";
 import { holdPlace, runningAt } from "../../run/jobs-at.ts";
 import { machinesOf } from "../../run/machines.ts";
 import { scratch, until } from "./scratch.ts";
@@ -96,6 +96,39 @@ describe("a job's estimate", () => {
     expect(place.chunks.map((c) => c.from)).toEqual(["flat"]);
     expect(place.wallBudget).toBe(6 * 3600);
     expect(place.lines.join("\n")).toContain("the job's own: no chunk has an earlier run");
+  });
+
+  // 2026-12-19, the first game's A4: its boss measure was priced at 12 thread-seconds from the timing of the game of
+  // one boss (a timing that leaves out the whole runs the tool plays before its pool), so each start gave the job the
+  // budget's floor, stopped the chunk there, and the next start gave it the same floor again: three starts, none done.
+  it("prices a chunk its last start stopped at the wall budget from the time it ran, so the next start's budget grows", () => {
+    plantTiming("boss", { mean: 3, total: 4 });
+    const sp = spec([tool("boss")], 4);
+    const before = jobPlace({ repo, game: GAME, out, chunks, spec: sp, done: [], hereSlots: 8 }).place;
+    expect([before.chunks[0]!.from, before.chunks[0]!.threadSeconds, before.wallBudget]).toEqual(["timing", 12, BUDGET_FLOOR_S]);
+    const stopped = `runs/${GAME}/jobs/T5/r2/gate/abc/boss.stopped.json`;
+    s.write(stopped, JSON.stringify({ id: "boss", ms: 1_800_000, slots: 4, at: "2026-12-19T14:55:34.000Z" }));
+    try {
+      const { place } = jobPlace({ repo, game: GAME, out, chunks, spec: sp, done: [], hereSlots: 8 });
+      const boss = place.chunks[0]!;
+      expect([boss.from, boss.threadSeconds]).toEqual(["stopped", STOPPED_GROWTH * 1800 * 4]);
+      expect(boss.source).toContain("its last start ran 1800 s on 4 workers and was stopped at the wall budget");
+      // On 4 workers: twice the 1800 s it ran, and the budget twice that again, so the start has four times the room.
+      expect(place.at.wallSeconds).toBe(STOPPED_GROWTH * 1800);
+      expect(place.wallBudget).toBe(BUDGET_MARGIN * STOPPED_GROWTH * 1800);
+      // A stop shorter than what the chunk is priced at already changes nothing.
+      plantTiming("boss", { mean: 3000, total: 4 });
+      s.write(stopped, JSON.stringify({ id: "boss", ms: 60_000, slots: 4, at: "2026-12-19T14:55:34.000Z" }));
+      const kept = jobPlace({ repo, game: GAME, out, chunks, spec: sp, done: [], hereSlots: 8 }).place.chunks[0]!;
+      expect([kept.from, kept.threadSeconds]).toEqual(["timing", 12_000]);
+      // A record that is not this chunk's, or does not read, is no record.
+      s.write(stopped, JSON.stringify({ id: "census", ms: 9_000_000, slots: 4, at: "2026-12-19T14:55:34.000Z" }));
+      expect(stoppedChunk(chunks, "boss")).toBeNull();
+      s.write(stopped, "{");
+      expect(stoppedChunk(chunks, "boss")).toBeNull();
+    } finally {
+      rmSync(stoppedFile(chunks, "boss"), { force: true });
+    }
   });
 });
 

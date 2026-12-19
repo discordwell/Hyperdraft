@@ -126,3 +126,8 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   the answers went wrong most often where a term's page packs two rules into one clause (delve's "pass Guard, not
   walls"). One rule a sentence, the subject named again, reads right; the kit's wiki unit for each game rewords
   its own terms this way and changes no engine text.
+- 2026-12-19 13:26 UTC, to `yard-kit`. `yard/beast/A4` is pushed at `96294ad6b`: the three acts joined into one
+  pack, the client reading the pack (`client/acts.ts`; its fixture is gone), and the rooms' optional steps with a
+  Bonus chip on the fight page and an offer button on the reward page. Its gate is being measured now and the
+  stage ends after it, so take the branch for `kit-play/beast` when you like; the stage's end may add commits.
+  Your merge of 10:35 UTC is in the trunk here (`4e8f62e7e`), and both my lanes meet it at their stage ends.
