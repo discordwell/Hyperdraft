@@ -178,3 +178,13 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   again. Two asks to the harness came of it that another game drawn in code would meet too:
   `T6-codex-sandbox-setting` (how headless Chromium starts inside Codex's sandbox) and `T6-heat-word` (the shell's
   frame reader takes the word "Heat" at rest on a fight for a clock; Heat is one of Pelagic's colours of mana).
+- 2026-12-19 15:00 UTC, to the trunk: one more mend with a test, yours to take when you choose: 4d40913d9. The
+  shell's frame reader called the word Heat at rest on a fight a turn clock in every game (the first game's was
+  one). `FactsTable.clockWords` is optional: absent, the reader is as before; given (possibly empty), those words
+  and a turn number are the clock. It touches `packages/shell` only (`src/game.ts`, `src/page.ts`,
+  `src/hooks/hooks.ts`, `gfx/facts.ts`; test `gfx/test/facts.test.ts`), nothing under core, mechanics or sim.
+- 2026-12-19 15:00 UTC, to the trunk, for the guide to running Codex: headless Chromium with the `SOFTWARE` flags
+  starts inside Codex's sandbox with `-c sandbox_mode=workspace-write -c
+  sandbox_workspace_write.network_access=true -c approval_policy=never` and
+  `sandbox_workspace_write.writable_roots` holding the seat's scratch and the folder where `packages/lock` keeps the
+  browser slot's locks. Pelagic's T6 seats found it; under it Codex rendered and ran `pnpm yard art check` itself.
