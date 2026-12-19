@@ -83,7 +83,12 @@ const pageOf = (store: Store<Shape>, box = BOX): string => renderToStaticMarkup(
 const viewOf = (store: Store<Shape>, view: View<Shape>, model: Model = store.getSnapshot().model): string =>
   renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(view, { box: BOX, model, send: (i) => store.send(i) })));
 
-/** A page's words at rest, as the screen checks count them: neither story nor rules text, nor a tooltip. */
+/**
+ * A page's words at rest, as the screen checks count them on a page that is not a fight (packages/shell/gfx/facts.ts
+ * `wordsProblems`: its screen's words and its story's): neither rules text nor a tooltip, and story text counted. A4 r3
+ * integrator (2026-12-19): the count skipped story text, so an event's page after its choice passed here at 22 and the
+ * graphics loop's frame `cache` held 39 words on it, the opening line and what came of the choice both story.
+ */
 function wordsAtRest(markup: string): string[] {
   const atRest: string[] = [];
   const skip: boolean[] = [];
@@ -93,7 +98,7 @@ function wordsAtRest(markup: string): string[] {
       continue;
     }
     if (m[1] === "/") skip.pop();
-    else if (!/^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i.test(m[2]!) && m[4] !== "/") skip.push(/\sdata-words=/.test(m[3]!) || /role="tooltip"/.test(m[3]!) || m[2] === "svg");
+    else if (!/^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i.test(m[2]!) && m[4] !== "/") skip.push((/\sdata-words=/.test(m[3]!) && !/\sdata-words="story"/.test(m[3]!)) || /role="tooltip"/.test(m[3]!) || m[2] === "svg");
   }
   return atRest;
 }
@@ -367,6 +372,10 @@ describe("a keepsake offered", () => {
   // after its first choice is taken.
   it("keeps every event's page inside its words at rest, before a choice and after one", () => {
     const s = frame(FRAME.bench);
+    const over: string[] = [];
+    const within = (id: string, words: readonly string[]) => {
+      if (words.length > facts.budgets.service!) over.push(`${id} (${words.length}): ${words.join(" ").replaceAll("&#x27;", "'")}`);
+    };
     for (const def of EVENTS) {
       const inner = structuredClone(s.inner);
       inner.run.act = def.acts[0]!;
@@ -377,17 +386,16 @@ describe("a keepsake offered", () => {
       const at: DelveState = { ...s, inner };
       const ev = engine.observe(at).event;
       expect(ev?.id, def.id).toBe(def.id);
-      const words = wordsAtRest(pageOf(storeOf(at)));
-      expect(words.length, `${def.id}: ${words.join(" ")}`).toBeLessThanOrEqual(facts.budgets.service!);
+      within(def.id, wordsAtRest(pageOf(storeOf(at))));
       const first = ev!.choices.find((c) => !c.walk)!;
       const store = storeOf(at);
       const legal = store.getSnapshot().legal.find((l) => (l.key as string).endsWith(first.payload));
       if (legal === undefined) throw new Error(`${def.id}: no legal action takes ${first.payload}`);
       store.send({ kind: "act", key: legal.key });
       store.settleNow();
-      const after = wordsAtRest(pageOf(store));
-      expect(after.length, `${def.id} after: ${after.join(" ")}`).toBeLessThanOrEqual(facts.budgets.service!);
+      within(`${def.id} after`, wordsAtRest(pageOf(store)));
     }
+    expect(over).toEqual([]);
   });
 });
 

@@ -182,7 +182,7 @@ const act1: Scene[] = [
   fight("a1.diggings", 1, 7, "Marl's Old Diggings", n("Something is chewing the timber props in Marl's old tunnels."), n("His marks on the wall point deeper."),
     { names: { people: ["surveyor"] }, optional: { name: "Read his marks", pays: [{ kind: "tip" }] } }),
   // 5.3 (LN53): the dark's answer where a player sees it work before he needs it.
-  find("a1.seam", 1, 8, "A Lampstone Seam", n("There's a seam of lampstone in the rock, glowing faintly, and two rocks frozen half out of the wall beside it."), n("You chip the lampstone out, and the rocks don't move."),
+  find("a1.seam", 1, 8, "A Lampstone Seam", n("Lampstone glows in a seam, and two rocks sit frozen half out of the wall beside it."), n("You chip the lampstone out, and the rocks don't move."),
     { optional: { name: "Take the whole seam", pays: [{ kind: "card" }] } }),
   fight("a1.mule", 1, 9, "Tansy's Mule", n("Tansy's mule ran off down your tunnel, and something has it cornered."), say("trader", "That mule owes you. So do I."),
     { names: { people: ["trader"] }, optional: { name: "Lead it home", pays: [{ kind: "gold", amount: 20 }] } }),

@@ -1416,17 +1416,21 @@ function EventPage(props: Props) {
           <Art artKey={`event/${ev.id}`} w={EVENT_ART.w} h={EVENT_ART.h} fit="cover" />
         </span>
       </div>
-      <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
-        {ev.opening.by === "narrator" ? ev.opening.text : `${ev.host === null ? "" : `${HOSTS[ev.host].name}: `}“${ev.opening.text}”`}
-      </p>
       {ev.chose === null ? (
-        <div data-region="choices" className="col" style={{ gap: 10, alignItems: "stretch", width: "min(640px, 100%)" }}>
-          {ev.choices.map((c) => (
-            <EventChoiceButton key={c.payload} c={c} k={keyOf(c.payload)} />
-          ))}
-        </div>
+        <>
+          <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
+            {ev.opening.by === "narrator" ? ev.opening.text : `${ev.host === null ? "" : `${HOSTS[ev.host].name}: `}“${ev.opening.text}”`}
+          </p>
+          <div data-region="choices" className="col" style={{ gap: 10, alignItems: "stretch", width: "min(640px, 100%)" }}>
+            {ev.choices.map((c) => (
+              <EventChoiceButton key={c.payload} c={c} k={keyOf(c.payload)} />
+            ))}
+          </div>
+        </>
       ) : (
         <>
+          {/* A4 r3 integrator (2026-12-19): after a choice the page says what came of it, in place of the opening line,
+              so the page holds its budget of words (the graphics loop's frame cache: 39 words over 30 with both). */}
           <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
             {ev.said ?? ""}
           </p>

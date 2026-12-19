@@ -146,7 +146,7 @@ export const EVENTS: readonly EventDef[] = [
     ],
   },
   {
-    id: "well", name: "A Dry Well", acts: [1, 2], opening: n("There's an old well here, long dry, and coins shine at the bottom of it."),
+    id: "well", name: "A Dry Well", acts: [1, 2], opening: n("An old well, long dry, with coins shining at the bottom."),
     choices: [
       {
         label: "Climb down for the coins", pays: [], gets: { bet: [
