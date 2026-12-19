@@ -1,4 +1,4 @@
-# pelagic: launches printed
+# pelagic: waiting
 
 Play now: the text game, `pnpm yard play --game pelagic --text`; the screen comes with the slice (T7).
 
@@ -8,14 +8,14 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 4.8 of 250 agent-hours planned; 0 model runs (not planned); most: T1 4.8 of 8.9, T0 0 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 35 rows; 32 taken, 3 placed, 0 open, 0 red.
+Late notes: 36 rows; 32 taken, 4 placed, 0 open, 0 red.
 Lanes: gameplay held by T2, graphics not made yet, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |  |
 | T1 | done, passed | 1 | first |  |  |  |   before finishing: 35 rows, none new. |
-| T2 | ready | 1 | first |  |  |  |  |
+| T2 | running | 1 | first |  |  |  |  |
 | T6 | pending | 1 | first |  | needs T2 |  |  |
 | T3 | pending | 1 | first |  | needs T2, T6 |  |  |
 | T4 | pending | 1 | first |  | needs T3 |  |  |

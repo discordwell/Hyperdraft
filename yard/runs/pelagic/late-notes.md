@@ -285,3 +285,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The slice makes no picture (as Last Train's did, LN371, LN374, LN375): its look is built in code in the client by Codex (codex exec, model gpt-6.3-astra, reasoning effort xhigh) on the real layout and beats, and the slice is playable without any generated image.
 - placed: T7
+
+## LN2036
+
+- at: 2026-12-19T07:51:37.077Z
+- by: maintainer
+- rule: For a seat that runs Codex on this machine: gh is not signed in here, so pstack's models.json cannot be read from GitHub. Read the installed copy beside the worker's skill (the plugin folder's models.json, its codex block: strongest is gpt-6.3-astra). Run `codex exec --skip-git-repo-check -m gpt-6.3-astra -c model_reasoning_effort=xhigh`; it answered on this route on 2026-12-19. Never sign in or out of anything.
+- placed: T2
