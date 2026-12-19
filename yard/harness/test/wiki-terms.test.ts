@@ -78,7 +78,8 @@ describe("wiki.rule-word", () => {
     // A status's note is player text: Bleeding's, written here.
     const said = (text: string): Game => ({ ...game, statuses: statusTableOf(game).map((d) => (d.id === "bleeding" ? { ...d, note: text } : d)) }) as Game;
     const words = async (text: string) => (await ruleWords(said(text), scaffoldTerms, "Stub")).words.filter((w) => w.kind === "capitalised").map((w) => w.word);
-    const probe = await words("Deal it twice. Then Play Scaffold Strike with Block and the Old Seam: Stub is the title.");
+    // A name's plural and a foe's move are names ("Scaffold Strikes", the Dummy's "Swing").
+    const probe = await words("Deal it twice. Then Play Scaffold Strikes with Block, a Swing and the Old Seam: Stub is the title.");
     expect(probe).toEqual(["Play", "Old Seam"]);
   });
 });
