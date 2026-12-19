@@ -16,5 +16,8 @@ export const mineStyle = `
   .mine-title h1{font:900 70px/1 Georgia,serif!important;letter-spacing:.04em;color:#ffdb8f;text-shadow:0 4px #562c18,0 8px 32px #01050a}
   .mine-title [data-words=story]{line-height:1.55;max-width:380px!important}
   .mine-title button{background:#102a31!important;border:2px solid #b09358!important;border-radius:0!important;color:#fff0c4!important;letter-spacing:.14em}
-  .mine-title button:hover,.mine-title button:focus-visible{background:#226771!important}
+  .mine-title button:focus-visible{background:#226771!important}
+  @media (hover:hover){.mine-title button:hover{background:#226771!important}}
+  [data-form="phone"] .mine-title h1{font-size:32px!important;letter-spacing:.02em;text-shadow:0 2px #562c18,0 4px 16px #01050a}
+  [data-form="phone"] .mine-title [data-words=story]{font-size:13px;line-height:1.35;max-width:300px!important}
 `;
