@@ -1,0 +1,71 @@
+// Everything a player of a game reads, by the thing that says it, as the engine renders it: each card's words at every
+// tier (0 to the game's top, as the wiki prints them), each trophy's, each foe's moves, each status's note, each
+// module rule, and the lines the content tells (its acts', fights', leads' and people's words). The ask file's pages
+// (ask.ts) and the wiki's checks of the registry (harness/checks/wiki/*) read the same sentences. Pure; core's text.
+
+import type { CardDef, EnemyDef, Game, TextCtx } from "@yard/core";
+import { actionText, cardLabel, cardTextAt, modulesOf, relicText, rulesOf, statusTableOf, tierMark, topTier, withVoice, wordsOf } from "@yard/core";
+import { statusNote } from "@yard/protocol";
+import type { Ref } from "./registry.ts";
+
+/** One sentence (or a few) a player reads: where it stands, the thing that says it (null for the content's own lines), and its words. */
+export type Said = { readonly where: string; readonly ref: Ref | null; readonly text: string };
+
+/** The text context the wiki renders with: no fight, the card's voice "you". */
+export const wikiVoice = (game: Game): TextCtx => withVoice({ game, combat: null }, "you");
+
+/** A card's words at each tier from 0 to the game's top, each with its name as the screens say it at that tier. */
+export function cardTiers(game: Game, def: CardDef): { readonly tier: number; readonly name: string; readonly text: string }[] {
+  const tc = wikiVoice(game);
+  if (def.type === "junk") return [{ tier: 0, name: def.name, text: cardTextAt(tc, def, 0) }];
+  return Array.from({ length: topTier(game) + 1 }, (_, tier) => ({ tier, name: cardLabel({ name: def.name, tierMark: tierMark(game, def, tier) }), text: cardTextAt(tc, def, tier) }));
+}
+
+/** A foe's moves as its intents say them, a line each. */
+export function foeMoves(game: Game, def: EnemyDef): { readonly name: string; readonly text: string }[] {
+  const tc = withVoice({ game, combat: null }, "it");
+  return def.pattern.actions.map((a) => ({ name: a.name, text: actionText(tc, a, "enemy") }));
+}
+
+/** The keys whose strings the content's lines say, wherever they stand in its acts, fights, leads and people. */
+const TOLD = new Set(["text", "says", "told", "line"]);
+
+/** Every sentence a player of the game reads, by what says it. */
+export function playerSaid(game: Game): Said[] {
+  const out: Said[] = [];
+  const tc = wikiVoice(game);
+  for (const def of Object.values(game.content.cards)) {
+    const ref: Ref = { kind: "card", id: def.id };
+    for (const t of cardTiers(game, def)) out.push({ where: `cards.${def.id}@${t.tier}`, ref, text: t.text });
+  }
+  for (const def of Object.values(game.content.relics)) out.push({ where: `relics.${def.id}`, ref: { kind: "trophy", id: def.id }, text: relicText(tc, def) });
+  for (const def of Object.values(game.content.enemies)) for (const m of foeMoves(game, def)) out.push({ where: `enemies.${def.id}.${m.name}`, ref: { kind: "foe", id: def.id }, text: m.text });
+  const w = wordsOf(game);
+  for (const d of statusTableOf(game)) out.push({ where: `statuses.${d.id}`, ref: { kind: "status", id: d.id }, text: statusNote(d, w) });
+  for (const m of modulesOf(game)) for (const r of rulesOf(game, m)) out.push({ where: `rules.${r.id}`, ref: { kind: "rule", id: r.id }, text: r.text });
+  const walk = (v: unknown, at: string, key: string): void => {
+    if (typeof v === "string") {
+      if (TOLD.has(key) && v.trim() !== "") out.push({ where: at, ref: null, text: v });
+    } else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${at}[${i}]`, key));
+    else if (typeof v === "object" && v !== null) for (const [k, x] of Object.entries(v)) walk(x, `${at}.${k}`, k);
+  };
+  const c = game.content as unknown as Record<string, unknown>;
+  for (const part of ["acts", "cases", "leads", "people"]) if (c[part] !== undefined) walk(c[part], part, "");
+  return out;
+}
+
+/** The names a sentence may say that are no rule's: every card's, trophy's, foe's, fight's, person's and act's, the hero's and the game's title. */
+export function namesOf(game: Game, title?: string): string[] {
+  const c = game.content;
+  const names = [
+    ...Object.values(c.cards).map((d) => d.name),
+    ...Object.values(c.relics).map((d) => d.name),
+    ...Object.values(c.enemies).map((d) => d.name),
+    ...Object.values(c.cases).map((d) => d.name),
+    ...Object.values(c.people).map((d) => d.name),
+    ...c.acts.flatMap((a) => [(a as { readonly name?: string }).name, (a as { readonly title?: string }).title].filter((x): x is string => typeof x === "string")),
+    wordsOf(game).hero,
+    ...(title === undefined ? [] : [title]),
+  ];
+  return [...new Set(names.filter((n) => n.trim() !== ""))];
+}

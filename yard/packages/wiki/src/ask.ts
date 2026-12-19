@@ -1,0 +1,123 @@
+// `wiki/ask.json` (the YARD kit's design 2.2): the whole of what a game's wiki says, as plain text, in one file beside
+// its page. The in-game pages and the ask box read it; the site's ask endpoint reads the same file, and nothing else is
+// ever given to the model. Pure: a game and its terms in, the file out (packages/wiki/bin/ask.ts writes it).
+//
+// Pages, each by an id: `t:` a term (registry.ts), `c:` a card (its words at every tier), `r:` a trophy, `e:` a foe the
+// static wiki shows (a foe first met in a game's last act is hidden there until asked, so it is left out here), `u:` a
+// rule (a module's rule by its `MechRule.id`; the first game's by its number). A page's `links` name only pages of the
+// file: the terms its words say, the things they name, and a term's makers, readers and rules.
+
+import type { EnemyDef, Game, WikiData } from "@yard/core";
+import { healthWord, modulesOf, relicText, rulesOf, wordsOf } from "@yard/core";
+import { termsOf } from "./game-terms.ts";
+import { findHits, formMatchers } from "./match.ts";
+import type { GameTerm, GameTerms, Ref } from "./registry.ts";
+import { compileTerms, findTerms, pageOf } from "./registry.ts";
+import { cardTiers, foeMoves, wikiVoice } from "./said.ts";
+
+export type AskKind = "term" | "card" | "trophy" | "foe" | "rule";
+
+export type AskPage = {
+  readonly id: string;
+  readonly kind: AskKind;
+  readonly title: string;
+  /** A term's popout. */
+  readonly short?: string;
+  /** Every line of the page, joined by line breaks. */
+  readonly text: string;
+  readonly links: readonly string[];
+  /** A term's makers and readers, as page ids. */
+  readonly makes?: readonly string[];
+  readonly reads?: readonly string[];
+};
+
+export type AskFile = { readonly v: 1; readonly game: string; readonly title: string; readonly build: string; readonly pages: readonly AskPage[] };
+
+/** A rule as a page: its id, a title and its words. */
+export type AskRule = { readonly id: string; readonly title: string; readonly text: string };
+
+/** The act the wiki hides until asked: the last, in a game of more than one act; none (0) in a game of one. */
+export function hiddenAct(game: Game): number {
+  const acts = game.content.acts.map((a) => a.act);
+  return acts.length > 1 ? Math.max(...acts) : 0;
+}
+
+/** A foe the static wiki hides until asked: one first met in the hidden act. */
+export function spoilerFoe(game: Game, def: EnemyDef): boolean {
+  return def.acts.length > 0 && Math.min(...def.acts) === hiddenAct(game);
+}
+
+const cap = (s: string): string => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+/** A rule's words without the Markdown bold its book marks its terms with. */
+const plain = (s: string): string => s.replace(/\*\*/g, "");
+
+/** A module's rules as pages, titled by the last part of each id ("course.work-order": "Work order"). */
+export function moduleRules(game: Game): AskRule[] {
+  return modulesOf(game).flatMap((m) => rulesOf(game, m).map((r) => ({ id: r.id, title: cap((r.id.split(".").at(-1) ?? r.id).replace(/-/g, " ")), text: plain(r.text) })));
+}
+
+/** A hash of the file's words, so a reader caching an answer knows the wiki changed (FNV-1a, 64 bits). */
+export function askBuild(s: string): string {
+  let h = 0xcbf29ce484222325n;
+  for (let i = 0; i < s.length; i++) {
+    h ^= BigInt(s.charCodeAt(i));
+    h = (h * 0x100000001b3n) & 0xffffffffffffffffn;
+  }
+  return h.toString(16).padStart(16, "0");
+}
+
+/** The file from a game, its whole registry (`termsOf` already applied) and its rules. */
+export function askFile(input: { readonly game: Game; readonly id: string; readonly title: string; readonly terms: GameTerms; readonly rules: readonly AskRule[] }): AskFile {
+  const { game, title } = input;
+  const c = game.content;
+  const tc = wikiVoice(game);
+  const foes = Object.values(c.enemies).filter((d) => !spoilerFoe(game, d));
+  const health = cap(healthWord(wordsOf(game)));
+  type Draft = Omit<AskPage, "links" | "makes" | "reads"> & { readonly extra: readonly string[]; readonly refs?: { readonly makes: readonly Ref[]; readonly reads: readonly Ref[] } };
+  const drafts: Draft[] = [
+    ...input.terms.terms.map((t: GameTerm): Draft => ({ id: `t:${t.id}`, kind: "term", title: t.name, short: t.short, text: t.page.join("\n"), extra: t.rules.map((r) => `u:${r}`), refs: { makes: t.makes, reads: t.reads } })),
+    ...Object.values(c.cards).map((d): Draft => ({ id: pageOf({ kind: "card", id: d.id }), kind: "card", title: d.name, text: cardTiers(game, d).map((t) => `${t.name}: ${t.text}`).join("\n"), extra: [] })),
+    ...Object.values(c.relics).map((d): Draft => ({ id: pageOf({ kind: "trophy", id: d.id }), kind: "trophy", title: d.name, text: relicText(tc, d), extra: [] })),
+    ...foes.map((d): Draft => ({ id: pageOf({ kind: "foe", id: d.id }), kind: "foe", title: d.name, text: [`${health} ${d.hp}.`, ...foeMoves(game, d).map((m) => `${m.name}: ${m.text}`)].join("\n"), extra: [] })),
+    ...input.rules.map((r): Draft => ({ id: `u:${r.id}`, kind: "rule", title: r.title, text: r.text, extra: [] })),
+  ];
+  const titles = new Map(drafts.map((d) => [d.id, d.title]));
+  const has = (id: string): boolean => titles.has(id);
+  const terms = compileTerms(input.terms, title);
+  const named = [
+    ...Object.values(c.cards).map((d) => ({ id: pageOf({ kind: "card", id: d.id }), matchers: formMatchers([d.name], title) })),
+    ...Object.values(c.relics).map((d) => ({ id: pageOf({ kind: "trophy", id: d.id }), matchers: formMatchers([d.name], title) })),
+    ...foes.map((d) => ({ id: pageOf({ kind: "foe", id: d.id }), matchers: formMatchers([d.name], title) })),
+  ];
+  const said = (text: string): string[] => [...findTerms(terms, text).map((h) => `t:${h.term.id}`), ...findHits(named, text).map((h) => h.term.id)];
+  const ids = (refs: readonly Ref[]): string[] => [...new Set(refs.map(pageOf))].filter(has);
+  const listed = (refs: readonly string[]): string => refs.map((r) => titles.get(r)!).join(", ");
+  const pages = drafts.map((d): AskPage => {
+    const makes = d.refs === undefined ? [] : ids(d.refs.makes);
+    const reads = d.refs === undefined ? [] : ids(d.refs.reads);
+    // A term's page says what makes it and what reads it, by name, as the page in the game lists them.
+    const text = [d.text, ...(makes.length > 0 ? [`Makes it: ${listed(makes)}.`] : []), ...(reads.length > 0 ? [`Reads it: ${listed(reads)}.`] : [])].filter((x) => x !== "").join("\n");
+    const links = [...new Set([...d.extra, ...makes, ...reads, ...said(`${d.short ?? ""}\n${d.text}`)])].filter((x) => x !== d.id && has(x));
+    return { id: d.id, kind: d.kind, title: d.title, ...(d.short === undefined ? {} : { short: d.short }), text, links, ...(d.refs === undefined ? {} : { makes, reads }) };
+  });
+  const body = { v: 1 as const, game: input.id, title, pages };
+  return { v: 1, game: input.id, title, build: askBuild(JSON.stringify(body)), pages };
+}
+
+/** The file of a game the shell draws: its terms over its status rows, its modules' rules. */
+export function shellAskFile(game: Game, id: string, title: string, terms: GameTerms): AskFile {
+  return askFile({ game, id, title, terms: termsOf(game, terms), rules: moduleRules(game) });
+}
+
+/**
+ * The file of a game whose wiki is its own static site (the first game's: content-noir's glossary and its numbered rules):
+ * each glossary term a term page whose rules are its rule numbers, each rule in force a page `u:<n>`.
+ */
+export function wikiAskFile(source: { readonly game: Game; readonly wiki: WikiData }, id: string, title: string = source.wiki.title): AskFile {
+  const terms: GameTerms = {
+    game: id,
+    terms: source.wiki.terms.map((t) => ({ id: t.id, name: t.name, kind: t.kind, ...(t.forms === undefined ? {} : { forms: t.forms }), short: t.short, page: [t.short], rules: t.rules.map(String), makes: [], reads: [], ...(t.glyph === undefined ? {} : { glyph: t.glyph }) })),
+  };
+  const rules = Object.entries(source.wiki.rules).map(([n, text]) => ({ id: n, title: `Rule ${n}`, text: plain(text) }));
+  return askFile({ game: source.game, id, title, terms, rules });
+}

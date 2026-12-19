@@ -1,0 +1,48 @@
+// The game's terms (the YARD kit's design 2.1; packages/wiki/src/registry.ts): its one registry, which its client's
+// keywords and popouts, its wiki's glossary and pages, the ask box and the wiki's checks all read. A game copies this file
+// to `yard/games/<game>/wiki/terms.ts` (beside its wiki module) and makes it its own; the fixture game `stub`, drawn from
+// this pack, reads it as it is (games/stub/wiki/terms.ts).
+//
+// - Each status of the game's table is a term already (packages/wiki/src/game-terms.ts `termsOf`); write one here only
+//   to say it better, under the status's id, and it takes the row's place.
+// - Each other term is a word the cards, trophies, foes or rules say with one meaning in the game: a keyword. `forms` are
+//   how it is written (match.ts): a capitalised form matches only as written, a plural only where a form writes it.
+// - `short` is the popout, `page` the mechanic's page, a line each; every figure in them is read from the game's data
+//   (its tuning, its tables), never typed (`wiki.term-figures`).
+// - `makes` and `reads` are read from the game's data by `rolesOf` with the game's own reading of its ops (`reading`):
+//   core's ops are read for every game; say here what the game's own ops do (`wiki.term-makers` holds the makers to
+//   the engine's runs).
+
+import type { Op } from "../../../packages/core/src/index.ts";
+import type { GameTerms } from "../../../packages/wiki/src/registry.ts";
+import type { RoleReading } from "../../../packages/wiki/src/roles.ts";
+import { rolesOf } from "../../../packages/wiki/src/roles.ts";
+import { game } from "../content/index.ts";
+
+/** The game's id: a game's copy names its own. */
+const GAME = "stub";
+
+const gainsBlock = (effect: readonly Op[]): boolean => effect.some((op) => op.op === "block");
+
+/** What the pack's ops make and read beyond core's statuses: a card that gains Block makes it. */
+export const reading: RoleReading = {
+  card: (def, tier) => (def.type !== "junk" && gainsBlock((tier > 0 ? def.upgraded : def.base).effect) ? [{ term: "block", role: "makes" }] : []),
+};
+
+const roles = rolesOf(game, reading);
+
+export const terms: GameTerms = {
+  game: GAME,
+  terms: [
+    {
+      id: "block",
+      name: "Block",
+      kind: "keyword",
+      short: "Taken off a hit before health. It is gone as your next turn starts.",
+      page: ["A card that gains Block adds to it.", "A hit takes Block before it takes health.", "What is left of it is gone as your next turn starts."],
+      rules: [],
+      makes: roles.makes("block"),
+      reads: roles.reads("block"),
+    },
+  ],
+};
