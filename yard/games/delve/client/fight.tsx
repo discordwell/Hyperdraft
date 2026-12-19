@@ -41,7 +41,7 @@ import { wholeSentence } from "./turn.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure } from "./shape.tsx";
 import type { Came, Faced, FightLayout, LineItem, Mark, Waiting } from "./table.tsx";
-import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, wavesCameIn, LOST_LINE } from "./table.tsx";
+import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, wavesCameIn, lineKeyOf, LOST_LINE } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -402,6 +402,9 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
 /** How long a fight's opening stands over its stage, fading in and out, in ms. */
 export const OPENING_MS = 3200;
 
+/** How long the stage's line stands over the field at most, in ms: a line of up to 12 words, read once (ADDENDUM 10 item 6a). */
+export const STAGE_LINE_MS = 6000;
+
 /** The room an opening keeps from what it must not cover, and its padding. */
 const OPENING_GAP = 8;
 const OPENING_PAD = { x: 24, y: 8 } as const;
@@ -507,7 +510,15 @@ export function stageLineOf(o: DelveObs): { readonly by: string | null; readonly
  * gate; the G2 fight unit, 2026-12-12). The name is the page's own words, counted at rest.
  */
 function StageLine(props: { readonly line: { readonly by: string | null; readonly text: string }; readonly l: FightLayout; readonly figures: readonly Rect[] }) {
+  // A4 carry (2026-12-19; ADDENDUM 10 item 6a): it stood over the field for the whole first turn. It goes after a few
+  // seconds, or at the player's first action (the slice's `linePassed`), whichever comes first.
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setGone(true), STAGE_LINE_MS);
+    return () => clearTimeout(t);
+  }, []);
   const room = lineRoom(props.l, props.figures);
+  if (gone) return null;
   return (
     <div data-stage-line="" style={{ position: "absolute", left: room.x, top: room.y, width: room.w, height: room.h, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", pointerEvents: "none", zIndex: "var(--z-live)" }}>
       {props.line.by !== null && (
@@ -834,7 +845,7 @@ export function Fight(props: Props) {
       })}
       <Rim l={l} m={m} noise={noise} after={after} />
       {m.opening !== null && <OpeningCard key={m.opening.n} opening={m.opening} l={l} />}
-      {stageLineOf(o) !== null && <StageLine line={stageLineOf(o)!} l={l} figures={[figureBox(hero, figureAspect("hero")), ...foes.map((e) => figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))))]} />}
+      {stageLineOf(o) !== null && lineKeyOf(o) !== (m.linePassed ?? null) && <StageLine key={lineKeyOf(o)!} line={stageLineOf(o)!} l={l} figures={[figureBox(hero, figureAspect("hero")), ...foes.map((e) => figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))))]} />}
       <Course m={m} l={l} act={act} say={say} />
       {hint !== null && hintAt !== null && <HintMark hint={hint} at={hintAt} />}
       {refusal !== null && (

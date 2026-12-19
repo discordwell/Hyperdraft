@@ -17,7 +17,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { KIT_FLAGS } from "../content/kit.ts";
 import type { DelveObs, GlyphName, RunCounts, Shape } from "./shape.tsx";
 import { VALUE, actWord } from "./shape.tsx";
-import { playedGame } from "./table.tsx";
+import { LIGHTS_TITLE, courseOf, lightsChip, playedGame } from "./table.tsx";
 
 /**
  * The deepest row of the act's map the run has stood on, from 1: the stop it stands on and every stop taken before it
@@ -38,7 +38,15 @@ export function keepersHeld(o: DelveObs): readonly (typeof KIT_FLAGS)[number][] 
 /** The run's counts as the observation holds them (shape.tsx `RunCounts`). */
 export function runCounts(o: DelveObs): RunCounts {
   const run = o.inner.run;
-  return { fights: null, harder: null, keepers: keepersHeld(o).length, act: run.act, row: deepestRow(run.map), dug: null };
+  const lights = o.inner.screen.view === "encounter" ? (courseOf(o)?.lights ?? null) : null;
+  return { fights: null, harder: null, keepers: keepersHeld(o).length, act: run.act, row: deepestRow(run.map), dug: null, health: run.hp, maxHealth: run.maxHp, deck: run.deck.length, lights, keepsakes: run.relics.length };
+}
+
+/** The keepsakes carried, in words: which, by name. */
+export function keepsakesWords(o: DelveObs): TipWords {
+  const names = o.inner.run.relics.map((r) => r.name);
+  if (names.length === 0) return { title: "Keepsakes", line: "You carry no keepsake yet. A fight won can give you one." };
+  return { title: `Keepsakes: ${names.length}`, line: `You carry ${andList(names)}.` };
 }
 
 /**
@@ -86,13 +94,18 @@ export function depthWords(o: DelveObs): TipWords {
 type Line = { readonly id: string; readonly glyph: GlyphName; readonly n: readonly { readonly n: number; readonly field: string; readonly of?: number }[]; readonly words: TipWords };
 
 /**
- * The drawer's lines, in order: the depth (the act and the deepest row), then each count the observation holds that is
- * not null: fights won (every fight is a night held, story 5.1), the hard ones among them, the keepers beaten (in the
+ * The drawer's lines, in order: the depth (the act and the deepest row), Wren's health, the deck, the lights lit (in a
+ * fight), the keepsakes, then each count the observation holds that is not null: fights won (every fight is a night held, story 5.1), the hard ones among them, the keepers beaten (in the
  * act that has them), the ore dug. A null count is not drawn.
  */
 export function statLines(o: DelveObs): readonly Line[] {
   const c = runCounts(o);
   const lines: Line[] = [{ id: "depth", glyph: "depth", n: [{ n: c.act, field: VALUE.count("act") }, { n: c.row, field: VALUE.count("row") }], words: depthWords(o) }];
+  // A4 carry (2026-12-19; ADDENDUM 10 item 6c): Wren's health, the deck, the lights lit in a fight, the keepsakes.
+  lines.push({ id: "health", glyph: "health", n: [{ n: c.health, field: VALUE.count("health"), of: c.maxHealth }], words: { title: "Health", line: `You have ${c.health} of ${c.maxHealth} health.` } });
+  lines.push({ id: "deck", glyph: "deck", n: [{ n: c.deck, field: VALUE.count("deck") }], words: { title: "Deck", line: `Your deck holds ${c.deck === 1 ? "1 card" : `${c.deck} cards`}.` } });
+  if (c.lights !== null) lines.push({ id: "lights", glyph: "lamp", n: [{ n: c.lights, field: VALUE.count("lights") }], words: { title: LIGHTS_TITLE, line: lightsChip(c.lights).tip } });
+  lines.push({ id: "keepsakes", glyph: "relic", n: [{ n: c.keepsakes, field: VALUE.count("keepsakes") }], words: keepsakesWords(o) });
   if (c.fights !== null) lines.push({ id: "fights", glyph: "fight", n: [{ n: c.fights, field: VALUE.count("fights") }], words: { title: `${c.fights} fights won`, line: "Every fight you won was a night you lived through." } });
   if (c.harder !== null) lines.push({ id: "harder", glyph: "elite", n: [{ n: c.harder, field: VALUE.count("harder") }], words: { title: `${c.harder} hard fights won`, line: "The hard fights on the map, the ones that pay more." } });
   if (keepersShown(o)) lines.push({ id: "keepers", glyph: "kit", n: [{ n: c.keepers, field: VALUE.count("keepers") }], words: keepersWords(o) });

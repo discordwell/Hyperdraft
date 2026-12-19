@@ -29,7 +29,7 @@ import { RESTED_TAG, script } from "../facts.tsx";
 import { HERE_ART, mapKeyHeight, placeOfAct } from "../grid.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
-import { CONTROL, DRAWER, FRAME, HOUSE_ART, VALUE } from "../shape.tsx";
+import { CONTROL, COUNTS, DRAWER, FRAME, HOUSE_ART, PANEL_COUNTS, VALUE } from "../shape.tsx";
 import { RUN } from "../skin.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
@@ -406,10 +406,13 @@ describe("the ending (screens.json: Death and victory; Winning)", () => {
     expect(summary).toContain('data-ending="won"');
     expect(summary).toContain(html(ENDING.won));
     const counts = runCounts(engine.observe(frame(FRAME.summary)));
-    for (const [name, n] of Object.entries(counts)) {
+    for (const name of COUNTS) {
+      const n = counts[name];
       if (n === null) expect(summary, name).not.toContain(`data-count="${name}"`);
-      else expect(summary, name).toContain(`data-value-of="${VALUE.count(name as keyof typeof counts)}">${n}<`);
+      else expect(summary, name).toContain(`data-value-of="${VALUE.count(name)}">${n}<`);
     }
+    // The run panel's own counts (ADDENDUM 10 item 6c: health, deck, lights, keepsakes) are the stats drawer's, not the ending's.
+    for (const name of PANEL_COUNTS) expect(summary, name).not.toContain(`data-value-of="${VALUE.count(name)}"`);
     expect(summary).toContain(`data-control="${CONTROL.credits}"`);
     expect(summary).toContain(`data-control="${CONTROL.toTitle}"`);
     store.send({ kind: "local", msg: { t: "credits" } });

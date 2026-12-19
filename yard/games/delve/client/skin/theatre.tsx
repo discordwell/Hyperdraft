@@ -248,4 +248,7 @@ export const mineStyle = `
   .mine-title [data-words=story]{line-height:1.55;max-width:380px!important}
   .mine-title button{background:${I.peat}!important;border:2px solid ${I.brass}!important;border-radius:0!important;color:${I.paper}!important;letter-spacing:.14em}
   .mine-title button:hover,.mine-title button:focus-visible{background:${I.oak}!important}
+  .mine-title h2{font:900 48px/1 Georgia,serif!important;letter-spacing:.04em;color:${I.gold};text-shadow:0 4px ${I.bark}}
+  .mine-title button[data-selected=true]{background:${I.oak}!important;border-color:${I.gold}!important}
+  .mine-title .small{line-height:1.55;text-shadow:0 2px ${I.bark}}
 `;

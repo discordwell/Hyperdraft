@@ -21,6 +21,7 @@ import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME, KEY } from "../shape.tsx";
 import { REMOVE_LINE, TAKE_LINE, removeRowWidth, rewardKind, route, stockLine, traderLine } from "../views.tsx";
+import { STAGE_LINE_MS } from "../fight.tsx";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -579,5 +580,25 @@ describe("a boss's opening line (LN46, LN162)", () => {
     const w = engine.step(r.state, KEY.work);
     if (!w.ok) throw new Error(w.reason);
     if (w.state.inner.screen.screen === "encounter") expect(pageOf(storeOf(w.state))).not.toContain("data-stage-line");
+  });
+
+  // ADDENDUM 10 item 6a (A4 carry, 2026-12-19): the line stood over the field for the whole first turn, the lays and
+  // their previews under it, since only the Work cleared it in core. It goes at the player's first action, a lay among
+  // them, and stays gone; and it goes by itself after a few seconds (fight.tsx `STAGE_LINE_MS`).
+  it("goes at the player's first lay too, and does not come back when the lay is taken back", () => {
+    const store = storeOf(frame(FRAME.rewardBoss));
+    const legal = () => store.obs()!.legal;
+    const skip = legal().find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
+    press(store, skip.key);
+    expect(pageOf(store)).toContain("data-stage-line");
+    const lay = legal().find((l) => l.action.t === "lay")!;
+    press(store, lay.key);
+    expect(pageOf(store)).not.toContain("data-stage-line");
+    const back = legal().find((l) => l.action.t === "lift")!;
+    press(store, back.key);
+    expect(store.obs()!.row).toEqual([]);
+    expect(pageOf(store)).not.toContain("data-stage-line");
+    expect(STAGE_LINE_MS).toBeGreaterThanOrEqual(3000);
+    expect(STAGE_LINE_MS).toBeLessThanOrEqual(8000);
   });
 });

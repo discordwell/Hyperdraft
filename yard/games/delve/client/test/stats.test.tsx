@@ -183,3 +183,29 @@ describe("the depth chip before the act's map", () => {
     expect(depthWords(o).line).toBe("The second number is how many rows down you are. You haven't gone down yet.");
   });
 });
+
+// ADDENDUM 10 item 6c (A4 carry, 2026-12-19): the run panel ("This run") showed only the act and the row. It holds
+// Wren's health of her most, the cards in the deck, the lights lit in a fight, and the keepsakes, each the pack's own.
+describe("the run panel's health, deck, lights and keepsakes (ADDENDUM 10 item 6c)", () => {
+  it("draws each from the observation, the lights in a fight only, with no word at rest", () => {
+    const fight = RUN.find((s) => s.screen.screen === "encounter" && s.run.relics.length > 0) ?? RUN.find((s) => s.screen.screen === "encounter")!;
+    const board = RUN.find((s) => s.screen.screen === "board" && s.run.act === 1)!;
+    for (const s of [fight, board]) {
+      const o = obsOf(s);
+      const m = drawer(o);
+      const got = numbersOf(m);
+      expect(got[VALUE.count("health")]).toBe(o.inner.run.hp);
+      expect(m).toContain(`/${o.inner.run.maxHp}<`);
+      expect(got[VALUE.count("deck")]).toBe(o.inner.run.deck.length);
+      expect(got[VALUE.count("keepsakes")]).toBe(o.inner.run.relics.length);
+      const lights = s.screen.screen === "encounter" ? (o.inner.screen as { readonly mech?: { readonly course?: { readonly lights?: number } } }).mech?.course?.lights : undefined;
+      expect(got[VALUE.count("lights")]).toBe(lights);
+      expect(wordsOf(m)).toEqual([]);
+      for (const id of ["health", "deck", "keepsakes"]) expect(m).toContain(`data-stat="${id}"`);
+    }
+    expect(typeof numbersOf(drawer(obsOf(fight)))[VALUE.count("lights")]).toBe("number");
+    const named = statLines(obsOf(fight)).find((l) => l.id === "keepsakes")!.words;
+    if (fight.run.relics.length > 0) expect(named.line).toContain(observe(game, fight).run.relics[0]!.name);
+    else expect(named.line).toBe("You carry no keepsake yet. A fight won can give you one.");
+  });
+});

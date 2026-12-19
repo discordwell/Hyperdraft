@@ -5,7 +5,7 @@
 // drawers. The run bar (bar.tsx) is on every page. A card
 // is drawn as the fight draws it (table.tsx `faceOf`: its width as blocks and its tier on the face, its sentence a
 // tooltip). Every legal action has one control on its page; one a page draws no part for is a plain button with its
-// name (`Leftover`). The title is the mine entrance (skin/theatre.tsx `Descent`), and nothing is played over a page:
+// name (`Leftover`). The title and the difficulty page are the mine entrance (skin/theatre.tsx `Descent`), and nothing is played over a page:
 // the story's interruptions were taken out at the owner's ask (2026-12-13, through Codex).
 //
 // A1 r2 (2026-12-12, LN162): the run opens on the first morning's choice and travels the act's map, whose stops hold a
@@ -24,6 +24,7 @@ import type { CardFaceView, CardView, HubView, Json, Observation, RelicId, RunSt
 import type { ActionKey, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
+import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
 import { Descent, RewardRoom, mineStyle } from "./skin/theatre.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -855,7 +856,7 @@ function KitTaken(props: { readonly flag: string }) {
 export const ENDING = { won: "Your house is still standing.", lost: "The King’s miners got through." } as const;
 
 /** How the ending draws each of the run's counts (shape.tsx `RunCounts`): its glyph, its name, and what it says of the run. */
-const COUNT_LOOK: { readonly [K in keyof RunCounts]: { readonly glyph: GlyphName; readonly title: string; readonly line: (n: number) => string } } = {
+const COUNT_LOOK: { readonly [K in (typeof COUNTS)[number]]: { readonly glyph: GlyphName; readonly title: string; readonly line: (n: number) => string } } = {
   fights: { glyph: "fight", title: "Fights won", line: (n) => `You won ${n} ${n === 1 ? "fight" : "fights"}.` },
   harder: { glyph: "elite", title: "Harder fights won", line: (n) => `${n} of them ${n === 1 ? "was a harder fight" : "were harder fights"}.` },
   keepers: { glyph: "kit", title: "Keepers beaten", line: (n) => `You beat ${n} of the King's keepers.` },
@@ -865,7 +866,7 @@ const COUNT_LOOK: { readonly [K in keyof RunCounts]: { readonly glyph: GlyphName
 };
 
 /** One of the run's counts: its glyph and its number, what it is its tooltip. */
-function Count(props: { readonly name: keyof RunCounts; readonly n: number }) {
+function Count(props: { readonly name: (typeof COUNTS)[number]; readonly n: number }) {
   const look = COUNT_LOOK[props.name];
   const tip = useTip({ title: look.title, line: look.line(props.n) });
   return (
@@ -877,7 +878,7 @@ function Count(props: { readonly name: keyof RunCounts; readonly n: number }) {
 }
 
 /** The run's counts as a row of glyphs and numbers, those the observation holds (a null count is not drawn). */
-function Counts(props: { readonly o: DelveObs; readonly only?: readonly (keyof RunCounts)[] }) {
+function Counts(props: { readonly o: DelveObs; readonly only?: readonly (typeof COUNTS)[number][] }) {
   const counts = runCounts(props.o);
   return (
     <div data-region="run-counts" className="row" style={{ gap: 28, justifyContent: "center", alignItems: "center", flexWrap: "wrap" }}>
@@ -1494,12 +1495,20 @@ export function route(m: Model): Route {
   }
 }
 
-export const views: Views<Shape> = {
-  title: () => <div className="mine-title">
+/** The mine entrance (skin/theatre.tsx `Descent`), with a page of the shell's over its left half. */
+function AtTheEntrance(props: { readonly children: ReactNode }) {
+  return <div className="mine-title">
     <style>{mineStyle}</style>
     <Descent />
-    <div style={{ position:"absolute", inset:"0 50% 0 0" }}><Title /></div>
-  </div>,
+    <div style={{ position:"absolute", inset:"0 50% 0 0" }}>{props.children}</div>
+  </div>;
+}
+
+export const views: Views<Shape> = {
+  title: () => <AtTheEntrance><Title /></AtTheEntrance>,
+  // ADDENDUM 10 item 6b (2026-12-19): the difficulty page is dressed as the title is, in the entrance's voxel scene and
+  // its palette, with the shell's own choice of Regular or Hard over it.
+  newRun: () => <AtTheEntrance><NewRun /></AtTheEntrance>,
   run: Run,
   layer: layerOf,
   fight: Fight,

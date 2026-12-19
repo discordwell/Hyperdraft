@@ -498,6 +498,16 @@ export function wavesComing(enc: EncounterView): { readonly arrivals: readonly {
 /** A foe of a wave waiting past the light, by its place among the wave's foes (from 0). */
 export const waveFigure = (k: number): FigureId => `wave${k}`;
 
+/**
+ * The stage's line as one said at one place in the run (core `StageView.line`): the act, the day, the fight and its
+ * words, or null where the stage holds none. The slice keeps the one the player has acted past (`Local.linePassed`).
+ */
+export function lineKeyOf(o: Pick<DelveObs, "inner">): string | null {
+  const e = o.inner.screen;
+  const line = e.view === "encounter" ? e.stage.line : null;
+  return e.view !== "encounter" || line === null ? null : `${o.inner.run.act}:${o.inner.run.day}:${e.case.id}:${line.says}`;
+}
+
 /** A foe that comes in during the Work as laid (`Outcome.came`). */
 export type Came = Outcome["came"][number];
 

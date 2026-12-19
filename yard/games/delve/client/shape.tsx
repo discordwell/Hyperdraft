@@ -334,6 +334,11 @@ export type Local = {
   readonly raised: Raised | null;
   /** A fight's opening shown over its stage: a new act's place, or a boss by name, until the next step. */
   readonly opening: Opening | null;
+  /**
+   * The stage's line the player has acted past (fight.tsx `lineKeyOf`): it goes at the first step it stood through, a lay
+   * among them, and does not come back (A4 carry, 2026-12-19; ADDENDUM 10 item 6a). Absent or null: none.
+   */
+  readonly linePassed?: string | null;
   /** The health Wren got back as the fight ended, while its reward stands (0 or absent: none). */
   readonly healed?: number;
   /**
@@ -415,8 +420,19 @@ export type RunCounts = {
   /** The deepest row reached in this act, from 1. */
   readonly row: number;
   readonly dug: number | null;
+  /**
+   * A4 carry (2026-12-19; ADDENDUM 10 item 6c): the run panel showed only the act and the row. Wren's health (of her
+   * most), the cards in the deck, the lights lit (in a fight; null out of one) and the keepsakes carried.
+   */
+  readonly health: number;
+  readonly maxHealth: number;
+  readonly deck: number;
+  readonly lights: number | null;
+  readonly keepsakes: number;
 };
 export const COUNTS = ["fights", "harder", "keepers", "act", "row", "dug"] as const satisfies readonly (keyof RunCounts)[];
+/** The counts the run panel adds to the ending's (stats.tsx `statLines`; ADDENDUM 10 item 6c), each a value of the page's. */
+export const PANEL_COUNTS = ["health", "deck", "lights", "keepsakes"] as const satisfies readonly (keyof RunCounts)[];
 
 export type Model = {
   readonly obs: DelveObs | null;
@@ -426,6 +442,8 @@ export type Model = {
   readonly aim: number | null;
   readonly raised: Raised | null;
   readonly opening: Opening | null;
+  /** As `Local`'s; absent: none. */
+  readonly linePassed?: string | null;
   readonly healed?: number;
   readonly gained?: Gained | null;
   readonly rested: number;

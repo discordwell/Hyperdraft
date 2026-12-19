@@ -31,7 +31,7 @@ import { runCounts } from "./stats.tsx";
 import { COURSE_SPAN, figuresOf, wavesCameIn } from "./table.tsx";
 import { GO_ON } from "../mechanics/course/events.ts";
 import type { CourseView, DelveEvent, DelveObs, DelveState, Shape } from "./shape.tsx";
-import { COUNTS, DRAWER, FRAME, HERO, KEY, VALUE, composeTag, foeFigure, toldFigure } from "./shape.tsx";
+import { COUNTS, DRAWER, PANEL_COUNTS, FRAME, HERO, KEY, VALUE, composeTag, foeFigure, toldFigure } from "./shape.tsx";
 
 /** A frame's tag that takes a legal action as the frame is placed (`press:<key>`). */
 export const PRESS_TAG = "press";
@@ -79,7 +79,7 @@ export const facts: FactsTable<Shape> = {
     const map = run.map;
     Object.assign(t, { [VALUE.act]: run.act, [VALUE.row]: map === undefined || map.at === null ? 0 : (map.stops.find((x) => x.id === map.at)?.row ?? -1) + 1 });
     const counts = runCounts(o);
-    for (const k of COUNTS) {
+    for (const k of [...COUNTS, ...PANEL_COUNTS]) {
       const n = counts[k];
       if (n !== null) t[VALUE.count(k)] = n;
     }
