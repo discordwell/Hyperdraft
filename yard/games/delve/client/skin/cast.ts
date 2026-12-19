@@ -147,7 +147,7 @@ function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) 
     b(p.face, 0,0,-1, head-3,8,2, mask || king ? "rock" : "hide");
     if (hearth) {
       // The lintel of a little roof frames the hearth keeper's mask.
-      for (let k=0;k<3;k++) b(I.copper,k*2-3,8+k*2,-2,15-k*4,2,13,"bed",0,k);
+      for (let k=0;k<3;k++) b(I.copper,k*2-3,8+k*2,-2,15-k*4,2,13,"bed");
       b(I.lamp,3,9,-3,3,3,2,"glass");
     } else if (tender) {
       b(I.beard,-4,7,-3,16,3,14,"weave");
