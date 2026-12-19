@@ -133,7 +133,7 @@ export function PhoneRest(props: Props) {
         </div>
       )}
       {layer.map !== undefined && (
-        <div style={{ position: "absolute", left: on.x + on.w / 2, top: on.y + on.h / 2, transform: "translate(-50%, -50%)", ...SLAB, padding: "6px 10px" }}>
+        <div style={{ position: "absolute", left: on.x + on.w / 2, top: on.y + on.h, transform: "translate(-50%, -100%)", ...SLAB, padding: "6px 10px" }}>
           <WaysOn map={layer.map} open={stops} />
         </div>
       )}

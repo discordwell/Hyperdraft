@@ -26,6 +26,10 @@ export const PHONE_BAR_CSS = [
   `[data-form="phone"] [data-phone-forge] [data-region="forge"] > [role="img"] > span { white-space: normal; font-size: 12px; line-height: 1.25; }`,
   `[data-form="phone"] [data-plate-of] ~ [aria-label^="${AFTER_TITLE}"], [data-form="phone"] [data-region="fight"] > [aria-label^="${AFTER_TITLE}"] { min-height: ${TAP}px; }`,
   `[data-form="phone"] [data-stage-line] { justify-content: flex-start !important; }`,
+  `[data-form="phone"] [data-region="ending"] { gap: 8px !important; padding: 8px 12px !important; }`,
+  `[data-form="phone"] [data-region="ending"] > div { padding: 10px 16px !important; gap: 10px !important; }`,
+  `[data-form="phone"] [data-region="ending"] h1 { font-size: 26px !important; }`,
+  `[data-form="phone"] [data-region="ending"] p { font-size: 15px !important; }`,
   `[data-form="phone"] [data-stage-line] * { font-size: 13px !important; line-height: 1.3 !important; }`,
 ].join("\n");
 

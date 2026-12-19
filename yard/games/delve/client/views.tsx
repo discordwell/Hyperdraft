@@ -50,6 +50,7 @@ import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
 import { HAND_WIDEST, faceFor, faceOf, playedGame, sceneOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { PhoneRest, PhoneReward, PhoneRun, PhoneTrader } from "./phone/views.tsx";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -634,10 +635,12 @@ export function Leftover(props: { readonly legal: readonly Legal<Shape>[] }) {
 /** A page: the run bar across the top, the body under it. */
 function Page(props: Props & { readonly region: string; readonly body?: CSSProperties; readonly children: ReactNode }) {
   const { w } = props.box.size;
+  // On a phone the run bar stands a finger's height (the shell's PHONE.bar), and the page under it.
+  const bar = props.box.form === "phone" ? PHONE.bar : BAR;
   return (
     <>
-      <TopBar model={props.model} send={props.send} rect={{ x: 0, y: 0, w, h: BAR }} />
-      <div data-region={props.region} className="col" style={{ position: "absolute", left: 0, right: 0, top: BAR, bottom: 0, alignItems: "center", justifyContent: "center", gap: 16, padding: PAD, boxSizing: "border-box", ...props.body }}>
+      <TopBar model={props.model} send={props.send} rect={{ x: 0, y: 0, w, h: bar }} />
+      <div data-region={props.region} className="col" style={{ position: "absolute", left: 0, right: 0, top: bar, bottom: 0, alignItems: "center", justifyContent: "center", gap: 16, padding: PAD, boxSizing: "border-box", ...props.body }}>
         {props.children}
       </div>
     </>
