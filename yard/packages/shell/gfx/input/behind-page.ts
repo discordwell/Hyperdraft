@@ -36,6 +36,9 @@ export function behindPage(breaks: Breaks = {}): string {
 </style></head><body data-page-kind="service">
 <div data-region="fence"></div>
 <script>
+// In a function of its own: a page set again in the same window keeps the window's global names, and a second script's
+// \`const\` of the same name would throw, leaving the first page's hooks on a page they no longer draw.
+(() => {
   const breaks = ${JSON.stringify(breaks)};
   const state = { revision: 0, deck: [1, 2, 3], removed: null, gold: 100, open: false };
   const fence = document.querySelector("[data-region=fence]");
@@ -97,5 +100,6 @@ export function behindPage(breaks: Breaks = {}): string {
     idle: () => true,
   };
   draw();
+})();
 </script></body>`;
 }
