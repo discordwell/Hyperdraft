@@ -22,8 +22,12 @@ import type { Started, Tagged } from "./instrument.ts";
 import { instrument } from "./instrument.ts";
 
 const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 150);
-/** A few milliseconds an encounter, with room to spare, so a raised count is not cut off by the default 5 seconds. */
-const TIMEOUT = Math.max(5_000, ENCOUNTERS * 20);
+/**
+ * The project's own limit (vitest.config.ts, `game`: 60 seconds) at the least, and more for a raised count. It was 5
+ * seconds at the least, which the 150 encounters fill on a slower machine: 5.2 to 6.0 seconds alone on an eight-thread
+ * rented one (2026-12-19), so the test failed two runs in three there with nothing wrong, and held a stage's end.
+ */
+const TIMEOUT = Math.max(60_000, ENCOUNTERS * 400);
 const inst = instrument(noir);
 const game = inst.game;
 
