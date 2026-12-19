@@ -167,43 +167,44 @@
       }
     },
     "T3": {
-      "status": "gating",
-      "round": 1,
+      "status": "ready",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "look-fix",
+      "why": "2 defects still open: The routes claims are read by the simulation's own shape, not the harness's measure. The harness cannot read them until the asks T3-stress-hunter, T3-routes-board-growth and T3-wait-first-strike are answered; T4 can build with them open, so nothing waits here.; The ask T3-hand-kept is still open in run/asks.jsonl though the document says it is not needed. This seat writes no ask file; the fixer or the session closes it.",
       "work": [
-        "several"
+        "look-fix"
       ],
-      "run": "wf_0fee7ecb-914",
-      "started": "2026-12-19T14:55:42.581Z",
-      "progress": "2026-12-19T18:01:01.680Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-19T18:02:17.177Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "the session's judgment of its gate (no check is registered)",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
-        "look": 0,
+        "look": 1,
         "redo": 0,
         "amended": false,
         "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-19T14:55:42.581Z",
         "cost": null,
-        "read": null
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
         "advisories": []
-      }
+      },
+      "follow": null
     },
     "T4": {
       "status": "pending",
