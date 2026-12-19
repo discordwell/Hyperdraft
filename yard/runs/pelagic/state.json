@@ -3,7 +3,7 @@
   "game": "pelagic",
   "stages": {
     "T0": {
-      "status": "running",
+      "status": "done",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -13,9 +13,9 @@
       ],
       "run": "session",
       "started": "2026-12-19T01:29:03.023Z",
-      "progress": "2026-12-19T01:29:03.023Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-19T02:49:35.359Z",
+      "merged": "afd7a92af8428f6745fd6fc14438de2c53748a4e",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -30,19 +30,21 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-19T01:29:03.023Z",
         "cost": null,
-        "read": null
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "content.iterations-carried-census (68)"
+        ]
       }
     },
     "T1": {
-      "status": "pending",
+      "status": "ready",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -97,7 +99,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -137,7 +139,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T2",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -176,7 +178,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T2, T6",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -215,7 +217,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T3",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -255,7 +257,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -295,7 +297,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T4, T6",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -334,7 +336,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T7",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -373,7 +375,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T8, T5",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -413,7 +415,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -453,7 +455,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A2",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -492,7 +494,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A3",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -532,7 +534,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -571,7 +573,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A5, A4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -610,7 +612,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A6",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -649,7 +651,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T8",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -689,7 +691,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs G1, A1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -728,7 +730,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs G1, A4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -768,7 +770,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs G2, G3",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -807,7 +809,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -847,7 +849,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -887,7 +889,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs A7, G4, G5, W1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -926,7 +928,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs J1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -968,7 +970,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs J2",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1008,7 +1010,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs F1",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1047,7 +1049,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs F2",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1087,7 +1089,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs F3",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1127,7 +1129,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs F3",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1167,7 +1169,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs F4, F5",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1206,7 +1208,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs F6",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1245,7 +1247,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs F7",
       "loop": {
         "fix": 0,
         "premise": false,
