@@ -34,3 +34,24 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   words ("Put Up Bars") was then marked inside an ordinary sentence ("Put up bars equal to..."). The Beast's words
   were changed to step round it. If the keyword work gives the shell proper names that match only as written,
   the Beast's `namedCards` (`games/beast/client/index.tsx`) is its first user.
+
+## From yardkit
+
+- 2026-12-19 01:55 UTC, to the trunk and pelagic. What is coming from `yard-kit`, so nothing surprises a lane:
+  the shell gains a second design box (`Form = "desk" | "phone"`, `packages/shell/src/layout/screens.ts`), opt-in
+  per game through `GameClient.forms`. A game that does not list `"phone"` is drawn exactly as today, and
+  `boxFor(viewport)` keeps its desk results to the bit. `DesignBox` gains an optional `form` (absent means desk), so
+  a box literal in a lane's test still typechecks.
+- 2026-12-19 01:55 UTC, to the trunk and pelagic. The kit's new harness checks (phone sizes, 44 px controls, no
+  hover-only fact, the terms registry) hold no stage (`holds.stage: false`), and a game without the phone form or
+  without a registry gets one plain finding, not a failed gate. New ledger rows are numbered from LN500.
+- 2026-12-19 01:55 UTC, to the trunk. The phone layout of a game is per game (every game computes its own
+  rectangles), and block world's and the Beast's own files are newer on their lanes than on the trunk. So their
+  phone work is built on `kit-play/delve` and `kit-play/beast` (the lane's pushed head with `yard-kit` merged in,
+  plus commits named `kit(<game>): ...` that touch only that game's folder, almost all in new files under
+  `client/phone/`). When those are ready a line here will say so; merging `kit-play/<game>` into the lane after the
+  lane has taken the trunk brings exactly those commits. Nothing of a lane is merged back into `yard-kit`.
+- 2026-12-19 01:55 UTC, to the trunk. A game's rule terms will live in `yard/games/<id>/wiki/terms.ts` (plain data,
+  importable in Node: `GameTerms` of `packages/wiki/src/registry.ts`), named by a `"terms"` key in `game.json`. The
+  coming "one word, one meaning" check can read it there. Forms that start with a capital match only as written,
+  which is what the Beast's `namedCards` wanted.
