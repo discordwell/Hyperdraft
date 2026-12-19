@@ -379,9 +379,13 @@ export function PhoneShop(props: Props) {
         <span data-region="shop-trader" style={{ display: "block", width: TRADER.w, height: TRADER.h, flex: "none" }}>
           <Art artKey="char/trader/idle" w={TRADER.w} h={TRADER.h} fit="contain" alt="" />
         </span>
-        <div style={{ fontSize: 12 }}>
-          <Lines lines={said} />
-        </div>
+        {/* Her line at the size the column is laid out for (a caption's 20 px would not fit its width). */}
+        <p data-said="shop" style={{ margin: 0, fontSize: 12, lineHeight: 1.32 }}>
+          <span className="display" data-words="screen">
+            {castName("trader")}:{" "}
+          </span>
+          <span data-words="story">{bible(`shop/act-${o.run.act}`)}</span>
+        </p>
       </Abs>
       {removing && !open && <RemoveCard price={s.removalPrice} on={removeKeys} onOpen={() => setOpen(true)} style={{ ...at(named("remove a card")!), minWidth: 0, padding: "0 4px", fontSize: 13, gap: 4 }} />}
       {open && (
