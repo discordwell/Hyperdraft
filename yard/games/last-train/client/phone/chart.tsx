@@ -20,7 +20,7 @@ import type { BerthItem, ChartMeasures } from "../chart.tsx";
 import { BerthCard, BerthHead, fittingOf, overlap } from "../chart.tsx";
 import type { BerthSet, GlyphName, StopKind } from "../shape.tsx";
 import { faceOf } from "../shape.tsx";
-import { BAR_H, GAP, PHONE_GRID, SIDE, TAP } from "./rect.tsx";
+import { BAR_H, GAP, PHONE_GRID, SIDE, TAP, lineH } from "./rect.tsx";
 import { PHONE_FACE } from "./pages.tsx";
 
 /** The key's chip: its word and a tap's height. */
@@ -46,7 +46,10 @@ export const PHONE_CHART: ChartMeasures = {
   keyW: 172,
   keyChip: KEY_CHIP,
   engine: { w: 104, h: TAP },
-  title: { w: 196, h: TAP, brand: { x: 30, y: 36 }, name: { x: 64, y: 9 }, at: "by the key" },
+  // The act's name at 14 px beside the brand: its box holds the longest act's name in its slip (phone-layout.test).
+  title: { w: 232, h: TAP, brand: { x: 30, y: 36 }, name: { x: 64, y: 9 }, at: "by the key", px: 14 },
+  // The boss's name in two lines at 13 px, its mark beside it: THE HANGMAN / EXPRESS (phone-layout.test).
+  bossName: { px: 13, w: 150, h: 2 * lineH(13) + 2 },
   spacings: [16, 14, 12, 18, 20],
   a: { x: 0.94, y: 0.87 },
   b: { x: 0.3, y: 0.2 },

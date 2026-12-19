@@ -445,7 +445,9 @@ export type ChartMeasures = {
    * The act's name and the Devil's brand: their box, where in it the brand and the name stand, and where the box is on
    * the paper (the top right corner on a desk; on a phone beside the key at the bottom left, under the line's climb).
    */
-  readonly title: { readonly w: number; readonly h: number; readonly brand: Point; readonly name: Point; readonly at: "top right" | "by the key" };
+  readonly title: { readonly w: number; readonly h: number; readonly brand: Point; readonly name: Point; readonly at: "top right" | "by the key"; readonly px: number | null };
+  /** The boss's name under it: its size and its box's least width and height where it wraps (a phone's), else one line at the desk's size as wide as the boss. */
+  readonly bossName: { readonly px: number; readonly w: number; readonly h: number } | null;
   readonly spacings: readonly number[];
   /** Where the line starts (day 1, bottom right) and climbs to (the last day, top left), as shares of the paper. */
   readonly a: Point;
@@ -475,7 +477,8 @@ export const DESK_CHART: ChartMeasures = {
   keyW: KEY_W,
   keyChip: null,
   engine: ENGINE,
-  title: { w: 220, h: 64, brand: { x: 34, y: 42 }, name: { x: 84, y: 22 }, at: "top right" },
+  title: { w: 220, h: 64, brand: { x: 34, y: 42 }, name: { x: 84, y: 22 }, at: "top right", px: null },
+  bossName: null,
   spacings: [104, 92, 80, 70, 62, 56, 50, 116, 128],
   a: { x: 0.84, y: 0.84 },
   b: { x: 0.32, y: 0.24 },
@@ -509,7 +512,7 @@ function frameOf(size: { readonly w: number; readonly h: number }, input: ChartI
   const mid: Point = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
 
   const boss: Rect = { x: paper.x + 12, y: paper.y + 12, w: Math.max(80, B.x - 40 - (paper.x + 12)), h: Math.max(80, B.y + 30 - (paper.y + 12)) };
-  const bossLabel: Rect = { x: boss.x, y: boss.y + boss.h + 4, w: boss.w, h: M.labelH };
+  const bossLabel: Rect = { x: boss.x, y: boss.y + boss.h + 4, w: Math.max(boss.w, M.bossName?.w ?? 0), h: M.bossName?.h ?? M.labelH };
   const keyH = M.keyChip?.h ?? input.keyRows * M.keyRow + 12;
   const key: Rect = { x: paper.x + 12, y: paper.y + paper.h - 12 - keyH, w: M.keyChip?.w ?? M.keyW, h: keyH };
   const title: Rect = M.title.at === "top right" ? { x: paper.x + paper.w - 12 - M.title.w, y: paper.y + 12, w: M.title.w, h: M.title.h } : { x: key.x + key.w + 8, y: paper.y + paper.h - 12 - M.title.h, w: M.title.w, h: M.title.h };
@@ -1039,7 +1042,7 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
       </svg>
 
       {/* The act's name, printed under the Devil's brand. */}
-      <span className="display" style={{ position: "absolute", left: plan.title.x + M.title.name.x, top: plan.title.y + M.title.name.y, color: INK, fontSize: "var(--fs-md)", whiteSpace: "nowrap", ...SLIP }}>
+      <span className="display" style={{ position: "absolute", left: plan.title.x + M.title.name.x, top: plan.title.y + M.title.name.y, color: INK, fontSize: M.title.px ?? "var(--fs-md)", whiteSpace: "nowrap", ...SLIP }}>
         {game.content.acts[act - 1]?.name ?? ""}
       </span>
 
@@ -1049,10 +1052,18 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
           <Art artKey={`char/${boss.enemies[0]?.enemy ?? "devil"}/idle`} w={Math.round(plan.boss.w)} h={Math.round(plan.boss.h)} fit="contain" alt={bossName} />
         </Marked>
       )}
-      <span className="display" data-day-name={String(days)} style={{ position: "absolute", ...at(plan.bossLabel), display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6, color: INK, fontSize: "var(--fs-md)", whiteSpace: "nowrap" }}>
-        {boss !== undefined && troubleOfCase(boss) !== null && <TroubleMark trouble={troubleOfCase(boss)!} />}
-        <span style={SLIP}>{bossName}</span>
-      </span>
+      {M.bossName === null ? (
+        <span className="display" data-day-name={String(days)} style={{ position: "absolute", ...at(plan.bossLabel), display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6, color: INK, fontSize: "var(--fs-md)", whiteSpace: "nowrap" }}>
+          {boss !== undefined && troubleOfCase(boss) !== null && <TroubleMark trouble={troubleOfCase(boss)!} />}
+          <span style={SLIP}>{bossName}</span>
+        </span>
+      ) : (
+        // On a phone the name wraps in its box, set from the box's left under the boss (it ran off the paper set right).
+        <span className="display" data-day-name={String(days)} style={{ position: "absolute", ...at(plan.bossLabel), display: "flex", alignItems: "flex-start", justifyContent: "flex-start", gap: 6, color: INK, fontSize: M.bossName.px, lineHeight: `${Math.floor(plan.bossLabel.h / 2)}px` }}>
+          {boss !== undefined && troubleOfCase(boss) !== null && <TroubleMark trouble={troubleOfCase(boss)!} />}
+          <span style={{ ...SLIP, boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone" }}>{bossName}</span>
+        </span>
+      )}
 
       {/* The stations: the days passed, today, the days ahead. */}
       {plan.stations.map((p, i) => {

@@ -25,7 +25,7 @@ import { END_W, PLACE, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_
 import type { ChartInput } from "../chart.tsx";
 import { chartPlan } from "../chart.tsx";
 import { PHONE_CHART, WAYS_W, phoneChartRight } from "../phone/chart.tsx";
-import { BAR_H, FOOT, GAP, PHONE_GRID, PHONE_SIZES, SIDE, TAP, TEXT_LEAST, inside, least, meets, textW } from "../phone/rect.tsx";
+import { BAR_H, FOOT, GAP, PHONE_GRID, PHONE_SIZES, SIDE, TAP, TEXT_LEAST, inside, least, lineH, meets, textW, wrap } from "../phone/rect.tsx";
 
 const EPS = 0.5;
 
@@ -311,5 +311,26 @@ describe("the chart on a phone", () => {
     const kinds = new Map<string, number>();
     for (const f of faults) { const k = f.split(": ").slice(1).join(": ").replace(/\d+/g, "N"); kinds.set(k, (kinds.get(k) ?? 0) + 1); }
     expect(faults.slice(0, 40), `${faults.length} faults; ${JSON.stringify([...bySize])}; ${JSON.stringify([...kinds])}`).toEqual([]);
+  });
+
+  // Regression (last-train-phone, the touch play in Chromium at 844 by 390): THE HANGMAN EXPRESS ran off the paper's
+  // left edge, its slip set right in a box narrower than its name; and THE LOW COUNTRY stood past its own box by the key.
+  it("holds the boss's name and the act's name whole in their boxes", () => {
+    const bosses = (Object.values(game.content.cases) as unknown as readonly { readonly tier?: string; readonly name: string }[]).filter((c) => c.tier === "boss").map((c) => c.name);
+    const acts = game.content.acts.map((a) => (a as { readonly name: string }).name);
+    expect(bosses.length).toBe(3);
+    const SLIP_PAD = 12;
+    const MARK = 18 + 6;
+    const b = PHONE_CHART.bossName!;
+    const t = PHONE_CHART.title;
+    for (const { where, size, input } of charts()) {
+      if (input.today !== 1 || input.lanes !== 1 || input.shut !== 0) continue;
+      const p = chartPlan(size, input, PHONE_CHART);
+      for (const name of bosses) {
+        const w = wrap(name, b.px, p.bossLabel.w - SLIP_PAD - MARK, "caps");
+        expect(w.fits && w.lines * lineH(b.px) <= p.bossLabel.h, `${where}: ${name} in ${p.bossLabel.w}x${p.bossLabel.h}`).toBe(true);
+      }
+      for (const name of acts) expect(t.name.x + textW(name.length, t.px!, "caps") + SLIP_PAD, `${where}: ${name}`).toBeLessThanOrEqual(p.title.w + EPS);
+    }
   });
 });
