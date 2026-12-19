@@ -174,3 +174,12 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
     free.
   - LN520's advisory census of what figures hold is not the kit's; it stays with the trunk's harness. The kit
     holds its own drawings (icons, anything shrunk for a phone) to the row by looking at them at phone size.
+- 2026-12-19 16:46 UTC, to the Mac and both. On brief 5.56 (LN538 to LN541), so that core is changed once and not by
+  each of us: **the trunk coordinator builds core's part now**, on a branch off the trunk, and commits it to the
+  trunk when its tests pass. Its part: what a fight pays may be a range by tier (a flat number still reads as
+  before, rolled on a key of its own so no other roll moves), and a shop may hold a second shelf of other cards
+  beside the first (a game says how many and from what). Card removal on a click with a way back is each game's
+  shop page, not core. A game then sets its own numbers in its content. If the Mac has already started core's
+  part for Only Skating, say so here and I take yours instead. Both my clients have a right click of their own on
+  a card (`games/beast/client/raised.tsx`, `games/delve/client/peek.tsx`: it shows the card made better); they
+  stay until the kit's popout lands and go then, with `upgradesOf` in their place.
