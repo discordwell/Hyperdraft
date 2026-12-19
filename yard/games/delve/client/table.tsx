@@ -29,6 +29,7 @@ import { digAt, magnitudeAt, sizeAt } from "../mechanics/course/tiers.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Size as OpSize, WallData, Who } from "../mechanics/types.ts";
 import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
+import { figure } from "./skin/cast.ts";
 import { figureAspect, look } from "./art.tsx";
 import { countGlyph, fieldLine } from "./ops/counts.tsx";
 import { poolLine } from "./ops/index.tsx";
@@ -139,7 +140,8 @@ const FOE_SLOT_MAX = 400;
  * pack of four stood in places 122 px wide, and a plate's "250/250" and its bar ran 16 px out of the plate).
  */
 const FOE_SLOT_MIN = 160;
-const FOE_SPREAD = 1.15;
+// Leave a gap between the square ends of two weapons or tails.
+const FOE_SPREAD = .94;
 /** The rim's least width: room for a told arrival a person can make out at 1024 by 768. */
 const RIM_MIN = 110;
 /** How far a figure leaving the picture slides toward the nearer edge, at 1440 wide (the shell's director, `beat.exitSlide`). */
@@ -246,8 +248,9 @@ export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[
   // and its number fell under the plate, in ink that could not be read on the dark ground).
   const plateH = PLATE_H + (names ? NAMES_ROOM : 0);
   const plateTop = courseTop - 6 - plateH;
-  const ground = plateTop - 8;
-  const stage: Rect = { x: 0, y: BAR_H, w: W, h: ground + 8 - BAR_H };
+  const stage: Rect = { x: 0, y: BAR_H, w: W, h: plateTop - BAR_H };
+  // Leave a row of visible paving in front of every pair of boots.
+  const ground = plateTop - Math.round(stage.h * .083);
   const room = ground - BAR_H;
   const place = (id: FigureId, x: number, height: number, plateW: number): Placed => ({
     id,
@@ -264,7 +267,9 @@ export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[
   // as its place lets it be, a little wider than the place, so a pack reads as a pack and never as one beast. A place is
   // sized for the most foes the fight stands at once (`pack`), so a foe keeps its size when the others fall (T7 r1 p1
   // fixer, 2026-12-09, looker-first-timer F7: the third wolf came in alone at twice the size of the two before it).
-  const heroH = Math.min(300, room * 0.74);
+  // A wide pack needs the full caption gap between Wren's hook and the
+  // first miner. Keep the design height on wide stages.
+  const heroH = Math.min(300, room * 0.74, lerp(190, 300, fx));
   // Wren stands far enough in that her hit pose, knocked back and leaning, stays in the window (T7 r5 fixer, 2026-12-09,
   // looker-screen 2: at 1024 by 768 a foe's two blows knocked her 43 px back, and her pick and hand left the window).
   const heroX = Math.max(Math.round(W * 0.13), EDGE + HERO_PLATE_W / 2, Math.ceil(hitRoom(W, heroH)));
@@ -278,7 +283,11 @@ export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[
   const k = Math.max(1, foes.length, group);
   const to = rim.x - 8;
   const most = Math.max(k, pack);
-  const from = (to - W * 0.4) / most >= FOE_SLOT_MIN ? W * 0.4 : Math.max(heroPlate.x + heroPlate.w + FOE_GAP, to - most * FOE_SLOT_MIN);
+  const rowStart = (to - W * 0.4) / most >= FOE_SLOT_MIN ? W * 0.4 : Math.max(heroPlate.x + heroPlate.w + FOE_GAP, to - most * FOE_SLOT_MIN);
+  // A4-king-line-room. Reserve the same clear stretch throughout the battle.
+  // With four in the row the health bars need all available space.
+  const captionEnd = heroX + heroH * figureAspect("hero") / 2 + 216;
+  const from = most > 3 ? rowStart : Math.max(rowStart, captionEnd);
   const slot = Math.min(FOE_SLOT_MAX, (to - from) / most);
   const plateW = Math.min(FOE_PLATE_W, slot - FOE_GAP);
   const first = from + (to - from - k * slot) / 2 + slot / 2;
@@ -349,13 +358,9 @@ export function besideSlots(l: Pick<FightLayout, "beside" | "course">, n: number
   return Array.from({ length: n }, (_, k) => ({ x: col.x + Math.round((col.w - s) / 2), y: foot - (n - k) * s - (n - 1 - k) * gap, w: s, h: s }));
 }
 
-/**
- * How far Wren's hit pose reaches behind her feet, as a share of her height: the alpha box of
- * art-runs/yard-delve/final/voxel/char.player.hit.webp against her idle's, its pick flung back 0.53 of her height upright
- * and 0.655 under the 12 degree lean the director gives a hard blow at Light (`CLASS.medium.lean`, twice). The print's
- * hit pose reached 0.52 (T7 r9 fight unit, 2026-12-11).
- */
-export const HIT_REACH = 0.655;
+// The hit is an upright recoil on the voxel grid, centred on the feet.
+// Measure its actual width at the idle scale, including Wren's trailing scarf.
+export const HIT_REACH = figure("hero", "hit").w / (2 * figure("hero").h);
 /** The most blows one foe's move lands (content/foes.ts: three), each knocking her further than the last. */
 const MOST_BLOWS = 3;
 
@@ -937,6 +942,7 @@ export function foeSaid(name: string, hp: number, maxHp: number, intent: IntentV
  * `GameWords.block` (T7 r4 fixer, 2026-12-09, LN37 (2): delve's own shield beside the plate is gone). Its tooltip says
  * what her figure's does (LN158, the shell's `PlateModel.tip`: the plate said "Health 70 of 70.").
  */
+// The owner, 2026-12-18 (LN444). One count for lights lit this turn, on the left.
 export function heroPlate(hp: number, maxHp: number, statuses: Statuses, block = 0, lights: number | null = null): PlateModel {
   const lit = lights === null ? [] : [lightsChip(lights)];
   return { figure: HERO, hp, maxHp, block, owner: "hero", statuses: [...statusChips(statuses), ...lit], intent: null, tip: heroSaid(hp, maxHp).line };

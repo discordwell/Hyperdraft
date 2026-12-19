@@ -786,11 +786,15 @@ describe("Names on a foe's plate", () => {
 
 const modelOfObs = (o: DelveObs, st: DelveState): Model => ({ obs: o, shown: null, view: engine.present(st), legal: o.legal, aim: null, dug: [], raised: null, shell: { settings: { labels: false } } }) as unknown as Model;
 
+// Script every encounter once per suite. Give each layout test its own
+// isolated save, including tests that exercise several widths of the same fight.
+let frames: ReturnType<typeof script>["frames"] | undefined;
+
 /** A scripted frame's saved state. */
 function frameState(id: string): DelveState {
-  const f = script(null).frames.find((x) => x.id === id);
+  const f = (frames ??= script(null).frames).find((x) => x.id === id);
   if (f === undefined || f.save === null) throw new Error(`no frame ${id}`);
-  return f.save as DelveState;
+  return structuredClone(f.save) as DelveState;
 }
 
 // ---- T7 r1 fixer, 2026-12-09 ------------------------------------------------------------------------------------------
@@ -1040,7 +1044,10 @@ describe("a fight's opening", () => {
               }
             }
       // Where it stood: centred near the stage's top, it met the front foe's intent.
-      const l = fightLayout(box, [1, 2], 0, 5, 8, {}, 2);
+      // Reproduce the old collision with tall actors. A square placeholder
+      // now shrinks to clear the next figure and misses the old opening.
+      const tall = figureAspect(look.figureArt("delve_tender"));
+      const l = fightLayout(box, [1, 2], 0, 5, 8, { foes: [tall, tall] }, 2);
       expect(l.stage.y + l.stage.h * 0.16 + 60).toBeGreaterThan(Math.min(...l.figures.slice(1).map((f) => f.intent.y - 30)));
       expect(openingRoom(l).y).toBeGreaterThan(Math.max(...l.figures.slice(1).map((f) => f.intent.y)));
     });
@@ -1287,11 +1294,7 @@ function pageOf(store: Store<Shape>): string {
   const b = boxes[2]!.box;
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b })));
 }
-const scripted = (id: string): DelveState => {
-  const f = script(null).frames.find((x) => x.id === id);
-  if (f === undefined || f.save === null) throw new Error(`no frame ${id}`);
-  return f.save as DelveState;
-};
+const scripted = frameState;
 
 describe("a refused lay (ask A1-refusal-stop)", () => {
   // The course words a refusal as a clause, as every refusal in the engine is, and the page drew it as it came: "Mattock
@@ -1496,7 +1499,6 @@ describe("a fight's opening line (G2: the Event screen; LN46)", () => {
     const enc = o.inner.screen;
     for (const { name, box } of boxes) {
       if (only !== undefined && name !== only) continue;
-      if (only === undefined && KING_CROWDED.has(`${id} ${name}`)) continue;
       const l = layoutOfModel({ obs: o, shown: o, view: engine.present(s) }, box);
       const figure = (id2: string) => l.figures.find((f) => f.id === id2)!;
       const bodies = [figureBox(figure(HERO), figureAspect("hero")), ...enc.enemies.map((e) => figureBox(figure(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))))];
@@ -1507,19 +1509,12 @@ describe("a fight's opening line (G2: the Event screen; LN46)", () => {
     return wrong;
   }
 
-  /**
-   * A4 (2026-12-18, ask A4-king-line-room): the King stands behind his rank, two Hall Miners, so at 1024x768 no stretch
-   * of the opening's room 200 wide is clear of the four figures, and his line falls back to the whole room. The screens
-   * stage's to lay out; held apart below as a known failure.
-   */
-  const KING_CROWDED: ReadonlySet<string> = new Set(["encounter-delve_fight_20 1024x768"]);
-
   it("stands a boss's line where no figure stands, at every size of the grid", () => {
     const withLine = ["salt-mason", "encounter-delve_fight_14", "encounter-delve_fight_20", "encounter-delve_fight_7", FRAME.piece];
     expect(withLine.flatMap((id) => lineClear(id))).toEqual([]);
   });
 
-  it.fails("stands the King's line clear of his rank at 1024x768 (ask A4-king-line-room)", () => {
+  it("stands the King's line clear of his rank at 1024x768 (ask A4-king-line-room)", () => {
     expect(lineClear("encounter-delve_fight_20", "1024x768")).toEqual([]);
   });
 

@@ -72,10 +72,12 @@ const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "
  */
 const firstFight = (): DelveState => startFight(2734, "regular");
 
+// Building every act is expensive. Clone the individual save for each test.
+let scriptedFrames: ReturnType<typeof script>["frames"] | undefined;
 const frame = (id: string): DelveState => {
-  const f = script(null).frames.find((x) => x.id === id);
+  const f = (scriptedFrames ??= script(null).frames).find((x) => x.id === id);
   if (f === undefined || f.save === null) throw new Error(`no frame ${id}`);
-  return f.save as DelveState;
+  return structuredClone(f.save) as DelveState;
 };
 
 describe("the fight page", () => {
@@ -98,6 +100,23 @@ describe("the fight page", () => {
     const theirs = tagsWith(page, { "data-status-of": foeFigure(foe.uid as unknown as number), "data-status": "ravenous" });
     expect(theirs).toHaveLength(1);
     expect(theirs[0]).toContain(html(note("ravenous")));
+  });
+
+  it("keeps one light count on the left while an enemy shows Cracks (LN444)", () => {
+    const s = frame("fell-lit");
+    if (s.inner.screen.screen !== "encounter") throw new Error("missing lit fight");
+    const enc = s.inner.screen.enc;
+    const wolf = enc.enemies[0]!;
+    const enemies = enc.enemies.map(e => e.uid === wolf.uid
+      ? { ...e, statuses: { ...e.statuses, cracks: 2 } as Statuses } : e);
+    const page = render({ ...s, inner: { ...s.inner, screen: { ...s.inner.screen, enc: { ...enc, enemies } } } });
+    const lights = tagsWith(page, { "data-status": "lamp" });
+    expect(lights).toHaveLength(1);
+    expect(lights[0]).toContain(`data-status-of="${HERO}"`);
+    expect(lights[0]).toContain("Lights lit: 1");
+    const cracks = tagsWith(page, { "data-status-of": foeFigure(wolf.uid as unknown as number), "data-status": "cracks" });
+    expect(cracks).toHaveLength(1);
+    expect(cracks[0]).toContain("Cracks 2.");
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F11): a drag begun between two hand cards selected the page's words.
@@ -322,7 +341,13 @@ describe("the course's marks before Work", () => {
     const page = render(two);
     const at = page.search(new RegExp(`<div class="card"[^>]*data-card-uid="${hitter!.uid}"[^>]*data-card-zone="block:1"`));
     expect(at).toBeGreaterThanOrEqual(0);
-    const text = page.slice(at, at + 6000).replace(/<[^>]+>/g, "");
+    // A pixel drawing can span several thousand bytes. Read exactly this
+    // card's rules, stopping before a neighbouring card can supply a number.
+    const end = page.indexOf('<div class="card"', at + 1);
+    const card = page.slice(at, end === -1 ? undefined : end);
+    const rules = card.match(/<div class="card-text"[^>]*>([\s\S]*?)<\/div>/);
+    expect(rules).not.toBeNull();
+    const text = rules![1]!.replace(/<[^>]+>/g, "");
     const t = courseTuning(game);
     const numbers = (tier: number) => faceLine(cardData(game, hitter!.card), tier, 1, t).replace(/\{glyph:[^}]+\}/g, "");
     expect(text).toContain(numbers(fire.tier));

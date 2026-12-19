@@ -4,7 +4,7 @@
 // taken, the trader (the core's Fence), the ending, and the deck drawers. The run bar (bar.tsx) is on every page. A card
 // is drawn as the fight draws it (table.tsx `faceOf`: its width as blocks and its tier on the face, its sentence a
 // tooltip). Every legal action has one control on its page; one a page draws no part for is a plain button with its
-// name (`Leftover`). The title is the 3D night valley (skin/theatre.tsx `Descent`), and nothing is played over a page:
+// name (`Leftover`). The title is the mine entrance (skin/theatre.tsx `Descent`), and nothing is played over a page:
 // the story's interruptions were taken out at the owner's ask (2026-12-13, through Codex).
 //
 // A1 r2 (2026-12-12, LN162): the run opens on the first morning's choice and travels the act's map, whose stops hold a
@@ -22,9 +22,8 @@ import type { CSSProperties, ReactNode } from "react";
 import type { CardFaceView, CardView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
-import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
-import { Descent, mineStyle } from "./skin/theatre.tsx";
+import { Descent, RewardRoom, mineStyle } from "./skin/theatre.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -176,7 +175,7 @@ const tileLook = (to: number | null): CSSProperties => ({
   boxSizing: "border-box",
   padding: "6px 8px",
   border: to === TOP_TIER ? `var(--stroke) solid ${metalInk(TOP_TIER) ?? "var(--focus)"}` : "var(--stroke-hair) solid var(--line)",
-  borderRadius: "var(--radius)",
+  borderRadius: 0,
   display: "flex",
   alignItems: "center",
   gap: 8,
@@ -364,7 +363,7 @@ function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly raised: C
   const cols = Math.max(1, Math.min(tiles, props.cols));
   const rows = Math.ceil(tiles / cols);
   return (
-    <div data-region="forge" className="col" style={{ gap: 8, alignItems: "center", flex: "none" }}>
+    <div data-region="forge" className="col" style={{ background: props.cols === FORGE_COLS.reward ? "var(--plate)" : undefined, gap: 8, alignItems: "center", flex: "none" }}>
       <span {...tip} role="img" aria-label="The forge" className="row" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
         <Glyph name="forge" size={30} />
         {open === 0 && props.short != null ? (
@@ -656,7 +655,7 @@ const RUN_HEAD = 52;
  * The slabs are the section's own shut stone, a block of the place and no grey panel over it (T7 r9 integrator,
  * 2026-12-11: on the dark panel the forge alone took 9 to 15% of the page out of strong colour).
  */
-const ON_SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 8, padding: RUN_SLAB };
+const ON_SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 0, padding: RUN_SLAB };
 
 /** Where the act's map stands on the run page: under the place's name, left of the forge, inside the page's padding. */
 export function mapBox(room: Size): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
@@ -782,7 +781,8 @@ function Reward(props: Props) {
   const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - 28 - (cards.length > 0 ? CARD.h : 0) - (relics.length > 0 ? RELIC_H : 0) - (skip !== null || leave !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
   const heading = rewardHeading(kind, o.inner, relics.length > 0 && cards.length === 0);
   return (
-    <Page {...props} region="reward">
+    <Page {...props} region="reward" body={{ isolation: "isolate" }}>
+      <RewardRoom />
       {/* The page follows every fight won, and says so: the fight's page cut away from the last foe's fall, and no word on any page said the fight was won (T7 r5 fixer, 2026-12-09, looker-first-timer F5). The run's first choice and the bench's say what they are (A1 r2, LN123). */}
       <span className="row" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: WON_H }}>
         {heading !== null && (
@@ -1399,10 +1399,9 @@ export function route(m: Model): Route {
 }
 
 export const views: Views<Shape> = {
-  title: ({ model }) => <div className="mine-title">
+  title: () => <div className="mine-title">
     <style>{mineStyle}</style>
-    <Descent still={levelOf(model.shell.settings.motion) === "off"} />
-    <div className="veil" />
+    <Descent />
     <div style={{ position:"absolute", inset:"0 50% 0 0" }}><Title /></div>
   </div>,
   run: Run,
