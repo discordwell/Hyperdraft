@@ -32,12 +32,14 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import math
 import re
 import secrets
 import time
+import traceback
 import unicodedata
 from collections import OrderedDict
 from collections.abc import Mapping
@@ -48,7 +50,7 @@ from typing import Any
 
 import anthropic
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import Response
 from starlette.requests import ClientDisconnect
 
 log = logging.getLogger(__name__)
@@ -65,7 +67,11 @@ DRAIN = 1 << 20
 MAX_WIKI = 180_000
 CACHE_SIZE = 512
 API = "https://api.anthropic.com"
+# Each wait on the model (to connect, or for its next bytes) is at most TIMEOUT, and the whole call, its one retry
+# included, at most SPARE past one such wait: an upstream that sends a byte now and then never trips the first, and
+# every visitor asking the same question waits on this one call.
 TIMEOUT = 15.0
+SPARE = 5.0
 NO_STORE = {"Cache-Control": "no-store"}
 PAGE_ID = re.compile(r"[a-z]:[A-Za-z0-9._-]{1,120}")
 LONE = re.compile("[\ud800-\udfff]")
@@ -150,9 +156,17 @@ def _to_midnight(t: float) -> int:
 
 
 def source_of(forwarded_for: str | None) -> str:
-    """The visitor: the rightmost X-Forwarded-For entry, which the site's proxy adds and a client cannot forge."""
+    """The visitor: the rightmost X-Forwarded-For entry, which the site's proxy adds and a client cannot forge. An IPv6
+    address is its /64, the least a home line or a phone is given, any address of which its holder can take."""
     parts = [p.strip() for p in (forwarded_for or "").split(",") if p.strip()]
-    return parts[-1] if parts else "-"
+    source = parts[-1] if parts else "-"
+    try:
+        ip = ipaddress.ip_address(source.removeprefix("[").removesuffix("]"))
+    except ValueError:
+        return source
+    if isinstance(ip, ipaddress.IPv6Address):
+        return str(ip.ipv4_mapped or ipaddress.IPv6Network((int(ip), 64), strict=False))
+    return str(ip)
 
 
 def normalise(question: str) -> str:
@@ -165,6 +179,13 @@ def _quote(value: Any) -> str:
     """JSON with no character that could open or close a tag, so quoted data stays quoted."""
     text = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return text.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
+
+
+def _body(value: dict) -> bytes:
+    """Every response's body, as it is sent and as the answer cache keeps it: JSON in UTF-8, with each lone half of a
+    UTF-16 pair in any string (a model's answer can escape one) read as U+FFFD. The one place a body is made, so
+    nothing is cached before it is known to send."""
+    return LONE.sub("\ufffd", json.dumps(value, ensure_ascii=False, separators=(",", ":"))).encode()
 
 
 def _loads(raw: str | bytes) -> Any:
@@ -282,7 +303,7 @@ class Asker:
                 if isinstance(old, str):
                     self.ids.setdefault(old, g["id"])
         self.wikis: dict[str, tuple[tuple[int, int], Wiki | None]] = {}
-        self.answers: OrderedDict[tuple, dict] = OrderedDict()
+        self.answers: OrderedDict[tuple, bytes] = OrderedDict()
         self.inflight: dict[tuple, asyncio.Future] = {}
         self.buckets: dict[str, _Bucket] = {}
         self.swept = 0.0
@@ -365,7 +386,8 @@ class Asker:
 
     # One request.
 
-    async def take(self, game_id: str, body: bytes, forwarded_for: str | None) -> dict:
+    async def take(self, game_id: str, body: bytes, forwarded_for: str | None) -> bytes:
+        """The answer's body (``_body``) for one request, or Refused."""
         s = self.settings
         if not s.on:
             raise Refused(503, "off")
@@ -413,7 +435,8 @@ class Asker:
         if not isinstance(data, dict):
             raise Refused(400, "shape")
         q, kind, state = data.get("q"), data.get("kind", "ask"), data.get("state")
-        if not isinstance(q, str) or not q.strip() or kind not in ("ask", "why") or not (state is None or isinstance(state, dict)):
+        # A question has a letter or a digit: one of only marks or zero-width spaces would cost a model call for nothing.
+        if not isinstance(q, str) or not any(c.isalnum() for c in q) or kind not in ("ask", "why") or not (state is None or isinstance(state, dict)):
             raise Refused(400, "shape")
         if len(q.strip()) > self.settings.max_question:
             raise Refused(413, "long")
@@ -421,13 +444,14 @@ class Asker:
             raise Refused(413, "long")
         return q.strip(), kind, state
 
-    async def _ask(self, wiki: Wiki, question: str, kind: str, state: dict | None) -> dict:
+    async def _ask(self, wiki: Wiki, question: str, kind: str, state: dict | None) -> bytes:
         if self.client is None:
             s = self.settings
             self.client = anthropic.AsyncAnthropic(api_key=s.key, base_url=s.base_url or API, timeout=TIMEOUT, max_retries=1)
         request = request_for(wiki, self.settings, question, kind, state)
         try:
-            msg = await self.client.messages.create(**request)
+            # Cancelling the call at the deadline closes its connection.
+            msg = await asyncio.wait_for(self.client.messages.create(**request), TIMEOUT + SPARE)
         except anthropic.APIStatusError as e:
             log.warning("ask %s: the model did not answer (%s %d)", wiki.game, type(e).__name__, e.status_code)
             raise Refused(503, "no-answer") from None
@@ -441,7 +465,7 @@ class Asker:
             log.warning("ask %s: %s", wiki.game, e)
             raise Refused(503, "no-answer") from None
         kept = list(dict.fromkeys(p for p in pages if isinstance(p, str) and p in wiki.ids))[:5]
-        return {"ok": True, "answer": answer, "pages": kept, "held": held, "from": "model"}
+        return _body({"ok": True, "answer": answer, "pages": kept, "held": held, "from": "model"})
 
 
 class NoAnswer(Exception):
@@ -494,7 +518,7 @@ def mount_ask(app: FastAPI, root: Path, games: list[dict], settings: AskSettings
     """``POST /roguelike/<id>/ask``. Register it before the games' static mounts, which answer a POST 405."""
     asker = Asker(root, games, settings or AskSettings())
 
-    async def ask(game_id: str, request: Request) -> JSONResponse:
+    async def ask(game_id: str, request: Request) -> Response:
         try:
             body = await _read_body(request)
             if body is None:
@@ -503,8 +527,14 @@ def mount_ask(app: FastAPI, root: Path, games: list[dict], settings: AskSettings
             answer = await asker.take(game_id, body, ", ".join(request.headers.getlist("x-forwarded-for")))
         except Refused as r:
             headers = {**NO_STORE, **({"Retry-After": str(r.retry_after)} if r.retry_after is not None else {})}
-            return JSONResponse({"ok": False, "reason": r.reason}, status_code=r.status, headers=headers)
-        return JSONResponse(answer, headers=NO_STORE)
+            return Response(_body({"ok": False, "reason": r.reason}), status_code=r.status, headers=headers, media_type="application/json")
+        except Exception as e:
+            # The site's edge: whatever a visitor or the upstream sends, the client gets a body it can read and falls back
+            # from, never a 500 without no-store. The log names the fault's kind and place, none of its words.
+            where = traceback.extract_tb(e.__traceback__)[-1] if e.__traceback__ else None
+            log.error("ask %s: %s at %s:%s", game_id if game_id in asker.ids else "-", type(e).__name__, Path(where.filename).name if where else "?", where.lineno if where else "?")
+            return Response(_body({"ok": False, "reason": "no-answer"}), status_code=503, headers=NO_STORE, media_type="application/json")
+        return Response(answer, headers=NO_STORE, media_type="application/json")
 
     app.add_api_route("/roguelike/{game_id}/ask", ask, methods=["POST"], include_in_schema=False)
     return asker

@@ -60,11 +60,13 @@ def _reply(answer: str = "Each Crack takes 1 health as the foe's turn starts, pa
 
 class _Model:
     """A stand-in Messages API on a local port: records each request and answers with ``reply`` (a dict or a callable).
-    A reply is ``{"status", "body"}`` sent as JSON, or ``{"status", "raw", "type"}`` sent as those bytes."""
+    A reply is ``{"status", "body"}`` sent as JSON, or ``{"status", "raw", "type"}`` sent as those bytes; with
+    ``"drip": s`` its bytes go one every ``s`` seconds, and ``cut`` holds when the ask closed that connection."""
 
     def __init__(self, reply=None, delay: float = 0.0):
         self.seen: list[dict] = []
         self.reply = reply or _reply()
+        self.cut: list[float] = []
         model = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -80,12 +82,22 @@ class _Model:
                 self.send_header("x-should-retry", "false")
                 self.send_header("content-length", str(len(data)))
                 self.end_headers()
-                self.wfile.write(data)
+                if "drip" not in r:
+                    self.wfile.write(data)
+                    return
+                try:
+                    for i in range(len(data)):
+                        self.wfile.write(data[i:i + 1])
+                        self.wfile.flush()
+                        time.sleep(r["drip"])
+                except OSError:
+                    model.cut.append(time.monotonic())
 
             def log_message(self, *args):
                 pass
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.server.daemon_threads = True
         self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
         threading.Thread(target=self.server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
 
@@ -326,7 +338,7 @@ def test_the_route_wins_over_the_games_files(tmp_path, model):
         assert client.get("/roguelike/delve/").text == "game"
 
 
-@pytest.mark.parametrize("body", [b"not json", b"[]", b'"q"', b"{}", b'{"q": ""}', b'{"q": "   "}', b'{"q": 3}', b'{"q": "x", "kind": "how"}', b'{"q": "x", "state": [1]}', b'{"q": "x", "kind": null}', b"\xff\xfe", b"[" * 4000 + b"]" * 4000])
+@pytest.mark.parametrize("body", [b"not json", b"[]", b'"q"', b"{}", b'{"q": ""}', b'{"q": "   "}', b'{"q": "\\u200b\\u200b?"}', b'{"q": null}', b'{"q": 3}', b'{"q": "x", "kind": "how"}', b'{"q": "x", "state": [1]}', b'{"q": "x", "kind": null}', b"\xff\xfe", b"[" * 4000 + b"]" * 4000])
 def test_not_the_shape_is_400(tmp_path, model, body):
     _game(tmp_path)
     with _app(tmp_path, model) as client:
@@ -459,6 +471,22 @@ def test_a_visitor_is_the_rightmost_entry_of_every_forwarded_for_line(tmp_path, 
         assert _post(client, q="two", xff="10.0.0.1").status_code == 200
 
 
+# A host on IPv6 can take any address of its /64, so 40 addresses in one /64 had 40 buckets (verifier round 3). An
+# IPv6 visitor is its /64, and an IPv4 address written as IPv6 is that IPv4 address.
+def test_an_ipv6_visitor_is_its_64(tmp_path, model):
+    _game(tmp_path)
+    with _app(tmp_path, model, per_visitor=2) as client:
+        assert _post(client, q="one", xff="2001:db8:1:2::1").status_code == 200
+        assert _post(client, q="two", xff="2001:db8:1:2:aaaa:bbbb:cccc:dddd").status_code == 200
+        assert _post(client, q="three", xff="[2001:db8:1:2::ffff]").status_code == 429
+        assert _post(client, q="three", xff="2001:db8:1:3::1").status_code == 200
+        assert _post(client, q="four", xff="203.0.113.9").status_code == 200
+        assert _post(client, q="five", xff="::ffff:203.0.113.9").status_code == 200
+        assert _post(client, q="six", xff="203.0.113.9").status_code == 429
+    assert ask.source_of("10.0.0.1, 2001:DB8:1:2:3:4:5:6") == "2001:db8:1:2::/64"
+    assert ask.source_of("not an address") == "not an address"
+
+
 # Per day for the whole site, until UTC midnight, and kept across a restart: every deploy restarts the server.
 def test_the_day_cap_holds_until_midnight_and_across_a_restart(tmp_path, model, monkeypatch):
     noon = 1_800_000_000 - 1_800_000_000 % 86400 + 12 * 3600
@@ -533,6 +561,81 @@ def test_a_reply_that_is_no_message_is_a_503(tmp_path, model, reply):
         assert (r.status_code, r.headers.get("cache-control"), r.text) == (503, "no-store", '{"ok":false,"reason":"no-answer"}')
         assert _post(client).status_code == 503
     assert len(model.seen) == 2
+
+
+# A finished answer holding a lone half of a UTF-16 pair (the answer's JSON escapes one, or the reply's body does) was
+# cached, then could not be written as UTF-8: a 500 with no body and no no-store, and every later visitor asking that
+# question, in any case or spacing, got the same 500 with no model call (verifier round 3). Every body is now made in
+# one place, which reads each lone half as U+FFFD, before it is cached.
+@pytest.mark.parametrize("reply", [
+    _reply(text='{"answer": "Cracks \\ud800 hurt.", "held": true, "pages": ["t:cracks"]}'),
+    # The answer's text holds the half itself, which the reply's JSON escapes.
+    _reply(text='{"answer": "Cracks \ud800 hurt.", "held": true, "pages": ["t:cracks"]}'),
+    _reply(answer="Cracks \udfff hurt.", pages=["t:cracks", "t:cr\ud800"]),
+], ids=["escaped-in-the-answer", "escaped-in-the-reply", "in-a-page-id"])
+def test_an_answer_with_a_lone_half_of_a_pair_is_sent_and_cached_as_a_replacement_character(tmp_path, model, reply):
+    _game(tmp_path)
+    model.reply = reply
+    app = FastAPI()
+    mount_roguelikes(app, tmp_path, ask=AskSettings(key=KEY, base_url=model.url))
+    with TestClient(app, raise_server_exceptions=False) as client:
+        first = _post(client, q="how do Cracks work")
+        again = _post(client, q="  HOW DO CRACKS WORK?", xff="192.0.2.2")
+    for r in (first, again):
+        assert (r.status_code, r.headers.get("cache-control")) == (200, "no-store"), r.text
+        assert r.json() == {"ok": True, "answer": "Cracks \ufffd hurt.", "pages": ["t:cracks"], "held": True, "from": "model"}
+    assert len(model.seen) == 1
+
+
+# Whatever goes wrong inside the ask, the visitor gets a JSON 503 with no-store, which the client falls back from, and
+# nothing is cached; the log names the fault's kind and place, and nothing of the question.
+def test_a_fault_inside_the_ask_is_a_503_and_is_not_cached(tmp_path, model, monkeypatch, caplog):
+    def broken(msg):
+        raise KeyError("QUESTION-WORDS")
+
+    monkeypatch.setattr(ask, "read_reply", broken)
+    _game(tmp_path)
+    app = FastAPI()
+    mount_roguelikes(app, tmp_path, ask=AskSettings(key=KEY, base_url=model.url))
+    with TestClient(app, raise_server_exceptions=False) as client:
+        for _ in range(2):
+            r = _post(client, q="QUESTION-WORDS about Cracks")
+            assert (r.status_code, r.headers.get("cache-control"), r.json()) == (503, "no-store", {"ok": False, "reason": "no-answer"})
+    assert len(model.seen) == 2
+    assert "KeyError at test_server_ask.py" in caplog.text and "QUESTION-WORDS" not in caplog.text
+
+
+# The model's timeout bounds each wait for its next bytes, not the whole call: an upstream that sent a byte every few
+# seconds held the ask, and every visitor who asked the same question and joined it, for as long as it kept sending,
+# and kept its connection open after they had gone (verifier round 3). The whole call now has a deadline.
+def test_an_upstream_that_drips_is_cut_at_the_deadline(tmp_path, monkeypatch):
+    # Each wait is 0.6 s, the upstream sends a byte every 0.2 s, and the whole call may take 1 s.
+    monkeypatch.setattr(ask, "TIMEOUT", 0.6)
+    monkeypatch.setattr(ask, "SPARE", 0.4, raising=False)
+    _game(tmp_path)
+    drip = _Model({**_reply(), "drip": 0.2})
+    app = FastAPI()
+    mount_roguelikes(app, tmp_path, ask=AskSettings(key=KEY, base_url=drip.url))
+
+    async def both():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://site", timeout=30) as c:
+            body = json.dumps({"q": "how do Cracks work"})
+            return await asyncio.gather(*(c.post("/roguelike/delve/ask", content=body, headers={"x-forwarded-for": f"192.0.2.{i}"}) for i in (1, 2)))
+
+    try:
+        start = time.monotonic()
+        answers = asyncio.run(both())
+        took = time.monotonic() - start
+        for _ in range(40):
+            if drip.cut:
+                break
+            time.sleep(0.1)
+    finally:
+        drip.close()
+    assert [(r.status_code, r.json()["reason"], r.headers["cache-control"]) for r in answers] == [(503, "no-answer", "no-store")] * 2
+    assert took < 3, took
+    assert len(drip.seen) == 1
+    assert drip.cut and drip.cut[0] - start < 5, "the upstream's connection was left open"
 
 
 def test_a_model_not_there_is_a_503(tmp_path):
