@@ -224,16 +224,16 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   }),
   beast_tapper: actThing({
     name: "The Thing in the Wall", act: 1, height: 0.7, noun: "thing",
-    kind: "a thing that lives inside a cell's wall and taps on it, very softly",
-    look: "A flat, pale, soft thing pressed into a square panel of quilted cream padding cut out of a padded cell's wall, so only its shape shows, bulging the padding out like a face under a sheet. One long thin pale finger pokes out through a split seam of the quilting, tapping. It is read by its silhouette: a square of quilted padding with a soft bulge in it and one long tapping finger",
-    caged: "its square of quilted padding stood upright in the cage, the bulge in it turned away, its long finger tapping once on a bar, sulking",
+    kind: "a thing that lives inside the wall of an empty cell and taps on it, very softly, and wants the padded cell",
+    look: "Something behind the plaster of a cell wall, shown only by what it does to it: a standing slab of pale green painted plaster, cut out of the wall, with a cluster of knuckle-shaped bumps pushing out of its face and thin cracks running from them, as if something on the far side were knocking. No face, no body and no hand is seen. It is read by its silhouette: a slab of wall with knuckle bumps and cracks",
+    caged: "its slab of cracked plaster stood upright in the cage, one soft knuckle bump tapping on a bar, sulking",
   }),
   beast_gold: actThing({
-    name: "The Thing in Gold", act: 1, height: 0.6, noun: "thing",
+    name: "The Thing in Gold", act: 1, height: 0.45, noun: "thing",
     kind: "the thing in gold, a very old wish-granting thing that has to grant whoever asks one wish",
-    look: "Two long, thin, grey arms rise out of a round drain whose iron rim is covered all over in gold leaf, each ending in a long grey hand with a heavy gold ring on every finger. There is no body, no head and no face: only the two arms and the golden drain. No floor is drawn round the drain. It is read by its silhouette: two long grey arms, ringed in gold, rising from one gilded drain",
-    idle: `cringing: both long grey arms drawn back and down toward the drain as if to hide in it, the ringed hands raised in front of the rim to fend something off, frightened of him; the drain at the foot of the picture; ${LEFT}`,
-    caged: "the gilded drain on the cage's floor with both grey arms folded down over its rim, the gold rings dull, sulking",
+    look: "A small, hunched, very old thing, about the size of a child, covered all over in thin gold leaf that is flaking off in places, with a round head, two large round dark eyes and a thin mouth, and short thin arms ending in long-fingered hands. It is read by its silhouette: a small hunched gilded figure with large round eyes",
+    idle: `cringing back toward screen-right with its thin gilded arms raised in front of its face, its large round eyes wide and staring toward screen-left, frightened of him; ${LEFT}`,
+    caged: "sitting hunched in the cage with its gilded arms wrapped round its knees, gold leaf flaking onto the cage's floor, sulking",
   }),
   beast_twin: actThing({
     name: "The Same Thing", act: 1, height: 0.95, noun: "thing",
