@@ -41,7 +41,7 @@ const pageObs = (m: Model) => m.shown ?? m.obs;
 type Dressed = Props & { readonly dress: Dress | null };
 
 /** The run bar on a page between fights: health, gold, the deck. */
-function Bar(props: Dressed) {
+export function Bar(props: Dressed) {
   const o = pageObs(props.model);
   if (o === null) return null;
   const hp = props.model.view?.hp ?? o.run.hp;
@@ -71,7 +71,7 @@ export function MapButton(props: { readonly send: Props["send"] }) {
 }
 
 /** A page's body under the bar: the whole page under it, or the frame's window. */
-function Body(props: { readonly region: string; readonly children: ReactNode; readonly window?: Rect | null }) {
+export function Body(props: { readonly region: string; readonly children: ReactNode; readonly window?: Rect | null }) {
   const w = props.window ?? null;
   return (
     <div data-region={props.region} className="col" style={{ position: "absolute", ...(w === null ? { left: 0, right: 0, top: 36, bottom: 0 } : { left: w.x, top: w.y, width: w.w, height: w.h }), alignItems: "center", justifyContent: "center", gap: 20, padding: 24 }}>
@@ -84,7 +84,7 @@ function Body(props: { readonly region: string; readonly children: ReactNode; re
 const windowOf = (props: Dressed): Rect | null => (props.dress === null ? null : props.dress.frame.window(props.box));
 
 /** Every legal action the page draws no card for, as a button with its name. */
-function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly except?: (l: Legal<Shape>) => boolean; readonly moveOn?: (l: Legal<Shape>) => string | undefined }) {
+export function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly except?: (l: Legal<Shape>) => boolean; readonly moveOn?: (l: Legal<Shape>) => string | undefined }) {
   return (
     <div className="row" style={{ justifyContent: "center", gap: 10 }}>
       {props.legal
@@ -128,7 +128,7 @@ function nameOf(k: string): string {
 }
 
 /** Offered cards, each a button that takes it, drawn as the hand draws them. */
-function Offered(props: { readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number }[]; readonly zone: string; readonly small?: boolean }) {
+export function Offered(props: { readonly cards: readonly { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number }[]; readonly zone: string; readonly small?: boolean }) {
   // A few cards are drawn large; a whole deck small, in rows of a fixed width, so the page's controls stay on screen
   // and a new window size never moves a card to another row.
   const small = props.small === true || props.cards.length > 5;
@@ -261,7 +261,7 @@ function Fence(props: Dressed) {
 }
 
 /** What a removal costs: the gold glyph and the number, and, where it leaves nothing to pay for, that it ends the visit. */
-function Price(props: { readonly n: number; readonly ends: boolean }) {
+export function Price(props: { readonly n: number; readonly ends: boolean }) {
   const tip = useTip({ title: `Remove a card: ${props.n} gold`, line: props.ends ? "Pick a card of your deck to take it out. Then nothing here is left that you can pay for, so your visit ends." : "Pick a card of your deck to take it out." });
   return (
     <span className="col" style={{ alignItems: "center", gap: 2 }}>
