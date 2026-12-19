@@ -1,0 +1,35 @@
+// Words by the hand that plays (the YARD kit, last-train-phone, 2026-12-19): a sentence that names a mouse's gesture
+// ("Drag a card", "Press it") says a finger's where the player last played by touch, and stays as it was for a mouse
+// or the keys. "Drag", the caboose's count, is a word of the rules and never changes; only the gesture's words do.
+
+import type { InputKind } from "../../../../packages/shell/src/app/input.ts";
+
+/** A free flatcar's words: how a card is put on it, and what it does there. */
+export const FREE_FLATCAR_LINE = {
+  mouse: "Drag a card from your hand onto it.",
+  touch: "Tap a card in your hand, then this flatcar, or slide the card onto it.",
+} as const;
+
+/** A free flatcar's tooltip line for the hand that plays. */
+export function freeFlatcarLine(kind: InputKind): string {
+  return `${kind === "touch" ? FREE_FLATCAR_LINE.touch : FREE_FLATCAR_LINE.mouse} The card couples on when you end the turn, then fires by itself as each turn starts, from the engine back.`;
+}
+
+/** A marked card's way back to the hand. */
+export const TAKE_BACK = { mouse: "Press it to take it back.", touch: "Tap it to take it back." } as const;
+
+/** A picked card's open ground. */
+export const playHereLine = (kind: InputKind, card: string): string => `${kind === "touch" ? "Tap" : "Press"} here to play ${card}.`;
+
+/**
+ * A hand card's words for a finger (fight.tsx `handLine`'s, the tap first): how it is played (a tap on it, then a tap on
+ * its foe or the open ground) and laid (the same onto a free flatcar), and once it is picked up, where to tap.
+ */
+export function touchHandLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly aimed: boolean }, couples: string, highball: string): string {
+  if (p.plays === 0 && p.lays === 0) return "It can't be played or laid now.";
+  const at = p.plays === 0 ? null : p.target ?? "the open ground";
+  if (p.aimed) return `Now tap ${at ?? "a free flatcar"}${at !== null && p.lays > 0 ? " or a free flatcar" : ""}, or tap the card again to put it back.`;
+  const play = at === null ? "" : `Tap it, then ${at}, to play it, or slide it there.`;
+  const lay = p.lays === 0 ? "" : at === null ? `Tap it, then a free flatcar, or slide it there: ${couples}` : ` Or put it on a free flatcar the same way: ${couples}`;
+  return `${play}${lay}${highball}`;
+}

@@ -28,7 +28,10 @@ import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx"
 import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import type { InputKind } from "../../../packages/shell/src/app/input.ts";
+import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
@@ -37,10 +40,15 @@ import { trainTuning } from "../mechanics/train/tuning.ts";
 import { aspectOf, hasOwnCar } from "./art.tsx";
 import { BAR_LAYER, FITTING } from "./chart.tsx";
 import { NUMBER, SLOT, captionRoom, crateRect } from "./layout.tsx";
+import { GroundCount, HeldRings, PhoneBandGround, PhoneChoice, PhoneDone, PhoneEndTurn, PhoneHand, PhoneHighball, PhoneSheet, heldDrops, phoneDrop, useDragged } from "./phone/band.tsx";
+import type { TabCard } from "./phone/band.tsx";
+import { isPhoneLayout, phoneCaptionRoom } from "./phone/fight.tsx";
+import { TAKE_BACK, freeFlatcarLine, playHereLine, touchHandLine } from "./phone/words.tsx";
 import { openingOf } from "./said.ts";
 import type { Lost, Shape } from "./shape.tsx";
 import { CONTROL, DROP, VALUE, ZONE, faceOf, keptDeck, pageObs, paintToken } from "./shape.tsx";
 import type { FlatcarCards, HandCard, TrainCard } from "./table.tsx";
+import type { PhoneTrainLayout } from "./phone/fight.tsx";
 import { deadCar, dropKey, dropsOf, encounterOf, endsOf, enemyPlate, flatcarCards, foeRole, heroPlate, hookedLine, laysOf, layoutOfModel, playsOf, presentedHand, stageAim, stageDrop } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -190,17 +198,19 @@ export function playsHighball(card: string, tier: number): boolean {
  * nothing said so; T7 r1 p1, first-timer 3, a card with one play ignored a press with one foe and was picked up by it
  * with two.
  */
-export function handLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly highball: boolean; readonly coupled: number; readonly aimed: boolean; readonly dead?: boolean }): string {
+export function handLine(p: { readonly plays: number; readonly target: string | null; readonly lays: number; readonly highball: boolean; readonly coupled: number; readonly aimed: boolean; readonly dead?: boolean; readonly touch?: boolean }): string {
+  // Regression (T7 r2 first-timer 10): a Cinder's and the Ear Tag's tooltips promised a car that fires every turn.
+  const couples = p.dead === true ? "it couples on when you end the turn as a dead car. It fires nothing, and it stays out of your draw for the rest of the fight." : "it couples on when you end the turn and fires by itself every turn.";
+  // Regression (T7 r2 looker-rules 3): Open Her Up's tooltip never said the Cinder each car it runs throws.
+  const cars = p.coupled === 0 ? "no car: none is coupled yet" : `the ${p.coupled === 1 ? "car" : `${p.coupled} cars`} coupled now, and ${p.coupled === 1 ? "it throws a Cinder" : "each throws a Cinder"} onto your next draw`;
+  const highball = p.highball ? ` Its highball runs ${cars}. Cards laid this turn couple on after it, when you end the turn.` : "";
+  // A finger's words name a tap (phone/words.tsx); a mouse's and the keys' are the desk's as they were.
+  if (p.touch === true) return touchHandLine(p, couples, highball);
   if (p.plays === 0 && p.lays === 0) return "It can't be played or laid now.";
   const at = p.plays === 0 ? null : p.target ?? "the open ground";
   if (p.aimed) return `Now press ${at ?? "a free flatcar"}${at !== null && p.lays > 0 ? " or a free flatcar" : ""}, or press it again to put it back.`;
   const play = at === null ? "" : p.target === null ? "Drag it up, or press it and then the open ground, to play it." : `Drag it onto ${at}, or press it and then ${at}, to play it.`;
-  // Regression (T7 r2 first-timer 10): a Cinder's and the Ear Tag's tooltips promised a car that fires every turn.
-  const couples = p.dead === true ? "it couples on when you end the turn as a dead car. It fires nothing, and it stays out of your draw for the rest of the fight." : "it couples on when you end the turn and fires by itself every turn.";
   const lay = p.lays === 0 ? "" : at === null ? `Drag it onto a free flatcar, or press it and then the flatcar: ${couples}` : ` Or put it on a free flatcar the same way: ${couples}`;
-  // Regression (T7 r2 looker-rules 3): Open Her Up's tooltip never said the Cinder each car it runs throws.
-  const cars = p.coupled === 0 ? "no car: none is coupled yet" : `the ${p.coupled === 1 ? "car" : `${p.coupled} cars`} coupled now, and ${p.coupled === 1 ? "it throws a Cinder" : "each throws a Cinder"} onto your next draw`;
-  const highball = p.highball ? ` Its highball runs ${cars}. Cards laid this turn couple on after it, when you end the turn.` : "";
   return `${play}${lay}${highball}`;
 }
 
@@ -209,7 +219,7 @@ export function handLine(p: { readonly plays: number; readonly target: string | 
  * hand (early slice, verifier r1 finding 2: a flatcar had no tooltip, and with one foe a card's flatcars were never shown).
  */
 function FreeFlatcar(props: { readonly flatcar: number; readonly rect: Rect; readonly lit: boolean }) {
-  const tip = useTip({ title: `Flatcar ${props.flatcar}: free`, line: "Drag a card from your hand onto it. The card couples on when you end the turn, then fires by itself as each turn starts, from the engine back." }, { focusable: false });
+  const tip = useTip({ title: `Flatcar ${props.flatcar}: free`, line: freeFlatcarLine(useInputKind()) }, { focusable: false });
   return <span {...tip} data-free-flatcar={props.flatcar} data-lit={props.lit ? "true" : undefined} style={{ ...at(props.rect), borderRadius: 4, border: props.lit ? "2px dashed var(--game-ring)" : "2px solid transparent", boxShadow: props.lit ? "0 0 8px var(--game-ring)" : undefined }} />;
 }
 
@@ -375,14 +385,14 @@ function CoupledChip(props: { readonly f: FlatcarCards; readonly card: TrainCard
  * slice, verifier r4 finding 1): Coupling Rod marked on flatcar 1 beside Brace on 2 said only where it couples while
  * its face said "Swap two carriages. Activate both."; at the whistle it swapped nothing and activated car 2 alone.
  */
-export function markedLine(flatcar: number, does: string): string {
-  return `Couples on flatcar ${flatcar} when you end the turn.${does === "" ? "" : ` Once coupled: ${does}`} Press it to take it back.`;
+export function markedLine(flatcar: number, does: string, kind: InputKind = "mouse"): string {
+  return `Couples on flatcar ${flatcar} when you end the turn.${does === "" ? "" : ` Once coupled: ${does}`} ${kind === "touch" ? TAKE_BACK.touch : TAKE_BACK.mouse}`;
 }
 
 /** A card marked to lay on its flatcar at the whistle: its small face, which takes it back to the hand when pressed. */
 function MarkedChip(props: { readonly f: FlatcarCards; readonly card: TrainCard & { readonly lift: ActionKey | null }; readonly rect: Rect }) {
   const { f, card } = props;
-  const tip = useTip({ title: card.name, line: markedLine(f.flatcar, card.line) });
+  const tip = useTip({ title: card.name, line: markedLine(f.flatcar, card.line, useInputKind()) });
   return (
     <ActionButton actionKey={card.lift} tip={tip} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, border: "none", background: "transparent", zIndex: "var(--z-live)" }}>
       <ChipFace card={card} flatcar={f.flatcar} zone={ZONE.lay(f.flatcar)} rect={props.rect} next={f.next} marked says={liftSays(card.uid, card.lift)} />
@@ -410,7 +420,7 @@ function AimAt(props: { readonly card: string; readonly foe: string; readonly ac
 
 /** A picked-up card with no foe to aim at, played by a press on the open ground: what a drag up onto the stage does. */
 function PlayHere(props: { readonly card: string; readonly actionKey: ActionKey; readonly rect: Rect }) {
-  const tip = useTip({ title: props.card, line: `Press here to play ${props.card}.` }, { focusable: true });
+  const tip = useTip({ title: props.card, line: playHereLine(useInputKind(), props.card) }, { focusable: true });
   return <ActionButton actionKey={props.actionKey} tip={tip} control="play-here" style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "2px dashed var(--game-ring)", borderRadius: 6 }}>{null}</ActionButton>;
 }
 
@@ -559,11 +569,16 @@ export function Fight(props: Props) {
   const { model: m, send, box } = props;
   const [peek, setPeek] = useState<number | null>(null);
   const touched = useRef(false);
+  // On a phone: the card a tap only shows (one that can't go anywhere now), and the hand card being slid.
+  const [read, setRead] = useState<number | null>(null);
+  const kind = useInputKind();
+  const dragged = useDragged();
   const o = pageObs(m);
   const enc = encounterOf(o);
   const l = layoutOfModel(m, box, aspectOf);
   const held = presentedHand(m);
   if (o === null || enc === null || l === null || held === null) return null;
+  const phone = isPhoneLayout(l) ? l : null;
   const v = m.view?.inner.encounter ?? null;
   const run = o.inner.run;
   /** The deck the run keeps: the Cinders a highball throws are gone when the fight ends. */
@@ -579,14 +594,21 @@ export function Fight(props: Props) {
     const plays = playsOf(m.legal, uid);
     if (plays.length + laysOf(m.legal, uid).length > 0) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
   };
-  const drag = (uid: number) => (e: PointerEvent<HTMLElement>) => {
+  // `ghost`: on a phone, the small card a slid tab carries (phone/band.tsx `TAB_GHOST`), and its drop's phone rule.
+  const drag = (uid: number) => (e: PointerEvent<HTMLElement>, ghost?: Rect) => {
     startDrag({
       uid,
       from: ZONE.hand,
       event: e.nativeEvent,
-      card: designRect(e.currentTarget),
+      card: ghost ?? designRect(e.currentTarget),
       blocked: () => m.shell.replayKind === "other",
       onDrop: (card, target) => {
+        if (phone !== null) {
+          const d = phoneDrop(m.legal, card, target);
+          if (d.t === "act") act(d.key);
+          if (d.t === "aim") send({ kind: "local", msg: { t: "aim", card } });
+          return d.t === "none" ? "none" : "taken";
+        }
         const key = dropKey(m.legal, card, target);
         if (key === null) return "none";
         act(key);
@@ -624,7 +646,7 @@ export function Fight(props: Props) {
   const pointed = aim === null && peek !== null && choice === null ? new Set(laysOf(m.legal, peek).map((x) => x.flatcar)) : new Set<number>();
   // The fight's opening line, said over the open ground through its first turn (said.ts; T7 r1 verifier finding 1).
   const opening = v !== null && v.turn === 1 ? openingOf(enc.case.id as string) : [];
-  const captionAt = opening.length === 0 ? null : captionRoom(l);
+  const captionAt = opening.length === 0 ? null : phone !== null ? phoneCaptionRoom(phone) : captionRoom(l);
   return (
     // No drag selects the page's text (T7 r1 p1, first-timer 18: a drag from the gap between two hand cards did).
     <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" }}>
@@ -638,6 +660,7 @@ export function Fight(props: Props) {
         }
         right={
           <>
+            {phone !== null && <UndoButton style={{ minWidth: PHONE.tap, minHeight: PHONE.tap }} />}
             <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck ${deck}`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} />
             <Held o={o.inner} />
           </>
@@ -651,7 +674,7 @@ export function Fight(props: Props) {
       <div data-aim="stage" aria-hidden="true" style={{ ...at(stageAim(l)), pointerEvents: "none" }} />
       {/* A picked card with no foe to aim at: a press on the open ground plays it, as a drop there does. */}
       {aimGround !== null && <PlayHere card={aimedName} actionKey={aimGround} rect={stageDrop(l)} />}
-      <Plate plate={heroPlate(o.inner, enc, v, hp)} name="Daisy" rect={l.hero.plate} style={PLATE_LAYER} />
+      <Plate plate={heroPlate(o.inner, enc, v, hp)} name="Daisy" rect={l.hero.plate} style={PLATE_LAYER} {...(phone === null ? {} : { u: PHONE.u })} />
       {captionAt !== null && (
         <Captions
           lines={opening}
@@ -666,8 +689,8 @@ export function Fight(props: Props) {
         const plate = enemyPlate(e, v, enc.intentsHidden || e.intentHidden === true, hook);
         return (
           <div key={f.uid}>
-            <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
-            <Plate plate={plate} name={e.name} rect={f.plate} actionKey={key} style={PLATE_LAYER} />
+            <IntentRow figure={plate.figure} intent={plate.intent} u={phone === null ? 1 : PHONE.u} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
+            <Plate plate={plate} name={e.name} rect={f.plate} actionKey={key} style={PLATE_LAYER} {...(phone === null ? {} : { u: PHONE.u })} />
             {hook.length > 0 && foeRole(String(e.enemy)) === "hook" && <HookLoad names={hook} kinds={hookKinds} rect={hookLoadRect(f.plate, hook.length)} />}
           </div>
         );
@@ -701,6 +724,42 @@ export function Fight(props: Props) {
           return p === undefined ? [] : [<AimAt key={d.name} card={aimedName} foe={foes.get(p.target!)?.name ?? "the foe"} actionKey={p.key} rect={d.rect} />];
         })}
       {fight !== null && v !== null && fight.train.drag > 0 && <TrainCount glyph="drag" n={fight.train.drag} valueOf={VALUE.drag} rect={l.drag} ink="var(--game-drag)" title="Drag" line={DRAG_LINE} />}
+      {phone !== null && (
+        <PhoneParts
+          l={phone}
+          m={m}
+          held={held}
+          energy={energy}
+          full={enc.energyPerTurn}
+          cinders={fight !== null && fight.ash !== null && fight.ash.cinders > 0 ? fight.ash.cinders : null}
+          choice={choice}
+          done={done}
+          ends={ends}
+          highball={ends.highball !== null && fight !== null && done === null && onNewestTurn(m) ? { key: ends.highball, cost: fight.highballCost } : null}
+          cards={held.hand.map((h): TabCard => {
+            const chosen = choice === null ? null : (m.legal.find((x) => x.action.t === "inner" && x.action.action.t === "chooseCard" && x.action.action.card === (h.uid as never))?.key ?? null);
+            const plays = choice === null ? playsOf(m.legal, h.uid) : [];
+            const lays = choice === null ? laysOf(m.legal, h.uid) : [];
+            return { card: h, can: plays.length + lays.length > 0, chosen, says: choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen), line: handLine({ plays: plays.length, target: targetName(plays), lays: lays.length, highball: playsHighball(String(h.card), h.tier), coupled: coupledNow, aimed: aim === h.uid, dead: deadCar(String(h.card)), touch: kind === "touch" }) };
+          })}
+          aim={aim}
+          read={read}
+          dragged={dragged}
+          drops={drops}
+          onTap={(uid) => {
+            const can = playsOf(m.legal, uid).length + laysOf(m.legal, uid).length > 0;
+            setRead(can || read === uid ? null : uid);
+            if (can) pick(uid);
+            else if (aim !== null) send({ kind: "local", msg: { t: "drop" } });
+          }}
+          onDown={(uid) => (playsOf(m.legal, uid).length + laysOf(m.legal, uid).length > 0 ? drag(uid) : undefined)}
+          onClose={() => {
+            setRead(null);
+            if (aim !== null) send({ kind: "local", msg: { t: "drop" } });
+          }}
+        />
+      )}
+      {phone === null && (
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--game-band)", borderTop: "var(--stroke-hair) solid var(--line)" }}>
         <div className="col" style={{ position: "absolute", left: 14, top: 14, gap: 10 }}>
           <Gauge n={energy} full={enc.energyPerTurn} />
@@ -728,7 +787,7 @@ export function Fight(props: Props) {
                   {face}
                 </ActionButton>
               ) : (
-                <AimButton card={h} plays={plays.length} lays={lays.length} aimed={aim === h.uid} line={handLine({ plays: plays.length, target: targetName(plays), lays: lays.length, highball: playsHighball(String(h.card), h.tier), coupled: coupledNow, aimed: aim === h.uid, dead: deadCar(String(h.card)) })} onPick={() => pick(h.uid)} style={style} attrs={fan}>
+                <AimButton card={h} plays={plays.length} lays={lays.length} aimed={aim === h.uid} line={handLine({ plays: plays.length, target: targetName(plays), lays: lays.length, highball: playsHighball(String(h.card), h.tier), coupled: coupledNow, aimed: aim === h.uid, dead: deadCar(String(h.card)), touch: kind === "touch" })} onPick={() => pick(h.uid)} style={style} attrs={fan}>
                   {face}
                 </AimButton>
               );
@@ -763,6 +822,7 @@ export function Fight(props: Props) {
           {done !== null ? <Done actionKey={done} /> : <EndTurn actionKey={ends.endTurn} />}
         </div>
       </div>
+      )}
       <DropRing legal={m.legal} drops={drops} />
       <DragLayer
         faceOf={(uid) => {
@@ -771,6 +831,61 @@ export function Fight(props: Props) {
         }}
       />
     </div>
+  );
+}
+
+/**
+ * The fight's band and hand on a phone (phone/band.tsx), in the phone layout's rects: the gauge, the hand's tabs,
+ * HIGHBALL (or a choice's prompt) and END TURN (or DONE) in the band; the piles and the Cinders on the ground's left
+ * corner; the card picked up or shown in its sheet over the bar; every place a slid card can go ringed.
+ */
+function PhoneParts(props: {
+  readonly l: PhoneTrainLayout;
+  readonly m: Props["model"];
+  readonly held: { readonly hand: readonly HandCard[]; readonly draw: number | null; readonly discard: number | null };
+  readonly energy: number | null;
+  readonly full: number;
+  readonly cinders: number | null;
+  readonly choice: { readonly choice: string; readonly remaining: number } | null;
+  readonly done: ActionKey | null;
+  readonly ends: { readonly endTurn: ActionKey | null };
+  readonly highball: { readonly key: ActionKey; readonly cost: number } | null;
+  readonly cards: readonly TabCard[];
+  readonly aim: number | null;
+  readonly read: number | null;
+  readonly dragged: number | null;
+  readonly drops: readonly { readonly name: string; readonly rect: Rect }[];
+  readonly onTap: (uid: number) => void;
+  readonly onDown: (uid: number) => ((e: PointerEvent<HTMLElement>, ghost: Rect) => void) | undefined;
+  readonly onClose: () => void;
+}) {
+  const { l, held } = props;
+  const p = l.phone;
+  const shown = props.choice !== null ? null : (props.aim ?? props.read);
+  const sheetCard = shown === null ? undefined : held.hand.find((h) => h.uid === shown);
+  return (
+    <>
+      <PhoneBandGround l={l} />
+      <div style={{ ...at(p.gauge), display: "flex", alignItems: "center", zIndex: "var(--z-live)" }}>
+        <Gauge n={props.energy} full={props.full} />
+      </div>
+      <GroundCount r={p.piles[0]}>
+        <Counter glyph="draw" n={held.draw} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
+      </GroundCount>
+      <GroundCount r={p.piles[1]}>
+        <Counter glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
+      </GroundCount>
+      {props.cinders !== null && (
+        <GroundCount r={p.piles[2]}>
+          <Counter glyph="cinder" glyphInk="var(--game-cinder)" n={props.cinders} title="Cinders" line="Cinders thrown onto your draw. A Cinder can't be played; it can be laid as a dead car." valueOf={VALUE.cinders} />
+        </GroundCount>
+      )}
+      <PhoneHand l={l} cards={props.cards} aim={props.aim} choosing={props.choice !== null} onTap={props.onTap} onDown={props.onDown} />
+      {props.choice !== null ? <PhoneChoice r={p.highball} choice={props.choice} /> : props.highball !== null && <PhoneHighball r={p.highball} actionKey={props.highball.key} cost={props.highball.cost} line={HIGHBALL_LINE} />}
+      {props.done !== null ? <PhoneDone r={p.endTurn} actionKey={props.done} /> : <PhoneEndTurn r={p.endTurn} actionKey={props.ends.endTurn} line={END_TURN_LINE} />}
+      {props.dragged !== null && <HeldRings drops={heldDrops(props.m.legal, props.dragged, props.drops)} />}
+      {sheetCard !== undefined && <PhoneSheet room={p.sheet} card={sheetCard} held={props.aim === shown} close={props.onClose} />}
+    </>
   );
 }
 
