@@ -3234,6 +3234,52 @@ Alabaster, and its gods, knights and ships are its own, under their own
 names. "The Emperor's Own Groove", "Hat Trick", "4x4", "Hands", "Grip"
 and "Ultimate" are his names for things in this game and are kept.
 
+### 5.60 Only Skating: a god for each kind; a blessing is usually a trap; build off the first designs (2026-12-19)
+
+> Oh and each type of trick corresponds to a different chaos god. Khorn is
+> spins, of course, because damage. Grind is nurgle because tanky. Flips
+> are slaanesh because it's the pursuit of sensation (they're the meta one
+> that helps you land more tricks). Hands are tzeentch; the grip mechanic
+> allows you to keep chasing tricks kind of like a doomed sorcerer's
+> pursit of forbidden knowledge.
+>
+> Taking a blessing is *usually* a trap. The secret ending is for if you
+> specifically build around it and have a strong deck. Agreed on the test;
+> you can have a test player for the endgame that is simply placed at the
+> endgame as though it played greedily and successfully.
+>
+> I think you can build off of the completed & nearly completed designs
+> because those are still going to be improvements over the current game!
+> My request is more to have more difficult/scaling clears of dark god
+> debt and gameplay that's more focused on tricks with deeper card and
+> artifact selection.
+
+The rows after LN623. Said when told that both first designs were kept
+and were being rebuilt onto 5.59.
+
+- **A god for each kind of trick.** Spin's is a god of slaughter, because
+  damage; grind's a god of rot who endures, because it is the tanky kind;
+  flip's a god of excess, the pursuit of sensation; Hands' a god of
+  schemes, because Grip lets her keep chasing tricks like a doomed
+  sorcerer after forbidden knowledge. A blessing is its god's. The
+  pairing and the reasons are his and are kept. By the session's limit of
+  5.39 the four are the game's own gods, with their own names, faces and
+  marks, each known at a glance as its kind; the four he named are not in
+  the game.
+- **A blessing is usually a trap, by design.** Building a strong deck
+  around the blessings is the hard road that ends in the secret ending.
+  This settles what 5.58 left open ("I don't know ... a mechanic that's
+  just solved"): the design is not asked to make a blessing a fair deal
+  for every deck.
+- **An endgame test player** (loose, every game): the late game may be
+  measured by a player placed there holding what a greedy run that went
+  well would hold, beside players who play whole runs.
+- **Build off the first designs.** They already improve on the game as it
+  stands. 5.59 is taken into them: its flat statements kept, its figures
+  tuned.
+- **What he asks above all:** harder, scaling clears of a debt; play that
+  is about the tricks; a deeper choice of cards and artifacts.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

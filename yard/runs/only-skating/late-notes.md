@@ -1598,3 +1598,48 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: But if you can land the double Emperor's Own, then instead of attacking Velvet in her 1 HP stage, you have the option to redeem her. Basically because you just kicked the shit out of the Dark Gods, okay? You are the equivalent of Grok and Mork beating up Nurgle. You skated that hard. This is mostly convincing her that Chaos absolutely let her off easy with an ironic gift instead of just the usual horrible mutations And she absolutely should make use of it. And then you make out with her and then it shows her in a naval officer's uniform as a drop pod ship pilot, ferrying space marines to the battlefield.
 - mark: instruction, kept
 - placed: T2
+
+## LN624
+
+- at: 2026-12-19T23:26:42.146Z
+- by: owner
+- rule: Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game.
+- quote: Oh and each type of trick corresponds to a different chaos god. Khorn is spins, of course, because damage. Grind is nurgle because tanky. Flips are slaanesh because it's the pursuit of sensation (they're the meta one that helps you land more tricks). Hands are tzeentch; the grip mechanic allows you to keep chasing tricks kind of like a doomed sorcerer's pursit of forbidden knowledge.
+- mark: instruction, kept
+- placed: T2
+
+## LN625
+
+- at: 2026-12-19T23:26:42.146Z
+- by: owner
+- rule: Taking a blessing is usually a trap, by design, and building a strong deck around the blessings is the hard road that ends in the secret ending.
+- quote: Taking a blessing is *usually* a trap. The secret ending is for if you specifically build around it and have a strong deck.
+- mark: instruction, kept
+- placed: T3
+
+## LN626
+
+- at: 2026-12-19T23:26:42.146Z
+- by: owner
+- rule: The late game is measured with a test player placed at the endgame holding what a greedy run that went well would hold, beside players who play whole runs.
+- quote: Agreed on the test; you can have a test player for the endgame that is simply placed at the endgame as though it played greedily and successfully.
+- mark: guideline, loose
+- placed: T5
+
+## LN627
+
+- at: 2026-12-19T23:26:42.146Z
+- by: owner
+- rule: The two attempts' first designs are built on and not thrown away, since they already improve on the game as it stands.
+- quote: I think you can build off of the completed & nearly completed designs because those are still going to be improvements over the current game!
+- mark: instruction, kept
+- placed: T3
+
+## LN628
+
+- at: 2026-12-19T23:26:42.146Z
+- by: owner
+- rule: What he asks for above all is three things, clears of a debt that are harder and scale, play that is about the tricks, and a deeper choice of cards and artifacts.
+- quote: My request is more to have more difficult/scaling clears of dark god debt and gameplay that's more focused on tricks with deeper card and artifact selection.
+- mark: instruction, kept
+- placed: T3

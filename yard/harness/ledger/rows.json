@@ -8520,5 +8520,84 @@
       "told": "The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle."
     },
     "proposed": []
+  },
+  {
+    "id": "LN624",
+    "date": "2026-12-19",
+    "quote": "Oh and each type of trick corresponds to a different chaos god. Khorn is spins, of course, because damage. Grind is nurgle because tanky. Flips are slaanesh because it's the pursuit of sensation (they're the meta one that helps you land more tricks). Hands are tzeentch; the grip mechanic allows you to keep chasing tricks kind of like a doomed sorcerer's pursit of forbidden knowledge.",
+    "rule": "Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own world",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee, T3's referee, T4's verifier, T6's referee, T7's lookers, A3's fixer, G1's art lookers and W1's lookers read their stage's result against it, row by row",
+      "told": "Each kind of trick belongs to one of four dark gods, a god of slaughter for spin, a god of rot who endures for grind, a god of excess for flip and a god of schemes for Hands, and a blessing is its god's, the four being the game's own gods under their own names, since the session's limit of 5.39 keeps the four he named out of the game."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN625",
+    "date": "2026-12-19",
+    "quote": "Taking a blessing is *usually* a trap. The secret ending is for if you specifically build around it and have a strong deck.",
+    "rule": "Taking a blessing is usually a trap, by design, and building a strong deck around the blessings is the hard road that ends in the secret ending.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T5's players, A6's mid-check and F3's mid-check read their stage's result against it, row by row",
+      "told": "Taking a blessing is usually a trap, by design, and building a strong deck around the blessings is the hard road that ends in the secret ending."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN626",
+    "date": "2026-12-19",
+    "quote": "Agreed on the test; you can have a test player for the endgame that is simply placed at the endgame as though it played greedily and successfully.",
+    "rule": "The late game is measured with a test player placed at the endgame holding what a greedy run that went well would hold, beside players who play whole runs.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T5's players, A5's seat, A6's mid-check, F2's seat and F3's mid-check read their stage's result against it, row by row",
+      "told": "The late game is measured with a test player placed at the endgame holding what a greedy run that went well would hold, beside players who play whole runs."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN627",
+    "date": "2026-12-19",
+    "quote": "I think you can build off of the completed & nearly completed designs because those are still going to be improvements over the current game!",
+    "rule": "The two attempts' first designs are built on and not thrown away, since they already improve on the game as it stands.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about how this game's mechanic round is run",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee reads its stage's result against it",
+      "told": "The two attempts' first designs are built on and not thrown away, since they already improve on the game as it stands."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN628",
+    "date": "2026-12-19",
+    "quote": "My request is more to have more difficult/scaling clears of dark god debt and gameplay that's more focused on tricks with deeper card and artifact selection.",
+    "rule": "What he asks for above all is three things, clears of a debt that are harder and scale, play that is about the tricks, and a deeper choice of cards and artifacts.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, T7's lookers, A3's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "What he asks for above all is three things, clears of a debt that are harder and scale, play that is about the tricks, and a deeper choice of cards and artifacts."
+    },
+    "proposed": []
   }
 ]
