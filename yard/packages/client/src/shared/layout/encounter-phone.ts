@@ -32,6 +32,11 @@ export const PHONE_ENC = {
   column: 56,
   /** The run bar's buttons at the top right: the relics, the deck, the casebook, the log and the menu. */
   bar: 300,
+  /**
+   * What the last act's kit adds to the bar: four slots and their gaps. Regression (unit hermark-phone, mend r1): in
+   * act 3 the bar ran 66 px left of its 300 (more with ten relics), its Relics over the band's optional-step press.
+   */
+  kit: 84,
   /** An enemy's plate: its HP bar and number, its statuses under. */
   plateH: 44,
   /** The widest a hand tab is: a long name on one line. */
@@ -59,8 +64,9 @@ export function phoneEncounterLayout(f: Frame, c: EncounterCounts): EncounterLay
   // The top strip: the band's panel at the left, the bar's buttons at the right, as tall as the panel.
   const bandTop = E.edge;
   const panelH = (2 * BAND.pad + 2 * BAND.tray + BAND.tile) * u + 4;
-  const runBar = rect(W_ - E.bar, 0, E.bar, PHONE.tap);
-  const band = rect(E.edge, bandTop, W_ - E.bar - 2 * E.edge, panelH);
+  const barW = E.bar + (c.kit === true ? E.kit : 0);
+  const runBar = rect(W_ - barW, 0, barW, PHONE.tap);
+  const band = rect(E.edge, bandTop, W_ - barW - 2 * E.edge, panelH);
   const stripFoot = Math.max(bandTop + panelH, PHONE.tap) + GAP;
   const caseBand = rect(0, 0, W_, stripFoot);
 

@@ -199,7 +199,9 @@ function RaisedFace(props: { readonly m: EncounterModel; readonly slot: HandSlot
       {!aiming && (
         <div data-raised={uid} data-region="raised-card" style={{ position: "absolute", left, top, width: card.w, height: card.h, zIndex: "var(--z-preview)", filter: "drop-shadow(0 6px 10px var(--shadow))" }}>
           <Card face={raw} act={m.act} w={card.w} h={card.h} uid={uid} playable={playable} paired={slot.paired} tips marks={drink} typeWord={false} textFloor={12} />
-          <button type="button" data-control="put-back" aria-label={`Put ${raw.name} back`} onClick={() => store.select(null)} style={{ position: "absolute", right: -10, top: -10, width: TAP, height: TAP, minHeight: TAP, minWidth: TAP, padding: 0, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 20, lineHeight: 1 }}>
+          {/* The close mark stands beside the face's top right, over the controls' column: on the face it lay over the
+              rarity's corner, so a tap on it opened "Uncommon" and the card stayed raised (unit hermark-phone, verify r1). */}
+          <button type="button" data-control="put-back" aria-label={`Put ${raw.name} back`} onClick={() => store.select(null)} style={{ position: "absolute", left: card.w + 8, top: 0, width: TAP, height: TAP, minHeight: TAP, minWidth: TAP, padding: 0, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 20, lineHeight: 1 }}>
             ×
           </button>
         </div>

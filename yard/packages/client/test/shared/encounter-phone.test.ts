@@ -32,10 +32,11 @@ function each(fn: (f: Frame, l: EncounterLayout, c: EncounterCounts) => void): v
       const f = phone(w, h);
       for (const heights of CROWDS)
         for (const hand of [0, 1, 5, 7, 10])
-          for (const spendSlots of [1, 2, 3]) {
-            const c: EncounterCounts = { heights, tallest: Math.max(1, ...heights), hand, spendSlots, augie: STAGE.detectiveX };
-            fn(f, encounterLayout(f, c), c);
-          }
+          for (const spendSlots of [1, 2, 3])
+            for (const kit of [false, true]) {
+              const c: EncounterCounts = { heights, tallest: Math.max(1, ...heights), hand, spendSlots, augie: STAGE.detectiveX, kit };
+              fn(f, encounterLayout(f, c), c);
+            }
     }
 }
 

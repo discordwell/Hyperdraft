@@ -155,7 +155,7 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
   const gold = view?.gold ?? run.gold;
   const deck = view?.deck.length ?? run.deck.length;
   return (
-    <div data-region="run-bar" className={props.compact === true ? "display" : "ink display"} style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--paper)", ...(props.compact === true ? { gap: 6, padding: "0 6px", borderBottom: "none", justifyContent: "flex-end" } : {}), ...props.style, ...(phone ? { minHeight: PHONE.tap, flex: "none", boxSizing: "content-box" } : {}) }}>
+    <div data-region="run-bar" className={props.compact === true ? "display" : "ink display"} style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--paper)", ...(props.compact === true ? { gap: 6, padding: "0 6px", borderBottom: "none", justifyContent: "flex-end" } : {}), ...props.style, ...(phone ? { minHeight: PHONE.tap, flex: "none", boxSizing: props.compact === true ? "border-box" : "content-box" } : {}) }}>
       {/* No act and no HARD on the bar (BUILD-WORDS W10, 2026-12-09): the act card names the act, and the new-run screen
           the difficulty the player chose. */}
       {props.compact !== true && <VariantMark fight={props.fight === true} />}
@@ -165,11 +165,14 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
       {/* The phone's fight bar has no empty shelf: it opens onto nothing until a relic is kept. */}
       {(props.compact !== true || run.relics.length > 0) && (
         <button type="button" className="relic-shelf" onClick={() => store.openDrawer("relics")} aria-label={`Relics: ${run.relics.length}`} style={{ ...bar, display: "flex", alignItems: "center", gap: 2, minWidth: 44, border: "none" }}>
-          {run.relics.map((r) => (
+          {/* The phone's fight bar has room for the first relic and the count: the drawer shows them all (verify r1:
+              seven relics ran the bar's Menu past the window and its Relics under the case band). */}
+          {(props.compact === true ? run.relics.slice(0, 1) : run.relics).map((r) => (
             <span key={r.relic} data-relic-id={r.relic} title={r.name} style={{ width: 24, height: 24 }}>
               <Art assetKey={`relic/${r.relic}`} act={run.act} fit="contain" />
             </span>
           ))}
+          {props.compact === true && run.relics.length > 1 && <span data-relic-count={run.relics.length}>{run.relics.length}</span>}
         </button>
       )}
       {/* The last act's kit (rule 189; Her Mark 4c, K4): four slots from its day 1, each piece's name under the pointer. */}

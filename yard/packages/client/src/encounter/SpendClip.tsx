@@ -30,6 +30,7 @@ import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import { Sym, chipColours } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { DROP_QUIET_MS, dragOf, startPress } from "./drag.ts";
 import { endTurnGuard, pressEndTurn } from "./endturn.ts";
 import { guideMarks } from "./guide.ts";
@@ -110,9 +111,12 @@ function Part(props: { readonly tip: TipWords; readonly reduced: boolean; readon
   const tip = useTip(props.tip, { reduced: props.reduced });
   const u = props.u ?? 1;
   const chip: CSSProperties = props.family === undefined ? {} : { ...chipColours(props.family), padding: `${3 * u}px ${6 * u}px`, borderRadius: 5 * u, boxShadow: "0 0 0 1.5px var(--chip-ring)" };
+  // On a phone a part drawn under a tap's size is pressed as one (verify r1: "Next card has Both" in 37 by 18).
+  const pad = useTapPad(true);
   return (
-    <span {...tip} {...props.attrs} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...chip, ...props.style }}>
+    <span {...tip} {...props.attrs} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...chip, ...props.style, ...pad.style }}>
       {props.children}
+      {pad.node}
     </span>
   );
 }

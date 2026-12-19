@@ -59,6 +59,11 @@ export type EncounterCounts = {
    * lower than the screen thought). The stage reports it (stage/fit.ts); 1 until it has.
    */
   readonly rowK?: number;
+  /**
+   * The run carries the last act's kit (rule 189): the phone's fight bar draws its four slots beside the relics, and
+   * takes that much more of the top strip from the case band (encounter-phone.ts).
+   */
+  readonly kit?: boolean;
 };
 
 export type EncounterLayout = {
