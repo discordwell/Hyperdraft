@@ -350,6 +350,16 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly aimable?: (es: EncSim, s: S, enemy: EnemyUid) => boolean;
   /**
+   * The defining module's only: a card's weight in the roll of a card reward, read from the run as the choice comes up
+   * (ask T3-weights, T3-reward-weight; LN2066 (1), narrowed by LN2068a: pelagic's rewards lean toward the deck's colours,
+   * LN2008, LN2031). Every roll `rollCardOffer` makes reads it: a fight's card reward, an elite's take and a prize stop's
+   * rolled card. The shop's stock does not (its shelves are the trunk's). The rarity is rolled first, as before; then
+   * each card of that rarity is drawn with odds in proportion to its weight (rng.ts `drawWeighted`). A weight is a
+   * whole number from 1 to `WEIGHT_MOST` (1000), never 0, so every card stays possible; core throws on any other. A
+   * module whose every weight is 1 rolls what a module with no weight rolls. Absent: every card even, the draw as before.
+   */
+  readonly offerWeight?: (game: Game, run: RunState, card: CardId) => number;
+  /**
    * How many arrivals it has told that have not come in yet (HG; ask T5-chassis-text 1: delve's noise's told and owed).
    * The screen then does not say the last of the fight's foes are in: beating those standing wins the fight only before
    * what was told comes. Absent: none.
@@ -822,6 +832,15 @@ export function mechAimable(es: EncSim, enemy: EnemyUid): boolean | null {
   const m = es.game.rules.mechanics.defining;
   const say = m.aimable;
   return say === undefined ? null : guarded(es, m, "aimable", () => say(es, mechState(es, m), enemy));
+}
+
+/**
+ * A card's weight in a card reward's roll for this run (`offerWeight`), or null where the defining module states none:
+ * the roll then draws every card even, as before.
+ */
+export function mechOfferWeight(game: Game, run: RunState): ((card: CardId) => number) | null {
+  const weigh = game.rules.mechanics.defining.offerWeight;
+  return weigh === undefined ? null : (card) => weigh(game, run, card);
 }
 
 /** Ask 6: whether a module hides this enemy's intent (core's `intentHidden` adds the `hideIntents` static). */

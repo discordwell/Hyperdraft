@@ -8,7 +8,7 @@ import type { EncSim, Game, Sim } from "../rules.ts";
 import type { CardOffer, GameState, RewardChoice, RewardRoll, RunState } from "../state.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { drawFrom, rollBelow } from "../rng.ts";
+import { drawFrom, drawWeighted, rollBelow } from "../rng.ts";
 import { cardDef, caseDef, createCard, gainPlace } from "../engine/lookup.ts";
 import { healPlayer } from "../engine/damage.ts";
 import { drive, runEffect } from "../engine/interpreter.ts";
@@ -24,7 +24,7 @@ import { addFollowUps, dropClosedLeads, joinsTake, shiftOpenLeads } from "./lead
 import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
-import { applyHub, hubOffers } from "../mechanic.ts";
+import { applyHub, hubOffers, mechOfferWeight } from "../mechanic.ts";
 import { dealOnClose } from "./kit.ts";
 
 type RewardRarity = keyof ByRarity<number>;
@@ -100,6 +100,8 @@ export function rollRarity(odds: ByRarity<Bps>, pity: Bps, roll: number): Reward
 function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly OfferSlot[], start: number): CardOffer[] {
   const eco = game.content.economy;
   const pool = rewardCards(game);
+  // The defining module's weight on each card (Mechanic.offerWeight; ask T3-weights), read from the run as it stands now.
+  const weigh = mechOfferWeight(game, run);
   const out: CardOffer[] = [];
   slots.forEach((slot, i) => {
     const n = start + ROLLS_PER_CARD * i;
@@ -111,7 +113,7 @@ function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly Offer
     const wanted = slot === "power" || slot === "rare" ? "rare" : rollRarity(eco.offerOdds[slot], run.rarePity, rollBelow(run.seed, key, n, 10000));
     const ofRarity = power.length > 0 ? power : left.filter((c) => c.rarity === wanted);
     const from = ofRarity.length > 0 ? ofRarity : left;
-    const card = drawFrom(run.seed, key, n + 1, from, (c) => c.id)!;
+    const card = (weigh === null ? drawFrom(run.seed, key, n + 1, from, (c) => c.id) : drawWeighted(run.seed, key, n + 1, from, (c) => c.id, (c) => weigh(c.id)))!;
     if (card.rarity === "common") run.rarePity += eco.rarePity.perCommon;
     if (card.rarity === "rare") run.rarePity = eco.rarePity.start;
     const chance = card.rarity === "rare" ? 0 : eco.upgradedOfferByAct[run.act - 1]!;
@@ -122,7 +124,8 @@ function rollOffer(game: Game, run: RunState, key: RngKey, slots: readonly Offer
 
 /**
  * Rules 123-125: different cards, each as its slot draws it (economy.ts offerSlots; V32: every card reward, the boss's
- * rares included, offers economyValue's number), with rare pity, maybe upgraded by act. Updates run.rarePity.
+ * rares included, offers economyValue's number), with rare pity, maybe upgraded by act; the card of a slot's rarity drawn
+ * by the defining module's weight where it states one (Mechanic.offerWeight). Updates run.rarePity.
  */
 export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rare" | "power", joins?: CaseTier): CardOffer[] {
   return rollOffer(game, run, key, offerSlots(game, run, tier, joins), 0);
