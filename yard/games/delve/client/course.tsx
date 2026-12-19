@@ -37,6 +37,8 @@ import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { CourseWindow, PhoneLaid } from "./phone/course.tsx";
 import { isPhone } from "./phone/fight.tsx";
+import type { Listed } from "./phone/hand.tsx";
+import { listedWords, listsAttrs } from "./phone/hand.tsx";
 
 /**
  * A frozen block's words, read on the turn the rime holds: it thaws as this turn ends (rime freezes the blocks through
@@ -44,6 +46,10 @@ import { isPhone } from "./phone/fight.tsx";
  * turn the block still said "until after your next turn", one turn too many).
  */
 export const FROZEN_LINE = "Nothing can be laid here this turn. It thaws when the turn ends.";
+const FROZEN: TipWords = { title: "Frozen", line: FROZEN_LINE };
+
+/** No rows: a desk block lists nothing under its words. */
+const NONE: readonly Listed[] = [];
 
 /** A refused lay says why, by the block it was tried on. */
 export type Say = (why: string, at: number) => void;
@@ -90,6 +96,13 @@ function Block(props: {
   readonly won: boolean;
   /** The lowest tier a card digs this seam at, when the starter's does not (`digFloor`). */
   readonly floor: number | null;
+  /**
+   * On a phone, what the marks over this block say (`marksListed`): the block's tap lists them with its chips', as they
+   * take no press of their own there (verify-r1: each was a tap target under a finger's size). Empty on the desk.
+   */
+  readonly listed: readonly Listed[];
+  /** The name of the card laid over this block, if one is. */
+  readonly coveredBy: string | null;
   readonly act: (key: ActionKey) => void;
   readonly say: Say;
 }) {
@@ -109,19 +122,28 @@ function Block(props: {
   const rest = blockWords(b, course, does, props.floor);
   // While a card is held, the block says whether it takes it: its refusal, or that it can be laid here.
   const words: TipWords = held !== null && "why" in held ? { title: `Block ${b.at + 1}`, line: held.why } : held !== null && b.stands === null ? { title: `Block ${b.at + 1}`, line: "It can be laid here." } : props.noise === null ? rest : { title: rest.title, line: `${rest.line} ${noiseWords(props.noise, props.closes)}` };
-  const tip = useSaid(words, { focusable: false });
+  // The seam's ore on the face, and what stands here: each a chip with its words.
+  const seamHere = (b.face || (b.at === course.len - 1 && s !== null)) && course.seam.ore > 0 && !props.covered ? seamSaid(course, b.face || s === null ? null : { name: s.name, now: true }, false, props.floor, null) : null;
+  const built = s === null ? null : builtSaid(s, props.wallAfter, props.won);
+  // On a phone the block is a column from its marks to its foot: a tap there lists every chip on it and every mark over
+  // it, by name with its words, which take no press of their own; over a laid card, only the marks, under its name.
+  const phone = isPhone(l);
+  const rows: readonly Listed[] = !phone ? NONE : [...(b.rime ? [{ glyph: "frozen", ...FROZEN }] : []), ...(seamHere === null ? [] : [{ glyph: "seam", n: course.seam.ore, title: seamHere.title, line: seamHere.line }]), ...builtListed(built), ...props.listed];
+  const tip = useSaid(listedWords(phone && props.covered ? { title: props.coveredBy ?? words.title, line: "" } : words, rows), { focusable: false });
   // A block that shows something to read (the seam's face with its ore and rings, a thing built, frost) is one a peek
   // stands clear of (peek.tsx `IN_THE_WAY`): a raised Pick stood over the face and hid its ore (G2 verifier finding 7).
   const shows = b.face || s !== null || b.rime || props.noise !== null;
   return (
-    <div {...tip} data-drop={DROP.block(b.at)} data-zone={ZONE.block(b.at)} data-block={b.at} data-block-shows={shows ? "" : undefined} data-lit={props.lit ? "true" : undefined} style={{ ...place(cell), outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2 }}>
+    <div {...tip} {...listsAttrs(rows)} data-drop={DROP.block(b.at)} data-zone={ZONE.block(b.at)} data-block={b.at} data-block-shows={shows ? "" : undefined} data-lit={props.lit ? "true" : undefined} style={{ ...place(cell), outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2 }}>
+      {/* On a phone the block's tap reaches over its marks' row, which takes no press: one target a finger's size. */}
+      {phone && held === null && (!props.covered || rows.length > 0) && <span data-block-reach={b.at} aria-hidden="true" style={{ position: "absolute", left: 0, top: -c.marks, width: cell.w, height: c.marks }} />}
       <Drawing drawn={look.block({ place: pl, face: b.face ? tierMaterial(course.seam.metal) : null, frozen: b.rime })} r={face} />
       {/* The noise heard, a part ring included where a ring makes one and a half (ask T5-ring-half). */}
       {props.noise !== null && <Drawing drawn={look.rings(props.noise.heard, props.noise.of, pl)} r={{ x: -c.gap, y: face.y - c.gap, w: face.w + 2 * c.gap, h: face.h + 2 * c.gap }} />}
-      {s !== null && <Built s={s} look={builtLook(s, card, props.o.inner)} pl={pl} r={{ x: 0, y: 0, w: cell.w, h: cell.h }} at={b.at} after={props.wallAfter} won={props.won} />}
-      {b.rime && <Chip glyph="frozen" tip={{ title: "Frozen", line: FROZEN_LINE }} style={{ position: "absolute", left: 4, top: face.y + 4 }} />}
-      {(b.face || (b.at === course.len - 1 && s !== null)) && course.seam.ore > 0 && !props.covered && (
-        <div data-seam-row={b.at} className="row" style={{ position: "absolute", right: 2, ...seamRowPlace(s !== null, face), gap: 4, alignItems: "center" }}>
+      {s !== null && built !== null && <Built said={built} look={builtLook(s, card, props.o.inner)} pl={pl} r={{ x: 0, y: 0, w: cell.w, h: cell.h }} at={b.at} quiet={phone} />}
+      {b.rime && <Chip glyph="frozen" tip={FROZEN} style={{ position: "absolute", left: 4, top: face.y + 4, ...(phone ? { pointerEvents: "none" } : {}) }} />}
+      {seamHere !== null && (
+        <div data-seam-row={b.at} className="row" style={{ position: "absolute", right: 2, ...seamRowPlace(s !== null, face), gap: 4, alignItems: "center", ...(phone ? { pointerEvents: "none" } : {}) }}>
           <SeamChip course={course} cover={b.face || s === null ? null : { name: s.name, now: true }} floor={props.floor} />
         </div>
       )}
@@ -174,18 +196,26 @@ function Aimed(props: { readonly cell: Rect; readonly held: { readonly key: Acti
  */
 function SeamChip(props: { readonly course: CourseView; readonly cover?: { readonly name: string; readonly now: boolean } | null; readonly unfired?: boolean; readonly floor: number | null; readonly soft?: Soft | null }) {
   const { seam } = props.course;
-  const c = props.cover ?? null;
-  const title = `${seam.ore} ${tierName(seam.metal)} ore`;
+  const said = seamSaid(props.course, props.cover ?? null, props.unfired === true, props.floor, props.soft ?? null);
   // With Names on, the chip and its name stand on a plate of the tooltip's inks: "Seam" lay half on the seam block's pale
   // top, white on it at 1.9:1 (G2 r2, looker-screen 8).
   const plate = useSnap().shell.settings.labels ? { style: NAMED_CHIP } : {};
-  if (c !== null) return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed tip={{ title: `${title}, covered`, line: coverWords(c.name, c.now) }} {...plate} />;
+  return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed={said.dashed} tip={{ title: said.title, line: said.line }} {...plate} />;
+}
+
+/**
+ * The seam's chip's words, and whether it is dashed: covered by a thing that stands or a card laid there, a card laid
+ * there that never fires, one too soft to dig it, or the face open to a dig.
+ */
+export function seamSaid(course: CourseView, cover: { readonly name: string; readonly now: boolean } | null, unfired: boolean, floor: number | null, soft: Soft | null): { readonly title: string; readonly line: string; readonly dashed: boolean } {
+  const { seam } = course;
+  const title = `${seam.ore} ${tierName(seam.metal)} ore`;
+  if (cover !== null) return { title: `${title}, covered`, line: coverWords(cover.name, cover.now), dashed: true };
   // The card laid on the face never fires when the fight ends first: the seam keeps its ore (T7 r3 fixer, 2026-12-09, looker-rules 2).
-  if (props.unfired === true) return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed tip={{ title, line: UNFIRED_FACE }} {...plate} />;
+  if (unfired) return { title, line: UNFIRED_FACE, dashed: true };
   // A digging card laid here at a tier too soft for the seam hits instead (T7 r5 fixer, 2026-12-09, looker-rules 2, looker-first-timer F1).
-  const soft = props.soft ?? null;
-  if (soft !== null) return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} dashed tip={{ title, line: softWords(soft) }} {...plate} />;
-  return <Chip glyph="seam" n={seam.ore} field={VALUE.seam} tip={{ title, line: `${faceWords(props.floor)} Ore is yours when the fight is won.` }} {...plate} />;
+  if (soft !== null) return { title, line: softWords(soft), dashed: true };
+  return { title, line: `${faceWords(floor)} Ore is yours when the fight is won.`, dashed: false };
 }
 
 /** A chip whose name Names prints under it, on a plate of the tooltip's inks, read on any ground under it. */
@@ -253,25 +283,52 @@ const AFTER_WALL = "Once the course fires";
 /** What a spike that grows says of its number. */
 export const spikeLine = (grows: number): string => `Its number grows by ${grows === 1 ? "one" : grows} each time it fires, with no limit.`;
 
-/** What stands on a block: the look's drawing, and its number (a wall's health, a spike's own). */
-function Built(props: { readonly s: NonNullable<CourseView["blocks"][number]["stands"]>; readonly look: ReturnType<typeof builtLook>; readonly pl: Place; readonly r: Rect; readonly at: number; readonly after: number | null; readonly won: boolean }) {
-  const s = props.s;
-  const after = props.after;
+/** What a thing standing on a block says by its chips: a wall's health and what the Work leaves of it, or that it lies flat and stands again, a spike's number where it grows. */
+export type BuiltSaid = { readonly health: Counted | null; readonly after: Counted | null; readonly flat: Counted | null; readonly flatAfter: Counted | null; readonly spike: Counted | null };
+
+/** A chip's words and its number. */
+type Counted = TipWords & { readonly n: number | null };
+
+/** The words of what stands on a block, chip by chip (`Built`), and on a phone, as the block's list (`builtListed`). */
+export function builtSaid(s: NonNullable<CourseView["blocks"][number]["stands"]>, after: number | null, won: boolean): BuiltSaid {
   // A row that ends the fight leaves no foe to act (T7 r4 fixer, 2026-12-09, looker-rules 5).
-  const then = props.won ? "" : " The foes act after that.";
+  const then = won ? "" : " The foes act after that.";
+  return {
+    health: s.wall && !s.flat ? { title: `${s.name}: ${s.health} health`, line: WALL_LINE, n: s.health } : null,
+    // What the Work as laid leaves of it, before the foes act (T7 r2 fixer, 2026-12-09, looker-rules 5).
+    after: s.wall && !s.flat && after !== null && after !== s.health ? { title: AFTER_WALL, line: `${s.name} has ${after} health.${then}`, n: after } : null,
+    flat: s.wall && s.flat ? { title: `${s.name} lies flat`, line: "It takes no hits now. It stands again at the next Work.", n: null } : null,
+    // A flat wall the Work stands again: the health it stands with (T7 r3 fixer, 2026-12-09, looker-rules 6: the Fold stood with 13 and hit for 13, and nothing showed it before Work).
+    flatAfter: s.wall && s.flat && after !== null ? { title: AFTER_WALL, line: `${s.name} stands again with ${after} health.${then}`, n: after } : null,
+    // A spike's own number only where it grows (Light the Room, Struck Lode): the Fold and Temper read a count instead,
+    // drawn over the block, and a number that never moves said it grows (ask T5-fold-chip).
+    spike: s.spike && s.grows > 0 ? { title: `${s.name}: ${s.n}`, line: spikeLine(s.grows), n: s.n } : null,
+  };
+}
+
+/** What stands on a block, as rows of the block's list on a phone, in its chips' order. */
+function builtListed(b: BuiltSaid | null): readonly Listed[] {
+  if (b === null) return NONE;
+  const row = (w: Counted | null, glyph: string, lead?: string): readonly Listed[] => (w === null ? [] : [{ glyph, ...(lead === undefined ? {} : { lead }), title: w.title, line: w.line, n: w.n }]);
+  return [...row(b.health, "wall"), ...row(b.after, "wall", "→"), ...row(b.flat, "wall"), ...row(b.flatAfter, "wall", "→"), ...row(b.spike, "spike")];
+}
+
+/**
+ * What stands on a block: the look's drawing, and its number (a wall's health, a spike's own). On a phone its chips take
+ * no press: the block's tap lists them (`quiet`).
+ */
+function Built(props: { readonly said: BuiltSaid; readonly look: ReturnType<typeof builtLook>; readonly pl: Place; readonly r: Rect; readonly at: number; readonly quiet: boolean }) {
+  const said = props.said;
+  const after = (w: Counted | null) => w !== null && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={w.n} field={VALUE.wallAfter(props.at)} dashed u={0.7} tip={w} />;
   return (
     <>
       <Drawing drawn={look.built(props.look, props.pl)} r={props.r} />
-      <div className="row" style={{ position: "absolute", left: 2, top: 2, gap: 3 }}>
-        {s.wall && !s.flat && <Chip glyph="wall" n={s.health} field={VALUE.wall(props.at)} tip={{ title: `${s.name}: ${s.health} health`, line: WALL_LINE }} />}
-        {/* What the Work as laid leaves of it, before the foes act (T7 r2 fixer, 2026-12-09, looker-rules 5). */}
-        {s.wall && !s.flat && after !== null && after !== s.health && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={after} field={VALUE.wallAfter(props.at)} dashed u={0.7} tip={{ title: AFTER_WALL, line: `${s.name} has ${after} health.${then}` }} />}
-        {s.wall && s.flat && <Chip glyph="wall" tip={{ title: `${s.name} lies flat`, line: "It takes no hits now. It stands again at the next Work." }} dashed />}
-        {/* A flat wall the Work stands again: the health it stands with (T7 r3 fixer, 2026-12-09, looker-rules 6: the Fold stood with 13 and hit for 13, and nothing showed it before Work). */}
-        {s.wall && s.flat && after !== null && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={after} field={VALUE.wallAfter(props.at)} dashed u={0.7} tip={{ title: AFTER_WALL, line: `${s.name} stands again with ${after} health.${then}` }} />}
-        {/* A spike's own number only where it grows (Light the Room, Struck Lode): the Fold and Temper read a count
-            instead, drawn over the block, and a number that never moves said it grows (ask T5-fold-chip). */}
-        {s.spike && s.grows > 0 && <Chip glyph="spike" n={s.n} field={VALUE.spike(props.at)} tip={{ title: `${s.name}: ${s.n}`, line: spikeLine(s.grows) }} />}
+      <div className="row" style={{ position: "absolute", left: 2, top: 2, gap: 3, ...(props.quiet ? { pointerEvents: "none" } : {}) }}>
+        {said.health !== null && <Chip glyph="wall" n={said.health.n} field={VALUE.wall(props.at)} tip={said.health} />}
+        {after(said.after)}
+        {said.flat !== null && <Chip glyph="wall" tip={said.flat} dashed />}
+        {after(said.flatAfter)}
+        {said.spike !== null && <Chip glyph="spike" n={said.spike.n} field={VALUE.spike(props.at)} tip={said.spike} />}
       </div>
     </>
   );
@@ -435,12 +492,24 @@ function FaceMark(props: { readonly course: CourseView; readonly dig: { readonly
   const w = props.wakes;
   return (
     <>
-      <Chip glyph="ore" n={props.dig.took} dashed u={0.75} tip={{ title: `Digs ${props.dig.took} ore`, line: digWords(props.course, props.dig) }} />
+      <Chip glyph="ore" n={props.dig.took} dashed u={0.75} tip={digSaid(props.course, props.dig)} />
       {/* The dig's price, on the face it is paid at as well as at the rim (looker-first-timer F2). */}
       {w !== null && <Chip glyph="noise" dashed u={0.65} tip={wakeWords(w)} />}
     </>
   );
 }
+
+/** The words of the face's marks while a laid card covers it, as rows of its block's list on a phone (`FaceMark`'s chips). */
+export function faceMarkListed(course: CourseView, dig: { readonly took: number; readonly hits: number } | null, wakes: { readonly name: string; readonly hp: number } | null, cover: string | null, unfired: boolean, floor: number | null, soft: Soft | null): readonly Listed[] {
+  if (dig === null) {
+    const seam = seamSaid(course, cover === null ? null : { name: cover, now: false }, unfired, floor, soft);
+    return [{ glyph: "seam", n: course.seam.ore, title: seam.title, line: seam.line }];
+  }
+  return [{ glyph: "ore", n: dig.took, ...digSaid(course, dig) }, ...(wakes === null ? [] : [{ glyph: "noise", ...wakeWords(wakes) }])];
+}
+
+/** The dig's chip on the face: what the card there takes. */
+export const digSaid = (course: Pick<CourseView, "seam">, dig: { readonly took: number; readonly hits: number }): TipWords => ({ title: `Digs ${dig.took} ore`, line: digWords(course, dig) });
 
 /**
  * What the card on the face digs this Work, and whether it hits too: a fire that finds the seam dry, or too soft for it,
@@ -506,8 +575,10 @@ export function rowMarksScale(width: number, c: Pick<FightLayout["course"], "blo
 
 /** The forecast's row over one block: its fire mark, what changes nothing there, and the face's own marks, on one line. */
 function RowMarks(props: { readonly at: number; readonly l: FightLayout; readonly scale: number; readonly children: ReactNode }) {
+  // On a phone no mark takes a press: the block under them reaches over their row and lists them (`Block` `listed`).
+  const quiet = isPhone(props.l);
   return (
-    <div data-marks-at={props.at} data-marks-scale={props.scale} style={{ ...place(marksAt(props.l.course, props.at)), display: "flex", flexWrap: "nowrap", justifyContent: "center", alignItems: "center", gap: MARKS_GAP, overflow: "visible", whiteSpace: "nowrap", ...(props.scale < 1 ? { transform: `scale(${props.scale})`, transformOrigin: "center center" } : {}) }}>
+    <div data-marks-at={props.at} data-marks-scale={props.scale} style={{ ...place(marksAt(props.l.course, props.at)), display: "flex", flexWrap: "nowrap", justifyContent: "center", alignItems: "center", gap: MARKS_GAP, overflow: "visible", whiteSpace: "nowrap", ...(props.scale < 1 ? { transform: `scale(${props.scale})`, transformOrigin: "center center" } : {}), ...(quiet ? { pointerEvents: "none" } : {}) }}>
       {props.children}
     </div>
   );
@@ -559,11 +630,11 @@ function Badge(props: { readonly glyph: GlyphName | null; readonly n: number; re
 }
 
 /** One thing beside the course, in its slot: its drawing, its number where it grows, its count where it reads one. */
-function BesideItem(props: { readonly b: BesideShown; readonly r: Rect; readonly pl: Place; readonly lit: boolean; readonly words: TipWords }) {
+function BesideItem(props: { readonly b: BesideShown; readonly r: Rect; readonly pl: Place; readonly lit: boolean; readonly words: TipWords; readonly quiet: boolean }) {
   const { b, r } = props;
   const tip = useTip(props.words, { focusable: false });
   return (
-    <div {...tip} data-beside={b.uid} data-lit={props.lit ? "true" : undefined} role="img" aria-label={`${props.words.title}. ${props.words.line}`} style={{ ...place(r), pointerEvents: "auto", outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2 }}>
+    <div {...tip} data-beside={b.uid} data-lit={props.lit ? "true" : undefined} role="img" aria-label={`${props.words.title}. ${props.words.line}`} style={{ ...place(r), pointerEvents: props.quiet ? "none" : "auto", outline: props.lit ? "var(--stroke-heavy) solid var(--focus)" : undefined, outlineOffset: 2 }}>
       <Drawing drawn={look.built(b.look, props.pl)} r={{ x: 0, y: 0, w: r.w, h: r.h }} />
       {b.n !== null && <Badge glyph={null} n={b.n} field={VALUE.besideN(b.uid)} />}
       {b.n === null && b.scale !== null && <Badge glyph={SCALE_GLYPH[b.scale.op]} n={b.scale.count} field={VALUE.scale(b.uid)} />}
@@ -581,14 +652,30 @@ function Beside(props: { readonly m: Model; readonly o: DelveObs; readonly l: Fi
   const items = besideOf(props.m);
   const slots = besideSlots(props.l, items.length);
   const col = props.l.beside;
+  const said = items.map((b) => besideWords(b, b.scale === null ? null : scaleSaid(props.o, b.uid, b.scale)));
+  // On a phone the column is one tap that lists each thing in it: a thing is drawn under a finger's size (verify-r1).
+  const phone = isPhone(props.l);
+  const rows: readonly Listed[] = phone ? items.map((b, k) => ({ glyph: BESIDE_GLYPH[b.look], title: said[k]!.title, line: said[k]!.line, n: b.n ?? b.scale?.count ?? null })) : NONE;
   return (
     <div data-zone={ZONE.beside} data-region="beside" style={{ ...place(col), pointerEvents: "none" }}>
-      {items.map((b, k) => {
-        const count = b.scale === null ? null : scaleSaid(props.o, b.uid, b.scale);
-        return <BesideItem key={b.uid} b={b} r={rel(slots[k]!, col)} pl={props.pl} lit={props.firing === b.uid} words={besideWords(b, count)} />;
-      })}
+      {rows.length > 0 && <BesideReach r={{ x: 0, y: 0, w: col.w, h: col.h }} rows={rows} />}
+      {items.map((b, k) => (
+        <BesideItem key={b.uid} b={b} r={rel(slots[k]!, col)} pl={props.pl} lit={props.firing === b.uid} words={said[k]!} quiet={phone} />
+      ))}
     </div>
   );
+}
+
+/** What the column beside the course is called where it lists the things in it. */
+export const BESIDE_TITLE = "Beside the course";
+
+/** The glyph a thing beside the course is listed with, by its look. */
+const BESIDE_GLYPH: Readonly<Record<BuiltLook, GlyphName>> = { wall: "wall", "wall-flat": "wall", lamp: "lamp", "light-room": "light-room", temper: "edge", lode: "seam", spike: "spike", stands: "stands" };
+
+/** The phone's one tap over the column beside the course, listing what stands there. */
+function BesideReach(props: { readonly r: Rect; readonly rows: readonly Listed[] }) {
+  const tip = useSaid(listedWords({ title: BESIDE_TITLE, line: "" }, props.rows), { focusable: false });
+  return <span {...tip} {...listsAttrs(props.rows)} data-beside-reach="" style={{ ...place(props.r), pointerEvents: "auto" }} />;
 }
 
 /**
@@ -714,6 +801,31 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
     return op === undefined || op.op !== "loose" || name === undefined ? null : { at: now.at, n: op.n, name };
   })();
   const rowAt = [...new Set([...marks.keys(), ...idle.map((x) => x.at), ...(face === null ? [] : [face.at]), ...walls.keys(), ...scaled.keys(), ...(loosed === null ? [] : [loosed.at])])].sort((a, b) => a - b);
+  const unfiredAt = (at: number): boolean => idle.some((x) => x.why === "unfired" && x.at <= at && at < x.at + (shownTurn?.widths[x.uid] ?? 1));
+  const wallLine = (wall: { readonly name: string; readonly health: number }): string => `${wall.name} stands with ${wall.health} health.${then}`;
+  // On a phone the marks over a block take no press: the block lists them, in the row's order.
+  const phone = isPhone(l);
+  const marksListed = (at: number): readonly Listed[] => {
+    if (!phone || !rowAt.includes(at)) return NONE;
+    const mark = marks.get(at);
+    const why = idle.find((x) => x.at === at);
+    const wall = walls.get(at) ?? null;
+    const sc = scaled.get(at) ?? null;
+    const count = sc === null ? null : scaleSaid(o, sc.uid, sc.scale, sc.tier);
+    return [
+      ...(mark === undefined ? [] : [{ glyph: "tier", n: mark.tier, ...fireWords({ ...mark, uid: 0 }) }]),
+      ...(why === undefined ? [] : [{ glyph: "idle", ...idleWords(why, dataOf(why.uid)) }]),
+      ...(sc === null || count === null ? [] : [{ glyph: SCALE_GLYPH[sc.scale.op], n: sc.scale.count, title: count.title, line: count.line }]),
+      ...(loosed?.at === at ? [{ glyph: "seam", n: loosed.n, ...looseWords(loosed.name, loosed.n) }] : []),
+      ...(wall === null ? [] : [{ glyph: "wall", lead: "→", n: wall.health, title: AFTER_WALL, line: wallLine(wall) }]),
+      ...(face?.at === at ? faceMarkListed(course, dig, wakes, faceCover(o), unfiredAt(at), floor, soft) : []),
+    ];
+  };
+  // The card laid over a block, by name: a covered block's list is titled with it.
+  const coverName = (at: number): string | null => {
+    const x = row.laid.find((y) => y.at <= at && at < y.at + (turn?.widths[y.uid] ?? o.turn?.widths[y.uid] ?? 1));
+    return x === undefined ? null : (o.inner.run.deck.find((c) => (c.uid as unknown as number) === x.uid)?.name ?? null);
+  };
   // The tier a thing standing on a block fires at this Work, when the row raises it past its own.
   const raisedAt = (b: CourseView["blocks"][number]): number | null => {
     const tiers = (shownTurn?.fires ?? []).filter((f) => f.uid === b.stands?.uid).map((f) => f.tier);
@@ -724,7 +836,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
     <div data-region="course">
       <CourseWindow l={l}>
       {course.blocks.map((b) => (
-        <Block key={b.at} b={b} o={o} course={course} l={l} aim={fired === 0 && !under.has(b.at) ? held : null} turn={turn} lit={lit === b.at} covered={under.has(b.at)} noise={b.at === course.len - 1 ? rings : null} closes={wakes !== null} act={props.act} say={props.say} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at)?.health ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} />
+        <Block key={b.at} b={b} o={o} course={course} l={l} aim={fired === 0 && !under.has(b.at) ? held : null} turn={turn} lit={lit === b.at} covered={under.has(b.at)} noise={b.at === course.len - 1 ? rings : null} closes={wakes !== null} act={props.act} say={props.say} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at)?.health ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} listed={marksListed(b.at)} coveredBy={under.has(b.at) ? coverName(b.at) : null} />
       ))}
       {rowAt.map((at) => {
         const mark = marks.get(at);
@@ -739,8 +851,8 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
             {sc !== null && <ScaleChip uid={sc.uid} scale={sc.scale} said={scaleSaid(o, sc.uid, sc.scale, sc.tier)} />}
             {loosed?.at === at && <Chip glyph="seam" lead={<span aria-hidden="true">+</span>} n={loosed.n} tip={looseWords(loosed.name, loosed.n)} />}
             {/* The health a wall laid now stands with, where the Work builds and mends it (T7 r5 fixer, 2026-12-09, looker-rules 6). */}
-            {wall !== null && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={wall.health} field={VALUE.wallAfter(at)} dashed u={0.7} tip={{ title: AFTER_WALL, line: `${wall.name} stands with ${wall.health} health.${then}` }} />}
-            {face?.at === at && <FaceMark course={course} dig={dig} wakes={wakes} cover={faceCover(o)} says={coverSays(o, dataOf)} unfired={idle.some((x) => x.why === "unfired" && x.at <= at && at < x.at + (shownTurn?.widths[x.uid] ?? 1))} floor={floor} soft={soft} />}
+            {wall !== null && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={wall.health} field={VALUE.wallAfter(at)} dashed u={0.7} tip={{ title: AFTER_WALL, line: wallLine(wall) }} />}
+            {face?.at === at && <FaceMark course={course} dig={dig} wakes={wakes} cover={faceCover(o)} says={coverSays(o, dataOf)} unfired={unfiredAt(at)} floor={floor} soft={soft} />}
           </RowMarks>
         );
       })}

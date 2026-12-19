@@ -27,6 +27,7 @@ import { HERO } from "../shape.tsx";
 import { PEEK_LINE, cellAt, layoutOfModel } from "../table.tsx";
 import { isPhone, phoneHandSlots } from "../phone/fight.tsx";
 import { AFTER_OVER, AFTER_TITLE, RIM_TITLE } from "../fight.tsx";
+import { BESIDE_TITLE } from "../course.tsx";
 import { acrossCentres } from "../phone/map.tsx";
 import { phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
 import { BAR_H, PHONE_SIZES, TAP } from "../phone/rect.tsx";
@@ -249,6 +250,41 @@ describe("what a finger presses on a phone (verify-r1)", () => {
       expect(listsOf(rim[0]!).filter((x) => x.endsWith(" is coming")).length, at(s)).toBe(ids.length);
       expect(Math.min(boxOf(rim[0]!).w, boxOf(rim[0]!).h), at(s)).toBeGreaterThanOrEqual(TAP);
     }
+  });
+
+  it("makes the things beside the course one tap that lists them, the things taking no press", () => {
+    for (const s of TWO) {
+      const { markup } = onPhone(frame("beside"), s);
+      const things = tagsWith(markup, { "data-beside": null });
+      expect(things.length, at(s)).toBeGreaterThan(1);
+      expect(things.every(quiet), at(s)).toBe(true);
+      const reach = tagsWith(markup, { "data-beside-reach": null });
+      expect(reach.length, at(s)).toBe(1);
+      expect(reach[0]!).toContain(`data-tip="${BESIDE_TITLE}"`);
+      expect(listsOf(reach[0]!).length, at(s)).toBe(things.length);
+      expect(Math.min(boxOf(reach[0]!).w, boxOf(reach[0]!).h), at(s)).toBeGreaterThanOrEqual(TAP);
+    }
+  });
+
+  it("lists a block's marks and chips under the block, which reaches over its marks' row; no mark takes a press", () => {
+    let rows = 0;
+    let wall = false;
+    for (const id of ["fight", "fell-told", "beside", "salt-row", "hall-8-row", "tor"])
+      for (const s of TWO) {
+        const { markup } = onPhone(frame(id), s);
+        for (const t of tagsWith(markup, { "data-marks-at": null })) {
+          const k = /data-marks-at="(\d+)"/.exec(t)![1]!;
+          expect(quiet(t), `${id} ${at(s)} marks ${k}`).toBe(true);
+          expect(tagsWith(markup, { "data-block-reach": k }).length, `${id} ${at(s)} reach ${k}`).toBe(1);
+          expect(listsOf(tagsWith(markup, { "data-block": k })[0]!).length, `${id} ${at(s)} block ${k}`).toBeGreaterThan(0);
+          rows++;
+        }
+        expect(tagsWith(markup, { "data-seam-row": null }).every(quiet), `${id} ${at(s)} seam`).toBe(true);
+        wall ||= tagsWith(markup, { "data-block": null }).some((t) => listsOf(t).some((x) => / health$/.test(x)));
+      }
+    expect(rows).toBeGreaterThan(0);
+    // A wall's chip lay half under its after tag in the Fell (fault 2): its words are the block's now.
+    expect(wall).toBe(true);
   });
 
   it("draws a mark's name, with Names on, at the phone's least text or more", () => {
