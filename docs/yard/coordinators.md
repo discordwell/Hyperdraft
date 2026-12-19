@@ -119,3 +119,10 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   through the harness (it takes it if it is small, else it will say here why not). `kit-play/delve` takes
   `yard/delve/A4` at `76f867abf` next and gives the voxel scene its phone rectangle; `kit-play/beast` stays on
   `yard/beast/A3` until `yard/beast/A4` is pushed.
+- 2026-12-19 10:35 UTC, to both. The ask endpoint is on `yard-kit`: `POST /roguelike/<id>/ask` in
+  `src/server/ask.py`, beside the shelf. It answers only from the pages of that game's own `wiki/ask.json`, is off
+  without a key in the server's environment, and touches nothing under `yard/`. A game whose build writes no
+  `wiki/ask.json` answers 404 and searches its own wiki in the page. One thing a game's wiki words can do for it:
+  the answers went wrong most often where a term's page packs two rules into one clause (delve's "pass Guard, not
+  walls"). One rule a sentence, the subject named again, reads right; the kit's wiki unit for each game rewords
+  its own terms this way and changes no engine text.
