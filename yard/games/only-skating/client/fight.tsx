@@ -74,7 +74,16 @@ export function playAt(plays: readonly { readonly key: ActionKey; readonly targe
   if (target === null) return null;
   const on = plays.find((x) => (x.target === null ? true : DROP.foe(x.target) === target));
   if (on !== undefined) return on.key;
-  return target === DROP.stage && plays.length === 1 ? plays[0]!.key : null;
+  return target === DROP.stage ? soleFoePlay(plays) : null;
+}
+
+/**
+ * A card that takes a foe, when one foe is all it can be for: its one play there, which Enter makes at once on the card
+ * focused and a drop anywhere on the stage makes; null with several foes to pick from (Enter picks it up) or none. The
+ * keys played such a card at once before a press picked it up, and keep doing so (asked 2026-12-19).
+ */
+export function soleFoePlay(plays: readonly { readonly key: ActionKey; readonly target: number | null }[]): ActionKey | null {
+  return plays.length === 1 && plays[0]!.target !== null ? plays[0]!.key : null;
 }
 
 /** Where a card or the line is dropped on a foe, and where a press plays a card picked up on it: its figure down to its plate. */
@@ -129,12 +138,20 @@ function Wheel(props: { readonly n: number | null }) {
 }
 
 /**
- * A card with a target, picked up by a press and then played on its target's plate, with the tooltip that says so.
+ * A card with a target, picked up by a press and then played on its target's plate or figure, with the tooltip that
+ * says so. With one foe to be for (`one`, its play there), Enter plays it at once, as the keys did before a press
+ * picked it up: its button takes the keys alone, and its slot in the hand takes a pointer's press (`Fight`).
  */
-function AimButton(props: { readonly card: HandCard; readonly plays: number; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+function AimButton(props: { readonly card: HandCard; readonly plays: number; readonly one: ActionKey | null; readonly aimed: boolean; readonly onPick: () => void; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
   // A card nothing ever plays (Hard's Pebble) is not "can't be played now" (the first-timer's found 17).
   const never = props.card.type === "junk";
   const tip = useTip({ title: props.card.name, line: props.plays === 0 ? (never ? "Nothing plays it. It only takes a place in your hand." : "It can't be played now.") : props.aimed ? "Now pick who it's for, or press it again to put it back." : "Drag it onto the one it's for, or pick it up and then pick them." });
+  if (props.one !== null)
+    return (
+      <ActionButton keyboardOnly actionKey={props.one} control="aim" tip={tip} style={props.style} attrs={props.aimed ? { ...props.attrs, "data-selected": "true" } : props.attrs}>
+        {props.children}
+      </ActionButton>
+    );
   return (
     <UiButton control="aim" label={props.card.name} disabled={props.plays === 0} selected={props.aimed} onClick={props.onPick} style={props.style} attrs={props.attrs} tip={tip}>
       {props.children}
@@ -340,6 +357,7 @@ export function Fight(props: Props) {
             const face = <Card face={faceOf(h)} w={r.w} h={r.h} zone={ZONE.hand} playable={choice === null ? h.playable : chosen !== null} kindWord={false} tips selected={aim === h.uid} spine={r.spine} inSight={r.inSight} says={choice === null ? costSays(h, plays) : choiceSays(h.uid, chosen)} onPointerDown={plays.length > 0 ? drag(h.uid) : undefined} />;
             // Every card of the row is one of a fan of like controls (the covered check reads `data-fan`).
             const fan = { "data-fan": "hand" };
+            const one = soleFoePlay(plays);
             const control =
               choice !== null ? (
                 <ActionButton actionKey={chosen} style={style} attrs={fan}>
@@ -350,12 +368,13 @@ export function Fight(props: Props) {
                   {face}
                 </PlayButton>
               ) : (
-                <AimButton card={h} plays={plays.length} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style} attrs={fan}>
+                <AimButton card={h} plays={plays.length} one={one} aimed={aim === h.uid} onPick={() => pick(h.uid)} style={style} attrs={fan}>
                   {face}
                 </AimButton>
               );
             // A fanned card shows its whole face when pointed at or focused (the peek); a touch picks it first, so a
-            // finger sees the card; no touch plays it (a drop does, or Enter once focused).
+            // finger sees the card; no touch plays it (a drop does, or Enter once focused). A pointer's press on a card
+            // with one foe to be for picks it up here, its button taking the keys alone.
             return (
               <div
                 key={h.uid}
@@ -366,6 +385,12 @@ export function Fight(props: Props) {
                 onBlur={() => setPeek((p) => (p === h.uid ? null : p))}
                 onPointerDownCapture={(e) => (touched.current = e.pointerType === "touch")}
                 onClickCapture={(e) => {
+                  if (e.detail !== 0 && one !== null) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    pick(h.uid);
+                    return;
+                  }
                   if (e.detail === 0 || !r.spine || !touched.current || aim === h.uid || choice !== null) return;
                   e.preventDefault();
                   e.stopPropagation();

@@ -234,15 +234,20 @@ describe("a card with a foe", () => {
   const foesOf = (s: GameState): string[] => read(game, s).enc.enemies.map((e) => DROP.foe(e.uid as number));
 
   for (const [what, make] of Object.entries(fights)) {
-    it(`picks up Pressure Flip and Carve by a press against ${what}, never a press that does nothing`, () => {
+    // Asked 2026-12-19: the keys stay as they were, Enter playing a card with one foe to be for at once.
+    it(`picks up Pressure Flip and Carve by a press against ${what}, never a press that does nothing; Enter plays one with one foe at once, and picks up one with several`, () => {
       const s = make();
+      const legal = engine.legal(engine.observe(s));
       const m = page(s, [1440, 900]);
       for (const k of aimed) {
-        const tag = controlOf(m, handUid(game, s, k));
+        const uid = handUid(game, s, k);
+        const plays = playsOf(legal, uid);
+        const tag = controlOf(m, uid);
         expect(tag, k).toContain(' data-control="aim"');
         expect(tag, k).not.toContain(" disabled");
-        expect(tag, k).not.toContain("data-action-key");
         expect(tag, k).toContain("pick it up and then pick them");
+        // The key its button sends on Enter (the shell's ActionButton): its one play with one foe, none with several.
+        expect(tag.match(/ data-action-key="([^"]*)"/)?.[1] ?? null, k).toBe(plays.length === 1 ? plays[0]!.key : null);
       }
     });
 
