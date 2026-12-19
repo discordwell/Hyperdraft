@@ -187,3 +187,101 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Fix the instance the owner named: The King Below: its blocks are not really voxels and look like the other games' graphics (from LN2018).
 - placed: T6
+
+## LN2022
+
+- at: 2026-12-19T02:50:31.535Z
+- by: maintainer
+- rule: LN2019, LN2020 and LN2021 name faults in The King Below, which its own coordinator mends on another trunk: in Pelagic every stage lists them as not mine, and only their lessons (LN2013, LN2017, LN2018) are Pelagic's.
+- placed: T3
+
+## LN2023
+
+- at: 2026-12-19T02:50:32.067Z
+- by: maintainer
+- rule: T1 writes a brief on mana mathematics for the button of LN2006 and LN2007, every claim cited to what was read: how many mana sources a deck of a given size and curve needs; how many sources of one colour are needed to cast a spell of a given cost on curve; the hypergeometric reasoning behind both; and what changes with deck size (a roguelike's deck of 15 to 40 cards, not 60), with cheap card draw and with mana from cards that are not basic sources; it ends in formulas and tables the mechanic stage can build the button from and explain in one line on screen.
+- placed: T1
+
+## LN2024
+
+- at: 2026-12-19T02:50:32.591Z
+- by: maintainer
+- rule: T1 researches the foe both ways and says which evidence favours which: an opponent that plays the same game from a deck of its own, and a foe that shows intents (L8); it finds and reads the single-player games that play like Magic or keep its combat, what each kept of mana sources in the deck, colours, creatures that stay, attackers and blockers and answers at instant speed, what each dropped, and how its screen makes blocks and responses plain (LN2003).
+- placed: T1
+
+## LN2025
+
+- at: 2026-12-19T02:50:33.150Z
+- by: maintainer
+- rule: T1's visual references are real deep-sea games and deep-sea art (bioluminescence, the midnight and abyssal zones, pressure, marine snow, submersibles), measured for hue spread beside the looks of this repository's other YARD games, so the style stage can take a look none of them has; an orange-and-black screen is the standing fault to measure against (LN2018).
+- placed: T1
+
+## LN2026
+
+- at: 2026-12-19T02:50:33.700Z
+- by: maintainer
+- rule: T1's belongs list names what is Magic: The Gathering's own and is not taken (card names and text, mana symbols and the tap symbol, its five colours' identities and colour-pie wording, card frames, art, set and world names, keyword names that are its trademarks) apart from the rules any card game may hold (a deck that holds its own resources, costs, creatures with attack and health, attackers and blockers, responses), so every later stage knows which is which (LN2003).
+- placed: T1
+
+## LN2027
+
+- at: 2026-12-19T02:50:47.916Z
+- by: maintainer
+- rule: Pelagic is its own game, set in the deep sea: its own colours of mana, cards, names, symbols and frame, and nothing of Magic's card names, text, mana symbols, colour-pie wording, frames or art; the rules a player knows from Magic are the point, its property is not (LN2003, T1's belongs list).
+- placed: T2
+
+## LN2028
+
+- at: 2026-12-19T02:50:48.603Z
+- by: maintainer
+- rule: The maintainer's reading of LN2003, to settle on T1's research and on play: mana sources and spells sit in one deck, mana has colours and the deck a curve, creatures stay in play, combat has attackers and blockers, and answers at instant speed are kept only if the screen can make them plain; T3 decides how much of that a single-player roguelike fight keeps and writes down why.
+- placed: T3
+
+## LN2029
+
+- at: 2026-12-19T02:50:49.257Z
+- by: maintainer
+- rule: The foe is the open fork (L8, LN2003): an opponent that plays the same game from a deck of its own, or a foe with shown intents; T3 designs both far enough for T5 to probe, and the one that plays best is built, with the reason written down.
+- placed: T3
+
+## LN2030
+
+- at: 2026-12-19T02:50:49.898Z
+- by: maintainer
+- rule: The maintainer's reading of LN2005 and LN2006: between fights the player adds or removes basic mana freely, and one button sets how many sources and of which colours the deck should hold, from T1's mana mathematics; its answer is explained in one line on screen (as in 'N sources: a of one colour, b of another, for a curve of c'), and the player can overrule it.
+- placed: T3
+
+## LN2031
+
+- at: 2026-12-19T02:50:50.475Z
+- by: maintainer
+- rule: The maintainer's reading of LN2008: rewards lean to the colours the deck holds by a stated weight, a number the tuning owns, and never to nothing, so a player can still turn to a second colour.
+- placed: T3
+
+## LN2032
+
+- at: 2026-12-19T02:50:51.096Z
+- by: maintainer
+- rule: From the first stage that writes player text, every rule word of Pelagic is a term in the game's wiki data, and no fact is reachable only by resting a pointer: another coordinator's kit opens the wiki inside the game and makes it play on a phone, and it reads this data; Pelagic builds neither the popouts nor the phone layout itself (LN2009, LN2010, LN2011).
+- placed: T4
+
+## LN2033
+
+- at: 2026-12-19T02:50:51.736Z
+- by: maintainer
+- rule: No flat picture is generated for Pelagic and no new binary picture is committed (this machine has no image route, and the look is to be 3D and made in code): where T6 needs the look, it runs Codex (codex exec, model gpt-6.3-astra, reasoning effort xhigh; if the route does not serve it, the strongest it serves, said in the result) to build the look in code in the client, and its result says what stands where each picture would have been, as Last Train's slice did (LN371, LN374, LN375).
+- placed: T6
+
+## LN2034
+
+- at: 2026-12-19T02:50:52.470Z
+- by: maintainer
+- rule: Before a look is taken it is compared with T1's real references of deep-sea games and art and with the looks of this repository's other YARD games, and its hue spread is measured; a look that comes out like theirs, or orange and black, is not taken (LN2018).
+- placed: T6
+
+## LN2035
+
+- at: 2026-12-19T02:50:53.263Z
+- by: maintainer
+- rule: The slice makes no picture (as Last Train's did, LN371, LN374, LN375): its look is built in code in the client by Codex (codex exec, model gpt-6.3-astra, reasoning effort xhigh) on the real layout and beats, and the slice is playable without any generated image.
+- placed: T7
