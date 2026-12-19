@@ -1,6 +1,6 @@
 # The King Below: the art handoff
 
-Written 2026-12-18 at commit `ad37afecc`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
+Written 2026-12-19 at commit `a064b6187`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
 
 ## Where things are
 
@@ -9,9 +9,9 @@ Written 2026-12-18 at commit `ad37afecc`, from the game's content and its art ta
 - Or a painted picture goes in `art-runs/yard-delve/raw/voxel/` as `<file>.png` on the canvas below; `pnpm art:finals --game delve` then cuts it out, stands a figure on its baseline and writes its final and the manifest entry the stage reads.
 - The art tables: yard/games/delve/art/tables.ts (art). Each key's full prompt, where the tables have words for it, is in the data.
 
-## What changed since the handoff of 2026-12-17 (`../../yard-trunk/yard/runs/delve/art-handoff.json`, commit `deec99cd6`)
+## What changed since the handoff of 2026-12-18 (`yard/runs/delve/art-handoff.json`, commit `ad37afecc`)
 
-- Added: `bg.case.delve_a1_diggers`, `bg.case.delve_a1_diggings`, `bg.case.delve_a1_down`, `bg.case.delve_a1_late`, `bg.case.delve_a1_mule`, `bg.case.delve_a1_open_floor`, `bg.case.delve_a1_open_rocks`, `bg.case.delve_a1_orchard`, `bg.case.delve_a1_ring`, `bg.case.delve_a1_rock`, `bg.case.delve_a1_rocks`, `bg.case.delve_a1_tinker`, `bg.case.delve_a1_vein`, `bg.case.delve_a2_foreman`, `bg.case.delve_a2_horn`, `bg.case.delve_a2_iron`, `bg.case.delve_a2_lake`, `bg.case.delve_a2_lamp`, `bg.case.delve_a2_moss`, `bg.case.delve_a2_ravine`, `bg.case.delve_a2_scaffold`, `bg.case.delve_fight_301`, `bg.case.delve_fight_302`, `bg.case.delve_fight_303`, `bg.case.delve_fight_304`, `bg.case.delve_fight_305`, `bg.case.delve_fight_306`, `bust.delve_flock`, `bust.delve_mule`, `bust.delve_surveyor`, `bust.delve_tinker`, `char.delve_bearer.attack`, `char.delve_bearer.defeat`, `char.delve_bearer.hit`, `char.delve_bearer.idle`, `char.delve_bearer.recover`, `char.delve_climber.attack`, `char.delve_climber.defeat`, `char.delve_climber.hit`, `char.delve_climber.idle`, `char.delve_climber.recover`, `char.delve_dam.attack`, `char.delve_dam.defeat`, `char.delve_dam.hit`, `char.delve_dam.idle`, `char.delve_dam.recover`, `char.delve_delver.attack`, `char.delve_delver.defeat`, `char.delve_delver.hit`, `char.delve_delver.idle`, `char.delve_delver.recover`, `char.delve_foreman.attack`, `char.delve_foreman.defeat`, `char.delve_foreman.hit`, `char.delve_foreman.idle`, `char.delve_foreman.recover`, `char.delve_gnawer.attack`, `char.delve_gnawer.defeat`, `char.delve_gnawer.hit`, `char.delve_gnawer.idle`, `char.delve_gnawer.recover`, `char.delve_hallminer.attack`, `char.delve_hallminer.defeat`, `char.delve_hallminer.hit`, `char.delve_hallminer.idle`, `char.delve_hallminer.recover`, `char.delve_hod.attack`, `char.delve_hod.defeat`, `char.delve_hod.hit`, `char.delve_hod.idle`, `char.delve_hod.recover`, `char.delve_hornblower.attack`, `char.delve_hornblower.defeat`, `char.delve_hornblower.hit`, `char.delve_hornblower.idle`, `char.delve_hornblower.recover`, `char.delve_hound.attack`, `char.delve_hound.defeat`, `char.delve_hound.hit`, `char.delve_hound.idle`, `char.delve_hound.recover`, `char.delve_pebble.attack`, `char.delve_pebble.defeat`, `char.delve_pebble.hit`, `char.delve_pebble.idle`, `char.delve_pebble.recover`, `char.delve_ringstone.attack`, `char.delve_ringstone.defeat`, `char.delve_ringstone.hit`, `char.delve_ringstone.idle`, `char.delve_ringstone.recover`, `char.delve_thief.attack`, `char.delve_thief.defeat`, `char.delve_thief.hit`, `char.delve_thief.idle`, `char.delve_thief.recover`
+- Added: `card.delve_drillline`, `card.delve_freezethaw`, `card.delve_scoring`
 - Dropped: none
 - Renamed: none
 - Its words changed: none
@@ -22,14 +22,14 @@ Written 2026-12-18 at commit `ad37afecc`, from the game's content and its art ta
 
 | What | Keys | Final | Raw | Stand-in | Nothing |
 |---|---|---|---|---|---|
-| card | 107 | 5 | 0 | 0 | 102 |
+| card | 110 | 5 | 0 | 0 | 105 |
 | relic | 48 | 0 | 0 | 0 | 48 |
 | pose | 165 | 100 | 0 | 0 | 65 |
 | face | 7 | 3 | 0 | 0 | 4 |
 | place | 52 | 5 | 0 | 0 | 47 |
 | panel | 6 | 6 | 0 | 0 | 0 |
 
-266 keys the art checks ask a picture of have no final yet.
+269 keys the art checks ask a picture of have no final yet.
 
 ## Still to paint
 
@@ -118,6 +118,7 @@ Written 2026-12-18 at commit `ad37afecc`, from the game's content and its art ta
 | `card.delve_dowsing` | a card, checked | Dowsing | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_drawedge` | a card, checked | Draw the Edge | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_drill` | a card, checked | Plug Drill | 1536x512 | none yet: no brief in art/subjects/cards.json |
+| `card.delve_drillline` | a card, checked | Drill the Line | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_drive` | a card, checked | Drive Home | 1536x512 | A pick driven deep into the last block of a row of cut blocks, every block before it cracked by the blows that came first. |
 | `card.delve_echo` | a card, checked | Deep Echo | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_edgeonedge` | a card, checked | Edge on Edge | 1536x512 | none yet: no brief in art/subjects/cards.json |
@@ -128,6 +129,7 @@ Written 2026-12-18 at commit `ad37afecc`, from the game's content and its art ta
 | `card.delve_fold` | a card, checked | Raise the Fold | 1536x512 | A low wall of blocks raised round a fold of sheep on the meadow, the wall's top course set with sharp stones. |
 | `card.delve_follow` | a card, checked | Follow the Vein | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_foot` | a card, checked | Set the Foot | 1536x512 | none yet: no brief in art/subjects/cards.json |
+| `card.delve_freezethaw` | a card, checked | Freeze and Thaw | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_gad` | a card, checked | Hammer and Gad | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_gap` | a card, checked | Leave a Gap | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_gatepost` | a card, checked | Gatepost | 1536x512 | none yet: no brief in art/subjects/cards.json |
@@ -171,6 +173,7 @@ Written 2026-12-18 at commit `ad37afecc`, from the game's content and its art ta
 | `card.delve_runcrack` | a card, checked | Run the Crack | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_salt` | a card, checked | Sand the Blocks | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_sap` | a card, checked | Sap | 1536x512 | none yet: no brief in art/subjects/cards.json |
+| `card.delve_scoring` | a card, checked | Scoring Iron | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_shake` | a card, checked | Shake Loose | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_shatter` | a card, checked | Shatter | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_shim` | a card, checked | Shim | 1536x512 | none yet: no brief in art/subjects/cards.json |
