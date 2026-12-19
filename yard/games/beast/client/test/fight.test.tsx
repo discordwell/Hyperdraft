@@ -690,17 +690,21 @@ describe("Hype in a deck that reads none", () => {
 describe("a card with one play", () => {
   // Regression (T7 r10 p1, looker-first-timer 1 and looker-screen 3, 2026-12-15): it took no click, single or double, and
   // only a drag or Enter played it; its tooltip said only its name.
-  const click = { keyboard: false, choosing: false, plays: 1, picked: false, spine: false, touch: false } as const;
+  const click = { keyboard: false, choosing: false, plays: [{ target: null }], picked: false } as const;
   it("is picked up by a click and played by the next, and Enter plays it at once", () => {
     expect(cardClick(click)).toBe("aim");
     expect(cardClick({ ...click, picked: true })).toBe("pass");
     expect(cardClick({ ...click, keyboard: true })).toBe("pass");
   });
-  it("leaves an aimed card's click to its own control, and a choice from the hand to its answer", () => {
-    expect(cardClick({ ...click, plays: 3 })).toBe("pass");
-    expect(cardClick({ ...click, plays: 3, spine: true, touch: true })).toBe("aim");
+  // Regression (ADDENDUM 11, 2026-12-19; LN503): the rule read the count of a card's plays, and left a card aimed among
+  // several things to its own control. A pointer's click picks up every card it can play, aimed at one thing or at three
+  // (test/aim.test.tsx clicks the page itself).
+  it("picks up a card that takes a thing by a click however many things it can go to, and leaves a choice from the hand to its answer", () => {
+    expect(cardClick({ ...click, plays: [{ target: 7 }] })).toBe("aim");
+    expect(cardClick({ ...click, plays: [{ target: 7 }, { target: 8 }, { target: 9 }] })).toBe("aim");
+    expect(cardClick({ ...click, plays: [{ target: 7 }, { target: 8 }, { target: 9 }], picked: true })).toBe("pass");
     expect(cardClick({ ...click, choosing: true })).toBe("pass");
-    expect(cardClick({ ...click, plays: 0 })).toBe("pass");
+    expect(cardClick({ ...click, plays: [] })).toBe("pass");
   });
   it("says how a click plays it, and on what", () => {
     expect(oneWayTip("Duck", false, null).line).toBe("Click it twice, or drag it into the room.");

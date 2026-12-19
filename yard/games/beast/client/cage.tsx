@@ -411,6 +411,7 @@ export function ThingLine(props: ThingLineProps) {
         {runsIn && <Count glyph="runs" tone="his" size={15} n={null} attrs={{ "data-runs-in": fig }} tip={{ title: "Runs into your cage", line: "This card takes it to its nerve, so it runs into your cage once the card is done. No card can aim at it there." }} />}
         {props.pick !== null && <Count glyph="pick" tone="his" size={15} n={null} attrs={{ "data-pick": props.pick, "data-pick-of": fig }} tip={pickWords(props.pick)} />}
       </span>
+      {props.play}
     </div>
   );
 }
