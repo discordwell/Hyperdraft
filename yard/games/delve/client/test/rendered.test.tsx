@@ -324,7 +324,13 @@ describe("the course's marks before Work", () => {
     const page = render(two);
     const at = page.search(new RegExp(`<div class="card"[^>]*data-card-uid="${hitter!.uid}"[^>]*data-card-zone="block:1"`));
     expect(at).toBeGreaterThanOrEqual(0);
-    const text = page.slice(at, at + 6000).replace(/<[^>]+>/g, "");
+    // A pixel drawing can span several thousand bytes. Read exactly this
+    // card's rules, stopping before a neighbouring card can supply a number.
+    const end = page.indexOf('<div class="card"', at + 1);
+    const card = page.slice(at, end === -1 ? undefined : end);
+    const rules = card.match(/<div class="card-text"[^>]*>([\s\S]*?)<\/div>/);
+    expect(rules).not.toBeNull();
+    const text = rules![1]!.replace(/<[^>]+>/g, "");
     const t = courseTuning(game);
     const numbers = (tier: number) => faceLine(cardData(game, hitter!.card), tier, 1, t).replace(/\{glyph:[^}]+\}/g, "");
     expect(text).toContain(numbers(fire.tier));

@@ -1044,7 +1044,10 @@ describe("a fight's opening", () => {
               }
             }
       // Where it stood: centred near the stage's top, it met the front foe's intent.
-      const l = fightLayout(box, [1, 2], 0, 5, 8, {}, 2);
+      // Reproduce the old collision with tall actors. A square placeholder
+      // now shrinks to clear the next figure and misses the old opening.
+      const tall = figureAspect(look.figureArt("delve_tender"));
+      const l = fightLayout(box, [1, 2], 0, 5, 8, { foes: [tall, tall] }, 2);
       expect(l.stage.y + l.stage.h * 0.16 + 60).toBeGreaterThan(Math.min(...l.figures.slice(1).map((f) => f.intent.y - 30)));
       expect(openingRoom(l).y).toBeGreaterThan(Math.max(...l.figures.slice(1).map((f) => f.intent.y)));
     });
