@@ -177,7 +177,8 @@ function TileView(props: { readonly t: Tile; readonly m: EncounterModel; readonl
   const { t, m } = props;
   const u = m.layout.u;
   const extra = tileExtra(t, m.act);
-  const tip = useTip(extra === undefined ? t.tip : { ...t.tip, extra }, { reduced: props.reduced });
+  // A tile opens its panel when tapped; its words open on a hold (DESIGN 1.1 rule 2).
+  const tip = useTip(extra === undefined ? t.tip : { ...t.tip, extra }, { reduced: props.reduced, acts: true });
   const optional = props.optional === true;
   const tone = t.state === "done" ? "done" : t.state === "open" ? "now" : "wait";
   return (

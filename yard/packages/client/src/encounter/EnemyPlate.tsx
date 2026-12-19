@@ -233,7 +233,7 @@ function EnemyHit(props: { readonly m: EncounterModel; readonly aim: Aim; readon
   const { m, uid } = props;
   const key = props.aim.keys.get(uid);
   const max = m.maxHpOf(uid) ?? props.hp;
-  const tip = useTip(useEnemyTip(m, uid, m.enemyName(uid), `${props.hp} of ${max}.`), { reduced: props.reduced, focusable: false, anchor: () => document.querySelector<HTMLElement>(`[data-enemy-uid="${uid}"]`) });
+  const tip = useTip(useEnemyTip(m, uid, m.enemyName(uid), `${props.hp} of ${max}.`), { reduced: props.reduced, acts: true, focusable: false, anchor: () => document.querySelector<HTMLElement>(`[data-enemy-uid="${uid}"]`) });
   const pointing = key === undefined ? tip : {};
   return (
     <div
