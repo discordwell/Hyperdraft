@@ -4,6 +4,7 @@
 
 import type { Rarity, Skin } from "../game.ts";
 import { KEYCAP_CSS } from "../app/input.ts";
+import { TOUCH_CSS } from "./touch.ts";
 
 export const RARITIES: readonly Rarity[] = ["starter", "common", "uncommon", "rare", "special"];
 
@@ -124,7 +125,7 @@ button {
   min-height: var(--tap-min); min-width: var(--tap-min); padding: 4px 12px; cursor: pointer;
   background: var(--btn); color: var(--on-btn); border: var(--stroke-hair) solid var(--btn-frame); border-radius: var(--radius);
 }
-button:hover:not(:disabled) { outline: 2px solid var(--focus); }
+${TOUCH_CSS}
 button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; box-shadow: 0 0 0 1px var(--ink); }
 button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
 button:disabled:not(:has([data-card])) { opacity: 0.45; }
