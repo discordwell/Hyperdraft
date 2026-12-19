@@ -68,12 +68,14 @@ export const LINE = { least: TAP, full: 96, most: 150 } as const;
 export const LINE_GAP = 4;
 /** The least share of the room a home takes before the room is a crowd: a line a tap wide and its gap. */
 export const CROWD_SHARE = LINE.least + LINE_GAP;
+/** A home's least share of the room in a crowd, where its line stands apart from it. */
+export const CROWD_LEAST = 16;
 /** His channel's mark in the stage's top right corner, and the joke's two lines by END TURN (LN27). */
 export const MARK = 28;
 export const JOKE_H = 2 * lineH(13) + 2;
 /** The desk's figure measures (table.tsx), kept: a box at least 0.3 of the height each side, the cage's huddle. */
 const BOX_HALF = 0.3;
-const HUDDLE = 0.35;
+export const HUDDLE = 0.35;
 const THING_SCALE = 0.9;
 const CAGE_LEAST = 0.5;
 const CAGE_MOST = 1.08;
@@ -134,7 +136,7 @@ export type PhoneFightParts = {
   /** Whether the things' lines stand in two rows (a crowd), and the floor the things stand on then. */
   readonly crowded: boolean;
   readonly thingsGround: number;
-  /** The ends' column split for HOLD DOOR, or a choice's prompt, over END TURN (or DONE). */
+  /** The ends' column split for HOLD DOOR over END TURN. */
   readonly split: { readonly top: Rect; readonly bottom: Rect };
   /** The right corner over the ends: his channel's mark, his dares and notes, the joke (`beside`). */
   readonly mark: Rect;
@@ -149,8 +151,8 @@ export type PhoneFightParts = {
 /**
  * The desk's shape with the phone's parts. Its `piles.draw` and `.discard` are the bar's items; `.played` and
  * `exhausted` the discard pile's item too (the cards out and used up stand in the bar where its row has room for them,
- * bar.tsx, else in the discard pile's drawer); `undo` is the bar's; `ends` the right corner's column; `choice` and
- * `done` its two halves while a choice is pending; `dares` and `notes` the right corner's room over the ends; `counts`
+ * bar.tsx, else in the discard pile's drawer); `undo` is the bar's; `ends` the right corner's column; `choice` the
+ * captions' room and `done` the ends' column while a choice is pending; `dares` and `notes` the right corner's room over the ends; `counts`
  * the row over his head; `beside` the joke.
  */
 export type PhoneFightLayout = FightLayout & { readonly form: "phone"; readonly phone: PhoneFightParts };
@@ -222,7 +224,9 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const size = (uid: number): FigureSize => i.sizes.get(uid) ?? { scale: THING_SCALE, reach: LINE.most / 2 / (heroH * THING_SCALE) };
   const styled = (uid: number): number => Math.min(tallest, heroH * size(uid).scale);
   const wants = i.roster.map((uid) => 2 * size(uid).reach * styled(uid) + LINE_GAP);
-  const widths = crowded ? i.roster.map(() => (to - from + LINE_GAP) / n) : phoneShares(to - from + LINE_GAP, wants, CROWD_SHARE, i.roster.map((uid) => size(uid).keep === true));
+  // A crowd's homes share the room as the desk's do (the boss and the Hard ones kept wider), down to a third of a line's
+  // least: its lines stand apart from its homes.
+  const widths = phoneShares(to - from + LINE_GAP, wants, crowded ? CROWD_LEAST : CROWD_SHARE, i.roster.map((uid) => size(uid).keep === true));
   const starts = widths.map((_, k) => from - LINE_GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
 
   // Each thing's line: under its home in one row; in a crowd, the homes taken in turn to a lower and an upper row (the
@@ -254,7 +258,10 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     const x = starts[k]! + share / 2;
     const line = lineOf(k);
     lines.set(uid, line);
-    const whole = share / 2 / Math.max(size(uid).reach, BOX_HALF);
+    // In a crowd the figures huddle as the cage's do, each over its neighbours by HUDDLE of its width at most (the outer
+    // two held to their homes, clear of the cage and the corner).
+    const huddle = crowded && k > 0 && k < n - 1 ? 1 / (1 - HUDDLE) : 1;
+    const whole = (huddle * share) / 2 / Math.max(size(uid).reach, BOX_HALF);
     const height = Math.max(1, Math.min(styled(uid), whole));
     const s: Stand = { id: thingFigure(uid), feet: { x, y: thingsGround }, height, intent: crowded ? intentIn(line) : { x, y: thingsGround - height - 4 } };
     homeStands.set(uid, s);
@@ -320,11 +327,15 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   });
   const cageH = Math.round(high);
   const cage: Rect = { x: cageFrom, y: Math.round(ground + 2 - cageH), w: cageW, h: cageH };
+  // A caged thing's intent stands over the cage, clear of its bars (the desk's rule), in the cage's column: each its
+  // share of the cage's width, in the order they stand in it. Its line stays under its empty home.
   if (!crowded)
-    for (const uid of inCage) {
+    inCage.forEach((uid, k) => {
       const s = stands.get(thingFigure(uid))!;
       stands.set(s.id, { ...s, intent: { x: s.feet.x, y: Math.min(s.intent.y, cage.y - 4) } });
-    }
+      const per = cageW / inCage.length;
+      intents.set(uid, { x: Math.round(cageFrom + k * per + 1), y: Math.max(capBottom + 2, cage.y - 4 - INTENT_H), w: Math.floor(per - 2), h: INTENT_H });
+    });
   const plate: Rect = { x: cageFrom, y: plateTop, w: cageW, h: PLATE_H };
 
   // The columns a tap opens (rule 1), or plays a picked card on.
@@ -333,7 +344,8 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const cageColumn: Rect = { x: cageFrom, y: cageTop, w: cageW, h: plate.y + plate.h - cageTop };
   const columns: Column[] = i.roster.map((uid) => {
     const line = lines.get(uid)!;
-    if (crowded) return { id: thingFigure(uid), r: line };
+    // In a crowd, or in the cage (its figure and intent in the cage's column), a thing's column is its line.
+    if (crowded || i.stands.get(uid) === "cage") return { id: thingFigure(uid), r: line };
     const top = intents.get(uid)!.y;
     return { id: thingFigure(uid), r: { x: line.x, y: top, w: line.w, h: line.y + line.h - top } };
   });
@@ -345,8 +357,10 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const dares: Rect = { x: endsX, y: capBottom + 4, w: endsW - MARK - 4, h: Math.max(TAP, beside.y - 4 - (capBottom + 4)) };
   const timeline: Rect = { x: SIDE, y: plateTop - UNDER_FEET + 1, w: W - 2 * SIDE, h: TIMELINE_H };
 
-  // The fallen lie on the floor clear of him, his camera, every home and the open cage at its largest.
-  const floor: Floor = { stage, ground, tall: heroH, standing: [boxOf(heroStand, 0.32), camera, ...homes], cage: { x: cageFrom, y: Math.round(ground + 2 - cageMost), w: cageW, h: Math.round(cageMost) } };
+  // The fallen lie on the floor clear of him, his camera, every home, the open cage at its largest and the right corner
+  // (the dares, the joke) over the ends.
+  const corner: Rect = { x: endsX, y: capBottom, w: endsW, h: ground - capBottom };
+  const floor: Floor = { stage, ground, tall: heroH, standing: [boxOf(heroStand, 0.32), camera, ...homes, corner], cage: { x: cageFrom, y: Math.round(ground + 2 - cageMost), w: cageW, h: Math.round(cageMost) } };
   const fallen = lay(floor);
 
   const slots = fightBarSlots(W);
@@ -374,8 +388,10 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     ends,
     beside,
     undo: slots.undo,
-    choice: split.top,
-    done: split.bottom,
+    // A choice's prompt ("ON TOP 2", what it does, how to pick) stands where the captions stand, the whole width, while
+    // the hand is its choices; DONE is the whole ends' column, where END TURN was.
+    choice: caption,
+    done: ends,
     exhausted: slots.discard,
     piles: { draw: slots.draw, discard: slots.discard, played: slots.discard },
     refusal,

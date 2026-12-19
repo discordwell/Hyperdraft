@@ -11,7 +11,9 @@ import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { FIGURE_BAND, FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
 import { fallenIn } from "../../art/fallen.ts";
 import { game } from "../../content/index.ts";
-import { FIGHT_LINES } from "../dress.tsx";
+import { trophyId } from "../../content/keys.ts";
+import { NAN_DRAWS, NAN_TEN } from "../../content/relics.ts";
+import { FIGHT_CLOSES, FIGHT_LINES } from "../dress.tsx";
 import { fallenPlaces } from "../fallen.tsx";
 import type { ThingStand } from "../shape.tsx";
 import { HERO } from "../shape.tsx";
@@ -20,7 +22,7 @@ import { sharesOf, sizeOf } from "../table.tsx";
 import { BAR_ITEM, fightBarSlots, phoneBar } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { CAPTION_PX, LINE, TAB_PAD, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, phoneShares, sheetHolds } from "../phone/fight.tsx";
+import { CAPTION_PX, HUDDLE, LINE, TAB_PAD, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, phoneShares, sheetHolds } from "../phone/fight.tsx";
 import type { FightNeeds } from "../phone/pages.tsx";
 import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePlanGeometry, phonePopout, phoneRestedLayout, phoneRewardLayout, phoneRunLayout, phoneSceneLayout, phoneShopLayout, phoneStudyLayout, phoneTakeOutLayout, phoneTitleLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
@@ -50,8 +52,17 @@ const NAMES = [...new Set(CARDS.flatMap((c) => [c.name, `${c.name}+`]))].sort((a
 const FACES = CARDS.flatMap((c) => Array.from({ length: TOP + 1 }, (_, tier) => ({ name: `${c.name}+`, text: cardTextAt({ game: played, combat: null }, c, tier) })));
 /** The longest, for the numbers the tests print. */
 const LONGEST = FACES.reduce((a, b) => (b.text.length > a.text.length ? b : a));
-/** The longest trophy's name and words, in letters, as a trophy's row says them. */
-const TROPHY_CHARS = Math.max(...Object.values(played.content.relics).map((r) => r.name.length + 3 + relicText({ game: played, combat: null }, r).length));
+/** Every trophy's name and words as its row says them, longest first. */
+const TROPHIES = Object.values(played.content.relics)
+  .map((r) => `${r.name} — ${relicText({ game: played, combat: null }, r)}`)
+  .sort((a, b) => b.length - a.length);
+const TROPHY_CHARS = TROPHIES[0]!.length;
+/** Nan's ten, of which the run's opening reward draws three (content `firstChoice`), longest first. */
+const NANS = NAN_TEN.map((k) => played.content.relics[trophyId(k)]!)
+  .map((r) => `${r.name} — ${relicText({ game: played, combat: null }, r)}`)
+  .sort((a, b) => b.length - a.length);
+/** The longest way out of a fight said over its reward, with its speaker. */
+const CLOSE = [...FIGHT_CLOSES.values()].map((n) => `${n[0]?.by ?? ""}: ${n.map((x) => x.text).join(" ")}`).reduce((a, b) => (b.length > a.length ? b : a), "");
 
 it("reads the pool's longest words (the measures the phone is held to)", () => {
   // A card's words run near two hundred letters (Lights Flicker); a trophy's past a hundred and fifty (Clearance Sale).
@@ -216,14 +227,18 @@ describe("the fight on a phone", () => {
             }
             for (const r of [hero, l.cage, l.dares, l.beside, l.phone.mark, l.ends]) expect(overlap(t.box, r), `${where}: ${t.figure} clear of ${JSON.stringify(r)}`).toBe(false);
           }
-          // A home's figure stands clear of every other home's but those of its own cell, which huddle.
+          // A home's figure stands clear of every other home's but those of its own cell, which huddle; in a crowd, over
+          // a neighbour by HUDDLE of its width at the most.
           const cellOf = (f: string) => l.cells.findIndex((c) => c.includes(f as never));
           const homes = l.things.filter((t) => t.stand !== "cage");
           for (let a = 0; a < homes.length; a++)
             for (let b = a + 1; b < homes.length; b++) {
               const ca = cellOf(homes[a]!.figure);
               if (ca >= 0 && ca === cellOf(homes[b]!.figure)) continue;
-              expect(overlap(homes[a]!.box, homes[b]!.box, 1), `${where}: ${homes[a]!.figure} clear of ${homes[b]!.figure}`).toBe(false);
+              const A = homes[a]!.box;
+              const B = homes[b]!.box;
+              if (!l.phone.crowded) expect(overlap(A, B, 1), `${where}: ${homes[a]!.figure} clear of ${homes[b]!.figure}`).toBe(false);
+              else expect(Math.max(0, Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x)), `${where}: ${homes[a]!.figure} over ${homes[b]!.figure}`).toBeLessThanOrEqual(HUDDLE * Math.max(A.w, B.w) + 1);
             }
           // The fallen lie on the stage.
           for (const f of l.fallen) expect(holds(f.box, l.stage, 2), `${where}: ${f.figure} on the stage`).toBe(true);
@@ -334,16 +349,18 @@ describe("the pages between fights on a phone", () => {
   it("lays the reward, its cards at a read face's width and its trophies' words whole", () => {
     for (const s of SIZES) {
       for (const cards of [1, 2, 3]) {
-        const page = phoneRewardLayout(s, { bar: RUN_BAR, cards, trophies: 0, paid: true, storyChars: 80, opening: false, ways: 1, trophyChars: TROPHY_CHARS });
+        const page = phoneRewardLayout(s, { bar: RUN_BAR, cards, trophies: [], paid: true, story: CLOSE, opening: false, ways: 1 });
         keep(page, `the reward, ${cards} cards`);
         expect(page.cardsScroll, `${at(s)}: ${cards} cards in sight`).toBe(false);
+        expect(page.storyScrolls, `${at(s)}: the longest way out whole`).toBe(false);
         expect(page.face.w, `${at(s)}: a card's face`).toBeGreaterThanOrEqual(136);
       }
-      for (const trophies of [1, 2, 3]) {
-        const page = phoneRewardLayout(s, { bar: RUN_BAR, cards: 0, trophies, paid: false, storyChars: 0, opening: trophies === 3, ways: 2, trophyChars: TROPHY_CHARS });
+      // A Hard room's choice of two (economy `eliteRelicOffer`) of the pool's longest; the opening's three of Nan's ten.
+      for (const trophies of [1, 2, NAN_DRAWS]) {
+        const opening = trophies === NAN_DRAWS;
+        const page = phoneRewardLayout(s, { bar: RUN_BAR, cards: 0, trophies: (opening ? NANS : TROPHIES).slice(0, trophies), paid: false, story: null, opening, ways: 2 });
         keep(page, `the reward, ${trophies} trophies`);
-        // Two trophies (a Hard room's choice) never scroll; Nan's three only on the shell's shortest boxes.
-        if (trophies <= 2 || s.h >= PHONE_NARROW.h) expect(page.trophiesScroll, `${at(s)}: ${trophies} trophies in sight`).toBe(false);
+        expect(page.trophiesScroll, `${at(s)}: ${trophies} trophies in sight`).toBe(false);
       }
     }
   });

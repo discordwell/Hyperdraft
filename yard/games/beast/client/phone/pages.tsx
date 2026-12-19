@@ -42,7 +42,7 @@ export function phonePopout(anchor: Rect, size: Size, h: number): { readonly box
 export type FightNeeds = {
   readonly bar: BarNeeds;
   readonly hand: readonly string[];
-  /** HOLD DOOR offered; a choice pending (its prompt over DONE); dares or notes by his side. */
+  /** HOLD DOOR offered; a choice pending (its prompt where the captions stand, DONE where END TURN stands); dares or notes by his side. */
   readonly hold: boolean;
   readonly choice: boolean;
   readonly dares: boolean;
@@ -61,22 +61,27 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
   parts.push(part("stage", "picture", l.stage, { layer: -1 }));
   if (l.camera.w > 24) parts.push(part("camera", "picture", l.camera, { layer: -1 }));
   parts.push(part("timeline", "picture", l.phone.timeline, { layer: -1 }));
-  parts.push(part("captions", "words", l.phone.caption, { px: 13 }));
+  // A choice's prompt stands where the captions stand: the hand is its choices, and the lines wait.
+  parts.push(need.choice ? part("prompt", "words", l.choice, { px: 13 }) : part("captions", "words", l.phone.caption, { px: 13 }));
   parts.push(part("hero", need.free ? "control" : "explain", l.phone.heroColumn));
   parts.push(part("counts", "words", l.counts, { in: "hero", px: 12 }));
   parts.push(part("hero plate", "words", l.heroPlate, { in: "hero", px: 13 }));
   parts.push(part("cage", need.free ? "control" : "explain", l.phone.cageColumn));
   parts.push(part("cage plate", "words", l.plate, { in: "cage", px: 12 }));
+  const caged = new Set(l.things.filter((t) => t.stand === "cage").map((t) => t.uid));
   for (const c of l.phone.columns) {
     const uid = Number(c.id.slice(1));
+    const inCage = caged.has(uid) && !l.phone.crowded;
     parts.push(part(c.id, "explain", c.r));
+    // A line's words: its Fright against its nerve, and from `LINE.full` its class and push (a caged thing's under its
+    // empty home, as the desk keeps it).
     if (!l.phone.crowded) parts.push(part(`${c.id} line`, "words", l.lines.get(uid)!, { in: c.id, px: 12 }));
-    parts.push(part(`${c.id} intent`, "words", l.phone.intents.get(uid)!, { in: c.id, px: 12 }));
+    parts.push(part(`${c.id} intent`, "words", l.phone.intents.get(uid)!, { in: inCage ? "cage" : c.id, px: 12 }));
   }
   parts.push(part("mark", "picture", l.phone.mark));
   if (need.dares) parts.push(part("dares", "explain", l.dares, { px: 12 }));
   parts.push(part("joke", "words", l.beside, { px: 13 }));
-  if (need.choice) parts.push(part("prompt", "explain", l.choice, { px: 14 }), part("done", "control", l.done, { px: 16 }));
+  if (need.choice) parts.push(part("done", "control", l.done, { px: 16 }));
   else if (need.hold) parts.push(part("hold door", "control", l.phone.split.top, { px: 13 }), part("end turn", "control", l.phone.split.bottom, { px: 13 }));
   else parts.push(part("end turn", "control", l.ends, { px: 13 }));
   parts.push(part("hand", "area", l.hand));
@@ -243,16 +248,15 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly pl
 export type RewardNeeds = {
   readonly bar: BarNeeds;
   readonly cards: number;
-  readonly trophies: number;
+  /** Each trophy offered, its name and words as its row says them ("Clearance Sale — A card that counts ..."). */
+  readonly trophies: readonly string[];
   /** What the fight's cells paid (`CellsPaid`): a row of its chips. */
   readonly paid: boolean;
-  /** The room's way out said over the page (`StoryLine`), in letters; 0 for none. */
-  readonly storyChars: number;
+  /** The room's way out said over the page (`StoryLine`), with its speaker; null for none. */
+  readonly story: string | null;
   /** The run's opening reward: Nan's picture over her three things. */
   readonly opening: boolean;
   readonly ways: number;
-  /** The longest trophy's name and words together, in letters. */
-  readonly trophyChars: number;
 };
 
 /** A trophy offered: its picture, and the control that takes it ("Take" at 14 px). */
@@ -264,7 +268,7 @@ export const TAKE_W = 72;
  * or the trophies a row each (its picture, its name and words at 12 px, TAKE); in the column, what the cells paid, the
  * room's way out, Nan's picture on the opening reward, and the way on (SKIP, LEAVE IT) at its foot.
  */
-export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { readonly face: { readonly w: number; readonly h: number }; readonly cardsScroll: boolean; readonly trophiesScroll: boolean } {
+export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { readonly face: { readonly w: number; readonly h: number }; readonly cardsScroll: boolean; readonly trophiesScroll: boolean; readonly storyScrolls: boolean } {
   const col = column(size);
   const ways = wayParts(col, Array.from({ length: need.ways }, (_, k) => `way ${k + 1}`));
   const parts: Part[] = [...phoneBar(size, need.bar).parts, ...ways.parts];
@@ -273,9 +277,15 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
     parts.push(part("paid", "explain", { x: col.x, y, w: col.w, h: TAP }, { px: 13 }));
     y += TAP + GAP;
   }
-  if (need.storyChars > 0) {
-    const h = linesOf(need.storyChars, 13, col.w - 8) * lineH(13) + 8;
-    parts.push(part("story", "words", { x: col.x, y, w: col.w, h }, { px: 13 }));
+  // The way out at 13 px where the column has room for it, else at 12; past that it scrolls in its room.
+  let storyScrolls = false;
+  if (need.story !== null) {
+    const room = ways.top - GAP - y;
+    const at = (px: number): number => wrap(need.story!, px, col.w - 8).lines * lineH(px) + 8;
+    const px = at(13) <= room ? 13 : 12;
+    const h = Math.min(room, at(px));
+    storyScrolls = at(px) > room;
+    parts.push(part("story", "words", { x: col.x, y, w: col.w, h }, { px }));
     y += h + GAP;
   }
   if (need.opening) {
@@ -299,22 +309,24 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
       const r = { x: x0 + k * (w + GAP), y: room.y, w, h: face.h };
       if (r.x + r.w <= room.x + room.w + 0.5 && r.y + r.h <= room.y + room.h + 0.5) parts.push(part(`card ${k + 1}`, "control", r, { in: "offer" }));
     }
-  } else if (need.trophies > 0) {
-    // A trophy a row: its picture, its name and words at 12 px (a twelfth more for what breaks at spaces), TAKE. Rows the
+  } else if (need.trophies.length > 0) {
+    // A trophy a row: its picture, its name and words at 12 px, as tall as they take and a tap at least, TAKE. Rows the
     // room cannot hold scroll in it.
     const tw = room.w - TROPHY_PIC - TAKE_W - 2 * 8;
-    const rowH = Math.max(56, linesOf(need.trophyChars, 12, tw) * lineH(12) + 10);
-    trophiesScroll = need.trophies * rowH + (need.trophies - 1) * GAP > room.h + 0.5;
+    const rows = need.trophies.map((t) => Math.max(TAP + 8, wrap(t, 12, tw).lines * lineH(12) + 6));
+    trophiesScroll = rows.reduce((a, b) => a + b, 0) + (rows.length - 1) * GAP > room.h + 0.5;
     parts.push(part("offer", "area", room));
-    for (let k = 0; k < need.trophies; k++) {
-      const ry = room.y + k * (rowH + GAP);
+    let ry = room.y;
+    for (let k = 0; k < rows.length; k++) {
+      const rowH = rows[k]!;
       if (ry + rowH > room.y + room.h + 0.5) break;
       parts.push(part(`trophy ${k + 1}`, "explain", { x: room.x, y: ry + (rowH - TROPHY_PIC) / 2, w: TROPHY_PIC, h: TROPHY_PIC }, { in: "offer" }));
       parts.push(part(`trophy ${k + 1} words`, "words", { x: room.x + TROPHY_PIC + 8, y: ry, w: tw, h: rowH }, { in: "offer", px: 12 }));
       parts.push(part(`take ${k + 1}`, "control", { x: room.x + room.w - TAKE_W, y: ry + (rowH - TAP) / 2, w: TAKE_W, h: TAP }, { in: "offer", px: 14 }));
+      ry += rowH + GAP;
     }
   }
-  return { size, parts, face, cardsScroll, trophiesScroll };
+  return { size, parts, face, cardsScroll, trophiesScroll, storyScrolls };
 }
 
 // ---- the shop ---------------------------------------------------------------------------------------------------------
