@@ -126,3 +126,6 @@
 {"at":"2026-12-19T10:30:38.282Z","key":"note-taken|LN2036","event":"note","row":"LN2036","state":"taken","by":["T2 r1 p0"]}
 {"at":"2026-12-19T10:30:38.282Z","key":"note-taken|LN2037","event":"note","row":"LN2037","state":"taken","by":["T2 r1 p0"]}
 {"at":"2026-12-19T10:30:38.282Z","key":"ready|T6|r1|p0","event":"ready","stage":"T6","round":1,"part":0,"work":"several","role":"first"}
+{"at":"2026-12-19T10:41:52.610Z","key":"note|LN2046","event":"note","row":"LN2046","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-19T10:43:05.972Z","key":"note|LN2047","event":"note","row":"LN2047","by":"maintainer","what":"appended to late-notes.md","placed":"T6"}
+{"at":"2026-12-19T10:43:10.979Z","key":"trunk|T6|r1|p0|launch","event":"trunk","stage":"T6","round":1,"part":0,"when":"launch","from":"0f2407a481babb7a760c6d034f7cee29c5a08a9d","to":"fcad6837f6686a15dd64e50151a2cbe7bc0e45a3"}

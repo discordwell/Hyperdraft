@@ -355,3 +355,17 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: T2's referee (round 1) found, for this stage: Words on screens. `Boss relic choice` is marked ours whole in yard/games/pelagic/bible/screens.json, and that line's words come on hover (LN2009). A way's gain is to be said on its button, and `a2-snow`'s holds "snow", a word on the voice page's list. The intro is 63 words and Act 2's call 54, against text read in a breath.
 - placed: T7
+
+## LN2046
+
+- at: 2026-12-19T10:41:52.610Z
+- by: maintainer
+- rule: A correction to LN2039, from yard-kit (docs/yard/coordinators.md, 2026-12-19 08:45 UTC): a game's rule terms are NOT named by a "terms" key in game.json (core's manifest reader refuses a key it does not know). They are found by path alone: the file yard/games/pelagic/wiki/terms.ts, read by loadTerms(manifest) in packages/wiki/src/load-terms.ts. It exports `terms` (the GameTerms shape of packages/wiki/src/registry.ts) and may export `reading`. Write each term's page one rule a sentence, with the subject named again (the kit's ask endpoint answers from those pages and goes wrong where one clause packs two rules). The kit's four wiki checks (wiki.term-unused, wiki.rule-word, wiki.term-figures, wiki.term-makers) hold no stage; mend what they find in the one fix round.
+- placed: T4
+
+## LN2047
+
+- at: 2026-12-19T10:43:05.972Z
+- by: maintainer
+- rule: Each T6 seat's direction (the research's question Q-look-1; docs/yard/pelagic/research/look.md, section 8). draft-1 takes A, the lime mat: the floor where life feeds, one light from above on a pool of lit ground, deep green beyond it and never black. draft-2 takes E, the engraved deep with one living glow: grey line and wash at mid key drawn in three dimensions by the code's own shading (hatching kept coarse where figures stand), and only living light is coloured. draft-codex takes its own, and tells its model that A and E are taken so that it differs from both in dominant hue and in light. No seat's look is led by the water's blue, cyan or azure: that is the lead of this yard's other looks (look.md, sections 5 and 6), and a look that comes out like theirs is not taken (LN2018, LN2034). The story has no craft and no diver: light comes from the surface far above, from animals, and from the whale. One look must hold all three depths (the story's acts: The Blue, The Sparks, The Bottom), each with a ground of its own; the treatment says how The Blue is the open sea without being led by blue, and how The Sparks stays dark without being led by near-black (Q-look-2). The cast to draw is the story's (docs/yard/pelagic/story/synthesis.md and yard/games/pelagic/bible/story.ts): Maren the octopus, Bosun the grouper, Whisk the goatfish, Carmine and his squid, Broadbill the swordfish, Auntie Glim the anglerfish, the whale.
+- placed: T6
