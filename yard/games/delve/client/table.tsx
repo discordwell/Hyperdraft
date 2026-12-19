@@ -1197,14 +1197,27 @@ export function dealtLine(dealt: readonly Struck[], ops: readonly CourseOp[]): s
   const first = ops.find((op) => "who" in op && typeof op.who === "string" && op.who in WHO) as { readonly who: Who } | undefined;
   const each: string[] = [];
   if (first?.who === "every") {
-    // One fire's hits, one on each foe, are one strike: its amounts, each once.
+    // One fire's hits, one on each foe, are one strike: its amounts, each once. A foe's second hit in the same fire is in
+    // the fire's second strike (A4 carry, 2026-12-19; ADDENDUM 10 item 2: Hail of Stones, "5×2 all" in the hand, read
+    // "5 all" laid, its two strikes merged into one). Hits dealt outside the card's own fire (`fire` -1: Struck Lode's
+    // ore hits at another card's dig) are struck the same way, one strike for each ore.
     let fire: number | null = null;
+    let strikes: string[][] = [];
+    const nth = new Map<number, number>();
+    const close = () => {
+      for (const amounts of strikes) each.push(amounts.join("/"));
+      strikes = [];
+      nth.clear();
+    };
     for (const d of dealt) {
-      const amounts = fire === d.fire && d.fire >= 0 ? each.pop()!.split("/") : [];
-      if (!amounts.includes(`${d.amount}`)) amounts.push(`${d.amount}`);
-      each.push(amounts.join("/"));
+      if (d.fire !== fire) close();
       fire = d.fire;
+      const k = nth.get(d.foe) ?? 0;
+      nth.set(d.foe, k + 1);
+      const amounts = (strikes[k] ??= []);
+      if (!amounts.includes(`${d.amount}`)) amounts.push(`${d.amount}`);
     }
+    close();
   } else for (const d of dealt) each.push(`${d.amount}`);
   const runs: { n: string; k: number }[] = [];
   for (const n of each) {

@@ -31,8 +31,11 @@ export type Fire = { readonly at: number; readonly uid: number; readonly tier: n
  */
 export type Dealt = { readonly card: number; readonly foe: number; readonly amount: number; readonly fire: number };
 
-/** A hit as a card's face reads it (`Dealt` without whom it was dealt by and to). */
-export type Struck = Pick<Dealt, "amount" | "fire">;
+/**
+ * A hit as a card's face reads it (`Dealt` without the card that dealt it). The foe is kept so a fire that strikes each
+ * foe twice reads as two strikes (A4 carry, 2026-12-19; ADDENDUM 10 item 2: Hail of Stones laid read "5 all").
+ */
+export type Struck = Pick<Dealt, "amount" | "fire" | "foe">;
 
 /**
  * The seam's ore one fire of the Work digs (ops/dig.ts `take`: the seam's `dug`), by the card that fired and the fire's
