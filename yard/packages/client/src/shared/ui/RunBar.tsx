@@ -149,13 +149,13 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
   const run = obs.run;
   const view = props.obs === undefined ? snap.view : null;
   // The bar is 30 to 36 px high (SPEC §5.2, §5.3); its buttons fill it. On a phone it is never shorter than a tap, so
-  // its buttons are a tap's size.
+  // its buttons are a tap's size, and its hairline is under them, not under their foot.
   const bar = { minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)" } as const;
   const hp = view?.hp ?? run.hp;
   const gold = view?.gold ?? run.gold;
   const deck = view?.deck.length ?? run.deck.length;
   return (
-    <div data-region="run-bar" className={props.compact === true ? "display" : "ink display"} style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--paper)", ...(props.compact === true ? { gap: 6, padding: "0 6px", borderBottom: "none", justifyContent: "flex-end" } : {}), ...props.style, ...(phone ? { minHeight: PHONE.tap, flex: "none" } : {}) }}>
+    <div data-region="run-bar" className={props.compact === true ? "display" : "ink display"} style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--paper)", ...(props.compact === true ? { gap: 6, padding: "0 6px", borderBottom: "none", justifyContent: "flex-end" } : {}), ...props.style, ...(phone ? { minHeight: PHONE.tap, flex: "none", boxSizing: "content-box" } : {}) }}>
       {/* No act and no HARD on the bar (BUILD-WORDS W10, 2026-12-09): the act card names the act, and the new-run screen
           the difficulty the player chose. */}
       {props.compact !== true && <VariantMark fight={props.fight === true} />}

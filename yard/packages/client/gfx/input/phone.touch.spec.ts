@@ -29,6 +29,13 @@ async function open(page: Page, load: unknown): Promise<string[]> {
   return errors;
 }
 
+/**
+ * The errors that are the page's. WebKit's WebGL logs one when Pixi 8 allocates an empty texture array with its unpack
+ * flags set (GlTextureSystem `_initEmptyTexture3D`); the allocation has no pixels to flip, and the stage draws as in
+ * Chromium (checked by eye at 844 by 390), so that line is the library's, not a fault of the page.
+ */
+const real = (errors: readonly string[]): string[] => errors.filter((e) => !e.includes("texImage3D: FLIP_Y or PREMULTIPLY_ALPHA isn't allowed for uploading 3D textures"));
+
 const handSize = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as { __yard: Y }).__yard.observation().screen.hand.length);
 const settle = (page: Page): Promise<void> => hooks(page, (h) => h.settle());
 
@@ -81,7 +88,7 @@ test.describe("the fight on a phone", () => {
       const a = await audit(page);
       expect(a.small, `presses under 44 at ${size.width}x${size.height}`).toEqual([]);
       expect(a.tiny, `text under 11 at ${size.width}x${size.height}`).toEqual([]);
-      expect(errors).toEqual([]);
+      expect(real(errors)).toEqual([]);
     }
   });
 
@@ -209,6 +216,20 @@ test("the home screen's manifest and icons are served beside the page", async ({
   await expect(page.locator("link[rel=apple-touch-icon]")).toHaveCount(1);
 });
 
+/** The enemies (their plates and figures) that the shown card controls stand over. */
+function controlsOverEnemy(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const c = document.querySelector("[data-card-controls]")?.getBoundingClientRect();
+    if (c === undefined) return [];
+    return [...document.querySelectorAll("[data-enemy-uid], [data-guide=target]")]
+      .filter((e) => {
+        const r = e.getBoundingClientRect();
+        return Math.min(r.right, c.right) - Math.max(r.left, c.left) > 0.5 && Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top) > 0.5;
+      })
+      .map((e) => e.getAttribute("data-enemy-uid") ?? "target");
+  });
+}
+
 /** One move of the guided cellar by taps alone, as its marks show it; false when nothing is marked. */
 async function guidedMove(page: Page, f: Finger): Promise<boolean> {
   const at = (sel: string): Promise<Point | null> => page.locator(sel).first().isVisible().then((v) => (v ? centre(page, sel) : null));
@@ -218,6 +239,9 @@ async function guidedMove(page: Page, f: Finger): Promise<boolean> {
     const aim = await at("[data-card-controls] [data-aim]");
     if (aim !== null) {
       await tap(f, aim);
+      // Aimed, the card's controls stand over no enemy: a tap on the enemy plays the card. Regression: they stood beside
+      // the raised face, over Sewer Rat 3's plate, and the tap that should have played Jab on it pressed SPEND.
+      expect(await controlsOverEnemy(page)).toEqual([]);
       const target = await at("[data-guide=target]");
       if (target !== null) await tap(f, target);
     } else {
@@ -253,5 +277,5 @@ test("the guided cellar plays to its end by taps alone", async ({ page, browserN
     if (!(await guidedMove(page, f))) await page.waitForTimeout(200);
   }
   await expect(page.locator("[data-region=guided-end], [data-guide-off=true]").first()).toBeVisible();
-  expect(errors).toEqual([]);
+  expect(real(errors)).toEqual([]);
 });

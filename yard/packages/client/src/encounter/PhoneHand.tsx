@@ -188,7 +188,11 @@ function RaisedFace(props: { readonly m: EncounterModel; readonly slot: HandSlot
   const total = card.w + 8 + CONTROLS_W;
   // Over its tab, never past the screen's edges; the controls on the side with the room.
   const left = Math.max(8, Math.min(W_ - 8 - total, tab.x + tab.w / 2 - card.w / 2));
-  const controls = { x: left + card.w + 8, y: m.layout.bottom.y - 6 - (TAP + 6) * 3, w: CONTROLS_W, h: (TAP + 6) * 3 };
+  // While it is aimed the controls are PICK A TARGET alone, over its own tab: beside the face they stood over the stage,
+  // and a tap on an enemy behind them pressed SPEND (regression, the guided cellar by taps, step 6: Jab spent, not played).
+  const controls = aiming
+    ? { x: Math.max(8, Math.min(m.layout.endTurn.x - 8 - CONTROLS_W, tab.x + tab.w / 2 - CONTROLS_W / 2)), y: tab.y + tab.h - TAP, w: CONTROLS_W, h: TAP }
+    : { x: left + card.w + 8, y: m.layout.bottom.y - 6 - (TAP + 6) * 3, w: CONTROLS_W, h: (TAP + 6) * 3 };
   const button = { minHeight: TAP, minWidth: TAP, width: "100%", padding: "0 8px", whiteSpace: "normal" as const, lineHeight: 1.05 };
   return (
     <>
@@ -213,8 +217,9 @@ function RaisedFace(props: { readonly m: EncounterModel; readonly slot: HandSlot
         )}
         {control.kind === "aim" && (
           <span style={{ display: "flex", minHeight: TAP }}>
-            <UiButton onClick={() => store.aim(uid as CardUid)} selected={aiming} data={{ aim: String(uid), ...(marks?.card === uid && !aiming ? { guide: "aim" } : {}) }}>
-              {aiming ? "PICK A TARGET" : "AIM ▲"}
+            {/* Aimed, a tap on it puts the card back. */}
+            <UiButton onClick={() => (aiming ? store.select(null) : store.aim(uid as CardUid))} selected={aiming} data={{ aim: String(uid), ...(marks?.card === uid && !aiming ? { guide: "aim" } : {}) }}>
+              {aiming ? "PICK A TARGET ×" : "AIM ▲"}
             </UiButton>
           </span>
         )}
@@ -223,7 +228,7 @@ function RaisedFace(props: { readonly m: EncounterModel; readonly slot: HandSlot
             {cannotPlay(face)}
           </span>
         )}
-        {props.spendable && (
+        {props.spendable && !aiming && (
           <span style={{ display: "flex", minHeight: TAP }}>
             <UiButton onClick={() => store.stage(uid as CardUid)} data={{ "spend-selected": String(uid) }}>
               SPEND ▸
