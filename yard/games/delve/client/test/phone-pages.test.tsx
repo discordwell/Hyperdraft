@@ -30,7 +30,10 @@ import { acrossCentres } from "../phone/map.tsx";
 import { phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
 import { BAR_H, PHONE_SIZES, TAP } from "../phone/rect.tsx";
 import { BLOCK_LINE_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
-import { firstFight } from "./first-fight.tsx";
+import { firstFight as startFight } from "./first-fight.tsx";
+
+/** The first fight the fight page's tests are written on (test/rendered.test.tsx). */
+const firstFight = (): DelveState => startFight(2734, "regular");
 
 /** The kit's four phones and the shell's smallest phone box. */
 const PHONES: readonly Size[] = [{ w: 712, h: 300 }, ...PHONE_SIZES];
@@ -212,8 +215,9 @@ describe("the words for the hand that plays", () => {
     expect(mouse).toContain(PEEK_LINE);
     expect(mouse).not.toContain(PEEK_LINE_TOUCH);
     expect(mouse).toContain("Drag a card here to lay it.");
-    // The first fight's hint to lay (hints.tsx), on its first turn.
-    const hint = onPhone(frame("hint-fight"), s, "touch").markup;
-    if (hint.includes("data-hint=")) expect(hint).toContain(LAY_HINT_TOUCH);
+    // The first fight's hint to lay (hints.tsx), on its first turn, in a finger's words; the desk's for a mouse.
+    expect(touch).toContain('data-hint="lay"');
+    expect(touch).toContain(LAY_HINT_TOUCH);
+    expect(mouse).toContain(HINTS.lay.words);
   });
 });

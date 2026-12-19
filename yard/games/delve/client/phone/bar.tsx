@@ -22,6 +22,8 @@ import { TAP } from "./rect.tsx";
 export const PHONE_BAR_CSS = [
   `[data-form="phone"] :is([data-depth], [data-ore], [data-rested], [data-ore-folded], [data-keepsakes], [data-slept], [data-healed], [data-won-gold], [data-dug], [data-harder-paid], [data-count], [data-stat]) { min-height: ${TAP}px; min-width: ${TAP}px; justify-content: center; box-sizing: border-box; }`,
   `[data-form="phone"] [data-region="forge"] > [role="img"] { min-height: ${TAP}px; }`,
+  `[data-form="phone"] [data-phone-forge] [data-region="forge"] > [role="img"] { max-width: 146px; }`,
+  `[data-form="phone"] [data-phone-forge] [data-region="forge"] > [role="img"] > span { white-space: normal; font-size: 12px; line-height: 1.25; }`,
   `[data-form="phone"] [data-plate-of] ~ [aria-label^="${AFTER_TITLE}"], [data-form="phone"] [data-region="fight"] > [aria-label^="${AFTER_TITLE}"] { min-height: ${TAP}px; }`,
   `[data-form="phone"] [data-stage-line] { justify-content: flex-start !important; }`,
   `[data-form="phone"] [data-stage-line] * { font-size: 13px !important; line-height: 1.3 !important; }`,
