@@ -36,7 +36,7 @@
 // assignable to it); the members are written against the train's own types and cast once, here.
 
 import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, Game, Json, Mechanic } from "../../../../packages/core/src/index.ts";
-import { defOf } from "../../../../packages/core/src/index.ts";
+import { cardDef, defOf } from "../../../../packages/core/src/index.ts";
 import type { TrainRun, TrainState } from "../types.ts";
 import { TRAIN, at } from "../types.ts";
 import { trainTuning } from "./tuning.ts";
@@ -202,7 +202,7 @@ const typed: Mechanic<TrainState, TrainRun> = {
       .sort((a, b) => a - b)
       .map((f) => s.cars[at(f)]! as CardUid),
   value: (es, s, runWorth) => trainValue(es, s, runWorth),
-  cardWorth: (game, card, tier) => trainCardWorth(game, card, tier),
+  cardWorth: (game, card, upgraded) => trainCardWorth(game, cardDef(game.content, card), upgraded ? 1 : 0),
   cardText: (game, card, tier) => cardWords(game, card, tier),
   scales: (game, card) => trainScales(game, card),
   counts: TRAIN_COUNTS,
