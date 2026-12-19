@@ -2,6 +2,7 @@
 
 import type { Action } from "../actions.ts";
 import type { CardDef } from "../content.ts";
+import type { FenceCardView, FenceView } from "../observe.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { FenceCard, FenceStock, GameState, RunState } from "../state.ts";
 import type { RngKey } from "../rng-keys.ts";
@@ -52,12 +53,12 @@ function shelfCards(game: Game, run: RunState, key: RngKey, pool: readonly Rewar
 }
 
 /** A second-shelf card's price (content `SecondShelf.price`): its own table, the first shelf's with the markup, or the first shelf's. */
-function secondShelfPrice(game: Game, card: RewardCard): number {
+export function secondShelfPrice(game: Game, card: RewardCard): number {
   const eco = game.content.economy;
   const price = eco.fence.secondShelf?.price;
-  if (price !== undefined && "byRarity" in price) return price.byRarity[card.rarity];
+  if (price?.byRarity !== undefined) return price.byRarity[card.rarity];
   const base = eco.cardPrice[card.rarity];
-  return price === undefined ? base : base + mulBps(base, price.markup);
+  return price?.markup === undefined ? base : base + mulBps(base, price.markup);
 }
 
 /**
@@ -144,13 +145,31 @@ export function keptNames(game: Game, run: RunState): string[] {
   return out;
 }
 
+/** Which shelf of the Fence a card is on: the first, every game's; the second, a game's own cards (LN538). */
+export type Shelf = "first" | "second";
+
+/** A card on sale at the Fence: its shelf, its place on that shelf, and its slot as the stock or the view holds it. */
+export type OnSale<S> = { readonly shelf: Shelf; readonly index: number; readonly slot: S };
+
+/**
+ * Every card on sale in a Fence's stock or in its view, both shelves in one row, the first's then the second's (content
+ * `Fence.secondShelf`, LN538): the row a buy's place counts in. Every reader of the Fence's cards reads them here, so no
+ * reader skips a shelf.
+ */
+export function cardsForSale(fence: FenceStock): OnSale<FenceCard>[];
+export function cardsForSale(fence: FenceView): OnSale<FenceCardView>[];
+export function cardsForSale<S>(fence: { readonly cards: readonly S[]; readonly secondShelf?: readonly S[] }): OnSale<S>[] {
+  const second = (fence.secondShelf ?? []).map((slot, index) => ({ shelf: "second" as const, index, slot }));
+  return [...fence.cards.map((slot, index) => ({ shelf: "first" as const, index, slot })), ...second];
+}
+
 /** Affordable unsold items, removable cards (not `never` Junk, not a card its def keeps) while the removal is unused, and leaveFence. */
 export function fenceActions(game: Game, state: GameState): Action[] {
   const screen = state.screen;
   if (screen.screen !== "fence") return [];
   const run = state.run;
   const out: Action[] = [];
-  for (const c of [...screen.stock.cards, ...(screen.stock.secondShelf ?? [])]) if (!c.sold && c.price <= run.gold) out.push({ t: "buyCard", card: c.offer.card });
+  for (const { slot } of cardsForSale(screen.stock)) if (!slot.sold && slot.price <= run.gold) out.push({ t: "buyCard", card: slot.offer.card });
   for (const r of screen.stock.relics) if (!r.sold && r.price <= run.gold) out.push({ t: "buyRelic", relic: r.relic });
   if (!screen.stock.removalUsed && screen.stock.removalPrice <= run.gold) {
     for (const c of removable(game, run)) out.push({ t: "removeCard", card: c.uid });
@@ -186,9 +205,9 @@ export function fenceAction(sim: Sim, action: Action): void {
   switch (action.t) {
     case "buyCard": {
       // Both shelves in one row of slots, the second's after the first's: no card is on both (CardDef `fenceOnly`).
-      const shelves = [...stock.cards, ...(stock.secondShelf ?? [])];
-      const at = shelves.findIndex((c) => !c.sold && c.offer.card === action.card);
-      const slot = shelves[at];
+      const shelves = cardsForSale(stock);
+      const at = shelves.findIndex((c) => !c.slot.sold && c.slot.offer.card === action.card);
+      const slot = shelves[at]?.slot;
       if (slot === undefined) throw new Error(`card ${action.card} is not for sale`);
       pay(slot.price);
       slot.sold = true;

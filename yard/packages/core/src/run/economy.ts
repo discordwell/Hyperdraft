@@ -94,25 +94,39 @@ export function goldText(g: Gold): string {
   return min === max ? `${min}` : `${min} to ${max}`;
 }
 
-/** What is wrong with a `Gold` named `at`, or nothing. */
+/** How many values one roll can draw from (rng.ts `rollBelow`'s largest bound, 2^32): the most a range may hold. */
+const ROLL_VALUES = 0x100000000;
+
+const whole = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+
+/** What is wrong with a number named `at` that must be whole and 0 or more (a price, a count), or nothing. */
+function wholeFaults(at: string, n: unknown): string[] {
+  if (n === undefined) return [`${at} is missing: a whole number of 0 or more`];
+  return whole(n) ? [] : [`${at} is ${String(n)}, not a whole number of 0 or more`];
+}
+
+/**
+ * What is wrong with a `Gold` named `at`, or nothing: a flat number whole and 0 or more, or a range of such numbers
+ * whose least is no more than its most and whose values one roll can draw (rewards.ts rolls it with `rollIndex`).
+ */
 function goldFaults(at: string, g: Gold): string[] {
-  const whole = (n: number) => Number.isSafeInteger(n) && n >= 0;
-  if (typeof g === "number") return whole(g) ? [] : [`${at} is ${g}, not a whole number of 0 or more`];
-  const out: string[] = [];
-  if (!whole(g.min) || !whole(g.max)) out.push(`${at} runs from ${g.min} to ${g.max}: both must be whole numbers of 0 or more`);
-  else if (g.min > g.max) out.push(`${at} runs from ${g.min} to ${g.max}: its least is more than its most`);
-  return out;
+  if (typeof g !== "object" || g === null) return wholeFaults(at, g);
+  if (!whole(g.min) || !whole(g.max)) return [`${at} runs from ${g.min} to ${g.max}: both must be whole numbers of 0 or more`];
+  if (g.min > g.max) return [`${at} runs from ${g.min} to ${g.max}: its least is more than its most`];
+  if (g.max - g.min >= ROLL_VALUES) return [`${at} runs from ${g.min} to ${g.max}: one roll draws from at most ${ROLL_VALUES} values`];
+  return [];
 }
 
 const checked = new WeakMap<Content, readonly string[]>();
 
 /**
  * What is wrong with the economy's ranges and the shop's own cards (LN538, LN540), each in a sentence; none for content
- * that states neither. A fight's gold by tier: whole, 0 or more, a range's least no more than its most. The second
- * shelf: a whole number of cards, its prices whole and 0 or more. A card only the shop sells: a card with a reward's
- * rarity (common, uncommon or rare), so it has odds and a price; never named where a list of cards is offered (the run's
- * first choice, a prize stop's stated cards), since only the shop sells it. A run checks its content as it starts
- * (new-run.ts `initialRun`), once for each content.
+ * that states neither. A fight's gold by tier: whole, 0 or more, a range's least no more than its most and its values
+ * no more than one roll draws from. The second shelf: a whole number of cards, priced by a mark-up or by a table (one,
+ * not both or neither) of whole numbers of 0 or more, the table's every rarity given. A card only the shop sells: a
+ * card with a reward's rarity (common, uncommon or rare), so it has odds and a price; never named where a list of cards
+ * is offered or given (the run's first choice, a prize stop's stated cards, the decks' powers, the starting deck), since
+ * only the shop sells it. A run checks its content as it starts (new-run.ts `initialRun`), once for each content.
  */
 export function economyFaults(content: Content): readonly string[] {
   const known = checked.get(content);
@@ -122,10 +136,13 @@ export function economyFaults(content: Content): readonly string[] {
   for (const tier of ["normal", "elite", "boss"] as const) out.push(...goldFaults(`economy.gold.${tier}`, eco.gold[tier]));
   const second = eco.fence.secondShelf;
   if (second !== undefined) {
-    if (!Number.isSafeInteger(second.cards) || second.cards < 0) out.push(`economy.fence.secondShelf.cards is ${second.cards}, not a whole number of 0 or more`);
-    const price = second.price;
-    if (price !== undefined && "markup" in price) out.push(...goldFaults("economy.fence.secondShelf.price.markup", price.markup));
-    if (price !== undefined && "byRarity" in price) for (const r of ["common", "uncommon", "rare"] as const) out.push(...goldFaults(`economy.fence.secondShelf.price.byRarity.${r}`, price.byRarity[r]));
+    out.push(...wholeFaults("economy.fence.secondShelf.cards", second.cards));
+    // The type allows one way to price; content built without it (a cast, a file read) may name both or neither.
+    const price: { readonly markup?: unknown; readonly byRarity?: Readonly<Record<string, unknown>> } | undefined = second.price;
+    const at = "economy.fence.secondShelf.price";
+    if (price !== undefined && (price.markup === undefined) === (price.byRarity === undefined)) out.push(`${at} names ${price.markup === undefined ? "neither" : "both"} of markup and byRarity: it names one`);
+    else if (price?.markup !== undefined) out.push(...wholeFaults(`${at}.markup`, price.markup));
+    else if (price?.byRarity !== undefined) for (const r of ["common", "uncommon", "rare"] as const) out.push(...wholeFaults(`${at}.byRarity.${r}`, price.byRarity[r]));
   }
   const fenceOnly = new Set<string>();
   for (const def of Object.values(content.cards)) {
@@ -137,7 +154,9 @@ export function economyFaults(content: Content): readonly string[] {
     for (const c of list ?? []) if (fenceOnly.has(c)) out.push(`${at} offers ${c}, which only the shop sells`);
   };
   offered("firstChoice.cards", content.firstChoice?.cards);
+  offered("economy.powers", eco.powers);
   for (const [kind, def] of Object.entries(content.map?.kinds ?? {})) if (def.does.does === "prize") offered(`map.kinds.${kind}`, def.does.cards);
+  for (const c of new Set(content.starterDeck)) if (fenceOnly.has(c)) out.push(`starterDeck holds ${c}, which only the shop sells`);
   checked.set(content, out);
   return out;
 }

@@ -14,7 +14,8 @@ import { rngKeys } from "../../src/rng-keys.ts";
 import { cloneState } from "../../src/engine/clone.ts";
 import { boardAction } from "../../src/run/days.ts";
 import { economyFaults } from "../../src/run/economy.ts";
-import { fenceAction, fenceActions, rollFenceStock } from "../../src/run/fence.ts";
+import { cardsForSale, fenceAction, fenceActions, rollFenceStock } from "../../src/run/fence.ts";
+import { observe } from "../../src/observe.ts";
 import { initialRun } from "../../src/run/new-run.ts";
 import { fenceOnlyCards, rewardCards, rollCardOffer } from "../../src/run/rewards.ts";
 import { migrateSave } from "../../src/run/save.ts";
@@ -176,6 +177,27 @@ describe("the shop's second shelf (LN538)", () => {
   });
 });
 
+describe("every card on sale, both shelves, in one row (core `cardsForSale`; LN538)", () => {
+  it("reads a stock's two shelves in order, each card with its shelf and its place on it, and a view's alike", () => {
+    const g = shopWorld({ cards: 2, price: { markup: 2000 } });
+    const s = atFence(g, 1000);
+    const stock = stockOf(s);
+    const row = cardsForSale(stock);
+    expect(row.map((c) => [c.shelf, c.index])).toEqual([...stock.cards.map((_, i) => ["first", i]), ["second", 0], ["second", 1]]);
+    // The stock's own slots, so a reader that marks one sold marks the stock's.
+    expect(row.map((c) => c.slot)).toEqual([...stock.cards, ...stock.secondShelf!]);
+    expect(row[stock.cards.length]!.slot).toBe(stock.secondShelf![0]);
+    const view = observe(g, s.state).screen;
+    if (view.view !== "fence") throw new Error("expected the Fence's view");
+    expect(cardsForSale(view).map((c) => [c.shelf, c.index, c.slot.card.card, c.slot.price])).toEqual(row.map((c) => [c.shelf, c.index, c.slot.offer.card, c.slot.price]));
+  });
+
+  it("is the first shelf alone where the game has no second", () => {
+    const s = atFence(world(), 1000);
+    expect(cardsForSale(stockOf(s)).map((c) => [c.shelf, c.slot])).toEqual(stockOf(s).cards.map((c) => ["first", c]));
+  });
+});
+
 describe("the second shelf in a save (LN538)", () => {
   it("survives a save and a copy: read back equal, and a copy's purchase leaves the original unsold", () => {
     const g = shopWorld({ cards: 2, price: { markup: 2000 } });
@@ -240,5 +262,29 @@ describe("the shop's own cards are checked as a run starts (LN538)", () => {
     ]);
     expect(() => initialRun(bad, { seed: seed(1), difficulty: "regular" })).toThrow(/economy cannot run/);
     expect(economyFaults(base.content)).toEqual([]);
+  });
+
+  it("a card only the shop sells may not start in the deck or be a deck's power", () => {
+    const base = shopWorld({ cards: 2 });
+    const bad = { ...base, content: { ...base.content, starterDeck: [...base.content.starterDeck, cardId("s_c1"), cardId("s_c1")], economy: { ...base.content.economy, powers: [cardId("r1"), cardId("s_r1")] } } as Content };
+    expect(economyFaults(bad.content)).toEqual(["economy.powers offers s_r1, which only the shop sells", "starterDeck holds s_c1, which only the shop sells"]);
+  });
+
+  it("a price table that leaves out a rarity is a fault, not a crash", () => {
+    const g = shopWorld({ cards: 2, price: { byRarity: { common: 10, rare: 30 } } } as unknown as SecondShelf);
+    expect(economyFaults(g.content)).toEqual(["economy.fence.secondShelf.price.byRarity.uncommon is missing: a whole number of 0 or more"]);
+  });
+
+  it("a price names one of markup and byRarity: the type refuses both and neither, and the check says so of content built without it", () => {
+    const table = { common: 10, uncommon: 20, rare: 30 };
+    // @ts-expect-error both ways to price at once
+    const both: SecondShelf = { cards: 2, price: { markup: 2000, byRarity: table } };
+    // @ts-expect-error neither
+    const neither: SecondShelf = { cards: 2, price: {} };
+    expect(economyFaults(shopWorld(both).content)).toEqual(["economy.fence.secondShelf.price names both of markup and byRarity: it names one"]);
+    expect(economyFaults(shopWorld(neither).content)).toEqual(["economy.fence.secondShelf.price names neither of markup and byRarity: it names one"]);
+    expect(() => initialRun(shopWorld(neither), { seed: seed(1), difficulty: "regular" })).toThrow(/economy cannot run/);
+    // A mark-up is a whole number of basis points, not a range.
+    expect(economyFaults(shopWorld({ cards: 2, price: { markup: { min: 1, max: 2 } } } as unknown as SecondShelf).content)).toEqual(["economy.fence.secondShelf.price.markup is [object Object], not a whole number of 0 or more"]);
   });
 });

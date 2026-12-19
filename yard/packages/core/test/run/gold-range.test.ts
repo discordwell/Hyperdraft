@@ -3,15 +3,14 @@
 // is, or a range `{ min, max }`, rolled once as the fight is won on a key of its own (rngKeys.gold), so a game that turns
 // a tier into a range moves no other roll of its runs. What the log says was paid is what was paid. Unit: run layer (U5).
 //
-// The real rng runs here (no rng fake), so the rolls are the engine's own; gold-range-rolls.test.ts counts the rolls.
+// The real rng runs here (no rng fake), so the rolls are the engine's own; gold-range-rolls.test.ts counts the rolls,
+// and gold-range-run.test.ts plays whole runs on the whole engine to show a range moves no other roll.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Economy, Game, GameEvent, GoldRange, RewardChoice } from "../../src/index.ts";
 import { seed } from "../../src/ids.ts";
 import { encounterKey, rngKeys } from "../../src/rng-keys.ts";
-import { boardAction } from "../../src/run/days.ts";
 import { economyFaults, goldBounds, goldMid, goldText } from "../../src/run/economy.ts";
-import { fenceAction } from "../../src/run/fence.ts";
 import { playCase, rewardOf, rewardText } from "../../src/run/leads.ts";
 import { initialRun } from "../../src/run/new-run.ts";
 import { rewardAction } from "../../src/run/rewards.ts";
@@ -117,45 +116,6 @@ describe("a fight's gold as a range (LN540)", () => {
     expect(s.state.screen).toEqual({ screen: "over", result: "won" });
   });
 
-  it("turning a tier into a range moves no other roll: every reward, Fence stock and choice of a fixed run is the same", () => {
-    // A run's offers with each tier flat, then with each turned into a range in turn: rewards taken first-option, the
-    // Fence visited between fights and left, a soured case and both acts' fights among them.
-    const play = (g: Game, n: number) => {
-      const s = sim(g, { seed: seed(n), gold: 0 });
-      const seen: RewardChoice[] = [];
-      const stocks: unknown[] = [];
-      const fence = (day: number) => {
-        s.state.run.day = day;
-        boardAction(s, { t: "offDuty", what: "fence" });
-        if (s.state.screen.screen !== "fence") throw new Error("expected the Fence");
-        stocks.push(s.state.screen.stock);
-        fenceAction(s, { t: "leaveFence" });
-      };
-      closeOn(s, "x", 2);
-      takeFirsts(s, seen);
-      fence(3);
-      closeOn(s, "sal", 4);
-      takeFirsts(s, seen);
-      fence(5);
-      closeOn(s, "y", 6);
-      takeFirsts(s, seen);
-      closeOn(s, "boss", 12);
-      takeFirsts(s, seen);
-      const { gold: _gold, ...run } = s.state.run;
-      return { seen, stocks, run, paid: goldPaid(s.log.events) };
-    };
-    for (let n = 1; n <= 12; n++) {
-      const flat = play(game(), n);
-      expect(flat.paid).toEqual([15, 30, 15, 100]);
-      for (const tier of ["normal", "elite", "boss"] as const) {
-        const ranged = play(game({ [tier]: { min: 1, max: 400 } }), n);
-        expect(ranged.seen, `seed ${n}, ${tier}`).toEqual(flat.seen);
-        expect(ranged.stocks, `seed ${n}, ${tier}`).toEqual(flat.stocks);
-        expect(ranged.run, `seed ${n}, ${tier}`).toEqual(flat.run);
-      }
-    }
-  });
-
   it("the board says a range as a range, and weighs it at its middle rounded down", () => {
     const g = game({ normal: { min: 10, max: 15 } });
     const run = initialRun(g, { seed: seed(1), difficulty: "regular" });
@@ -184,6 +144,21 @@ describe("the economy's ranges are checked as a run starts (LN540)", () => {
       "economy.gold.boss is -1, not a whole number of 0 or more",
     ]);
     expect(() => initialRun(bad, { seed: seed(1), difficulty: "regular" })).toThrow(/economy cannot run: economy\.gold\.normal runs from 20 to 10/);
+  });
+
+  it("a range wider than one roll can draw is a fault: the first fight won on it would throw", () => {
+    // rng.ts rollBelow draws from at most 2^32 values: 0 to 2^32 - 1 is the widest range.
+    const wide = game({ normal: { min: 0, max: 2 ** 32 }, elite: { min: 5, max: Number.MAX_SAFE_INTEGER } });
+    expect(economyFaults(wide.content)).toEqual([
+      "economy.gold.normal runs from 0 to 4294967296: one roll draws from at most 4294967296 values",
+      `economy.gold.elite runs from 5 to ${Number.MAX_SAFE_INTEGER}: one roll draws from at most 4294967296 values`,
+    ]);
+    expect(() => initialRun(wide, { seed: seed(1), difficulty: "regular" })).toThrow(/economy cannot run/);
+    const widest = game({ normal: { min: 0, max: 2 ** 32 - 1 } });
+    expect(economyFaults(widest.content)).toEqual([]);
+    const s = sim(widest, { seed: seed(1), gold: 0 });
+    closeOn(s, "x", 2);
+    expect(goldPaid(s.log.events)[0]).toBeGreaterThanOrEqual(0);
   });
 
   it("flat numbers and a sound range have none", () => {

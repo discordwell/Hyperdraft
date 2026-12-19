@@ -679,9 +679,10 @@ export type SecondShelf = {
   /**
    * What each costs by its rarity: `markup`, the first shelf's price (`cardPrice`) and these basis points of it more,
    * rounded down (2000: a fifth more, as Slay the Spire prices its colourless cards); `byRarity`, a table of its own.
-   * Absent: the first shelf's prices.
+   * One of the two, never both (economy.ts `economyFaults` says so of content that names both or neither). Absent: the
+   * first shelf's prices.
    */
-  readonly price?: { readonly markup: Bps } | { readonly byRarity: ByRarity<number> };
+  readonly price?: { readonly markup: Bps; readonly byRarity?: never } | { readonly byRarity: ByRarity<number>; readonly markup?: never };
 };
 
 /** The shop's stock (rule 126): `cards` on its first shelf, `halfPrice` of them at half price, `relics`, and a second shelf where the game gives one. */
