@@ -381,9 +381,9 @@ row are in that table [counted: magic section 5, Scryfall's API, 2026-12-19].
 
 ### 3.1 The mathematics, its formulas and tables, and the button's line
 
-- **The published writing.** Karsten's coloured-source tables come in three versions (2017, 2018, 2022), each with its
-  deck sizes, its mulligan and what it counts as a source; his 2022 land-count fit gives a 60-card deck's sources from
-  its mean mana value and its cheap draw [read: mana R1, R2, R3, R4]. Wizards' guidance gives counts, not
+- **The published writing (LN2007).** Karsten's coloured-source tables come in three versions (2017, 2018, 2022),
+  each with its deck sizes, its mulligan and what it counts as a source; his 2022 land-count fit gives a 60-card deck's
+  sources from its mean mana value and its cheap draw [read: mana R1, R2, R3, R4]. Wizards' guidance gives counts, not
   probabilities: "Seventeen lands is the industry standard" for forty cards, and "a touch over 40%" of a deck [read:
   mana R6, R7]. The figures players quote are directions; mana reads each with its reason [read: mana section 2.6].
 - **The designers on screw and flood.** Rosewater lists five upsides of mana screw; Karsten says the rate "shouldn't be
