@@ -837,3 +837,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Fix the instance the owner named: the card upgrades of Only Skating's build of 2026-12-16 (from LN530).
 - placed: T3
+
+## LN533
+
+- at: 2026-12-19T16:11:55.333Z
+- by: maintainer
+- rule: Read LN498, LN509, LN521 and LN522 as one rule: a 720 is four half turns, so it is spin's Ultimate, and each other kind of trick (flip, grab, grind and any the stage adds) gets its own build-up of spin's depth and its own Ultimate at four, each paying in its own manner and each letting a debt go; LN510's bonus for combining kinds sits beside it, sized so a deck that focuses one kind and splashes is best, and LN512 and LN513 are met by lifting the other kinds to spin, with the 540 brought back only as far as it still carries a run alone after that.
+- placed: T3
