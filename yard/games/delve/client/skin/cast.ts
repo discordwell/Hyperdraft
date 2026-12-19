@@ -31,15 +31,15 @@ const cast: Record<string, Person | Creature> = {
   maren: person(I.apron, I.greyHair, I.skin, "maul"),
   hod: person(I.pack, I.furDeep, I.skin, "trowel"),
   foreman: person(I.oak, I.crown, I.furPale, "maul"),
-  household: person(I.folk, I.mantle, I.mask, "maul"),
-  tender: person(I.dress, I.mantle, I.mask, "trowel"),
-  tender2: person(I.wine, I.mantleDeep, I.mask, "staff"),
+  household: person(I.wine, I.brass, I.mask, "lamp"),
+  tender: person(I.dress, I.beard, I.mask, "trowel"),
+  tender2: person(I.wine, I.slate, I.mask, "staff"),
   hungry: animal("beast", I.folkDeep, I.amber),
   hound: animal("beast", I.slate, I.iron),
   thief: animal("beast", I.folk, I.lamp),
   stowe: person(I.mantleDeep, I.crown, I.slate, "staff"),
-  hornblower: person(I.oak, I.mantle, I.mask, "horn"),
-  bearer: person(I.iron, I.mantle, I.mask, "shield"),
+  hornblower: person(I.copper, I.brass, I.mask, "horn"),
+  bearer: person(I.iron, I.wine, I.mask, "shield"),
   hallminer: person(I.mantleDeep, I.slateDeep, I.mask, "pick"),
 };
 
@@ -69,12 +69,14 @@ function miner(m: Model, id: string, p: Person, s: Stance) {
   const blind = id === "noonman" || id === "delver";
   const wide = king || smith || id === "foreman" || id === "delver";
   const mask = !blind && p.face === I.mask;
-  const size = king ? 14 : wide ? 12 : 10;
-  const leg = s.down ? 3 : king ? 11 : hero ? 10 : 11;
-  const neck = leg + (king ? 16 : wide ? 12 : 10);
+  // LN7. Masks and work clothes specific to each of the Hall's trades.
+  const hearth = id === "household", tender = id === "tender", pipes = id === "hornblower", guard = id === "bearer";
+  const size = king || guard ? 14 : wide || hearth ? 12 : tender ? 8 : 10;
+  const leg = s.down ? 3 : pipes || id === "noonman" ? 14 : guard || hearth ? 7 : hero ? 10 : smith ? 8 : 11;
+  const neck = leg + (king ? 16 : pipes || elder ? 14 : wide ? 12 : tender ? 9 : 10);
   const boot = wide ? 5 : 4;
   for (const x of [-1, size-boot+1]) {
-    b(I.trouser, x,1,1, boot,leg,5, "weave");
+    b(hearth || tender || pipes || guard ? I.furDeep : I.trouser, x,1,1, boot,leg,5, "weave");
     b(I.peat, x,0,-1, boot,4,7, "hide");
     b(I.oak, x,2,-1, boot,1,7, "grain");
     b(I.coal, x,0,-1, boot,1,7);
@@ -83,11 +85,36 @@ function miner(m: Model, id: string, p: Person, s: Stance) {
     b(p.coat, -1,1,3, size+2,neck,7, "weave");
     b(I.brass, -1,1,3, size+2,2,7, "steel");
   }
+  if (hearth || pipes || elder || tender || smith) {
+    const skirt = hearth || elder ? 3 : 2;
+    b(p.coat,-skirt,3,0,size+2*skirt,leg+1,8,"weave");
+    b(hearth || pipes ? I.ash : I.iron,-skirt,3,-1,size+2*skirt,2,9,"steel");
+    if (smith || tender) b(smith ? I.furDeep : I.apron,1,4,-2,size-2,neck-6,2,"hide");
+  }
+  if (pipes) {
+    // Graduated pipes rise from a leather rack behind the horn.
+    for (let i=0;i<3;i++) {
+      const h=20+4*i;
+      b(I.brass,8+i*3,leg,7,2,h,3,"steel");
+      b(I.gold,7+i*3,leg+h-2,6,4,3,5,"steel");
+    }
+    b(I.furDeep,8,leg+5,6,10,5,6,"hide");
+  }
+  if (guard) {
+    b(I.slate,9,leg-1,0,12,9,9,"steel");
+    b(I.brass,10,leg+6,-1,12,3,10,"steel");
+    b(I.wine,-9,leg-5,-4,11,17,3,"weave");
+    b(I.iron,-8,leg+11,-4,9,2,4,"steel");
+  }
   if (hero || id === "hod") {
     b(I.pack, 4,leg+1,6, 10,10,5, "hide");
     b(I.oak, 10,leg+2,6, 4,2,6, "grain");
     b(hero ? I.ash : I.stone, 6,leg+11,6, 9,4,5, hero ? "weave" : "rock");
     b(hero ? I.peat : I.iron, 9,leg+11,6, 2,4,5);
+  }
+  if (id === "hod") for (let i=0;i<3;i++) {
+    b(I.stone,9,leg+12+3*i,6,7,3,6,"rock",i);
+    b(I.oak,13,leg+10,5,2,12,8,"grain");
   }
   b(p.coat, 0,leg,0, size,neck-leg,7, "weave");
   b(I.peat, 0,leg+2,-1, size,2,9, "hide");
@@ -115,9 +142,32 @@ function miner(m: Model, id: string, p: Person, s: Stance) {
     b(I.scarf, 15,neck-3,4, 2,3,3, "weave");
   }
   m.joint(s.reach, neck + (s.down ? -2 : s.hit ? 1 : 0), 0, () => {
-    const head = king ? 14 : 11;
+    const head = king ? 14 : guard || id === "delver" ? 13 : tender ? 10 : 11;
     b(p.hood, -1,0,0, head,11,hero ? 8 : 10, hero ? "hide" : "weave");
     b(p.face, 0,0,-1, head-3,8,2, mask || king ? "rock" : "hide");
+    if (hearth) {
+      // The lintel of a little roof frames the hearth keeper's mask.
+      for (let k=0;k<3;k++) b(I.copper,k*2-3,8+k*2,-2,15-k*4,2,13,"bed",0,k);
+      b(I.lamp,3,9,-3,3,3,2,"glass");
+    } else if (tender) {
+      b(I.beard,-4,7,-3,16,3,14,"weave");
+      b(I.copper,1,10,1,7,3,8,"weave");
+      for (let i=0;i<3;i++) b(I.turfLit,9+i*2,1+i*2,3,3,6,4,"leaf");
+    } else if (elder) {
+      for (const x of [-1,7]) b(I.slate,x,10,1,4,7,7,"steel");
+      b(I.brass,-1,9,0,12,2,10,"steel");
+    } else if (pipes) {
+      b(I.oak,-2,8,-2,13,2,12,"grain");
+      b(I.ash,9,1,1,3,7,6,"hide");
+    } else if (guard) {
+      b(I.slateDeep,-3,6,-2,16,4,12,"steel");
+      b(I.scarf,3,9,0,3,5,14,"weave");
+      b(I.brass,3,0,-3,2,8,2,"steel");
+    } else if (blind) {
+      b(I.peat,-2,3,-2,head+1,3,12,"weave");
+      if (id==="noonman") b(I.beard,-4,8,-3,17,2,15,"weave");
+      else b(I.granite,-3,8,-2,16,5,12,"rock");
+    }
     if (hero) {
       b(I.hair, -1,7,-2, 5,2,2, "hide");
       b(I.hair, 6,6,-2, 3,3,2, "hide");
@@ -167,9 +217,9 @@ function beast(m: Model, id: string, p: Creature, s: Stance) {
   const bear = id === "bear", thaw = id === "thaw", dam = id === "dam", stone = id === "hound";
   const rat = id === "gnawer", sack = id === "thief", maw = id === "hungry";
   const grain = stone ? "rock" : "hide";
-  const leg = s.down ? 2 : rat ? 4 : bear ? 6 : 8;
-  const high = bear || dam ? 11 : rat ? 6 : 8;
-  const length = rat ? 11 : 16;
+  const leg = s.down ? 2 : rat || thaw ? 4 : bear || sack ? 6 : stone ? 11 : 8;
+  const high = bear ? 14 : dam || maw ? 11 : rat || stone ? 6 : 8;
+  const length = rat ? 12 : bear ? 21 : thaw ? 18 : sack ? 13 : stone ? 19 : 16;
   const foot = bear || thaw ? 5 : 3;
   for (const x of [0, length-foot]) for (const z of [0,6]) {
     const a = z ? x-2 : x;
@@ -180,27 +230,48 @@ function beast(m: Model, id: string, p: Creature, s: Stance) {
   b(p.hide, -1,leg,0, length+1,high,9, grain);
   b(p.accent, 0,leg,0, length,2,5, grain, -2);
   b(stone ? I.slateDeep : I.mane, -2,leg,0, 6,high+2,10, grain);
-  if (!bear && !sack && !rat) {
+  if (bear) {
+    b(p.hide,1,leg+8,0,12,10,11,"hide");
+    b(I.mane,0,leg+9,0,6,8,12,"hide");
+    b(p.accent,3,leg+9,-1,4,2,2,"hide");
+  }
+  if (rat) {
+    for (let i=0;i<5;i++) b(I.furDeep,length+i*2,leg+4-Math.min(3,i)*2,4,3,2,2,"hide");
+  }
+  if (dam) {
+    for (let i=0;i<4;i++) b(p.accent,-3+i*3,leg+high-3,-1,3,9-i*2,10,"hide",i-2);
+    b(p.hide,length,leg+3,4,5,4,4,"hide");
+    b(p.accent,length+3,leg-1,4,4,5,4,"hide");
+  }
+  if (maw) {
+    for (let j=0;j<3;j++) b(I.amber,9+j*3,leg+high,2,2,j*3+3,3,"glass");
+    b(I.mane,-5,leg,0,6,high+7,11,"hide");
+  }
+  if (!bear && !sack && !rat && !dam && !thaw) {
     for (let i = 0; i < 3; i++) b(p.accent, 6+i*3,leg+4,-1, 1,3,1, grain, -1);
     b(p.hide, length,leg+high-3,2, 6,3,3, grain);
     b(p.accent, length+5,leg+high-5,2, 3,3,3, grain);
   }
   if (sack || thaw) {
     b(thaw ? I.ice : I.pack, 7,thaw ? 0 : leg+4,-1, 12,15,12, thaw ? "glass" : "weave");
-    b(thaw ? I.rime : I.lamp, 10,leg+7,-1, 6,4,3, "glass");
+    b(thaw ? I.rime : I.lamp, 10,leg+7,-1, 5,4,3, "glass");
+    if (sack) for (const x of [7,16]) b(I.wood,x,leg+4,-2,2,16,13,"grain");
   }
   if (thaw || stone) for (let i = 0; i < 4; i++)
     b(p.accent, 1+i*4,leg+high,2, 3,3+i%2*3,5, "glass");
   if (sack) b(I.ash, 11,leg+18,0, 4,3,5, "grain");
-  m.joint(-7+s.reach, leg+high-6+s.rise, 0, () => {
+  m.joint((bear ? -9 : -7)+s.reach, leg+high-6+s.rise, 0, () => {
     const tall = maw ? 13 : bear ? 10 : 8;
     b(p.hide, 0,0,0, 10,tall,9, grain);
     for (const x of [0,7]) {
       b(p.hide, x,tall,1, 4,bear ? 2 : rat ? 1 : 3,4, grain);
       b(dam ? I.copper : I.mane, x+1,tall,0, 1,bear ? 1 : 2,1);
     }
-    b(stone ? I.iron : p.accent, -4,0,-1, 8,4,6, grain);
-    b(I.coal, -5,3,-2, 3,2,5, grain);
+    b(stone ? I.iron : p.accent, stone ? -8 : -4,0,-1, stone ? 12 : 8,4,6, grain);
+    if (thaw) for (const x of [-4,2]) b(I.rime,x,-3,-2,2,7,2,"steel");
+    if (rat) b(I.mane,5,7,0,5,5,5,"hide");
+    if (maw) b(I.slateDeep,-6,-4,-1,14,3,10,"rock");
+    b(I.coal, stone ? -9 : -5,3,-2, 3,2,5, grain);
     b(I.coal, -4,maw ? -2 : 1,-2, 9,maw ? 8 : s.lift ? 3 : 1,2);
     for (const x of [0,6]) {
       b(I.key, x, tall-4,-1, 3,3,2);

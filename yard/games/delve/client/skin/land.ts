@@ -216,7 +216,14 @@ export function court(r: Raster, p: Place, depth = 5) {
     const j=k+Math.floor(i/2), x=i*12,z=j*12, seed=noise(i,j,2);
     const back = k===depth;
     const shade = (seed%3)-4 - (back?2:0);
-    r.box(x,-12,z,12,12,12,g.top,"rock",shade,seed);
+    // These are full quarry pavers. Irregular beds of lichen and slate
+    // go through the stone, including the exposed returns of the ledge.
+    const ink = p==="fell" && seed%5===0 ? I.hill : g.top;
+    r.box(x,-12,z,12,12,12,ink,"rock",shade,seed);
+    if (p==="fell" && k===-4) {
+      r.box(x,-10,z-1,12,3,13,I.slate,"bed",-3,seed);
+      r.box(x+2,-7,z-1,4,2,2,I.stone,"rock",-3,seed);
+    }
     if (k===-4) {
       r.box(x,-14,z,12,2,12,g.lip,"bed",0,seed);
       let y=-14;

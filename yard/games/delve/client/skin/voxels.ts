@@ -2,7 +2,7 @@
 // solid cubes. Sample just the three visible faces, with one depth comparison per
 // pixel, including where an arm crosses a handle or a beam runs into a wall.
 import type { Size } from "../../../../packages/shell/src/game.ts";
-import { ramp } from "../skin.tsx";
+import { INK, ramp } from "../skin.tsx";
 
 export type Grain = "rock" | "bed" | "grain" | "end" | "hide" | "weave" | "glass" | "steel" | "leaf";
 const TILE = 12;
@@ -221,8 +221,8 @@ export class Model {
       top = Math.max(top, Math.ceil(y+h - x/4 + (z+d)/2));
     }
     const r = new Raster(end-left, top-bottom, { x: -left, y: -bottom, cell: 5 });
-    for (const [x,y,z,w,h,d,,grain] of cubes) {
-      if (grain === "glass" && w*h >= 5) r.lamp(x+w/2,y+h/2,z,8);
+    for (const [x,y,z,w,h,d,ink,grain] of cubes) {
+      if (grain === "glass" && ink === INK.lamp && w*h >= 5) r.lamp(x+w/2,y+h/2,z,8);
     }
     for (const cube of cubes) r.box(...cube);
     return r.contact();

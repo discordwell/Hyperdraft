@@ -112,6 +112,19 @@ describe("textured cubes (LN471)", () => {
     expect(tall.pixels.some((ink,i) => i%2 && ink && ink!==tall.pixels[i-1])).toBe(true);
   });
 
+  it("distinguishes the folk and beasts by silhouette even without their skins", () => {
+    for (const group of [
+      ["hero","household","tender","tender2","bearer","hornblower","hod","watch","maren","foreman","noonman","delver","hallminer","stowe"],
+      ["wolf","dam","bear","thaw","gnawer","hound","hungry","thief"],
+    ]) {
+      const silhouettes = group.map(key => {
+        const r = figure(key);
+        return [r.w, r.h, r.pixels.map(p => p ? 1 : 0).join("")].join("/");
+      });
+      expect(new Set(silhouettes).size).toBe(group.length);
+    }
+  });
+
   it("casts local light across joints and darkens only the sheltered edge", () => {
     const wall = (lit: boolean) => {
       const r = new Raster(40,32,{x:0,y:10,cell:12});
