@@ -7,7 +7,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Press, TipWords, TouchAt } from "../src/ui/Tip.tsx";
 import type { TipProps } from "../src/ui/Tip.tsx";
-import { TIP_PRESS_MS, TIP_SLOP, Tips, actsOf, byPointer } from "../src/ui/Tip.tsx";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { TIP_PRESS_MS, TIP_SLOP, TipLayer, Tips, actsOf, byPointer, tips as pageTips } from "../src/ui/Tip.tsx";
+import { tagsWith } from "./helpers.ts";
 
 /** A page's window and document, as the tooltips listen on them. `closest` stands for where a press lands. */
 type FakeDoc = EventTarget & { closest: (sel: string) => unknown };
@@ -267,5 +270,33 @@ describe("a disabled control's reason", () => {
     props.onPointerDown(ev("mouse"));
     expect(log).toEqual(["why down", "why up", "own enter", "own down"]);
     expect(props["data-tip"]).toBe("own");
+  });
+});
+
+describe("a finger's open words", () => {
+  it("draw a close mark and the way on a finger can press, 44 px or more; a mouse's draw neither", () => {
+    const el = { isConnected: true } as HTMLElement;
+    const went: string[] = [];
+    const words: TipWords = { title: "Weak", line: "Deals less.", more: { label: "MORE", go: () => void went.push("more") } };
+    const press: Press = { id: pageTips.id(), el, from: el, words: () => words, acts: false, took: () => undefined };
+    pageTips.touchDown(press, at());
+    pageTips.touchUp(at());
+    try {
+      const markup = renderToStaticMarkup(createElement(TipLayer));
+      expect(tagsWith(markup, { id: "yard-tip", "data-pinned": "true" })).toHaveLength(1);
+      const close = tagsWith(markup, { "data-tip-close": "" });
+      expect(close).toHaveLength(1);
+      expect(close[0]).toMatch(/min-width:44px;min-height:44px/);
+      const more = tagsWith(markup, { "data-tip-more": "" });
+      expect(more).toHaveLength(1);
+      expect(more[0]).toMatch(/min-height:44px/);
+      expect(markup).toContain(">MORE</button>");
+      // Touchable, and never past the box's edges.
+      const tip = tagsWith(markup, { id: "yard-tip" })[0]!;
+      for (const rule of ["pointer-events:auto", "max-width:min(300px, calc(100% - 16px))", "max-height:calc(100% - 16px)", "overflow-y:auto"]) expect(tip).toContain(rule);
+    } finally {
+      pageTips.clear();
+    }
+    expect(renderToStaticMarkup(createElement(TipLayer))).toBe("");
   });
 });
