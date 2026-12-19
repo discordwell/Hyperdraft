@@ -78,6 +78,22 @@ describe("a game drawn in the desk form alone", () => {
     }
   });
 
+  it("passes so when a phone gets only the ask for a larger window, as the stub's does", async () => {
+    const ctx = plantPhoneRoot(t.ctx, "desk-ask", undefined, "desk");
+    const { readFileSync, writeFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const file = join(ctx.root, "loops", ".cache", "stub", "facts", "index.json");
+    const index = JSON.parse(readFileSync(file, "utf8")) as { phone: { form: string | null } };
+    index.phone.form = null;
+    writeFileSync(file, JSON.stringify(index));
+    for (const c of CHECKS) {
+      const v = await c.run(NO_GAME, ctx);
+      expect(v.state, c.id).toBe("pass");
+      expect((v.faults ?? []).map((f) => f.code), c.id).toEqual(["screen.no-phone-form"]);
+      expect(v.evidence, c.id).toMatch(/it drew no form, only the ask for a larger window/);
+    }
+  });
+
   it("names the first game's own client so too", async () => {
     const v = await onFrames(pressSize, t.ctx, [baseFrame("turnStart")]);
     expect(v.state).toBe("pass");

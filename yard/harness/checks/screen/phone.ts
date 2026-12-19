@@ -62,7 +62,7 @@ export async function openPhone(ctx: Pick<Ctx, "root" | "gameId">): Promise<Phon
   if (set.index.version === 1) return { desk: `${ctx.gameId}'s own client draws no phone form`, dir: set.dir };
   const index = set.index.phone;
   if (index === undefined) return { state: "untrusted", why: `the facts hold no phone read (an index from before the phone pass, or a pass run with --no-phone): run \`pnpm gfx --game ${ctx.gameId}\`` };
-  if (index.form !== "phone") return { desk: `${ctx.gameId} is drawn in the desk form alone: at ${PHONE_NAMES[0]} in a phone's context its page drew the ${index.form ?? "no"} form`, dir: set.dir };
+  if (index.form !== "phone") return { desk: `${ctx.gameId} is drawn in the desk form alone: at ${PHONE_NAMES[0]} in a phone's context ${index.form === null ? "it drew no form, only the ask for a larger window" : `its page drew the ${index.form} form`}`, dir: set.dir };
   // A phone read by another phone walker is not trusted, where the client's build is here to say it is this tree's.
   const c = clientOfGame(ctx.gameId);
   if ("client" in c && existsSync(join(underYard(ctx.root, c.client.dist), "index.html"))) {
