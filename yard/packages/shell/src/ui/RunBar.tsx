@@ -9,10 +9,12 @@
 // dress part carries `data-dress`, which `screen.dress` reads. A bar with no dress is drawn as it always was.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { SETTINGS_DRAWER } from "../app/store.ts";
 import type { BarDress, DressItem, ProgressLine } from "../game.ts";
 import { ATTR } from "../page.ts";
+import { PHONE } from "../theme/css.ts";
 import { Art } from "./Art.tsx";
 import { Glyph } from "./Glyph.tsx";
 import type { TipProps, TipWords } from "./Tip.tsx";
@@ -24,13 +26,15 @@ import { useTip } from "./Tip.tsx";
  */
 export function BarItem(props: { readonly glyph: string; readonly n?: number | string | undefined; readonly tip: TipWords; readonly label: string; readonly onClick?: (() => void) | undefined; readonly valueOf?: string | undefined; readonly control?: string | undefined }) {
   const tip = useTip(props.tip);
+  const phone = useForm() === "phone";
   const body = (
     <>
       <Glyph name={props.glyph} size={18} />
       {props.n !== undefined && <span data-value-of={props.valueOf}>{props.n}</span>}
     </>
   );
-  const style: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 5 };
+  // On a phone what is tapped for its words is a tap's size: the bar's height, and never narrower than a tap.
+  const style: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 5, ...(phone ? { minHeight: PHONE.tap, minWidth: PHONE.tap, justifyContent: "center" } : {}) };
   if (props.onClick === undefined)
     return (
       <span {...tip} role="img" aria-label={props.label} style={style}>
@@ -38,7 +42,7 @@ export function BarItem(props: { readonly glyph: string; readonly n?: number | s
       </span>
     );
   return (
-    <button type="button" {...tip} data-control={props.control} aria-label={props.label} onClick={props.onClick} style={{ ...style, minHeight: 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }}>
+    <button type="button" {...tip} data-control={props.control} aria-label={props.label} onClick={props.onClick} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }}>
       {body}
     </button>
   );
@@ -50,8 +54,9 @@ export const SETTINGS_TIP = { title: "Settings", line: "Replay speed, motion, na
 /** The settings' button, a glyph with its words a tooltip like every other control (ask T7-settings-tip). */
 function SettingsButton(props: { readonly onClick: () => void }) {
   const tip = useTip(SETTINGS_TIP);
+  const phone = useForm() === "phone";
   return (
-    <button type="button" {...tip} data-control="settings" style={{ minHeight: 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }} onClick={props.onClick} aria-label="Settings">
+    <button type="button" {...tip} data-control="settings" style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none" }} onClick={props.onClick} aria-label="Settings">
       ≡
     </button>
   );
@@ -62,9 +67,10 @@ function VariantMark(props: { readonly name: string | null }) {
   const store = useStore();
   const v = props.name === null ? undefined : store.game.engine.variants.find((x) => x.name === props.name);
   const tip = useTip({ title: v?.title ?? "", line: `A tuning of the game.${store.commit === null ? "" : ` Build ${store.commit}.`}` });
+  const phone = useForm() === "phone";
   if (v === undefined || v.isDefault) return null;
   return (
-    <span {...tip} data-variant={v.name} role="img" aria-label={v.title} className="display" style={{ display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>
+    <span {...tip} data-variant={v.name} role="img" aria-label={v.title} className="display" style={{ display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", ...(phone ? { minHeight: PHONE.tap } : {}) }}>
       {v.title.toUpperCase()}
     </span>
   );
@@ -94,13 +100,15 @@ export function DressMark(props: { readonly item: DressItem }) {
 
 function DressTipped(props: { readonly glyph: string; readonly n: number; readonly word: string; readonly field: string | undefined; readonly tip: TipWords }) {
   const tip = useTip(props.tip, { focusable: false });
-  return <DressBody {...props} tip={tip} />;
+  // On a phone it is tapped for its words: a tap's height.
+  const phone = useForm() === "phone";
+  return <DressBody {...props} tip={tip} tall={phone} />;
 }
 
-function DressBody(props: { readonly glyph: string; readonly n: number; readonly word: string; readonly field: string | undefined; readonly tip: Partial<TipProps> }) {
+function DressBody(props: { readonly glyph: string; readonly n: number; readonly word: string; readonly field: string | undefined; readonly tip: Partial<TipProps>; readonly tall?: boolean }) {
   const { glyph, n, word, field } = props;
   return (
-    <span {...{ [ATTR.dress]: "item" }} {...props.tip} style={{ display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap", flex: "none" }}>
+    <span {...{ [ATTR.dress]: "item" }} {...props.tip} style={{ display: "flex", alignItems: "center", gap: 5, whiteSpace: "nowrap", flex: "none", ...(props.tall === true ? { minHeight: PHONE.tap } : {}) }}>
       <Glyph name={glyph} size={18} />
       <span data-value-of={field}>{n}</span>
       <span>{word}</span>
@@ -135,9 +143,12 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
   const store = useStore();
   const snap = useSnap();
   const dress = props.dress;
+  // On a phone the bar is never shorter than PHONE.bar (theme/css.ts), so the buttons that fill it are a tap's size.
+  const phone = useForm() === "phone";
+  const least: CSSProperties = phone ? { minHeight: PHONE.bar + (dress?.progress !== undefined ? PROGRESS_H : 0) } : {};
   if (dress === undefined && props.middle === undefined)
     return (
-      <div data-region="run-bar" className="ink display" style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--line)", ...props.style }}>
+      <div data-region="run-bar" className="ink display" style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--line)", ...props.style, ...least }}>
         {props.left}
         <VariantMark name={props.variant ?? null} />
         <span style={{ flex: 1 }} />
@@ -165,7 +176,7 @@ export function RunBar(props: { readonly left?: ReactNode; readonly right?: Reac
     </div>
   );
   return (
-    <div data-region="run-bar" className="ink display" style={{ display: "flex", flexDirection: "column", borderBottom: "var(--stroke-hair) solid var(--line)", ...props.style }}>
+    <div data-region="run-bar" className="ink display" style={{ display: "flex", flexDirection: "column", borderBottom: "var(--stroke-hair) solid var(--line)", ...props.style, ...least }}>
       {row}
       {dress?.progress !== undefined && <Progress line={dress.progress} />}
     </div>

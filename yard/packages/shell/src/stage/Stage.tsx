@@ -73,7 +73,7 @@ export function StandardStage(props: StageProps) {
   const [drawn, setDrawn] = useState(false);
   const { rect } = props.scene;
   // Capped (resolution.ts): a bigger buffer made a drag of a big window slow.
-  const resolution = stageResolution(globalThis.devicePixelRatio || 1, props.scale);
+  const resolution = stageResolution(globalThis.devicePixelRatio || 1, props.scale, props.form ?? "desk");
   // The newest props, for a stage that finishes starting after them and for what it reads every frame.
   const latest = useRef(props);
   latest.current = props;
