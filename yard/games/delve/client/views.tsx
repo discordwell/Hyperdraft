@@ -22,7 +22,6 @@ import type { CSSProperties, ReactNode } from "react";
 import type { CardFaceView, CardView, HubView, Json, Observation, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Route, Size, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
-import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { Descent, mineStyle } from "./skin/theatre.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -1399,10 +1398,9 @@ export function route(m: Model): Route {
 }
 
 export const views: Views<Shape> = {
-  title: ({ model }) => <div className="mine-title">
+  title: () => <div className="mine-title">
     <style>{mineStyle}</style>
-    <Descent still={levelOf(model.shell.settings.motion) === "off"} />
-    <div className="veil" />
+    <Descent />
     <div style={{ position:"absolute", inset:"0 50% 0 0" }}><Title /></div>
   </div>,
   run: Run,

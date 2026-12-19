@@ -3,40 +3,34 @@
 // geometry with their existing owners. This table supplies only the surfaces.
 
 import { backdrop, courseStone, pitch, strata } from "./skin/rooms.ts";
-import type { ArtTable, DefeatLook, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
-import { hashId } from "../../../packages/shell/src/art/seed.ts";
+import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
+import { hashId, svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import type { BlockLook, BuiltLook, Look, Place } from "./shape.tsx";
 import { HOUSE_ART, RUN_ART } from "./shape.tsx";
 import { GROUND, INK, METAL, RUN } from "./skin.tsx";
 
-// ---- the finals ---------------------------------------------------------------------------------------------------
+import { familyOf, figure, posesOf } from "./skin/cast.ts";
+import { cached } from "./skin/voxels.ts";
+import { Theatre } from "./skin/theatre.tsx";
+export { familyOf as standInFamily, figureAspect, ownLook } from "./skin/cast.ts";
 
-/**
- * Every final of the kept style, by its name in the art run, each the URL of its file as the build serves it. The table
- * reads the folder through vite's glob (the build, vitest and the shell's node loader, packages/shell/node/load.ts, all
- * run the client through vite), so a final the built route adds is served with no line here, and the wiring check asks
- * for each by its name (G4.wire.md).
- */
+// The only files still used are the story and item illustrations.
 const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-delve/final/voxel/{char,bust,card,panel,relic}.*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
+  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-delve/final/voxel/{bust,card,panel,relic}.*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
 );
 
 /** The finals this client names, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
 
-/** The art run's id of Wren's figure: her finals are `char.player.<pose>`. */
 export const HERO_ART = "player";
 
-/** The final id a figure key draws: `hero` is Wren's, `enemy/<id>` its content id (the built figures are named by it). */
-function finalOf(key: string): string | null {
-  if (key === "hero") return HERO_ART;
-  return key.startsWith("enemy/") ? key.slice("enemy/".length) : null;
-}
-
-const figureUrl = (key: string, pose: string): string | null => {
-  const id = finalOf(key);
-  return id === null ? null : (FINALS[`char.${id}.${pose}`] ?? null);
-};
+// The shell asks for a URL for each pose on the no-WebGL page. Use the
+// projection's own aspect so a wide creature can stand at full height.
+const poseUrl = cached(64, name => {
+  const [key, pose] = name.split(":");
+  const r = figure(key!, pose!);
+  return svgUrl(r.svg({ w: r.w * 8, h: r.h * 8 }));
+});
 
 /** Each place's plate, the fight's backdrop (packet section 4): the meadow at night, the King's Stair, the Old Country. */
 export const PLATE: { readonly [P in Place]: string } = { fell: "bg.meadow.night", salt: "bg.caves.stair", hall: "bg.oldcountry.hall" };
@@ -135,325 +129,6 @@ function builtBody(kind: BuiltLook, place: Place): string {
   }
 }
 
-// ---- figures with no final: cube-built silhouettes (packet sections 1, 5 and 7) ------------------------------------
-
-/**
- * The parts of a figure's grid, one character a cube: `.` none; `M`/`m` its main ink and that ink shaded; `S`/`s` its
- * second; `H` hair; `F` a face or a mask; `A` an accent (a scarf, a sash, moss, spines); `E` an eye (lit, or a pupil);
- * `B` boots; `T` a tool's head; `W` its haft.
- */
-type Part = "M" | "m" | "S" | "s" | "H" | "F" | "A" | "E" | "B" | "T" | "W";
-
-/**
- * The families a stand-in is drawn from, each a grid read top to bottom, its feet on the last row. A person faces right
- * (a foe is turned to face Wren); every beast faces left. A head is a rounded mass of cubes with its eyes in relief,
- * never one box with a face drawn on it (packet section 7).
- */
-const GRIDS = {
-  person: [
-    "....HHHH......",
-    "..HHHHHHHH....",
-    ".HHHHHHHHHH...",
-    ".HHHFFFFFFH...",
-    ".HHFFFFFFFF...",
-    ".HFFEFFFEFF...",
-    ".HFFFFFFFFFF..",
-    ".HFFFFFFFFF...",
-    "..FFFFFFFF....",
-    "....FFFF......",
-    "...AAAAAA.....",
-    "..MMMMMMMM....",
-    ".MMMMMMMMMM...",
-    ".MMMMMMMMMMM..",
-    ".mMMMMMMMMmM..",
-    ".mMMMMMMMMmF..",
-    ".FMMMMMMMMF...",
-    "..MMMMMMMM....",
-    "..mMMMMMMm....",
-    "..SSSSSSSS....",
-    "..SSS..SSS....",
-    "..SSS..SSS....",
-    "..sSS..SSs....",
-    "..sSS..SSs....",
-    "..BBB..BBB....",
-    ".BBBB..BBBB...",
-  ],
-  beast: [
-    "..MM..................",
-    ".MMM..................",
-    "MMMMMM................",
-    "MEMMMMMS.SSSSSSSSS....",
-    "MMMMMMMMMMMMMMMMMMMS..",
-    ".AAMMMMMMMMMMMMMMMMMS.",
-    "...MMMMMMMMMMMMMMMMMMS",
-    "....MMMMMMMMMMMMMMMM..",
-    "....mm.mm......mm.mm..",
-    "....mm.mm......mm.mm..",
-    "....mm.mm......mm.mm..",
-    "...mmm.mmm....mmm.mmm.",
-  ],
-  bear: [
-    ".......SSSSSS.........",
-    "..MM.SSMMMMMMMMMM.....",
-    ".MMMMMMMMMMMMMMMMMMM..",
-    "MMEMMMMMMMMMMMMMMMMMM.",
-    "MMMMMMMMMMMMMMMMMMMMMM",
-    "SMMMMMMMMMMMMMMMMMMMMM",
-    ".MMMMMMMMMMMMMMMMMMMMM",
-    "..MMMMMMMMMMMMMMMMMMM.",
-    "..mmmm.......mmmm.....",
-    "..mmmm.......mmmm.....",
-    "..mmmm.......mmmm.....",
-    ".mmmmm......mmmmm.....",
-  ],
-  stone: [
-    "....MMMMMM....",
-    "...MMMMMMMM...",
-    "..MMMEMMEMMM..",
-    "..MMMMMMMMMM..",
-    ".SMMMMMMMMMMS.",
-    "SSMMMMMMMMMMSS",
-    "SMMMAMMMMMMMMS",
-    "SMMMMMMMMMMMMS",
-    "SMMMMMMMMMAMMS",
-    ".MMMMMMMMMMMM.",
-    ".MMMMMMAMMMMM.",
-    ".MMMMMMMMMMMM.",
-    "..MMMMMMMMMM..",
-    "..MMMM..MMMM..",
-    "..MMMM..MMMM..",
-    ".mmmmm..mmmmm.",
-  ],
-  thaw: [
-    "....MMMM....",
-    "..MMMMMMMM..",
-    ".MMMSSMMMMM.",
-    ".MEMMMMEMMM.",
-    "MMMMMMMMMMMM",
-    "MMMSSMMMMMMM",
-    "MMMMMMMSSMMM",
-    "MMMMMMMMMMMM",
-    "MMMSSMMMMMMM",
-    "MMMMMMMMMMMM",
-    ".MMMMMMMMMM.",
-    ".M.MM.MM.MM.",
-    ".M..M..M..M.",
-    "....M.....M.",
-  ],
-  serpent: [
-    "..MMMM........",
-    ".MMMMMM.......",
-    "MEMMMMMM......",
-    "MMMMMMMM......",
-    ".AA.MMMM......",
-    "....MMMM......",
-    ".....MMMM.....",
-    "......MMMM....",
-    ".......MMMM...",
-    "........MMMM..",
-    "........MMMM..",
-    ".......MMMM...",
-    "......MMMM....",
-    ".....MMMM.....",
-    "....MMMMSSSS..",
-    "SSSSSSSSSSSSSS",
-  ],
-  shell: [
-    ".........AA..AA.....",
-    "........MMMMMMMM....",
-    ".......MMSSSSSSMM...",
-    "......MMSMMMMMMSMM..",
-    "......MSMSSSSSMSMM..",
-    "......MSMSMMMSMSMM..",
-    "......MSMSSMSSMSMM..",
-    "......MSMMMMMSMSMM..",
-    "......MMSSSSSSSMM...",
-    "..ss...MMMMMMMMM....",
-    ".sEssssssssssssssss.",
-    "ssssssssssssssssssss",
-    ".ssssssssssssssssss.",
-  ],
-  crawler: [
-    "..A..A..............",
-    "...AA.MMMMMMMMMM....",
-    "..EMMMMMMMMMMMMMMM..",
-    ".MMMMSMMMMSMMMMSMMM.",
-    ".MMMMSMMMMSMMMMSMMM.",
-    "..MMMMMMMMMMMMMMMM..",
-    "..m.m.m.m.m.m.m.m...",
-    ".m.m.m.m.m.m.m.m....",
-  ],
-} as const satisfies Readonly<Record<string, readonly string[]>>;
-
-type Family = keyof typeof GRIDS;
-/** What a figure's defeat is: a stone thing goes back to stone, everything else fades out of its defeat pose. */
-type Kin = "person" | "beast" | "stone";
-/** A figure's inks by part, and its tool (a person's). */
-type FigureLook = { readonly family: Family; readonly kin: Kin; readonly inks: Partial<Readonly<Record<Part, string>>>; readonly tool?: "pick" | "maul" | "trowel" };
-
-const PERSON = (main: string, second: string, hair: string, face: string, accent: string, tool?: FigureLook["tool"]): FigureLook => ({ family: "person", kin: "person", inks: { M: main, S: second, H: hair, F: face, A: accent, B: INK.hair }, ...(tool === undefined ? {} : { tool }) });
-
-const WREN = PERSON(INK.coat, INK.trouser, INK.hair, INK.skin, INK.scarf, "pick");
-
-/**
- * Each foe of the pack by its content id: its family, its kin and its inks (packet section 5 for those the style built;
- * the story's words for the rest). The cast takes inks its ground does not.
- */
-const FOE_LOOK: Readonly<Record<string, FigureLook>> = {
-  // The Long Meadow
-  delve_wolf: { family: "beast", kin: "beast", inks: { M: INK.fur, S: INK.mane, E: INK.eye, A: INK.paper } },
-  delve_stone: { family: "stone", kin: "stone", inks: { M: INK.slate, S: INK.slateDeep, A: INK.moss, E: INK.lamp } },
-  // A blind digger: pale, its eyes shut.
-  delve_noonman: { ...PERSON(INK.furPale, INK.folkDeep, INK.mane, INK.mask, INK.wood, "pick"), inks: { M: INK.furPale, S: INK.folkDeep, H: INK.mane, F: INK.mask, A: INK.wood, B: INK.hair, E: INK.folkDeep } },
-  delve_bear: { family: "bear", kin: "beast", inks: { M: INK.slateDeep, S: INK.slate, E: INK.eye } },
-  delve_thaw: { family: "thaw", kin: "beast", inks: { M: INK.ice, S: INK.bluesilver, E: INK.key } },
-  // "A crag with shoulders, which falls into blocks."
-  delve_tor: { family: "stone", kin: "stone", inks: { M: INK.slateDeep, S: INK.slate, A: INK.moss, E: INK.litEye } },
-  // A4 r1 (the act-one author, content/act1/foes.ts): the meadow's new kinds, each its own inks until G3 paints it. A
-  // Fieldstone is a small pale field rock; a Standing Stone a tall stone of the ring, rimed; the Den Mother a dark
-  // she-wolf; a Great Digger a Digger as big as a cart, darker; a Root Gnawer a small pale burrowing beast.
-  delve_pebble: { family: "stone", kin: "stone", inks: { M: INK.slateLight, S: INK.slate, A: INK.turf, E: INK.lamp } },
-  delve_ringstone: { family: "stone", kin: "stone", inks: { M: INK.stone, S: INK.slateDeep, A: INK.rime, E: INK.litEye } },
-  delve_dam: { family: "beast", kin: "beast", inks: { M: INK.furDeep, S: INK.mane, E: INK.litEye, A: INK.paper } },
-  delve_delver: { ...PERSON(INK.furDeep, INK.folkDeep, INK.mane, INK.mask, INK.wood, "pick"), inks: { M: INK.furDeep, S: INK.folkDeep, H: INK.mane, F: INK.mask, A: INK.wood, B: INK.hair, E: INK.folkDeep } },
-  delve_gnawer: { family: "beast", kin: "beast", inks: { M: INK.furPale, S: INK.wood, E: INK.eye, A: INK.paper } },
-  // The King's Stair
-  delve_eel: { family: "serpent", kin: "beast", inks: { M: INK.lakeIron, S: INK.water, E: INK.eye, A: INK.paper } },
-  delve_shell: { family: "shell", kin: "beast", inks: { M: INK.shell, S: INK.shellDeep, s: INK.water, A: INK.paperDim, E: INK.eye } },
-  delve_crawler: { family: "crawler", kin: "beast", inks: { M: INK.shell, S: INK.shellDeep, E: INK.moss, A: INK.moss } },
-  delve_watch: PERSON(INK.trouser, INK.slateDeep, INK.hair, INK.skin, INK.lamp, "maul"),
-  delve_serpent: { family: "serpent", kin: "beast", inks: { M: INK.mantleDeep, S: INK.water, E: INK.litEye, A: INK.paper } },
-  delve_maren: PERSON(INK.iron, INK.folkDeep, INK.greyHair, INK.skin, INK.apron, "maul"),
-  // A4 r1 (the act-two author, content/act2/foes.ts): the caves' new kinds, each its own inks until G3 paints it. The
-  // Hod-carrier is one of the Mason's crew with a load of stone; the Ravine Climber a pale long-armed thing of the dark;
-  // the Foreman a big man of the crew with his hammer.
-  delve_hod: PERSON(INK.pack, INK.slateDeep, INK.hair, INK.skin, INK.stone, "trowel"),
-  delve_climber: { family: "crawler", kin: "beast", inks: { M: INK.furPale, S: INK.slateDeep, E: INK.litEye, A: INK.slate } },
-  delve_foreman: PERSON(INK.workDeep, INK.iron, INK.greyHair, INK.skin, INK.lamp, "maul"),
-  // The Old Country: the King's folk and keepers wear his green.
-  delve_household: PERSON(INK.folk, INK.folkDeep, INK.mantle, INK.mask, INK.mantle, "maul"),
-  delve_tender: PERSON(INK.dress, INK.folkDeep, INK.mantle, INK.mask, INK.paperDim, "trowel"),
-  delve_tender2: PERSON(INK.furDeep, INK.folkDeep, INK.mantle, INK.mask, INK.paperDim, "trowel"),
-  delve_hungry: { family: "beast", kin: "beast", inks: { M: INK.furDeep, S: INK.mane, E: INK.lamp, A: INK.lamp } },
-  delve_stowe: PERSON(INK.mantle, INK.mantleDeep, INK.crown, INK.slate, INK.beard),
-  // A4 r1 (the integrator, content/act3/foes.ts `ACT3_CAST`): the Old Country's new kinds, each its own inks until G3
-  // paints it. A Stone Hound is a lean hound of grey stone; the Horn-blower one of the King's folk with his horn; the
-  // Lamp-thief a hunched thing with a glowing sack; the Shield-bearer behind his stone shield; a Hall Miner one of the
-  // King's own rank in his colours.
-  delve_hound: { family: "beast", kin: "stone", inks: { M: INK.slate, S: INK.slateDeep, E: INK.litEye, A: INK.stone } },
-  delve_hornblower: PERSON(INK.folk, INK.mantleDeep, INK.mantle, INK.mask, INK.gold, "trowel"),
-  delve_thief: { family: "beast", kin: "beast", inks: { M: INK.furDeep, S: INK.pack, E: INK.eye, A: INK.lamp } },
-  delve_bearer: PERSON(INK.stone, INK.folkDeep, INK.mantle, INK.mask, INK.slateDeep, "maul"),
-  delve_hallminer: PERSON(INK.mantleDeep, INK.folk, INK.mantle, INK.mask, INK.crown, "pick"),
-};
-
-/** Whether a foe has its own look here (its own inks), not one by its key's hash. */
-export const ownLook = (id: string): boolean => FOE_LOOK[id] !== undefined;
-
-/** A figure's look by its key: Wren's, a foe's by its content id, else a family and inks by the key's hash. */
-function lookOf(key: string): FigureLook {
-  if (key === "hero") return WREN;
-  const id = key.startsWith("enemy/") ? key.slice("enemy/".length) : key;
-  const own = FOE_LOOK[id];
-  if (own !== undefined) return own;
-  const families: readonly Family[] = ["beast", "person", "serpent", "crawler", "thaw"];
-  const inks = [INK.fur, INK.lakeIron, INK.shell, INK.folk, INK.ice];
-  const h = hashId(id);
-  const family = families[h % families.length]!;
-  return family === "person" ? PERSON(inks[(h >>> 4) % inks.length]!, INK.folkDeep, INK.hair, INK.mask, INK.mantle) : { family, kin: "beast", inks: { M: inks[(h >>> 4) % inks.length]!, S: INK.mane, E: INK.eye, A: INK.paperDim } };
-}
-
-/** A part's ink: its look's, else the family default; a lower-case part is its upper-case ink shaded. */
-function partInk(l: FigureLook, p: Part): string {
-  const own = l.inks[p];
-  if (own !== undefined) return own;
-  if (p === "m") return l.inks.M ?? INK.slate;
-  if (p === "s") return l.inks.S ?? INK.slateDeep;
-  if (p === "E") return INK.key;
-  if (p === "T") return INK.stone;
-  if (p === "W") return INK.wood;
-  return l.inks.M ?? INK.slate;
-}
-
-/** A person's tool as cubes in the grid's two right columns (its hand is at row 15, column 11). */
-function toolCells(tool: FigureLook["tool"]): readonly (readonly [number, number, Part])[] {
-  switch (tool) {
-    case "pick":
-      return [[10, 9, "T"], [11, 9, "T"], [12, 9, "T"], [13, 10, "T"], [9, 10, "T"], [11, 10, "W"], [11, 11, "W"], [11, 12, "W"], [12, 13, "W"], [12, 14, "W"]];
-    case "maul":
-      return [[11, 9, "T"], [12, 9, "T"], [13, 9, "T"], [11, 10, "T"], [12, 10, "T"], [13, 10, "T"], [12, 11, "W"], [12, 12, "W"], [12, 13, "W"], [12, 14, "W"]];
-    case "trowel":
-      return [[12, 10, "T"], [13, 11, "T"], [12, 11, "T"], [12, 12, "W"], [12, 13, "W"], [12, 14, "W"]];
-    default:
-      return [];
-  }
-}
-
-/** The cubes of a figure: column, row and part, the tool laid in its hand. */
-function cellsOf(l: FigureLook): { readonly cols: number; readonly rows: number; readonly cells: readonly (readonly [number, number, Part])[] } {
-  const grid: readonly string[] = GRIDS[l.family];
-  const cells: [number, number, Part][] = [];
-  grid.forEach((row, y) => [...row].forEach((c, x) => void (c !== "." && cells.push([x, y, c as Part]))));
-  const taken = new Set(cells.map(([x, y]) => `${x},${y}`));
-  for (const [x, y, p] of toolCells(l.tool)) if (!taken.has(`${x},${y}`)) cells.push([x, y, p]);
-  return { cols: Math.max(...grid.map((r) => r.length)), rows: grid.length, cells };
-}
-
-/** The margin round a grid that the keyline takes. */
-const PAD = 0.6;
-
-/** The family a figure's stand-in is drawn from (`person`, `beast`, `bear`...), for the tests. */
-export const standInFamily = (key: string): string => lookOf(key).family;
-
-/** The drawing that stands in for a figure with no final: the same for its key every time, in every pose. */
-function silhouette(key: string): Drawn {
-  const l = lookOf(key);
-  const { cols, rows, cells } = cellsOf(l);
-  // the keyline: every cube a little larger in the keyline's ink, under the cubes, so it runs round the whole figure
-  let body = cells.map(([x, y]) => rect(x - 0.24, y - 0.24, 1.48, 1.48, INK.key)).join("");
-  for (const [x, y, p] of cells) {
-    body += rect(x, y, 1.02, 1.02, partInk(l, p));
-    if (p === "m" || p === "s") body += veil(x, y, 1.02, 1.02, INK.key, 0.22);
-    else body += shadeOf(`${key}:${x}:${y}`, x, y, 1.02, 1.02, 0.1);
-  }
-  // A person is drawn facing right; Wren faces the foes, and every foe faces her (packet section 5).
-  const faceLeft = l.family === "person" && key !== "hero";
-  const inner = faceLeft ? `<g transform="translate(${cols} 0) scale(-1 1)">${body}</g>` : body;
-  return (size) => svg(size, inner, `${-PAD} ${-PAD} ${n(cols + 2 * PAD)} ${n(rows + 2 * PAD)}`);
-}
-
-/**
- * A kept final's idle, width over height of its alpha box (the shell's: alpha over 16), measured on the art run's file
- * (2026-12-11: the style's six, and the Great Tor and the Thaw of round 9's built batch). A figure the built route adds
- * is measured the same way, and the look test fails until its line is here.
- */
-// T7 r11 fixer (2026-12-11, looker-first-timer F1): Act 1's Risen Stone, Digger and Woken Bear, built from their models.
-// G1 (2026-12-11): the cast of Acts 2 and 3 and the two people the cast stage built, measured the same way.
-const FINAL_ASPECT: Readonly<Record<string, number>> = {
-  player: 0.681, delve_wolf: 1.321, delve_crawler: 1.464, delve_household: 0.449, delve_stowe: 0.518, smith: 0.373, delve_tor: 0.783, delve_thaw: 1.253, delve_stone: 0.5, delve_noonman: 0.519, delve_bear: 1.132,
-  delve_eel: 1.263, delve_shell: 1.139, delve_watch: 0.386, delve_serpent: 1.12, delve_maren: 0.721, delve_tender: 0.832, delve_tender2: 0.845, delve_hungry: 0.576, trader: 0.624, surveyor: 0.654,
-};
-
-/** A stand-in's, width over height of its grid with the keyline's margin. */
-const familyAspect = (f: Family): number => {
-  const g: readonly string[] = GRIDS[f];
-  return (Math.max(...g.map((r) => r.length)) + 2 * PAD) / (g.length + 2 * PAD);
-};
-
-/**
- * How wide a figure's idle stands for its height, so the fight sizes a foe to the room it has (T7 integrator,
- * 2026-12-09: two wolves given a person's height stood twice as wide as their places and read as one beast). A kept
- * final's is its idle's; a stand-in's is its grid's; a final with no measure yet takes its stand-in's until one is added.
- */
-export function figureAspect(key: string): number {
-  const fin = finalOf(key);
-  if (fin !== null && FINALS[`char.${fin}.idle`] !== undefined && FINAL_ASPECT[fin] !== undefined) return FINAL_ASPECT[fin];
-  return familyAspect(lookOf(key).family);
-}
-
-/** The kept finals' measured aspects, for the test that every kept figure has one. */
-export const FINAL_ASPECTS = FINAL_ASPECT;
-
 // ---- places, the run, panels, relics and cards with no final: blocks of their inks ---------------------------------
 
 /** Rows of blocks across a width, each block its own shade (no keyline: a ground's blocks carry none). */
@@ -499,16 +174,9 @@ function panelStandIn(key: string): Drawn {
 
 /** A figure's cubes alone (no box), for a panel that sets one in its scene. */
 function silhouetteBody(key: string): string {
-  const l = lookOf(key);
-  const { cells } = cellsOf(l);
-  return cells.map(([x, y]) => rect(x - 0.24, y - 0.24, 1.48, 1.48, INK.key)).join("") + cells.map(([x, y, p]) => rect(x, y, 1.02, 1.02, partInk(l, p))).join("");
+  return figure(key).paths();
 }
 
-/**
- * The house by day while its final is missing (packet section 4, `bg.home.day`): the sky, a green hill of blocks, the
- * house's front of cut blue-grey stone under its flat roof, its door shut and its windows lit, the lampstone on its post
- * by the door, and turf to the foot.
- */
 const KEEPSAKE: { readonly [K in "keystone" | "horn" | "bucket" | "sack" | "shield" | "cairn" | "line" | "wall" | "band" | "hone" | "fleece" | "bell" | "rod" | "lantern"]: (seed: string) => string } = {
   // a block cut to fit a door, stepped narrower down, a vein of gold up its face
   keystone: (seed) => [[14, 12, 72, 20], [20, 32, 60, 20], [26, 52, 48, 20], [32, 72, 36, 18]].map(([x, y, w, h], i) => cube(x!, y!, w!, h!, INK.bluesilver, { key: true, seed: `${seed}:${i}` })).join("") + rect(44, 26, 8, 22, INK.gold) + rect(40, 46, 8, 24, INK.gold),
@@ -595,25 +263,15 @@ const missing: Drawn = (size) => svg(size, rect(1, 1, size.w - 2, size.h - 2, IN
 /** The place whose plate a key draws, if it is one. */
 const placeOfKey = (key: string): Place | null => (Object.keys(PLATE) as Place[]).find((p) => PLATE[p] === finalOfKey(key)) ?? null;
 
-/**
- * The ground's cut face under the stage, drawn in code (packet sections 3 and 4; `compose/screens.py` `cut_face`): the
- * lip of the floor's front, then rows of blocks of `block` px in the place's strata, each block its own shade, the last
- * stratum running to the foot. It is the page behind the plates, the course and the hand; no two places share the ink
- * under the hand.
- */
-/**
- * A plate's size in its own pixels and one world block in them (packet section 3; `compose/world.py` BLOCK 6 voxels at
- * FIGHT_PX 12.5): the cut face's blocks are the plate's blocks at the scale the stage covers it.
- */
 export const cutFaceBlock = pitch;
 export const cutFace = strata;
 
 export const art: ArtTable = {
   picture: (key) => FINALS[finalOfKey(key)] ?? null,
-  figure: figureUrl,
+  figure: (key, pose) => poseUrl(`${key}:${pose}`),
   hero: HERO_ART,
   standIn: (key) => {
-    if (key === "hero" || key.startsWith("enemy/")) return silhouette(key);
+    if (key === "hero" || key.startsWith("enemy/")) return size => figure(key).svg(size, "xMidYMax meet");
     const place = placeOfKey(key);
     if (place !== null) return backdrop(place);
     if (finalOfKey(key) === ALIAS[RUN_ART]) return backdrop("run");
@@ -625,29 +283,12 @@ export const art: ArtTable = {
   },
 };
 
-/**
- * A foe's picture as a page draws it beside its name (the lost ending's foe that took Wren): its idle final where the
- * cast stage built it, else its stand-in's silhouette.
- */
-export const portraitArt = (enemy: string): string => (FINALS[`char.${enemy}.idle`] === undefined ? `enemy/${enemy}` : `char/${enemy}/idle`);
-
-/** A figure's poses in the order the shell reads them, idle first (packet section 9). */
-const POSES = ["idle", "attack", "contact", "hit", "recover", "defeat"] as const;
-
-/** How each kin goes down once it is in its defeat pose: a stone thing back to stone, everything else fades. */
-const DEFEAT: { readonly [K in Kin]: DefeatLook } = { stone: "stone", person: "fade", beast: "fade" };
-
-
+export const portraitArt = (enemy: string): string => `enemy/${enemy}`;
 
 export const stage: StageTable = {
-
-  // Every pose the style built for the figure, idle first; a stand-in leans its one drawing as idle, attack and hit.
-  poses: (key) => (figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => figureUrl(key, p) !== null)),
-  // A struck figure flashes toward the skin's pale rime, never red (packet section 7).
-  looks: (key) => ({ hit: "flash", defeat: DEFEAT[lookOf(key).kin] }),
-  // The plate's art key, which the shell reads through the art table, its stand-in included (T7 r9 integrator,
-  // 2026-12-11: the URL passed here was looked up again as a key, found nothing, and every fight stood on the missing
-  // picture's box).
+  renderer: Theatre,
+  poses: posesOf,
+  looks: key => ({ hit: "flash", defeat: familyOf(key) === "stone" || key === "enemy/delve_hound" ? "stone" : "fade" }),
   backdrop: (key) => ({ drawn: art.standIn(key) }),
   pool: "rings",
 };

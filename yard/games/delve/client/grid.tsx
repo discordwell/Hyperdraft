@@ -254,8 +254,8 @@ export function WaysOn(props: { readonly map: MapFacts; readonly open: Readonly<
   );
 }
 
-/** Wren's own picture, the hero's idle final (art.tsx `HERO_ART`): the map's mark of where she stands. */
-export const HERE_ART = "char/player/idle";
+/** The map marks Wren with the fight's own idle model. */
+export const HERE_ART = "hero";
 
 /**
  * Where Wren stands, drawn as her own figure beside the stop and never as a word (G2, 2026-12-12; L60: the screen shows

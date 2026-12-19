@@ -1,13 +1,5 @@
-// The look unit's tests (T7, 2026-12-09; round 9, 2026-12-11, the voxel): every glyph is drawn; every final the art
-// run keeps for the manifest's style is named and loads its own file; every foe of the pack draws its poses as finals or
-// as a cube-built stand-in; each place's plate is its fight's backdrop; everything built on the course draws differently
-// (LN108); the course, the cut face and the stand-ins draw in the skin's inks alone; the skin reads (its text on its
-// fills) and is led by no orange and no near-black (LN9); and the art catalog reads the voxel packet by the manifest's
-// style (LN31 (1)). G2 (2026-12-12): each card is framed in its metal (LN121); the six glyphs the screen list adds are
-// pictures; the rest's house and every keepsake are served, as finals or stand-ins of their own; and the screens tool
-// composes the home and a piece's fight. Run from yard/:
-//   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/look.test.tsx
-
+// Voxel coverage, geometry, contrast and the shell's contracts.
+import { figure } from "../skin/cast.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -19,7 +11,7 @@ import { packetFile } from "../../../../tools/art/catalog.ts";
 import { readPacket } from "../../../../tools/art/packets.ts";
 import { game } from "../../content/index.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
-import { FINAL_ASPECTS, FINAL_NAMES, PLATE, art, cutFace, figureAspect, keepsakeLook, look, ownLook, stage, standInFamily } from "../art.tsx";
+import { FINAL_NAMES, PLATE, art, cutFace, figureAspect, keepsakeLook, look, ownLook, stage, standInFamily } from "../art.tsx";
 import { BAR_INK } from "../bar.tsx";
 import { KEEPSAKES } from "../fixtures.ts";
 import { glyphs } from "../glyphs.tsx";
@@ -46,10 +38,10 @@ const PLACES: readonly Place[] = ["fell", "salt", "hall"];
 const STAND_IN_BOX = { w: 240, h: 480 } as const;
 const ENEMIES = Object.keys(game.content.enemies);
 /**
- * A4 (2026-12-18): the kinds the acts added, which stand in from their own inks until G3 paints them (the art handoff's
+ * A4 (2026-12-18): the kinds the acts added, which stand in from their own inks in the client (the art handoff's
  * change list, `pnpm art:handoff --game delve`). A kind painted is taken off the list, which the test below asks.
  */
-const AWAITING_PAINT: ReadonlySet<string> = new Set(
+const ADDED_FOES: ReadonlySet<string> = new Set(
   ["pebble", "ringstone", "dam", "delver", "gnawer", "hod", "climber", "foreman", "hound", "hornblower", "thief", "bearer", "hallminer"].map((k) => `delve_${k}`),
 );
 const BUILT: readonly BuiltLook[] = ["wall", "wall-flat", "lamp", "light-room", "temper", "lode", "spike", "stands"];
@@ -190,8 +182,8 @@ describe("the finals", () => {
     expect(existsSync(FINAL_DIR)).toBe(true);
   });
 
-  it("names every final the art run keeps, and each name draws its own file (G4.wire.md, screen.wired)", () => {
-    const kept = readdirSync(FINAL_DIR).filter((f) => !f.startsWith("bg.") && /\.(png|webp|jpe?g)$/i.test(f)).map((f) => f.replace(/\.[^.]+$/, ""));
+  it("serves every retained item, bust and panel by its own file (G4.wire.md, screen.wired)", () => {
+    const kept = readdirSync(FINAL_DIR).filter((f) => !/^(bg|char)\./.test(f) && /\.(png|webp|jpe?g)$/i.test(f)).map((f) => f.replace(/\.[^.]+$/, ""));
     expect([...FINAL_NAMES].sort()).toEqual(kept.sort());
     for (const name of FINAL_NAMES) {
       const call = callOf(name, art.hero ?? null);
@@ -243,28 +235,26 @@ describe("the finals", () => {
 describe("the figures", () => {
   // The fight sizes a foe by how wide its idle stands (table.tsx fightLayout): a kept figure with no measured aspect
   // stands as its stand-in would (T7 integrator, 2026-12-09).
-  it("has a measured aspect for every kept figure's idle", () => {
-    const kept = FINAL_NAMES.flatMap((n) => /^char\.(.+)\.idle$/.exec(n)?.slice(1, 2) ?? []);
-    expect(kept.length).toBeGreaterThan(0);
-    for (const id of kept) expect(FINAL_ASPECTS[id], id).toBeGreaterThan(0);
-    expect(figureAspect("hero")).toBe(FINAL_ASPECTS["player"]);
+  it("derives every actor's aspect from the same posed cubes used for drawing", () => {
+    for (const key of ["hero", ...ENEMIES.map(look.figureArt)]) {
+      const r = figure(key);
+      expect(figureAspect(key)).toBe(r.w / r.h);
+      expect(r.w).toBeGreaterThan(12);
+      expect(r.h).toBeGreaterThan(12);
+    }
   });
 
-  // T7 r11 fixer, 2026-12-11 (looker-first-timer F1; LN48: the figures are voxel-built): Act 1's Digger, Risen Stone
-  // and Woken Bear stood as flat stand-ins beside the voxel cast in the act the owner plays first. Every foe Act 1 deals
-  // is built, its idle, attack and hit each a final; the later acts' stand-ins are the art run's (G1, G3).
   it("draws every foe of Act 1 from its built model, idle, attack and hit", () => {
     const act1 = new Set(Object.values(game.content.cases).filter((c) => c.act === 1).flatMap((c) => c.enemies.map((e) => e.enemy as string)));
     expect(act1.size).toBeGreaterThan(0);
-    for (const id of act1) if (!AWAITING_PAINT.has(id)) for (const pose of ["idle", "attack", "hit"]) expect(art.figure(look.figureArt(id), pose), `${id} ${pose}`).not.toBeNull();
+    for (const id of act1) for (const pose of ["idle", "attack", "hit"]) expect(art.figure(look.figureArt(id), pose), `${id} ${pose}`).not.toBeNull();
   });
 
   // G1 (2026-12-11; LN22: the whole cast and every boss painted ahead): no foe of any act stands in. Each is built in
   // every pose the game's pose plan asks of it, a boss with its contact frame, and each is drawn from its final. A4: but
-  // the kinds the acts added, until G3 paints them.
+  // the kinds the acts added, in the client.
   it("draws every foe of every act from its built model, in each pose its plan asks", () => {
     for (const id of ENEMIES) {
-      if (AWAITING_PAINT.has(id)) continue;
       const key = look.figureArt(id);
       const role = game.content.enemies[id as keyof typeof game.content.enemies]!.role;
       const poses = ["idle", "attack", "hit", "recover", "defeat", ...(role === "boss" ? ["contact"] : [])];
@@ -272,29 +262,31 @@ describe("the figures", () => {
     }
   });
 
-  it("stands each kind the acts added in from its own inks, never a look by its key's hash, until G3 paints it", () => {
-    for (const id of AWAITING_PAINT) {
+  it("stands each kind the acts added in from its own inks, never a look by its key's hash, even without an art file", () => {
+    for (const id of ADDED_FOES) {
       expect(ENEMIES, id).toContain(id);
       expect(ownLook(id), id).toBe(true);
-      expect(art.figure(look.figureArt(id), "idle"), `${id} is painted: take it off AWAITING_PAINT`).toBeNull();
+      expect(art.figure(look.figureArt(id), "idle"), id).toMatch(/^data:image\/svg/);
     }
   });
 
-  it("draws every foe of the pack idle first, with its attack and its hit, each as a final or a stand-in", () => {
-    for (const id of ENEMIES) {
-      const key = look.figureArt(id);
+  it("renders each pose from the model in the fallback too, including every addition to the pack", () => {
+    for (const key of ["hero", ...ENEMIES.map(look.figureArt)]) {
+      expect(ownLook(key)).toBe(true);
       const poses = stage.poses(key);
-      expect(poses[0], id).toBe("idle");
-      for (const p of ["attack", "hit"]) expect(poses, id).toContain(p);
-      for (const pose of poses) {
-        const url = art.figure(key, pose);
-        if (url !== null) expect(loadsFinal(url, `char.${id}.${pose}`), `${id} ${pose}`).toBe(true);
-        else expect(art.standIn(key)(STAND_IN_BOX), `${id} ${pose}`).toMatch(/^<svg [^>]*width="240" height="480"[^>]*>.*<rect /s);
-      }
+      expect(poses[0]).toBe("idle");
+      const images = poses.map(pose => {
+        const url = art.figure(key, pose)!;
+        expect(url).toMatch(/^data:image\/svg/);
+        const r = figure(key, pose);
+        expect(decodeURIComponent(url)).toContain(r.paths());
+        expect(new Set(r.pixels).size).toBeGreaterThan(12);
+        return r.paths();
+      });
+      expect(new Set(images).size, key).toBe(poses.length);
     }
   });
 
-  // Packet section 9: every pose the style built is played, a contact frame only where one was built.
   it("plays every pose the style built for a figure, in the shell's order", () => {
     expect(stage.poses("hero")).toEqual(["idle", "attack", "contact", "hit", "recover", "defeat"]);
     expect(stage.poses(look.figureArt("delve_wolf"))).toEqual(["idle", "attack", "hit", "recover", "defeat"]);
@@ -308,7 +300,7 @@ describe("the figures", () => {
   it("stands in for a figure with no final with cubes in its own inks, the same for its key every time", () => {
     const drawings = ENEMIES.map((id) => [id, art.standIn(look.figureArt(id))(STAND_IN_BOX)] as const);
     for (const [id, svg] of drawings) {
-      expect(svg, id).toMatch(/<rect /);
+      expect(svg, id).toMatch(/^<svg [^>]*width="240" height="480"[^>]*crispEdges.*<path /s);
       expect(coloursIn(svg).filter((c) => !INKS.has(c)), id).toEqual([]);
     }
     expect(new Set(drawings.map(([, s]) => s)).size).toBe(drawings.length);

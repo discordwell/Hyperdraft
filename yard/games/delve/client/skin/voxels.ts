@@ -137,3 +137,44 @@ export function cached<T>(limit: number, build: (key: string) => T): (key: strin
     return value;
   };
 }
+
+/** Parts are measured in unit cubes. Positive z goes away from the viewer.
+ * Moving a joint translates its entire subtree in whole steps. */
+export class Model {
+  private readonly parts: Parameters<Raster["box"]>[] = [];
+  private x = 0;
+  private y = 0;
+  private z = 0;
+
+  add(ink: string, x: number, y: number, z: number, w: number, h: number, d: number, grain: Grain = "rock", light = 0) {
+    this.parts.push([x + this.x, y + this.y, z + this.z, w, h, d, ink, grain, light, this.parts.length]);
+  }
+
+  joint(x: number, y: number, z: number, build: () => void) {
+    this.x += x; this.y += y; this.z += z;
+    build();
+    this.x -= x; this.y -= y; this.z -= z;
+  }
+
+  project(right = false): Raster {
+    let left = Infinity, bottom = Infinity, top = -Infinity, end = -Infinity;
+    for (const [x, y, z, w, h, d] of this.parts) {
+      left = Math.min(left, Math.floor(x + z / 2));
+      bottom = Math.min(bottom, Math.floor(y + z * 3 / 8));
+      end = Math.max(end, Math.ceil(x + w + (z+d) / 2));
+      top = Math.max(top, Math.ceil(y + h + (z+d) * 3 / 8));
+    }
+    const r = new Raster(end-left, top-bottom);
+    for (const [x, y, ...rest] of this.parts) r.box(x-left, y-bottom, ...rest);
+    if (right) {
+      for (let row = 0; row < r.h; row++) {
+        const start = row*r.w;
+        for (let i = 0; i < r.w/2; i++) {
+          const a = start+i, b = start+r.w-1-i;
+          [r.pixels[a], r.pixels[b]] = [r.pixels[b]!, r.pixels[a]!];
+        }
+      }
+    }
+    return r;
+  }
+}
