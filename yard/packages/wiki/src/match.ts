@@ -31,9 +31,12 @@ function formSource(form: string): string {
   return `[${first}${first.toUpperCase()}]${src.slice(1)}`;
 }
 
-/** The matchers of a word's forms; with `title`, each takes the game's title first (its hit is named `own` and dropped). */
+/**
+ * The matchers of a word's forms; with `title`, each takes the game's title first (its hit is named `own` and dropped),
+ * as a whole word only, so a word that starts with the title's letters ("Stubborn" in a game called "Stub") is still read.
+ */
 export function formMatchers(forms: readonly string[], title?: string): RegExp[] {
-  const own = title === undefined ? "" : `(?<own>${escapeAll(title)})|`;
+  const own = title === undefined ? "" : `(?<own>(?<![\\w-])${escapeAll(title)}(?![\\w-]))|`;
   return forms.map((f) => new RegExp(`${own}(?<![\\w-])${formSource(f)}(?![\\w-])`, "g"));
 }
 

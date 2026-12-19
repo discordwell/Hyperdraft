@@ -89,6 +89,15 @@ describe("finding a game's terms", () => {
     expect(termsUsed(c, "Put Up Bars", "bars and Guard").map((t) => t.id)).toEqual(["put-up-bars", "bar", "guard"]);
   });
 
+  // The verifier of 2026-12-19: the title was taken wherever its letters stood, so with the title "Stub" the term
+  // "Stubborn" was never found (and the card "Everybody Back In" never found in "Everybody Back Inside").
+  it("takes the game's title only as a whole word, so a word that starts with the title's letters is still found", () => {
+    const stub = compileTerms({ game: "stub", terms: [term({ id: "stubborn", name: "Stubborn" }), term({ id: "mark", name: "Mark" })] }, "Stub");
+    expect(findTerms(stub, "It is Stubborn. Stub is the game.").map((h) => h.term.id)).toEqual(["stubborn"]);
+    const her = compileTerms({ game: "noir", terms: [term({ id: "mark", name: "Mark" }), term({ id: "markets", name: "Her Markets" })] }, "Her Mark");
+    expect(findTerms(her, "Her Mark: a Mark. Her Markets.").map((h) => h.term.id)).toEqual(["mark", "markets"]);
+  });
+
   it("refuses two terms of one id and an id that is no page's address", () => {
     expect(() => compileTerms({ game: "g", terms: [term({ id: "a", name: "A" }), term({ id: "a", name: "B" })] })).toThrow(/two terms have the id a/);
     expect(() => compileTerms({ game: "g", terms: [term({ id: "Leaves its block", name: "Leaves its block" })] })).toThrow(/not lower case/);
