@@ -6,7 +6,7 @@ import { stageResolution } from "../../../../packages/shell/src/stage/resolution
 import { INK as I } from "../skin.tsx";
 import { figure } from "./cast.ts";
 import { BLOCK, pitch, room } from "./rooms.ts";
-import { entrance } from "./world.ts";
+import { chamber, entrance } from "./world.ts";
 import type { Raster } from "./voxels.ts";
 
 // Upload each projection once. The whole stage is then one blit for the room
@@ -63,7 +63,7 @@ function drawFigure(ctx: CanvasRenderingContext2D, key: string, pose: string, x:
   return box;
 }
 
-export function Descent() {
+function Scenery({ title }: { title: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const el = canvas.current!;
@@ -71,16 +71,24 @@ export function Descent() {
       const { clientWidth: w, clientHeight: h } = el;
       if (!w || !h) return;
       const ctx = size(el, w, h, 1);
-      const world = entrance(Math.round(168*w/h), 168);
+      const world = (title ? entrance : chamber)(Math.round(168*w/h), 168);
       ctx.drawImage(surface(world), 0, 0, w, h);
-      drawFigure(ctx, "hero", "idle", w*.733, h*.85, h*.605, 1, 1, false);
+      if (title) drawFigure(ctx, "hero", "idle", w*.733, h*.85, h*.58, 1, 1, false);
     }
     paint();
     const resize = new ResizeObserver(paint);
     resize.observe(el);
     return () => resize.disconnect();
-  }, []);
-  return <canvas ref={canvas} data-cinema="title" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />;
+  }, [title]);
+  return <canvas ref={canvas} data-cinema={title ? "title" : "reward"} aria-hidden="true" style={{ display: "block", width: "100%", height: "100%", imageRendering: "pixelated" }} />;
+}
+
+export function Descent() {
+  return <Scenery title />;
+}
+
+export function RewardRoom() {
+  return <div style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: -1 }}><Scenery title={false} /></div>;
 }
 
 // StageDriver owns the replay clock and motion, including skips and arrivals.
