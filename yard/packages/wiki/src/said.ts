@@ -59,8 +59,8 @@ export function playerSaid(game: Game): Said[] {
 
 /**
  * The names a sentence may say that are no rule's: every card's, trophy's, foe's, foe's move's, fight's, person's and
- * act's, the hero's and the game's title; each also without a leading "The" ("the Old Country"), and the owner a
- * possessive in a name names ("Keld" of "Keld's File").
+ * act's, the hero's and the game's title; each also without a leading "The" ("the Old Country"), its end after a "the"
+ * inside it ("the Fold" of Raise the Fold), and the owner a possessive in a name names ("Keld" of "Keld's File").
  */
 export function namesOf(game: Game, title?: string): string[] {
   const c = game.content;
@@ -74,7 +74,11 @@ export function namesOf(game: Game, title?: string): string[] {
     wordsOf(game).hero,
     ...(title === undefined ? [] : [title]),
   ];
-  const also = names.flatMap((n) => [...(n.startsWith("The ") ? [n.slice(4)] : []), ...[...n.matchAll(/([A-Z][\w-]*)['’]s\b/g)].map((m) => m[1]!)]);
+  const also = names.flatMap((n) => [
+    ...(n.startsWith("The ") ? [n.slice(4)] : []),
+    ...[...n.matchAll(/ the ([A-Z].*)$/g)].map((m) => m[1]!),
+    ...[...n.matchAll(/([A-Z][\w-]*)['’]s\b/g)].map((m) => m[1]!),
+  ]);
   return [...new Set([...names, ...also].filter((n) => n.trim() !== ""))];
 }
 

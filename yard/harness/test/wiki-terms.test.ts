@@ -84,6 +84,15 @@ describe("wiki.rule-word", () => {
     const probe = await words("Deal it twice. Then Play Scaffold Strikes with Block, a Swing and the Old Seam: Stub is the title.");
     expect(probe).toEqual(["Play", "Old Seam"]);
   });
+
+  // The verifier of 2026-12-19: the Delve's "the Fold", short for its card Raise the Fold, read as a rule word.
+  it("takes the end of a name after its \"the\" as the name (the Fold of Raise the Fold)", async () => {
+    const [id, card] = Object.entries(game.content.cards)[0]!;
+    const named = { ...game, content: { ...game.content, cards: { ...game.content.cards, [id]: { ...card, name: "Raise the Fold" } } } } as Game;
+    const said = statusTableOf(named).map((d) => (d.id === "bleeding" ? { ...d, note: "Each wall gains while the Fold stands, and a Fold lying flat rings nothing." } : d));
+    const words = (await ruleWords({ ...named, statuses: said } as Game, scaffoldTerms, "Stub")).words.filter((w) => w.kind === "capitalised");
+    expect(words.map((w) => w.word)).toEqual([]);
+  });
 });
 
 describe("wiki.term-figures", () => {
