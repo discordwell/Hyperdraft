@@ -11,6 +11,7 @@ import { boxOf } from "../src/layout/screens.ts";
 import { PHONE } from "../src/theme/css.ts";
 import { Card, PHONE_TEXT_SIZES } from "../src/ui/card/Card.tsx";
 import { Drawer } from "../src/ui/Drawer.tsx";
+import { SceneWindow } from "../src/ui/Frame.tsx";
 import { Plate } from "../src/ui/plate/Plate.tsx";
 import { BarItem, RunBar } from "../src/ui/RunBar.tsx";
 import { faceOf } from "./fixture/game.tsx";
@@ -72,5 +73,11 @@ describe("the parts on the phone form", () => {
     const sheet = drawn(PHONE_BOX, createElement(Drawer, { title: "Deck", kind: "deck", children: createElement("p", null, "cards") }));
     expect(sheet).toContain("data-sheet");
     expect(drawn(DESK_BOX, createElement(Drawer, { title: "Deck", kind: "deck", children: createElement("p", null, "cards") }))).not.toContain("data-sheet");
+  });
+
+  it("stands a scene's picture beside its lines on a phone, over them on a desk", () => {
+    const scene = (box: DesignBox) => drawn(box, createElement(SceneWindow, { at: { rect: { x: 16, y: 64, w: box.size.w - 32, h: box.size.h - 80 }, radius: 12 }, picture: null, lines: [{ by: null, text: "A line." }], words: "story", children: createElement("button", { type: "button" }, "CONTINUE") }));
+    expect(tagsWith(scene(PHONE_BOX), { "data-region": "scene" })[0]).toContain("flex-direction:row");
+    expect(tagsWith(scene(DESK_BOX), { "data-region": "scene" })[0]).toContain("flex-direction:column");
   });
 });
