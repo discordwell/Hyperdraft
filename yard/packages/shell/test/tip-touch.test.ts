@@ -274,7 +274,7 @@ describe("a disabled control's reason", () => {
 });
 
 describe("a finger's open words", () => {
-  it("draw a close mark and the way on a finger can press, 44 px or more; a mouse's draw neither", () => {
+  it("draw a close mark and the way on a finger can press, 44 px or more, and stand touchable inside the box", () => {
     const el = { isConnected: true } as HTMLElement;
     const went: string[] = [];
     const words: TipWords = { title: "Weak", line: "Deals less.", more: { label: "MORE", go: () => void went.push("more") } };
