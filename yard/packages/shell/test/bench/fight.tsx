@@ -37,10 +37,10 @@ export const placeKey = (legal: readonly Legal<Shape>[], card: number, slot: num
 export const fireKey = (legal: readonly Legal<Shape>[]): ActionKey | null => legal.find((l) => l.action.t === "fire")?.key ?? null;
 
 /** A glyph and its number; a number not known yet (the fight's first turn has not begun) is left blank, never 0. */
-export function Counter(props: { readonly glyph: string; readonly n: number | null; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone: string; readonly size?: { readonly glyph: number; readonly font: string } }) {
+export function Counter(props: { readonly glyph: string; readonly n: number | null; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone: string; readonly size?: { readonly glyph: number; readonly font: string; readonly least?: number } }) {
   const tip = useTip({ title: props.title, line: props.line });
   return (
-    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.size?.font ?? "var(--fs-xl)" }}>
+    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.size?.font ?? "var(--fs-xl)", ...(props.size?.least === undefined ? {} : { minHeight: props.size.least, minWidth: props.size.least, justifyContent: "center" }) }}>
       <Glyph name={props.glyph} size={props.size?.glyph ?? 26} />
       {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.valueOf}>{props.n}</span>}
     </span>

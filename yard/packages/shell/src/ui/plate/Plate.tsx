@@ -45,24 +45,36 @@ export function Plate(props: {
   const tip = useTip({ title: props.name, line: p.tip ?? `Health ${health}.` }, { focusable: props.actionKey == null });
   const fs = usePlateText();
   const phone = useForm() === "phone";
-  const body = (
+  const hpRow = (
+    <>
+      {p.mark !== undefined && (
+        <span data-plate-mark={p.figure} style={{ minWidth: 16 * u, textAlign: "center", fontWeight: 700, fontSize: fs(13 * u), lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
+          {p.mark}
+        </span>
+      )}
+      {p.block > 0 && <BlockShield figure={p.figure} n={p.block} u={u} tip={BLOCK_TIP(p.block, block)} />}
+      <HpNumbers figure={p.figure} hp={p.hp} max={p.maxHp} u={u} />
+      <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={12 * u} label={`${props.name}: health ${health}`} />
+    </>
+  );
+  const statuses = <StatusRow figure={p.figure} statuses={p.statuses} u={u} />;
+  // On a phone the box is short: the statuses stand in the health's row, after its bar, so a plate is one row in a
+  // tap's height (a tap shows who it is), and wraps to a second only when its statuses leave the bar too short. On a
+  // desk, under it.
+  const body = phone ? (
+    <span style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 * u, width: "100%", textAlign: "left" }}>
+      {hpRow}
+      {statuses}
+    </span>
+  ) : (
     <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
-      <span style={{ display: "flex", alignItems: "center", gap: 6 * u }}>
-        {p.mark !== undefined && (
-          <span data-plate-mark={p.figure} style={{ minWidth: 16 * u, textAlign: "center", fontWeight: 700, fontSize: fs(13 * u), lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
-            {p.mark}
-          </span>
-        )}
-        {p.block > 0 && <BlockShield figure={p.figure} n={p.block} u={u} tip={BLOCK_TIP(p.block, block)} />}
-        <HpNumbers figure={p.figure} hp={p.hp} max={p.maxHp} u={u} />
-        <HpBar hp={p.hp} max={p.maxHp} owner={p.owner} height={12 * u} label={`${props.name}: health ${health}`} />
-      </span>
-      <StatusRow figure={p.figure} statuses={p.statuses} u={u} />
+      <span style={{ display: "flex", alignItems: "center", gap: 6 * u }}>{hpRow}</span>
+      {statuses}
     </span>
   );
   const place: CSSProperties = props.rect === undefined ? {} : at(props.rect, { height: undefined, minHeight: props.rect.h });
   return (
-    <div {...(props.actionKey == null ? tip : {})} data-plate-of={p.figure} data-plate-owner={p.owner} className="plate" role="group" aria-label={`${props.name}, health ${health}`} style={{ ...place, display: "flex", alignItems: "flex-start", padding: 3 * u, zIndex: "var(--z-live)", ...props.style, ...arrivedStyle(arrived) }}>
+    <div {...(props.actionKey == null ? tip : {})} data-plate-of={p.figure} data-plate-owner={p.owner} className="plate" role="group" aria-label={`${props.name}, health ${health}`} style={{ ...place, display: "flex", alignItems: "flex-start", padding: 3 * u, zIndex: "var(--z-live)", ...(phone ? { minHeight: Math.max(PHONE.tap, props.rect?.h ?? 0), alignItems: "center" } : {}), ...props.style, ...arrivedStyle(arrived) }}>
       {props.actionKey != null ? (
         <ActionButton actionKey={props.actionKey} tip={tip} style={{ flex: 1, width: "100%", padding: 2, textTransform: "none", background: "var(--plate)", color: "var(--on-plate)", border: "none", minHeight: phone ? PHONE.tap : 0 }}>
           {body}

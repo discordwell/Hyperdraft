@@ -25,7 +25,8 @@ type Props = ViewProps<Shape>;
 
 /** A card's whole face, as the desk's peek shows it (152x212), held inside the box's height. */
 const PEEK = { w: 152, h: 212 } as const;
-const COUNTER = { glyph: 22, font: "var(--fs-lg)" } as const;
+/** The piles in the run bar: a tap shows what each is, so each is a tap's size. */
+const COUNTER = { glyph: 22, font: "var(--fs-lg)", least: PHONE.tap } as const;
 
 export function PhoneFight(props: Props) {
   const [peek, setPeek] = useState<number | null>(null);

@@ -13,8 +13,8 @@ import { HERO, encounterOf, enemyId, weightOf } from "../../../../../harness/sca
 
 /** The plates' unit on the phone (PHONE.u): their text is held to 11 px and their chips' press area to 44 at it. */
 export const PLATE_U = PHONE.u;
-/** A plate's least height at PLATE_U: its health row; a row of statuses makes it taller, downwards over the band's top. */
-const PLATE_H = 34;
+/** A plate's height on a phone: a tap's, its one row of health and statuses centred in it (Plate.tsx). */
+const PLATE_H = PHONE.tap;
 /** The room over a figure's head for its intent's chips. */
 const INTENT = 30;
 const PLATE_W = 180;
