@@ -15,6 +15,9 @@ import { game } from "../content/index.ts";
 const STRONGEST = ["--bot", "p4", "--policy", "games/delve/players/run-policy.json", "--la-kinds", "hub", "--la-beam", "4", "--la-samples", "2", "--la-horizon", "0", "--probes", "1", "--distinct", "1", "--max-steps", "50000"];
 const SEED = 1000773;
 const CAP = 100;
+// A4 r2 (2026-12-18, author-act-two): the run on this seed goes two fights further since the late offers (LN439) and
+// Temper's count of every edge (LN456), 12 fights in 48 s alone where it was 10 in 19 s, so each arm has three minutes.
+const TIME = 180_000;
 
 /** The Crawlers fight of the strongest rung's Hard run on the seed, on `g`: its turns and how it ended. */
 function crawlers(g: Game): { readonly turns: number; readonly end: string } {
@@ -28,10 +31,10 @@ describe("a wave the cleared room brings is priced as foes already in the room (
   it("the pack states it, and the strongest rung's Crawlers on run seed 1000773 ends before the cap", () => {
     expect(game.content.tuning.roomWaves).toBe(true);
     expect(crawlers(game).turns).toBeLessThan(CAP);
-  }, 60_000);
+  }, TIME);
 
   it("break: a pack that does not state it, caught: the same fight is still going at the cap", () => {
     const { roomWaves: _waves, ...tuning } = game.content.tuning;
     expect(crawlers({ ...game, content: { ...game.content, tuning } }).turns).toBeGreaterThanOrEqual(CAP);
-  }, 60_000);
+  }, TIME);
 });
