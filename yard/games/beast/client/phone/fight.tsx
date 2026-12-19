@@ -422,7 +422,8 @@ function equalTabs(count: number, hand: Rect): readonly HandSlot[] {
 /** A tab's words: the card's name at 12 px, its marks under it at 11 (its Loud number, what it mainly does and how much). */
 export const TAB_NAME_PX = 12;
 export const TAB_PAD = 4;
-export const TAB_GAP = 3;
+/** Between two tabs: the shell's `PHONE.gap` (8) less what the hand's row cannot spare, so a finger between two finds one. */
+export const TAB_GAP = 6;
 const TAB_MARKS_H = 13;
 
 /** The most lines a name takes on a tab of height `h`: what is left over the marks' row and the padding. */
