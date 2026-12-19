@@ -1,0 +1,96 @@
+// A card read on a phone (the YARD kit, delve stage 2, 2026-12-19): the desk shows a card's words in its tooltip and its
+// raised face beside it on a right-click; a phone has no hover and no room beside a card, so a card a finger picks or
+// holds opens its sheet: its face, its words beside it at 13 px, its face one tier up, and the close mark at the top
+// right, where a right thumb reaches. A tap on the raised face reads its words; a tap on the face reads the card's
+// again; a tap on the sheet's ground or the close mark shuts it.
+
+import type { CSSProperties } from "react";
+import { createContext, useState } from "react";
+import type { Rect } from "../../../../packages/shell/src/game.ts";
+import { useSnap } from "../../../../packages/shell/src/app/context.tsx";
+import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { tierName } from "../../mechanics/course/words.ts";
+import { cardFrame } from "../skin.tsx";
+import type { Faced } from "../table.tsx";
+import { faceFor, withoutPeek } from "../table.tsx";
+import { SHEET_RULES_PX, SHEET_TITLE_PX, phoneCardSheet, sheetHolds } from "./fight.tsx";
+import { TAP, TEXT_LEAST } from "./rect.tsx";
+
+/**
+ * The room a card's sheet stands in on this page: the fight's `phone.sheet` (over the stage, the course and the hand
+ * left live under it); null on every other page, where it takes the whole box.
+ */
+export const SheetRoom = createContext<Rect | null>(null);
+
+/** The close mark's words, and the raised face's. */
+export const SHEET_CLOSE = { title: "Close", line: "Put the card down." } as const;
+const raisedWords = (name: string, tier: number) => ({ title: `${name}, raised to ${tierName(tier)}`, line: "Tap it to read it raised. Tap the card to read it as it is." });
+
+export type SheetProps = {
+  readonly room: Rect;
+  readonly uid: number;
+  /** The card's tier now. */
+  readonly tier: number;
+  readonly faced: Faced;
+  /** The card one tier up (peek.tsx `nextFace`), or null where it has none. */
+  readonly raised: Faced | null;
+  readonly close: () => void;
+  readonly box?: (el: HTMLDivElement | null) => void;
+};
+
+/** A card's sheet in `room` (page coordinates of the app's box). */
+export function PhoneSheet(props: SheetProps) {
+  const names = useSnap().shell.settings.labels;
+  const [up, setUp] = useState(false);
+  const closeTip = useTip(SHEET_CLOSE);
+  const name = props.faced.said.title;
+  const peekTip = useTip(raisedWords(name, props.tier + 1));
+  const s = phoneCardSheet(props.room);
+  const shown = up && props.raised !== null ? props.raised : props.faced;
+  const tier = up && props.raised !== null ? props.tier + 1 : props.tier;
+  const line = withoutPeek(shown.said.line);
+  const px = sheetHolds(s.words, name, line) ?? SHEET_RULES_PX - 1;
+  const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
+  return (
+    <div
+      ref={props.box}
+      data-region="sheet"
+      data-sheet-of={String(props.uid)}
+      role="dialog"
+      aria-label={name}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (e.target === e.currentTarget) props.close();
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onContextMenu={(e) => e.preventDefault()}
+      style={{ position: "absolute", left: s.box.x, top: s.box.y, width: s.box.w, height: s.box.h, zIndex: "calc(var(--z-dialog) + 1)", background: "color-mix(in srgb, var(--ground) 90%, transparent)", touchAction: "manipulation" }}
+    >
+      <div data-sheet-face="" aria-pressed={!up} onClick={() => setUp(false)} style={{ ...rel(s.face), borderRadius: "var(--radius-card)", ...cardFrame(props.tier), outline: up ? "none" : "var(--stroke) solid var(--focus)", outlineOffset: 2 }}>
+        <Card face={faceFor(props.faced.face, names)} w={s.face.w} h={s.face.h} zone="sheet" kindWord={false} />
+      </div>
+      <div data-sheet-words="" style={{ ...rel(s.words), overflowY: "auto", color: "var(--paper)" }}>
+        <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
+          {shown.said.title}
+        </div>
+        <div style={{ fontSize: TEXT_LEAST, opacity: 0.8, margin: "2px 0 4px" }}>{tierName(tier)}</div>
+        <div data-sheet-line="" style={{ fontSize: px, lineHeight: 1.32 }}>
+          {line}
+        </div>
+      </div>
+      {props.raised !== null && (
+        <div {...peekTip} role="button" aria-pressed={up} data-region="peek" data-peek-of={String(props.uid)} data-peek-tier={String(props.tier + 1)} onClick={() => setUp(true)} style={{ ...rel(s.peek), borderRadius: "var(--radius-card)", ...cardFrame(props.tier + 1), outline: up ? "var(--stroke) solid var(--focus)" : "none", outlineOffset: 2 }}>
+          <Card face={faceFor(props.raised.face, names)} w={s.peek.w} h={s.peek.h} zone="peek" kindWord={false} />
+          <span aria-hidden="true" data-peek-badge="" style={{ position: "absolute", left: "50%", top: -10, width: 22, height: 22, transform: "translateX(-50%)", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--paper)", border: "var(--stroke) solid var(--focus)", pointerEvents: "none" }}>
+            <Glyph name="peek" size={14} />
+          </span>
+        </div>
+      )}
+      <button type="button" {...closeTip} data-control="sheet-close" aria-label={SHEET_CLOSE.title} onClick={props.close} style={{ ...rel(s.close), minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 22, lineHeight: 1 }}>
+        ×
+      </button>
+    </div>
+  );
+}

@@ -34,6 +34,9 @@ import { CONTROL, DROP, KEY, VALUE, ZONE } from "./shape.tsx";
 import type { BesideShown, Faced, FightLayout, FireMark, Said, Soft } from "./table.tsx";
 import { PEEK_LINE, besideOf, besideSlots, blockAt, builtLook, cellAt, chipWidth, courseOf, digFires, digFloor, faceCover, faceCoverCard, faceFor, faceSoft, laidWalls, faceOf, fireMarks, fireWords, firingAt, layFor, marksAt, marksByBlock, marksShown, noiseOf, pageObs, playedGame, rowShown, scaleSize, scaleWords, standsLook, tierMaterial, wakeWords, wakesOf, withoutPeek } from "./table.tsx";
 import { Peekable } from "./peek.tsx";
+import { useSaid } from "./phone/words.tsx";
+import { CourseWindow, PhoneLaid } from "./phone/course.tsx";
+import { isPhone } from "./phone/fight.tsx";
 
 /**
  * A frozen block's words, read on the turn the rime holds: it thaws as this turn ends (rime freezes the blocks through
@@ -106,7 +109,7 @@ function Block(props: {
   const rest = blockWords(b, course, does, props.floor);
   // While a card is held, the block says whether it takes it: its refusal, or that it can be laid here.
   const words: TipWords = held !== null && "why" in held ? { title: `Block ${b.at + 1}`, line: held.why } : held !== null && b.stands === null ? { title: `Block ${b.at + 1}`, line: "It can be laid here." } : props.noise === null ? rest : { title: rest.title, line: `${rest.line} ${noiseWords(props.noise, props.closes)}` };
-  const tip = useTip(words, { focusable: false });
+  const tip = useSaid(words, { focusable: false });
   // A block that shows something to read (the seam's face with its ore and rings, a thing built, frost) is one a peek
   // stands clear of (peek.tsx `IN_THE_WAY`): a raised Pick stood over the face and hid its ore (G2 verifier finding 7).
   const shows = b.face || s !== null || b.rime || props.noise !== null;
@@ -326,8 +329,9 @@ function LaidCard(props: { readonly laid: Laid; readonly o: DelveObs; readonly t
   const names = useSnap().shell.settings.labels;
   const faced = whole === null ? null : { ...whole, face: faceFor(laidFace(whole.face), names) };
   const r = cellAt(props.l.course, laid.at, width ?? 1);
-  const tip = useTip(laidWords(o, laid.uid, faced?.said ?? null));
+  const tip = useSaid(laidWords(o, laid.uid, faced?.said ?? null));
   if (faced === null || c === undefined) return null;
+  if (isPhone(props.l)) return <PhoneLaid r={r} uid={laid.uid} card={c} o={o.inner} at={laid.at} tip={tip} />;
   const box = laidBox(r, props.l.card);
   return (
     <ActionButton actionKey={KEY.lift(laid.uid)} tip={tip} style={{ ...place(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", textAlign: "left", zIndex: 2 }}>
@@ -718,6 +722,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
   };
   return (
     <div data-region="course">
+      <CourseWindow l={l}>
       {course.blocks.map((b) => (
         <Block key={b.at} b={b} o={o} course={course} l={l} aim={fired === 0 && !under.has(b.at) ? held : null} turn={turn} lit={lit === b.at} covered={under.has(b.at)} noise={b.at === course.len - 1 ? rings : null} closes={wakes !== null} act={props.act} say={props.say} wallAfter={fired === 0 && !under.has(b.at) ? (shownTurn?.after.walls.find((w) => w.at === b.at)?.health ?? null) : null} firesAt={raisedAt(b)} won={fired === 0 && shownTurn?.after.won === true} floor={floor} />
       ))}
@@ -760,6 +765,7 @@ export function Course(props: { readonly m: Model; readonly l: FightLayout; read
               </div>
             );
           })}
+      </CourseWindow>
       <Beside m={m} o={o} l={l} pl={course.place} firing={besideFiring} />
       <Work l={l} turn={turn} />
     </div>

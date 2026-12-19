@@ -395,3 +395,9 @@ export function sheetHolds(words: Pick<Rect, "w" | "h">, name: string, text: str
   }
   return null;
 }
+
+/** Whether a fight's layout is a phone's (`fightLayout` on a phone's box). */
+export const isPhone = (l: FightLayout): l is PhoneFightLayout => "phone" in l;
+
+/** A figure's column on a phone (its figure's box where it has none). */
+export const columnOf = (l: PhoneFightLayout, id: FigureId, fallback: Rect): Rect => l.phone.columns.find((c) => c.id === id)?.r ?? fallback;

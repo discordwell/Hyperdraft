@@ -20,7 +20,9 @@ import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TIP_PRESS_MS, tips, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { tierName } from "../mechanics/course/words.ts";
+import { PhoneSheet, SheetRoom } from "./phone/sheet.tsx";
 import type { Model, Msg } from "./shape.tsx";
 import { cardFrame } from "./skin.tsx";
 import type { Faced } from "./table.tsx";
@@ -266,6 +268,9 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
   const size = props.face ?? { w: props.w, h: props.h };
   const snap = useSnap();
   const drawn = useContext(InDrawer);
+  // On a phone a held card opens its sheet (phone/sheet.tsx): its face, its words and its raised face, in the page's room.
+  const phone = useForm() === "phone";
+  const room = useContext(SheetRoom);
   const model = snap.model as unknown as Model;
   const open = (model.peek ?? null) === props.uid;
   const faced = open ? nextFace(props.card, props.uid, props.o) : null;
@@ -301,7 +306,7 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
 
   // Where it stands, over the app's box: measured before the page is painted, so it never shows in a wrong place.
   useLayoutEffect(() => {
-    const el = open && faced !== null ? wrap.current : null;
+    const el = open && (faced !== null || phone) ? wrap.current : null;
     const host = el?.closest<HTMLElement>(APP) ?? null;
     if (el === null || host === null) {
       if (at !== null) setAt(null);
@@ -353,8 +358,11 @@ export function Peekable(props: { readonly card: CardFaceView; readonly uid: num
   // from the view that draws it (`inDrawer`), which every render knows, not from its element, which the first lacks.
   const under = snap.shell.drawer !== null && !drawn;
   const tier = props.card.tier + 1;
-  const face =
-    faced === null || under ? null : at !== null ? (
+  const face = phone ? (
+    open && !under && at !== null ? (
+      createPortal(<PhoneSheet room={room ?? { x: 0, y: 0, w: at.host.offsetWidth, h: at.host.offsetHeight }} uid={props.uid} tier={props.card.tier} faced={faceOf(props.card, props.uid, props.o)} raised={faced} close={() => send(null)} box={(el) => (peek.current = el)} />, at.host)
+    ) : null
+  ) : faced === null || under ? null : at !== null ? (
       createPortal(<RaisedFace faced={faced} uid={props.uid} tier={tier} w={size.w} h={size.h} side={at.side} style={{ left: at.x, top: at.y }} box={(el) => (peek.current = el)} close={() => send(null)} />, at.host)
     ) : (
       <RaisedFace faced={faced} uid={props.uid} tier={tier} w={size.w} h={size.h} side={props.side ?? "right"} style={inline(props.side ?? "right", props.w, size)} box={(el) => (peek.current = el)} close={() => send(null)} />

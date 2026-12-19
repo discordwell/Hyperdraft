@@ -21,6 +21,9 @@ import type { DelveObs, Model, TopBarProps } from "./shape.tsx";
 import { CONTROL, DRAWER, HERO, VALUE, keepsakeArt } from "./shape.tsx";
 import { depthWords, keepersShown, keepersWords, runCounts } from "./stats.tsx";
 import { playedGame } from "./table.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { PHONE_BAR_CSS, PhoneKeepsakes, PhoneOre } from "./phone/bar.tsx";
+import { phoneBar } from "./phone/pages.tsx";
 
 /** A metal's name by its tier ("2" bluesilver). */
 export const metalName = (metal: number): string => TIER_NAMES[metal] ?? "ore";
@@ -208,6 +211,7 @@ export function onRestPage(model: Pick<Model, "rested" | "shown" | "obs">): bool
 
 export function TopBar(props: TopBarProps): ReactNode {
   const { model, send, rect } = props;
+  const phone = useForm() === "phone";
   const o = model.shown ?? model.obs;
   if (o === null) return null;
   const run = o.inner.run;
@@ -224,16 +228,19 @@ export function TopBar(props: TopBarProps): ReactNode {
           {health}
           {model.rested > 0 && !onRestPage(model) && <Rested n={model.rested} />}
           <BarItem glyph="gold" n={run.gold} valueOf={VALUE.gold} label={`${run.gold} gold`} tip={{ title: `${run.gold} gold`, line: GOLD_LINE }} />
-          <Keepsakes relics={run.relics} />
+          {phone ? <PhoneKeepsakes relics={run.relics} /> : <Keepsakes relics={run.relics} />}
           {keepers !== null && <BarItem glyph="kit" n={`${held}/${KIT_FLAGS.length}`} valueOf={VALUE.count("keepers")} label={keepers.title} tip={keepers} />}
         </>
       }
       right={
         <>
           <Depth o={o} />
-          {oreItems(o).map((x) => (
-            <Ore key={x.metal} metal={x.metal} n={x.n} dug={x.dug} />
-          ))}
+          {phone && phoneBar(rect, { rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: keepers !== null, ore: oreItems(o).length }).oreFolded ? (
+            <PhoneOre items={oreItems(o)} words={oreWords} />
+          ) : (
+            oreItems(o).map((x) => <Ore key={x.metal} metal={x.metal} n={x.n} dug={x.dug} />)
+          )}
+          {phone && <style>{PHONE_BAR_CSS}</style>}
           <BarItem glyph="deck" n={deck} valueOf={VALUE.deck} label={`Deck, ${deck} cards`} control={CONTROL.deck} onClick={() => send({ kind: "drawer", open: DRAWER.deck })} tip={{ title: `Your deck, ${deck} cards`, line: "Every card you own." }} />
           {/* `valueOf` named: left out, the props' type reads Object's own valueOf and fails. */}
           <BarItem glyph="stats" valueOf={undefined} label="This run" control={CONTROL.stats} onClick={() => send({ kind: "drawer", open: DRAWER.stats })} tip={{ title: "This run", line: "How far this run has come." }} />

@@ -47,6 +47,7 @@ import { Stats, runCounts } from "./stats.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
 import { HAND_WIDEST, faceFor, faceOf, playedGame, sceneOf } from "./table.tsx";
+import { useSaid } from "./phone/words.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -69,7 +70,7 @@ const bare = CARD_BUTTON;
 /** A card offered as a reward: pressing it takes it into the deck. Its sentence is its tooltip; its next tier, its peek. */
 function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation }) {
   const f = faceOf(props.face, props.uid, props.o);
-  const tip = useTip(f.said);
+  const tip = useSaid(f.said);
   const names = useSnap().shell.settings.labels;
   return (
     <Peekable card={props.face} uid={props.uid} o={props.o} w={CARD.w} h={CARD.h}>
@@ -86,7 +87,7 @@ function OfferedCard(props: { readonly face: CardFaceView; readonly uid: number;
  */
 function DeckCard(props: { readonly card: CardView; readonly o: Observation }) {
   const f = faceOf(props.card, props.card.uid, props.o);
-  const tip = useTip(f.said);
+  const tip = useSaid(f.said);
   const names = useSnap().shell.settings.labels;
   return (
     <Peekable card={props.card} uid={props.card.uid as unknown as number} o={props.o} w={CARD.w} h={CARD.h}>
@@ -215,7 +216,7 @@ function TileBody(props: { readonly card: CardView; readonly o: Observation; rea
 function ForgeButton(props: { readonly offer: ForgeOffer; readonly o: Observation; readonly named: boolean }) {
   const { offer } = props;
   const c = offer.card;
-  const tip = useTip(offerWords(offer));
+  const tip = useSaid(offerWords(offer));
   if (c === null)
     return (
       <ActionButton actionKey={offer.key} tip={tip}>
@@ -242,7 +243,7 @@ function ShortTile(props: { readonly raise: ForgeRaise; readonly o: DelveObs; re
   const words = offerWords(props.raise);
   const have = ore === null ? 0 : (props.o.ore[String(ore.metal)] ?? 0);
   const lacks = ore === null ? "" : `You need ${ore.n - have} more ${metalName(ore.metal)} ore for it. `;
-  const tip = useTip({ title: words.title, line: `${lacks}${words.line}` });
+  const tip = useSaid({ title: words.title, line: `${lacks}${words.line}` });
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={props.o.inner} w={TILE.w} h={TILE.h} face={CARD}>
       <span {...tip} role="img" aria-label={`${words.title}: ${lacks.trim()}`} data-raise-short={c.uid} style={{ ...tileLook(c.tier + 1), opacity: 0.5, borderStyle: "dashed" }}>
@@ -256,7 +257,7 @@ function ShortTile(props: { readonly raise: ForgeRaise; readonly o: DelveObs; re
 function RaisedTile(props: { readonly card: CardView; readonly o: Observation }) {
   const c = props.card;
   const f = faceOf(c, c.uid, props.o);
-  const tip = useTip({ title: `${c.name}, raised to ${metalName(c.tier)}`, line: `It reads now: ${f.said.line}` });
+  const tip = useSaid({ title: `${c.name}, raised to ${metalName(c.tier)}`, line: `It reads now: ${f.said.line}` });
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={props.o} w={TILE.w} h={TILE.h} face={CARD}>
       <span {...tip} role="img" aria-label={`${c.name}, raised to ${metalName(c.tier)}`} data-raised={c.uid} className="display" style={{ ...tileLook(c.tier), border: "var(--stroke) dashed var(--focus)" }}>
@@ -1199,7 +1200,7 @@ function HostBust(props: { readonly who: Host }) {
  */
 function TradeCard(props: { readonly face: CardFaceView; readonly uid: number; readonly k: ActionKey | null; readonly o: Observation; readonly price: number; readonly zone: string; readonly line: string; readonly small?: boolean; readonly leaves?: boolean; readonly stock?: Stock }) {
   const f = faceOf(props.face, props.uid, props.o);
-  const tip = useTip({ title: f.said.title, line: `${props.line} ${f.said.line}` });
+  const tip = useSaid({ title: f.said.title, line: `${props.line} ${f.said.line}` });
   const names = useSnap().shell.settings.labels;
   const size = props.small === true ? SMALL : CARD;
   const layout = props.small === true ? smallLayout(names) : CARD;

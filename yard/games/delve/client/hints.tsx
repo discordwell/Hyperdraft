@@ -25,6 +25,9 @@ import type { DelveEvent, DelveObs, Hint, HintId, Model, Shape } from "./shape.t
 import { HERO, HINT_IDS } from "./shape.tsx";
 import type { FightLayout } from "./table.tsx";
 import { EDGE, pageObs } from "./table.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useInputKind } from "../../../packages/shell/src/app/input.ts";
+import { sayFor } from "./phone/words.tsx";
 
 /** Each hint's words and where it points, by id (shape.tsx `HINT_IDS`), in the order they show. */
 export const HINTS: Readonly<Record<HintId, Omit<Hint, "id">>> = {
@@ -129,6 +132,8 @@ export function hintRoom(l: Pick<FightLayout, "work" | "course" | "size">): Rect
 
 /** The arrow toward what a hint names: the blocks, Work and the seam's face stand at the room's left, the hand under it. */
 const ARROW: Readonly<Record<"hand" | "work" | "face" | "block", string>> = { hand: "↓", work: "←", face: "←", block: "←" };
+/** On a phone the hint stands between the course's last block and Work (phone/fight.tsx `hint`): Work is on its right. */
+const PHONE_ARROW: Readonly<Record<"hand" | "work" | "face" | "block", string>> = { ...ARROW, work: "→" };
 
 /**
  * A hint drawn in its room (`hintRoom`, which the fight's layout gives), its arrow toward what it names: a note in the
@@ -139,18 +144,20 @@ const ARROW: Readonly<Record<"hand" | "work" | "face" | "block", string>> = { ha
  */
 export function HintMark(props: { readonly hint: Hint; readonly at: Rect }): ReactNode {
   const arrived = useArrived(HERO);
+  const phone = useForm() === "phone";
+  const kind = useInputKind();
   const { at, hint } = props;
-  const arrow = ARROW[typeof hint.at === "string" ? hint.at : "block"];
+  const arrow = (phone ? PHONE_ARROW : ARROW)[typeof hint.at === "string" ? hint.at : "block"];
   return (
     <div data-hint-room={hint.id} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, display: "flex", alignItems: "center", pointerEvents: "none", zIndex: "var(--z-live)" }}>
-      <div role="note" data-hint={hint.id} style={{ display: "inline-flex", alignItems: "center", gap: 8, maxWidth: "100%", boxSizing: "border-box", padding: "6px 12px", background: "var(--tip)", color: "var(--on-tip)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 8, fontSize: "var(--fs-md)", lineHeight: 1.3, ...arrivedStyle(arrived) }}>
+      <div role="note" data-hint={hint.id} style={{ display: "inline-flex", alignItems: "center", gap: 8, maxWidth: "100%", boxSizing: "border-box", padding: "6px 12px", background: "var(--tip)", color: "var(--on-tip)", border: "var(--stroke-hair) solid var(--line)", borderRadius: 8, fontSize: "var(--fs-md)", lineHeight: 1.3, ...(phone ? { padding: "4px 8px", gap: 6, fontSize: 13 } : {}), ...arrivedStyle(arrived) }}>
         <span aria-hidden="true" style={{ flex: "none", fontSize: "var(--fs-lg)", lineHeight: 1 }}>
           {arrow}
         </span>
         <span aria-hidden="true" style={{ flex: "none", display: "inline-flex" }}>
           <Glyph name="hint" size={18} />
         </span>
-        <span>{hint.words}</span>
+        <span>{sayFor(kind, hint.words)}</span>
       </div>
     </div>
   );

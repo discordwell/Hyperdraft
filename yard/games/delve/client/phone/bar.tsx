@@ -1,0 +1,73 @@
+// The run bar on a phone (the YARD kit, delve stage 2, 2026-12-19): the shell's bar stands 48 tall with each of its
+// items a finger's size; the game's own items here are too (the depth, the ore, the rest's health). The keepsakes fold
+// to one chip (the first one's picture and "+N"), whose tap lists every one with its words; the ore folds to one chip
+// where the bar has no room for a chip a metal (phone/pages.tsx `phoneBar`).
+
+import type { Observation } from "../../../../packages/core/src/index.ts";
+import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
+import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import { keepsakeArt } from "../shape.tsx";
+import { ListedRows } from "./hand.tsx";
+import { TAP } from "./rect.tsx";
+
+/** The game's own bar items a finger's size on a phone, as the shell's own are (ui/RunBar.tsx `BarItem`). */
+export const PHONE_BAR_CSS = `[data-form="phone"] :is([data-depth], [data-ore], [data-rested], [data-ore-folded], [data-keepsakes]) { min-height: ${TAP}px; min-width: ${TAP}px; justify-content: center; box-sizing: border-box; }`;
+
+/** The keepsakes as one chip: the first one's picture and how many there are; a tap lists each with its words. */
+export function PhoneKeepsakes(props: { readonly relics: Observation["run"]["relics"] }) {
+  const first = props.relics[0];
+  const n = props.relics.length;
+  const words: TipWords = {
+    title: n === 1 ? "Your keepsake" : `Your ${n} keepsakes`,
+    line: "",
+    extra: { key: props.relics.map((r) => r.relic).join(","), node: <KeepsakeRows relics={props.relics} /> },
+  };
+  const tip = useTip(words, { acts: false });
+  if (first === undefined) return null;
+  return (
+    <span {...tip} role="img" aria-label={words.title} data-keepsakes={String(n)} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+      <span style={{ display: "inline-flex", width: 24, height: 24, borderRadius: 4, overflow: "hidden" }}>
+        <Art artKey={keepsakeArt(first.relic)} w={24} h={24} fit="contain" />
+      </span>
+      {n > 1 && <span>{`+${n - 1}`}</span>}
+    </span>
+  );
+}
+
+function KeepsakeRows(props: { readonly relics: Observation["run"]["relics"] }) {
+  return (
+    <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
+      {props.relics.map((r) => (
+        <li key={r.relic} data-relic={r.relic} style={{ display: "grid", gridTemplateColumns: "28px 1fr", gap: 6, alignItems: "start", fontSize: 13, lineHeight: 1.3 }}>
+          <span style={{ display: "inline-flex", width: 28, height: 28, borderRadius: 4, overflow: "hidden" }}>
+            <Art artKey={keepsakeArt(r.relic)} w={28} h={28} fit="contain" />
+          </span>
+          <span>
+            <b>{r.name}</b> {r.text}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The ore as one chip where the bar has no room for a chip a metal: the seam's glyph and the ore held; a tap lists each. */
+export function PhoneOre(props: { readonly items: readonly { readonly metal: number; readonly n: number; readonly dug: number }[]; readonly words: (metal: number, n: number, dug: number) => { readonly title: string; readonly line: string } }) {
+  const total = props.items.reduce((a, x) => a + x.n, 0);
+  const dug = props.items.reduce((a, x) => a + x.dug, 0);
+  const words: TipWords = {
+    title: "Your ore",
+    line: "",
+    extra: { key: props.items.map((x) => `${x.metal}:${x.n}:${x.dug}`).join(","), node: <ListedRows rows={props.items.map((x) => ({ glyph: "seam", ...props.words(x.metal, x.n, x.dug) }))} /> },
+  };
+  const tip = useTip(words, { acts: false });
+  return (
+    <span {...tip} role="img" aria-label={`${total} ore${dug === 0 ? "" : `, and ${dug} dug in this fight`}`} data-ore-folded={String(props.items.length)} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+      <Glyph name="seam" size={18} />
+      <span>{total}</span>
+      {dug > 0 && <span style={{ padding: "0 3px", border: "var(--stroke-hair) dashed var(--line)", borderRadius: 4 }}>{`+${dug}`}</span>}
+    </span>
+  );
+}

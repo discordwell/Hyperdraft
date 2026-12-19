@@ -120,4 +120,6 @@ export default defineGame<Shape>({
   facts,
   audio,
   hooks: null,
+  // The kit's stage 2 (2026-12-19): the owner asked to play delve on a phone, by touch alone, in landscape (phone/).
+  forms: ["desk", "phone"],
 });
