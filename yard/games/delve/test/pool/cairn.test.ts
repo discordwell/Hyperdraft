@@ -19,7 +19,8 @@ import { magnitudeAt } from "../../mechanics/course/tiers.ts";
 import { COURSE_TUNING } from "../../mechanics/course/tuning.ts";
 import { lit, work } from "../../mechanics/course/work.ts";
 import { cardText } from "../../mechanics/course/words.ts";
-import type { LaidCard, Tier } from "../../mechanics/types.ts";
+import { courseCounts } from "../../mechanics/course/counts.ts";
+import type { CourseCardData, LaidCard, Tier } from "../../mechanics/types.ts";
 import { courseEvents, courseIn, deckOf, edit, fightOf, fixture, raise, read, work as workIn } from "../helpers/course-fixture.ts";
 import { callsOf, courseOf, dataOf, eventsOf, fakeFight, hitsBy, lay } from "../helpers/fake-port.ts";
 import type { Inline } from "./kit.ts";
@@ -274,4 +275,20 @@ describe("P-cairn: Landslide in the engine and in the searching player's hands (
     const s = position("noon", deck, ["cairn", "cairn"], ["landslide", "drive", "pick", "brace"]);
     expect(searched(fixture, s)).toContain("landslide");
   }, 60_000);
+});
+
+// A4 r2 integrator (2026-12-19; LN443, the band content.counts-explained): the Cairns' count said every Cairn lifts the
+// cards to its right, and Waymark, Standing Stone, Guide Stone and Heaped Cairn are counted with them and lift nothing
+// there; it left out the Guard they give, which play shows most (Standing Stone; Stand Behind the Stones).
+describe("A4 r2: the Cairns' count says what the stones it counts do", () => {
+  const cairns = courseCounts().find((c) => c.id === "cairns")!;
+  it("it claims no lift for every stone it counts, since some lift nothing to their right", () => {
+    const quiet = Object.values(CAIRN_KINDS).map((k): CourseCardData => k.course).filter((d) => d.feeds === "cairn" && !d.ops.some((op) => op.op === "tier" && op.at === "right"));
+    expect(quiet.length).toBeGreaterThan(0);
+    expect(cairns.says).not.toMatch(/lifts the cards to its right/);
+  });
+  it("it says the Guard the Cairns give, and claims it", () => {
+    expect(cairns.says).toMatch(/Guard/);
+    expect(cairns.claims.does.map((d) => d.move)).toContain("guards");
+  });
 });

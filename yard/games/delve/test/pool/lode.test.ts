@@ -20,6 +20,7 @@ import type { Board, Reading } from "../../mechanics/course/value.ts";
 import { FOE_HP } from "../../mechanics/course/value.ts";
 import { work } from "../../mechanics/course/work.ts";
 import { courseText } from "../../mechanics/course/words.ts";
+import { courseCounts } from "../../mechanics/course/counts.ts";
 import type { Say } from "../../mechanics/course/words.ts";
 import type { CourseOp, CourseState, Tier } from "../../mechanics/types.ts";
 import { BLUESILVER, ROOTS, WOOD, courseOf, eventsOf, fakeFight, hitsBy, lay, rulesOf } from "../helpers/fake-port.ts";
@@ -349,3 +350,13 @@ describe("the course's view reads a digger as the Work digs", () => {
   });
 });
 
+
+// A4 r2 integrator (2026-12-19; the band content.counts-explained): play shows the ore dug beyond the seam's own felling
+// foes through Burst the Vein, most of all, and its sentence said only that Burst hits.
+describe("A4 r2: the count of ore beyond the seam's own says what play shows of it", () => {
+  it("it says Burst the Vein can fell the foes, and claims it", () => {
+    const beyond = courseCounts().find((c) => c.id === "beyond")!;
+    expect(beyond.says).toMatch(/fell/);
+    expect(beyond.claims.does.map((d) => d.move)).toContain("out");
+  });
+});

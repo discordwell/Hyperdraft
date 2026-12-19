@@ -240,7 +240,7 @@ export type Beside = {
  * functions (course/standing.ts `driveTimes`, `foldSteps`, `temperTiers`), never a copy of their rules.
  *
  * - `hitStanding` (Drive Home): `count` Cairns standing as it fires; it hits `times` of its size.
- * - `foldMend` (Raise the Fold): `count` drystone walls standing; every wall mends `steps` times the Fold's own more.
+ * - `foldMend` (Raise the Fold): `count` other walls standing (standing.ts `foldCounted`); every wall mends `steps` times the Fold's own more.
  * - `edgeTier` (Temper): `count` edges it counts laid this Work; every edge laid fires `tiers` higher.
  */
 export type Scale =

@@ -49,10 +49,13 @@ export function courseCounts(): readonly CountDef[] {
       on: "fight",
       read: standing("cairn"),
       set: (es, s, n) => throwDownTo(es, stateOf(s), "cairn", whole(n)),
-      says: "Every Cairn I build stands on the course for the fight and lifts the cards to its right; Drive Home hits once more for each step of them.",
+      // A4 r2 integrator (2026-12-19; LN443, the band content.counts-explained): it said every Cairn lifts the cards to
+      // its right, which Waymark, Standing Stone, Guide Stone and Heaped Cairn count as and do not, and left out the Guard
+      // the Cairns give, which play shows most (Standing Stone, Stand Behind the Stones, the Braces a Cairn lifts).
+      says: "Every Cairn I build, and every stone that counts as one, stands for the fight, and the cards that count them do more: Drive Home hits more times and Stand Behind the Stones gives me more Guard.",
       // Built as the Work fires; thrown down by Landslide, or laid over on a full course. Taken away, the cards to their
-      // right fire lower and Drive Home hits fewer times: foes keep health.
-      claims: { raisedBy: ["turn"], loweredBy: ["turn"], does: [{ move: "hurts", when: "turn-end" }] },
+      // right fire lower and Drive Home hits fewer times: foes keep health, and Wren has less Guard.
+      claims: { raisedBy: ["turn"], loweredBy: ["turn"], does: [{ move: "guards", when: "turn-end" }, { move: "hurts", when: "turn-end" }] },
       mechanic: "cairn",
     },
     // A4 r2 (2026-12-18, LN444, the owner: "how many lights do you have going at any given turn ... show this on the
@@ -102,8 +105,10 @@ export function courseCounts(): readonly CountDef[] {
       set: (_es, s, n) => {
         stateOf(s).beyond = whole(n);
       },
-      says: "Ore I dig past what the seam held, by Follow the Vein, Hammer and Gad, Dowsing or Mother Lode, fills it; Burst the Vein hits every foe for each.",
-      claims: { raisedBy: ["turn"], loweredBy: [], does: [{ move: "hurts", when: "turn-end" }] },
+      // A4 r2 integrator (2026-12-19; the band content.counts-explained): play shows Burst the Vein felling foes with it
+      // most, and the sentence said only that it hits.
+      says: "Ore I dig past what the seam held, by Follow the Vein, Hammer and Gad, Dowsing or Mother Lode, fills it; Burst the Vein hits every foe for each, and can fell them.",
+      claims: { raisedBy: ["turn"], loweredBy: [], does: [{ move: "out", when: "turn-end" }, { move: "hurts", when: "turn-end" }] },
       mechanic: "lode",
     },
   ];
