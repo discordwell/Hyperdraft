@@ -72,10 +72,12 @@ const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "
  */
 const firstFight = (): DelveState => startFight(2734, "regular");
 
+// Building every act is expensive. Clone the individual save for each test.
+let scriptedFrames: ReturnType<typeof script>["frames"] | undefined;
 const frame = (id: string): DelveState => {
-  const f = script(null).frames.find((x) => x.id === id);
+  const f = (scriptedFrames ??= script(null).frames).find((x) => x.id === id);
   if (f === undefined || f.save === null) throw new Error(`no frame ${id}`);
-  return f.save as DelveState;
+  return structuredClone(f.save) as DelveState;
 };
 
 describe("the fight page", () => {
