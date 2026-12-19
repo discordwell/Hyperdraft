@@ -320,9 +320,9 @@ export function phoneTrainLayout(box: Pick<DesignBox, "size">, input: LayoutInpu
   const pad = (TAP - INTENT.h) / 2;
   const at = (x: number, y: number): Point => ({ x: inBox(x, INTENT.w), y });
   /**
-   * Where a foe's intent may stand, best first: over its head; for a foe of the rail's row (ahead or aboard) under its
-   * plate, then over the plate's right end; for a foe alongside over its plate's right end, then its left end. The first
-   * clear of every pressed part and of the foes' intents placed before it is taken (the first, where none is).
+   * Where a foe's intent stands: in the first of its rows (over its head, over its plate, beside its plate, and for a foe
+   * of the rail's row under its plate) with a place near the foe, clear of every pressed part and of the intents placed
+   * before it; where no row has one near, the nearest place of any row; null where no row has room.
    */
   const intentOf = (f: Placed, taken: Rect[]): Point | null => {
     const top = f.feet.y - f.height;
@@ -354,11 +354,10 @@ export function phoneTrainLayout(box: Pick<DesignBox, "size">, input: LayoutInpu
       }
       return best === null ? null : { x: best, y };
     };
-    let got: Point | null = null;
-    for (const y of ys) {
-      got = placeIn(y);
-      if (got !== null) break;
-    }
+    // Near: over the foe's plate or figure, so the eye takes it as the foe's and not a neighbour's.
+    const near = Math.max(p.w, f.box.w) / 2 + INTENT.w / 2;
+    const places = ys.flatMap((y) => placeIn(y) ?? []);
+    const got = places.find((q) => Math.abs(q.x - mid) <= near) ?? places.reduce<Point | null>((a, q) => (a === null || Math.abs(q.x - mid) < Math.abs(a.x - mid) ? q : a), null);
     if (got !== null) taken.push(intentPress(got));
     return got;
   };
