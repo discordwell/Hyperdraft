@@ -89,8 +89,9 @@ function pointerFinger(page: Page): Finger {
     up: async () => {
       const p = last!;
       await send("pointerup", p);
-      // A release that did not move is a tap: the browser's click follows, on the element under the finger.
-      if (!moved) await page.evaluate((p) => (document.elementFromPoint(p.x, p.y) ?? document.body).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, clientX: p.x, clientY: p.y })), p);
+      // A release that did not move is a tap: the browser's click follows, on the element under the finger, a click of
+      // one press (`detail` 1, as a tap's is; a click of `detail` 0 is the keyboard's, which a keyboard-only control takes).
+      if (!moved) await page.evaluate((p) => (document.elementFromPoint(p.x, p.y) ?? document.body).dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, composed: true, clientX: p.x, clientY: p.y, detail: 1 })), p);
       start = null;
     },
     cancel: async () => {
@@ -162,6 +163,21 @@ export async function fightWhere<T>(page: Page, found: () => T | null): Promise<
 }
 
 export const revision = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as Win).__yard.revision());
+
+/**
+ * How long a spec waits for a press to act (the revision to move): a game's own step can hold the page for seconds on a
+ * busy machine (beast's END TURN took 3.5 to 5.8 s here, past `expect.poll`'s 5 s).
+ */
+export const ACT_MS = 20_000;
+
+/** The control that moves on (END TURN), enabled, on the window; null where the page has none. */
+export const moveOn = (page: Page): Promise<Point | null> =>
+  page.evaluate(() => {
+    const b = document.querySelector("button[data-move-on][data-action-key]:not(:disabled)");
+    if (b === null) return null;
+    const r = b.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
 
 /** The words open over the page, or null. */
 export const openTip = (page: Page): Promise<string | null> => page.evaluate(() => document.querySelector("[data-tip-open]")?.getAttribute("data-tip-open") ?? null);

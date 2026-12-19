@@ -9,7 +9,7 @@
 
 import { expect, test } from "@playwright/test";
 import type { Point, Win } from "./finger.ts";
-import { centre, fightWhere, finger, opened, revision, view } from "./finger.ts";
+import { ACT_MS, centre, fightWhere, finger, moveOn, opened, openTip, revision, view } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page drags nothing");
 
@@ -61,7 +61,7 @@ test("a finger's drag lays the card, and the page neither scrolls nor zooms unde
   await expect(page.locator("[data-drag-ghost]"), "the card lifted under the finger").toHaveCount(1);
   expect(await view(page)).toEqual(still);
   await f.up();
-  await expect.poll(() => revision(page), { message: `${drag.key} laid by the drop` }).toBeGreaterThan(before);
+  await expect.poll(() => revision(page), { message: `${drag.key} laid by the drop`, timeout: ACT_MS }).toBeGreaterThan(before);
   expect(await view(page)).toEqual(still);
 });
 
@@ -105,7 +105,36 @@ test("a drag the browser takes away springs the card back and plays nothing", as
   await f.down(from);
   await slide(f, from, to);
   await f.up();
-  await expect.poll(() => revision(page)).toBeGreaterThan(before);
+  await expect.poll(() => revision(page), { message: `${drag.key} laid by the next drag`, timeout: ACT_MS }).toBeGreaterThan(before);
+});
+
+// Regression (DESIGN 1.1 rule 2; the YARD kit's shell-touch verify r1, 2026-12-19): a finger that lifted a card 8 px
+// (past the drag's 6, inside the tooltips' 10 px slop) and rested there opened the card's words over the lifted card;
+// after the card sprang back they stayed pinned, and the next tap on END TURN only closed them.
+test("a card lifted and held opens no words, and after it springs back the next tap is the player's", async ({ page, browserName }) => {
+  await opened(page);
+  const drag = await fightWhere(page, draggable);
+  const f = await finger(page, browserName);
+  const before = await revision(page);
+  const from = await centre(page, drag.from);
+  const lift = { x: from.x, y: from.y - 8 };
+  await f.down(from);
+  await f.move({ x: from.x, y: from.y - 4 });
+  await f.move(lift);
+  await expect(page.locator("[data-drag-ghost]"), "the card lifted 8 px in").toHaveCount(1);
+  await page.waitForTimeout(700);
+  expect(await openTip(page), "words over the lifted card").toBeNull();
+  // Let go where it was lifted, over its own hand: nothing takes it, and it springs back.
+  await f.up();
+  await expect(page.locator("[data-drag-ghost]"), "no card left on the finger").toHaveCount(0);
+  await page.waitForTimeout(400);
+  expect(await openTip(page), "words left open after the card sprang back").toBeNull();
+  expect(await revision(page), "nothing played").toBe(before);
+  const end = await moveOn(page);
+  test.skip(end === null, "no control that moves on beside this fight's hand");
+  await f.down(end!);
+  await f.up();
+  await expect.poll(() => revision(page), { message: "the next tap, on the control that moves on, presses it", timeout: ACT_MS }).toBeGreaterThan(before);
 });
 
 test("a drawer's list still scrolls by a finger, and the page under it does not", async ({ page, browserName }) => {

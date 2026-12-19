@@ -6,6 +6,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DragStore, startDrag } from "../src/ui/drag.ts";
+import { TIP_PRESS_MS, TIP_SLOP, tips } from "../src/ui/Tip.tsx";
 
 type Win = EventTarget;
 type Doc = EventTarget & { visibilityState: string; querySelector: () => null; querySelectorAll: () => never[] };
@@ -20,6 +21,8 @@ beforeEach(() => {
   vi.stubGlobal("document", doc);
 });
 afterEach(() => {
+  vi.useRealTimers();
+  tips.clear();
   vi.unstubAllGlobals();
 });
 
@@ -94,5 +97,31 @@ describe("a drag the browser takes away", () => {
     // No target on this page: nothing takes it, and it springs back from where it was let go.
     expect(drops).toEqual([]);
     expect(store.getBack()).toMatchObject({ uid: 7 });
+  });
+
+  // Regression (the YARD kit's touch rules, DESIGN 1.1 rule 2; shell-touch verify r1, 2026-12-19): a finger that lifted
+  // a card past the drag's 6 px, still inside the tooltips' 10 px slop, and rested there 400 ms opened the card's words
+  // over the lifted card, pinned; once the card sprang back the words stayed, and the next tap (on END TURN) only closed
+  // them. A press that has lifted its card is a drag: it holds nothing.
+  it("holds nothing once the press has lifted its card: the card's words never open over it", () => {
+    vi.useFakeTimers();
+    const card = { isConnected: true } as HTMLElement;
+    const down = { x: 100, y: 600 };
+    // The card is a tooltip's anchor too: the same press claims it (Tip.tsx `useTip` onPointerDown).
+    tips.touchDown({ id: tips.id(), el: card, from: card, words: () => ({ title: "Strike", line: "Deal 6." }), acts: true, took: () => undefined }, { pointerId: 1, clientX: down.x, clientY: down.y });
+    const store = new DragStore();
+    startDrag({ uid: 7, from: "hand", event: pointer("pointerdown", down) as unknown as PointerEvent, card: { x: 80, y: 560, w: 120, h: 170 }, blocked: () => false, onDrop: () => "none", store });
+    const lift = { x: down.x, y: down.y - 8 };
+    expect(Math.hypot(lift.x - down.x, lift.y - down.y)).toBeLessThan(TIP_SLOP);
+    tips.touchMove({ pointerId: 1, clientX: lift.x, clientY: lift.y });
+    win.dispatchEvent(pointer("pointermove", lift));
+    expect(store.get()).toMatchObject({ uid: 7 });
+    vi.advanceTimersByTime(TIP_PRESS_MS + 100);
+    expect(tips.get(), "the card's words over the lifted card").toBeNull();
+    // Let go off any target: the card springs back, and nothing is left open to take the next tap.
+    win.dispatchEvent(pointer("pointerup", lift));
+    expect(store.getBack()).toMatchObject({ uid: 7 });
+    vi.advanceTimersByTime(TIP_PRESS_MS + 100);
+    expect(tips.get()).toBeNull();
   });
 });
