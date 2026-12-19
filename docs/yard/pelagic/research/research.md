@@ -42,29 +42,33 @@ ledger's rows by their ids. A size S, M or L is always inferred.
 
 ## The gate
 
-The counts at the join, 2026-12-19, each with the command that made it, run from the repository's root unless said:
+The counts at the join, 2026-12-19, as the fixer's round ran them again that day, each with the command that made it,
+run from the repository's root unless said:
 
 - `python3 -B yard/tools/research/tags.py --dir docs/yard/pelagic/research`: 11 files (this one and the ten readers its
-  table names), 1,962 blocks, 2,301 citations, nothing listed (no untagged claim, no unresolved citation, no bare tag,
+  table names), 1,963 blocks, 2,323 citations, nothing listed (no untagged claim, no unresolved citation, no bare tag,
   no address in the 23 data files); exit 0.
-- `pnpm yard check --stage T1 --game pelagic` (from `yard/`): `research.tags` passes, examined 2,020; 58 references
+- `pnpm yard check --stage T1 --game pelagic` (from `yard/`): `research.tags` passes, examined 2,021; 58 references
   measured, 276 pictures, 0 failed, at or above the floor `research.references` sets in `yard/harness/targets.ts`.
 - `python3 -B yard/tools/research/refs.py verify --dir docs/yard/pelagic/research`: exit 0; method `reads:2bc4891dcaca`.
   One reference a family (seven, 20 pictures), measured again from an empty cache on a copy of the folder with
   `refs.py measure --only`, came out equal to `references/references.json`, key for key.
-- `python3 -B yard/tools/research/belongs.py lint --dir docs/yard/pelagic/research`: 9 files, 296 rows; exit 0.
+- `python3 -B yard/tools/research/belongs.py lint --dir docs/yard/pelagic/research`: 9 files, 299 rows; exit 0.
   `belongs.py check ... research.md --section "4.4"`: no hit; exit 0.
 - `python3 -B yard/tools/research/titles.py lint --dir docs/yard/pelagic/research`: 34,375 titles, no problem; exit 0.
 - `python3 -B yard/tools/research/names.py lint --dir docs/yard/pelagic/research --research`: exit 0.
 - `python3 -B docs/yard/pelagic/research/mana/table.py again docs/yard/pelagic/research/mana/tables.json`: rebuilds
-  the same; exit 0. The mana tests (`mana/test_table.py`): 16, OK.
+  the same; exit 0. The mana tests (`mana/test_table.py`): 24, OK.
 - The founder's parity load, `parityTables('pelagic')` from `yard/harness/reference/parity.ts`: tables of 15 and 24
   rows.
-- `python3 -B -m unittest discover -s docs/yard/pelagic/research -p test_research.py`: 10 tests, OK. They hold the
-  rules of this game the harness does not: section 4.4 against the belongs rows and Magic's titles, a planted card name
-  found; no measured reference that is Magic's (the architect's D2), a planted Arena picture found; every parity row
-  with a tagged `serves`, a source and a date; `belongs/own.txt` as the architect's shape H, with none of Magic's
-  words; the titles lists read; the mana tables rebuilt, and section 3.1's excerpt equal to them.
+- `python3 -B -m unittest discover -s docs/yard/pelagic/research -p test_research.py`: 15 tests, OK. They hold the
+  rules of this game the harness does not: every bullet of section 4.4 that lists names, against the belongs rows and
+  Magic's titles, a planted card name found; no measured reference that is Magic's (the architect's D2), by row owner,
+  by every Steam app of Magic's that Wikidata names, and by a Commons file titled as a card, each planted and found;
+  every parity row with a tagged `serves`, a source and a date; `belongs/own.txt` as the architect's shape H, with none
+  of Magic's words; the titles lists read; the mana tables rebuilt, and section 3.1's excerpt equal to them; Nauctis's
+  copy checks covering every Nauctis row; a home for each thing LN2026 names; the yard's spent "deep" names, each
+  named; and no claim after a block's last tag.
 
 ## 1. Findings that should change what later stages do
 
@@ -75,10 +79,12 @@ the integrator].
 sight as well as by name.**
 - Wizards bills Nauctis: The Sunken Realm as "Magic's first underwater plane"; it releases on 2027-02-05 [read: owned
   R4, R5]. It stages the sea in tiers down to an Abyss lit by bioluminescence, keeps the horrors down behind a barrier
-  of colder water it names, gives five whale gods five sea magics, and puts a keyword action for diving where flying
-  was [read: owned R4, R5].
-- Its names, places, peoples, magics, mechanics and symbol are belongs rows owned-26 to owned-36; Scryfall listed ten
-  of its cards on 2026-12-19, and the register held no mark for it [read: owned R24, R22; counted: belongs/owned.json].
+  of colder water it names, gives five whale gods five sea magics, lets its dead whale demigods' "fallen carcasses
+  create pockets of divinity across the ocean floor", and puts a keyword action for diving where flying was [read:
+  owned R4, R5].
+- Its names, places, peoples, magics, mechanics, symbol and fallen demigods are belongs rows owned-26 to owned-36 and
+  owned-38; Scryfall listed ten of its cards on 2026-12-19, and the register held no mark for it [read: owned R24, R22;
+  counted: belongs/owned.json].
 - Its sea is the real sea's in its parts: "the deeper it gets, the scarier it gets", bioluminescence as the light, and
   R&D "worked with marine biologists" [read: owned R5]. So T2's frame, T3's keywords and T6's look are each held to a
   copy check against Nauctis as well as against Magic (Q-owned-6) [inferred: owned sections 5 and 6].
@@ -121,7 +127,10 @@ deck.**
   the cheap way to many foes: 42 Dungeon Run bosses, 52 Gauntlet bosses, 465 Forge Adventure foes [read: foe R15, R17,
   R19, R34; counted: foe section 1].
 - No game read gives the foe a shuffled deck and shows its next play. A deck foe must attack, block and answer under
-  hidden cards, and the computer players read do it weakly [counted: foe section 2; read: foe R22, R34, R36].
+  hidden cards [counted: foe section 2; read: foe R36]. The computer players read do it credibly at best: their makers
+  aimed at play "excellent 99% of the time" or call it "easy to overcome knowing its weaknesses", critics find it
+  weaker than a person, and no source measures it against people (section 10.2) [read: kin R5; read: foe R18, R22,
+  R34; inferred: foe section 3].
 - The foe reader judges that paper does not settle the fork, and that T5 should probe a mixed foe beside the two pure
   ones (LN2029) [judged: foe section 5].
 
@@ -141,7 +150,7 @@ deck.**
 - A 15-card deck holds 6 sources at a mean cost of 3: no seven-drop on curve, a two-pip two-drop asks 5 of the 6, and
   no flood of 8 [counted: mana section 5.1]. At an equal share its early land drops are a little steadier than a
   40-card deck's and its later ones less so: three by turn three in 93.1% of games against 89.6%, five by turn five in
-  48.5% against 51.3% [counted: mana section 5.1].
+  49.4% against 52.4% [counted: mana section 5.1].
 - Two colours with single-pip three-drops fit the count at every size from 15 to 40. Two-pip three-drops in both
   colours fit at none without sources that make both colours. Three colours with single-pip three-drops fit at none
   [counted: mana section 5.4].
@@ -176,7 +185,9 @@ taken brings sources with it.**
   lethal guns [read: deep R54].
 - The deep runs on four energies: sunlight at the top, marine snow below it, chemistry at vents and seeps, and the odd
   whale fall [read: deep R1, R6, R7, R22]. With living light's hues, they are a palette the deep owns, for colours of
-  Pelagic's own (Q-deep-6) [judged: deep section 1].
+  Pelagic's own (Q-deep-6) [judged: deep section 1]. A whale fall drawn as a source of power meets Nauctis's dead whale
+  demigods, whose carcasses leave divinity where they lie, so only the real fall, food for the floor, is free (owned-38)
+  [read: owned R4; judged: owned section 5].
 
 **10. The deep's blue is the yard's blue; a look of Pelagic's own comes from the floor, the craft and the print.**
 - 28 of the 58 references lead cyan, azure or blue. Subnautica sits 0.20 from beast's look, nearer than delve's voxel
@@ -190,7 +201,8 @@ taken brings sources with it.**
 **11. The yard has spent the sea once and the word "deep" three times, and creatures that stay must not read as cards
 that fire by themselves.**
 - Mothlight crosses three coasts by night among jellies, rays and crabs; Only Skating's Deep End, Everybody Back In's
-  Deep Cells and Her Mark's Diver use the word [read: binds R10, R12, R9, R7].
+  Deep Cells and Her Mark's Deep Shift use the word, and Her Mark's Act 2 also holds a Diver [read: binds R10, R12, R9,
+  R7].
 - Last Train's cars and the King Below's course fire by themselves; Magic's creatures attack only when declared and
   block when the defender picks them [read: binds R11, R6, R13].
 - The King Below has spent a descent toward a great creature at the bottom, lit by glowing moss [read: deep section 1;
@@ -286,9 +298,11 @@ kept in a smaller form [read: kin section 3; counted: kin section 3, D1's 15 row
   block on a phone's width was not read [inferred: kin section 4].
 - **Life between fights is a resource in every run read.** Shandalar from 10, Forge's Adventure 15 to 7 by difficulty,
   Dungeon Run 15 plus 5 a boss, Path of Champions carried and healed at nodes [read: kin R4, R15, R19, R24].
-- **The computer plays a Magic fight well enough most of the time.** Duels' AI looks about three moves ahead and aims
-  to be "excellent 99% of the time"; Shandalar's computer "does make a pretty credible opponent most of the time"
-  [read: kin R5, R3].
+- **The computer is made to play a Magic fight credibly, and is judged so, not measured.** Duels' AI looks about three
+  moves ahead, its makers' aim being that it be "excellent 99% of the time"; Shandalar's computer "does make a pretty
+  credible opponent most of the time" and "will do something flat-out stupid every once in a while" [read: kin R5,
+  R3]. Neither is a measure of its play against people, and foe reads the same games' computers as weaker than a
+  person (section 10.2) [inferred: kin R3, R5; read: foe section 3].
 - **LN2024's second half.** This table and kin's sections 3 and 4 are its answer: what each game kept of sources,
   colours, creatures that stay, attackers and blockers and instant speed, what it dropped, and how its screen makes a
   block and a response plain [read: yard/runs/pelagic/late-notes.md, LN2024; read: kin section 3].
@@ -580,8 +594,11 @@ final, and T2 may write others [judged: deep section 10].
   one of them; the deck is the hunter's means, its mana what each zone gives, and the creatures that stay the followers
   it gathers. Wonder sits in the floor's oasis; dread in the race.
 - **What the frames must clear.** The King Below's descent toward a great creature lit by glowing moss, Nauctis's
-  tiers and whale gods, Fathom Reach's chambers down to a core, and Mothlight's night water (section 8) [inferred:
-  deep section 9; read: owned section 6].
+  tiers and whale gods, Nauctis's dead whale demigods whose carcasses leave pockets of divinity across the floor,
+  Fathom Reach's chambers down to a core, and Mothlight's night water (section 8) [inferred: deep section 9; read:
+  owned section 6]. F-deep-3's great body sunk to the floor is the nearest to Nauctis: it stays the real sea's whale
+  fall, food for the floor, with no god in it and no power left where it lies (owned-38) [read: owned R4; judged:
+  deep section 10].
 
 ### 4.4 Every proper name or coined word the research uses for the game
 
@@ -600,7 +617,7 @@ D4) [judged: the readers' words, listed by the integrator].
 - **The plain rule words, any card game's (LN2026):** source; spell; creature that stays; attacker; blocker; answer;
   curve; basic source; the button.
 - **Kept off this list:** the deep's phrases that are works' titles (section 4.2), Magic's keyword words (section 5),
-  and every name of Magic's undersea plane (owned-26 to owned-36).
+  and every name of Magic's undersea plane (owned-26 to owned-36, owned-38).
 - **The owner's own words,** never match strings: the lines of `belongs/own.txt`.
 
 The names check finds no hit in this section, and none of its names is a title on `titles/` [counted: `belongs.py check
@@ -631,7 +648,8 @@ Caption: each name the research or the story proposes, searched on 2026-12-19 in
   it arranges, names and means them, on a wheel with allies and enemies and named pairs and triples; its colour-pie
   wording; its card frame's layout and drawing, and its card back; its card names and rules text; its sets, blocks,
   worlds and characters; its creature types of its own coinage; its art [read: owned section 2; read: owned R7, R12,
-  R32]. owned's 37 belongs rows hold them, Nauctis's among them [counted: belongs/owned.json].
+  R32, R23, R29]. owned's 40 belongs rows hold them, Nauctis's among them, with its card art (owned-39) and its rules
+  text's wording (owned-40) read by eye, and its card and set names in `titles/` [counted: belongs/owned.json].
 - **What any card game may hold (LN2026).** A deck that holds its own resources, costs, creatures with attack and
   health, attackers and blockers, and responses; Eternal's five factions and Lorcana's six inks are colours meant
   otherwise [read: owned section 2; read: owned R16, R35].
@@ -653,9 +671,9 @@ Caption: each name the research or the story proposes, searched on 2026-12-19 in
 - **The sea in Magic's pool.** Beside Nauctis, Magic holds sea peoples of its own coinage (cephalids, homarids as
   lobster-folk, vodalians), sea characters (Thassa, Kiora) and sea worlds (Theros, Zendikar, Ixalan); the octopus,
   squid, shark, whale, eel and anglerfish are nature, and the kraken, the leviathan, the sea serpent and merfolk old
-  myth [read: owned R27, R28]. A manta ray, a whale, a diver in a suit and a barrier of colder water stay free; the
-  tiers as Nauctis names and stages them, its five magics under five gods and its words are the set's [judged: owned
-  section 5].
+  myth [read: owned R27, R28]. A manta ray, a whale, a whale fall that feeds the floor, a diver in a suit and a barrier
+  of colder water stay free; the tiers as Nauctis names and stages them, its five magics under five gods, a dead god's
+  carcass that leaves divinity on the floor, and its words are the set's [judged: owned section 5].
 
 ## 6. The look
 
@@ -784,7 +802,7 @@ sections of kin, foe, magic, owned, growth, deep and look, and binds section 4; 
 | Magic: The Gathering, its turn and combat as rules | The turn of untap, upkeep, draw, main, combat and end; attackers chosen, blockers chosen by the defender, damage both ways, damage gone at the turn's end | The fight plays like Magic in rules a Magic player knows (LN2003) | The rules are any card game's to hold (LN2026); Pelagic says them in its own words and draws them in its own look, and Magic's step names, symbols and Arena's icons for them stay Magic's and Arena's | the standing row for Magic: The Gathering, not this unit's; magic-1 for Arena's look of the steps (magic) |
 | Magic: The Gathering (the standing check) | A trading card game of five colours of mana on a wheel, lands that make them, creatures that stay, attackers and blockers, instants and a stack, under its name, symbols, frame, back, keyword words, worlds and characters | The fight plays like Magic, in rules a Magic player knows on sight (LN2003) | The rules are any card game's (LN2026): Pelagic says them in its own words and draws them in its own look. It takes no name, logo, mana or tap symbol, colour-pie word, motto, colour wheel, frame, back, coined keyword, plane, character or card title of Magic's, and its colours are not white, blue, black, red and green under other names | owned-1 (owned) |
 | Magic: The Gathering Arena's look | Wizards' free digital Magic, with a rules engine that offers a response only when a card can make one | A digital fight where creatures stay and the other side may answer in a player's turn | Its own table, buttons and dress; Arena's interface is listed in look rows apart from this name row, and nothing in Pelagic's screen is drawn from it | owned-4 (owned) |
-| Nauctis: The Sunken Realm (Magic's deep-sea set, 2027) | An underwater plane of tiers (cosy shallows, a merfolk middle sea, a horror Abyss under a barrier), five whale gods, divers in suits, Dive in place of flying | The deep sea as a place to fight down through, sea creatures, an abyss of horror and bioluminescence | No tiers named or staged as Nauctis's, no whale gods granting five magics, no Revenists, Stranders, fathom knights or Hyper-Ox, no manta-ray mark, no evasion called Dive; the real sea's zones, light and creatures are nature's and free | owned-26 (owned) |
+| Nauctis: The Sunken Realm (Magic's deep-sea set, 2027) | An underwater plane of tiers (cosy shallows, a merfolk middle sea, a horror Abyss under a barrier), five whale gods, whale demigods whose fallen carcasses leave pockets of divinity across the floor, divers in suits, Dive in place of flying | The deep sea as a place to fight down through, sea creatures, an abyss of horror and bioluminescence, a great body fallen to the floor | No tiers named or staged as Nauctis's, no whale gods granting five magics, no dead god or demigod whose carcass leaves divinity or power where it lies, no Revenists, Stranders, fathom knights or Hyper-Ox, no manta-ray mark, no evasion called Dive; the real sea's zones, light and creatures, and a whale fall that feeds the floor, are nature's and free | owned-26 to owned-36, owned-38 (owned) |
 | Dominion | Copper, Silver and Gold, worth 1, 2 and 3 coins and bought from a basic supply always on the table, beside a starter of seven Coppers | sources in the deck; a basic source the player adds freely | Pelagic's basic sources are its own mana, named in its own words, and none is a Treasure ladder bought with coins | growth-2 (growth) |
 | Hearthstone's Dungeon Run | after each boss, three bundles of three cards from themed class buckets, a bucket taken coming more often | rewards that lean to what the deck holds | a lean stated by weight toward the deck's colours (LN2031), never themed three-card bundles from a class's buckets | growth-8 (growth) |
 | Eternal's Forge | a run's deck drafted one of three until locked to two factions, then power added by the game | colours that steer offers; the game sets the deck's sources | offers never lock to the deck's colours (LN2031), and the player's button sets the sources (LN2006) | growth-9 (growth) |
@@ -810,7 +828,7 @@ sections of kin, foe, magic, owned, growth, deep and look, and binds section 4; 
 | The King Below | A dig down toward the King, who sends things up; a course of built things that fire at every Work | A descent; things that stay and act | The deep is water and what lives in it, not a king's country; nothing fires in a row by itself | house-13, house-18 (binds) |
 | Only Skating | The Deep End; a line of tricks landed at the turn's end; the dark gods' debt | The word "deep" for the goal; a turn's end that decides | Pelagic's deepest place has its own name; its fight is decided over turns by attacks and blocks | house-55, house-58 (binds) |
 | Everybody Back In | The Deep Cells; a cage that holds the foes | The word "deep"; foes held on a board | Foes are fought through, not caged | house-31 (binds) |
-| Her Mark | The Diver who shields a boss | A diver | A diver is the sea's; Pelagic's divers shield no one by that name's design | house-12 (binds) |
+| Her Mark | The Diver who shields a boss; the Deep Shift of miners | A diver; the word "deep" | A diver is the sea's; Pelagic's divers shield no one by that name's design, and nothing of Pelagic's is called a deep shift | house-12, house-61 (binds) |
 
 ## 9. Questions for later stages
 
@@ -829,13 +847,13 @@ Caption: each question as its reader asks it, by its id, with the rows it serves
 - **Q-magic-3** (B5.25-kind, LN2003; also T6): which of Arena's screens does a roguelike keep, change or drop?
 - **Q-owned-1** (LN2027, owned-12 to owned-18, owned-33; also T3): what are Pelagic's colours called and what does each stand for, in words that are none of the colour pie's?
 - **Q-owned-5** (LN2027, B5.26-send-up; also T3, T4, A3): what must every name a later stage proposes pass?
-- **Q-owned-6** (LN2002, LN2027, owned-26 to owned-36): how does Pelagic's deep differ on sight from Nauctis, released seven weeks after this research?
+- **Q-owned-6** (LN2002, LN2027, owned-26 to owned-36, owned-38): how does Pelagic's deep differ on sight from Nauctis, released seven weeks after this research?
 - **Q-deep-1** (LN2002): who is the player down there: a diver, a craft and its crew, or a creature of the deep, and what do they want at the bottom?
 - **Q-deep-2** (LN2002, B5.25-kind; also A3): are the run's acts the sea's real zones (sunlit, twilight, midnight, abyssal, hadal), and how many does a run pass through?
 - **Q-deep-3** (LN2002, LN2003; also T3): what does "fighting through" ask of each fight, and why does each foe stand in the way down?
 - **Q-deep-4** (LN2002): what does the deep hold against the player, and why is the way down and not out: is the last foe a creature, the pressure, the dark, or what lies on the floor?
 - **Q-deep-5** (LN2002, B5.25-kind; also T6): where do dread and wonder sit?
-- **Q-deep-6** (LN2027, LN2003; also T3): how does the setting give Pelagic colours of mana of its own, with nothing of Magic's five colours' identities: the hues living light takes (blue most, violet to yellow-green, red rarest), the deep's four sources of energy (sunlight, falling snow, vent and seep chemistry, a whale's fall), or something else?
+- **Q-deep-6** (LN2027, LN2003; also T3): how does the setting give Pelagic colours of mana of its own, with nothing of Magic's five colours' identities: the hues living light takes (blue most, violet to yellow-green, red rarest), the deep's four sources of energy (sunlight, falling snow, vent and seep chemistry, a whale's fall, kept to the real fall since Nauctis's dead whale demigods leave divinity where they lie, owned-38), or something else?
 - **Q-deep-7** (LN2003, LN2028; also T3): in the chosen frame, what is the deck, what are the mana sources in it, and what are the creatures that stay: the craft's machines, animals drawn into a light, members of a colony, or followers?
 - **Q-deep-9** (B5.26-send-up; also A3): which of the deep's titles and phrases does the game keep clear of, since plain phrases are titles (The Abyss, Under The Waves, Sunless Sea, Song of the Deep, Under Pressure) and the Lovecraftian sea, though public domain, is the most spent frame?
 - **Q-deep-10** (LN2002): does the story tell real dives (the Bathysphere, Trieste, Alvin's vents), and if it does, how, given that real persons' words are not put in their mouths and the 2023 loss is left out?
@@ -959,6 +977,13 @@ Caption: each question as its reader asks it, by its id, with the rows it serves
 - **The deep's palette against the yard's.** deep reads the deep's light as mostly blue; look measures that blue as the
   yard's, and takes its directions from the floor, the craft and the print [read: deep R5; counted: look section 6].
   T6 measures each treatment against table Y before it is taken (LN2034) [judged].
+- **How well a computer plays a Magic fight.** kin leaned to well enough most of the time, from Duels' makers' aim,
+  "excellent 99% of the time", and a historian's "pretty credible opponent most of the time" for Shandalar; foe leaned
+  to weak, from Forge's makers ("easy to overcome knowing its weaknesses"), Draftsim on Arena's bot ("makes poor
+  decisions") and GameSpot on the 1997 game [read: kin R5, R3; read: foe R22, R34, R18]. Both rest on aims and
+  verdicts, and foe finds no source that measures a deck foe against people [read: foe section 3.1]. Read together:
+  credible most of the time, beaten once its weaknesses are known; the foe fork (LN2029) turns on it, so T5's probe
+  measures it (Q-foe-4, Q-foe-5), and kin's finding now says only what its sources hold [judged].
 - **Why games dropped lands from the deck.** kin found no maker's reason; mana read three (Hearthstone's speed,
   Runeterra's randomness, Gwent's auction) [read: kin section 3; read: mana section 2.4]. mana's reading stands [judged].
 - **A name two units met.** kin holds "shandalar" under MicroProse's game, though Shandalar is also a world of Magic's;
@@ -1055,7 +1080,7 @@ sections of kin, foe, magic, owned, mana, growth, deep, look and engine].
 
 ## Belongs to one work
 
-Caption: the table `python3 yard/tools/research/belongs.py table --dir docs/yard/pelagic/research` prints, over the 296 rows of `belongs/`, grouped by owner, then by kind.
+Caption: the table `python3 yard/tools/research/belongs.py table --dir docs/yard/pelagic/research` prints, over the 299 rows of `belongs/`, grouped by owner, then by kind.
 
 | Owner | Kind | Name | Checked by | Instead | Why | Id |
 |---|---|---|---|---|---|---|
@@ -1086,6 +1111,7 @@ Caption: the table `python3 yard/tools/research/belongs.py table --dir docs/yard
 | a board game (Magic: The Gathering) | look | Magic's card back | eye: a brown back with four red rivets, a blue oval holding the original Magic logo, the five-colour wheel and the word Deckmaster | a card back of Pelagic's own; a patterned back of one design is any card game's | no legal card has a different back, so the back stayed unchanged even through the Eighth Edition frame revision; the oval is meant as the cover of a book of spells [read R11] | owned-8 |
 | a board game (Magic: The Gathering) | look | Magic's card frame and where it puts each part | eye: a border coloured by the card's colour (gold for several), the name at the upper left, the cost as mana symbols at the upper right, the art over the upper half, the type line under the art with the set's symbol at its right, the text box over the lower half, and power and toughness as two numbers with a slash at the lower right | the parts are any card game's (a name, a cost, art, a type, rules text, attack and health); Pelagic places and draws them in a frame of its own | each colour has its own frame [read R12]; the rules place each part [read R3]; Hex: Shards of Fate was sued as 'nearly a clone' of Magic [read R15] | owned-9 |
 | a board game (Magic: The Gathering) | look | Nauctis's water column as the set's tiers of feel | eye: a sunlit, cosy shallows, a high-fantasy middle sea of merfolk cities, and an abyss of horror lit by bioluminescence, under a barrier that holds the monsters down | the real zones, their light and their pressure are nature's and free; the tiers as Nauctis names and stages them are this set's | the shallows feel like Bloomburrow, the Grand Marine like Dominaria, the Abyss like Duskmourn and Innistrad, and bioluminescence lights the Abyss [read R5]; the Bulwark Thermocline holds the Abyss's horrors [read R4] | owned-34 |
+| a board game (Magic: The Gathering) | look | Magic's card art, each piece as printed | eye: the painting on any Magic card, as printed or as Scryfall and Arena show it, and a picture redrawn from one | art of Pelagic's own, built in code in the client (LN2033) | Scryfall's notice names card images among the material about Magic that is Wizards' copyright [read R23]; the Fan Content Policy counts pictures and artwork as Wizards' IP and says not to use it in other games [read R29] | owned-39 |
 | a board game (Magic: The Gathering) | phrase | The colour pie's words | `color pie`, `colour pie`, `mechanical color pie`, `mechanical colour pie`, `council of colors`, `wubrg` | Pelagic's own words for how its colours share out the game's effects | the colour pie names Magic's colours' flavour and mechanics, kept by a Council of Colors; WUBRG is the colours' order on the wheel [read R7]; Rosewater's Mechanical Color Pie articles of 2017 and 2021 list which effects each colour holds, updated 'from time to time' [read R8] | owned-12 |
 | a board game (Magic: The Gathering) | phrase | The five colours' mottos | `peace through structure`, `perfection through knowledge`, `power through opportunity`, `freedom through action`, `growth through acceptance` | each Pelagic colour says what it wants in its own words | the MTG Wiki heads each colour with its motto [read R7] | owned-13 |
 | a board game (Magic: The Gathering) | phrase | Allied and enemy colours | `allied colors`, `allied colours`, `enemy colors`, `enemy colours` | Pelagic's own words for how its colours stand to each other | neighbours on the wheel are allied, opposites enemies [read R7, R1] | owned-14 |
@@ -1093,11 +1119,13 @@ Caption: the table `python3 yard/tools/research/belongs.py table --dir docs/yard
 | a board game (Magic: The Gathering) | phrase | Magic's coined evergreen keyword words | `deathtouch`, `hexproof`, `lifelink` | the rules are any card game's: Hearthstone says Poisonous and Lifesteal, Eternal Deadly and Lifesteal, Runeterra Lifesteal, The Elder Scrolls: Legends Lethal and Drain (section 3) | each is an evergreen keyword and none is a word of the dictionary [read R13; counted: CR 702 against the dictionary, section 3] or has an entry in Wiktionary [read R36] | owned-21 |
 | a board game (Magic: The Gathering) | phrase | Magic's other coined keyword words | `landwalk`, `islandwalk`, `swampwalk`, `mountainwalk`, `forestwalk`, `plainswalk`, `soulshift`, `gravestorm`, `fateseal`, `compleated`, `daybound`, `nightbound`, `fathomless descent` | the rule each names may be Pelagic's under a word of its own (LN2011) | keyword abilities, actions and ability words of the rules that are no word of the dictionary [read R3; counted: CR 701, 702 and 207.2c against the dictionary, section 3]; Wiktionary has no entry for any but compleated, an old form of compleat that Magic uses in a sense of its own [read R36] | owned-22 |
 | a board game (Magic: The Gathering) | phrase | Nauctis's coined things | `hyper ox`, `deepcalling`, `godsong`, `godsongs`, `marine steel`, `cavitation sword`, `cuttleray`, `cuttlerays`, `years of crying bells`, `silk cucumber`, `silk cucumbers` | Pelagic's own gear, magic and history under its own words | the fathom knights' liquid oxygen and sword, the Revenists' summoning, the whale gods' songs, the League's alloy and steeds, and the years of civil conflict [read R4] | owned-30 |
+| a board game (Magic: The Gathering) | phrase | Magic's rules text, as its cards word it | eye: a card's rules text that reads, word for word or nearly, as a Magic card's Oracle or printed text, Scryfall's text of the card read beside it | Pelagic's own wording for every rule, a rule any card game may hold included (LN2026, LN2027) | Scryfall's notice names 'the literal and graphical information' it presents about Magic as Wizards' copyright [read R23]; the Fan Content Policy counts text as Wizards' IP and says not to use it in other games [read R29] | owned-40 |
 | a board game (Magic: The Gathering) | mechanic | Magic's five colours as Magic arranges and means them | a copy check | colours of mana are any card game's: Eternal has five factions with meanings of its own, Lorcana six inks; Pelagic's colours, their names and what they stand for are its own and none maps one to one onto Magic's five (LN2027) | white, blue, black, red and green on a wheel, each with its philosophy, its basic land type and its mechanics [read R7]; blue is tied to water and air and draws mana from islands [read R1] | owned-15 |
 | a board game (Magic: The Gathering) | mechanic | Five basic land types, each making one colour | a copy check | the owner's basic mana (LN2005): sources free to add, named and drawn in Pelagic's world, not five land types tied one to one to five colours | Plains, Islands, Swamps, Mountains and Forests each produce one colour [read R7] | owned-18 |
 | a board game (Magic: The Gathering) | mechanic | Dive, Nauctis's evasion mechanic in place of flying | a copy check | evasion is any card game's (Runeterra's Elusive, Eternal's Unblockable); dive is a plain English verb, but a rule of Pelagic's that makes an attacker hard to block takes a keyword word of its own, not Dive | Nauctis is the first premier set without flying; a creature that dives can't be blocked until it deals combat damage once while attacking [read R5] | owned-31 |
 | a board game (Magic: The Gathering) | mechanic | Flow, Nauctis's cycling with a +1/+1 counter | a copy check | discarding a card to draw one is any game's; a rule of Pelagic's like it takes a word and a shape of its own | pay, discard the card, draw a card, put a +1/+1 counter on a creature, only at sorcery speed [read R5] | owned-32 |
 | a board game (Magic: The Gathering) | mechanic | The five magics of Nauctis as the sea's colours | a copy check | colours tied to the sea are any sea game's; Pelagic's colours are not air, tide, brine, sound and algae magic granted by five gods | air, tide, brine, sonic and algae magic, each granted by one whale god [read R4]; the set keeps Magic's five colours, with Salinae a blue whale god [read R24] | owned-33 |
+| a board game (Magic: The Gathering) | mechanic | Nauctis's fallen whale demigods: their carcasses as pockets of divinity across the ocean floor | a copy check | a whale fall is nature's: a carcass on the floor that feeds a succession of life in stages (deep R22, R23); Pelagic's fall is that one, with no god or demigod in it and no divinity or power left where it lies | whale demigods escort their chosen god, and 'when they die, their fallen carcasses create pockets of divinity across the ocean floor' [read R4]; the guide's five whale gods grant the set's five magics [read R4] | owned-38 |
 | a board game (Star Realms) | name | Star Realms | `star realms` | a title of Pelagic's own | The work's title [read R20]. | growth-3 |
 | a board game (Star Realms) | phrase | The trade row, Star Realms' name for the five face-up cards offered to both players | `trade row` | a row of offered cards named in Pelagic's own words | Star Realms' rules term for its market [read R20]. | growth-4 |
 | a board game (Star Realms) | mechanic | A random trade row of five, refilled as cards are bought, beside a pile of Explorers always for sale at 2 that give 2 Trade | a copy check | offers by Pelagic's own rule (LN2008, LN2031), and any better basic source set by its own mana | Star Realms' offer and its always-available better source [read R20; read: docs/yard/last-train/research/growth.md R12]. | growth-5 |

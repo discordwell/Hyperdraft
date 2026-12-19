@@ -345,7 +345,10 @@ Shape F. Each holds LN2002 and LN2003, names no person, place or vessel, and kee
   hunter of every zone is racing down to it. The deep holds rivals at each zone, and the way is down because the
   feast is on the floor and will feed a place for years. The deck is the hunter's means; its mana is what each zone
   gives (light, snow, heat); the creatures that stay are the followers it gathers on the way. Wonder sits in the
-  floor's oasis; dread in the race; the succession of life is played straight. [judged: R22, R23, R24]
+  floor's oasis; dread in the race; the succession of life is played straight. [judged: R22, R23, R24] It is the
+  nearest frame to Magic's Nauctis, whose dead whale demigods' "fallen carcasses create pockets of divinity across the
+  ocean floor": the body here is the real sea's fall, food for the floor, with no god in it and no power left where it
+  lies (owned-38). [read: owned R4; judged]
 
 ## 11. Questions for later stages
 
@@ -368,7 +371,8 @@ Shape F. Each holds LN2002 and LN2003, names no person, place or vessel, and kee
 - **Q-deep-6** (LN2027, LN2003; T2, T3): How does the setting give Pelagic colours of mana of its own, with nothing of
   Magic's five colours' identities: the hues living light takes (blue most, violet to yellow-green, red rarest), the
   deep's four sources of energy (sunlight, falling snow, vent and seep chemistry, a whale's fall), or something else?
-  [inferred: from section 1's first and third findings]
+  A whale's fall stays the real one, since Nauctis's dead whale demigods leave divinity where they lie (owned-38).
+  [inferred: from section 1's first and third findings; read: owned R4]
 - **Q-deep-7** (LN2003, LN2028; T2, T3): In the chosen frame, what is the deck, what are the mana sources in it, and
   what are the creatures that stay: the craft's machines, animals drawn into a light, members of a colony, or
   followers? [inferred: from section 10]

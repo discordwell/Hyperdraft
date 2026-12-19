@@ -36,8 +36,8 @@ take (L80) [judged: this file's convention, after the architect's rules 3 and 6]
 - **A deck of 15 cards can promise less than a deck of 40, though its early draws are a little steadier.** At the
   count for a mean cost of 3, a 15-card deck holds 6 sources: no spell of mana value 7 can be cast on curve, a
   two-pip two-drop asks 5 of the 6 in its colour, and drawing 8 sources is impossible. At an equal 40% share it hits
-  three sources by turn three in 93.1% of games against 89.6% at 40 cards, and five by turn five in 48.5% against
-  51.3%; rounding the count makes a sawtooth between neighbouring sizes (section 5.1) [counted: table.py's exact
+  three sources by turn three in 93.1% of games against 89.6% at 40 cards, and five by turn five in 49.4% against
+  52.4%; rounding the count makes a sawtooth between neighbouring sizes (section 5.1) [counted: table.py's exact
   sums, London mulligan as modelled, on the play, decks of 15 to 40].
 - **Two colours fit the count; double pips in both colours, and three colours, do not.** With both colours casting a
   single-pip three-drop on curve, the needs fit inside the count at every size from 15 to 40. With a single-pip
@@ -226,9 +226,13 @@ keeps a source of the colour on top); and Vancouver, 2017 (the scry keeps any so
 not drawn again in the turns tabled [read R1, R2, R4; read: docs/yard/pelagic/research/mana/table.py, section
 levels].
 
-Karsten's text for the six-card London hand says to bottom a spell "if we drew three or more spells". Reading it as
-"four or more" (which brings the hand nearest three sources) and reading it literally give the same 40-, 60- and
-80-card tables; `table.py` uses "four or more" [counted: table.py run both ways over the R1 checks].
+Karsten's text for the six-card London hand says to bottom a spell "if we drew three or more spells", and a source
+otherwise; `table.py` follows it word for word [read R1; read: docs/yard/pelagic/research/mana/table.py, section
+_london_bottom]. Read as "four or more" instead, which keeps a hand of four sources and three spells nearer the three
+of each he aims at, the R1 checks come out the same, but the land drops fall (four by turn four in 75.6% of games
+against 76.2% at 6 sources of 15 cards, 71.6% against 72.3% at 16 of 40) and three cells of the 15- to 39-card tables
+on the draw ask one source fewer (3CCC at 30 cards, 1CCCC at 32, 5CC at 39) [counted: table.py run both ways over the
+R1 checks, the land drops and the D5s tables].
 
 ### 3.4 How many sources in all
 
@@ -250,11 +254,13 @@ centre, not a rule [read R3].
 `table.py build` writes `tables.json` from the parameters it records; `again` rebuilds it and exits 1 on any
 difference; `md` prints section 4; `answer` prints the button's line (section 7). Its test,
 `python3 -B -m unittest discover -s docs/yard/pelagic/research/mana -p test_table.py`, holds the exact sums against
-brute force (every hand and every set of draws from a 12-card deck, under each mulligan rule), every published
-figure (reproduced, or listed with why), the order of the tables (more pips never ask fewer sources, a later turn at
-the same pips never asks more, the play never asks fewer than the draw), the counts against the fit, and `again` on
-the committed file and on a copy with one value changed. The 16 tests pass [counted: the unittest run of
-2026-12-19, 16 tests].
+brute force (every hand and every set of draws from a 12-card deck, under each mulligan rule, the London bottoming
+written apart from `table.py`, sentence by sentence from R1's text), every published figure (reproduced, or listed
+with why), the order of the tables (more pips never ask fewer sources, a later turn at the same pips never asks more,
+the play never asks fewer than the draw), the counts against the fit, section 4 against what `md` prints, `again` on
+the committed file and on a copy with one value changed, and `answer`'s numbers: section 7.2's outputs as printed
+there, its count against R3's fit, a second pip and a gold spell each asking more, and the largest colour named
+first. The 24 tests pass [counted: the unittest run of 2026-12-19, 24 tests].
 
 The contract asked that sources "never fall as pips or turn rise". R1's own table falls as the turn rises at the same
 pips (14, 13, 12, 10, 9 and 9 sources for one pip on turns 1 to 6 in 60 cards), since more cards are seen by a later
@@ -364,11 +370,11 @@ D5s, on the draw, decks of 28 to 40 cards: sources of one colour a spell needs o
 | 4C | 5 | 4 | 4 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 6 | 6 | 6 | 6 |
 | 3CC | 5 | 7 | 7 | 7 | 7 | 7 | 8 | 8 | 8 | 8 | 9 | 9 | 9 | 10 |
 | 2CCC | 5 | 9 | 9 | 9 | 9 | 10 | 10 | 10 | 11 | 11 | 12 | 12 | 12 | 12 |
-| 1CCCC | 5 | 11 | 11 | 11 | 11 | 11 | 12 | 12 | 13 | 13 | 14 | 14 | 14 | 15 |
+| 1CCCC | 5 | 11 | 11 | 11 | 11 | 12 | 12 | 12 | 13 | 13 | 14 | 14 | 14 | 15 |
 | 5C | 6 | 4 | 4 | 4 | 4 | 4 | 5 | 5 | 5 | 5 | 5 | 5 | 5 | 6 |
 | 4CC | 6 | 6 | 6 | 6 | 7 | 7 | 7 | 7 | 8 | 8 | 8 | 8 | 8 | 9 |
-| 3CCC | 6 | 8 | 8 | 8 | 9 | 9 | 9 | 9 | 10 | 10 | 11 | 11 | 11 | 11 |
-| 5CC | 7 | 5 | 5 | 6 | 6 | 6 | 6 | 6 | 7 | 7 | 7 | 7 | 7 | 8 |
+| 3CCC | 6 | 8 | 8 | 9 | 9 | 9 | 9 | 9 | 10 | 10 | 11 | 11 | 11 | 11 |
+| 5CC | 7 | 5 | 5 | 6 | 6 | 6 | 6 | 6 | 7 | 7 | 7 | 7 | 8 | 8 |
 | 4CCC | 7 | 7 | 7 | 8 | 8 | 8 | 8 | 8 | 9 | 9 | 10 | 10 | 10 | 10 |
 
 D5l: sources a deck needs by its mean cost, no cheap card draw (the exact regression value in brackets) [counted: R3's regression scaled by the deck's size over 60 and rounded half up by table.py, over the decks of tables.json].
@@ -408,32 +414,32 @@ D5l, land drops on the play at the count for a mean cost of 3: P(at least t sour
 
 | deck | sources | turn 2 | turn 3 | turn 4 | turn 5 |
 |---|---|---|---|---|---|
-| 15 | 6 | 100.0% | 93.1% | 75.6% | 48.5% |
-| 16 | 7 | 100.0% | 95.9% | 84.8% | 65.4% |
-| 17 | 7 | 100.0% | 93.4% | 77.6% | 54.2% |
-| 18 | 8 | 100.0% | 95.7% | 84.7% | 66.8% |
-| 19 | 8 | 100.0% | 93.6% | 79.0% | 57.8% |
-| 20 | 8 | 100.0% | 91.3% | 73.3% | 49.9% |
-| 21 | 9 | 100.0% | 93.8% | 80.0% | 60.3% |
-| 22 | 9 | 100.0% | 91.9% | 75.2% | 53.4% |
-| 23 | 10 | 100.0% | 93.9% | 80.7% | 62.2% |
-| 24 | 10 | 100.0% | 92.3% | 76.6% | 56.1% |
-| 25 | 11 | 100.0% | 94.1% | 81.3% | 63.6% |
-| 26 | 11 | 100.0% | 92.6% | 77.7% | 58.2% |
-| 27 | 11 | 100.0% | 91.1% | 74.0% | 53.1% |
-| 28 | 12 | 100.0% | 92.9% | 78.5% | 59.8% |
-| 29 | 12 | 100.0% | 91.5% | 75.3% | 55.2% |
-| 30 | 13 | 100.0% | 93.1% | 79.2% | 61.2% |
-| 31 | 13 | 100.0% | 91.9% | 76.3% | 56.9% |
-| 32 | 13 | 100.0% | 90.6% | 73.3% | 52.9% |
-| 33 | 14 | 100.0% | 92.2% | 77.1% | 58.4% |
-| 34 | 14 | 100.0% | 91.0% | 74.4% | 54.6% |
-| 35 | 15 | 100.0% | 92.4% | 77.8% | 59.6% |
-| 36 | 15 | 100.0% | 91.3% | 75.4% | 56.1% |
-| 37 | 16 | 100.0% | 92.6% | 78.5% | 60.7% |
-| 38 | 16 | 100.0% | 91.6% | 76.2% | 57.4% |
-| 39 | 16 | 100.0% | 90.6% | 73.9% | 54.3% |
-| 40 | 17 | 100.0% | 91.9% | 76.8% | 58.5% |
+| 15 | 6 | 100.0% | 93.1% | 76.2% | 49.4% |
+| 16 | 7 | 100.0% | 95.9% | 85.1% | 66.1% |
+| 17 | 7 | 100.0% | 93.4% | 78.2% | 55.2% |
+| 18 | 8 | 100.0% | 95.7% | 85.1% | 67.6% |
+| 19 | 8 | 100.0% | 93.6% | 79.5% | 58.7% |
+| 20 | 8 | 100.0% | 91.3% | 73.9% | 50.9% |
+| 21 | 9 | 100.0% | 93.8% | 80.5% | 61.2% |
+| 22 | 9 | 100.0% | 91.9% | 75.8% | 54.4% |
+| 23 | 10 | 100.0% | 93.9% | 81.2% | 63.0% |
+| 24 | 10 | 100.0% | 92.3% | 77.1% | 57.1% |
+| 25 | 11 | 100.0% | 94.1% | 81.8% | 64.4% |
+| 26 | 11 | 100.0% | 92.6% | 78.2% | 59.1% |
+| 27 | 11 | 100.0% | 91.1% | 74.6% | 54.1% |
+| 28 | 12 | 100.0% | 92.9% | 79.1% | 60.7% |
+| 29 | 12 | 100.0% | 91.5% | 75.9% | 56.2% |
+| 30 | 13 | 100.0% | 93.1% | 79.8% | 62.1% |
+| 31 | 13 | 100.0% | 91.9% | 76.9% | 57.9% |
+| 32 | 13 | 100.0% | 90.6% | 74.0% | 54.0% |
+| 33 | 14 | 100.0% | 92.2% | 77.7% | 59.3% |
+| 34 | 14 | 100.0% | 91.0% | 75.1% | 55.7% |
+| 35 | 15 | 100.0% | 92.4% | 78.4% | 60.6% |
+| 36 | 15 | 100.0% | 91.3% | 76.0% | 57.1% |
+| 37 | 16 | 100.0% | 92.6% | 79.0% | 61.6% |
+| 38 | 16 | 100.0% | 91.6% | 76.7% | 58.4% |
+| 39 | 16 | 100.0% | 90.6% | 74.5% | 55.3% |
+| 40 | 17 | 100.0% | 91.9% | 77.4% | 59.5% |
 
 Checks: the published figures table.py reproduces (published.json) [counted: table.py against published.json, each figure as R1, R2, R3, R4, R6 and R7 print it].
 
@@ -471,9 +477,9 @@ sources and the London mulligan, on the play [counted: table.py's exact sums, at
 
 | Deck | Sources | 3 by turn 3 | 4 by turn 4 | 5 by turn 5 |
 |---|---|---|---|---|
-| 15 | 6 | 93.1% | 75.6% | 48.5% |
-| 20 | 8 | 91.3% | 73.3% | 49.9% |
-| 40 | 16 | 89.6% | 71.6% | 51.3% |
+| 15 | 6 | 93.1% | 76.2% | 49.4% |
+| 20 | 8 | 91.3% | 73.9% | 50.9% |
+| 40 | 16 | 89.6% | 72.3% | 52.4% |
 
 With no mulligan the gap is wider early: two by turn two in 96.5% of games at 15 cards against 91.8% at 40. The
 spread shrinks when a deck is small (section 3.1): when the turn asks fewer sources than the draws give on average,
@@ -558,13 +564,13 @@ D5s table, a pair or trio of needs fitting when their sum is at most the count]:
 
 - **The 9/8 split of 17 in 40.** At 8 and at 9 sources of 17, on the play: a single-pip two-drop is cast on curve in
   89.8% and 93.0% of games (aim 91%), a two-pip two-drop in 55.6% and 64.0% (aim 91%), a two-pip three-drop in 66.9%
-  and 75.2% (aim 92%), a two-pip four-drop in 78.2% and 85.5% (aim 93%). Single pips are met; double pips are not
+  and 75.2% (aim 92%), a two-pip four-drop in 78.1% and 85.5% (aim 93%). Single pips are met; double pips are not
   [counted: table.py's consistency at 40 cards, 17 sources, London mulligan].
 - **The writers agree.** Karsten 2013 discourages a third colour [read R5]; Duke calls three equal colours "possible,
   but difficult" and advises centring on one or two with a few sources of a third [read R7].
 - **Three colours in `answer`.** A 19-card deck with a two-pip three-drop, a two-pip four-drop and a two-pip five-drop
   in three colours gets "8 sources: 3 of one colour, 3 of another, 2 of a third", and those spells are cast on curve in
-  50.8%, 64.4% and 44.0% of games against aims of 92% to 94% (section 7.2) [counted: table.py answer].
+  50.8%, 64.3% and 43.8% of games against aims of 92% to 94% (section 7.2) [counted: table.py answer].
 
 ## 6. The tools that already answer it (D5k)
 
@@ -650,7 +656,7 @@ line splits them evenly and neither two-pip spell meets the aim. With `--cheap-d
 ```
 
 A 19-card deck in three colours: `--demand "1a*2 2a*2 2b*2 3c*2 1aa 2bb 3cc"` prints "8 sources: 3 of one colour, 3
-of another, 2 of a third, for a curve of 3.3", and its two-pip spells are cast on curve in 50.8%, 64.4% and 44.0% of
+of another, 2 of a third, for a curve of 3.3", and its two-pip spells are cast on curve in 50.8%, 64.3% and 43.8% of
 games against aims of 92%, 93% and 94% [counted: table.py answer].
 
 ### 7.3 What the line leaves out

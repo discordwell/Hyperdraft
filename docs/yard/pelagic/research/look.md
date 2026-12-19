@@ -196,8 +196,8 @@ over references.json, 2026-12-19].
 
 ## 4. The references, looked at
 
-Caption for this section: what each reference shows is read from its pictures on the contact sheets [read R1 to R58,
-words mine]; what it means for a look is marked as judged or inferred where it is said.
+Caption for this section: what each reference shows is read from its pictures on the contact sheets, and what it
+means for a look is marked as judged or inferred where it is said [read R1 to R58, words mine].
 
 ### The glow
 
@@ -608,7 +608,7 @@ beast's [counted: the same distance over table Y's five composed looks and Her M
   orange 1.5%, near-black 30.3%, the calmest of the five at 13.4% edges [counted: refs.py counts].
 - **Watch.** Its chroma is low (10.5); its vibrancy must come from the glow on it [counted: the direction's mean]
   [inferred: from section 10, vibrancy]. Emerald leads Her Mark's act backgrounds, at 53% near-black (0.50) [counted:
-  table Y]: keep the ground lit.
+  table Y], so this direction keeps its ground lit to stay off them [judged].
 
 ### E. The step further: an engraved deep with one lime glow
 
@@ -643,8 +643,8 @@ words mine]; Row is the row in `belongs/look.json`; the line that keeps this gam
 
 ## 10. What this means for T6
 
-Caption for this list: each bullet's figures are from `references.json` and table Y [counted: refs.py table and
-counts over the 58 references; screen.py over the yard's screens]; the art check's rules are read where cited.
+Caption for this list: each bullet's figures are from `references.json` and table Y, and the art check's rules are
+read where cited [counted: refs.py table and counts over the 58 references; screen.py over the yard's screens].
 
 - **Built in code, in three dimensions, with no picture.** T6 builds the look in the client in code; no flat picture
   is generated and none is committed (LN2033, LN2035) [read: yard/runs/pelagic/late-notes.md, LN2033 and LN2035].

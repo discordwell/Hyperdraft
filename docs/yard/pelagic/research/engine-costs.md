@@ -258,7 +258,7 @@ Caption: the check, its limits and what it measures [read R25, R26, R27]; how th
 
 ## 8. Forks
 
-Each fork's options and what settles it are [judged] from sections 1, 3 and 4.
+Each fork's options and what settles it follow from sections 1, 3 and 4 [judged].
 
 | Fork | Options | What settles it |
 |---|---|---|

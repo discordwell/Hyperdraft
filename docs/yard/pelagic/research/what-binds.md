@@ -32,8 +32,8 @@ no longer as pitches [read R10, R11, R12].
    guided home along three coasts; its foes are crabs, jellies, gulls and rays; its acts are Glass Harbour, the Drowned
    Choir and Midnight Sound; its cards and relics include Sea Foam, Salt Spray, Rip Tide, Bell Buoy, Fog Horn, Coral
    Crown and Limpet [read R10]. Only Skating's hero wants "to skate the Deep End", and its third act is The Deep End;
-   Everybody Back In's first act is the Deep Cells; Her Mark's second act has a foe called the Diver [read R12; read R9;
-   read R7]. A deep-sea game meets Mothlight on its creatures and its night water, and meets the other three on the
+   Everybody Back In's first act is the Deep Cells; Her Mark's second act has a foe called the Deep Shift, beside a
+   Diver in a diving dress [read R12; read R9; read R7]. A deep-sea game meets Mothlight on its creatures and its night water, and meets the other three on the
    word "deep" [inferred: R7, R9, R10, R12].
 4. **Cards that stand on a board and act each turn are spent twice, and neither waits to be told to attack.** Last
    Train's coupled cars fire by themselves at every turn's start, front to back; the King Below's built things keep their
@@ -139,7 +139,7 @@ every stage lists them as not its own, and their lessons, LN2013, LN2017 and LN2
 These rows came from earlier games and are every game's in the ledger [read R4; read R5 §3]. These are the ones
 pelagic's theme presses on [judged].
 
-Caption: ruling and holder [read R4]; "the press" [judged] unless a cell carries its own tag.
+Caption: "the press" is judged unless a cell carries its own tag [judged]; ruling and holder [read R4].
 
 | Row | Ruling | Held by today | The press from pelagic |
 |---|---|---|---|
@@ -205,7 +205,7 @@ The yard's own games as nearest works. Caption: the game and its defining thing 
 | The King Below | A dig down toward the King, who sends things up; a course of built things that fire at every Work | A descent; things that stay and act | The deep is water and what lives in it, not a king's country; nothing fires in a row by itself | house-13, house-18 |
 | Only Skating | The Deep End; a line of tricks landed at the turn's end; the dark gods' debt | The word "deep" for the goal; a turn's end that decides | Pelagic's deepest place has its own name; its fight is decided over turns by attacks and blocks | house-55, house-58 |
 | Everybody Back In | The Deep Cells; a cage that holds the foes | The word "deep"; foes held on a board | Foes are fought through, not caged | house-31 |
-| Her Mark | The Diver who shields a boss | A diver | A diver is the sea's; Pelagic's divers shield no one by that name's design | house-12 |
+| Her Mark | The Diver who shields a boss; the Deep Shift of miners | A diver; the word "deep" | A diver is the sea's; Pelagic's divers shield no one by that name's design, and nothing of Pelagic's is called a deep shift | house-12, house-61 |
 
 ## 5. Contradictions, gaps and forks
 
@@ -287,7 +287,7 @@ Forks, and what settles each [judged]:
 | R4 | this repository | The ledger as data, `yard/harness/ledger/rows.json`, the same file at `4f39e6467`, and `pnpm yard ledger check` | 2026-12-19, the lane; `git show` for the old one; the check wrote nothing | Every row's mark, binding, scope and holder; the counts |
 | R5 | this repository | Only-skating's reading of what binds, `docs/yard/only-skating/research/what-binds.md` | 2026-12-19, the lane | Its every-game rows, its spent stories |
 | R6 | this repository | Only-skating's account of the engine, `docs/yard/only-skating/research/engine-costs.md` | 2026-12-19, the lane | The King Below's course and forge |
-| R7 | this repository | Her Mark's manifest and Act 2 foes, `yard/games/four-dollars/game.json`, `yard/packages/content-noir/src/act2/enemies.ts` | 2026-12-19, the lane | Its hook; the Diver |
+| R7 | this repository | Her Mark's manifest and Act 2 foes, `yard/games/four-dollars/game.json`, `yard/packages/content-noir/src/act2/enemies.ts` | 2026-12-19, the lane | Its hook; the Diver and the Deep Shift |
 | R8 | this repository | The King Below's manifest, story and foes, `yard/games/delve/game.json`, `bible/story.ts`, `content/foes.ts` | 2026-12-19, the lane | Its hook, cast and bosses; the Lake Eel |
 | R9 | this repository | Everybody Back In's manifest, story and content, `yard/games/beast/game.json`, `bible/story.ts`, `content/index.ts` | 2026-12-19, the lane | Its hook; the Deep Cells |
 | R10 | this repository | Mothlight's manifest, content and module, `yard/games/mothlight/game.json`, `content/index.ts`, `content/cards.ts`, `mechanics/wick.ts`, `client/skin/coast.ts` | 2026-12-19, the lane | Its hook, coasts, foes, cards, relics, wick and chain; its night skies |

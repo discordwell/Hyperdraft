@@ -24,10 +24,11 @@ system word list" is the Debian package wamerican, version 2020.12.07-2, on the 
   sea in tiers of feel: shallows like Bloomburrow, a Grand Marine like Dominaria, and an Abyss like Duskmourn and
   Innistrad, where "the deeper it gets, the scarier it gets" and bioluminescence is the light. [read R5] A magical
   barrier, the Bulwark Thermocline, keeps the Abyss's horrors down, and five whale gods grant five magics: air, tide,
-  brine, sonic and algae. [read R4] Its mechanics are Dive, an evasion keyword action in the first premier set ever
+  brine, sonic and algae. [read R4] Whale demigods escort the gods, and "when they die, their fallen carcasses create
+  pockets of divinity across the ocean floor". [read R4] Its mechanics are Dive, an evasion keyword action in the first premier set ever
   without flying, and Flow, a cycling with a +1/+1 counter at sorcery speed. [read R5] So the theme's nearest work is a
-  Magic set of the same months, and its names, places, peoples, magics, mechanics and symbol are belongs rows owned-26
-  to owned-36 (section 5). [inferred: from R4, R5 and section 5]
+  Magic set of the same months, and its names, places, peoples, magics, mechanics, symbol and fallen demigods are
+  belongs rows owned-26 to owned-36 and owned-38 (section 5). [inferred: from R4, R5 and section 5]
 - **The patent on the method of play has ceased; the name, symbols and worlds are still marked.** US patent 5,662,332
   (Richard Garfield; assigned to Wizards of the Coast; filed 1995-10-17, priority 1994-06-22, granted 1997-09-02,
   reissued as RE37957) claims building a library from a reservoir of cards and turning a card to bring it into play;
@@ -95,13 +96,13 @@ third column is judged; the rest is read or counted, as each Cite cell gives. [j
 | The five mottos | phrase | Magic's own | "Peace through structure", "Perfection through knowledge", "Power through opportunity", "Freedom through action", "Growth through acceptance" | What each colour wants, in its own words | owned-13 | [read R7] |
 | Allied and enemy colours; guild, shard and wedge names | phrase, name | Magic's own | Neighbours on the wheel are allied, opposites enemies; the pages name each pair by a Ravnica guild and each triple by an Alara shard or a Tarkir wedge | Its own words for how its colours stand together | owned-14, owned-16, owned-17 | [read R7, R32] |
 | Five basic land types, each making one colour | mechanic | Magic's own as arranged | Plains, Island, Swamp, Mountain and Forest each make one colour; "basic" is a supertype in the rules | The owner's basic mana (LN2005), named and drawn in its own world | owned-18, owned-19 | [read R7, R3] |
-| Card names and rules text | name, phrase | Magic's own, each name and its wording | 34,015 card names (section 4); Scryfall's notice: "The literal and graphical information presented on this site about Magic: The Gathering ... is copyright Wizards of the Coast" | Its own names and its own wording for any rule | titles/magic-cards.json | [read R23; counted: section 4] |
+| Card names and rules text | name, phrase | Magic's own, each name and its wording | 34,015 card names (section 4); Scryfall's notice: "The literal and graphical information presented on this site about Magic: The Gathering ... is copyright Wizards of the Coast"; the Fan Content Policy counts "text" as Wizards' IP | Its own names and its own wording for any rule | titles/magic-cards.json; owned-40 for the wording, read by eye against Scryfall's text | [read R23, R29; counted: section 4] |
 | Set, block and world names | name, place | Magic's own | 360 set titles (section 4); the rules list Mirrodin, Kamigawa, Lorwyn, Zendikar, Innistrad, Ravnica, Ixalan, Dominaria, Ikoria and Kaldheim among the marks; Dominaria (classes 9, 28, 41) and Zendikar (class 28) are live registrations | A world and places of its own | owned-23, titles/magic-sets.json | [read R3, R22, R25, R26] |
 | Planeswalkers and the other characters | character, name | Magic's own | Wiktionary says "planeswalker" originated in Magic; the rules list Planeswalker Decks as a mark; Wizards' filing for PLANESWALKER alone is abandoned and PLANESWALKER DECK cancelled | Heroes of its own under its own word | owned-20, owned-25 | [read R36, R3, R22, R26] |
 | Creature types of Magic's coinage | creature | Magic's own | Cephalids, octopus-folk made to stand in for merfolk in Odyssey and folded into Octopus later; vodalians and viscerids; Eldrazi and Phyrexians | Real sea creatures and the old myths (section 5) | owned-24 | [read R27, R26] |
-| Card art | look | Magic's own, each piece | Scryfall's notice names "card images" as Wizards' copyright; this unit fetched no picture | Art of its own | none (no picture fetched) | [read R23] |
+| Card art | look | Magic's own, each piece | Scryfall's notice names "card images" as Wizards' copyright; the Fan Content Policy counts "pictures" and "artwork" as Wizards' IP, not to be used in other games; this unit fetched no picture, and the row is read by eye | Art of its own | owned-39 | [read R23, R29] |
 | Keywords of Magic's coinage | phrase | Magic's own | Deathtouch, hexproof, lifelink, landwalk, planeswalk, fateseal, soulshift, gravestorm, daybound, nightbound: in neither the system word list nor Wiktionary (section 3) | Its own keyword for the same rule | owned-21, owned-22 | [read R36; counted: section 3] |
-| Nauctis's names, peoples, magics, mechanics and symbol | name, place, character, mechanic, logo | Magic's own | Section 5 | A deep of its own (section 5) | owned-26 to owned-36 | [read R4, R5] |
+| Nauctis's names, peoples, magics, mechanics, symbol and fallen demigods | name, place, character, mechanic, logo | Magic's own | Section 5 | A deep of its own (section 5) | owned-26 to owned-36, owned-38 | [read R4, R5] |
 | The bending verbs on Magic's Avatar cards | phrase | Avatar: The Last Airbender's | Airbend, earthbend and waterbend are keyword actions and firebending a keyword ability; the rules name Avatar: The Last Airbender as Viacom's trademark | Its own word, if any rule of its own shapes water | owned-37 | [read R3] |
 | A deck that holds its own resources | mechanic | Any card game's | Eternal's power cards sit in the deck, one played a turn; the patent's library claim has ceased | Its own sources, as the owner's basic mana (LN2005) | none | [read R20, R2] |
 | Costs paid from a resource that grows | mechanic | Any card game's | Hearthstone's mana crystals refill each turn; Eternal's power grows as power cards are played | Its own cost marks | none | [read R18, R20] |
@@ -207,11 +208,13 @@ the rows' choice]
   Water, Merfolk Regiment and Seal the Deal, and its symbol is a manta ray. [read R5] Sea monsters (krakens,
   leviathans, octopuses, serpents and whales) get a typal coupling. [read R5] Scryfall lists ten of its cards so far,
   among them The Noble Serpent, Salinae, the Ocean Mother (a blue whale god), Tecton, Malignant Ruin and Abyssal
-  Lotus. [read R24] The register held no mark for Nauctis on 2026-12-19. [read R22] All of it is in rows owned-26 to
-  owned-36. [counted: belongs/owned.json]
-- **What stays free beside Nauctis.** The real zones, their light and their pressure, a manta ray, a whale, a diver in
-  a suit and a barrier of colder water are nature's or the trope's; the tiers as Nauctis names and stages them, its
-  five magics under five gods and its words are the set's. [judged]
+  Lotus. [read R24] Whale demigods escort the gods, and "when they die, their fallen carcasses create pockets of
+  divinity across the ocean floor". [read R4] The register held no mark for Nauctis on 2026-12-19. [read R22] All of it
+  is in rows owned-26 to owned-36 and owned-38. [counted: belongs/owned.json]
+- **What stays free beside Nauctis.** The real zones, their light and their pressure, a manta ray, a whale, a whale
+  fall that feeds the floor, a diver in a suit and a barrier of colder water are nature's or the trope's; the tiers as
+  Nauctis names and stages them, its five magics under five gods, a dead god's carcass that leaves divinity on the
+  floor, and its words are the set's. [judged]
 - **Magic's sea peoples of its own coinage.** Cephalids were octopus-folk made to replace merfolk in Odyssey and are
   folded into Octopus now; Homarids are lobster-folk of Dominaria's cold waters, first in Fallen Empires. [read R27]
   "Homarid" is also zoology's word for a lobster of its family, so it is no match string; cephalid, vodalian and
@@ -239,7 +242,7 @@ sections 2 and 3; judged: the fourth column]
 |---|---|---|---|---|
 | Magic: The Gathering (the standing check) | A trading card game of five colours of mana on a wheel, lands that make them, creatures that stay, attackers and blockers, instants and a stack, under its name, symbols, frame, back, keyword words, worlds and characters | The fight plays like Magic, in rules a Magic player knows on sight (LN2003) | The rules are any card game's (LN2026): Pelagic says them in its own words and draws them in its own look. It takes no name, logo, mana or tap symbol, colour-pie word, motto, colour wheel, frame, back, coined keyword, plane, character or card title of Magic's, and its colours are not white, blue, black, red and green under other names | owned-1 |
 | Magic: The Gathering Arena's look | Wizards' free digital Magic, with a rules engine that offers a response only when a card can make one | A digital fight where creatures stay and the other side may answer in a player's turn | Its own table, buttons and dress; Arena's interface is listed in look rows apart from this name row, and nothing in Pelagic's screen is drawn from it | owned-4 |
-| Nauctis: The Sunken Realm (Magic's deep-sea set, 2027) | An underwater plane of tiers (cosy shallows, a merfolk middle sea, a horror Abyss under a barrier), five whale gods, divers in suits, Dive in place of flying | The deep sea as a place to fight down through, sea creatures, an abyss of horror and bioluminescence | No tiers named or staged as Nauctis's, no whale gods granting five magics, no Revenists, Stranders, fathom knights or Hyper-Ox, no manta-ray mark, no evasion called Dive; the real sea's zones, light and creatures are nature's and free | owned-26 |
+| Nauctis: The Sunken Realm (Magic's deep-sea set, 2027) | An underwater plane of tiers (cosy shallows, a merfolk middle sea, a horror Abyss under a barrier), five whale gods, whale demigods whose fallen carcasses leave pockets of divinity across the floor, divers in suits, Dive in place of flying | The deep sea as a place to fight down through, sea creatures, an abyss of horror and bioluminescence, a great body fallen to the floor | No tiers named or staged as Nauctis's, no whale gods granting five magics, no dead god or demigod whose carcass leaves divinity or power where it lies, no Revenists, Stranders, fathom knights or Hyper-Ox, no manta-ray mark, no evasion called Dive; the real sea's zones, light and creatures, and a whale fall that feeds the floor, are nature's and free | owned-26 to owned-36, owned-38 |
 
 ## 7. Questions for later stages
 
@@ -263,9 +266,10 @@ sections 2 and 3; judged: the fourth column]
   titles.py check against 34,015 card names and 360 set names, belongs.py check against the rows of every unit, and,
   until `T1-titles-faces` is answered, the faces of two-faced cards in section 4; "The Abyss", "Leviathan",
   "Undertow", "Lure" and "Drowned" are whole card titles. [inferred: from section 4]
-- **Q-owned-6** (LN2002, LN2027, owned-26 to owned-36; T2): How does Pelagic's deep differ on sight from Nauctis,
+- **Q-owned-6** (LN2002, LN2027, owned-26 to owned-36, owned-38; T2): How does Pelagic's deep differ on sight from Nauctis,
   released seven weeks after this research? Both are deep seas fought down through; Nauctis stages tiers of feel,
-  whale gods, merfolk kingdoms, divers in suits and a barrier holding the Abyss's monsters. [inferred: from section 5]
+  whale gods, whale demigods whose carcasses leave divinity on the floor, merfolk kingdoms, divers in suits and a
+  barrier holding the Abyss's monsters. [inferred: from section 5]
 - **Q-owned-7** (LN2003, LN2026; T3, T6): Does Pelagic call its zones and actions by the words of Magic's rules
   (library, graveyard, battlefield, tap) or by words of its own? The words are English and the patent that claimed
   the library and the turn of a card has ceased; other games say minion, Nexus and exhaust. [inferred: from section 2's

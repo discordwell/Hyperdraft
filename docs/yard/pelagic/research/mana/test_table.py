@@ -7,6 +7,8 @@ from __future__ import annotations
 import io
 import itertools
 import json
+import math
+import re
 import shutil
 import subprocess
 import sys
@@ -22,6 +24,7 @@ import table  # noqa: E402
 
 TABLES = HERE / "tables.json"
 PUBLISHED = HERE / "published.json"
+MANA_MD = HERE.parent / "mana.md"
 
 # A deck small enough to list every hand: 3 sources of the colour (c), 2 other sources (o), 7 spells (s).
 SMALL = ["c"] * 3 + ["o"] * 2 + ["s"] * 7
@@ -31,11 +34,22 @@ def tally(cards) -> tuple[int, int]:
     return sum(x == "c" for x in cards), sum(x in "co" for x in cards)
 
 
+def karsten_bottoms_spells(keep: int, spells: int) -> int:
+    """The spells Karsten's 2022 text (mana.md R1) puts on the bottom from seven drawn, to keep `keep`, sentence by
+    sentence, written apart from table.py so the brute force checks the code against the text."""
+    if keep == 6:   # "we bottom a spell if we drew three or more spells, and we bottom a land otherwise"
+        return 1 if spells >= 3 else 0
+    if keep == 5:   # "two spells if we have four or more spells, a spell and a land if we have three spells, and ...
+        return 2 if spells >= 4 else 1 if spells == 3 else 0   # ... two lands if we have two or fewer spells"
+    if keep == 4:   # "close to three lands and one spell in an analogous way"
+        return min(3, max(0, spells - 1))
+    return 0
+
+
 def brute_london(n_draws: int) -> dict:
-    """Every seven-card draw of the small deck, with Karsten's 2022 London rule (mana.md R1) as table.py reads it: keep
-    seven with 2 to 5 sources; at six, bottom a spell when the hand holds four or more (his text says three or more,
-    and both readings give the same 40-, 60- and 80-card tables), else a source; at five, aim at three sources and two
-    spells; at four, three sources and a spell; sources off the colour go first."""
+    """Every seven-card draw of the small deck, with Karsten's 2022 London rule (mana.md R1) as his text states it:
+    keep seven with 2 to 5 sources; bottom as `karsten_bottoms_spells` says; send back a six with 0, 1, 5 or 6 sources
+    left and a five with 0, 1 or 5; keep any four; sources off the colour go to the bottom first."""
     idx = range(len(SMALL))
     hands = list(itertools.combinations(idx, 7))
     out: dict = defaultdict(float)
@@ -47,8 +61,7 @@ def brute_london(n_draws: int) -> dict:
             spells = [x for x in cards if x == "s"]
             sources = [x for x in cards if x != "s"]
             k = 7 - keep
-            target_spells = keep - 3
-            bottom_spells = min(k, max(0, len(spells) - target_spells))
+            bottom_spells = karsten_bottoms_spells(keep, len(spells))
             hand = sources[k - bottom_spells:] + spells[bottom_spells:]
             lands = sum(x != "s" for x in hand)
             if (keep == 7 and lands in (0, 1, 6, 7)) or (keep == 6 and lands in (0, 1, 5, 6)) or \
@@ -138,6 +151,14 @@ class Hypergeometric(unittest.TestCase):
         for d in range(4):
             self.assertSame(as_dict(table.seen(12, 5, 3, 7, "vancouver-karsten-2017", d)), brute_vancouver(d, "co"))
 
+    def test_a_six_bottoms_a_spell_once_it_holds_three(self):
+        """Karsten 2022 (mana.md R1): "we bottom a spell if we drew three or more spells, and we bottom a land
+        otherwise". Four sources (two of the colour) and three spells keep four sources and two spells; four sources
+        and two spells bottom a source, off the colour first."""
+        self.assertEqual(table._london_bottom(2, 2, 3, 6), (2, 2, 2))
+        self.assertEqual(table._london_bottom(2, 3, 2, 6), (2, 2, 2))
+        self.assertEqual(table._london_bottom(3, 1, 3, 6), (3, 1, 2))
+
     def test_probabilities_sum_to_one(self):
         for mull in table.MULLIGANS:
             self.assertAlmostEqual(sum(p for _, _, p in table.seen(40, 17, 9, 7, mull, 4)), 1.0, places=12)
@@ -195,6 +216,12 @@ class Tables(unittest.TestCase):
         for c in self.tables["checks"]:
             self.assertTrue(c["agrees"] or c.get("why"), c["figure"])
 
+    def test_mana_md_section_4_is_what_md_prints(self):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            self.assertEqual(table.main(["md", str(TABLES)]), 0)
+        self.assertIn(buf.getvalue().rstrip("\n"), MANA_MD.read_text(encoding="utf-8"))
+
     def test_counts_follow_the_regression(self):
         for r in self.tables["counts"]:
             self.assertEqual(r["sources"], table.half_up(table.regression(r["deck"], r["meanCost"], r["cheapDraws"])))
@@ -220,12 +247,94 @@ class Again(unittest.TestCase):
             self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
 
 
+ANSWER_LINE = re.compile(r"^  colour (\w): (\d+) sources \(its hardest spell, (\w+)( gold)?, asks (\d+)\); that spell on "
+                         r"curve (\d+\.\d)% of the games with (\d+) sources by turn \d+ \(aim (\d+)%\)$", re.M)
+
+
+def section_7_2() -> str:
+    md = MANA_MD.read_text(encoding="utf-8")
+    start = md.index("### 7.2")
+    return md[start:md.index("### 7.3", start)]
+
+
 class Answer(unittest.TestCase):
+    """The button's worked formula (mana.md section 7): its numbers, which LN2030's line and research.md quote, not only
+    its shape."""
+
     def answer(self, *args: str) -> str:
         buf = io.StringIO()
         with redirect_stdout(buf):
             self.assertEqual(table.main(["answer", str(TABLES), *args]), 0)
         return buf.getvalue()
+
+    def colours(self, out: str) -> list[dict]:
+        return [{"colour": m[0], "sources": int(m[1]), "spell": m[2], "gold": bool(m[3]), "asks": int(m[4]),
+                 "p": float(m[5]), "aim": int(m[7])} for m in ANSWER_LINE.findall(out)]
+
+    def test_section_7_2_prints_what_answer_prints(self):
+        """Each example of mana.md 7.2 shown in a block is answer's whole output for the demand its paragraph names."""
+        blocks = re.findall(r'--demand "([^"<]+)"`(?:(?!--demand ").)*?```\n(.*?)```', section_7_2(), re.S)
+        self.assertEqual(len(blocks), 3)
+        for demand, printed in blocks:
+            self.assertEqual(self.answer("--demand", demand), printed, demand)
+
+    def test_section_7_2_s_other_runs(self):
+        """The runs 7.2 and 5.4 quote in their prose, on the play unless said."""
+        text = " ".join(section_7_2().split())
+        deck25 = "1a*2 2a*3 3a*2 4a 2b*3 3b*2 4b"
+        out = self.answer("--demand", deck25, "--cheap-draws", "4")
+        self.assertTrue(out.startswith("9 sources: 5 of one colour, 4 of another, for a curve of 3.4\n  deck: 23 cards"))
+        out = self.answer("--demand", deck25, "--deck", "30")
+        self.assertTrue(out.startswith("13 sources: "))
+        self.assertIn("note: 14 spells and 13 sources make 27 cards, not 30", out)
+        out = self.answer("--demand", "a 1a*3 2a*3 3a*2 1aa 1b*4 2b*3 3b*2 4b 1bb 1ab*2", "--cheap-draws", "3")
+        self.assertTrue(out.startswith("15 sources: 8 of one colour, 7 of another"))
+        out = self.answer("--demand", "1a*3 2a*2 3a 1b*2 2b", "--play", "second")
+        self.assertEqual({c["p"] for c in self.colours(out)}, {96.9})
+        self.assertIn("(96.9%)", text)
+        out = self.answer("--demand", "1a*2 2a*2 2b*2 3c*2 1aa 2bb 3cc")
+        first = out.splitlines()[0]
+        self.assertEqual(first, "8 sources: 3 of one colour, 3 of another, 2 of a third, for a curve of 3.3")
+        self.assertIn(f'prints "{first[:-len(", for a curve of 3.3")]}', text)
+        ps = [c["p"] for c in self.colours(out)]
+        self.assertEqual(ps, [50.8, 64.3, 43.8])
+        self.assertIn("in {:.1f}%, {:.1f}% and {:.1f}% of games".format(*ps), text)
+
+    def test_the_count_follows_the_fit(self):
+        """S solves S = (n + S) share - 0.28 d, share = (19.59 + 1.90 m) / 60 (mana.md R3, written here apart from
+        table.py), so a cheaper curve or more cheap draws ask fewer sources."""
+        for demand, cheap in (("1a*3 2a*2 3a 1b*2 2b", 0), ("1a*2 2a*3 3a*2 4a 2b*3 3b*2 4b", 0),
+                              ("1a*2 2a*3 3a*2 4a 2b*3 3b*2 4b", 4), ("a*6 1a*6 2b*6", 0), ("3a*5 4b*5 5ab*4", 2)):
+            spells = table.parse_demand(demand)
+            n = sum(k for _, _, k in spells)
+            m = sum((g + len(p)) * k for g, p, k in spells) / n
+            share = (19.59 + 1.90 * m) / 60
+            want = math.floor((n * share - 0.28 * cheap) / (1 - share) + 0.5)
+            out = self.answer("--demand", demand, "--cheap-draws", str(cheap))
+            self.assertEqual(int(out.split()[0]), want, demand)
+            self.assertIn(f"{n} spells + {want} sources", out)
+
+    def test_a_second_pip_asks_more_of_its_colour(self):
+        one = {c["colour"]: c for c in self.colours(self.answer("--demand", "1a*4 2a*3 1b*4 2b*3"))}
+        two = {c["colour"]: c for c in self.colours(self.answer("--demand", "1a*4 2a*2 1aa 1b*4 2b*3"))}
+        self.assertGreater(two["a"]["asks"], one["a"]["asks"])
+        self.assertEqual(two["a"]["spell"], "1aa")
+
+    def test_a_gold_spell_asks_one_more_of_each_colour(self):
+        out = self.answer("--demand", "1a*4 2a*3 1b*4 2b*3 1ab")
+        N = int(re.search(r"deck: (\d+) cards", out)[1])
+        S = int(out.split()[0])
+        need = table.needed(N, S, 3, 1, "first", 7, 1, "london-karsten-2022", 0.90, 0.01)[0]   # 1ab: three mana, one pip
+        for c in self.colours(out):
+            self.assertEqual((c["spell"], c["gold"], c["asks"]), (f"2{c['colour']}", True, need + 1), c)
+
+    def test_the_line_names_the_largest_colour_first(self):
+        out = self.answer("--demand", "2a 1b*5 2b*4 3bb 4b*2 1bb")
+        counts = [int(x) for x in re.findall(r"(\d+) of (?:one colour|another)", out.splitlines()[0])]
+        self.assertEqual(counts, sorted(counts, reverse=True))
+        self.assertGreater(counts[0], counts[1])
+        self.assertEqual([c["sources"] for c in self.colours(out)], counts)
+        self.assertEqual(self.colours(out)[0]["colour"], "b")
 
     def test_two_colours(self):
         line = self.answer("--demand", "1a*3 2a*3 1aa*2 3a*2 1b*3 2b*3 3bb*2 4b*2 5ab").splitlines()[0]

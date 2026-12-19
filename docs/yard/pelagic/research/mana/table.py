@@ -92,10 +92,11 @@ def draws3(piles: tuple[int, int, int], n: int):
 
 
 def _london_bottom(c: int, o: int, s: int, keep: int) -> tuple[int, int, int]:
-    """Karsten 2022 (mana.md R1): seven drawn, 7 - keep put on the bottom, aiming at three sources; spells go first
-    while the hand holds more spells than keep - 3; sources off the colour go before sources of it."""
+    """Karsten 2022 (mana.md R1): seven drawn, 7 - keep put on the bottom, aiming at three sources. A six-card hand
+    bottoms a spell "if we drew three or more spells", and a source otherwise, as his text says; a five or a four
+    bottoms spells while the hand holds more spells than keep - 3. Sources off the colour go before sources of it."""
     k = 7 - keep
-    spells = min(k, max(0, s - (keep - 3)))
+    spells = (1 if s >= 3 else 0) if keep == 6 else min(k, max(0, s - (keep - 3)))
     lands = k - spells
     off = min(o, lands)
     return c - (lands - off), o - off, s - spells

@@ -632,6 +632,35 @@
    ],
    "instead": "a word of Pelagic's own, if any of its rules shapes water",
    "why": "the rules hold airbend, earthbend and waterbend as keyword actions and firebending as a keyword ability, and name Avatar: The Last Airbender and its related titles as Viacom's trademarks [read R3]"
+  },
+  {
+   "id": "owned-38",
+   "name": "Nauctis's fallen whale demigods: their carcasses as pockets of divinity across the ocean floor",
+   "kind": "mechanic",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [],
+   "instead": "a whale fall is nature's: a carcass on the floor that feeds a succession of life in stages (deep R22, R23); Pelagic's fall is that one, with no god or demigod in it and no divinity or power left where it lies",
+   "why": "whale demigods escort their chosen god, and 'when they die, their fallen carcasses create pockets of divinity across the ocean floor' [read R4]; the guide's five whale gods grant the set's five magics [read R4]"
+  },
+  {
+   "id": "owned-39",
+   "name": "Magic's card art, each piece as printed",
+   "kind": "look",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [],
+   "look": "the painting on any Magic card, as printed or as Scryfall and Arena show it, and a picture redrawn from one",
+   "instead": "art of Pelagic's own, built in code in the client (LN2033)",
+   "why": "Scryfall's notice names card images among the material about Magic that is Wizards' copyright [read R23]; the Fan Content Policy counts pictures and artwork as Wizards' IP and says not to use it in other games [read R29]"
+  },
+  {
+   "id": "owned-40",
+   "name": "Magic's rules text, as its cards word it",
+   "kind": "phrase",
+   "owner": "a board game (Magic: The Gathering)",
+   "match": [],
+   "look": "a card's rules text that reads, word for word or nearly, as a Magic card's Oracle or printed text, Scryfall's text of the card read beside it",
+   "instead": "Pelagic's own wording for every rule, a rule any card game may hold included (LN2026, LN2027)",
+   "why": "Scryfall's notice names 'the literal and graphical information' it presents about Magic as Wizards' copyright [read R23]; the Fan Content Policy counts text as Wizards' IP and says not to use it in other games [read R29]"
   }
  ]
 }

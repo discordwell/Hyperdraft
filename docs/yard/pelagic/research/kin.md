@@ -55,10 +55,12 @@ Tags: `read` (a source states it; its id is a row of this file's References tabl
 - **One game read already lets the player pull basic mana in freely.** Forge's Adventure adds basic lands from a
   button in the deck builder, and its guide recommends 40-card decks for a "much more predictable curve" [read R17].
   This is the nearest read to LN2005 [inferred: from R17 and LN2005].
-- **The computer plays a Magic fight well enough most of the time.** Duels of the Planeswalkers' AI looks about three
-  moves ahead, aims to be "excellent 99% of the time", and does not hold back blockers, which its makers judged a
-  winning play for it [read R5]. Shandalar's computer "does make a pretty credible opponent most of the time" and "will
-  do something flat-out stupid every once in a while" [read R3].
+- **The computer is made to play a Magic fight credibly, and is judged so, not measured.** Duels of the Planeswalkers'
+  AI looks about three moves ahead, its makers' aim being that it be "excellent 99% of the time", and does not hold
+  back blockers, which its makers judged a winning play for it [read R5]. Shandalar's computer "does make a pretty
+  credible opponent most of the time" and "will do something flat-out stupid every once in a while" [read R3]. The
+  first is an aim and the second a verdict; neither measures the computer's play against people [inferred: from R3,
+  R5].
 
 ## 2. The kind: what a player of the roguelike deckbuilder expects
 
