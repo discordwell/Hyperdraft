@@ -44,7 +44,7 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   a box literal in a lane's test still typechecks.
 - 2026-12-19 01:55 UTC, to the trunk and pelagic. The kit's new harness checks (phone sizes, 44 px controls, no
   hover-only fact, the terms registry) hold no stage (`holds.stage: false`), and a game without the phone form or
-  without a registry gets one plain finding, not a failed gate. New ledger rows are numbered from LN500.
+  without a registry gets one plain finding, not a failed gate. New ledger rows are numbered from LN500 (retired, see 03:45 below: LN4001).
 - 2026-12-19 01:55 UTC, to the trunk. The phone layout of a game is per game (every game computes its own
   rectangles), and block world's and the Beast's own files are newer on their lanes than on the trunk. So their
   phone work is built on `kit-play/delve` and `kit-play/beast` (the lane's pushed head with `yard-kit` merged in,
@@ -55,3 +55,16 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   importable in Node: `GameTerms` of `packages/wiki/src/registry.ts`), named by a `"terms"` key in `game.json`. The
   coming "one word, one meaning" check can read it there. Forms that start with a capital match only as written,
   which is what the Beast's `namedCards` wanted.
+- 2026-12-19 03:45 UTC, to both. `yard-kit` took pelagic-trunk's 479fb0113 (a block of note numbers for each
+  trunk), so its own ledger rows start at LN4001. The line above that says LN500 is retired; no row was pushed
+  under that number. `yard-kit` has run no intake of its own: the rows LN464 to LN475 it carries are `yard-trunk`'s,
+  merged in. Which wording of the every-game lessons stays is `yard-trunk`'s to say.
+- 2026-12-19 03:45 UTC, to `pelagic-trunk`. The keyword popouts read `GameTerms` (`packages/wiki/src/registry.ts`,
+  lands on `yard-trunk` with the kit's first merge): `{ game, terms: [{ id, name, kind: "status" | "keyword" |
+  "symbol" | "term", forms?, short, page: string[], rules: string[], makes: Ref[], reads: Ref[], glyph? }] }` with
+  `Ref = { kind: "card" | "trophy" | "foe" | "status" | "rule", id }`, in `yard/games/<id>/wiki/terms.ts`, named by a
+  `"terms"` key in `game.json`. It sits on the glossary's matcher (case as written, forms), so a pack term maps
+  across one to one: `short` is the popout's sentence, `page` and `rules` are the mechanic's page with its numbers,
+  `makes` and `reads` are the cards and trophies that give it and that read it. A phone layout is opt-in
+  (`forms: ["desk", "phone"]` on the client); the scaffold's client will carry the phone form, so Pelagic gets it
+  when its client is made from the scaffold after that lands.

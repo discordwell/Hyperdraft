@@ -23,6 +23,16 @@ export const windowPresses: Presses = (fn) => {
   };
 };
 
+/** Calls `fn` with whether the page is shown each time that changes, and returns what stops it. */
+export type Shown = (fn: (shown: boolean) => void) => () => void;
+
+/** The page shown or hidden (a tab switched, the phone locked, the app left): its document's visibility. */
+export const pageShown: Shown = (fn) => {
+  const on = () => fn(document.visibilityState !== "hidden");
+  document.addEventListener("visibilitychange", on);
+  return () => document.removeEventListener("visibilitychange", on);
+};
+
 /** The bed the page the store presents wants. */
 function bedNow<G extends GameShape>(store: Store<G>): string | null {
   const audio = store.game.audio;
@@ -32,8 +42,11 @@ function bedNow<G extends GameShape>(store: Store<G>): string | null {
   return bedWanted(audio, pageKindOf(s.shell, route), s.shell.screen === "game" ? s.obs : null);
 }
 
-/** The game's sound wired to the store, or null when the game gives no table the shell can play. */
-export function installAudio<G extends GameShape>(store: Store<G>, world: AudioWorld, presses: Presses): AudioPlayer<G> | null {
+/**
+ * The game's sound wired to the store, or null when the game gives no table the shell can play. It starts on the
+ * player's first press (`presses`) and stops while the page is hidden (`shown`, when given).
+ */
+export function installAudio<G extends GameShape>(store: Store<G>, world: AudioWorld, presses: Presses, shown?: Shown): AudioPlayer<G> | null {
   const audio = store.game.audio;
   if (!playable(audio)) return null;
   const player = new AudioPlayer<G>(audio, world, store.getSnapshot().shell.settings);
@@ -54,5 +67,6 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
   store.subscribe(follow);
   follow();
   presses(() => player.unlock());
+  shown?.((on) => player.shown(on));
   return player;
 }

@@ -4,6 +4,7 @@
 
 import type { Rarity, Skin } from "../game.ts";
 import { KEYCAP_CSS } from "../app/input.ts";
+import { TOUCH_CSS } from "./touch.ts";
 
 export const RARITIES: readonly Rarity[] = ["starter", "common", "uncommon", "rare", "special"];
 
@@ -21,6 +22,38 @@ export const METRICS = {
   time: { fast: 120, base: 200, slow: 320 },
   layer: { stage: 0, live: 10, flight: 20, inspect: 30, dialog: 40, tip: 50, announce: 60 },
 } as const;
+
+/**
+ * The phone form's sizes (layout/screens.ts `FORMS.phone`), for the shell's parts and for each game's phone layout. A
+ * phone's box is drawn at scale 1 (or a little under, never below 0.85), so these design px are CSS px. Per-game units:
+ * lay every phone page out from these. `tap` is the least side of anything pressed or tapped (a status chip, a held
+ * trophy and a map stop too: the shell pads its own small parts' press area out to it); `bar` the run bar's height
+ * (pass it as the bar's height: its buttons fill it, and on a phone the bar is never drawn shorter); `text` the least
+ * text and `rules` the least rules text (a card's face never fits its words smaller: give hand cards room for 12 px, or
+ * show a spine and raise the whole face on a tap); `u` the plates' unit (`Plate`, `IntentRow`, `StatusRow`: their text
+ * is held to `text` and their chips' press area to `tap` at any `u`); `gap` the space between pressed things; `edge`
+ * the margin a page keeps from the box's edge (the box already stands inside the safe-area insets).
+ */
+export const PHONE = {
+  tap: 44,
+  bar: 48,
+  text: 11,
+  rules: 12,
+  u: 0.8,
+  gap: 8,
+  edge: 12,
+} as const;
+
+/**
+ * A part drawn smaller than a tap (a chip, a shield, a held trophy) pressed as one: padding that makes its box `least`
+ * on each side and a negative margin of the same, so it stands where it stood and draws as it drew (its ink is its
+ * inner part's) while a finger anywhere in the larger box finds it. Nothing where it is already that large.
+ */
+export function pressRoom(drawn: { readonly w: number; readonly h: number }, least: number = PHONE.tap): { readonly padding: string; readonly margin: string } {
+  const x = Math.max(0, (least - drawn.w) / 2);
+  const y = Math.max(0, (least - drawn.h) / 2);
+  return { padding: `${y}px ${x}px`, margin: `${-y}px ${-x}px` };
+}
 
 /** A token name a custom property may carry: lower-case letters, digits and dashes. */
 const NAME = /^[a-z][a-z0-9-]*$/;
@@ -112,11 +145,15 @@ export function skinCss(skin: Skin): string {
 :root { ${vars}; }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: clip; }
+html { background: var(--ground); }
 body {
   background: var(--ground); color: var(--paper);
   font-family: var(--font-body); font-size: var(--fs-md); line-height: var(--lh-body);
 }
-#root { position: relative; width: 100vw; height: 100vh; overflow: clip; }
+/* The root is the dynamic viewport (100dvh: the part a phone browser's moving bars leave, as app/viewport.ts reads
+   it), the ground drawn to the screen's edges under a notch and the home bar (index.html viewport-fit=cover) while the
+   design box stands inside the safe areas (layout/screens.ts boxOf). */
+#root { position: relative; width: 100vw; height: 100vh; height: 100dvh; overflow: clip; }
 h1, h2, h3, .display { font-family: var(--font-display); font-weight: 400; letter-spacing: var(--track-display); text-transform: uppercase; margin: 0; }
 .mono { font-family: var(--font-mono); }
 button {
@@ -124,7 +161,7 @@ button {
   min-height: var(--tap-min); min-width: var(--tap-min); padding: 4px 12px; cursor: pointer;
   background: var(--btn); color: var(--on-btn); border: var(--stroke-hair) solid var(--btn-frame); border-radius: var(--radius);
 }
-button:hover:not(:disabled) { outline: 2px solid var(--focus); }
+${TOUCH_CSS}
 button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; box-shadow: 0 0 0 1px var(--ink); }
 button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
 button:disabled:not(:has([data-card])) { opacity: 0.45; }

@@ -48,6 +48,8 @@ describe("shelf-build", () => {
         expect(format).toMatchObject({ key: e.saveKey, storage: e.storage, v: 2, game: e.id, contentHash: e.contentHash });
       }
       expect(new Set(entries.map((e) => e.storage)).size).toBe(2);
+      // The wiki's words beside the page (packages/wiki/src/ask.ts): the stub names its terms, the bench names none.
+      expect([existsSync(join(out, "stub", "wiki", "ask.json")), existsSync(join(out, "bench", "wiki", "ask.json"))]).toEqual([true, false]);
     } finally {
       rmSync(out, { recursive: true, force: true });
     }
