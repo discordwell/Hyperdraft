@@ -304,7 +304,7 @@ export function thingPick(cage: CageView, card: string | null, uid: number): "ru
  * (screen.truth, T7 r10, 2026-12-14): the Counting Man's chip said "grit", his count's id, where the facts said
  * "counted", so every frame of his room read his count held and not drawn.
  */
-const STATUS_GLYPH: Readonly<Record<string, GlyphName>> = { [CORNERED]: "cornered", [STARSTRUCK]: "starstruck", [COUNTED]: "counted" };
+export const STATUS_GLYPH: Readonly<Record<string, GlyphName>> = { [CORNERED]: "cornered", [STARSTRUCK]: "starstruck", [COUNTED]: "counted" };
 
 /**
  * A thing's statuses as its line draws them, by the ids its chips carry (`data-status`): the state's, with Cornered
@@ -317,7 +317,7 @@ export function statusesShown(statuses: Readonly<Record<string, number>>, thing:
 }
 
 /** A status's words from the game's table: its name, and its note without the name it opens with. */
-function statusWords(id: string, n: number): TipWords {
+export function statusWords(id: string, n: number): TipWords {
   const def = (game.statuses ?? []).find((d) => d.id === id);
   const name = def?.name ?? id;
   const note = def?.note ?? "";
@@ -362,6 +362,9 @@ function NerveBar(props: { readonly x: CageThing; readonly ghost: number | null 
  * there "12/8 +4" read as the body's.
  */
 export const IN_CAGE_TIP = { title: "In your cage", line: "It's in your cage now. Its numbers stay here, where it stood." } as const;
+
+/** The mark of a thing the card held takes to its nerve. */
+export const RUNS_IN_TIP = { title: "Runs into your cage", line: "This card takes it to its nerve, so it runs into your cage once the card is done. No card can aim at it there." } as const;
 
 /**
  * A thing's line under its figure (T3-cage-screen (2), (3), (5); T4-cage-marks): a pill with its Fright of its nerve and
@@ -408,7 +411,7 @@ export function ThingLine(props: ThingLineProps) {
         {statuses.map(([id, n]) => (
           <Count key={id} glyph={STATUS_GLYPH[id]!} chip size={15} n={game.words?.statusCounts?.[id] === "none" ? null : game.words?.statusCounts?.[id] === "adds" ? `+${n}` : n} attrs={{ "data-status-of": fig, "data-status": STATUS_GLYPH[id]! }} tip={statusWords(id, n)} />
         ))}
-        {runsIn && <Count glyph="runs" tone="his" size={15} n={null} attrs={{ "data-runs-in": fig }} tip={{ title: "Runs into your cage", line: "This card takes it to its nerve, so it runs into your cage once the card is done. No card can aim at it there." }} />}
+        {runsIn && <Count glyph="runs" tone="his" size={15} n={null} attrs={{ "data-runs-in": fig }} tip={RUNS_IN_TIP} />}
         {props.pick !== null && <Count glyph="pick" tone="his" size={15} n={null} attrs={{ "data-pick": props.pick, "data-pick-of": fig }} tip={pickWords(props.pick)} />}
       </span>
     </div>

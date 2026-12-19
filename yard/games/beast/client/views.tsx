@@ -45,6 +45,7 @@ import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx
 import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem, PROGRESS_H, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { art, pictureReady, warmPictures } from "./art.tsx";
 import { Cover } from "./cover.tsx";
 import type { Dress } from "./dress.tsx";
@@ -66,7 +67,8 @@ import type { BeastObs, GlyphName, Model, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, HERO_ART, VALUE, ZONE } from "./shape.tsx";
 import { cardNumbers, faceOf, loudFace, pileCards, sceneOf } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, drawerBodyW } from "./phone/views.tsx";
+import { TAP } from "./phone/rect.tsx";
+import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, drawerBodyW } from "./phone/views.tsx";
 
 type Props = ViewProps<Shape>;
 /** A page's props with its game's dress (null: plain), as `viewsOf` hands them. */
@@ -1373,9 +1375,11 @@ export const gateTip = (caught: readonly string[]): { readonly title: string; re
 function GateCaught(props: { readonly o: BeastObs }) {
   const caught = caughtAtGate(gameAt(props.o), props.o);
   const tip = useTip(gateTip(caught), { focusable: false });
+  // On a phone a finger taps it for its words: a tap's height (the beast-phone verifier, r1: 44 by 27).
+  const phone = useForm() === "phone";
   if (caught.length === 0) return null;
   return (
-    <span {...tip} role="img" aria-label={gateTip(caught).title} data-gate-caught={caught.length} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)" }}>
+    <span {...tip} role="img" aria-label={gateTip(caught).title} data-gate-caught={caught.length} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", ...(phone ? { minHeight: TAP, minWidth: TAP } : {}) }}>
       <Glyph name="gate" size={26} />
       <span>{caught.length}</span>
     </span>
@@ -1395,6 +1399,9 @@ const endingFoot = (rows: number): number => rows * 32 + (rows - 1) * 6 + 26 + 1
  * picture. It replaces round 1's "Locked up: 6, in 3 cells", which named what the doors now show (L60).
  */
 function PinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly rows: number; readonly style: CSSProperties | undefined }) {
+  // On a phone, over the picture's top right, one tap (phone/views.tsx).
+  const phone = useForm() === "phone";
+  if (phone) return <PhonePinnedBlock block={props.block} rect={props.rect} style={props.style} />;
   const r = props.rect;
   return (
     <div data-region="ending-block" style={{ position: "absolute", left: r.x + r.w - BLOCK_W - PAD, top: r.y + PAD, width: BLOCK_W, ...props.style }}>
@@ -1559,9 +1566,10 @@ export const PILE_EMPTY = { draw: "No cards are left to draw.", discard: "No car
  * p1, the looker-rules, 2026-12-17): the piles never opened, so a player never saw what was left to draw.
  */
 function PileDrawer(props: Props & { readonly pile: "draw" | "discard" }) {
+  // On a phone, as tabs, the cards played this turn and used up under the discard pile's (phone/views.tsx).
+  if (props.box.form === "phone") return <PhonePileDrawer model={props.model} pile={props.pile} w={drawerBodyW(props.box.size)} />;
   const o = props.model.obs;
   const groups = deckGroups(pileCards(props.model, props.pile));
-  if (groups.length > 0 && props.box.form === "phone") return <PhoneCardTabs cards={groups} o={o} w={drawerBodyW(props.box.size)} zone={ZONE.deck} />;
   if (groups.length === 0)
     return (
       <p data-drawer-empty="" className="small" style={{ textAlign: "center", marginTop: 16 }}>

@@ -1333,6 +1333,10 @@ function CellChip(props: { readonly cell: BlockCell; readonly i: number; readonl
   );
 }
 
+/** The block card's heading's words, and its last chip's for the cells past what it holds. */
+export const LOCKED_UP = { title: "Locked up", line: "Every door you've shut this run, with how many are behind it and how long they've been in." } as const;
+export const moreCells = (more: number): { readonly title: string; readonly line: string } => ({ title: `${more} more cells`, line: "Every one of them is locked up for good." });
+
 /**
  * His block between fights (synthesis 5 and 12.3; LN171, LN181), on an index card beside the plan: each cell he has
  * shut, its heads behind its door and its days chalked under it. The only place a day is drawn: nothing on a fight's
@@ -1341,8 +1345,8 @@ function CellChip(props: { readonly cell: BlockCell; readonly i: number; readonl
 export function BlockCard(props: { readonly block: readonly BlockCell[]; readonly w: number; readonly h: number; readonly game?: Game }) {
   const fit = blockFit(props.block.length, props.h);
   const more = props.block.length - fit.shown;
-  const head = useTip({ title: "Locked up", line: "Every door you've shut this run, with how many are behind it and how long they've been in." }, { focusable: false });
-  const moreTip = useTip({ title: `${more} more cells`, line: "Every one of them is locked up for good." }, { focusable: false });
+  const head = useTip(LOCKED_UP, { focusable: false });
+  const moreTip = useTip(moreCells(more), { focusable: false });
   return (
     <div data-region="block" className="col" style={{ width: props.w, flex: "none", alignSelf: "flex-start", gap: CELL_GAP, padding: CELL_PAD, boxSizing: "border-box", background: INK.sheet, color: INK.pencil, border: `1px solid ${INK.faded}`, boxShadow: `2px 3px 0 ${INK.faded}` }}>
       <span {...head} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, height: BLOCK_HEAD - CELL_GAP, fontSize: "var(--fs-lg)" }}>

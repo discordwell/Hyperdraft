@@ -4,10 +4,10 @@
 // rules at 12 or more.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { CardFaceView, Observation } from "../../../../packages/core/src/index.ts";
 import type { Rect } from "../../../../packages/shell/src/game.ts";
-import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -15,6 +15,7 @@ import { useSaid } from "./words.tsx";
 import { raisedOf } from "../raised.tsx";
 import { faceOf } from "../table.tsx";
 import { SHEET_RULES_PX, SHEET_TITLE_PX, phoneCardSheet, sheetHolds } from "./fight.tsx";
+import { groundPress } from "./press.ts";
 import { TAP, TEXT_LEAST } from "./rect.tsx";
 
 /** An element's place as an absolute box. */
@@ -22,9 +23,12 @@ export const box = (r: Rect): CSSProperties => ({ position: "absolute", left: r.
 
 /**
  * The phone's own rules of the page (a style element the phone's pages draw): the run bar's items a few px apart, as
- * phone/bar.tsx lays them (the shell's bar sets 14). Only under the phone form: the desk's pages are as they were.
+ * phone/bar.tsx lays them (the shell's bar sets 14), and each of the dress's counts in it a finger wide, as it is a
+ * finger tall (Regression, the beast-phone verifier r1: the Likes count was 37 by 44 with one digit). Only under the
+ * phone form: the desk's pages are as they were.
  */
 export const PHONE_CSS = `[data-form="phone"] [data-region="run-bar"], [data-form="phone"] [data-region="run-bar"] > div { gap: 4px !important; }
+[data-form="phone"] [data-region="run-bar"] [data-dress="item"] { min-width: ${TAP}px; justify-content: center; box-sizing: border-box; }
 [data-form="phone"] [data-region="run-bar"] { padding: 0 !important; }
 [data-form="phone"] [data-region="run-bar"] > div { padding: 0 12px !important; }
 [data-form="phone"] [data-way] > button { flex: 1; min-height: 44px; font-size: 15px; padding: 0 8px; white-space: nowrap; }`;
@@ -97,10 +101,13 @@ export const SHEET_CLOSE = { title: "Close", line: "Put the card down." } as con
  * not hold them), the card made better beside them where it has one, the close mark at the top right where a right thumb
  * reaches, and the page's action on it (`act`: TAKE, BUY, MAKE BETTER) under its words. A tap on the made-better face puts
  * its words beside the face; a tap on the face puts back the card's own; a tap on the sheet's ground or the close mark
- * shuts it.
+ * shuts it. Its words and both faces mark the game's keywords, a tap on one opens what it means (rule 1). Regression
+ * (the beast-phone verifier, r1): the sheet drew its words plain and its face without its keywords' words, so no
+ * keyword's meaning (Frighten, Loud, bar, door...) could be read on a phone at all.
  */
 export function PhoneSheet(props: { readonly room: Rect; readonly card: CardFaceView; readonly uid: number; readonly o: Pick<Observation, "run"> | null; readonly close: () => void; readonly act?: ReactNode; readonly zIndex?: number | string }) {
   const [up, setUp] = useState(false);
+  const ground = useRef(groundPress()).current;
   const closeTip = useTip(SHEET_CLOSE);
   const s = phoneCardSheet(props.room, props.act !== undefined);
   const face = faceOf(props.card, props.uid, props.o);
@@ -117,14 +124,17 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: CardFace
       aria-label={face.title}
       onClick={(e) => {
         e.stopPropagation();
-        if (e.target === e.currentTarget) props.close();
+        if (ground.click(e.target === e.currentTarget)) props.close();
       }}
-      onPointerDown={(e) => e.stopPropagation()}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        ground.down(e.target === e.currentTarget);
+      }}
       onContextMenu={(e) => e.preventDefault()}
       style={{ ...box(s.box), zIndex: props.zIndex ?? "calc(var(--z-dialog) + 1)", background: "color-mix(in srgb, var(--ground) 94%, transparent)", color: "var(--paper)", touchAction: "manipulation" }}
     >
       <div data-sheet-face="" aria-pressed={!up} onClick={() => setUp(false)} style={{ ...rel(s.face), borderRadius: "var(--radius-card)", outline: up ? "none" : "var(--stroke) solid var(--focus)", outlineOffset: 2 }}>
-        <Card face={face} w={s.face.w} h={s.face.h} zone="sheet" kindWord={false} />
+        <Card face={face} w={s.face.w} h={s.face.h} zone="sheet" kindWord={false} tips />
       </div>
       <div data-sheet-words="" style={{ ...rel(s.words), overflowY: "auto" }}>
         <div className="display" style={{ fontSize: SHEET_TITLE_PX, lineHeight: 1.2 }}>
@@ -132,12 +142,12 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: CardFace
         </div>
         <div style={{ fontSize: TEXT_LEAST, opacity: 0.8, margin: "2px 0 4px" }}>{up ? "Made better" : "As it is now"}</div>
         <div data-sheet-line="" style={{ fontSize: Math.max(12, px), lineHeight: 1.32 }}>
-          {shown.text}
+          <RulesText text={shown.text} size={Math.max(12, px)} tips />
         </div>
       </div>
       {raised !== null && (
         <div {...peekTip} role="button" aria-pressed={up} data-region="peek" data-peek-of={String(props.uid)} onClick={() => setUp(true)} style={{ ...rel(s.peek), borderRadius: "var(--radius-card)", outline: up ? "var(--stroke) solid var(--focus)" : "none", outlineOffset: 2 }}>
-          <Card face={raised.face} w={s.peek.w} h={s.peek.h} zone="peek" kindWord={false} />
+          <Card face={raised.face} w={s.peek.w} h={s.peek.h} zone="peek" kindWord={false} tips />
           <span aria-hidden="true" data-peek-badge="" style={{ position: "absolute", left: "50%", top: -12, width: 24, height: 24, transform: "translateX(-50%)", display: "grid", placeItems: "center", borderRadius: "50%", background: "var(--chip)", border: "var(--stroke) solid var(--focus)", pointerEvents: "none" }}>
             <Glyph name="raised" size={16} />
           </span>

@@ -12,7 +12,7 @@ import type { CardFaceView, Observation } from "../../../../packages/core/src/in
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
-import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
@@ -23,22 +23,23 @@ import { behindCount } from "../behind.ts";
 import type { Dress } from "../dress.tsx";
 import { closing, placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
-import { DECK_LINE, MAP_LINE, PRIZE_LINE, RESTED_CHIP, moreTrophiesTip } from "../fight.tsx";
+import { DECK_LINE, MAP_LINE, PILE_TIPS, PRIZE_LINE, RESTED_CHIP, moreTrophiesTip } from "../fight.tsx";
 import { gameAt, ruthHeld } from "../fixtures.ts";
-import { BehindItem, CellsItem, PlanAcross, PlanKey, layerOf } from "../grid.tsx";
+import { BLOCK_W, BehindItem, BlockCard, CellsItem, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, Model, Shape } from "../shape.tsx";
-import { ART, CONTROL, HERO, VALUE } from "../shape.tsx";
+import { ART, CONTROL, HERO, VALUE, ZONE } from "../shape.tsx";
 import { CHALK } from "../skin.tsx";
-import { cardNumbers, faceOf, pageObs } from "../table.tsx";
+import { cardNumbers, faceOf, pageObs, pileCards, presentedHand } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import type { Offer, Offered, TrophyOffered } from "../views.tsx";
-import { ENDS_VISIT, KEPT_LINE, NAN_TIP, NanPicture, OwedItem, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, keptWhy, leaveTip, nanSays, notNow, offerWords, owedNow, paidLine, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutTip, takenOutWords, TAKE_OUT } from "../views.tsx";
+import { ENDS_VISIT, KEPT_LINE, NAN_TIP, PILE_EMPTY, deckGroups, NanPicture, OwedItem, PlainButton, Price, Reading, Wall, choiceParts, finishWords, heldTip, keptWhy, leaveTip, nanSays, notNow, offerWords, owedNow, paidLine, removalEnds, rewardHeading, rewardParts, shopParts, studyAll, studyHeading, studyLeft, studyParts, takeOutTip, takenOutWords, TAKE_OUT } from "../views.tsx";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTakeOutLayout, TROPHY_PIC } from "./pages.tsx";
-import { PhoneSheet, PhoneStyle, box } from "./parts.tsx";
+import type { Listed } from "./parts.tsx";
+import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
 import { TAP, lineH } from "./rect.tsx";
 import { useSaid } from "./words.tsx";
 
@@ -376,7 +377,9 @@ function TrophyRow(props: { readonly t: TrophyOffered; readonly l: Laid; readonl
         <span className="display" style={{ fontSize: 13 }}>
           {t.name}
         </span>
-        <span data-words="rules">{t.text}</span>
+        <span data-words="rules">
+          <RulesText text={t.text} size={12} tips />
+        </span>
       </span>
       <ActionButton actionKey={t.k} tip={takeTip} control={`take-${t.relic}`} moveOn="relic" style={{ ...box(rel(take)), minHeight: TAP, fontSize: 14 }}>
         TAKE
@@ -566,7 +569,7 @@ function TrophySheet(props: { readonly t: TrophyOffered & { readonly price: numb
             {t.name}
           </span>
           <span data-words="rules" style={{ fontSize: 13, lineHeight: 1.32 }}>
-            {t.text}
+            <RulesText text={t.text} size={13} tips />
           </span>
         </span>
       </div>
@@ -815,6 +818,90 @@ function DrawerTab(props: { readonly card: CardFaceView & { readonly uid: number
         </span>
       )}
     </span>
+  );
+}
+
+/**
+ * A pile of the fight opened on a phone (views.tsx `PileDrawer`): its cards as tabs; the discard pile's then the cards
+ * played this turn and the cards used up this fight, each under its pile's name and words, where the desk draws them in
+ * piles of their own beside the hand. Regression (the beast-phone verifier, r1): the drawer held the discard pile alone,
+ * and with it empty would not open, so which cards were out this turn could not be seen on a phone.
+ */
+export function PhonePileDrawer(props: { readonly model: Model; readonly pile: "draw" | "discard"; readonly w: number }) {
+  const m = props.model;
+  const o = m.obs;
+  const groups = deckGroups(pileCards(m, props.pile));
+  const out = props.pile === "discard" ? deckGroups(presentedHand(m)?.out ?? []) : [];
+  const used = props.pile === "discard" ? deckGroups(usedCards(m)) : [];
+  const empty = (
+    <p data-drawer-empty="" className="small" style={{ textAlign: "center", marginTop: 16 }}>
+      {PILE_EMPTY[props.pile]}
+    </p>
+  );
+  if (groups.length === 0 && out.length === 0 && used.length === 0) return empty;
+  return (
+    <div data-pile-drawer={props.pile} style={{ width: props.w }}>
+      {groups.length > 0 ? <PhoneCardTabs cards={groups} o={o} w={props.w} zone={ZONE.deck} /> : empty}
+      {out.length > 0 && <PileSection words={PILE_TIPS.played} cards={out} o={o} w={props.w} zone={ZONE.played} />}
+      {used.length > 0 && <PileSection words={PILE_TIPS.exhausted} cards={used} o={o} w={props.w} zone={ZONE.exhausted} />}
+    </div>
+  );
+}
+
+/** The cards used up this fight, as the replay has folded them, each faced as the deck faces it. */
+function usedCards(m: Model): readonly (CardFaceView & { readonly uid: number })[] {
+  const v = m.view?.encounter ?? null;
+  const o = m.obs ?? m.shown;
+  if (v === null || o === null) return [];
+  const deck = new Map(o.run.deck.map((c) => [c.uid as unknown as number, c as CardFaceView & { readonly uid: number }]));
+  return v.exhausted.flatMap((u) => deck.get(u as unknown as number) ?? []);
+}
+
+/** A pile of the discard pile's drawer: its name and words, then its cards as tabs. */
+function PileSection(props: { readonly words: { readonly title: string; readonly line: string }; readonly cards: readonly { readonly card: CardFaceView & { readonly uid: number }; readonly n: number }[]; readonly o: Observation | null; readonly w: number; readonly zone: string }) {
+  return (
+    <section data-pile-section={props.zone} style={{ marginTop: 16 }}>
+      <h3 className="display" style={{ margin: 0, fontSize: 15, fontWeight: "normal" }}>
+        {props.words.title}
+      </h3>
+      <p style={{ margin: "2px 0 0", fontSize: 12, lineHeight: 1.3 }}>{props.words.line}</p>
+      <PhoneCardTabs cards={props.cards} o={props.o} w={props.w} zone={props.zone} />
+    </section>
+  );
+}
+
+// ---- the ending -----------------------------------------------------------------------------------------------------
+
+/** The share of a scene's window its picture takes on a phone, at its left (the shell's Frame.tsx `PHONE_PICTURE`). */
+export const SCENE_PICTURE = 0.58;
+/** His block's card on a phone: wide enough that "Locked up" stands on one line by its mark; its most height. */
+export const PHONE_BLOCK = { w: BLOCK_W + 40, h: 190, pad: 8 } as const;
+
+/** What a tap on his block lists: each cell the card draws by its words (grid.tsx `cellTip`), and the cells past it. */
+export function blockRows(block: BeastObs["block"], h: number): readonly Listed[] {
+  const fit = blockFit(block.length, h);
+  const rows: Listed[] = block.slice(0, fit.shown).map((c) => cellTip(c));
+  const more = block.length - fit.shown;
+  return more > 0 ? [...rows, moreCells(more)] : rows;
+}
+
+/**
+ * His block pinned up on the ending's last page on a phone (views.tsx `PinnedBlock`): the plan page's index card at the
+ * picture's top right, as the desk pins it over the picture, the card one tap (its cells and its heading are under a
+ * finger's size), which lists every cell. Regression (the beast-phone verifier, r1): on a phone it stood over the lines'
+ * column and "You won the run!", its heading wrapped over its cells, and its heading, cells and "+3" were 28 to 40 px.
+ */
+export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; readonly rect: Rect; readonly style: CSSProperties | undefined }) {
+  const r = props.rect;
+  const h = Math.min(PHONE_BLOCK.h, r.h - 2 * PHONE_BLOCK.pad);
+  const tip = useTip(listedWords(LOCKED_UP, blockRows(props.block, h), "ending-block"), { acts: false });
+  const right = r.x + Math.round(r.w * SCENE_PICTURE) - PHONE_BLOCK.pad;
+  return (
+    <div {...tip} role="img" aria-label={LOCKED_UP.title} data-region="ending-block" data-block-read="" style={{ position: "absolute", left: right - PHONE_BLOCK.w, top: r.y + PHONE_BLOCK.pad, width: PHONE_BLOCK.w, ...props.style }}>
+      <div style={{ pointerEvents: "none" }}>
+        <BlockCard block={props.block} w={PHONE_BLOCK.w} h={h} />
+      </div>
+    </div>
   );
 }
 
