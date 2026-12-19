@@ -115,6 +115,10 @@ export class RecordingWorld implements AudioWorld {
         state = "running";
         return Promise.resolve();
       },
+      suspend: () => {
+        state = "suspended";
+        return Promise.resolve();
+      },
       createGain: () => new Gain("gain"),
       createDynamicsCompressor: () => Object.assign(new Node("limiter"), { threshold: new Param(0), knee: new Param(0), ratio: new Param(1), attack: new Param(0), release: new Param(0) }),
       createBuffer: (ch: number, len: number, rate: number) => new Buffer(ch, len, rate, null),
@@ -158,11 +162,17 @@ export class RecordingWorld implements AudioWorld {
     return Promise.resolve(new Buffer(2, Math.max(1, Math.round(rate * bed.seconds)), rate, { bed }) as unknown as AudioBuffer);
   }
 
+  /** Every media element the page made for a file bed, in order. */
+  readonly elements: HTMLMediaElement[] = [];
+
   element(files: readonly string[]): HTMLMediaElement | null {
     const src = files[0];
     if (src === undefined) return null;
     let paused = true;
-    return { src, loop: true, preload: "auto", get paused() { return paused; }, play: () => ((paused = false), Promise.resolve()), pause: () => void (paused = true) } as unknown as HTMLMediaElement;
+    let loads = 0;
+    const el = { src, loop: true, preload: "auto", currentTime: 0, get paused() { return paused; }, get loads() { return loads; }, play: () => ((paused = false), Promise.resolve()), pause: () => void (paused = true), load: () => void loads++ } as unknown as HTMLMediaElement;
+    this.elements.push(el);
+    return el;
   }
 
   /** The beds heard now: a drawn bed's object, or a file bed's address. */

@@ -15,7 +15,8 @@ import type { BoxResult, Form } from "../layout/screens.ts";
 import { DESK_ONLY, boxOf } from "../layout/screens.ts";
 import { useGlide } from "../ui/glide.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
-import { TipLayer, focusQuietly, tips } from "../ui/Tip.tsx";
+import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, tips } from "../ui/Tip.tsx";
+import { swallowReleaseClick } from "../ui/click.ts";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer } from "../ui/Drawer.tsx";
@@ -213,6 +214,8 @@ export function App() {
   const asking = useRef(false);
   asking.current = ask !== null;
   const swallowClick = useRef(false);
+  /** A finger's press during a replay the player did not start: a tap of it skips the replay, a hold does not. */
+  const replayPress = useRef<{ readonly pointerId: number; readonly x: number; readonly y: number; readonly at: number } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   // The page's focus comes back with it: made inert under the ask, the page loses its focus (the browser takes it from
   // an inert element), so the control or drawer that held it is kept and given it again, quietly, when the ask goes.
@@ -314,11 +317,34 @@ export function App() {
       style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: "clip" }}
       onPointerDownCapture={(e) => {
         if (!store.interceptsInput()) return;
+        // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
+        if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;
         e.preventDefault();
-        e.stopPropagation();
-        swallowClick.current = true;
-        store.skip();
+        if (e.pointerType === "mouse") {
+          e.stopPropagation();
+          swallowClick.current = true;
+          store.skip();
+          return;
+        }
+        // A finger or a pen: a tap skips, on its release; a hold reads the words under it and skips nothing (the
+        // touch rules' reading of a chip during the foe's turn). The press goes on to the anchor under it, whose tap
+        // opens nothing now (Tip.tsx `holdOnly`); what it would press is not pressed (its click is swallowed, and a drag
+        // is not picked up while the replay plays, drag.ts `blocked`).
+        tips.holdOnly();
+        swallowReleaseClick();
+        replayPress.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now() };
       }}
+      onPointerMoveCapture={(e) => {
+        const p = replayPress.current;
+        if (p !== null && p.pointerId === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP) replayPress.current = null;
+      }}
+      onPointerUpCapture={(e) => {
+        const p = replayPress.current;
+        if (p === null || p.pointerId !== e.pointerId) return;
+        replayPress.current = null;
+        if (performance.now() - p.at < TIP_PRESS_MS && store.interceptsInput()) store.skip();
+      }}
+      onPointerCancelCapture={() => (replayPress.current = null)}
       onClickCapture={(e) => {
         if (!swallowClick.current) return;
         swallowClick.current = false;

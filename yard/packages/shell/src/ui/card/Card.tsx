@@ -75,6 +75,12 @@ function useFlying(uid: number): boolean {
   return useSyncExternalStore(fx.subscribe, flying, flying);
 }
 
+/**
+ * A card a press drags (ui/drag.ts): a finger on it moves the card, never the page (DESIGN 1.1 rule 5). Without it
+ * the browser takes the finger's move for a pan of the page and cancels the drag a few px in.
+ */
+const DRAGGED: CSSProperties = { touchAction: "none" };
+
 /** The frame: a rounded box (radius r) inside a w by h box, inset by half the stroke. */
 export function framePath(w: number, h: number, s: number, r: number): string {
   const i = s / 2;
@@ -405,7 +411,7 @@ export function Card(props: CardProps) {
       data-selected={props.selected === true ? "true" : undefined}
       onPointerDown={props.onPointerDown}
       onClick={props.onClick}
-      style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...props.style, ...(flying ? { visibility: "hidden" } : {}) }}
+      style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...(props.onPointerDown === undefined ? {} : DRAGGED), ...props.style, ...(flying ? { visibility: "hidden" } : {}) }}
     >
       <svg width={w} height={h} style={{ position: "absolute", inset: 0, overflow: "visible" }} aria-hidden="true">
         <path d={framePath(w, h, stroke, radius)} style={{ fill: "var(--card)", stroke: (slots?.frame === "game" ? null : rarityFrame(f.rarity)) ?? "var(--card-frame)", strokeWidth: stroke }} />
