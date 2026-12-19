@@ -141,9 +141,9 @@ export async function centre(page: Page, selector: string): Promise<Point> {
   return r;
 }
 
-/** The page opened with its test hooks, ready, with no motion. */
-export async function opened(page: Page): Promise<void> {
-  await page.goto("index.html?hooks=1&motion=off");
+/** The page opened with its test hooks, ready, with no motion (or as `query` says). */
+export async function opened(page: Page, query = "hooks=1&motion=off"): Promise<void> {
+  await page.goto(`index.html?${query}`);
   await page.waitForFunction(() => "__yard" in window);
   await page.evaluate(() => (window as unknown as Win).__yard.ready());
 }
