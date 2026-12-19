@@ -17,6 +17,7 @@ import type { Says } from "../../../../packages/shell/src/page.ts";
 import { saysAttrs } from "../../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
+import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { drags, designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { at } from "../../../../packages/shell/src/ui/place.ts";
@@ -226,8 +227,9 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: HandCard
           {card.name}
           <span style={{ fontSize: TEXT_LEAST, opacity: 0.8, marginLeft: 6, fontFamily: "var(--font-body)", textTransform: "none" }}>{props.held ? "" : "can't go anywhere now"}</span>
         </div>
-        <div data-sheet-line="" style={{ fontSize: px, lineHeight: 1.32 }}>
-          {card.text}
+        {/* The card's own words as its face says them, each keyword's meaning a tap away (LN496: no tooltip lost). */}
+        <div data-sheet-line="" data-words="rules" style={{ fontSize: px, lineHeight: 1.32 }}>
+          <RulesText text={card.text} size={px} tips />
         </div>
       </div>
       <button type="button" {...closeTip} data-control="sheet-close" aria-label={SHEET_CLOSE.title} onClick={props.close} style={{ ...rel(s.close), minWidth: TAP, minHeight: TAP, padding: 0, display: "grid", placeItems: "center", fontSize: 22, lineHeight: 1 }}>

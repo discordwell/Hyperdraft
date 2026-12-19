@@ -63,7 +63,10 @@ describe("the fight on a phone", () => {
       const card = presentedHand(model)!.hand.find((h) => String(h.uid) === uid)!;
       const sheet = tagsWith(markup, { "data-sheet-of": uid });
       expect(sheet.length, `${size.w}x${size.h}`).toBe(1);
-      expect(markup).toContain(esc(card.text));
+      // Its words whole, as read (each keyword its own tip, LN496).
+      const sheetWords = markup.slice(markup.indexOf("data-sheet-line")).replace(/<[^>]*>/g, "");
+      expect(sheetWords).toContain(esc(card.text));
+      expect(tagsWith(markup.slice(markup.indexOf('data-region="sheet"')), { "data-keyword": null }).filter((t) => attr(t, "data-tip") !== undefined).length).toBeGreaterThan(0);
       expect(tagsWith(markup, { "data-control": "sheet-close" }).length).toBe(1);
       expect(tagsWith(markup, { "data-control": "aim-at" }).length).toBeGreaterThan(1);
     }
