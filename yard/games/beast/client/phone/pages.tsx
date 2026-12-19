@@ -49,7 +49,7 @@ export type FightNeeds = {
   /** A card picked (its read band), or held (its whole face). */
   readonly picked: boolean;
   readonly raised: boolean;
-  /** His card can be played on him (a card that aims at no thing: his column is the control then). */
+  /** The card picked aims at no thing: PLAY in its band, and his column and the cage's play it too (the desk's free play). */
   readonly free: boolean;
 };
 
@@ -91,7 +91,7 @@ export function phoneFightPage(l: PhoneFightLayout, need: FightNeeds): Page & { 
     // A tab scrolled past the hand's window stands outside it: the wireframes draw it, the tests read the window.
     if (at.x + at.w <= l.hand.x + l.hand.w + 0.5) parts.push(part(`tab ${i + 1}`, "control", at, { in: "hand", px: tabs.px }));
   });
-  if (need.picked) parts.push(...bandParts(phoneReadBand(l.phone.band), 2));
+  if (need.picked) parts.push(...bandParts(phoneReadBand(l.phone.band, need.free), 2));
   if (need.raised) parts.push(...sheetParts(phoneCardSheet({ x: 0, y: 0, w: size.w, h: size.h }), 3));
   return { size, parts, handScrolls: tabs.scrolls };
 }
@@ -103,6 +103,7 @@ export function bandParts(b: ReadBand, layer: number): Part[] {
     part("band face", "control", b.face, { in: "band", layer }),
     part("band words", "words", b.words, { in: "band", layer, px: 12, rules: true }),
     part("band close", "control", b.close, { in: "band", layer }),
+    ...(b.play === null ? [] : [part("band play", "control", b.play, { in: "band", layer, px: 14 })]),
   ];
 }
 

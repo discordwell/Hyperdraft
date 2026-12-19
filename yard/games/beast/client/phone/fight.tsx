@@ -496,15 +496,25 @@ export type ReadBand = {
   readonly words: Rect;
   /** Lets go of the card. */
   readonly close: Rect;
+  /** Plays a card that aims at no thing (the desk's free play): the tap-then-tap play beside a tap on him or the cage; null for a card aimed at a thing. */
+  readonly play: Rect | null;
 };
 
-/** A picked card's read band in the fight's `band`: the face's control at the left, the words, the close mark at the right. */
-export function phoneReadBand(room: Rect): ReadBand {
+/** The read band's PLAY: its words at 14 px in the display face. */
+export const BAND_PLAY_W = 76;
+
+/**
+ * A picked card's read band in the fight's `band`: the face's control at the left, the words, PLAY for a card with no
+ * thing to aim at, the close mark at the right.
+ */
+export function phoneReadBand(room: Rect, free = false): ReadBand {
   const pad = 4;
   const face: Rect = { x: room.x + SIDE, y: room.y + pad, w: TAP, h: Math.min(room.h - 2 * pad, Math.round(TAP * 1.4)) };
   const close: Rect = { x: room.x + room.w - SIDE - TAP, y: room.y + pad, w: TAP, h: TAP };
-  const words: Rect = { x: face.x + face.w + GAP, y: room.y + pad, w: close.x - GAP - (face.x + face.w + GAP), h: room.h - 2 * pad };
-  return { box: room, face, words, close };
+  const play: Rect | null = free ? { x: close.x - GAP - BAND_PLAY_W, y: room.y + pad, w: BAND_PLAY_W, h: Math.min(room.h - 2 * pad, 56) } : null;
+  const right = play === null ? close.x : play.x;
+  const words: Rect = { x: face.x + face.w + GAP, y: room.y + pad, w: right - GAP - (face.x + face.w + GAP), h: room.h - 2 * pad };
+  return { box: room, face, words, close, play };
 }
 
 /** The px a band's words set a card's words at, or null where they do not stand whole at 12: its name on its own line. */

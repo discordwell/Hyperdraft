@@ -289,10 +289,9 @@ describe("the fight on a phone", () => {
   it("holds every card's whole words, made better or not, in the read band and the sheet, at 12 px at the least", () => {
     for (const s of SIZES) {
       const l = fightAt(s, 3, PATTERNS[0]!);
-      const band = phoneReadBand(l.phone.band);
       const box = { x: 0, y: 0, w: s.w, h: s.h };
       for (const f of FACES) {
-        expect(bandHolds(band.words, f.name, f.text), `${at(s)}: the band, ${f.name}: ${f.text}`).not.toBeNull();
+        for (const free of [false, true]) expect(bandHolds(phoneReadBand(l.phone.band, free).words, f.name, f.text), `${at(s)}: the band${free ? " with PLAY" : ""}, ${f.name}: ${f.text}`).not.toBeNull();
         for (const act of [false, true]) expect(sheetHolds(phoneCardSheet(box, act).words, f.name, f.text), `${at(s)}: the sheet${act ? " with its act" : ""}, ${f.name}`).not.toBeNull();
       }
       keep({ size: s, parts: sheetParts(phoneCardSheet(box, true), 0) }, "a card's sheet");
