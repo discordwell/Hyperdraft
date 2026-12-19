@@ -12,6 +12,7 @@ import { layoutOfModel, presentedHand } from "../table.tsx";
 import { aspectOf } from "../art.tsx";
 import { isPhoneLayout } from "../phone/fight.tsx";
 import { FREE_FLATCAR_LINE } from "../phone/words.tsx";
+import { KINDS } from "../words.tsx";
 import { TAP } from "../phone/rect.tsx";
 import { PHONES, attr, boxOf, drawnAt, esc, frameOf, onPhone, scripted, tagValue, tagsWith } from "./page-at.tsx";
 
@@ -134,6 +135,22 @@ const PAGES: readonly (readonly [string, string])[] = [
 ];
 
 describe("the pages between fights on a phone", () => {
+  // Regression (last-train-phone, the touch play in Chromium and WebKit, and diag.mjs): a tap on a reward card's middle
+  // met its kind tag (SKILL, ATTACK), a tooltip anchor that stands at the foot of the card's picture, and opened the
+  // kind's tooltip; the card was not taken, and the play stood on the reward 148 taps. On a phone an offered card draws
+  // no kind tag, and its own tooltip, a hold away, says the kind and what it means.
+  it("takes an offered card by a tap on its middle: no kind tag there, the kind in the card's own tooltip", () => {
+    for (const [id, verb] of [["reward", "takeCard"], ["shop", "buyCard"]] as const)
+      for (const size of PHONES) {
+        const { markup } = onPhone(id, size, "touch");
+        const where = `${id} ${size.w}x${size.h}`;
+        const offers = [...markup.matchAll(/<button [^>]*data-action-key="([^"]+)"[^>]*>/g)].filter((x) => x[1]!.startsWith(`${verb}:`)).map((x) => x[0]);
+        expect(offers.length, where).toBeGreaterThan(0);
+        expect(markup.includes(`class="display card-kind"`), where).toBe(false);
+        for (const t of offers) expect(Object.values(KINDS).some((line) => (attr(t, "data-tip-line") ?? "").includes(esc(line))), `${where}: ${attr(t, "data-tip")}`).toBe(true);
+      }
+  });
+
   // Regression (last-train-phone, the frames in Chromium): a hard fight's fitting offered on the reward stood as a box
   // as tall as the page was wide, its picture and name at its foot and its words out of sight. The shell's offer takes
   // its width as its flex basis, and the reward's options were a column, so the basis set its height.

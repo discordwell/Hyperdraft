@@ -33,6 +33,7 @@ import { castName, closingOf } from "../said.ts";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, ZONE, faceOf, pageObs } from "../shape.tsx";
 import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, difficulties } from "../title.tsx";
+import { KINDS } from "../words.tsx";
 import { BAR_H, GAP, SIDE, TAP } from "./rect.tsx";
 import { PHONE_NOTE_H } from "./chart.tsx";
 import { PHONE_FACE, REWARD_HEAD_PX, WAY_PX, phoneEndingLayout, phoneFaces, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneTitleLayout } from "./pages.tsx";
@@ -104,6 +105,12 @@ const BUTTONS: CSSProperties = { display: "flex", gap: 8, justifyContent: "cente
 const BUTTON: CSSProperties = { fontSize: WAY_PX, minHeight: TAP, padding: "0 14px" };
 /** A tooltip sized by its words alone (a price, the pay, a heading): a finger's size at least. */
 const FINGER: CSSProperties = { minWidth: TAP, minHeight: TAP, justifyContent: "center" };
+/**
+ * An offered card's kind and what it means, said in the card's own tooltip on a phone, where the card draws no kind tag:
+ * the tag stood at the card's middle, and a tap there opened the kind's tooltip in place of taking the card.
+ */
+const kindSays = (kind: string): string => (KINDS[kind] === undefined ? "" : `${kind[0]!.toUpperCase()}${kind.slice(1)}: ${KINDS[kind]} `);
+
 /** An offer in a column of them: as tall as its words (the shell's offer takes its width as its flex basis, a row's). */
 const OFFER_IN_COLUMN: CSSProperties = { flex: "none" };
 /** A pile's copies under its top a finger's width apart, each pressed by its own strip (pages.tsx `Pile`). */
@@ -266,7 +273,7 @@ export function PhoneReward(props: Props) {
         {choice.choice === "card" ? (
           <div data-zone={ZONE.reward} style={{ display: "flex", gap: GAP, justifyContent: L.scrolls ? "flex-start" : "center", ...SCROLLS_ALONG }}>
             {choice.options.map((c, i) => (
-              <OfferedCard key={`${c.card}-${i}`} face={c} uid={1000 + i} actionKey={keyOf("takeCard", c.card)} zone={ZONE.reward} w={L.face.w} h={L.face.h} tip={{ title: `Take ${c.name}`, line: "It goes into your deck." }} />
+              <OfferedCard key={`${c.card}-${i}`} face={c} uid={1000 + i} actionKey={keyOf("takeCard", c.card)} zone={ZONE.reward} w={L.face.w} h={L.face.h} kindWord={false} tip={{ title: `Take ${c.name}`, line: `${kindSays(c.type)}It goes into your deck.` }} />
             ))}
           </div>
         ) : (
@@ -357,7 +364,7 @@ export function PhoneShop(props: Props) {
               const k = c.sold ? null : key("buyCard", (a) => a["card"] === c.card.card);
               return (
                 <div key={`${c.card.card}-${i}`} data-zone={ZONE.shop} style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: "none" }}>
-                  {c.sold ? <SoldSlot w={L.face.w} h={L.face.h} /> : <OfferedCard face={c.card} uid={2000 + i} actionKey={k} zone={ZONE.shop} w={L.face.w} h={L.face.h} kindWord={false} tip={{ title: `Buy ${c.card.name} for ${c.price}`, line: "It goes into your deck." }} why={{ title: `${c.card.name} costs ${c.price}`, line: `You have ${o.run.gold}.` }} />}
+                  {c.sold ? <SoldSlot w={L.face.w} h={L.face.h} /> : <OfferedCard face={c.card} uid={2000 + i} actionKey={k} zone={ZONE.shop} w={L.face.w} h={L.face.h} kindWord={false} tip={{ title: `Buy ${c.card.name} for ${c.price}`, line: `${kindSays(c.card.type)}It goes into your deck.` }} why={{ title: `${c.card.name} costs ${c.price}`, line: `You have ${o.run.gold}.` }} />}
                   {!c.sold && (
                     <span style={{ minHeight: TAP, minWidth: TAP, display: "flex", alignItems: "center", justifyContent: "center" }}>
                       <Price style={FINGER} n={c.price} on={k === null ? [] : [k]} tip={{ title: `Costs ${c.price}`, line: "What she asks for it." }} dim={k === null} />
