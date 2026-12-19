@@ -132,6 +132,16 @@ test.describe("the fight on a phone", () => {
     await expect(page.locator("[data-region=peek]")).toBeVisible();
     await settle(page);
     expect(await handSize(page)).toBe(n);
+    // The whole peek is on the screen, its close mark and its WIKI link a tap's size (the wiki stays one touch away).
+    const box = await page.locator("[data-region=peek]").boundingBox();
+    expect(box!.y).toBeGreaterThanOrEqual(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(390);
+    for (const sel of ["[data-region=peek] button[aria-label=Close]", "[data-region=peek] a:text-is('WIKI')"]) {
+      const r = await page.locator(sel).boundingBox();
+      expect(Math.min(r!.width, r!.height), sel).toBeGreaterThanOrEqual(44);
+    }
+    await tap(f, await centre(page, "[data-region=peek] button[aria-label=Close]"));
+    await expect(page.locator("[data-region=peek]")).toHaveCount(0);
   });
 
   test("a finger's drag of a tab onto its enemy plays it", async ({ page, browserName }) => {
