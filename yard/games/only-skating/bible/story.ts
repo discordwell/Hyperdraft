@@ -6,6 +6,8 @@
 // the client read the bible by key. It writes every line again (LN494, LN505, LN506): the owner read the build's lines
 // as machine-written, clauses stacked on "and" with a made-up saying to close on.
 //
+// Round 3 (2026-12-19) changes no line. It adds `tips` at the foot of this file: the hard fights each tip may point at.
+//
 // Every key here names a role, never the title, the hook or a person's name, so a name changes in one place: people
 // are roles (`player`, `mentor`, `villain`, `tagalong`, `chaser`, `boss-1`, `sellers`), facts are the part they play
 // (`hook.goal`, `want.loot`, `price.later`, `turn.cost`), scenes are act and slot, and parties are their tropes
@@ -254,6 +256,7 @@ const act1: Scene[] = [
     shown("One poster has a moustache drawn on it, and a whistle lies on the ground."),
     { meets: meet(["deputy", "deputy"]), optional: trick("Ride the wall over every poster", "card") }),
   // The owner's tip (B5.14-optional-list): the Unbending hear the bells, and their hard fight pays more taken next.
+  // Where they stand on no later row of her page, the tip pays a little coin.
   fight("a1-bells", 1, 4, "The Bell Tower",
     note("There's a ramp of old bells at the top of this tower. Ring them all on your way down."),
     shown("One bell is still swinging."),
@@ -400,7 +403,10 @@ const act2: Scene[] = [
     say("hunter", "You're fast. You'll look good on my belt."),
     shown("The Huntsman walks off with his net, looking for something slower."),
     { meets: meet(["hunter", "hunter"]) }),
-  // The owner's tip again: the Huntsman hears the pots go over, and his hard fight pays more taken next.
+  // The owner's tip again. It points at a hard fight on a later row of her page: the Huntsman, who hears the pots go
+  // over, or the Teeming, Grown, which the spilled pots draw. With neither ahead of her it pays a little coin. The
+  // Kitchen stands from row 7 and the Huntsman from row 5, so a tip at him alone could point behind her (the T2
+  // referee's tuning 4 of round 2; mended in round 3).
   fight("a2-pots", 2, 7, "The Field Kitchen",
     shown("The Greedyguts' field kitchen: pots as big as houses, and cooks stirring them with long spits."),
     shown("One pot is rolling away down the trench."),
@@ -729,4 +735,18 @@ export const page: Readonly<Record<string, PageStop>> = {
   "a3-rewrite": { stop: "fight", party: "troupe", spot: "ramp" },
   "a3-lost": { stop: "fight", party: "conscripts", spot: "gap" },
   "a3-famous": { stop: "fight", party: "keepers", spot: "stairs" },
+};
+
+// ---- 7.1, 7.2 Where a tip points ----------------------------------------------------------------------------------------
+
+/**
+ * The hard fights a spot's tip may point at (B5.14-optional-list), in the order it takes them: it points at the first
+ * that stands on a later row of her page. With none ahead of her it pays a little coin, as it does if the engine cannot
+ * mark a fight (ask T2-tip). Each spot names a hard fight whose own row is later than its own, so its tip is not spent
+ * on a fight that can only be behind her (the T2 referee's tuning 4 of round 2, mended in round 3: the Field Kitchen
+ * stands from row 7 and pointed only at the Huntsman, who stands from row 5).
+ */
+export const tips: Readonly<Record<string, readonly string[]>> = {
+  "a1-bells": ["a1-orders"],
+  "a2-pots": ["a2-hunt", "a2-road"],
 };

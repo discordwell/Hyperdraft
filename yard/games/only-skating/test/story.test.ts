@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { RULES, fromBible, linesOf } from "../../../packages/lint/src/story/index.ts";
-import { page, parties, story } from "../bible/story.ts";
+import { page, parties, story, tips } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { GIFT_NAME } from "../mechanics/debt/hub.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
@@ -508,6 +508,28 @@ describe("the ending", () => {
 describe("the loss", () => {
   it("is story text", () => {
     expect(strings.filter((s) => s.path.startsWith("loss/")).map((s) => s.story)).toEqual([true]);
+  });
+});
+
+// T2 r3 (2026-12-19), the round 2 referee's tuning 4: Act 2's tip pointed only at the Huntsman, who stands from row 5,
+// from the Field Kitchen, which stands from row 7, so the fight it marked could only be level with her or behind.
+describe("the tips (B5.14-optional-list)", () => {
+  const sceneOf = (key: string) => story.scenes.find((s) => s.key === key)!;
+  const tipped = story.scenes.filter((s) => s.optional?.pays.some((p) => p.kind === "tip")).map((s) => s.key);
+
+  it("give every spot that pays a tip the hard fights of its act it may point at", () => {
+    expect(Object.keys(tips).sort()).toEqual([...tipped].sort());
+    for (const [spot, fights] of Object.entries(tips)) {
+      expect(fights.length, spot).toBeGreaterThan(0);
+      for (const f of fights) {
+        expect(page[f]?.stop, `${spot} to ${f}`).toBe("hard-fight");
+        expect(sceneOf(f).act, `${spot} to ${f}`).toBe(sceneOf(spot).act);
+      }
+    }
+  });
+
+  it("point each at a hard fight whose own row is later than the spot's, so it is not spent on one behind her", () => {
+    for (const [spot, fights] of Object.entries(tips)) expect(Math.max(...fights.map((f) => sceneOf(f).day)), spot).toBeGreaterThan(sceneOf(spot).day);
   });
 });
 

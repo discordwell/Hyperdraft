@@ -16,6 +16,12 @@ printed from the bible and from `bible/screens.json`, so they cannot differ from
 worded are in `bible/owner-words.json`. Sections 13 and 14 say what came from each draft and where the judges were
 overruled.
 
+Round 3 (2026-12-19) revised it where round 2's end and its referee's table asked, and changed no line a player
+reads. The stage's end failed on one test of the client, which asked the bible for the loss line that round 2 cut:
+that test now holds the story as it stands (section 15). One sentence of the page below said more than the story
+shows, and Act 2's tip could point at a fight already behind her (7.1, 7.2). The note to T4 on the seams now gives
+the cause of the fight that follows each act's opening (section 12).
+
 The theme names parties and a collector that belong to another game. By LN266 and LN274 this game takes none of that
 game's names, characters, designs or look. Every party here is one of the theme's roles and wants, with a name and a
 design of this game's own.
@@ -41,9 +47,9 @@ design of this game's own.
   - Act 3, *The Deep End*: Lord Alabaster's dome. He will fill the pool with sand sooner than see it skated. She drops
     in anyway, and the last fight is skated in the pool.
 - **What it costs.** Every stop on the page is a stretch of road spent, so a rest, a repair and Wheels's cart each
-  cost a fight. The gods give first and always collect. Everyone who bought from them pays on screen: Wheels with her
-  legs, Velvet with the ground. If the gods let Scuff off a debt, they take it out of Velvet. The ending gives nothing
-  the run did not earn.
+  cost a fight. The gods give first and always collect. Wheels and Velvet, who bought before her, are seen paying:
+  she with her legs, he with the ground. If the gods let Scuff off a debt, they take it out of Velvet. The ending
+  gives nothing the run did not earn.
 
 ## 1. The hook
 
@@ -479,6 +485,7 @@ had fourteen.
 *Sisters on the Stair* follows *The Holy Stair*, so its way in is true. *Wanted* says "booty" in print because the
 call said it first. *The Nave* and *Spoken For* stand after the lift, so the Attendants and their lord have been met.
 *The Bell Tower*'s tip points at *The Unbending*, who hear the bells: that hard fight pays more if she takes it next.
+Where they stand on no later row of her page, the tip pays a little coin.
 
 ### 7.2 Act 2, *No Man's Land*
 
@@ -521,9 +528,11 @@ drawn on, is whole all run (LN283; round 1's referee, finding 1).
 
 *The Bought* follows *The Floating Man*, who warns her first. Its way in, "Take one of mine. They don't mind who
 pays.", is the owner's line from the other side, and it is what the Bought's foe does in the fight. *More Licences*
-follows *The Licensed*, so her question is a second one. *The Field Kitchen*'s tip points at *The Huntsman*, who
-hears the pots go over (round 1's tip pointed at nothing: the referee's finding 9). *The Flyover*'s way out, "Is
-that hard, miss?", holds whether or not she jumped the gap, and whatever her deck is.
+follows *The Licensed*, so her question is a second one. *The Field Kitchen*'s tip points at a hard fight on a
+later row of her page: *The Huntsman*, who hears the pots go over, or *The Teeming, Grown*, which the spilled pots
+draw. With neither ahead of her it pays a little coin. The Kitchen stands from row 7 and the Huntsman from row 5, so
+round 2's tip could point at a fight already behind her (its referee's tuning 4). *The Flyover*'s way out, "Is that
+hard, miss?", holds whether or not she jumped the gap, and whatever her deck is.
 
 ### 7.3 Act 3, *The Deep End*
 
@@ -818,7 +827,7 @@ of the far future" are the owner's words (`belongs/own.txt`). The dark gods are 
 | B5.14-pieces | Pieces name only what the spine has shown by their row; every way out is true whatever was done; the home reads either side of the stash |
 | B5.14-villain | Velvet stands behind all three bosses by what he sold them, on every run (3.3) |
 | B5.14-tease | Five hints, one more each act, each with its plain reading, then the turn (7.4) |
-| B5.14-optional-pays | Every optional trick pays at once: a card, a little coin, a tip or a little healing; both tips point at a hard fight that stands |
+| B5.14-optional-pays | Every optional trick pays at once: a card, a little coin, a tip or a little healing; each tip points at a hard fight still ahead of her, or pays a little coin |
 | B5.14-hook | The description is the owner's sentence; the zine carries the hook from the intro to the last page |
 | LN266 | No name or design of the theme's setting; the names check over the bible, the pack and the client finds none |
 | L14 | A premise in three sentences; one spine an act; follow-up pairs in every act |
@@ -923,18 +932,23 @@ touching. The zine: paper, many inks, her pen.
 - The home's talk at Act 1 reads either side of the opening stash. Playing it before the stash is still better (ask
   `T7-home-order`, open).
 - After each act's opening comes the page, and only then the first fight, chosen by the player setting out. The pack
-  deals the first fight straight after the opening, so `story.seams` (advisory) lists the content: "act 2 starts with
-  no safe place before its first case".
-- Each act's closing and opening placed from the bible's seams (ask `T7-act-seams`, open), and Act 3's ending as its
-  pictures, the *Other People* pair by the run's fact (ask `T7-act3-ending`, open).
+  does not play Acts 2 and 3 so, and `story.seams` (advisory) lists it: "act 2 starts with no safe place before its
+  first case". The cause: an act's first row is one stop (`content/map.ts`, `first`), and the core goes straight on
+  from a page with one way on and nothing else to do (`packages/core/src/run/days.ts`, WORDS rule 8). Act 1 shows
+  its page, since the opening stash stands on it. The mend is the map's: a first row with two fights to choose
+  between, or something to do on the act's first page.
+- Each act's closing and opening are placed in the pack, from the bible's seams; the client draws them (ask
+  `T7-act-seams`, open). Act 3's ending as its pictures, with the *Other People* pair chosen by the run's fact, is ask
+  `T7-act3-ending` (open).
 - A fight's way in is one line in the engine (`CaseDef.opening`). The bible's first line of each fight is that line;
   6 fights hold more lines after it, which are A1's to place or drop. Four fights end on a foe's last word (the
   Colonel's, the Cook's and Tolley's twice). The pack shows a close only where Scuff says it, so those are A1's too.
 - The follow-ups: *Sisters on the Stair* after *The Holy Stair*, *Pressed Men Again* after *Pressed Men*, *The Bought*
   after *The Floating Man*, *More Licences* after *The Licensed*, *More Attendants* after *The Plaza*, *The Play,
   Again* after *The Play*.
-- The tips: *The Bell Tower*'s points at *The Unbending*, *The Field Kitchen*'s at *The Huntsman*. If the engine
-  cannot mark a fight (ask `T2-tip`, open), each pays a little coin.
+- The tips (`tips` in `bible/story.ts`): *The Bell Tower*'s points at *The Unbending*; *The Field Kitchen*'s at
+  whichever of *The Huntsman* and *The Teeming, Grown* stands on a later row of her page. A tip whose fight is behind
+  her, or was not dealt, pays a little coin. So does each if the engine cannot mark a fight (ask `T2-tip`, open).
 
 ### To T6 and G1, the look
 
@@ -954,9 +968,10 @@ touching. The zine: paper, many inks, her pen.
 
 ### To T7, the slice
 
-- One test of the client wants a loss line from Wheels, which is cut (ask `T2-client-pins`, which also lists what
-  else changed under the client's stand-ins). Nine more read the art run from disk, which the gameplay lane's checkout
-  does not hold (ask `T2-lane-art`).
+- One test of the client asked the bible for a loss line from Wheels, which is cut, and the stage could not end on
+  it. Round 3 brought that test to the story: `client/test/looked.test.tsx` holds the ending's picture on a win and a
+  loss, and a line of Wheels's on a loss only where the bible holds one. The file is named in the manifest's
+  `lanes.gameplay` for that. Ask `T2-client-pins` still lists what else changed under the client's stand-ins.
 - The description on the title is the owner's sentence and nothing under it.
 - The voice page's list leaves off the words of the board parts' names, since they stand on buttons.
 
@@ -969,8 +984,9 @@ places they came from.
 
 | Ask | To | What | Status |
 |---|---|---|---|
-| `T2-client-pins` | graphics | A client test wants the loss line this round cut; what else changed under the client's stand-ins | filed this round |
-| `T2-lane-art` | harness | Nine client tests read an art run the gameplay lane's checkout does not hold, so its loop is red at the base | filed this round |
+| `T2-client-pins` | graphics | A client test wants the loss line round 2 cut; what else changed under the client's stand-ins | open; its first part is mended in round 3 |
+| `T2-client-follows` | harness | A story stage that goes round after the client is built ends on the client's tests and cannot write them | filed in round 3 |
+| `T2-lane-art` | harness | Nine client tests read an art run the gameplay lane's checkout does not hold, so its loop is red at the base | open; the nine passed at round 2's end |
 | `T2-close-picture` | harness | A picture as a fight closes: a case holds a closing line and no closing picture | filed this round |
 | `T2-party-mark` | harness | A fight stop of the map shows its party and its spot's shape before it is chosen (L23) | open |
 | `T2-tip` | harness | An optional step's pay that marks a hard fight, gone if another road is taken | open |
@@ -1084,8 +1100,14 @@ Each is a choice the owner might have been asked. Each can be undone as said.
 - **The gods speak in lower case.** Alternative: ordinary sentences, with his line the one exception. Evidence: all
   three judges took it; his line then reads as their voice. To overrule: capitalise the nine strings and one line.
 - **No loss line.** Alternative: a new line for Wheels. Evidence: three cold readers of three would cut the old one,
-  and the picture of her picking up the zine works without words. A client test still wants one. To overrule: add
-  `loss/line` back to the bible's strings.
+  and the picture of her picking up the zine works without words. To overrule: add `loss/line` back to the bible's
+  strings; the client draws it on a loss, and its test then holds it there.
+- **The client's test follows the story, and the bible gets no line for the test (round 3).** Round 2's end failed on
+  `client/test/looked.test.tsx`, which asked the bible for a loss line. Alternative: write a loss line so the test
+  passes, or wait for the graphics lane, whose next stage runs after this one ends. Evidence: a line written so that
+  a check passes is the fault WORDS rule 2 names; the client already draws a lost run with no line; the harness grants
+  a stage a path inside its game's folder that the manifest names at its end, as T7 named bible files. To overrule:
+  take the path out of `lanes.gameplay` in `game.json` and put the test's old three lines back.
 - **The home scene opens on Velvet's greeting,** "Nice line down the steps, kid.", before Wheels names him.
   Alternative: Wheels first. Evidence: it is how a stranger on a rail would start, and the picture's speaker order is
   what the slice draws. To overrule: move the line or cut it.
