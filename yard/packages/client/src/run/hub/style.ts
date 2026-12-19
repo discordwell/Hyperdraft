@@ -41,8 +41,9 @@ export const HUB_CSS = `
 [data-region="calendar-big"] .cal-day .fact { color: var(--on-paper); --cut: var(--paper); }
 [data-region="calendar-big"] .cal-thumb { border-color: var(--ink); width: 64px; height: 40px; }
 [data-region="calendar-big"] .cal-day > .cal-thumb { width: 100%; height: auto; }
-/* On a phone a past day's picture on the calendar opened large is a tap tall (verify r1: 64 by 40). */
-[data-form="phone"] [data-region="calendar-big"] .cal-thumb { height: 44px; }
+/* On a phone a past day's picture on the calendar opened large is a tap tall and wide (verify r1: 64 by 40; mend r1: 32
+   wide at 750 by 340). */
+[data-form="phone"] [data-region="calendar-big"] .cal-thumb { height: 44px; min-width: 44px; }
 [data-form="phone"] [data-region="calendar-big"] .cal-day > .cal-thumb { min-height: 44px; }
 .office-night { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 80% at 22% 62%, color-mix(in srgb, var(--ink) 0%, transparent) 0%, color-mix(in srgb, var(--ink) 18%, transparent) 55%, color-mix(in srgb, var(--ink) 52%, transparent) 100%); }
 .mini-pin { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--mark); border: 2px solid var(--paper); transform: translate(-50%, -50%); pointer-events: none; }

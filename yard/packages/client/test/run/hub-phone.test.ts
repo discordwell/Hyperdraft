@@ -95,4 +95,9 @@ describe("the office's arrivals on a phone", () => {
     const low = { x: 37, y: 299, w: 44, h: 44 };
     expect(fingerRects([low, pane], office)).toEqual([{ ...low, y: 296 }, pane]);
   });
+
+  it("lifts one drawn smaller than a tap by what the tap it is pressed as adds", () => {
+    const prop = { x: 37, y: 299, w: 30, h: 30 };
+    expect(fingerRects([prop], office)).toEqual([{ ...prop, y: 296 }]);
+  });
 });

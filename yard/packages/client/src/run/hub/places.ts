@@ -6,6 +6,7 @@ import type { ActNo, BoardView, CaseId, Content, LeadId, LeadView } from "@yard/
 import type { BuildingId, City, CityDistrict, Pt } from "@yard/content-noir";
 import { dayOffBuilding, noirCity, noirStory } from "@yard/content-noir";
 import type { Rect } from "../../shared/layout/screens.ts";
+import { PHONE } from "../../shared/layout/phone.ts";
 import { leadCases } from "../LeadCard.tsx";
 
 export type Pin = {
@@ -196,6 +197,7 @@ export function fingerRects(rects: readonly Rect[], pic: Rect): Rect[] {
     const group = rects.flatMap((o, j) => (same(o, r) ? [j] : []));
     const w = r.w / group.length;
     const h = Math.min(r.h, pic.h);
-    return { x: r.x + group.indexOf(i) * w, y: Math.max(0, Math.min(r.y, pic.h - h)), w, h };
+    // A press is drawn a tap tall at least (theme/css.ts --tap-min): that is what must stand inside the picture.
+    return { x: r.x + group.indexOf(i) * w, y: Math.max(0, Math.min(r.y, pic.h - Math.max(h, PHONE.tap))), w, h };
   });
 }
