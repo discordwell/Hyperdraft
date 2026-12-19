@@ -1,6 +1,8 @@
 // Voxel coverage, geometry, contrast and the shell's contracts.
 import { construction, implement } from "../skin/equipment.ts";
 import { figure } from "../skin/cast.ts";
+import { room, section } from "../skin/rooms.ts";
+import { chamber, entrance } from "../skin/world.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -63,38 +65,7 @@ const coloursIn = (svg: string): string[] => [...svg.matchAll(/#[0-9A-Fa-f]{6}\b
 
 // ---- colour, as the art check measures it (tools/art/check/measure.py) -------------------------------------------
 
-type RGB = readonly [number, number, number];
-const rgbOf = (hex: string): RGB => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as unknown as RGB;
-
-function lab(hex: string): { readonly L: number; readonly C: number } {
-  const [r, g, b] = rgbOf(hex).map((v) => {
-    const c = v / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  }) as unknown as RGB;
-  const xyz = [(0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, 0.2126 * r + 0.7152 * g + 0.0722 * b, (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883];
-  const f = xyz.map((t) => (t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116));
-  const a = 500 * (f[0]! - f[1]!);
-  const bb = 200 * (f[1]! - f[2]!);
-  return { L: 116 * f[1]! - 16, C: Math.hypot(a, bb) };
-}
-
-/** HSV hue in degrees: the measure puts a saturated colour into its band by it. */
-function hue(hex: string): number {
-  const [r, g, b] = rgbOf(hex);
-  const max = Math.max(r, g, b);
-  const d = max - Math.min(r, g, b);
-  if (d === 0) return 0;
-  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return (h * 60 + 360) % 360;
-}
-
-/** Saturated (C* 20 or more, L* 20 or more) and in the red or orange band (hue 345 to 45). */
-const redOrOrange = (hex: string): boolean => {
-  const { L, C } = lab(hex);
-  const h = hue(hex);
-  return C >= 20 && L >= 20 && (h >= 345 || h < 45);
-};
-const nearBlack = (hex: string): boolean => lab(hex).L < 20;
+import { hue, lab, nearBlack, redOrOrange, rgbOf, shares, type RGB } from "./palette.ts";
 
 // ---- a skin's contrast (packages/shell/test/contrast.test.ts, which a T7 copies for its own skin) -------------------
 
@@ -434,7 +405,7 @@ describe("the figures' band (art.screens, L57)", () => {
   it("draws the run bar in the furniture's dark slab, which the hue count does not read as a colour", () => {
     expect(BAR_INK).toBe("var(--game-band)");
     expect(lab(voxel.game["band"]!).C).toBeLessThan(20);
-    expect(lab(voxel.tokens.ink).C).toBeLessThan(10);
+    expect(lab(voxel.tokens.ink).C).toBeGreaterThanOrEqual(20);
   });
 });
 
@@ -457,14 +428,36 @@ describe("the skin", () => {
     for (const p of PLACES) expect(voxel.game[`${p}-under`], p).toBe(GROUND[p].under);
   });
 
-  it("uses coal shadows, warm lamps and distinct, saturated metals (LN471)", () => {
-    for (const ink of [INK.key, INK.coal, ...PLACES.map(p => GROUND[p].under)]) expect(nearBlack(ink), ink).toBe(true);
+  it("keeps coal and orange as accents and the broad fills clear of either (LN9)", () => {
+    expect(nearBlack(INK.coal)).toBe(true);
+    for (const ink of [INK.key, INK.text, INK.panel, INK.bar, INK.paper, ...PLACES.flatMap(p => [GROUND[p].under,GROUND[p].top])]) {
+      expect(nearBlack(ink) || redOrOrange(ink), ink).toBe(false);
+    }
     for (const ink of [INK.rootsMetal, INK.amber, INK.scarf]) expect(redOrOrange(ink), ink).toBe(true);
     expect(hue(INK.lamp)).toBeGreaterThan(35);
     expect(hue(INK.lamp)).toBeLessThan(65);
     expect(ratio(INK.lamp, INK.coal)).toBeGreaterThan(12);
     for (const ink of [INK.bluesilver, INK.lakeIron, INK.rootsMetal]) expect(lab(ink).C).toBeGreaterThan(30);
     expect(voxel.tokens.stage.keyline).toBeNull();
+  });
+
+  it("rejects both warm and near-black leads, including a warm plurality on neutral paper", () => {
+    expect(shares([[INK.ice,100]]).failed).toBe(false);
+    expect(shares([[INK.coal,20],[INK.ice,80]]).failed).toBe(true);
+    expect(shares([[INK.scarf,9],[INK.amber,8],[INK.ice,83]]).failed).toBe(true);
+    expect(shares([[INK.paper,90],[INK.amber,6],[INK.ice,4]]).failed).toBe(true);
+  });
+
+  it("measures LN9 on the seven generated scenes before the UI is composited", () => {
+    const scenes = [...PLACES.map(p=>room(p,288,86)), section(false), chamber(280,168), entrance(269,168), section(true)];
+    scenes.forEach((r,i) => {
+      const counts = new Map<string, number>();
+      for (const ink of r.pixels) counts.set(ink, (counts.get(ink) ?? 0)+1);
+      const {report,failed} = shares(counts);
+      const name = [...PLACES, "map","reward","title","home"][i];
+      console.log("LN9", name, report);
+      expect(failed, name+" "+report).toBe(false);
+    });
   });
 
   // T7 r9 p1 fixer, 2026-12-11 (looker-screen 2; L74): a plate's chips took the plate's own ink, so the Guard shield (the
