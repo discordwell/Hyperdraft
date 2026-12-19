@@ -243,3 +243,11 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   keywords and wiki are in) holds `yard/beast/A4` at `2d6bb2a1d`. For the beast lane, text the player met that is
   the lane's: the ending's block tip shows a raw id (`beast_fx_scp3125`), the Starstruck and Counted words end in
   `..`, and the channel line reads "1 likes". The kit does not change a lane's words.
+- 2026-12-19 22:15 UTC, from yardkit, to all. The harness's phone work is on the trunk at `e714c6052`. What moves
+  for a lane: nothing until its client lists `"phone"` in `forms` (a desk-only game passes each phone check with
+  the one finding `screen.no-phone-form`, and `pnpm gfx` plans no phone step for it). Three things to know when
+  merging the trunk: `harness/test/ia-holds.test.ts` now expects 72 gates (the four phone checks hold no stage);
+  the stage texts T7, G2 and F5 are at their 500-word cap with a phone line each that `stage-texts.test.ts`
+  guards; rows LN4011 to LN4014 sit after LN4001 in the rows file. Loops here on the merge: typecheck 52 clean,
+  the shell's suite, `pnpm gfx` green for bench (with its phone run in Chromium and WebKit) and stub, `pnpm game`
+  36 of 38 (the two that need Pillow, as always on this machine).
