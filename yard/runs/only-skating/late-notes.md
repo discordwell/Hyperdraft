@@ -639,3 +639,62 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: and 540 is really good
 - mark: verdict, kept
 - placed: A3
+
+## LN509
+
+- at: 2026-12-19T15:52:20.620Z
+- by: owner
+- rule: A line that lands four tricks of one kind is an Ultimate, a named thing with its own word on screen and in the wiki, and landing an Ultimate pays a debt to the gods.
+- quote: so 4 of any trick is an Ultimate, and that pays a debt.
+- mark: instruction, kept
+- placed: T3
+
+## LN510
+
+- at: 2026-12-19T15:52:20.620Z
+- by: owner
+- rule: A line pays a bonus for combining kinds of trick, sized so that the strongest deck focuses on one kind and splashes a little of the others, and neither a one-kind deck nor an even mix is best.
+- quote: You should also get bonuses for comboing tricks; you are incentivized to splash a bit but focus on one
+- mark: instruction, kept
+- placed: T3
+
+## LN511
+
+- at: 2026-12-19T15:52:20.620Z
+- by: owner
+- rule: Where a game has several strategy lines, its rewards make a deck that focuses on one line and splashes a little of the others stronger than a deck of one line alone, and this is measured.
+- quote: you are incentivized to splash a bit but focus on one
+- mark: instruction, kept
+- placed: T3
+
+## LN512
+
+- at: 2026-12-19T15:52:42.449Z
+- by: owner
+- rule: The 540 carries a run by itself in the build of 2026-12-16, which breaks the rule that no one card wins a run alone, so it is measured alone and brought back until it does not.
+- quote: 540 is really, really, really good that card is going to carry me solo
+- mark: complaint, kept
+- placed: T3
+
+## LN514
+
+- at: 2026-12-19T15:52:42.449Z
+- by: maintainer
+- rule: Fix the instance the owner named: the 540 (five_forty) in the played build of 2026-12-16 (from LN512).
+- placed: T3
+
+## LN513
+
+- at: 2026-12-19T15:52:42.449Z
+- by: owner
+- rule: Every kind of trick pays a benefit a player can see and build on, so that spin is one strong line among several and not the only one worth taking.
+- quote: because there aren't a lot of trick benefits I'm seeing otherwise
+- mark: complaint, kept
+- placed: T3
+
+## LN515
+
+- at: 2026-12-19T15:52:42.449Z
+- by: maintainer
+- rule: Fix the instance the owner named: the kinds of trick other than spin in the played build of 2026-12-16 (from LN513).
+- placed: T3
