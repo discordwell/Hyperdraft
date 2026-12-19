@@ -1,0 +1,2979 @@
+{
+  "shape": "look-fix",
+  "game": "pelagic",
+  "stage": "T3",
+  "round": 2,
+  "part": 0,
+  "role": "look-fix",
+  "agents": [
+    {
+      "role": "looker",
+      "name": "looker-screen",
+      "model": "session",
+      "report": "yard/runs/pelagic/results/T3/r2/p0/looker-screen.md",
+      "late_notes": [
+        {
+          "id": "LN2001",
+          "status": "not mine",
+          "how": "The title, placed T2."
+        },
+        {
+          "id": "LN2002",
+          "status": "not mine",
+          "how": "Placed T1; the kept look is the deep sea."
+        },
+        {
+          "id": "LN2003",
+          "status": "taken",
+          "how": "Read the table a Magic player knows on sight against the kept screen: findings 1 and 3."
+        },
+        {
+          "id": "LN2004",
+          "status": "taken",
+          "how": "Read: the starter puts nothing on the floor before a card is played; no screen finding."
+        },
+        {
+          "id": "LN2005",
+          "status": "taken",
+          "how": "The kept Gang page read at 1024x768 and 2560x1440 against section 11.2; the minus and plus buttons fit."
+        },
+        {
+          "id": "LN2006",
+          "status": "taken",
+          "how": "Balance mana and its line read on the kept Gang page; the second fact and the overrule line fit on a second line."
+        },
+        {
+          "id": "LN2007",
+          "status": "not mine",
+          "how": "T1's research."
+        },
+        {
+          "id": "LN2008",
+          "status": "taken",
+          "how": "Read: the lean's weights are on the reward screen's help, reached by a press; no finding."
+        },
+        {
+          "id": "LN2009",
+          "status": "taken",
+          "how": "Read the mechanic's controls for touch: findings 2 and 7. The size grid has no phone size; the phone box is T7's."
+        },
+        {
+          "id": "LN2010",
+          "status": "not mine",
+          "how": "The wiki inside the game, T7."
+        },
+        {
+          "id": "LN2011",
+          "status": "taken",
+          "how": "Finding 12: states on the screen with no term (Away, sunk this turn, wait, the hand's limit, practised, dealt again)."
+        },
+        {
+          "id": "LN2012",
+          "status": "not mine",
+          "how": "W1."
+        },
+        {
+          "id": "LN2013",
+          "status": "taken",
+          "how": "Read: makers are the pool's, not the screen's; no finding."
+        },
+        {
+          "id": "LN2019",
+          "status": "not mine",
+          "how": "The King Below's fault (LN2022)."
+        },
+        {
+          "id": "LN2014",
+          "status": "taken",
+          "how": "Read: bridges are the pool's, not the screen's; no finding."
+        },
+        {
+          "id": "LN2015",
+          "status": "not mine",
+          "how": "Events, placed T2."
+        },
+        {
+          "id": "LN2016",
+          "status": "not mine",
+          "how": "Placed T7; the kept header shows keepsakes as things held."
+        },
+        {
+          "id": "LN2017",
+          "status": "not mine",
+          "how": "Placed T4."
+        },
+        {
+          "id": "LN2020",
+          "status": "not mine",
+          "how": "The King Below's fault (LN2022)."
+        },
+        {
+          "id": "LN2018",
+          "status": "not mine",
+          "how": "Placed T6."
+        },
+        {
+          "id": "LN2021",
+          "status": "not mine",
+          "how": "The King Below's fault (LN2022)."
+        },
+        {
+          "id": "LN2022",
+          "status": "taken",
+          "how": "LN2019, LN2020 and LN2021 listed as not mine."
+        },
+        {
+          "id": "LN2023",
+          "status": "not mine",
+          "how": "T1."
+        },
+        {
+          "id": "LN2024",
+          "status": "not mine",
+          "how": "T1."
+        },
+        {
+          "id": "LN2025",
+          "status": "not mine",
+          "how": "T1."
+        },
+        {
+          "id": "LN2026",
+          "status": "not mine",
+          "how": "T1."
+        },
+        {
+          "id": "LN2027",
+          "status": "not mine",
+          "how": "Placed T2; the kept marks are Pelagic's own."
+        },
+        {
+          "id": "LN2028",
+          "status": "taken",
+          "how": "Read: no instants, one armed answer; Jet Away's status Away has no term (finding 12)."
+        },
+        {
+          "id": "LN2029",
+          "status": "taken",
+          "how": "Finding 13: the deck foe's public hand has no place on the kept fight."
+        },
+        {
+          "id": "LN2030",
+          "status": "taken",
+          "how": "The button's one line read on the kept Gang page; it fits."
+        },
+        {
+          "id": "LN2031",
+          "status": "taken",
+          "how": "Read with LN2008; no finding."
+        },
+        {
+          "id": "LN2032",
+          "status": "not mine",
+          "how": "Placed T4; finding 12 names terms the table leaves out."
+        },
+        {
+          "id": "LN2033",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN2034",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN2035",
+          "status": "not mine",
+          "how": "T7."
+        },
+        {
+          "id": "LN2036",
+          "status": "not mine",
+          "how": "For seats that run Codex; I ran none."
+        },
+        {
+          "id": "LN2037",
+          "status": "not mine",
+          "how": "T6; its renders are what I read."
+        },
+        {
+          "id": "LN2038",
+          "status": "not mine",
+          "how": "T7."
+        },
+        {
+          "id": "LN2039",
+          "status": "not mine",
+          "how": "T4's terms file."
+        },
+        {
+          "id": "LN2040",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN2041",
+          "status": "taken",
+          "how": "Read: Heat's arrival touches no screen state; no finding."
+        },
+        {
+          "id": "LN2042",
+          "status": "taken",
+          "how": "Read: follower, trick and source on the kept table; no screen finding beyond findings 1 and 3."
+        },
+        {
+          "id": "LN2043",
+          "status": "taken",
+          "how": "Read: Unknown stops are the map's; no screen finding."
+        },
+        {
+          "id": "LN2044",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN2045",
+          "status": "not mine",
+          "how": "T7."
+        },
+        {
+          "id": "LN2046",
+          "status": "not mine",
+          "how": "T4."
+        },
+        {
+          "id": "LN2047",
+          "status": "not mine",
+          "how": "T6."
+        },
+        {
+          "id": "LN2048",
+          "status": "not mine",
+          "how": "T7's frame time; finding 1 names the figures the mechanic adds to it."
+        },
+        {
+          "id": "LN2049",
+          "status": "not mine",
+          "how": "T7."
+        },
+        {
+          "id": "LN2050",
+          "status": "not mine",
+          "how": "G1."
+        },
+        {
+          "id": "LN2051",
+          "status": "not mine",
+          "how": "G1."
+        },
+        {
+          "id": "LN2052",
+          "status": "not mine",
+          "how": "T7's; read: the shell's CardSlots.cost lets a game draw a generic and coloured cost from its pack, so no ask is needed."
+        },
+        {
+          "id": "LN2053",
+          "status": "not mine",
+          "how": "T4."
+        },
+        {
+          "id": "LN2054",
+          "status": "not mine",
+          "how": "T7."
+        },
+        {
+          "id": "LN2055",
+          "status": "not mine",
+          "how": "T7."
+        },
+        {
+          "id": "LN2056",
+          "status": "not mine",
+          "how": "T7."
+        },
+        {
+          "id": "LN2057",
+          "status": "taken",
+          "how": "(c) the kept screen read against the mechanic: findings 1, 2, 3 and 6."
+        },
+        {
+          "id": "LN2058",
+          "status": "not mine",
+          "how": "T5."
+        },
+        {
+          "id": "LN2059",
+          "status": "taken",
+          "how": "(b) the preview before commit: finding 5 (Bold, Beckon's pull and the hunt's Feed not previewed; the channel misnamed)."
+        },
+        {
+          "id": "LN2060",
+          "status": "not mine",
+          "how": "T4."
+        },
+        {
+          "id": "LN2061",
+          "status": "not mine",
+          "how": "T7's slice; (c) bears on findings 2 and 7."
+        },
+        {
+          "id": "LN2062",
+          "status": "taken",
+          "how": "(b) the shop's seven cards read for room at 1024x768, one row; (e) the button's screens are ask T3-button-screens; no finding."
+        },
+        {
+          "id": "LN2063",
+          "status": "not mine",
+          "how": "T4."
+        },
+        {
+          "id": "LN2064",
+          "status": "not mine",
+          "how": "T7."
+        },
+        {
+          "id": "LN2065",
+          "status": "not mine",
+          "how": "T5."
+        },
+        {
+          "id": "LN2066",
+          "status": "not mine",
+          "how": "T4's asks; came while I worked; no finding depends on it."
+        }
+      ],
+      "found": [
+        {
+          "what": "The floor has no follower limit: canPlay (6.1) refuses 'a follower with the floor full' but no section gives the number; only kin have one (six). Carmine's fight opens with up to nine kit followers (section 12, draft-2 11.4) against Carmine and a ring of four squid (draft-2 9.1), and Shoal and Win in a crowd want five or more followers. The kept floor holds Maren and two followers on her side and one to three foes (boss-carmine-1024x768.png in the graphics lane's art-runs/yard-pelagic/final/lime-mat/screens/; the same at 2560x1440). A plain Shoal turn reads about 35 words at rest, over screen.words-at-rest-fight, and the stage's frame time was measured with five figures (LN2048). Fix: name the floor's limit, size it with the kin's six for the kept floor at 1024x768, and say how a full floor, the kit and Carmine's ring are drawn.",
+          "worst": 3,
+          "stage": "T3",
+          "of": "gate"
+        },
+        {
+          "what": "Eat, tend and wait have no mark on the screen (table 3.1 names none; the kept look marks only strike with a claw and guard with a shield line), so a proposed 'eat', the defining verb, cannot be seen before End turn. No gesture sets an order or picks a guard's strike, and for a follower with Tend both eat and tend point at the fall. See fight-blue-1024x768.png. Fix: a mark for each order and its tap and drag gestures, with eat and tend made different (LN2061 c, LN2009).",
+          "worst": 2,
+          "stage": "T3"
+        },
+        {
+          "what": "A player's guard and a kin's block are both drawn as a line between two figures (3.2 step 5), and the kept look has one look for both: the shield line between Bosun and a squid on fight-blue-1024x768.png reads either way. The order in which several guards take a strike has no mark. Fix: two looks, the guard's line ending on the strike's intent chip.",
+          "worst": 2,
+          "stage": "T3"
+        },
+        {
+          "what": "Tables 6.1 and 6.2 name no observe member, though followers, their numbers, statuses and orders, sources, mana, the fall, sunk this turn, Bold and the bill all live in module state, and a screen draws module state only from observe (core/src/mechanic.ts; observation mech[id]). standing gives each follower's card only. Fix: an observe row for each module listing what the screen draws.",
+          "worst": 2,
+          "stage": "T3",
+          "of": "gate"
+        },
+        {
+          "what": "The preview the screen draws before End turn is given to endTurn.forecast (6.1), whose core type is a list of card fires (PayloadFire) and can carry none of the blocks, deaths, the fall after, what reaches Maren or the bill; the channel is endTurnPlan (core/src/plan.ts: the module's events with about, the hunt's hits past Block). The preview also leaves out Bold firing, Beckon's pull and what the hunt's Feed will take, against LN2059 b and LN502. Fix: name endTurnPlan and fall's events as the channel and add those three to the preview.",
+          "worst": 2,
+          "stage": "T3",
+          "of": "gate"
+        },
+        {
+          "what": "'Lit' is a status of this turn alone (8.4) that answers the Sparks' dark hunters, but table 3.1 draws the floor as 'the lit ground' and every kept fight draws it bright, the Sparks included (fight-sparks-1024x768.png), so an unlit floor cannot be seen. 'Lit' also names a source with mana left and 'light low' a rested follower. Fix: a look for an unlit floor in the kept style, and a word that is not the look's own.",
+          "worst": 2,
+          "stage": "T3"
+        },
+        {
+          "what": "Choosing the hand's cards to spend above the limit (3.2 step 5) happens in the main phase by a press on the hand, the same press that picks a card to play (LN2061 c); the document does not tell them apart. Fix: a spend step after End turn while the hand is above its limit, as Magic's cleanup does, or a named gesture that marks without playing.",
+          "worst": 2,
+          "stage": "T3"
+        },
+        {
+          "what": "Two of the six counts in 14.4 do not fit CountDef (on: 'fight' or 'foe'): Grown is on each body and followers are not foes, and Mana by colour is three numbers. The counts checks (LN172, LN174) read these declarations. Fix: say how each maps (grown on kin and the hunter on: 'foe'; a follower's grown in its numbers with a grown mark; mana as one count a colour or one total).",
+          "worst": 2,
+          "stage": "T3",
+          "of": "gate"
+        },
+        {
+          "what": "The round's strip 'under the floor' (3.2 step 6) has no rule for when it stands: at 1024x768 the band between the floor's lowest labels (about 490 px) and the hand row (about 590 px) also holds the sources panel, and at rest its six named steps add words to finding 1's count. Fix: show it only while the round resolves, or say where it stands.",
+          "worst": 1,
+          "stage": "T3"
+        },
+        {
+          "what": "A fight lasts about ten turns at a source a turn, but the kept sources panel holds five marks at 1024x768; and sources 'lit while unspent' show what the mana count by colour already shows (LN174). Fix: give each its own job and say how ten sources are drawn.",
+          "worst": 1,
+          "stage": "T3"
+        },
+        {
+          "what": "The ink's bill owed is put 'as a mark on the deck' (table 3.1) and on the Inks count (6.2); no kept fight draws the deck or the spent pile at either size, though the screen bible's combat row asks every pile to open by touch. Fix: one place.",
+          "worst": 1,
+          "stage": "T3"
+        },
+        {
+          "what": "States shown on the screen have no term in section 13 for their popout (LN2011): Away (8.4), sunk by you this turn (14.4), wait (an order), the hand's limit (Maren's arms), the tier word 'practised' (6.1 tierWord), and 'dealt again' (3.2). Fix: add them or say which is not a rule word.",
+          "worst": 1,
+          "stage": "T3"
+        },
+        {
+          "what": "Fork F1's deck foe plays from a hand held face up (section 10), but the kept fight has one hand row, Maren's; the rival's hand has no place. Fix: say where it stands if T5 builds it.",
+          "worst": 1,
+          "stage": "T3"
+        }
+      ],
+      "open": [],
+      "left": [
+        "No page of the mechanic was drawn: Pelagic has no client yet; the screen read is T6's kept composed screens.",
+        "The three middle sizes of the grid (1280x720, 1440x900, 1920x1080) are not rendered by T6's script; the kept layout places figures by shares of a box clamped between 1024x768 and 1440x900, so the two rendered ends bound them.",
+        "No ask filed: my paths are the report and notes; findings 4 and 5 want one only if T4 finds observe and endTurnPlan cannot carry the floor."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "Read T6's kept composed screens (graphics lane, art-runs/yard-pelagic/final/lime-mat/screens/) as the screen the mechanic must be shown on, since Pelagic has no client.",
+          "alternative": "Report the screen unreadable until T7's slice exists.",
+          "evidence": "LN2057 (c) names the kept look as the screen the mechanic must show plainly; game.json names no client.",
+          "overrule": "Hold the screen look for T7's slice and drop findings 1, 2, 3, 6, 9, 10, 11 and 13 to the slice's lookers."
+        },
+        {
+          "kind": "severity",
+          "what": "The unbounded floor is worst 3, the only one above 2.",
+          "alternative": "Worst 2, as a number T4 will pick.",
+          "evidence": "Carmine's opening as written holds about ten figures a side against the kept floor's three; it breaks the last fight's screen at every size and the words-at-rest line.",
+          "overrule": "Lower its worst in the result; the finding stands."
+        },
+        {
+          "kind": "sizes",
+          "what": "Did not render the three middle sizes.",
+          "alternative": "Change T6's render script to add them.",
+          "evidence": "I change no code; screens.ts design() clamps the box to 1024x768 to 1440x900 and places figures by shares of it.",
+          "overrule": "Have a graphics seat add the sizes to render.ts and re-read."
+        }
+      ]
+    },
+    {
+      "role": "looker",
+      "name": "looker-first-timer",
+      "model": "session",
+      "report": "yard/runs/pelagic/results/T3/r2/p0/looker-first-timer.md",
+      "late_notes": [
+        {
+          "id": "LN2001",
+          "status": "not mine",
+          "how": "Placed at T2: the title. Nothing in the mechanic's words bears on it."
+        },
+        {
+          "id": "LN2002",
+          "status": "not mine",
+          "how": "Placed at T1. The referee read the fight as the deep sea's; my lens found nothing against it."
+        },
+        {
+          "id": "LN2003",
+          "status": "not mine",
+          "how": "Placed at T1. My F3 ('this turn' read the other way by a Magic player) and F11 (a guard deals nothing to the hunter) read the rules as a Magic player meets them, under LN2028."
+        },
+        {
+          "id": "LN2004",
+          "status": "not mine",
+          "how": "The starter is in 11.1 and reads plainly; a design row the synthesis met, with nothing unclear for a first-timer."
+        },
+        {
+          "id": "LN2005",
+          "status": "not mine",
+          "how": "The free add and remove of basic sources (11.2) read plainly; its screen is T7's and its engine ask is T4's (LN2066)."
+        },
+        {
+          "id": "LN2006",
+          "status": "taken",
+          "how": "Read the button's line as a first-timer meets it: 'for a curve of 1.5' uses Magic's jargon with no term, and draft-2's bar of costs was dropped (F9)."
+        },
+        {
+          "id": "LN2007",
+          "status": "not mine",
+          "how": "Placed at T1: the mana research."
+        },
+        {
+          "id": "LN2008",
+          "status": "not mine",
+          "how": "The lean (11.3) is stated on the reward screen's help; its weight is tuning for T5. Nothing unclear for my lens."
+        },
+        {
+          "id": "LN2009",
+          "status": "not mine",
+          "how": "Placed at T7: the phone layout."
+        },
+        {
+          "id": "LN2010",
+          "status": "not mine",
+          "how": "Placed at T7: the wiki inside the game."
+        },
+        {
+          "id": "LN2011",
+          "status": "taken",
+          "how": "Held section 13 to it: F9 lists the rule words with no term (foe, join, fry, stings, free, Away, the dark strike, the orders, and the run's words); F1 and F10 name popouts that do not say what raises their status."
+        },
+        {
+          "id": "LN2012",
+          "status": "not mine",
+          "how": "Placed at W1: the tutorial."
+        },
+        {
+          "id": "LN2013",
+          "status": "not mine",
+          "how": "A pool row: makers per reader (8.1). Not a first-timer clarity matter; the referee read it."
+        },
+        {
+          "id": "LN2019",
+          "status": "not mine",
+          "how": "A fault of The King Below, mended on another trunk (LN2022)."
+        },
+        {
+          "id": "LN2014",
+          "status": "not mine",
+          "how": "A pool row on bridges; the referee's T9 carries it to T4."
+        },
+        {
+          "id": "LN2015",
+          "status": "not mine",
+          "how": "Placed at T2: the events."
+        },
+        {
+          "id": "LN2016",
+          "status": "not mine",
+          "how": "Placed at T7: showing a set as the things held."
+        },
+        {
+          "id": "LN2017",
+          "status": "not mine",
+          "how": "Placed at T4: an effect that marks everything marks newcomers."
+        },
+        {
+          "id": "LN2020",
+          "status": "not mine",
+          "how": "A fault of The King Below, mended on another trunk (LN2022)."
+        },
+        {
+          "id": "LN2018",
+          "status": "not mine",
+          "how": "Placed at T6: the look."
+        },
+        {
+          "id": "LN2021",
+          "status": "not mine",
+          "how": "A fault of The King Below, mended on another trunk (LN2022)."
+        },
+        {
+          "id": "LN2022",
+          "status": "taken",
+          "how": "LN2019, LN2020 and LN2021 are listed here as not mine."
+        },
+        {
+          "id": "LN2023",
+          "status": "not mine",
+          "how": "Placed at T1: the mana mathematics brief."
+        },
+        {
+          "id": "LN2024",
+          "status": "not mine",
+          "how": "Placed at T1: research on the foe."
+        },
+        {
+          "id": "LN2025",
+          "status": "not mine",
+          "how": "Placed at T1: visual references."
+        },
+        {
+          "id": "LN2026",
+          "status": "not mine",
+          "how": "Placed at T1. The report notes for the rules looker that the document writes costs in Magic's brace notation ({G} reads as Magic's green)."
+        },
+        {
+          "id": "LN2027",
+          "status": "not mine",
+          "how": "Placed at T2. Same note as LN2026 on the brace notation, left to the rules looker and T4."
+        },
+        {
+          "id": "LN2028",
+          "status": "taken",
+          "how": "Read what the fight keeps of Magic as a Magic player meets it: F3 ('this turn' runs through the hunt's turn) and F11 (a guard deals nothing to the hunter, missing from 3.5's table)."
+        },
+        {
+          "id": "LN2029",
+          "status": "not mine",
+          "how": "The foe fork is T5's (fork F1); the deck foe has no rules on a screen for a first-timer to read yet."
+        },
+        {
+          "id": "LN2030",
+          "status": "taken",
+          "how": "Read the button's one line: its form is this row's own example and is kept; 'curve' needs a term and the bar of costs beside it (F9)."
+        },
+        {
+          "id": "LN2031",
+          "status": "not mine",
+          "how": "The lean's stated weight is in 11.3; sizing it is T5's tuning."
+        },
+        {
+          "id": "LN2032",
+          "status": "not mine",
+          "how": "Placed at T4, which writes the terms. F9 holds section 13, its source, to this row and lists the words missing."
+        },
+        {
+          "id": "LN2033",
+          "status": "not mine",
+          "how": "Placed at T6: no flat pictures."
+        },
+        {
+          "id": "LN2034",
+          "status": "not mine",
+          "how": "Placed at T6: comparing looks."
+        },
+        {
+          "id": "LN2035",
+          "status": "not mine",
+          "how": "Placed at T7: the slice makes no picture."
+        },
+        {
+          "id": "LN2036",
+          "status": "not mine",
+          "how": "Placed at T2: running Codex. This seat ran no model."
+        },
+        {
+          "id": "LN2037",
+          "status": "not mine",
+          "how": "Placed at T6: the look drawn in code."
+        },
+        {
+          "id": "LN2038",
+          "status": "not mine",
+          "how": "Placed at T7: how the slice shows the look."
+        },
+        {
+          "id": "LN2039",
+          "status": "not mine",
+          "how": "Placed at T4: the terms file's shape. F9 lists the words it will lack if section 13 is copied as it stands."
+        },
+        {
+          "id": "LN2040",
+          "status": "not mine",
+          "how": "Placed at T6: a folder correction."
+        },
+        {
+          "id": "LN2041",
+          "status": "not mine",
+          "how": "Heat's late arrival is a measure for T5 (the document's open item 3); not a clarity matter."
+        },
+        {
+          "id": "LN2042",
+          "status": "taken",
+          "how": "F13 reads two deeds as a first-timer meets them: 'Bring everyone through' names two followers, and 'Don't get touched' leaves the ink's bill (a flagged hit) unsaid. The other parts (Win in a crowd, the squid, the follower words) were read and gave no finding beyond F3 and F11."
+        },
+        {
+          "id": "LN2043",
+          "status": "not mine",
+          "how": "Unknowns at two a page (section 12) is a run-structure matter with nothing unclear to a first-timer."
+        },
+        {
+          "id": "LN2044",
+          "status": "not mine",
+          "how": "Placed at T6: ways in and out drawn as pictures."
+        },
+        {
+          "id": "LN2045",
+          "status": "not mine",
+          "how": "Placed at T7: words on screens."
+        },
+        {
+          "id": "LN2046",
+          "status": "not mine",
+          "how": "Placed at T4. F9 holds section 13 to its 'every rule word a term, one rule a sentence'."
+        },
+        {
+          "id": "LN2047",
+          "status": "not mine",
+          "how": "Placed at T6: each seat's look direction."
+        },
+        {
+          "id": "LN2048",
+          "status": "not mine",
+          "how": "Placed at T7: frame time."
+        },
+        {
+          "id": "LN2049",
+          "status": "not mine",
+          "how": "Placed at T7: the flat stage."
+        },
+        {
+          "id": "LN2050",
+          "status": "not mine",
+          "how": "Placed at G1: the cast's hues."
+        },
+        {
+          "id": "LN2051",
+          "status": "not mine",
+          "how": "Placed at G1: models to make."
+        },
+        {
+          "id": "LN2052",
+          "status": "not mine",
+          "how": "Placed at T7: cost marks on the card face."
+        },
+        {
+          "id": "LN2053",
+          "status": "not mine",
+          "how": "Placed at T4: a stand-in card's word."
+        },
+        {
+          "id": "LN2054",
+          "status": "not mine",
+          "how": "Placed at T7: Drift's mark."
+        },
+        {
+          "id": "LN2055",
+          "status": "not mine",
+          "how": "Placed at T7: Codex's browser setting."
+        },
+        {
+          "id": "LN2056",
+          "status": "not mine",
+          "how": "Placed at T7: two readings of T6's referee."
+        },
+        {
+          "id": "LN2057",
+          "status": "taken",
+          "how": "(a) the turn a Magic player knows: F3 and F11. (c) a mechanic the screen shows plainly: F1 (Bold absent from the forecast), F5 (the round's order and an Eat on nothing), F10 (what lights the floor). (b) engine asks: not read, the contract is unchanged."
+        },
+        {
+          "id": "LN2058",
+          "status": "not mine",
+          "how": "Placed at T5: the colour probe."
+        },
+        {
+          "id": "LN2059",
+          "status": "taken",
+          "how": "(b) an outcome shown before the commit: F1 finds Bold, a cost of the turn, missing from the forecast. (a) and (c) are tuning for T5, not read."
+        },
+        {
+          "id": "LN2060",
+          "status": "not mine",
+          "how": "Placed at T4. F8 cites its (a): the Pelican Eel's line does not say who grows."
+        },
+        {
+          "id": "LN2061",
+          "status": "not mine",
+          "how": "Placed at T7: the slice's text and gestures."
+        },
+        {
+          "id": "LN2062",
+          "status": "not mine",
+          "how": "Pool size, the shop, catch and practice are design and tuning rows the synthesis took; (e)'s one line is read under LN2030 (F9)."
+        },
+        {
+          "id": "LN2063",
+          "status": "not mine",
+          "how": "Placed at T4: the mechanic in text."
+        },
+        {
+          "id": "LN2064",
+          "status": "not mine",
+          "how": "Placed at T7: client hooks for the kit."
+        },
+        {
+          "id": "LN2065",
+          "status": "not mine",
+          "how": "Placed at T5: the pool-seen probe."
+        },
+        {
+          "id": "LN2066",
+          "status": "not mine",
+          "how": "Placed at T4 (added after this seat started): the core asks T4 writes. No finding of mine needs an ask."
+        }
+      ],
+      "found": [
+        {
+          "what": "F1. Bold comes with no warning and nothing on the screen says what raises it. 6.1 endTurn.forecast lists no Bold change and no hunter damage; section 13's Bold popout names no raiser; 'That the Bite holds Bold off' is kept unnamed. The greedy player (guards as in Magic, never bites) meets Bold 1.65 and 1.71 times a fight (63.0% and 62.5% of fights, 43.0% and 44.5% twice or more); with Bold off it wins 80.0% and 78.0% of fights, not 71.5% and 69.5%, and loses 7 less health a fight. To see: read 6.1 forecast and section 13; run bold.mjs in this seat's scratch folder. Rows LN172, LN154, LN502/LN2059b.",
+          "worst": 3,
+          "stage": "T3"
+        },
+        {
+          "what": "F2. Bold's saying ('If I sit back it gets braver', 14.4) is false on turns she struck: a striker a kin blocks did not eat, so a turn of strikes into a kin wall raises Bold (152 of 330 and 137 of 341 of the greedy player's Bold turns had a strike ordered). 8.4 says Bold reads Rested, yet a tending (rested) follower counts as a wait (3.4); a 0-power tender can raise Bold. Rows LN172, LN174.",
+          "worst": 2,
+          "stage": "T3"
+        },
+        {
+          "what": "F3. 'This turn' on Curl Up, Grab, Jet Away and the Ink popout runs through the hunt's turn (section 9 turn 3 proves it), while 3.2 names the hunt's turn apart and no term defines turn or round. A Magic player reads Jet Away as stopping nothing and Curl Up as no help to a guard. Rows LN2003, LN2028.",
+          "worst": 2,
+          "stage": "T3"
+        },
+        {
+          "what": "F4. 'Biggest', 'smallest' and 'size' are never defined (Curl Up, Gobble, Settle practised, Sinking, Firefly Squid, Dazzle, the kin's block rule, guards smallest first, Beckon, promise 26). The simulation reads them four ways: power plus toughness, power, toughness, printed toughness. No card lets the player pick. Rows LN172, LN2011.",
+          "worst": 2,
+          "stage": "T3"
+        },
+        {
+          "what": "F5. The round's order hides which food is reachable: eating (6a) precedes the strikes' deaths (6c) and Tend (6d), so food made in her turn goes to the hunt's Feed first. An Eat on a fall empty at 6a is accepted with no warning (6.1 problem names none), wastes the act, and in the simulation counts as a wait for Bold. Who eats first on a short fall is unstated (sim: join order); the forecast gives no eater's bites. Rows LN172, LN2057c.",
+          "worst": 2,
+          "stage": "T3"
+        },
+        {
+          "what": "F6. Three things raise the hunter's strikes (its Feed bites, Bold, the Grow intent) and only two have a count (14.4); the simulation holds all three in one number. Grow and Grown name two things; Feed and Eat name one act. Rows LN172, LN174.",
+          "worst": 2,
+          "stage": "T3"
+        },
+        {
+          "what": "F7. 'Sunk by you this turn' and the Vent Keeper's 'your side sank' leave out a kin her striker kills and her guards that die in the hunt's turn (reset at her next turn's start); the simulation plays both so. The name says 'by you'. Row LN172.",
+          "worst": 2,
+          "stage": "T3"
+        },
+        {
+          "what": "F8. The Pelican Eel's line ('Each bite your other followers eat gives +2/+2', 8.1) names no one to grow; fork F5 and the simulation give it to the eater. A first-timer reads the Eel as growing. Row LN2060a.",
+          "worst": 2,
+          "stage": "T3"
+        },
+        {
+          "what": "F9. Rule words with no term in section 13, from which T4 writes terms.ts: foe, join, fry, stings (3.3), free (Beckon), the dark hunter's hidden strike, the floor, Away (8.4), the orders strike, guard and wait; and between fights catch, keepsake, the cleaners, clean-out, practised, the three deeds, the Gang page, the button, curve, Rest, Treasure, Unknown, the kit. The button's 'curve' lost draft-2's bar of costs. Rows LN2011, LN2032, LN2046, LN172.",
+          "worst": 2,
+          "stage": "T3"
+        },
+        {
+          "what": "F10. Nothing on a card or popout says what lights the floor: Lit's popout names no raiser and not At light; basic sources carry no line. Laying a Glow source, a routine act that cannot be undone, lights the floor and lets the giant squid's 'Strike 9 at light' land. Rows LN172, B5.23.",
+          "worst": 2,
+          "stage": "T3"
+        },
+        {
+          "what": "F11. A guard deals nothing to the hunter (3.2 step 6f) though kin take a guard's damage; 3.5's table of changes from Magic omits it and the forecast gives no hunter damage. A Magic player blocking the hunter expects damage both ways. Rows LN2003, LN2028.",
+          "worst": 2,
+          "stage": "T3"
+        },
+        {
+          "what": "F12. The hand's limit (eight, seven from Act 3) is not among the screen's counts (14.4) and drops with no line; the draw cap of ten has no term, and Feel Around ('Draw two cards') can draw one. Row LN172.",
+          "worst": 1,
+          "stage": "T3"
+        },
+        {
+          "what": "F13. 'Bring everyone through' is read as Bosun and Whisk on the floor (section 12), so its name misleads unless the line names them; 'Don't get touched' leaves unsaid whether ink's bill, a flagged hit on Maren (6.2), costs the deed. Row LN2042.",
+          "worst": 1,
+          "stage": "T3"
+        }
+      ],
+      "open": [
+        {
+          "what": "F1. Bold unwarned (absent from 6.1 forecast) and unexplained (popout names no raiser; the Bite's answer kept unnamed).",
+          "worst": 3,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F2. Bold's saying 'If I sit back' is false on turns of strikes blocked by kin; 8.4 and 3.4 disagree on tending.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F3. 'This turn' spans the hunt's turn with no term; a Magic player reads it otherwise.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F4. 'Biggest', 'smallest' and 'size' undefined; the simulation reads them four ways.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F5. The round's order hides which food is reachable; an Eat on an empty fall is taken with no warning and counts as a wait.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F6. The Grow intent's raise of the hunter's strikes has no count; Grow and Grown, Feed and Eat name things confusingly.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F7. 'Sunk by you this turn' leaves out kin she kills and guards that die in the hunt's turn.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F8. The Pelican Eel's line names no one to grow.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F9. Rule words with no term in section 13 (fight words and the run's words, 'curve' among them).",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F10. What lights the floor is on no card or popout; a Glow source laid lets an At light strike land.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F11. A guard deals nothing to the hunter, missing from 3.5's table and the forecast.",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F12. The hand's limit is not shown and drops in Act 3 with no line; the draw cap of ten has no term.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "F13. Two deeds' names and rules disagree for a first-timer; ink's bill against 'Don't get touched' unsaid.",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The text game was not played: its pack is the scaffold's five plain cards and holds none of the mechanic; T4 writes it.",
+        "No model first-timer played; the round-1 simulation's greedy player stood in for F1 and F2's measures, and it never uses the Bite.",
+        "The contract was not read against core's code again; round 1's referee and confirm seat did that and the gate passed.",
+        "Drafts 1, 3, 4 and codex were read only where the synthesis cites them.",
+        "The brace cost notation ({G}, {D}, {H}) is noted in the report for the rules looker and T4, not filed as a finding."
+      ],
+      "decisions": [
+        {
+          "kind": "stand-in",
+          "what": "Measured what Bold costs a first-timer with the round-1 joined simulation's greedy player (guards each shown strike, strikes with the rest, never bites), on its dev and confirm pools, one worker slot.",
+          "alternative": "Wait for T4's engine and a model first-timer playing the text game.",
+          "evidence": "The pack is still the scaffold. The greedy player's win rates reproduce section 15.4 (71.5% and 69.5%), and it plays as a Magic player would on a first try.",
+          "overrule": "Rerun F1's measure with T5's first-timer players and replace the numbers."
+        },
+        {
+          "kind": "rating",
+          "what": "F1 rated worst 3; nothing rated 4.",
+          "alternative": "Rate F1 at 2 as a matter of words, or raise others.",
+          "evidence": "Bold meets the non-biting player in 63% of fights and costs it 8.5 points of fights won; no defect here stops a player from going on.",
+          "overrule": "The fixer or the session re-rates in its reading."
+        },
+        {
+          "kind": "scope",
+          "what": "Looked at the words and the members that speak to the player (forecast, problem, counts' sayings, popouts, card lines), not the contract's shape.",
+          "alternative": "Re-read the contract against core's code.",
+          "evidence": "Round 1's gate passed on the contract after the G1 mend, read by the referee and the confirm seat.",
+          "overrule": "The session asks a looker to re-read the contract."
+        },
+        {
+          "kind": "owner's reading",
+          "what": "For F13, left the deed's rule (Bosun and Whisk) to the owner's reading 7 from round 1 and asked only that the line on screen name the two followers.",
+          "alternative": "Ask that the deed's name change, or that its rule return to 'no follower dies'.",
+          "evidence": "The referee's reading 7 already put the rule to the owner; the name is the story's.",
+          "overrule": "The owner decides reading 7; the line follows it."
+        }
+      ],
+      "tests": [],
+      "asks": [],
+      "claims": [
+        "The greedy player of the round-1 joined simulation meets Bold 1.65 (dev) and 1.71 (confirm) times a fight; 63.0% and 62.5% of its fights meet it at least once.",
+        "With Bold off, the same player wins 80.0% and 78.0% of fights against 71.5% and 69.5% with Bold as decided.",
+        "6.1's endTurn.forecast names no Bold change and no damage to the hunter; 6.1's problem names no Eat on an empty fall.",
+        "The simulation reads 'biggest' as power plus toughness (Curl Up, Gobble, Beckon), power (kin block order) and toughness (guard order); 'size' is printed toughness.",
+        "The simulation gives the Pelican Eel's +2/+2 to the eating follower, not to the Eel."
+      ],
+      "model_runs": 0
+    },
+    {
+      "role": "looker",
+      "name": "looker-rules",
+      "model": "session",
+      "report": "yard/runs/pelagic/results/T3/r2/p0/looker-rules.md",
+      "late_notes": [
+        {
+          "id": "LN2001",
+          "status": "not mine",
+          "how": "Placed T2 (the title). The document uses it."
+        },
+        {
+          "id": "LN2002",
+          "status": "taken",
+          "how": "Read the fight as the deep sea's: hunts, the fall, three depths. Holds; no finding."
+        },
+        {
+          "id": "LN2003",
+          "status": "taken",
+          "how": "Read 3.5 row by row. Checked the pool's 55 names against research/titles/magic-cards.json: none clash. The renamed table words stay the owner's reading from r1."
+        },
+        {
+          "id": "LN2004",
+          "status": "taken",
+          "how": "Starter of fourteen (11.1). Holds."
+        },
+        {
+          "id": "LN2005",
+          "status": "taken",
+          "how": "Basic sources free between fights (11.2), behind T3-settings. Holds."
+        },
+        {
+          "id": "LN2006",
+          "status": "taken",
+          "how": "Finding R8: the button's rule and example line differ from the research's tool."
+        },
+        {
+          "id": "LN2007",
+          "status": "taken",
+          "how": "Ran research/mana/table.py answer on the example deck: 7 sources (4 and 3), not the document's 8 (4 and 4). Finding R8."
+        },
+        {
+          "id": "LN2008",
+          "status": "taken",
+          "how": "Weights 3, 2, 1, never 0 (11.3). Holds."
+        },
+        {
+          "id": "LN2009",
+          "status": "not mine",
+          "how": "Placed T7 (phone)."
+        },
+        {
+          "id": "LN2010",
+          "status": "not mine",
+          "how": "Placed T7 (wiki in the game)."
+        },
+        {
+          "id": "LN2011",
+          "status": "taken",
+          "how": "Finding R18: colours, orders, Away, practised and fry have no term. 17 terms have a pointer in place of a sentence. Four kinds are not the kit's."
+        },
+        {
+          "id": "LN2012",
+          "status": "not mine",
+          "how": "Placed W1."
+        },
+        {
+          "id": "LN2013",
+          "status": "taken",
+          "how": "Each count many cards read has common makers (8.1). Holds."
+        },
+        {
+          "id": "LN2019",
+          "status": "not mine",
+          "how": "The King Below's instance; LN2022 makes it not mine in Pelagic."
+        },
+        {
+          "id": "LN2014",
+          "status": "taken",
+          "how": "Finding R17: no card joins Glow and Heat, and three of the slice's six bridges are not designed."
+        },
+        {
+          "id": "LN2015",
+          "status": "taken",
+          "how": "Finding R20: 11.3's 'an Unknown's pick of three' beside the kept 'None hands over a card'."
+        },
+        {
+          "id": "LN2016",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN2017",
+          "status": "not mine",
+          "how": "Placed T4."
+        },
+        {
+          "id": "LN2020",
+          "status": "not mine",
+          "how": "The King Below's instance (LN2022)."
+        },
+        {
+          "id": "LN2018",
+          "status": "not mine",
+          "how": "Placed T6."
+        },
+        {
+          "id": "LN2021",
+          "status": "not mine",
+          "how": "The King Below's instance (LN2022)."
+        },
+        {
+          "id": "LN2022",
+          "status": "taken",
+          "how": "LN2019, LN2020 and LN2021 are listed not mine."
+        },
+        {
+          "id": "LN2023",
+          "status": "not mine",
+          "how": "Placed T1. Its formulas and table.py were the yardstick for R8."
+        },
+        {
+          "id": "LN2024",
+          "status": "not mine",
+          "how": "Placed T1."
+        },
+        {
+          "id": "LN2025",
+          "status": "not mine",
+          "how": "Placed T1."
+        },
+        {
+          "id": "LN2026",
+          "status": "not mine",
+          "how": "Placed T1. Its belongs list was read for LN2003."
+        },
+        {
+          "id": "LN2027",
+          "status": "not mine",
+          "how": "Placed T2. The names were checked against Magic's titles anyway (none clash)."
+        },
+        {
+          "id": "LN2028",
+          "status": "taken",
+          "how": "3.5's table read: what of Magic is kept and why. Holds."
+        },
+        {
+          "id": "LN2029",
+          "status": "taken",
+          "how": "Both foes are designed (10, F1). The deck foe's turn-count ramp is finding R10."
+        },
+        {
+          "id": "LN2030",
+          "status": "taken",
+          "how": "Finding R8: the rule departs from T1's mathematics, and its short fact never fires."
+        },
+        {
+          "id": "LN2031",
+          "status": "taken",
+          "how": "Weights stated, never 0 (11.3). Holds."
+        },
+        {
+          "id": "LN2032",
+          "status": "not mine",
+          "how": "Placed T4. R18 bears on it."
+        },
+        {
+          "id": "LN2033",
+          "status": "not mine",
+          "how": "Placed T6."
+        },
+        {
+          "id": "LN2034",
+          "status": "not mine",
+          "how": "Placed T6."
+        },
+        {
+          "id": "LN2035",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN2036",
+          "status": "not mine",
+          "how": "Placed T2. No Codex was run in this seat."
+        },
+        {
+          "id": "LN2037",
+          "status": "not mine",
+          "how": "Placed T6."
+        },
+        {
+          "id": "LN2038",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN2039",
+          "status": "not mine",
+          "how": "Placed T4. Its term kinds were read for R18."
+        },
+        {
+          "id": "LN2040",
+          "status": "not mine",
+          "how": "Placed T6."
+        },
+        {
+          "id": "LN2041",
+          "status": "taken",
+          "how": "Heat is offered from Act 1 (11.3). The referee's runs: about half end with a Heat source. No new finding."
+        },
+        {
+          "id": "LN2042",
+          "status": "taken",
+          "how": "Deeds read. Win in a crowd, now read in every fight, pays for lingering: finding R9."
+        },
+        {
+          "id": "LN2043",
+          "status": "taken",
+          "how": "One page an act, at most two Unknowns a page, so Act 3 draws two of three. Holds."
+        },
+        {
+          "id": "LN2044",
+          "status": "not mine",
+          "how": "Placed T6."
+        },
+        {
+          "id": "LN2045",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN2046",
+          "status": "not mine",
+          "how": "Placed T4."
+        },
+        {
+          "id": "LN2047",
+          "status": "not mine",
+          "how": "Placed T6."
+        },
+        {
+          "id": "LN2048",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN2049",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN2050",
+          "status": "not mine",
+          "how": "Placed G1."
+        },
+        {
+          "id": "LN2051",
+          "status": "not mine",
+          "how": "Placed G1."
+        },
+        {
+          "id": "LN2052",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN2053",
+          "status": "not mine",
+          "how": "Placed T4."
+        },
+        {
+          "id": "LN2054",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN2055",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN2056",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN2057",
+          "status": "taken",
+          "how": "(a) One sentence for the definer, and the turn is Magic's. (b) The fight asks no core change. (c) The screen can show it. Holds."
+        },
+        {
+          "id": "LN2058",
+          "status": "not mine",
+          "how": "Placed T5."
+        },
+        {
+          "id": "LN2059",
+          "status": "taken",
+          "how": "(a) The splash is F8, and the missing Glow-Heat bridge is R17. (b) The first ink at no price is R14. (c) No scaler reads above 1.4 alone."
+        },
+        {
+          "id": "LN2060",
+          "status": "not mine",
+          "how": "Placed T4."
+        },
+        {
+          "id": "LN2061",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN2062",
+          "status": "taken",
+          "how": "(a) R17. (b) The shop holds. (c) A boss's catch is not a range: R21. (d) Two practised forms raise one number: R12. (e) Both classes are built."
+        },
+        {
+          "id": "LN2063",
+          "status": "not mine",
+          "how": "Placed T4. Its (a) is read in R17."
+        },
+        {
+          "id": "LN2064",
+          "status": "not mine",
+          "how": "Placed T7."
+        },
+        {
+          "id": "LN2065",
+          "status": "not mine",
+          "how": "Placed T5."
+        },
+        {
+          "id": "LN2066",
+          "status": "not mine",
+          "how": "Placed T4 (added after the brief). It declines T3-hand-kept, which closes this round's second trigger, and gives the three measure asks to the maintainer."
+        }
+      ],
+      "found": [
+        {
+          "what": "R1 (LN74): the last boss is the easiest fight. Carmine's fight opens with 20 in the fall (section 12). Maren's side eats at 6a before the hunt at 6f (3.2), and the kit stands ready on turn 1 (draft-2 11.4). In the r1 referee's probe-F.txt he is won 99.5% (whale and crowd), at 22.7 health against 34.4 for Broadbill and 33.1 for Glim; 43 of 43 and 37 of 37 runs that reached him won (probe-AED-asplayed.txt). With the whale at 0 he is won 19.0%. The mend is in this document's rules: the order of eating, the whale's number, the kit's readiness.",
+          "worst": 3
+        },
+        {
+          "what": "R2 (gate, the contract; DESIGN 6.1 and its T3 row): secondWay is never declared. It is a required member (yard/packages/core/src/mechanic.ts line 212). engine/waves.ts line 158 ends an elite or boss fight at once only when it is false; when true, the last wave comes back up to 40 times. The document invites the wrong value: Maren's Bite 'ends a fight that nothing else can' (3.4). Write secondWay: false for both modules, with why.",
+          "worst": 2
+        },
+        {
+          "what": "R3 (gate, the contract): the counts' claims in 14.4, 6.1 and 6.2 do not fit CountDef (mechanic.ts lines 456-535). 'keeps' is used for mana (should be 'play') and for Inks and Grown's guard (should be 'guards'). 'foes' is given as a raisedBy/loweredBy source, which can only be card or turn. Grown is 'on each body', but CountDef.on is fight or foe and followers are not foes. 'empties at the fight's end' is no value. Built as written, the counts reading would hold these claims false.",
+          "worst": 2
+        },
+        {
+          "what": "R4 (gate, the contract): a laid source's card has no place. Section 6 and 6.1's standing name only each follower's card. If a laid source goes to the spent pile, an empty deck reshuffles sources that are still on the floor and they are laid again (3.2 step 2; section 9's 19-card deck runs out in about 13 turns). If it goes to the exhausted pile without being standing, the screen counts it as exhausted. Name sources in standing, as draft-codex did.",
+          "worst": 2
+        },
+        {
+          "what": "R5 (gate, the contract; LN2057a): the kept hand's static has no carrier. Section 6 keeps the hand with endOfTurnKeep, but core reads a static only from a relic the run holds or a Habit card in play (engine/triggers.ts forEachPassive, lines 149-152). Without one, engine/turn.ts discards the hand after the modules' turn end, as Slay the Spire does. Name the carrier, and say whether it shows as a keepsake and counts in 14.5. yard/games/pelagic/test/mechanic.test.ts never sets the static.",
+          "worst": 2
+        },
+        {
+          "what": "R6 (gate, L62): ink's bill is a dealHit landed in ink's turnStart. On the player, dealHit runs fall's beforeBlock (engine/damage.ts line 110; mechanic.ts 711-722) inside the guard that compares fall's state around all of ink's turnStart (mechanic.ts 606-613). The document lets fall's beforeBlock write: it routes guards, spends Jet Away, and reconciles the dead (6.4 item 3). Any such write throws L62 mid-fight. Jet Away ('the next hit on Maren this turn'; Away 'this turn' in 8.4) breaks either way. As a status that ticks at the player's side end (engine/statuses.ts decayStatuses), it is gone before the hunt strikes. As fall's state lasting until fall's turnStart, it meets the bill first and throws. Also unsaid: whether the bill loses 'Don't get touched', and whether a refused ink is judged on health now or after the hunt's turn. One mend: land the bill with loseHp, as the Bite does.",
+          "worst": 2
+        },
+        {
+          "what": "R7 (gate, the contract; 3.2 step 7, promise 12): Black Water is ink's cardOp. A hunter it brings to 0 is removed by core's settle with no member of fall running. A fight is won only when no enemy stands (engine/waves.ts line 145), so the kin stay and act until each is killed, against 'the kin flee'. Any damage on the hunter outside fall's own path does the same. Moving Black Water to fall (it reads the Inked status, as Out of the Cloud and Long Jet do) makes them flee at once.",
+          "worst": 2
+        },
+        {
+          "what": "R8 (LN2006, LN2007, LN2023, LN2030, LN2059a): the button is not the research's mathematics. 11.2 gives each colour 'at least' its need, which raises the count above the fit. research/mana.md 7.1 keeps the fit's count and splits it. python3 -B docs/yard/pelagic/research/mana/table.py answer docs/yard/pelagic/research/mana/tables.json --demand \"1b a 2*3 1 1*2 a 1b 1b\" prints '7 sources: 4 of one colour, 3 of another, for a curve of 1.5' (Drift 89.0% against an aim of 91%). Section 9 and promise 20 hold '8 sources: 4 Glow, 4 Drift'. As written, the short fact can never fire (the r1 sim's button() always returns short empty), so the line never shows an even mix's cost. Either state and argue the departure, or follow 7.1; then the example and promise 20 must print what the rule prints.",
+          "worst": 2
+        },
+        {
+          "what": "R9 (L76; section 12, draft-2 11.3, story 7.5): Win in a crowd (five or more followers at the win, read in every fight) pays an extra card pick. Followers stay, and the Bite holds Bold off for 2 health. So a player who could kill now earns a pick by holding the fight open until five stand. LN2042's 'used once' was answered by spreading the deed to every fight. The simulation never paid it.",
+          "worst": 2
+        },
+        {
+          "what": "R10 (L75; section 10, fork F1): the deck foe's hunter 'strikes for 1, and 1 more every third turn', a rule that fires on an announced turn. Its mana 'rises one a turn to four', a schedule by turn number. The arm must ramp on what the player did, as Bold does.",
+          "worst": 2
+        },
+        {
+          "what": "R11 (LN297; 8.1, F5): the Pelican Eel counts bites its other followers eat. Eating is the defining mechanic, and every deck, the starter included, eats from deaths on either side. The document says so itself (8.1, 17 item 1). F5's other arm still counts eating. The scaler must count food Maren's side made (Settle, Tend, Rich) or another thing a deck goes out of its way to have.",
+          "worst": 2
+        },
+        {
+          "what": "R12 (LN530, LN2062d, promise 27; 11.6): practised Jet Away ('stops the next two hits') and practised Lantern Shark ('two or more' for three) each change one number. Whisk's 'top two' is close to the same. Promise 27's own scan for a form that differs by one number fails on the first two.",
+          "worst": 2
+        },
+        {
+          "what": "R13 (LN319, LN172; 3.4): on the turns Bold would rise, the searching player bites on 98.8% (318 of 322) and 96.1% (296 of 308). Bold is met in 2.3% and 2.1% of fights (r1 referee probe-AED-asplayed.txt, E and A). The Bite is a thing always accepted, and Bold a count a player almost never meets. Give the Bite a price a strong player sometimes declines, or take it by rule.",
+          "worst": 2
+        },
+        {
+          "what": "R14 (LN319, LN502, LN2059b; 5, section 13): the first ink is taken at no price. 93.8% of fights hold an ink, the first on turn 1 in 77% (r1 referee probe A). Section 13 names why: 'a first ink on an empty floor costs a draw you could not have played'. A choice always taken at no cost is no decision. Make the first ink's price real on turn 1, or give it, so the choice starts at the second.",
+          "worst": 2
+        },
+        {
+          "what": "R15 (LN177; 14.1): the plan names Bold ('the hunt's nerve') and the ink as core mechanics. No card or keepsake makes, reads or pays Bold. The ink has three cards that read it and three keepsakes, and no card makes it. content.core-share reads each name in plan.core, so 14.1 fails it by its own naming. Name as core only what the pool acts on, or give those two their cards.",
+          "worst": 2
+        },
+        {
+          "what": "R16 (L26; F9, 8.1): the pool's only look at the deck is Whisk's, once a fight, and F9's built arm is 'Whisk's look alone'. The game as built cannot make a second use better than the first. Put both looks (Look Ahead or Pick Through beside Whisk) in the first pool so F9 can be read.",
+          "worst": 2
+        },
+        {
+          "what": "R17 (LN2063a, LN2062a, LN2014; 11.4, 14.5, 14.7): 11.4 sets the slice at 56 cards (14 a colour, 6 bridges two a pair, 8 of Maren's own). 14.5 says 'The probe pack T4 writes is the pool the simulation played. The game's pool is A3's', and 14.7 step 6 builds 8.1's 32 cards. LN2063a asks T4 to build T3's number whole. 8.2's three bridges (Slime Eel, Hairy Crab, Long Jet) hold none between Glow and Heat, though Heat is the colour every Glow-and-Drift run turns to.",
+          "worst": 2
+        },
+        {
+          "what": "R18 (LN2011, LN2032, LN2039; section 13): no term for Glow, Drift, Heat or mana; none for the orders strike, guard and wait; none for Away (8.4), 'practised' (11.6) or the fry. Seventeen terms (the intent marks, the intents, and follower, trick, source, kin, hunter, new, rested, spent pile) have a section pointer where the popout's sentence goes. Strike and Guard are each both an intent and an order, with one entry. The kinds order, intent marks, intents and terms are not the kit's (status, keyword, symbol, term).",
+          "worst": 2
+        },
+        {
+          "what": "R19 (LN340; 8.3, 11.4): the keepsake pool is not sized for the slice or the full game. It is ten and two from bosses. The r1 referee read a winning run holding 4.6 and 5.2 of the ten, and it is shown more than that (a Treasure shows three), so a player can count on meeting most of them. Size it with a reason, as 11.4 does cards.",
+          "worst": 2
+        },
+        {
+          "what": "R20 (LN2015; 11.3, section 12): 11.3 lists 'an Unknown's pick of three' as an offer that leans, while section 12 keeps draft-2 11.2's 'None hands over a card'. Say the member is the story's priced exchange (a card for a card given up, or at the cleaners' price; story 7.5) and never a free pick.",
+          "worst": 1
+        },
+        {
+          "what": "R21 (LN540, LN541, LN77, LN88): unsaid. Maren's health (60 in section 9, 80 in the runs). The floor's follower limit (canPlay refuses a full floor with no number). A boss's catch as a range ('about 100'). Uncommon, rare and keepsake prices. The starting catch and the seams' heal (the sim played 60 and nine tenths). Which member pays a card's mana with economy.energy 0. The means that lessens what a larger deck costs.",
+          "worst": 1
+        },
+        {
+          "what": "R22 (LN139, LN141; 8.3, 11.6): Hollow Stone lifts every follower a deck holds and keeps no place. Lantern Shard doubles Shoal and keeps no place. Practised Sea Cucumber, practised Lanternfish and Hollow Stone's guards turn defence into offence while still protecting. No promise or fork names a measure for any of them, and the simulation did not read them apart.",
+          "worst": 1
+        }
+      ],
+      "open": [
+        {
+          "what": "The routes claims (8.1, 15.3) are read with the simulation's own shape. The harness's routes and wait measures cannot read Pelagic until the three measure asks are built. LN2066 makes them the maintainer's, built on the trunk before T5, so nothing at T3 waits on them.",
+          "worst": 1,
+          "ask": [
+            "T3-stress-hunter",
+            "T3-routes-board-growth",
+            "T3-wait-first-strike"
+          ],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The joined simulation and the r1 referee's probes were not run again; their saved outputs were read.",
+        "Drafts 1, 3, 4 and codex were not read whole.",
+        "yard/games/pelagic/test/mechanic.test.ts was read, not run.",
+        "Slay the Spire's economy was not checked on its wiki.",
+        "Hollow Stone, Lantern Shard and the practised forms were not measured (R22)."
+      ],
+      "decisions": [
+        {
+          "kind": "scope",
+          "what": "Raised again, as fixer findings, the r1 referee's tuning items where the document's own text still contradicts a kept owner row (R1, R9 to R11, R13 to R17, R19), instead of leaving them to be carried as late notes to T4, T5 and A3.",
+          "alternative": "Leave them as tuning carried at the stage's end, as the r1 session did.",
+          "evidence": "The brief asks where the result does not do what the owner's rows say. The r1 referee itself marked LN297 contradicted and L75 contradicted in one arm. The mend of each is in this document's rules or plan.",
+          "overrule": "The fixer or the session may hand any of them to its named later stage with a fork and a measure, as the r1 referee proposed."
+        },
+        {
+          "kind": "severity",
+          "what": "R1 (the last boss is won 99.5%) at worst 3, the only finding above 2.",
+          "alternative": "Worst 2, as tuning for T5.",
+          "evidence": "LN74 is kept, and the cause is this document's rules: the whale's food goes to the side that eats first, and the kit is ready on turn 1. r1 referee probe-F.txt.",
+          "overrule": "Lower it to 2 in the fixer's result and carry it to T5."
+        },
+        {
+          "kind": "reading",
+          "what": "The button's departure from research/mana.md 7.1 (R8) is read as a defect, not as a choice the owner should be asked about.",
+          "alternative": "Treat it as a reading for the owner.",
+          "evidence": "LN2030 says the button works from T1's mana mathematics. The document claims that, but prints a line the research's tool does not print, and states a short fact its own rule can never print.",
+          "overrule": "Keep the document's rule, say why it beats 7.1, and make the example and promise 20 print what it prints."
+        }
+      ]
+    },
+    {
+      "role": "fixer",
+      "name": "fixer",
+      "model": "session",
+      "report": "yard/runs/pelagic/results/T3/r2/p0/fixer.md",
+      "late_notes": [
+        {
+          "id": "LN2001",
+          "status": "not mine",
+          "how": "placed T2 (the story)"
+        },
+        {
+          "id": "LN2002",
+          "status": "not mine",
+          "how": "placed T1; the fight stays the deep sea's"
+        },
+        {
+          "id": "LN2003",
+          "status": "not mine",
+          "how": "placed T1; 3.5 holds it, with rows for the guard on the hunter, 'this round' and the floor's six"
+        },
+        {
+          "id": "LN2004",
+          "status": "taken",
+          "how": "11.1: the starter of fourteen, with the button's line on it"
+        },
+        {
+          "id": "LN2005",
+          "status": "taken",
+          "how": "11.2: basic sources added and removed for free (T3-settings, which T4 writes per LN2066)"
+        },
+        {
+          "id": "LN2006",
+          "status": "taken",
+          "how": "11.2: the button now follows the research's rule (R8); mechanic-words.test.ts holds its lines to table.py"
+        },
+        {
+          "id": "LN2007",
+          "status": "not mine",
+          "how": "placed T1 (the mana research); 11.2 now follows it"
+        },
+        {
+          "id": "LN2008",
+          "status": "taken",
+          "how": "11.3: the lean's weights 3, 2, 1 unchanged; an Unknown's exchange is named among the offers that lean"
+        },
+        {
+          "id": "LN2009",
+          "status": "not mine",
+          "how": "placed T7; 3.1's order ring works by tap and keys"
+        },
+        {
+          "id": "LN2010",
+          "status": "not mine",
+          "how": "placed T7"
+        },
+        {
+          "id": "LN2011",
+          "status": "taken",
+          "how": "section 13 is whole (R18, F9, screen 12); mechanic-words.test.ts checks its kinds and words"
+        },
+        {
+          "id": "LN2012",
+          "status": "not mine",
+          "how": "placed W1"
+        },
+        {
+          "id": "LN2013",
+          "status": "taken",
+          "how": "8.1: makers for every reader, with new commons (Glass Shrimp, Scale Worm)"
+        },
+        {
+          "id": "LN2014",
+          "status": "taken",
+          "how": "six bridges, two for each pair of colours (R17); a test counts them"
+        },
+        {
+          "id": "LN2015",
+          "status": "taken",
+          "how": "11.3 and 12: an Unknown hands over no card for free; a card comes only for a card given up, or at the cleaners' price (R20)"
+        },
+        {
+          "id": "LN2016",
+          "status": "not mine",
+          "how": "placed T7"
+        },
+        {
+          "id": "LN2017",
+          "status": "not mine",
+          "how": "placed T4"
+        },
+        {
+          "id": "LN2018",
+          "status": "not mine",
+          "how": "placed T6"
+        },
+        {
+          "id": "LN2019",
+          "status": "not mine",
+          "how": "LN2022: a fault in The King Below, mended on another trunk"
+        },
+        {
+          "id": "LN2020",
+          "status": "not mine",
+          "how": "LN2022: a fault in The King Below"
+        },
+        {
+          "id": "LN2021",
+          "status": "not mine",
+          "how": "LN2022: a fault in The King Below"
+        },
+        {
+          "id": "LN2022",
+          "status": "taken",
+          "how": "LN2019 to LN2021 are listed as not mine; their lesson LN2013 is applied in 8.1"
+        },
+        {
+          "id": "LN2023",
+          "status": "not mine",
+          "how": "placed T1; 11.2 follows the research"
+        },
+        {
+          "id": "LN2024",
+          "status": "not mine",
+          "how": "placed T1"
+        },
+        {
+          "id": "LN2025",
+          "status": "not mine",
+          "how": "placed T1"
+        },
+        {
+          "id": "LN2026",
+          "status": "not mine",
+          "how": "placed T1"
+        },
+        {
+          "id": "LN2027",
+          "status": "not mine",
+          "how": "placed T2"
+        },
+        {
+          "id": "LN2028",
+          "status": "taken",
+          "how": "3.5 table: new rows for the guard on the hunter, 'this round', the floor's six and the pocket keep"
+        },
+        {
+          "id": "LN2029",
+          "status": "taken",
+          "how": "section 10: both foes. The deck foe ramps on what was done (R10), and its hand has a place (screen 13)"
+        },
+        {
+          "id": "LN2030",
+          "status": "taken",
+          "how": "11.2: the button uses the research's rule and says its answer in one line, naming a colour it leaves short"
+        },
+        {
+          "id": "LN2031",
+          "status": "taken",
+          "how": "11.3: stated weights, never 0"
+        },
+        {
+          "id": "LN2032",
+          "status": "not mine",
+          "how": "placed T4 (terms data); section 13 feeds it"
+        },
+        {
+          "id": "LN2033",
+          "status": "not mine",
+          "how": "placed T6"
+        },
+        {
+          "id": "LN2034",
+          "status": "not mine",
+          "how": "placed T6"
+        },
+        {
+          "id": "LN2035",
+          "status": "not mine",
+          "how": "placed T7"
+        },
+        {
+          "id": "LN2036",
+          "status": "not mine",
+          "how": "placed T2"
+        },
+        {
+          "id": "LN2037",
+          "status": "not mine",
+          "how": "placed T6"
+        },
+        {
+          "id": "LN2038",
+          "status": "not mine",
+          "how": "placed T7"
+        },
+        {
+          "id": "LN2039",
+          "status": "not mine",
+          "how": "placed T4"
+        },
+        {
+          "id": "LN2040",
+          "status": "not mine",
+          "how": "placed T6"
+        },
+        {
+          "id": "LN2041",
+          "status": "taken",
+          "how": "four Heat bridges (Scale Worm, Pyrosome, Hot Light, Hairy Crab) carry Heat in; still open as item 3"
+        },
+        {
+          "id": "LN2042",
+          "status": "taken",
+          "how": "12: the deeds' lines name Bosun and Whisk; Win in a crowd is read only in the Blue Shark's fight (R9); the bill is no hit (F13)"
+        },
+        {
+          "id": "LN2043",
+          "status": "taken",
+          "how": "12: at most two Unknowns a page, unchanged"
+        },
+        {
+          "id": "LN2044",
+          "status": "not mine",
+          "how": "placed T6"
+        },
+        {
+          "id": "LN2045",
+          "status": "not mine",
+          "how": "placed T7"
+        },
+        {
+          "id": "LN2046",
+          "status": "not mine",
+          "how": "placed T4; T4 writes terms.ts from section 13"
+        },
+        {
+          "id": "LN2047",
+          "status": "not mine",
+          "how": "placed T6"
+        },
+        {
+          "id": "LN2048",
+          "status": "not mine",
+          "how": "placed T7"
+        },
+        {
+          "id": "LN2049",
+          "status": "not mine",
+          "how": "placed T7"
+        },
+        {
+          "id": "LN2050",
+          "status": "not mine",
+          "how": "placed G1"
+        },
+        {
+          "id": "LN2051",
+          "status": "not mine",
+          "how": "placed G1"
+        },
+        {
+          "id": "LN2052",
+          "status": "not mine",
+          "how": "placed T7"
+        },
+        {
+          "id": "LN2053",
+          "status": "not mine",
+          "how": "placed T4"
+        },
+        {
+          "id": "LN2054",
+          "status": "not mine",
+          "how": "placed T7"
+        },
+        {
+          "id": "LN2055",
+          "status": "not mine",
+          "how": "placed T7"
+        },
+        {
+          "id": "LN2056",
+          "status": "not mine",
+          "how": "placed T7"
+        },
+        {
+          "id": "LN2057",
+          "status": "taken",
+          "how": "one sentence and a Magic turn are kept; the hand is kept by core's pocket keyword with no core change (R5)"
+        },
+        {
+          "id": "LN2058",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN2059",
+          "status": "taken",
+          "how": "(a) the lines are the colours, with bridges; (b) the preview shows Bold's rise and the bill before the press; (c) the Eel alone reads 1.16, and no one card carries a run"
+        },
+        {
+          "id": "LN2060",
+          "status": "not mine",
+          "how": "placed T4; the Eel's line now names who grows (F8)"
+        },
+        {
+          "id": "LN2061",
+          "status": "not mine",
+          "how": "placed T7; 3.1 gives every order both gestures"
+        },
+        {
+          "id": "LN2062",
+          "status": "taken",
+          "how": "(a) pool and keepsake sizes; (b) the shop; (c) catch as ranges, including the boss and every price; (d) practised forms made again (R12); (e) the button's class"
+        },
+        {
+          "id": "LN2063",
+          "status": "not mine",
+          "how": "placed T4; the document tells T4 to build the slice whole (a) and to check prices on the wiki (e)"
+        },
+        {
+          "id": "LN2064",
+          "status": "not mine",
+          "how": "placed T7"
+        },
+        {
+          "id": "LN2065",
+          "status": "not mine",
+          "how": "placed T5"
+        },
+        {
+          "id": "LN2066",
+          "status": "not mine",
+          "how": "placed T4; 6.3 records its rulings on the asks"
+        },
+        {
+          "id": "LN2067",
+          "status": "not mine",
+          "how": "placed T4; 6.3 names Mechanic.measures and what fall declares, so T4 finds it"
+        }
+      ],
+      "found": [],
+      "open": [
+        {
+          "what": "Gorge and Vent read weakly as routes. The Eel no longer pays alone, but it does not lift its partners (1.57 and 1.58 against 1.54 and 1.58). Vent with partners reads 1.51 and 1.54 (synthesis 15.6, 17 item 1)",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Ink is a risk that is paid, and not a line: 0.92 and 0.87 with partners (17 item 2; fork F7)",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Heat is not ridden: one win in 400 rides Vent. The four new Glow-Heat and Drift-Heat bridges were not played (17 item 3)",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The Bite is still taken on most quiet turns: 87.9% and 87.3%, against 98.8% and 96.1% at a flat 2. Fork F13 reads it at T5",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Practised forms, round 1's and round 2's, are unmeasured (fork F10)",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Round 2 rules not played in the simulation: the six new cards, the floor's six, size as power plus toughness, the spend step, and Hollow Stone's cost",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Carmine in single fights with the starter and six cards is won 35.0% and 31.5%, against 69.2% and 63.6% in whole runs. Whether the last boss is now too hard for a weak deck is T5's read on Hard (LN74)",
+          "worst": 2,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "One colour, a splash and an even mix were not played apart (fork F8)",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Ink's worth to a run is not proved on the confirm pool (15.2)",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The deck foe was not played under the decided rules (fork F1)",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "The run's asks are T4's (LN2066). Mechanic.measures is on the trunk and not yet in this lane (LN2067)",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        },
+        {
+          "what": "Pool sizes, the shop's stock and catch ranges are stated, not measured. Prices are from memory and not checked on the wiki (11.4, 11.5)",
+          "worst": 1,
+          "ask": [],
+          "band": ""
+        }
+      ],
+      "left": [
+        "The slice's other 18 cards and 10 more keepsakes are T4's to write, to 11.4's and 8.3's shapes (LN2063a).",
+        "Catch and card prices are to be checked on the reference game's wiki at T4 (LN2063e).",
+        "The screen's marks, order ring, two-row floor, spend step and Glow motes are specified for T6/T7, not drawn.",
+        "Win in a crowd at three followers in the Blue Shark's fight was not measured: the simulation paid no deed but Bring everyone through.",
+        "Nothing committed: the integrator or the stage's end commits the lane's three files (docs/yard/pelagic/mechanic/synthesis.md, yard/games/pelagic/test/mechanic-contract.test.ts, yard/games/pelagic/test/mechanic-words.test.ts)."
+      ],
+      "tests": [
+        "yard/games/pelagic/test/mechanic-contract.test.ts: each module's table names every member core requires, and only members core has (R2): fall and ink; secondWay false",
+        "yard/games/pelagic/test/mechanic-contract.test.ts: every count of 14.4 is a CountDef core can read (R3; looker-screen 8)",
+        "yard/games/pelagic/test/mechanic-contract.test.ts: a laid source's card stands in the exhausted pile, and standing names it (R4), with a play on core's drawCards",
+        "yard/games/pelagic/test/mechanic-contract.test.ts: the kept hand has a carrier core reads (R5), with a play on core's discardHandAtEndOfTurn",
+        "yard/games/pelagic/test/mechanic-contract.test.ts: ink's bill never runs fall's members inside the L62 comparison (R6): a bill as a hit throws L62 on core, and by loseHp it does not",
+        "yard/games/pelagic/test/mechanic-contract.test.ts: every path that wounds the hunter is fall's, and its kin flee as it falls (R7), with a play on core's room rule",
+        "yard/games/pelagic/test/mechanic-contract.test.ts: the screen reads the floor through members core has (looker-screen 4, 5)",
+        "yard/games/pelagic/test/mechanic-words.test.ts: the button's lines are what the research's tool prints (R8)",
+        "yard/games/pelagic/test/mechanic-words.test.ts: a practised form adds a clause, never one number raised (R12)",
+        "yard/games/pelagic/test/mechanic-words.test.ts: every rule word is a term with a sentence of its own (R18, F9, screen 12)",
+        "yard/games/pelagic/test/mechanic-words.test.ts: the bridges are two a pair of colours, and T4 builds the slice whole (R17)",
+        "yard/games/pelagic/test/mechanic-words.test.ts: the plan names as core only what the pool acts on (R15)",
+        "yard/games/pelagic/test/mechanic-words.test.ts: the document says what each looker found missing (R1, R9-R14, R16, R19-R22; screen 1-3, 6, 7, 9-11, 13; F1-F3, F5-F8, F10-F13)"
+      ],
+      "decisions": [
+        {
+          "kind": "contract",
+          "what": "The kept hand is carried by core's pocket keyword on both faces of every card. fall.check refuses a card without it, and fall.cardText words every card, so 'Pocket.' is never printed",
+          "alternative": "a starting relic that carries the chassis's endOfTurnKeep static (it would show as a keepsake and count in 14.5), or a core flag",
+          "evidence": "core reads statics only from relics or Habits in play (engine/triggers.ts); pocket keeps a card at the turn's end (engine/zones.ts); mechanic-contract.test.ts plays it",
+          "overrule": "write the relic, and drop pocket from fall.check (synthesis 6, decision 17)"
+        },
+        {
+          "kind": "contract",
+          "what": "Ink's bill lands by loseHp and is not a hit. Away lasts the round. The bill does not cost Don't get touched, and it never takes Maren below 1",
+          "alternative": "a flagged hit, with fall's beforeBlock made to write nothing",
+          "evidence": "a hit runs fall's beforeBlock inside ink's turnStart under L62 and throws (mechanic-contract.test.ts)",
+          "overrule": "synthesis section 5, decision 23"
+        },
+        {
+          "kind": "contract",
+          "what": "Black Water, and every card that reads inks, is fall's. The kin flee in the call that fells the hunter, and a hunt's case has no step",
+          "alternative": "ink's card calls defeatEnemies itself",
+          "evidence": "core wins only when no foe stands (waves.ts checkCleared; mechanic-contract.test.ts)",
+          "overrule": "6.1 and 6.2, decision 24"
+        },
+        {
+          "kind": "design",
+          "what": "Carmine's ring of four squid shows Eat 2, Strike 3, Guard",
+          "alternative": "draft-2's ring, which strikes and guards; or less food from the whale",
+          "evidence": "15.6: of the runs that reach him, 98.1% and 96.4% won him with the old ring, and 69.2% and 63.6% with the new one (LN74)",
+          "overrule": "the ring's pattern in his hunt's data (decision 19)"
+        },
+        {
+          "kind": "tuning",
+          "what": "Maren's Bite costs 2, then 1 more each time in a fight",
+          "alternative": "a flat 2; or the Bite taken by rule",
+          "evidence": "15.6: quiet turns bitten 87.9% and 87.3%, against 98.8% and 96.1% at a flat 2 (LN319)",
+          "overrule": "fork F13"
+        },
+        {
+          "kind": "design",
+          "what": "The first ink of each fight is given, with its bill; the choice starts at the second ink",
+          "alternative": "a free first ink; or the first ink chosen",
+          "evidence": "15.6: a free first ink gives runs 34.5% and 31.5%, a gift; given with its bill, 20.0% and 15.5%; LN319",
+          "overrule": "fork F2"
+        },
+        {
+          "kind": "design",
+          "what": "The button uses the research's rule (mana.md 7.1), and its line names a colour it leaves short",
+          "alternative": "round 1's rule: every colour gets its whole need",
+          "evidence": "table.py answer prints '7 sources: 4 Glow, 3 Drift' for the example deck; 15.6: runs 23.5% and 28.0% with this rule alone",
+          "overrule": "11.2 (decision 22)"
+        },
+        {
+          "kind": "design",
+          "what": "The Pelican Eel: 'Your Gulp followers get +2/+2 for each bite, not +1/+1.'",
+          "alternative": "round 1's form (every bite of its other followers doubled); or the Eel grows +1/+1 for each food Maren's side puts down",
+          "evidence": "15.6: 1.16 alone against round 1's 1.36 (LN297); its line names who grows (F8)",
+          "overrule": "fork F5"
+        },
+        {
+          "kind": "screen",
+          "what": "The floor holds six followers a side, in two rows. The kit fills it, and the rest join as places open",
+          "alternative": "no limit; or more at a smaller scale",
+          "evidence": "the kept floor at 1024x768; the kin's six; the r1 referee's probe G (a Shoal deck passes six in 25 and 36 fights of 200)",
+          "overrule": "3.2 (decision 26)"
+        },
+        {
+          "kind": "content",
+          "what": "The keepsake pool is 20 in the slice and 60 in the full game",
+          "alternative": "ten",
+          "evidence": "about 14 shown a run (15.6). A given keepsake is met in 77% of runs at 10, 51% at 20 and 21% at 60 (LN340)",
+          "overrule": "8.3 (decision 27)"
+        },
+        {
+          "kind": "design",
+          "what": "Win in a crowd is read only in the Blue Shark's fight, at three followers",
+          "alternative": "every fight, at five",
+          "evidence": "the story's 7.5 places it there; L76",
+          "overrule": "section 12 (decision 28)"
+        },
+        {
+          "kind": "words",
+          "what": "Size is power plus toughness now. The hunt's Feed is renamed Eat, and Grow adds to Grown. 'Lit' becomes Glowing. A round is a term, and cards that last into the hunt's turn say 'this round'",
+          "alternative": "each card names its own measure; keep Feed and Lit",
+          "evidence": "F3, F4, F6; looker-screen 6; LN174",
+          "overrule": "section 13 (decisions 29 to 31)"
+        },
+        {
+          "kind": "screen",
+          "what": "The cards to spend are picked in a step after End turn is pressed",
+          "alternative": "a mark gesture in the main phase",
+          "evidence": "looker-screen 7; Magic discards at the end of the turn",
+          "overrule": "3.2 (decision 32)"
+        },
+        {
+          "kind": "content",
+          "what": "Feather Star and Pick Through join the first pool. Six bridges, two for each pair of colours: Glass Shrimp, Scale Worm, Pyrosome and Hot Light are new, and Slime Eel costs {G}{D}. T4 builds the slice whole at 56",
+          "alternative": "Whisk's look alone; three bridges; the 32 cards played",
+          "evidence": "L26; LN2014; LN2063a; R16 and R17",
+          "overrule": "8.1, 11.4, fork F9 (decisions 35, 36, 13)"
+        },
+        {
+          "kind": "numbers",
+          "what": "Maren's health is 80, with a heal to nine tenths at each act's seam. A run starts with 60 catch. A boss pays 95 to 105, and uncommon, rare and keepsake prices are given",
+          "alternative": "60 health; no heal at the seams; a boss at about 100",
+          "evidence": "the simulation's runs; LN540",
+          "overrule": "11.5 and 12 (decision 34)"
+        },
+        {
+          "kind": "tuning",
+          "what": "Hollow Stone costs the hunt's Eats doubled",
+          "alternative": "no cost",
+          "evidence": "LN139",
+          "overrule": "fork F14 (decision 37)"
+        }
+      ],
+      "shrinks": []
+    }
+  ],
+  "late_notes": [
+    {
+      "id": "LN2001",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (The title, placed T2.)",
+        "looker-first-timer: not mine (Placed at T2: the title. Nothing in the mechanic's words bears on it.)",
+        "looker-rules: not mine (Placed T2 (the title). The document uses it.)",
+        "fixer: not mine (placed T2 (the story))"
+      ]
+    },
+    {
+      "id": "LN2002",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Placed T1; the kept look is the deep sea.)",
+        "looker-first-timer: not mine (Placed at T1. The referee read the fight as the deep sea's; my lens found nothing against it.)",
+        "looker-rules: taken (Read the fight as the deep sea's: hunts, the fall, three depths. Holds; no finding.)",
+        "fixer: not mine (placed T1; the fight stays the deep sea's)"
+      ]
+    },
+    {
+      "id": "LN2003",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Read the table a Magic player knows on sight against the kept screen: findings 1 and 3.)",
+        "looker-first-timer: not mine (Placed at T1. My F3 ('this turn' read the other way by a Magic player) and F11 (a guard deals nothing to the hunter) read the rules as a Magic player meets them, under LN2028.)",
+        "looker-rules: taken (Read 3.5 row by row. Checked the pool's 55 names against research/titles/magic-cards.json: none clash. The renamed table words stay the owner's reading from r1.)",
+        "fixer: not mine (placed T1; 3.5 holds it, with rows for the guard on the hunter, 'this round' and the floor's six)"
+      ]
+    },
+    {
+      "id": "LN2004",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Read: the starter puts nothing on the floor before a card is played; no screen finding.)",
+        "looker-first-timer: not mine (The starter is in 11.1 and reads plainly; a design row the synthesis met, with nothing unclear for a first-timer.)",
+        "looker-rules: taken (Starter of fourteen (11.1). Holds.)",
+        "fixer: taken (11.1: the starter of fourteen, with the button's line on it)"
+      ]
+    },
+    {
+      "id": "LN2005",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (The kept Gang page read at 1024x768 and 2560x1440 against section 11.2; the minus and plus buttons fit.)",
+        "looker-first-timer: not mine (The free add and remove of basic sources (11.2) read plainly; its screen is T7's and its engine ask is T4's (LN2066).)",
+        "looker-rules: taken (Basic sources free between fights (11.2), behind T3-settings. Holds.)",
+        "fixer: taken (11.2: basic sources added and removed for free (T3-settings, which T4 writes per LN2066))"
+      ]
+    },
+    {
+      "id": "LN2006",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Balance mana and its line read on the kept Gang page; the second fact and the overrule line fit on a second line.)",
+        "looker-first-timer: taken (Read the button's line as a first-timer meets it: 'for a curve of 1.5' uses Magic's jargon with no term, and draft-2's bar of costs was dropped (F9).)",
+        "looker-rules: taken (Finding R8: the button's rule and example line differ from the research's tool.)",
+        "fixer: taken (11.2: the button now follows the research's rule (R8); mechanic-words.test.ts holds its lines to table.py)"
+      ]
+    },
+    {
+      "id": "LN2007",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (T1's research.)",
+        "looker-first-timer: not mine (Placed at T1: the mana research.)",
+        "looker-rules: taken (Ran research/mana/table.py answer on the example deck: 7 sources (4 and 3), not the document's 8 (4 and 4). Finding R8.)",
+        "fixer: not mine (placed T1 (the mana research); 11.2 now follows it)"
+      ]
+    },
+    {
+      "id": "LN2008",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Read: the lean's weights are on the reward screen's help, reached by a press; no finding.)",
+        "looker-first-timer: not mine (The lean (11.3) is stated on the reward screen's help; its weight is tuning for T5. Nothing unclear for my lens.)",
+        "looker-rules: taken (Weights 3, 2, 1, never 0 (11.3). Holds.)",
+        "fixer: taken (11.3: the lean's weights 3, 2, 1 unchanged; an Unknown's exchange is named among the offers that lean)"
+      ]
+    },
+    {
+      "id": "LN2009",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Read the mechanic's controls for touch: findings 2 and 7. The size grid has no phone size; the phone box is T7's.)",
+        "looker-first-timer: not mine (Placed at T7: the phone layout.)",
+        "looker-rules: not mine (Placed T7 (phone).)",
+        "fixer: not mine (placed T7; 3.1's order ring works by tap and keys)"
+      ]
+    },
+    {
+      "id": "LN2010",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (The wiki inside the game, T7.)",
+        "looker-first-timer: not mine (Placed at T7: the wiki inside the game.)",
+        "looker-rules: not mine (Placed T7 (wiki in the game).)",
+        "fixer: not mine (placed T7)"
+      ]
+    },
+    {
+      "id": "LN2011",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Finding 12: states on the screen with no term (Away, sunk this turn, wait, the hand's limit, practised, dealt again).)",
+        "looker-first-timer: taken (Held section 13 to it: F9 lists the rule words with no term (foe, join, fry, stings, free, Away, the dark strike, the orders, and the run's words); F1 and F10 name popouts that do not say what raises their status.)",
+        "looker-rules: taken (Finding R18: colours, orders, Away, practised and fry have no term. 17 terms have a pointer in place of a sentence. Four kinds are not the kit's.)",
+        "fixer: taken (section 13 is whole (R18, F9, screen 12); mechanic-words.test.ts checks its kinds and words)"
+      ]
+    },
+    {
+      "id": "LN2012",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (W1.)",
+        "looker-first-timer: not mine (Placed at W1: the tutorial.)",
+        "looker-rules: not mine (Placed W1.)",
+        "fixer: not mine (placed W1)"
+      ]
+    },
+    {
+      "id": "LN2013",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Read: makers are the pool's, not the screen's; no finding.)",
+        "looker-first-timer: not mine (A pool row: makers per reader (8.1). Not a first-timer clarity matter; the referee read it.)",
+        "looker-rules: taken (Each count many cards read has common makers (8.1). Holds.)",
+        "fixer: taken (8.1: makers for every reader, with new commons (Glass Shrimp, Scale Worm))"
+      ]
+    },
+    {
+      "id": "LN2019",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (The King Below's fault (LN2022).)",
+        "looker-first-timer: not mine (A fault of The King Below, mended on another trunk (LN2022).)",
+        "looker-rules: not mine (The King Below's instance; LN2022 makes it not mine in Pelagic.)",
+        "fixer: not mine (LN2022: a fault in The King Below, mended on another trunk)"
+      ]
+    },
+    {
+      "id": "LN2014",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Read: bridges are the pool's, not the screen's; no finding.)",
+        "looker-first-timer: not mine (A pool row on bridges; the referee's T9 carries it to T4.)",
+        "looker-rules: taken (Finding R17: no card joins Glow and Heat, and three of the slice's six bridges are not designed.)",
+        "fixer: taken (six bridges, two for each pair of colours (R17); a test counts them)"
+      ]
+    },
+    {
+      "id": "LN2015",
+      "status": "taken",
+      "by": [
+        "looker-screen: not mine (Events, placed T2.)",
+        "looker-first-timer: not mine (Placed at T2: the events.)",
+        "looker-rules: taken (Finding R20: 11.3's 'an Unknown's pick of three' beside the kept 'None hands over a card'.)",
+        "fixer: taken (11.3 and 12: an Unknown hands over no card for free; a card comes only for a card given up, or at the cleaners' price (R20))"
+      ]
+    },
+    {
+      "id": "LN2016",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed T7; the kept header shows keepsakes as things held.)",
+        "looker-first-timer: not mine (Placed at T7: showing a set as the things held.)",
+        "looker-rules: not mine (Placed T7.)",
+        "fixer: not mine (placed T7)"
+      ]
+    },
+    {
+      "id": "LN2017",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed T4.)",
+        "looker-first-timer: not mine (Placed at T4: an effect that marks everything marks newcomers.)",
+        "looker-rules: not mine (Placed T4.)",
+        "fixer: not mine (placed T4)"
+      ]
+    },
+    {
+      "id": "LN2020",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (The King Below's fault (LN2022).)",
+        "looker-first-timer: not mine (A fault of The King Below, mended on another trunk (LN2022).)",
+        "looker-rules: not mine (The King Below's instance (LN2022).)",
+        "fixer: not mine (LN2022: a fault in The King Below)"
+      ]
+    },
+    {
+      "id": "LN2018",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed T6.)",
+        "looker-first-timer: not mine (Placed at T6: the look.)",
+        "looker-rules: not mine (Placed T6.)",
+        "fixer: not mine (placed T6)"
+      ]
+    },
+    {
+      "id": "LN2021",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (The King Below's fault (LN2022).)",
+        "looker-first-timer: not mine (A fault of The King Below, mended on another trunk (LN2022).)",
+        "looker-rules: not mine (The King Below's instance (LN2022).)",
+        "fixer: not mine (LN2022: a fault in The King Below)"
+      ]
+    },
+    {
+      "id": "LN2022",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (LN2019, LN2020 and LN2021 listed as not mine.)",
+        "looker-first-timer: taken (LN2019, LN2020 and LN2021 are listed here as not mine.)",
+        "looker-rules: taken (LN2019, LN2020 and LN2021 are listed not mine.)",
+        "fixer: taken (LN2019 to LN2021 are listed as not mine; their lesson LN2013 is applied in 8.1)"
+      ]
+    },
+    {
+      "id": "LN2023",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T1.)",
+        "looker-first-timer: not mine (Placed at T1: the mana mathematics brief.)",
+        "looker-rules: not mine (Placed T1. Its formulas and table.py were the yardstick for R8.)",
+        "fixer: not mine (placed T1; 11.2 follows the research)"
+      ]
+    },
+    {
+      "id": "LN2024",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T1.)",
+        "looker-first-timer: not mine (Placed at T1: research on the foe.)",
+        "looker-rules: not mine (Placed T1.)",
+        "fixer: not mine (placed T1)"
+      ]
+    },
+    {
+      "id": "LN2025",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T1.)",
+        "looker-first-timer: not mine (Placed at T1: visual references.)",
+        "looker-rules: not mine (Placed T1.)",
+        "fixer: not mine (placed T1)"
+      ]
+    },
+    {
+      "id": "LN2026",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T1.)",
+        "looker-first-timer: not mine (Placed at T1. The report notes for the rules looker that the document writes costs in Magic's brace notation ({G} reads as Magic's green).)",
+        "looker-rules: not mine (Placed T1. Its belongs list was read for LN2003.)",
+        "fixer: not mine (placed T1)"
+      ]
+    },
+    {
+      "id": "LN2027",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed T2; the kept marks are Pelagic's own.)",
+        "looker-first-timer: not mine (Placed at T2. Same note as LN2026 on the brace notation, left to the rules looker and T4.)",
+        "looker-rules: not mine (Placed T2. The names were checked against Magic's titles anyway (none clash).)",
+        "fixer: not mine (placed T2)"
+      ]
+    },
+    {
+      "id": "LN2028",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Read: no instants, one armed answer; Jet Away's status Away has no term (finding 12).)",
+        "looker-first-timer: taken (Read what the fight keeps of Magic as a Magic player meets it: F3 ('this turn' runs through the hunt's turn) and F11 (a guard deals nothing to the hunter, missing from 3.5's table).)",
+        "looker-rules: taken (3.5's table read: what of Magic is kept and why. Holds.)",
+        "fixer: taken (3.5 table: new rows for the guard on the hunter, 'this round', the floor's six and the pocket keep)"
+      ]
+    },
+    {
+      "id": "LN2029",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Finding 13: the deck foe's public hand has no place on the kept fight.)",
+        "looker-first-timer: not mine (The foe fork is T5's (fork F1); the deck foe has no rules on a screen for a first-timer to read yet.)",
+        "looker-rules: taken (Both foes are designed (10, F1). The deck foe's turn-count ramp is finding R10.)",
+        "fixer: taken (section 10: both foes. The deck foe ramps on what was done (R10), and its hand has a place (screen 13))"
+      ]
+    },
+    {
+      "id": "LN2030",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (The button's one line read on the kept Gang page; it fits.)",
+        "looker-first-timer: taken (Read the button's one line: its form is this row's own example and is kept; 'curve' needs a term and the bar of costs beside it (F9).)",
+        "looker-rules: taken (Finding R8: the rule departs from T1's mathematics, and its short fact never fires.)",
+        "fixer: taken (11.2: the button uses the research's rule and says its answer in one line, naming a colour it leaves short)"
+      ]
+    },
+    {
+      "id": "LN2031",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Read with LN2008; no finding.)",
+        "looker-first-timer: not mine (The lean's stated weight is in 11.3; sizing it is T5's tuning.)",
+        "looker-rules: taken (Weights stated, never 0 (11.3). Holds.)",
+        "fixer: taken (11.3: stated weights, never 0)"
+      ]
+    },
+    {
+      "id": "LN2032",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (Placed T4; finding 12 names terms the table leaves out.)",
+        "looker-first-timer: not mine (Placed at T4, which writes the terms. F9 holds section 13, its source, to this row and lists the words missing.)",
+        "looker-rules: not mine (Placed T4. R18 bears on it.)",
+        "fixer: not mine (placed T4 (terms data); section 13 feeds it)"
+      ]
+    },
+    {
+      "id": "LN2033",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T6.)",
+        "looker-first-timer: not mine (Placed at T6: no flat pictures.)",
+        "looker-rules: not mine (Placed T6.)",
+        "fixer: not mine (placed T6)"
+      ]
+    },
+    {
+      "id": "LN2034",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T6.)",
+        "looker-first-timer: not mine (Placed at T6: comparing looks.)",
+        "looker-rules: not mine (Placed T6.)",
+        "fixer: not mine (placed T6)"
+      ]
+    },
+    {
+      "id": "LN2035",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7.)",
+        "looker-first-timer: not mine (Placed at T7: the slice makes no picture.)",
+        "looker-rules: not mine (Placed T7.)",
+        "fixer: not mine (placed T7)"
+      ]
+    },
+    {
+      "id": "LN2036",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (For seats that run Codex; I ran none.)",
+        "looker-first-timer: not mine (Placed at T2: running Codex. This seat ran no model.)",
+        "looker-rules: not mine (Placed T2. No Codex was run in this seat.)",
+        "fixer: not mine (placed T2)"
+      ]
+    },
+    {
+      "id": "LN2037",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T6; its renders are what I read.)",
+        "looker-first-timer: not mine (Placed at T6: the look drawn in code.)",
+        "looker-rules: not mine (Placed T6.)",
+        "fixer: not mine (placed T6)"
+      ]
+    },
+    {
+      "id": "LN2038",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7.)",
+        "looker-first-timer: not mine (Placed at T7: how the slice shows the look.)",
+        "looker-rules: not mine (Placed T7.)",
+        "fixer: not mine (placed T7)"
+      ]
+    },
+    {
+      "id": "LN2039",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T4's terms file.)",
+        "looker-first-timer: not mine (Placed at T4: the terms file's shape. F9 lists the words it will lack if section 13 is copied as it stands.)",
+        "looker-rules: not mine (Placed T4. Its term kinds were read for R18.)",
+        "fixer: not mine (placed T4)"
+      ]
+    },
+    {
+      "id": "LN2040",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T6.)",
+        "looker-first-timer: not mine (Placed at T6: a folder correction.)",
+        "looker-rules: not mine (Placed T6.)",
+        "fixer: not mine (placed T6)"
+      ]
+    },
+    {
+      "id": "LN2041",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Read: Heat's arrival touches no screen state; no finding.)",
+        "looker-first-timer: not mine (Heat's late arrival is a measure for T5 (the document's open item 3); not a clarity matter.)",
+        "looker-rules: taken (Heat is offered from Act 1 (11.3). The referee's runs: about half end with a Heat source. No new finding.)",
+        "fixer: taken (four Heat bridges (Scale Worm, Pyrosome, Hot Light, Hairy Crab) carry Heat in; still open as item 3)"
+      ]
+    },
+    {
+      "id": "LN2042",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Read: follower, trick and source on the kept table; no screen finding beyond findings 1 and 3.)",
+        "looker-first-timer: taken (F13 reads two deeds as a first-timer meets them: 'Bring everyone through' names two followers, and 'Don't get touched' leaves the ink's bill (a flagged hit) unsaid. The other parts (Win in a crowd, the squid, the follower words) were read and gave no finding beyond F3 and F11.)",
+        "looker-rules: taken (Deeds read. Win in a crowd, now read in every fight, pays for lingering: finding R9.)",
+        "fixer: taken (12: the deeds' lines name Bosun and Whisk; Win in a crowd is read only in the Blue Shark's fight (R9); the bill is no hit (F13))"
+      ]
+    },
+    {
+      "id": "LN2043",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken (Read: Unknown stops are the map's; no screen finding.)",
+        "looker-first-timer: not mine (Unknowns at two a page (section 12) is a run-structure matter with nothing unclear to a first-timer.)",
+        "looker-rules: taken (One page an act, at most two Unknowns a page, so Act 3 draws two of three. Holds.)",
+        "fixer: taken (12: at most two Unknowns a page, unchanged)"
+      ]
+    },
+    {
+      "id": "LN2044",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T6.)",
+        "looker-first-timer: not mine (Placed at T6: ways in and out drawn as pictures.)",
+        "looker-rules: not mine (Placed T6.)",
+        "fixer: not mine (placed T6)"
+      ]
+    },
+    {
+      "id": "LN2045",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7.)",
+        "looker-first-timer: not mine (Placed at T7: words on screens.)",
+        "looker-rules: not mine (Placed T7.)",
+        "fixer: not mine (placed T7)"
+      ]
+    },
+    {
+      "id": "LN2046",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T4.)",
+        "looker-first-timer: not mine (Placed at T4. F9 holds section 13 to its 'every rule word a term, one rule a sentence'.)",
+        "looker-rules: not mine (Placed T4.)",
+        "fixer: not mine (placed T4; T4 writes terms.ts from section 13)"
+      ]
+    },
+    {
+      "id": "LN2047",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T6.)",
+        "looker-first-timer: not mine (Placed at T6: each seat's look direction.)",
+        "looker-rules: not mine (Placed T6.)",
+        "fixer: not mine (placed T6)"
+      ]
+    },
+    {
+      "id": "LN2048",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7's frame time; finding 1 names the figures the mechanic adds to it.)",
+        "looker-first-timer: not mine (Placed at T7: frame time.)",
+        "looker-rules: not mine (Placed T7.)",
+        "fixer: not mine (placed T7)"
+      ]
+    },
+    {
+      "id": "LN2049",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7.)",
+        "looker-first-timer: not mine (Placed at T7: the flat stage.)",
+        "looker-rules: not mine (Placed T7.)",
+        "fixer: not mine (placed T7)"
+      ]
+    },
+    {
+      "id": "LN2050",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (G1.)",
+        "looker-first-timer: not mine (Placed at G1: the cast's hues.)",
+        "looker-rules: not mine (Placed G1.)",
+        "fixer: not mine (placed G1)"
+      ]
+    },
+    {
+      "id": "LN2051",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (G1.)",
+        "looker-first-timer: not mine (Placed at G1: models to make.)",
+        "looker-rules: not mine (Placed G1.)",
+        "fixer: not mine (placed G1)"
+      ]
+    },
+    {
+      "id": "LN2052",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7's; read: the shell's CardSlots.cost lets a game draw a generic and coloured cost from its pack, so no ask is needed.)",
+        "looker-first-timer: not mine (Placed at T7: cost marks on the card face.)",
+        "looker-rules: not mine (Placed T7.)",
+        "fixer: not mine (placed T7)"
+      ]
+    },
+    {
+      "id": "LN2053",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T4.)",
+        "looker-first-timer: not mine (Placed at T4: a stand-in card's word.)",
+        "looker-rules: not mine (Placed T4.)",
+        "fixer: not mine (placed T4)"
+      ]
+    },
+    {
+      "id": "LN2054",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7.)",
+        "looker-first-timer: not mine (Placed at T7: Drift's mark.)",
+        "looker-rules: not mine (Placed T7.)",
+        "fixer: not mine (placed T7)"
+      ]
+    },
+    {
+      "id": "LN2055",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7.)",
+        "looker-first-timer: not mine (Placed at T7: Codex's browser setting.)",
+        "looker-rules: not mine (Placed T7.)",
+        "fixer: not mine (placed T7)"
+      ]
+    },
+    {
+      "id": "LN2056",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7.)",
+        "looker-first-timer: not mine (Placed at T7: two readings of T6's referee.)",
+        "looker-rules: not mine (Placed T7.)",
+        "fixer: not mine (placed T7)"
+      ]
+    },
+    {
+      "id": "LN2057",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken ((c) the kept screen read against the mechanic: findings 1, 2, 3 and 6.)",
+        "looker-first-timer: taken ((a) the turn a Magic player knows: F3 and F11. (c) a mechanic the screen shows plainly: F1 (Bold absent from the forecast), F5 (the round's order and an Eat on nothing), F10 (what lights the floor). (b) engine asks: not read, the contract is unchanged.)",
+        "looker-rules: taken ((a) One sentence for the definer, and the turn is Magic's. (b) The fight asks no core change. (c) The screen can show it. Holds.)",
+        "fixer: taken (one sentence and a Magic turn are kept; the hand is kept by core's pocket keyword with no core change (R5))"
+      ]
+    },
+    {
+      "id": "LN2058",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T5.)",
+        "looker-first-timer: not mine (Placed at T5: the colour probe.)",
+        "looker-rules: not mine (Placed T5.)",
+        "fixer: not mine (placed T5)"
+      ]
+    },
+    {
+      "id": "LN2059",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken ((b) the preview before commit: finding 5 (Bold, Beckon's pull and the hunt's Feed not previewed; the channel misnamed).)",
+        "looker-first-timer: taken ((b) an outcome shown before the commit: F1 finds Bold, a cost of the turn, missing from the forecast. (a) and (c) are tuning for T5, not read.)",
+        "looker-rules: taken ((a) The splash is F8, and the missing Glow-Heat bridge is R17. (b) The first ink at no price is R14. (c) No scaler reads above 1.4 alone.)",
+        "fixer: taken ((a) the lines are the colours, with bridges; (b) the preview shows Bold's rise and the bill before the press; (c) the Eel alone reads 1.16, and no one card carries a run)"
+      ]
+    },
+    {
+      "id": "LN2060",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T4.)",
+        "looker-first-timer: not mine (Placed at T4. F8 cites its (a): the Pelican Eel's line does not say who grows.)",
+        "looker-rules: not mine (Placed T4.)",
+        "fixer: not mine (placed T4; the Eel's line now names who grows (F8))"
+      ]
+    },
+    {
+      "id": "LN2061",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7's slice; (c) bears on findings 2 and 7.)",
+        "looker-first-timer: not mine (Placed at T7: the slice's text and gestures.)",
+        "looker-rules: not mine (Placed T7.)",
+        "fixer: not mine (placed T7; 3.1 gives every order both gestures)"
+      ]
+    },
+    {
+      "id": "LN2062",
+      "status": "taken",
+      "by": [
+        "looker-screen: taken ((b) the shop's seven cards read for room at 1024x768, one row; (e) the button's screens are ask T3-button-screens; no finding.)",
+        "looker-first-timer: not mine (Pool size, the shop, catch and practice are design and tuning rows the synthesis took; (e)'s one line is read under LN2030 (F9).)",
+        "looker-rules: taken ((a) R17. (b) The shop holds. (c) A boss's catch is not a range: R21. (d) Two practised forms raise one number: R12. (e) Both classes are built.)",
+        "fixer: taken ((a) pool and keepsake sizes; (b) the shop; (c) catch as ranges, including the boss and every price; (d) practised forms made again (R12); (e) the button's class)"
+      ]
+    },
+    {
+      "id": "LN2063",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T4.)",
+        "looker-first-timer: not mine (Placed at T4: the mechanic in text.)",
+        "looker-rules: not mine (Placed T4. Its (a) is read in R17.)",
+        "fixer: not mine (placed T4; the document tells T4 to build the slice whole (a) and to check prices on the wiki (e))"
+      ]
+    },
+    {
+      "id": "LN2064",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T7.)",
+        "looker-first-timer: not mine (Placed at T7: client hooks for the kit.)",
+        "looker-rules: not mine (Placed T7.)",
+        "fixer: not mine (placed T7)"
+      ]
+    },
+    {
+      "id": "LN2065",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T5.)",
+        "looker-first-timer: not mine (Placed at T5: the pool-seen probe.)",
+        "looker-rules: not mine (Placed T5.)",
+        "fixer: not mine (placed T5)"
+      ]
+    },
+    {
+      "id": "LN2066",
+      "status": "not mine",
+      "by": [
+        "looker-screen: not mine (T4's asks; came while I worked; no finding depends on it.)",
+        "looker-first-timer: not mine (Placed at T4 (added after this seat started): the core asks T4 writes. No finding of mine needs an ask.)",
+        "looker-rules: not mine (Placed T4 (added after the brief). It declines T3-hand-kept, which closes this round's second trigger, and gives the three measure asks to the maintainer.)",
+        "fixer: not mine (placed T4; 6.3 records its rulings on the asks)"
+      ]
+    },
+    {
+      "id": "LN2067",
+      "status": "not mine",
+      "by": [
+        "fixer: not mine (placed T4; 6.3 names Mechanic.measures and what fall declares, so T4 finds it)"
+      ]
+    }
+  ],
+  "open": [
+    {
+      "what": "Gorge and Vent read weakly as routes. The Eel no longer pays alone, but it does not lift its partners (1.57 and 1.58 against 1.54 and 1.58). Vent with partners reads 1.51 and 1.54 (synthesis 15.6, 17 item 1)",
+      "worst": 2,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "Ink is a risk that is paid, and not a line: 0.92 and 0.87 with partners (17 item 2; fork F7)",
+      "worst": 2,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "Heat is not ridden: one win in 400 rides Vent. The four new Glow-Heat and Drift-Heat bridges were not played (17 item 3)",
+      "worst": 2,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "The Bite is still taken on most quiet turns: 87.9% and 87.3%, against 98.8% and 96.1% at a flat 2. Fork F13 reads it at T5",
+      "worst": 2,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "Practised forms, round 1's and round 2's, are unmeasured (fork F10)",
+      "worst": 2,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "Round 2 rules not played in the simulation: the six new cards, the floor's six, size as power plus toughness, the spend step, and Hollow Stone's cost",
+      "worst": 2,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "Carmine in single fights with the starter and six cards is won 35.0% and 31.5%, against 69.2% and 63.6% in whole runs. Whether the last boss is now too hard for a weak deck is T5's read on Hard (LN74)",
+      "worst": 2,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "One colour, a splash and an even mix were not played apart (fork F8)",
+      "worst": 1,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "Ink's worth to a run is not proved on the confirm pool (15.2)",
+      "worst": 1,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "The deck foe was not played under the decided rules (fork F1)",
+      "worst": 1,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "The run's asks are T4's (LN2066). Mechanic.measures is on the trunk and not yet in this lane (LN2067)",
+      "worst": 1,
+      "ask": [],
+      "band": ""
+    },
+    {
+      "what": "Pool sizes, the shop's stock and catch ranges are stated, not measured. Prices are from memory and not checked on the wiki (11.4, 11.5)",
+      "worst": 1,
+      "ask": [],
+      "band": ""
+    }
+  ],
+  "tests": [
+    "yard/games/pelagic/test/mechanic-contract.test.ts: each module's table names every member core requires, and only members core has (R2): fall and ink; secondWay false",
+    "yard/games/pelagic/test/mechanic-contract.test.ts: every count of 14.4 is a CountDef core can read (R3; looker-screen 8)",
+    "yard/games/pelagic/test/mechanic-contract.test.ts: a laid source's card stands in the exhausted pile, and standing names it (R4), with a play on core's drawCards",
+    "yard/games/pelagic/test/mechanic-contract.test.ts: the kept hand has a carrier core reads (R5), with a play on core's discardHandAtEndOfTurn",
+    "yard/games/pelagic/test/mechanic-contract.test.ts: ink's bill never runs fall's members inside the L62 comparison (R6): a bill as a hit throws L62 on core, and by loseHp it does not",
+    "yard/games/pelagic/test/mechanic-contract.test.ts: every path that wounds the hunter is fall's, and its kin flee as it falls (R7), with a play on core's room rule",
+    "yard/games/pelagic/test/mechanic-contract.test.ts: the screen reads the floor through members core has (looker-screen 4, 5)",
+    "yard/games/pelagic/test/mechanic-words.test.ts: the button's lines are what the research's tool prints (R8)",
+    "yard/games/pelagic/test/mechanic-words.test.ts: a practised form adds a clause, never one number raised (R12)",
+    "yard/games/pelagic/test/mechanic-words.test.ts: every rule word is a term with a sentence of its own (R18, F9, screen 12)",
+    "yard/games/pelagic/test/mechanic-words.test.ts: the bridges are two a pair of colours, and T4 builds the slice whole (R17)",
+    "yard/games/pelagic/test/mechanic-words.test.ts: the plan names as core only what the pool acts on (R15)",
+    "yard/games/pelagic/test/mechanic-words.test.ts: the document says what each looker found missing (R1, R9-R14, R16, R19-R22; screen 1-3, 6, 7, 9-11, 13; F1-F3, F5-F8, F10-F13)"
+  ],
+  "left": [
+    "No page of the mechanic was drawn: Pelagic has no client yet; the screen read is T6's kept composed screens.",
+    "The three middle sizes of the grid (1280x720, 1440x900, 1920x1080) are not rendered by T6's script; the kept layout places figures by shares of a box clamped between 1024x768 and 1440x900, so the two rendered ends bound them.",
+    "No ask filed: my paths are the report and notes; findings 4 and 5 want one only if T4 finds observe and endTurnPlan cannot carry the floor.",
+    "The text game was not played: its pack is the scaffold's five plain cards and holds none of the mechanic; T4 writes it.",
+    "No model first-timer played; the round-1 simulation's greedy player stood in for F1 and F2's measures, and it never uses the Bite.",
+    "The contract was not read against core's code again; round 1's referee and confirm seat did that and the gate passed.",
+    "Drafts 1, 3, 4 and codex were read only where the synthesis cites them.",
+    "The brace cost notation ({G}, {D}, {H}) is noted in the report for the rules looker and T4, not filed as a finding.",
+    "The joined simulation and the r1 referee's probes were not run again; their saved outputs were read.",
+    "Drafts 1, 3, 4 and codex were not read whole.",
+    "yard/games/pelagic/test/mechanic.test.ts was read, not run.",
+    "Slay the Spire's economy was not checked on its wiki.",
+    "Hollow Stone, Lantern Shard and the practised forms were not measured (R22).",
+    "The slice's other 18 cards and 10 more keepsakes are T4's to write, to 11.4's and 8.3's shapes (LN2063a).",
+    "Catch and card prices are to be checked on the reference game's wiki at T4 (LN2063e).",
+    "The screen's marks, order ring, two-row floor, spend step and Glow motes are specified for T6/T7, not drawn.",
+    "Win in a crowd at three followers in the Blue Shark's fight was not measured: the simulation paid no deed but Bring everyone through.",
+    "Nothing committed: the integrator or the stage's end commits the lane's three files (docs/yard/pelagic/mechanic/synthesis.md, yard/games/pelagic/test/mechanic-contract.test.ts, yard/games/pelagic/test/mechanic-words.test.ts)."
+  ],
+  "claims": [
+    "The greedy player of the round-1 joined simulation meets Bold 1.65 (dev) and 1.71 (confirm) times a fight; 63.0% and 62.5% of its fights meet it at least once.",
+    "With Bold off, the same player wins 80.0% and 78.0% of fights against 71.5% and 69.5% with Bold as decided.",
+    "6.1's endTurn.forecast names no Bold change and no damage to the hunter; 6.1's problem names no Eat on an empty fall.",
+    "The simulation reads 'biggest' as power plus toughness (Curl Up, Gobble, Beckon), power (kin block order) and toughness (guard order); 'size' is printed toughness.",
+    "The simulation gives the Pelican Eel's +2/+2 to the eating follower, not to the Eel."
+  ],
+  "asks": [],
+  "probes_that_failed": [],
+  "decisions": [
+    {
+      "kind": "scope",
+      "what": "Read T6's kept composed screens (graphics lane, art-runs/yard-pelagic/final/lime-mat/screens/) as the screen the mechanic must be shown on, since Pelagic has no client.",
+      "alternative": "Report the screen unreadable until T7's slice exists.",
+      "evidence": "LN2057 (c) names the kept look as the screen the mechanic must show plainly; game.json names no client.",
+      "overrule": "Hold the screen look for T7's slice and drop findings 1, 2, 3, 6, 9, 10, 11 and 13 to the slice's lookers."
+    },
+    {
+      "kind": "severity",
+      "what": "The unbounded floor is worst 3, the only one above 2.",
+      "alternative": "Worst 2, as a number T4 will pick.",
+      "evidence": "Carmine's opening as written holds about ten figures a side against the kept floor's three; it breaks the last fight's screen at every size and the words-at-rest line.",
+      "overrule": "Lower its worst in the result; the finding stands."
+    },
+    {
+      "kind": "sizes",
+      "what": "Did not render the three middle sizes.",
+      "alternative": "Change T6's render script to add them.",
+      "evidence": "I change no code; screens.ts design() clamps the box to 1024x768 to 1440x900 and places figures by shares of it.",
+      "overrule": "Have a graphics seat add the sizes to render.ts and re-read."
+    },
+    {
+      "kind": "stand-in",
+      "what": "Measured what Bold costs a first-timer with the round-1 joined simulation's greedy player (guards each shown strike, strikes with the rest, never bites), on its dev and confirm pools, one worker slot.",
+      "alternative": "Wait for T4's engine and a model first-timer playing the text game.",
+      "evidence": "The pack is still the scaffold. The greedy player's win rates reproduce section 15.4 (71.5% and 69.5%), and it plays as a Magic player would on a first try.",
+      "overrule": "Rerun F1's measure with T5's first-timer players and replace the numbers."
+    },
+    {
+      "kind": "rating",
+      "what": "F1 rated worst 3; nothing rated 4.",
+      "alternative": "Rate F1 at 2 as a matter of words, or raise others.",
+      "evidence": "Bold meets the non-biting player in 63% of fights and costs it 8.5 points of fights won; no defect here stops a player from going on.",
+      "overrule": "The fixer or the session re-rates in its reading."
+    },
+    {
+      "kind": "scope",
+      "what": "Looked at the words and the members that speak to the player (forecast, problem, counts' sayings, popouts, card lines), not the contract's shape.",
+      "alternative": "Re-read the contract against core's code.",
+      "evidence": "Round 1's gate passed on the contract after the G1 mend, read by the referee and the confirm seat.",
+      "overrule": "The session asks a looker to re-read the contract."
+    },
+    {
+      "kind": "owner's reading",
+      "what": "For F13, left the deed's rule (Bosun and Whisk) to the owner's reading 7 from round 1 and asked only that the line on screen name the two followers.",
+      "alternative": "Ask that the deed's name change, or that its rule return to 'no follower dies'.",
+      "evidence": "The referee's reading 7 already put the rule to the owner; the name is the story's.",
+      "overrule": "The owner decides reading 7; the line follows it."
+    },
+    {
+      "kind": "scope",
+      "what": "Raised again, as fixer findings, the r1 referee's tuning items where the document's own text still contradicts a kept owner row (R1, R9 to R11, R13 to R17, R19), instead of leaving them to be carried as late notes to T4, T5 and A3.",
+      "alternative": "Leave them as tuning carried at the stage's end, as the r1 session did.",
+      "evidence": "The brief asks where the result does not do what the owner's rows say. The r1 referee itself marked LN297 contradicted and L75 contradicted in one arm. The mend of each is in this document's rules or plan.",
+      "overrule": "The fixer or the session may hand any of them to its named later stage with a fork and a measure, as the r1 referee proposed."
+    },
+    {
+      "kind": "severity",
+      "what": "R1 (the last boss is won 99.5%) at worst 3, the only finding above 2.",
+      "alternative": "Worst 2, as tuning for T5.",
+      "evidence": "LN74 is kept, and the cause is this document's rules: the whale's food goes to the side that eats first, and the kit is ready on turn 1. r1 referee probe-F.txt.",
+      "overrule": "Lower it to 2 in the fixer's result and carry it to T5."
+    },
+    {
+      "kind": "reading",
+      "what": "The button's departure from research/mana.md 7.1 (R8) is read as a defect, not as a choice the owner should be asked about.",
+      "alternative": "Treat it as a reading for the owner.",
+      "evidence": "LN2030 says the button works from T1's mana mathematics. The document claims that, but prints a line the research's tool does not print, and states a short fact its own rule can never print.",
+      "overrule": "Keep the document's rule, say why it beats 7.1, and make the example and promise 20 print what it prints."
+    },
+    {
+      "kind": "contract",
+      "what": "The kept hand is carried by core's pocket keyword on both faces of every card. fall.check refuses a card without it, and fall.cardText words every card, so 'Pocket.' is never printed",
+      "alternative": "a starting relic that carries the chassis's endOfTurnKeep static (it would show as a keepsake and count in 14.5), or a core flag",
+      "evidence": "core reads statics only from relics or Habits in play (engine/triggers.ts); pocket keeps a card at the turn's end (engine/zones.ts); mechanic-contract.test.ts plays it",
+      "overrule": "write the relic, and drop pocket from fall.check (synthesis 6, decision 17)"
+    },
+    {
+      "kind": "contract",
+      "what": "Ink's bill lands by loseHp and is not a hit. Away lasts the round. The bill does not cost Don't get touched, and it never takes Maren below 1",
+      "alternative": "a flagged hit, with fall's beforeBlock made to write nothing",
+      "evidence": "a hit runs fall's beforeBlock inside ink's turnStart under L62 and throws (mechanic-contract.test.ts)",
+      "overrule": "synthesis section 5, decision 23"
+    },
+    {
+      "kind": "contract",
+      "what": "Black Water, and every card that reads inks, is fall's. The kin flee in the call that fells the hunter, and a hunt's case has no step",
+      "alternative": "ink's card calls defeatEnemies itself",
+      "evidence": "core wins only when no foe stands (waves.ts checkCleared; mechanic-contract.test.ts)",
+      "overrule": "6.1 and 6.2, decision 24"
+    },
+    {
+      "kind": "design",
+      "what": "Carmine's ring of four squid shows Eat 2, Strike 3, Guard",
+      "alternative": "draft-2's ring, which strikes and guards; or less food from the whale",
+      "evidence": "15.6: of the runs that reach him, 98.1% and 96.4% won him with the old ring, and 69.2% and 63.6% with the new one (LN74)",
+      "overrule": "the ring's pattern in his hunt's data (decision 19)"
+    },
+    {
+      "kind": "tuning",
+      "what": "Maren's Bite costs 2, then 1 more each time in a fight",
+      "alternative": "a flat 2; or the Bite taken by rule",
+      "evidence": "15.6: quiet turns bitten 87.9% and 87.3%, against 98.8% and 96.1% at a flat 2 (LN319)",
+      "overrule": "fork F13"
+    },
+    {
+      "kind": "design",
+      "what": "The first ink of each fight is given, with its bill; the choice starts at the second ink",
+      "alternative": "a free first ink; or the first ink chosen",
+      "evidence": "15.6: a free first ink gives runs 34.5% and 31.5%, a gift; given with its bill, 20.0% and 15.5%; LN319",
+      "overrule": "fork F2"
+    },
+    {
+      "kind": "design",
+      "what": "The button uses the research's rule (mana.md 7.1), and its line names a colour it leaves short",
+      "alternative": "round 1's rule: every colour gets its whole need",
+      "evidence": "table.py answer prints '7 sources: 4 Glow, 3 Drift' for the example deck; 15.6: runs 23.5% and 28.0% with this rule alone",
+      "overrule": "11.2 (decision 22)"
+    },
+    {
+      "kind": "design",
+      "what": "The Pelican Eel: 'Your Gulp followers get +2/+2 for each bite, not +1/+1.'",
+      "alternative": "round 1's form (every bite of its other followers doubled); or the Eel grows +1/+1 for each food Maren's side puts down",
+      "evidence": "15.6: 1.16 alone against round 1's 1.36 (LN297); its line names who grows (F8)",
+      "overrule": "fork F5"
+    },
+    {
+      "kind": "screen",
+      "what": "The floor holds six followers a side, in two rows. The kit fills it, and the rest join as places open",
+      "alternative": "no limit; or more at a smaller scale",
+      "evidence": "the kept floor at 1024x768; the kin's six; the r1 referee's probe G (a Shoal deck passes six in 25 and 36 fights of 200)",
+      "overrule": "3.2 (decision 26)"
+    },
+    {
+      "kind": "content",
+      "what": "The keepsake pool is 20 in the slice and 60 in the full game",
+      "alternative": "ten",
+      "evidence": "about 14 shown a run (15.6). A given keepsake is met in 77% of runs at 10, 51% at 20 and 21% at 60 (LN340)",
+      "overrule": "8.3 (decision 27)"
+    },
+    {
+      "kind": "design",
+      "what": "Win in a crowd is read only in the Blue Shark's fight, at three followers",
+      "alternative": "every fight, at five",
+      "evidence": "the story's 7.5 places it there; L76",
+      "overrule": "section 12 (decision 28)"
+    },
+    {
+      "kind": "words",
+      "what": "Size is power plus toughness now. The hunt's Feed is renamed Eat, and Grow adds to Grown. 'Lit' becomes Glowing. A round is a term, and cards that last into the hunt's turn say 'this round'",
+      "alternative": "each card names its own measure; keep Feed and Lit",
+      "evidence": "F3, F4, F6; looker-screen 6; LN174",
+      "overrule": "section 13 (decisions 29 to 31)"
+    },
+    {
+      "kind": "screen",
+      "what": "The cards to spend are picked in a step after End turn is pressed",
+      "alternative": "a mark gesture in the main phase",
+      "evidence": "looker-screen 7; Magic discards at the end of the turn",
+      "overrule": "3.2 (decision 32)"
+    },
+    {
+      "kind": "content",
+      "what": "Feather Star and Pick Through join the first pool. Six bridges, two for each pair of colours: Glass Shrimp, Scale Worm, Pyrosome and Hot Light are new, and Slime Eel costs {G}{D}. T4 builds the slice whole at 56",
+      "alternative": "Whisk's look alone; three bridges; the 32 cards played",
+      "evidence": "L26; LN2014; LN2063a; R16 and R17",
+      "overrule": "8.1, 11.4, fork F9 (decisions 35, 36, 13)"
+    },
+    {
+      "kind": "numbers",
+      "what": "Maren's health is 80, with a heal to nine tenths at each act's seam. A run starts with 60 catch. A boss pays 95 to 105, and uncommon, rare and keepsake prices are given",
+      "alternative": "60 health; no heal at the seams; a boss at about 100",
+      "evidence": "the simulation's runs; LN540",
+      "overrule": "11.5 and 12 (decision 34)"
+    },
+    {
+      "kind": "tuning",
+      "what": "Hollow Stone costs the hunt's Eats doubled",
+      "alternative": "no cost",
+      "evidence": "LN139",
+      "overrule": "fork F14 (decision 37)"
+    }
+  ],
+  "shrinks": [],
+  "modelRuns": 0,
+  "stopped": []
+}

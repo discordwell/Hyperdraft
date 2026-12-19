@@ -495,3 +495,17 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: For the probes, with LN530 and LN542's complaint as the trunk carries them (merge 857c07f89): the probe reports, for each colour, how many different cards a run of the slice is offered and how often the same card comes round again, and whether a player offered an upgrade against a new card ever takes the upgrade under the strong policy.
 - placed: T5
+
+## LN2066
+
+- at: 2026-12-19T18:03:31.214Z
+- by: maintainer
+- rule: Decided on T3's asks whose path is under yard/packages/core, which is the gameplay lane's: T4 writes each in its lane, in the smallest form that serves Pelagic, each in a commit of its own that names the gap, with a test that a game which does not use it plays exactly as before (the same keyed rolls, offers and map on the other games' packs). The trunk's coordinator is told in docs/yard/coordinators.md (18:20 UTC), and nothing is written under packages/sim/src or sim/policy. In order of need: (1) T3-weights and T3-reward-weight, one ask: a pack-supplied positive weight for each card an offer may draw, absent meaning even odds as now, reaching a reward, the shop's stock and an Unknown's pick of cards; Pelagic's weights are the document's 11.3. (2) T3-settings: basic sources added and removed freely between fights as a repeatable setting outside the finite hub offers, basics left out of paid removal and practice. (3) T3-button-screens: HubAt reaches the shop and the removal screen. (4) T3-ways and T3-page, the story's: read what core's events and map already do first and take the smaller way; what the slice does not need waits and is named in the report. T3-follower-aim waits for A3. T3-hand-kept is declined: the picked mechanic does not need it. The three asks on the measures (T3-stress-hunter, T3-routes-board-growth, T3-wait-first-strike) are the maintainer's and are built on the trunk before T5 reads them.
+- placed: T4
+
+## LN2067
+
+- at: 2026-12-19T18:22:09.498Z
+- by: maintainer
+- rule: The three asks on the measures are built on the trunk (merge 679f33ccd) as one optional member of the defining module, Mechanic.measures (yard/packages/core/src/mechanic.ts; docs/yard/harness/X4-contract.md). Pelagic's fall declares all three: fellToWin names the hunter, and measures: { stress: 'named', baseWindow: 'late', strikesFrom: 2 }, so the routes stress leaves the kin at their own health, the routes line reads its base over the late window, and the waiter holds back from the first turn a follower could strike. strikesFrom is 2 if a follower can join on turn 1 and strike on turn 2 under the rules as built; T4 sets it from the rules it writes and says so in the report.
+- placed: T4
