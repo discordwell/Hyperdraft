@@ -18,7 +18,7 @@
 // are worth a rollout.
 
 import type { Action, ActionKey, Game, GameState, Observation } from "@yard/core";
-import { actionKey, bossCase, cloneState, createLog, legalAction, observe, startEncounter, step } from "@yard/core";
+import { actionKey, bossCase, cloneState, createLog, finishEndedEncounters, legalAction, observe, startEncounter, step } from "@yard/core";
 import type { Bot, BotOptions, Decision } from "./bots.ts";
 import { SearchBot } from "./bots.ts";
 import type { PublicModel } from "./model.ts";
@@ -141,10 +141,17 @@ function playOn(game: Game, start: GameState, bot: Bot, done: (s: GameState) => 
   return null;
 }
 
-/** The act's boss case played from a state between encounters; the HP left, or -death. */
+/**
+ * The act's boss case played from a state between encounters; the HP left, or -death. It starts as the run's own step
+ * into the boss's stop starts it (core run/map.ts `travel`), and a fight that ends as it starts is closed as `step`
+ * closes one (core `finishEndedEncounters`): the beast's dare lands a forfeit the last fight booked at the boss's first
+ * turn, which can fell him there (boss-probe-ends-at-start.test.ts).
+ */
 function bossProbe(game: Game, from: GameState, bot: Bot, p: LookaheadParams): number {
   const state = cloneState(from);
-  startEncounter({ game, state, log: quiet }, { caseId: bossCase(game, state.run), soured: false, street: null });
+  const sim = { game, state, log: quiet };
+  startEncounter(sim, { caseId: bossCase(game, state.run), soured: false, street: null });
+  finishEndedEncounters(sim);
   let last: GameState | null = null;
   const end = playOn(game, state, bot, (s) => s.screen.screen !== "encounter", (s) => void (last = s), p.fightTurns, p.actions);
   if (end === null) return deathValue(p, last);
