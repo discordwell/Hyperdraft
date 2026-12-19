@@ -167,6 +167,25 @@ describe("the guards a trim to the page must keep", () => {
   });
 });
 
+// The phone rule (the YARD kit, LN472: "I want to play them on my phone"): the stages that build, look at and word a new
+// game each say it plays on a phone by touch, and none tells a game the opposite. The kit's verifier (round 2,
+// 2026-12-19) found F5 still telling the words stage "The game does not support phones; the title and the wiki say so",
+// after T7 and G2 had been given the rule.
+describe("the phone rule in the stage texts", () => {
+  const PHONE: readonly (readonly [file: string, guard: RegExp])[] = [
+    ["T7.md", /to a phone \(`forms`: `"phone"`\), played there by touch/],
+    ["G2.md", /\*\*On a phone\*\* \(`forms`: `"phone"`\), by touch alone, nothing on hover alone/],
+    ["G2.md", /facts and the phone run/],
+    ["F5.md", /On a phone the game plays sideways, by touch; the wiki says so\./],
+  ];
+  it("holds each line that gives the rule", () => {
+    for (const [f, re] of PHONE) expect(readFileSync(join(TEXTS, f), "utf8"), `${f}: ${re}`).toMatch(re);
+  });
+  it("has no text that says a game does not play on a phone", () => {
+    for (const f of readdirSync(TEXTS).filter((n) => n.endsWith(".md"))) expect(readFileSync(join(TEXTS, f), "utf8"), f).not.toMatch(/(not|never|no)\b[^.]*\b(support|play|run)s? (on )?(a )?phones?\b/i);
+  });
+});
+
 // A play preview never holds a lane (harness unit HV, 2026-12-12): a play server started from a lane's folder worked
 // in it, so one stage could not start and another failed its end. `pnpm yard play` serves from outside every lane, and
 // a stage text names it and no other way to serve a copy or a build.
