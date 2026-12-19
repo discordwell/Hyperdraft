@@ -44,6 +44,8 @@ import type { BeastObs, BeastState, BlockCell, GlyphName, History, KeptPlan, Pas
 import { ART, CLASS_GLYPH, CONTROL, VIDEOS_KEPT } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { useSaid } from "./phone/words.tsx";
+import { PhoneCaught, PhonePastPlan } from "./phone/history.tsx";
+import { TAP } from "./phone/rect.tsx";
 
 /** A device that has kept nothing yet. */
 export const NO_HISTORY: History = { videos: [], book: [] };
@@ -361,7 +363,7 @@ function VideoRow(props: { readonly video: PastVideo; readonly at: number; reado
 }
 
 /** The kinds a video shut in, each its picture, its name in its tooltip; and the hard rooms it walked past. */
-function Caught(props: { readonly video: PastVideo; readonly g: Game }) {
+export function Caught(props: { readonly video: PastVideo; readonly g: Game }) {
   const v = props.video;
   return (
     <div className="row" data-past-caught={v.n} style={{ gap: 6, flexWrap: "wrap", alignItems: "center", width: COLUMN }}>
@@ -401,6 +403,8 @@ function VideoPage(props: { readonly video: PastVideo; readonly box: ViewProps<S
   const plan = v.plans[at] ?? null;
   const h = Math.max(300, Math.min(Math.round(COLUMN / 0.82), props.box.size.h - HEAD - 150));
   const g = bookGame();
+  // On a phone the act tabs are a finger wide, and the plan and what it shut in are each one tap (phone/history.tsx).
+  const phone = useForm() === "phone";
   return (
     <div className="col" data-past-video={v.n} style={{ gap: 10, marginTop: 8, width: COLUMN }}>
       <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
@@ -418,14 +422,14 @@ function VideoPage(props: { readonly video: PastVideo; readonly box: ViewProps<S
       {v.plans.length > 1 && (
         <div className="row" style={{ gap: 6, alignItems: "center" }}>
           {v.plans.map((p, i) => (
-            <Press key={p.act} words={HISTORY_TIPS.sheet(p.act, placeOf(p.act))} control={`sheet-${p.act}`} selected={i === at} label={`Act ${p.act}`} onClick={() => show(i)} style={{ minWidth: 40 }}>
+            <Press key={p.act} words={HISTORY_TIPS.sheet(p.act, placeOf(p.act))} control={`sheet-${p.act}`} selected={i === at} label={`Act ${p.act}`} onClick={() => show(i)} style={{ minWidth: phone ? TAP : 40 }}>
               {p.act}
             </Press>
           ))}
         </div>
       )}
-      {plan !== null && <PastPlan plan={plan} result={v.result} last={at === v.plans.length - 1} w={COLUMN} h={h} game={videoGame(v)} />}
-      <Caught video={v} g={g} />
+      {plan !== null && (phone ? <PhonePastPlan plan={plan} result={v.result} last={at === v.plans.length - 1} w={COLUMN} h={h} game={videoGame(v)} title={HISTORY_TIPS.sheet(plan.act, placeOf(plan.act)).title} /> : <PastPlan plan={plan} result={v.result} last={at === v.plans.length - 1} w={COLUMN} h={h} game={videoGame(v)} />)}
+      {phone ? <PhoneCaught video={v} g={g} /> : <Caught video={v} g={g} />}
     </div>
   );
 }
