@@ -76,14 +76,28 @@ export const foundTier = (game: Game): number => game.content.tuning.starterTier
  */
 export function offerTier(game: Game, run: RunState, rarity: RewardRarity, roll: () => number): number {
   const eco = game.content.economy;
-  const by = eco.offerTierByAct;
-  if (by !== undefined) {
-    const act = Math.min(Math.max(run.act, 1), by.tier.length) - 1;
-    const below = by.below[act]! > 0 && roll() < by.below[act]! ? 1 : 0;
-    return Math.max(foundTier(game), by.tier[act]! - below);
-  }
+  const byAct = actTier(game, run, roll);
+  if (byAct !== null) return byAct;
   const chance = rarity === "rare" ? 0 : eco.upgradedOfferByAct[run.act - 1]!;
   return foundTier(game) + (chance > 0 && roll() < chance ? 1 : 0);
+}
+
+/** The act's tier under `Economy.offerTierByAct`, or one below it at the act's share, never below the found tier; null without it. */
+function actTier(game: Game, run: RunState, roll: () => number): number | null {
+  const by = game.content.economy.offerTierByAct;
+  if (by === undefined) return null;
+  const act = Math.min(Math.max(run.act, 1), by.tier.length) - 1;
+  const below = by.below[act]! > 0 && roll() < by.below[act]! ? 1 : 0;
+  return Math.max(foundTier(game), by.tier[act]! - below);
+}
+
+/**
+ * The tier of a prize stop's stated card, the `i`-th it lists (A4 r2 fixer, 2026-12-19; the second game's LN439:
+ * Keld's bench offered its Drystone Wall at the starter's stone in Act 3): under `Economy.offerTierByAct` the act's tier
+ * or one below, as an offer's; else, or for a roll saved with no key, the found tier.
+ */
+function prizeTier(game: Game, run: RunState, key: RngKey | undefined, i: number): number {
+  return (key === undefined ? null : actTier(game, run, () => rollBelow(run.seed, key, i, 10000))) ?? foundTier(game);
 }
 
 /** The reward pool: playable cards that are common, uncommon or rare. */
@@ -334,7 +348,7 @@ function drawnOf<T extends string>(run: RunState, listed: readonly T[], n: numbe
 /** Rolls a choice as it comes up (rules 123-125, 101). */
 function rollChoice(game: Game, run: RunState, roll: RewardRoll): RewardChoice {
   if (roll.choice === "opening") return openingChoice(game, run, roll.of);
-  if (roll.choice === "prizeCards") return { choice: "card", options: roll.cards.map((c) => ({ card: cardDef(game.content, c).id, tier: foundTier(game) })) };
+  if (roll.choice === "prizeCards") return { choice: "card", options: roll.cards.map((c, i) => ({ card: cardDef(game.content, c).id, tier: prizeTier(game, run, roll.key, i) })) };
   if (roll.choice === "card") return { choice: "card", options: rollCardOffer(game, run, roll.key, roll.tier, roll.joins), ...(roll.take === true ? { take: true as const } : {}) };
   if (roll.choice === "eliteRelic") return { choice: "eliteRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["common", "uncommon", "rare"]), game.content.economy.eliteRelicOffer, 0) };
   if (roll.choice === "prizeRelic") return { choice: "prizeRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["common", "uncommon", "rare"]), roll.count, 0) };
@@ -363,7 +377,7 @@ export function openPrize(sim: Sim, prize: Extract<StopDoes, { does: "prize" }>,
   const later: RewardRoll[] = [];
   if ((prize.relics ?? 0) > 0) later.push({ choice: "prizeRelic", key: rngKeys.prize(run.act, stop, "relics"), count: prize.relics! });
   if (prize.card !== undefined) later.push({ choice: "card", key: rngKeys.prize(run.act, stop, "card"), tier: prize.card });
-  if (prize.cards !== undefined) later.push({ choice: "prizeCards", cards: prize.cards });
+  if (prize.cards !== undefined) later.push({ choice: "prizeCards", cards: prize.cards, key: rngKeys.prize(run.act, stop, "cards") });
   const screen = { screen: "reward" as const, queue: [], later, followUps: [], bossClosed: false };
   sim.state.screen = screen;
   nextChoice(sim, screen);
