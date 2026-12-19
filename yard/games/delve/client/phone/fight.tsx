@@ -205,12 +205,13 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
     return { ...p, intent: { x: p.intent.x, y: Math.max(BAR_H + INTENT_H, p.intent.y - i * (TOLD_CHIP_H + 4)) } };
   });
 
-  // What a tap on a figure opens: from its intent's chips to its plate's foot, a finger wide at least.
+  // What a tap on a figure opens: from its intent's chips to its plate's foot, a finger wide at least, and never past the
+  // course's top, where the blocks' marks are read: a foe's plate reaches into their row on a short phone (verify-r1).
   const columns: Column[] = [
     ...figures.map((f): Column => {
       const w = Math.max(f.plate.w, TAP);
-      const top = f.id === HERO ? f.feet.y - f.height : f.intent.y - INTENT_H;
-      return { id: f.id, r: { x: Math.round(f.plate.x + (f.plate.w - w) / 2), y: Math.max(BAR_H, top), w, h: f.plate.y + f.plate.h - Math.max(BAR_H, top) } };
+      const top = Math.max(BAR_H, f.id === HERO ? f.feet.y - f.height : f.intent.y - INTENT_H);
+      return { id: f.id, r: { x: Math.round(f.plate.x + (f.plate.w - w) / 2), y: top, w, h: Math.min(f.plate.y + f.plate.h, course.y) - top } };
     }),
     ...(told > 0 ? [{ id: "rim" as FigureId, r: rim }] : []),
   ];

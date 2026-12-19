@@ -98,8 +98,24 @@ export function PhoneHand(props: { readonly l: PhoneFightLayout; readonly hand: 
   );
 }
 
-/** A row of a popout's list: a glyph, a title and its words. */
-export type Listed = { readonly glyph: string; readonly title: string; readonly line: string; readonly n?: number | null; readonly go?: { readonly control: string; readonly label: string; readonly run: () => void } };
+/**
+ * A row of a popout's list: a glyph (or `lead`, a mark drawn as words, as a forecast's arrow), a title and its words.
+ */
+export type Listed = { readonly glyph: string; readonly lead?: string; readonly title: string; readonly line: string; readonly n?: number | null; readonly go?: { readonly control: string; readonly label: string; readonly run: () => void } };
+
+/** What a list's rows say, as one key: an open popout redraws its list when it changes. */
+export const listedKey = (rows: readonly Listed[]): string => rows.map((x) => `${x.glyph}${x.lead ?? ""}:${x.title}:${x.n ?? ""}:${x.line}`).join("|");
+
+/**
+ * A tap target's words with its list under them (a figure's column, a block, the things beside the course, the rim):
+ * the words as they are where nothing is listed.
+ */
+export function listedWords(words: TipWords, rows: readonly Listed[]): TipWords {
+  return rows.length === 0 ? words : { ...words, extra: { key: listedKey(rows), node: <ListedRows rows={rows} /> } };
+}
+
+/** The titles a target lists, on the target, for the harness and the tests: what a tap there names. */
+export const listsAttrs = (rows: readonly Listed[]): Readonly<Record<string, string>> => (rows.length === 0 ? {} : { "data-lists": rows.map((x) => x.title).join(" | ") });
 
 /** The rows a popout lists, each a glyph, its name and its words; a row that opens something holds its button. */
 export function ListedRows(props: { readonly rows: readonly Listed[] }): ReactNode {
@@ -107,7 +123,13 @@ export function ListedRows(props: { readonly rows: readonly Listed[] }): ReactNo
     <ul data-listed="" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
       {props.rows.map((x, i) => (
         <li key={`${x.glyph}-${i}`} style={{ display: "grid", gridTemplateColumns: "22px 1fr", gap: 6, alignItems: "start", fontSize: 13, lineHeight: 1.3 }}>
-          <Glyph name={x.glyph} size={20} />
+          {x.lead === undefined ? (
+            <Glyph name={x.glyph} size={20} />
+          ) : (
+            <span aria-hidden="true" className="display" style={{ fontSize: 16, lineHeight: "20px", textAlign: "center" }}>
+              {x.lead}
+            </span>
+          )}
           <span>
             <b>{x.n === undefined || x.n === null ? x.title : `${x.title} ${x.n}`}</b>
             {x.line === "" ? null : ` ${x.line}`}
@@ -170,24 +192,27 @@ export function PhonePiles(props: { readonly r: Rect; readonly draw: number | nu
 /** A glyph's name as the game's glyph table names it. */
 export const glyphTitle = (g: string): string => (glyphTable as Readonly<Record<string, { readonly title: string }>>)[g]?.title ?? g;
 
-/** What a tap on a figure's column says: who it is and its words, and every chip on it, by name, with its words. */
-export function columnWords(words: TipWords, chips: readonly Listed[], key: string): TipWords {
-  return chips.length === 0 ? words : { ...words, extra: { key, node: <ListedRows rows={chips} /> } };
-}
-
-/** A figure's column: a tap opens its words and its chips' (rule 1: nothing only by hover). */
-export function PhoneColumn(props: { readonly figure: FigureId; readonly r: Rect; readonly words: TipWords }) {
-  const tip = useTip(props.words, { acts: false, focusable: false });
-  const arrived = useArrived(props.figure);
+/**
+ * A figure's column: a tap opens its words and every chip's on it, its forecast too (rule 1: nothing only by hover).
+ * `rim`: the rim of the light's column, whose figures wait past it, has no figure of its own to arrive.
+ */
+export function PhoneColumn(props: { readonly figure: FigureId; readonly r: Rect; readonly words: TipWords; readonly rows: readonly Listed[]; readonly rim?: boolean }) {
+  const tip = useTip(listedWords(props.words, props.rows), { acts: false, focusable: false });
+  const arrived = useArrived(props.figure) || props.rim === true;
   if (!arrived) return null;
-  return <span {...tip} data-figure-tip={props.figure} data-column-of={props.figure} role="img" aria-label={props.words.title} style={{ ...at(props.r), zIndex: 1, ...arrivedStyle(arrived) }} />;
+  return <span {...tip} {...listsAttrs(props.rows)} data-figure-tip={props.figure} data-column-of={props.figure} role="img" aria-label={props.words.title} style={{ ...at(props.r), zIndex: 1, ...arrivedStyle(arrived) }} />;
 }
 
-/** Every chip on a figure as a column's list reads it: its move's chips, its statuses, the course's marks on it. */
-export function chipsListed(intent: { readonly chips: readonly { readonly glyph: string; readonly n: number | null; readonly times: number; readonly tip: string }[] } | null, statuses: readonly { readonly glyph: string; readonly n: number; readonly tip: string }[], marks: readonly { readonly glyph: string; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } }[] = []): Listed[] {
+/**
+ * Every chip on a figure as a column's list reads it: its move's chips, its statuses, the course's marks on it, and
+ * last what the course as laid leaves of it (its after tag, whose own chip takes no press on a phone: verify-r1, a
+ * foe's forecast was read by hover alone).
+ */
+export function chipsListed(intent: { readonly chips: readonly { readonly glyph: string; readonly n: number | null; readonly times: number; readonly tip: string }[] } | null, statuses: readonly { readonly glyph: string; readonly n: number; readonly tip: string }[], marks: readonly { readonly glyph: string; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } }[] = [], after: Listed | null = null): Listed[] {
   return [
     ...(intent?.chips ?? []).map((c): Listed => ({ glyph: c.glyph, title: glyphTitle(c.glyph), n: c.n === null ? null : c.times > 1 ? null : c.n, line: c.tip })),
     ...statuses.map((c): Listed => ({ glyph: c.glyph, title: glyphTitle(c.glyph), n: c.n, line: c.tip })),
     ...marks.map((m): Listed => ({ glyph: m.glyph, title: m.tip.title, n: m.n, line: m.tip.line })),
+    ...(after === null ? [] : [after]),
   ];
 }

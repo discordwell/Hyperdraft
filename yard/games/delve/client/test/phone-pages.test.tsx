@@ -26,6 +26,7 @@ import type { DelveState, Model, Shape } from "../shape.tsx";
 import { HERO } from "../shape.tsx";
 import { PEEK_LINE, cellAt, layoutOfModel } from "../table.tsx";
 import { isPhone, phoneHandSlots } from "../phone/fight.tsx";
+import { AFTER_OVER, AFTER_TITLE, RIM_TITLE } from "../fight.tsx";
 import { acrossCentres } from "../phone/map.tsx";
 import { phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
 import { BAR_H, PHONE_SIZES, TAP } from "../phone/rect.tsx";
@@ -104,9 +105,10 @@ describe("the fight on a phone", () => {
       near(boxOf(piles[0]!), l.phone.piles, `${at(s)} piles`);
       expect(tagsWith(markup, { "data-zone": "exhausted" })).toEqual([]);
       // A column a figure: Wren's and each foe's, a tap's target a finger wide.
+      // The rim's column, where the waiting foes are told, stands at the rim (verify-r1: each told foe was its own small target).
       const columns = tagsWith(markup, { "data-column-of": null });
-      expect(columns.length, at(s)).toBe(l.figures.length);
-      for (const c of l.phone.columns.filter((x) => x.id !== "rim")) {
+      expect(columns.filter((t) => !t.includes('data-column-of="rim"')).length, at(s)).toBe(l.figures.length);
+      for (const c of l.phone.columns) {
         const tag = columns.find((t) => t.includes(`data-column-of="${c.id}"`));
         expect(tag, `${at(s)} ${c.id}'s column`).toBeDefined();
         near(boxOf(tag!), c.r, `${at(s)} ${c.id}'s column`);
@@ -195,6 +197,79 @@ describe("the run's pages on a phone", () => {
     }
     // The layouts these pages read stand whole on the shortest phone (test/phone-layout.test.tsx holds every size).
     expect(phoneRewardLayout({ w: 712, h: 300 }, { kind: "fight", cards: 3, relics: 0, gains: 2, next: true, skip: true, tiles: 3, leftover: 0, relicChars: 0, openingChars: 0 }).cardsScroll).toBe(false);
+  });
+});
+
+// ---- verify-r1: what a finger presses -------------------------------------------------------------------------------
+
+/** The two phones these checks are drawn on: the shell's smallest and the kit's middle one. */
+const TWO: readonly Size[] = [{ w: 712, h: 300 }, { w: 844, h: 390 }];
+/** A tag that takes no press. */
+const quiet = (tag: string): boolean => /pointer-events:none/.test(tag);
+/** The titles a target lists (phone/hand.tsx `listsAttrs`). */
+const listsOf = (tag: string): readonly string[] => (/data-lists="([^"]*)"/.exec(tag)?.[1] ?? "").replaceAll("&#x27;", "'").split(" | ").filter((x) => x !== "");
+
+describe("what a finger presses on a phone (verify-r1)", () => {
+  it("lists each forecast tag in its figure's column, the tag over the figure's plate, taking no press of its own", () => {
+    let tagged = 0;
+    for (const id of ["fight", "salt-row", "salt-crawlers"])
+      for (const s of TWO) {
+        const { markup, model, box } = onPhone(frame(id), s);
+        const l = layoutOfModel(model, box);
+        if (!isPhone(l)) throw new Error("no phone layout");
+        const tags = tagsWith(markup, {}).filter((t) => t.includes(`aria-label="${AFTER_TITLE}:`));
+        // Fault 1: a foe's tag lay in its line, which takes no press, and its column's words left it out.
+        const listing = tagsWith(markup, { "data-column-of": null }).filter((t) => listsOf(t).includes(AFTER_TITLE));
+        expect(listing.length, `${id} ${at(s)}`).toBe(tags.length);
+        // Fault 4: Wren's stood at her plate's foot over her lights' chip, and a foe's wrapped under its plate, out of
+        // its column; each stands over its plate's top, inside its column, and takes no press.
+        const tops = l.figures.map((f) => f.plate.y - AFTER_OVER);
+        for (const t of tags) {
+          expect(quiet(t), `${id} ${at(s)}`).toBe(true);
+          expect(tops, `${id} ${at(s)}`).toContain(boxOf(t).y);
+        }
+        tagged += tags.length;
+        // No column reaches over the course's top, where the blocks' marks are read.
+        for (const t of tagsWith(markup, { "data-column-of": null })) expect(boxOf(t).y + boxOf(t).h, `${id} ${at(s)}`).toBeLessThanOrEqual(l.course.y);
+      }
+    expect(tagged).toBeGreaterThan(2);
+  });
+
+  it("makes the rim one column, a finger's size, that lists each foe told there; the told foes take no press", () => {
+    for (const s of TWO) {
+      const { markup } = onPhone(frame("fell-told"), s);
+      const waiting = tagsWith(markup, { "data-waiting": null });
+      expect(waiting.length, at(s)).toBeGreaterThan(0);
+      expect(waiting.every(quiet), at(s)).toBe(true);
+      const ids = waiting.map((t) => /data-waiting="([^"]*)"/.exec(t)![1]!);
+      for (const id of ids) expect(tagsWith(markup, { "data-figure-tip": id }).every(quiet), `${at(s)} ${id}`).toBe(true);
+      const rim = tagsWith(markup, { "data-column-of": "rim" });
+      expect(rim.length, at(s)).toBe(1);
+      expect(rim[0]!).toContain(`data-tip="${RIM_TITLE}"`);
+      expect(listsOf(rim[0]!).filter((x) => x.endsWith(" is coming")).length, at(s)).toBe(ids.length);
+      expect(Math.min(boxOf(rim[0]!).w, boxOf(rim[0]!).h), at(s)).toBeGreaterThanOrEqual(TAP);
+    }
+  });
+
+  it("draws a mark's name, with Names on, at the phone's least text or more", () => {
+    for (const s of TWO) {
+      const { markup } = onPhone(frame("names-faces"), s, "mouse", (store) => store.setSettings({ labels: true }));
+      const names = tagsWith(markup, { "data-label-of": null });
+      expect(names.length, at(s)).toBeGreaterThan(0);
+      for (const t of names) expect(Number(/font-size:([\d.]+)px/.exec(t)?.[1] ?? 99), `${at(s)} ${t}`).toBeGreaterThanOrEqual(11);
+    }
+  });
+
+  it("holds a boss's line off a phone's stage while the fight's opening stands", () => {
+    const into = (store: Store<Shape>): void => {
+      const k = store.getSnapshot().legal.find((x) => x.key.startsWith("takeCard"))!.key;
+      expect(store.press(k)).toBeNull();
+    };
+    for (const s of TWO) {
+      const { markup } = onPhone(frame("reward-boss"), s, "mouse", into);
+      expect(markup, at(s)).toContain("data-opening=");
+      expect(tagsWith(markup, { "data-stage-line": null }), at(s)).toEqual([]);
+    }
   });
 });
 

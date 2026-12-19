@@ -43,7 +43,8 @@ import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure } from "./shape.
 import type { Faced, FightLayout, LineItem, Mark, Waiting } from "./table.tsx";
 import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, LOST_LINE } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { PhoneColumn, PhoneHand, PhonePiles, chipsListed, columnWords } from "./phone/hand.tsx";
+import type { Listed } from "./phone/hand.tsx";
+import { PhoneColumn, PhoneHand, PhonePiles, chipsListed } from "./phone/hand.tsx";
 import { columnOf, isPhone, phoneRefusal } from "./phone/fight.tsx";
 import { PhoneSheet, SheetRoom } from "./phone/sheet.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
@@ -82,8 +83,11 @@ function AfterTag(props: { readonly figure: FigureId; readonly after: After; rea
   const line = afterLine(props.figure, props.after, props.snapped ?? 0, props.won, props.clears === true, props.justIn === true);
   const tip = useTip({ title: AFTER_TITLE, line });
   const u = props.u ?? 0.8;
-  // At a plate's foot (Wren's), or the last chip of a foe's status line, at its right.
-  const where: CSSProperties = props.r === undefined ? { marginLeft: "auto" } : { position: "absolute", left: props.r.x + props.r.w - 4, top: props.r.y + props.r.h - 4, transform: "translate(-100%, -100%)", zIndex: "var(--z-live)" };
+  // At a plate's foot (Wren's), or the last chip of a foe's status line, at its right. A phone's plate is one row, so
+  // every figure's tag stands over its plate's right corner instead, and takes no press: the figure's column lists it
+  // (verify-r1: at Wren's foot it covered her lights' chip; in a foe's line it wrapped under the plate, out of reach).
+  const phone = useForm() === "phone";
+  const where: CSSProperties = props.r === undefined ? { marginLeft: "auto" } : { position: "absolute", left: props.r.x + props.r.w - 4, top: phone ? props.r.y - AFTER_OVER : props.r.y + props.r.h - 4, transform: "translate(-100%, -100%)", zIndex: "var(--z-live)", ...(phone ? { pointerEvents: "none" } : {}) };
   return (
     <span {...tip} role="img" aria-label={`${AFTER_TITLE}: ${hp} health. ${line}`} className="display" style={{ ...where, display: "inline-flex", alignItems: "center", gap: 3 * u, minHeight: 26 * u, boxSizing: "border-box", padding: `${1 * u}px ${5 * u}px`, fontSize: 18 * u, lineHeight: 1, background: "var(--plate)", color: "var(--on-plate)", border: `${1.5 * u}px solid var(--plate)`, borderRadius: 6 * u, ...arrivedStyle(arrived) }}>
       <span aria-hidden="true">→</span>
@@ -127,6 +131,9 @@ function AfterTag(props: { readonly figure: FigureId; readonly after: After; rea
   );
 }
 
+/** On a phone, the gap between Wren's after tag and the top of her plate, which it stands over. */
+export const AFTER_OVER = 2;
+
 /** An after tag's title: what the course as laid leaves once it fires (course.tsx titles a wall's the same). */
 export const AFTER_TITLE = "Once the course fires";
 
@@ -161,6 +168,12 @@ export function afterLine(figure: FigureId, a: After, snapped: number, won = fal
   if (a.hit !== null) return `${left} Its move then ${hitWords(a.hit)}.`;
   return `${left}${snaps}${won ? " This Work ends the fight." : " The foes act after that."}`;
 }
+
+/**
+ * An after tag as a row of a figure's column on a phone: its arrow, its title and its words, said as the tag says them
+ * (`afterLine`, with the same snaps, end and arrivals).
+ */
+export const afterListed = (figure: FigureId, a: After, snapped: number, won: boolean, clears = false, justIn = false): Listed => ({ glyph: "", lead: "→", title: AFTER_TITLE, line: afterLine(figure, a, snapped, won, clears, justIn) });
 
 /** Whether the Work as laid fells every foe standing and the fight goes on: a wave waiting for the cleared room comes in. */
 export const clearsRoom = (after: Pick<Outcome, "won" | "foes"> | null): boolean => after !== null && !after.won && after.foes.length > 0 && after.foes.every((f) => f.down);
@@ -222,6 +235,8 @@ function MarkView(props: { readonly mark: Mark; readonly u: number; readonly nam
   // 2026-12-09, looker-first-timer F5: only the intents and the seam took a name); the first of its kind on the stage
   // only (`namedFirst`).
   const labels = useSnap().shell.settings.labels && props.named;
+  // A phone's text is never under 11 px (DESIGN 1.1; verify-r1: "Front" and "Dark" stood at 9 px under a foe's marks).
+  const namePx = useForm() === "phone" ? Math.max(PHONE.text, markNamePx(u)) : markNamePx(u);
   return (
     <span {...tip} role="img" aria-label={`${k.tip.title}. ${k.tip.line}`} data-mark={k.glyph} className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", padding: `0 ${2 * u}px`, lineHeight: 1, color: "var(--on-plate)" }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 2 * u, minHeight: 26 * u, fontSize: 18 * u }}>
@@ -229,7 +244,7 @@ function MarkView(props: { readonly mark: Mark; readonly u: number; readonly nam
         {k.n !== null && <span>{k.n}</span>}
       </span>
       {labels && (
-        <span className="small" data-label-of={k.glyph} style={{ fontSize: markNamePx(u), whiteSpace: "nowrap", textTransform: "none" }}>
+        <span className="small" data-label-of={k.glyph} style={{ fontSize: namePx, whiteSpace: "nowrap", textTransform: "none" }}>
           {markName(k.glyph)}
         </span>
       )}
@@ -294,11 +309,12 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
  * A figure's hover: over the picture on the stage, who it is, its health and what it will do (T7 r1 p1 fixer, 2026-12-09,
  * looker-rules 10: Wren, the wolves and the Thaw had no tooltip, though their plates did). It takes no press and no drop.
  */
-function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonly words: TipWords }) {
+function FigureTip(props: { readonly figure: FigureId; readonly r: Rect; readonly words: TipWords; readonly quiet?: boolean }) {
   const tip = useTip(props.words, { focusable: false });
   const arrived = useArrived(props.figure);
   if (!arrived) return null;
-  return <span {...tip} data-figure-tip={props.figure} role="img" aria-label={props.words.title} style={{ ...at(props.r), zIndex: 1 }} />;
+  // `quiet`: its words are read in a column that holds it (a phone's rim), so it takes no press of its own.
+  return <span {...tip} data-figure-tip={props.figure} role="img" aria-label={props.words.title} style={{ ...at(props.r), zIndex: 1, ...(props.quiet === true ? { pointerEvents: "none" } : {}) }} />;
 }
 
 /**
@@ -350,16 +366,22 @@ export function waitingWords(t: Waiting, won: boolean, clears = false): string {
 const NAMED_ON_STAGE: CSSProperties = { background: "var(--tip)", color: "var(--on-tip)", borderRadius: 6, padding: "0 2px 2px" };
 
 /** A figure waiting past the light, its chip over its head: what it is, and its health for an arrival told. It waits for its figure. */
-function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; readonly y: number }; readonly line: string }) {
+function Told(props: { readonly t: Waiting; readonly p: { readonly x: number; readonly y: number }; readonly line: string; readonly quiet: boolean }) {
   const { t } = props;
   const arrived = useArrived(t.id);
   const names = useSnap().shell.settings.labels;
   return (
-    <div data-waiting={t.id} style={{ position: "absolute", left: props.p.x, top: props.p.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
-      <Chip glyph="arrive" n={t.hp} {...(t.hp === null ? {} : { field: valueField.hp(t.id) })} tip={{ title: `${upperFirst(an(t.name))} is coming`, line: props.line }} u={0.8} {...(names ? { style: NAMED_ON_STAGE } : {})} />
+    <div data-waiting={t.id} style={{ position: "absolute", left: props.p.x, top: props.p.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...arrivedStyle(arrived), ...(props.quiet ? { pointerEvents: "none" } : {}) }}>
+      <Chip glyph="arrive" n={t.hp} {...(t.hp === null ? {} : { field: valueField.hp(t.id) })} tip={toldWords(t, props.line)} u={0.8} {...(names ? { style: NAMED_ON_STAGE } : {})} />
     </div>
   );
 }
+
+/** A waiting figure's chip's words: what is coming, and when. */
+const toldWords = (t: Waiting, line: string): TipWords => ({ title: `${upperFirst(an(t.name))} is coming`, line });
+
+/** The rim's column's title on a phone, whose tap lists each figure waiting past the light and what the noise wakes. */
+export const RIM_TITLE = "Past the light";
 
 /**
  * The rim of the light (2.10): over each figure waiting past it, what it is and its health; at the rim's top, what the
@@ -375,21 +397,28 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
   // With Names on, the chip's name stands on a plate of its own: at the rim's top it lay half on the Fell's pale sky band
   // and half on the heather, white, and could be read on neither (T7 r5 fixer, 2026-12-09, looker-first-timer F6).
   const names = useSnap().shell.settings.labels;
+  // On a phone the rim is one column: a tap there lists each figure waiting and what the noise wakes, and the figures
+  // and chips in it take no press of their own (verify-r1: a waiting wolf's figure was a tap target 52 by 39).
+  const phone = isPhone(l);
+  const told = waiting.flatMap((t, k) => {
+    const f = l.told[k];
+    if (f === undefined) return [];
+    const line = waitingWords(t, won, clears);
+    return [{ t, f, line, figure: [`It waits past the light. ${line}`, page === null ? null : movesLine(movesOfKind(page.inner, t.enemy), false)].filter((x) => x !== null).join(" ") }];
+  });
+  const rows: Listed[] = !phone ? [] : [...told.map((x): Listed => ({ glyph: "arrive", title: toldWords(x.t, x.line).title, n: x.t.hp, line: x.figure })), ...(wakes !== null && noise !== null ? [{ glyph: "noise", n: wakes.hp, ...wakeWords(wakes) }] : [])];
   return (
     <>
-      {waiting.map((t, k) => {
-        const f = l.told[k];
-        const line = waitingWords(t, won, clears);
+      {rows.length > 0 && <PhoneColumn figure={"rim" as FigureId} r={l.rim} words={{ title: RIM_TITLE, line: "" }} rows={rows} rim />}
+      {told.map(({ t, f, line, figure }) => (
         // Its figure has a hover too, as every figure does (T7 r2 fixer, 2026-12-09, looker-rules 8).
-        return f === undefined ? null : (
-          <span key={t.id}>
-            <FigureTip figure={t.id} r={figureBox(f, figureAspect(look.figureArt(t.enemy)))} words={{ title: t.name, line: [`It waits past the light. ${line}`, page === null ? null : movesLine(movesOfKind(page.inner, t.enemy), false)].filter((x) => x !== null).join(" ") }} />
-            <Told t={t} p={f.intent} line={line} />
-          </span>
-        );
-      })}
+        <span key={t.id}>
+          <FigureTip figure={t.id} r={figureBox(f, figureAspect(look.figureArt(t.enemy)))} words={{ title: t.name, line: figure }} quiet={phone} />
+          <Told t={t} p={f.intent} line={line} quiet={phone} />
+        </span>
+      ))}
       {wakes !== null && noise !== null && (
-        <div data-region="rim" style={{ position: "absolute", left: l.rim.x + l.rim.w / 2, top: l.rim.y + 8, transform: "translateX(-50%)", zIndex: "var(--z-live)" }}>
+        <div data-region="rim" style={{ position: "absolute", left: l.rim.x + l.rim.w / 2, top: l.rim.y + 8, transform: "translateX(-50%)", zIndex: "var(--z-live)", ...(phone ? { pointerEvents: "none" } : {}) }}>
           <Chip glyph="noise" lead={<Glyph name="arrive" size={16} />} n={wakes.hp} dashed tip={wakeWords(wakes)} u={0.85} {...(names ? { style: NAMED_ON_STAGE } : {})} />
         </div>
       )}
@@ -442,14 +471,19 @@ export function openingBox(l: FightLayout, o: Pick<Opening, "over" | "title">): 
  * press, stands where no intent, plate or control is (`openingRoom`), and goes by itself (T7 r3 fixer, 2026-12-09,
  * looker-rules 4, looker-first-timer F10).
  */
-function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout }) {
+function OpeningCard(props: { readonly opening: Opening; readonly l: FightLayout; readonly onGone?: (() => void) | undefined }) {
   const [gone, setGone] = useState(false);
   const motion = levelOf(useSnap().shell.settings.motion);
   const ref = useRef<HTMLDivElement>(null);
+  const onGone = useRef(props.onGone);
+  onGone.current = props.onGone;
   useEffect(() => {
     const node = ref.current;
     if (motion !== "off" && node !== null && typeof node.animate === "function") node.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: OPENING_MS, fill: "forwards" });
-    const t = setTimeout(() => setGone(true), OPENING_MS);
+    const t = setTimeout(() => {
+      setGone(true);
+      onGone.current?.();
+    }, OPENING_MS);
     return () => clearTimeout(t);
   }, []);
   if (gone) return null;
@@ -727,6 +761,8 @@ export function Fight(props: Props) {
   const store = useStore();
   const names = useSnap().shell.settings.labels;
   const [refusal, setRefusal] = useState<Refusal | null>(null);
+  // The opening gone by (its number): on a phone the stage's line waits for it, as the short stage holds one of them.
+  const [openingGone, setOpeningGone] = useState<number | null>(null);
   useEffect(() => {
     if (refusal === null) return;
     const t = setTimeout(() => setRefusal((r) => (r?.n === refusal.n ? null : r)), REFUSAL_MS);
@@ -799,20 +835,22 @@ export function Fight(props: Props) {
     return { uid, marks: marksOf(course?.foes.find((x) => x.uid === uid), place, after === null ? null : { laid: lights, lost: next?.lost === true }) };
   });
   const named = namedFirst(marksAll);
+  // What the Work as laid would leave of Wren, when it changes what she has (her after tag; her column lists it too).
+  const heroAfter: After | null = after !== null && (after.hero.hp !== hp || after.hero.block !== v.block || heroFalls(after) !== undefined || dark > 0) ? { hp: after.hero.hp, block: after.hero.block, down: after.hero.hp <= 0, lost: false, hit: null, ...(heroFalls(after) === undefined ? {} : { falls: heroFalls(after)! }), ...(dark > 0 && heroFalls(after) === undefined ? { dark } : {}) } : null;
   return (
     <SheetRoom.Provider value={phone?.phone.sheet ?? null}>
     <div data-region="fight" style={FIGHT}>
       <CutFace place={place} l={l} />
       {bar}
       {phone !== null ? (
-        <PhoneColumn figure={HERO} r={columnOf(phone, HERO, figureBox(hero, figureAspect("hero")))} words={columnWords(heroSaid(hp, o.inner.run.maxHp), chipsListed(null, heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null).statuses), `hero-${hp}-${v.block}`)} />
+        <PhoneColumn figure={HERO} r={columnOf(phone, HERO, figureBox(hero, figureAspect("hero")))} words={heroSaid(hp, o.inner.run.maxHp)} rows={chipsListed(null, heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null).statuses, [], heroAfter === null || after === null ? null : afterListed(HERO, heroAfter, after.hero.snapped, after.won))} />
       ) : (
         <FigureTip figure={HERO} r={figureBox(hero, figureAspect("hero"))} words={heroSaid(hp, o.inner.run.maxHp)} />
       )}
       {/* Wren's plate, her Guard, and what the Work as laid would leave of her. */}
       {/* A4 r2 (2026-12-18, LN444): the lights lit, the one count of light, on Wren's plate at the page's left. */}
       <Plate plate={heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null)} name="Wren" rect={hero.plate} style={PLATE_INKS} {...(phone !== null ? { u: PHONE.u } : {})} />
-      {after !== null && (after.hero.hp !== hp || after.hero.block !== v.block || heroFalls(after) !== undefined || dark > 0) && <AfterTag figure={HERO} after={{ hp: after.hero.hp, block: after.hero.block, down: after.hero.hp <= 0, lost: false, hit: null, ...(heroFalls(after) === undefined ? {} : { falls: heroFalls(after)! }), ...(dark > 0 && heroFalls(after) === undefined ? { dark } : {}) }} snapped={after.hero.snapped} r={hero.plate} won={after.won} />}
+      {after !== null && heroAfter !== null && <AfterTag figure={HERO} after={heroAfter} snapped={after.hero.snapped} r={hero.plate} won={after.won} />}
       {foes.map((e) => {
         const uid = e.uid as unknown as number;
         const fig = foeFigure(uid);
@@ -827,22 +865,32 @@ export function Fight(props: Props) {
         // Turned to stone by a card the Work has fired: its move is lost from then on (looker-first-timer F2).
         const plate = stoned.has(uid) ? { ...shown, intent: LOST_INTENT } : seen === null ? shown : { ...shown, intent: intentOf(seen, false, e.justIn) };
         const next = after?.foes.find((x) => x.uid === uid) ?? null;
+        // What the Work as laid would leave of it, when that changes it: the last chip of its line, and on a phone the
+        // last row of its column's list, as its line's chips take no press there (verify-r1: read by hover alone).
+        const foeAfter = next !== null && (next.hp !== plate.hp || next.block !== guard || next.lost || next.hit !== null) ? next : null;
+        const said = foeWords(e.name, plate.hp, plate.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves);
+        const rows = phone === null ? [] : chipsListed(plate.intent, plate.statuses, marks, foeAfter === null ? null : afterListed(fig, foeAfter, 0, after?.won === true, clearsRoom(after), e.justIn));
         return (
           <FoeParts key={uid} figure={fig}>
             {phone !== null ? (
-              <PhoneColumn figure={fig} r={columnOf(phone, fig, figureBox(f, figureAspect(look.figureArt(e.enemy))))} words={columnWords(foeWords(e.name, plate.hp, plate.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves), chipsListed(plate.intent, plate.statuses, marks), `${uid}-${plate.hp}-${guard}-${marks.length}`)} />
+              <PhoneColumn figure={fig} r={columnOf(phone, fig, figureBox(f, figureAspect(look.figureArt(e.enemy))))} words={said} rows={rows} />
             ) : (
-              <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={foeWords(e.name, plate.hp, plate.maxHp, e.intent, e.intentHidden === true, e.justIn, e.moves)} />
+              <FigureTip figure={fig} r={figureBox(f, figureAspect(look.figureArt(e.enemy)))} words={said} />
             )}
             <FoeHead figure={fig} intent={plate.intent} p={f.intent} place={place} />
             <Plate plate={{ ...plate, statuses: [] }} name={e.name} rect={f.plate} u={plateScale(f.plate.w, plate.maxHp, plate.maxHp)} style={PLATE_INKS} />
-            <FoeLine figure={fig} statuses={plate.statuses} marks={marks} named={(g) => named.get(g) === uid} after={next !== null && (next.hp !== plate.hp || next.block !== guard || next.lost || next.hit !== null) ? next : null} plate={f.plate} won={after?.won === true} clears={clearsRoom(after)} justIn={e.justIn} />
+            {/* On a phone the after tag stands over the plate's corner, as Wren's does, inside the foe's column: in the line
+                it wrapped under the plate, past the column and over the course's marks (verify-r1). */}
+            <FoeLine figure={fig} statuses={plate.statuses} marks={marks} named={(g) => named.get(g) === uid} after={phone === null ? foeAfter : null} plate={f.plate} won={after?.won === true} clears={clearsRoom(after)} justIn={e.justIn} />
+            {phone !== null && foeAfter !== null && <AfterTag figure={fig} after={foeAfter} r={f.plate} won={after?.won === true} clears={clearsRoom(after)} justIn={e.justIn} />}
           </FoeParts>
         );
       })}
       <Rim l={l} m={m} noise={noise} after={after} />
-      {m.opening !== null && <OpeningCard key={m.opening.n} opening={m.opening} l={l} />}
-      {stageLineOf(o) !== null && <StageLine line={stageLineOf(o)!} l={l} figures={[figureBox(hero, figureAspect("hero")), ...foes.map((e) => figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))))]} />}
+      {m.opening !== null && <OpeningCard key={m.opening.n} opening={m.opening} l={l} onGone={phone === null ? undefined : ((n) => () => setOpeningGone(n))(m.opening.n)} />}
+      {/* On a phone the line waits while the opening stands: the stage is too short for both (verify-r1: the boss's
+          opening, "LAST FIGHT", lay under Wren's line). It is held to the player's next action, so it is still read. */}
+      {stageLineOf(o) !== null && (phone === null || m.opening === null || openingGone === m.opening.n) && <StageLine line={stageLineOf(o)!} l={l} figures={[figureBox(hero, figureAspect("hero")), ...foes.map((e) => figureBox(placed(foeFigure(e.uid as unknown as number)), figureAspect(look.figureArt(e.enemy))))]} />}
       <Course m={m} l={l} act={act} say={say} />
       {hint !== null && hintAt !== null && <HintMark hint={hint} at={hintAt} />}
       {refusal !== null && (
