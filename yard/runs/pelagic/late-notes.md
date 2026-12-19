@@ -509,3 +509,24 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The three asks on the measures are built on the trunk (merge 679f33ccd) as one optional member of the defining module, Mechanic.measures (yard/packages/core/src/mechanic.ts; docs/yard/harness/X4-contract.md). Pelagic's fall declares all three: fellToWin names the hunter, and measures: { stress: 'named', baseWindow: 'late', strikesFrom: 2 }, so the routes stress leaves the kin at their own health, the routes line reads its base over the late window, and the waiter holds back from the first turn a follower could strike. strikesFrom is 2 if a follower can join on turn 1 and strike on turn 2 under the rules as built; T4 sets it from the rules it writes and says so in the report.
 - placed: T4
+
+## LN2068
+
+- at: 2026-12-19T19:09:28.153Z
+- by: maintainer
+- rule: Two things from the trunk (merge of 94fbc466f; docs/yard/coordinators.md, the trunk's line of 16:46 UTC and the Mac's of 16:56). (a) The trunk's coordinator builds core's part of LN538 to LN541 itself, once for every game: a fight's pay as a range by tier, and a shop's second shelf of other cards. T4 builds neither in core. Until that part is on the trunk, Pelagic's fights pay a flat figure and its shop holds one shelf, with the ranges and the second shelf's list written down in the report as the content to set when it lands. LN2066's first ask is narrowed to match: T4 adds the pack's weight for the reward's roll in run/rewards.ts, in one small commit, and leaves the shop's shelves to the trunk's change. (b) LN546 (loose): a pool grows by cards that work together in like ways without being the same card, and by cards and keepsakes that join two lines; the slice's 56 are held to that, with few new mechanics. (c) The new-game template's fight (harness/scaffold/client/fight.tsx) now plays a targeted card by click then click and by drag, with targets outlined while it is held; the text game's rules need no change for it.
+- placed: T4
+
+## LN2069
+
+- at: 2026-12-19T19:09:36.457Z
+- by: maintainer
+- rule: the first ink of each fight is now given by the game with its bill (no draw on turn 2); fork F2 reads whether a missed second draw raises fights lost to too few sources, beside the share of fights with a second ink
+- placed: T5
+
+## LN2070
+
+- at: 2026-12-19T19:09:36.457Z
+- by: maintainer
+- rule: the Bite is still taken on 87.9% and 87.3% of quiet turns (fork F13); Carmine alone with a weak deck is won about one fight in three and may now be too hard on Hard
+- placed: T5

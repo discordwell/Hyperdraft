@@ -1,14 +1,16 @@
-# pelagic: waiting
+# pelagic: halted
 
 Play now: the text game, `pnpm yard play --game pelagic --text`; the screen comes with the slice (T7).
 
-Grade so far: complete, untuned (the go line was not read in this run)
+Grade so far: not done (held at its gate: a stage's end refused by the machine, not the stage: a loop still running at its hard stop on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T3)
+
+HELD: The run of pelagic holds T3 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop still running at its hard stop on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T3 round 2. Its checks passed and its end was refused for a failing test that is not pelagic's: harness.test-failing: pnpm game failed at the merged head on 2 tests that are not pelagic's, outside its folders and its lanes' paths: yard/packages/protocol/test/truth/properties.test.ts > the screen tells the truth over random encounters > every number in a playable hand card's text is what playing it does (fast tests); yard/packages/protocol/test/truth/properties.test.ts > the screen tells the truth over random encounters > every number in a playable hand card's text is what playing it does (fast tests). It is mended on the trunk, not in this stage (FAIL story check tests (17.4 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL fast tests (610.2 s): Test Files 1 failed | 521 passed (522); Tests 1 failed | 7971 passed | 3 expected fail | 24 skipped | 2 todo (8001); FAIL fast tests: packages/protocol/test/truth/properties.test.ts timed out under load, run again alone (10.9 s): Test Files 1 failed (1); Tests 1 failed | 1 passed (2) (its whole output: <the trunk's checkout>/.git/yard/ending/pelagic/T3.pnpm-game.log)). No fix round is opened, since no round of this game mends it. Once the trunk mends it, the session reads the gate again: `pnpm yard advance --game pelagic --regate T3 --why "<what mended the test>"`.
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-19T15:29:03.023Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
 Bill: 15.7 of 250 agent-hours planned; 9 model runs (not planned); most: T1 4.8 of 8.9, T3 4.2 of 8.9, T6 4.1 of 8.9, T2 2.6 of 8.9, T0 0 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 67 rows; 55 taken, 12 placed, 0 open, 0 red.
+Late notes: 70 rows; 55 taken, 15 placed, 0 open, 0 red.
 Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -17,7 +19,7 @@ Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 | T1 | done, passed | 1 | first |  |  |  |   before finishing: 35 rows, none new. |
 | T2 | done, passed | 1 | first |  |  |  | - Next: the report at `run/results/T2/r1/p0/synthesis.md`, then the result. |
 | T6 | done, listed | 1 | first |  |  |  | - Report written: run/results/T6/r1/p0/synthesis.md. Late notes re-read before finishing: 47 rows, L |
-| T3 | gating | 2 | look-fix | 1.1 h | the session's judgment of its gate (no check is registered) |  | - Report written: run/results/T3/r2/p0/looker-screen.md, thirteen findings (one at 3, seven at 2, fi |
+| T3 | gating | 2 | look-fix | 1.1 h | a test that is not the game's: its end was refused for a failing test of the harness or of another game |  | - Report written: run/results/T3/r2/p0/looker-screen.md, thirteen findings (one at 3, seven at 2, fi |
 | T4 | pending | 1 | first |  | needs T3 |  |  |
 | T5 | pending | 1 | first |  | needs T4 |  |  |
 | T7 | pending | 1 | first |  | needs T4 |  |  |
