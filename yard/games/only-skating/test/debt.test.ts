@@ -259,10 +259,10 @@ describe("Speed (LN344: core's afterDraw, no new member)", () => {
   });
 });
 
-// ---- the foes' words to the debt: the Owing's push and the Oathless's Sign Here --------------------------------------------------
+// ---- the foes' words to the debt: the Bought's push and the Oathless's Sign Here --------------------------------------------------
 
 describe("the foes' words to the debt", () => {
-  it("the Owing's push opens a debt unless she landed on that one this turn", () => {
+  it("the Bought's push opens a debt unless she landed on that one this turn", () => {
     const s = fightOf(game, FX.rail, DECK);
     const foe = foesOn(game, s)[0]! as EnemyUid;
     const pushed = edit(game, s, (es) => mechEnemyOp(es, { id: DEBT, ev: "push" }, 1, foe));

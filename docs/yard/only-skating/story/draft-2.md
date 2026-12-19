@@ -1,800 +1,1069 @@
-# Only Skating: the story (T2 round 1, draft-2, the polished-city frame)
+# Only Skating: the story, draft 2 of round 2
 
-Story, cast and world for the sixth YARD game (id `only-skating`). Stage T2, round 1, draft-2, written blind on
-2026-12-13.
+Stage T2 (story, cast and world) of `only-skating`, round 2, seat `draft-2`, written blind on 2026-12-19. Every line a
+player reads is held to `docs/yard/harness/WORDS.md`. Paths are from the lane's root.
 
-**The frame.** No late note gives a seat its frame, so this seat takes the research's second (research.md 4.1, from
-F-xenos-1 and F-skate-1): the smoothest ground left in the galaxy is the halls and causeways of an ancient collector's
-tomb-city, polished by ages, and the skater wants every line of it. The collector wants the skater off ground he
-counts as his and changes the ground itself, as owners of plazas bolted anti-skate brackets to ledges and rebuilt what
-skaters loved. The conscripts want her loot, the brutes want to eat her, and the dark gods sell power that always
-costs later unless a big enough trick lands. The joke sits in how each party sees the skater (a payday, a meal, a
-trespasser); the war, the hunger, the falls and the price are played straight. Nothing in the frame makes the stakes a
-joke, so it is played as given.
+## Why this round, and what this draft does
 
-**What this draft adds to the frame.** Four things.
+The owner played the build of 2026-12-16 and sent the story back for its words (LN494): "a lot of the text is
+claudeslop ... stuff like "the undecided men live there, and no one has seen them return, and a seeing is not a
+knowing."" His step-back keeps the story's outline, cast, parties, world and the order of its scenes, the tricks, spin
+and the 720, the gods' gifts as debts with their Bailiffs, the map and the research (`run/journal.jsonl`, the
+step-back row). So this draft keeps the story he played and writes every line of it again.
 
-- **Everyone came for the loot, and she came for the floors.** The city is the richest prize on its world, so every
-  army in reach has come to strip it. That puts every party in one place with a reason of its own, and it gives the
-  skater a want no earlier hero of the yard had: to skate the thing everyone else is tearing up.
-- **The keeper is a conservator, not a collector.** Every collector the research read keeps what he takes (xenos 3.3).
-  This one keeps nothing alive. He keeps ground: floors, stairs, rails and one great bowl, polished and unworn, and his
-  whole craft is stopping wear. A skater is wear on wheels, and a skater standing still is not worth keeping, so he
-  wants her off, not kept (Q-xenos-3).
-- **The dark gods' price has a face.** They speak through her reflection in the polished stone. In the middle of the
-  run that reflection turns out to be Lucky, the best skater the army's camp ever had, who took their power long ago,
-  never landed the trick that would have paid it off, and now does their selling from under the floor.
-- **Losing is being carried out.** Whatever knocks her down, the keeper's attendants get there first, carry her out of
-  the city very gently, and set her down outside the rim. She walks back up and starts again. The run's loop is the
-  oldest loop in skating: thrown out of the spot, back the next day.
+- **Every line is new.** Each was read aloud and held to three rules of its own (section 11): one clause or two, never
+  three joined by "and"; no line ends on a saying the speaker made up; a line is what that person would say to the one
+  in front of them, about the thing in front of them. About a third of the old lines are cut, because the picture
+  already shows what they said.
+- **Six faults the last round left are mended in the story itself.** Nibs breaks a board off Wheels's cart, not
+  Scuff's. She drops into the Deep End once, in the ending. Velvet is named before his name is shown over a line. The
+  first home no longer talks about a choice the engine may already have made. Act 2's tip points at a real hard fight
+  of the brutes. Act 3 gets a second hard fight of a party that recurs.
+- **The owner's new rules get a place in the world.** Every kind of trick builds to its own Ultimate, four of that
+  kind in a line, and the 720 is spin's (LN509, LN522, LN533). Any Ultimate lets a debt go, and the gods say the owner's
+  line at each. Riding on keeps the line (LN501), so the story never speaks of a bail.
+- **The frame.** No late note gives a seat its frame, so this seat takes the research's Frame 2: the smoothest ground
+  left belongs to an ancient collector, who changes the ground to keep the skater off it. The played story already
+  holds that frame in Lord Alabaster, who lifts a square in Act 1, a crater in Act 2, and keeps them all in Act 3. This
+  draft keeps his ground as the thread through every act and carries the rest.
 
 ## On one page
 
-- **The hook.** Every army in the galaxy has come to loot a city polished smooth as a mirror, and you're the one kid
-  who came to skate it, all the way down to the bowl at its heart.
-- **As a player would say it.** "It's the grim dark future, and every army in the galaxy has turned up to loot this
-  ancient city where every floor's polished like a mirror. You're a kid from the army's camp and you just want to skate
-  it, all the way down to this giant bowl in the middle. The army wants your loot, these huge brutes want to eat you,
-  and the creepy old metal skeleton who's been polishing the place forever wants you off his floor. And your
-  reflection keeps offering you the dark gods' power, which always costs you later, unless you land a 720."
-- **The title.** *Only Skating*.
-- **The villain.** The Conservator: a tall skeleton of bare dark metal in a long grey coat, white cotton gloves and
-  felt overshoes, who has kept the Shine's stone as it is since before people had wheels. He never raises his voice and
-  never hurts anyone if he can help it. His attendants rope off lines, fit brass stoppers to every rail and ledge,
-  polish away every mark, and carry trespassers out. He is in the third picture of the intro, in every act's spots by
-  his ropes and stoppers, and in person at Act 1's midpoint, Act 3's midpoint and Act 3's boss.
-- **The premise in three sentences.** Scuff is a kid from the camp that follows the empire's army, and the army has
-  come with every other army in the galaxy to loot the Shine, an ancient city whose stone its keeper's metal dead have
-  polished to a mirror for longer than anyone can count. Everyone else sees loot; she sees the smoothest ground there
-  has ever been, and she means to skate it ring by ring, all the way down to the great bowl at its heart that nobody
-  has ever ridden. The army wants her loot, the brutes want to eat her, the Conservator wants her off his floor, and
-  the dark gods, speaking through her reflection, offer power that always costs later, unless she can land a 720.
-- **The run, act by act.** The Shine is built in rings around the bowl, and each act is one ring, skated inward.
-  - Act 1, *The Rim*. The outer ring, pale stone under a cold blue dawn, where the army landed. The Levy strips the
-    halls and wants her bag. Nan starts her a proper board, the Conservator asks her to leave, and Quartermaster Rusk
-    takes every board Nan ever made and holds the stair down to the next ring.
-  - Act 2, *The Steps*. The middle ring, a hundred stairways from dead worlds under violet lamps, where the brutes of
-    the Gorge broke in from the far side and set up their kitchens. Her reflection turns out to be Lucky. The Gorge
-    catch Tib, and their chief, Trencher, puts him in the pot to wait for her.
-  - Act 3, *The Bowl*. The heart, white stone under a white noon sky, unmarked since it was laid. The empire's
-    knights march in to claim it, and the Conservator starts lowering a lid over the bowl, so that nobody can ever
-    ride it.
-- **What it costs.**
-  - Every stop the crew makes, for rest, practice or Nan's bench, is a spot not skated.
-  - The Levy takes loot, the Gorge bite, and the attendants rope lines off and fit stoppers while she skates.
-  - The dark gods' power always costs later. Only a 720 lets her skip the bill.
-  - Lucky never gets out from under the floor.
-  - A loss is being carried out of the Shine and starting again from the rim.
+- **The hook.** Skate to the oldest pool in a grim far future, with the army after your booty, the brutes after a
+  meal, an old lord wanting you off his ground, and the dark gods offering help that never ends well unless you land a
+  trick as big as a 720.
+- **As a player would say it to a friend.** "It's this gothic far future where everyone's at war, and you're a kid on
+  a skateboard trying to get to the oldest pool there is. The army wants your loot. These huge green brutes want to eat
+  you. Some ancient metal lord keeps lifting the best spots out from under you, because he wants them kept perfect.
+  There's this smooth old skater selling you the dark gods' power, and it always comes due, unless you land something
+  huge, like a 720 or four grinds in one line. Then even the gods go 'yeah, consequences are for other people.'"
+- **The title.** *Only Skating*, the owner's words and the manifest's title, kept (LN309: only he changes it).
+- **The villain.** Velvet, the dark gods' salesman, met at Act 1's home on every run. He was the best skater of his
+  day. He asked the gods never to let him fall, and he never has: his wheels have not touched the ground since. He
+  sells their power to Scuff and to every boss in her way. He is never fought.
+- **The premise in three sentences.** Scuff is a kid with a skateboard in a cathedral city that has been at war for as
+  long as anyone remembers, and she wants to skate the Deep End, the oldest pool there is, which an old skaters' zine
+  puts beyond the front. On the way, the city's unpaid conscripts want her loot, the green brutes of No Man's Land want
+  to eat her, and Lord Alabaster, who lifts the great skating grounds out of the world to keep them unmarked, wants her
+  off every one of them. The dark gods offer her power the whole way, through their salesman Velvet, and they always
+  collect later unless she lands a trick big enough to impress them.
+- **The run, act by act.**
+  - Act 1, *Holy Ground*, the cathedral city. The Levy take Wheels's shop as back pay and want Scuff's bag too. Lord
+    Alabaster lifts the best square in the city out of the street with her on it. The way out is the one gate, where
+    Colonel Grimshaw has parked the regiment's Pay Wagon to be filled with her loot.
+  - Act 2, *No Man's Land*, the front. Trenches are half-pipes and shell craters are bowls. Nibs, a young brute, wants
+    a go on her board. She watches Velvet sell the Cook a glowing cleaver. The Cook's camp sits across the only road,
+    and he has hung Nibs over the pot.
+  - Act 3, *The Deep End*, Lord Alabaster's dome. Everything he ever lifted stands on plinths under a painted blue noon.
+    At the pool's edge it turns out Velvet cannot come down. The lord buys the gods' power himself sooner than see the
+    pool skated. When he falls, she drops in.
+- **What it costs.** Every stop is road not spent on another, so a rest and the cart are scarce. Every gift of the gods
+  is a crack of dark light in her board until it is paid or let go. Everyone who bought from them pays on screen:
+  Wheels with her legs, a floating man who cannot get down, Velvet who cannot land. The ending gives nothing the run did
+  not earn.
 
 ## 1. The hook
 
-**The sentence** (for `hook` in `game.json`): Every army in the galaxy has come to loot a city polished smooth as a
-mirror, and you're the one kid who came to skate it, all the way down to the bowl at its heart.
+**One sentence.** Skate to the oldest pool in a grim far future, with the army after your booty, the brutes after a
+meal, an old lord wanting you off his ground, and the dark gods offering help that never ends well unless you land a
+trick as big as a 720.
 
-**Why its stakes fit the tone.** The grim dark far future is played straight: a war, an army that strips a city to the
-floor, brutes who eat people, dark gods who always collect. Against all that, one kid wants to skate. The joke is the
-size of her want next to theirs, never her want itself: to her, the floors are the treasure, and the story treats that
-as true. The research's tone finding (research.md 4.2) is that the kind never winks; neither does this hook.
+It is 48 words. The last round's was 54, and the slice's cold readers found it "far more than anyone would say here at
+once" (`run/results/T7/r2/p0/fixer-cold-read-list.txt`, the title). It keeps the owner's own shape: his sentence is a
+goal followed by a list of who wants what, and so is this one. The goal comes first because a hook with no goal is a
+list of enemies.
 
-**How it carries the whole run.** It names the goal (the bowl at the heart), the way (ring by ring, skating), and the
-reason everyone is after her (they came for the loot, and she is in the way of it or carrying some). The intro shows it
-in three pictures, every act moves one ring closer to the bowl, the third act's boss stands in the bowl, and the ending
-is her riding it.
+| The owner said | In the story | On the screen |
+|---|---|---|
+| The grim dark far future, where there is only skating (LN258) | A cathedral city at war so long nobody remembers why, a front of trenches and craters, an ancient lord's dome. She skates; she never fights on foot | Gothic stone, smoke and searchlights, and one kid on a board in every picture |
+| The conscripts want your booty (LN259, through LN274) | The Levy, unpaid since they were drafted. Their Colonel has told them her loot is their back pay. They call it booty and mean it | Mismatched helmets and empty sacks |
+| The brutes want to eat you (LN260) | The Greedyguts. Suet the Cook has told his camp she is dinner | A pot as big as a house, banged like a gong |
+| The collector wants you off his lawn, metaphorically speaking (LN261, LN270) | Lord Alabaster counts every great skating ground as his, lifts it out of the world to keep it unmarked, and wants her off all of it. No lawn | A city square going up into the smoke on chains; silver Attendants polishing out her wheel marks |
+| You can choose the dark gods' power, which never ends well (LN262) | Offered at the first stash and at every Rest, sold by Velvet. Given first, always collected later | DON'T written over every dark place in the zine; a crack of dark light in her board for each debt |
+| Unless you can do a 720 (LN263, LN264), which is one god trick of several (LN498, LN509, LN522, LN533) | A trick big enough to impress the gods lets a debt go. Each kind of trick builds to its own Ultimate, four of that kind in one line; the 720 is spin's | The 720 painted on the Deep End's wall; the gods' line, said once each time a debt goes |
 
-**The object that carries it** (default 11): her board. She holds it at every seam and at the end. It starts as a
-crate lid on cart wheels; Nan starts a proper deck for it in the first scene of Act 1, and the parts found on the way
-are fitted to it (section 8.5). The board she rides into the bowl is the one the run built.
+**The stakes fit the tone (B5.14-hook).** The want is small: one session in one pool. Everything between her and it is
+a war. That gap is the joke, and nobody on screen says so. Scuff is never ironic about the pool. The danger is real:
+she can be robbed, cooked and swept out of the dome.
 
-**Against the yard's spent hooks** (what-binds.md section 4): no paper trail, no ruler below who sends things up, no
-breakout undone, no vehicle guided home, no escape from a hell. Her want is not to get out, bring anyone home, keep a
-house or cage anyone: it is to skate a place everyone else is wrecking.
+**It carries the whole run.** Wheels opens the zine on the Deep End in the intro's second picture. Every page between
+fights is a page of that zine. The last picture is its last page, with Scuff's line drawn in the pool.
 
 ## 2. The title
 
-Three titles, each searched on the web on 2026-12-13 for games, films and books of that name.
+Searched on 2026-12-19 with `yard/tools/research/names.py search` in its five sources (English Wikipedia, Wikidata,
+Open Library, MusicBrainz, Steam), run on a copy of the research folder in this seat's scratch, so the research's own
+`names/searched.json` is unchanged.
 
-| Title | What was found | Verdict |
+| Title | What exists | Verdict |
 |---|---|---|
-| *Only Skating* | No game, film or book of that title. The phrase is the owner's own (`belongs/own.txt`), and it holds none of the setting's tagline (grimdark-3's match strings miss it). | Free. **The pick.** |
-| *Grindark* | No game of that title; the word is used loosely as a blend of "grimdark" and "grind" (a grimDARK scenario generator and a Grimind platformer came up, neither of that name). | Free, but a pun for a title leans on the joke the frame keeps off the stakes. |
-| *Skate the Shine* | No game, film or book of that title. | Free, but it needs the city's name taught first. |
+| ***Only Skating*** | No work of the title in any of the five | **The pick.** The owner's own words, already the manifest's title. Scuff says them once: "I'm not taking it anywhere. I'm only skating it." |
+| *Consequences Are for Other People* | No work of the title in any of the five | Second. It is the owner's line, and it gives away the game's best moment on the title screen |
+| *Off My Ground* | No work of the title in any of the five | Third. It names one party's want of four |
 
-**Why *Only Skating*.** It is the owner's working title and his own phrase. A player who knows the grim dark far future
-hears the echo; a player who does not hears what Scuff is doing. It comes out once in her mouth, at the first meeting
-with the Conservator ("I'm not taking anything. I'm only skating it."), as something she would say there, not as a
-slogan. No identifier in code or content carries the title or the hook.
+By LN309 the title stays *Only Skating* until the owner says otherwise. No identifier in code or content carries the
+title or the hook: the story's keys name roles (`player`, `mentor`, `villain`, `tagalong`, `chaser`, `boss-1` to
+`boss-3`, `sellers`), facts name the part they play, scenes are act and slot, and parties are their tropes.
 
 ## 3. The villain, and why each boss must fall
 
-### The Conservator
+### 3.1 Velvet, the dark gods' salesman
 
-- **Who he is.** The keeper of the Shine. A tall, thin skeleton of dark metal, older than the city's oldest stone, in
-  a long grey coat, white cotton gloves and felt overshoes, so that his own feet never mark the floor. He speaks
-  softly, says "please" to everyone, and has never in all his time let a single thing in his keeping be used.
-- **What his ground is.** Floors. He collected ground: the finest plazas, stairs, rails, ledges and bowls of worlds
-  that died, cut out whole and laid in rings around one great bowl he made himself. Nothing alive is in his keeping,
-  and he wants nothing alive there. The Shine is the smoothest ground in the galaxy because he has had it polished
-  every day since before people had wheels.
-- **What he wants of her.** Her off the floor. Every wheel that crosses his stone wears a little of it away, and wear is
-  the one thing he exists to stop. He does not want her kept, as a collector would: a skater standing still is only a
-  person standing, and he has no use for people.
-- **What he does about it** (what an owner of a plaza does): ropes off lines with velvet rope on brass posts, fits brass
-  stoppers along every rail and ledge, has every mark she leaves polished away, carries trespassers out gently and sets
-  them down outside the rim, and in the end starts lowering a lid over the bowl so that it can never be ridden at all.
-- **His fear.** Wear: a mark he cannot polish out.
-- **His line.** "Off the floor, please."
+- **Who.** A skater, once the best of his day. He reached the Deep End long ago and tried the 720 on its wall, and fell
+  again and again. Then he took the gods' offer: never fall again. He never has. The price is that he never lands
+  either. His wheels hang a finger's width above the ground, and he has not felt concrete under them since. He pays the
+  gods by selling for them.
+- **How he looks.** Tall and thin, a young face and old eyes, a long coat of black velvet worn shiny at the elbows. His
+  board is old and kept perfect. He makes no sound, and he leaves no tracks.
+- **How he talks.** Warm and easy, in old skate talk ("nice line", "kid"). He never threatens and never hurries. He
+  believes what he sells.
+- **What he wants.** To sell. **What he fears.** The gods losing interest in him.
+- **What he is not.** A hunter: he sets nobody on her (the research's gods sell and do not hunt). An owner who wants an
+  intruder off his ground, or a devil who was robbed: the yard has spent both.
+- **Where every run meets him.** Act 1's home, on the rail. Act 1's late scene, skating away from the glowing Pay
+  Wagon. Act 2's midpoint, selling the Cook a cleaver. Act 3's midpoint, late scene and boss, at the pool he could not
+  land in.
+- **How he ends.** By what the run did (9.4). If a trick of the player's own let her off a debt, the gods sent the
+  bill to him, and he falls. If not, he drifts off to find the next kid with the zine.
 
-**How he differs from the King Below's King**, the yard's spent owner who wants his ground clear (what-binds.md
-finding 3, house-13). The King rules from under the ground, wants his sky back with nothing built on it, and sends his
-things up every night to pull the hero's house down; the hero builds, and digs down to him. The Conservator lives on
-his ground in the open air, wants it used by nobody, sends nothing after anyone, and acts on the ground itself: ropes,
-stoppers, polish, a lid. Scuff builds nothing and digs nothing; she rides across the top of his stone. And at the end
-he keeps one thing he never thought he would: the mark her wheels leave in the bowl.
+### 3.2 The dark gods
 
-**How he differs from the setting's collector** (xenos-15 to xenos-22): he collects no living thing, keeps nobody as a
-statue or as hard light, wakes from no sleep and reclaims nothing from squatters; he is awake and keeping, as he always
-has been. His look is his own: a museum's handler in a metal skeleton, white gloves and felt overshoes, with velvet
-rope and brass. No ankh, no glyphs, no green light, no staff.
+Several, rivals, never counted. No names, numbers or colours. They are shapes in the dark at the edge of a picture and
+voices, one at a time, a little bored. They have watched skaters since there were wheels. They sell speed, air, grip,
+nerve and luck. They never chase anyone: they wait where it is dark and she is tired, and they always collect. Their
+collectors are the Bailiffs.
 
-### No one villain behind every boss (default 4, dropped)
+They can be impressed. Any Ultimate impresses them, a 720 or its like in any other kind of trick. Then they let a debt
+go and say the owner's line.
 
-The owner's sentence sets the parties side by side: the army wants her loot, the brutes want to eat her, the keeper
-wants her off his ground. Tying the first two to the Conservator would make their wants his errands, and an owner who
-sends others against the intruder is the King Below's shape. So the bosses answer to nobody but themselves. The
-Conservator is in every act all the same, by his ground: his ropes and stoppers stand in every act's spots, his
-attendants work in all three rings, and he speaks once in Act 1 and twice in Act 3.
+### 3.3 The chain from each boss to him
 
-### Why each boss must fall, in the words read before the fight
+| Boss | Tie | Where every run sees it |
+|---|---|---|
+| Colonel Grimshaw, in the Pay Wagon (Act 1) | staked by Velvet | Act 1's late scene: the wagon has a crack of dark light along its armour, and a man in a velvet coat skates away from it. Wheels: "Velvet's sold him something." |
+| Suet the Cook (Act 2) | staked by Velvet | Act 2's midpoint: Velvet hands the Cook a glowing cleaver. "I sell to anyone who asks, kid. He asked." |
+| Lord Alabaster (Act 3) | staked by Velvet | Act 3's boss: the lord, across the pool: "You, sir. I'm told you sell things." Velvet: "Anything you like. You pay later." |
 
-| Act | Boss | Why he must fall | Said where, by whom, before the fight |
-|---|---|---|---|
-| 1 | Quartermaster Rusk, the Levy's keeper of the loot list | He took every board Nan ever made, and he holds the only stair down into the next ring. | Act 1's late scene: Nan, "They took every board I ever made. The Quartermaster says it's all booty now." Hobb, as it closes: "Don't look at me like that, miss. The Quartermaster's got the whole lot at the inner gate, and he wants your bag on his list as well." At the boss, Rusk: "Everything in this city goes on my list, and you're carrying the last bag that isn't on it." |
-| 2 | Trencher, chief of the Gorge | He has Tib in his pot, waiting for her. | Act 2's late scene: Gristle, carrying Tib off, "The boss has got the pot on. He says your little friend's too small on his own, so he's waiting for you." At the boss, Trencher: "Your friend's in already. He's a bit small on his own, so you'll be getting in with him." |
-| 3 | The Conservator | He fitted the stopper that cost Lucky his trick, and he is lowering a lid over the bowl so that nobody ever rides it. | Act 3's office, Lucky: "He put a stopper on the lip of that bowl the night I went for it, and my front wheel caught it." Act 3's late scene, Lucky: "He's putting the lid on. Once it's down, nobody ever skates that bowl again." At the boss, the Conservator: "This is the last time I'll ask. Off the floor, please." |
+### 3.4 Why each boss must fall, in words the player reads before the fight
 
-Each reason is something done to someone the player has met and travelled with (default 3): Nan, the shop of every
-act; Tib, the kid at the crew's fire; Lucky, the voice that has sold her the dark gods' power since the first scene.
+- **Colonel Grimshaw.** His men have not been paid since they were drafted, and they are starting to look at him. He
+  has told them her loot is their back pay. He has parked the Pay Wagon, a strongbox on tracks with a cannon on top, in
+  the only gate out of the city.
+  - The call, which took Wheels's shop: "By order of Colonel Grimshaw, everything in this shop is the regiment's back
+    pay."
+  - The late scene, at the gate: "Men! That skater is carrying your back pay!" A trooper: "He said that last year."
+- **Suet the Cook.** He has promised his camp she is dinner, and a camp with no dinner turns on its cook. The camp sits
+  across the old highway, the only road to the dome.
+  - The opening: Nibs: "He's told the whole camp you're dinner."
+  - The late scene: Nibs won't bring her in, so the Cook picks him up by his bib and hangs him over the pot. Scuff: "Put
+    Nibs down!"
+- **Lord Alabaster.** He has kept the great grounds of a lost age unmarked for longer than the empire has stood. The
+  Deep End is the oldest of them, and he would sooner fill it with sand than see it skated.
+  - Act 1's midpoint: he lifts a square out of the city with her on it. "Your wheels are wearing it away."
+  - Act 3's late scene, to his Attendants with the sand carts: "Fill it in."
+
+**How he differs from the theme's collector and the yard's second villain.** He keeps ground and nothing alive: no
+people, no armies, no trophies of persons. He never slept, and nothing is said of what he was before. He takes the
+ground up and away on chains; he is not under anything. He is a boss, not the villain, and he sends nothing after her.
+She comes to him.
 
 ## 4. The cast
 
-Recurring people, each with a want, a fear and a line, and who brings each into the story.
+Each recurring person has a want, a fear and a line that plays. "Their line" is said, word for word, where the table
+says.
 
-| Person | Role | Want | Fear | Line | Introduced by, where |
+| Person | Role | Want | Fear | Their line | Where it is said | Met | Named by |
+|---|---|---|---|---|---|---|---|
+| **Scuff** (you) | the hero | To skate the Deep End | Standing still: in a queue, in a pen, in a pot | "I'm going to skate it." | the intro, picture 2 | the intro, picture 1 | the narration |
+| **Wheels** | mentor and trader | To see somebody skate the Deep End before she dies | Scuff saying yes to the dark | "I said yes to the dark once, to be faster. That's what it cost me." | Act 2's home | the intro, picture 2 | Scuff: "Wheels, what's that?" |
+| **Velvet** | the villain, the gods' salesman | To sell, to anybody who will buy | The gods losing interest in him | "Not yet. That was a nice line down the steps, kid." | Act 1's home | Act 1's home | Wheels, in the scene's first line: "Velvet." |
+| **Nibs** | a young brute, her friend | A go on a board | The Cook's pot | "I'm Nibs. I'm not going to eat you. I just want a go on your board." | Act 2's opening | Act 2's opening | himself |
+| **Sergeant Tolley** | the Levy's sergeant | To hand in one full sack, once | Going home with nothing again | "And I have an order for your booty, miss." | the call | the call | his stripes and his order |
+| **Colonel Grimshaw** | Act 1's boss | His men paid before they turn on him | His own men | "My men haven't been paid since they were drafted. You're their wages." | Act 1's boss | Act 1's late scene | the sergeant's order, in the call |
+| **Suet the Cook** | Act 2's boss | Dinner in the pot before the camp eats the cook | An empty pot | "Hold still. I've got a whole camp to feed." | Act 2's boss | Act 2's late scene | Nibs, in the opening |
+| **Lord Alabaster** | Act 3's boss, the collector | Nothing he keeps ever touched | A mark | "Off the floor, please." | Act 3's boss | Act 1's midpoint | an Attendant, in the same scene |
+| **The dark gods** | the power Velvet sells | A buyer, and something they haven't seen | Being bored for ever | "Take the wrapped one. You can pay us later." | the first stash | the first stash | Wheels, in the intro: "anything in the dark" |
+| **An Attendant** | the lord's servants | Every surface left as it was found | A scratch | "This square has been acquired by Lord Alabaster, miss. Could you lift your feet a moment?" | Act 1's midpoint | Act 1's midpoint | itself |
+
+Who says one thing or a few, each met in the scene they speak in: a trooper, a Wright, a Sister of the Stair, the
+Provost and his men, one of the Unbending, a brute, a Licensed privateer, the floating man, one of the Overdue, the
+Huntsman, a Mummer, an Oathless knight, one of the Forewarned, a Bailiff.
+
+- **Scuff** is a teenager, small, scabbed at both elbows, in a patched coat with a bag across her back and the zine in
+  it. Cheerful, stubborn, never ironic about skating. She is on a skateboard in every picture.
+- **Wheels** is old and sharp. When she was young she took the gods' speed, and the price was her legs. She rebuilt
+  them below the knee as two struts on skate wheels, and she rolls faster than anyone walks. After the Levy take her
+  shop she sells from a cart she pulls behind her, and follows Scuff the whole way.
+- **Nibs** is a young brute of the Greedyguts, twice Scuff's size and still growing. Every board he stands on snaps. He
+  would rather watch her skate than eat her.
+- **Sergeant Tolley** carries the order for her bag. He never jokes, never catches her and never gives up. He follows
+  her through the gate, across the front and into the dome, and goes home with his sacks empty.
+
+## 5. The world
+
+### 5.1 How it works
+
+- **The war.** Everyone is at war, and nobody remembers who started it. The empire that holds the city drafts its
+  children into the Levy, puts its armoured knights on the walls and its priests on every stair. Outside the walls the
+  brutes, the swarm and worse hold the front. Nobody wins.
+- **Skating.** Everyone in this future has orders except skaters. A board needs nobody's permission, and the city is
+  all stairs, rails and polished floors. So there have always been skaters, and every power hates them for its own
+  reason.
+- **The zine.** A thick, battered, hand-drawn skate zine, older than anyone alive. Every skater who had it drew in it:
+  spots, roads, warnings, stashes, the faces of the things that chase you. Its last double page is the Deep End, drawn
+  by someone who saw it, with 720 painted on the pool's far wall. Wheels had it most of her life. In the intro she
+  gives it to Scuff.
+- **The dark gods.** Every skater has heard them in the dark after a bad fall. The zine marks every place they wait
+  with a blot of black ink and DON'T, in a different hand each time.
+- **The Deep End.** A drained pool from the world skating started on, the oldest anyone knows of. Skaters say the
+  first 720 was landed in it. Nobody living has seen it skated.
+- **The lifts.** Lord Alabaster takes skating grounds whole: a square, a stair, a crater, raised on chains and carried
+  to his dome. In every act something she has just skated goes up into the sky.
+
+### 5.2 Three acts, three grounds
+
+The run goes outward: through the city, across the front, into the dome. The light is the story's. T6's style decides
+the colour, and none of these is led by orange or by near-black.
+
+| Act | The place | Its ground | Its light | Who is there | Why they fight |
 |---|---|---|---|---|---|
-| Scuff | the hero | To skate the Shine, all of it, down to the bowl | Being stopped: stood in a line, handed a rifle, told to stand still | "I'm not taking anything. I'm only skating it." | Herself, in the intro; her name first said by Tib in Act 1's call |
-| Nan | the crew's board-maker; the shop of every act | To see one of her boards ride the bowl | The Levy taking her bench | "Mind the wheels. They're the only good ones I've got." | Tib, in Act 1's call |
-| Tib | the youngest of the crew; the crew's fire | To keep up with Scuff | Being left behind at the fire | "Wait for me, I can do the stairs now!" | Nan, in Act 1's call |
-| Lucky | the dark gods' go-between; the voice in her reflection | To see somebody land the trick he never did | That nobody ever will | "Nobody's watching. Go on, take it." | Himself, as her reflection, in Act 1's call; named by Nan in Act 2's office, and by himself at Act 2's midpoint |
-| Sergeant Hobb | the Levy man who keeps coming for her bag | Her bag, on the list, so the regiment's tally balances | The Whips, if he comes back without it | "Hold it, miss. Everything you've picked up in here is regiment property. All booty is." | Himself, in Act 1's cold open |
-| Quartermaster Rusk | Act 1's boss | Every piece of loot in the city on his list | A list that doesn't add up | "Everything in this city goes on my list, and you're carrying the last bag that isn't on it." | Nan names him in Act 1's late scene; Hobb places him at the inner gate |
-| Gristle | the Gorge's cook, after her in every act | To eat her | Trencher eating him instead | "You're the only thing in this whole city that isn't made of metal." | Himself, in Act 2's opening, or earlier in Act 1's pool (the Drain) |
-| Trencher | Act 2's boss, chief of the Gorge | The biggest meal in the city | An empty pot | "Your friend's in already. He's a bit small on his own, so you'll be getting in with him." | Gristle, in Act 2's late scene |
-| The Conservator | the villain; Act 3's boss | His ground kept unworn, forever | A mark he cannot polish out | "Off the floor, please." | The intro's third picture; himself at Act 1's midpoint |
+| 1, *Holy Ground* | The cathedral city: stairs a mile long, handrails, buttresses, bell towers, naves floored in black marble, a cathedral that walks, the city gate | Wet grey slate and black marble | A cold blue haze and searchlights through smoke; violet light through the naves' tall windows | The Levy, the Provosts, the Sisters of the Stair, the Wrights, the Unbending, the Attendants | Orders. Each has its own want of a skater, and the Colonel has made her loot the regiment's pay |
+| 2, *No Man's Land* | The front: trenches that run for miles, shell craters, a flyover that ends in mid-air, bunkers, wire, wrecked tanks, the Greedyguts' camp across the old road | Pale grey concrete and dried grey mud | Flat white overcast; white flares at night; the cooking fires are the only warm light | The Greedyguts, the Teeming, the Overdue, the Licensed, the Huntsman, the Levy's section, the Attendants | Hunger, mostly. The front eats whatever crosses it |
+| 3, *The Deep End* | Lord Alabaster's dome, as big as a city: pools, plazas, stair sets and ditches of a lost age, each on a plinth behind a rope with a brass label; the Deep End in the middle | Sun-bleached pale concrete | A painted noon sky inside the dome, azure and cloudless, the only blue sky left | The Attendants, the Mummers, the Oathless, the Forewarned, the Bailiffs, the Levy's section, the lord | To keep everything exactly as it is |
 
-**Who speaks for the dark gods.** The dark gods have no body. Lucky sells for them, from the polished stone under her
-feet. They speak in their own voice once a run at most and only when it matters: when she lands a 720, many voices at
-once, bored and impressed, say the owner's line (section 6.4).
+### 5.3 The parties (LN269, LN273)
 
-**Refrains** (default 12), one a speaker, each placed in at least two scenes:
+Fifteen parties are after her, each a trope a player knows at a glance, each with a name, a design and a want of its
+own. The dark gods sell, and are no party of fighters. With them and the lord, all five tropes LN269 names are here:
+the armoured knights, the conscripts, the skeletal metal undead, the green brutes and the dark gods who sell. The step
+back keeps the parties, so the fifteen stand. "Pieces" counts the fights each stands in.
 
-- The Conservator: "Off the floor, please." (intro, Act 1 midpoint, Act 3 midpoint, Act 3 boss, the loss)
-- Hobb: "All booty is." (Act 1 cold open, the Strongbox)
-- Lucky: "It'll cost you later." (Act 1 call, every dark patch)
-- Gristle: what isn't made of metal (the Drain; Act 2's cold open)
-- Nan: "Mind the wheels." (Act 1 office, every bench)
-- The dark gods: "Yeah, consequences are for other people." (any landed 720, the ending)
-
-**People this draft leaves out on purpose.** No crowd, no camera, no judges: the yard spent a crowd and its video
-(beast), and nobody in the Shine is watching her skate but Lucky and, at the end, the gods. No sponsor. No rival
-skater: the only other skater is under the floor.
-
-## 5. The parties after her (LN269, LN273)
-
-Every army in reach has come to the Shine, so the game carries fifteen parties that fight and the dark gods who sell.
-Each is a trope of the grim dark far future a player knows at a glance, in a design of the game's own, with its own
-want of the skater and its own way of chasing her, so that no two read as a reskin of each other (xenos finding 7,
-after Pac-Man's ghosts). The owner gave four wants (the Levy's, the Gorge's, the Attendants' as their keeper's, the
-dark gods'); the other twelve are this draft's.
-
-| Party | Trope, in plain words | Known at a glance by | The game's own in it | Its want of her | How it chases her | Acts |
+| Party | Key | Trope | Acts | Its want of Scuff | Known at a glance by | Pieces |
 |---|---|---|---|---|---|---|
-| The Levy | the empire's conscript infantry | greatcoats, steel helmets, gas masks, rifles, ranks without end | an empty canvas sack on every back; a paper tag tied to everything they carry | Her loot (LN259): "All booty is regiment property." | They come one after another and grab at her bag; a hand that reaches it takes a little loot. | 1 (most), 2, 3 |
-| The Whips | the political officers who drive the conscripts | peaked cap, long coat, a pistol held behind the line | a brass loudhailer and a whistle on a chain | Her made an example of, so the Levy stops watching her and starts chasing | They never chase; they drive the Levy at her harder. | 1 |
-| The Tally | the clerks who run the empire on paper | robes, ledgers, rubber stamps | ink-black sleeves, a stamp on a pole, a tally-board on the back | Her papers, which she has never had | They stamp her lines shut. | 1 |
-| The Anointers | a cult of priests who keep machines | hooded robes, metal limbs, faces of lenses | oilcans and censers that smoke with hot oil; they chant the names of parts | Her board, an unblessed machine with four wheels | They take the board's parts away to bless them. | 1, 2 |
-| The Measured Sisters | warrior nuns | armour over a habit, prayer, flame | they walk in step to a hand-bell and burn the floor in straight lines ahead of them | Her to repent of speed: "Slow down, child. Haste is a sin." | Slow walls of fire laid across her lines. | 2 |
-| The Inquest | inquisitors, witch-hunters with a seal | long coat, wide-brimmed hat, a seal, fire | a brass lens on a chain and a book of names | Her bag emptied and her examined, because they can smell the dark gods on anyone who took their offer | They read what she is carrying and burn what they find. | 2, 3 |
-| The Unmoved | the empire's armoured knights | giants in plate, faces hidden, moving as one | plate like cathedral doors, a reliquary on every back, and not one step backward | Her stopped, because nothing moves here without orders | They stand in her line like walls. | 3 |
-| The Walking Chapel | a walker the size of a building | a building that walks; the ground shakes | a stone chapel on six iron legs, bells swinging in its belly, crewed by Anointers | Nothing of her: it cannot see her. Its crew want her off its roof. | It walks, and she skates on it. | 3 (a harder fight) |
-| The Gorge | the green brutes | huge, tusked, green, with scrap blades | aprons, cleavers, salt sacks, cookpots on their backs | To eat her (LN260): "Nothing in this city's fit to eat but you." | They grab and hold, then bite. | 2 (most), 1, 3 |
-| The Graze | a devouring swarm | many legs, many mouths, numberless | small and pale; they eat the floor itself | To eat the ground, and her with it | They eat the spot smaller as she skates it. | 2, 3 |
-| The Attendants | the keeper's metal dead | skeletal metal figures | felt overshoes, white gloves, velvet rope on brass posts, polishing cloths, brass stoppers; they never speak | The floor clear (LN261): her off it | They rope lines off, fit stoppers, polish away every mark she leaves, and carry her out. | 1, 2, 3 |
-| The Hollow Choir | cultists | ordinary people gathered in secret | Levy deserters in hoods, singing in side chapels | Her as their saint: "Stay with us. You're the holiest thing we've ever seen." | They follow her, singing, and hold on. | 1, 2 |
-| The Turned | the empire's knights, turned | the empire's own knights, gone over | the Unmoved's plate, polished to a black mirror that shows things that aren't there | Her skating for the dark gods: "Skate for them. They give you anything you want, at first." | They offer her power in the middle of a fight. | 3 |
-| The Bailiffs | daemons who collect | horns, hooves, tails | clerks' coats, ledgers, a brass bell; they come only when a bill is due | What she owes the dark gods, and a little more | They come when the bill does. | 2, 3 |
-| The Overdue | mutants | bodies changed | people who took the dark gods' power and never paid it off: an extra arm, a board grown into a foot | Her to share it: "We all paid. Why shouldn't you?" | They cling. | 2 |
-| The dark gods | dark gods who sell power | a voice from the dark, many at once | no body; they speak through her reflection, and Lucky sells for them | To sell her power that always costs later (LN262), and to let a 720 off (LN263, LN264) | They don't chase. They offer. | 1, 2, 3 |
+| **The Levy** | `conscripts` | the empire's conscript infantry | 1, 2, 3 | her loot, which they call booty: it is their back pay | mismatched helmets, long coats, bayonets, empty sacks | 6, one hard |
+| **The Provosts** | `officers` | the political officers | 1 | to make an example of her, so no trooper thinks of skating off | peaked caps, black coats, a whistle and a pistol | 2, one hard |
+| **The Sisters of the Stair** | `nuns` | the warrior nuns | 1 | her back up the holy stair on her knees | armoured nuns in tall starched white headdresses, with door-shaped shields, maces and hand bells | 3 |
+| **The Wrights** | `priests` | the machine priests | 1 | her wheels: every wheel is holy, and hers are unblessed | hooded robes, brass hands, heavy censers swung on chains like flails, a shrine of hung wheels | 4, one hard |
+| **The Unbending** | `knights` | the armoured knights of a fanatic empire | 1 | her standing still: nothing in the city moves without orders | giants in plate as tall and narrow as a cathedral's pillars, under smooth bell helms that hide their faces, with bell-headed hammers; they move as one and cannot turn fast | 2, one hard; and on the spine in two pictures |
+| **The Attendants** | `keepers` | the skeletal metal undead | 1, 2, 3 | her off whatever their lord has acquired, and her wheel marks polished out | tall silver skeletons in museum guards' long coats, each holding a long ancient staff with a blade and a lit core; a polishing cloth at the belt; velvet rope and brass stoppers are what they leave behind | 8 |
+| **The Greedyguts** | `brutes` | the green brutes | 2 | to eat her | huge, green and wide-jawed, in scrap and bibs, with cleavers and spits as long as spears | 4, one hard |
+| **The Teeming** | `swarm` | the devouring swarm | 2 | the ground she is standing on, and her with it | pale grey crawling things in their thousands, chewing the concrete | 2, one hard |
+| **The Overdue** | `debtors` | the mutants: what the gods' price looks like when it lands | 2 | her to take the offer, and be one of them | skaters changed by what they bought: one floats, one can't stop | 2 |
+| **The Licensed** | `privateers` | the licensed privateers | 2 | her loot, with a licence | long coats, brass badges, cutlasses and long pistols, and a paper with a big stamp on it that they wave | 2 |
+| **The Huntsman** | `hunter` | the trophy hunter | 2 | the fastest thing left on the world, for his belt | a tall masked hunter with a long-barrelled gun, a weighted net and a belt of trophies | 1, hard |
+| **The Mummers** | `troupe` | the clown troupe | 3 | her as the Fool in their play, the one who falls over | ragged painted masks, a cart stage, bells, and knives they juggle and throw | 2 |
+| **The Oathless** | `turncoats` | the traitor knights | 3 | her signed up to the gods, as they are | knights' armour split with cracks of dark light, two-handed swords | 1, hard |
+| **The Forewarned** | `seers` | the space elves | 3 | her turned back, from an end they have already seen | tall and thin, in long masks with the eyeholes too high, with long thin blades | 1 |
+| **The Bailiffs** | `daemons` | the daemons: the dark gods' collectors | 1, 2, 3 | what she owes | horned, hooved and tailed, in long coats, with long billhooks for taking things | 1; and wherever a debt lands |
 
-**What the parties do not take.** None of Warhammer 40,000's factions, names, badges, eagles, cog-and-skull, fleur-de-lis
-crest, death's-head cap, ankh, glyphs, green-lit pyramids, four gods, their numbers or colours, or its brutes' fungus,
-glyphs, talk, teeth-money or red paint (research.md 4.3). No party rides a board or leaps on a belt: the board, the
-leaps and the speed are hers and skating's (Q-xenos-6). The colour of the Gorge is LN269's "green"; T6 settles its hue
-against Q-xenos-9.
+- **What each holds reads as a weapon of its kind (LN520).** The last build's metal dead held what read as plungers.
+  The Attendants now hold long ancient staves with a blade and a lit core; their polish is what they do after a fight,
+  never what they fight with. Every party's cue above names a weapon a player knows at a glance.
+- **Two keys change.** The Bailiffs' key is `daemons`, their trope, since "the collector" everywhere else is Lord
+  Alabaster (the referee's finding 8, ask `T7-story-ids`). The Licensed lose the seal on a ribbon, which sat near the
+  research's barred wax seals (the referee's finding 9).
+- **The knights are on the spine.** The Unbending stand on the wall in the intro's first picture and either side of the
+  gate in Act 1's late scene, so every run sees them twice (LN281). Their cue is the trope's own free parts and none of
+  the cues LN281 bars.
+- **A cut order,** if the art cannot carry fifteen: the Forewarned first, then the Oathless, then the Huntsman. Each
+  stands in one fight. The Huntsman goes last, since he is one of Act 2's three hard fights.
+- **Held back,** as the research asks: the skull-servants, the big and small auxiliaries, the god who eats stars, the
+  bird-headed hirelings and the minor aliens. **Left out:** the police who sentence on the spot (their nearest work is
+  a board-rider hunted by a future city's judges), the ruler on the throne, and any crowd.
 
-**If the pack cannot carry fifteen.** The research's census puts an act at four or five parties and a run at six to
-twelve (research.md 3.4). The pool below shows five or six an act and every party in some act. If A3 or T6 must cut,
-cut in this order, each one's want carried by a party that stays: the Walking Chapel (its crew are Anointers), the
-Tally (the Levy carries paper), the Hollow Choir (the Turned carry the dark side's recruiting), the Inquest, the
-Overdue. Never cut the four the owner named or the Attendants, the Bailiffs or the Unmoved.
+### 5.4 What the story keeps light, and what it leaves out (B5.14-tone, B5.26-send-up)
 
-## 6. The world
+- **The darkest things** are the gods' price on a body and the brutes' appetite. Each is touched once and passed.
+  Wheels's legs are one line in her own voice. The Overdue are strange and sad, never gory. Nobody is shown eaten: the
+  threat is the pot, the bib and the napkin, and it is real until the pot is on its side.
+- **The setting the theme sends up.** None of its names, factions, characters, designs, phrases or look. No shoulder
+  badges, chest eagles, wax seals, cog-and-skull, death's-head caps, ankhs or green-lit pyramids. No four gods, sacred
+  numbers, god colours, marks or star. The brutes are green because the owner's row says so, and take none of that
+  setting's fungus, accent, teeth-money or red paint. Its tagline, which the owner's opening line holds, is never said.
+- **Nothing real is mocked for what it is.** No real skater, company, park or slogan, and no trick named for a person
+  or with an insult in it. The Deep End is described, never named for a real pool.
+- **The pun.** "Booty" means loot, in a sergeant's mouth, in earnest. Scuff's "My what?" is the only reaction, and
+  Wheels answers it plainly. It is said four times in a run: the call, the poster, the gate steps and the ending.
+- **No notice** that any character is someone's, on any screen (LN268, LN270).
+- **No clock.** Nothing counts down, in a line or a picture (L75). The lord's sand is wheeled up when she reaches the
+  pool, never on a time.
 
-### 6.1 The Shine
+## 6. The run between fights
 
-The skaters' name for the city. It lies in a wide crater on a world at war, laid in rings of terraces around one great
-bowl at its centre, every surface stone polished to a mirror. The army's maps call it by a survey number; the
-Conservator calls it nothing, because he has never needed to say its name to anyone. Each ring holds ground cut whole
-from dead worlds: plazas, stairs, rails, ledges, fountains, each with a brass plaque saying what it was. Nobody lived
-there, nobody fought there, and nobody set a wheel on it until the armies came.
+### 6.1 The zine's page (B5.27-run-page)
 
-Everyone came for what is in it: gold in the inlay, statues on the stairs, the plaques themselves. The armies brought
-their camps, and the army's camp brought its children. One of them brought a crate lid on cart wheels.
+Every act is crossed on a double page of the zine. It is the run page: a hand-drawn map of the act's place in many
+skaters' inks, with Scuff's own pen line on top.
 
-### 6.2 Three rings, going in
+- **Where she is:** a little drawing of Scuff on her board, in her pen, at the stop she is on.
+- **The way taken:** her pen line, solid, behind her.
+- **The ways open:** every road ahead in the old skaters' dotted pencil, each stop drawn by its kind.
+- **The ways shut:** a road the run can no longer take is scribbled over. A spot the lord has lifted is a square hole
+  in the page with a chain drawn up from it.
+- **Every stop ahead, by its kind,** under the golden rule: every road and every stop is on the page from the act's
+  start, so a road through the whole act can be planned before the first fork.
+- **Each fight by its spot and its party (L23).** A fight is named by its spot (*The Holy Stair*, *The Long Trench*)
+  and drawn with the face of the party there and the spot's shape (stairs, rail, ledges, bowl, ramp, gap, floor). A
+  grinding deck goes looking for rails; a deck that keeps its coin skips the Levy. Ask `T2-party-mark` is open for the
+  marks on the map.
+- **The boss** at the far edge of the page, drawn big by whoever saw it.
+- **The key** along the bottom margin, in plain words: Fight, Hard fight, Stash, Rest, Shop, Boss.
 
-Colours and light are directions for T6, which owns the look; each act keeps off orange on near-black, as L57 and
-research.md 5.1 ask.
+The page's control on the top bar says **Map**: "zine" is the world's word and stays on the voice page's list, so no
+control carries it (the referee's finding 9).
 
-| Act | Place | Ground | Light | What lives there | Why it fights |
-|---|---|---|---|---|---|
-| 1, *The Rim* | The outer ring: broad terraces, long rails, dry fountains, ramps down between rings | pale grey-white stone, mirror-polished, cracked where the army prised up inlay | cold blue dawn through the haze of the army's smoke, lit from behind; the only warm points are the Levy's lamps | the Levy, the Whips, the Tally, the Anointers, the Attendants, the first scouts of the Gorge, the Hollow Choir | The army came for the loot and the Attendants keep the floor. Everyone in the Rim is busy stripping it or keeping it, and she is in both their ways. |
-| 2, *The Steps* | The middle ring: a hundred stairways, each under its own vaulted roof, long brass rails and ledges from worlds that died | dark veined stone, green-black, with brass | violet lamps hung in the vaults, cookfire smoke drifting through | the Gorge, the Attendants, the Measured Sisters, the Graze, the Hollow Choir, the Overdue | The Gorge broke in from the far side and set up kitchens; the Sisters came to burn them out; the Graze followed the Gorge; the Attendants fit stoppers to every ledge the brutes haven't smashed. |
-| 3, *The Bowl* | The heart: a white causeway ring, and the great bowl the Conservator made himself, smooth as the inside of an egg | white stone, flawless, never marked | high white noon under an open sky; the one hot colour is the red of the velvet rope | the Attendants at their finest, the Unmoved, the Turned, the Bailiffs, the Inquest, the Walking Chapel, the last of the Graze | The empire's knights march in to claim the heart; the dark gods' knights and collectors come for whoever owes them; the Conservator keeps the one thing he has kept longest. |
+The zine is a prop of the world in whichever finish T6 keeps: a worn paper thing in a cold light, its drawings in ink.
+It is never a zine of her falls, it has no centrefold, and no trick is rewarded with a page: those are the nearest
+skating deckbuilder's.
 
-Going inward, never down: the Shine is open to the sky in every ring, and nothing in it is underground.
+### 6.2 The stops
 
-### 6.3 Which skating
+| Drawn as | Key word | The stop | What happens | The engine's kind |
+|---|---|---|---|---|
+| The spot's shape and the party's face | **Fight** | Someone at a spot who wants something off her | A session at that spot against that party, with the spot's optional trick | a fight, named |
+| The same, big and ringed twice | **Hard fight** | One of a party's worst, or a thing of the place | A harder fight, better rewards | an elite fight, named |
+| An X | **Stash** | Something a skater left for the next one | Two board parts shown, one taken | a prize |
+| A sleeping bag, with DON'T on the wall | **Rest** | A squat skaters have used for years | Rest, or fix the board, which improves one trick. The dark gods make their offer here | rest or study, one or the other |
+| A wheel | **Shop** | Wheels and her cart | Tricks, parts and cans for coin; she takes a trick off your hands for a price | a shop |
+| The boss, drawn big | **Boss** | The act's last fight | | the last stop |
 
-A skateboard, with four wheels and two trucks, the same as it ever was: it keeps the grind, the street and the bowl
-(Q-skate-1, skate section 6). The word "skater" stays; every picture of her shows the board under her, which settles it
-for a British reader. Her tricks are skating's common words (ollie, kickflip, grind, manual, the spins by degree);
-no trick named for a person, a company or a celebrity (Q-skate-10).
+Every pool piece is a fight at a spot. A spot's story is its fight's way in, and its trick is the fight's optional
+step. No stop is only a scene with a choice: the engine has none, and a page with one trick to take or leave is a page
+with one choice. Rest and Shop are stops of every act's page, each taken in place of a fight (B5.14-office). The last
+row before the boss is all Rest, so every road can rest before it.
 
-### 6.4 The dark gods, and what their power costs
+### 6.3 The shape of an act
 
-- **How they offer.** Wherever the stone has gone black (a dark patch on the map), her reflection in it talks. It
-  offers to make her faster, higher, harder to stop, right now. It always says the price comes later, because it does
-  (chaos finding 2: show the debt before it lands): "Or I can make you faster right now, if you like. It'll cost you
-  later, the way it always does."
-- **By choice.** She can walk past every dark patch; the first offer is in the run's opening scene, beside Nan's, so
-  every run meets it, and none forces it (LN262).
-- **What "later" looks like.** The bill comes due on a later turn, and when it does the Bailiffs come to collect it in
-  the middle of whatever she is skating. The Overdue are what the bill does to people who never paid it off, and Lucky
-  is the worst of them. What the bill takes, and when, is T3's (Q-chaos-2, Q-chaos-10).
-- **The 720.** When she lands a 720, the gods themselves speak, many voices at once, bored and then not:
-  <!-- 2026-12-13, LN264: the owner's line, built first as given; only the first letter is capitalised. -->
-  "Yeah, consequences are for other people."
-  The bill is waived as the trick lands (LN263). It is the only line the gods say in their own voice.
-- **Why the 720 is theirs to judge.** In folk the seller judges the feat and concedes in a sentence (chaos finding 3).
-  These gods have watched every skater who ever lived. Two full turns in the air is the one thing that still impresses
-  them.
+| Row | What is there |
+|---|---|
+| 0 | The act's opening: the intro and the call, or the opening cutscene |
+| 1 | The first fight every road starts with, one of two or three |
+| 1.5 | Home: a talk, once an act |
+| 2 to 5 | The pool's stops |
+| 6 | The midpoint, a scene every road crosses |
+| 7 to 9 | The pool's stops |
+| 10 | The late scene, which every road crosses |
+| 11 | A row of Rest stops |
+| 12 | The boss |
+| 13 | The closing cutscene, or the ending |
 
-### 6.5 Tone
+### 6.4 Home, and the first stash
 
-The war, the hunger, the price and Lucky's fate are played straight and touched lightly (B5.14-tone): nobody dies on
-screen, Tib sits in the pot among the onions with his arms folded, and Lucky never says what it is like under the
-floor. The joke is each party's want taken at its word: the Levy's paperwork, the Gorge's appetite, the Conservator's
-manners, the Sisters' horror of speed. "Booty" stays in the army's mouth, in its first sense (an army's plunder), said
-straight by a sergeant; the second sense is the player's to hear (Q-grimdark-4). The game's own words to the player
-stay plain.
+Home is wherever the zine says skaters sleep in that place: under the oldest rail in the city, a bunker on the front,
+the wall inside the dome's door. Once an act, after the first fight, Scuff and whoever is with her talk there. Home
+holds no service, and every road crosses it, so what is said there is true of every run.
 
-## 7. The run between fights
+**The run's opening choice is the first stash,** under the same rail, and its words are its own: the zine's note on
+the stash, and the gods' voice from under the rail. Two things left by earlier skaters, of which she takes one, and a
+third wrapped in a page with DON'T written on it. The third is a gift of the gods, power now and paid later, which she
+may take as well or leave. One rule, the same here and in the screen list (the referee's finding 3).
 
-### 7.1 Moving through this world: the plunder survey
+**Act 1's home says nothing about the stash.** The slice plays the first stash before the home scene (ask
+`T7-home-order`). So the home scene talks about Velvet, the gods and the way out of a debt, all of which is true
+whether she has picked yet or not. Whichever order the engine plays them in, both read right.
 
-The run page is the Levy's own plunder survey of the ring, a big grey printed sheet with every hall and stair
-numbered for stripping, which Scuff lifted off a Levy cart in the first act, drawn over in her paint pen
-(`B5.27-run-page`).
+### 6.5 The dark gods' offer, and what she owes
 
-- **Where she is:** the end of her paint line, with the board drawn there.
-- **The way taken:** her paint line, thick and bright, from the ring's outer edge inward.
-- **The ways open:** chalk arrows she has drawn from where she is to the spots she can reach next, every one of them
-  visible to the inner gate.
-- **The ways shut:** the Conservator's velvet ropes, drawn across the path in red with their brass posts, and halls
-  the Levy has stripped to rubble, stamped across in the army's own print. A glance shows what is roped off and what is
-  gone.
-- **The kind of every stop, ahead** (the genre's golden rule): each spot is circled and named in her hand, with the
-  sign of the party there painted beside it (a sack for the Levy, a pot for the Gorge, a rope for the Attendants, and
-  so on), so she can plan a route by who she would rather meet (L23). A harder fight is circled twice with its sign
-  drawn bigger. Nan's bench is a drawn bench, the crew's fire a drawn fire, a dark patch a black blot she has drawn
-  round and round, a find a question mark. The boss waits at the inner gate, drawn by her, at the bottom of the
-  sheet.
-- **Each act is one sheet,** one ring, the survey's grey print darker and older as the rings go in, and the third
-  sheet has hardly any numbers on it: the army never got that far.
+- **Where.** The first stash, and every Rest, from the dark. One offer an act is written, with what the gods say when
+  a gift is taken and when she walks on (section 10). She can always walk on, and often should (LN321, LN324).
+- **Given first, collected later (LN262).** Never at the gift. Each debt is a crack of dark light in her board, in
+  every picture, until it is paid or let go, so she can see what is coming. When it lands, and how, is T3's. The
+  Bailiffs are who comes.
+- **Let go by a big enough trick (LN263, LN264, LN498, LN509, LN522, LN533).** An Ultimate: four tricks of one kind in
+  one line, each kind its own, the 720 being spin's (four half turns). When she lands one while she owes, the gods let
+  a debt go and say the owner's line, once, at speaking volume: "yeah, consequences are for other people." It is built
+  first exactly as given, to the letter and in his lower case, dated 2026-12-13, and said at every let-off and on no
+  other screen.
+- **Never ends well.** No debt outlives the run. What is owed when the last boss falls has landed or gone by then.
+- **Other people.** Each debt let go puts a crack in Velvet's board. The ending shows his board.
 
-### 7.2 The home: the crew
+### 6.6 What she carries, and what can be lost
 
-The crew of the camp follows her paint line in and sets up where she marks. On the survey that is two kinds of stop,
-the same in every act (B5.14-office):
+- **Her health,** kept between fights.
+- **Her tricks.** The deck is the tricks she can do.
+- **Coin,** in her bag. What the Levy and the Licensed want, and what Wheels takes.
+- **Board parts:** wheels, bearings, trucks, griptape, a better deck, from the first stash, Stash stops, hard fights and
+  bosses. They are the run's relics, and the board in her pictures shows them.
+- **Cans:** whatever Wheels sells in a can, the run's potions (ask `T3-cans`).
+- **What she owes the gods:** the cracks in her board.
+- **What can be lost:** her health, all of it (9.5); coin, to the Levy and the Licensed; her footing, to the Attendants
+  and the Teeming. What else a party takes is T3's.
 
-- **Nan's bench** (the shop): Nan sells tricks, gear and board parts for loot, and takes a trick off the board when
-  asked. Nan: "Mind the wheels. They're the only good ones I've got."
-- **The crew's fire** (rest and practice): sleep, and heal; or practise, and sharpen one trick. Tib: "Sit down for
-  once. You can practise tomorrow."
+### 6.7 The reference, read for its reasons (L5, L80)
 
-A stop at either costs a spot not skated. Between acts the crew moves camp inward with her.
+- **Its map shows every room's kind** so that a run is planned, which is the owner's golden rule. The zine keeps that
+  reason and draws it as skaters would.
+- **Its services are on the map** so each rest or shop costs a fight's worth of road and is timed. The zine keeps
+  that, the same in every act.
+- **It has rooms that are only a scene** for a change of pace and a small gamble. Here the change of pace is each
+  spot's trick inside its fight, and the gamble is the gods'.
+- **The kind's founder** is sessions at spots with goals, scored by lines. The run keeps the spots, the goals (each
+  spot's trick) and the line, and leaves out the session clock (L75).
 
-### 7.3 What she carries, and what she can lose
+## 7. The spine, the pool, and three runs
 
-| Carried | What it is in the world | Can it be lost |
+The spine is what every run sees (L14, L15). The pool sits round it on the page's stops. Every encounter has a way in
+and a way out (L111). The way in of a fight is the zine's note on its spot, in an old skater's hand, or the first thing
+someone there says. The way out is a picture, or what Scuff or a foe says as she leaves, and it is true whether or not
+the spot's trick was done. A pool piece names only what the spine has shown by its row. Every optional trick is a thing
+done, says what it pays and pays at once, from the owner's list (B5.14-optional-list). Two pairs an act are linked as
+follow-ups.
+
+"Picture:" is a way in or out with no words. A picture's note is for the painter and is never shown as text.
+
+### 7.1 Act 1, *Holy Ground*
+
+| Slot | Row | Key | Title | What it shows and says |
+|---|---|---|---|---|
+| intro | 0 | `a1-intro` | *The Zine* | Section 9.1 |
+| call | 0.5 | `a1-call` | *Back Pay* | Picture: the shop door; a sergeant reads from a paper, the Levy behind him with empty sacks. Sergeant Tolley: "By order of Colonel Grimshaw, everything in this shop is the regiment's back pay." Sergeant Tolley: "And I have an order for your booty, miss." Scuff: "My what?" Wheels: "He means your bag. Go out the back. I'll find you." |
+| first fight, one of 3 | 1 | `a1-first-*` | | Below |
+| home | 1.5 | `a1-home` | *Under the Rail* | Picture: night under the oldest rail in the city; a small fire; a tall man in a long black velvet coat sits on the rail with an old board across his knees, its wheels just clear of the iron. Wheels: "Velvet. I thought you'd be gone by now." Velvet: "Not yet. That was a nice line down the steps, kid." Wheels: "He sells for whatever's in the dark. Don't buy anything off him." Velvet: "They're fair. They always collect later, unless you land something big enough to impress them. A seven-twenty would do it." Scuff (hint): "Your wheels aren't touching the rail." Velvet (its plain reading): "That's balance, kid." |
+| midpoint | 6 | `a1-mid` | *The Lift* | An Attendant (hanging a velvet rope round the best ledges in the city, as chains come down out of the smoke): "This square has been acquired by Lord Alabaster, miss. Could you lift your feet a moment?" Lord Alabaster (from a gallery in the smoke above, as the square lifts out of the street with her on it): "Young lady, please get off. This square belongs to me now." Scuff: "I'm not taking it anywhere. I'm only skating it." Lord Alabaster: "Your wheels are wearing it away." Picture: she rides off the rising edge onto the roofs; the square goes up into the smoke on its chains and leaves a square hole in the street. |
+| late | 10 | `a1-late` | *The Gate* | Picture: the Pay Wagon parked in the only gate out, the Levy drawn up before it, a row of the Unbending standing either side of the gate. Colonel Grimshaw (from the top of the wagon): "Men! That skater is carrying your back pay! Bring it to me and you'll all be paid in full!" A trooper: "He said that last year." Scuff (a crack of dark light runs along the wagon's armour; a man in a velvet coat skates away from it without a sound): "Why's his wagon glowing?" Wheels: "Velvet's sold him something." Picture: the Colonel climbs down into the hatch, and the cannon turns round to face the street. |
+| rest | 11 | | | A row of Rest stops |
+| boss | 12 | `a1-boss` | *The Pay Wagon* | Colonel Grimshaw (from the hatch): "My men haven't been paid since they were drafted. You're their wages." Scuff: "They're not getting my bag." Close: a trooper (looking into the strongbox of the wagon on its side): "There's nothing in it, sir." Colonel Grimshaw: "Shut it before the men see." |
+| cutscene | 13 | `a1-close` | *Through the Gate* | Section 9.2 |
+
+**The first fights** (a run sees one).
+
+| Key | Title | On the page | Way in | Way out |
+|---|---|---|---|---|
+| `a1-first-boots` | *Boots on the Stair* | Fight, the Levy, stairs | Sergeant Tolley: "There she goes! After the bag, lads!" | Picture: halfway down the stairs the Levy are in a heap, and she is gone |
+| `a1-first-shrine` | *Wrights at the Bottom* | Fight, the Wrights, stairs | A Wright: "Unblessed wheels! Bring them to the shrine!" | Picture: the Wrights carry a pram's wheels off to their shrine instead |
+| `a1-first-bell` | *The Morning Bell* | Fight, the Sisters of the Stair, stairs | A Sister of the Stair: "No wheels on the holy steps! Stop her!" | Scuff: "Sorry, Sister!" |
+
+**Pool** (14).
+
+| Key | Title | Row | On the page | Way in | Way out | Optional trick: its pay |
+|---|---|---|---|---|---|---|
+| `a1-sacks` | *Pressed Men* | 2 | Fight, the Levy, ledges | The zine: "The Levy walk this street every night with empty sacks. They fill them off whoever's passing." | Picture: the sacks are still empty | |
+| `a1-pilgrims` | *The Holy Stair* | 2 | Fight, the Sisters, stairs | The zine: "This is the stair the pilgrims climb on their knees. It's also the best stair set in the city." | Picture: one Sister is left at the top, ringing her hand bell for the others | Clear the whole stair in one: a card |
+| `a1-hung` | *The Wrights' Shrine* | 2 | Fight, the Wrights, rail | The zine: "The Wrights keep a shrine of wheels in here. Don't let them see yours." | Picture: a hall of wheels hung like bells, all of them swinging | Grind the shrine's rail from end to end: a little coin |
+| `a1-knees` | *Sisters on the Stair* | 3, follows *The Holy Stair* | Fight, the Sisters, stairs | A Sister of the Stair: "You rode down the holy stair. Now you can climb back up it on your knees." | Picture: the Sisters kneel at the top of the stair, and she rolls away along the bottom | |
+| `a1-poster` | *Wanted* | 3 | Fight, the Provosts, ramp | A Provost's man (under a poster on every pillar: a bad drawing of her, and REWARD: HER BOOTY): "That's her off the poster! Stop, in the Colonel's name!" Scuff: "That's a terrible drawing of me." | Picture: the poster has a moustache drawn on it, and a whistle lies on the ground | Ride the wall over every poster: a card |
+| `a1-rite` | *Wrights* | 4 | Fight, the Wrights, ledges | A Wright: "Those wheels belong to the shrine." | Scuff: "They're staying on my board." | |
+| `a1-bells` | *The Bell Tower* | 4 | Fight, the Levy, ramp | The zine: "There's a ramp of old bells at the top of this tower. Every skater rings one on the way down." | Picture: one bell is still swinging | Ring every bell on the way down: a tip. The Unbending hear the bells, and *The Unbending* stands on the next row of this road |
+| `a1-example` | *The Provost* | 4 | Hard fight, the Provosts, ledges | The Provost (troopers watching from a bridge): "Every trooper in this city is watching you. I'm going to show them what happens to anyone who runs." | Picture: the troopers on the bridge have gone very quiet | |
+| `a1-walker` | *The Walking Cathedral* | 5 | Hard fight, the Wrights, rail | The zine: "The Wrights' big cathedral gets up and walks. Its organ pipes make a good quarter pipe if you don't mind the noise." | Scuff: "That was very loud." | Hit every pipe: a card |
+| `a1-orders` | *The Unbending* | 5 | Hard fight, the Unbending, stairs | One of the Unbending: "Nothing in this city moves without orders. Stand still." Scuff: "No." | Picture: the knight is still turning round | |
+| `a1-again` | *Pressed Men Again* | 7, follows *Pressed Men* | Fight, the Levy, rail | Sergeant Tolley: "That's her. She's still got the bag." | Scuff: "And I'm keeping it." | |
+| `a1-marble` | *The Nave* | 7 | Fight, the Attendants, floor | An Attendant (on a floor of black marble as smooth as anything left in the world): "The nave has been acquired, miss. Would you step off that, please?" | Picture: her wheel marks cross the marble, and an Attendant is already on its knees with a cloth | Cross the whole nave on one push: a little healing |
+| `a1-label` | *Spoken For* | 8 | Fight, the Attendants, rail | An Attendant: "This rail is spoken for, miss. We're fitting the stoppers now." | Picture: one brass stopper lies on the ground, bent | |
+| `a1-bridge` | *The Closed Bridge* | 8 | Fight, the Unbending, gap | One of the Unbending: "This bridge is closed by order. Turn round." | Scuff: "I went under it." | |
+
+*Sisters on the Stair* follows *The Holy Stair*, so its way in is true. *Wanted* prints "booty" because the call said
+it first. *The Nave* and *Spoken For* stand after the lift, so the Attendants and their lord have been met.
+
+### 7.2 Act 2, *No Man's Land*
+
+| Slot | Row | Key | Title | What it shows and says |
+|---|---|---|---|---|
+| cutscene | 0 | `a2-open` | *The Dinner Pot* | Section 9.2 |
+| first fight, one of 2 | 1 | `a2-first-*` | | Below |
+| home | 1.5 | `a2-home` | *The Bunker* | Picture: a bunker; Nibs has stood on one of the spare boards on Wheels's cart and snapped it in two, and is eating the half in his hand. Wheels: "That was for sale." Nibs: "Sorry." Wheels: "I'll make you one out of a door." Nibs: "What happened to your legs?" Wheels: "I said yes to the dark once, to be faster. That's what it cost me." Nibs (hint): "A man in a long coat went past last night. He didn't leave any tracks in the mud." Wheels (its plain reading): "That'll be Velvet. He keeps to the duckboards." |
+| midpoint | 6 | `a2-mid` | *The Cook's Fire* | Picture (the way in): from the lip of a trench, Scuff watches Velvet hand the Cook a cleaver that glows with dark light; he sees her, waves, and drifts up beside her. Scuff: "You sold him that." Velvet: "I sell to anyone who asks, kid. He asked." Scuff (hint): "You don't even skate any more. You just float about." Velvet (its plain reading): "I did plenty of skating when I was your age." Picture (the way out): he drifts off over the mud without a sound. |
+| late | 10 | `a2-late` | *The Old Road* | Suet the Cook (through cupped hands, from the camp that sits across the old highway, the only road to the dome): "Nibs! Bring her here and there's a leg in it for you." Nibs: "No." Suet the Cook (picking him up by his bib): "Then you'll do for a starter." Scuff: "Put Nibs down!" Picture: the Cook hangs Nibs over the pot by his bib, and the camp lays a long table across the road with a napkin at the head. |
+| rest | 11 | | | A row of Rest stops |
+| boss | 12 | `a2-boss` | *Suet the Cook* | Suet the Cook (testing the cleaver on his thumb): "Hold still. I've got a whole camp to feed." Scuff: "Let Nibs go." Close: Suet the Cook (sitting in the mud by the pot on its side, the cleaver's glow gone out, as Nibs climbs down): "I'm starving." |
+| cutscene | 13 | `a2-close` | *The Dome* | Section 9.3 |
+
+**The first fights** (a run sees one).
+
+| Key | Title | On the page | Way in | Way out |
+|---|---|---|---|---|
+| `a2-first-scouts` | *Scouts* | Fight, the Greedyguts, ramp | A brute: "Smells like dinner." | Picture: the scouts stop to argue about who saw her first |
+| `a2-first-swarm` | *The Teeming* | Fight, the Teeming, ramp | The zine: "Something eats the concrete round here. Don't stand still." | Picture: a ramp has been chewed down to half its size |
+
+**Pool** (11).
+
+| Key | Title | Row | On the page | Way in | Way out | Optional trick: its pay |
+|---|---|---|---|---|---|---|
+| `a2-trench` | *The Long Trench* | 2 | Fight, the Greedyguts, ramp | The zine: "This trench runs for miles. It's the best half-pipe left anywhere." A brute: "Here, she's the one the Cook wants." | Scuff: "Tell him I said no." | Ride it to the far end: a card |
+| `a2-seal` | *The Licensed* | 2 | Fight, the Licensed, ledges | A Licensed privateer (waving a paper with a big stamp on it): "This licence says I can take anything in No Man's Land. That means your bag." Scuff: "Who signed it?" The privateer: "Never you mind." | Picture: the licence blows away across the craters | |
+| `a2-bowl` | *The Crater* | 3 | Fight, the Attendants, bowl | The zine: "This crater makes a perfect bowl. They still shell it now and then, so don't stay long." An Attendant: "This crater has been acquired, miss. We're lifting it today." | Picture: her line runs round the bowl as it goes up on its chains, the Attendants still polishing | Carve the whole rim: a card |
+| `a2-air` | *The Floating Man* | 3 | Fight, the Overdue, bowl | The floating man (hanging in the air over a crater, his board under his feet, a crack of dark light in it): "I asked them for more air. Don't you ask them for anything." | Picture: he's still up there, waving | Get high enough to hand him a can: a little healing |
+| `a2-debt` | *The Overdue* | 4, follows *The Floating Man* | Fight, the Overdue, ramp | One of the Overdue (a skater who can't stop moving, circling her): "They're offering again. I always say yes." | Picture: he goes off round the crater, still circling | |
+| `a2-larder` | *The Larder* | 4 | **Hard fight**, the Greedyguts, ledges | A brute: "Cook says nobody eats till she's caught, so hold still." | Scuff: "Eat something else." | |
+| `a2-hunt` | *The Huntsman* | 5 | Hard fight, the Huntsman, floor | The Huntsman: "I've hunted everything on this world. You're the fastest thing left." | Picture: the Huntsman walks off with his net, looking for something slower | |
+| `a2-pots` | *The Field Kitchen* | 7 | Fight, the Greedyguts, bowl | The zine: "This is the Greedyguts' field kitchen. The pots are as big as a house." | Picture: one pot is rolling away down the trench | Knock every pot over: a tip. The noise brings the kitchen's biggest eaters, and *The Larder* stands on the next row of this road |
+| `a2-bigger` | *More Licences* | 7, follows *The Licensed* | Fight, the Licensed, rail | A Licensed privateer: "We've got a new licence. It's bigger." | Scuff: "Who signed this one?" | |
+| `a2-gap` | *The Flyover* | 8 | Fight, the Levy, gap | Sergeant Tolley (his section drawn up across the old flyover, which ends in mid-air behind them): "The order still stands, miss." Scuff: "I know." | Sergeant Tolley (watching her go): "Is it hard, the spinning?" | Jump the gap: a little coin |
+| `a2-road` | *The Teeming, Grown* | 9 | Hard fight, the Teeming, floor | The zine: "The swarm's been eating here for weeks. There isn't much road left." | Picture: all that's left of the road is a strip one board wide, with her wheel marks down it | |
+
+*The Larder* is now a hard fight (the referee's finding 9): the brutes are Act 2's own party and had none, and the
+Field Kitchen's tip had nothing on the next row to point at. *The Overdue* follows *The Floating Man*, so "them" is the
+ones he warned her about.
+
+### 7.3 Act 3, *The Deep End*
+
+| Slot | Row | Key | Title | What it shows and says |
+|---|---|---|---|---|
+| cutscene | 0 | `a3-open` | *Please Keep Off* | Section 9.3 |
+| first fight, one of 2 | 1 | `a3-first-*` | | Below |
+| home | 1.5 | `a3-home` | *The Wall* | Picture: a wall inside the dome's door, where every skater who got this far scratched a name. Wheels (her hand on one name): "That's mine. I got this far once." Nibs: "Did you skate it?" Wheels: "No. My legs went before I got to the pool." Scuff (hint): "Velvet's name is here, right at the top." Wheels (its plain reading): "He was the best of us. He got right to the pool." |
+| midpoint | 6 | `a3-mid` | *The Exhibits* | The zine (the way in): "Every famous spot you've ever heard of is in here, kept like new." Picture (hint): two Attendants polish her wheel marks out of an old stair set behind her; Velvet has drifted down the same stairs, and there is nothing behind him to polish. An Attendant (its plain reading): "Mr Velvet never leaves any marks, miss. Please try to be more like him." Picture (the way out): behind her, the stairs are clean again. |
+| late | 10 | `a3-late` | *The Deep End* | Picture: a drained pool, deep and wide and pale, with a faded 720 on its far wall; Lord Alabaster on the coping, Attendants with carts of sand. Lord Alabaster: "Fill it in." Velvet (on the coping, his wheels a finger's width above it): "He'll have it full of sand before you get a run at it, kid. Want some help?" Scuff: "You got here once. Come down and skate it with me." Velvet (**the turn**): "I can't, kid." Wheels: "He asked them never to let him fall. He hasn't touched the ground since." Picture: the Attendants wheel the sand carts up to the edge. |
+| rest | 11 | | | A row of Rest stops |
+| boss | 12 | `a3-boss` | *Lord Alabaster* | Lord Alabaster (to Velvet, across the pool): "You, sir. I'm told you sell things." Velvet: "Anything you like. You pay later." Lord Alabaster (as the floor round the pool cracks with dark light and heaves under her): "Off the floor, please." Scuff: "It's a pool. It's for skating." Close: picture, Lord Alabaster sits on the coping holding up a white glove with a black scuff on it, and looks at it for a long time. |
+| ending | 13 | `a3-end` and after | *One Session* | Section 9.4 |
+
+**The first fights** (a run sees one).
+
+| Key | Title | On the page | Way in | Way out |
+|---|---|---|---|---|
+| `a3-first-brooms` | *Attendants* | Fight, the Attendants, ledges | An Attendant: "Please step off the exhibit, miss." | Picture: an Attendant polishes the spot where she was |
+| `a3-first-play` | *The Play* | Fight, the Mummers, ramp | A Mummer (from a cart stage): "You're just in time to be the Fool in our play. The Fool falls over at the end." | Scuff: "Find someone else." |
+
+**Pool** (9).
+
+| Key | Title | Row | On the page | Way in | Way out | Optional trick: its pay |
+|---|---|---|---|---|---|---|
+| `a3-ledges` | *The Plaza* | 2 | Fight, the Attendants, ledges | The zine: "This plaza has a hundred ledges. Skaters got thrown out of it every day." | Picture: an Attendant chases her across it, its staff lit | Grind every ledge: a card |
+| `a3-masks` | *The Forewarned* | 3 | Fight, the Forewarned, floor | One of the Forewarned (in a long mask with its eyeholes too high): "We've seen how this ends. Go home." Scuff: "How does it end?" | Picture: the masks are gone, and nobody answered | |
+| `a3-ditch` | *The Ditch* | 3 | Fight, the Attendants, ramp | The zine: "This ditch is older than any park. Skaters rode ditches like it before anyone built them anywhere to skate." | Scuff: "I'd have ridden it too." | Ride it to the end: a little healing |
+| `a3-seen` | *More Attendants* | 4, follows *The Plaza* | Fight, the Attendants, rail | An Attendant: "You were seen on the plaza, miss. The exhibits are not to be ridden." | Picture: the Attendants sweep up after themselves | |
+| `a3-oath` | *The Oathless* | 4 | Hard fight, the Oathless, bowl | An Oathless knight (his armour split with dark light): "They made us strong. They'll do the same for you." Scuff: "Look what they did to you." | Picture: the knight's crack glows brighter, and he goes down on his knees | |
+| `a3-early` | *The Bailiffs* | 5 | Fight, the Bailiffs, floor | A Bailiff (in a long coat, with a billhook for taking things): "We collect for the ones in the dark. We're just having a look at you." | Picture: the Bailiff writes something down and goes, leaving the billhook stuck in the floor | |
+| `a3-rewrite` | *The Play, Again* | 7, follows *The Play* | Fight, the Mummers, ramp | A Mummer: "We've rewritten the last act. You still fall over." | Scuff: "Rewrite it again." | |
+| `a3-lost` | *A Long Way for a Bag* | 7 | **Hard fight**, the Levy, gap | Sergeant Tolley (his whole section among the plinths, a long way from home): "We've come a long way for that bag, miss. I'm not going home empty-handed again." | Scuff: "You could just go home." | |
+| `a3-famous` | *The Stairs of Old* | 8 | Fight, the Attendants, stairs | An Attendant (at the top of the most famous stairs of a lost age, where there were always guards): "Have you an appointment?" | Picture: an Attendant stands at the top, the way the guards used to | Go down them in one: a card |
+
+*A Long Way for a Bag* is now a hard fight, the sergeant with his whole section, so Act 3 has two hard fights of
+parties that recur before anything is cut (the referee's finding 9). *The Bailiffs* reads the same whether she owes or
+not: they are looking her over. *The Play, Again* follows *The Play*, so its "last act" is the one they cast her in.
+
+### 7.4 The turn: he cannot come down (B5.14-tease)
+
+The story turns once, in tone, at Act 3's late scene. For two acts the salesman whose wheels never touch the ground is
+the coolest skater alive. At the pool he could not land in, Scuff asks him to come down and skate it, and he says "I
+can't, kid." Never falling means never landing. From then on the gods' offer has a face, and it is his.
+
+That he sells to everybody is no secret and no turn: Wheels says so in Act 1, the wagon glows, and he says it himself
+at Act 2's midpoint.
+
+| Where, every run | The hint | Its plain reading, in the same scene |
 |---|---|---|
-| The board | the crate lid, then Nan's deck with the parts found on the way | Never; it is with her at every seam and at the end. Its parts can be taken by the Anointers in a fight. |
-| The bag | her loot: inlay chips, old coin, small things picked up on the way | The Levy take some; Nan spends it. |
-| Her tricks | the cards | Nan takes one off on request; the Inquest burn what they find. |
-| Her gear | pads, tape, a lid with a strap, odd things found in the Shine | No. |
-| Her skin | scrapes and bruises | The Gorge bite, everything hits; the crew's fire heals. |
-| What she owes | the dark gods' bill, kept as a tally drawn in black in the survey's corner | Comes due later; a 720 wipes it. |
+| Act 1's home | Scuff: "Your wheels aren't touching the rail." | Velvet: "That's balance, kid." |
+| Act 2's home | Nibs: "A man in a long coat went past last night. He didn't leave any tracks in the mud." | Wheels: "That'll be Velvet. He keeps to the duckboards." |
+| Act 2's midpoint | Scuff: "You don't even skate any more. You just float about." | Velvet: "I did plenty of skating when I was your age." |
+| Act 3's home | Scuff: "Velvet's name is here, right at the top." | Wheels: "He was the best of us. He got right to the pool." |
+| Act 3's midpoint | Picture: the Attendants polish her marks out of the stairs; where Velvet came down them there is nothing to polish | An Attendant: "Mr Velvet never leaves any marks, miss. Please try to be more like him." |
+| Act 3's late scene: **the turn** | Velvet: "I can't, kid." | none; Wheels says what he asked for |
 
-### 7.4 How this differs from the reference's map and the yard's other run pages
+The hints rise by act: one, two, two and then the turn. The pool piece *The Floating Man* is a man the gods' air left
+up in the sky. A run that meets him has seen the price before it sees Velvet's; it reads as one more debtor, and makes
+the turn land harder, not sooner.
 
-Slay the Spire's map is a neutral chart of rooms; this one is a stolen army survey with a kid's paint over it, so
-every stop is a place with a name and a party, and the ways shut are the villain's own ropes. It is not the King
-Below's dig, Her Mark's city of cases, beast's site plan or last-train's line chart: it is skated inward, ring by ring,
-and the thing shutting the ways is the keeper's rope.
+### 7.5 No kit
 
-## 8. The spine, the pool, and three runs
+Default 6 of the method, a kit built from what a run found and spent at one boss, is not taken. Her board already
+shows what a run found, part by part, and what it owes the gods, crack by crack, in every picture. A kit would be a
+second count for the same job.
 
-Each act has a fixed spine every run sees and a pool of one-off spots around it (L15). Act 1's pool is the largest.
-Every spot is a place with a skaters' name, painted on the survey; its opening is a line said by someone there as the
-fight opens, or the spot's name over its first frame; its close is said by whoever is beside it as she rolls out
-(L111). The passage between spots is her paint line on the survey to the next circled name: she goes there because it
-is the next good line inward, and the circle says who is in it. Nothing in a pool spot leans on a person, object or
-fact the spine has not shown first, unless the spot shows it itself (rule 1 of DESIGN 6.2).
+### 7.6 Three runs, as players would tell them
 
-### 8.1 Act 1, *The Rim*
+**A clean run, on Regular.** "You're a kid on a skateboard in this huge gothic city at war, and an old woman with
+wheels for legs gives you a zine with a legendary pool in it. The army raids her shop that morning, and the sergeant
+says he's got an order for your booty. Under a rail there's this smooth old skater whose wheels don't touch anything,
+and something in the dark kept offering me stuff. I said no every time. A metal lord lifted a whole square out of the
+city while I was on it. The Colonel's pay wagon was empty. Out at the front a baby brute called Nibs wanted a go on my
+board, and I watched the old skater sell the Cook a glowing cleaver. In the dome he couldn't come down into the pool.
+I beat the lord and dropped in, and the old skater just said 'nice line' and floated off."
 
-**Spine.**
+**A run that took the deal, on Hard.** "I took the wrapped one at the first stash and two more gifts at rests. My
+board was cracked all over by the second act. I built the deck round grinds, and in the Cook fight I landed four
+grinds in one line with two debts open. The gods went 'yeah, consequences are for other people,' and a crack just
+went out. I did it again in the dome with a 720. At the end the salesman's board was cracked from end to end, his
+wheels touched the edge of the pool, and he fell flat on his back. He said he'd forgotten what that feels like."
 
-| Key | Slot | Scene | Opening, lines and close |
-|---|---|---|---|
-| `a1.intro` | intro | Three pictured screens (section 9.2). | |
-| `a1.call` | call | The camp on the rim at night. Nan's bench, half-made boards, jars of wheels; Tib on a crate; the polished edge of the city just past the tents. The run's first choice: what Nan fits to the board, or what the reflection offers. | Tib: "Nan, tell her. She's going down there on that." Nan: "You're not skating the Shine on a crate lid. Leave it with me tonight and I'll start you a proper board." The polish at the edge of the camp, her reflection: "Or I can make you faster right now, if you like. It'll cost you later, the way it always does." Tib: "Don't listen to it, Scuff. That's the dark gods talking." |
-| `a1.cold-open` | cold-open (group of three) | Her first spot. One of: *the Long Rail* (the Levy pushing a cart of gold statues down a polished rail-ramp), *the Fountain* (the Levy and the Tally counting coin out of a dry fountain), *the Mirror Steps* (the Levy prising inlay while Attendants polish behind them). | Hobb, as it opens: "Hold it, miss. Everything you've picked up in here is regiment property. All booty is." Close, Hobb: "I'll have that bag off you yet." |
-| `a1.office` | office | The first stop at Nan's bench or the crew's fire, whichever she takes first. | At the bench, Nan: "Bring me what you find down there and I'll fit it to the board. Mind the wheels. They're the only good ones I've got." At the fire, Tib: "Sit down for once. You can practise tomorrow." |
-| `a1.midpoint` | midpoint | *The Great Stair*: a white stairway with a long brass rail. Attendants in felt overshoes fit brass knobs along the rail, one every arm's length. The Conservator stands at the top, gloved hands folded. The fight is the Attendants roping off the stair as she skates it. | The Conservator: "Off the floor, please. Every wheel that crosses it takes a little of it away." Scuff: "I'm not taking anything. I'm only skating it." The Conservator: "That is how it's taken, a little at a time. I have kept this stair since long before your people had wheels." |
-| `a1.late` | late | *Nan's bench*, ransacked. Levy men carry her boards off in a line; a clerk of the Tally stamps each one. Hobb is carrying one and won't look at her. The fight is to get through them. | Nan: "They took every board I ever made. The Quartermaster says it's all booty now." Close, Hobb: "Don't look at me like that, miss. The Quartermaster's got the whole lot at the inner gate, and he wants your bag on his list as well." |
-| `a1.boss` | boss | *The Inner Gate*: a great arch at the top of the stair down to the next ring, walled with crates of loot, Nan's boards stacked on top. Quartermaster Rusk, broad, in a long coat, a ledger chained to his wrist. | Rusk: "Everything in this city goes on my list, and you're carrying the last bag that isn't on it." Close, Rusk: "Take the boards. Just tell me what's in the bag, for the list." |
-| `a1.cutscene` | cutscene | The seam (section 9.3). | |
+**A loss in Act 2.** "I took some air from the gods at the first rest in No Man's Land, and the Bailiff came for it in
+the middle of a hard fight. I got to the Cook with almost nothing left. The last picture was the brutes laying a table
+with a napkin at the head, and the old woman picking the zine up out of the mud."
 
-**Pool.** Eight spots (three of them the cold open's variants, two of which stay in the pool in any run), three harder fights (one of them a follow-up) and three finds: fourteen pieces, the largest pool.
+## 8. Rules the story asks of the mechanic, and none it sets
 
-| Spot | Slot | Party | Opening | Close | Optional step, and what it pays |
-|---|---|---|---|---|---|
-| *The Long Rail* (if not the cold open) | pool | the Levy | Hobb: "You again. Put the bag on the cart, miss, and we'll say no more about it." | Hobb: "One of these days." | *Take Hobb's chit* (snatch the paper off his sack): a tip, the Strongbox, next or lost |
-| *The Fountain* (if not the cold open) | pool | the Levy, the Tally | A clerk: "Papers. Nobody rides in here without papers." | — | *Drop into the dry fountain*: a trick to pick |
-| *The Mirror Steps* (if not the cold open) | pool | the Levy, the Attendants | the spot's name | — | *Ride the whole flight before it's roped*: a little loot |
-| *The Gun Gap* | pool | the Anointers | An Anointer: "That machine has never been blessed. Hand it over." | — | *Clear the gap over the gun*: a trick to pick |
-| *Parade Square* | pool | the Whips, the Levy | A Whip, through his loudhailer: "Eyes front! She's not a parade, she's a target." | — | *Ride through the parade without a hand on the bag*: a little loot |
-| *The Drain* | pool | the Gorge (scouts) | Gristle, sniffing: "Something down here isn't made of metal." | Gristle: "I'll see you further in." | *Lose the scouts down the drain*: a little healing |
-| *The Side Chapel* | pool | the Hollow Choir | A hooded singer: "Stay with us. You're the holiest thing we've ever seen." | — | none |
-| *The Long Ramp* | pool | the Attendants | the spot's name | — | *Grind the rope*: a trick to pick |
-| *The Blessing Engine* | elite | the Anointers | An Anointer: "Bring the unblessed machine to the engine." | — | Finds a board part (bearings, from the engine's censers) |
-| *The Whip-Captain* | elite | the Whips, the Levy | The Whip-Captain: "Whoever brings me that girl gets a week off the line." | — | Finds a board part (trucks, from a gun carriage) |
-| *The Strongbox* | follow-up, elite (after *Take Hobb's chit*, the next stop or gone) | the Levy | Hobb: "How did you know about this? All booty is regiment property, and that means this lot too." | Hobb: "The Quartermaster's going to have my stripes." | Finds a board part and loot |
-| *The Loot Cart* | find | none | the spot's name over a cart left on its side, gold spilling out | — | gear, taken or left |
-| *The Deserter* | find | a Levy boy | The boy: "Teach me that, and you can have my boots." | — | a choice: teach him (lose a stop, gain a trick) or keep going |
-| *A dark patch* | find | the dark gods | Her reflection: "You'd clear that easy with a bit of help. It'll cost you later, but that's later." | — | the dark gods' offer, by choice |
-
-### 8.2 Act 2, *The Steps*
-
-**Spine.**
-
-| Key | Slot | Scene | Opening, lines and close |
-|---|---|---|---|
-| `a2.opening` | cutscene (opening) | The Steps from the top of the stair: galleries of stairs under vaulted roofs, violet lamps, cookfire smoke. A huge tusked brute in an apron, sniffing the air. | Gristle: "Smell that? Something in here smells like supper." |
-| `a2.call` | call | The crew's new camp on the first landing. Tib already has his foot on a crate lid of his own. | Nan: "The brutes broke in from the far side. They'll eat anybody they can catch, so keep moving." Tib, as she goes: "Wait for me, I can do the stairs now!" |
-| `a2.cold-open` | cold-open (group of two) | One of: *the Hundred Stairs* (the Gorge camped on a long flight), *the Kitchen Gallery* (the Gorge plucking Levy rations out of a stolen cart). | Gristle: "You're the only thing in this whole city that isn't made of metal. Do you know how long it's been since I ate something that wasn't made of metal?" Close, Gristle: "I've got all the time in the world and nothing else to eat." |
-| `a2.office` | office | The crew's fire on the landing. Nan tells the camp's oldest story. | Nan: "The last kid who skated this far was before my time. Lucky, they called him. He went down to the bowl and never came back up." |
-| `a2.midpoint` | midpoint | *The Dark Gallery*: a long gallery whose floor has gone black. Scuff stops on her board. Under her, in the stone, her reflection keeps going: a tall boy with long hair and an old board, upside down under the floor, grinning up at her. The fight is the Overdue, who come out of the gallery's corners. | Lucky: "Your Nan tells it wrong. I didn't die down there, I just never got back out. I'm Lucky." Scuff: "That was you talking, every time?" Lucky: "Every time. They have me do the selling now." |
-| `a2.late` | late | A brute carries Tib off under one arm through a gallery toward a great iron pot over a fire; Tib kicks and yells. The fight is the brutes in between. | Tib: "Scuff! Get me out of this!" Gristle: "The boss has got the pot on. He says your little friend's too small on his own, so he's waiting for you." |
-| `a2.boss` | boss | *Trencher's Kitchen*: a vast gallery kitchen. Trencher, the biggest of the Gorge, in a stained apron, stirs a pot with Tib sitting in it among the onions, arms folded. | Trencher: "Your friend's in already. He's a bit small on his own, so you'll be getting in with him." Close, Trencher, upside down in his own pot: "Fine. I'll have the onions." |
-| `a2.cutscene` | cutscene | The seam (section 9.4). | |
-
-**Pool.** Eight spots (one of them the cold open's other), three harder fights (one of them a follow-up) and one find: twelve pieces.
-
-| Spot | Slot | Party | Opening | Close | Optional step, and what it pays |
-|---|---|---|---|---|---|
-| *The Hundred Stairs* (if not the cold open) | pool | the Gorge | A brute: "Nothing in this city's fit to eat but you." | — | *Clear the whole flight*: a little healing |
-| *The Kitchen Gallery* (if not the cold open) | pool | the Gorge | Gristle: "Follow your nose, the boss always says." | Gristle: "Next time." | *Follow the smell*: a tip, Gristle's Larder, next or lost |
-| *The Stoppered Ledges* | pool | the Attendants | the spot's name, over Attendants fitting brass knobs to a ledge | — | *Grind a ledge before it's stoppered*: a trick to pick |
-| *The Slow Procession* | pool | the Measured Sisters | A Sister: "Slow down, child. Haste is a sin." | — | *Ride the length of the procession*: a little loot |
-| *The Chewed Floor* | pool | the Graze | the spot's name, over a gallery floor eaten into holes | — | none |
-| *The Choir Loft* | pool | the Hollow Choir | A hooded singer: "We saw you on the stairs. Stay with us." | — | *Ride the rail round the loft*: a trick to pick |
-| *The Anointers' Cart* | pool | the Anointers, the Levy | An Anointer: "That machine is still unblessed. It can't be allowed." | — | *Take the cart's wheels*: a little loot |
-| *Stragglers* | pool | the Levy | Hobb, worn out: "We're still owed that bag, miss." | — | none |
-| *Gristle's Larder* | follow-up, elite (after *Follow the smell*, the next stop or gone) | the Gorge | Gristle: "You came to me. That's a first." | Gristle: "Off you go, then. I'll catch you in the middle." | Finds a board part (wheels, off the Gorge's pot cart) |
-| *The Abbess* | elite | the Measured Sisters | The Abbess: "Kneel, and be still, and be forgiven." | — | Finds a board part (bearings, from her censer) |
-| *The Graze-Mother* | elite | the Graze | the spot's name, over a swarm pouring out of a broken stair | — | Finds a board part (a deck, if the board still has Nan's first one; otherwise loot) |
-| *A dark patch* | find | the dark gods | before the midpoint, her reflection: "Nobody's watching. Go on, take it." After it, Lucky: "They're offering again. I'd say no, but I never did." | — | the dark gods' offer, by choice |
-
-### 8.3 Act 3, *The Bowl*
-
-**Spine.**
-
-| Key | Slot | Scene | Opening, lines and close |
-|---|---|---|---|
-| `a3.opening` | cutscene (opening) | The heart from the last stair: white stone, a white sky, silence. The great bowl at the centre. A huge round lid hanging over it on chains from tall frames. Lucky under her in the stone. | Lucky: "That's it. That's where I bailed." |
-| `a3.call` | call | The crew's last camp at the edge of the heart. Hobb at the edge of it, alone, his sack over his shoulder. | Hobb: "The regiment's pulling out, miss, and the knights are coming in to take the middle. I've put your bag down as lost." |
-| `a3.cold-open` | cold-open | *The White Causeway*: knights the height of a door stand in a line across a long white causeway, not moving. | A knight of the Unmoved: "Halt. Nothing moves here without orders." |
-| `a3.office` | office | The crew's fire at the heart's edge, the bowl in view. | Lucky: "He put a stopper on the lip of that bowl the night I went for it, and my front wheel caught it." |
-| `a3.midpoint` | midpoint | *The Lip*: the Conservator at the edge of the great bowl, a gloved hand on a brass post. She is across the lip from him on her board. The fight is his finest Attendants. | The Conservator: "Things that are used wear out, and things that are kept stay as they are. I keep things." Scuff: "So in all that time, nobody's ever ridden it?" The Conservator: "Nobody. Off the floor, please." |
-| `a3.late` | late | Hundreds of Attendants haul on chains; the great lid comes down toward the bowl. The fight is the haulers. | Lucky: "He's putting the lid on. Once it's down, nobody ever skates that bowl again." |
-| `a3.boss` | boss | *The Bowl*: the Conservator in the great bowl, under the lid, which has stopped halfway on its chains. | The Conservator: "This is the last time I'll ask. Off the floor, please." |
-| `a3.ending` | ending | Three pictured screens, no fight (section 9.5). | |
-
-**Pool.** Six spots, three harder fights and one find: ten pieces.
-
-| Spot | Slot | Party | Opening | Close | Optional step, and what it pays |
-|---|---|---|---|---|---|
-| *The Black Mirror* | pool | the Turned | A turned knight: "Skate for them. They give you anything you want, at first." | — | none |
-| *The Counting Room* | pool | the Bailiffs | A Bailiff: "You took it, so you owe it. Hold still while we count." | — | *Leave without being counted*: a little healing |
-| *The Examination* | pool | the Inquest | An inquisitor: "Empty the bag. Then we'll see what else you're carrying." | — | *Ride off with the bag shut*: a little loot |
-| *The Last of the Graze* | pool | the Graze | the spot's name, over a swarm chewing at the white causeway | — | none |
-| *The Rope Walk* | pool | the Attendants | the spot's name, over a hall roped off in rows | — | *Grind the longest rope*: a trick to pick |
-| *The Knights' Stair* | pool | the Unmoved | A knight: "Halt. Back the way you came." | — | *Ollie the front knight*: a little loot |
-| *The Walking Chapel* | elite | the Walking Chapel and its Anointers | An Anointer, from the bell tower: "Get off the holy roof!" | — | Finds a board part (trucks, from the chapel's legs) |
-| *Gristle's Last Try* | elite | the Gorge | Gristle: "Everybody else has gone home hungry. Not me." | Gristle: "Fair enough. You were too quick anyway." | Finds a board part (wheels) |
-| *The Captain of the Turned* | elite | the Turned | The captain: "They want you. They don't want many." | — | Finds a board part (bearings) |
-| *A dark patch* | find | the dark gods | Lucky: "Last chance to make it easy. It'll cost you later, the way it always does." | — | the dark gods' offer, by choice |
-
-### 8.4 Links between spots (L14)
-
-Three follow-ups link spots, each opened by an optional step and taken at the next stop or lost (the owner's "hot tip"
-from B5.14-optional-list): Hobb's chit to the Strongbox (Act 1), the smell to Gristle's Larder (Act 2), and in every act
-the dark patch's offer to the Bailiffs who come when its bill is due. Gristle and Hobb also link the acts: each meets
-her in all three, and each ends his own way (Hobb puts the bag down as lost; Gristle gives up in the heart).
-
-### 8.5 The board's parts (default 6)
-
-Nan builds her the board she rides into the bowl from what the run finds.
-
-- **Kinds:** deck, trucks, wheels, bearings.
-- **The fixed piece:** Nan's deck, started in `a1.call` and fitted by `a1.office`; every run has it, outside the cap.
-- **Cap:** three besides the deck, one of each other kind. **Floor:** Act 3's boss tops the board up to one part
-  besides the deck. **Promised at the finale:** two to four, the deck counted.
-- **Finds:** every harder fight gives a part (it always goes on); an ordinary spot gives one only when the board lacks
-  that kind and has room. The finds are named in the pool tables: trucks from a gun carriage, bearings from a censer,
-  wheels off a cookpot cart.
-- **Spent at:** the Conservator's fight in the bowl. What each part does there is T3's; the story's promise is that a
-  run that took the harder fights rides a better board into the bowl.
-
-### 8.6 The turn, and how it is teased (defaults 2 and 7)
-
-**The turn:** the reflection that has sold her the dark gods' power since the first scene is not hers. It is Lucky, a
-skater who took the same offer long ago, never landed the trick that would have paid it off, and is still under the
-floor. The game's tone turns there from a comedy of wants to the price shown on a person. The turn is on the spine at
-`a2.midpoint`, and its fact is in `spine.must`.
-
-**The hints,** drawn in pictures, each with an innocent reading in the same scene, more of them as the acts go:
-
-| Act | Scene | What the picture shows | Its innocent reading, in the same scene |
-|---|---|---|---|
-| 1 | `a1.call` | The reflection's board has round old wheels, not the cart wheels on her crate lid. | The polish is old and warped at the edge of the camp. |
-| 1 | a dark patch | The reflection lands a moment after she does. | Old stone, and the black patch blurs everything. |
-| 2 | `a2.office` | Nan's story: Lucky went down to the bowl and never came back up. | He died there, as everyone in the camp believes. |
-| 2 | a dark patch before the midpoint | The reflection is a head taller than she is. | The stone curves, and the reflection stretches with it. |
-| 2 | `a2.opening` | In the polish under Gristle's feet, a second shape on a board, upside down, watching her. | It is her own reflection seen from the stair above. |
-
-### 8.7 Three runs, as players would tell them
-
-- **"I took the deal on the first screen."** "I let my reflection make me faster before I'd even left the camp,
-  because why not. The Rim was a breeze. Then in the Steps these horned bill collectors in long coats turned up in the
-  middle of a fight with the brutes and started taking stuff off me, and that's when I worked out what 'it costs later'
-  meant. I got out of it by landing a 720 off the Hundred Stairs, and the dark gods just went 'yeah, consequences are
-  for other people' and the collectors left. And then my reflection turned out to be this guy, Lucky, who never landed
-  his. Felt bad about that."
-- **"I got carried out by the robots."** "I never touched the dark stuff. Picked fights with the clerks and the metal
-  guys on the Rim because my deck was all grinds and they mostly just block lines. Beat the Quartermaster, got Nan's
-  boards back. Then in the Steps Gristle's lot caught me in the Larder, I was basically on the chopping board, and two
-  of the metal ones walked in, picked me up very politely and carried me all the way out of the city. Started again
-  from the rim."
-- **"All air, no rails."** "My deck was all spins, so I routed round anything with ropes or stoppers and took every
-  fight with the knights, because you can just go over them. Took the Walking Chapel and skated its roof, got trucks
-  off it. Hobb gave up on my bag before the last act. In the bowl the old skeleton kept lowering the lid while I was
-  spinning under it. Landed the 720 in the end, and he roped off my line."
+- The line, riding on and landing are T3's. The story never says "bail": riding on keeps the line and costs her health
+  (LN501), and a fall is the loss, when her health runs out.
+- An Ultimate is the owner's word (LN509), kept as he gave it. Each kind of trick has one, built up within a line in
+  its own manner, and the 720 is spin's (LN521, LN522, LN533). How each kind builds and what each pays are T3's, and so
+  is whatever an Ultimate of each kind is called on its card. The story gives the word no line before the screen has
+  shown one, since a player cannot know it before that (WORDS rule 3).
+- The gods let a debt go for any Ultimate, as T3's rule says. Whatever else T3 lets a debt go for, the gods say the same
+  line.
+- The ending reads one fact of the run: whether any debt was let go by a trick of the player's own (ask
+  `T2-ending-by-fact`).
 
 ## 9. The intro, the seams, the ending and the loss
 
-Text between fights is read in a breath (WORDS.md rule 5); the pictures carry the rest.
+Each screen is a picture first. The words are each screen's whole text.
 
-### 9.1 The title screen
+### 9.1 The intro, *The Zine*: three pictures
 
-The title over a picture of the Shine at dawn from its rim, rings of mirror-stone falling away to the bowl, the
-army's smoke in the sky. New run, continue, Regular or Hard, the wiki.
+So the player knows who she is and what she is doing before the first fight.
 
-### 9.2 The intro (`a1.intro`): three pictured screens
+1. **The city.** A black gothic city of spires and stairs a mile long, under a cold haze and searchlights. Columns of
+   the Levy cross every bridge. A row of the Unbending stands on the wall, giants in plate as still as the cathedral's
+   pillars. On a handrail high above them, one small figure on a skateboard. The narration: "Everybody in this city is
+   at war. Scuff would rather be skating."
+2. **Wheels's shop.** Boards on every wall. An old woman whose legs end below the knee in struts on skate wheels holds
+   out a fat, battered zine, open on a hand-drawn pool with 720 painted up its wall. Scuff: "Wheels, what's that?"
+   Wheels: "That's the Deep End, the oldest pool there is. Nobody I know has ever skated it." Scuff: "I'm going to
+   skate it."
+3. **The road, as a zine page.** The whole way across a double page: the city gate with helmets in it; craters and a
+   brute's jaw over a cooking fire; far off, a dome with blue sky inside it, a tall thin silver figure at its door, and
+   a square of city hanging over it on chains. In the margins, blots of black ink with DON'T written over them. Wheels:
+   "If anything in the dark offers to help you, say no. It never ends well."
 
-1. **The armies.** Dawn over a vast city of polished stone in rings, falling toward a great round bowl at its centre.
-   Troopships settle on its rim; columns of soldiers in greatcoats march in with empty sacks; brute warbands' smoke
-   rises far off on the other side.
-   Scuff: "Every army in the galaxy came here for the loot."
-2. **Her.** A girl among the camp's tents on the rim, a board made from a crate lid under her arm, looking down the
-   terraces. Her reflection is under her feet in the stone.
-   Scuff: "I came to skate it, all the way down to that bowl in the middle."
-3. **Him.** Far down a terrace, a tall skeleton of dark metal in a long coat, white gloves and felt overshoes, turns
-   its head toward the sound of wheels.
-   The Conservator: "Off the floor, please."
+Words: 51 across three screens. "never ends well" is the owner's (LN262, dated 2026-12-13), in Wheels's mouth. Then the
+call, at the shop door (7.1).
 
-### 9.3 The seam from Act 1 to Act 2
+### 9.2 The seam from Act 1 to Act 2
 
-1. **Closing** (after the boss's close): Rusk sits on a crate writing in his ledger; the inner gate stands open; Nan's
-   boards are back on her bench. Nan: "That's all of them. He even wrote me a receipt."
-2. **Rewards,** then **the heal:** the crew's fire on the first landing of the Steps, a night's sleep: full on Regular,
-   nearly full on Hard (the numbers are T3's).
-3. **The act card:** *The Steps*.
-4. **Opening** (`a2.opening`): Gristle in the smoke, sniffing.
-5. **Safe:** the crew's camp on the landing. No fight comes before the first spot she picks.
+1. **The boss's close:** the Pay Wagon on its side, its strongbox open and empty. A trooper: "There's nothing in it,
+   sir." Colonel Grimshaw: "Shut it before the men see." Then the rewards.
+2. **The closing, *Through the Gate*.** Picture: through the gate, trenches, craters and a broken flyover to the
+   horizon. Scuff: "Look at all those ramps." Wheels: "They're trenches. Keep your head down out there." Picture: the
+   Levy on the gate steps with their sacks still empty. Sergeant Tolley: "She's gone through the gate with the booty.
+   Fall in, lads. We're going after her." She sleeps in the gatehouse and heals fully, or nearly on Hard.
+3. **The act card:** *No Man's Land*, as the zine's next page.
+4. **The opening, *The Dinner Pot*.** Picture: a young brute, twice her size, climbing out of a trench; far off a pot
+   as big as a house being banged like a gong; a whole crater hanging in the sky on chains. Nibs: "I'm Nibs. I'm not
+   going to eat you. I just want a go on your board." Scuff: "Who's banging that pot?" Nibs: "That's Suet the Cook.
+   He's told the whole camp you're dinner." Wheels: "Those are Greedyguts. Keep moving out here."
+5. Then the page. No fight comes between the boss and the page.
 
-### 9.4 The seam from Act 2 to Act 3
+### 9.3 The seam from Act 2 to Act 3
 
-1. **Closing:** Trencher upside down in his own pot; Tib climbing out, onion skin in his hair. Tib: "I'm never getting
-   in a pot again."
-2. **Rewards,** then **the heal:** the crew's fire at the foot of the last stair: full on Regular, nearly full on Hard.
-3. **The act card:** *The Bowl*.
-4. **Opening** (`a3.opening`): the heart, the bowl, the lid, Lucky under her feet.
-5. **Safe:** the crew's last camp at the edge of the heart.
+1. **The boss's close:** the pot on its side, the cleaver's glow gone out, Nibs climbing down. Suet the Cook, in the
+   mud: "I'm starving." Then the rewards.
+2. **The closing, *The Dome*.** Picture: the camp wandering off across the craters behind the Cook; Nibs holding a door
+   on four wheels. Nibs: "Can I come?" Scuff: "Bring your board." Picture: at the end of the old highway, a dome as big
+   as a city with a blue sky inside it, and lifted squares and craters going in on their chains. Wheels: "That's Lord
+   Alabaster's dome. The Deep End's in there." She rests in a culvert under the road and heals fully, or nearly on Hard.
+3. **The act card:** *The Deep End*.
+4. **The opening, *Please Keep Off*.** Picture: the dome's door, a hundred feet high; beyond it, under a painted blue
+   noon, pools and plazas and stair sets stand on plinths behind velvet ropes. Lord Alabaster (his voice from
+   everywhere at once): "Young lady, these are exhibits. Kindly keep off them." Scuff: "I've come to skate the Deep
+   End."
+5. Then the page. No fight comes between the boss and the page.
 
-### 9.5 The ending (`a3.ending`): three pictured screens, no fight
+### 9.4 The ending, *One Session*
 
-1. **The drop.** Scuff drops into the great bowl on the board Nan built, the lid stopped on its chains above her, the
-   white stone running away under her wheels. No words.
-2. **The 720.** She is high above the far wall of the bowl, two full turns into a spin. In the polish below, her
-   reflection turns with her, and dark shapes crowd behind it, watching.
-   The dark gods: "Yeah, consequences are for other people."
-3. **What stays.** The Conservator kneels in the bowl, setting brass posts and a velvet rope around the spiral her
-   wheels left on the stone. Scuff rolls up over the lip toward the crew waiting at the edge. Under the roped mark, in
-   the stone, Lucky is spinning a 720 of his own.
-   The Conservator: "This one stays."
+No 720 is landed for the player. The owner's line belongs to the trick, in play.
 
-She gets off his floor, and he keeps the mark she left: the only wear he ever kept. The 720 lands in every
-ending, because by then the story has her ride the bowl; whether she owed the gods anything is the run's own
-business, and the line suits either.
+1. **The drop.** The sand carts tipped over and empty. Lord Alabaster on the coping, looking at the scuff on his glove.
+   Scuff stands on the coping with the tail of her board over the edge, and drops in. No words. This is the only time
+   she drops into the Deep End (the referee's finding 2).
+2. **The session.** Scuff carving the Deep End; Wheels and Nibs at the coping. Wheels: "There. Somebody's finally
+   skated it." At the dome's door the sergeant's section sit down on the plinths to watch, their sacks still empty.
+   Sergeant Tolley: "Put her booty down as lost, lads."
+3. **The mark.** An Attendant kneels to polish her line out of the pool. The lord stops its hand, and hangs a rope round
+   the line himself. Lord Alabaster: "Leave that one."
+4. **The salesman,** one of two pictures, by what the run did.
+   - ***Other People*,** for a run in which a trick of hers, any Ultimate, let a debt go. Velvet's board is
+     cracked with dark light from end to end, a crack for every debt she was let off. His wheels touch the coping with a
+     small sound, the first they have made, and he falls flat on his back. The dark gods: "We let you off, so we took it
+     out of him." Velvet (lying there, palms on the concrete): "I'd forgotten what that feels like."
+   - ***Still Skating*,** for every other run. Velvet at the coping, his wheels a finger's width above it. Velvet: "Nice
+     line, kid." Scuff: "Come down and have a go." Velvet: "Not today." Picture: he drifts out through the dome's door
+     without a sound, past the wall with his name on it.
+5. **The zine's last page.** The Deep End as Scuff drew it: her line round the pool in her pen, her name, and room left
+   on the page under it. Nibs at the coping with his door. Scuff: "Your go, Nibs."
 
-### 9.6 The loss
+Then the run summary, which lists each gift of the gods as walked past, paid or let go.
 
-Whatever knocked her down, two Attendants walk in, lift her, carry her out past whoever was after her (a Levy man
-with an empty sack, Gristle with a disappointed ladle), and set her down outside the rim. The Conservator, far off:
-"Off the floor, please." Then a new run, from the camp on the rim. The picture shows who got her; the line is always
-his.
+What each want comes to: Scuff skates the Deep End. Wheels sees it skated. Nibs gets his go. The Levy go home empty.
+The lord keeps one mark. Velvet pays only if the player took the deal and beat it, which is the owner's sentence: take
+the power, then land the trick.
 
-## 10. The screen list against the parity tables
+### 9.5 The loss
 
-Every line of both tables, marked `ours`, `changed` (with how) or `absent` (with why), for `bible/screens.json`.
+When her health runs out, one picture, chosen by act, and then Wheels picking up the zine. No line under Wheels: all
+three cold readers would cut "She got further than most."
 
-### 10.1 The reference game (`yard/harness/reference/parity.json`)
+- Act 1: the Levy sharing out what was in her bag on the gate steps, one coin a man.
+- Act 2: the Greedyguts laying a long table across the road, with a napkin at the head.
+- Act 3: an Attendant on its knees, polishing out her last wheel mark. The Attendant: "There. Good as new."
 
-| Screen | Mark | How or why |
+## 10. The story's strings
+
+Every string a screen shows outside a scene. Paths name the role (`sellers` for the dark gods, ask `T7-story-ids`),
+never a word of the hook or a name.
+
+| Path | Where | Text |
 |---|---|---|
-| Title and character select | changed | One skater, so no character to pick; Regular or Hard is the only selector, by the owner's rule; her board and its first part shown in place of a starting relic. |
-| Neow (run start) | changed | `a1.call`: Nan offers what she'll fit to the board, and the reflection offers the dark gods' power with its later cost said; one is taken. |
-| Map | changed | The Levy's plunder survey of one ring, drawn over in her paint (section 7.1): every stop's kind ahead, the boss at the inner gate, the Conservator's ropes and stripped halls as ways shut; scroll the ring, see the legend of her signs, open it from any screen. |
-| Top bar (every screen) | ours | Skin, loot, gear, board parts, what she owes, the ring; open her tricks, open the survey; hover any piece for its text. |
-| Combat | changed | A spot: she skates its lines while the parties come for her; each party's intent shows as an icon and a number of what it means to do (grab the bag, bite, rope a line, stopper a rail); her tricks are the cards. |
-| Card reward | ours | One of three tricks, or skip; inspect with the upgrade toggle; rarity on the frame. |
-| Combat rewards | ours | Loot, gear, a trick, a board part, one by one; leave any. |
-| Rest site | changed | The crew's fire, a stop on the survey: sleep to heal, or practise to sharpen a trick, shown beside its sharpened face. |
-| Merchant | changed | Nan's bench, a stop on the survey: tricks, gear and parts for loot; one trick taken off the board for loot; enter, look and leave. |
-| Event (? room) | ours | A find: a short scene with two to four choices, each with its cost and gain; the dark patch is one. |
-| Treasure | changed | *The Loot Cart*: a Levy cart on its side; take or leave the gear. |
-| Boss relic choice | ours | After each boss, one of three of the boss's things, or skip. |
-| Deck view | ours | Her tricks; inspect with the upgrade toggle; sort. |
-| Death and victory | changed | The loss: carried out by the Attendants, with who got her; the win: the ending's three screens; then the run's summary. |
-| Run history and compendium | ours | Every run, spot by spot; every trick, part and piece of gear seen. |
+| `sellers/let-off` | a fight, each time an Ultimate lets a debt go, the 720 among them | "yeah, consequences are for other people." (LN264, the owner's, to the letter, dated 2026-12-13) |
+| `stash/act-1/rail` | the first stash, the zine's note | "Skaters leave things under this rail for the next one. Take one." |
+| `sellers/offer/stash` | the first stash, from the dark, by the wrapped gift | "Take the wrapped one. You can pay us later." |
+| `sellers/offer/act-1` | a Rest in Act 1, from the dark | "You skate well for a kid. Let us help, and pay us back later." |
+| `sellers/taken/act-1` | a gift taken in Act 1 | "Good. We'll be in touch." |
+| `sellers/refused/act-1` | walked on in Act 1 | "Suit yourself." |
+| `sellers/offer/act-2` | a Rest in Act 2 | "We can give you a little more air. We'll take it out of you later." |
+| `sellers/taken/act-2` | a gift taken in Act 2 | "There you go. Mind how you land." |
+| `sellers/refused/act-2` | walked on in Act 2 | "You'll be back." |
+| `sellers/offer/act-3` | a Rest in Act 3 | "Nobody has ever beaten him on their own. Let us help." |
+| `sellers/taken/act-3` | a gift taken in Act 3 | "There. Now show us something we haven't seen." |
+| `sellers/refused/act-3` | walked on in Act 3 | "On your own, then. We'll watch." |
+| `rest/note` | every Rest, the zine's note | "Skaters sleep here. If something talks to you in the dark, don't answer it." |
+| `shop/act-1` | Wheels at her cart | "I got the cart out the back before they took the shop. What do you need?" |
+| `shop/act-2` | Wheels at her cart | "It all costs more out here. I had to drag it through the mud." |
+| `shop/act-3` | Wheels at her cart | "This is the last of my stock. Spend what you've got." |
+| `stash/act-1/font` | a Stash stop, Act 1 | "Somebody left a stash in the dry font. Leave something back if you can." |
+| `stash/act-1/bell` | a Stash stop, Act 1 | "It's under the big bell. You'll have to lift it." |
+| `stash/act-2/tank` | a Stash stop, Act 2 | "There's a stash inside the tank with the broken track." |
+| `stash/act-3/case` | a Stash stop, Act 3 | "There's a board in a glass case here. The label says it's the oldest one there is." |
+| `loss/act-3` | the loss in Act 3 | "There. Good as new." |
+| `page/key/*` | the page's key | Fight, Hard fight, Stash, Rest, Shop, Boss |
+| `fight/end-turn` | the fight | End turn |
 
-### 10.2 The skating kind's founder (`docs/yard/only-skating/research/parity.json`)
+The Act 3 offer is said at the Rests before the lord, who is "him". A Rest earlier in the act than the late scene still
+reads: the lord has spoken at the door, and he is the act's one "him".
 
-| Screen | Mark | How or why |
+## 11. The voice
+
+This section is for the voice page, `docs/yard/only-skating/words/VOICE.md`, which the synthesis writes. Its `## Period
+and trade` list is carried as it stands, with one change: no control says "zine" (the page's control says Map).
+
+### 11.1 Three rules of this game's own (LN494)
+
+1. **One clause or two.** A line never strings three clauses on "and". If it needs three things, it is two lines, or a
+   picture.
+2. **No made-up sayings.** No line ends on a moral, a general truth or a reversal the speaker invented ("Everybody
+   falls." "There never is." "They all come back."). People say what they want, what they see and what they are going
+   to do.
+3. **Talk to the one in front of you.** Every line is said to someone, about the thing in front of them, as that person
+   would say it. A line the picture already says is cut.
+
+Scuff may answer back, a few times a run, because she is a kid being chased. Her ways out are never all quips: about
+half of every act's ways out are pictures.
+
+### 11.2 The people
+
+- **Scuff** says what she means, in few words. She talks to the people chasing her as if they were in her way on a
+  rail. "They're not getting my bag."
+- **Wheels** is old and blunt. She gives orders more than advice, and says hard things flatly, once. "Go out the back.
+  I'll find you."
+- **Velvet** is warm and easy, in old skate talk. He never threatens and never hurries. He sells by telling her there is
+  a way out. "They're fair. They always collect later, unless you land something big enough to impress them."
+- **Nibs** is slow, gentle and hungry, and asks what everyone else is too polite to ask. "What happened to your legs?"
+- **Sergeant Tolley** talks like a man reading out an order. "miss", never a joke, never gives up. "The order still
+  stands, miss."
+- **Colonel Grimshaw** shouts at his own men. Everything he says is a promise about pay.
+- **Suet the Cook and the Greedyguts** talk about food, cheerfully, and nothing else. "Then you'll do for a starter."
+- **Lord Alabaster and his Attendants** are perfectly polite, like the keepers of a great museum. "miss", "young lady",
+  "sir", "please". "Could you lift your feet a moment?"
+- **The dark gods** speak one at a time from somewhere dark. Bored, patient, short. "Suit yourself."
+- **The zine** is old skaters' handwriting: plain advice to the next skater. "Something eats the concrete round here.
+  Don't stand still."
+
+### 11.3 What the owner saw, and what replaces it
+
+Lines of the build of 2026-12-16 that broke a rule of 11.1, or that the slice's cold readers failed or would cut
+(`run/results/T7/r2/p0/fixer-cold-read-list.txt`), with what this draft says instead.
+
+| The build said | Why it goes | This draft |
 |---|---|---|
-| First launch: calibration and the tutorial | absent | A brightness calibration is a television's; the first spot of Act 1 teaches by its own board, so there is no tutorial mode. |
-| The hub and its top bar | changed | The title screen: new run, continue, Regular or Hard, the wiki. No hub of tabs; the run is the game. |
-| Skater select | absent | The story is Scuff's; there is one skater. |
-| Create-A-Skater | absent | The same reason; her look is the story's. |
-| Skater: tricks and trick slots | changed | Her tricks are her deck: taken as rewards, bought at Nan's, sharpened at the fire, taken off at the bench. |
-| Skater: stats and stat points | changed | Growth is the board's parts and her gear, found in spots, never points spent on numbers. |
-| Tour and park select | changed | The acts are the Shine's three rings, in a fixed order inward; the survey chooses the spots. |
-| Loading screen | absent | Nothing to wait on; the passage between spots is her paint line on the survey. Tips would be text the board already shows. |
-| A park's goal list | changed | Each spot's optional step, with what it pays, shown on its circle; no tiers of score, no letters, no tapes. |
-| The session: the skating screen and its display | changed | The spot's fight screen: no session timer (L75); the line she is building and its spin shown on the board. |
-| The chain: how a combo scores and ends | changed | The line within a turn, cashed on a landing; T3's mechanic. |
-| A bail | changed | A bail loses the line (T3's cost), with her own fall; none of the series' bail lines. |
-| Competition parks | absent | Nobody judges her: judges and a crowd would be the yard's spent crowd (beast), and the only ones watching are Lucky and the gods. |
-| The end of a session | changed | The spot's rewards. |
-| Pause menu | changed | Options and the way to the title; no retry, since a loss restarts the run. |
-| The gaps list | absent | Named gaps are the series' own kind of goal; the optional steps are the spots' own. |
-| Challenges | absent | No goals outside the run. |
-| Skate Shop and level | changed | Nan's bench sells within the run, for loot; no levels, no looks for sale. |
-| Profile | absent | No leaderboards; the run history keeps her runs. |
-| Free Skate and Single Session | absent | The run is the one mode. |
-| Speed Runs | absent | No clock (L75). |
-| Create-A-Park | absent | The spots are the Conservator's. |
-| Multiplayer | absent | One skater. |
-| Options and Game Mods | changed | Sound, music and recording, with the note that runs are recorded and the way to turn it off; no assists, since the cards carry the play. |
+| "I've done my skating. Everybody falls. You don't have to." | A made-up saying; two cold readers failed it | Velvet: "I did plenty of skating when I was your age." |
+| "There never is." | A sting on a general truth | Colonel Grimshaw: "Shut it before the men see." |
+| "Suit yourself. We've got forever." | A saying | The gods: "Suit yourself." |
+| "We've seen that face before. They all come back." | A saying | The gods: "You'll be back." |
+| "Lovely. Now we've both got something to look forward to." | A turn on the last beat | The gods: "Good. We'll be in touch." |
+| "We watched the first skater in this city fall down the cathedral steps. You're better than she was. Want to be better still?" | Three beats, the last a turn | The gods: "You skate well for a kid. Let us help, and pay us back later." |
+| "You won't beat him clean. Nobody has. We could help." | Three clipped beats; failed cold | The gods: "Nobody has ever beaten him on their own. Let us help." |
+| "The quick ones always taste best." | A made-up saying | Suet the Cook: "Hold still. I've got a whole camp to feed." |
+| "They gave me the fastest legs in the city. Then they took them back." | A reversal on the last beat | Wheels: "I said yes to the dark once, to be faster. That's what it cost me." |
+| "That's the Deep End, the oldest pool there is. Every skater who had this zine drew in it, and not one of us got there." | Clauses stacked on "and", ending on a sting | Wheels: "That's the Deep End, the oldest pool there is. Nobody I know has ever skated it." |
+| "Everyone between here and there will want something off you. And if something in the dark offers to help, don't take it. It never ends well." | Two of three readers would cut most of it; the call shows the first sentence | Wheels: "If anything in the dark offers to help you, say no. It never ends well." |
+| "This plaza had a fountain and a hundred ledges, and skaters were thrown out of it every day for years." | Clauses stacked on "and" | The zine: "This plaza has a hundred ledges. Skaters got thrown out of it every day." |
+| "That's the best skatepark I've ever seen." "That's a war." | A set-up and a sting | Scuff: "Look at all those ramps." Wheels: "They're trenches. Keep your head down out there." |
+| "Smell that? Something out there is cooking." | Readers would cut it; the next scene shows the pot | Cut |
+| "Young lady, you are standing on my collection. Off, please." "That is what I mean." | Failed cold; the second a riddle | Lord Alabaster: "Young lady, please get off. This square belongs to me now." ... "Your wheels are wearing it away." |
+| "Nice line down the steps. The stash is under the rail. Take one, everybody does." | His name shown before anyone said it; the stash may already be chosen | Wheels names him first, and the scene leaves the stash to the stash (6.4) |
+| "Velvet. Your wheels still don't touch the ground." "That's how good I am." | All three readers would cut the second | Scuff: "Your wheels aren't touching the rail." Velvet: "That's balance, kid." |
+| "The gentleman never leaves a mark, miss." | Failed cold: "the gentleman" unknown | An Attendant: "Mr Velvet never leaves any marks, miss. Please try to be more like him." |
+| "You won't stay on that floor, kid. Want some help?" | All three readers would cut it | Velvet: "He'll have it full of sand before you get a run at it, kid. Want some help?" |
+| "Stay out of sight of the Greedyguts' kitchen." | Readers did not read it cold | A picture: she watches from the lip of a trench |
+| "You know where I'll be." | All three readers would cut it | A picture: he drifts off over the mud |
+| "He owed us. You know how it is." | A shrug that leaves the player to guess who paid | The gods: "We let you off, so we took it out of him." |
+| "She got further than most." | All three readers would cut it | No line |
+| "I'd say no, but I never did." | A turn on the last beat | One of the Overdue: "They're offering again. I always say yes." |
+| "Please keep off the exhibits." "You are standing on the finest concrete in the galaxy, young lady. Off it, please." "That's why I came." | All three readers would cut each | Lord Alabaster: "Young lady, these are exhibits. Kindly keep off them." Scuff: "I've come to skate the Deep End." |
 
-## 11. Every proper name, checked
+### 11.4 The owner's words, kept
 
-### 11.1 The names this draft proposes
+- "yeah, consequences are for other people." The dark gods, in his lower case, at each let-off (LN264, 2026-12-13).
+- "booty", in the Levy's mouths (LN259, 2026-12-13).
+- "never ends well", in Wheels's warning (LN262, 2026-12-13).
+- "Only Skating", the title; Scuff says "I'm only skating it" once (LN258, 2026-12-13).
+- "Ultimate", the name of four tricks of one kind in a line, the 720 being spin's (LN509, 2026-12-19), kept as his word on screen and in the
+  wiki. Its placement is T3's and T7's.
 
-- **People:** Scuff, Nan, Tib, Lucky, Sergeant Hobb, Quartermaster Rusk, Gristle, Trencher, the Conservator.
-- **Parties:** the Levy, the Whips, the Tally, the Anointers, the Measured Sisters, the Inquest, the Unmoved, the
-  Walking Chapel, the Gorge, the Graze, the Attendants, the Hollow Choir, the Turned, the Bailiffs, the Overdue; the
-  dark gods (the owner's phrase).
-- **Places:** the Shine; the Rim, the Steps, the Bowl; the spots: the Long Rail, the Fountain, the Mirror Steps, the Gun
-  Gap, Parade Square, the Drain, the Side Chapel, the Long Ramp, the Great Stair, the Inner Gate, the Hundred Stairs,
-  the Kitchen Gallery, the Stoppered Ledges, the Slow Procession, the Chewed Floor, the Choir Loft, the Dark Gallery,
-  Trencher's Kitchen, the White Causeway, the Lip, the Black Mirror, the Counting Room, the Rope Walk.
-- **Things:** the plunder survey, Nan's bench, the crew's fire, a dark patch, the lid.
+People say "a seven-twenty" aloud. The digits are painted on the pool's wall.
 
-### 11.2 Each, and what was checked
+## 12. The screen list against the parity tables
 
-- **Against the research's list of what belongs to one work.** `python3 yard/tools/research/belongs.py check --dir
-  docs/yard/only-skating/research docs/yard/only-skating/story/draft-2.md --section "11.1"`, run in the lane on
-  2026-12-13: no hit, exit 0. The same check finds a planted faction name in this section, so it reads it. Every
-  quoted line of the draft (130 of them), checked the same way, hits nothing. Run on the whole file, the check lists
-  30 places, every one where this draft names a work to say what it does not take (sections 3, 5, 7.4, 11.2, 12 and
-  14), cites the research's chaos reader by its file name (6.4), or names a founder's parity row by its own name
-  (10.2). No player's line and no proposed name is among them.
-- **Against the setting's names by sight.** None is a Warhammer 40,000 faction, character, place or title, or one of
-  One Page Rules' Grimdark Future factions (grimdark-80); no faction word of rows grimdark-9 to grimdark-30, xenos-1,
-  xenos-14 or chaos-38 stands in any name. The warrior nuns' name holds "Sisters" only after "Measured".
-- **Against other works, by web search, 2026-12-13.** *The Conservator*: a minor robot enemy of that name in Caves of
-  Qud is the only game use found; it is a dictionary word and a job, and this one is a keeper of ground, so it stays.
-  The three titles are in section 2. The rest are dictionary words or common given names used as names (Nan, Tib,
-  Lucky, Hobb, Rusk, Gristle, Trencher), none of them a known character of a skating game, a deckbuilder or the
-  setting.
-- **Against the yard's own names** (`belongs/house.json`): no crowd, hype, dare, stunt or video word; no name of an
-  earlier game's people or places.
+Every line of the reference's table and of the founder's, marked ours, changed with how, or absent with why. The
+screen names are each table's own. Changed from the last round: *Combat rewards* (no keys, so the two marks agree; the
+referee's finding 9), *Combat*, *The session*, *The chain* and *A bail* (riding on keeps the line, LN501; the Ultimate,
+LN509), *Top bar* (the Map control), and *Options and Game Mods*.
 
-## 12. The owner's rows and the late notes, met
+**`yard/harness/reference/parity.json`**
+
+| Screen | Mark | How, or why |
+|---|---|---|
+| Title and character select | changed | One skater, Scuff, so no character select. The title screen is the zine's cover with the title on it, then new run, continue, Regular or Hard (the only selector) and the run's seed. Her starting board and its parts are shown. No ascension ladder: Hard is the only step up |
+| Neow (run start) | changed | The first stash under the oldest rail in the city, after the first fight (6.4): two things left by earlier skaters, of which she takes one, and a third wrapped in a page with DON'T on it, the dark gods' gift, which she may take as well or leave. No blessing-giver: the zine's note and the gods' voice are the words |
+| Map | changed | The zine's page (6.1). Every affordance of the reference's map is kept: the whole act shown and scrolled; every stop's kind before choosing, drawn by kind with a key in plain words; each fight named by its spot and drawn with its party's face and spot's shape; the boss drawn big at the far edge; the way taken, the ways open and the ways shut; opened from any screen by the Map control. Drawing on the map is left out: the page is already drawn on by everyone who had it |
+| Top bar (every screen) | changed | Health, coin, cans, board parts, the act, the deck and the Map control. One count is the game's own: what she owes the dark gods, as cracks of dark light in her board. No ascension and no keys |
+| Combat | changed | A session at a spot: tricks played into one line, landed on a foe or ridden on through their turn, with each kind's count toward its Ultimate shown (the 720 for spin); foes' intents over them; the spot's optional trick and what it pays. No timer (L75). The reference's intents, hover text, piles, statuses under each body and End turn are kept. Its rules are T3's |
+| Card reward | ours | |
+| Combat rewards | changed | Coin, a can, a part and a pick of tricks, taken one by one or left. No key choices: the game has no keys |
+| Rest site | changed | The Rest stop, a squat skaters have used for years: rest, or fix the board, which improves one trick. The dark gods make their offer here, and she can walk on |
+| Merchant | ours | |
+| Event (? room) | changed | No room of its own. A spot's story is its fight's way in, and its choice is the fight's optional trick, which says what it pays. The one offer with a cost and a gain, the gods', is made at the first stash and at every Rest |
+| Treasure | ours | |
+| Boss relic choice | ours | |
+| Deck view | ours | |
+| Death and victory | changed | The loss is one picture by act (9.5); the win is the ending (9.4), whose fourth picture reads what the run did. Then the run summary, which lists each gift of the gods as walked past, paid or let go. No score and no unlocks |
+| Run history and compendium | ours | |
+
+**`docs/yard/only-skating/research/parity.json`**
+
+| Screen | Mark | How, or why |
+|---|---|---|
+| First launch: calibration and the tutorial | absent | A web page has no brightness calibration. The first fight teaches the verbs in play, so there is no lesson park |
+| The hub and its top bar | changed | The title screen and the zine stand where the hub does. One mode, the run, so no bar of modes |
+| Skater select | absent | One skater, Scuff, whose story this is. A second skater is a second story |
+| Create-A-Skater | absent | Scuff's look is the story's. Her board changes with the parts a run fits, and shows them in every picture |
+| Skater: tricks and trick slots | changed | The deck is the tricks she can do. It grows and thins by rewards, the cart and a Rest, never by slots or inputs |
+| Skater: stats and stat points | changed | Board parts (the relics) and tricks fixed at a Rest (the upgrades) do the stats' job, inside one run. Nothing carries between runs |
+| Tour and park select | changed | Three pages of the zine in a fixed order, one an act, each seen whole before its first fork. The road is chosen stop by stop |
+| Loading screen | absent | Nothing loads that the player waits on. The act card and the opening stand where a tour's next park would |
+| A park's goal list | changed | Each spot's optional trick is a park goal (grind every ledge, ring every bell, jump the gap), shown in its fight, saying what it pays and paying at once. No letters, tapes or score tiers |
+| The session: the skating screen and its display | changed | The fight screen shows the line as it is built, each kind's count toward its Ultimate (the 720 for spin), and what riding on will cost in health. No two-minute timer (L75): a session ends when the fight does |
+| The chain: how a combo scores and ends | changed | T3's: what the line counts, what a mix of kinds adds (LN510), how it lands, and that riding on keeps it (LN501). The story asks only that the count is something the player arranges, never cards played |
+| A bail | changed | No bail: riding on keeps every trick in the line and she takes the hits (LN501), so each turn of a ride is a choice to go on, paid in health, or to land what she has. A fall is the loss, when her health runs out. None of the founder's bail lines |
+| Competition parks | absent | No judges and no crowd: a crowd and its hype are a story this yard has spent, and timed runs before judges are a clock (L75) |
+| The end of a session | changed | The fight's rewards: coin, a can, a part, a pick of tricks, each taken or left. No going again: a fight is skated once |
+| Pause menu | changed | The shell's settings and quit. No retry: a run's choices stand, and a card may be lifted until it is played |
+| The gaps list | changed | The zine keeps every spot she has skated, ticked in her pen on its page, with its trick ticked beside it where she landed it. A record, never a goal list |
+| Challenges | absent | Nothing outside the run asks for anything. The run is the game |
+| Skate Shop and level | changed | Wheels's cart at a Shop stop, inside the run, for the run's coin. No level, no experience, nothing bought between runs |
+| Profile | absent | The shell's run history stands in. No badge, no leaderboard |
+| Free Skate and Single Session | absent | The run is the game. A single scored session is a clock (L75), and a practice park is a second mode |
+| Speed Runs | absent | A clock (L75) |
+| Create-A-Park | absent | Not a deckbuilder's screen. The places are the story's |
+| Multiplayer | absent | One player |
+| Options and Game Mods | changed | The shell's options. Regular or Hard is the only difficulty choice, and no assist plays her line for her |
+
+## 13. Every proper name, checked
+
+**Against the research's list of what belongs to one work.** `python3 yard/tools/research/belongs.py check --dir
+docs/yard/only-skating/research docs/yard/only-skating/story/draft-2.md --section "13. Every proper name, checked"`, on
+2026-12-19, against the research's belongs rows: no hit. The same check over every quoted line of this file (written
+to a scratch list of its own) finds no hit either. Over the whole file it finds one row, founder-19, on section 12's two
+lines that must quote the founder's table's own screen names so the marks match.
+
+**Against existing works.** `names.py search` in its five sources on 2026-12-19, on a scratch copy of the research
+folder (section 2), 33 names. "What exists" names the nearest works whose title holds the name, from what the five
+returned. Velvet, The Deep End, The Pay Wagon, The Wrights, The Greedyguts, The Licensed, The Oathless, Under the Rail
+and The Cracked got no answer from MusicBrainz (HTTP 503); the other four sources answered for every name.
+
+| Name | What it is | What exists | Taken as |
+|---|---|---|---|
+| Scuff | the hero | 37 works, a word: *SCUFF(ED)* (a 2022 video game), *Ripley and Scuff*, a 1937 book about a seal | as proposed: a common word, no work's character |
+| Wheels | the mentor and trader | 90 works, a word: *Hot Wheels*, *Hell on Wheels*, a 1971 novelette | as proposed: a common word |
+| Velvet | the villain | 70 works, a word: *The Velvet Underground*, *Blue Velvet*, *Velvet Assassin* (a video game) | as proposed: a common word |
+| Nibs | the young brute | 38 works: *His Nibs* (a film), and Nibs, one of the Lost Boys of *Peter Pan* | as proposed: a common word; the Lost Boy is a minor figure of a public-domain book, a boy and not a brute. Flagged for the referee |
+| Sergeant Tolley | the Levy's sergeant | nothing in the five | as proposed |
+| Colonel Grimshaw | Act 1's boss | nothing in the five | as proposed |
+| Suet the Cook | Act 2's boss | nothing in the five (the research's own row, 2026-12-14) | as proposed |
+| Lord Alabaster | Act 3's boss, the collector | nothing in the five | as proposed |
+| the Pay Wagon | the Colonel's machine | nothing in the four that answered | as proposed |
+| the Levy | the conscripts | 44 works: the Lévy distribution, a 1930 film *The Levy Department Stores* | as proposed: a common word |
+| the Provosts | the political officers | 4: lists of college provosts | as proposed |
+| the Sisters of the Stair | the warrior nuns | nothing in the five | as proposed |
+| the Wrights | the machine priests | 8: bands of that name | as proposed: a surname, no work's party |
+| the Unbending | the armoured knights | 7: *The Unbending*, a 1954 Australian novel of an immigrant family; *The Unbending Trees*, a band | as proposed: the novel shares only the word |
+| the Attendants | the metal dead | 10: articles and handbooks | as proposed |
+| the Greedyguts | the brutes | nothing in the four that answered | as proposed |
+| the Teeming | the swarm | 20: *The Teeming Universe* and the like | as proposed |
+| **the Owing** | the debtors | ***The Owing*, a gothic western roguelike on Steam, coming soon, whose page says "Every drifter owes something. Most never pay it back."** | **renamed the Overdue**: the same kind of game under the same word for the same idea |
+| the Overdue | the debtors, renamed | no work of that title; *The Overdue Life of Amy Byler* (a novel) holds the word | as proposed |
+| the Licensed | the privateers | 27: statutory rules and trade books | as proposed |
+| the Huntsman | the trophy hunter | 92: the fairy tale's huntsman, *Snow White and the Huntsman*, *The Huntsman: Winter's War*, a Chekhov story | as proposed: a fairy tale's common figure, no one work's |
+| the Mummers | the clown troupe | 38: the Mummers Parade, a band | as proposed: a common word |
+| the Oathless | the traitor knights | nothing in the four that answered | as proposed |
+| the Forewarned | the space elves | 10: books whose titles hold the word | as proposed |
+| the Bailiffs | the gods' collectors | 8: *The Bailiffs*, a 1932 film | as proposed: a common word |
+| *Holy Ground*, *No Man's Land*, *The Deep End* | the acts; the Deep End is also the pool | 92, 122 and 65 works: songs, films, games | as proposed: plain phrases for places, never the game's title |
+| *Under the Rail* | Act 1's home, new this round | nothing in the four that answered | as proposed |
+| DON'T | the old skaters' warning | not searched: a word | |
+| *Only Skating* | the title | no work of the title | the owner's |
+
+The pack's enemy *Owing Skater* goes with the party's name: *Overdue Skater*, searched, nothing in the five. That is
+the pack's to change (A3, T4).
+
+"Booty", "the dark gods", "720", "skater", "Only Skating" and "Ultimate" are the owner's words. The dark gods are never
+named, numbered or coloured.
+
+**Left for the bible.** The research's gate `research.names-searched` reads every name and title in the bible, scene
+titles and optional tricks included, against the research's own `names/searched.json`. At this head it fails the
+lane's base on 96 names (`pnpm yard check --stage T2 --game only-skating`, 2026-12-19). Searching them is for whoever
+writes the bible, since the synthesis may change a title.
+
+## 14. The owner's rows and the late notes, met
 
 | Row | How this draft meets it |
 |---|---|
-| L5 | Slay the Spire's run and screens are the frame (section 10.1); the founder's table is read too (10.2). |
-| L13-story | This outline comes before any mechanic; the mechanic's questions go to T3 (section 13). |
-| L14 | The premise in three sentences (On one page); one spine an act (section 8); three follow-ups link spots (8.4). |
-| L15 | Fixed spines; pools of ten, eight and six spots plus harder fights and finds; Act 1's is largest. |
-| L23 | Every spot's party is painted on the survey ahead, and each party chases its own way, so a lopsided deck picks the parties it beats (section 7.1, run three in 8.7). |
-| L32 | Built on T1's research, cited throughout. |
-| L75 | No timer: no session clock (the founder's two minutes are marked absent), nothing counts down; the lid in Act 3 is a scene, not a count. |
-| L80 | The founder's screens are read for why its makers chose them (10.2's reasons). |
-| L111 | Every spot has an opening and a close; the passage is her paint line to the next circled name (section 8). |
-| P17 | The report ends with what was done and what is open. |
-| B5.14-seams | Two seams, each with a closing, a heal, an opening and a safe place, and no fight after a boss (9.3, 9.4); the ending has no fight. |
-| B5.14-outline | A recurring cast with wants, fears and lines (section 4). |
-| B5.14-boss-reason | Each boss's reason in the words before the fight (section 3's table). |
-| B5.14-pieces | Pool spots lean only on what the spine or the spot itself shows (section 8). |
-| B5.14-villain | Loose; taken as a villain met in Act 1, dropped as one behind every boss, with the reason (section 3). |
-| B5.14-tease | The turn is teased in pictures with innocent readings, more in Act 2 than Act 1 (8.6). |
-| B5.14-optional-pays | Every optional step pays: a little loot, a trick to pick, a tip to a harder fight taken next or lost, or a little healing (section 8). |
-| B5.14-hook | The hook's stakes fit the played-straight tone and run from the intro to the ending (section 1). |
-| B5.14-tone | The darkest things (being eaten, the war, Lucky) are touched lightly (6.5). |
-| B5.14-office | Nan's bench and the crew's fire are stops on every act's survey, each at the cost of a spot (7.2). |
-| B5.14-optional-list | The pays are the owner's list (section 8). |
-| B5.27-run-page | The run page is the Levy's stolen survey with her paint over it: the way taken, the ways open, the ways shut, every stop's kind ahead (7.1). |
-| B5.25-kind | Skating in its verbs (lines, grinds, spins, bails), its run (spots, a board built from parts, the bowl), its look (a board under her in every picture); a roguelike deckbuilder in its map, fights, tricks as cards, shop, rest and bosses; nothing of Tony Hawk's Pro Skater, Grab Your Deck or Skate Summer taken (10.2, 11). |
-| B5.26-send-up | No real person, company or product is sent up. |
-| B5.17-hook-swept | The title is the manifest's already; the hook is new and lives in one sentence for `game.json`. |
-| LN257 | This is the sixth game's story. |
-| LN258 | The grim dark far future, and what she does there is skate, every scene. |
-| LN259 | The Levy, the empire's conscripts, want her loot; Hobb says "booty" in its army sense. |
-| LN260 | The Gorge want to eat her; Gristle hunts her in every act; Tib goes in the pot. |
-| LN261 | The Conservator wants her off his floor; his ground is ground, never a lawn. |
-| LN262 | The dark gods' power is offered at the run's start and at every dark patch, by choice, and always costs later (6.4). |
-| LN263 | A landed 720 waives the bill (6.4); the mechanic is T3's. |
-| LN264 | The owner's line, built first as given with a dated comment, said by the dark gods at a landed 720 and in the ending. |
-| LN265 | No line or reason here gives Games Workshop's possible objection weight. |
-| LN266 | Every name and design is the game's own (sections 3, 5, 11). |
-| LN267 | The finish is T6's; the light of each act is written for it (6.2). |
-| LN268 | No notice anywhere that a character is someone's copyright. |
-| LN269 | Fifteen parties, each a trope known at a glance, each in a design of its own (section 5). |
-| LN270 | Trazyn is never named; the Conservator has his own name and look. |
-| LN271, LN272 | The eighties candidate is T6's; the survey's paint and print suit it as well as the finish (7.1). |
-| LN273 | Fifteen parties that fight and the dark gods, each with its own want and chase, five or six an act, with a cut order if the pack can't carry them (section 5). |
-| LN274 | The theme's Imperial Guard, Orks, Trazyn, Chaos and opening line appear nowhere in the game's words; each is a role and want with a name and design of the game's own. |
+| L5 | The reference's run and screens, read for their reasons (6.7); one pool |
+| L13-story | The outline is set here, before T3 decides the line again |
+| L32 | Built on T1's research: every trope, the tone, the spent stories |
+| L80 | The reference's map, services and scene rooms read for why (6.7); the founder's clock read and left out |
+| L111 | Every encounter has a way in and a way out (7.1 to 7.3); a seam joins each act to the next (9.2, 9.3) |
+| B5.14-seams | Each cutscene closes one act and sets up the next; she heals fully or nearly; no fight between a boss and the page |
+| B5.14-outline | One outline; a recurring cast with wants, fears and lines that play (4) |
+| B5.14-boss-reason | Each boss's reason is read before the fight, and each has done something to someone she is with (3.4) |
+| B5.14-pieces | Pool pieces name only what the spine has shown by their row; every way out is true whatever was done; the first home reads in either order with the stash |
+| B5.14-villain | Velvet stands behind all three bosses, by what he sold them, seen on every run (3.3) |
+| B5.14-tease | 7.4: one, two and two hints by act, each with its plain reading, then the turn |
+| B5.14-optional-pays | Every optional trick pays at once: card 7, coin 2, tip 2, healing 3 |
+| B5.14-hook | One pool against a war, played straight; the zine carries it from the intro to the last page |
+| LN266 | Nothing of the setting's names, characters, designs, text or look; the names check finds none |
+| L14 | A premise in three sentences; one spine an act; two follow-up pairs an act |
+| L15 | A fixed spine an act; pools of 14, 11 and 9 |
+| L23 | Each fight is drawn with its party and its spot's shape, so a lopsided deck picks its fights (6.1) |
+| L75 | No clock in a line, a picture or a rule the story asks for |
+| P17 | The report ends with what was done and what is open |
+| B5.14-tone | 5.4 |
+| B5.14-office | Rest and Shop are stops of every page, the same in every act; home holds no service |
+| B5.14-optional-list | The owner's list, with his tip twice, each pointing at a real hard fight on the next row |
+| B5.27-run-page | The zine's page (6.1) |
+| B5.25-kind | Every verb is skating's, every place is stairs, rails, bowls and pools, every fight is a session at a spot; the run is the kind's map of stops seen ahead |
+| B5.26-send-up | No real skater, company, park or slogan; nothing of the theme's setting under any name |
+| B5.17-hook-swept | The hook is shorter; the title is unchanged. Where the hook lives (the manifest, the title screen, the intro) is in section 15 for the stages that write them |
+| LN258 | A grim far future at war, and she skates in every picture; "I'm only skating it." once |
+| LN259 | The Levy want her loot and call it booty, on Act 1's spine and through Sergeant Tolley in every act |
+| LN260 | The Greedyguts want to eat her; Suet the Cook is Act 2's boss |
+| LN261 | Lord Alabaster wants her off every ground he counts as his, in every act, by lifting it; no lawn |
+| LN262 | The gods' power is chosen at the first stash and at every Rest, given first, always collected before the run ends |
+| LN264 | The owner's line, to the letter, dated, at every let-off |
+| LN268 | No notice of any kind that a character is someone's |
+| LN269 | Each party a trope known at a glance in a design of the game's own; the knights on the spine (5.3) |
+| LN270 | The collector is Lord Alabaster; the theme's name for him is not in this draft |
+| LN273 | Fifteen parties and the gods who sell, each with its own want; the step-back keeps them |
+| LN309 | The title stays *Only Skating* |
+| LN494, LN505, LN506 | Every line written again under 11.1's three rules; 11.3 lists the worst of the old lines and what replaces each |
+| LN281 | The Unbending on the wall in the intro's first picture and at the gate in Act 1's late scene; their cue is the trope's free parts |
+| LN501 | No bail anywhere in the story or the screen list; riding on keeps the line |
+| LN509, LN522, LN533 | Every kind of trick has its Ultimate, the 720 being spin's; any Ultimate lets a debt go and the gods say the owner's line |
+| LN520 | Every party's cue names a weapon that reads as one; the Attendants hold lit staves, not brooms |
 
-## 13. Handed to the later stages, by name
-
-### The built things of a fight
-
-- A spot: its lines (rails, ledges, stairs, a bowl's walls), the parties in it, and what the Conservator has done to it
-  (ropes, stoppers, polish).
-- Each party's chase (section 5's table), as intents shown with an icon and a number.
-- The board: her deck of tricks, and its parts (deck, trucks, wheels, bearings).
-- The bag: loot. The Levy take from it.
-- The bill: what she owes the dark gods, drawn as a black tally; the Bailiffs collect it; a landed 720 waives it with
-  the owner's line.
-
-### The light and dark of each place
-
-The Rim: pale mirror-stone, cold blue dawn, smoke, lamps. The Steps: dark veined stone and brass, violet lamps,
-cookfire smoke. The Bowl: white stone, white noon, red rope. Dark patches in every act: stone gone black.
-
-### What is made from what
-
-The board: a crate lid on cart wheels, then Nan's deck, then trucks from a gun carriage or the Walking Chapel's legs,
-bearings from a censer, wheels off a cookpot cart or an Attendant's polisher. The survey: the Levy's printed sheet
-under her paint. The ropes and stoppers: brass and velvet, the Conservator's.
-
-### The facts every run sees (for `spine.must`)
-
-| Fact | Says | Stated in |
-|---|---|---|
-| `hook.loot` | Every army came to the Shine for its loot. | `a1.intro` screen 1 |
-| `hook.skate` | Scuff came to skate it, down to the bowl at its heart. | `a1.intro` screen 2 |
-| `villain.off` | The Conservator wants her off his floor. | `a1.intro` screen 3; `a1.midpoint` |
-| `dark.offer` | Her reflection offers the dark gods' power, by choice, at a cost later. | `a1.call` |
-| `boss-1.why` | Rusk took Nan's boards and holds the gate inward. | `a1.late`; `a1.boss` |
-| `boss-2.why` | Trencher has Tib in his pot, waiting for her. | `a2.late`; `a2.boss` |
-| `turn.lucky` | The reflection is Lucky, who took the deal and never got out. | `a2.midpoint` |
-| `boss-3.stopper` | The Conservator's stopper cost Lucky his trick. | `a3.office` |
-| `boss-3.lid` | The Conservator is lowering a lid so nobody ever rides the bowl. | `a3.late`; `a3.boss` |
+## 15. Handed to the later stages
 
 ### To T3, the mechanic
 
-- The skating turn: a line of tricks within a turn, counted on something she arranges (a kind of trick, spin steps, a
-  landing), cashed on a landing, lost on a bail; never cards played (research.md finding 2, house-38).
-- The 720 as four half turns, read as a count the turn builds; landing it waives the dark gods' bill, and the owner's
-  line plays.
-- The dark gods' power given first, billed on a later turn, collected by the Bailiffs; it never takes the line or the
-  spin (L62).
-- Each party's chase (section 5), and the Levy's grab at loot (ask `T1-threat-loot` waits on the harness).
-- The Conservator's ground: ropes that shut a line, stoppers that make a rail or ledge ungrindable, polish that wipes a
-  mark; his boss fight under the lid.
-- The board's parts as the collectible kit, spent at the Conservator's fight.
+- **No bail in the story.** Riding on keeps the line and costs health (LN501). The story's only fall is the loss.
+- **The let-off.** An Ultimate of any kind, the 720 among them, landed while she owes lets her oldest debt go, and the gods say the owner's line
+  once (`sellers/let-off`). Whatever else T3 lets a debt go for, the same line is said. The run keeps one fact for the
+  ending: whether any debt was let go by a trick.
+- **Each party's want as a threat** (T3 decides each; the want is fixed here). The Levy and the Licensed take coin. The
+  Greedyguts bite and grab. The Teeming eat the ground she is on. The Attendants rope spots off, fit stoppers and
+  polish. The Sisters punish tricks done going down their stair. The Wrights want her wheels. The Unbending block and
+  cannot turn. The Provosts make an example of a long line. The Huntsman goes for the fastest thing in the fight. The
+  Mummers want her to fall on their cue. The Oathless and the Overdue offer the gods' power inside the fight. The
+  Forewarned show what is coming. The Bailiffs collect.
+- **The bosses.** The Pay Wagon, a strongbox that wants filling, with a cannon. The Cook, a pot that wants filling and a
+  cleaver with the gods' gift in it, Nibs hung over the pot. The lord, round the pool's edge, on a floor that wakes to
+  throw her off; nothing about the sand is timed.
+- **Two pieces become hard fights:** *The Larder* (Act 2, the Greedyguts) and *A Long Way for a Bag* (Act 3, the Levy).
 
-### To A3, the names
+### To T4 and A1, the run
 
-Every party's name and want in section 5, each spot's name in section 8; the trick names are skating's common words.
+- The page: rows 0 to 13 as in 6.3, rows 6 and 10 crossed by every road, row 11 all Rest.
+- The stop kinds of 6.2. The six follow-up pairs of section 7.
+- The first stash and its two strings (`stash/act-1/rail`, `sellers/offer/stash`). Act 1's home is written to read in
+  either order with it (ask `T7-home-order`).
+- The tips: *The Bell Tower* to *The Unbending*, *The Field Kitchen* to *The Larder*, each on the next row of that road
+  (ask `T2-tip`).
 
 ### To T6, the look
 
-Fifteen parties drawn as their tropes at a glance in designs of their own (section 5); the Conservator and his
-Attendants (white gloves, felt overshoes, velvet and brass); the survey with her paint; the reflection, soft before the
-turn and clear after, one person, Lucky, in two states; the dark gods as shapes in the polish, never a body.
+- Each place's light (5.2). Scuff is on a board in every picture.
+- The look is grimdark this round (LN518, LN519, LN526): dark, heavy, worn and menacing. The city and the front already
+  are, by the story: soot, candles, searchlights, furnace-red cooking fires, a sky at war. The dome's painted noon is
+  the one clean light in the game, and it should read as painted: a ceiling, flat and a little faded, over the plinths.
+- Each party's cue is its "Known at a glance by" (5.3): its trope at a glance, the design the game's own, and a weapon
+  that reads as a weapon (LN520).
+- The Unbending in two pictures every run sees: the intro's first, and either side of the gate in Act 1's late scene.
+- The collector: a tall thin silver skeleton in a frock coat, with a lens on a chain. White gloves are dress, never his
+  sign: the yard's first villain was known by his gloves.
+- A let-off: the trick in view, the crack in her board going out, the gods' line once at speaking volume.
+- Three loss pictures; the two tellings of the ending's fourth picture.
 
-### To the voice page
+### To T7, the slice
 
-The period and trades: a grim dark far future at war, among an army's camp followers, conscripts and quartermasters,
-brute cooks, keepers of an ancient city, and skaters. Words for the list: booty, regiment property, the list, papers,
-blessed, the pot, stopper, bail, drop in, grind, ollie, kickflip, manual, lip, rail, ledge, line, 720. None of them is
-put on a button.
+- Every line here replaces the bible's. No picture note is ever drawn as text.
+- The hook is shorter (section 1). The title screen shows the title; where the hook shows is the slice's.
+- The page's control says Map.
+- A speaker's name is shown over a line only once a line or a picture has given it. Velvet's is given by Wheels in Act
+  1's home; Sergeant Tolley's by his stripes and his order.
 
-## 14. Decided here
+### To A3, the pool
 
-**The story's method** (DESIGN 6.2's defaults): 2 taken (the turn's fact is in `spine.must`); 3 taken (section 3's
-table); 4 dropped, with the reason in section 3; 5 taken (section 4); 6 taken (8.5); 7 taken (8.6); 8 taken (9.3,
-9.4, and no fight in the ending); 10 taken (every optional step pays); 11 taken (the board, held by Scuff at both seams
-and at the end); 12 taken (section 4's refrains).
+Trick cards take skating's common words (ollie, kickflip, grind, manual, the spins by degree), never a trick named for
+a person or with an insult in it. Board parts take the names of the places they came from.
 
-| What | The alternative | Evidence | To overrule |
-|---|---|---|---|
-| This seat took the research's Frame 2 (the polished tomb-city). | Frame 1 (a kid in a city at war), 3 (the dark gods' ledger) or 4 (the empire's side). | No late note assigns frames; the brief says the seat takes the frame it is given in the research; Frame 2 keeps the stakes straight. | Name another frame for draft-2. |
-| The villain is the Conservator, a keeper of ground. | The dark gods as villain, or no villain. | LN261; Q-xenos-3 (why push, not keep); the dark gods sell and do not hunt (what-binds.md finding 7). | Name the dark gods as villain; the Conservator becomes Act 3's boss alone. |
-| No villain behind every boss (default 4 dropped). | The Conservator pays the Levy and the Gorge to clear her. | The owner's sentence gives each party its own want; an owner sending others is the King Below's spent shape. | Tie Rusk and Trencher to the Conservator as "staked by". |
-| The dark gods speak through Lucky, a skater in the polish; the turn is his reveal. | A faceless voice throughout; no turn. | Chaos finding on go-betweens (Mephistopheles, Nyarlathotep); B5.14-tease; Q-chaos-7 (the debt shown on a person). | Cut Lucky; the reflection stays a voice and the turn is dropped. |
-| A loss is being carried out by the Attendants. | A death for each party (eaten, robbed). | B5.14-tone (darkest things lightly); the skater thrown out of the spot is skating's own loop. | Give each party its own loss scene. |
-| The title stays *Only Skating*. | *Grindark*, *Skate the Shine*. | Section 2's searches; the owner's own phrase. | Pick another of the three. |
-| The owner's line keeps his words with only its first letter capitalised. | Lower-case "yeah", as he wrote it. | WORDS.md rule 10; a line on screen starts with a capital. | Restore the lower case. |
-| "Booty" is said only by the Levy, in its army sense. | The pun played wider. | Q-grimdark-4; research.md 4.2; B5.14-tone. | Ask for more of it. |
-| The hero is a girl, Scuff, from the army's camp. | A boy; a local of the city; a nameless player. | Earlier games name their heroes; the camp explains why she is there and why the Levy knows her bag. | Rename or recast her. |
-| Fifteen fighting parties, with a cut order. | The four the owner named and a few more. | LN273 "as many as possible"; research.md 3.4's census. | Cut further, or add more. |
-| The board's parts are the collectible (default 6 taken). | No collectible. | It makes the harder fights pay toward the ending, and it is skating's own (a board built up). | Drop the kit; the board stays the hook object. |
-| The theme's opening line appears nowhere in the game. | Quote it on the title screen. | LN274 and grimdark-3. | The owner's word, at stop 1. |
+### Asks
 
-## 15. Left for later stages
+None filed. The four open asks this draft leans on are already filed: `T2-party-mark`, `T2-tip`, `T2-ending-by-fact`
+(to the harness) and `T7-home-order`, `T7-story-ids` (to gameplay).
 
-- What the skating turn counts, what a bail costs, how the 720 is built and read: T3.
-- When the dark gods' bill comes due and what it takes; how the Bailiffs collect it: T3.
-- What each board part does in the Conservator's fight: T3, A3.
-- How many of the fifteen parties the pack and the art can carry: A3, T6, with section 5's cut order.
-- Every line here is a first draft for the bible: the synthesis and T7 read them aloud again and rewrite any that a
-  person would not say.
+## 16. What was carried from the last round, what was dropped, and why
+
+- **Carried:** the outline, cast, parties, world and order of scenes (the step-back keeps them); the hook's shape; the
+  title; the zine as hook object and run page; the turn and its five hints, each reworded; the ending that reads the
+  run; the loss pictures; the screen list's marks but one (*Combat rewards*), with six rows reworded; the fifteen
+  parties and their wants; the owner's words.
+- **Rewritten:** every line, under 11.1 (section 11.3 lists the worst).
+- **Dropped:** about a third of the lines, where the picture already said it; the bail, from the story and the screen
+  list (LN500, LN501); the Licensed's seal on a ribbon; the stash's words from Act 1's home; the Attendants' brooms as
+  what they hold (LN520).
+- **Renamed:** the Owing are the Overdue, since a coming roguelike about debts is called *The Owing* (section 13).
+- **Mended:** Nibs breaks a cart board (finding 1); one drop into the pool (finding 2); one rule for the opening choice
+  (finding 3, kept from the slice); the knights on the spine twice (finding 4, LN281); the lord's line to Velvet, kept
+  from the slice (finding 5); the Bailiffs' key and the strings' paths (finding 8); both tips point at a real hard
+  fight, Act 3 has two hard fights, and the two screen marks agree (finding 9).
+
+## 17. Decided here
+
+Each is a choice the owner might have been asked, with how to undo it.
+
+- **The story is carried and every line rewritten, not replaced by a new story.** Alternative: a new cast and world from
+  Frame 2. Evidence: the step-back row keeps the outline, cast, parties, world and scene order, and the owner faulted
+  only the words. Overrule: send T2 back with a new frame.
+- **The gods say the owner's line at every Ultimate, not only the 720.** Alternative: a line of their own for the
+  other kinds. Evidence: LN522 and LN533 make the 720 one god trick of several, each letting a debt go, and his line is
+  the gods' answer to a big enough trick. Overrule: give `sellers/let-off` a second string for the other kinds.
+- **The hook says "a trick as big as a 720", not "a 720".** Alternative: the owner's own "unless you can do a 720".
+  Evidence: LN523, an example names one of a class. Overrule: cut "a trick as big as".
+- **Act 1's home no longer speaks of the stash.** Alternative: wait for the engine to play the scene first (ask
+  `T7-home-order`). Evidence: two lookers met the scene after the choice. Overrule: put Velvet's "Take one" back when the
+  order is fixed.
+- **The Ultimate gets no line before the screen has shown one.** Alternative: Velvet names it at the first home.
+  Evidence: WORDS rule 3. Overrule: add "or four of the same trick" to his line in `a1-home`.
+- **The Larder and A Long Way for a Bag become hard fights.** Alternative: two new pieces. Evidence: no new art or name;
+  the referee asked for a recurring party's second hard fight in Act 3 and a real target for Act 2's tip. Overrule:
+  mark them Fight again in the page table, and write the tip to the Huntsman.
+- **The loss has no line under Wheels.** Alternative: a new line. Evidence: all three cold readers would cut the old
+  one; the picture says it. Overrule: one string, `loss/line`.
+- **The Owing are renamed the Overdue.** Alternative: keep the name. Evidence: a gothic western roguelike called *The
+  Owing* is coming to Steam, and its page is about debts never paid; the last round renamed the Cook for less.
+  Overrule: one name in the parties table, and *Overdue Skater* back to *Owing Skater* in the pack.
+- **Every party holds a weapon that reads as one.** Alternative: leave held things to T6. Evidence: LN520; the glance
+  cue is the story's, and the Attendants' was brooms. Overrule: the cues of 5.3 as the last round had them.
+- **Fifteen parties, unchanged.** Alternative: add the tropes the last referee listed. Evidence: the step-back keeps the
+  parties. Overrule: add from the research's cast map, with their art.
+- **The hook is 48 words.** Alternative: two sentences, as the cold readers put it. Evidence: the brief asks for one
+  sentence; the owner's own is a list. Overrule: cut the list to "and everyone on the way wants something off you".
