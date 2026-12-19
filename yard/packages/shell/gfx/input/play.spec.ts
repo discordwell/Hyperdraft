@@ -15,14 +15,14 @@
 // seeds, so the run never reached a reward or the run layer.
 // And without the hooks, as a player's page: the run is recorded, kept in the browser and sent to the run log.
 
-import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Gesture, ShellHooks, StageProbe } from "../../src/page.ts";
 import type { Control } from "./progress.ts";
 import { pick, pressed, start } from "./progress.ts";
 import { perform, still } from "../drive.ts";
+import type { Plan } from "./plan.ts";
+import { derivePlan } from "./plan.ts";
 
 type Win = { __yard: ShellHooks };
 
@@ -37,22 +37,6 @@ const TURN_MS = 10_000;
 const LIGHT_TURNS = 4;
 /** The page kinds every run that passes a fight and ends goes through. */
 const KINDS = ["title", "newRun", "fight", "reward", "run", "ending"] as const;
-const YARD = fileURLToPath(new URL("../../../../", import.meta.url));
-
-/** The play plan's shape (loops/play-plan.ts `Plan`), as the spec reads it. */
-type Tried = { readonly seed: number; readonly firstFight: string; readonly result: string | null; readonly actions: number };
-type Plan = { readonly game: string; readonly player: string; readonly rule: string; readonly tried: readonly Tried[]; readonly runs: readonly (Tried & { readonly keys: readonly string[] })[] };
-
-/** The play plan of the game served, derived in Node (loops/play-plan.ts) and printed. */
-function derivePlan(game: string): Plan {
-  const r = spawnSync(process.execPath, [`${YARD}loops/play-plan.ts`, "--game", game], { cwd: YARD, encoding: "utf8", maxBuffer: 64 << 20 });
-  if (r.status !== 0) throw new Error(`the play plan of ${game} failed: ${(r.stderr || r.stdout).trim().split("\n").slice(-4).join(" ")}`);
-  const plan = JSON.parse(r.stdout.trim().split("\n").at(-1)!) as Plan;
-  console.log(`play: ${plan.rule}`);
-  console.log(`play: tried ${plan.tried.map((t) => `${t.seed} (first fight ${t.firstFight}, ${t.result ?? "no end"} in ${t.actions})`).join(", ")}`);
-  console.log(`play: listed ${plan.runs.length === 0 ? "none" : plan.runs.map((x) => `seed ${x.seed} (${x.actions} actions)`).join(", ")}`);
-  return plan;
-}
 
 const kind = (page: Page) => page.evaluate(() => document.body.getAttribute("data-page-kind"));
 
