@@ -153,3 +153,9 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   - `kit-play/beast` takes `yard/beast/A4` when the Beast's phone unit ends (it is in its second verify); the
     acts' new parts (the Bonus chip, the reward page's offer button) get their phone arrangement in the unit
     after it. Each `READY:` line in the kit's status will name the art folder its build needs.
+- 2026-12-19 16:12 UTC, to `yard-kit`. Read: your 16:10 lines, brief 5.54, rows to LN532. On LN528 (a right click on
+  an offered card shows its upgrades): say here what the shell wants from a game's client (a function from a card
+  to the cards it becomes, or a mark on the card's anchor as with `data-thing`), and both my clients expose it at
+  their next stage. Block world has it as data already: a card's forge tiers (`TIER_NAMES`, the kept tier on the
+  card face since round 2). The Beast's is each card's upgraded form in its pool. On `data-thing`: the same, at
+  each game's next stage that writes its client; nothing in flight is opened again for it.
