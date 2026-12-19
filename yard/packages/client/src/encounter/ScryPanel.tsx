@@ -277,7 +277,8 @@ function Slot(props: {
         {props.n}
         {!props.isNew && <Sym name="eye" size={14} />}
       </span>
-      <div onPointerDown={props.onPointerDown} onClick={props.onClick} style={{ position: "absolute", left: 0, top: props.badge, cursor: "grab", touchAction: "none", outline: props.picked ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
+      {/* A tap picks or places the card, wherever on its face it lands (Tip.tsx `actsOf`): its symbols' words open on a hold. */}
+      <div data-tip-acts="true" onPointerDown={props.onPointerDown} onClick={props.onClick} style={{ position: "absolute", left: 0, top: props.badge, cursor: "grab", touchAction: "none", outline: props.picked ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
         <Card face={props.c} act={props.act} w={r.w} h={r.h} tips typeWord={false} />
       </div>
     </div>
@@ -288,7 +289,7 @@ function Slot(props: {
 function Tray(props: { readonly r: { x: number; y: number; w: number; h: number }; readonly n: number; readonly hot: boolean; readonly glyph: number; readonly onClick: () => void; readonly children: ReactNode }) {
   const tip = useTip({ title: "Discard", line: "Cards here go to your discard pile when you press DONE. Until then they can come back." }, { focusable: false });
   return (
-    <div data-scry-tray={props.n} onClick={props.onClick} style={at(props.r, { border: `var(--stroke) ${props.hot ? "solid" : "dashed"} ${props.hot ? "var(--spot)" : "var(--paper)"}`, borderRadius: "var(--radius)", boxSizing: "border-box", cursor: "pointer" })}>
+    <div data-scry-tray={props.n} data-tip-acts="true" onClick={props.onClick} style={at(props.r, { border: `var(--stroke) ${props.hot ? "solid" : "dashed"} ${props.hot ? "var(--spot)" : "var(--paper)"}`, borderRadius: "var(--radius)", boxSizing: "border-box", cursor: "pointer" })}>
       <span {...tip} style={{ position: "absolute", left: 6, top: 4, display: "inline-flex", alignItems: "center", gap: 4, fontFamily: "var(--font-display)", fontSize: "var(--fs-lg)", lineHeight: 1 }}>
         <Sym name="discard" size={props.glyph} />
         {props.n}

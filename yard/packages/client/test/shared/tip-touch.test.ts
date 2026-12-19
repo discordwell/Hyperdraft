@@ -153,6 +153,19 @@ describe("which anchors act", () => {
     expect(actsOf(el(false, { "data-tip-acts": "true" }))).toBe(true);
     expect(actsOf(el(false), true)).toBe(true);
   });
+
+  // Regression (unit hermark-phone, 2026-12-19; the desk's scry by touch): a tap on a scried card that landed on a
+  // symbol of its face opened the symbol's words and swallowed the tap, so the card picked was not moved.
+  it("an anchor that only explains, inside a card or a control, leaves it the tap; inside a disabled one it does not", () => {
+    const part = (matches: boolean, attrs: Record<string, string> = {}, disabled = false) => ({ matches: () => matches, getAttribute: (k: string) => attrs[k] ?? null, disabled }) as unknown as Element;
+    const inside = (p: Element | null) => ({ matches: () => false, getAttribute: () => null, parentElement: { closest: () => p } }) as unknown as Element;
+    expect(actsOf(inside(part(true)))).toBe(true);
+    expect(actsOf(inside(part(false, { "data-tip-acts": "true" })))).toBe(true);
+    expect(actsOf(inside(part(true, {}, true)))).toBe(false);
+    expect(actsOf(inside(null))).toBe(false);
+    // An anchor that says keeps its word wherever it lies.
+    expect(actsOf(inside(part(true)), false)).toBe(false);
+  });
 });
 
 describe("the popout a finger opened", () => {
