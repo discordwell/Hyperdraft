@@ -17,7 +17,7 @@
 // Pure: no React, no DOM. `phoneFightLayout` takes what `fightLayout` takes and returns the same shape with the phone's
 // own parts beside it, so the wiring branches at the top of `fightLayout` on `box.form`.
 
-import type { DesignBox, FigureId, Rect, Size } from "../../../../packages/shell/src/game.ts";
+import type { DesignBox, FigureId, Rect } from "../../../../packages/shell/src/game.ts";
 import type { CourseBox, FightLayout, FigureShapes, Placed } from "../table.tsx";
 import { HERO, foeFigure, toldFigure } from "../shape.tsx";
 import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
@@ -376,6 +376,3 @@ export function sheetHolds(words: Pick<Rect, "w" | "h">, name: string, text: str
   }
   return null;
 }
-
-/** The box a phone's fight is laid out in, for a test or a wireframe: the size at scale 1. */
-export const phoneBox = (s: Size): Pick<DesignBox, "size"> => ({ size: s });

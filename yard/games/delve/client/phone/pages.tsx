@@ -8,7 +8,7 @@
 // the forge over it where the desk draws one. Pure: no React, no DOM.
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
-import { BAR_H, FOOT, SIDE, TAP, TEXT_LEAST, RULES_LEAST, lineH, part, textW } from "./rect.tsx";
+import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
 import { GAP, phoneCardSheet, phoneHandSlots, READ_FACE_LEAST, READ_FACE_MOST } from "./fight.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
@@ -441,6 +441,3 @@ export function phoneDrawerLayout(size: Size, need: { readonly cards: number; re
   for (let i = 0; i < Math.min(need.cards, cols * fit); i++) parts.push(part(`card ${i + 1}`, "control", { x: body.x + (i % cols) * (w + GAP), y: body.y + Math.floor(i / cols) * (DRAWER_TAB.h + GAP), w, h: DRAWER_TAB.h }, { in: "panel", layer: 1, px: 12 }));
   return { size, parts, cols, scrolls: need.cards > cols * fit };
 }
-
-/** The least sizes, for a reader of this file: what a part of each kind holds to (rect.tsx). */
-export const LEASTS = { tap: TAP, text: TEXT_LEAST, rules: RULES_LEAST } as const;

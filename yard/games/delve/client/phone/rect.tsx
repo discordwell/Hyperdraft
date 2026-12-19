@@ -43,12 +43,6 @@ export const inside = (r: Rect, s: Size): boolean => r.x >= -0.001 && r.y >= -0.
 export const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w - 0.001 && b.x < a.x + a.w - 0.001 && a.y < b.y + b.h - 0.001 && b.y < a.y + a.h - 0.001;
 /** A box's smaller side. */
 export const least = (r: Rect): number => Math.min(r.w, r.h);
-/** The box holding both. */
-export const union = (a: Rect, b: Rect): Rect => {
-  const x = Math.min(a.x, b.x);
-  const y = Math.min(a.y, b.y);
-  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
-};
 
 /**
  * A letter's width as a share of the type's size, generous: the display face is set in capitals (Arial Rounded MT Bold,
