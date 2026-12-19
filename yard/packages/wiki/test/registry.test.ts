@@ -15,7 +15,7 @@ import { glossaryOf, packBook } from "../src/pack.ts";
 import type { GameTerm, GameTerms } from "../src/registry.ts";
 import { compileTerms, findTerms, pageOf, statusRow, termsUsed, withStatusRows } from "../src/registry.ts";
 import type { MadeBy } from "../src/roles.ts";
-import { coreRoles, makerLines, rolesOf } from "../src/roles.ts";
+import { coreRoles, makerLineOf, makerLines, rolesOf } from "../src/roles.ts";
 
 const PACKAGES = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -153,7 +153,8 @@ describe("makers and readers from the game's data", () => {
 
   // The verifier of 2026-12-19: the first draft's Rise page said "To give a foe Rise it has none of, lay Spit on Your
   // Hands, or hold Heavy Gloves, Trophy Tooth and Sun-Stone", where only Sun-Stone gives a foe Rise; and its Cracks page
-  // said Run the Crack only adds to Cracks a foe holds, where it gives them to foes with none.
+  // said Run the Crack only adds to Cracks a foe holds, where it gives them to foes with none; and (round 2) its pass line
+  // said "on to the foes with none", where Run the Crack gives every other foe the front foe's count, held or not.
   it("tells how a player comes by a status from its makers' sides and ways, never a hero's status as a foe's", () => {
     const by = (kind: "card" | "trophy" | "foe", id: string, on: MadeBy["on"], ways: MadeBy["ways"]): MadeBy => ({ ref: { kind, id }, on, ways });
     const say = (r: { readonly kind: string; readonly id: string }) => (r.kind === "card" ? `lay ${r.id}` : r.kind === "trophy" ? `hold ${r.id}` : r.id);
@@ -164,9 +165,27 @@ describe("makers and readers from the game's data", () => {
     ]);
     expect(makerLines("Cracks", [by("card", "Wedge", ["foes"], ["puts"]), by("card", "Run the Crack", ["foes"], ["passes"]), by("card", "Feather and Plug", ["foes"], ["adds"]), by("trophy", "Bell", ["foes"], ["puts"]), by("card", "Odd", [], [])], say)).toEqual([
       "To give a foe Cracks, lay Wedge or hold Bell.",
-      "To pass a foe's Cracks on to the foes with none, lay Run the Crack.",
+      "To pass a foe's Cracks on to other foes, lay Run the Crack.",
       "To add to the Cracks a foe holds, lay Feather and Plug.",
     ]);
+  });
+
+  it("reads back the side and way of each line makerLines writes, whatever the game calls a foe, and no other line", () => {
+    const all: MadeBy[] = [{ ref: { kind: "card", id: "x" }, on: ["foes", "you"], ways: ["puts", "passes", "adds"] }];
+    for (const foe of [undefined, { one: "thing", many: "things" }]) {
+      const lines = makerLines("Cracks", all, (r) => `lay ${r.id}`, foe);
+      expect(lines.map((l) => makerLineOf(l, "Cracks")).map((x) => x && `${x.on} ${x.way} ${x.rest}`)).toEqual([
+        "foes puts lay x.",
+        "foes passes lay x.",
+        "foes adds lay x.",
+        "you puts lay x.",
+        "you passes lay x.",
+        "you adds lay x.",
+      ]);
+    }
+    expect(makerLineOf("To give an enemy Cracks, lay Wedge.", "Cracks")).toEqual({ on: "foes", way: "puts", head: "To give an enemy Cracks", rest: "lay Wedge." });
+    expect(makerLineOf("Cracks never wear off.", "Cracks")).toBeNull();
+    expect(makerLineOf("To give a foe Rise, hold Sun-Stone.", "Cracks")).toBeNull();
   });
 
   it("walks every card at every tier, every trophy and every foe, and says at which tiers a card makes a term", () => {

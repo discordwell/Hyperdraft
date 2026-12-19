@@ -7,7 +7,7 @@
 // makes and reads.
 //
 // A maker also says, where its data does, whom it gives the term to (`on`: you, or foes) and how (`way`: it puts it on
-// from nothing, passes one foe's on to foes without it, or only adds to what is held). A status's page tells a player
+// from nothing, passes one foe's on to other foes, or only adds to what is held). A status's page tells a player
 // how to give it from these (`makerLines`), so the owner's "how do I give a foe Cracks?" is answered by the data, and
 // `wiki.term-makers` holds the makers, their sides and their ways to the engine's runs.
 //
@@ -23,7 +23,7 @@ export type Role = "makes" | "reads";
 /** Whom a maker gives a term to: you (the hero), or foes. */
 export type Side = "you" | "foes";
 
-/** How a maker gives it: puts it on from nothing; passes the stacks one foe holds on to foes without it; adds only to what is held. */
+/** How a maker gives it: puts it on from nothing; passes the stacks one foe holds on to other foes (holding some or none); adds only to what is held. */
 export type Way = "puts" | "passes" | "adds";
 
 /**
@@ -163,6 +163,16 @@ export function rolesOf(game: Game, reading: RoleReading = {}): Roles {
 /** A list as a person says it: "a, b or c" (`last` "or"), "a, b and c". */
 const listed = (xs: readonly string[], last: "or" | "and"): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} ${last} ${xs.at(-1)}`);
 
+/** The heads of `makerLines`' lines, by side and way, for a status's name and what the game calls a foe (one, many). */
+const HEADS: readonly { readonly on: Side; readonly way: Way; readonly head: (name: string, one: string, many: string) => string }[] = [
+  { on: "foes", way: "puts", head: (name, one) => `To give a ${one} ${name}` },
+  { on: "foes", way: "passes", head: (name, one, many) => `To pass a ${one}'s ${name} on to other ${many}` },
+  { on: "foes", way: "adds", head: (name, one) => `To add to the ${name} a ${one} holds` },
+  { on: "you", way: "puts", head: (name) => `To gain ${name}` },
+  { on: "you", way: "passes", head: (name, one) => `To take a ${one}'s ${name}` },
+  { on: "you", way: "adds", head: (name) => `To add to your ${name}` },
+];
+
 /**
  * How a player comes by a status, a line for each way its makers give it, from their sides and ways (`Roles.made`): the
  * line that answers "how do I give a foe Cracks?". `say` names a card or trophy as the thing to do ("lay Wedge", "hold
@@ -172,21 +182,33 @@ const listed = (xs: readonly string[], last: "or" | "and"): string => (xs.length
 export function makerLines(name: string, made: readonly MadeBy[], say: (ref: Ref) => string, foe: { readonly one: string; readonly many: string } = { one: "foe", many: "foes" }): string[] {
   const out: string[] = [];
   const things = made.filter((m) => m.ref.kind === "card" || m.ref.kind === "trophy");
-  const of = (on: Side, way: Way): string[] => things.filter((m) => m.on.includes(on) && m.ways.includes(way)).map((m) => say(m.ref));
-  const line = (on: Side, way: Way, head: string): void => {
-    const xs = of(on, way);
-    if (xs.length > 0) out.push(`${head}, ${listed(xs, "or")}.`);
-  };
-  line("foes", "puts", `To give a ${foe.one} ${name}`);
-  line("foes", "passes", `To pass a ${foe.one}'s ${name} on to the ${foe.many} with none`);
-  line("foes", "adds", `To add to the ${name} a ${foe.one} holds`);
-  line("you", "puts", `To gain ${name}`);
-  line("you", "passes", `To take a ${foe.one}'s ${name}`);
-  line("you", "adds", `To add to your ${name}`);
+  for (const h of HEADS) {
+    const xs = things.filter((m) => m.on.includes(h.on) && m.ways.includes(h.way)).map((m) => say(m.ref));
+    if (xs.length > 0) out.push(`${h.head(name, foe.one, foe.many)}, ${listed(xs, "or")}.`);
+  }
   const foes = made.filter((m) => m.ref.kind === "foe");
   const own = foes.filter((m) => m.on.includes("foes")).map((m) => say(m.ref));
   const yours = foes.filter((m) => m.on.includes("you")).map((m) => say(m.ref));
   if (own.length > 0) out.push(`${listed(own, "and")} ${own.length === 1 ? "gains" : "gain"} ${name} by ${own.length === 1 ? "its" : "their"} own moves.`);
   if (yours.length > 0) out.push(`${listed(yours, "and")} ${yours.length === 1 ? "gives" : "give"} you ${name}.`);
   return out;
+}
+
+const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * A line of a status's page that opens as `makerLines`' do ("To give a foe Cracks, lay Wedge."): whom and how it says
+ * the things it names give the status, and the words after its head. The foe may be called anything ("a thing", "an
+ * enemy"). Null for any other line. `wiki.term-makers` holds such a line, written by hand or not, to the reading.
+ */
+export function makerLineOf(line: string, name: string): { readonly on: Side; readonly way: Way; readonly head: string; readonly rest: string } | null {
+  const ONE = "\u0001";
+  const MANY = "\u0002";
+  const anyFoe = "[\\w'’ -]+?";
+  for (const h of HEADS) {
+    const src = escapeRe(h.head(name, ONE, MANY)).replace(`a ${ONE}`, `an? ${anyFoe}`).replace(MANY, anyFoe);
+    const m = new RegExp(`^(${src}), (.+)$`).exec(line);
+    if (m !== null) return { on: h.on, way: h.way, head: m[1]!, rest: m[2]! };
+  }
+  return null;
 }
