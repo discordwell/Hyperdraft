@@ -17,6 +17,7 @@ import termMakers, { makerFaults, wayFaults } from "../checks/wiki/term-makers.c
 import type { MakersSeen } from "../checks/wiki/makers-probe.ts";
 import type { MadeBy } from "../../packages/wiki/src/roles.ts";
 import side from "../plants/wiki/maker-side.plant.ts";
+import way from "../plants/wiki/maker-way.plant.ts";
 import { probeMakers } from "../checks/wiki/makers-probe.ts";
 import unsaid from "../plants/wiki/term-unsaid.plant.ts";
 import unkeyed from "../plants/wiki/rule-word-unkeyed.plant.ts";
@@ -179,5 +180,32 @@ describe("wiki.term-makers", () => {
     expect(wayFaults([t], by(["passes"]), saw(["fresh"]), "f").map((f) => f.code)).toEqual(["wiki.maker-way"]);
     expect(wayFaults([t], by(["puts"]), saw(["fresh", "more"]), "f")).toEqual([]);
     expect(wayFaults([t], by(["puts"]), saw(["you"]), "f").map((f) => f.message)).toEqual(["the card run gives you Cracks in the engine's fights, and the terms' reading says it gives foes Cracks"]);
+  });
+
+  // The verifier of 2026-12-19, round 2: a reading that says Feather and Plug (which only doubles a foe's Cracks) puts
+  // Cracks on from nothing, or passes a foe's on, wrote "To give a foe Cracks, lay Feather and Plug" and raised nothing,
+  // though the engine saw it only add to Cracks a foe held. Each way the reading says is one the engine sees.
+  it("fails a way the reading says that the engine, seeing the maker give foes the status, never sees", () => {
+    const t = { id: "cracks", name: "Cracks", kind: "status" as const, short: "s", page: [], rules: [], makes: [{ kind: "card" as const, id: "plug" }], reads: [] };
+    const by = (ways: MadeBy["ways"]) => () => [{ ref: { kind: "card" as const, id: "plug" }, on: ["foes" as const], ways }];
+    const saw = (got: MakersSeen["ways"][string][string]): MakersSeen => ({ ...seen, ways: { "card:plug": { cracks: got } } });
+    expect(wayFaults([t], by(["puts"]), saw(["more"]), "f").map((f) => `${f.code}: ${f.message}`)).toEqual([
+      "wiki.maker-way: the card plug only adds to the Cracks a foe holds in the engine's fights, and the terms' reading says it puts Cracks on from nothing",
+    ]);
+    expect(wayFaults([t], by(["passes"]), saw(["more"]), "f").map((f) => `${f.code}: ${f.message}`)).toEqual([
+      "wiki.maker-way: the card plug never gives Cracks to a foe holding none while another foe holds some in the engine's fights, and the terms' reading says it passes a foe's Cracks on to other foes",
+    ]);
+    expect(wayFaults([t], by(["puts", "adds"]), saw(["fresh"]), "f").map((f) => `${f.code}: ${f.message}`)).toEqual([
+      "wiki.maker-way: the card plug never adds to the Cracks a foe holds in the engine's fights, and the terms' reading says it adds to them",
+    ]);
+    expect(wayFaults([t], by(["adds"]), saw(["more"]), "f")).toEqual([]);
+    expect(wayFaults([t], by(["passes", "adds"]), saw(["passed", "more"]), "f")).toEqual([]);
+    expect(wayFaults([t], by(["puts", "adds"]), saw(["fresh", "passed", "more"]), "f")).toEqual([]);
+  });
+
+  it("fails a maker the terms' reading says puts a status on from nothing, which the engine sees only add to a foe's", async () => {
+    const made = await way.make(game, ctx);
+    const v = await termMakers.run(made.game, made.ctx);
+    expect(v.faults!.map((f) => `${f.code}: ${f.message}`)).toEqual(["wiki.maker-way: the card scaffold_strike only adds to the Exposed a foe holds in the engine's fights, and the terms' reading says it puts Exposed on from nothing"]);
   });
 });

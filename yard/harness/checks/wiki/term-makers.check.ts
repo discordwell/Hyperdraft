@@ -8,10 +8,11 @@
 // And whom and how (the verifier of 2026-12-19: the first draft's Rise page sent a player to Spit on Your Hands to give a
 // foe Rise, and its Cracks page said Run the Crack only adds to Cracks a foe holds): a status's maker gives it to the
 // side and in the way the terms' reading says (roles.ts `MadeBy`, which a status's page lines are written from,
-// `makerLines`). A side the engine sees it give and the reading does not say, or one the reading says and the engine,
-// seeing it make the status, never sees, is a fault; so is a foe holding none given it by a maker the reading says only
-// adds, one with none put on it while no foe held any by a maker that only passes or adds, and a maker said to put it on
-// from nothing that the engine sees give it only where another foe holds some.
+// `makerLines`). A side or a way the engine sees it give and the reading does not say, or one the reading says and the
+// engine, seeing it give foes the status, never sees, is a fault (`wayApart`): a foe holding none given it by a maker the
+// reading says only adds; one put on while no foe held any by a maker said only to pass or add; and a maker said to put it
+// on from nothing, to pass a foe's on, or to add to a foe's, that the engine never sees do so (the verifier's round 2:
+// Feather and Plug, which only doubles, said to put Cracks on, wrote "To give a foe Cracks, lay Feather and Plug").
 //
 // Held: each status's term, each term a module count names (the count's id is the term's, or its singular, or the
 // term's forms say the count's whole name), and the term the game calls Block. The rest (a keyword no status or count
@@ -19,7 +20,7 @@
 
 import type { Game } from "../../../packages/core/src/index.ts";
 import type { GameTerm, GameTerms } from "../../../packages/wiki/src/registry.ts";
-import type { MadeBy, RoleReading } from "../../../packages/wiki/src/roles.ts";
+import type { MadeBy, RoleReading, Way } from "../../../packages/wiki/src/roles.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
 import type { MakersSeen, ProbeOptions, Seen } from "./makers-probe.ts";
 import { NOT_HELD, TERM_STAGES, TRUE_TO_ENGINE, noRegistry, some, termsFor, verdictOf } from "./terms-read.ts";
@@ -72,6 +73,28 @@ export function makerFaults(held: readonly GameTerm[], seen: MakersSeen, file: s
   return { faults, unheld };
 }
 
+/**
+ * Where the ways the reading says a maker gives foes a status (`ways`) and the ways the engine was seen giving it (`got`)
+ * part, said as the fault says it after the maker's name; null where they agree. Both directions: a way the engine sees
+ * that the reading does not say, and a way the reading says (a line on the status's page, `makerLines`) that the engine,
+ * seeing the maker give foes the status, never sees (the verifier of 2026-12-19, round 2: Feather and Plug, which only
+ * doubles, said to put Cracks on). The evidence for each way: `puts` a foe holding none given it while no foe held any
+ * ("fresh"); `passes` one given it while another held some ("passed"); `adds` one holding some given more ("more").
+ */
+export function wayApart(name: string, ways: readonly Way[], got: readonly Seen[]): string | null {
+  const said = (w: Way) => ways.includes(w);
+  const saw = (s: Seen) => got.includes(s);
+  if ((saw("fresh") || saw("passed")) && !said("puts") && !said("passes")) return `gives ${name} to a foe holding none in the engine's fights, and the terms' reading says it only adds to the ${name} a foe holds`;
+  if (saw("fresh") && !said("puts")) return `puts ${name} on a foe while no foe holds any in the engine's fights, and the terms' reading says it only ${ways.join(" or ")}`;
+  if (said("puts") && !saw("fresh"))
+    return saw("passed")
+      ? `gives ${name} to a foe holding none only while another foe holds some in the engine's fights, and the terms' reading says it puts ${name} on from nothing`
+      : `only adds to the ${name} a foe holds in the engine's fights, and the terms' reading says it puts ${name} on from nothing`;
+  if (said("passes") && !saw("passed")) return `never gives ${name} to a foe holding none while another foe holds some in the engine's fights, and the terms' reading says it passes a foe's ${name} on to other foes`;
+  if (said("adds") && !saw("more")) return `never adds to the ${name} a foe holds in the engine's fights, and the terms' reading says it adds to them`;
+  return null;
+}
+
 /** Each status term's makers held to the sides and ways the engine was seen giving it with (`made`: the reading's, by term). */
 export function wayFaults(held: readonly GameTerm[], made: (term: string) => readonly MadeBy[], seen: MakersSeen, file: string): Fault[] {
   const faults: Fault[] = [];
@@ -89,12 +112,8 @@ export function wayFaults(held: readonly GameTerm[], made: (term: string) => rea
         if (sides.some((x) => !(m.on as readonly string[]).includes(x)) || m.on.some((x) => !sides.includes(x)))
           fault("wiki.maker-side", t, `${what} gives ${sides.join(" and ")} ${t.name} in the engine's fights, and the terms' reading says it gives ${m.on.join(" and ")} ${t.name}`);
       }
-      if (m.ways.length > 0 && got.some((g) => g !== "you")) {
-        const none = got.includes("fresh") || got.includes("passed");
-        if (none && m.ways.every((w) => w === "adds")) fault("wiki.maker-way", t, `${what} gives ${t.name} to a foe holding none in the engine's fights, and the terms' reading says it only adds to the ${t.name} a foe holds`);
-        else if (got.includes("fresh") && !m.ways.includes("puts")) fault("wiki.maker-way", t, `${what} puts ${t.name} on a foe while no foe holds any in the engine's fights, and the terms' reading says it only ${m.ways.join(" or ")}`);
-        else if (got.includes("passed") && !got.includes("fresh") && m.ways.every((w) => w === "puts")) fault("wiki.maker-way", t, `${what} gives ${t.name} to a foe holding none only while another foe holds some in the engine's fights, and the terms' reading says it puts it on from nothing`);
-      }
+      const apart = m.ways.length > 0 && got.some((g) => g !== "you") ? wayApart(t.name, m.ways, got) : null;
+      if (apart !== null) fault("wiki.maker-way", t, `${what} ${apart}`);
     }
   }
   return faults;
@@ -107,7 +126,7 @@ const check: Check = {
   cls: "gate",
   holds: NOT_HELD,
   stages: [...TERM_STAGES],
-  plants: ["wiki.maker-unlisted", "wiki.maker-side"],
+  plants: ["wiki.maker-unlisted", "wiki.maker-side", "wiki.maker-way"],
   needs: "each status's term (and each term a count names, and the game's Block) in `yard/games/<game>/wiki/terms.ts` lists in `makes` every card and trophy that makes it, read from the game's data by `rolesOf` with the game's reading of its own ops, which says whom each gives a status to and how.",
   async run(game, ctx): Promise<Verdict> {
     const { terms, title, file, reading } = await termsFor(ctx);
