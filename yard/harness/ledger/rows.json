@@ -7104,7 +7104,8 @@
     "rule": "Every game plays whole in a phone's browser, with no native app: every control and every fact is reached by touch, and none only by resting a pointer.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "every-game",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: T7's lookers, G2's lookers, G4's lookers, W1's lookers and F6's players read their stage's result against it, row by row",
@@ -7119,7 +7120,8 @@
     "rule": "A game's wiki opens inside the game, and each mechanic has a page there that explains it cleanly.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "every-game",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: T7's lookers, W1's lookers, G4's lookers and F5's lookers read their stage's result against it, row by row",
@@ -7134,7 +7136,8 @@
     "rule": "Every mechanic is a keyword in the game's words: the keyword opens a popout that explains it, and choosing the keyword opens that mechanic's wiki page.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "every-game",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: T3's referee, T4's verifier, T7's lookers, A1's verifier, A3's fixer, W1's lookers, G4's lookers and F5's lookers read their stage's result against it, row by row",
@@ -7149,7 +7152,8 @@
     "rule": "The wiki inside a game may hold a small tutorial that a cheap model answers when the game is hosted on his site.",
     "mark": "example",
     "binding": "loose",
-    "scope": "every-game",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
     "holder": {
       "kind": "brief",
       "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
@@ -7164,7 +7168,8 @@
     "rule": "A mechanic that many cards read has enough cards that start it, commons among them, so that a player offered a card that reads it can expect to find one that makes it.",
     "mark": "complaint",
     "binding": "kept",
-    "scope": "every-game",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
     "holder": {
       "kind": "pending",
       "unit": "harness",
@@ -7180,7 +7185,8 @@
     "rule": "A pool holds a few cards or relics that are made to join its main strategy lines to one another, so that a deck is not pushed to one line alone.",
     "mark": "guideline",
     "binding": "loose",
-    "scope": "every-game",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: T3's referee, A3's fixer and F1's lookers read their stage's result against it, row by row",
@@ -7195,7 +7201,8 @@
     "rule": "A run's events are drawn at random from a pool, each offers two or three options, and no event simply hands the player a card.",
     "mark": "instruction",
     "binding": "kept",
-    "scope": "every-game",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: T2's referee, T3's referee, A4's fixer and F1's lookers read their stage's result against it, row by row",
@@ -7210,7 +7217,8 @@
     "rule": "A set of which a run holds only one or two is shown as the things held, never as a count out of the set.",
     "mark": "guideline",
     "binding": "loose",
-    "scope": "every-game",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
     "holder": {
       "kind": "none",
       "proxy": "a judge, no check: T7's lookers, G2's lookers and G4's lookers read their stage's result against it, row by row",
@@ -7225,7 +7233,8 @@
     "rule": "An effect that says it marks everything also marks what arrives after it.",
     "mark": "complaint",
     "binding": "kept",
-    "scope": "every-game",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
     "holder": {
       "kind": "pending",
       "unit": "harness",
@@ -7241,7 +7250,8 @@
     "rule": "A game's look is its own: it is compared with the looks of the other games before it is taken, and it does not come out like them.",
     "mark": "complaint",
     "binding": "kept",
-    "scope": "every-game",
+    "scope": "game:pelagic",
+    "alone": "its own wording of a lesson yard-trunk's ledger holds for every game (the rows of BRIEF 5.51, LN464 to LN475); this row binds Pelagic's stages only",
     "holder": {
       "kind": "pending",
       "unit": "harness",
