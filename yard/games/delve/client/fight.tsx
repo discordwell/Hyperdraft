@@ -794,7 +794,8 @@ export function Fight(props: Props) {
       {bar}
       <FigureTip figure={HERO} r={figureBox(hero, figureAspect("hero"))} words={heroSaid(hp, o.inner.run.maxHp)} />
       {/* Wren's plate, her Guard, and what the Work as laid would leave of her. */}
-      <Plate plate={heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block)} name="Wren" rect={hero.plate} style={PLATE_INKS} />
+      {/* A4 r2 (2026-12-18, LN444): the lights lit, the one count of light, on Wren's plate at the page's left. */}
+      <Plate plate={heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null)} name="Wren" rect={hero.plate} style={PLATE_INKS} />
       {after !== null && (after.hero.hp !== hp || after.hero.block !== v.block || heroFalls(after) !== undefined || dark > 0) && <AfterTag figure={HERO} after={{ hp: after.hero.hp, block: after.hero.block, down: after.hero.hp <= 0, lost: false, hit: null, ...(heroFalls(after) === undefined ? {} : { falls: heroFalls(after)! }), ...(dark > 0 && heroFalls(after) === undefined ? { dark } : {}) }} snapped={after.hero.snapped} r={hero.plate} won={after.won} />}
       {foes.map((e) => {
         const uid = e.uid as unknown as number;
