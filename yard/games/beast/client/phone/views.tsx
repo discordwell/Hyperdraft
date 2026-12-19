@@ -24,7 +24,7 @@ import type { Dress } from "../dress.tsx";
 import { closing, placeOf, route as dressRoute } from "../dress.tsx";
 import { raisedOf } from "../raised.tsx";
 import { DECK_LINE, MAP_LINE, PILE_TIPS, PRIZE_LINE, RESTED_CHIP, moreTrophiesTip } from "../fight.tsx";
-import { gameAt, ruthHeld } from "../fixtures.ts";
+import { gameAt, ruthHeld } from "../acts.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, LOCKED_UP, PlanAcross, PlanKey, blockFit, cellTip, layerOf, moreCells } from "../grid.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, Model, Shape } from "../shape.tsx";

@@ -53,7 +53,7 @@ import { sayFor, useSaid } from "./words.tsx";
 import { PhoneHeld, phoneDress } from "./views.tsx";
 import { phoneBar } from "./bar.tsx";
 import { behindCount } from "../behind.ts";
-import { gameAt } from "../fixtures.ts";
+import { gameAt } from "../acts.ts";
 
 type Props = ViewProps<Shape>;
 
