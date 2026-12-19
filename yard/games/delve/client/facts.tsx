@@ -62,8 +62,9 @@ export const facts: FactsTable<Shape> = {
   // notice about recording. The title's budget is 30 since 2026-12-10 (T6 r4): the story's third round set the title and
   // a hook of 22 words in game.json, so the page holds 28 or 29 words where the old hook made 24 enough, and the graphics
   // loop failed on every title frame. A1 r2 (2026-12-12): the map's rest and trader are pages of their own; the rest's is
-  // the run page with its heal said, the trader's says what she does in a line over her cards.
-  budgets: { title: 30, newRun: 30, run: 24, rest: 26, service: 30, reward: 30, ending: 20 },
+  // the run page with its heal said, the trader's says what she does in a line over her cards. A4 r3 (2026-12-19,
+  // LN490): the trunk's hook (ce99a7eac) is 24 words and stands as it is, so the title holds 31 words and its budget is 31.
+  budgets: { title: 31, newRun: 30, run: 24, rest: 26, service: 30, reward: 30, ending: 20 },
   truth: (o) => {
     const run = o.inner.run;
     const t: Record<string, number> = {
