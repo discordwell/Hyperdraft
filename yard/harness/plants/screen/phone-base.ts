@@ -69,6 +69,7 @@ export function cleanIndex(): Mutable<PhoneIndex> {
           { id: "tip:Health", tip: "Health", by: "tap", reached: true, opened: "Health" },
           { id: "move-on:end-turn", tip: "End turn", by: "hold", reached: true, opened: "End turn", lifted: "End turn", acted: false },
         ],
+        untried: [],
       },
     ],
     turns: [{ frame: PHONE_FRAME, kind: "fight", size: PHONE_NAMES[0]!, upright: { ask: "turn", words: "Turn the phone.", shown: true, appInert: true }, back: { sameApp: true, sameStage: true, kept: { of: 143, kept: 143 }, kind: "fight", over: null, revision: 3, ask: null }, before: { kind: "fight", over: null, revision: 3 } }],

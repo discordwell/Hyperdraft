@@ -8,8 +8,9 @@
 // - a style rule live on the page whose selector needs `:hover` and that shows something hidden at rest (display,
 //   visibility, opacity or content), while it hides something: `screen.phone-hover-only`, once a rule;
 //
-// and what the facts step's finger did (loops/phone-facts.ts): on the first frame at rest of each kind of page and of
-// each drawer, each kind of anchor of words tapped where it only opens words, held where it acts. An anchor whose
+// and what the facts step's finger did (loops/phone-facts.ts): each kind of anchor of words, disabled controls among
+// them, on the first frame at rest that draws it, tapped where it only opens words, held where it acts (the kinds the
+// pass left untried past its most tries are named in the evidence). An anchor whose
 // words did not open is `screen.phone-tip-unopened`; one that opened another's words is `screen.phone-tip-other`; one
 // with no point a finger reaches is `screen.phone-tip-unreached`; one that acted when the finger lifted from a hold is
 // `screen.phone-hold-acts` (holding to read words must not play the move).
@@ -74,8 +75,9 @@ const check: Check = {
     }
     faults.push(...tipProblems(got.set));
     const tries = got.set.index.tips.reduce((k, t) => k + t.tries.length, 0);
+    const untried = got.set.index.tips.flatMap((t) => t.untried);
     if (tries === 0 && anchors > 0) faults.push({ code: "screen.phone-tips-unread", path: got.set.dir, message: `the phone pages anchor words ${anchors} times and the phone read opened none of them by a finger`, row: ROW, fix: `run \`pnpm gfx --game ${ctx.gameId}\` (its facts step opens each kind of anchor by a finger)` });
-    const said = [`${n} pages read for titles and hover rules`, `${tries} anchors opened by a finger on ${got.set.index.tips.length} pages`, ...(faults.length === 0 ? [] : [`by code: ${tally(faults.map((f) => f.code))}`])];
+    const said = [`${n} pages read for titles and hover rules`, `${tries} anchors opened by a finger on ${got.set.index.tips.length} pages, each kind of anchor drawn on a frame at rest once`, untried.length === 0 ? "no kind of anchor left untried" : `${untried.length} kinds of anchor left untried, past the pass's most tries: ${untried.slice(0, 8).join("; ")}${untried.length > 8 ? "; ..." : ""}`, ...(faults.length === 0 ? [] : [`by code: ${tally(faults.map((f) => f.code))}`])];
     return phoneVerdict(check, ctx, got.set, n + tries, faults, said);
   },
 };

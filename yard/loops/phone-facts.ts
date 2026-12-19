@@ -8,9 +8,10 @@
 // - every frame at every phone size: the frame facts (packages/shell/gfx/facts.ts, with no photograph) and the phone
 //   read beside them (packages/shell/gfx/phone.ts `collectPhone`: what a finger can press and how large, what gives
 //   words to a resting pointer alone, what is drawn past the box, the page's scroll and zoom), one file a page;
-// - the anchors of words, by a finger alone (packages/shell/gfx/input/finger.ts: in Chromium a real touch), on the first
-//   frame at rest of each kind of page and of each drawer: each distinct anchor tapped where it only opens words, held
-//   where it acts, the frame loaded fresh before each, and the words open after it read;
+// - the anchors of words, by a finger alone (packages/shell/gfx/input/finger.ts: in Chromium a real touch): each kind of
+//   anchor (`anchorKind`) on the first frame at rest that draws it, disabled controls among them, tapped where it only
+//   opens words, held where it acts, the frame loaded fresh before each, and the words open after it read; past
+//   MOST_TIPS tries the kinds left are named as untried;
 // - the turn: the first frame at rest of each kind of page held upright (PHONE_TURNED) and turned back, the ask read
 //   while upright and the page read after, with whether the app's element and the stage's canvas are the ones before;
 // - five planted faults on a frame of the game's own, each of which the read must show: a 40 px button, words shown on
@@ -57,8 +58,11 @@ export const PHONE_WALKER = sha(String(PHONE_FACTS_VERSION), read("../packages/s
 /** The touch context every phone page is read in: a phone's pixel ratio (`screen.phone-device`), touch, a mobile viewport. */
 export const PHONE_DEVICE = { scale: (LIMITS["screen.phone-device"].value as readonly number[])[0]!, touch: true, mobile: true } as const;
 
-/** The most anchors of words a pass opens by a finger, over every page it tries: each distinct anchor once. */
-const MOST_TIPS = 60;
+/**
+ * The most anchors of words a pass opens by a finger, over every page it tries: each kind of anchor once (about half a
+ * second each). The kinds past it are named in the index (`TipsRead.untried`) and in the check's evidence.
+ */
+export const MOST_TIPS = 120;
 /** How long the words may take to open after a finger lifts. */
 const TIP_WAIT_MS = 1500;
 /** How long a finger holds an anchor that acts: past the shell's press (ui/Tip.tsx TIP_PRESS_MS, 400 ms). */
@@ -163,7 +167,9 @@ const anchorPoint = (page: Page, tip: string, acts: boolean) =>
   page.evaluate(
     ({ tip, acts }) => {
       const ACTING = "button, a[href], [data-control], [role=button], [data-action-key], input, select, textarea, summary";
-      const actsOf = (el: Element) => (el.getAttribute("data-tip-acts") ?? String(el.matches(ACTING))) === "true";
+      // As the phone walker reads it (gfx/phone.ts `actsOf`): a disabled control only explains.
+      const disabled = (el: Element) => (el as HTMLButtonElement).disabled === true || el.getAttribute("aria-disabled") === "true";
+      const actsOf = (el: Element) => (el.getAttribute("data-tip-acts") ?? String(el.matches(ACTING) && !disabled(el))) === "true";
       for (const el of document.querySelectorAll("[data-tip]")) {
         if (el.getAttribute("data-tip") !== tip || actsOf(el) !== acts || el.closest("[inert], [aria-hidden=true]") !== null) continue;
         el.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -181,27 +187,43 @@ const anchorPoint = (page: Page, tip: string, acts: boolean) =>
     { tip, acts },
   );
 
-/** One anchor's kind: a control that acts by what it does (`action:buyCard`, `move-on:dig`), words by their title. */
+/**
+ * One anchor's kind: a control that acts by what it does (`action:buyCard`, `move-on:dig`), words by their title with
+ * its numbers folded (`99 gold` and `114 gold` are one kind of anchor, drawn by one part). A disabled control only
+ * explains (its reason), so it is words by its title.
+ */
 export const anchorKind = (p: { readonly id: string; readonly tip: string | null; readonly acts: boolean }): string =>
-  p.acts ? `acts ${p.id.replace(/~\d+$/, "").replace(/^(action:[^:]+):.*$/, "$1")}` : `words ${p.tip}`;
-
-/** The most anchors tried on one page. */
-const MOST_ON_PAGE = 12;
+  p.acts ? `acts ${p.id.replace(/~\d+$/, "").replace(/^(action:[^:]+):.*$/, "$1")}` : `words ${(p.tip ?? "").replace(/\d+/g, "#")}`;
 
 /**
- * A finger on each anchor of words a read lists whose kind `seen` has not had, the frame loaded fresh before each: an
- * anchor that only opens words is tapped, and the words open after it are read; one that acts is held past the
- * shell's press (TIP_PRESS_MS) and the words open while it is held are read, then it is lifted and the words open and
- * whether the page moved are read.
+ * The anchors of words of a read a finger tries: each whose kind `seen` has not had, disabled controls among them, the
+ * first `room` of them; the kinds past `room` are untried. Every kind it names is added to `seen`.
  */
-async function tipsOf(page: Page, browserName: string, f: Frame, size: Size, r: PhoneRead, seen: Set<string>, room: number): Promise<TipTry[]> {
-  const tries: TipTry[] = [];
-  for (const p of r.presses) {
-    if (tries.length >= Math.min(room, MOST_ON_PAGE)) break;
-    if (p.tip === null || p.disabled) continue;
+export function tipPlan<P extends Pick<PhoneRead["presses"][number], "id" | "tip" | "acts">>(presses: readonly P[], seen: Set<string>, room: number): { readonly tried: (P & { readonly tip: string })[]; readonly untried: string[] } {
+  const tried: (P & { readonly tip: string })[] = [];
+  const untried: string[] = [];
+  for (const p of presses) {
+    if (p.tip === null) continue;
     const kind = anchorKind(p);
     if (seen.has(kind)) continue;
     seen.add(kind);
+    if (tried.length < room) tried.push(p as P & { readonly tip: string });
+    else untried.push(kind);
+  }
+  return { tried, untried };
+}
+
+/**
+ * A finger on each anchor of words a read lists whose kind `seen` has not had, disabled controls among them (their
+ * reason is words a finger must reach: DESIGN 1.1, touch rule 4), the frame loaded fresh before each: an anchor that
+ * only opens words is tapped, and the words open after it are read; one that acts is held past the shell's press
+ * (TIP_PRESS_MS) and the words open while it is held are read, then it is lifted and the words open and whether the
+ * page moved are read. Past `room` tries, the kinds left are returned untried.
+ */
+async function tipsOf(page: Page, browserName: string, f: Frame, size: Size, r: PhoneRead, seen: Set<string>, room: number): Promise<{ readonly tries: TipTry[]; readonly untried: string[] }> {
+  const tries: TipTry[] = [];
+  const { tried, untried } = tipPlan(r.presses, seen, room);
+  for (const p of tried) {
     await loadPhoneFrame(page, f, size);
     // Words left open by the try before (a page keeps its open words across a load) are closed by a finger first: open,
     // they cover the page beside their anchor, and the next press closes them before it does anything else.
@@ -240,27 +262,27 @@ async function tipsOf(page: Page, browserName: string, f: Frame, size: Size, r: 
     const acted = after.revision !== before.revision || after.kind !== before.kind || after.over !== before.over;
     tries.push({ id: p.id, tip: p.tip, by: "hold", opened, reached: true, lifted, acted });
   }
-  return tries;
+  return { tries, untried };
 }
 
-/** The frames whose anchors and turn are read: the first at rest of each kind of page, and of each drawer (anchors only). */
-export function phonePicks(jobs: readonly PhoneJob[], at: (j: PhoneJob) => PhoneFile | null): { readonly kinds: PhoneJob[]; readonly drawers: PhoneJob[] } {
+/**
+ * The frames whose anchors and turn are read: the first at rest of each kind of page (the turn), and every frame at rest
+ * (the anchors: each kind of anchor on the first frame that draws it, so a fight's status chips, a choice's cards and a
+ * drawer's controls are opened where they first stand).
+ */
+export function phonePicks(jobs: readonly PhoneJob[], at: (j: PhoneJob) => PhoneFile | null): { readonly kinds: PhoneJob[]; readonly rest: PhoneJob[] } {
   const kinds = new Map<string, PhoneJob>();
-  const drawers = new Map<string, PhoneJob>();
+  const rest: PhoneJob[] = [];
   for (const j of jobs) {
     if (j.f.tags.some(LAYER)) continue;
     const r = at(j);
     if (r === null || r.page.busy) continue;
-    const drawer = j.f.tags.find(DRAWER);
-    if (drawer !== undefined) {
-      if (!drawers.has(drawer)) drawers.set(drawer, j);
-      continue;
-    }
+    rest.push(j);
     const kind = r.page.kind;
-    if (kind === null || r.page.over !== null || kinds.has(kind)) continue;
+    if (j.f.tags.some(DRAWER) || kind === null || r.page.over !== null || kinds.has(kind)) continue;
     kinds.set(kind, j);
   }
-  return { kinds: [...kinds.values()], drawers: [...drawers.values()] };
+  return { kinds: [...kinds.values()], rest };
 }
 
 export type PhonePass = {
@@ -340,26 +362,28 @@ export async function phonePass(o: { readonly browser: Browser; readonly url: st
   const picks = phonePicks(jobs, (j) => at(j as PhoneJob & { readonly key: string }));
   const keyOf = (j: PhoneJob) => phoneKey(j.hash, o.build);
 
-  // The anchors of words, by a finger alone: each distinct anchor once, on the first page it is found.
+  // The anchors of words, by a finger alone: each kind of anchor once, on the first frame at rest that draws it.
   const tips: TipsRead[] = [];
   const seen = new Set<string>();
   const tipsPage = await openPhonePage(o.browser, o.url, o.query, first);
+  const keep = (got: TipsRead) => (got.tries.length > 0 || got.untried.length > 0) && tips.push(got);
   try {
-    for (const j of [...picks.kinds, ...picks.drawers]) {
+    for (const j of picks.rest) {
       const cache = `${o.dir}${keyOf(j)}@phone-tips.json`;
       const r = at({ ...j, key: keyOf(j) });
       if (r === null) continue;
       if (!o.force && existsSync(cache)) {
         const got = JSON.parse(readFileSync(cache, "utf8")) as TipsRead;
         for (const t of got.tries) seen.add(anchorKind({ id: t.id, tip: t.tip, acts: t.by === "hold" }));
-        tips.push(got);
+        for (const k of got.untried) seen.add(k);
+        keep(got);
         continue;
       }
       try {
-        const tries = await tipsOf(tipsPage, browserName, j.f, first, r.phone, seen, Math.max(0, MOST_TIPS - tips.reduce((n, t) => n + t.tries.length, 0)));
-        const got: TipsRead = { frame: j.f.id, kind: r.page.kind ?? "-", size: sizeName(first), anchors: r.phone.presses.filter((p) => p.tip !== null).length, tries };
+        const { tries, untried } = await tipsOf(tipsPage, browserName, j.f, first, r.phone, seen, Math.max(0, MOST_TIPS - tips.reduce((n, t) => n + t.tries.length, 0)));
+        const got: TipsRead = { frame: j.f.id, kind: r.page.kind ?? "-", size: sizeName(first), anchors: r.phone.presses.filter((p) => p.tip !== null).length, tries, untried };
         writeFileSync(cache, JSON.stringify(got));
-        tips.push(got);
+        keep(got);
       } catch (e) {
         failed.push(`${j.f.id} @phone ${sizeName(first)} anchors: ${e instanceof Error ? e.message.split("\n")[0] : String(e)}`);
       }

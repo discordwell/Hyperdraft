@@ -467,8 +467,12 @@ export type TipTry = {
   readonly acted?: boolean;
 };
 
-/** The anchors of words on one page, each opened by a finger alone, on the first frame of each kind of page. */
-export type TipsRead = { readonly frame: string; readonly kind: string; readonly size: string; readonly anchors: number; readonly tries: readonly TipTry[] };
+/**
+ * The anchors of words on one frame at rest, each kind of anchor opened by a finger alone on the first frame that draws
+ * it (loops/phone-facts.ts `anchorKind`): `anchors` on the page, the `tries` made, and the kinds first drawn here that
+ * were left `untried` because the pass had made its most tries (MOST_TIPS).
+ */
+export type TipsRead = { readonly frame: string; readonly kind: string; readonly size: string; readonly anchors: number; readonly tries: readonly TipTry[]; readonly untried: readonly string[] };
 
 /** One frame turned upright and back. */
 export type TurnRead = {
