@@ -51,6 +51,7 @@ import { gameAt, ruthHeld } from "./fixtures.ts";
 import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
+import { useSaid } from "./phone/words.tsx";
 
 type Pays = NonNullable<MapStopFacts["pays"]>;
 
@@ -991,7 +992,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   // A harder room keeps its pay in its title, short, so it is said on the choice itself (B5.24-harder-shown; the gate's
   // screen.harder-way reads a way's own words and its tooltip's title).
   // The act's last stop names who waits there, as its page by the stair does (G2 r1 p1, the looker-screen: it said "Boss").
-  const tip = useTip({ title: paysTrophy(s) ? `${word}: pays a trophy` : props.boss !== undefined && props.boss !== null && props.boss !== "" ? `${word}: ${props.boss}` : word, line });
+  const tip = useSaid({ title: paysTrophy(s) ? `${word}: pays a trophy` : props.boss !== undefined && props.boss !== null && props.boss !== "" ? `${word}: ${props.boss}` : word, line });
   const b = props.room.box;
   const look: CSSProperties = {
     position: "absolute",

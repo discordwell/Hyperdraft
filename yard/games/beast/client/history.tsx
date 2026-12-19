@@ -42,6 +42,7 @@ import { MARKS, bossPage, corridorOrder, corridorWidths, corridorsOf, mapGlyphs,
 import type { BeastObs, BeastState, BlockCell, GlyphName, History, KeptPlan, PastVideo, Shape } from "./shape.tsx";
 import { ART, CLASS_GLYPH, CONTROL, VIDEOS_KEPT } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
+import { useSaid } from "./phone/words.tsx";
 
 /** A device that has kept nothing yet. */
 export const NO_HISTORY: History = { videos: [], book: [] };
@@ -327,7 +328,7 @@ const HEAD = 150;
 
 /** A plain control of the drawers, its tooltip anchored on it. */
 function Press(props: { readonly words: { readonly title: string; readonly line: string }; readonly onClick: () => void; readonly control: string; readonly attrs?: Readonly<Record<string, string>>; readonly selected?: boolean; readonly label?: string; readonly style?: CSSProperties; readonly children: ReactNode }) {
-  const tip = useTip(props.words);
+  const tip = useSaid(props.words);
   return (
     <UiButton onClick={props.onClick} control={props.control} tip={tip} attrs={props.attrs} selected={props.selected === true} {...(props.label === undefined ? {} : { label: props.label })} {...(props.style === undefined ? {} : { style: props.style })}>
       {props.children}
