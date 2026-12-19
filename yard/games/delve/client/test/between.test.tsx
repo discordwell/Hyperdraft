@@ -21,6 +21,8 @@ import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { act3FightId } from "../../content/act3/fights.ts";
 import { EVENTS } from "../../content/events.ts";
+import type { Change } from "../../content/events.ts";
+import { kindId } from "../../mechanics/course/kinds.ts";
 import { KIT, KIT_DOES } from "../../content/kit.ts";
 import type { CourseRun } from "../../mechanics/types.ts";
 import { look } from "../art.tsx";
@@ -396,6 +398,43 @@ describe("a keepsake offered", () => {
       within(`${def.id} after`, wordsAtRest(pageOf(store)));
     }
     expect(over).toEqual([]);
+  });
+
+  // A4 r3 fixer (2026-12-19; LN443, L102): a choice the run cannot take stands greyed with why, and the why is true. The
+  // page read it from the price's words: at 8 health "Take the whole seam" (no price, a gamble that may take 10) said
+  // "Nothing is left to find.", and with every keepsake held Tansy's 80-gold bet on her best piece said "You have 300
+  // gold." Each reason is read here against the event's own data: what the choice pays, and every way its gamble falls.
+  it("says truly why a choice it cannot take stands greyed: the gold, the health it costs or risks, the deck, the keepsakes", () => {
+    const s = frame(FRAME.bench);
+    const all = Object.values(game.content.relics).filter((r) => ["common", "uncommon", "rare"].includes(r.rarity)).map((r) => r.id);
+    const wrong: string[] = [];
+    let greyed = 0;
+    for (const def of EVENTS)
+      for (const [hp, gold, held] of [[8, 300, false], [5, 300, false], [3, 0, false], [60, 300, true], [60, 20, true]] as const) {
+        const inner = structuredClone(s.inner);
+        Object.assign(inner.run, { act: def.acts[0]!, gold, hp, relics: held ? all : [] });
+        const course = inner.run.mech?.["course"] as CourseRun;
+        inner.run.mech = { ...inner.run.mech, course: { ...course, met: EVENTS.filter((e) => e.id !== def.id).map((e) => ({ act: 9, stop: "elsewhere", event: e.id })) } };
+        const ev = engine.observe({ ...s, inner }).event;
+        if (ev === undefined) continue;
+        ev.choices.forEach((v, i) => {
+          if (v.short === null) return;
+          greyed++;
+          const c = def.choices[i]!;
+          const parts = [...c.pays, ...("bet" in c.gets ? c.gets.bet.flatMap((o) => o.gets) : c.gets)];
+          const costs = (xs: readonly Change[]) => xs.some((x) => x.k === "hp" && x.n < 0 && hp <= -x.n);
+          const at = `${def.id} "${c.label}" at ${hp} health, ${gold} gold${held ? ", every keepsake held" : ""}: ${v.short}`;
+          const so =
+            v.short === `You have ${gold} gold.` ? c.pays.some((x) => x.k === "gold" && gold < -x.n)
+            : /health/.test(v.short) ? costs(parts) && /risk/.test(v.short) === !costs(c.pays)
+            : v.short === "Your deck holds none." ? c.pays.some((x) => x.k === "lose" && !Object.values(inner.run.deck).some((d) => d.card === kindId(x.kind)))
+            : v.short === "Nothing is left to find." ? held && parts.some((x) => x.k === "keepsake")
+            : false;
+          if (!so) wrong.push(at);
+        });
+      }
+    expect(greyed).toBeGreaterThan(5);
+    expect(wrong).toEqual([]);
   });
 });
 

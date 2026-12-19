@@ -75,9 +75,22 @@ function canPay(game: Game, run: RunState, r: Json | null, c: Change): boolean {
 /** What a choice may give: every change of it, or of every way its gamble falls. */
 const getsOf = (c: EventChoice): readonly Change[] => betOf(c)?.flatMap((o) => o.gets) ?? givesOf(c);
 
+/**
+ * Why the run cannot take a choice now, or null when it can: the first change of its price it cannot pay, else the first
+ * of what it may give that cannot be had (`risked`: a gamble's way of falling, such as the health it may take). A4 r3
+ * fixer (2026-12-19; LN443): the page said why from the price's words alone, so a gamble with no price that may take more
+ * health than the run has stood greyed as "Nothing is left to find."
+ */
+export function shortfall(game: Game, run: RunState, r: Json | null, c: EventChoice): { readonly change: Change; readonly risked: boolean } | null {
+  const paid = c.pays.find((x) => !canPay(game, run, r, x));
+  if (paid !== undefined) return { change: paid, risked: false };
+  const got = getsOf(c).find((x) => !canPay(game, run, r, x));
+  return got === undefined ? null : { change: got, risked: betOf(c) !== null };
+}
+
 /** Whether the run can take a choice now: it pays all of its price, and all it may give can be had. */
 export function canTake(game: Game, run: RunState, r: Json | null, c: EventChoice): boolean {
-  return [...c.pays, ...getsOf(c)].every((x) => canPay(game, run, r, x));
+  return shortfall(game, run, r, c) === null;
 }
 
 /** The act's events the run may meet next: not met before, and with a choice besides Walk on it can take now. */

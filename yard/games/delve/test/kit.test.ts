@@ -12,7 +12,7 @@ import { KING } from "../content/act3/foes.ts";
 import { fightId } from "../content/fights.ts";
 import { foeId } from "../content/foes.ts";
 import type { Piece } from "../content/kit.ts";
-import { KIT, KIT_FLAGS } from "../content/kit.ts";
+import { KIT, KIT_DOES, KIT_FLAGS } from "../content/kit.ts";
 import { STARTER, kindId } from "../mechanics/course/kinds.ts";
 
 const STONE = STARTER.map((k) => ({ card: kindId(k), upgraded: true }));
@@ -72,6 +72,20 @@ describe("promise 17: each keeper's thing takes one thing off the King's side", 
     const rank = (pieces: readonly Piece[]) => enc(pass(kingAlone(pieces))).enemies.filter((e) => e.enemy === foeId("hallminer")).length;
     // Turn 1 is his opener: his blows (the shield keeps Wren whole for the count) and his call.
     expect([rank(["warmth"]), rank(["warmth", "song"])]).toEqual([1, 0]);
+  });
+
+  // A4 r3 fixer (2026-12-19; LN443, LN481): what the bar and the reward say each thing does (KIT_DOES) is what his fight
+  // does. The horn's words said "no miners come to his fight", and his fight opens with his rank of Hall Miners whatever
+  // the kit holds: the horn stops his call, and the rank he opens with stands.
+  it("promise 17: the horn's words: the rank he opens with stands by him, and none joins it", () => {
+    const miners = (s: GameState) => enc(s).enemies.filter((e) => e.enemy === foeId("hallminer")).length;
+    const turns = (s: GameState, n: number) => Array.from({ length: n }).reduce<GameState>((t) => pass(t), s);
+    // His opener and each move of his cycle, Call a Miner among them.
+    const horn = fight(20, ["warmth", "song"], 7, 2000);
+    expect([miners(horn), miners(turns(horn, 5))]).toEqual([KING.rankAtStart, KING.rankAtStart]);
+    expect(miners(turns(fight(20, ["warmth"], 7, 2000), 1))).toBe(KING.rankAtStart + 1);
+    expect(KING.rankAtStart).toBeGreaterThan(0);
+    expect(KIT_DOES.song).toBe("Nobody answers the King's call: no more miners join his fight.");
   });
 
   it("promise 17: the lamp-thief's sack (colour): every foe of the last fight is lit as if a lampstone stood, and it takes no block", () => {

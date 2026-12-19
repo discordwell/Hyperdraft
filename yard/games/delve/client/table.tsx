@@ -20,7 +20,6 @@ import { game } from "../content/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
 import { canDig } from "../mechanics/course/ops/dig.ts";
 import { isPoolOp } from "../mechanics/course/ops/index.ts";
-import { isLight } from "../mechanics/course/ops/counts.ts";
 import { cardText, heldFace, tierName } from "../mechanics/course/words.ts";
 import { faceTiers, keptData } from "../mechanics/course/keepsakes.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
@@ -570,7 +569,12 @@ function courseCap(o: DelveObs | null): number {
  * 2, and Noonman 2 stayed a dark silhouette with "?" as it walked in and struck, lit only when the next turn began).
  */
 export function lightFired(m: Pick<Model, "obs" | "shown" | "view">): boolean {
-  return opFired(m, "light");
+  // A4 r3 fixer (2026-12-19; LN444, LN468): a light is what the one count counts, read off the preview after each fire
+  // (CourseTurn.lit). This asked whether a card with the op `light` had fired, and a Lamp Niche's walls are lights too.
+  const o = pageObs(m);
+  const fired = m.view?.fired ?? 0;
+  if (o === null || o.turn === null || fired === 0) return false;
+  return o.turn.lit.slice(0, fired).some((n) => n > 0);
 }
 
 /** Whether the Work being replayed has fired a card with the op `op` yet, read against the step's first page's forecast. */
@@ -892,15 +896,13 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   return out;
 }
 
-/** Whether the row as laid holds a light: a laid card whose ops light (a Lampstone, Light the Room). */
+/**
+ * Whether the Work as laid lights a light: the one count of light rises above none as it fires (CourseTurn.lit; A4 r2,
+ * LN444). A4 r3 fixer (2026-12-19; LN468): this read the laid cards whose ops light, and a Lamp Niche beside a wall is
+ * no light by its card.
+ */
 export function rowLights(o: DelveObs): boolean {
-  const played = playedGame(o.inner);
-  return o.row.some((l) => {
-    const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === l.uid)?.card;
-    // A4 r2 (LN444): a light is what the one count of light counts (ops/counts.ts `isLight`).
-    const data = card === undefined ? undefined : cardData(played, card);
-    return data !== undefined && data !== null && isLight(data);
-  });
+  return o.turn?.lit.some((n) => n > 0) ?? false;
 }
 
 /** What a fight's page shows of a foe's figure, as the state holds it (FactsTable.figures). */

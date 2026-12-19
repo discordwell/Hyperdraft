@@ -15,7 +15,7 @@
 // This file does not import index.ts: index.ts reads `courseCounts()` as it loads.
 
 import type { CountDef, EncSim, Json } from "../../../../packages/core/src/index.ts";
-import type { CourseState, FeedKind } from "../types.ts";
+import type { Built, CourseState, FeedKind } from "../types.ts";
 import { dataFn } from "./data.ts";
 import { fedCount, feedWeight, lightsLit, onCourse } from "./ops/counts.ts";
 import { oreBeyondOf } from "./ops/dig.ts";
@@ -29,10 +29,15 @@ const whole = (n: number): number => Math.max(0, Math.round(n));
  */
 function throwDownTo(es: EncSim, c: CourseState, kind: FeedKind, n: number): void {
   const data = dataFn(es.game);
-  const counted = c.built.filter((b) => feedWeight(data(b.card), kind) > 0 && (kind === "light" ? b.at < 0 || onCourse(b) : onCourse(b))).sort((a, b) => b.at - a.at);
+  // A4 r3 fixer (2026-12-19; LN444, LN468): a wall that holds a Lamp Niche's light is a light lit too; what is taken is
+  // its light, which goes dark, and the wall stands (it is no light by its card, so it was never taken and the count
+  // stayed above `n`).
+  const lampOnly = (b: Built): boolean => kind === "light" && b.lamp === true && onCourse(b) && feedWeight(data(b.card), kind) === 0;
+  const counted = c.built.filter((b) => lampOnly(b) || (feedWeight(data(b.card), kind) > 0 && (kind === "light" ? b.at < 0 || onCourse(b) : onCourse(b)))).sort((a, b) => b.at - a.at);
   for (const b of counted) {
     if (fedCount(c, data, kind) <= n) return;
-    c.built.splice(c.built.indexOf(b), 1);
+    if (lampOnly(b)) delete (b as { lamp?: true }).lamp;
+    else c.built.splice(c.built.indexOf(b), 1);
   }
   // A4 r2 (LN444): a lit fight's own light is one of the lights lit, and goes last.
   if (kind === "light" && fedCount(c, data, kind) > n) (c as { litAlways: boolean }).litAlways = false;
