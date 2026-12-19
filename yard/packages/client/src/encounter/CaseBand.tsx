@@ -22,7 +22,7 @@ import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { Fist, Pips, Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { tapScale, useTapPad } from "../shared/ui/TapPad.tsx";
-import { useForm } from "../shared/layout/phone.ts";
+import { PHONE, useForm } from "../shared/layout/phone.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { CAST } from "../assets/cast.ts";
 import type { Band, TabPart, Tile, Way } from "./band.ts";
@@ -61,16 +61,27 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   const ref = useRef<HTMLDivElement>(null);
   // A band wider than the screen allows is drawn smaller, never taller (as a row of intent chips is).
   const [fit, setFit] = useState(1);
+  // On a phone a band drawn so small that its open steps' names would be under the text floor draws them nameless (a
+  // name is its step's words' title, read by a hold), and fits its width again. Kept for the band's shape, so the
+  // wider fit never brings the names back to shrink it again (unit hermark-phone, verify r1: names at 6.4 to 9.5 px).
+  const phone = useForm() === "phone";
+  const shape = `${band.beats.map((b) => b.tiles.map((t) => `${t.key}${t.name === null ? "" : "n"}`).join("+")).join(">")}|${band.optional?.key ?? ""}`;
+  const [nameless, setNameless] = useState<string | null>(null);
+  const named = !(phone && nameless === shape);
   useLayoutEffect(() => {
     const el = ref.current;
     if (el === null) return;
     const k = Math.min(1, box.w / Math.max(1, el.offsetWidth));
+    if (named && phone && el.querySelector(".enc-tile-name") !== null && 15 * u * k < PHONE.text - 0.01) {
+      setNameless(shape);
+      return;
+    }
     if (Math.abs(k - fit) > 0.001) setFit(k);
   });
   const tip = useTip(band.tip, { reduced });
   const toggle = store.optionalFirstOffered() || snap.staging.optionalFirst;
   const inspect = (key: Tile["key"]) => store.inspect({ kind: "step", key });
-  const tile = (t: Tile, joins: readonly Join[]) => <TileView key={t.key} t={t} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.has(t.key) ? (props.rewrites.get(t.key) ?? null) : undefined} onInspect={() => inspect(t.key)} />;
+  const tile = (t: Tile, joins: readonly Join[]) => <TileView key={t.key} t={t} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.has(t.key) ? (props.rewrites.get(t.key) ?? null) : undefined} named={named} onInspect={() => inspect(t.key)} />;
   return (
     <div
       ref={ref}
@@ -82,8 +93,12 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
       // Its own tooltip (the case's name and its beats in words) opens only on the panel's own edge, not over a tile: a
       // pointer entering or a finger pressing a tile is the tile's.
       onPointerEnter={(e) => e.target === e.currentTarget && tip.onPointerEnter(e)}
-      onPointerDown={(e) => e.target === e.currentTarget && tip.onPointerDown(e)}
-      style={{ ...({ "--u": `${u}px` } as CSSProperties), ...tapScale(fit), position: "absolute", left: box.x, top: box.y, transform: fit < 1 ? `scale(${fit})` : undefined, transformOrigin: "0 0", zIndex: "var(--z-live)" }}
+      // On a phone a join between steps takes no press of its own: a hold there reads the panel (verify r1, WebKit: a hold
+      // at the band's middle, on a join, opened nothing).
+      onPointerDown={(e) => (e.target === e.currentTarget || (phone && e.target instanceof Element && e.target.closest(".enc-join") !== null)) && tip.onPointerDown(e)}
+      // On a phone the panel, its words read by a hold on its edge, is drawn a tap tall however small it is fitted (mend r1:
+      // the last act's band beside the kit's bar at 750 by 340 drew 42 tall).
+      style={{ ...({ "--u": `${u}px` } as CSSProperties), ...tapScale(fit), position: "absolute", left: box.x, top: box.y, transform: fit < 1 ? `scale(${fit})` : undefined, transformOrigin: "0 0", zIndex: "var(--z-live)", ...(phone ? { minHeight: PHONE.tap / fit } : {}) }}
     >
       {band.beats.map((b, bi) => (
         <Fragment key={bi}>
@@ -108,7 +123,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
         <>
           <span className="enc-gap" aria-hidden="true" />
           <div className="enc-beat enc-optional" data-optional-beat="true" data-done={band.optional.state === "done" ? "true" : undefined}>
-            <TileView t={band.optional} m={m} reduced={reduced} stamp={fx.stampOf(band.optional.key)} rewritten={false} optional onInspect={() => inspect(band.optional!.key)} />
+            <TileView t={band.optional} m={m} reduced={reduced} stamp={fx.stampOf(band.optional.key)} rewritten={false} optional named={named} onInspect={() => inspect(band.optional!.key)} />
             {band.optional.state !== "done" && band.optional.reward.length > 0 && (
               <span className="enc-pay" data-optional-pay="true">
                 {band.optional.reward.map((r, i) => (
@@ -187,7 +202,7 @@ function tileExtra(t: Tile, act: number): { readonly key: string; readonly node:
   };
 }
 
-function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; readonly m: EncounterModel; readonly reduced: boolean; readonly stamp: number; readonly rewritten: boolean; readonly coming?: number | null | undefined; readonly optional?: boolean; readonly onInspect: () => void }) {
+function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; readonly m: EncounterModel; readonly reduced: boolean; readonly stamp: number; readonly rewritten: boolean; readonly coming?: number | null | undefined; readonly optional?: boolean; readonly named?: boolean; readonly onInspect: () => void }) {
   const { t, m } = props;
   const u = m.layout.u;
   const extra = tileExtra(t, m.act);
@@ -230,7 +245,7 @@ function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; r
         <Sym name="tick" size={32 * u} />
       ) : (
         <>
-          {t.name !== null && <div className="enc-tile-name display">{t.name}</div>}
+          {t.name !== null && props.named !== false && <div className="enc-tile-name display">{t.name}</div>}
           <div className="enc-ways">
             {t.ways.map((w, i) => (
               <Fragment key={i}>
@@ -323,9 +338,12 @@ function Tab(props: { readonly parts: readonly TabPart[]; readonly act: number; 
 /** The optional step's TAKE SYMBOLS FIRST, as the "first" glyph (key O): this turn's symbols go to the optional step before the case. */
 function FirstToggle(props: { readonly on: boolean; readonly wanted: boolean; readonly u: number; readonly reduced: boolean; readonly onPress: () => void }) {
   const tip = useTip(words("first"), { reduced: props.reduced });
+  // On a phone, pressed as a tap's size on the glass however small the band is drawn (verify r1: 27 px tall).
+  const pad = useTapPad(true);
   return (
-    <button type="button" className="enc-first" data-control="optional-first" data-selected={props.on ? "true" : undefined} data-wanted={props.wanted ? "true" : undefined} aria-pressed={props.on} aria-label={`${words("first").title}. ${words("first").line}`} {...tip} onClick={props.onPress}>
+    <button type="button" className="enc-first" data-control="optional-first" data-selected={props.on ? "true" : undefined} data-wanted={props.wanted ? "true" : undefined} aria-pressed={props.on} aria-label={`${words("first").title}. ${words("first").line}`} {...tip} onClick={props.onPress} style={pad.style}>
       <Sym name="first" size={20 * props.u} />
+      {pad.node}
     </button>
   );
 }

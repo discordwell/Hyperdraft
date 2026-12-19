@@ -182,9 +182,10 @@ export type ScryGeometry = {
  * words read while the cards are arranged (scry look, defect 3, 2026-12-06: Eyes Open's "if your window holds 4 or
  * more" had to be remembered).
  */
-export function scryGeometry(l: Pick<EncounterLayout, "stage" | "bottom" | "leftColumn" | "clip" | "card">, shown: number, by = false): ScryGeometry {
+export function scryGeometry(l: Pick<EncounterLayout, "stage" | "bottom" | "leftColumn" | "clip" | "card" | "phone">, shown: number, by = false): ScryGeometry {
   const pad = 12;
-  const head = 44;
+  // On a phone the head's line is a tap tall, so its reset and DONE are (DESIGN 1.1 sizes; verify r1: DONE was 36).
+  const head = l.phone === true ? 52 : 44;
   const badge = 26;
   const gap = 12;
   const rowGap = 10;

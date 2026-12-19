@@ -11,6 +11,7 @@ import { SYMBOLS } from "../theme/symbols.ts";
 import { skin } from "../theme/skin.ts";
 import type { TipProps } from "./Tip.tsx";
 import { useTapPad } from "./TapPad.tsx";
+import { PHONE, useForm } from "../layout/phone.ts";
 
 /** What a part may carry beyond its look: a tooltip's handlers (Tip.tsx `useTip`) and data attributes for the tests. */
 export type PartAttrs = Partial<TipProps> & { readonly [data: `data-${string}`]: string | number | undefined };
@@ -68,6 +69,13 @@ const family = (k: ChipFamily | "hurt" | "help"): CSSProperties => ({ ...FAMILY[
 const NUMBER: CSSProperties = { fontFamily: "var(--font-display)", lineHeight: 1 };
 
 /**
+ * A chip's small print (its hits' count, its by-then mark's number) at `px`; on a phone never under PHONE.text on the
+ * glass, in a row drawn smaller by a transform (`tapScale`'s --tap-k). Regression (unit hermark-phone, mend r1): five
+ * foes at 844 by 390 drew a by-then mark's "4" at 9 px.
+ */
+const smallPrint = (px: number, phone: boolean): number | string => (phone ? `max(${px}px, calc(${PHONE.text}px / var(--tap-k, 1)))` : px);
+
+/**
  * A chip: its symbol, faces (who comes in), a hit count ("2×", small, ui-v2 D3), its number (big) with the by-then
  * mark high after it as its small print (ui-v2 D5), and riders after that. `scale` is the screen's `u` (1 at 1440 by 900). Its accessible
  * name is `label`, the engine's words for what it shows.
@@ -99,6 +107,7 @@ export function SymChip(props: {
   const u = props.scale ?? 1;
   const later = props.later === true ? { filter: "grayscale(0.9)", boxShadow: RING } : {};
   const pad = useTapPad(anchored(props.attrs));
+  const phone = useForm() === "phone";
   return (
     <span data-chip={props.family} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.family), ...later, display: "inline-flex", alignItems: "center", gap: 3 * u, height: 42 * u, padding: `0 ${8 * u}px 0 ${6 * u}px`, borderRadius: 6 * u, whiteSpace: "nowrap", ...pad.style }}>
       {props.struck === true ? (
@@ -113,7 +122,7 @@ export function SymChip(props: {
           {props.faces}
         </>
       )}
-      {props.times != null && props.times > 1 && <span style={{ ...NUMBER, fontSize: 20 * u }}>{props.times}×</span>}
+      {props.times != null && props.times > 1 && <span style={{ ...NUMBER, fontSize: smallPrint(20 * u, phone) }}>{props.times}×</span>}
       {props.n != null && (
         <span data-chip-number="true" style={{ ...NUMBER, fontSize: 34 * u }}>
           {props.n}
@@ -128,7 +137,7 @@ export function SymChip(props: {
             <Sym name={props.mark.sym} size={Math.max(14, 16 * u)} style={{ color: "currentColor" }} />
             {props.mark.n === 0 && <Strike />}
           </span>
-          {props.mark.n > 0 && <span style={{ ...NUMBER, fontSize: Math.max(15, 17 * u) }}>{props.mark.n}</span>}
+          {props.mark.n > 0 && <span style={{ ...NUMBER, fontSize: smallPrint(Math.max(15, 17 * u), phone) }}>{props.mark.n}</span>}
         </span>
       )}
       {props.children}

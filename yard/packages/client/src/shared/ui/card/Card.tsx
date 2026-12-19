@@ -17,6 +17,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, CardSymbol } from "@yard/core";
 import { useStore } from "../../app/context.tsx";
 import { skin } from "../../theme/skin.ts";
+import { PHONE } from "../../layout/phone.ts";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Glyph, Symbols } from "../Glyph.tsx";
@@ -58,7 +59,8 @@ export type CardProps = {
   readonly faceDown?: boolean | undefined;
   /**
    * The least rules text size, in pixels: the phone form's 12 (DESIGN 1.1 sizes). Past it the art strip gives the text
-   * its height instead. Absent, the text steps down to 11 as SPEC 5.6 says.
+   * its height instead. Absent, the text steps down to 11 as SPEC 5.6 says. The type tag's least size follows it, as
+   * PHONE.text to PHONE.rules: a face drawn at k on a phone passes PHONE.rules / k, and its tag draws at PHONE.text.
    */
   readonly textFloor?: number | undefined;
   readonly style?: CSSProperties | undefined;
@@ -429,7 +431,8 @@ export function Card(props: CardProps) {
           {marks?.refused === true && <Stamp sym="refused" kind="hurt" tip={words("refused")} size={stamp} attrs={{ "data-refused-stamp": "true" }} />}
           {bar && (typeWord || props.temporary === true) && (
             // B3's type tag (compose.py card): level, centred on the window's foot, in the type's colour.
-            <span className="display enc-type-tag" style={BAR[f.type]}>
+            // Regression (unit hermark-phone, mend r1): a reward's faces at 750 by 340 drew "attack" at 10.6 px.
+            <span className="display enc-type-tag" style={props.textFloor === undefined ? BAR[f.type] : { ...BAR[f.type], fontSize: `max(var(--fs-2xs), ${(props.textFloor * PHONE.text) / PHONE.rules}px)` }}>
               {typeTag}
             </span>
           )}

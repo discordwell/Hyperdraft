@@ -23,6 +23,8 @@ import { swallowReleaseClick } from "../shared/ui/click.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { tips, useTip } from "../shared/ui/Tip.tsx";
+import { useTapPad } from "../shared/ui/TapPad.tsx";
+import { PHONE } from "../shared/layout/phone.ts";
 import { designPoint } from "./drag.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -136,6 +138,8 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
     document.addEventListener("visibilitychange", hidden);
   };
   const glyph = Math.max(16, 24 * layout.u);
+  // On a phone the cards' rules stay at 12 px (DESIGN 1.1 sizes; verify r1: 11), their art giving the room.
+  const floor = layout.phone === true ? PHONE.rules : undefined;
   const marker = held?.to ?? null;
   const markerRect = typeof marker === "number" ? gapMarker(g, marker, a.kept.length) : null;
   const outCard = { w: tray.w - 16, h: Math.round((tray.w - 16) * (g.card.h / g.card.w)) };
@@ -152,12 +156,12 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
             const q = local(e.clientX, e.clientY);
             tapRow(q.x, q.y);
           }} style={{ position: "absolute", left: g.rowX, top: g.pad + g.head, width: tray.x - g.rowX - 8, height: tray.h }} />
-        {p.by !== null && g.by !== null && <By r={g.by} rule={(g.by.x + g.by.w + g.rowX) / 2} h={tray.h} badge={g.badge} c={p.by} act={props.m.act} />}
+        {p.by !== null && g.by !== null && <By r={g.by} rule={(g.by.x + g.by.w + g.rowX) / 2} h={tray.h} badge={g.badge} c={p.by} act={props.m.act} floor={floor} />}
         {a.kept.map((uid, i) => {
           const c = face.get(uid)!;
           const r = slotRect(g, i);
           return (
-            <Slot key={uid} r={r} badge={g.badge} n={i + 1} c={c} isNew={isNew.has(uid)} picked={a.picked === uid} lifted={held?.uid === uid} act={props.m.act} onPointerDown={grab(uid)} onClick={(e) => tapKept(uid, i, local(e.clientX, e.clientY).x)} />
+            <Slot key={uid} r={r} badge={g.badge} n={i + 1} c={c} isNew={isNew.has(uid)} picked={a.picked === uid} lifted={held?.uid === uid} act={props.m.act} floor={floor} onPointerDown={grab(uid)} onClick={(e) => tapKept(uid, i, local(e.clientX, e.clientY).x)} />
           );
         })}
         {/* While a card is picked, every place it can go shows as a dashed mark between the cards. */}
@@ -170,13 +174,13 @@ export function ScryPanel(props: { readonly m: EncounterModel }) {
         <Tray r={tray} n={a.out.length} hot={marker === "tray" || (a.picked !== null && a.kept.includes(a.picked))} glyph={glyph} onClick={() => tapTray(null)}>
           {a.out.map((uid, i) => (
             <div key={uid} data-scry-out={uid} data-picked={a.picked === uid ? "true" : undefined} onPointerDown={grab(uid)} onClick={(e) => (e.stopPropagation(), tapTray(uid))} style={{ position: "absolute", left: 8, top: 34 + i * outStep, cursor: "grab", touchAction: "none", visibility: held?.uid === uid ? "hidden" : "visible", outline: a.picked === uid ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
-              <Card face={face.get(uid)!} act={props.m.act} w={outCard.w} h={outCard.h} typeWord={false} />
+              <Card face={face.get(uid)!} act={props.m.act} w={outCard.w} h={outCard.h} typeWord={false} textFloor={floor} />
             </div>
           ))}
         </Tray>
         {held !== null && (
           <div data-scry-held="true" style={{ position: "absolute", left: 0, top: 0, transform: `translate(${held.x - held.dx}px, ${held.y - held.dy}px) rotate(-3deg)`, pointerEvents: "none", zIndex: "var(--z-flight)" }}>
-            <Card face={face.get(held.uid)!} act={props.m.act} w={g.card.w} h={g.card.h} typeWord={false} />
+            <Card face={face.get(held.uid)!} act={props.m.act} w={g.card.w} h={g.card.h} typeWord={false} textFloor={floor} />
           </div>
         )}
       </div>
@@ -198,6 +202,8 @@ function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonl
   const { p, a, g, glyph } = props;
   const same = unchanged(a, p);
   const reset = useTip({ title: "As shown", line: "Puts every card back in the order it was shown." });
+  // The head's presses fill its line: 36 on the desk, a tap on a phone (`scryGeometry`'s head).
+  const press = g.head - 8;
   return (
     <div style={{ position: "absolute", left: g.pad, top: g.pad, width: g.panel.w - 2 * g.pad - 6, height: g.head - 8, display: "flex", alignItems: "center", gap: 12 }}>
       <div data-choice-prompt="scryPlace" data-words="prompt" style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0, flex: 1 }}>
@@ -213,10 +219,10 @@ function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonl
           ← →
         </span>
       </div>
-      <button type="button" {...reset} data-control="scry-reset" aria-label="Put every card back as shown" disabled={same} onClick={props.onReset} style={{ minWidth: 44, height: 36, padding: "0 8px", flex: "none" }}>
+      <button type="button" {...reset} data-control="scry-reset" aria-label="Put every card back as shown" disabled={same} onClick={props.onReset} style={{ minWidth: 44, height: press, padding: "0 8px", flex: "none" }}>
         <Sym name="undo" size={glyph * 0.8} />
       </button>
-      <ActionButton actionKey={answerKey(a)} className="spot-fill" moveOn="scry-done" style={{ height: 36, minHeight: 36, padding: "0 18px", flex: "none", position: "relative", borderColor: "var(--spot)" }}>
+      <ActionButton actionKey={answerKey(a)} className="spot-fill" moveOn="scry-done" style={{ height: press, minHeight: press, padding: "0 18px", flex: "none", position: "relative", borderColor: "var(--spot)" }}>
         <span data-words="prompt">DONE</span>
         <span className="keycap" aria-hidden="true" style={{ position: "absolute", right: -6, top: -8 }}>
           ⏎
@@ -229,10 +235,12 @@ function Head(props: { readonly p: ScryPending; readonly a: Arrangement; readonl
 /** A symbol and its number, its words in a tooltip. */
 function Count(props: { readonly sym: "eye" | "deck"; readonly n: number; readonly spot?: boolean; readonly tip: TipWords; readonly data: string }) {
   const tip = useTip(props.tip);
+  const pad = useTapPad(true);
   return (
-    <span {...tip} data-scry-count={props.data} style={{ display: "inline-flex", alignItems: "center", gap: 4, flex: "none", padding: "2px 6px", borderRadius: 4, fontFamily: "var(--font-display)", fontSize: "var(--fs-lg)", lineHeight: 1, ...(props.spot === true ? { background: "var(--spot)", color: "var(--on-spot)" } : { border: "var(--stroke-hair) solid var(--paper)" }) }}>
+    <span {...tip} data-scry-count={props.data} style={{ ...pad.style, display: "inline-flex", alignItems: "center", gap: 4, flex: "none", padding: "2px 6px", borderRadius: 4, fontFamily: "var(--font-display)", fontSize: "var(--fs-lg)", lineHeight: 1, ...(props.spot === true ? { background: "var(--spot)", color: "var(--on-spot)" } : { border: "var(--stroke-hair) solid var(--paper)" }) }}>
       <Sym name={props.sym} size={18} />
       {props.spot === true ? `+${props.n}` : props.n}
+      {pad.node}
     </span>
   );
 }
@@ -242,17 +250,19 @@ function Count(props: { readonly sym: "eye" | "deck"; readonly n: number; readon
  * no number, only a mark whose tooltip says what it is. Its name and type are the choice's own words, as SCRY and its
  * line are (`data-words="prompt"`), not the screen's at rest; its rules stay rules.
  */
-function By(props: { readonly r: { x: number; y: number; w: number; h: number }; readonly rule: number; readonly h: number; readonly badge: number; readonly c: CardView; readonly act: number }) {
+function By(props: { readonly r: { x: number; y: number; w: number; h: number }; readonly rule: number; readonly h: number; readonly badge: number; readonly c: CardView; readonly act: number; readonly floor: number | undefined }) {
   const { r } = props;
   const tip = useTip({ title: "Scrying", line: "The rest of this card happens after you press DONE." }, { focusable: false });
+  const pad = useTapPad(true);
   return (
     <>
       <div data-scry-by={props.c.uid} data-words="prompt" style={{ position: "absolute", left: r.x, top: r.y - props.badge, width: r.w, height: r.h + props.badge }}>
         <span {...tip} data-scry-by-mark="true" style={{ position: "absolute", left: 0, top: 0, height: props.badge - 4, display: "inline-flex", alignItems: "center", padding: "0 7px", borderRadius: 12, border: "var(--stroke-hair) solid var(--paper)", boxSizing: "border-box" }}>
           <Sym name="chevron" size={14} />
+          {pad.node}
         </span>
         <div style={{ position: "absolute", left: 0, top: props.badge }}>
-          <Card face={props.c} act={props.act} w={r.w} h={r.h} tips typeWord={false} />
+          <Card face={props.c} act={props.act} w={r.w} h={r.h} tips typeWord={false} textFloor={props.floor} />
         </div>
       </div>
       <div aria-hidden="true" style={{ position: "absolute", left: props.rule - 1, top: r.y - props.badge, height: props.h, borderLeft: "var(--stroke) dashed var(--paper)", opacity: 0.6, pointerEvents: "none" }} />
@@ -270,20 +280,24 @@ function Slot(props: {
   readonly picked: boolean;
   readonly lifted: boolean;
   readonly act: number;
+  readonly floor: number | undefined;
   readonly onPointerDown: (e: ReactPointerEvent<HTMLElement>) => void;
   readonly onClick: (e: ReactMouseEvent<HTMLElement>) => void;
 }) {
   const { r } = props;
   const tip = useTip(props.isNew ? { title: `Drawn ${ordinal(props.n)}, new`, line: "This scry turned it up." } : { title: `Drawn ${ordinal(props.n)}, already on top`, line: "An earlier scry put it here. Move it or discard it." }, { focusable: false });
+  // On a phone the number is pressed as a tap's size, reaching over the head's gap; the card over its foot keeps its own.
+  const pad = useTapPad(true);
   return (
     <div data-scry-card={props.c.uid} data-scry-pos={props.n} data-new={props.isNew ? "true" : undefined} data-picked={props.picked ? "true" : undefined} style={{ position: "absolute", left: r.x, top: r.y - props.badge, width: r.w, height: r.h + props.badge, visibility: props.lifted ? "hidden" : "visible" }}>
       <span {...tip} data-scry-badge={props.n} style={{ position: "absolute", left: 0, top: 0, height: props.badge - 4, display: "inline-flex", alignItems: "center", gap: 3, padding: "0 7px", borderRadius: 12, fontFamily: "var(--font-display)", fontSize: "var(--fs-lg)", lineHeight: 1, ...(props.isNew ? { background: "var(--spot)", color: "var(--on-spot)" } : { background: "var(--paper)", color: "var(--on-paper)" }) }}>
         {props.n}
         {!props.isNew && <Sym name="eye" size={14} />}
+        {pad.node}
       </span>
       {/* A tap picks or places the card, wherever on its face it lands (Tip.tsx `actsOf`): its symbols' words open on a hold. */}
       <div data-tip-acts="true" onPointerDown={props.onPointerDown} onClick={props.onClick} style={{ position: "absolute", left: 0, top: props.badge, cursor: "grab", touchAction: "none", outline: props.picked ? "var(--stroke-heavy) solid var(--spot)" : undefined, outlineOffset: 2 }}>
-        <Card face={props.c} act={props.act} w={r.w} h={r.h} tips typeWord={false} />
+        <Card face={props.c} act={props.act} w={r.w} h={r.h} tips typeWord={false} textFloor={props.floor} />
       </div>
     </div>
   );
