@@ -80,7 +80,7 @@ describe("screen S4, first-timer 3: each end's price names what it costs beside 
     expect(said(free).find((l) => l.startsWith("  If you ride on:"))).not.toMatch(/Bailiff/);
   });
 
-  it("first-timer 3: the Owing's push is priced as the debt it opens, and while she owes a hit says she is Winded", () => {
+  it("first-timer 3: the Bought's push is priced as the debt it opens, and while she owes a hit says she is Winded", () => {
     const s = planted("a2_debt", 0, 2);
     const ends = endsOn(s);
     const opens = (payload: string): number => {

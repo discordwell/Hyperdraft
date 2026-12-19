@@ -64,7 +64,7 @@ const ASKS: Readonly<Record<PartyId, { readonly asks: string; readonly holds: (d
   keepers: { asks: "land before the polish; another kind on a roped turn", holds: (d) => has(d, says(LINE, "polish"), says(LINE, "rope")) },
   brutes: { asks: "land on the grabber", holds: (d) => has(d, says(LINE, "grab")) && d.pattern.actions.some((a) => a.effect.some(attacks) && a.effect.some(mendsSelf)) },
   swarm: { asks: "cover many hits; use the spot early", holds: (d) => has(d, says(LINE, "eat"), (o) => o.op === "summon") && d.pattern.actions.some((a) => a.effect.some((o) => o.op === "attack" && o.times !== 1)) },
-  debtors: { asks: "land on the Owing", holds: (d) => has(d, says(DEBT, "push")) },
+  debtors: { asks: "land on the Bought", holds: (d) => has(d, says(DEBT, "push")) },
   privateers: { asks: "land each turn, or pay", holds: (d) => has(d, says(LINE, "fee")) },
   hunter: { asks: "stay under his mark, or land", holds: (d) => has(d, says(LINE, "mark")) },
   troupe: { asks: "Hold, or land", holds: (d) => has(d, flagged("cue")) },
@@ -305,7 +305,7 @@ describe("each party's act, planted once in its own fight (the pack's game)", ()
     expect(lineIn(game, after).spot.open).toBe(false);
   });
 
-  it("the Owing: a debt pushed on her unless she landed on him (a2-air)", () => {
+  it("the Bought: a debt pushed on her unless she landed on him (a2-air)", () => {
     const s0 = start("a2-air");
     const [owing] = foesOn(s0);
     const s = setPlayer(next(only(s0, [owing!]), owing!, says(DEBT, "push")), 99);

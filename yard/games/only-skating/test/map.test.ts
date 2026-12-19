@@ -280,7 +280,9 @@ describe("the scenes by row (story 7)", () => {
     expect(MAP.scenes).toBe(SCENES);
   });
 
-  it("say the story's words in order, two to a picture, each by its speaker; a zine note as narration", () => {
+  // T2 round 2 (LN494): the midpoints' zine notes went, since their pictures show the same thing; a way in that the
+  // picture carries has no words, and the scene's first words are then its first line.
+  it("say the story's words in order, two to a picture, each by its speaker; a way in with no words says nothing", () => {
     const said = (id: string) => SCENES.find((s) => s.id === id)!.panels.flatMap((slot) => {
       const says = slot[0].says;
       return says === null ? [] : "who" in says ? [says] : [...says];
@@ -288,13 +290,17 @@ describe("the scenes by row (story 7)", () => {
     const home = story.scenes.find((s) => s.key === "a1-home")!;
     expect(said("a1-home").map((l) => l.says)).toEqual(home.lines!.map((l) => l.text));
     const mid = story.scenes.find((s) => s.key === "a2-mid")!;
-    expect(said("a2-mid")[0]).toEqual({ who: { by: "augie" }, says: mid.opening!.text, narrated: true });
+    expect(mid.opening!.text).toBe("");
+    expect(said("a2-mid")[0]).toEqual({ who: { by: "augie" }, says: mid.lines![0]!.text });
+    expect(said("a2-mid").map((l) => l.says)).not.toContain("");
     for (const s of SCENES) for (const slot of s.panels) expect(slot[0].panel).toBe(`scene/${s.id}`);
   });
 
   it("name every person who speaks in them, by the story's cast", () => {
     const names = PEOPLE.map((p) => p.name);
-    for (const n of ["Velvet", "Wheels", "the dark gods", "Lord Alabaster", "Colonel Grimshaw", "Nibs", "Suet the Cook", "an Attendant", "a trooper"]) expect(names, n).toContain(n);
+    // The dark gods speak in none of these scenes since T2 round 2: they make their offer at the stash and at a Rest, in
+    // the bible's strings, and speak once more in the ending.
+    for (const n of ["Velvet", "Wheels", "Lord Alabaster", "Colonel Grimshaw", "Nibs", "Suet the Cook", "an Attendant", "a trooper"]) expect(names, n).toContain(n);
   });
 });
 

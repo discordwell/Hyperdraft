@@ -9,6 +9,7 @@ import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { RULES, fromBible, linesOf } from "../../../packages/lint/src/story/index.ts";
 import { page, parties, story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
+import { GIFT_NAME } from "../mechanics/debt/hub.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 
 const manifest = JSON.parse(readFileSync(new URL("../game.json", import.meta.url), "utf8")) as { readonly title: string; readonly hook?: string };
@@ -95,7 +96,10 @@ describe("the run's opening choice", () => {
       expect(text).toContain(`${count[choice.relics!.length]} things left by earlier skaters, of which she takes one`);
       expect(text).toContain("a third wrapped in a page with DON'T written on it");
       expect(text).toMatch(/take (it )?as well or leave/);
-      expect(text).not.toMatch(/three things|one of the three/i);
+      // The guard is for the two-thing stash (finding 3: no "one of the three" that counts the gods' gift in). LN545
+      // (the owner, 2026-12-19, T3's row) asks for three parts drawn at random: when the pack shows three, the count
+      // above asks both tellings to say three, and this guard steps aside.
+      if (choice.relics!.length !== 3) expect(text).not.toMatch(/three things|one of the three/i);
     });
 });
 
@@ -165,11 +169,168 @@ describe("the lines said again at T7", () => {
   });
 });
 
+// LN494, LN505, LN506 (the owner, 2026-12-19): the build's lines read as machine-written, clauses stacked on "and" with
+// a made-up saying to close on, and each is said again as a plain thing a person would say, or cut. Round 2 wrote every
+// line again; this holds the kinds of fault it named, on every line and story string.
+describe("the lines written again in round 2 (LN494)", () => {
+  const told = [...allLines.map((l) => l.text), ...strings.filter((t) => t.story).map((t) => t.text)].filter((t) => t !== "");
+  const words = (t: string) => t.split(/\s+/).filter((w) => w.length > 0).length;
+  const sentences = (t: string) => t.split(/(?<=[.!?])\s+/);
+
+  // The build of 2026-12-16 told its story in 176 lines and 1,504 words (the bible at 62d4b0c25, counted the same way).
+  const BUILD = { lines: 176, words: 1504 };
+
+  it("stacks no sentence on \"and\": none joins three clauses with it", () => {
+    expect(told.filter((t) => sentences(t).some((sen) => (sen.match(/\band\b/gi) ?? []).length >= 2))).toEqual([]);
+  });
+
+  it("keeps none of the build's sayings, stings and covers", () => {
+    const FAULTED = [
+      "That's how good I am.",
+      "and nobody does",
+      "There never is.",
+      "Then they took them back.",
+      "Everybody falls. You don't have to.",
+      "The quick ones always taste best.",
+      "He'll tell you it's style.",
+      "She got further than most.",
+      "They all come back.",
+      "We've got forever.",
+      "something to look forward to",
+      "Somebody will pay for that later.",
+      "That is what I mean.",
+      "They're polishing me off.",
+      "You know where I'll be.",
+      "He got further than any of us.",
+      "The gentleman never leaves a mark",
+      "Something in the dark offered me a hand.",
+    ];
+    const low = told.map((t) => t.toLowerCase());
+    expect(FAULTED.filter((f) => low.some((t) => t.includes(f.toLowerCase())))).toEqual([]);
+  });
+
+  it("says less than the build did (WORDS rule 5)", () => {
+    expect(told.length).toBeLessThan(BUILD.lines * 0.85);
+    expect(told.reduce((n, t) => n + words(t), 0)).toBeLessThan(BUILD.words * 0.8);
+  });
+
+  // A retort after every fight is a sting on every line: most ways out are pictures, and Scuff has the last word after few.
+  it("gives Scuff the last word after few fights, and most ways out to the picture", () => {
+    const fights = story.scenes.filter((s) => s.fight === true);
+    const hers = fights.filter((s) => s.close?.by === "player" && s.close.text !== "");
+    const pictures = fights.filter((s) => s.close?.text === "");
+    expect(hers.length).toBeLessThanOrEqual(6);
+    expect(pictures.length).toBeGreaterThan(fights.length / 2);
+  });
+
+  // LN283 (the T2 referee's findings 1 and 2): her own board never breaks, and she drops into the pool once.
+  it("breaks a board off the cart at Act 2's home, never hers, and drops her into the pool once, as the last fight opens", () => {
+    const home = story.scenes.find((s) => s.key === "a2-home")!;
+    expect(home.lines![0]!.when).toContain("a board off Wheels's cart");
+    const drops = story.scenes.filter((s) => linesOf(s).some((l) => /\bdrops? in/.test(`${l.text} ${l.when ?? ""}`))).map((s) => s.key);
+    expect(drops).toEqual(["a3-boss"]);
+  });
+
+  // LN520, LN524: what a figure holds reads as a weapon of its kind, never a household thing. The shovel is the T2 r2
+  // referee's finding 3, row 8: the cooks of a fight's party stirred their pots with one.
+  it("puts no broom, cloth, mop, fork or shovel in a party's hands or in a picture", () => {
+    const household = /\b(brooms?|cloths?|mops?|dusters?|forks?|plungers?|shovels?)\b/i;
+    const drawn = [...Object.values(parties).map((p) => p.glance), ...story.scenes.flatMap((s) => [...linesOf(s).map((l) => l.when ?? ""), ...(s.drawn ?? []).map((d) => d.what)])];
+    expect(drawn.filter((t) => household.test(t))).toEqual([]);
+  });
+});
+
+// The T2 r2 referee's finding 3: lines and picture notes that were false on some runs or broke the voice page's rules.
+describe("the lines and notes the round 2 referee faulted", () => {
+  const zineNotes = story.scenes.flatMap((s) => linesOf(s).filter((l) => (l.when ?? "").startsWith("the zine's note")).map((l) => ({ scene: s, text: l.text })));
+
+  // Row 1: the offer is said at every Rest of its act, and at the stash, which show some of the gifts and not the rest.
+  it("names no gift in a line of the gods, since a stop shows only some of them", () => {
+    const gifts = Object.values(GIFT_NAME);
+    expect(DEBT_TUNING.shown.rest).toBeLessThan(gifts.length);
+    const theirs = strings.filter((s) => s.path.startsWith("gods/"));
+    expect(theirs.filter((s) => gifts.some((g) => new RegExp(`\\b${g}\\b`, "i").test(s.text))).map((s) => s.path)).toEqual([]);
+  });
+
+  // Row 2: the bar counts her coin, and the Levy take it in fights, so she never says all she has is what she names.
+  it("has her claim to own nothing but what she names in no line", () => {
+    const allShe = /\b(all (I've|I have) got|(I've|I have) (only|just) got|I've got nothing|nothing but)\b/i;
+    expect(allLines.filter((l) => l.by === "player" && allShe.test(l.text)).map((l) => `${l.scene}: ${l.text}`)).toEqual([]);
+  });
+
+  // Rows 3 and 4: the zine speaks only for a warning or a dare (the voice page), so it tells no history.
+  it("has the zine tell no history", () => {
+    expect(zineNotes.length).toBeGreaterThan(0);
+    const history = /\b(used to|older than|years? ago|long ago|in the old days|once was|was once)\b/i;
+    expect(zineNotes.filter((n) => history.test(n.text)).map((n) => `${n.scene.key}: ${n.text}`)).toEqual([]);
+  });
+
+  // Row 5: where the zine dares the spot's trick, it asks for what the trick asks, never less.
+  it("has a zine dare ask for no less than its spot's trick", () => {
+    const ALL = /\b(every|all|whole)\b/i;
+    const less = zineNotes.filter(({ scene, text }) => {
+      const t = scene.optional?.name;
+      if (t === undefined || !ALL.test(t)) return false;
+      const verb = new RegExp(`\\b${t.split(" ")[0]!}\\b`, "i");
+      return sentencesOfText(text).some((s) => verb.test(s) && !ALL.test(s));
+    });
+    expect(less.map((n) => `${n.scene.key}: ${n.text} / ${n.scene.optional!.name}`)).toEqual([]);
+  });
+
+  // Row 6: no joke about what the Greedyguts eat (the voice page's wrong list). The pot, the bib and the napkin are
+  // shown; no brute names a cut of her.
+  it("has no brute name a cut of her", () => {
+    const cuts = /\b(legs?|arms?|ribs?|thighs?|livers?|hearts?|bones?|fingers?|toes?|shanks?|haunch(es)?|chops?|cutlets?|drumsticks?)\b/i;
+    expect(allLines.filter((l) => (l.by === "boss-2" || l.by === "scout") && cuts.test(l.text)).map((l) => `${l.scene}: ${l.text}`)).toEqual([]);
+  });
+
+  // Row 7: a speaker far off in one note of a scene is not at hand in another of the same scene.
+  it("puts no speaker both far off and at hand in one scene", () => {
+    const FAR = /\b(through cupped hands|far off|from afar|from (the|a|his|her) (camp|gallery|distance|far side))\b/i;
+    const NEAR = /\b(picking|picks|grabbing|grabs|lifting|lifts|holding|holds|carrying|carries) (him|her|them|it)( up)? by\b/i;
+    const both = story.scenes.filter((s) => {
+      const notes = linesOf(s).filter((l) => l.when !== undefined && l.by !== "narrator");
+      return notes.some((a) => FAR.test(a.when!) && notes.some((b) => b.by === a.by && NEAR.test(b.when!)));
+    });
+    expect(both.map((s) => s.key)).toEqual([]);
+  });
+});
+
+/** A text's sentences, for the checks that read one sentence at a time. */
+function sentencesOfText(t: string): readonly string[] {
+  return t.split(/(?<=[.!?])\s+/);
+}
+
+// LN270 with the research's row xenos-22: the collector has a design of his own, and the theme's collector carries a
+// staff, so he carries none (the T2 r2 referee's finding 1). His Attendants hold staves (LN520, LN524, LN526), lit in a
+// colour of the game's own, never the green the research gives the theme's metal dead (xenos-29).
+describe("the collector's design", () => {
+  const STAFF = /\b(staff|staves)\b/i;
+  const LORD = /\b(lord|alabaster)\b/i;
+  const NONE = /\b(no|never|without)( a)? (staff|staves)\b/i;
+  // The plan's sentences and table cells, one at a time, so a party's row that names "their lord" is not read as his.
+  const planParts = synthesis.split(/\n\s*\n|\n(?=\s*[-|#])/).flatMap((p) => p.replace(/\s+/g, " ").split(/(?<=[.!?])\s+|\s*\|\s*/));
+  const handsHimOne = (t: string) => LORD.test(t) && STAFF.test(t) && !NONE.test(t);
+
+  it("gives the lord no staff, in the plan or in a picture of the bible", () => {
+    const pictures = story.scenes.flatMap((s) => linesOf(s)).map((l) => `${l.text} ${l.when ?? ""}`);
+    expect([...planParts, ...pictures].filter(handsHimOne)).toEqual([]);
+  });
+
+  it("lights the Attendants' blades in a colour of the game's own, never green", () => {
+    const colours = parties.keepers.glance.match(/\b(white|blue|red|amber|gold(en)?|violet|purple|yellow|orange|silver|green)\b/gi) ?? [];
+    expect(colours.length).toBeGreaterThan(0);
+    expect(colours.filter((c) => /green/i.test(c))).toEqual([]);
+  });
+});
+
 describe("the hook's home", () => {
-  it("is the manifest, beside the title, as one sentence", () => {
+  // 2026-12-19, LN535, the owner's words, exactly, with no full stop since he wrote none: the game's description on its
+  // title, its page and the shelf. LN534: a description says one thing a person would say.
+  it("is the manifest, beside the title, and is the owner's sentence to the letter (LN535)", () => {
     const m = readManifest("only-skating");
     expect(m.title).toBe(manifest.title);
-    expect(m.hook).toMatch(/^[A-Z][^.]*\.$/);
+    expect(m.hook).toBe("In the grim darkness of the far future, there is only skating");
   });
 });
 
@@ -177,19 +338,52 @@ describe("the hook's home", () => {
 describe("the owner's words", () => {
   const letOff = "yeah, consequences are for other people.";
 
-  it("lists one line, dated", () => {
-    expect(ownerWords.map((w) => w.text)).toEqual([letOff]);
+  it("lists his two lines, dated: the gods' let-off and the game's description", () => {
+    expect(ownerWords.map((w) => w.text)).toEqual([letOff, manifest.hook]);
     for (const w of ownerWords) expect(w.said).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  // LN264: built first exactly as given, to the letter. It is what the dark gods say when a landed 720 lets her off.
-  it("puts LN264 on one screen exactly as he wrote it: where a landed 720 lets her off a debt", () => {
+  // LN264: built first exactly as given, to the letter. It is what the dark gods say when a landed Ultimate lets her
+  // off: the 720 is spin's, and every kind of trick has its own (LN498, LN509, LN533).
+  it("puts LN264 on one screen exactly as he wrote it: where a landed Ultimate lets her off a debt", () => {
     expect(strings.filter((t) => t.text === letOff).map((t) => t.path)).toEqual(["gods/let-off"]);
   });
 
-  // The 720 is the player's to land (LN263): no cutscene lands one for her, and no scene says the line as if she had.
+  // The trick is the player's to land (LN263): no cutscene lands one for her, and no scene says the line as if she had.
   it("says it in no scene, so no run hears it that did not land the trick", () => {
     expect(allLines.filter((l) => /consequences/i.test(l.text)).map((l) => l.scene)).toEqual([]);
+  });
+
+  // Every line of the gods is in lower case, as his is, so his reads as their voice and not as a slip.
+  it("has the gods speak in lower case on every screen", () => {
+    const theirs = [...allLines.filter((l) => l.by === "sellers").map((l) => l.text), ...strings.filter((t) => t.path.startsWith("gods/")).map((t) => t.text)];
+    expect(theirs.length).toBeGreaterThan(9);
+    expect(theirs.filter((t) => t !== t.toLowerCase())).toEqual([]);
+  });
+
+  // LN523: the 720 is one god trick of a class. The way out is a fact the first home states, which a picture may carry,
+  // and no line or string gives the 720 as the only way out. This reads no line's wording (the T2 r2 referee's finding
+  // 2: the test before it held a line of Velvet's to the words "something good, like a seven-twenty", which WORDS bars).
+  const sentencesOf = (t: string) => t.split(/(?<=[.!?])\s+/);
+  const NAMES_720 = /\b720\b|\bseven-twenty\b/i;
+  const ALONE = /\b(only|just|nothing but|nothing short of|nothing less than|except|unless)\b((?!\b(like|such as|say|as)\b)[^.!?])*(\b720\b|\bseven-twenty\b)|(\b720\b|\bseven-twenty\b)[^.!?]*\b(the )?(only|one|single) (way|thing|trick)\b/i;
+  const givesTheOneWay = (t: string) => sentencesOf(t).some((s) => NAMES_720.test(s) && ALONE.test(s));
+
+  it("tells the 720 alone from one of a class, on sentences of its own", () => {
+    for (const bad of ["They only let you off for a seven-twenty.", "Nothing but a 720 gets you off.", "Unless you land a seven-twenty, they collect.", "A seven-twenty is the only way out."])
+      expect(givesTheOneWay(bad), bad).toBe(true);
+    for (const good of ["Only something good gets you off, like a seven-twenty.", "Show them a trick, say a seven-twenty.", "There's a 720 painted on the wall."])
+      expect(givesTheOneWay(good), good).toBe(false);
+  });
+
+  it("gives the 720 as the only way out of a debt in no line or string", () => {
+    expect([...allLines.map((l) => l.text), ...strings.map((s) => s.text)].filter(givesTheOneWay)).toEqual([]);
+  });
+
+  it("states the way out at the first home, before she can owe, as the class of Ultimates (LN509)", () => {
+    const home = story.scenes.find((s) => s.act === 1 && s.slot === "office")!;
+    expect(home.states).toContain("price.later");
+    expect(story.facts.find((f) => f.id === "price.later")!.says).toMatch(/\bUltimate\b/);
   });
 
   it("has the Levy say booty in earnest, in the call (LN259)", () => {
@@ -203,7 +397,9 @@ describe("the owner's words", () => {
   });
 });
 
-// LN266, LN270, LN274: the theme's own names are another game's, and none is said or written anywhere in the bible.
+// LN266, LN270, LN274: the theme's own names are another game's, and none is said or written anywhere in the bible. The
+// description is not read here: it is the owner's sentence, exactly (LN535, 2026-12-19, later than LN274), and "the
+// hook's home" above holds it to the letter.
 describe("the names that belong to another game", () => {
   it("are in no line, name, title or string", () => {
     const theirs = /\b(imperial guard|orks?|trazyn|chaos|warhammer|necrons?|space marines?|astartes|grim darkness)\b/i;
@@ -215,7 +411,6 @@ describe("the names that belong to another game", () => {
       ...story.facts.map((f) => f.says),
       ...Object.values(parties).flatMap((p) => [p.name, p.trope, p.want, p.glance]),
       manifest.title,
-      manifest.hook ?? "",
     ];
     expect(texts.filter((t) => theirs.test(t))).toEqual([]);
   });
@@ -312,7 +507,7 @@ describe("the ending", () => {
 // The loss is in the bible's strings as story text, so the words checks read it.
 describe("the loss", () => {
   it("is story text", () => {
-    expect(strings.filter((s) => s.path.startsWith("loss/")).map((s) => s.story)).toEqual([true, true]);
+    expect(strings.filter((s) => s.path.startsWith("loss/")).map((s) => s.story)).toEqual([true]);
   });
 });
 
