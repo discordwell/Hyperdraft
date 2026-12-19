@@ -23,8 +23,7 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { withoutGame } from "../packages/core/node/manifest.ts";
-import { formsOf } from "../packages/shell/node/load.ts";
-import { graphicsOf, phoneRun } from "./client.ts";
+import { graphicsOf, phoneOf, phoneRun } from "./client.ts";
 import { loopGame, needClient } from "./steps.ts";
 import { withBrowser } from "../packages/lock/src/index.ts";
 
@@ -37,7 +36,9 @@ const rest = withoutGame(argv).filter((a) => a !== "--dry-run");
 type Cmd = { readonly cmd: string; readonly args: readonly string[]; readonly env?: Readonly<Record<string, string>> };
 
 const client = needClient(game, "pnpm full");
-const phone = client.kind === "shell" && (await formsOf(game)).includes("phone");
+const forms = client.kind === "shell" ? await phoneOf(game) : { phone: false, note: null };
+const phone = forms.phone;
+if (forms.note !== null) console.log(`pnpm full: ${forms.note}`);
 const plan: readonly Cmd[] =
   client.kind === "shell"
     ? [

@@ -11,7 +11,7 @@ import { WAITS_ENV, waitedMs } from "../packages/lock/src/waits.ts";
 import type { Manifest } from "../packages/core/node/manifest.ts";
 import { clientOf, readManifest } from "../packages/core/node/manifest.ts";
 import type { LoopPlan } from "./client.ts";
-import { FRAMES_BUDGET_MS, gfxInputPlan, gfxPlan, graphicsOf, planLines, runPlan, tsProjects } from "./client.ts";
+import { FRAMES_BUDGET_MS, gfxInputPlan, gfxPlan, graphicsOf, phoneOf, planLines, runPlan, tsProjects } from "./client.ts";
 
 const YARD = fileURLToPath(new URL("..", import.meta.url));
 const first = readManifest("four-dollars");
@@ -96,6 +96,19 @@ describe("pnpm gfx", () => {
     expect(commands(gfxPlan(shellG, [], () => false, () => [], true)).slice(-2)).toEqual(["node loops/facts.ts --game probe", phone]);
     expect(commands(gfxPlan(shellG, [], () => false, () => [], false))).toEqual(commands(gfxPlan(shellG, [], () => false, () => [])));
     expect(commands(gfxPlan(shellG, ["--tag", "page:fight"], () => false, () => [], true))).not.toContain(phone);
+  });
+
+  // The verifier's fault, 2026-12-19: `pnpm gfx` and `pnpm full` read a client's forms off its module in Node before any
+  // step, and a client that would not load there (its art folder missing) killed the loop with a stack trace before the
+  // typecheck or the build could say why. Now it is said in a line and the phone run is planned.
+  it("plans the phone run for a client whose module will not load in Node, and says why in one line", async () => {
+    const broken = { ...shellGame, client: "yard/games/probe/client/no-such-module.ts" };
+    const got = await phoneOf(broken);
+    expect(got.phone).toBe(true);
+    expect(got.note).toMatch(/^probe's client did not load in Node to say its forms \(.+\): the phone run is planned, and the steps before it say why$/);
+    expect(got.note).not.toMatch(/\n/);
+    expect(await phoneOf(shellGame, async () => ["desk"])).toEqual({ phone: false, note: null });
+    expect(await phoneOf(shellGame, async () => ["desk", "phone"])).toEqual({ phone: true, note: null });
   });
 });
 

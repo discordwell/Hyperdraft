@@ -23,8 +23,7 @@
 
 import { existsSync } from "node:fs";
 import { readManifest, withoutGame } from "../packages/core/node/manifest.ts";
-import { formsOf } from "../packages/shell/node/load.ts";
-import { gfxPlan, graphicsFor, planLines, runPlan, tsProjects } from "./client.ts";
+import { gfxPlan, graphicsFor, phoneOf, planLines, runPlan, tsProjects } from "./client.ts";
 import { loopGame } from "./steps.ts";
 import { loopPort } from "./ports.ts";
 import { withBrowser } from "../packages/lock/src/index.ts";
@@ -32,8 +31,9 @@ import { withBrowser } from "../packages/lock/src/index.ts";
 const g = graphicsFor(process.argv.slice(2), "pnpm gfx", loopGame);
 const argv = withoutGame(process.argv.slice(2)).filter((a) => a !== "--dry-run");
 // Whether its client is drawn in the phone form: read off the client module (a few seconds), for a shell game only.
-const phone = g.client.kind === "shell" && (await formsOf(readManifest(g.id))).includes("phone");
-const plan = gfxPlan(g, argv, existsSync, tsProjects, phone);
+const forms = g.client.kind === "shell" ? await phoneOf(readManifest(g.id)) : { phone: false, note: null };
+const plan = gfxPlan(g, argv, existsSync, tsProjects, forms.phone);
+if (forms.note !== null) console.log(`pnpm gfx: ${forms.note}`);
 if (process.argv.includes("--dry-run")) {
   console.log(`pnpm gfx --game ${g.id} (${g.client.kind === "app" ? `its own client, ${g.client.dir}` : `drawn by the shell, ${g.client.module}`}):`);
   for (const l of planLines(plan)) console.log(`  ${l}`);

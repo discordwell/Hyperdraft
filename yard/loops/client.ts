@@ -129,6 +129,21 @@ function factsArgs(argv: readonly string[]): string[] {
 }
 
 /**
+ * Whether a shell game's client is drawn in the phone form, read off its module in Node (packages/shell/node/load.ts
+ * `formsOf`, a few seconds). A client that does not load in Node is planned with the phone run and said so in `note`
+ * (the error's first line): the loop goes on to the typecheck and the build, which say why, and the page itself says
+ * the form it draws; a game is never planned out of its phone run because its module would not load.
+ */
+export async function phoneOf(m: Manifest, load: (m: Manifest) => Promise<readonly string[]> = async (x) => (await import("../packages/shell/node/load.ts")).formsOf(x)): Promise<{ readonly phone: boolean; readonly note: string | null }> {
+  try {
+    return { phone: (await load(m)).includes("phone"), note: null };
+  } catch (e) {
+    const why = (e instanceof Error ? e.message : String(e)).trim().split("\n")[0] ?? "";
+    return { phone: true, note: `${m.id}'s client did not load in Node to say its forms (${why.length > 200 ? `${why.slice(0, 200)}...` : why}): the phone run is planned, and the steps before it say why` };
+  }
+}
+
+/**
  * The phone run (the YARD kit, DESIGN 1.1; LN472): a shell game whose client has the phone form, played from its title
  * by a finger alone at the first phone size in Chromium and in WebKit, and its frame record on the phone stand-in
  * (packages/shell/gfx/input/phone-*.touch.spec.ts, in the shell's touch projects). `pnpm gfx` runs it after the facts,
