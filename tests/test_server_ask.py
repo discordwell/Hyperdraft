@@ -65,7 +65,7 @@ def _claims(body: dict) -> list[str]:
 
 def _checked(*verdicts: str) -> dict:
     """A check's reply as the model gives it: one verdict a claim, in order."""
-    claims = [{"n": i + 1, "says": "what the pages say", "verdict": v} for i, v in enumerate(verdicts)]
+    claims = [{"n": i + 1, "means": "the claim", "says": "what the pages say", "verdict": v} for i, v in enumerate(verdicts)]
     return _reply(text=json.dumps({"claims": claims}))
 
 
@@ -193,15 +193,32 @@ def test_says_so_when_the_wiki_does_not_hold_it(tmp_path, model):
 # sentence of an answer is now checked against the same pages by a second call, and only those the pages say are sent.
 def test_a_sentence_the_pages_do_not_say_is_left_out(tmp_path, model):
     _game(tmp_path)
-    model.reply = _reply(answer="No. Reach passes Guard. Cracks never wear off, and Guard does not stop them.")
+    model.reply = _reply(answer="Reach passes Guard. Cracks never wear off, and Guard does not stop them.")
     model.check = _checked("false", "true")
     with _app(tmp_path, model) as client:
         r = _post(client, q="does reach get past Guard")
         assert (r.status_code, r.json()["answer"], r.headers["cache-control"]) == (200, "Cracks never wear off, and Guard does not stop them.", "no-store")
-        # A yes or a no is no claim alone: it is checked, and falls, with the sentence it answers.
-        assert _claims(model.checks[0]["body"]) == ["No. Reach passes Guard.", "Cracks never wear off, and Guard does not stop them."]
+        assert _claims(model.checks[0]["body"]) == ["Reach passes Guard.", "Cracks never wear off, and Guard does not stop them."]
         # What is kept is what is cached.
         assert _post(client, q="Does reach get past Guard?").json() == r.json() and len(model.seen) == 1
+
+
+# "Can my walls stop hits from a foe standing in the dark?" was answered "No. Every foe behind the front foe ... its
+# hits pass Guard, not walls." (the walls do take them), and the check, shown no question, kept the "No." with the rule
+# it copies, 3 times in 3 (ask-mend's verifier, N05; P03 the same with "Yes."). Shown the question, the check wrote a
+# right "No." out as its opposite, and passed a wrong one, a third of the time (ask-mend). A yes or a no is never sent:
+# the sentence after it is checked and sent on its own.
+def test_a_yes_or_a_no_is_never_sent(tmp_path, model):
+    rule = "Every foe behind the front foe, unlit when it acts, shows an unread intent and its hits pass Guard, not walls."
+    _game(tmp_path)
+    model.reply = _reply(answer=f"No. {rule}")
+    with _app(tmp_path, model) as client:
+        r = _post(client, q="Can my walls stop hits from a foe standing in the dark?")
+        assert (r.status_code, r.json()["answer"]) == (200, rule)
+        assert _claims(model.checks[0]["body"]) == [rule]
+        assert "Can my walls" not in json.dumps(model.checks[0]["body"])
+        model.reply = _reply(answer="Yes.")
+        assert _post(client, q="do Cracks hurt").json() == {"ok": False, "reason": "no-answer"}
 
 
 @pytest.mark.parametrize("check", [
@@ -247,25 +264,50 @@ def test_a_sentence_with_an_id_an_escape_a_link_or_a_tag_is_left_out(tmp_path, m
 
 
 def test_an_answers_claims_are_its_sentences():
-    assert ask.claims_of("No. Reach passes walls, not Guard. Shatter hits for twice its Cracks.") == ["No. Reach passes walls, not Guard.", "Shatter hits for twice its Cracks."]
-    assert ask.claims_of("Cracks never wear off.") == ["Cracks never wear off."]
-    # The check is not shown the question: a sentence led by a yes or a no goes with the one after it, and one that
-    # points back with the one before it (ask-mend's D21: "Yes, if you have Hobnail Boots." was dropped as unsaid and
-    # left "That trophy makes you draw one card more..." pointing at nothing).
-    assert ask.claims_of("Yes, if you have Hobnail Boots. That trophy makes you draw one more. Otherwise, no. Shatter hits.") == [
-        "Yes, if you have Hobnail Boots. That trophy makes you draw one more. Otherwise, no.", "Shatter hits."]
-    assert ask.claims_of("Yes, it does. Hits deal 1.5 times as much (rule 65). It ends.") == ["Yes, it does. Hits deal 1.5 times as much (rule 65). It ends."]
-    assert ask.claims_of("It ends there. Cracks never wear off. No.") == ["It ends there.", "Cracks never wear off.", "No."]
+    def claims(answer):
+        return [(c.text, c.leans) for c in ask.claims_of(answer)]
+
+    assert claims("Reach passes walls, not Guard. Shatter hits for twice its Cracks.") == [("Reach passes walls, not Guard.", False), ("Shatter hits for twice its Cracks.", False)]
+    assert claims("Cracks never wear off.") == [("Cracks never wear off.", False)]
+    # A yes or a no is left out, and so is a sentence that says no more than it. A longer one loses the word and goes
+    # with the sentence after it, which says what its condition gives (ask-mend's D21).
+    assert claims("No. Reach passes walls. Yes, it does. Hits deal 1.5 times as much.") == [("Reach passes walls.", False), ("Hits deal 1.5 times as much.", False)]
+    assert claims("Yes, if you have Hobnail Boots. You draw one card more on each fight's first turn. Shatter hits.") == [
+        ("If you have Hobnail Boots, you draw one card more on each fight's first turn.", False), ("Shatter hits.", False)]
+    assert claims("No\u2014reach passes walls, not Guard.") == [("Reach passes walls, not Guard.", False)]
+    assert claims("No card gives it. Wedge hits.") == [("No card gives it.", False), ("Wedge hits.", False)]
+    # A sentence that points back is a claim of its own, leaning on the one before it.
+    assert claims("Wedge gives 3 Cracks. That is the only way. Otherwise, no.") == [("Wedge gives 3 Cracks.", False), ("That is the only way.", True), ("Otherwise, no.", True)]
+    assert claims("It ends there. Cracks never wear off.") == [("It ends there.", False), ("Cracks never wear off.", False)]
 
 
 def test_a_sentence_that_points_back_is_left_out_with_the_one_it_points_to(tmp_path, model):
     _game(tmp_path)
     model.reply = _reply(answer="Cracks never wear off. Wedge hits for 3. That card is wood.")
-    model.check = _checked("true", "false")
+    model.check = _checked("true", "false", "true")
     with _app(tmp_path, model) as client:
         r = _post(client, q="what does Wedge do")
         assert (r.status_code, r.json()["answer"]) == (200, "Cracks never wear off.")
-    assert _claims(model.checks[0]["body"]) == ["Cracks never wear off.", "Wedge hits for 3. That card is wood."]
+    assert _claims(model.checks[0]["body"]) == ["Cracks never wear off.", "Wedge hits for 3.", "That card is wood."]
+    # The check reads it after the sentence it points to.
+    sent = _quoted(_said(model.checks[0]), "The claims, as JSON:")
+    assert (sent[2]["after"], "after" in sent[0], "after" in sent[1]) == ("Wedge hits for 3.", False, False)
+
+
+# The live test failed about half its runs on "How do I give a foe Cracks?": the model added "That is the only way the
+# wiki shows to give Cracks.", which was joined to the right sentence before it, the check found the pair unsaid, and
+# the answer was a 503 (ask-mend's verifier). A sentence that points back is judged on its own, and a right one before
+# it stands.
+def test_a_right_sentence_stands_when_the_one_pointing_back_to_it_falls(tmp_path, model):
+    def check(body):
+        return _checked(*["unsaid" if "only way" in c else "true" for c in _claims(body)])
+
+    _game(tmp_path)
+    model.reply = _reply(answer="Wedge gives the front foe 3 Cracks. That is the only way the wiki shows to give Cracks.")
+    model.check = check
+    with _app(tmp_path, model) as client:
+        r = _post(client, q="How do I give a foe Cracks?")
+    assert (r.status_code, r.json()["answer"]) == (200, "Wedge gives the front foe 3 Cracks.")
 
 
 # What is sent: the pages that bear on the question, then the instructions, the question as quoted data, the key
@@ -309,6 +351,7 @@ def test_what_is_sent(tmp_path, model, monkeypatch):
         assert rejected not in c
     assert c["system"][0] == wiki and "how do Cracks work" not in json.dumps(c)
     assert _claims(c) == ["Each Crack takes 1 health as the foe's turn starts, past Guard."]
+    assert c["output_config"]["format"]["schema"]["properties"]["claims"]["items"]["required"] == ["n", "means", "says", "verdict"]
     assert c["messages"][-1]["role"] == "user"
 
 
@@ -722,6 +765,7 @@ def test_too_long_is_413(tmp_path, model):
             assert client.post("/roguelike/nogame/ask", content=b"p" * size).status_code == 413
     assert len(model.seen) == 2
 
+
 # "how can I blind an enemy?" found no page of Blinded's, "Which enemies put Shaken on me?" was sent cards and no foe,
 # and "why can't I spend another card?" was sent Spend and not Spend limit, though its reason says it: each answer
 # said the wiki does not cover it (ask-mend's verifier). A term asked of by its verb is the term, a question asking
@@ -749,7 +793,6 @@ def test_a_term_by_its_verb_the_foes_asked_for_and_the_term_a_reason_names_are_s
     got = picked("why cant I spend another card?", {"action": "spend Filler 1", "reason": "Spend limit reached."})
     assert got[:3] == ["t:spend", "t:spend-limit", "c:filler1"], got
     assert "t:spend-limit" not in picked("why cant I spend another card?")
-
 
 
 # Per visitor: the rightmost X-Forwarded-For entry, the one the site's proxy adds. A leftmost entry is the client's own.
