@@ -1818,3 +1818,75 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The harness can now read a count whose work shows steps later (ask A3-counts-later, answered): in mechanics/noise/counts.ts the count 'toward' states lands: 4 and claims does: [{ move: 'spurs', when: 'foes' }], with the comment above the claims brought up to date; 4 is the module's own timing. content.counts-explained is read again after it.
 - placed: A6
+
+## LN464
+
+- at: 2026-12-19T01:19:48.552Z
+- by: owner
+- rule: Block world offers its Cairn cards to a deck that holds no Drive Home: a card that is good by itself is offered by itself, and no road's cards wait on that road's scaler being in the deck.
+- quote: we should offer cairns without drive home because cairns are often pretty good.
+- mark: instruction, kept
+- placed: A4
+
+## LN465
+
+- at: 2026-12-19T01:19:48.552Z
+- by: owner
+- rule: Block world's common cards include several that put Cracks on a foe that has none, and one of them is a common that hits and cracks in one card.
+- quote: Crack needs more common cards that add some crack, because of how many cards there are devoted to adding crack where crack exists but so few that create crack, so we need a common that does damage and cracks.
+- mark: instruction, kept
+- placed: A4
+
+## LN466
+
+- at: 2026-12-19T01:19:48.552Z
+- by: owner
+- rule: A trophy or card whose words give something to every foe as a fight opens gives it to a foe that enters the fight later too.
+- quote: Artifact that makes everything cracked doesn't fire on new entrants.
+- mark: instruction, kept
+- placed: A4
+
+## LN467
+
+- at: 2026-12-19T01:19:48.552Z
+- by: owner
+- rule: Block world holds one to three cards or trophies made to join two of its main roads (Cairns, lights, Cracks, walls), so that a deck built across two roads is not worse than a deck built on one.
+- quote: it's also good to have like 1-3 cards or some artifacts that are intentionally synergistic with the main strategy lines, because otherwise it's too incentivized to go mono-strat.
+- mark: guideline, loose
+- placed: A4
+
+## LN468
+
+- at: 2026-12-19T01:19:48.552Z
+- by: owner
+- rule: Lamp Niche gives the walls beside it a light that stays, in place of standing itself.
+- quote: Something like, lamp niche makes it that adjacent walls gain a persistent light (instead of staying).
+- mark: example, loose
+- placed: A4
+
+## LN469
+
+- at: 2026-12-19T01:19:48.552Z
+- by: owner
+- rule: Block world's events are drawn at random from a pool, each offers two or three choices, and no event simply hands over a card: a choice costs something or bets something.
+- quote: events kinda suck, there should be a random pool, each with like 2-3 options. guaranteed getting a card really loses its luster in the end.
+- mark: instruction, kept
+- placed: A4
+
+## LN470
+
+- at: 2026-12-19T01:19:48.552Z
+- by: owner
+- rule: The Deep King's assistants' items carry no counter: each item is shown as it is gained, since a run gains one or two of the four.
+- quote: if there are 4 items on the deep king's assistants, we shouldn't have a counter; we should simply show the items when they're acquired as you can only practically get one or two per run.
+- mark: instruction, kept
+- placed: A4
+
+## LN471
+
+- at: 2026-12-19T01:19:48.552Z
+- by: owner
+- rule: Block world is drawn in real voxels: the room, the blocks, the tools, Wren and every foe are built from cubes on a grid with low-resolution pixel textures, drawn in code, and the game does not look like the other games.
+- quote: the graphics need to be more minecraft-like; these aren't really voxel they look too similar to the other Astra slop. Spin up an astra agent for this.
+- mark: instruction, kept
+- placed: G4
