@@ -30,6 +30,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { ThingClass, ThingData } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { enemyOpText } from "../mechanics/cage/words.ts";
@@ -531,19 +532,31 @@ export function bookFit(n: number, h: number): BookFit {
   return { page, gap, pad: 4, picture: page - 2 * 4 - 3, compact: true };
 }
 
+/** A page of the book's words on a phone, read by a tap on it: its class, then each move as its chip says it. */
+export function bookPageWords(e: EnemyDef): { readonly title: string; readonly line: string } {
+  const cls = classOf(e);
+  const moves = movesOf(e).map((m) => `${m.name}: ${moveLine(m)}`);
+  return { title: e.name, line: [cls === null ? null : `${CLASS_WORD[cls]}. ${CLASS_LINE[cls]}`, ...moves].filter((x) => x !== null).join(" ") };
+}
+
 /** One page of the book: a thing's picture, its name, its class mark, and its moves as hits. */
 function BookPage(props: { readonly enemy: EnemyDef; readonly fit: BookFit }) {
   const e = props.enemy;
   const f = props.fit;
   const cls = classOf(e);
   const clsTip = useTip(cls === null ? { title: "No class", line: "The Site gives it no class." } : { title: CLASS_WORD[cls], line: CLASS_LINE[cls] });
+  // On a phone the page is the one thing a finger reads: a tap opens its class and its moves together, as its marks are
+  // too small to tap one by one (the YARD kit, beast stage 2).
+  const phone = useForm() === "phone";
+  const pageTip = useTip(bookPageWords(e), { focusable: phone });
   const page: CSSProperties = { position: "relative", display: "flex", gap: 10, alignItems: "center", width: COLUMN, height: f.page, padding: `${f.pad}px 10px`, boxSizing: "border-box", background: INK.sheet, color: INK.pencil, border: `1.5px solid ${INK.print}`, borderRadius: 3, flex: "none" };
+  const marks: CSSProperties | undefined = phone ? { pointerEvents: "none" } : undefined;
   return (
-    <div data-book-page={e.id} style={page}>
+    <div {...(phone ? pageTip : {})} data-book-page={e.id} style={page}>
       <span style={{ display: "inline-flex", flex: "none", background: PALETTE.steel, borderRadius: 2 }}>
         <Picture enemy={e.id} size={f.picture} />
       </span>
-      <div className="col" style={{ gap: f.compact ? 3 : 6, minWidth: 0, flex: 1 }}>
+      <div className="col" style={{ gap: f.compact ? 3 : 6, minWidth: 0, flex: 1, ...marks }}>
         <div className="row" style={{ gap: 6, alignItems: "flex-start", flexWrap: "nowrap", justifyContent: "space-between" }}>
           <span className="display" style={{ fontSize: f.compact ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.1, color: INK.pencil }}>
             {e.name}

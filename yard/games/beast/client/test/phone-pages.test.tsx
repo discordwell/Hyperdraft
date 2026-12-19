@@ -23,6 +23,7 @@ import { closing } from "../dress.tsx";
 import { script } from "../facts.tsx";
 import { PILE_OPENS } from "../fight.tsx";
 import { layerOf } from "../grid.tsx";
+import { Book, bookPageWords } from "../history.tsx";
 import client from "../index.tsx";
 import { RAISE_LINE } from "../raised.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
@@ -232,6 +233,36 @@ describe("the run's pages on a phone", () => {
       expect(tagsWith(markup, { "data-zone": "remove" }), at(s)).toEqual([]);
       expect(tagsWith(markup, { "data-way": null }).length, at(s)).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("the drawers on a phone", () => {
+  // The Site's book: each page's class mark and moves are too small for a finger one by one (18 and 38 by 20 px in the
+  // frames' sweep at 844 by 390), so on a phone the page is one thing a tap reads whole; the desk's marks keep theirs.
+  it("reads a book page by a tap on the page, its class and its moves together; the desk's marks keep their own", () => {
+    const ids = Object.keys(game.content.enemies).slice(0, 4);
+    const model = { ...onPhone(frame("run-1a"), PHONES[1]!).model, history: { videos: [], book: ids } } as Model;
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    const draw = (box: ReturnType<typeof phoneBox>) =>
+      renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Book, { model, send: () => {}, box } as never))));
+    const phone = draw(phoneBox(PHONES[1]!));
+    const pages = tagsWith(phone, { "data-book-page": null });
+    expect(pages.length).toBe(ids.length);
+    for (const t of pages) {
+      const e = game.content.enemies[attr(t, "data-book-page") as keyof typeof game.content.enemies]!;
+      expect(attr(t, "data-tip")).toBe(e.name);
+      expect(attr(t, "data-tip-line")).toBe(bookPageWords(e).line);
+      expect(boxOf(t).h).toBeGreaterThanOrEqual(TAP);
+    }
+    // What is drawn inside each page (its name, its class mark, its moves) takes no pointer: the page takes the tap.
+    const inner = [...phone.matchAll(/<div class="col" style="([^"]*)"/g)].map((m) => m[1]!);
+    expect(inner.length).toBe(ids.length);
+    for (const st of inner) expect(st).toContain("pointer-events:none");
+    const desk = boxFor({ w: 1440, h: 900 });
+    if (!desk.ok) throw new Error("no desk box");
+    const onDesk = draw(desk.box);
+    expect(tagsWith(onDesk, { "data-book-page": null }).every((t) => attr(t, "data-tip") === null)).toBe(true);
+    expect(onDesk).not.toContain("pointer-events:none");
   });
 });
 
