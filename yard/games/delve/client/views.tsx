@@ -363,7 +363,7 @@ function Forge(props: { readonly tiles: readonly ForgeTile[]; readonly raised: C
   const cols = Math.max(1, Math.min(tiles, props.cols));
   const rows = Math.ceil(tiles / cols);
   return (
-    <div data-region="forge" className="col" style={{ gap: 8, alignItems: "center", flex: "none" }}>
+    <div data-region="forge" className="col" style={{ background: props.cols === FORGE_COLS.reward ? "var(--plate)" : undefined, gap: 8, alignItems: "center", flex: "none" }}>
       <span {...tip} role="img" aria-label="The forge" className="row" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
         <Glyph name="forge" size={30} />
         {open === 0 && props.short != null ? (

@@ -119,7 +119,7 @@ function Scenery({ title }: { title: boolean }) {
       };
       const world = (title ? entrance : chamber)(Math.round(168*w/h), 168);
       stamp(surface(world), 0, 0, w, h);
-      if (title) drawFigure(stamp, "hero", "idle", w*.733, h*.85, h*.58, h/168);
+      if (title) drawFigure(stamp, "hero", "idle", w*.73, h*.846, h*.47, h/168);
     }
     paint();
     const resize = new ResizeObserver(paint);
