@@ -67,7 +67,16 @@ Written again from the joined pack (`pnpm art:handoff --game delve`, out to `run
 `card.delve_freezethaw`, `card.delve_scoring`; dropped none; renamed none; words changed none; finals gained or lost
 none. 388 keys, 119 with a final.
 
-FIT_SECTION
+## The run policy (LN166): fitted, not installed
+
+`pnpm sim:fit` ran on the joined pool (20 runs of dev[5000..5020), census 20, 3 workers, the current table as its
+start). Under a machine load of 7 to 8 it slowed to about one label a minute and stood at 518 of 599 labels after
+95 minutes. I fitted the table on its 478 saved labels with the tool's own `fitWeights` and defaults, as A3 r2 did.
+Held out (every fifth seed, 110 decisions) the fitted table loses **19.8 health an act against the start table's
+16.7** (cards 21.7 against 20.3, board days 19.3 against 10.1, fences 14.4 against 14.7). It is worse, so it is not
+installed: `games/delve/players/run-policy.json` stays A3 r2's, and the fit is stopped. The three new cards have no
+fitted weight. The labels say Drill the Line is worth taking (+17.7 health an act over skipping, 10 offers, SE 4.5)
+and Scoring Iron likely so (+8.0, SE 5.2); Freeze and Thaw was offered too seldom to read.
 
 ## Checks
 
