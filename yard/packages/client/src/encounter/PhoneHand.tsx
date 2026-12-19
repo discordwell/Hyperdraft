@@ -143,7 +143,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
         {raw.cost ?? "–"}
       </span>
       {/* The name's first line starts past the cost; a narrow tab gives it a second line, broken between words. */}
-      <span className="display" data-tab-name={name} style={{ fontSize: 14, lineHeight: 1.1, minWidth: 0, overflow: "hidden", textIndent: 20, ...(wide ? { whiteSpace: "nowrap", textOverflow: "ellipsis" } : { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }) }}>
+      <span className="display" data-tab-name={name} style={{ fontSize: wide ? 14 : 13, lineHeight: 1.1, minWidth: 0, overflow: "hidden", textIndent: 20, ...(wide ? { whiteSpace: "nowrap", textOverflow: "ellipsis" } : { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }) }}>
         {name}
       </span>
       {wide && (

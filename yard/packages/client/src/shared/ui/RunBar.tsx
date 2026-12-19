@@ -155,13 +155,16 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
       {props.compact !== true && <Days day={run.day} />}
       {props.heal !== undefined ? <HealBar heal={props.heal} /> : props.fight !== true && <BarPart sym="heart" n={`${hp}/${run.maxHp}`} label={`HP ${hp} of ${run.maxHp}`} tip={{ title: `HP ${hp} of ${run.maxHp}`, line: "" }} data={{ hp }} />}
       {props.compact !== true && <BarPart sym="coin" n={gold} label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "" }} data={{ gold }} />}
-      <button type="button" className="relic-shelf" onClick={() => store.openDrawer("relics")} aria-label={`Relics: ${run.relics.length}`} style={{ ...bar, display: "flex", alignItems: "center", gap: 2, minWidth: 44, border: "none" }}>
-        {run.relics.map((r) => (
-          <span key={r.relic} data-relic-id={r.relic} title={r.name} style={{ width: 24, height: 24 }}>
-            <Art assetKey={`relic/${r.relic}`} act={run.act} fit="contain" />
-          </span>
-        ))}
-      </button>
+      {/* The phone's fight bar has no empty shelf: it opens onto nothing until a relic is kept. */}
+      {(props.compact !== true || run.relics.length > 0) && (
+        <button type="button" className="relic-shelf" onClick={() => store.openDrawer("relics")} aria-label={`Relics: ${run.relics.length}`} style={{ ...bar, display: "flex", alignItems: "center", gap: 2, minWidth: 44, border: "none" }}>
+          {run.relics.map((r) => (
+            <span key={r.relic} data-relic-id={r.relic} title={r.name} style={{ width: 24, height: 24 }}>
+              <Art assetKey={`relic/${r.relic}`} act={run.act} fit="contain" />
+            </span>
+          ))}
+        </button>
+      )}
       {/* The last act's kit (rule 189; Her Mark 4c, K4): four slots from its day 1, each piece's name under the pointer. */}
       {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} />}
       <span style={{ flex: 1 }} />

@@ -188,6 +188,7 @@ button {
   background: var(--btn); color: var(--on-btn); border: var(--stroke-hair) solid var(--btn-frame); border-radius: var(--radius);
 }
 ${TOUCH_CSS}
+[data-form="phone"] input[type="range"] { min-height: 44px; }
 button:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; box-shadow: 0 0 0 1px var(--ink); }
 button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
 button[data-selected="true"], [data-selected="true"] > .face { background: var(--spot); color: var(--on-spot); }
