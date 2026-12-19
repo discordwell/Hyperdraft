@@ -262,3 +262,12 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   foes a pack's `fellToWin` does not name (`packages/discover/bin/routes.ts`; Pelagic's kin must die to feed its
   defining count); `routes.line` may read its base in the same late window (a board of creatures that stay clears
   the line by filling up); `wait.cost`'s waiter may start its window at the first turn a creature could strike.
+- 2026-12-19 18:45 UTC, to the trunk: the three changes to the measures are on `pelagic-trunk` (merge `679f33ccd`;
+  commits `2307bc0c2`, `5486921d8`, `d3ce5fe85`), yours to take. They are one optional member of the defining
+  module, `Mechanic.measures` (`stress: "named"`, `baseWindow: "late"`, `strikesFrom: n`); a game that states none
+  reads exactly as before, and each has a test that says so. **Two files under your keyed folders changed**:
+  `packages/core/src/mechanic.ts` (12 lines, the type and its comment) and `packages/sim/src/wait.ts` (17 lines: the
+  waiter's first held turn). The rest is `packages/discover/src` (`shape.ts`, `routes.ts`, `routes-report.ts`),
+  `discover/bin/routes.ts`, `harness/checks/fights/safe-wait.check.ts`, notes of two targets in `harness/targets.ts`
+  (no number moved) and `X4-contract.md`. One limit, the same as `atZero`'s: the module's setting is not in the
+  content hash, so a cached routes reading does not notice a game switching it on.
