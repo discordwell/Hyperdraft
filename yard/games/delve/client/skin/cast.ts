@@ -1,5 +1,5 @@
 // One coarse lattice per model. Poses move joints by whole cells, preserving
-// the skin of every part. All foes face left. Mirror Wren once at projection.
+// the skin of every part. All foes face left. Reflect Wren in model space.
 import { INK as I } from "../skin.tsx";
 import { Model, cached } from "./voxels.ts";
 import { tool, type Tool } from "./tools.ts";
@@ -99,7 +99,7 @@ function miner(m: Model, id: string, p: Person, s: Stance) {
   b(p.coat, size,leg+5,1, arm,neck-leg-5,5, "weave");
   b(I.peat, size,leg+1,0, arm,4,5, "hide");
   b(king ? I.gold : I.ash, size,leg+5,0, arm,1,5, "steel");
-  const gripX = -3 + s.reach, gripY = leg + (p.item === "horn" ? 5 : 1) + s.rise;
+  const gripX = (hero ? -6 : -3) + s.reach, gripY = leg + (p.item === "horn" ? 5 : 1) + s.rise;
   b(p.coat, -3,leg+2,1, arm,neck-leg-2,5, "weave");
   b(p.coat, gripX,gripY,0, 3-gripX,4,4, "weave");
   if (king || smith || id === "watch" || id === "foreman") {
@@ -116,7 +116,7 @@ function miner(m: Model, id: string, p: Person, s: Stance) {
   }
   m.joint(s.reach, neck + (s.down ? -2 : s.hit ? 1 : 0), 0, () => {
     const head = king ? 14 : 11;
-    b(p.hood, -1,0,0, head,11,10, hero ? "hide" : "weave");
+    b(p.hood, -1,0,0, head,11,hero ? 8 : 10, hero ? "hide" : "weave");
     b(p.face, 0,0,-1, head-3,8,2, mask || king ? "rock" : "hide");
     if (hero) {
       b(I.hair, -1,7,-2, 5,2,2, "hide");
@@ -153,7 +153,7 @@ function miner(m: Model, id: string, p: Person, s: Stance) {
         b(king ? I.gold : I.litEye, x,4,-3, 2,2,1, "glass");
       } else {
         b(I.eye, x,3,-2, 3,2,1);
-        b(I.key, x,3,-3, 2,3,1);
+        b(I.key, x,3,-3, 2,hero ? 2 : 3,1);
       }
     }
     if (!king) b(mask ? I.slateDeep : I.furDeep, 2,1,-2, 2,1,1);
@@ -325,3 +325,11 @@ export function figureAspect(key: string) {
   const r = figure(key);
   return r.w / r.h;
 }
+
+// The page owns the figure's slot. Build its parts at the required number
+// of whole cells, then sample the skin in that grid. Never stretch a pose.
+const fitted = cached(120, name => {
+  const [key, pose, height] = name.split(":");
+  return modelOf(key!, pose!).project(key === "hero", Number(height)/figure(key!).h);
+});
+export const onGrid = (key: string, pose: string, cells: number) => fitted(`${key}:${pose}:${cells}`);

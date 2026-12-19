@@ -246,8 +246,9 @@ export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[
   // and its number fell under the plate, in ink that could not be read on the dark ground).
   const plateH = PLATE_H + (names ? NAMES_ROOM : 0);
   const plateTop = courseTop - 6 - plateH;
-  const ground = plateTop - 8;
-  const stage: Rect = { x: 0, y: BAR_H, w: W, h: ground + 8 - BAR_H };
+  const stage: Rect = { x: 0, y: BAR_H, w: W, h: plateTop - BAR_H };
+  // Leave a row of visible paving in front of every pair of boots.
+  const ground = plateTop - Math.round(stage.h * .083);
   const room = ground - BAR_H;
   const place = (id: FigureId, x: number, height: number, plateW: number): Placed => ({
     id,

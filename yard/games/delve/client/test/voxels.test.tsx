@@ -3,7 +3,8 @@ import { INK, ramp, stageInk } from "../skin.tsx";
 import { courseStone, room } from "../skin/rooms.ts";
 import { chamber, entrance } from "../skin/world.ts";
 import { Sheet } from "../skin/batch.ts";
-import { Raster } from "../skin/voxels.ts";
+import { figure, onGrid } from "../skin/cast.ts";
+import { Model, Raster } from "../skin/voxels.ts";
 
 describe("textured cubes (LN471)", () => {
   function cube(seed = 0) {
@@ -93,5 +94,39 @@ describe("textured cubes (LN471)", () => {
     sheet.clear();
     expect(sheet.locate(actor, upload)).toEqual([0, 0]);
     expect(uploads).toHaveLength(8);
+  });
+
+  it("turns both axes of a block floor, and reflects solids before the camera", () => {
+    const cube = new Model();
+    cube.add(INK.stone, 0,0,0, 12,12,12);
+    const a = cube.project(), b = cube.project(true);
+    // Reflection of a symmetrical solid leaves its lit faces on the same sides.
+    expect([a.w,a.h]).toEqual([20,21]);
+    expect(b.pixels).toEqual(a.pixels);
+    const crown = (x: number) => a.pixels.findIndex((ink, i) => i%a.w===x && ink !== "");
+    expect(crown(7)).toBeLessThan(crown(1));
+    expect(crown(7)).toBeLessThan(crown(18));
+    const wren = figure("hero");
+    const tall = onGrid("hero","idle",2*wren.h);
+    expect(Math.abs(tall.h-2*wren.h)).toBeLessThanOrEqual(2);
+    expect(tall.pixels.some((ink,i) => i%2 && ink && ink!==tall.pixels[i-1])).toBe(true);
+  });
+
+  it("casts local light across joints and darkens only the sheltered edge", () => {
+    const wall = (lit: boolean) => {
+      const r = new Raster(40,32,{x:0,y:10,cell:12});
+      if (lit) r.lamp(4,6,-1,11);
+      r.box(0,0,0,36,12,6,INK.granite);
+      return r;
+    };
+    const dark = wall(false), lit = wall(true);
+    const at = (x: number, y: number) => (31-y)*40+x;
+    expect(lit.pixels[at(4,15)]).not.toBe(dark.pixels[at(4,15)]);
+    expect(lit.pixels[at(26,9)]).toBe(dark.pixels[at(26,9)]);
+    dark.box(6,0,-6,6,12,6,INK.granite);
+    const before = dark.pixels.slice();
+    dark.contact();
+    expect(dark.pixels).not.toEqual(before);
+    expect(dark.pixels[at(28,8)]).toBe(before[at(28,8)]);
   });
 });

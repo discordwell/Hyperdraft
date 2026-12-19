@@ -49,13 +49,23 @@ function atlas() {
 const texels = atlas();
 export const tile = (grain: Grain, seed: number) => (materials.indexOf(grain) * VARIANTS + (seed & 3)) * TILE * TILE;
 
+// The owner, 2026-12-19 (LN471). Both horizontal axes must be visible.
+// Project X one across and a quarter down, Z five eighths across and half up.
+// The icon slots with hand-placed face marks keep a square front elevation.
+type View = { x: number; y: number; cell: number };
+type Light = { x: number; y: number; z: number; radius: number };
+
 export class Raster {
+  private readonly view?: View;
+  private readonly lights: Light[] = [];
   readonly w: number;
   readonly h: number;
   readonly pixels: string[];
+  private readonly occluded: string[] = [];
   private readonly depth: Float32Array;
 
-  constructor(w: number, h: number) {
+  constructor(w: number, h: number, view?: View) {
+    if (view) this.view = view;
     this.w = w;
     this.h = h;
     this.pixels = new Array<string>(w * h).fill("");
@@ -76,29 +86,67 @@ export class Raster {
     }
   }
 
-  // Oblique, front face square. Each eight steps away rises three and moves
-  // four to the right. The nearest entry into the box along the ray decides
-  // BOTH visibility and which face to sample. No filtering, no edge strokes.
+  lamp(x: number, y: number, z: number, radius: number) {
+    this.lights.push({ x, y, z, radius });
+  }
+
+  // At an inside corner the nearer return blocks the sky. The depth of a
+  // flat top changes by less than two per sample, so open faces stay clean.
+  contact(): this {
+    const { w, depth, pixels } = this;
+    for (let i = 0; i < depth.length; i++) {
+      const here = depth[i]!;
+      if (!Number.isFinite(here)) continue;
+      let steps = 0;
+      if (i % w && depth[i-1]! < here-2) steps++;
+      if (i % w < w-1 && depth[i+1]! < here-2) steps++;
+      if (depth[i-w]! < here-2) steps++;
+      if (depth[i+w]! < here-2) steps++;
+      if (steps) pixels[i] = this.occluded[i]!;
+    }
+    return this;
+  }
+
+  // Intersect the viewing ray with all three near planes. At depth t it
+  // travels (-turn, -climb, 1) through the model. The last plane entered
+  // selects both the visible surface and its texture coordinates.
   box(x: number, y: number, z: number, w: number, h: number, d: number, ink: string, grain: Grain = "rock", light = 0, seed = 0) {
-    const end = z + d, right = x + w, top = y + h;
-    const left = Math.max(0, Math.floor(x + z / 2)), bottom = Math.max(0, Math.floor(y + z * 3 / 8));
-    const r = Math.min(this.w, Math.ceil(right + end / 2)), t = Math.min(this.h, Math.ceil(top + end * 3 / 8));
+    const view = this.view, ox = view?.x ?? 0, oy = view?.y ?? 0;
+    const turn = view ? 5/8 : .5, tilt = view ? .25 : 0, rise = view ? .5 : 3/8;
+    const climb = rise + turn*tilt;
+    const end = z+d, right = x+w, top = y+h;
+    const left = Math.max(0, Math.floor(ox+x+z*turn)), bottom = Math.max(0, Math.floor(oy+y-right*tilt+z*rise));
+    const r = Math.min(this.w, Math.ceil(ox+right+end*turn)), t = Math.min(this.h, Math.ceil(oy+top-x*tilt+end*rise));
+    if (left >= r || bottom >= t || w <= 0 || h <= 0 || d <= 0) return;
     const colors = ramp(ink);
     const face = tile(grain, seed), side = tile(grain, seed + 1), lid = tile(grain === "grain" ? "end" : grain, seed + 2);
     for (let j = bottom; j < t; j++) {
-      const dy = (j + .5 - top) * 8 / 3;
-      let at = (this.h - j - 1) * this.w + left;
+      let at = (this.h-j-1)*this.w+left;
       for (let i = left; i < r; i++, at++) {
-        const dx = (i + .5 - right) * 2;
+        const sx = i+.5-ox, sy = j+.5-oy+sx*tilt;
+        const dx = (sx-right)/turn, dy = (sy-top)/climb;
         const hit = Math.max(z, dx, dy);
         if (hit >= end || hit > this.depth[at]!) continue;
-        const a = i + .5 - hit / 2 - x, b = j + .5 - hit * 3 / 8 - y;
+        const a = sx-hit*turn-x, b = sy-hit*climb-y;
         if (a < 0 || b < 0) continue;
         const above = hit === dy, turned = !above && hit === dx;
-        const u = Math.floor(turned ? hit - z : a) % TILE;
-        const v = Math.floor(above ? hit - z : b) % TILE;
-        const texel = texels[(above ? lid : turned ? side : face) + v * TILE + u]!;
-        const level = light + texel + (above ? 2 : turned ? -4 : 0);
+        const u = Math.floor(turned ? hit-z : a), v = Math.floor(above ? hit-z : b);
+        const texel = texels[(above ? lid : turned ? side : face) + (v%TILE)*TILE + u%TILE]!;
+        let level = light + texel + (above ? 2 : turned ? -4 : 0);
+        if (view && view.cell && grain !== "glass") {
+          // Mortar and the smaller joints in clothing and armour live on the
+          // surface, never on the outside of the silhouette.
+          const c = view.cell;
+          const seam = (turned ? d : w) >= c && u%c === 0 || (above ? d : h) >= c && v%c === 0;
+          if (seam) level -= c < 8 ? 1 : 3;
+        }
+        let pool = 0;
+        for (const l of this.lights) {
+          const q = ((x+a-l.x)**2 + (y+b-l.y)**2 + (hit-l.z)**2) / (l.radius*l.radius);
+          if (q < 1) pool = Math.max(pool, Math.ceil(6*(1-Math.sqrt(q))));
+        }
+        level += pool;
+        if (view) this.occluded[at] = colors[Math.max(0, Math.min(15, 8 + level))]!;
         this.pixels[at] = colors[Math.max(0, Math.min(15, 10 + level))]!;
         this.depth[at] = hit;
       }
@@ -156,25 +204,27 @@ export class Model {
     this.x -= x; this.y -= y; this.z -= z;
   }
 
-  project(right = false): Raster {
+  // Reflect the actual solids so the side of Wren's face, pack and tool
+  // visible to the camera changes too. All models keep the same depth axis.
+  project(right = false, scale = 1): Raster {
+    const snap = (n: number) => Math.round(n * scale);
+    const span = (p: number, n: number) => Math.max(1, snap(p+n) - snap(p));
+    const cubes = this.parts.map(([x,y,z,w,h,d,...ink]): Parameters<Raster["box"]> => {
+      const width = span(x,w);
+      return [right ? -snap(x)-width : snap(x), snap(y), snap(z), width, span(y,h), span(z,d), ...ink];
+    });
     let left = Infinity, bottom = Infinity, top = -Infinity, end = -Infinity;
-    for (const [x, y, z, w, h, d] of this.parts) {
-      left = Math.min(left, Math.floor(x + z / 2));
-      bottom = Math.min(bottom, Math.floor(y + z * 3 / 8));
-      end = Math.max(end, Math.ceil(x + w + (z+d) / 2));
-      top = Math.max(top, Math.ceil(y + h + (z+d) * 3 / 8));
+    for (const [x,y,z,w,h,d] of cubes) {
+      left = Math.min(left, Math.floor(x + z*5/8));
+      bottom = Math.min(bottom, Math.floor(y - (x+w)/4 + z/2));
+      end = Math.max(end, Math.ceil(x+w + (z+d)*5/8));
+      top = Math.max(top, Math.ceil(y+h - x/4 + (z+d)/2));
     }
-    const r = new Raster(end-left, top-bottom);
-    for (const [x, y, ...rest] of this.parts) r.box(x-left, y-bottom, ...rest);
-    if (right) {
-      for (let row = 0; row < r.h; row++) {
-        const start = row*r.w;
-        for (let i = 0; i < r.w/2; i++) {
-          const a = start+i, b = start+r.w-1-i;
-          [r.pixels[a], r.pixels[b]] = [r.pixels[b]!, r.pixels[a]!];
-        }
-      }
+    const r = new Raster(end-left, top-bottom, { x: -left, y: -bottom, cell: 5 });
+    for (const [x,y,z,w,h,d,,grain] of cubes) {
+      if (grain === "glass" && w*h >= 5) r.lamp(x+w/2,y+h/2,z,8);
     }
-    return r;
+    for (const cube of cubes) r.box(...cube);
+    return r.contact();
   }
 }

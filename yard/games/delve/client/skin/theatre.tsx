@@ -4,8 +4,8 @@ import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { INK as I, stageInk, type Lighting } from "../skin.tsx";
-import { figure } from "./cast.ts";
-import { BLOCK, pitch, room } from "./rooms.ts";
+import { onGrid } from "./cast.ts";
+import { unitOf, room } from "./rooms.ts";
 import { chamber, entrance } from "./world.ts";
 import type { Fx } from "../../../../packages/shell/src/stage/director.ts";
 import { batch, type Stamp } from "./batch.ts";
@@ -52,13 +52,20 @@ function size(canvas: HTMLCanvasElement, w: number, h: number, scale: number) {
   }
 }
 
-function drawFigure(stamp: Stamp, key: string, pose: string, x: number, y: number, height: number,
+const shadow = cached(24, key => {
+  const span = Number(key);
+  const r = new Raster(span+6, Math.ceil(span/4)+6, { x: 0, y: Math.ceil(span/4), cell: 0 });
+  r.box(0,0,0,span,1,9,I.coal,"bed",-8);
+  return surface(r);
+});
+
+function drawFigure(stamp: Stamp, key: string, pose: string, x: number, y: number, height: number, unit: number,
   light: Lighting = 0, alpha = 1, rise = 0, ground = y) {
-  const unit = height / figure(key).h;
-  const r = figure(key, pose);
-  const w = Math.round(r.w*unit), h = Math.round(r.h*unit + rise);
-  const box = { x: Math.round(x-w/2), y: Math.round(y-h), w, h };
-  stamp(solid(I.coal), Math.round(x-w*.39), Math.round(ground-unit), Math.round(w*.78), Math.max(2, Math.round(unit)), alpha * .54);
+  const r = onGrid(key,pose,Math.max(1,Math.round(height/unit)));
+  const w = r.w*unit, h = r.h*unit;
+  const box = { x: Math.round(x/unit-r.w/2)*unit, y: Math.round((y-rise)/unit-r.h)*unit, w, h };
+  const s = shadow(String(Math.round(r.w*.64)));
+  stamp(s, Math.round(x/unit-s.width/2)*unit, Math.round(ground/unit-s.height*.7)*unit, s.width*unit, s.height*unit, alpha*.54);
   stamp(surface(r, light), box.x, box.y, w, h, alpha);
   return box;
 }
@@ -112,7 +119,7 @@ function Scenery({ title }: { title: boolean }) {
       };
       const world = (title ? entrance : chamber)(Math.round(168*w/h), 168);
       stamp(surface(world), 0, 0, w, h);
-      if (title) drawFigure(stamp, "hero", "idle", w*.733, h*.85, h*.58);
+      if (title) drawFigure(stamp, "hero", "idle", w*.733, h*.85, h*.58, h/168);
     }
     paint();
     const resize = new ResizeObserver(paint);
@@ -157,13 +164,13 @@ export function Theatre(props: StageProps) {
       const { w, h } = p.scene.rect;
       size(el, w, h, p.scale);
       gpu.begin(w, h);
-      const k = BLOCK / pitch(p.scene.rect);
-      const rw = Math.round(w*k), rh = Math.round(h*k);
+      const unit = unitOf(p.scene.rect);
+      const rw = Math.ceil(w/unit), rh = Math.ceil(h/unit);
       if (background?.width !== rw || background.height !== rh) {
         const act = backdrop.includes("stair") ? "salt" : backdrop.includes("hall") ? "hall" : "fell";
         background = surface(room(act, rw, rh));
       }
-      gpu.stamp(background, 0, 0, w, h);
+      gpu.stamp(background, 0, h-rh*unit, rw*unit, rh*unit);
       director.level = reduced ? "light" : level;
       director.prune(now);
       const figures = Array.from(director.rigs.values(), rig => {
@@ -174,7 +181,7 @@ export function Theatre(props: StageProps) {
         const x = s.x + director.punchAt(now), y = s.y + director.punchDownAt(now);
         const shade = Math.round(Math.min(0,s.value-1)*9 - s.rim*4);
         const light = s.flash ? "flash" : s.stone ? "stone" : Math.max(-8,shade);
-        const box = drawFigure(gpu.stamp, rig.art, pose, x, y, rig.height*s.sy, light, s.alpha, rise, s.ground);
+        const box = drawFigure(gpu.stamp, rig.art, pose, x, y, rig.height, unit, light, s.alpha, rise, s.ground);
         // Poses move the joints on the model lattice. The canvas itself
         // remains upright through a strike or recoil.
         return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
