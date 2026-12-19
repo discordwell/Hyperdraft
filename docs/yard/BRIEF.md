@@ -2909,6 +2909,33 @@ Rows LN534 to LN542.
   main weakness. The mechanic round makes the pool much larger, with many
   cards for every kind of trick.
 
+### 5.57 Her Mark: try doubling the cards; Only Skating opens on three artifacts (2026-12-19)
+
+> Okay I know I'm using you as a coordinator session so here's a couple
+> for Her Mark
+>
+> 1) I'd like you to try doubling the number of cards! There is going to
+> be some tension re: number of mechanics & card variety. One approach is
+> to look for things that are synergystic in similar ways without being
+> the same, or things that enable multi-strat (e.g. an artifact that makes
+> it so that every time you drink you scry 2).
+>
+> Only Skating: the first selection should have 3 random artifacts, pick 1.
+
+Rows LN545 and LN546.
+
+- **Her Mark's pool is doubled, as a trial.** About as many new offerable
+  cards as the pool holds (100 on the day), with few or no new mechanics.
+  His two roads: cards that work together in like ways without being the
+  same card, and cards and artifacts that join two strategies. The
+  artifact that scries 2 on every drink is his example of the second; the
+  class is built, not the example alone (5.54). Built on the branch
+  `her-pool` on his Mac, designed by a panel first, measured before it is
+  shown, and hosted only on his yes.
+- **A pool grows by like synergy and bridges** (LN546, loose, every game).
+- **Only Skating opens on a pick of one from three random artifacts**
+  (LN545).
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
