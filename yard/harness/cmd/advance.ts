@@ -2161,9 +2161,21 @@ function launchOf(o: AdvanceOptions, dir: string, run: RunConfig, id: StageId, r
     part,
     work,
     role,
-    line: { workflow: { scriptPath: join(YARD, "harness", "shapes", `${work}.js`), args: { game: run.game, run: dir, stage: id, round, part, role, roles: ROLES[work], briefs, worker, agents } } },
+    line: { workflow: { scriptPath: join(YARD, "harness", "shapes", `${work}.js`), args: { game: run.game, run: dir, stage: id, round, part, role, roles: ROLES[work], briefs, worker, agents, ...atOnce() } } },
     then: `pnpm yard advance --game ${run.game} --launched ${id}=<run id>`,
   };
+}
+
+/**
+ * `atOnce` for a launch line, when this machine names how many of a run's agents may work at a time (YARD_AT_ONCE: a
+ * model pool shared with other work). A shape reads it (brief/common.js); without it the runtime's bound of six stands.
+ */
+export function atOnce(env: NodeJS.ProcessEnv = process.env): { atOnce?: number } {
+  const said = env["YARD_AT_ONCE"];
+  if (said === undefined || said === "") return {};
+  const n = Number(said);
+  if (!Number.isInteger(n) || n < 1) throw new Error(`YARD_AT_ONCE is "${said}": a whole number of agents, 1 or more`);
+  return { atOnce: n };
 }
 
 // ---- the command ------------------------------------------------------------------------------------------------------
