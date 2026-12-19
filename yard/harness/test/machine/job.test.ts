@@ -6,6 +6,7 @@ import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "no
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type JobSpec, OVER_SLOTS_MARGIN, billLines, chunksFor, parseSpec, runJob } from "../../cmd/job.ts";
+import { stoppedChunk } from "../../jobs/estimate.ts";
 import { headJob } from "../../jobs/head.ts";
 import { unsigned } from "../../checks/jobs/one-head.check.ts";
 import { simOutOf } from "../../jobs/ladder.ts";
@@ -224,8 +225,15 @@ describe("a job", () => {
     expect(r.code).toBe(3);
     expect(lines.join("\n")).toMatch(/ran past the wall budget .* 0 of 2 chunks done; start it again to continue/);
     expect(existsSync(out)).toBe(false);
+    // The stop is recorded with the time the chunk ran, for the next start's price (estimate.ts `stoppedChunk`), and
+    // the record goes when the chunk is done.
+    const first = slow.chunks[0]!.id;
+    const st = stoppedChunk(chunksFor(out), first);
+    expect(st).not.toBeNull();
+    expect(st!.ms).toBeGreaterThanOrEqual(900);
     const r2 = await runJob({ stage: "F3", game: "toy", round: 1, out, spec: spec(log, 20, 2), chunks: chunksFor(out), cwd: dir, print: () => {} });
     expect(r2.code).toBe(0);
+    expect(stoppedChunk(chunksFor(out), first)).toBeNull();
   });
 
   it("halts when the harness's own processes hold the machine above its slots for the window (DESIGN 2.8), stopping its chunk", async () => {

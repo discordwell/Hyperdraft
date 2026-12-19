@@ -81,19 +81,19 @@
       }
     },
     "T2": {
-      "status": "done",
-      "round": 1,
+      "status": "running",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "again",
+      "why": "the owner sent the run back here (LN494, LN496, LN497, LN498, LN500, LN501, LN502, LN503): Only Skating's lines that stack clauses with 'and' and end on a made-up saying read as machine-written, and each is rewritten as a plain thing a person would say or is cut. Every rule word and every thing on screen that has a meaning shows a tooltip on hover (a tap or hold on a phone) and opens its wiki page on a click. The tricks stand as built: the owner likes them. Landing a line that holds four tricks of one kind lets a debt to the gods go, as a landed 720 does, so every kind of trick has its own way out of a debt. The bail as built is no decision, because the foes' hits are shown before she ends her turn, so she lands whenever a hit would bail her, and losing the whole line leaves no reason to ride on. Riding on never loses the line: she keeps her tricks and takes the damage, so each turn of a ride is a choice to continue, paying in health, or to drop and land what she has. Where the screen shows an outcome in advance, a push-your-luck mechanic is a priced choice that a strong player still takes, never a penalty she can step around at no cost. A card that takes a foe, as Pressure Flip does, is played by the gesture a person tries, and the screen shows where it can go while it is held.",
       "work": [
         "several"
       ],
-      "run": "wf_fc39e8e8-710",
-      "started": "2026-12-13T12:39:32.281Z",
-      "progress": "2026-12-13T14:02:47.310Z",
-      "merged": "ce3b8f72f5dc958d29248d860f140a4c4ab709e5",
-      "outcome": "passed",
+      "run": "wf_79fe82a9-848",
+      "started": "2026-12-19T15:52:19.806Z",
+      "progress": "2026-12-19T15:52:19.806Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -108,77 +108,39 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-13T12:39:32.281Z",
-        "cost": null
-      },
-      "listed": {
-        "bands": [],
-        "defects": [],
-        "pictures": [],
-        "advisories": [
-          "research.names-list (2)"
-        ]
-      }
-    },
-    "T6": {
-      "status": "done",
-      "round": 1,
-      "part": 1,
-      "role": "first",
-      "why": "its first round",
-      "work": [
-        "several",
-        "job"
-      ],
-      "run": "job",
-      "started": "2026-12-13T14:08:20.175Z",
-      "progress": "2026-12-13T16:48:38.235Z",
-      "merged": "8943e4a11120753644461e043edfbafb49f08dea",
-      "outcome": "passed",
-      "firstRun": true,
-      "revive": null,
-      "after": null,
-      "hold": null,
-      "loop": {
-        "fix": 0,
-        "premise": false,
-        "look": 0,
-        "redo": 0,
-        "amended": false,
-        "band": 0,
-        "good": 0,
-        "flat": 0,
-        "gap": null,
-        "since": "2026-12-13T14:08:20.175Z",
-        "cost": null
+        "since": null,
+        "cost": null,
+        "read": null
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
         "advisories": []
-      }
+      },
+      "follow": null
     },
-    "T3": {
-      "status": "done",
+    "T6": {
+      "status": "pending",
       "round": 2,
       "part": 0,
-      "role": "revise",
-      "why": "the gate failed: session.judged (fail: the session judged the gate failed: The first part of the gate's words, the module's contract fits, is not met in two places the referee names (results/T3/r1/p0/referee.md, G1 and G2). G1, worst 3: the gods' offer is a hub act, and the contract's hub is an act that is taken, so every harness player takes every gift, which the page's own probe reads as the worst arm (18 and 19 runs won of 200 against 29 and 32 for judgement), and every run measure from T4 on would read that arm; the page must say how a measuring player answers the offer (its hub.menu states the judgement rule for a measuring player, or it rests on ask T3-hub-refuse with what T4 does until it is answered). G2, worst 2: three members are used for what they do not carry (endTurn.forecast returns card fires, not the landing's hit, among them). Both are mended on the page; no new drafts are asked for. The other two parts hold: four growth systems, and the debt module writes none of the line's state.)",
+      "role": "following",
+      "why": "follows T2, T3, T4, T5, T7, which the owner sent back (LN494, LN496, LN497, LN498, LN500, LN501, LN502, LN503); his words keep its result",
       "work": [
-        "several"
+        "several",
+        "job"
       ],
-      "run": "wf_f587ad4d-f07",
-      "started": "2026-12-13T18:39:40.587Z",
-      "progress": "2026-12-15T04:32:46.024Z",
-      "merged": "e6b0911887cddaf4394da5e53173e2000c981b98",
-      "outcome": "passed",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-19T15:51:56.697Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T2",
       "loop": {
-        "fix": 1,
+        "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -187,9 +149,49 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-13T16:49:31.811Z",
+        "since": null,
         "cost": null,
-        "read": 1
+        "read": null
+      },
+      "listed": {
+        "bands": [],
+        "defects": [],
+        "pictures": [],
+        "advisories": []
+      },
+      "follow": null
+    },
+    "T3": {
+      "status": "pending",
+      "round": 3,
+      "part": 0,
+      "role": "again",
+      "why": "the owner sent the run back here (LN494, LN496, LN497, LN498, LN500, LN501, LN502, LN503): Only Skating's lines that stack clauses with 'and' and end on a made-up saying read as machine-written, and each is rewritten as a plain thing a person would say or is cut. Every rule word and every thing on screen that has a meaning shows a tooltip on hover (a tap or hold on a phone) and opens its wiki page on a click. The tricks stand as built: the owner likes them. Landing a line that holds four tricks of one kind lets a debt to the gods go, as a landed 720 does, so every kind of trick has its own way out of a debt. The bail as built is no decision, because the foes' hits are shown before she ends her turn, so she lands whenever a hit would bail her, and losing the whole line leaves no reason to ride on. Riding on never loses the line: she keeps her tricks and takes the damage, so each turn of a ride is a choice to continue, paying in health, or to drop and land what she has. Where the screen shows an outcome in advance, a push-your-luck mechanic is a priced choice that a strong player still takes, never a penalty she can step around at no cost. A card that takes a foe, as Pressure Flip does, is played by the gesture a person tries, and the screen shows where it can go while it is held.",
+      "work": [
+        "several"
+      ],
+      "run": null,
+      "started": null,
+      "progress": "2026-12-19T15:51:56.697Z",
+      "merged": null,
+      "outcome": null,
+      "firstRun": true,
+      "revive": null,
+      "after": null,
+      "hold": "needs T2, T6",
+      "loop": {
+        "fix": 0,
+        "premise": false,
+        "look": 0,
+        "redo": 0,
+        "amended": false,
+        "band": 0,
+        "good": 0,
+        "flat": 0,
+        "gap": null,
+        "since": null,
+        "cost": null,
+        "read": null
       },
       "listed": {
         "bands": [],
@@ -200,23 +202,23 @@
       "follow": null
     },
     "T4": {
-      "status": "done",
-      "round": 1,
+      "status": "pending",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "again",
+      "why": "the owner sent the run back here (LN494, LN496, LN497, LN498, LN500, LN501, LN502, LN503): Only Skating's lines that stack clauses with 'and' and end on a made-up saying read as machine-written, and each is rewritten as a plain thing a person would say or is cut. Every rule word and every thing on screen that has a meaning shows a tooltip on hover (a tap or hold on a phone) and opens its wiki page on a click. The tricks stand as built: the owner likes them. Landing a line that holds four tricks of one kind lets a debt to the gods go, as a landed 720 does, so every kind of trick has its own way out of a debt. The bail as built is no decision, because the foes' hits are shown before she ends her turn, so she lands whenever a hit would bail her, and losing the whole line leaves no reason to ride on. Riding on never loses the line: she keeps her tricks and takes the damage, so each turn of a ride is a choice to continue, paying in health, or to drop and land what she has. Where the screen shows an outcome in advance, a push-your-luck mechanic is a priced choice that a strong player still takes, never a penalty she can step around at no cost. A card that takes a foe, as Pressure Flip does, is played by the gesture a person tries, and the screen shows where it can go while it is held.",
       "work": [
         "build"
       ],
-      "run": "wf_69d65497-fd0",
-      "started": "2026-12-14T00:00:07.569Z",
-      "progress": "2026-12-15T04:32:46.024Z",
-      "merged": "bab52ee031f887d8eeb2083e318ad07d8171883c",
-      "outcome": "passed",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-19T15:51:56.697Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T3",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -227,9 +229,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-14T00:00:07.569Z",
+        "since": null,
         "cost": null,
-        "read": 1
+        "read": null
       },
       "listed": {
         "bands": [],
@@ -240,54 +242,43 @@
       "follow": null
     },
     "T5": {
-      "status": "done",
-      "round": 4,
+      "status": "pending",
+      "round": 5,
       "part": 0,
-      "role": "fix",
-      "why": "the gate failed: fights.every-fight-ends (fail: The Pay Wagon (act 1, boss) in the first-time player's run, seed 1000087, its fight 85: from its turn 2 (the hero at 46 of the 46 health he began it with) the strongest player lost in 20 turns, and a player 5 times as wide lost in 20 turns; from the fight's start the strongest player lost in 20 turns. No play wins it from there (nor in 2 more fights like it): the Trooper's health climbs from 9 to 13 and comes back, 3 times over its last turns. The board where it was left: Act 1, day 10 (hard). Health 46/70, coin 6, debts: 1, deck 9, parts: Shrine Nose, Trench Wheels\nThe Pay Wagon, turn 2\nYou: Energy 3/3, Block 0\nEnemies:\n  The Pay Wagon: health 120/120, Block 16, Gun Crew (Its cannon fires twice a round of five moves, and hits 2 more each round); intends Cannon 10\n  Nerve's Bailiff (Bailiff): health 20/20, Block 0; intends Hook 6\nLand on the 2 standing to win the fight.\nIncoming: 16, 16 after Block\nThe line: empty.\n  The spot: a gap. Flips add 2 more.\nYou owe the gods 1 debt: Nerve.\nNerve's Bailiff stands: Nerve does not work while he does, and you are Winded.\nWinded: you draw one card fewer this turn.\nHand:\n  Boneless #10 (1): +4 to the line. Gain 4 Block.\n  Ollie #5 (1): +6 to the line.\n  Ollie #3 (1): +6 to the line.\n  Brace+ #6 (1): Gain 8 Block.\nDraw pile: 1 (1 unseen). Discard: 4. Exhausted: 0.\nActions:\n  1. play Boneless #10\n  2. play Ollie #5\n  3. play Ollie #3\n  4. play Brace+ #6\n  5. End turn); carried, not this round's work: players.wins-through, content.counts-explained",
+      "role": "again",
+      "why": "the owner sent the run back here (LN494, LN496, LN497, LN498, LN500, LN501, LN502, LN503): Only Skating's lines that stack clauses with 'and' and end on a made-up saying read as machine-written, and each is rewritten as a plain thing a person would say or is cut. Every rule word and every thing on screen that has a meaning shows a tooltip on hover (a tap or hold on a phone) and opens its wiki page on a click. The tricks stand as built: the owner likes them. Landing a line that holds four tricks of one kind lets a debt to the gods go, as a landed 720 does, so every kind of trick has its own way out of a debt. The bail as built is no decision, because the foes' hits are shown before she ends her turn, so she lands whenever a hit would bail her, and losing the whole line leaves no reason to ride on. Riding on never loses the line: she keeps her tricks and takes the damage, so each turn of a ride is a choice to continue, paying in health, or to drop and land what she has. Where the screen shows an outcome in advance, a push-your-luck mechanic is a priced choice that a strong player still takes, never a penalty she can step around at no cost. A card that takes a foe, as Pressure Flip does, is played by the gesture a person tries, and the screen shows where it can go while it is held.",
       "work": [
+        "job",
         "play"
       ],
-      "run": "wf_46585d74-9a8",
-      "started": "2026-12-15T14:36:17.779Z",
-      "progress": "2026-12-16T00:08:21.815Z",
-      "merged": "4e06a6d8af0c293be4d386a562675896c2934eeb",
-      "outcome": "listed",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-19T15:51:56.697Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T4",
       "loop": {
-        "fix": 1,
+        "fix": 0,
         "premise": false,
-        "look": 2,
+        "look": 0,
         "redo": 0,
         "amended": false,
         "band": 0,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-14T05:58:23.093Z",
+        "since": null,
         "cost": null,
-        "read": 1
+        "read": null
       },
       "listed": {
-        "bands": [
-          "content.counts-explained: 4 out, carried to A6",
-          "content.dud-census: no change may be made from its reading, carried to A6"
-        ],
-        "defects": [
-          "players.wins-through (gate, carried to A3 as LN391): the measuring player wins 0 of 200 Hard runs with the starter alone, so the census, growth, boss and tier readings are untrusted. Not re-read here. The Pay Wagon's wages lower its effective health in long fights, which moves this reading the right way.",
-          "A ride never risks a bail (round 3's step back to T3, carried to A1 as LN393): under promises 3, 8, 9 and 30 every hit is shown before she ends her turn.",
-          "content.pool-seen-census (advisory): the uncommon pool is 13 of the 20 its offers need, the rare pool 2 of 11 and the relic pool 11 of 15, and Shrine Nose and Slate Grip Tape open every run. This is A3's pool work (LN332, LN340).",
-          "players.growth-use (advisory): there is no reading, because no person has played this build.",
-          "The stall reading (count-resets) reads her own Ridden, set by her ride and cleared by her landing, as a count that comes back. A lost race she chose turn by turn can then read as a soft lock (seed 1000108, before this round's mend). The game's part is mended; the reading's gap is the harness's. (waits on ask T5-ridden-resets)"
-        ],
+        "bands": [],
+        "defects": [],
         "pictures": [],
-        "advisories": [
-          "content.pool-seen-census (4)",
-          "players.growth-use"
-        ]
+        "advisories": []
       },
       "measured": {
         "full": null,
@@ -474,31 +465,31 @@
           "at": "A1",
           "note": "LN393",
           "since": "2026-12-15T14:33:23.477Z",
-          "closed": null
+          "closed": "2026-12-19T15:51:56.697Z"
         }
       ]
     },
     "T7": {
-      "status": "done",
-      "round": 2,
-      "part": 1,
-      "role": "rerun",
-      "why": "reopened: T5 stepped back to T3",
+      "status": "pending",
+      "round": 3,
+      "part": 0,
+      "role": "again",
+      "why": "the owner sent the run back here (LN494, LN496, LN497, LN498, LN500, LN501, LN502, LN503): Only Skating's lines that stack clauses with 'and' and end on a made-up saying read as machine-written, and each is rewritten as a plain thing a person would say or is cut. Every rule word and every thing on screen that has a meaning shows a tooltip on hover (a tap or hold on a phone) and opens its wiki page on a click. The tricks stand as built: the owner likes them. Landing a line that holds four tricks of one kind lets a debt to the gods go, as a landed 720 does, so every kind of trick has its own way out of a debt. The bail as built is no decision, because the foes' hits are shown before she ends her turn, so she lands whenever a hit would bail her, and losing the whole line leaves no reason to ride on. Riding on never loses the line: she keeps her tricks and takes the damage, so each turn of a ride is a choice to continue, paying in health, or to drop and land what she has. Where the screen shows an outcome in advance, a push-your-luck mechanic is a priced choice that a strong player still takes, never a penalty she can step around at no cost. A card that takes a foe, as Pressure Flip does, is played by the gesture a person tries, and the screen shows where it can go while it is held.",
       "work": [
         "build",
         "look-fix"
       ],
       "run": null,
-      "started": "2026-12-16T04:43:44.930Z",
-      "progress": "2026-12-16T20:08:01.197Z",
-      "merged": "11025c1bdd768066e012b180358858b1ba246c88",
-      "outcome": "listed",
+      "started": null,
+      "progress": "2026-12-19T15:51:56.697Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T4, T6",
       "loop": {
-        "fix": 1,
+        "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -507,36 +498,15 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-15T00:24:00.016Z",
+        "since": null,
         "cost": null,
-        "read": 1
+        "read": null
       },
       "listed": {
-        "bands": [
-          "art.screens: 39 out, carried to G1"
-        ],
-        "defects": [
-          "The cold read's list (advisory, 224): the client's own lines that did not read cold (a hit's '2 of it because your line is riding', 'This fight's spot: a rail', the debt and Bailiff chips' sentences, a trick chip's label, 'Sand: -6'); not reworded this round since both loops and the gate are of this build",
-          "Scenes draw the cast as flat stand-ins beside the fights' inked finals (looker-screen 6); Codex paints by LN372",
-          "The fight's place stands as a strip at 16:9 sizes (looker-screen 9)",
-          "Act 3's fights stand on their bare ground (looker-screen 8), kept as the story's noon: a decision",
-          "The gods' offer line is said again at every offer of an act (looker-rules 13, part)",
-          "The intro shows no villain (first-timer 13); card pictures pop in on a reward (first-timer 15); the Shop untitled and a one-way road's fight unnamed (first-timer 12, part); Pebble's small words and Air's quarter unsaid on a landing mark (first-timer 11, part)",
-          "screen.glyphs (gate) fails 75 on/off status chips the shell draws by glyph alone (Winded, a Bailiff's gift, Whistled, Roped, Grabbed, Rattled, Slowed): the facts walker reads a status's count as the first number in its text; the same 75 as round 1 (waits on ask T7-onoff-count)",
-          "The home scene a1-home plays after the opening stash it speaks of (looker-rules 7, first-timer 4) (waits on ask T7-home-order)",
-          "The Sisters' Penance chip shows its rate, not what it hits for now (first-timer 6) (waits on ask T7-penance-sum)",
-          "A hit's number holds a ride's Ridden on the first hit only, so it does not add up by eye with the Ridden chip under the foe (first-timer 5) (waits on ask T7-ridden-forecast)",
-          "The pack's foe words and its part and gift words a reader could not say ('a hit of its own,.', 'Whistle: whistles', 'The first bail each fight does not happen.') (waits on ask T7-foe-words, T7-part-words, T7-cold-words)",
-          "Act 3 places no ending, so a won run ends on 'You won' (the client draws ending pictures once placed) (waits on ask T7-act3-ending)",
-          "screen.scene-shown cannot read a seam between acts: core keeps it in the step's log alone; the client draws each seam and can state none (waits on ask T7-seam-facts)",
-          "The title and new-run pages are the shell's bare pages (waits on ask T7-front-pages)",
-          "The Map drawer turns the act's map; a card in a button takes the display face; the clipping check misses words past a box that does not hide them (waits on ask T7-map-drawer, T7-button-face, T7-clip-in-tile)",
-          "The film finish (LN267) waits on the owner's pick of the kept look (waits on ask T6-finish-pick)"
-        ],
+        "bands": [],
+        "defects": [],
         "pictures": [],
-        "advisories": [
-          "words.cold-read-list (224)"
-        ]
+        "advisories": []
       },
       "contract": {
         "stamp": "31995f1501a3",
@@ -770,25 +740,25 @@
       ]
     },
     "T8": {
-      "status": "done",
-      "round": 2,
+      "status": "pending",
+      "round": 3,
       "part": 0,
-      "role": "fix",
-      "why": "the gate failed on what leaves the game playable: stop.page (fail: the first screen holds 395 words, over the 300 its screen holds)",
+      "role": "following",
+      "why": "follows T2, T3, T4, T5, T7, which the owner sent back (LN494, LN496, LN497, LN498, LN500, LN501, LN502, LN503)",
       "work": [
         "page"
       ],
       "run": null,
-      "started": "2026-12-16T20:08:01.197Z",
-      "progress": "2026-12-16T20:08:01.197Z",
-      "merged": "11025c1bdd768066e012b180358858b1ba246c88",
-      "outcome": "listed",
+      "started": null,
+      "progress": "2026-12-19T15:51:56.697Z",
+      "merged": null,
+      "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T7",
       "loop": {
-        "fix": 1,
+        "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -797,9 +767,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": "2026-12-16T20:08:01.197Z",
+        "since": null,
         "cost": null,
-        "read": 1
+        "read": null
       },
       "listed": {
         "bands": [],
@@ -820,7 +790,7 @@
       ]
     },
     "A1": {
-      "status": "held",
+      "status": "pending",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -836,7 +806,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "stop 1",
+      "hold": "needs T8, T5",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1089,7 +1059,7 @@
       }
     },
     "G1": {
-      "status": "held",
+      "status": "pending",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1105,7 +1075,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "stop 1",
+      "hold": "needs T8",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1721,7 +1691,7 @@
   },
   "stops": {
     "1": {
-      "reached": "2026-12-16T20:08:01.197Z",
+      "reached": null,
       "left": null,
       "visits": 1,
       "page": "stops/1/index.html"
@@ -1753,6 +1723,84 @@
     "halt|machine|T5|r4|2026-12-15T17:22:29.028Z"
   ],
   "outbox": [],
-  "sentBack": null,
+  "sentBack": [
+    {
+      "id": "T2",
+      "how": "again",
+      "kept": false,
+      "from": 1,
+      "round": 2,
+      "was": "done",
+      "keys": [
+        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503"
+      ]
+    },
+    {
+      "id": "T6",
+      "how": "following",
+      "kept": true,
+      "from": 1,
+      "round": 2,
+      "was": "done",
+      "keys": [
+        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503"
+      ]
+    },
+    {
+      "id": "T3",
+      "how": "again",
+      "kept": false,
+      "from": 2,
+      "round": 3,
+      "was": "done",
+      "keys": [
+        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503"
+      ]
+    },
+    {
+      "id": "T4",
+      "how": "again",
+      "kept": false,
+      "from": 1,
+      "round": 2,
+      "was": "done",
+      "keys": [
+        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503"
+      ]
+    },
+    {
+      "id": "T5",
+      "how": "again",
+      "kept": false,
+      "from": 4,
+      "round": 5,
+      "was": "done",
+      "keys": [
+        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503"
+      ]
+    },
+    {
+      "id": "T7",
+      "how": "again",
+      "kept": false,
+      "from": 2,
+      "round": 3,
+      "was": "done",
+      "keys": [
+        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503"
+      ]
+    },
+    {
+      "id": "T8",
+      "how": "following",
+      "kept": false,
+      "from": 2,
+      "round": 3,
+      "was": "done",
+      "keys": [
+        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503"
+      ]
+    }
+  ],
   "finished": null
 }

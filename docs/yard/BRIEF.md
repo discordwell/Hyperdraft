@@ -2701,6 +2701,98 @@ The fault he reported gets a regression test that fails before its fix.
 None of this opens an extra gate round (5.46, 5.47): one fix round, then
 carried.
 
+### 5.52 The site opens on the roguelikes (2026-12-19)
+
+> okay well when I go to hyperdraft.discordwell.com let's have it show the
+> roguelikes first and foremost because they're new, and then at the end
+> there's a link to the traditional deckbuilders!
+>
+> oh and what has happened to 40K skate?
+
+The site's first page lists the roguelikes, largest and first, read from
+the shelf's list, and ends with one link to the card games (Draft). Every
+old address still lands. Built on the branch `site-home` by the kit's
+coordinator and deployed from his Mac the same day. "40K skate" is his
+name for Only Skating, which then waited at its first stop; 5.53 is his
+answer to it.
+
+### 5.53 Only Skating played: Codex's graphics, plain words, the Ultimate, continue or drop (2026-12-19)
+
+> All right some thoughts. We have stable internet back so you can use the
+> local machine. You don't need to use that if it's under load. Use Boat
+> and go ahead and keep the things on Boat but we can start new builds on
+> the local machine.
+>
+> so some thoughts on Only Skating: 1) You're going to want to send it to
+> codex to do the graphics.
+>
+> 2) a lot of the text is claudeslop. I'll give you an example when I see
+> it but stuff like "the undecided men live there, and no one has seen
+> them return, and a seeing is not a knowing." would be an example. You
+> don't need to explain a mechanic on a card but, like every other game,
+> hovering over something should bring up a tooltip and clicking should
+> bring up the wiki.
+>
+> 3) I like the tricks but I think that, with multiple types of trick,
+> hitting a 4-of-anything (maybe needs an upgrade?) should be considered
+> enough to satisfy a debt to the dark gods.
+>
+> 4) given that you can see damage previews, bailing becomes less of a
+> thing--there's no reason other than poor play that you'll end up
+> bailing; if you can see that you'd bail you just land what you have. If
+> you're going to lose all your tricks there's no real reason to keep
+> riding. Like you should keep your tricks you just take damage so it
+> becomes a continue-or-drop mechanic.
+
+> also I can't seem to play pressure flip!
+
+> and 540 is really good
+
+> so 4 of any trick is an Ultimate, and that pays a debt. You should also
+> get bonuses for comboing tricks; you are incentivized to splash a bit
+> but focus on one
+
+> 540 is really, really, really good that card is going to carry me solo
+> because there aren't a lot of trick benefits I'm seeing otherwise
+
+Rows LN492 to LN515. Five messages within the hour, after playing the
+slice of 2026-12-16. The game went back from its first stop to its story,
+mechanic, mechanic in text, probes and slice (T2, T3, T4, T5, T7) on these
+words; the style, the research and what he did not fault stand, and the
+build he played stays served meanwhile (5.47).
+
+- **New builds may start on the Mac again** (LN492), when it is not under
+  load. What is on Boat stays on Boat.
+- **Codex makes Only Skating's graphics** (LN493; 5.44 for every game).
+- **The text reads as machine-written** (LN494, every game). Lines that
+  stack clauses with "and" and end on a made-up saying are rewritten as
+  plain things a person would say, or cut. His quoted line shows the
+  manner; it is not in the game word for word.
+- **A card need not explain its mechanic** (LN495, loose). The card says
+  what it does; the explanation is in the tooltip and the wiki.
+- **Hover is a tooltip, a click is the wiki** (LN496, every game).
+- **He likes the tricks** (LN497).
+- **Four tricks of one kind is an Ultimate, and an Ultimate pays a debt**
+  (LN498, LN509). His first, hedged thought that it might need an upgrade
+  (LN499) is the designer's to settle on measurement.
+- **A ride is continue or drop** (LN500, LN501). The bail as built is no
+  decision: the hits are shown before the turn ends, so a careful player
+  never bails. Riding on keeps the tricks and takes the damage.
+- **A previewed risk is a priced choice** (LN502, every game). Where the
+  screen shows the outcome, a push-your-luck mechanic is a cost a strong
+  player still pays, never a penalty that can be stepped around.
+- **Pressure Flip could not be played** (LN503). A card that takes a foe
+  is played by the gesture a person tries, and the screen shows where it
+  can go. A regression test holds the fix.
+- **Tricks combine for a bonus: splash a little, focus on one** (LN510;
+  LN511 for every game with several lines, as 5.51's bridges).
+- **The 540 carries a run alone** (LN504, LN512), because the other kinds
+  of trick pay too little that a player can see (LN513). No one card wins
+  a run by itself; every kind of trick pays a benefit worth building on.
+
+The session's own limit of 5.39 stands: the game takes none of Warhammer
+40,000's names, characters, designs, art, text or look.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
