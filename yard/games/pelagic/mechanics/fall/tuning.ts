@@ -1,0 +1,43 @@
+// The fall's numbers and switches at draft numbers (the T4 architect, round 1, 2026-12-19), from sections 3, 4, 8.1,
+// 11 and 12 of docs/yard/pelagic/mechanic/synthesis.md. Every fork of 14.3 stands at its built arm; T5 moves an arm by
+// path (`tuning.mech.fall.<key>`, bible/forks.json). The pack states `FALL_TUNING` in `content.tuning.mech.fall`, so
+// an override reaches every number here. Shared: nobody edits it but the integrator.
+
+import type { Game } from "../../../../packages/core/src/index.ts";
+import type { FallTuning, PelagicTuning } from "../types.ts";
+
+export const FALL_TUNING: FallTuning = {
+  // 3.2 step 4, 3.5, 16 #26, LN2083: six followers a side.
+  floor: 6,
+  // 3.2 step 6, promise 3, 12: eight, seven from Act 3 (Maren's arms); six to open (3.2, "Before the first turn").
+  hand: { limit: 8, late: 7, lateAct: 3, opening: 6 },
+  eat: 2,
+  deathMost: 3,
+  // 4, 16 #7, LN2075: Vent pays 4 a food; fork F6's other arm is 2.
+  vent: 4,
+  // 3.4, 16 #20: 2, and 1 more each Bite after in a fight; fork F13 (LN2073 adds `byRule`).
+  bite: { price: 2, step: 1, form: "rising" },
+  bold: "rising",
+  hunterFeed: { form: "grows", heal: 3 },
+  eel: "gulp",
+  inkLine: "oneShot",
+  // 11.3: a reward leans 3, 2, 1 (all of a card's colours held, some or colourless, none); the shop 2, 2, 1 with one card
+  // of a colour the deck lacks.
+  lean: { reward: [3, 2, 1], shop: [2, 2, 1], missing: true },
+  scalerPips: 2,
+  stacking: "three",
+  practice: "forms",
+  opening: "six",
+  keepsPlace: "cost",
+  foe: "hunt",
+  // LN2068a: a flat figure a fight until the trunk's ranges by tier land (11.5's 10 to 20, 25 to 35, 95 to 105 are the
+  // content to set then; the report lists them). The middle of each range stands in.
+  catch: { normal: 15, elite: 30, boss: 100 },
+  deedPays: 10,
+};
+
+/** The fall's tuning in this game: the content's `tuning.mech.fall` over the defaults. */
+export function fallTuning(game: Game): FallTuning {
+  const own = (game.content.tuning as Partial<PelagicTuning>).mech?.fall as Partial<FallTuning> | undefined;
+  return own === undefined ? FALL_TUNING : { ...FALL_TUNING, ...own };
+}
