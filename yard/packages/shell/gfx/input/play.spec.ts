@@ -80,7 +80,7 @@ async function setting(page: Page, name: string): Promise<void> {
 async function movesOn(page: Page, key: string): Promise<boolean> {
   return page.evaluate((k) => {
     const g = (window as unknown as Win).__yard.gesture(k);
-    return g !== null && g.kind === "click" && document.querySelector(g.at)?.closest("[data-move-on]") !== null;
+    return g !== null && g.kind === "click" && (document.querySelector(g.at)?.closest("[data-move-on]") ?? null) !== null;
   }, key);
 }
 
