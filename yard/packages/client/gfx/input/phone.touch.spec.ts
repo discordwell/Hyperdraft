@@ -16,8 +16,9 @@ import { hooks, watchErrors } from "../../e2e/helpers.ts";
 import type { Finger, Point } from "./finger.ts";
 import { centre, finger, hold, tap } from "./finger.ts";
 import { STAGE_CAPS } from "../../src/stage/resolution.ts";
+import { frame } from "./frames.ts";
 
-type Y = { load(x: unknown): Promise<void>; settle(): Promise<void>; observation(): { screen: { view: string; hand: readonly { uid: number; name: string }[]; enemies: readonly { uid: number }[] } } };
+type Y = { load(x: unknown): Promise<void>; settle(): Promise<void>; observation(): { screen: { view: string; hand: readonly { uid: number; name: string }[]; enemies: readonly { uid: number; hp: number }[] } } };
 
 async function open(page: Page, load: unknown): Promise<string[]> {
   const errors = watchErrors(page);
@@ -99,6 +100,118 @@ function smallReads(page: Page): Promise<string[]> {
   });
 }
 
+/**
+ * Every control a finger meets on the page (a button, a link, a tab) whose middle lies under another part, so a tap
+ * there presses that part instead, or that runs past the window.
+ */
+function coveredControls(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll("button, a[href], [role=button], [data-control]")) {
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      if (r.width < 2 || r.height < 2 || cs.visibility === "hidden" || cs.pointerEvents === "none" || el.closest("[aria-hidden=true], [inert]") !== null) continue;
+      if (r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) continue;
+      const name = `${el.tagName} ${el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 24)}`;
+      if (r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1) out.push(`${name} runs past the window`);
+      const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      if (at === null || at === el || el.contains(at) || at.contains(el) || at.closest("#yard-tip, [role=tooltip]") !== null) continue;
+      if (at.closest("[data-tap-pad]")?.parentElement === el) continue;
+      out.push(`${name} under ${at.tagName} ${at.closest("[data-tip]")?.getAttribute("data-tip") ?? at.getAttribute("data-region") ?? ""}`);
+    }
+    return out;
+  });
+}
+
+/**
+ * Every part a tap or a hold reads (a tip's anchor) that a finger cannot meet: its middle past the window with no
+ * scroller to bring it in, or under another part (a pin under a pin, a fact under a lead's words).
+ */
+function unreachedReads(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    const scrolls = (el: Element) => {
+      for (let a = el.parentElement; a !== null && a !== document.body; a = a.parentElement) {
+        const s = getComputedStyle(a);
+        if (/(auto|scroll)/.test(s.overflowX + s.overflowY) && (a.scrollHeight > a.clientHeight + 1 || a.scrollWidth > a.clientWidth + 1)) return true;
+      }
+      return false;
+    };
+    for (const el of document.querySelectorAll("[data-tip]")) {
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      if (r.width < 2 || r.height < 2 || cs.visibility === "hidden" || cs.pointerEvents === "none" || el.closest("[aria-hidden=true], [inert]") !== null) continue;
+      if (r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) continue;
+      const name = `${el.getAttribute("data-tip")} ${Math.round(r.width)}x${Math.round(r.height)}`;
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) {
+        if (!scrolls(el)) out.push(`${name} past the window`);
+        continue;
+      }
+      const at = document.elementFromPoint(x, y);
+      if (at === null || el.contains(at) || at.closest("#yard-tip, [role=tooltip]") !== null) continue;
+      if (scrolls(el) && !(at.contains(el))) continue;
+      out.push(`${name} under ${at.tagName} ${at.closest("[data-tip]")?.getAttribute("data-tip") ?? at.getAttribute("data-region") ?? at.className}`);
+    }
+    return out;
+  });
+}
+
+// Regression (unit hermark-phone, verify r1): the run's pages on a phone. The map left pins ring on ring (a pin under
+// another, 19 of 32 facts out of reach); a district's lead words ran its facts past the window's foot; the case file's
+// lead words ran under its facts and past the cards; the won page's TITLE ran 27 px past the foot.
+test("the run's pages keep every control and every fact a finger can meet on the screen", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (h) => h.ready());
+  await hooks(page, (h) => h.setSpeed("instant"));
+  // The calendar opened large is a sheet over the office whose shade takes a tap anywhere off it: its days are checked
+  // for their size only.
+  // Mend r1: two leads at the office window lay one over the other, at 750 by 340 a prop's arrival ran past the foot, and
+  // a boss's three relics ran up over the bar.
+  for (const [size, tags] of [
+    ...[["screen:map"], ["screen:district"], ["screen:file"], ["screen:won"], ["screen:office", "last:fulton_street_at_dawn", "day:2"]].map((t) => [{ width: 844, height: 390 }, t] as const),
+    [{ width: 750, height: 340 }, ["screen:office", "find", "act:3", "day:2"]] as const,
+    [{ width: 750, height: 340 }, ["screen:relic", "choice:bossRelic"]] as const,
+    // Last: the calendar stays open on the office until it is put back.
+    [{ width: 844, height: 390 }, ["screen:calendar"]] as const,
+    [{ width: 750, height: 340 }, ["screen:calendar"]] as const,
+  ]) {
+    await page.setViewportSize(size);
+    const f = frame(tags);
+    await page.evaluate(async (x) => {
+      const y = (window as unknown as { __yard: { loadSave(s: unknown): Promise<void>; place(t: readonly string[]): Promise<void>; settled(): Promise<void> } }).__yard;
+      await y.loadSave(x.save);
+      await y.place(x.tags);
+      await y.settled();
+    }, { save: f.save as unknown, tags: f.tags });
+    await page.waitForTimeout(250);
+    if (tags[0] !== "screen:calendar") {
+      expect(await coveredControls(page), `${f.id}: controls`).toEqual([]);
+      expect(await unreachedReads(page), `${f.id}: facts`).toEqual([]);
+    }
+    expect(await smallReads(page), `${f.id}: reads under a tap`).toEqual([]);
+  }
+  expect(real(errors)).toEqual([]);
+});
+
+// Regression (unit hermark-phone, mend r1): at 750 by 340 a card reward's faces drew their type tags at 10.6 px.
+test("a card reward on a small phone draws no word under 11 px", async ({ page }) => {
+  await page.setViewportSize({ width: 750, height: 340 });
+  await open(page, null);
+  const f = frame(["screen:reward", "choice:card"]);
+  await page.evaluate(async (x) => {
+    const y = (window as unknown as { __yard: { loadSave(s: unknown): Promise<void>; place(t: readonly string[]): Promise<void>; settled(): Promise<void> } }).__yard;
+    await y.loadSave(x.save);
+    await y.place(x.tags);
+    await y.settled();
+  }, { save: f.save as unknown, tags: f.tags });
+  await page.waitForTimeout(250);
+  await expect(page.locator(".enc-type-tag").first()).toBeVisible();
+  expect((await audit(page)).tiny, f.id).toEqual([]);
+});
+
 test.describe("the fight on a phone", () => {
   // Regression (unit hermark-phone, 2026-12-19): a part drawn smaller by a transform to fit its room (the last fight's
   // crowded case band at 844 by 390, the cellar's row of arrival chips at 800 by 360) drew its tap pads smaller with
@@ -115,6 +228,18 @@ test.describe("the fight on a phone", () => {
       expect(await smallReads(page), `${JSON.stringify(a.load)} at ${a.size.width}x${a.size.height}`).toEqual([]);
       expect(real(errors)).toEqual([]);
     }
+    // Regression (unit hermark-phone, mend r1): eight foes at 750 by 340 drew each plate 39 wide, its words under a tap.
+    await page.setViewportSize({ width: 750, height: 340 });
+    await open(page, null);
+    const f = frame(["enemies:8", "turn-start"]);
+    await page.evaluate(async (x) => {
+      const y = (window as unknown as { __yard: { loadSave(s: unknown): Promise<void>; settled(): Promise<void> } }).__yard;
+      await y.loadSave(x);
+      await y.settled();
+    }, f.save as unknown);
+    await settle(page);
+    await expect(page.locator("[data-enemy-uid]")).not.toHaveCount(0);
+    expect(await smallReads(page), `${f.id} at 750x340`).toEqual([]);
   });
 
   // Regression (unit hermark-phone, 2026-12-19, the frame times at ratio 3): the 3D street under the fight drew at the
@@ -213,6 +338,108 @@ test.describe("the fight on a phone", () => {
     expect(await handSize(page)).toBe(n - 1);
   });
 
+  // Regression (LN503; unit hermark-phone, verify r1): with a card raised, a tap on its enemy opened the enemy's panel
+  // and the card stayed raised, so a card that takes a target did not play by a tap on the card, then a tap on the
+  // enemy, which is what the guided cellar tells the player to do ("press the card and then the rat").
+  test("a tap on a card, then a tap on its enemy, plays it on that enemy, with one enemy and with several", async ({ page, browserName }) => {
+    for (const load of [{ reference: "v2-first-turn" }, { reference: "v2-cellar" }]) {
+      await open(page, load);
+      const f = await finger(page, browserName);
+      const before = await page.evaluate(() => (window as unknown as { __yard: Y }).__yard.observation().screen);
+      const jab = before.hand.find((h) => h.name === "Jab")!.uid;
+      const foe = before.enemies[before.enemies.length - 1]!.uid;
+      await tap(f, await centre(page, `.enc-phone-tab[data-hand-uid="${jab}"]`));
+      await expect(page.locator(`[data-raised="${jab}"]`)).toBeVisible();
+      await tap(f, await centre(page, `[data-enemy-uid="${foe}"]`));
+      await settle(page);
+      const after = await page.evaluate(() => (window as unknown as { __yard: Y }).__yard.observation().screen);
+      expect(after.hand.map((h) => h.uid), `${JSON.stringify(load)}: Jab played`).not.toContain(jab);
+      const hp = (s: typeof after) => s.enemies.find((e) => e.uid === foe)?.hp ?? 0;
+      expect(hp(after), `${JSON.stringify(load)}: on the enemy tapped`).toBeLessThan(hp(before));
+      await expect(page.locator("[data-region=inspect]")).toHaveCount(0);
+    }
+  });
+
+  // Regression (unit hermark-phone, verify r1): a raised uncommon card's close mark lay under the card's rarity corner,
+  // so a tap on it opened "Uncommon" and the card stayed raised.
+  test("a tap on a raised uncommon card's close mark puts it back", async ({ page, browserName }) => {
+    await open(page, { reference: "v2-boss" });
+    const f = await finger(page, browserName);
+    const knuckle = await page.evaluate(() => (window as unknown as { __yard: Y }).__yard.observation().screen.hand.find((h) => h.name === "Knuckle Up")!.uid);
+    await tap(f, await centre(page, `.enc-phone-tab[data-hand-uid="${knuckle}"]`));
+    await expect(page.locator(`[data-raised="${knuckle}"] [data-rarity-mark=uncommon]`)).toHaveCount(1);
+    await tap(f, await centre(page, "[data-control=put-back]"));
+    await expect(page.locator("[data-raised]")).toHaveCount(0);
+    await expect(page.locator("[data-tip-open]")).toHaveCount(0);
+  });
+
+  // Regression (unit hermark-phone, verify r1): the last case's band of four steps together, fitted to a phone's width,
+  // drew its open steps' names at 6.4 to 9.5 px.
+  test("a case band fitted to the phone draws no word under 11 px", async ({ page }) => {
+    for (const size of [{ width: 844, height: 390 }, { width: 750, height: 340 }]) {
+      await page.setViewportSize(size);
+      await open(page, null);
+      const f = frame(["rite:4", "beat:1", "turn-start"]);
+      await page.evaluate(async (x) => {
+        const y = (window as unknown as { __yard: { loadSave(s: unknown): Promise<void>; settled(): Promise<void> } }).__yard;
+        await y.loadSave(x);
+        await y.settled();
+      }, f.save as unknown);
+      await settle(page);
+      await expect(page.locator("[data-band] .enc-tile")).not.toHaveCount(0);
+      expect((await audit(page)).tiny.filter((t) => !/^[0-9×]+ /.test(t)), `${f.id} at ${size.width}x${size.height}`).toEqual([]);
+    }
+  });
+
+  // Regression (unit hermark-phone, verify r1): a waiting foe's intent chip reached its tap pad over the run bar's Deck
+  // and Log, a foe's status chips lay over a hand tab and a spend slot, and the run bar ran 6 px past the window, so a
+  // tap there opened words, or nothing, in place of the control.
+  test("no control lies under another part at its middle, and none runs past the window", async ({ page }) => {
+    for (const load of [{ reference: "v2-first-turn" }, { reference: "v2-elite" }, { reference: "v2-boss" }, { reference: "v2-cellar" }, { reference: "v2-crowd5" }, { reference: "v2-refused" }]) {
+      await open(page, load);
+      expect(await coveredControls(page), JSON.stringify(load)).toEqual([]);
+    }
+  });
+
+  // Regression (unit hermark-phone, mend r1): five foes' rows of chips, drawn smaller to fit, drew a by-then mark's "4"
+  // at 9 px and a hits' count "3×" at 10.9.
+  test("a crowded row of chips keeps its small print at 11 px on the glass", async ({ page }) => {
+    for (const size of [{ width: 844, height: 390 }, { width: 750, height: 340 }]) {
+      await page.setViewportSize(size);
+      await open(page, { reference: "v2-crowd5" });
+      await expect(page.locator("[data-by-then]").first()).toBeVisible();
+      expect((await audit(page)).tiny, `v2-crowd5 at ${size.width}x${size.height}`).toEqual([]);
+    }
+  });
+
+  // Regression (unit hermark-phone, mend r1): in the last act the fight bar carries the kit's four slots; it ran 66 px
+  // left of its room, its Relics over the case band's optional-step press. And a wave's row, kept right of the left
+  // column, lay over the IN PLAY rail's MORE (the last act's coal cellar, a Habit in play).
+  test("the last act's fight bar, kit and all, keeps clear of the case band", async ({ page }) => {
+    for (const [size, tags] of [
+      [{ width: 844, height: 390 }, ["act:3", "kit:3", "turn-start"]],
+      [{ width: 750, height: 340 }, ["act:3", "kit:3", "turn-start"]],
+      [{ width: 750, height: 340 }, ["case:rats_in_the_coal_cellar_act3", "wave-in", "turn-start"]],
+    ] as const) {
+      await page.setViewportSize(size);
+      await open(page, null);
+      const f = frame(tags);
+      await page.evaluate(async (x) => {
+        const y = (window as unknown as { __yard: { loadSave(s: unknown): Promise<void>; settled(): Promise<void> } }).__yard;
+        await y.loadSave(x);
+        await y.settled();
+      }, f.save as unknown);
+      await settle(page);
+      await expect(page.locator('[data-region="run-bar"] [data-region="kit"]')).toHaveCount(1);
+      const clear = await page.evaluate(() => {
+        const bar = Math.min(...[...document.querySelectorAll('[data-region="run-bar"] > *')].map((e) => e.getBoundingClientRect().left));
+        return bar - document.querySelector("[data-band]")!.getBoundingClientRect().right;
+      });
+      expect(clear, `${f.id} at ${size.width}x${size.height}`).toBeGreaterThanOrEqual(0);
+      expect(await coveredControls(page), `${f.id} at ${size.width}x${size.height}`).toEqual([]);
+    }
+  });
+
   test("a tap on an intent opens its words pinned with a close mark; the tap that closes them presses nothing", async ({ page, browserName }) => {
     await open(page, { reference: "v2-first-turn" });
     const f = await finger(page, browserName);
@@ -242,6 +469,25 @@ test("the phone turned upright asks to be turned back over the page, and the fig
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(page.locator("[data-region=turn]")).toHaveCount(0);
   await expect(page.locator(`[data-raised="${raised}"]`)).toBeVisible();
+});
+
+// Regression (unit hermark-phone, verify r1, WebKit): a card held by a finger while the window turned upright with no
+// orientationchange (a resize alone) was played on its release under the turn ask.
+test("a card held while the phone turns upright springs back on its release, and plays nothing", async ({ page, browserName }) => {
+  await open(page, { reference: "v2-first-turn" });
+  const f = await finger(page, browserName);
+  const n = await handSize(page);
+  const jab = await page.evaluate(() => (window as unknown as { __yard: Y }).__yard.observation().screen.hand.find((h) => h.name === "Jab")!.uid);
+  const from = await centre(page, `.enc-phone-tab[data-hand-uid="${jab}"]`);
+  const to = await centre(page, "[data-enemy-uid]");
+  await f.down(from);
+  for (let i = 1; i <= 8; i++) await f.move({ x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(100);
+  await f.up();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await settle(page);
+  expect(await handSize(page)).toBe(n);
 });
 
 test("the sound starts after the first tap, and stops while the page is hidden", async ({ page, browserName }) => {
