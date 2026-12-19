@@ -34,12 +34,7 @@ function laidAlone(card: string, tier: number): { readonly s: GameState; readonl
   const deck = [card, kindId("brace"), kindId("brace")].map((c, i) => ({ card: c as never, upgraded: true, tier: i === 0 ? tier : 1 }));
   const s = cloneState(encounterState(game, { caseId: "delve_fight_5" as CaseId, difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 3));
   const es = encSim({ game, state: s, log: createLog(false) });
-  for (const e of es.enc.enemies) {
-    e.hp = 300;
-    e.maxHp = 300;
-    e.block = 0;
-    e.statuses = {};
-  }
+  for (const e of es.enc.enemies) Object.assign(e, { hp: 300, maxHp: 300, block: 0, statuses: Object.fromEntries(Object.keys(e.statuses).map((k) => [k, 0])) });
   const uid = Number(Object.keys(s.run.deck).find((u) => s.run.deck[Number(u) as CardUid]!.card === card));
   return { s, uid, foes: es.enc.enemies.map((e) => e.uid) };
 }
