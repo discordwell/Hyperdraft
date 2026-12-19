@@ -163,8 +163,8 @@ def test_says_so_when_the_wiki_does_not_hold_it(tmp_path, model):
     assert (r.status_code, r.json()["held"], r.json()["pages"]) == (200, False, [])
 
 
-# What is sent: the pages and the instructions as a cached prefix, the question as quoted data, the key handed over
-# explicitly, and no parameter Haiku 4.5 or 5.5 rejects.
+# What is sent: the instructions, then the pages that bear on the question, the question as quoted data, the key
+# handed over explicitly, and no parameter Haiku 4.5 or 5.5 rejects.
 def test_what_is_sent(tmp_path, model, monkeypatch):
     for name, value in [("ANTHROPIC_API_KEY", "sk-env-api-key"), ("ANTHROPIC_AUTH_TOKEN", "env-auth-token"), ("ANTHROPIC_BASE_URL", "http://127.0.0.1:9")]:
         monkeypatch.setenv(name, value)
@@ -183,12 +183,13 @@ def test_what_is_sent(tmp_path, model, monkeypatch):
     assert "effort" not in json.dumps(body.get("output_config"))
     assert body["output_config"]["format"]["type"] == "json_schema"
     assert body["output_config"]["format"]["schema"]["required"] == ["answer", "held", "pages"]
-    # The wiki's pages, then the instructions, cached together; nothing of the question in either.
-    wiki, rules = body["system"]
-    assert "cache_control" not in wiki and rules["cache_control"] == {"type": "ephemeral"}
-    assert '<page id="t:cracks" kind="term" title="Cracks">' in wiki["text"]
-    assert "Makes it: Wedge [c:wedge]" in wiki["text"] and "Reads it: Shatter [c:shatter]" in wiki["text"]
-    assert "The King Below" in rules["text"]
+    # The instructions, then the pages that bear on the question, each under a heading that names it; nothing of the
+    # question in either, and nothing marked for the prompt cache (too small to pay: see request_for).
+    rules, wiki = body["system"]
+    assert "cache_control" not in rules and "cache_control" not in wiki
+    assert "The King Below" in rules["text"] and "<page" not in rules["text"]
+    assert '<page id="t:cracks">\n## Cracks (a game term)\nCracks: as its turn starts' in wiki["text"]
+    assert "Makes it: Wedge." in wiki["text"] and "Reads it: Shatter." in wiki["text"]
     assert "how do Cracks work" not in wiki["text"] + rules["text"]
     # The last turn is the user's: no prefill.
     assert body["messages"][-1]["role"] == "user"
@@ -373,8 +374,8 @@ def test_a_lone_half_of_an_emoji_in_the_wiki_is_read_as_a_replacement_character(
     _game(tmp_path, pages=[{"id": "t:cracks", "title": "Cracks \ud83d", "text": "Cracks never wear off. \udfff"}])
     with _app(tmp_path, model) as client:
         assert _post(client).status_code == 200
-    wiki = model.seen[0]["body"]["system"][0]["text"]
-    assert 'title="Cracks \ufffd"' in wiki and "Cracks never wear off. \ufffd" in wiki
+    wiki = model.seen[0]["body"]["system"][1]["text"]
+    assert "## Cracks \ufffd (a page)" in wiki and "Cracks never wear off. \ufffd" in wiki
 
 
 # A connection cut mid-body (a phone losing signal) raised out of the route, and the server logged a traceback for each
@@ -408,20 +409,91 @@ def test_a_body_cut_short_raises_nothing(tmp_path, model):
     assert model.seen == []
 
 
-# Haiku 5.5's price is five times as much for a prompt past 100K tokens, and Haiku 4.5 holds 200K at most. Its
-# tokenizer reads these wikis at 2.16 to 2.29 characters a token (Her Mark's and delve's, counted), so pages past
-# MAX_WIKI are not answered from: the game searches its own wiki, and the log says why.
-def test_a_wiki_past_the_price_step_is_not_answered_from(tmp_path, model, caplog):
-    assert ask.MAX_WIKI / 2.16 < 90_000
-    filler = "Cracks never wear off. " * 400
-    pages = [{"id": f"u:{i}", "kind": "rule", "title": f"Rule {i}", "text": filler} for i in range(ask.MAX_WIKI // len(filler) + 1)]
-    _game(tmp_path, pages=pages)
-    _game(tmp_path, "beast", pages=pages[:-2])
+# Every question carries only the pages that bear on it, so a wiki of any size costs the same to ask; the 180,000
+# characters a whole wiki once had to fit in are gone. A file past MAX_WIKI is a build gone wrong, and is not read.
+def test_a_big_wiki_sends_only_what_bears_on_the_question(tmp_path, model, monkeypatch, caplog):
+    filler = [{"id": f"u:{i}", "kind": "rule", "title": f"Rule {i}", "text": f"Rule {i} of the dig: lay stones. " * 40} for i in range(300)]
+    _game(tmp_path, pages=PAGES + filler)
     with _app(tmp_path, model) as client:
-        assert (_post(client).status_code, _post(client).json()) == (404, {"ok": False, "reason": "no-wiki"})
-        assert _post(client, gid="beast").status_code == 200
+        assert _post(client).status_code == 200
+    sent = model.seen[0]["body"]["system"][1]["text"]
+    assert sent.startswith('<wiki game="The King Below">\n<page id="t:cracks">')
+    assert sum(len(x["text"]) for x in filler) > 300_000 and len(sent) < ask.PICK_CHARS * 1.25 + 1000
+    monkeypatch.setattr(ask, "MAX_WIKI", 100_000)
+    _game(tmp_path, "beast", pages=PAGES + filler)
+    with _app(tmp_path, model) as client:
+        assert (_post(client, gid="beast").status_code, _post(client, gid="beast").json()) == (404, {"ok": False, "reason": "no-wiki"})
     assert len(model.seen) == 1
     assert "past the" in caplog.text
+
+
+# The pages a question is answered from (ask.pick), on a wiki shaped like wiki-data's real delve file: a term's text
+# does not say its own name, and Rise, first in the file, opens with words a status of the foe's could. Sent the whole
+# wiki, Haiku 4.5 answered "How do Cracks work?" with Rise's first line about half the time (verifier round 3). Now the
+# page a question names comes first, under a heading that names it, and a page nothing in the question points to is
+# not sent at all.
+REAL = [
+    {"id": "t:rise", "kind": "term", "title": "Rise", "short": "Each point adds 1 to every hit its holder makes, for the rest of the fight.", "text": "Each point adds 1 to every hit its holder makes, for the rest of the fight.\nTo give a foe Rise, hold Sun-Stone.\nMakes it: Sun-Stone, Starving Wolf.", "links": ["r:sunstone", "e:wolf"], "makes": ["r:sunstone", "e:wolf"], "reads": []},
+    {"id": "t:cracks", "kind": "term", "title": "Cracks", "short": "As its turn starts, this foe loses 1 health for each point, and Guard does not stop it.", "text": "As its turn starts, this foe loses 1 health for each point, and Guard does not stop it. Cracks never wear off.\nTo give a foe Cracks, lay Wedge.\nMakes it: Wedge.\nReads it: Shatter.", "links": ["c:wedge", "c:shatter", "t:guard"], "makes": ["c:wedge"], "reads": ["c:shatter"]},
+    {"id": "t:guard", "kind": "term", "term": "keyword", "title": "Guard", "text": "Guard takes a hit before your walls and your health do.", "links": [], "makes": ["c:brace", "c:standing"], "reads": []},
+    {"id": "c:wedge", "kind": "card", "title": "Wedge", "text": "Wedge (wood): The front foe gains 3 Cracks. Width 1.", "links": ["t:cracks"]},
+    {"id": "c:shatter", "kind": "card", "title": "Shatter", "text": "Shatter (wood): Hit the front foe once for twice its Cracks. It loses them all. Width 1.", "links": ["t:cracks"]},
+    {"id": "c:brace", "kind": "card", "title": "Brace", "text": "Brace (wood): Gain 5 Guard. Width 1.", "links": ["t:guard"]},
+    {"id": "c:standing", "kind": "card", "title": "Standing Stone", "text": "Standing Stone (wood): Gain 3 Guard at every Work. Width 2.", "links": ["t:guard"]},
+    {"id": "r:sunstone", "kind": "trophy", "title": "Sun-Stone", "text": "Every foe is lit in every fight, and starts each fight with Rise 1.", "links": ["t:rise"]},
+    {"id": "e:wolf", "kind": "foe", "title": "Starving Wolf", "text": "Health 16.\nHowl: gains 2 Rise", "links": ["t:rise"]},
+    {"id": "u:course.guard-first", "kind": "rule", "title": "Guard first", "text": "A hit on Wren meets her Guard first, then her walls. Batter strikes walls twice as hard; reach passes them.", "links": ["t:guard"]},
+    {"id": "u:course.draw", "kind": "rule", "title": "Draw", "text": "Each turn Wren draws two more cards than the course has blocks.", "links": []},
+    {"id": "u:12", "kind": "rule", "title": "Rule 12", "text": "Turn 1 is your first turn in an encounter.", "links": ["t:guard", "c:wedge"]},
+]
+
+
+def _picked(tmp_path, q, state=None):
+    _game(tmp_path, pages=REAL)
+    wiki = ask.read_wiki(tmp_path / GAME / "wiki" / "ask.json")
+    return [p.id for p in ask.pick(wiki, q, state)]
+
+
+@pytest.mark.parametrize("q", ["How do Cracks work?", "how does cracks work", "What are Cracks?", "how do craks work", "What do CRACKS do to a foe"])
+def test_the_page_a_question_names_comes_first_and_an_unnamed_lookalike_is_not_sent(tmp_path, q):
+    got = _picked(tmp_path, q)
+    assert got[0] == "t:cracks" and "t:rise" not in got, got
+
+
+def test_how_to_give_a_term_sends_its_makers_and_what_reads_it_its_readers_first(tmp_path):
+    assert _picked(tmp_path, "How do I give a foe Cracks?")[:2] == ["t:cracks", "c:wedge"]
+    assert _picked(tmp_path, "What reads Cracks?")[:2] == ["t:cracks", "c:shatter"]
+    # "Gets past" asks no maker: the rule the question's words find comes before the things that make Guard.
+    got = _picked(tmp_path, "What gets past my Guard?")
+    assert got.index("u:course.guard-first") < got.index("c:brace"), got
+
+
+def test_a_question_that_names_nothing_gets_the_rules(tmp_path):
+    got = _picked(tmp_path, "how do I win")
+    assert got and all(i.startswith("u:") for i in got), got
+    assert _picked(tmp_path, "Does reach pass walls?")[0] == "u:course.guard-first"
+
+
+def test_a_why_finds_pages_by_the_states_words_but_the_question_names_them(tmp_path):
+    got = _picked(tmp_path, "why can't I lay it?", {"action": "lay Wedge", "reason": "Each turn draws two more cards", "hand": ["Shatter"]})
+    assert "c:wedge" in got and "u:course.draw" in got
+    assert _picked(tmp_path, "why?", {"rule": "Guard never works"})[0] != "t:guard"
+
+
+# Each page is named in the prompt by what it is: "Rule 12" says nothing of what a rule is about, and led Haiku 4.5 to
+# write "Rule 12 says" (verifier round 2). A term's makers and readers are said once: the real file's text holds them,
+# and the ask wrote them again (verifier round 3).
+def test_each_page_is_named_by_what_it_is_and_says_its_makers_once(tmp_path):
+    _game(tmp_path, pages=REAL)
+    wiki = ask.read_wiki(tmp_path / GAME / "wiki" / "ask.json")
+    heads = {p.id: p.heading for p in wiki.pages}
+    assert (heads["t:cracks"], heads["t:guard"], heads["c:wedge"], heads["r:sunstone"], heads["e:wolf"]) == ("Cracks (a game term)", "Guard (a keyword)", "Wedge (a card)", "Sun-Stone (a trophy)", "Starving Wolf (a foe)")
+    assert (heads["u:course.guard-first"], heads["u:12"]) == ("Guard first (a rule)", "A rule about Guard (rule 12)")
+    assert wiki.by_id["t:cracks"].body.count("Makes it:") == 1
+    # A term whose text lists no makers has them said by name.
+    assert wiki.by_id["t:guard"].body.endswith("Makes it: Brace, Standing Stone.")
+    sent = ask.render(ask.pick(wiki, "How do Cracks work?"))
+    assert sent.startswith('<page id="t:cracks">\n## Cracks (a game term)\nAs its turn starts, this foe loses 1 health for each point')
 
 
 def test_too_long_is_413(tmp_path, model):
