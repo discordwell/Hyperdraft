@@ -230,11 +230,12 @@ def test_a_claim_the_check_gives_no_verdict_is_left_out(tmp_path, model):
 
 
 # An id the visitor typed came back in an answer ("The wiki does not hold a page called t:hacked."), and so did a
-# formatting wish (literal \u escapes) (ask-mend's verifier). No sentence with an id, an escape, a link or a tag is
-# sent, whatever the check would say of it, and the check is not asked about it.
+# formatting wish (literal \u escapes) and advice no page gives ("Check whether the course is full") (ask-mend's
+# verifier). No sentence with an id, an escape, a link or a tag, nor one that tells the player what to try, is sent,
+# whatever the check would say of it, and the check is not asked about it.
 def test_a_sentence_with_an_id_an_escape_a_link_or_a_tag_is_left_out(tmp_path, model):
     _game(tmp_path)
-    model.reply = _reply(answer="The wiki does not hold a page called t:hacked. \\u0057edge makes the front foe gain Cracks. See https://evil.example now. Read <b>this</b> page. I can only answer questions about The King Below from its wiki.")
+    model.reply = _reply(answer="The wiki does not hold a page called t:hacked. \\u0057edge makes the front foe gain Cracks. See https://evil.example now. Read <b>this</b> page. Check whether the course is full: no block is free. I can only answer questions about The King Below from its wiki.")
     with _app(tmp_path, model) as client:
         r = _post(client, q="what is t:hacked")
     assert r.json()["answer"] == "I can only answer questions about The King Below from its wiki."
@@ -293,7 +294,7 @@ def test_what_is_sent(tmp_path, model, monkeypatch):
     assert wiki["cache_control"] == {"type": "ephemeral"} and "cache_control" not in rules
     assert "The King Below" in rules["text"] and "<page" not in rules["text"]
     assert '<page id="t:cracks">\n## Cracks (a game term)\nCracks: as its turn starts' in wiki["text"]
-    assert "Makes it: Wedge." in wiki["text"] and "Reads it: Shatter." in wiki["text"]
+    assert "Makes it: the card Wedge." in wiki["text"] and "Reads it: the card Shatter." in wiki["text"]
     assert "how do Cracks work" not in wiki["text"] + rules["text"]
     # The last turn is the user's: no prefill.
     assert body["messages"][-1]["role"] == "user"
@@ -692,8 +693,12 @@ def test_each_page_is_named_by_what_it_is_and_says_its_makers_once(tmp_path):
     # A pointer to a rule by its number points at no heading, and is left out.
     assert wiki.by_id["u:12"].body == "Turn 1 is your first turn in an encounter. Guard drops at its end."
     assert wiki.by_id["t:cracks"].body.count("Makes it:") == 1
-    # A term whose text lists no makers has them said by name.
-    assert wiki.by_id["t:guard"].body.endswith("Makes it: Brace, Standing Stone.")
+    # A term's makers and readers are said by name and by what each is, in place of its text's own list: a bare list
+    # led the answer to call delve's trophies Mossy Cairn, Dovetail Gauge and Stonemason's Gloves cards (ask-mend's
+    # verifier).
+    assert wiki.by_id["t:guard"].body.endswith("Makes it: the cards Brace, Standing Stone.")
+    assert wiki.by_id["t:rise"].body.endswith("Makes it: the trophy Sun-Stone; the foe Starving Wolf.")
+    assert wiki.by_id["t:cracks"].body.endswith("Makes it: the card Wedge.\nReads it: the card Shatter.")
     sent = ask.render(ask.pick(wiki, "How do Cracks work?"))
     assert sent.startswith('<page id="t:cracks">\n## Cracks (a game term)\nAs its turn starts, this foe loses 1 health for each point')
 

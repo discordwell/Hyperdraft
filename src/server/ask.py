@@ -4,9 +4,8 @@ The game's build writes ``wiki/ask.json`` beside its page: every page of its wik
 pages link by. That file is everything the model is told about the game: the few pages that bear on the question
 (``pick``), each under a heading that names it, go in the system prompt as data, before the instructions. The
 visitor's question, and for a ``why`` the fight's action, reason, hand and table, go in the user turn as JSON strings,
-quoted data that is never an instruction. The model
-answers through a JSON schema: a few plain sentences, whether the wiki holds the answer, and the pages it rests on,
-which are kept only when the file holds them. A second call then checks each sentence against the same pages, without
+quoted data that is never an instruction. The model answers through a JSON schema: a few plain sentences, whether
+the wiki holds the answer, and the pages it rests on, which are kept only when the file holds them. A second call then checks each sentence against the same pages, without
 the question, and only the sentences it finds the pages say are sent. A refusal, an empty answer, an answer no
 sentence of which the pages say, or a model that does not answer is a 503, and the client then answers from its own
 search of the same file.
@@ -257,6 +256,7 @@ ALIKE = {
     "gave": "give", "given": "give", "made": "make", "got": "get", "laid": "lay", "won": "win", "hand": "draw", "drew": "draw", "drawn": "draw",
 }
 KIND_WORD = {"term": "a game term", "card": "a card", "trophy": "a trophy", "foe": "a foe", "rule": "a rule"}
+KINDS_WORD = {"term": ("the term", "the terms"), "card": ("the card", "the cards"), "trophy": ("the trophy", "the trophies"), "foe": ("the foe", "the foes"), "rule": ("the rule", "the rules")}
 TERM_WORD = {"status": "a status", "keyword": "a keyword", "symbol": "a symbol", "term": "a game term"}
 NUMBERED = re.compile(r"Rule (\d+)")
 RULE_REF = re.compile(r"\s*\((?:see )?rules? \d+(?:(?:, | and | or )\d+)*\)")
@@ -328,6 +328,15 @@ def read_wiki(path: Path) -> Wiki | None:
         return None
     title = data.get("title") if isinstance(data.get("title"), str) else str(data.get("game", ""))
     titles = {p["id"]: p["title"].strip() for p in raw}
+    kinds = {p["id"]: str(p.get("kind", "")) for p in raw}
+
+    def listed(label: str, refs: tuple[str, ...]) -> str:
+        """A term's makers or readers by name, grouped by what each is: "Reads it: the cards Shatter, Split the Stone;
+        the trophies Tinker's Box." A bare list of names led the answer to call delve's trophies cards (ask-mend)."""
+        groups: dict[str, list[str]] = {}
+        for i in refs:
+            groups.setdefault(kinds[i], []).append(titles[i])
+        return f"{label}: " + "; ".join((f"{KINDS_WORD[k][len(names) > 1]} " if k in KINDS_WORD else "") + ", ".join(names) for k, names in groups.items()) + "."
 
     def ids(value: object, own: str) -> tuple[str, ...]:
         """The page ids a field lists that the file holds, each once, the page's own left out."""
@@ -352,10 +361,10 @@ def read_wiki(path: Path) -> Wiki | None:
         short = p.get("short").strip() if isinstance(p.get("short"), str) else ""
         if short and short not in p["text"]:
             lines.insert(0, short)
-        # A term's makers and readers by name, where its own words do not list them already.
+        # A term's makers and readers by name and kind, in place of its own words' list of them.
         for label, refs in (("Makes it", makes), ("Reads it", reads)):
-            if refs and not any(x.startswith(label) for x in lines):
-                lines.append(f"{label}: {', '.join(titles[i] for i in refs)}.")
+            if refs:
+                lines = [x for x in lines if not x.startswith(f"{label}:")] + [listed(label, refs)]
         body = "\n".join(lines)
         named = tuple(words_of(titles[p["id"]]))
         said = words_of(f"{titles[p['id']]}\n{short}\n{body}")
@@ -571,6 +580,9 @@ CHECK_TOKENS = 800
 # What no sentence of an answer holds, whatever the check says: an id (a page's, or one the visitor typed, "t:hacked"),
 # a \u escape written out as text (a visitor asked for it), a link, or a tag.
 UNSAYABLE = re.compile(r"\b[a-z]:[A-Za-z0-9._-]|\\u[0-9A-Fa-f]{4}|https?://|www\.|</?[A-Za-z]")
+# Nor does one that tells the player what to try, advice no page gives ("Check whether the course is full: ...", seen
+# after "the wiki does not explain why").
+ADVICE = re.compile(r"(Check|Make sure|Try|Consider|Remember)\b")
 
 
 # The words that open a sentence leaning on the one before it.
@@ -826,7 +838,7 @@ class Asker:
         if repeats_state(answer, state, f"{block}\n{question}"):
             raise NoAnswer("the answer repeated words of the state's hand or table that no page holds")
         claims = claims_of(answer)
-        sayable = [c for c in claims if not UNSAYABLE.search(c)]
+        sayable = [c for c in claims if not UNSAYABLE.search(c) and not ADVICE.match(c)]
         said = read_check(await _call(client, check_for(self.settings, block, wiki.title, state, sayable)), len(sayable)) if sayable else []
         kept = [c for c, ok in zip(sayable, said) if ok]
         if len(kept) < len(claims):
