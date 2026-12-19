@@ -3,7 +3,7 @@
 The rules T4's units built differently from `synthesis.md` in this folder, and the rules they settled where the
 synthesis left one open or said it two ways (LN2084). Read it beside the synthesis: a rule not listed here is built as
 the synthesis says it. Written 2026-12-19 from the units' reports and the lane's code as it stood then, before the
-integrator's join; the forks unit was still at work. The integrator's join (the same day) fixed eleven of the faults
+integrator's join; the forks unit was still at work. The integrator's join (the same day) fixed twelve of the faults
 listed last and changed the rows it touched; the last section lists what stays open.
 
 Each row names the synthesis section, what is built, the unit that built it and its file. A bare path is under
