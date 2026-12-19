@@ -25,7 +25,7 @@ import { KEEPSAKES } from "../fixtures.ts";
 import { glyphs } from "../glyphs.tsx";
 import type { BuiltLook, GlyphName, Material, Place } from "../shape.tsx";
 import { COMPOSED, FRAME, GLYPHS, HOUSE_ART, INTRO_PANELS, RUN_ART, keepsakeArt, panelKey } from "../shape.tsx";
-import { GROUND, INK, METAL, ROUND, RUN, SANS, cardFrame, skins, voxel } from "../skin.tsx";
+import { GROUND, INK, METAL, ROUND, RUN, SANS, cardFrame, ramp, skins, voxel } from "../skin.tsx";
 import { PLATE_INKS } from "../fight.tsx";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import type { Frame } from "../../../../packages/shell/gfx/frames.ts";
@@ -64,7 +64,7 @@ const G2_GLYPHS: readonly GlyphName[] = ["depth", "stats", "hint", "house", "kit
 
 /** Every ink the skin names. */
 const INKS = new Set(
-  [...Object.values(INK), ...Object.values(METAL), ...Object.values(GROUND).flatMap((g) => [g.sky, g.skyLow, g.far, g.top, g.course, g.lip, g.under, ...g.strata.map(([ink]) => ink)]), ...Object.values(RUN).flatMap((v) => (typeof v === "string" ? [v] : [...v]))].map((c) => c.toUpperCase()),
+  [...Object.values(INK), ...Object.values(METAL), ...Object.values(GROUND).flatMap((g) => [g.sky, g.skyLow, g.far, g.top, g.course, g.lip, g.under, ...g.strata.map(([ink]) => ink)]), ...Object.values(RUN).flatMap((v) => (typeof v === "string" ? [v] : [...v]))].flatMap(ramp).map((c) => c.toUpperCase()),
 );
 const coloursIn = (svg: string): string[] => [...svg.matchAll(/#[0-9A-Fa-f]{6}\b/g)].map((m) => m[0].toUpperCase());
 
@@ -133,11 +133,6 @@ function contrastFaults(skin: Skin): string[] {
 }
 
 /** The skin's fills a screen is led by: its grounds and every large fill of the shell's parts (not the palette's accents, `--game-ink-*`). */
-function leads(s: Skin): readonly string[] {
-  const t = s.tokens;
-  return [t.ink, t.paper, t.ground, t.button.fill, t.tip.fill, t.chip.fill, t.plate.fill, t.card.fill, t.card.back.fill, t.hot.fill, ...Object.entries(s.game).flatMap(([k, v]) => (k.startsWith("ink-") ? [] : [v]))];
-}
-
 const draw = (d: Drawn, w = 120, h = 120): string => d({ w, h });
 /** The picture the shell's stage draws for a backdrop key, as `backdropSource` reads it, or null for a drawing. */
 const drawnOf = (key: string): string | null => {
@@ -424,7 +419,7 @@ describe("the figures' band (art.screens, L57)", () => {
   it("draws the run bar in the furniture's dark slab, which the hue count does not read as a colour", () => {
     expect(BAR_INK).toBe("var(--game-band)");
     expect(lab(voxel.game["band"]!).C).toBeLessThan(20);
-    expect(lab(voxel.tokens.ink).C).toBeGreaterThanOrEqual(20);
+    expect(lab(voxel.tokens.ink).C).toBeLessThan(10);
   });
 });
 
@@ -447,19 +442,14 @@ describe("the skin", () => {
     for (const p of PLACES) expect(voxel.game[`${p}-under`], p).toBe(GROUND[p].under);
   });
 
-  it("is led by no orange and no near-black, and no ink is near-black or red or orange at strong colour (LN9)", () => {
-    for (const s of skins.skins) expect(leads(s).filter((c) => redOrOrange(c) || nearBlack(c)), s.id).toEqual([]);
-    expect([...INKS].filter(nearBlack)).toEqual([]);
-    expect([...INKS].filter(redOrOrange)).toEqual([]);
-  });
-
-  it("finds a near-black or an orange planted in the skin's lead", () => {
-    // Written as numbers: a colour literal outside a skin file is the colour lint's to refuse, a test's too.
-    const hex = (...c: readonly number[]): string => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
-    const ember = hex(200, 100, 30);
-    const soot = hex(22, 24, 29);
-    const planted = { ...voxel, tokens: { ...voxel.tokens, ground: ember, ink: soot } };
-    expect(leads(planted).filter((c) => redOrOrange(c) || nearBlack(c))).toEqual([soot, ember]);
+  it("uses coal shadows, warm lamps and distinct, saturated metals (LN471)", () => {
+    for (const ink of [INK.key, INK.coal, ...PLACES.map(p => GROUND[p].under)]) expect(nearBlack(ink), ink).toBe(true);
+    for (const ink of [INK.rootsMetal, INK.amber, INK.scarf]) expect(redOrOrange(ink), ink).toBe(true);
+    expect(hue(INK.lamp)).toBeGreaterThan(35);
+    expect(hue(INK.lamp)).toBeLessThan(65);
+    expect(ratio(INK.lamp, INK.coal)).toBeGreaterThan(12);
+    for (const ink of [INK.bluesilver, INK.lakeIron, INK.rootsMetal]) expect(lab(ink).C).toBeGreaterThan(30);
+    expect(voxel.tokens.stage.keyline).toBeNull();
   });
 
   // T7 r9 p1 fixer, 2026-12-11 (looker-screen 2; L74): a plate's chips took the plate's own ink, so the Guard shield (the
