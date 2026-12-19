@@ -80,6 +80,8 @@ export const POOL = {
   cairn: { name: "Cairn", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["tier"], feeds: "cairn", for: ["cairn"], decided: "tier(right, 1) as built; feeds cairn; the bench makes it." },
   waymark: { name: "Waymark", part: "P-cairn", arch: "cairn", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["light"], feeds: "cairn", for: ["cairn", "lamplight"], decided: "light: a Cairn that lights every foe and counts as a light (S10); feeds cairn." },
   standing: { name: "Standing Stone", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["guard"], feeds: "cairn", for: ["cairn"], decided: "guard(M) at every Work; feeds cairn." },
+  // A4 r3 (2026-12-19; LN467, LN479): a bridge of the Cairns and the Cracks.
+  wedgecairn: { name: "Wedge Cairn", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["status"], feeds: "cairn", for: ["cairn", "quarry"], decided: "A4 r3 (LN467): status(front, cracks, M) at every Work; feeds cairn: a Cairn that cracks the front foe, Standing Stone's shape with Cracks in place of Guard." },
   heaped: { name: "Heaped Cairn", part: "P-cairn", arch: "cairn", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["tier"], feeds: "cairn", fields: ["feedsAs"], for: ["cairn"], decided: "tier(next, 1); counts as two Cairns (feedsAs 2, S10)." },
   guide: { name: "Guide Stone", part: "P-cairn", arch: "cairn", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["twice"], feeds: "cairn", for: ["cairn"], decided: "twice(next); feeds cairn." },
   foot: { name: "Set the Foot", part: "P-cairn", arch: "cairn", rarity: "common", width: 1, kind: "move", type: "skill", shape: [], fields: ["footing"], for: ["cairn"], decided: "a footing: counts as a Cairn for the Work it is laid in (S14); no op of its own." },
@@ -115,7 +117,8 @@ export const POOL = {
   lightroom: { name: "Light the Room", part: "P-lamplight", arch: "lamplight", rarity: "rare", width: 1, kind: "spike", type: "skill", shape: ["light", "tierPer"], beside: "may", spike: "counts", seed: true, for: ["lamplight"], decided: "B3 (LN167 R2): stands on its block; light, tierPer(right, light, rise, from 2): every card to its right fires rise(L - 1) tiers higher, L the other lights set this fight; rings at every Work; grows by nothing. If its best deck does not win within the interval, the referee's other way (beside the course after its Work, a count that needs no block): beside \"may\". The A3 r1 fixer (2026-12-12; bold.spike-proved): no light itself, so its copies are not its partners; tierPer(right, light, rise, from 2) over the lights the deck sets. A4 r2 (2026-12-18, the owner's LN442): a light again, lit beside the course for the rest of the fight, counted in the lights lit with its copies; light, tierPer(right, light, rise, from 2)." },
   glowworm: { name: "Glowworm Jar", part: "P-lamplight", arch: "lamplight", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["light"], beside: true, fields: ["onBuild"], for: ["lamplight"], decided: "light; beside the course after its Work; draws a card next turn as it is built (onBuild drawNext(1), S34)." },
   moonstone: { name: "Moonstone", part: "P-lamplight", arch: "lamplight", rarity: "uncommon", width: 1, kind: "stands", type: "skill", shape: ["light", "status"], feeds: "light", fields: ["feedsAs"], for: ["lamplight"], decided: "light, status(front, blinded, 1) at every Work. A3 r2 (bold R10): it counts as two lights (feedsAs 2)." },
-  niche: { name: "Lamp Niche", part: "P-lamplight", arch: "lamplight", rarity: "common", width: 1, kind: "stands", type: "skill", shape: ["light", "tier"], for: ["lamplight"], decided: "light, tier(next, 1)." },
+  // A4 r3 (2026-12-19, LN468, the owner's example as given; LN479): a bridge of the lights and the walls.
+  niche: { name: "Lamp Niche", part: "P-lamplight", arch: "lamplight", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["lampWalls", "tier"], for: ["lamplight", "mason"], decided: "lampWalls: the walls beside it hold a light for as long as they stand, in place of standing itself (LN468); tier(next, 1)." },
   mirror: { name: "Mirror Stone", part: "P-lamplight", arch: "lamplight", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["countDouble"], for: ["lamplight"], decided: "countDouble(light): every light counts twice; not a light. Say whether a second Mirror doubles again (the referee's finding 9)." },
   dazzle: { name: "Dazzle", part: "P-lamplight", arch: "lamplight", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["hit"], for: ["lamplight"], decided: "as built: hit(lit, M+1)." },
   ineyes: { name: "Lamp in the Eyes", part: "P-lamplight", arch: "lamplight", rarity: "common", width: 1, kind: "move", type: "attack", shape: ["hitPer"], for: ["lamplight"], decided: "hitPer(front, light, M) (B5)." },
@@ -153,6 +156,8 @@ export const POOL = {
   scoring: { name: "Scoring Iron", part: "P-quarry", arch: "quarry", rarity: "common", width: 1, kind: "edge", type: "attack", shape: ["hit", "status"], for: ["quarry", "edge"], decided: "A4 r2 (LN452): hit(farthest, M), status(farthest, cracks, M): an edge that cracks the farthest foe." },
   drillline: { name: "Drill the Line", part: "P-quarry", arch: "quarry", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["status"], for: ["quarry"], decided: "A4 r2 (LN452): status(every, cracks, M): every foe gains Cracks." },
   freezethaw: { name: "Freeze and Thaw", part: "P-quarry", arch: "quarry", rarity: "rare", width: 1, kind: "stands", type: "skill", shape: ["status"], for: ["quarry"], decided: "A4 r2 (LN452): stands; status(every, cracks, M) at every Work: every foe gains Cracks, Work after Work." },
+  // A4 r3 (2026-12-19; the owner's LN465, LN478): the common that hits and cracks in one card.
+  spalling: { name: "Spalling Hammer", part: "P-quarry", arch: "quarry", rarity: "common", width: 1, kind: "edge", type: "attack", shape: ["hit", "status"], for: ["quarry", "edge"], decided: "A4 r3 (LN465): hit(front, M), status(front, cracks, M): an edge that hits the front foe and cracks it." },
   swing: { name: "Swing Through", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["twice"], for: ["any"], decided: "as built: twice(next)." },
   grain: { name: "Read the Grain", part: "P-neutral", arch: "neutral", rarity: "uncommon", width: 1, kind: "move", type: "skill", shape: ["tier"], for: ["any"], decided: "as built: tier(right, 1)." },
   shim: { name: "Shim", part: "P-neutral", arch: "neutral", rarity: "common", width: 1, kind: "move", type: "skill", shape: ["tier"], for: ["any"], decided: "tier(next, 2)." },
@@ -316,8 +321,9 @@ export const STATUS_POOL = {
   },
   cracks: {
     id: "cracks", name: "Cracks", behaviour: "overTime", ticks: "never", on: "foes",
-    // A4 r2 (LN452): Scoring Iron, Drill the Line and Freeze and Thaw start Cracks too.
-    appliedBy: { cards: ["wedge", "drill", "scoring", "drillline", "freezethaw", "bar", "brittle", "faultline"], keepsakes: ["wedgebag", "crackedbell"] },
+    // A4 r2 (LN452): Scoring Iron, Drill the Line and Freeze and Thaw start Cracks too. A4 r3 (LN465): Spalling Hammer;
+    // (LN467) Wedge Cairn, the bridge of the Cairns and the Cracks.
+    appliedBy: { cards: ["wedge", "drill", "scoring", "drillline", "freezethaw", "spalling", "wedgecairn", "bar", "brittle", "faultline"], keepsakes: ["wedgebag", "crackedbell"] },
     readBy: ["featherplug", "split", "shatter", "runcrack", "holdsplit", "weakspot", "splitting", "colours"],
     decided: "its owner loses its Cracks in health as its turn starts; Guard does not stop it; it never falls by itself (L122: a damage-over-time status that carries a build). Priced at the leaf by family status, since the classic price stops at the foe's life",
   },
@@ -342,7 +348,8 @@ export const STATUS_POOL = {
 export type RoadSkeleton = { readonly scaler: PoolKey; readonly count: Exclude<Count, "own">; readonly partners: readonly PoolKey[] };
 
 export const ROAD_POOL = {
-  cairn: { scaler: "drive", count: "cairn", partners: ["cairn", "waymark", "standing", "heaped", "guide", "foot"] },
+  // A4 r3 (LN467): Wedge Cairn, a Cairn that cracks, is a partner of Drive Home and of Feather and Plug.
+  cairn: { scaler: "drive", count: "cairn", partners: ["cairn", "waymark", "standing", "wedgecairn", "heaped", "guide", "foot"] },
   mason: { scaler: "fold", count: "wall", partners: ["wall", "turf", "hurdle", "rampart"] },
   // A3 r2 fixer (the referee's F11): the Anvil, a maker that stands (bold R2), is a partner of Temper's.
   edge: { scaler: "temper", count: "edges", partners: ["hone", "mark", "drawedge", "edgeonedge", "heirloom", "anvil"] },
@@ -350,8 +357,8 @@ export const ROAD_POOL = {
   // LN167 R5: the ore dug beyond the seam's own, so the starter's Picks on the face feed none of it. A3 r2 fixer (F11):
   // Ore Cart's ore is no count's (ops/dig.ts `extra`), so it is no partner of Burst the Vein's.
   lode: { scaler: "burst", count: "oreBeyond", partners: ["follow", "gad", "dowsing", "shake", "lode", "motherlode"] },
-  // A4 r2 (LN452): the new starters of Cracks are Feather and Plug's partners too.
-  quarry: { scaler: "featherplug", count: "cracksFront", partners: ["wedge", "drill", "scoring", "drillline", "freezethaw", "bar", "brittle"] },
+  // A4 r2 (LN452): the new starters of Cracks are Feather and Plug's partners too, and A4 r3's Spalling Hammer (LN465).
+  quarry: { scaler: "featherplug", count: "cracksFront", partners: ["wedge", "drill", "scoring", "drillline", "freezethaw", "spalling", "wedgecairn", "bar", "brittle"] },
 } as const satisfies Readonly<Record<DelveArchetype, RoadSkeleton>>;
 
 /**

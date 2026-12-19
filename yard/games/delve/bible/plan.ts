@@ -118,8 +118,10 @@ export const plan: Plan = {
     // Reward cards, the starter's six kinds and Hard's Rubble not among them. A3 r2: three of the four that waited on asks
     // are in (LN359: Dig In, Counterweight, Break Guard) and Hook is held out (`unfired`), and the Anvil is added (bold R2):
     // 100 dealt and Hook, 101 (the A3 r2 referee's F18). A4 r2 (2026-12-18, the owner's LN452): three starters of Cracks,
-    // Scoring Iron, Drill the Line and Freeze and Thaw, 104.
-    cards: 104,
+    // Scoring Iron, Drill the Line and Freeze and Thaw, 104. A4 r3 (2026-12-19, the owner's LN465): Spalling Hammer, a
+    // common that hits and cracks, 105. A4 r3 (2026-12-19, LN467, LN479): Wedge Cairn, an uncommon bridge of the Cairns and
+    // the Cracks, 106.
+    cards: 106,
     // A3 r2 fixer (the referee's F7; LN362): Frost Wedge, the eleventh boss keepsake: 55.
     relics: 55,
     // Rise (foes and Wren), Ravenous, Cracks, Undermined, Blinded.
