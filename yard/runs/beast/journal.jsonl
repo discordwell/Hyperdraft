@@ -1998,3 +1998,4 @@
 {"at":"2026-12-19T13:25:52.531Z","key":"measures|A4|r1|3502776bc3b2|1","event":"gate","stage":"A4","round":1,"pid":1654650,"measures":["player-cause","boss","fight-ends"],"asked":"full","then":"its checks run once the job's process is gone"}
 {"at":"2026-12-19T14:25:32.874Z","key":"measures|A4|r1|3502776bc3b2|2","event":"gate","stage":"A4","round":1,"pid":1683566,"measures":["player-cause","boss","fight-ends"],"asked":"full","then":"its checks run once the job's process is gone"}
 {"at":"2026-12-19T14:57:03.126Z","key":"measures|A4|r1|3502776bc3b2|3","event":"gate","stage":"A4","round":1,"pid":1699421,"measures":["player-cause","boss","fight-ends"],"asked":"full","then":"its checks run once the job's process is gone"}
+{"at":"2026-12-19T15:27:22.050Z","key":"measures|A4|r1|3502776bc3b2|4","event":"gate","stage":"A4","round":1,"pid":1715509,"measures":["player-cause","boss","fight-ends"],"asked":"full","then":"its checks run once the job's process is gone"}
