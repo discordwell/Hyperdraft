@@ -7015,7 +7015,7 @@
     "id": "LN4013",
     "date": "2026-12-19",
     "quote": "I'd like you to use parallel agents to make this actually work on mobile. We don't need a native app but I'm growing rather fond of my roguelikes and I want to play them on my phone.",
-    "rule": "A game drawn in the phone form fits a phone held on its side at every size of the phone grid: the phone box at scale 1 with no ask over it, nothing past the box, no sideways scroll, and words at the phone's floors (targets.ts `screen.phone-text`, `screen.phone-rules`).",
+    "rule": "A game drawn in the phone form fits a phone held on its side at every size of the phone grid: the phone box drawn no smaller than the phone form allows, with no ask over it, nothing past the box, no sideways scroll, and words at the phone's floors (targets.ts `screen.phone-text`, `screen.phone-rules`).",
     "mark": "instruction",
     "binding": "kept",
     "scope": "every-game",

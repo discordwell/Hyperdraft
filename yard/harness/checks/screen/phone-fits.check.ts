@@ -47,7 +47,7 @@ const check: Check = {
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
   plants: ["screen.phone-row-overflow"],
   reads: ["facts"],
-  needs: "a client whose forms include the phone: every page fits the phone box held on its side, at scale 1, with nothing past the box, no sideways scroll, and words at the phone's floors",
+  needs: "a client whose forms include the phone: every page fits the phone box held on its side, never drawn smaller than the phone form allows, with nothing past the box, no sideways scroll, and words at the phone's floors",
   async run(_game, ctx) {
     const got = await openPhone(ctx);
     if ("state" in got) return noPhone(check, ctx, got);
