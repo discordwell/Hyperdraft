@@ -41,9 +41,26 @@ function offline(draw: (ctx: BaseAudioContext) => void, seconds: number, channel
 /** A file's media type by its extension, for `canPlayType`. */
 const TYPES: Readonly<Record<string, string>> = { webm: 'audio/webm; codecs="opus"', m4a: 'audio/mp4; codecs="mp4a.40.2"', mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav" };
 
+/**
+ * Sound plays as the page's media, not as a ringtone: on iOS (Safari's `navigator.audioSession`, 16.4 and later) the
+ * ringer switch then does not mute the game, its beds included (they play through the context). Elsewhere a no-op.
+ */
+export function playThroughRinger(nav: unknown = globalThis.navigator): void {
+  const session = (nav as { audioSession?: { type: string } | null } | undefined)?.audioSession;
+  if (session === undefined || session === null) return;
+  try {
+    session.type = "playback";
+  } catch {
+    // A browser that names the session and refuses the type plays as it did.
+  }
+}
+
 export function browserWorld(): AudioWorld {
   return {
-    context: () => new AudioContext({ latencyHint: "interactive" }),
+    context: () => {
+      playThroughRinger();
+      return new AudioContext({ latencyHint: "interactive" });
+    },
     take: (sound, variant, rate) => offline((c) => sound.draw(c, variant), sound.ms / 1000, 1, rate),
     loop: (bed, rate) => offline((c) => bed.draw(c), bed.seconds, 2, rate),
     element: (files) => {
@@ -68,7 +85,15 @@ const DEDUPE = 0.04;
 const LOG_MAX = 5_000;
 
 type Buses = { readonly master: GainNode; readonly music: GainNode; readonly effects: GainNode; readonly ui: GainNode };
-type BedNow = { readonly id: string; readonly gain: GainNode; stop: (at: number) => void; playing: boolean; error: string | null };
+/** The bed playing: `resume` plays a file bed's element again (and fades it in), after the page was hidden. */
+type BedNow = { readonly id: string; readonly gain: GainNode; stop: (at: number) => void; resume: (() => void) | null; playing: boolean; error: string | null };
+
+/**
+ * A file bed's media element and its way into the context: made once a page, on the press that unlocks sound, and
+ * played again each time its bed is wanted. iOS plays a media element outside a press only once a press has loaded it,
+ * and a bed most often starts outside one (a replay settling on a new page); a new element each time was refused there.
+ */
+type Media = { readonly el: HTMLMediaElement; readonly source: AudioNode; pause: ReturnType<typeof setTimeout> | null };
 
 export class AudioPlayer<G extends GameShape = GameShape> {
   private readonly audio: GameAudio<G>;
@@ -84,6 +109,9 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   private readonly sounding = new Set<AudioBufferSourceNode>();
   private wanted: string | null = null;
   private bed: BedNow | null = null;
+  private readonly media = new Map<string, Media | null>();
+  /** The page is hidden: its sound is stopped until it shows again (`shown`). */
+  private hidden = false;
   private lastSnap = -1;
   private readonly entries: SoundLog[] = [];
   private readonly faults: string[] = [];
@@ -125,6 +153,14 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     this.buses = { master, music: gain(master), effects: gain(master), ui: gain(master) };
     this.applyVolumes();
     void ctx.resume();
+    // Every file bed's element, loaded inside this press, so each may play later outside one (iOS).
+    for (const [id, bed] of Object.entries(this.audio.beds)) {
+      if (!("files" in bed)) continue;
+      const m = this.mediaOf(id, bed.files);
+      if (m === null || id === this.wanted) continue;
+      m.el.preload = "none";
+      m.el.load?.();
+    }
     this.startBed(this.wanted);
     // Every take drawn now, one at a time, so the first hit is not late.
     void (async () => {
@@ -181,7 +217,7 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const gain = ctx.createGain();
     gain.gain.value = 0;
     gain.connect(buses.music);
-    const now2: BedNow = { id, gain, stop: () => gain.disconnect(), playing: false, error: null };
+    const now2: BedNow = { id, gain, stop: () => gain.disconnect(), resume: null, playing: false, error: null };
     this.bed = now2;
     const fail = (why: string) => {
       now2.error = why;
@@ -196,24 +232,40 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     };
     if (bed === undefined) return fail("the table names no such bed");
     if ("files" in bed) {
-      const el = this.world.element(bed.files);
-      if (el === null) return fail(`the browser plays none of its files (${bed.files.join(", ")})`);
-      ctx.createMediaElementSource(el).connect(gain);
+      const m = this.mediaOf(id, bed.files);
+      if (m === null) return fail(`the browser plays none of its files (${bed.files.join(", ")})`);
+      const el = m.el;
+      // The element was fading out under the bed before (a bed wanted again within the crossfade): it plays on.
+      if (m.pause !== null) clearTimeout(m.pause);
+      m.pause = null;
+      if (el.paused) el.currentTime = 0;
+      el.preload = "auto";
+      m.source.disconnect();
+      m.source.connect(gain);
       now2.stop = (at) => {
-        setTimeout(() => el.pause(), Math.max(0, (at - ctx.currentTime) * 1000) + 50);
+        m.pause = setTimeout(
+          () => {
+            m.pause = null;
+            el.pause();
+          },
+          Math.max(0, (at - ctx.currentTime) * 1000) + 50,
+        );
       };
       // A start cut short because the next bed took its place (the browser rejects a play() its pause() interrupted) is
       // no fault: the bed it gave way to is the page's. Regression (the join of block world's two lines, 2026-12-13): NEW
       // RUN, then START within the crossfade, logged "bed home: AbortError: The play() request was interrupted by a call
       // to pause()".
-      el.play().then(
-        () => {
-          if (this.bed === now2) fadeIn();
-        },
-        (e: unknown) => {
-          if (this.bed === now2) fail(String(e));
-        },
-      );
+      now2.resume = () =>
+        void el.play().then(
+          () => {
+            if (this.bed === now2) fadeIn();
+          },
+          (e: unknown) => {
+            if (this.bed === now2) fail(String(e));
+          },
+        );
+      // A bed wanted while the page is hidden starts when it shows again (`shown`).
+      if (!this.hidden) now2.resume();
       return;
     }
     void this.world.loop(bed, RATE).then(
@@ -229,6 +281,34 @@ export class AudioPlayer<G extends GameShape = GameShape> {
       },
       (e: unknown) => fail(String(e)),
     );
+  }
+
+  /** A file bed's element, made once (null: the browser plays none of its files). Only with a context. */
+  private mediaOf(id: string, files: readonly string[]): Media | null {
+    const had = this.media.get(id);
+    if (had !== undefined) return had;
+    const el = this.world.element(files);
+    const m = el === null || this.ctx === null ? null : { el, source: this.ctx.createMediaElementSource(el), pause: null };
+    this.media.set(id, m);
+    return m;
+  }
+
+  /**
+   * The page was hidden (`false`: a tab switched, the phone locked, the app left) or shown again (`true`): sound stops
+   * with it and comes back with it. iOS may leave the context interrupted on return; the next press resumes it.
+   */
+  shown(on: boolean): void {
+    const ctx = this.ctx;
+    if (ctx === null || this.hidden === !on) return;
+    this.hidden = !on;
+    if (!on) {
+      void ctx.suspend?.();
+      for (const m of this.media.values()) m?.el.pause();
+      return;
+    }
+    void ctx.resume();
+    const bed = this.bed;
+    if (bed !== null && bed.error === null) bed.resume?.();
   }
 
   // -------------------------------------------------------------------------
