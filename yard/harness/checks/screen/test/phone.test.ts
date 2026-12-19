@@ -9,6 +9,7 @@ import { cleanIndex, cleanPages, plantPhoneRoot } from "../../../plants/screen/p
 import pressSize, { pressProblems } from "../phone-press-size.check.ts";
 import noHover, { tipProblems } from "../phone-no-hover-only.check.ts";
 import fits, { fitProblems } from "../phone-fits.check.ts";
+import { clipping } from "../clipping.check.ts";
 import turn, { turnProblems } from "../phone-turn.check.ts";
 import press40 from "../../../plants/screen/phone-press-40.plant.ts";
 import hoverTip from "../../../plants/screen/phone-hover-tip.plant.ts";
@@ -20,6 +21,7 @@ import pressBelowFold from "../../../plants/screen/phone-press-below-fold.plant.
 import wordsBelowFold from "../../../plants/screen/phone-words-below-fold.plant.ts";
 import rowInPanel from "../../../plants/screen/phone-row-in-panel.plant.ts";
 import nameCut from "../../../plants/screen/phone-name-cut.plant.ts";
+import pictureFramed from "../../../plants/screen/phone-picture-framed.plant.ts";
 import type { TestRoot } from "./ctx.ts";
 import { NO_GAME, faultsOf, onFrames, onPlant, testRoot } from "./ctx.ts";
 
@@ -60,6 +62,7 @@ describe("each plant", () => {
     [fits, wordsBelowFold, "screen.phone-text-small"],
     [fits, rowInPanel, "screen.phone-outside"],
     [fits, nameCut, "screen.phone-name-cut"],
+    [fits, pictureFramed, "screen.phone-clipped"],
     [turn, remount, "screen.phone-turn-remounted"],
   ];
   for (const [check, plant, code] of cases)
@@ -225,6 +228,26 @@ describe("screen.phone-fits", () => {
     const got = fitProblems(p);
     expect(codes(got)).toEqual(["screen.phone-clipped", "screen.phone-name-cut"]);
     expect(got.find((f) => f.code === "screen.phone-name-cut")!.message).toMatch(/^the card name "Strike" is cut by its box at /);
+  });
+
+  // The kit verifier's probe (round 3, 2026-12-19): on the bench's shop, a list laid out to scroll down, the price (a
+  // picture with words: role img and a tip) stood 2 px above the list's fold at rest. A finger scrolls to it, and the
+  // phone walker reads it so; the desk's verdict tried pictures before its scroller rule and failed it as cut by a frame.
+  it("lets a picture in a list stand across the list's fold, where a finger scrolls to it; the desk's verdict on it is as it was", () => {
+    const p = at844();
+    const c = p.facts.controls[0]!;
+    const picture = (seen: number, scroller: boolean) => ({ ...c, i: 9, id: "label:Remove a card for 75 gold", tag: "span", role: "img", kind: "focusable" as const, text: "75", aria: "Remove a card for 75 gold", attrs: { tip: "Remove a card: 75 gold" }, moveOn: null, box: { x: 300, y: 600, w: 80, h: 44 }, seen: { x: 300, y: 600, w: 80, h: seen }, clip: "ancestor" as const, scroller });
+    const slot = p.facts.controls.length;
+    for (const seen of [2, 30]) {
+      p.facts.controls[slot] = picture(seen, true);
+      expect(codes(fitProblems(p)), `${seen} px above the fold`).toEqual([]);
+    }
+    // The desk's verdict, on the same facts: a picture under 24 px left in view still fails there.
+    p.facts.controls[slot] = picture(2, true);
+    expect(clipping(p.facts).faults.map((f) => f.message)).toEqual(['the picture "75" is cut by a frame around it (300,600 to 380,644, seen 300,600 to 380,602), and less than 24 by 24 px of it is left to point at']);
+    // A picture a frame that is no scroller cuts is cut on a phone too.
+    p.facts.controls[slot] = picture(2, false);
+    expect(codes(fitProblems(p))).toEqual(["screen.phone-clipped"]);
   });
 
   it("holds rules at 12 and other words at 11", () => {

@@ -87,8 +87,14 @@ const at = (b: Box): string => `${Math.round(b.x)},${Math.round(b.y)} to ${Math.
 export type Clipped = { readonly control: string; readonly message: string; readonly code?: "screen.name-broken" | "screen.name-cut" | "screen.card-words-past" };
 export type Allowed = { readonly control: string; readonly reason: "picture" | "scrolled" };
 
-/** What is clipped on one page, and what is cut but allowed, with the reason. */
-export function clipping(f: FrameFacts): { readonly faults: readonly Clipped[]; readonly allowed: readonly Allowed[] } {
+/**
+ * What is clipped on one page, and what is cut but allowed, with the reason. `form`: the form the page is drawn in. On
+ * a phone (phone-fits.check.ts) every page between fights is a list a finger scrolls, so a picture the scroller rule
+ * allows is scrolled to, as the phone walker reads it, before it is held to the picture rule (the kit verifier's probe,
+ * round 3, 2026-12-19: a price 2 px above the bench shop's fold failed as cut by a frame). On the desk the picture rule
+ * comes first, as it always has.
+ */
+export function clipping(f: FrameFacts, form: "desk" | "phone" = "desk"): { readonly faults: readonly Clipped[]; readonly allowed: readonly Allowed[] } {
   const s = screenOf(f);
   const { w, h } = s.window;
   const faults: Clipped[] = [];
@@ -116,17 +122,19 @@ export function clipping(f: FrameFacts): { readonly faults: readonly Clipped[]; 
     const framed = cutByFrame(c);
     if (past.length === 0 && !framed) continue;
     const where = past.length > 0 ? `stands past the window's ${past.join(" and ")} edge (${at(c.box)} in ${w} by ${h})` : `is cut by a frame around it (${at(c.box)}, ${c.seen === null ? "none of it seen" : `seen ${at(c.seen)}`})`;
-    if (isPicture(c)) {
+    // The sides the scroller rule cannot prove a scroller's edge inside the window on; null outside a scroller.
+    const unproved = (c.scroller || c.gallery) && framed ? past.filter((side) => !frameEdgeInside(c, side, w, h) && !scrollEdge.has(side)) : null;
+    const scrolled = unproved !== null && unproved.length === 0;
+    if (isPicture(c) && !(form === "phone" && scrolled)) {
       if (c.seen !== null && c.seen.w >= POINTER && c.seen.h >= POINTER) allowed.push({ control: c.id, reason: "picture" });
       else faults.push({ control: c.id, message: `the picture "${nameOf(c)}" ${where}, and less than ${POINTER} by ${POINTER} px of it is left to point at` });
       continue;
     }
-    if ((c.scroller || c.gallery) && framed) {
-      const unproved = past.filter((side) => !frameEdgeInside(c, side, w, h) && !scrollEdge.has(side));
-      if (unproved.length === 0) {
-        allowed.push({ control: c.id, reason: "scrolled" });
-        continue;
-      }
+    if (scrolled) {
+      allowed.push({ control: c.id, reason: "scrolled" });
+      continue;
+    }
+    if (unproved !== null) {
       faults.push({ control: c.id, message: `"${nameOf(c)}" ${where}; it is in a scroller, but nothing on the page shows the scroller ending inside the window on the ${unproved.join(" and ")}` });
       continue;
     }
