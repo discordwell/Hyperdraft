@@ -10,6 +10,7 @@
 
 import type { CardDef, CardFace, CardId, CaseId, EnemyId, Game, Json, MechFault, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { cardId } from "../../../../packages/core/src/index.ts";
+import { POOL_KEEPSAKE_KINDS } from "../../content/keepsakes.ts";
 import type { NamedCard } from "../../content/cards.ts";
 import type { CardKind, Clause, FallAmount, FallCard, FallCase, FallFace, FallFoe, FallTuning, KeepsakeData, KeepsakeRule, Keyword, Static, Trigger } from "../types.ts";
 import { COLOURS, FALL, INK, PLAY } from "../types.ts";
@@ -205,7 +206,7 @@ const KEYWORDS: readonly Keyword["kw"][] = ["shoal", "through", "gulp", "rich", 
 const STATICS: readonly Static["st"][] = ["shoalStrikers", "gulpBites", "ready", "ventFirst"];
 const WHENS: readonly Trigger["when"][] = ["joins", "dies", "eats", "turnEnd", "survives", "strikes", "shoalStrike"];
 const CLAUSES: readonly Clause["do"][] = ["damage", "pump", "fry", "daze", "feed", "sink", "eat", "double", "vent", "glow", "draw", "look", "mana", "away", "returnEaten"];
-const KEEPSAKES_FALL = ["firstDeathFeeds", "mostHealth", "combOfLight", "firstStrikerThrough", "hollowStone", "ventMore", "shoalMore", "blot", "firstStrikerFight", "alwaysGlow"];
+const KEEPSAKES_FALL: readonly string[] = ["firstDeathFeeds", "mostHealth", "combOfLight", "firstStrikerThrough", "hollowStone", "ventMore", "shoalMore", "blot", "firstStrikerFight", "alwaysGlow", ...POOL_KEEPSAKE_KINDS];
 
 function amountFaults(a: Json | undefined, path: string): MechFault[] {
   if (isWhole(a)) return [];

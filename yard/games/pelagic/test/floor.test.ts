@@ -143,9 +143,11 @@ describe("the floor", () => {
     s = play(g, s, source).state;
     s = play(g, s, nip, 1).state;
     expect(read(g, s).enc.piles.unseen).toEqual([]);
+    // Turn 2 draws nothing: the first ink is given as turn 1 ends, and its bill is that draw (synthesis 5, LN2069).
+    s = endTurn(g, s).state;
     s = endTurn(g, s).state;
     const es = read(g, s);
-    // Turn 2's draw took the spent pile (Nip), never the source standing on the floor; the fight goes on.
+    // Turn 3's draw took the spent pile (Nip), never the source standing on the floor; the fight goes on.
     expect(es.enc.outcome).toBeNull();
     expect(es.enc.piles.hand.map((h) => h.uid as number)).toContain(nip);
     expect(es.enc.piles.hand.map((h) => h.uid as number)).not.toContain(source);

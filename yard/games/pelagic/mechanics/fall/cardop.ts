@@ -98,8 +98,12 @@ function vent(es: EncSim, s: FallState, at: ClauseAt, n: number): void {
   emitMech(es, FALL, FALL_EV.vent, taken, undefined, at.card === null ? undefined : { card: at.card });
   const hunter = theHunter(es);
   if (taken === 0 || hunter === null) return;
-  const per = fallTuning(es.game).vent + fallKeepsakes(es.game, es.run).reduce((m, k) => m + (k.k === "ventMore" ? k.n : 0), 0);
+  const held = fallKeepsakes(es.game, es.run);
+  const per = fallTuning(es.game).vent + held.reduce((m, k) => m + (k.k === "ventMore" ? k.n : 0), 0);
   hitFoe(es, s, at, hunter, taken * per);
+  // Pumice: a Vent that takes any food wounds each kin too.
+  const kin = held.reduce((m, k) => m + (k.k === "ventKin" ? k.n : 0), 0);
+  if (kin > 0 && es.enc.outcome === null) for (const e of es.enc.enemies.filter((x) => foeOf(es.game, x.enemy)?.role === "kin")) hitFoe(es, s, at, e.uid, kin);
 }
 
 /** One follower eats up to `n` now and does not rest (Gobble, Settle practised): each bite +1/+1 till the fight ends. */

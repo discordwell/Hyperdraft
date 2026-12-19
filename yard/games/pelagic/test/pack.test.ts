@@ -79,10 +79,9 @@ describe("Pelagic's pack", () => {
     }
   });
 
-  // Regression (T4 unit pack, round 1): the fall's run (mechanics/fall/run.ts `KIT_FINDS`) finds the late squid in
+  // Regression (T4 unit pack, round 1): the fall's run (mechanics/fall/run.ts `KIT_FINDS`) found the late squid in
   // `a3-flashes`, the story's "The Pack, Freezing", which content/keys.ts `FIGHTS` does not hold, so no run of the pack
-  // can find that piece. It fails until the find names a fight of the pack or the fight joins the contract's twenty
-  // (the unit's report; the integrator's to settle).
+  // could find that piece. The integrator keyed it on the pack's frozen pack, `a3-first-frozen`.
   it("every fight the kit is found in is a fight of the pack", () => {
     expect(Object.keys(KIT_FINDS).filter((k) => game.content.cases[fightId(k)] === undefined)).toEqual([]);
   });

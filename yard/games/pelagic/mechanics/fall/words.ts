@@ -315,6 +315,27 @@ export function keepsakeText(rule: KeepsakeRule, t: FallTuning): string {
       return `Your first striker each fight has Through and +${rule.power}/+0.`;
     case "alwaysGlow":
       return "Your floor glows every round.";
+    // The slice's ten more (content/keepsakes.ts).
+    case "tendMore":
+      return `Each tend puts ${rule.n} more into the fall.`;
+    case "deathsFeed":
+      return `Each follower of yours that dies leaves ${rule.n} more in the fall.`;
+    case "fryAtStart":
+      return rule.n === 1 ? "Each fight starts with a fry on your floor." : `Each fight starts with ${numberWord(rule.n)} fry on your floor.`;
+    case "twoColours":
+      return `At the start of your turn, if your sources give two or more colours, put ${rule.n} into the fall.`;
+    case "gulpMore":
+      return `Gulp eats up to ${rule.n} more.`;
+    case "shoalVent":
+      return `When ${numberWord(rule.least)} or more Shoal followers strike, Vent ${rule.n}.`;
+    case "theirDeadMine":
+      return "What the hunt's dead put into the fall counts as put down by you.";
+    case "inkedVent":
+      return `When you ink, Vent ${rule.n}.`;
+    case "eatMore":
+      return `An eater takes up to ${t.eat + rule.n} from the fall, not ${t.eat}.`;
+    case "ventKin":
+      return `When you Vent, each kin takes ${rule.n} too.`;
   }
 }
 

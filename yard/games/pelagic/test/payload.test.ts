@@ -89,6 +89,33 @@ describe("the orders", () => {
     expect(p.problem(es, p.none(es))).toBeNull();
     expect(p.problem(es, "4:s")).not.toBeNull();
   });
+
+  // Regression (integrator, round 1): `read` took only the payload's own form, so a turn typed as `name` words it
+  // ("End turn: follower 1 guards the hunter's strike; ink; bite") read as nothing, and mechanic.contract failed.
+  it("every turn the search offers, typed in its name's words with or without the fight, reads back as the same turn", () => {
+    const s = withFloor(game, fightOf(game, HUNT.pack, DECK), ["rockfish", "lanternfish", "sea-lily"], ["grouper"], (f) => (f.fall = 2));
+    const es = read(game, s);
+    const p = payloadsOf(game);
+    const seeds = p.search.seeds(es, true);
+    const offered = [...new Set([...seeds, ...seeds.flatMap((x) => p.search.grow?.(es, x) ?? []), "1:s,2:g>h;ink;bite;spend:7.9"])];
+    const named = (uid: number): string => `Card #${uid}`;
+    const card = (text: string) => {
+      const m = /^Card #(\d+)$/.exec(text);
+      return m === null ? null : (Number(m[1]) as never);
+    };
+    const back = (text: string): string | null => {
+      const r = p.read?.(text, card) ?? null;
+      return r === null || typeof r !== "string" ? null : r;
+    };
+    expect(offered.filter((x) => x.includes("ink")).length).toBeGreaterThan(0);
+    for (const x of offered) {
+      expect([x, back(p.name(x, named as never))]).toEqual([x, x]);
+      expect([x, back(p.name(x, named as never, es))]).toEqual([x, x]);
+    }
+    expect(back("End turn: all wait")).toBe(p.none(es));
+    expect(back("end turn")).toBe(p.none(es));
+    expect(p.read?.("End turn: all wait; spend Nothing", card)).toEqual({ refused: '"Nothing" is not a card in your hand to spend.' });
+  });
 });
 
 // ---- the search grows every order in every place ---------------------------------------------------------------------

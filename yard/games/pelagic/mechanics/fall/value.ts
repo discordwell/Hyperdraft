@@ -314,6 +314,27 @@ function ruleWorth(game: Game, k: KeepsakeRule): number {
       return k.power + 1;
     case "alwaysGlow":
       return TURNS * GLOW * 0.2;
+    // The slice's ten more (content/keepsakes.ts), each as its kin above is priced.
+    case "tendMore":
+      return k.n * PUT_DOWN_TYPICAL * FOOD;
+    case "deathsFeed":
+      return k.n * STRIKES * FOOD * 0.5;
+    case "fryAtStart":
+      return k.n * 2 * BODY;
+    case "twoColours":
+      return k.n * TURNS * FOOD * FALL_MINE;
+    case "gulpMore":
+      return k.n * STRIKES * GULP;
+    case "shoalVent":
+      return k.n * t.vent * TURNS * 0.1;
+    case "theirDeadMine":
+      return PUT_DOWN_TYPICAL * FOOD;
+    case "inkedVent":
+      return k.n * t.vent * INKS_TYPICAL;
+    case "eatMore":
+      return k.n * STRIKES * BITE * 0.5;
+    case "ventKin":
+      return k.n * FALL_TYPICAL * KIN_POWER;
     case "mostHealth":
     case "oldShell":
     case "squirt":

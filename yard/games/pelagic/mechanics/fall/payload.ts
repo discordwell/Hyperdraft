@@ -9,9 +9,9 @@
 //   naming no strike, or one the hunt does not show; an Eat on a fall that is empty when that eater eats; an ink the
 //   ink refuses (`inkRefused` in ink/bill.ts, read, never run); a Bite at its price or less of her health, or under
 //   F13's `byRule` arm; a spend naming a card not in the hand, twice, or more than the extra; each in words;
-// - `cards`: the uids the payload spends; `read`: a typed turn (the payload's own form, or "end turn"); `forecast`:
-//   the cards the turn's end fires (each follower's `strikes`, `eats`, `turnEnd` and `shoalStrike` triggers, by its
-//   card), by running the round on the copy core gives;
+// - `cards`: the uids the payload spends; `read`: a typed turn (in `name`'s words, the payload's own form, or "end
+//   turn"); `forecast`: the cards the turn's end fires (each follower's `strikes`, `eats`, `turnEnd` and `shoalStrike`
+//   triggers, by its card), by running the round on the copy core gives;
 // - `search.seeds`: "" and the order plans (six order plans by four guard plans), each with ink off and on and the
 //   Bite off and on where she may take them, naming no spend, each one `problem` takes;
 // - `search.grow`: one more order, given to any follower the payload leaves waiting, in every place (any follower,
@@ -30,7 +30,7 @@ import { shownStrikes } from "./block.ts";
 import { idOf } from "./data.ts";
 import { powerOf, sizeOf, theHunter } from "./floor.ts";
 import { handExtra } from "./hand.ts";
-import { bitePrice, blockHits, byJoined, fallTurnEnd, firesOf, followerById, keepsake, keywordN, kinBlocks, toughLeft } from "./round.ts";
+import { bitePrice, blockHits, byJoined, fallTurnEnd, firesOf, followerById, keepsake, keepsakeN, keywordN, kinBlocks, toughLeft } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 
 const NONE = "";
@@ -59,7 +59,7 @@ const order = (f: Follower, kind: Order["kind"], guards?: StrikeRef): Order => (
 
 /** Gives each of `fs` an Eat while the fall lasts at 6a, the rest `rest` (or nothing). */
 function eatWhileFood(fl: Floor, fs: readonly Follower[], rest: Order["kind"] | null, into: Map<number, Order>): void {
-  const eat = fallTuning(fl.es.game).eat;
+  const eat = fallTuning(fl.es.game).eat + keepsakeN(fl.es, "eatMore");
   let food = fl.s.fall;
   for (const f of fs) {
     if (food > 0) {
@@ -227,7 +227,7 @@ function problemOf(es: EncSim, payload: string): string | null {
     const kind = p.orders.find((o) => o.follower === f.id)?.kind;
     if (kind === "e") {
       if (food <= 0) return `The fall will be empty when ${followerName(game, f)} ${f.id} eats.`;
-      food -= Math.min(t.eat, food);
+      food -= Math.min(t.eat + keepsakeN(es, "eatMore"), food);
     } else if (kind === "g" && hollow !== undefined) food -= Math.min(hollow.eat, food);
   }
   if (p.ink && inkOf(es) !== null) {
@@ -273,9 +273,58 @@ function nameOf(payload: string, card: (uid: CardUid) => string, fight?: EncSim)
   return `End turn: ${parts.join("; ")}`;
 }
 
-function readTyped(typed: string): string | null {
+const VERBS: Readonly<Record<string, Order["kind"]>> = { strikes: "s", guards: "g", eats: "e", tends: "t", waits: "w" };
+
+/**
+ * A turn typed in `name`'s words, as the screen or the check names it ("End turn: Bosun 1 guards Squid 3's strike,
+ * follower 2 strikes; ink; bite (4 health); spend Nip #7"): each order by the follower's number before its verb, a
+ * guard's strike by the foe's number or the hunter's, and each spent card as the screen names it. Null when the text
+ * is not in those words; refused when it names a card that is not one.
+ */
+function readNamed(text: string, card: (named: string) => CardUid | null): FallPayload | { readonly refused: string } | null {
+  const m = /^end turn:\s*(.+)$/i.exec(text);
+  if (m === null) return null;
+  const [head = "", ...rest] = m[1]!.split(";").map((x) => x.trim());
+  const orders: Order[] = [];
+  if (!/^all wait$/i.test(head))
+    for (const part of head.split(",").map((x) => x.trim())) {
+      const o = /^(?:.+ )?(\d+) (strikes|guards|eats|tends|waits)(?: (.+))?$/i.exec(part);
+      if (o === null) return null;
+      const kind = VERBS[o[2]!.toLowerCase()]!;
+      const follower = Number(o[1]);
+      if (kind !== "g") {
+        if (o[3] !== undefined) return null;
+        orders.push({ follower, kind });
+        continue;
+      }
+      const at = /^(?:(the hunter)|(?:.+ )?(\d+))'s strike$/i.exec(o[3] ?? "");
+      if (at === null) return null;
+      orders.push({ follower, kind, guards: at[1] !== undefined ? "h" : Number(at[2]) });
+    }
+  let ink = false;
+  let bite = false;
+  let spend: number[] = [];
+  for (const part of rest) {
+    if (/^ink$/i.test(part)) ink = true;
+    else if (/^bite(?: \(\d+ health\))?$/i.test(part)) bite = true;
+    else {
+      const sp = /^spend (.+)$/i.exec(part);
+      if (sp === null) return null;
+      for (const named of sp[1]!.split(",").map((x) => x.trim())) {
+        const uid = card(named);
+        if (uid === null) return { refused: `"${named}" is not a card in your hand to spend.` };
+        spend = [...spend, uid as number];
+      }
+    }
+  }
+  return { orders, ink, bite, spend };
+}
+
+function readTyped(typed: string, card: (named: string) => CardUid | null): string | { readonly refused: string } | null {
   const w = typed.trim();
   if (/^end( turn)?$/i.test(w)) return NONE;
+  const named = readNamed(w, card);
+  if (named !== null) return "refused" in named ? named : payloadText(named);
   const p = parsePayload(w);
   return "refused" in p ? null : payloadText(p);
 }
@@ -289,7 +338,7 @@ export const fallEndTurn: EndTurnPayloads = {
     const p = parsePayload(payload);
     return "refused" in p ? [] : p.spend.map((u) => u as CardUid);
   },
-  read: (typed) => readTyped(typed),
+  read: readTyped,
   forecast: (es, payload) => {
     const s = fallOf(es);
     return s === null ? null : firesOf(() => fallTurnEnd(es, s, { payload, heard: [] }));

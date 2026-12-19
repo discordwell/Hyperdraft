@@ -26,6 +26,8 @@ import { actionDef, changeStacks, dealHit, emitMech, enemyByUid, intentHidden, l
 import { STATUS } from "../../content/keys.ts";
 import type { Clause, FallPayload, FallState, FallTuning, Follower, KeepsakeRule, KinBlock, Order } from "../types.ts";
 import { FALL, FALL_EV, parsePayload } from "../types.ts";
+import { inkGiven, inkRefused } from "../ink/bill.ts";
+import { inkOf } from "../state.ts";
 import { doClauses, sinkNow, triggersOf } from "./cardop.ts";
 import { fallKeepsakes, foeOf } from "./data.ts";
 import { foePowerOf, keywordOf, kinBySize, powerOf, putIn, sizeOf, staticsOfFollower, takeOut, theHunter, toughnessOf } from "./floor.ts";
@@ -50,6 +52,9 @@ export function keepsake<K extends KeepsakeRule["k"]>(es: EncSim, k: K): Extract
 // ---- the floor as the round reads it -------------------------------------------------------------------------------
 
 /** Followers in the order they joined: eaters eat, strikers strike and triggers fire in it. */
+/** A held rule's `n`, or 0 when it is not held (the slice's ten that add to a number). */
+export const keepsakeN = (es: EncSim, k: "tendMore" | "deathsFeed" | "fryAtStart" | "twoColours" | "gulpMore" | "inkedVent" | "eatMore" | "ventKin"): number => keepsake(es, k)?.n ?? 0;
+
 export const byJoined = (fs: readonly Follower[]): Follower[] => [...fs].sort((a, b) => a.joined - b.joined);
 
 export const followerById = (s: FallState, id: number): Follower | undefined => s.followers.find((f) => f.id === id);
@@ -233,7 +238,8 @@ function strike(es: EncSim, s: FallState, orders: readonly Order[], ate: Set<num
   const blocks = kinBlocks(es, s, orders);
   const hollow = keepsake(es, "hollowStone");
   for (const f of strikers) {
-    const n = Math.max(keywordN(game, f, "gulp"), hollow?.eat ?? 0);
+    const gulp = keywordN(game, f, "gulp");
+    const n = Math.max(gulp > 0 ? gulp + keepsakeN(es, "gulpMore") : 0, hollow?.eat ?? 0);
     if (n > 0 && eatNow(es, s, f, n, FALL_EV.gulp) > 0) ate.add(f.id);
   }
   const shoal = strikers.filter((f) => hasKeyword(game, f, "shoal"));
@@ -307,7 +313,7 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   for (const f of byJoined(s.followers)) {
     const kind = kindOf(f);
     if (kind === "e") {
-      if (eatNow(es, s, f, t.eat, FALL_EV.eat) > 0) ate.add(f.id);
+      if (eatNow(es, s, f, t.eat + keepsakeN(es, "eatMore"), FALL_EV.eat) > 0) ate.add(f.id);
       if (hollow === undefined) f.rested = true;
     } else if (kind === "g" && hollow !== undefined && eatNow(es, s, f, hollow.eat, FALL_EV.eat) > 0) ate.add(f.id);
     if (es.enc.outcome !== null) return;
@@ -328,7 +334,7 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
   // 6d: tenders, then the floor's own at the end of the turn.
   for (const f of byJoined(s.followers)) {
     if (kindOf(f) !== "t") continue;
-    const n = keywordN(es.game, f, "tend");
+    const n = keywordN(es.game, f, "tend") + keepsakeN(es, "tendMore");
     putIn(es, s, n, true);
     f.rested = true;
     emitFall(es, FALL_EV.tend, n, aboutFollower(f));
@@ -338,10 +344,18 @@ export function fallTurnEnd(es: EncSim, s: FallState, end: TurnEnd): void {
     if (!ventsFirst(f)) fireOwn(es, s, f, "turnEnd");
     for (const trig of triggersOf(es, f, "shoalStrike")) if (trig.when === "shoalStrike" && shoalStruck >= trig.least && es.enc.outcome === null) fire(es, s, f, trig.does);
   }
+  const glass = keepsake(es, "shoalVent");
+  if (glass !== undefined && shoalStruck >= glass.least && es.enc.outcome === null) doClauses(es, s, [{ do: "vent", n: glass.n }], { card: null, target: null, self: null });
   if (es.enc.outcome !== null) return;
 
   // 6e
   readBold(es, s, t, couldStrike, ate);
+  if (es.enc.outcome !== null) return;
+
+  // Cuttlebone: when she inks (her flag and the ink takes it, or the fight's first given), Vent before the ink bills.
+  const ink = inkOf(es);
+  const inks = ink !== null && (inkGiven(es, ink) || (p.ink && inkRefused(es.game, es) === null));
+  if (inks && keepsakeN(es, "inkedVent") > 0) doClauses(es, s, [{ do: "vent", n: keepsakeN(es, "inkedVent") }], { card: null, target: null, self: null });
   if (es.enc.outcome !== null) return;
 
   s.orders = orders.filter((o) => followerById(s, o.follower) !== undefined);

@@ -214,6 +214,26 @@ function keepsakeRoles(rule: KeepsakeRule): RoleOf[] {
       return [reads(TERM.ink)];
     case "alwaysGlow":
       return [makes(TERM.glowing)];
+    // The slice's ten more (content/keepsakes.ts).
+    case "tendMore":
+      return [makes(TERM.fall), reads(TERM.tend)];
+    case "deathsFeed":
+    case "twoColours":
+      return [makes(TERM.fall), makes(TERM.putDown)];
+    case "fryAtStart":
+      return [makes(TERM.fry)];
+    case "gulpMore":
+      return [reads(TERM.gulp)];
+    case "shoalVent":
+      return [reads(TERM.shoal), reads(TERM.vent)];
+    case "theirDeadMine":
+      return [makes(TERM.putDown)];
+    case "inkedVent":
+      return [reads(TERM.ink), reads(TERM.vent)];
+    case "eatMore":
+      return [reads(TERM.eat)];
+    case "ventKin":
+      return [reads(TERM.vent), reads(TERM.kin)];
   }
 }
 

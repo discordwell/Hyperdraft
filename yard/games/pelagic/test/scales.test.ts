@@ -32,9 +32,23 @@ const def = (key: string): CardDef => cardDefOf(key, NAMED_CARDS[key]!);
 
 const { fall: theFall, food, putDown, gulpBites, shoalStriking, shoal, inks } = SCALE_COUNTS;
 
-/** What each named card grows with, read off 8.1 and 11.6 (either tier): every other named card's numbers are fixed. */
+/**
+ * What each card of the slice grows with, read off 8.1, 11.4 and 11.6 (either tier): every other card's numbers are fixed.
+ * A Vent N takes up to N food from the fall, so every card that vents states food.
+ */
 const GROWS: Readonly<Record<string, readonly ScaleCount[]>> = {
   "curl-up": [food],
+  grenadier: [food],
+  "vent-shrimp": [food],
+  jet: [food],
+  "hairy-crab": [food],
+  "tripod-fish": [food],
+  "basket-star": [food],
+  "squat-lobster": [food],
+  eelpout: [food],
+  "vent-octopus": [food],
+  "boil-up": [food],
+  "hot-seep": [food],
   "sea-cucumber": [food],
   "brittle-star": [food],
   settle: [food],
@@ -54,7 +68,9 @@ const GROWS: Readonly<Record<string, readonly ScaleCount[]>> = {
   hatchetfish: [shoalStriking],
   "firefly-squid": [shoalStriking],
   "lantern-shark": [shoalStriking],
-  "slime-eel": [shoalStriking],
+  "slime-eel": [food, shoalStriking],
+  krill: [shoalStriking],
+  barreleye: [shoalStriking],
 };
 
 /** The gate's verdict holds: every statement agrees with its card's words, and it read the fall's cards. */
@@ -97,10 +113,11 @@ describe("the fall's statement (14.6)", () => {
   });
 
   it("break: a count stated that the card's words never say, caught by mechanic.scales-said", async () => {
-    const jet = idOf("jet");
-    const planted = withFallModule(game, { scales: (g, card) => (card.id === jet ? [theFall] : fallScales(g, card)) });
+    // Nip's numbers are fixed at both tiers, so the planted fall is the only count it states.
+    const nip = idOf("nip");
+    const planted = withFallModule(game, { scales: (g, card) => (card.id === nip ? [theFall] : fallScales(g, card)) });
     const v = await saidCheck.run(planted, ctx);
     failsItsCheck(() => statesWhatItSays(v));
-    expect((v.faults ?? []).map((f) => [f.code, f.path])).toEqual([["mechanic.scales-stray", `cards.${jet}`]]);
+    expect((v.faults ?? []).map((f) => [f.code, f.path])).toEqual([["mechanic.scales-stray", `cards.${nip}`]]);
   });
 });

@@ -67,9 +67,11 @@ function huntEats(es: EncSim, s: FallState, n: number, by: EnemyUid): void {
   s.grown[String(by)] = (s.grown[String(by)] ?? 0) + took;
   changeStacks(es, { unit: "enemy", uid: by }, STATUS.grown, took);
   if (foe?.role === "kin") {
-    // +1 toughness a bite is +1 health and +1 most health: the kin's wounds stay as they were.
+    // +1 toughness a bite is +1 health and +1 most health: the kin's wounds stay as they were. Core has no verb that
+    // raises a foe's most health, which no event carries; its health rises by `healEnemy`, so the health event the
+    // screen folds is the rise (Tier 0), as a kin's damage wearing off is (turn.ts).
     (e as { maxHp: number }).maxHp += took;
-    e.hp += took;
+    healEnemy(es, by, took);
   }
   const grown = s.grown[String(by)] ?? 0;
   const said = foe?.role === "kin" ? ` and is ${foe.power + grown}/${e.maxHp}` : `: its strikes are ${took} bigger`;

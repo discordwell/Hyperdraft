@@ -2,8 +2,8 @@
 // the eighteen cards beside the named 38, the practised forms 11.6 left open, and the keepsakes. Every card is read on
 // the fixture's game with the slice in place of its named cards (`slice`), as the pack will hold them: its shape, its
 // data, its words under the gate's own checks, promise 26 and 27 on it, and each new card played in a fight. The
-// keepsakes are read as data; their words and the fights that show each new rule at work run once the integrator joins
-// the ten rules to the fall (content/keepsakes.ts names each place the fall reads one), and are skipped until then.
+// keepsakes are read as data, then by their words and by the fights that show each new rule at work, at the place
+// content/keepsakes.ts names where the fall reads it.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -355,9 +355,6 @@ const ruleOf = (k: NamedKeepsake): PoolKeepsakeRule => (k.data as { readonly [FA
 /** The slice holding the pool's ten keepsakes beside the fixture's twelve. */
 const kept: Game = { ...slice, content: { ...slice.content, relics: { ...slice.content.relics, ...indexById(Object.entries(POOL_KEEPSAKES).map(([k, v]) => relicOf(k, v))) } } };
 
-/** Whether the fall reads the ten new rules yet: the integrator joins them (content/keepsakes.ts names each place). */
-const wired = fallCheck(kept).every((f) => f.code !== "fall.keepsake");
-
 /** Each new keepsake as the game words it under the built tuning (eat 2), for words.ts `keepsakeText`. */
 const KEEPSAKE_SAID: Readonly<Record<string, string>> = {
   "cracked-jar": "Each tend puts 1 more into the fall.",
@@ -386,7 +383,7 @@ describe("the keepsakes (8.3)", () => {
     for (const r of rules) for (const [f, v] of Object.entries(r)) if (f !== "k") expect([r.k, f, Number.isInteger(v) && (v as number) >= 0]).toEqual([r.k, f, true]);
   });
 
-  it.skipIf(!wired)("each new keepsake says what it does, plainly and within a card's words", () => {
+  it("each new keepsake says what it does, plainly and within a card's words", () => {
     for (const [key, said] of Object.entries(KEEPSAKE_SAID)) {
       const relic = kept.content.relics[relicId(idOf(key)) as keyof typeof kept.content.relics]!;
       expect([key, relicText({ game: kept, combat: null }, relic)]).toEqual([key, said]);
@@ -395,7 +392,7 @@ describe("the keepsakes (8.3)", () => {
   });
 });
 
-// ---- each new rule at work, once the fall reads it ----------------------------------------------------------------------
+// ---- each new rule at work ---------------------------------------------------------------------------------------------
 
 type FallHooks = { readonly hooks: { readonly turnStart: (es: EncSim, s: FallState) => void; readonly turnEnd: (es: EncSim, s: FallState, end: { readonly payload: string; readonly heard: readonly never[] }) => void } };
 const hooksOf = (g: Game): FallHooks["hooks"] => (g.rules.mechanics.defining as unknown as FallHooks).hooks;
@@ -413,7 +410,7 @@ const startAlone = (s: GameState, change: (f: FallState) => void = () => {}): Ga
   });
 const kinHp = (s: GameState): number[] => read(kept, s).enc.enemies.filter((e) => e.uid !== theHunter(read(kept, s))).map((e) => e.hp);
 
-describe.skipIf(!wired)("each new keepsake at work", () => {
+describe("each new keepsake at work", () => {
   it("Cracked Jar: a tend puts its Tend and 1 more into the fall", () => {
     const tend = (held: readonly string[]): number => fallIn(kept, roundAlone(holding(held, HUNT.alone, ["nip"], ["vent-shrimp"], 0), "1:t")).fall;
     expect([tend([]), tend(["cracked-jar"])]).toEqual([1, 2]);

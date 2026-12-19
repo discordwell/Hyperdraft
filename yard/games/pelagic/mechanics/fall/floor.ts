@@ -176,8 +176,11 @@ export function followerDies(es: EncSim, s: FallState, f: Follower, how: "sinks"
   if (f.card !== null) toDiscard(es, f.card as CardUid);
   s.deaths += 1;
   if (how === "sinks") {
-    const bottle = s.deaths === 1 ? fallKeepsakes(es.game, es.run).reduce((n, k) => n + (k.k === "firstDeathFeeds" ? k.n : 0), 0) : 0;
-    const food = leaves(es.game, printed(es.game, f).toughness, keywordOf(es.game, f, "rich")?.n ?? 0) + bottle;
+    const held = fallKeepsakes(es.game, es.run);
+    const bottle = s.deaths === 1 ? held.reduce((n, k) => n + (k.k === "firstDeathFeeds" ? k.n : 0), 0) : 0;
+    // Picked Bones: each of her dead leaves more.
+    const bones = held.reduce((n, k) => n + (k.k === "deathsFeed" ? k.n : 0), 0);
+    const food = leaves(es.game, printed(es.game, f).toughness, keywordOf(es.game, f, "rich")?.n ?? 0) + bottle + bones;
     putIn(es, s, food, true);
     emitMech(es, FALL, FALL_EV.sink, food, undefined, { block: f.id, ...(f.card === null ? {} : { card: f.card as CardUid }) });
   } else emitMech(es, FALL, FALL_EV.sink, 0, undefined, { block: f.id });
@@ -188,7 +191,8 @@ export function followerDies(es: EncSim, s: FallState, f: Follower, how: "sinks"
 export function foeSinks(es: EncSim, s: FallState, uid: EnemyUid, enemy: EnemyId, more = 0): void {
   const def = es.game.content.enemies[enemy];
   const food = leaves(es.game, def?.hp ?? 0, foeOf(es.game, enemy)?.rich ?? 0) + more;
-  putIn(es, s, food, false);
+  // Crab Claw: what the hunt's dead leave counts as put down by her.
+  putIn(es, s, food, fallKeepsakes(es.game, es.run).some((k) => k.k === "theirDeadMine"));
   delete s.grown[String(uid)];
   emitMech(es, FALL, FALL_EV.sink, food, undefined, { foe: uid });
 }

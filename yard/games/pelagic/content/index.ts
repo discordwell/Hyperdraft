@@ -232,6 +232,8 @@ const words: Partial<Words> = {
   notesOnIntent: true,
   statusEnds: "ends",
   hits: "reached",
+  // A kin's health rising: its damage worn off as her turn starts, or a bite's +1 toughness (promise 8: nothing heals).
+  foeRecovers: "gains",
   dayOffName: { rest: "Rest", study: "Practise", fence: "The cleaners" },
   dayOffAction: { rest: "rest", study: "practise a card", fence: "shop" },
   finishUpgrades: "leave without practising a card",

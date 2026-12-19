@@ -101,9 +101,11 @@ function huntEatsAfterYou(g: Game): void {
   expect([f.grown[String(kin)], grownOn(g, s1, kin)]).toEqual([2, 2]);
   const after = read(g, s1);
   expect({ hp: foeIn(after, "small").hp, maxHp: foeIn(after, "small").maxHp }).toEqual({ hp: kinBefore.hp + 2, maxHp: kinBefore.maxHp + 2 });
-  // Nothing heals: the hunter's health is where it was, and no foe's health came back.
+  // Nothing heals: the hunter's health is where it was, and no foe's health came back. The one rise is the kin's
+  // toughness, a bite a point of health and most health together (the health event the screen folds).
   expect(foeIn(after, "eater").hp).toBe(hunterHp);
-  expect(flat(events as never).filter((e: GameEvent) => e.e === "hp" && e.unit.unit === "enemy" && e.delta > 0)).toEqual([]);
+  const rises = flat(events as never).filter((e: GameEvent) => e.e === "hp" && e.unit.unit === "enemy" && e.delta > 0) as (GameEvent & { readonly e: "hp" })[];
+  expect(rises.map((e) => [e.unit.unit === "enemy" ? e.unit.uid : null, e.delta])).toEqual([[kin, 2]]);
   expect(mechEvents(events).filter((e) => e.ev === FALL_EV.huntEats).map((e) => e.n)).toEqual([3, 2]);
   // The hunter's strikes grow 1 a bite: its Strike 2 shows 5.
   expect(shownStrike(g, s1, hunter)).toBe(5);

@@ -36,12 +36,14 @@ export const KIT_FIXED: KitPiece = "kit-first";
 
 /**
  * The pieces a won fight finds, by the fight's key (the collectible's `finds` that are fights): an elite's always goes
- * in; another's only while the kit lacks its kind. The Pack, Freezing's squid is the late one (synthesis 12: the squid
- * fed in Act 2 comes 3/3, the one found in Act 3 1/1). A fight the pack does not hold finds nothing.
+ * in; another's only while the kit lacks its kind. The squid pack freezing in Act 3 leaves the late one behind
+ * (synthesis 12: the squid fed in Act 2 comes 3/3, the one found in Act 3 1/1). The story places that squid in "The
+ * Pack, Freezing" (`a3-flashes`), which the pack's twenty fights do not hold; the pack's frozen pack, Frozen Squid
+ * (`a3-first-frozen`), finds it (integrator, round 1).
  */
 export const KIT_FINDS: Readonly<Record<string, { readonly piece: KitPiece; readonly elite: boolean }>> = {
   "a3-unfed": { piece: "kit-unfed", elite: true },
-  "a3-flashes": { piece: "kit-deserter-late", elite: false },
+  "a3-first-frozen": { piece: "kit-deserter-late", elite: false },
 };
 
 /** Followers on her side at the win that make Win in a crowd (synthesis 12: "three followers or more"). */

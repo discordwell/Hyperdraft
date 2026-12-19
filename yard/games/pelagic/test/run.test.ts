@@ -159,12 +159,12 @@ describe("the fall between fights", () => {
   });
 
   it("a won fight's find goes into the kit: an elite's always, another's only while the kit lacks its kind", () => {
-    const g = withCase(withCase(game, HUNT.alone, {}, idOf("a3-unfed")), HUNT.alone, {}, idOf("a3-flashes"));
+    const g = withCase(withCase(game, HUNT.alone, {}, idOf("a3-unfed")), HUNT.alone, {}, idOf("a3-first-frozen"));
     const won = (key: string, kit: readonly string[]) => fallRunOf(win(g, oneFromWinning(g, deal(g, idOf(key), DECK, { act: 3, kit }))).run).kit;
     expect(won("a3-unfed", [KIT_FIXED])).toEqual([KIT_FIXED, "kit-unfed"]);
-    expect(won("a3-flashes", [KIT_FIXED])).toEqual([KIT_FIXED, "kit-deserter-late"]);
+    expect(won("a3-first-frozen", [KIT_FIXED])).toEqual([KIT_FIXED, "kit-deserter-late"]);
     // The squid fed in Act 2 came already: the one left behind in Act 3 does not come too.
-    expect(won("a3-flashes", [KIT_FIXED, "kit-deserter"])).toEqual([KIT_FIXED, "kit-deserter"]);
+    expect(won("a3-first-frozen", [KIT_FIXED, "kit-deserter"])).toEqual([KIT_FIXED, "kit-deserter"]);
   });
 
   it("a lost fight pays no deed and brings nothing", () => {

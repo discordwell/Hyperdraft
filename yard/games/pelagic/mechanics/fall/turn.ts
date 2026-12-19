@@ -12,9 +12,10 @@ import type { FallState } from "../types.ts";
 import { FALL_EV } from "../types.ts";
 import { sinkNow } from "./cardop.ts";
 import { drawHunt } from "./foes.ts";
-import { join, setAway, theHunter } from "./floor.ts";
+import { join, putIn, setAway, theHunter } from "./floor.ts";
 import { refillMana } from "./mana.ts";
-import { byJoined, eatNow, fireOwn, isKin, keepsake } from "./round.ts";
+import { FRY } from "../../content/keys.ts";
+import { byJoined, eatNow, fireOwn, isKin, keepsake, keepsakeN } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 
 export function fallTurnStart(es: EncSim, s: FallState): void {
@@ -49,12 +50,16 @@ export function fallTurnStart(es: EncSim, s: FallState): void {
   s.looks = 0;
   s.struckThisTurn = false;
   s.putDown = 0;
+  // Pearl Shell: two or more colours among her sources put food in, put down by her this turn.
+  if (new Set(s.sources.flatMap((x) => x.colours)).size >= 2) putIn(es, s, keepsakeN(es, "twoColours"), true);
 
   const floor = fallTuning(es.game).floor;
   while (s.kitWaiting.length > 0 && s.followers.length < floor) {
     const piece = s.kitWaiting.shift()!;
     join(es, s, piece, null, 0);
   }
+  // Bright Pebble: the fight's first turn opens with fry on her floor, after the kit.
+  if (es.enc.turn === 1) for (let i = 0; i < keepsakeN(es, "fryAtStart"); i++) join(es, s, FRY, null, 0);
   // The hunt's intents as the turn starts: an Eat over an empty fall shows the next act (fall-hunt).
   drawHunt(es, s);
 }

@@ -10,8 +10,9 @@ import { foeOf, idOf } from "../mechanics/fall/data.ts";
 import { join, powerOf, theHunter } from "../mechanics/fall/floor.ts";
 import { FALL_SOURCE, kinBlocks } from "../mechanics/fall/round.ts";
 import { fallOf } from "../mechanics/state.ts";
-import type { FallRun, FallState, KinBlock } from "../mechanics/types.ts";
-import { FALL, FALL_EV, parsePayload } from "../mechanics/types.ts";
+import { inkTuning } from "../mechanics/ink/tuning.ts";
+import type { FallRun, FallState, KinBlock, PelagicTuning } from "../mechanics/types.ts";
+import { FALL, FALL_EV, INK, parsePayload } from "../mechanics/types.ts";
 import { edit, endTurn, fightOf, flat, read } from "./helpers/fight.ts";
 import { HUNT, game as fixture } from "./helpers/fixture.ts";
 import { testKey, withTestFoes } from "./helpers/foes.ts";
@@ -189,12 +190,21 @@ const dealsBackToTheHunter = (g: Game): Game =>
     },
   }));
 
+/**
+ * `g` under F2's `first: "chosen"` arm: turn 1 is not inked, so what reaches Maren is the guards' rest whole. The given
+ * first ink halves turn 1's strikes after the guards (promise 15), which test/ink.test.ts holds on the same Through case.
+ */
+const uninked = (g: Game): Game => {
+  const tuning = g.content.tuning as PelagicTuning;
+  return { ...g, content: { ...g.content, tuning: { ...tuning, mech: { ...tuning.mech, [INK]: { ...inkTuning(g), first: "chosen" } } } as PelagicTuning } };
+};
+
 describe("the guards", () => {
   it("promise 10: a guard takes the strike it was set against, smallest first, Through carries the rest, and a guard deals back to a kin, never to the hunter", () => {
-    expect(guardsHold(game)).toEqual([]);
+    expect(guardsHold(uninked(game))).toEqual([]);
   });
 
   it("break: a guard that deals its power back to the hunter, caught by promise 10's example", () => {
-    expect(guardsHold(dealsBackToTheHunter(game)).some((f) => f.includes("the hunter's health"))).toBe(true);
+    expect(guardsHold(dealsBackToTheHunter(uninked(game))).some((f) => f.includes("the hunter's health"))).toBe(true);
   });
 });

@@ -21,6 +21,7 @@
 
 import type { Json, Tuning } from "../../../packages/core/src/index.ts";
 import type { Family } from "../bible/story.ts";
+import type { PoolKeepsakeRule } from "../content/keepsakes.ts";
 
 /** The modules' ids, as the plan names them. */
 export const FALL = "fall";
@@ -177,7 +178,8 @@ export type KeepsakeRule =
   | { readonly k: "shoalMore"; readonly n: number } // Lantern Shard
   | { readonly k: "blot" } // on an inked turn the hunt does not eat
   | { readonly k: "firstStrikerFight"; readonly power: number } // Bill Chip: the first striker each fight, Through and +power
-  | { readonly k: "alwaysGlow" }; // Scrap of Glim's light
+  | { readonly k: "alwaysGlow" } // Scrap of Glim's light
+  | PoolKeepsakeRule; // the slice's ten more (content/keepsakes.ts)
 export type KeepsakeData = { readonly [FALL]: KeepsakeRule } | { readonly [INK]: KeepsakeRule };
 
 // ---- the hunt's data: `mech.fall` on a foe and a case (10; draft-2 9.1, 9.2) ------------------------------------------

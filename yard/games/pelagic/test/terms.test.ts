@@ -95,20 +95,20 @@ describe("the terms (13)", () => {
     const t = termsOf(inkless);
     const of = (id: string) => t.terms.find((x) => x.id === id)!;
     const relic = (name: string): string => KEEPSAKE_RELICS.find((r) => r.name === name)!.id;
-    expect(ids(of(TERM.dazzled).makes)).toEqual([card("dazzle"), card("firefly-squid")].sort());
+    expect(ids(of(TERM.dazzled).makes)).toEqual([card("barreleye"), card("dazzle"), card("firefly-squid"), card("little-fry"), card("spawning-run")].sort());
     expect(ids(of(TERM.grabbed).makes)).toEqual([card("grab")]);
-    expect(ids(of(TERM.away).makes)).toEqual([card("jet-away")]);
+    expect(ids(of(TERM.away).makes)).toEqual([card("jet-away"), card("out-of-the-cloud")].sort());
     expect(ids(of(TERM.inked).reads)).toEqual([card("black-water"), card("long-jet"), card("out-of-the-cloud"), relic("Squirt")].sort());
-    expect(ids(of(TERM.fry).makes)).toEqual([card("lantern-shark"), card("lanternfish"), card("spawning-run")].sort());
+    expect(ids(of(TERM.fry).makes)).toEqual([card("flashlight-fish"), card("hot-light"), card("lantern-shark"), card("lanternfish"), card("little-fry"), card("pyrosome"), card("spawning-run")].sort());
     expect(ids(of(TERM.putDown).reads)).toEqual([card("vent-keeper")]);
-    expect(ids(of(TERM.through).makes)).toEqual([card("pelican-eel"), relic("Shark Tooth"), relic("Bill Chip")].sort());
+    expect(ids(of(TERM.through).makes)).toEqual([card("basket-star"), card("moray"), card("pelican-eel"), relic("Shark Tooth"), relic("Bill Chip")].sort());
     expect(ids(of(TERM.shoal).reads)).toEqual(expect.arrayContaining([card("lantern-shark"), card("pyrosome"), card("hot-light"), relic("Lantern Shard")]));
     expect(ids(of(TERM.bill).reads)).toEqual([relic("Old Shell")]);
     expect(of(TERM.strikeIntent).makes.every((r) => r.kind === "foe")).toBe(true);
     expect(of(TERM.strikeIntent).makes.length).toBeGreaterThan(0);
     // A status's page says how a player comes by it, from its makers.
-    expect(of(TERM.dazzled).page.at(-1)).toBe("To give a foe Dazzled, play Firefly Squid or play Dazzle.");
-    expect(of(TERM.away).page.at(-1)).toBe("To gain Away, play Jet Away.");
+    expect(of(TERM.dazzled).page.at(-1)).toBe("To give a foe Dazzled, play Firefly Squid, play Spawning Run, play Dazzle, play Barreleye or play Little Fry.");
+    expect(of(TERM.away).page.at(-1)).toBe("To gain Away, play Jet Away or play Out of the Cloud.");
   });
 
   it("every capitalised word the cards and rules say inside a sentence is a term (wiki.rule-word)", async () => {

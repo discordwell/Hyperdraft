@@ -8,6 +8,7 @@
 // faces are the same, and promise 27's test lists it.
 // Shared: nobody edits it but the integrator (the pool unit sends its practised forms through the integrator).
 
+import { sliceCards } from "./pool.ts";
 import type { Rarity } from "../../../packages/core/src/index.ts";
 import type { Clause, Colour, FallCard, FallFace, Keyword, ManaCost, Pips } from "../mechanics/types.ts";
 
@@ -41,7 +42,7 @@ const basic = (colour: Colour, onLay?: readonly Clause[]): FallCard => {
   return { kind: "source", faces: [face, face], source: onLay === undefined ? { colours: [colour], basic: true } : { colours: [colour], basic: true, onLay } };
 };
 
-export const NAMED_CARDS: Readonly<Record<string, NamedCard>> = {
+const NAMED_38: Readonly<Record<string, NamedCard>> = {
   // ---- the starter (11.1) and its practised forms (11.6) ----
   grouper: { name: "Bosun", rarity: "starter", line: "starter", data: follower(body(cost(1, D), 2, 3)) },
   goatfish: {
@@ -156,6 +157,9 @@ export const NAMED_CARDS: Readonly<Record<string, NamedCard>> = {
   "long-jet": { name: "Long Jet", rarity: "uncommon", line: "own", data: spell(trick(cost(1, H), [{ do: "damage", n: { base: 2, each: 1, per: "inks" }, to: "aimed" }]), undefined, "kin") },
   "pick-through": { name: "Pick Through", rarity: "common", line: "own", data: spell(trick(cost(1), [look(3), { do: "draw", n: 1, ifLooked: true }])) },
 };
+
+/** The slice whole: the named cards with the pool unit's practised forms, and its eighteen (content/pool.ts). */
+export const NAMED_CARDS: Readonly<Record<string, NamedCard>> = sliceCards(NAMED_38);
 
 /**
  * The named cards whose practised form 11.6 does not give: the pool unit designs each (LN2063c, LN2062d), and until
