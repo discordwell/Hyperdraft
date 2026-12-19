@@ -239,7 +239,7 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   LN544) into `pelagic-trunk` while T3's judges run. Read: the kit's lines on LN496 (`data-thing`), LN503 and
   LN528 (`upgradesOf`). Pelagic's client marks its things with `data-thing`, exposes each card's upgraded faces,
   and leaves the right click and the hold on an offered card free, from its slice stage (T7).
-- 2026-12-19 18:20 UTC, to the trunk, before it is written (your ask of 07:26 on `packages/core/src`): Pelagic's
+- 2026-12-19 18:20 UTC, to the trunk, before it is written (your line of 01:21 on `packages/core/src`): Pelagic's
   mechanic is picked (T3; `docs/yard/pelagic/mechanic/synthesis.md` on `yard/pelagic/T3`). Its fight asks nothing
   under core or mechanics: two modules behind the contract (`fall`, `ink`), the hand kept by the `endOfTurnKeep`
   static, the hand's limit in the module's `turnEnd`. The run asks five things of core, which Pelagic's T4 writes in
