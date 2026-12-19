@@ -7400,5 +7400,54 @@
       "told": "An example in the owner's description names one member of a class, and the design builds the whole class and never the example alone."
     },
     "proposed": []
+  },
+  {
+    "id": "LN528",
+    "date": "2026-12-19",
+    "quote": "some rules for every game--right clicking on a card selection should show upgrades",
+    "rule": "Wherever a card is offered or chosen, a right click on it (a hold on a phone) shows the card's upgrades, each as the card it becomes.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:screen.right-click-shows-upgrades",
+      "told": "Wherever a card is offered or chosen, a right click on it (a hold on a phone) shows the card's upgrades, each as the card it becomes."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN529",
+    "date": "2026-12-19",
+    "quote": "these upgrades kinda suck, BTW",
+    "rule": "Only Skating's upgrades are weak and dull in the build of 2026-12-16, and each upgrade is made one a player wants, a change in how the card plays or a jump she feels, and not a small bump of a number.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about this game's cards",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.upgrades-kinda-suck-census",
+      "told": "Only Skating's upgrades are weak and dull in the build of 2026-12-16, and each upgrade is made one a player wants, a change in how the card plays or a jump she feels, and not a small bump of a number."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN530",
+    "date": "2026-12-19",
+    "quote": "these upgrades kinda suck, BTW",
+    "rule": "An upgrade is worth choosing over a new card at the point it is offered, which is measured, and a pool whose upgrades are small bumps of a number fails that.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.an-upgrade-is-worth-wanting-census",
+      "told": "An upgrade is worth choosing over a new card at the point it is offered, which is measured, and a pool whose upgrades are small bumps of a number fails that."
+    },
+    "proposed": []
   }
 ]

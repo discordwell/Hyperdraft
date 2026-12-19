@@ -796,3 +796,44 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The slice makes no flat picture this round: its look is the grimdark one T6 keeps, built in code in the client by Codex (codex exec, model gpt-6.3-astra, reasoning effort xhigh) on the real layout and beats, the pictures of the style hot-rose are no longer drawn, and the slice is playable without any generated image.
 - placed: T7
+
+## LN528
+
+- at: 2026-12-19T16:08:53.218Z
+- by: owner
+- rule: Wherever a card is offered or chosen, a right click on it (a hold on a phone) shows the card's upgrades, each as the card it becomes.
+- quote: some rules for every game--right clicking on a card selection should show upgrades
+- mark: instruction, kept
+- placed: T7
+
+## LN529
+
+- at: 2026-12-19T16:08:53.218Z
+- by: owner
+- rule: Only Skating's upgrades are weak and dull in the build of 2026-12-16, and each upgrade is made one a player wants, a change in how the card plays or a jump she feels, and not a small bump of a number.
+- quote: these upgrades kinda suck, BTW
+- mark: complaint, kept
+- placed: T3
+
+## LN531
+
+- at: 2026-12-19T16:08:53.218Z
+- by: maintainer
+- rule: Fix the instance the owner named: the card upgrades of Only Skating's build of 2026-12-16 (from LN529).
+- placed: T3
+
+## LN530
+
+- at: 2026-12-19T16:08:53.218Z
+- by: owner
+- rule: An upgrade is worth choosing over a new card at the point it is offered, which is measured, and a pool whose upgrades are small bumps of a number fails that.
+- quote: these upgrades kinda suck, BTW
+- mark: complaint, kept
+- placed: T3
+
+## LN532
+
+- at: 2026-12-19T16:08:53.218Z
+- by: maintainer
+- rule: Fix the instance the owner named: the card upgrades of Only Skating's build of 2026-12-16 (from LN530).
+- placed: T3
