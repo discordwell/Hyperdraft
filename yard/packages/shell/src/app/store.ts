@@ -4,7 +4,7 @@
 // React reads it through useSyncExternalStore; the stage subscribes to the replayer's cues. No state library (SPEC §12).
 
 import type { ClientInfo } from "@yard/protocol";
-import type { Clock, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
+import type { Clock, Committed, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
 import { DEFAULT_SETTINGS, KEY, introScreens, storageKey } from "../game.ts";
 import type { RunLogBox } from "../session/runlog.ts";
 import type { KeyValueStore } from "../session/save.ts";
@@ -85,6 +85,8 @@ export class Store<G extends GameShape> {
   /** The build's commit (StoreDeps.commit, or `nameCommit` once the file beside the page answers), or null. */
   commit: string | null;
   private readonly deps: StoreDeps<G>;
+  /** The last step the player took in this session (`lastStep`). */
+  private lastCommitted: Committed<G> | null = null;
   private session: Session<G> | null = null;
   private snap: Snapshot<G>;
   private readonly listeners = new Set<() => void>();
@@ -359,6 +361,7 @@ export class Store<G extends GameShape> {
 
   private afterCommit(r: Accepted<G>): void {
     const c = r.committed;
+    this.lastCommitted = c;
     // A step that leaves nothing to undo, and the page it was taken on (read before this step's snapshot is built).
     if (this.session?.undoDepth() === 0) this.keptOn = this.pageNow();
     this.status = null;
@@ -643,6 +646,7 @@ export class Store<G extends GameShape> {
     if (this.replayer.busy()) this.replayer.finish();
     this.session = session;
     this.sessions++;
+    this.lastCommitted = null;
     this.keptOn = null;
     this.screen = "game";
     this.clearUi();
@@ -664,6 +668,21 @@ export class Store<G extends GameShape> {
     this.slot = this.readSave();
     this.clearUi();
     this.emit();
+  }
+
+  /** The last step the player took in this session, or null before one (the first fight's guide reads it: wiki/Tutorial.tsx). */
+  lastStep(): Committed<G> | null {
+    return this.lastCommitted;
+  }
+
+  /** This device's store, or null for none (a fixture's, a test's): the first fight's guide keeps its flag in it. */
+  deviceStore(): KeyValueStore | null {
+    return this.deps.storage;
+  }
+
+  /** The session's mode ("run" or "fixture"), or null on the title. */
+  sessionMode(): "run" | "fixture" | null {
+    return this.session?.mode ?? null;
   }
 
   /** The variant the page plays (`?variant=`), or null for the default: the variant its scripted frames are of. */
