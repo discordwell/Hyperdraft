@@ -2701,6 +2701,241 @@ The fault he reported gets a regression test that fails before its fix.
 None of this opens an extra gate round (5.46, 5.47): one fix round, then
 carried.
 
+### 5.52 The site opens on the roguelikes (2026-12-19)
+
+> okay well when I go to hyperdraft.discordwell.com let's have it show the
+> roguelikes first and foremost because they're new, and then at the end
+> there's a link to the traditional deckbuilders!
+>
+> oh and what has happened to 40K skate?
+
+The site's first page lists the roguelikes, largest and first, read from
+the shelf's list, and ends with one link to the card games (Draft). Every
+old address still lands. Built on the branch `site-home` by the kit's
+coordinator and deployed from his Mac the same day. "40K skate" is his
+name for Only Skating, which then waited at its first stop; 5.53 is his
+answer to it.
+
+### 5.53 Only Skating played: Codex's graphics, plain words, the Ultimate, continue or drop (2026-12-19)
+
+> All right some thoughts. We have stable internet back so you can use the
+> local machine. You don't need to use that if it's under load. Use Boat
+> and go ahead and keep the things on Boat but we can start new builds on
+> the local machine.
+>
+> so some thoughts on Only Skating: 1) You're going to want to send it to
+> codex to do the graphics.
+>
+> 2) a lot of the text is claudeslop. I'll give you an example when I see
+> it but stuff like "the undecided men live there, and no one has seen
+> them return, and a seeing is not a knowing." would be an example. You
+> don't need to explain a mechanic on a card but, like every other game,
+> hovering over something should bring up a tooltip and clicking should
+> bring up the wiki.
+>
+> 3) I like the tricks but I think that, with multiple types of trick,
+> hitting a 4-of-anything (maybe needs an upgrade?) should be considered
+> enough to satisfy a debt to the dark gods.
+>
+> 4) given that you can see damage previews, bailing becomes less of a
+> thing--there's no reason other than poor play that you'll end up
+> bailing; if you can see that you'd bail you just land what you have. If
+> you're going to lose all your tricks there's no real reason to keep
+> riding. Like you should keep your tricks you just take damage so it
+> becomes a continue-or-drop mechanic.
+
+> also I can't seem to play pressure flip!
+
+> and 540 is really good
+
+> so 4 of any trick is an Ultimate, and that pays a debt. You should also
+> get bonuses for comboing tricks; you are incentivized to splash a bit
+> but focus on one
+
+> 540 is really, really, really good that card is going to carry me solo
+> because there aren't a lot of trick benefits I'm seeing otherwise
+
+Rows LN492 to LN515. Five messages within the hour, after playing the
+slice of 2026-12-16. The game went back from its first stop to its story,
+mechanic, mechanic in text, probes and slice (T2, T3, T4, T5, T7) on these
+words; the style, the research and what he did not fault stand, and the
+build he played stays served meanwhile (5.47).
+
+- **New builds may start on the Mac again** (LN492), when it is not under
+  load. What is on Boat stays on Boat.
+- **Codex makes Only Skating's graphics** (LN493; 5.44 for every game).
+- **The text reads as machine-written** (LN494, every game). Lines that
+  stack clauses with "and" and end on a made-up saying are rewritten as
+  plain things a person would say, or cut. His quoted line shows the
+  manner; it is not in the game word for word.
+- **A card need not explain its mechanic** (LN495, loose). The card says
+  what it does; the explanation is in the tooltip and the wiki.
+- **Hover is a tooltip, a click is the wiki** (LN496, every game).
+- **He likes the tricks** (LN497).
+- **Four tricks of one kind is an Ultimate, and an Ultimate pays a debt**
+  (LN498, LN509). His first, hedged thought that it might need an upgrade
+  (LN499) is the designer's to settle on measurement.
+- **A ride is continue or drop** (LN500, LN501). The bail as built is no
+  decision: the hits are shown before the turn ends, so a careful player
+  never bails. Riding on keeps the tricks and takes the damage.
+- **A previewed risk is a priced choice** (LN502, every game). Where the
+  screen shows the outcome, a push-your-luck mechanic is a cost a strong
+  player still pays, never a penalty that can be stepped around.
+- **Pressure Flip could not be played** (LN503). A card that takes a foe
+  is played by the gesture a person tries, and the screen shows where it
+  can go. A regression test holds the fix.
+- **Tricks combine for a bonus: splash a little, focus on one** (LN510;
+  LN511 for every game with several lines, as 5.51's bridges).
+- **The 540 carries a run alone** (LN504, LN512), because the other kinds
+  of trick pay too little that a player can see (LN513). No one card wins
+  a run by itself; every kind of trick pays a benefit worth building on.
+
+The session's own limit of 5.39 stands: the game takes none of Warhammer
+40,000's names, characters, designs, art, text or look.
+
+### 5.54 Only Skating: grimdark by Codex, and a god trick for every kind (2026-12-19)
+
+> haiku is fine; we have a haiku api key check my other projects. You can
+> drive a codex 6.3 agent. Tell it to make the graphics grimdark; pass on
+> that it should be evoke 40k more directly (the necrons look like they're
+> weilding fucking plungers FFS). Other tricks should have similar
+> mechanics to spins; this is a fault of agents hewing too closely to my
+> description I meant 720 as an example of a god trick not the
+> end-all-be-all.
+
+Rows LN516 to LN527. Said an hour after 5.53, while the game's story
+stage ran again.
+
+- **The hosted ask runs on Haiku** (LN516), with an Anthropic key taken
+  from his other projects and kept only in the host's environment.
+- **The session drives a Codex 6.3 agent itself** (LN517). It does not
+  wait for his own Codex.
+- **The graphics are grimdark** (LN518). This answers the stop's open
+  question of which finish the game keeps: not the bright 1980s ink. The
+  style stage runs again, and the look is drawn in code, in three
+  dimensions, by Codex (LN526, LN527, the session's rows).
+- **Evoke the setting more directly** (LN519). His words are passed on to
+  Codex as he asked. The session's limit of 5.39 stands beside them: each
+  party is known at a glance as its trope, with that setting's weight and
+  menace, in designs that are the game's own; no name, insignia or model
+  of Games Workshop's is copied.
+- **A weapon reads as a weapon** (LN520, every game). The skeletal
+  machines' weapons read as plungers. What a figure holds reads at a
+  glance as what it is.
+- **Every kind of trick has spin's depth** (LN521) **and its own god
+  trick** (LN522). The 720 was his example of a god trick.
+- **An example names a class; build the class** (LN523, every game). The
+  fault is the agents': they built the example alone. It is 5.5's rule
+  on examples ("I was simply spitballing") seen from the other side.
+
+### 5.55 A right click on an offered card shows its upgrades (2026-12-19)
+
+> some rules for every game--right clicking on a card selection should
+> show upgrades
+>
+> these upgrades kinda suck, BTW
+
+Rows LN528 to LN530.
+
+- **A right click shows the upgrades** (LN528, every game). Wherever a
+  card is offered or chosen, a right click on it (a hold on a phone)
+  shows each card it becomes.
+- **An upgrade is worth wanting** (LN529 for Only Skating, LN530 for every
+  game). Only Skating's upgrades are small bumps of a number. An upgrade
+  is worth choosing over a new card at the point it is offered, and that
+  is measured.
+
+### 5.56 A description says one thing; explanations on demand; shops, gold, too few cards (2026-12-19)
+
+> So here's a prime example of claudeslop. It looks like you're trying to
+> fit everything in while making the description terse, like a freshman
+> writing his resume!
+>
+> You're a skater crossing a grim far future at war to skate the oldest
+> pool there is, with the army after your booty, the brutes after a meal,
+> the pool's ancient keeper wanting you off his ground, and the dark gods
+> selling you power that never ends well, unless you can land a 720.
+>
+> "In the grim darkness of the far future, there is only skating" is
+> perfectly sufficient.
+>
+> A couple of general rules I'd like implemented across the board:
+> Provide explanations on demand (hover over, right click when in a hover
+> menu holds a description so you can click through. Only skating example:
+> if a description of an artifact includes tricks then you can right click
+> to hold that description static (until you click somewhere outside of
+> it) and then hover over other things. so you basically can do like a
+> whole lil nested menu (not infinite recursive forever; a click once
+> you're inside the menu takes you to the wiki).
+>
+> Shops should offer more cards in general; a problem with these games is
+> that the shop selection is artifacts (good) and card removal (should
+> only show your deck when you click and should allow you to back out)
+> but the card selection is just the same 3 cards you'd get after a fight
+> but you're also paying money
+>
+> Giving a flat 15 gold per fight and 30 for an elite fight is kinda meh;
+> we should be like spire and be a bit random. different games can also
+> have different economies but for now I guess that doing everything
+> spirelike when it comes to eco is fine.
+>
+> Honestly the main weakness of Only Skating so far is that it's
+> undercooked; there simply aren't enough cards.
+
+Rows LN534 to LN542.
+
+- **A description says one thing** (LN534, every game). The fault is
+  fitting every party and mechanic into one clipped sentence. Every
+  game's one-line description is read against this.
+- **Only Skating's description is his line, word for word** (LN535):
+  "In the grim darkness of the far future, there is only skating".
+- **Explanations on demand** (LN536, LN537, every game). Hovering a thing
+  shows its explanation. A right click while it shows holds it open until
+  a click outside it. Inside a held explanation, hovering a rule word
+  opens that word's explanation, nested a few levels and never without
+  end, and a click on a word inside opens its wiki page. With 5.51's
+  keywords and 5.55's right click on an offered card, this is one system,
+  built in the shell for every game.
+- **Shops sell more cards, and other cards** (LN538, every game). The
+  artifacts are good. The cards were the three a fight would offer, at a
+  price; a shop holds a wider selection worth paying for.
+- **Card removal opens on a click and can be backed out of** (LN539,
+  every game), without removing a card or paying.
+- **A fight's gold varies** (LN540, every game). Not a flat 15 and 30:
+  a range, more for an elite, as in Slay the Spire.
+- **Economies follow Slay the Spire for now** (LN541, loose). A game may
+  have its own later.
+- **Only Skating has too few cards** (LN542; 5.38 for every game). Its
+  main weakness. The mechanic round makes the pool much larger, with many
+  cards for every kind of trick.
+
+### 5.57 Her Mark: try doubling the cards; Only Skating opens on three artifacts (2026-12-19)
+
+> Okay I know I'm using you as a coordinator session so here's a couple
+> for Her Mark
+>
+> 1) I'd like you to try doubling the number of cards! There is going to
+> be some tension re: number of mechanics & card variety. One approach is
+> to look for things that are synergystic in similar ways without being
+> the same, or things that enable multi-strat (e.g. an artifact that makes
+> it so that every time you drink you scry 2).
+>
+> Only Skating: the first selection should have 3 random artifacts, pick 1.
+
+Rows LN545 and LN546.
+
+- **Her Mark's pool is doubled, as a trial.** About as many new offerable
+  cards as the pool holds (100 on the day), with few or no new mechanics.
+  His two roads: cards that work together in like ways without being the
+  same card, and cards and artifacts that join two strategies. The
+  artifact that scries 2 on every drink is his example of the second; the
+  class is built, not the example alone (5.54). Built on the branch
+  `her-pool` on his Mac, designed by a panel first, measured before it is
+  shown, and hosted only on his yes.
+- **A pool grows by like synergy and bridges** (LN546, loose, every game).
+- **Only Skating opens on a pick of one from three random artifacts**
+  (LN545).
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

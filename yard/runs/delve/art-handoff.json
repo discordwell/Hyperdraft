@@ -1,8 +1,8 @@
 {
  "game": "delve",
  "title": "The King Below",
- "at": "2026-12-19T01:01:47.760Z",
- "commit": "a064b6187",
+ "at": "2026-12-19T09:37:50.257Z",
+ "commit": "947c8c3a9",
  "style": "voxel",
  "packet": "yard/games/delve/style/packet-voxel.md",
  "finals": "art-runs/yard-delve/final/voxel",
@@ -4033,6 +4033,32 @@
    "standIn": null
   },
   {
+   "file": "card.delve_spalling",
+   "kind": "card",
+   "what": "a card",
+   "id": "delve_spalling",
+   "pose": null,
+   "name": "Spalling Hammer",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.delve_spit",
    "kind": "card",
    "what": "a card",
@@ -4351,6 +4377,32 @@
    "id": "delve_wedge",
    "pose": null,
    "name": "Wedge",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.delve_wedgecairn",
+   "kind": "card",
+   "what": "a card",
+   "id": "delve_wedgecairn",
+   "pose": null,
+   "name": "Wedge Cairn",
    "subject": null,
    "waiting": "no brief in art/subjects/cards.json",
    "prompt": null,
@@ -10081,13 +10133,12 @@
  "since": {
   "from": {
    "file": "yard/runs/delve/art-handoff.json",
-   "at": "2026-12-18T11:57:25.772Z",
-   "commit": "ad37afecc"
+   "at": "2026-12-19T01:01:47.760Z",
+   "commit": "a064b6187"
   },
   "added": [
-   "card.delve_drillline",
-   "card.delve_freezethaw",
-   "card.delve_scoring"
+   "card.delve_spalling",
+   "card.delve_wedgecairn"
   ],
   "dropped": [],
   "renamed": [],
