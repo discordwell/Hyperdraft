@@ -306,8 +306,10 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    *   own health.
    * - `baseWindow: "late"` (ask T3-routes-board-growth), for a game whose creatures stay on the board: the routes measure
    *   reads its base over the late window, as every deck, since the board filling up is growth no route makes.
+   * - `strikesFrom` (ask T3-wait-first-strike), for a game whose creatures cannot strike the turn they join: the first
+   *   turn of a fight one of the player's could strike (2 where it joins on turn 1); the waiter's held turns start there.
    */
-  readonly measures?: { readonly stress?: "named"; readonly baseWindow?: "late" };
+  readonly measures?: { readonly stress?: "named"; readonly baseWindow?: "late"; readonly strikesFrom?: number };
   /**
    * Its words for a hit word on an enemy's attack (ops.ts AttackOp `flags`, which its `beforeBlock` reads), a clause the
    * intent shows after the hit ("reaches past your walls"), or null for a word it does not read. An intent showed only a
