@@ -31,7 +31,7 @@ type Mechanic<S extends Json = Json, R extends Json = Json> = {
   cardText?: (game, card, tier) => string | null;   // X4b: the words of a card it fires, at a tier
   tierWord?: (tier) => string;               // X4c: the game's word for a tier ("bluesilver"); a card reads "Pick (bluesilver)"
   scales?: (game, card) => readonly string[];   // HJ: what a card it fires grows with ("fires before it this Work", "turns"), or none
-  measures?: { stress?: "named" };   // where the harness's measures read this game otherwise (below)
+  measures?: { stress?: "named"; baseWindow?: "late" };   // where the harness's measures read this game otherwise (below)
   cleared?: { most: number; say: (es, s, heard) => void };   // X4c: its say as a cleared room would end, at most `most` times a fight
   observe?: (es, s) => Json; narrate?: (view, words) => readonly string[];
   tell?: (ev: MechEvent, words) => string | null;   // X4b: its words for one of its events in the narration
@@ -571,3 +571,9 @@ same numbers, rolls and result). Each key has its test.
   raises the health of the foes the module's `fellToWin` names as each case's fight opens, and every other foe keeps
   its own, so the kin still fall inside the windows the routes measure reads. A game whose `fellToWin` names no foe
   is refused. The routes result says so (`stressBy: "named"`). `yard/packages/discover/test/routes-hunt.test.ts`.
+- **`baseWindow: "late"`** (ask T3-routes-board-growth), for a game whose creatures stay on the board: a new one cannot
+  strike the turn it joins and one card is drawn a turn, so the board fills up as a fight runs, and every deck, the
+  starter's too, cleared `routes.line` against the base's early turns. The routes measure then reads the base over the
+  late window, as every deck: growth is a deck's late damage a turn against the base's late damage a turn. The line's
+  number is the same; it was set on controls of the first games' kind. The result says so (`baseWindow: "late"`) and
+  its page words it. `yard/packages/discover/test/routes-seed.test.ts`, "a game whose creatures stay on the board".

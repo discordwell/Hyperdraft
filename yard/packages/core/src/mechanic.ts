@@ -304,8 +304,10 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * - `stress: "named"` (ask T3-stress-hunter), for a game whose lesser foes must die in a fight (what falls feeds its
    *   count): the measures' stress raises only the foes `fellToWin` names as a case's fight opens; the rest keep their
    *   own health.
+   * - `baseWindow: "late"` (ask T3-routes-board-growth), for a game whose creatures stay on the board: the routes measure
+   *   reads its base over the late window, as every deck, since the board filling up is growth no route makes.
    */
-  readonly measures?: { readonly stress?: "named" };
+  readonly measures?: { readonly stress?: "named"; readonly baseWindow?: "late" };
   /**
    * Its words for a hit word on an enemy's attack (ops.ts AttackOp `flags`, which its `beforeBlock` reads), a clause the
    * intent shows after the hit ("reaches past your walls"), or null for a word it does not read. An intent showed only a
