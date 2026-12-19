@@ -11,6 +11,9 @@ log route: a malformed chunk is refused (400: the route reaches the service and
 its parser), and a check run's first chunk is stored and, sent again, appends
 nothing: the record went to the service's volume and was read back from it.
 The check run's id starts with "r-deploy-check-"; deploy.sh deletes its file.
+Last the ask route: a question past the 8 KiB a body may hold is refused 413,
+which needs no key and asks no model (a 405 means the route is missing, and
+the games' files took the POST).
 
 Prints one line a check, OK, WARN or FAIL; exits 1 when any FAIL. Python's
 standard library only: it runs inside the site's container.
@@ -111,5 +114,7 @@ if games:
     ok = first == (200, {"ok": True, "appended": 1}) and again == (200, {"ok": True, "appended": 0})
     say("OK" if ok else "FAIL", f"run log store: a check run {run_id} stored ({first[0]}, {first[1].get('appended')} appended), then sent again ({again[0]}, {again[1].get('appended')} appended)")
     print(f"CHECK-RUN {run_id}")
+    status, _ = post(f"/roguelike/{gid}/ask", json.dumps({"q": "x" * 9000}).encode())
+    say("OK" if status == 413 else "FAIL", f"ask route: an oversized question answered {status} (413 expected)")
 
 sys.exit(1 if failed else 0)
