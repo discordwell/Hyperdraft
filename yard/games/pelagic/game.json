@@ -7,6 +7,12 @@
     "export": "game"
   },
   "docs": "docs/yard/pelagic",
+  "art": {
+    "run": "art-runs/yard-pelagic",
+    "style": "lime-mat",
+    "references": "docs/yard/pelagic/style/references.json",
+    "table": "content"
+  },
   "lanes": {
     "gameplay": [
       "yard/games/pelagic/test/**",
