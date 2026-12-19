@@ -259,7 +259,7 @@ export function startDrag(opts: {
     if (ev.pointerId !== e.pointerId && ev.isPrimary) cancel(new Event("lost"));
   };
   // A finger's press is held to the card it pressed (a mouse's is not: its hover tooltips over the page stay as they were).
-  if (e.pointerType !== "mouse" && e.target instanceof Element) {
+  if (e.pointerType !== "mouse" && typeof Element !== "undefined" && e.target instanceof Element) {
     try {
       e.target.setPointerCapture(e.pointerId);
     } catch {
