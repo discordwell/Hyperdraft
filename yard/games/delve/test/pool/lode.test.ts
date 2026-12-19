@@ -241,13 +241,15 @@ describe("P-lode: the keepsakes the dig reads (keepsakes.ts points `dig` and `di
     expect([g.dug, g.loose]).toEqual([g.seam.start, 0]);
   });
 
-  it("Keld's Stamp: a Pick on the face no longer digs and hits instead; an Auger still digs", () => {
+  // A4 r2 (2026-12-18; LN449, LN456): the Stamp's Picks fire a tier higher, where they were worked, so the stone Pick
+  // hits at bluesilver.
+  it("Keld's Stamp: a Pick on the face no longer digs and hits instead, a tier higher; an Auger still digs", () => {
     const c = courseOf("fell");
     const f = fakeFight([{ hp: 99 }]);
     work(c, [lay(1, "pick", FACE)], f.port, holding("delve_stamp"));
     const a = courseOf("fell");
     work(a, [lay(2, "auger", FACE)], fakeFight().port, holding("delve_stamp"));
-    expect([c.dug, hitsBy(f.calls, 1), a.dug]).toEqual([0, [M()], 2 * D]);
+    expect([c.dug, hitsBy(f.calls, 1), a.dug]).toEqual([0, [M(BLUESILVER)], 2 * D]);
   });
 
   it("with no keepsake held, a dig is a dig: no ore shaken loose", () => {

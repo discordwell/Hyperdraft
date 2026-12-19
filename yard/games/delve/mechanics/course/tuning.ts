@@ -82,7 +82,8 @@ export const COURSE_TUNING: CourseTuning = {
   // "every", 2, 6, 12 won 32.0% taking cards and 47.5% with none taken after it (1 run lost in Act 1 and 1 in Act 2 of
   // 200: strong); 2, 4, 6 won 18.5% and 22.0%, beside the starter's 20.0%, Drive Home's 16.0% and the Fold's 15.0%
   // added the same way; 1, 3, 6 won 12.0% and 20.5%; 1, 2, 3 won 2.0% (a Temper the player lays where it pays less than
-  // the block it takes).
+  // the block it takes). On 200 confirm seeds 2, 4, 6 won 17.5% and A3's card bar at 2, 6, 12 18.0%: paired, -0.5
+  // [-7.4, +6.4] points, so the count changed and the strength did not.
   temperShape: "flat",
   temperRings: true,
   // A3 r2 (bold R1; LN297, LN301, LN302): a worked edge was one a card worked, and no metal worked one: the forge's
@@ -92,13 +93,18 @@ export const COURSE_TUNING: CourseTuning = {
   // every edge to its right. Of LN456's two counts, the edges raised at the forge ("raised") brought back the cruise the
   // earlier rounds ruled metal out for: at step 2 it lost 84 runs of 200 in Act 1 and 20 in Act 2 taking cards (the
   // starter alone 70 and 58), hard at first and easy once the forge raised the starter's own edges, and won 36.0% with
-  // no card taken after it against 21.5% taking cards. Every edge spreads its losses as the starter does (27, 58, 78 at
-  // 2, 4, 6), needs no word but "edge" on any card, and still gives the smith a reason to take edges late.
+  // no card taken after it against 21.5% taking cards. Every edge moves its losses late (27, 58, 78 at 2, 4, 6, where
+  // the starter loses 70, 58, 32), needs no word but "edge" on any card, and still gives the smith a reason to take
+  // edges late.
   temperBar: "every",
   // LN92 (4) (2026-12-11, the maintainer): Temper's wait is one arm of a fork whose other arms lie between never and
   // often, with no rule that forbids a first-Work kill (LN74). A3 r1 (2026-12-12; synthesis cap 3, bold B1, LN167 R1:
   // "Build 'no wait' and 'every Temper counts' as switches of their own beside temperPer"): no wait, "whole". Its arms
   // are read in the run's results/A3/r1/p1/author-1-p-roads.md.
+  // A4 r2 (2026-12-18; LN456, LN438): kept "whole" under the bar "every". Read on 200 dev seeds, Hard, the reference
+  // player, Temper added, Act 1's offers at stone: "whole" won 29.5% losing 26 runs in Act 1, beside Drive Home's 28.0%
+  // and 72; "fewer" 27.0% and 47; "waits" 18.0% and 52. LN167 R1 keeps the lifts while Temper is no stronger than the
+  // other roads; its easy opening against LN438 is A6's to weigh (run/results/A4/r2/p0/author-act-two.md).
   temperSet: "whole",
   // A3 r1's switches (types.ts CourseTuning). Cap 4 (2026-12-12; synthesis section 2, LN167 R1 "every Temper counts"):
   // every Temper standing lifts the edges to its right and the lifts add. Cap 5 (synthesis section 2; R3 stands, LN111):

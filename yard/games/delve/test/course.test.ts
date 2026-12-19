@@ -1320,7 +1320,7 @@ describe("the course's words: a card's text from its course data, and the course
     expect(words(withTuning({ temperPer: 1 }), "temper")).toContain("gains a tier with one edge of bluesilver or better there, 3 with two, 6 with three, and more after.");
     // A4 r2 (LN456): under the bar "every" the word "edge" says it all, and the flat steps add the same each edge.
     expect(words(withTuning({ temperBar: "every", temperPer: 2 }), "temper")).toContain("gains 2 tiers with one edge there, 6 with two, 12 with three, and more after.");
-    expect(words(withTuning({ temperBar: "every", temperPer: 2, temperShape: "flat" }), "temper")).toContain("gains 2 tiers with one edge there, 4 with two, 6 with three, and more after.");
+    expect(words(withTuning({ temperBar: "every", temperPer: 2, temperShape: "flat" }), "temper")).toContain("gains 2 tiers for each edge there.");
     expect(words(withTuning({ temperRings: false }), "temper")).toMatch(/ Noise 1 when laid\. Width 1\.$/);
     expect(words(withTuning({ temperBar: "place" }), "temper")).toContain("gains a tier with one edge as hard as the seam there,");
     expect(words(withTuning({ foldShape: "square" }), "fold")).toContain("5 more with two other walls, 20 with three, 45 with four, and more after.");
@@ -1384,7 +1384,9 @@ describe("the course's words: a card's text from its course data, and the course
     expect(text("course.temper-row")).toMatch(/Temper stands on its block for the fight/);
     // A4 r2 (LN449, LN456): its steps are the shipped tuning's, by the edges there, and no word "worked".
     const step = (k: number) => temperTiers(COURSE_TUNING, k, false);
-    expect(text("course.temper-row")).toContain(`every edge to its right fires higher by the edges there: ${step(1) === 1 ? "a tier" : `${step(1)} tiers`} with one edge, ${step(2)} with two, ${step(3)} with three.`);
+    const one = step(1) === 1 ? "a tier" : `${step(1)} tiers`;
+    const by = COURSE_TUNING.temperShape === "flat" ? `${one} higher for each edge there` : "higher by the edges there";
+    expect(text("course.temper-row")).toContain(`every edge to its right fires ${by}: ${one} with one edge, ${step(2)} with two, ${step(3)} with three.`);
     for (const r of course.rules) expect([r.id, /\bworked\b/i.test(r.text)]).toEqual([r.id, false]);
     expect(text("course.temper-row")).toMatch(/their lifts add up/);
     expect(text("course.temper-row")).not.toMatch(/one step fewer|lifts nothing/);
