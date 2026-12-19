@@ -19,15 +19,15 @@
 // - The fallen (LN203 to LN208): a person of the Site lying on a room's floor, `fallen/<role>`, drawn in code until the
 //   3D redo paints them (LN193; art/tables.ts lists them): on the 2D stage a figure lying, in the 3D cast a plain person
 //   rig laid flat (skin/cast.ts `makeFallen`).
-// - What the three acts' fixture names (G2, the unit "look", 2026-12-17; fixtures.ts), each stood in on the nearest
-//   picture the game has (LN193, LN200: no new picture is painted): Act 2's and Act 3's grounds on the style's plates of
-//   the Offices and the Yard, their scenes on those plates with whoever is there, the Director on the Site's guard,
+// - What the later acts name with no picture of their own (G2, the unit "look", 2026-12-17; A4's acts, 2026-12-19), each
+//   stood in on the nearest picture the game has (LN193, LN200: no new picture is painted): Act 2's and Act 3's grounds
+//   on the style's plates of the Offices and the Yard, their scenes on those plates with whoever is there, the Director
+//   drawn in code, their other things as silhouettes until the style paints them,
 //   SCP-3125 as the packet draws it (a smudge with no line), the boss trophies on the three trophies painted ahead of the
 //   pool, the end card on his block, his own reading on the Offices. `STAND_INS` lists every key, for G3 and the redo.
 //
 // Every ink is the skin's (skin.tsx `PALETTE`); nothing here is a literal colour (the colour lint).
 
-import type { Game } from "../../../packages/core/src/index.ts";
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { preloadArt } from "../../../packages/shell/src/art/resolve.ts";
 import { hashId } from "../../../packages/shell/src/art/seed.ts";
@@ -36,7 +36,7 @@ import { ART, HERO_ART, THING_ART } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { DIRECTOR, SMUDGE } from "./skin/cast.ts";
 import { Theatre } from "./skin/theatre.tsx";
-import { ACTS_FIXTURE, FIXTURE, gameAt } from "./fixtures.ts";
+import { BOSSES_LATER } from "./acts.ts";
 import { game as pack } from "../content/index.ts";
 import { story } from "../bible/story.ts";
 
@@ -427,8 +427,8 @@ function smudge(id = "smudge"): Drawing {
 /**
  * The Director (story 7.2; art/tables.ts `beast_boss_2`: a tall, straight-backed woman in her sixties, short neat
  * iron-grey hair, a calm, tired, unsmiling face, a long plain coat of deep slate blue buttoned to the throat over a cream
- * blouse, a heavy old steel key on a cord round her neck, nothing pink), drawn in code as the Hall Monitor is, whose
- * numbers she fights with (fixtures.ts), until the 3D redo paints her. Faces left, her key held out on its cord. Not the
+ * blouse, a heavy old steel key on a cord round her neck, nothing pink), drawn in code as the Hall Monitor is, until the
+ * 3D redo paints her. Faces left, her key held out on its cord. Not the
  * night guard's picture: she stands between two of her guards, and a boss drawn as one of them reads as a third guard.
  */
 function director(l: FigureLook): Drawing {
@@ -460,7 +460,7 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
   beast_eyes: { family: "eyes", scale: 0.9, main: PALETTE.creamLight, second: PALETTE.grey, accent: PALETTE.nightLight },
   beast_guard: { family: "guard", scale: 0.66, main: PALETTE.door, second: PALETTE.doorDark, accent: PALETTE.sage },
   beast_moth: { family: "moth", scale: 0.56, main: PALETTE.lemon, second: PALETTE.door, accent: PALETTE.creamLight },
-  // The Director, Act 2's boss: tall, a little under the Hall Monitor whose numbers she fights with.
+  // The Director, Act 2's boss: tall, a little under the Hall Monitor.
   [DIRECTOR.slice("enemy/".length)]: { family: "director", scale: 0.96, main: PALETTE.doorDark, second: PALETTE.door, accent: PALETTE.steel },
   // SCP-3125 at the front gate (packet: "as tall as the gatehouse, behind everything that crosses the yard").
   [SMUDGE.slice("enemy/".length)]: { family: "smudge", scale: 1.2, main: PALETTE.creamLight, second: PALETTE.cream, accent: PALETTE.paper },
@@ -763,7 +763,7 @@ type Scene = (typeof story.scenes)[number];
 /**
  * The bible's scene a story picture's key draws: `scene/<key>` (a row's scene, content/map.ts), or an act's seam or the
  * ending by a panel's name (`panel/act2_close` is a2-close, `panel/act3_open` a3-open, `panel/day_one` a3-end), as the
- * fixture's acts may name them (fixtures.ts). Undefined: no scene (the intro's pictures, a key of no story).
+ * acts may name them. Undefined: no scene (the intro's pictures, a key of no story).
  */
 export function sceneOf(key: string): Scene | undefined {
   const seam = /^panel\/act(\d)_(open|close)$/.exec(key);
@@ -1342,17 +1342,13 @@ const camera: Drawn = (size) => {
 
 // ---- the tables -------------------------------------------------------------------------------------------------------
 
-// ---- what the fixture's acts name (fixtures.ts), on the nearest picture the game has (G2; LN193, LN200) ---------------
-
-/** The three acts' fixture game, read when first asked: fixtures.ts may come to import what imports this file. */
-let fixtureGame: Game | undefined;
-const fixtureOf = (): Game => (fixtureGame ??= gameAt({ run: { flags: [ACTS_FIXTURE] } }));
+// ---- what the later acts name with no picture of their own, on the nearest the game has (G2; LN193, LN200) -----------
 
 const plainName = (s: string): string => s.trim().toLowerCase().replace(/^the\s+/, "");
 
 /**
  * The figure each of the story's people with no picture stands in as, by their role in the bible's cast, found by the
- * name the fixture gives their enemy (fixtures.ts writes them; their ids are its own):
+ * later acts' bosses' ids (acts.ts `BOSSES_LATER`) or by their enemy's name:
  * - the Director (art/tables.ts `beast_boss_2`) drawn in code (`director`), as the Hall Monitor is; in the 3D cast the
  *   Hall Monitor's rig, tall and long-coated (skin/theatre.tsx);
  * - SCP-3125 as the packet draws it, a smudge with no line and no colour, drawn in code (`smudge`); in the 3D cast a pale
@@ -1360,58 +1356,56 @@ const plainName = (s: string): string => s.trim().toLowerCase().replace(/^the\s+
  */
 export const ROLE_ART: Readonly<Record<string, string>> = { "boss-2": DIRECTOR, "boss-3": SMUDGE };
 
-/** The fixture's own enemies of each role (fixtures.ts `FIXTURE.enemies`); an enemy of another id is found by its name. */
-const ROLE_OF_ENEMY: Readonly<Record<string, string>> = { [FIXTURE.enemies.director]: "boss-2", [FIXTURE.enemies.scp3125]: "boss-3" };
+/** The later acts' bosses by their ids (acts.ts `BOSSES_LATER`); an enemy of another id is found by its name. */
+const ROLE_OF_ENEMY: Readonly<Record<string, string>> = { [BOSSES_LATER.enemies.director]: "boss-2", [BOSSES_LATER.enemies.scp3125]: "boss-3" };
 
 /**
- * The figure an enemy the pack does not hold stands in as: its role's (`ROLE_ART`), or the pack's thing of the same
- * name (the fixture stands Act 1's pieces in at Acts 2 and 3). Null for the pack's own and for an enemy of no fixture.
+ * The figure a thing with no picture of its own stands in as: its role's (`ROLE_ART`), found by its id or its name in the
+ * bible's cast. Null for any other: it is drawn by its own key, a silhouette until the style paints it.
  */
 function stoodIn(enemy: string): string | null {
-  if (enemy in pack.content.enemies) return null;
-  const def = (fixtureOf().content.enemies as Readonly<Record<string, { readonly name: string } | undefined>>)[enemy];
-  if (def === undefined) return null;
-  const name = plainName(def.name);
-  const role = ROLE_OF_ENEMY[enemy] ?? story.cast.find((c) => plainName(c.name) === name)?.id;
-  if (role !== undefined && ROLE_ART[role] !== undefined) return ROLE_ART[role]!;
-  const same = Object.values(pack.content.enemies).find((e) => plainName(e.name) === name);
-  return same === undefined ? null : look.figureArt(same.id as string);
+  const def = (pack.content.enemies as Readonly<Record<string, { readonly name: string } | undefined>>)[enemy];
+  const name = def === undefined ? null : plainName(def.name);
+  const role = ROLE_OF_ENEMY[enemy] ?? (name === null ? undefined : story.cast.find((c) => plainName(c.name) === name)?.id);
+  return role === undefined ? null : (ROLE_ART[role] ?? null);
 }
 
 /** Each later act's ground (packet section 6): the style's plates of the Offices and the Yard. */
 export const ACT_PLATE: Readonly<Record<number, string>> = { 2: "bg/offices/filing", 3: "bg/yard/gate" };
 
-/** A fixture case's ground by its act, where the style has the act's plate; null for the pack's own. */
+/** A later act's case's ground by its act, where the style has the act's plate; null for Act 1's (the cells). */
 function actPlateOf(caseId: string): string | null {
-  if (caseId in pack.content.cases) return null;
-  const c = (fixtureOf().content.cases as Readonly<Record<string, { readonly act: number } | undefined>>)[caseId];
+  const c = (pack.content.cases as Readonly<Record<string, { readonly act: number } | undefined>>)[caseId];
   const plate = c === undefined ? undefined : ACT_PLATE[c.act];
   return plate === undefined || FINALS[plate.replaceAll("/", ".")] === undefined ? null : plate;
 }
 
 /**
- * A story picture the fixture names by its scene that the style painted under another name: Act 1's close, which the
- * fixture's seam tells as `scene/a1-close` (fixtures.ts `cutscene`) and the pack's won ending draws as `panel/act1_close`.
+ * A story picture the pack names by its scene that the style painted under another name: Act 1's close, which the seam
+ * tells as `scene/a1-close` and the style painted as `panel/act1_close`.
  */
 const PICTURE_OF: Readonly<Record<string, string>> = { "scene/a1-close": ART.close(1) };
 
-/** A stand-in the fixture's acts draw, and the picture or drawing it stands on (the report's list, for G3 and the 3D redo). */
+/** A stand-in the later acts draw, and the picture or drawing it stands on (the report's list, for G3 and the 3D redo). */
 export type StandIn = { readonly key: string; readonly on: string };
 
 /**
- * Every stand-in the fixture's acts draw, read off the fixture's game: its plans; the pictures of its later acts' row
- * scenes and of every act's seams and ending (`MapRules.scenes`, `ActDef.closing`, `opening`, `ending`); the end card and
- * his own reading; the figures of its enemies and the grounds of its cases that the pack does not hold.
+ * Every stand-in the acts draw, read off the pack: the later acts' plans; the pictures of their row scenes and of every
+ * act's seams and ending (`MapRules.scenes`, `ActDef.closing`, `opening`, `ending`); the end card and his own reading;
+ * the figures of the things with no picture of their own, and the grounds of the later acts' cases.
  */
 export function standIns(): readonly StandIn[] {
-  const g = fixtureOf();
+  const g = pack;
   type Slots = readonly (readonly { readonly panel: string }[])[] | undefined;
   const panels = (slots: Slots): string[] => (slots ?? []).flatMap((slot) => slot.map((c) => c.panel));
   const rows = (g.content.map?.scenes ?? []).filter((r) => r.act >= 2).flatMap((r) => panels(r.panels));
   const seams = g.content.acts.flatMap((a) => [...panels(a.closing), ...panels(a.opening), ...panels(a.ending)]);
   const pictures = [...new Set([...rows, ...seams])];
-  const enemies = Object.keys(g.content.enemies).filter((e) => !(e in pack.content.enemies));
-  const cases = Object.keys(g.content.cases).filter((c) => !(c in pack.content.cases));
+  const painted = new Set<string>(Object.values(THING_ART));
+  const enemies = Object.keys(g.content.enemies).filter((e) => !painted.has(e));
+  const cases = Object.values(g.content.cases)
+    .filter((c) => c.act >= 2)
+    .map((c) => c.id as string);
   return [
     ...[2, 3].map((a) => ({ key: ART.plan(a), on: `the plan drawn in code, sheet ${a} of 3` })),
     ...pictures.map((key) => ({ key, on: PICTURE_OF[key]?.replace("/", ".") ?? groundOf(sceneOf(key)) ?? "the Deep Cells' hall drawn in code" })),
@@ -1500,7 +1494,7 @@ export const look: Look = {
     return own !== undefined ? `enemy/${own}` : (stoodIn(enemy) ?? `enemy/${enemy}`);
   },
   // Act 1's fights stand in the Deep Cells' hall, or in the room the story names, where the style has a plate of it;
-  // the fixture's later acts on their act's plate.
+  // the later acts' on their act's plate.
   backdrop: (caseId) => roomOf(caseId) ?? actPlateOf(caseId) ?? ART.hall,
   cardArt: (card) => {
     const fin = CARD_FINAL[card] ?? card;

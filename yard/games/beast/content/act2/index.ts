@@ -218,7 +218,7 @@ export const ACT_TWO_LOOSE: readonly { readonly flag: FlagId; readonly thing: En
 const FLAGS: readonly FlagDef[] = [
   ...ACT_TWO_PIECES.filter((p) => p.kind === "hard").map((p) => {
     const what = ACT_TWO_THINGS[p.things[0]].name;
-    return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it has climbed the stairs ahead of you to the front gate.` };
+    return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it has gone on ahead of you to the front gate.` };
   }),
   { id: RUTH_HELD, name: "Ruth, held", meaning: "the Director had Ruth held in a cell, from the middle of the Offices to their end." },
 ];

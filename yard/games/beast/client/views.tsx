@@ -19,7 +19,7 @@
 // `RestedOver`, ask T7-rest-seen).
 //
 // G2 (the rooms unit, 2026-12-17; run/results/G2/r1/p0/architect.md): the pages read content through the run's game
-// (fixtures.ts `gameAt`), so a page on the three-act fixture finds its acts. A boss's trophies are headed by its room; a
+// (acts.ts `gameAt`), so a page finds its act. A boss's trophies are headed by its room; a
 // Rest room while Ruth is held is his own reading (story 6.4); Nan says her prices are up at Act 2's first hatch (story
 // 6.4); a won run ends on its last act's ending, else Act 1's close, then the video's end card, and either ending's last
 // page pins up the run's block; the deck drawer is sorted and shows raised faces on a toggle; every card a page draws
@@ -28,7 +28,7 @@
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, EndingPanel, FenceView, Game, Observation } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, andList, caseSlots, onMap, wordsOf } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, andList, onMap, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -53,11 +53,11 @@ import { game } from "../content/index.ts";
 import { trophyId } from "../content/keys.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { cageLine } from "../mechanics/cage/words.ts";
-import { moreAhead } from "./behind.ts";
+import { byFlags, moreAhead } from "./behind.ts";
 import { CAPTION_LINES, captionsOf, closing, speakerName } from "./dress.tsx";
 import { CHALK, TAG_ABOVE } from "./skin.tsx";
 import { DECK_LINE, FaceNumbers, Fight, Held, LoudOver, MAP_LINE, PRIZE_LINE, RESTED_CHIP, fightKeys } from "./fight.tsx";
-import { gameAt, ruthHeld } from "./fixtures.ts";
+import { gameAt, ruthHeld } from "./acts.ts";
 import { BLOCK_W, BehindItem, BlockCard, CellsItem, SitePlan, layerOf, numberWord } from "./grid.tsx";
 import { Book, Videos } from "./history.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
@@ -477,7 +477,7 @@ export function choiceParts(m: Model): { readonly things: readonly Offer[]; read
 
 /**
  * What each thing a stop offers says on its control and behind its hover: sleep and its heal, Ruth's page, the shop.
- * `held`: Ruth is held (fixtures.ts `ruthHeld`; story 6.4: "While she is held in Act 2 he reads it himself"), and he
+ * `held`: Ruth is held (acts.ts `ruthHeld`; story 6.4: "While she is held in Act 2 he reads it himself"), and he
  * has her book.
  */
 export function offerWords(what: Offer["what"], heal: number, held = false, study: number = game.content.economy.studyUpgrades): { readonly glyph: GlyphName; readonly label: string; readonly n: number | null; readonly tip: { readonly title: string; readonly line: string } } {
@@ -1296,7 +1296,7 @@ const panelLines = (p: EndingPanel): readonly Said[] => p.lines.map((l) => ({ by
  * An ending picture's lines as captions (dress.tsx `captionsOf`): each in CAPTION_WORDS with its speaker's name, its
  * speaker named on its first; at most CAPTION_LINES captions a page, whole lines together where they stand in one, and a
  * line carried to a new page named again there. The ending is a page of its own, so `screen.dress` holds its captions to
- * CAPTION_WORDS: the fixture's Day One opens on a line of twenty words (bible a3-end).
+ * CAPTION_WORDS: Day One opens on a line of twenty words (bible a3-end).
  */
 export function pagesOfPicture(picture: string, lines: readonly Said[]): readonly EndingPage[] {
   const pages: Said[][] = [];
@@ -1321,7 +1321,7 @@ export function pagesOfPicture(picture: string, lines: readonly Said[]): readonl
 
 /**
  * The ending's pages, gone through as a scene's are (the slice's `scene`, from 0 at the step that ends the run); the last
- * stands. Won: the last act's ending as the observation gives it (core `OverView.ending`: Day One on the fixture), each
+ * stands. Won: the last act's ending as the observation gives it (core `OverView.ending`: Day One), each
  * picture its captions (`pagesOfPicture`); with none (the pack's one act), Act 1's close two lines a page as a scene says
  * them (content/map.ts `panelsOf`); then the video's end card, which offers the next one (screens.json "Death and
  * victory"). Lost: its report and his line on one page (the video stops before its end, story 8), and where the run
@@ -1345,8 +1345,8 @@ export function endingPagesOf(o: (Pick<Observation, "screen"> & Pick<BeastObs, "
  * The things of the hard rooms a run walked past that waited in its last fight and were caught there (story 6.2: "its
  * thing is at the gate in the last fight"; screens.json "Death and victory": "the hard rooms it left behind shown as
  * caught at the gate"), by name: each enemy the last act's last fight holds only by a walked-past room's flag the run
- * holds (content `MapRules.passed`, `EnemySlot.ifFlag`), its boss picked by the run's flags as the core picks it. None
- * where that fight reads no such flag (the pack's one act).
+ * holds (content `MapRules.passed`; behind.ts `byFlags`: a slot's `ifFlag`, or the gate's queue), its boss picked by
+ * the run's flags as the core picks it. None where that fight reads no such flag.
  */
 export function caughtAtGate(g: Game, o: Pick<Observation, "run">): readonly string[] {
   const held = new Set<string>(o.run.flags);
@@ -1356,7 +1356,7 @@ export function caughtAtGate(g: Game, o: Pick<Observation, "run">): readonly str
   const kase = boss === undefined ? undefined : (boss.variants.find((v) => v.when.every((c) => c.cond === "flag" && held.has(c.flag) === c.set))?.case ?? boss.fallback);
   const def = kase === undefined ? undefined : g.content.cases[kase];
   if (def === undefined) return [];
-  return caseSlots(def).flatMap((slot) => (slot.ifFlag !== undefined && passed.has(slot.ifFlag) && held.has(slot.ifFlag) ? [g.content.enemies[slot.enemy]?.name ?? String(slot.enemy)] : []));
+  return byFlags(g, def, new Set([...held].filter((f) => passed.has(f))));
 }
 
 /** What the gate's mark on the end card says behind its hover. */

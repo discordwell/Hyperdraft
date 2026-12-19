@@ -22,7 +22,7 @@ import { CAGE, DARE } from "../../mechanics/types.ts";
 import type { CageRun, CageState, TrophyKey } from "../../mechanics/types.ts";
 import { RUN_ENDS, endLine } from "../cage.tsx";
 import { engine } from "../engine.tsx";
-import { atAct, fixtureRun, gameOf } from "../fixtures.ts";
+import { atAct, packRun, gameOf } from "../acts.ts";
 import type { BeastEvent, BeastObs, BeastState, CageView, EndOffer } from "../shape.tsx";
 import { slice } from "../slice.tsx";
 
@@ -558,12 +558,12 @@ describe("the slice", () => {
   });
 });
 
-// ---- a run on the fixture (fixtures.ts; the G2 fixtures unit, 2026-12-17) -----------------------------------------------------
+// ---- a run in a later act (acts.ts; the G2 fixtures unit, 2026-12-17) -----------------------------------------------------
 
-describe("a run on the fixture", () => {
-  it("is stepped, observed and marked against the fixture's game: a later act's fight is named by its name, and its keys replay", () => {
+describe("a run in a later act", () => {
+  it("is stepped, observed and marked against the run's game: a later act's fight is named by its name, and its keys replay", () => {
     // Act 2's cold open, won as the core closes a won fight: its rewards.
-    const s0 = cloneState(atAct(fixtureRun({ seed: 3, difficulty: "regular", variant: null }), 2));
+    const s0 = cloneState(atAct(packRun({ seed: 3, difficulty: "regular", variant: null }), 2));
     encOf(s0).outcome = "victory";
     finishEndedEncounters({ game: gameOf(s0), state: s0, log: createLog(false) });
     let s: BeastState = s0;
@@ -580,7 +580,7 @@ describe("a run on the fixture", () => {
     const fight = engine.marks!(a.log, a.before, a.after).find((m) => m.t === "fight") as { readonly id: string; readonly name: string } | undefined;
     const kase = gameOf(a.state).content.cases[encOf(a.state).caseId]!;
     expect(kase.act).toBe(2);
-    // Regression (the fixtures unit, 2026-12-17): the marks read the pack, which holds no later act, and named the fight by its id.
+    // Regression (the fixtures unit, 2026-12-17): the marks read a game with no later act, and named the fight by its id.
     expect(fight).toMatchObject({ id: kase.id, name: kase.name });
     expect(a.after.screen.view).toBe("encounter");
     const again = keys.reduce((x, k) => {

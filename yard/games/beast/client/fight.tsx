@@ -46,7 +46,7 @@ import { CageCounts, CagePlate, DareChips, Ends, ThingLine } from "./cage.tsx";
 import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
-import { gameAt } from "./fixtures.ts";
+import { gameAt } from "./acts.ts";
 import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageTurn, GlyphName, Keys, Model, PlayPreview, Shape } from "./shape.tsx";
@@ -1407,7 +1407,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   if (o === null || enc === null || l === null) return null;
   const v = m.view?.encounter ?? null;
   const dealt = v !== null;
-  // The game the run plays: the pack under its tuning, or G2's fixture of three acts (fixtures.ts `gameAt`).
+  // The game the run plays: the pack under its tuning (acts.ts `gameAt`).
   const played = gameAt(o);
   // The page draws the presented turn; the controls take the newest observation's keys.
   const shownTurn: CageTurn | null = turnShown(m);

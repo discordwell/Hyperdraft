@@ -24,7 +24,7 @@ import { makeBot, parseFlags, publicModel } from "../../../../packages/sim/src/i
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { CAPTION_LINES, speakerName } from "../dress.tsx";
-import { ACTS_FIXTURE, RUTH_HELD, gameAt } from "../fixtures.ts";
+import { RUTH_HELD } from "../acts.ts";
 import client from "../index.tsx";
 import type { BeastObs, BeastState, BlockCell, Model, Shape } from "../shape.tsx";
 import { ART, CONTROL } from "../shape.tsx";
@@ -103,7 +103,7 @@ function pagesOf(want: readonly Seen[]): ReadonlyMap<Seen, GameState> {
 
 const PAGES = pagesOf(["card", "fence", "choice", "study"]);
 
-/** The page's observation in Act 2 with Ruth held (fixtures.ts `ruthHeld`), as the fixture's run would hold it. */
+/** The page's observation in Act 2 with Ruth held (acts.ts `ruthHeld`), as a run past Act 2's middle room holds it. */
 const held = (o: BeastObs): BeastObs => ({ ...o, run: { ...o.run, act: 2, flags: [...o.run.flags, RUTH_HELD] } });
 
 /** A block of cells as the engine reads it (engine.tsx `blockOf`). */
@@ -257,7 +257,7 @@ describe("the ending (screens.json 'Death and victory')", () => {
     expect(first).not.toContain('data-control="next-video"');
   });
 
-  // The ending is a page of its own, so screen.dress holds each line over its picture to CAPTION_WORDS; the fixture's
+  // The ending is a page of its own, so screen.dress holds each line over its picture to CAPTION_WORDS;
   // Day One opens on a line of twenty words (bible a3-end), two lines to a picture.
   it("says the last act's lines as captions within a caption's words, a few to a page, each page's first named", () => {
     const words = (s: string) => s.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
@@ -318,36 +318,33 @@ describe("the ending (screens.json 'Death and victory')", () => {
   });
 
   it("shows the hard rooms walked past as caught at the gate, by who waited there, and none where the last fight read none", () => {
-    // The pack's one act: its last fight reads no walked-past room.
-    const flags = Object.values(game.content.map!.passed ?? {});
-    expect(flags.length).toBeGreaterThan(0);
-    expect(caughtAtGate(game, { run: { ...obsOf(PAGES.get("card")!).run, flags } })).toEqual([]);
-    // A last fight that holds a thing by a walked-past room's flag, as the fixture's front gate does (story 6.2).
-    const boss = game.content.acts[0]!.boss.fallback;
-    const def = game.content.cases[boss]!;
-    const enemy = def.enemies[0]!.enemy;
-    const gate = { ...game, content: { ...game.content, cases: { ...game.content.cases, [boss]: { ...def, enemies: [...def.enemies, { enemy, cast: null, ownStep: null, ifFlag: flags[0]! }] } } } } as typeof game;
+    // The front gate's queue (story 6.2): the first thing of each Hard room walked past, in the order he walked past them.
+    const passed = game.content.map!.passed ?? {};
+    const rooms = Object.keys(passed).slice(0, 2);
     const run = (f: readonly string[]) => ({ run: { ...obsOf(PAGES.get("card")!).run, flags: f as never } });
-    const name = game.content.enemies[enemy]!.name;
-    expect(caughtAtGate(gate, run([flags[0]!]))).toEqual([name]);
-    expect(caughtAtGate(gate, run([]))).toEqual([]);
-    expect(gateTip([name]).title).toBe("Caught at the gate: 1");
-    expect(gateTip([name]).line).toContain(name);
+    const names = rooms.map((c) => game.content.enemies[game.content.cases[c as never]!.enemies[0]!.enemy]!.name);
+    expect(caughtAtGate(game, run(rooms.map((c) => passed[c as never]!)))).toEqual(names);
+    expect(caughtAtGate(game, run([]))).toEqual([]);
+    // A game whose last fight reads no walked-past room: none caught.
+    const last = game.content.acts.at(-1)!.boss.fallback;
+    const plain = { ...game, content: { ...game.content, cases: { ...game.content.cases, [last]: { ...game.content.cases[last]!, mech: {} } } } } as typeof game;
+    expect(caughtAtGate(plain, run(rooms.map((c) => passed[c as never]!)))).toEqual([]);
+    expect(gateTip([names[0]!]).title).toBe("Caught at the gate: 1");
+    expect(gateTip([names[0]!]).line).toContain(names[0]!);
   });
 
   // Regression (the G2 verifier's break gate-caught-hidden, 2026-12-17): with GateCaught drawing nothing, every test and
   // check passed, and the end card never showed the hard rooms caught at the gate (screens.json "Death and victory").
-  it("draws the gate's mark and how many it caught on the won run's end card, on the fixture's three acts", () => {
+  it("draws the gate's mark and how many it caught on the won run's end card", () => {
     const base = over("won", DAY_ONE, BLOCK);
-    const fx = gameAt({ run: { ...base.run, flags: [ACTS_FIXTURE] } });
-    const passed = Object.values(fx.content.map!.passed ?? {});
+    const passed = Object.values(game.content.map!.passed ?? {});
     expect(passed.length).toBeGreaterThan(1);
-    const won = (flags: readonly string[]): BeastObs => ({ ...base, run: { ...base.run, flags: [ACTS_FIXTURE, ...flags] as never } });
+    const won = (flags: readonly string[]): BeastObs => ({ ...base, run: { ...base.run, flags: flags as never } });
     const two = won(passed.slice(0, 2));
-    expect(caughtAtGate(fx, two).length).toBe(2);
+    expect(caughtAtGate(game, two).length).toBe(2);
     const card = draw(two, endingPagesOf(two).length - 1);
     expect(card).toContain('data-gate-caught="2"');
-    expect(card).toContain(`data-tip="${gateTip(caughtAtGate(fx, two)).title}"`);
+    expect(card).toContain(`data-tip="${gateTip(caughtAtGate(game, two)).title}"`);
     // None walked past: no mark.
     expect(draw(won([]), endingPagesOf(won([])).length - 1)).not.toContain("data-gate-caught");
   });

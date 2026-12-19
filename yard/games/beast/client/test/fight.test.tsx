@@ -45,7 +45,8 @@ import { DRAWER } from "../shape.tsx";
 import { SEEN_LEAST } from "../fallen.tsx";
 import type { FightLayout } from "../table.tsx";
 import { BAND_H, LOUD_CHIP_W, OUT_CARD, PLATE_LEAST, SPINE_PAD, cageOf, cellGroups, pileCards, presentedHand, statusChips, caughtByEvery, cardGlyph, cardNumbers, chipNumber, fightLayout, shareMark, framedOf, intentOf, layoutFrom, movesLine, sceneWith, sharesOf, sizeOf, standOf } from "../table.tsx";
-import { ACTS_FIXTURE, FIXTURE, atAct, fixtureRun, gameAt } from "../fixtures.ts";
+import { BOSSES_LATER, atAct, gameAt, packRun } from "../acts.ts";
+import { LOOSE } from "../../content/fights.ts";
 import { TAG_ABOVE } from "../skin.tsx";
 
 // ---- states ----------------------------------------------------------------------------------------------------------
@@ -884,26 +885,26 @@ describe("a card's face on the cage", () => {
   });
 });
 
-// ---- G2's fixture: the last fights of Acts 2 and 3 ----------------------------------------------------------------------
+// ---- the last fights of Acts 2 and 3 ----------------------------------------------------------------------------------
 
-/** A fight of G2's fixture (fixtures.ts) on Regular, its case by id, with these run flags set (the gate's walked-past things). */
-function fixtureFight(c: CaseId, flags: readonly string[] = []): BeastState {
-  const fx = gameAt({ run: { flags: [ACTS_FIXTURE] } });
-  return cloneState(encounterState(fx, { caseId: c, difficulty: "regular", soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: [ACTS_FIXTURE, ...flags] as never, hp: 70 }, 3));
+/** A fight of the pack on Regular, its case by id, with these run flags set (the gate's walked-past things). */
+function laterFight(c: CaseId, flags: readonly string[] = []): BeastState {
+  const g = gameAt(null);
+  const act = g.content.cases[c]!.act;
+  const s = cloneState(encounterState(g, { caseId: c, difficulty: "regular", soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false })), relics: [], flags: flags as never, hp: 70 }, 3));
+  s.run.act = act;
+  return s;
 }
 
-/** The front gate's walked-past things, by their flags, in the order the case lists them. */
-function walkedPast(): readonly string[] {
-  const fx = gameAt({ run: { flags: [ACTS_FIXTURE] } });
-  return (fx.content.cases[FIXTURE.cases.gate as never] as { readonly enemies: readonly { readonly ifFlag?: string }[] }).enemies.flatMap((e) => (e.ifFlag === undefined ? [] : [e.ifFlag]));
-}
+/** Every Hard room's flag as it is walked past (content/fights.ts `LOOSE`), in act order: the gate's queue reads them. */
+const walkedPast = (): readonly string[] => Object.values(LOOSE);
 
-describe("the fixture's last fights (G2)", () => {
-  // The Director with two guards; SCP-3125 at the front gate with the things of two Hard rooms walked past (the frames'
-  // `gate`, fixtures.ts `atAct(s, 3, 2)`).
+describe("the later acts' last fights (G2)", () => {
+  // The Director in her room; SCP-3125 at the front gate with two things of the yard, the things of two Hard rooms walked
+  // past waiting in its queue (the frames' `gate`, acts.ts `atAct(s, 3, 2)`).
   const rooms = (): readonly (readonly [string, BeastState])[] => [
-    ["the Director's room", fixtureFight(FIXTURE.cases.director)],
-    ["the front gate", fixtureFight(FIXTURE.cases.gate, walkedPast().slice(0, 2))],
+    ["the Director's room", laterFight(BOSSES_LATER.cases.director)],
+    ["the front gate", laterFight(BOSSES_LATER.cases.gate, walkedPast().slice(0, 2))],
   ];
 
   it("lays each figure inside the window, none over another, every line readable and the tallest at least half the band", () => {
@@ -911,7 +912,7 @@ describe("the fixture's last fights (G2)", () => {
       for (const [w, h] of SIZE_GRID) {
         const { layout: l, box } = render(s, w, h);
         const at = `${name} at ${w}x${h}`;
-        expect(l.things.length, at).toBe(3);
+        expect(l.things.length, at).toBe(encOf(s).enemies.length);
         for (const t of l.things) expect(inside(t.box, l.window, 1), `${at}: ${t.figure} inside the window`).toBe(true);
         for (const a of l.things) for (const b of l.things) if (a !== b) expect(overlap(a.box, b.box, 1), `${at}: ${a.figure} clear of ${b.figure}`).toBe(false);
         for (const r of l.lines.values()) expect(r.w, `${at}: a line's width`).toBeGreaterThanOrEqual(PLATE_LEAST);
@@ -928,23 +929,25 @@ describe("the fixture's last fights (G2)", () => {
     expect(shares.reduce((a, x) => a + x, 0)).toBeCloseTo(600);
   });
 
-  it("moves each boss as a boss on the stage, and names it by the fixture's name", () => {
+  it("moves each boss as a boss on the stage, and names it by its name", () => {
     for (const [name, s] of rooms()) {
       const { model, box, markup } = render(s);
       const scene = sceneWith(DRESS)(model, box)!;
       const enc = encOf(s);
-      const boss = enc.enemies.find((e) => e.enemy === FIXTURE.enemies.director || e.enemy === FIXTURE.enemies.scp3125)!;
+      const boss = enc.enemies.find((e) => e.enemy === BOSSES_LATER.enemies.director || e.enemy === BOSSES_LATER.enemies.scp3125)!;
       expect(scene.figures.find((f) => f.id === thingFigure(boss.uid as unknown as number))?.weight, name).toBe("boss");
-      expect(markup, name).toContain(boss.enemy === FIXTURE.enemies.director ? "The Director" : "SCP-3125");
+      expect(markup, name).toContain(gameAt(null).content.enemies[boss.enemy]!.name);
     }
   });
 });
 
 describe("a thing's hover", () => {
-  // G2's standing affordance: every enemy's hover shows its pattern. The fixture's bosses take their moves' own names.
-  it("says its moves in the order they go round, a boss of the fixture's by its own names", () => {
-    const { markup } = render(fixtureFight(FIXTURE.cases.gate, walkedPast().slice(0, 1)));
-    expect(markup).toContain("Its moves go in order: It Comes, then Unseen, then Out of Mind, then Every Speaker, then round again.");
+  // G2's standing affordance: every enemy's hover shows its pattern. A later act's boss by its own moves' names.
+  it("says its moves in the order they go round, a later act's boss by its own names", () => {
+    const { markup } = render(laterFight(BOSSES_LATER.cases.gate, walkedPast().slice(0, 1)));
+    const scp = gameAt(null).content.enemies[BOSSES_LATER.enemies.scp3125]!;
+    expect(movesLine(scp.id as string)).toContain(scp.pattern.actions[0]!.name);
+    expect(markup).toContain(movesLine(scp.id as string)!);
     const r = render(example());
     const moth = encOf(example()).enemies.find((e) => e.enemy === thingId("moth"))!;
     expect(r.markup).toContain(movesLine(moth.enemy as string)!);
@@ -968,7 +971,7 @@ describe("a status's count on its chip", () => {
 // smudge was drawn on his lens in the scenes alone, where the packet puts it in every shot from the Offices' control
 // room on, "a fight, the plan, home, a scene".
 describe("SCP-3125 on his lens", () => {
-  const start = fixtureRun({ seed: 7, difficulty: "regular", variant: null });
+  const start = packRun({ seed: 7, difficulty: "regular", variant: null });
   const on = (act: 2 | 3, day: number): BeastState => {
     const s = atAct(start, act);
     return { ...s, run: { ...s.run, day } } as BeastState;

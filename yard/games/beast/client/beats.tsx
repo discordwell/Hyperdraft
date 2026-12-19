@@ -36,7 +36,7 @@ import { CORNERED, COUNTED, trophyId } from "../content/keys.ts";
 import { cardDataOf } from "../mechanics/cage/data.ts";
 import type { CageEvent } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
-import { gameAt } from "./fixtures.ts";
+import { gameAt } from "./acts.ts";
 import type { BeastEvent, BeastObs, GlyphName, Shape } from "./shape.tsx";
 import { HERO, MARK_GLYPH, ZONE, thingFigure } from "./shape.tsx";
 
@@ -113,7 +113,7 @@ function earlier(cue: EventCue): readonly BeastEvent[] {
 // ---- who the things are ------------------------------------------------------------------------------------------
 
 const ROLE_WEIGHT: Readonly<Record<string, Weight>> = { boss: "boss", elite: "heavy" };
-/** A thing's definition in the game the run plays (fixtures.ts `gameAt`: the fixture's Director and SCP-3125 among them). */
+/** A thing's definition in the game the run plays (acts.ts `gameAt`). */
 const defById = (id: string, o: BeastObs | null | undefined): EnemyDef | undefined => (gameAt(o ?? null).content.enemies as Readonly<Record<string, EnemyDef | undefined>>)[id];
 
 /** The encounter's things as an observation shows them, or none off a fight. */

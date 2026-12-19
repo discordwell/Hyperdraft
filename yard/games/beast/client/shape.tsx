@@ -633,8 +633,8 @@ export type Look = {
 //
 // What each new file exports (the stubs the architect wrote; each unit fills its own, the signatures stay):
 //
-// fixtures.ts   `ACTS_FIXTURE`, `RUTH_HELD`, `FIXTURE`, `onFixture`, `putOnFixture`, `gameOf`, `gameAt`, `ruthHeld`,
-//               `fixtureRun`, `atAct`: the three acts, carried in a state by a run flag (unit fixtures)
+// acts.ts       `RUTH_HELD`, `BOSSES_LATER`, `gameOf`, `gameAt`, `ruthHeld`, `packRun`, `atAct`: the game a page reads,
+//               and a state moved to a later act's start (G2's fixtures.ts, gone with A4's acts in the pack)
 // raised.tsx    `raisedOf`, `RaisedFace`: a card's raised face, shown anywhere a card is (unit fight)
 // seam.ts       `seamOf`, `seamAt`, `seamPictures`: an act's seam as a step tells it (unit run)
 // history.tsx   `keepPlan`, `plansAfter`, `videoOf`, `historyAfter`, `readHistory`, `writeHistory`, `historyOf`,

@@ -287,7 +287,7 @@ const LOOSE: Readonly<Record<CaseId, FlagId>> = Object.fromEntries(HARD.map((c) 
  */
 const FLAGS: readonly FlagDef[] = ACT_THREE_PIECES.filter((p) => p.kind === "hard").map((p) => {
   const what = foeName(p.things[0]);
-  return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it has gone on ahead of you to wait at the front gate.` };
+  return { id: LOOSE[pieceCaseId(p)]!, name: `${what}, loose ahead`, meaning: `you went past the Hard fight with ${what} in it, and it has gone on ahead of you to the front gate.` };
 });
 
 // ---- the plan's rows -------------------------------------------------------------------------------------------------
