@@ -156,7 +156,7 @@ export const FOES2: readonly Foe[] = [
   },
   // sim `owing`: 32 health; a hit of 6 that pushes a debt on her unless she landed on him, a hit of 9.
   {
-    key: "owing", name: "Owing Skater", hp: 32, data: { party: "debtors" },
+    key: "owing", name: "Bought Skater", hp: 32, data: { party: "debtors" },
     cycle: [move("Pass It On", "fist", [hit(6), onDebt("push")]), move("Lash Out", "fist", [hit(9)])],
   },
   // sim `licensed`: 34 health; a hit of 9 and a fee of 8 coin while her line rides, a hit of 7.
@@ -265,7 +265,7 @@ export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-trench": ["brute", "front_trooper"],
   "a2-seal": ["privateer", "front_trooper"],
   "a2-bigger": ["privateer", "front_trooper"],
-  // sim `crater`, `floating_man`; *The Owing* is the Owing at a ramp, which the simulation has not: `floating_man`.
+  // sim `crater`, `floating_man`; *The Bought* is the Bought at a ramp, which the simulation has not: `floating_man`.
   "a2-bowl": ["crater_attendant", "crater_attendant"],
   "a2-air": ["owing", "owing"],
   "a2-debt": ["owing", "owing"],
