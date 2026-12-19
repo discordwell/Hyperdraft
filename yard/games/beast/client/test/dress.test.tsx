@@ -218,7 +218,8 @@ describe("the lines said over a fight", () => {
     ]);
     expect(captions(at(boss, way + 9))).toEqual([{ by: "The Counting Man", text: "No. You're meant to hide." }]);
     // The way in is said whole on the first turn.
-    expect(captions(at(boss, 1)).map((l) => l.text).join(" ")).toBe("It's at the end of the block with its face to the wall, and it's nearly done.");
+    // A4 r1: the way in names the two moths the room deals (test/story.test.ts, "a room's lines").
+    expect(captions(at(boss, 1)).map((l) => l.text).join(" ")).toBe("It's at the end of the block with its face to the wall, nearly done. Two moths are hiding in the light.");
     expect(captions(at(boss, 1))[0]!.by).toBe("The Beast");
     // By the guards' own room: which first fight a seed deals is the core's draw (the trunk's merge, T7 r5, dealt seed 7 the moths).
     const first = inRoom(opening(), "guards");
