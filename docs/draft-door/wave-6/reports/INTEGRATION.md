@@ -619,6 +619,11 @@ listed above: the 81 on-purpose failures, the merge fault, and the two patches.
 Written 2026-12-18 by the wave's closer, on `hd-w6-all` from the late integration's `e55fd4f69`. Scratch files are
 under `<scratch>/hd/w6/_close/`, with the notes in `notes.md`.
 
+**Amended after the verifier.** The verifier held this closing with five findings, none worse than 1; the last
+part, After the verifier, says what became of each. Two sentences below are corrected in place, each marked
+"(corrected after the verifier)": the merge fault's, on the card text the game showed, and the Yu-Gi-Oh!
+templates', on what a refusal names.
+
 **What is true now.** **Verdict: green.** The whole suite on the box fails 250 tests: the base's 249, and
 `tests/test_auto_repair.py::test_verify_fix_runs_pytest_when_test_exists`, which fails at the base commit on the box
 today as well (the box's `python3` has no pytest), so no failure comes from the wave's code. Every changed outcome is
@@ -640,7 +645,7 @@ type-checks, its 991 tests pass, and it builds. `import src.server.main` exits 0
 
 | Fault | Which side is right, and the fix | What proved it |
 |---|---|---|
-| The merge fault: `tests/test_yugioh_server_picks.py::test_each_targeted_card_in_a_served_deck_is_sent_with_its_targets` (YGO-6 × YGO-14), "the board holds no legal target for Stamping Destruction" | YGO-14 is right: the card reads "Activate only while you control a face-up Dragon-Type monster", and YGO-14 made its target need one. YGO-6's board gave the person only a face-down Luster Dragon. The board now also holds a face-up Luster Dragon of the person's, and its docstring says why (`a54923550`) | The file: `7 passed` |
+| The merge fault: `tests/test_yugioh_server_picks.py::test_each_targeted_card_in_a_served_deck_is_sent_with_its_targets` (YGO-6 × YGO-14), "the board holds no legal target for Stamping Destruction" | YGO-14 is right: the real card reads "Activate only while you control a face-up Dragon-Type monster", and YGO-14 made its target need one. The text the game showed said only "If you control a Dragon:" until `b3eccc6c8` (corrected after the verifier). YGO-6's board gave the person only a face-down Luster Dragon. The board now also holds a face-up Luster Dragon of the person's, and its docstring says why (`a54923550`) | The file: `7 passed` |
 | MTG-21's verifier: No More Lies exiled a spell it failed to counter (Hexing Squelcher against No More Lies, a served pairing) | The rule exiles the spell only "if that spell is countered this way". `counter_unless_paid` now marks the stack item for exile only when the item can be countered (`57270af93`) | New `tests/cards/mtg/test_mtg_cards_murders_karlov_manor.py::test_no_more_lies_at_a_spell_that_cant_be_countered_leaves_it_to_its_graveyard`: with the fix reversed `1 failed`, with it the Shock goes to the graveyard and the file gives `6 passed`; `tests/cards/mtg` `97 passed` |
 | CORE-4's verifier: a meter call inside another calibrated inside the outer call's reading (SCP's legacy turn reaches the port's own call) | `RECALIBRATE_MS`'s docstring is right ("It sits outside every call's reading"). The calibration now counts the calls each thread holds open, and only a call no other holds open may calibrate; an inner call takes the open call's factor (`0960ac6c5`) | New `tests/ai/core/test_bench_meter.py::test_a_call_inside_another_takes_no_calibration_inside_the_outer_reading`: before the fix it read `259.065` where `257.355` is due (the verifier's numbers), after it passes; `test_bench_meter.py` and `test_bench.py` `31 passed` |
 | FIN-9's verifier: `test_hard_plays_every_position` let a blunder miss pass while at most one play_well position was missed, and the count depended on which tests ran first | The docstring is right: Hard passes every blunder position. A blunder position now asserts its pass; a play_well miss counts every play_well position and seed itself, whatever ran before (`f6a7867e0`, `5fed1ef53`) | New `test_a_missed_blunder_position_fails_whatever_the_play_well_count` (only the blunder positions miss): with the old gate `1 failed`, with the new `1 passed`; the whole file `100 passed in 48.32s`, so criterion 4 still holds |
@@ -673,7 +678,7 @@ Each was checked against the unit's report and against the card's or rule's text
 
 | Tests | New expectation, and why | Unit, commit | Checked |
 |---|---|---|---|
-| `tests/test_yugioh_server_path.py`: Magic Cylinder, Ring of Destruction, Sakuretsu Armor, Bottomless Trap Hole at a wrong target; Monster Reborn, Brain Control and Nobleman of Crossout with none; Lava Golem with the person's own monsters; a face-down monster's effect | YGO-7's templates: "{card} can't target that.", "Pick {what}.", "Tribute 2 monsters your opponent controls.", "Tribe-Infecting Virus is not your face-up monster." Each refusal still names the rule the card prints (Ring of Destruction targets a face-up monster, Nobleman a face-down one) | YGO-7 (YGO-14 for Monster Reborn and Brain Control), `76874a45b` | with the six below, `89 passed` |
+| `tests/test_yugioh_server_path.py`: Magic Cylinder, Ring of Destruction, Sakuretsu Armor, Bottomless Trap Hole at a wrong target; Monster Reborn, Brain Control and Nobleman of Crossout with none; Lava Golem with the person's own monsters; a face-down monster's effect | YGO-7's templates: "{card} can't target that.", "Pick {what}.", "Tribute 2 monsters your opponent controls.", "Tribe-Infecting Virus is not your face-up monster." A move with no target is refused "Pick {what}.", which names the rule the card prints ("Pick a face-down monster on the field."); a target the card does not take is refused "{card} can't target that.", which names only the card (Ring of Destruction at a face-down monster does not say face-up). Through the board a person reads the first, since the board sends no target when the server lists none (corrected after the verifier) | YGO-7 (YGO-14 for Monster Reborn and Brain Control), `76874a45b` | with the six below, `89 passed` |
 | `tests/cards/yugioh/test_ygo14_control.py` (Brain Control with a full zone, Stamping Destruction with no Dragon) and `test_ygo14_targeted.py` (Book of Moon at a face-down monster, Snatch Steal with no room, Call of the Haunted with an empty Graveyard, Sword of Dark Destruction at a monster that is not DARK) | The same templates | YGO-7, `76874a45b` | as above |
 | `src/engine/mode_metrics.py`: Pokémon's expected `skips_turn_order_setup` | `True`: the coin decides who plays turn 1, as the Pokémon rules do | PKM-7, `92bfdcc32` | `test_non_mtg_mode_health.py`'s two ids pass |
 | `tests/test_depths_log_lines.py::test_each_template_writes_its_line` | The "empty deck" case writes "Human drew from an empty deck." then "Human lost: empty deck.": the Depths rules sheet says a seat that must draw from an empty deck loses | PKM-7 (Depths: DEP-10), `92bfdcc32` | passes |
@@ -863,3 +868,94 @@ closing:
   whole array from the run's journal, checked that its first 60,000 characters equal the text given, and wrote the
   whole array to `<scratch>/hd/w6/_close/units.json` (the given text is beside it in `units.given.txt`), so the later
   seats read all 21 records. The script should write the file itself, or not cut it.
+
+### After the verifier
+
+Written 2026-12-18 and 2026-12-19 by the wave's last seat, on `hd-w6-all` from `a80eb6553`. Wave 6 was closed on the
+Mac and the suite box; the verifier and this seat ran on a Linux machine with 8 threads, not the suite box, so every
+whole suite below ran there. Scratch files are under `<scratch>/w6/_close/land/`, with the notes in `notes.md`; the
+verifier's are under `<scratch>/w6/_close/verify-boat/`.
+
+**What is true now.** **Verdict: green**, at `8db82f708` on this machine: the whole suite fails 250 tests, this
+machine's base's 251 less Magic's fork id, which its base run read under load, so no failure is the wave's or this
+part's. Against the box's base the one more failure is `test_auto_repair`, a difference between the two bases that is
+this machine's (below). The verifier held the closing with five findings, none worse than 1. Four are fixed, each
+with a test that fails without the fix: the Cats introduction's example faces are legible, Stamping Destruction's
+text says its Dragon is face-up, the SCP rules sheet says the person picks the cards discarded down to the hand limit,
+and a person's Yu-Gi-Oh! attack writes its battle damage. The fifth, `test_auto_repair`, is this machine's, as it is
+the box's, and waits on the coordinator. Two sentences of the closing are corrected above: a Yu-Gi-Oh! refusal of a
+target the card does not take names the card, not the rule, and the merge fault's Stamping Destruction showed no
+"face-up" in its text. The `yugioh` recording is re-recorded for the battle-damage line alone.
+
+**The verifier's run.** At `a80eb6553`, on this machine: `250 failed, 21236 passed, 212 skipped, 153 xfailed` in
+8,653 s. Against this machine's base, 1,380 differences: the closer's 1,356 NEW and 19 MISSING exactly, and 5
+CHANGED (CORE-4's two fork gates and MTG-11's two Seam Rip ids skipped → passed, and Magic's
+`test_a_fork_of_the_core_fixture_at_turn_8_is_cheap` failure → passed, a time bound under load, below). Its 250
+failures equal the closer's box run's 250.
+
+**The two bases.** Both are `910384974`: the box's (`base6`, 2026-12-15: `249 failed, 19894 passed, 223 skipped,
+156 xfailed`) and this machine's (`base6-here`, 2026-12-18: `251 failed, 19903 passed, 212 skipped, 156 xfailed`,
+4,057 s beside the verifier's suite and a ladder run). `suite_diff.py` from the box's to this machine's gives 13
+differences, the coordinator's list byte for byte (`bases_diff.mine.txt`), each this machine's and not the wave's:
+
+- `tests/test_build_yard.py`, 11 ids, skipped → passed: the box has no node and pnpm, this machine has both.
+- `tests/test_auto_repair.py::test_verify_fix_runs_pytest_when_test_exists`, passed → failure. `_verify_fix` runs
+  `python3 -m pytest` from `PATH`, in `/app` when `/app` exists. This machine's `/usr/bin/python3` has no pytest,
+  and with the venv first on `PATH` it still fails, because `/app` exists here and pytest collects nothing there
+  (the verifier's probe). It fails alone at the base and at the head. The box fails it at the base today too (the
+  closing above); its base file of 2026-12-15 holds it passed.
+- `tests/ai/mtg/test_fork.py::test_a_fork_of_the_core_fixture_at_turn_8_is_cheap`, passed → failure in this
+  machine's base run only: the fork read 1.156 times a deep copy beside two other heavy runs, and 3.91 reference ms
+  against 15. Alone it passes at the base (4 of 4) and at the head (3 of 3, the verifier). It is the deep-copy clause
+  read under load, so an outcome of this id is read alone before it counts.
+
+So a head is judged here against this machine's base, and against the box's base for every id but those 13.
+
+**The findings.**
+
+| Finding (worst) | What became of it | Proof |
+|---|---|---|
+| The Cats introduction's example faces draw their names and small numbers near-white on cream (1; CATS-9's `99736d425`) | Fixed at its cause (`21c21e0bd`): a Cats face sets its ground, so it now sets its ink too, and no longer takes the dialog's light text | New `frontend/src/draft/cats.test.tsx` > "draws screen 1's faces in the board's ink, not the dialog's light text": before the fix the name read `rgb(243, 244, 246)` (1 failed), after it passes. In headless Chromium through this seat's own server, screen 1's names read `rgb(62, 44, 28)` on `rgb(255, 248, 231)` (`fe/out-cats/cats-intro-dialog.png`) |
+| Yu-Gi-Oh!: "{card} can't target that." names the wrong cause for Stamping Destruction with only a face-down Dragon, and for Brain Control and Snatch Steal with a full Monster Zone; the closing's "each refusal still names the rule the card prints" is false of that template (1) | What a person meets was read first (`ygo/board_words.py`): in all three cases the server lists no target, the board sends the move with none, and the person reads "Pick a Spell or Trap; you need a Dragon." or "Pick a face-up monster your opponent controls, with room.", which name the rule. "{card} can't target that." comes only from a request that names a target itself (a bot, a test, a stale board). The real fault a person meets was the card's shown text, "If you control a Dragon:", which a face-down Dragon seems to meet: it now reads "If you control a face-up Dragon:" (`b3eccc6c8`). The closing's sentence is corrected above. The template is left as YGO-7 made it, for YGO-8, which holds `yugioh_turn.py` in wave 7: saying "Pick {what}." whenever no legal pick exists would rewrite nine expectations YGO-7 set (`ygo/probe_plugin.py` makes that change: exactly those nine fail, 82 pass), for words only a request the server never offered reads | New `tests/cards/yugioh/test_ygo14_control.py::test_a_person_with_only_a_face_down_dragon_is_told_and_shown_the_dragon_must_be_face_up` drives the board's path (`_card_picks` lists no id; the move is sent with none) and failed on the old text; the Yu-Gi-Oh! card, server-path, picks and legal-list files: `144 passed` |
+| `test_auto_repair` fails here at the base and the head for two reasons; `sys.executable` alone would not fix it here (1) | This machine's, as above, and the coordinator's: the choices are below | The verifier's probe, and this seat's suite run (below) |
+| The SCP rules sheet says cards over the hand limit are discarded at random, but the person picks them ("Discard down to 5"); at the base too (1) | Fixed (`853e210c4`): "At the end of your turn, you discard down to 5 cards (6 with Site-19 Command), and you pick them." The rules API asks the person (`scp_actions`' `discard` decision); only `scp.discard_to_max`, for a caller that does not ask, discards at random | `frontend/src/data/rulesSheets/scp.test.tsx` holds the new sentence and failed on the old one; the sheets' and lab's tests `63 passed` |
+| A person's Yu-Gi-Oh! attack writes only "X attacks Y!", while a bot's writes its battle damage too; at the base too (1) | Fixed (`8db82f708`): the engine writes "N battle damage!" for either seat's attack. A person's attack line is the mode's, inserted where the log stood at the submit, so the damage line follows it | New `tests/test_yugioh_server_path.py::test_a_persons_attack_writes_its_battle_damage_after_its_attack_line`: with the engine change reversed the lines are only `["Blue-Eyes White Dragon attacks directly!"]` (1 failed); with it, that line then "3000 battle damage!" |
+
+**The `yugioh` recording** is re-recorded for the last fix alone (`8db82f708`). Recorded at the fix and compared
+with the fixture before it (`rec/ygo_log_check.py`): the 86 snapshots are equal outside `game_log`, and each
+snapshot's log is the old one with "N battle damage!" lines added, each right after a person's attack line (the
+final log gains four: 1000 on turn 6, 300 and 500 on turn 8, 1700 on turn 12). The written fixture equals that
+recording (`0 differences`). `tests/server/test_client_state_snapshots.py`: `15 passed`.
+
+**Final numbers**, at `8db82f708`, the last commit that changes a test or the source (the commit after it adds
+only this part):
+
+- **Whole suite**, on this machine (`run_suite.py`, label `w6land`, beside the client checks for its first three
+  minutes and nothing heavy after): `250 failed, 21238 passed, 212 skipped, 153 xfailed` in 7,447.56 s (2:04:07).
+  Against the verifier's run at `a80eb6553`, 2 differences, both NEW and passed, this part's two Python tests; the
+  250 failures are the same ids.
+- **Against this machine's base** (`base6-here`), 1,382 differences: 1,358 NEW (the closer's 1,356 and this part's
+  two, all passed but MTG-21's strict xfail
+  `tests/test_mtg_engine_rules_w6.py::test_a_fork_redealt_for_one_seat_keeps_the_other_seats_exile_face_down`), the
+  closer's 19 MISSING, and 5 CHANGED: CORE-4's Depths and Finance fork gates and MTG-11's two Seam Rip ids skipped →
+  passed, and Magic's fork id failure → passed (its base run's load, above). No id fails at the head that passes at
+  this base.
+- **Against the box's base** (`base6`), 1,393 differences: the same 1,358 NEW and 19 MISSING, and 16 CHANGED: the
+  same four, and the 12 ids the two bases differ in other than Magic's fork id (11 `test_build_yard` ids skipped →
+  passed, `test_auto_repair` passed → failure), each this machine's. Magic's fork id passes at that base and here.
+
+- **Client**, from `frontend/` at `8db82f708`, with a scratch `cacheDir` and `--outDir`: `npx tsc --noEmit` exit 0,
+  no output; `npx vitest run --minWorkers=1 --maxWorkers=2` `Test Files 87 passed (87)`, `Tests 992 passed (992)`
+  (the closing's 991 and the Cats ink test); `npm run build` (`tsc && vite build`) `661 modules transformed`, exit 0.
+  `import src.server.main`: exit 0.
+
+**Waits on the coordinator, from this part.**
+
+- `test_auto_repair` on any machine with `/app` or a system `python3` without pytest. The choices: have
+  `_verify_fix` run `sys.executable` and take its working folder from the caller (the test passes its own), which
+  fixes both machines; install pytest for the system `python3` and keep `/app` off the suite's machines; or keep
+  reading the id as each machine's own, as the bases now do. The closing's `sys.executable` alone fixes the box, not
+  this machine.
+- The Yu-Gi-Oh! refusal template, for YGO-8, as above.
+- The open items of the whole wave, one line each by track with the owner each finder suggested, are in the run's
+  scratch file `<scratch>/w6/wave-6-open-items.md`, for the wave-7 plan.
