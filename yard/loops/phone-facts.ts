@@ -13,8 +13,9 @@
 //   where it acts, the frame loaded fresh before each, and the words open after it read;
 // - the turn: the first frame at rest of each kind of page held upright (PHONE_TURNED) and turned back, the ask read
 //   while upright and the page read after, with whether the app's element and the stage's canvas are the ones before;
-// - four planted faults on a frame of the game's own, each of which the read must show: a 40 px button, words shown on
-//   hover alone, a row wider than the window, and a tree that remounts when the phone turns.
+// - five planted faults on a frame of the game's own, each of which the read must show: a 40 px button, words shown on
+//   hover alone, a row wider than the window, a row wider than a list laid out to scroll down, and a tree that remounts
+//   when the phone turns.
 //
 // Cached as the desk pass is: a page by the frame's hash, the build and the phone walker (`PHONE_WALKER`: the phone
 // walker, the frame facts' walker, this pass and the finger); the anchors and the turn of a frame by the same key.
@@ -404,7 +405,7 @@ export async function phonePass(o: { readonly browser: Browser; readonly url: st
 }
 
 // ---------------------------------------------------------------------------
-// The four planted faults: each laid on a frame of the game's own at the first phone size, on a page of its own, and
+// The five planted faults: each laid on a frame of the game's own at the first phone size, on a page of its own, and
 // shown only when the phone read finds it.
 
 /** A button 40 px square, under the floor of 44 (`screen.phone-press`). */
@@ -413,6 +414,8 @@ export const PLANT_SMALL = "a 40 px button";
 export const PLANT_HOVER = "words shown on hover alone";
 /** A row of words wider than the window. */
 export const PLANT_ROW = "a row wider than the window";
+/** A row of words wider than the list it stands in, a list laid out to scroll down (the verifier's P4b, 2026-12-19). */
+export const PLANT_ROW_LIST = "a row wider than the list that scrolls it down";
 /** A tree that remounts as the window turns. */
 export const PLANT_REMOUNT = "a tree that remounts when the phone turns";
 
@@ -472,6 +475,20 @@ async function phonePlants(browser: Browser, url: string, query: string, f: Fram
     const r = await phoneRead(page);
     const past = r.outside.filter((x) => x.id.startsWith("words:A row of words"));
     return { shown: r.scroll.w > r.window.w || past.length > 0, saw: [`scroll ${r.scroll.w}x${r.scroll.h} in a window ${r.window.w}x${r.window.h}; ${past.length} planted runs past the box`] };
+  });
+  await on(PLANT_ROW_LIST, async (page) => {
+    await loadPhoneFrame(page, f, size);
+    await page.evaluate(() => {
+      const list = document.createElement("div");
+      list.setAttribute("data-region", "planted-list");
+      Object.assign(list.style, { position: "fixed", left: "100px", top: "100px", width: "300px", height: "120px", overflowY: "auto", zIndex: "2147483647", background: "white" });
+      list.innerHTML = '<div style="width:340px;display:flex;justify-content:space-between;white-space:nowrap;font-size:14px"><span>Row</span><span>A planted row\'s far end</span></div><div style="height:400px">A long list.</div>';
+      (document.querySelector("[data-region=app]") ?? document.body).appendChild(list);
+    });
+    const r = await phoneRead(page);
+    const cut = r.outside.filter((x) => x.id.startsWith("words:A planted row") && x.in === "region:planted-list");
+    const box = r.boxes.filter((b) => b.id === "region:planted-list" && b.axis === "x");
+    return { shown: cut.length > 0 && box.length > 0, saw: [`${cut.length} planted runs cut by the list (${cut.map((c) => `${c.past} px`).join(", ") || "none"}); the list ${box.length > 0 ? `scrolls sideways by ${box[0]!.by} px` : "does not read as scrolling sideways"}`] };
   });
   await on(PLANT_REMOUNT, async (page) => {
     const t = await turnFrame(page, f, size, true);

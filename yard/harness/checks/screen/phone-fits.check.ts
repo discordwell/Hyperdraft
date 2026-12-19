@@ -6,8 +6,11 @@
 // - the design box is drawn at scale 1, or no smaller than the phone form's floor (FORMS.phone.minScale), and the page
 //   is at the browser's own zoom (`screen.phone-scale`, `screen.phone-zoomed`);
 // - nothing scrolls sideways: the page's scroll width is the window's (`screen.phone-scrolls-sideways`);
-// - nothing is drawn past the design box or the window, outside a box that scrolls to it: a control, a card, a run of
-//   words (`screen.phone-outside`);
+// - nothing is drawn past the design box or the window, outside a box that scrolls to it, and nothing is cut by a box on
+//   a side that box was not laid out to scroll (a row too wide for a list laid out to scroll down): a control, a card, a
+//   run of words (`screen.phone-outside`);
+// - no box scrolls a way it was not laid out to scroll: a list asked to scroll down alone scrolls sideways when
+//   something in it is too wide, and a finger swiping it pans it (`screen.phone-box-scrolls`);
 // - no words under the phone's floors: every run of words with a letter or a digit at `screen.phone-text` or above,
 //   and rules at `screen.phone-rules` or above, in CSS px as drawn (`screen.phone-text-small`, `screen.phone-rules-small`).
 
@@ -28,7 +31,14 @@ export function fitProblems(page: Pick<PhonePage, "at" | "facts">): Fault[] {
   if (r.app !== null && r.app.k < PHONE_MIN_SCALE - 0.005) out.push(phoneFault("screen.phone-scale", page, `the design box is drawn at scale ${r.app.k}, under the phone form's floor of ${PHONE_MIN_SCALE}`, ROW, "lay the page out for the phone box, so it is drawn at scale 1"));
   if (Math.abs(r.zoom - 1) > 0.001) out.push(phoneFault("screen.phone-zoomed", page, `the page is zoomed to ${r.zoom}`, ROW, "keep the page's viewport at the device's width (the shell's page does), so the browser does not zoom it"));
   if (r.scroll.w > r.window.w + 1) out.push(phoneFault("screen.phone-scrolls-sideways", page, `the page is ${r.scroll.w} px wide in a window of ${r.window.w}: it scrolls sideways`, ROW, "keep everything inside the design box; a row too long for the phone wraps, scrolls in its own box, or is cut"));
-  for (const o of r.outside) out.push(phoneFault("screen.phone-outside", page, `${o.id} (${o.what}) is drawn ${o.past} px past the design box or the window`, ROW, "lay it out inside the phone box"));
+  for (const o of r.outside)
+    out.push(
+      o.in === undefined
+        ? phoneFault("screen.phone-outside", page, `${o.id} (${o.what}) is drawn ${o.past} px past the design box or the window`, ROW, "lay it out inside the phone box")
+        : phoneFault("screen.phone-outside", page, `${o.id} (${o.what}) is cut ${o.past} px past the side of ${o.in}, a box not laid out to scroll that way`, ROW, "lay it out inside the box's width (wrap it, or let it shrink); a box meant to scroll that way asks for it (overflow-x: auto)"),
+    );
+  for (const b of r.boxes)
+    out.push(phoneFault("screen.phone-box-scrolls", page, `${b.id} scrolls ${b.axis === "x" ? "sideways" : "down"} by ${b.by} px, and it was laid out to scroll ${b.axis === "x" ? "down" : "sideways"} alone`, ROW, `keep what is in it inside its ${b.axis === "x" ? "width" : "height"}; a box meant to scroll both ways asks for both`));
   for (const t of f.text) {
     if (!(t.font > 0) || !/[\p{L}\p{N}]/u.test(t.text)) continue;
     const words = `"${t.text.replace(/\s+/g, " ").slice(0, 30)}"`;
@@ -45,9 +55,9 @@ const check: Check = {
   cls: "gate",
   holds: { stage: false, why: "a page that does not fit a phone; the desk is drawn as before" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
-  plants: ["screen.phone-row-overflow"],
+  plants: ["screen.phone-row-overflow", "screen.phone-row-in-list"],
   reads: ["facts"],
-  needs: "a client whose forms include the phone: every page fits the phone box held on its side, never drawn smaller than the phone form allows, with nothing past the box, no sideways scroll, and words at the phone's floors",
+  needs: "a client whose forms include the phone: every page fits the phone box held on its side, never drawn smaller than the phone form allows, with nothing past the box or cut by a list it stands in, nothing that scrolls sideways, and words at the phone's floors",
   async run(_game, ctx) {
     const got = await openPhone(ctx);
     if ("state" in got) return noPhone(check, ctx, got);

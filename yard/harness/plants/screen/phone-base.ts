@@ -21,7 +21,7 @@ export const PHONE_FRAME = "plant/phone-fight";
 export function cleanRead(w: number, h: number): PhoneRead {
   const press = (id: string, tag: string, acts: boolean, tip: string | null, x: number, y: number, bw: number, bh: number) => ({ id, tag, acts, tip, within: null, box: { x, y, w: bw, h: bh }, hit: { w: bw, h: bh, x: x + bw / 2, y: y + bh / 2 }, scrolls: false, disabled: false, under: null });
   return {
-    version: 1,
+    version: 2,
     form: "phone",
     input: "touch",
     asks: [{ ask: "turn", words: "Turn the phone.", shown: false }],
@@ -34,6 +34,7 @@ export function cleanRead(w: number, h: number): PhoneRead {
     titles: [],
     hoverRules: [],
     outside: [],
+    boxes: [],
     touch: { root: "pan-x pan-y", body: "pan-x pan-y", app: "auto", cards: [{ id: "card:1", action: "none" }] },
   };
 }

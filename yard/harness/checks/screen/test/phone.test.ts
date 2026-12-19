@@ -14,6 +14,7 @@ import press40 from "../../../plants/screen/phone-press-40.plant.ts";
 import hoverTip from "../../../plants/screen/phone-hover-tip.plant.ts";
 import titleTip from "../../../plants/screen/phone-title-tip.plant.ts";
 import rowOverflow from "../../../plants/screen/phone-row-overflow.plant.ts";
+import rowInList from "../../../plants/screen/phone-row-in-list.plant.ts";
 import remount from "../../../plants/screen/phone-remount.plant.ts";
 import type { TestRoot } from "./ctx.ts";
 import { NO_GAME, faultsOf, onFrames, onPlant, testRoot } from "./ctx.ts";
@@ -49,6 +50,8 @@ describe("each plant", () => {
     [noHover, hoverTip, "screen.phone-hover-only"],
     [noHover, titleTip, "screen.phone-title-only"],
     [fits, rowOverflow, "screen.phone-scrolls-sideways"],
+    [fits, rowInList, "screen.phone-outside"],
+    [fits, rowInList, "screen.phone-box-scrolls"],
     [turn, remount, "screen.phone-turn-remounted"],
   ];
   for (const [check, plant, code] of cases)
@@ -166,6 +169,20 @@ describe("screen.phone-fits", () => {
     p.facts.phone.zoom = 1.25;
     p.facts.phone.outside.push({ id: "control:more", what: "control", box: { x: 840, y: 10, w: 40, h: 44 }, past: 36 });
     expect(codes(fitProblems(p))).toEqual(["screen.phone-asked", "screen.phone-outside", "screen.phone-rules-small", "screen.phone-scale", "screen.phone-text-small", "screen.phone-zoomed"]);
+  });
+
+  // The verifier's plant P4b (2026-12-19): a row too wide for the reward's list, laid out to scroll down, was cut by the
+  // list and passed, because the walker let anything in a box that scrolls past the window.
+  it("fails a row cut by a list on a side it was not laid out to scroll, and the list that scrolls sideways, naming the list", () => {
+    const p = at844();
+    p.facts.phone.outside.push({ id: "words:reward row far end", what: "words", box: { x: 742, y: 160, w: 122, h: 18 }, past: 20, in: "region:reward" });
+    p.facts.phone.boxes.push({ id: "region:reward", axis: "x", by: 32, box: { x: 0, y: 48, w: 844, h: 294 } });
+    const got = fitProblems(p);
+    expect(codes(got)).toEqual(["screen.phone-box-scrolls", "screen.phone-outside"]);
+    expect(got.map((f) => f.message)).toEqual([
+      "words:reward row far end (words) is cut 20 px past the side of region:reward, a box not laid out to scroll that way",
+      "region:reward scrolls sideways by 32 px, and it was laid out to scroll down alone",
+    ]);
   });
 
   it("holds rules at 12 and other words at 11", () => {

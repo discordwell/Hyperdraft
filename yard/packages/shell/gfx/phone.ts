@@ -14,7 +14,8 @@
 //   plus half a pixel (the middle of where its true edges can be), or its whole box where those points meet both its
 //   edges (nothing lies over it that way). Padding counts (it is the box's), and so does a hit
 //   area a part draws past its box (`::before`); what lies over it (the next card of a fanned hand) does not. A thing
-//   inside a box that scrolls and is cut by it is measured by its box, as a finger scrolls to it.
+//   inside a box that scrolls and is cut by it only the way the box was laid out to scroll is measured by its box, as a
+//   finger scrolls to it.
 // - what gives words only to a resting pointer: an element with a `title` (or an SVG `<title>`) that no words anchor
 //   (`data-tip`) stands on, round or inside; and a style rule live on the page whose selector needs `:hover` and that
 //   shows something hidden at rest (display, visibility, opacity or content), with how many elements it hides.
@@ -22,14 +23,22 @@
 //   (`[data-region=turn|landscape][data-ask]`), the design box and its scale, the page's scroll and zoom, and the
 //   `touch-action` the page and each card compute (WebKit's touches are sent as pointer events, which skip the
 //   browser's own pan and zoom: what it would do is read here).
-// - what is drawn past the design box or the window, outside any box that scrolls to it.
+// - what is drawn past the design box or the window, outside any box that scrolls to it; and what a box cuts on a side
+//   it was not laid out to scroll. A box scrolls the way its overflow asks (`overflow-x` or `overflow-y` auto or scroll,
+//   in its own style or a rule of the page's); a box asked to scroll one way only scrolls the other way too when
+//   something in it is too large that way (the browser makes the other side auto), and what lies past that side is cut,
+//   not reached: a row too wide for a list laid out to scroll down. Such a box is read too, with how far it scrolls the
+//   way it was not asked to.
 //
 // `collectPhone` is self-contained, as `collectFacts` is: `page.evaluate` sends its source into the page.
 
 import type { Box, PageRead } from "./facts.ts";
 
-/** Bumped when the shape of what the phone walker reads changes; part of every phone page's cache key. */
-export const PHONE_FACTS_VERSION = 1;
+/**
+ * Bumped when the shape of what the phone walker reads changes; part of every phone page's cache key. 2: `boxes`, and
+ * `outside` names the box that cuts a thing on a side it was not laid out to scroll.
+ */
+export const PHONE_FACTS_VERSION = 2;
 
 /** How far each way from its press point a thing's press area is read, in window px: past it, it is large enough. */
 export const REACH = 48;
@@ -58,7 +67,7 @@ export type PressFact = {
    * `y`), each at most twice REACH and a pixel; null where no point of it is pressed (something lies over all of it).
    */
   readonly hit: { readonly w: number; readonly h: number; readonly x: number; readonly y: number } | null;
-  /** It stands in a box that scrolls and cuts it: its box is its press area. */
+  /** It stands in a box that scrolls and cuts it, only the way that box was laid out to scroll: its box is its press area. */
   readonly scrolls: boolean;
   readonly disabled: boolean;
   /** What lies over the point a finger meets first, where that is not it: its region and tag. Null where it is hit there. */
@@ -69,8 +78,14 @@ export type PressFact = {
 export type TitleFact = { readonly id: string; readonly title: string; readonly box: Box };
 export type HoverRuleFact = { readonly selector: string; readonly shows: readonly string[]; readonly hides: number };
 
-/** Something drawn past the design box or the window, by how many px at most. */
-export type OutsideFact = { readonly id: string; readonly what: "control" | "words" | "card"; readonly box: Box; readonly past: number };
+/**
+ * Something drawn past the design box or the window, or cut by a box on a side that box was not laid out to scroll
+ * (`in`, that box's id), by how many px at most.
+ */
+export type OutsideFact = { readonly id: string; readonly what: "control" | "words" | "card"; readonly box: Box; readonly past: number; readonly in?: string };
+
+/** A box that scrolls a way it was not laid out to scroll (its overflow asks the other way alone), by how many px. */
+export type BoxScrollFact = { readonly id: string; readonly axis: "x" | "y"; readonly by: number; readonly box: Box };
 
 export type PhoneRead = {
   readonly version: typeof PHONE_FACTS_VERSION;
@@ -92,6 +107,8 @@ export type PhoneRead = {
   readonly titles: readonly TitleFact[];
   readonly hoverRules: readonly HoverRuleFact[];
   readonly outside: readonly OutsideFact[];
+  /** The boxes that scroll a way they were not laid out to scroll: a list laid out to scroll down that scrolls sideways. */
+  readonly boxes: readonly BoxScrollFact[];
   /** The `touch-action` the root, the body and the app compute, and each card's that computes another than the app's. */
   readonly touch: { readonly root: string; readonly body: string; readonly app: string | null; readonly cards: readonly { readonly id: string; readonly action: string }[] };
 };
@@ -128,17 +145,112 @@ export function collectPhone(): PhoneRead {
     return n === 0 ? base : `${base}~${n + 1}`;
   };
 
+  // ---- The boxes that scroll, and the way each was laid out to scroll.
+  const SCROLLS = /^(auto|scroll)$/;
+  /** Every style rule live on the page (a media rule's when its media match), `fn` on each. */
+  const eachRule = (fn: (rule: CSSStyleRule) => void): void => {
+    const walk = (rules: CSSRuleList): void => {
+      for (const rule of rules) {
+        if (rule instanceof CSSMediaRule) {
+          if (matchMedia(rule.media.mediaText).matches) walk(rule.cssRules);
+        } else if (rule instanceof CSSSupportsRule || (typeof CSSLayerBlockRule !== "undefined" && rule instanceof CSSLayerBlockRule)) walk((rule as CSSGroupingRule).cssRules);
+        else if (rule instanceof CSSStyleRule) fn(rule);
+      }
+    };
+    for (const sheet of document.styleSheets) {
+      try {
+        walk(sheet.cssRules);
+      } catch {
+        // Another origin's sheet: its rules are not the page's to read.
+      }
+    }
+  };
+  /** The rules that ask a box to scroll: `overflow-x` / `overflow-y` auto or scroll (the `overflow` shorthand asks both). */
+  const scrollRules: { sel: string; x: boolean; y: boolean }[] = [];
+  eachRule((rule) => {
+    const x = SCROLLS.test(rule.style.getPropertyValue("overflow-x").trim());
+    const y = SCROLLS.test(rule.style.getPropertyValue("overflow-y").trim());
+    if (x || y) scrollRules.push({ sel: rule.selectorText, x, y });
+  });
+  const meant = new Map<Element, { x: boolean; y: boolean }>();
+  /** The ways a box was laid out to scroll: its own style or a rule asks overflow auto or scroll on that axis. */
+  const meantOf = (e: Element): { x: boolean; y: boolean } => {
+    const had = meant.get(e);
+    if (had !== undefined) return had;
+    const s = (e as HTMLElement).style as CSSStyleDeclaration | undefined;
+    let x = s !== undefined && SCROLLS.test(s.overflowX);
+    let y = s !== undefined && SCROLLS.test(s.overflowY);
+    for (const r of scrollRules) {
+      if ((x || !r.x) && (y || !r.y)) continue;
+      let m = false;
+      try {
+        m = e.matches(r.sel);
+      } catch {
+        // A selector this engine does not match an element by (a pseudo-element's).
+      }
+      if (m) {
+        x ||= r.x;
+        y ||= r.y;
+      }
+    }
+    const got = { x, y };
+    meant.set(e, got);
+    return got;
+  };
+  const scrollers = new Map<Element, Element | null>();
   /** The nearest ancestor that scrolls (its overflow scrolls on an axis and its content is larger), or null. */
   const scrollerOf = (el: Element): Element | null => {
-    for (let e = el.parentElement; e !== null && e !== document.body; e = e.parentElement) {
+    const had = scrollers.get(el);
+    if (had !== undefined) return had;
+    let found: Element | null = null;
+    for (let e = el.parentElement; e !== null && e !== document.body && found === null; e = e.parentElement) {
       const s = getComputedStyle(e);
-      const x = /(auto|scroll)/.test(s.overflowX) && e.scrollWidth > e.clientWidth + 1;
-      const y = /(auto|scroll)/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 1;
-      if (x || y) return e;
+      const x = SCROLLS.test(s.overflowX) && e.scrollWidth > e.clientWidth + 1;
+      const y = SCROLLS.test(s.overflowY) && e.scrollHeight > e.clientHeight + 1;
+      if (x || y) found = e;
     }
-    return null;
+    scrollers.set(el, found);
+    return found;
   };
-  const inside = (r: DOMRect, c: DOMRect) => r.left >= c.left - 0.5 && r.top >= c.top - 0.5 && r.right <= c.right + 0.5 && r.bottom <= c.bottom + 0.5;
+  /**
+   * Where a thing stands once a finger has scrolled each box round it, out to the app: on a side a box was laid out to
+   * scroll, what lies past the box's view is brought into it (`scrolled`); on a side it scrolls only because its other
+   * side was asked to, what lies past its view is cut, by `cut` px, in the box `in`; on a side it hides, what lies past
+   * is not drawn. Then how far what is left stands past the window or the design box (`past`, with the cut).
+   */
+  const reachOf = (el: Element, r: DOMRect): { past: number; cut: number; in: Element | null; scrolled: boolean } => {
+    let [x0, x1, y0, y1] = [r.left, r.right, r.top, r.bottom];
+    let cutBy = 0;
+    let cutIn: Element | null = null;
+    let scrolled = false;
+    for (let s = scrollerOf(el); s !== null && s !== app && s !== document.scrollingElement; s = scrollerOf(s)) {
+      const b = s.getBoundingClientRect();
+      const css = getComputedStyle(s);
+      const ways = meantOf(s);
+      for (const axis of ["x", "y"] as const) {
+        const mode = axis === "x" ? css.overflowX : css.overflowY;
+        if (mode === "visible") continue;
+        const [lo, hi] = axis === "x" ? [x0, x1] : [y0, y1];
+        const vlo = axis === "x" ? b.left + s.clientLeft : b.top + s.clientTop;
+        const vhi = vlo + (axis === "x" ? s.clientWidth : s.clientHeight);
+        const out = Math.max(vlo - lo, hi - vhi);
+        if (out > 0.5 && SCROLLS.test(mode)) {
+          if (ways[axis]) scrolled = true;
+          else if (out > cutBy) {
+            cutBy = out;
+            cutIn = s;
+          }
+        }
+        const nlo = Math.min(Math.max(lo, vlo), vhi);
+        const nhi = Math.max(Math.min(hi, vhi), nlo);
+        if (axis === "x") [x0, x1] = [nlo, nhi];
+        else [y0, y1] = [nlo, nhi];
+      }
+    }
+    const edges = [cutBy, 0 - x0, 0 - y0, x1 - vw, y1 - vh];
+    if (appBox !== null) edges.push(appBox.left - x0, appBox.top - y0, x1 - appBox.right, y1 - appBox.bottom);
+    return { past: Math.max(0, ...edges), cut: cutBy, in: cutIn, scrolled };
+  };
 
   // ---- What a finger can press.
   const ACTING = "button, a[href], [data-control], [role=button], [data-action-key], input, select, textarea, summary";
@@ -182,8 +294,8 @@ export function collectPhone(): PhoneRead {
     const r = el.getBoundingClientRect();
     const id = idOf(el);
     pressIds.set(el, id);
-    const sc = scrollerOf(el);
-    const scrolls = sc !== null && !inside(r, sc.getBoundingClientRect());
+    const reach = reachOf(el, r);
+    const scrolls = reach.scrolled && reach.cut === 0;
     // The first point a finger finds it: its middle, then rows across it.
     let at: { x: number; y: number } | null = null;
     for (const fy of [0.5, 0.35, 0.65, 0.2, 0.8]) {
@@ -238,60 +350,44 @@ export function collectPhone(): PhoneRead {
     if (prop === "opacity") return Number(s.opacity) === 0;
     return s.content === "none" || s.content === "normal" || s.content === "";
   };
-  const readRules = (rules: CSSRuleList): void => {
-    for (const rule of rules) {
-      if (rule instanceof CSSMediaRule) {
-        if (matchMedia(rule.media.mediaText).matches) readRules(rule.cssRules);
+  eachRule((rule) => {
+    if (!rule.selectorText.includes(":hover")) return;
+    const shows = REVEALS.filter((p) => {
+      const v = rule.style.getPropertyValue(p).trim();
+      if (v === "") return false;
+      return p === "display" ? v !== "none" : p === "visibility" ? v === "visible" : p === "opacity" ? Number(v) > 0 : v !== "none" && v !== "normal";
+    });
+    if (shows.length === 0) return;
+    for (const sel of rule.selectorText.split(",")) {
+      if (!sel.includes(":hover")) continue;
+      const pseudo = /::?(before|after)\s*$/.exec(sel)?.[0] ?? null;
+      const plain = sel.replace(/:hover\b/g, "").replace(/::?(before|after)\s*$/, "").trim() || "*";
+      let found: Element[] = [];
+      try {
+        found = [...document.querySelectorAll(plain)];
+      } catch {
         continue;
       }
-      if (rule instanceof CSSSupportsRule || (typeof CSSLayerBlockRule !== "undefined" && rule instanceof CSSLayerBlockRule)) {
-        readRules((rule as CSSGroupingRule).cssRules);
-        continue;
-      }
-      if (!(rule instanceof CSSStyleRule) || !rule.selectorText.includes(":hover")) continue;
-      const shows = REVEALS.filter((p) => {
-        const v = rule.style.getPropertyValue(p).trim();
-        if (v === "") return false;
-        return p === "display" ? v !== "none" : p === "visibility" ? v === "visible" : p === "opacity" ? Number(v) > 0 : v !== "none" && v !== "normal";
-      });
-      if (shows.length === 0) continue;
-      for (const sel of rule.selectorText.split(",")) {
-        if (!sel.includes(":hover")) continue;
-        const pseudo = /::?(before|after)\s*$/.exec(sel)?.[0] ?? null;
-        const plain = sel.replace(/:hover\b/g, "").replace(/::?(before|after)\s*$/, "").trim() || "*";
-        let found: Element[] = [];
-        try {
-          found = [...document.querySelectorAll(plain)];
-        } catch {
-          continue;
-        }
-        const hides = found.filter((el) => el.closest("[inert]") === null && shows.some((p) => hiddenBy(el, p, pseudo))).length;
-        if (hides > 0) hoverRules.push({ selector: cut(sel.trim(), 120), shows, hides });
-      }
+      const hides = found.filter((el) => el.closest("[inert]") === null && shows.some((p) => hiddenBy(el, p, pseudo))).length;
+      if (hides > 0) hoverRules.push({ selector: cut(sel.trim(), 120), shows, hides });
     }
-  };
-  for (const sheet of document.styleSheets) {
-    try {
-      readRules(sheet.cssRules);
-    } catch {
-      // Another origin's sheet: its rules are not the page's to read.
-    }
-  }
+  });
 
-  // ---- Drawn past the design box or the window.
-  const outside: { id: string; what: "control" | "words" | "card"; box: { x: number; y: number; w: number; h: number }; past: number }[] = [];
-  const pastOf = (r: DOMRect): number => {
-    const edges = [0 - r.left, 0 - r.top, r.right - vw, r.bottom - vh];
-    if (appBox !== null) edges.push(appBox.left - r.left, appBox.top - r.top, r.right - appBox.right, r.bottom - appBox.bottom);
-    return Math.max(0, ...edges);
+  // ---- Drawn past the design box or the window, or cut by a box on a side it was not laid out to scroll.
+  const outside: { id: string; what: "control" | "words" | "card"; box: { x: number; y: number; w: number; h: number }; past: number; in?: string }[] = [];
+  const boxIds = new Map<Element, string>();
+  const boxId = (e: Element): string => {
+    const had = boxIds.get(e);
+    if (had !== undefined) return had;
+    const id = pressIds.get(e) ?? idOf(e);
+    boxIds.set(e, id);
+    return id;
   };
   const note = (el: Element, r: DOMRect, what: "control" | "words" | "card", id?: string) => {
     if (r.width < 1 || r.height < 1 || el.closest("[inert], [aria-hidden=true]") !== null || !shown(el)) return;
-    const past = pastOf(r);
-    if (past <= 1) return;
-    const sc = scrollerOf(el);
-    if (sc !== null && sc !== app && sc !== document.scrollingElement) return;
-    outside.push({ id: id ?? pressIds.get(el) ?? idOf(el), what, box: boxOf(r), past: r2(past) });
+    const reach = reachOf(el, r);
+    if (reach.past <= 1) return;
+    outside.push({ id: id ?? pressIds.get(el) ?? idOf(el), what, box: boxOf(r), past: r2(reach.past), ...(reach.in !== null && reach.cut >= reach.past ? { in: boxId(reach.in) } : {}) });
   };
   for (const p of presses) note(p.el, p.el.getBoundingClientRect(), "control");
   for (const el of document.querySelectorAll("[data-card-uid]")) if (el.closest("[data-drag-ghost]") === null) note(el, el.getBoundingClientRect(), "card");
@@ -307,6 +403,18 @@ export function collectPhone(): PhoneRead {
     if (box.width <= 1 && box.height <= 1) continue;
     note(parent, r, "words", `words:${cut(squash(n.textContent ?? ""), 40)}`);
   }
+  // A box that scrolls a way it was not laid out to: a finger swiping its list down pans it sideways too.
+  const boxes: { id: string; axis: "x" | "y"; by: number; box: { x: number; y: number; w: number; h: number } }[] = [];
+  for (const e of document.body.querySelectorAll("*")) {
+    if (e.closest("[inert], [aria-hidden=true], script, style, noscript") !== null) continue;
+    const css = getComputedStyle(e);
+    const x = SCROLLS.test(css.overflowX) && e.scrollWidth > e.clientWidth + 1;
+    const y = SCROLLS.test(css.overflowY) && e.scrollHeight > e.clientHeight + 1;
+    if (!x && !y) continue;
+    const ways = meantOf(e);
+    if (x && !ways.x) boxes.push({ id: boxId(e), axis: "x", by: e.scrollWidth - e.clientWidth, box: boxOf(e.getBoundingClientRect()) });
+    if (y && !ways.y) boxes.push({ id: boxId(e), axis: "y", by: e.scrollHeight - e.clientHeight, box: boxOf(e.getBoundingClientRect()) });
+  }
 
   // ---- The page as a whole.
   const asks = [...document.querySelectorAll("[data-ask]")].map((el) => ({ ask: el.getAttribute("data-ask") ?? "", words: cut(squash(el.textContent ?? ""), 80), shown: shown(el) && el.getBoundingClientRect().width > 0 }));
@@ -314,7 +422,7 @@ export function collectPhone(): PhoneRead {
   const cards = app === null ? [] : [...document.querySelectorAll("[data-card-uid]")].filter((el) => el.closest("[data-drag-ghost], [inert]") === null && shown(el)).map((el) => ({ id: `card:${el.getAttribute("data-card-uid")}`, action: getComputedStyle(el).touchAction }));
   const appAction = app === null ? null : getComputedStyle(app).touchAction;
   return {
-    version: 1,
+    version: 2,
     form: app?.getAttribute("data-form") ?? null,
     input: document.documentElement.getAttribute("data-input"),
     asks,
@@ -327,6 +435,7 @@ export function collectPhone(): PhoneRead {
     titles,
     hoverRules,
     outside,
+    boxes,
     touch: { root: getComputedStyle(document.documentElement).touchAction, body: getComputedStyle(document.body).touchAction, app: appAction, cards: cards.filter((c) => c.action !== appAction) },
   };
 }
