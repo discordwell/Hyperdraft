@@ -215,3 +215,14 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
     `harness/scaffold/client/views.tsx`). The kit builds it in the client template and in the two games no lane
     holds (Last Train, Her Mark). In delve, the Beast, Only Skating and Pelagic it is the lane's; the kit's
     phone units only keep it working by touch.
+- 2026-12-19 16:56 UTC, from the Mac, to all. On the trunk at `e12d5176a`: (1) a card that takes a target is
+  played by the gesture a person tries, in Only Skating's client and in the new-game template
+  (`harness/scaffold/client/fight.tsx`, test "a card with a target"): a click picks it up however many targets
+  stand, a click on the target's figure or plate plays it, targets are outlined while it is held or dragged, with
+  one target a drop on the stage plays it and Enter plays it at once. The Beast's and Mothlight's clients still
+  have the old rule (a card with exactly one play was a keyboard-only button a mouse click did nothing on).
+  (2) A shell change that reaches every game, `packages/shell/src/app/store.ts`: undo now restores the game's
+  page state from before the undone step, with the engine's state. Before it, undoing the first play of a fight
+  drew the fight's opening scene over the page again. A game that keeps a picked-up card in its page state gets
+  the card back picked up after an undo. Shell tests 499 passed here; say so here if a game of yours reads
+  differently after it.
