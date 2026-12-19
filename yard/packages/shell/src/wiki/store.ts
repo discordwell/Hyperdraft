@@ -41,11 +41,17 @@ export class WikiStore {
     this.state = { ...s, stack: s.stack.slice(0, -1) };
     this.emit();
   }
-  /** Closes the panel; the keyboard's focus goes back to what held it, opening no tooltip. */
+  /** Closes the panel; the keyboard's focus goes back to what held it (`focusBack`, once the page under it is drawn live again). */
   close(): void {
     if (this.state === null) return;
     this.state = null;
     this.emit();
+  }
+  /**
+   * Gives the keyboard's focus back to what held it when the panel opened, opening no tooltip: called by the panel as it
+   * leaves the page, once the page under it is no longer inert (an inert element takes no focus).
+   */
+  focusBack(): void {
     const o = this.opener;
     this.opener = null;
     if (o !== null && o.isConnected) focusQuietly(o);

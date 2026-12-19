@@ -83,7 +83,9 @@ function Guide(props: { readonly page: PageKind; readonly steps: readonly Tutori
     setFlag(f);
   };
   // Settings asked for it again: read the flag again as the page changes.
-  useEffect(() => setFlag(readGuide(storage, ns)), [snap.shell.drawer, storage, ns]);
+  useEffect(() => {
+    setFlag(readGuide(storage, ns));
+  }, [snap.shell.drawer, storage, ns]);
   const inRun = snap.shell.screen === "game" && store.sessionMode() === "run";
   const fight = inRun && props.page === "fight";
   // Its fight left (won, lost, or the run left), the guide is done.

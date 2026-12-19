@@ -59,13 +59,34 @@ function WikiPanel() {
     let live = true;
     void askFile().then((f) => live && setFile(f));
     root.current?.focus();
-    return () => void (live = false);
+    return () => {
+      live = false;
+      wiki.focusBack();
+    };
   }, []);
   const pages: readonly AskPage[] = useMemo(() => file?.pages ?? (given === undefined ? [] : termPages(given)), [file, given]);
   const byId = useMemo(() => new Map(pages.map((p) => [p.id, p])), [pages]);
   const page = state.stack.at(-1) ?? null;
-  // A new page starts at its top.
-  useEffect(() => body.current?.scrollTo?.({ top: 0 }), [page, state.stack.length]);
+  // A new page starts at its top. (A block, not an arrow's value: a browser's scrollTo may return a promise, which React
+  // would take for the effect's cleanup and call.)
+  useEffect(() => {
+    const b = body.current;
+    if (b !== null) b.scrollTop = 0;
+    // The control that went there may be gone with the page it stood on (the way back, on the first page): the panel
+    // keeps the keyboard's focus.
+    const at = document.activeElement;
+    if (root.current !== null && (at === null || !root.current.contains(at))) root.current.focus();
+  }, [page, state.stack.length]);
+  // Escape closes it, wherever the focus is (the game's keys are held while it is open: app/App.tsx).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      wiki.close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const ask = (q: string, kind: "ask" | "why" = "ask") => {
     const question = cutQuestion(q);
@@ -104,12 +125,6 @@ function WikiPanel() {
         aria-label={WIKI_WORDS.title}
         className="ink"
         data-sheet={phone ? "" : undefined}
-        onKeyDown={(e) => {
-          if (e.key !== "Escape") return;
-          e.preventDefault();
-          e.stopPropagation();
-          wiki.close();
-        }}
         style={{ ...panel, display: "flex", flexDirection: "column", gap: 8, boxShadow: "-8px 0 24px var(--shadow)", textTransform: "none" }}
       >
         <div className="row" style={{ alignItems: "center", gap: 8, flex: "none", flexWrap: "nowrap" }}>
