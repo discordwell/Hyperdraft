@@ -107,7 +107,7 @@ const LETTERS: Readonly<Record<string, readonly string[]>> = {
   Z: ["#####", "....#", "...#.", "..#..", ".#...", "#....", "#####"],
 };
 
-/** Words a title's initial skips ("The King Below" is K). */
+/** Words a title's initial skips ("The Iron Gate" is I). */
 const SKIP = new Set(["the", "a", "an"]);
 
 /** The letter an icon draws for a title: its first word's first letter past an article, or null where it has none. */
