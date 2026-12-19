@@ -87,7 +87,9 @@ const check: Check = {
     if (seen === undefined) {
       const { seedsOf } = await import("../../../packages/sim/src/index.ts");
       const { readMakers } = await import("./makers-probe.ts");
-      const o: ProbeOptions = { seeds: seedsOf("dev", PROBE.seeds), most: PROBE.most, fights: PROBE.fights, steps: PROBE.steps, links };
+      // A reader of each linked count: the first card its term lists as reading it.
+      const readers = Object.fromEntries(Object.entries(links).flatMap(([key, id]) => all.find((t) => t.id === id)?.reads.filter((r) => r.kind === "card").slice(0, 1).map((r) => [key, r.id] as const) ?? []));
+      const o: ProbeOptions = { seeds: seedsOf("dev", PROBE.seeds), most: PROBE.most, fights: PROBE.fights, steps: PROBE.steps, links, readers };
       const r = await readMakers(game, ctx.gameId, ctx.root, o);
       seen = r.seen;
       kept = r.kept ? ` (the reading kept for ${r.key})` : "";

@@ -54,18 +54,23 @@ export function playerSaid(game: Game): Said[] {
   return out;
 }
 
-/** The names a sentence may say that are no rule's: every card's, trophy's, foe's, fight's, person's and act's, the hero's and the game's title. */
+/**
+ * The names a sentence may say that are no rule's: every card's, trophy's, foe's, foe's move's, fight's, person's and
+ * act's, the hero's and the game's title; each also without a leading "The" ("the Old Country"), and the owner a
+ * possessive in a name names ("Keld" of "Keld's File").
+ */
 export function namesOf(game: Game, title?: string): string[] {
   const c = game.content;
   const names = [
     ...Object.values(c.cards).map((d) => d.name),
     ...Object.values(c.relics).map((d) => d.name),
-    ...Object.values(c.enemies).map((d) => d.name),
+    ...Object.values(c.enemies).flatMap((d) => [d.name, ...d.pattern.actions.map((a) => a.name)]),
     ...Object.values(c.cases).map((d) => d.name),
     ...Object.values(c.people).map((d) => d.name),
     ...c.acts.flatMap((a) => [(a as { readonly name?: string }).name, (a as { readonly title?: string }).title].filter((x): x is string => typeof x === "string")),
     wordsOf(game).hero,
     ...(title === undefined ? [] : [title]),
   ];
-  return [...new Set(names.filter((n) => n.trim() !== ""))];
+  const also = names.flatMap((n) => [...(n.startsWith("The ") ? [n.slice(4)] : []), ...[...n.matchAll(/([A-Z][\w-]*)['’]s\b/g)].map((m) => m[1]!)]);
+  return [...new Set([...names, ...also].filter((n) => n.trim() !== ""))];
 }

@@ -1,18 +1,24 @@
 // Which cards and trophies the engine is seen making each term (wiki.term-makers; the YARD kit's design 2.6): from the
 // plain player's whole runs, read on the engine and never on the words.
 //
-// - A card is put in the hand of each fight's turn start the runs reached (a spread of them, `most`), at every tier from
+// - A card is put in the hand of each fight's turn start the runs reached (a spread of them, `most`, and a third as many
+//   states inside a turn, after a play, for a game that plays its cards one by one), at every tier from
 //   0 to the game's top, with no trophy held, and played: its first legal play; for a game that lays its cards in the
 //   turn's end, each end that lays it alone, read before the foes' turn against the end that lays nothing (as sim
-//   share.ts reads a laid card). Each is read twice: on the fight as it stood, and with every unit holding two of every
-//   status, so a card that doubles, copies or spreads a status already there is seen making it.
+//   share.ts reads a laid card), and each end that lays it beside one other card (the module's `search.grow`) against
+//   the end that lays that card alone. Each is read twice: on the fight as it stood, and with every unit holding two of
+//   every status and a reader of each count a term names in the hand, so a card that doubles, copies or spreads a status
+//   already there, or adds to a count shown only to its readers, is seen making it.
 // - A trophy is held alone, from the step that enters a fight (so what it does as the fight starts is seen), through the
-//   fight's own plays, against the same fight with no trophy.
+//   fight's own plays, against the same fight with no trophy; a step's rises are its own only while the two fights stood
+//   alike before it. And on each probe state with every status standing, through a turn's end that lays nothing.
 // - A status is made where a unit on both sides of the reading holds more of it; a count a term names (`links`), where
 //   it stands higher (summed over the foes for a count on each foe).
 //
-// What it cannot see: a maker whose moment the probes never reach (a foe dying with the status, a trophy's trigger those
-// fights never meet). The check lists a maker it never saw as a finding, so such a maker is named, never hidden.
+// What it cannot see: a maker whose moment the probes never reach (a wall a foe's hit bites, a trophy's trigger those
+// fights never meet, a card that needs a third card beside it). Read after the foes' turn, every hit that changed what a
+// foe did next read as making its statuses (the second game, 2026-12-19: 23 cards seen making Rise), so the foes' turn
+// is not read. The check lists each maker it never saw as a finding, so such a maker is named, never hidden.
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -22,7 +28,11 @@ import type { Action, CardId, CardUid, EncSim, EncounterState, Game, GameState }
 import type { CountRef, CountValue } from "../../../packages/sim/src/index.ts";
 
 /** Bump when what the probe reads changes, so a cached reading is made again. */
-export const PROBE_VERSION = 1;
+export const PROBE_VERSION = 4;
+
+/** The ends a laid card is read in beside one other card, at most: on each state, beside each other card, and at each of its places. */
+const PAIRS = 24;
+const EACH = 6;
 
 export type MakersSeen = {
   readonly v: number;
@@ -48,6 +58,8 @@ export type ProbeOptions = {
   readonly steps: number;
   /** The counts a term names, by the count's key ("cage.hype"), each with the term's id. */
   readonly links: Readonly<Record<string, string>>;
+  /** A card that reads each linked count, by the count's key: held in the hand where statuses and counts stand, and through the trophies' fights. */
+  readonly readers?: Readonly<Record<string, string>>;
 };
 
 type Snap = { readonly units: ReadonlyMap<string, Readonly<Record<string, number>>>; readonly counts: ReadonlyMap<string, CountValue> };
@@ -77,7 +89,7 @@ function madeBetween(a: Snap, b: Snap, statusTerm: (id: string) => string, links
 export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSeen> {
   const core = await import("../../../packages/core/src/index.ts");
   const sim = await import("../../../packages/sim/src/index.ts");
-  const { cloneState, createCard, gainPlace, legalActions, mechState, statusTableOf, step, topTier } = core;
+  const { cloneState, createCard, foundTier, gainPlace, legalActions, mechState, statusTableOf, step, topTier } = core;
   const table = statusTableOf(game);
   const ids = new Set(table.map((d) => d.id as string));
   const { termIdOf } = await import("../../../packages/wiki/src/registry.ts");
@@ -105,6 +117,7 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
   // The plain player's runs: each fight's turn starts, and each fight from the step that enters it.
   const bot = sim.makeBot(game, { bot: "greedy" });
   const starts: GameState[] = [];
+  const mids: GameState[] = [];
   const entries: { before: GameState; action: Action; actions: Action[] }[] = [];
   for (const seed of o.seeds)
     sim.playMeasuredRun(game, seed, bot, sim.newStats(), {
@@ -117,19 +130,43 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
         if (a.screen === "encounter" && (b.screen !== "encounter" || b.enc.key !== a.enc.key)) entries.push({ before: cloneState(seen.before), action: seen.action, actions: [] });
         else if (b.screen === "encounter") entries.at(-1)?.actions.push(seen.action);
         if (a.screen === "encounter" && a.enc.pending === null && a.enc.turnState.played === 0 && (b.screen !== "encounter" || b.enc.turn !== a.enc.turn || b.enc.key !== a.enc.key)) starts.push(cloneState(seen.after));
+        // And inside a turn, after a play: what a turn's plays build stands there (the third game's cage, empty at every
+        // turn start).
+        else if (a.screen === "encounter" && a.enc.pending === null && a.enc.turnState.played > 0 && seen.action.t === "play") mids.push(cloneState(seen.after));
       },
     });
-  const stride = Math.max(1, Math.ceil(starts.length / o.most));
-  const states = starts.filter((_, i) => i % stride === 0).slice(0, o.most);
-  // Each state as it stood, and with every unit holding two of every status.
-  const standing = (s: GameState): GameState => {
+  /** A spread of `n` of `xs`. */
+  const spread = (xs: readonly GameState[], n: number): GameState[] => {
+    const stride = Math.max(1, Math.ceil(xs.length / Math.max(1, n)));
+    return xs.filter((_, i) => i % stride === 0).slice(0, n);
+  };
+  // Turn starts, and a third of them again from inside turns where a game plays its cards one by one.
+  const states = [...spread(starts, o.most), ...spread(mids, Math.ceil(o.most / 3))];
+  /**
+   * The state with a reader of each linked count in the hand: a count a module shows only while a reader is in hand
+   * reads 0 without one (sim share.ts `gatedRoles`; the third game's big noise).
+   */
+  const withReaders = (s: GameState): GameState => {
     const copy = cloneState(s);
+    if (copy.screen.screen !== "encounter") return copy;
+    for (const id of new Set(Object.values(o.readers ?? {}))) {
+      if (game.content.cards[id as CardId] === undefined) continue;
+      const uid = createCard(copy.run, id as CardId, foundTier(game), "encounter", gainPlace(copy));
+      copy.screen.enc.piles.hand.push({ uid, paired: false });
+    }
+    return copy;
+  };
+  /** The state with every unit holding two of every status, and a reader of each linked count in the hand. */
+  const standing = (s: GameState): GameState => {
+    const copy = withReaders(s);
     if (copy.screen.screen !== "encounter") return copy;
     const raise = (st: Record<string, number>) => {
       for (const id of ids) st[id] = Math.max(st[id] ?? 0, 2);
     };
     raise(copy.screen.enc.player.statuses as unknown as Record<string, number>);
     for (const e of copy.screen.enc.enemies) raise(e.statuses as unknown as Record<string, number>);
+    // The linked counts are left as they stand: set by hand they break what the module keeps true (the third game's
+    // Fright set at a thing's nerve with no run-in, so every quiet card read as raising the push), 2026-12-19.
     return copy;
   };
   const bases = states.flatMap((s) => [s, standing(s)]);
@@ -145,7 +182,11 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
     copy.screen.enc.player.energy = 99;
     return { state: copy, uid: Number(uid) };
   };
-  /** The card's acts: its first legal play; else each end that lays it alone, with the end that lays nothing. */
+  /**
+   * The card's acts: its first legal play; else each end that lays it alone, against the end that lays nothing, and each
+   * end that lays it beside one other card, against the end that lays that card alone (a card that adds to what another
+   * card's hits do, as a bar beside an edge, is seen only so).
+   */
   const actsOf = (s: GameState, uid: number): { readonly action: Action; readonly bare: Action | null }[] => {
     const play = legalActions(game, s).find((l) => l.action.t === "play" && Number(l.action.card) === uid)?.action;
     if (play !== undefined) return [{ action: play, bare: null }];
@@ -155,14 +196,37 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
       const c = s.run.deck[u as CardUid];
       return c === undefined ? "" : `${c.card}:${c.tier}`;
     };
-    const alone = (x: string): number | null => {
-      const cards = endTurn.cards(x);
-      return cards.length === 1 ? Number(cards[0]) : null;
-    };
-    const ends = [...new Set([...endTurn.menu(es), ...endTurn.search.seeds(es, false)])].filter((x) => alone(x) !== null && endTurn.problem(es, x) === null);
-    const own = ends.filter((x) => alone(x) === uid);
-    const bare: Action = { t: "endTurn", payload: endTurn.none(es) };
-    return (own.length > 0 ? own : ends.filter((x) => kind(alone(x)!) === kind(uid))).map((payload) => ({ action: { t: "endTurn", payload }, bare }));
+    const cardsOf = (x: string): number[] => endTurn.cards(x).map(Number);
+    const ends = [...new Set([...endTurn.menu(es), ...endTurn.search.seeds(es, false)])].filter((x) => endTurn.problem(es, x) === null);
+    // Each card's ends alone, in each place the module lists for it.
+    const alone = new Map<number, string[]>();
+    for (const x of ends) {
+      const c = cardsOf(x);
+      if (c.length === 1) alone.set(c[0]!, [...(alone.get(c[0]!) ?? []), x]);
+    }
+    const end = (payload: string): Action => ({ t: "endTurn", payload });
+    const none = end(endTurn.none(es));
+    const own = alone.get(uid) ?? [];
+    const solo = (own.length > 0 ? own : ends.filter((x) => cardsOf(x).length === 1 && kind(cardsOf(x)[0]!) === kind(uid))).map((x) => ({ action: end(x), bare: none }));
+    // The module grows a payload by one card in every place it can go (core mechanic.ts `search.grow`): each other
+    // card's ends alone, each grown by this one, so it is read left of the other card and right of it.
+    const pairs: { readonly action: Action; readonly bare: Action }[] = [];
+    for (const [other, ys] of alone) {
+      if (other === uid || endTurn.search.grow === undefined) continue;
+      let each = 0;
+      for (const y of ys) {
+        let here = 0;
+        for (const x of endTurn.search.grow(es, y)) {
+          const c = cardsOf(x);
+          if (pairs.length < PAIRS && each < EACH && here < 2 && c.length === 2 && c.includes(uid) && endTurn.problem(es, x) === null) {
+            pairs.push({ action: end(x), bare: end(y) });
+            each++;
+            here++;
+          }
+        }
+      }
+    }
+    return [...solo, ...pairs];
   };
   const statusTerm = (id: string): string => termIdOf(id);
   const cards: Record<string, Record<string, number[]>> = {};
@@ -171,6 +235,10 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
   for (const def of Object.values(game.content.cards)) {
     if (def.type === "junk") continue;
     const seen: Record<string, number[]> = {};
+    const note = (t: string, tier: number): void => {
+      const ts = (seen[t] ??= []);
+      if (!ts.includes(tier)) ts.push(tier);
+    };
     let played = false;
     for (let tier = 0; tier <= top; tier++)
       for (const s0 of bases) {
@@ -189,10 +257,7 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
           }
           played = true;
           if (before === null || after === null) continue;
-          for (const t of madeBetween(before, after, statusTerm, o.links)) {
-            const ts = (seen[t] ??= []);
-            if (!ts.includes(tier)) ts.push(tier);
-          }
+          for (const t of madeBetween(before, after, statusTerm, o.links)) note(t, tier);
         }
       }
     if (!played) unplayed.push(def.id);
@@ -200,29 +265,63 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
   }
 
   // ---- trophies ---------------------------------------------------------------------------------------------------
+  /** Two states alike but for their statuses: out of a fight both, or the same hero's health and Guard, foes, foes' health, hand and modules' state. */
+  const alike = (a: GameState, b: GameState): boolean => {
+    if (a.screen.screen !== "encounter" || b.screen.screen !== "encounter") return a.screen.screen === b.screen.screen;
+    const of = (e: EncounterState) => JSON.stringify([e.player.block, e.enemies.map((x) => [x.uid, x.hp]), e.piles.hand.map((c) => c.uid), e.mech ?? null]);
+    return a.run.hp === b.run.hp && of(a.screen.enc) === of(b.screen.enc);
+  };
+  /** The turn's end that lays or plays nothing. */
+  const endOf = (st: GameState): Action | null =>
+    endTurn?.search.grow !== undefined ? { t: "endTurn", payload: endTurn.none(sim.simIn(game, st)) } : (legalActions(game, st).find((l) => l.action.t === "endTurn")?.action ?? null);
   const fights = entries.slice(0, o.fights);
   const trophies: Record<string, string[]> = {};
   const unreplayed: string[] = [];
   for (const def of Object.values(game.content.relics)) {
     const made = new Set<string>();
     let replayed = false;
+    // Not read with the statuses standing, as the cards are: a status put on at the fight's start spares one set by hand
+    // from wearing off (core's fresh mark is a foe's, not a status's), and the trophy read as making the other (the
+    // second game, 2026-12-19: the Glass of Glowworms making Undermined).
     for (const f of fights) {
       let plain = cloneState(f.before);
       let held = cloneState(f.before);
       plain.run.relics = [];
       held.run.relics = [def.id];
-      for (const a of [f.action, ...f.actions.slice(0, o.steps)]) {
+      for (const [i, a] of [f.action, ...f.actions.slice(0, o.steps)].entries()) {
+        // A step's rises are the trophy's only while the two fights stood alike before it: once a foe, its health, the
+        // hand or a module's state differ, what the foes do next differs too, and that is no work of the trophy's (the
+        // second game: a trophy that rang the noise brought its arrivals in higher, with Rise).
+        const same = alike(plain, held);
         const p = step(game, plain, a, { events: false });
         const h = step(game, held, a, { events: false });
         if (!p.ok || !h.ok) break;
-        plain = p.state;
-        held = h.state;
+        // Into the fight, each with a reader of each linked count in the hand, so a count shown only to a reader is read.
+        plain = i === 0 ? withReaders(p.state) : p.state;
+        held = i === 0 ? withReaders(h.state) : h.state;
         replayed = true;
         const sp = snapOf(plain);
         const sh = snapOf(held);
         if (sp === null || sh === null) break;
-        for (const t of madeBetween(sp, sh, statusTerm, o.links)) made.add(t);
+        if (same) for (const t of madeBetween(sp, sh, statusTerm, o.links)) made.add(t);
       }
+    }
+    // And each probe state with every status standing, its turn ended with nothing laid or played, held and not, read
+    // after the whole step: a trophy that grows a status already there as a turn starts is seen so (the second game's
+    // Frost Wedge, whose Cracks the replayed fights seldom held).
+    for (const s0 of states) {
+      const s1 = standing(s0);
+      const bare = endOf(s1);
+      if (bare === null) continue;
+      const plain = cloneState(s1);
+      const held = cloneState(s1);
+      plain.run.relics = [];
+      held.run.relics = [def.id];
+      const p = step(game, plain, bare, { events: false });
+      const h = step(game, held, bare, { events: false });
+      const sp = p.ok ? snapOf(p.state) : null;
+      const sh = h.ok ? snapOf(h.state) : null;
+      if (sp !== null && sh !== null) for (const t of madeBetween(sp, sh, statusTerm, o.links)) made.add(t);
     }
     if (!replayed) unreplayed.push(def.id);
     if (made.size > 0) trophies[def.id] = [...made].sort();

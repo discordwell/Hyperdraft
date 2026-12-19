@@ -4,7 +4,7 @@
 // figures the things it rests on say: its rules, its makers and readers at every tier, and its status's note. A figure
 // none of them says was typed, and is a fault; so is a figure in a term that rests on nothing.
 //
-// A figure is a number written in digits (a percent's number too) or in words, zero to twenty, "once" and "twice". The
+// A figure is a number written in digits (a percent's number too) or in words, zero to twenty, and "twice". The
 // check holds each figure to the set of its sources' figures, not to the sentence that says it: a typed number that
 // happens to be another of its sources' numbers passes.
 
@@ -14,7 +14,8 @@ import type { Check, Fault, Verdict } from "../types.ts";
 import { NOT_HELD, TERM_STAGES, TRUE_TO_ENGINE, noRegistry, some, termsFor, verdictOf } from "./terms-read.ts";
 
 const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
-const ALSO: Readonly<Record<string, number>> = { once: 1, twice: 2 };
+// "once" is left out: "Once played, it is out" says no figure (the third game's Used up, 2026-12-19).
+const ALSO: Readonly<Record<string, number>> = { twice: 2 };
 
 /** The figures a text gives, as numbers written in digits. */
 export function figuresIn(text: string): string[] {

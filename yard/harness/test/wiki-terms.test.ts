@@ -98,7 +98,7 @@ describe("wiki.term-figures", () => {
   });
 
   it("reads figures in digits and in words", () => {
-    expect(figuresIn("Deal 6 twice, then one more; 30% of 2.5. Gain 06.")).toEqual(["6", "2", "1", "30", "2.5"]);
+    expect(figuresIn("Deal 6 twice, then one more; 30% of 2.5. Gain 06. Once played, it is out.")).toEqual(["6", "2", "1", "30", "2.5"]);
   });
 });
 
