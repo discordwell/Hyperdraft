@@ -147,10 +147,12 @@ export async function phoneOf(m: Manifest, load: (m: Manifest) => Promise<readon
  * The phone run (the YARD kit, DESIGN 1.1; LN472): a shell game whose client has the phone form, played from its title
  * by a finger alone at the first phone size in Chromium and in WebKit, and its frame record on the phone stand-in
  * (packages/shell/gfx/input/phone-*.touch.spec.ts, in the shell's touch projects). `pnpm gfx` runs it after the facts,
- * which read the same game's pages on a phone; `pnpm full` after the whole-game test.
+ * which read the same game's pages on a phone; `pnpm full` after the whole-game test. Playwright matches a file filter
+ * against each spec's whole path, so the filter names the specs' folder: `phone-` alone ran every touch spec in a
+ * checkout whose path holds it.
  */
 export function phoneRun(g: Graphics): LoopStep {
-  return { label: "phone run", cmd: "pnpm", args: ["--filter", "@yard/shell", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project=touch-chromium", "--project=touch-webkit", "phone-"], env: { YARD_GAME: g.id } };
+  return { label: "phone run", cmd: "pnpm", args: ["--filter", "@yard/shell", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project=touch-chromium", "--project=touch-webkit", "gfx/input/phone-"], env: { YARD_GAME: g.id } };
 }
 
 /**

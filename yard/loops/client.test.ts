@@ -2,7 +2,7 @@
 // shell, a game the shell draws by the shell's parts, each game's records in its own folder.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -92,10 +92,23 @@ describe("pnpm gfx", () => {
   // The YARD kit (DESIGN 1.1): a client drawn in the phone form is played by a finger on a phone after its facts; a
   // desk-only client's steps are the ones above, and a loop that draws some frames alone plays nothing.
   it("plays a phone-form game on a phone after its facts, in Chromium and WebKit, and a desk game as before", () => {
-    const phone = "YARD_GAME=probe pnpm --filter @yard/shell exec playwright test -c gfx/playwright.config.ts --project=touch-chromium --project=touch-webkit phone-";
+    const phone = "YARD_GAME=probe pnpm --filter @yard/shell exec playwright test -c gfx/playwright.config.ts --project=touch-chromium --project=touch-webkit gfx/input/phone-";
     expect(commands(gfxPlan(shellG, [], () => false, () => [], true)).slice(-2)).toEqual(["node loops/facts.ts --game probe", phone]);
     expect(commands(gfxPlan(shellG, [], () => false, () => [], false))).toEqual(commands(gfxPlan(shellG, [], () => false, () => [])));
     expect(commands(gfxPlan(shellG, ["--tag", "page:fight"], () => false, () => [], true))).not.toContain(phone);
+  });
+
+  // The kit verifier's fault (round 2, 2026-12-19): Playwright matches a file filter against each spec's whole path, and
+  // the phone run's filter was `phone-`, so in a checkout whose path holds "phone-" (this unit's own worktree,
+  // .../harness-phone/...) the phone run ran every touch spec. Its filter names the specs' folder too.
+  it("plays the phone specs alone, wherever the checkout stands", () => {
+    const filter = new RegExp(gfxPlan(shellG, [], () => false, () => [], true).lanes.flat().at(-1)!.args.at(-1)!);
+    const specs = readdirSync(join(YARD, "packages/shell/gfx/input")).filter((f) => f.endsWith(".touch.spec.ts"));
+    for (const root of ["/w/yard", "/w/harness-phone/yard", "/w/phone-lab/yard"]) {
+      const ran = specs.filter((f) => filter.test(`${root}/packages/shell/gfx/input/${f}`));
+      expect(ran.sort(), root).toEqual(specs.filter((f) => f.startsWith("phone-")).sort());
+    }
+    expect(specs.filter((f) => f.startsWith("phone-")).length).toBeGreaterThan(0);
   });
 
   // The verifier's fault, 2026-12-19: `pnpm gfx` and `pnpm full` read a client's forms off its module in Node before any
