@@ -81,7 +81,7 @@
       }
     },
     "T2": {
-      "status": "running",
+      "status": "done",
       "round": 3,
       "part": 0,
       "role": "revise",
@@ -91,9 +91,9 @@
       ],
       "run": "wf_7e911854-e90",
       "started": "2026-12-19T18:24:19.788Z",
-      "progress": "2026-12-19T18:24:19.788Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-19T19:03:26.107Z",
+      "merged": "a9570bf1ab9bfc742b266af139c48e63013c2b8b",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -114,14 +114,22 @@
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "The opening choice says two where the owner's LN545 asks for three drawn at random. It is T3's row, and the story's sentence, its mark and its test follow the pack.",
+          "`story.seams` (advisory) lists the pack's seams until a page stands before each act's first fight. The bible's seams pass. (waits on ask T7-act-seams)",
+          "35 ways out and 5 ways in are pictures nothing draws, and the pack places no fight's way in and no optional trick. (waits on ask T2-close-picture, T3-line-goal)",
+          "Ten string paths (`gods/...`) and the party key `collectors` carry a cast word; a test lists the ten as waiting. (waits on ask T7-story-ids)",
+          "The ending's two tellings, the party marks on the map and the tip wait on the harness, as in rounds 1 and 2. (waits on ask T2-ending-by-fact, T2-party-mark, T2-tip)"
+        ],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "story.seams (6)"
+        ]
       },
       "follow": null
     },
     "T6": {
-      "status": "pending",
+      "status": "ready",
       "round": 3,
       "part": 0,
       "role": "again",
@@ -138,7 +146,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T2",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -178,7 +186,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T2, T6",
+      "hold": "needs T6",
       "loop": {
         "fix": 0,
         "premise": false,

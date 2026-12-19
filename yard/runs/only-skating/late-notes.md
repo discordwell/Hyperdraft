@@ -957,3 +957,80 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: I'd like you to try doubling the number of cards! There is going to be some tension re: number of mechanics & card variety. One approach is to look for things that are synergystic in similar ways without being the same, or things that enable multi-strat (e.g. an artifact that makes it so that every time you drink you scry 2).
 - mark: guideline, loose
 - placed: T3
+
+## LN547
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: Acts 2 and 3 deal the first fight straight after the act's opening, with no page between. `story.seams` (advisory) lists six entries on the pack's content, and B5.14-seams says no forced fight follows a boss. The bible's seams pass. The cause is in synthesis section 12: an act's first row is one dealt stop (`yard/games/only-skating/content/map.ts`, `first`), and the core skips a page with one way on. The bible already writes two or three first fights an act: showing them as a fork on row 1 gives the page a choice. Synthesis 6.3's row 1 changes with it.
+- placed: T4
+
+## LN548
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: The pack places no fight's way in (`opening: null` on every case, `yard/games/only-skating/content/act1.ts`, `caseDefOf`), shows a way out only where Scuff says it (5 of 44 fights), and builds none of the bible's 14 optional tricks (`optional: null`; `story.optional-step-pays` reads 0 in the content). 35 ways out and 5 ways in are pictures nothing draws, and five fights are pictures both ways (`a1-pilgrims`, `a1-walker`, `a2-pots`, `a2-road`, `a3-ditch`). Place each fight's first line and its optional trick from the bible.
+- placed: T4
+
+## LN549
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: The tip is told by row, not by reach. `tips` in `yard/games/only-skating/bible/story.ts` points at the first hard fight "on a later row of her page" and pays coin only when the fight is behind her or was not dealt. A hard fight ahead on a road she cannot take gets the tip and pays nothing, against B5.14-optional-pays. Synthesis 7.1 also says the fight pays more "if she takes it next", and ask `T2-tip` says the next row. Build it as: a hard fight she can still reach, or a little coin.
+- placed: T4
+
+## LN550
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: Two small faults in the story's own files, which no player reads, for whoever next writes them. The header comment of `yard/games/only-skating/bible/story.ts` says "five spots keep one" zine note, and four do. `docs/yard/only-skating/story/synthesis.md` 7.2 quotes the Bought's way in as "Take one of mine. They don't mind who pays.", and the bible has "Take one of my debts." The pack also still calls the Bought `owing` (the foe's key, `fightOwing`, `BAIL_OWING`): rename them as the mechanic goes round.
+- placed: T4
+
+## LN551
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: LN545 asks for three parts drawn at random at the run's opening choice, of which she picks one. Synthesis 6.4, the screen list's Neow mark (`yard/games/only-skating/bible/screens.json`) and `yard/games/only-skating/test/story.test.ts` ("the run's opening choice") still say two, held to the pack's count, and the test hard-codes "a third wrapped". The pack, 6.4, the mark and the test change together. Whether the gods' wrapped gift still lies beside the three is not settled.
+- placed: T3
+
+## LN552
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: Hard fights are three, two and one by act, so a deck that wants them has few rows to find them on (L23). Two more are written and offered in synthesis section 12 (*The Kitchen Hands*, *The Unbending, Kept*), and a sixteenth party, the Lantern Men (LN273). Each needs a room, a foe and a `page` line in the same change.
+- placed: T3
+
+## LN553
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: Three glances in the bible's `parties`. The knights are "as tall and narrow as a cathedral's pillars", and LN519 asks for the trope's weight, which a player knows by its bulk. The Wrights' "cutters and clamps on long jointed arms" sit near the research's row grimdark-18, which bars robes with tendrils and rust red, and the hand-off names no colour for their robes. The Huntsman's mask, net and belt of trophies sit near row xenos-89, which bars the film hunter's design and skull trophies. The hand-off to T6 (synthesis section 12) lists barred cues for the knights only.
+- placed: T6
+
+## LN554
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: The voice page's list (`docs/yard/only-skating/words/VOICE.md`, Period and trade) holds "bowl" and "ledge", and the pack marks map stops "Bowl" and "Ledges" (`marksOf`). If the cold read counts a stop's mark as a control's words, it refuses the list and holds the game to none.
+- placed: T7
+
+## LN555
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: `yard/games/only-skating/client/test/looked.test.tsx`, as T2 round 3 left it, asserts no captions on a won ending, and none on a lost one while the bible has no `loss/line`. The story puts lines on both: the ending's pictures (synthesis 8.4), and an Attendant's line on a loss in Act 3 (`loss/act-3`, 8.5, which the client has never drawn). Whoever draws them changes those two assertions. The test's line in `lanes.gameplay` of `game.json` can come out once the harness answers `T2-client-follows`.
+- placed: T7
+
+## LN556
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: Three lines for the cold read's eye, none faulted here. `a1-orders`, "Nothing in this city moves without orders. Stand still.": the party's want said as a creed. `gods/offer/act-3`, "nobody's ever beaten him on their own. let us help you.": at a Rest early in Act 3 "him" is a voice heard once. `a1-home`, Velvet's "They only let you off if you show them something good, like a seven-twenty.": the one line that carries the plan's fact, which the voice page defends.
+- placed: T7
+
+## LN557
+
+- at: 2026-12-19T19:03:26.107Z
+- by: maintainer
+- rule: T2's referee (round 3) found, for this stage: `yard/games/only-skating/players/forks.ts` names a worker's data `onlySkatingForks`: the title in an identifier, so a title that changes would not change it.
+- placed: T5

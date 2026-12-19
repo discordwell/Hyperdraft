@@ -1,23 +1,23 @@
-# only-skating: waiting
+# only-skating: launches printed
 
-Play now: `pnpm yard play --game only-skating` serves the copy registered from a9476ef80 (a9476ef80f70), of 2026-12-19, 116 minutes old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game only-skating` serves the copy T2's end built at a9570bf1ab9b, of 2026-12-19, 0 minutes old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 36.3 of 250 agent-hours planned; 96 model runs (not planned); most: T7 15.2 of 8.9, T5 5.4 of 8.9, T3 4.2 of 8.9, T2 3.5 of 8.9, T4 3.3 of 8.9
+Bill: 37 of 250 agent-hours planned; 96 model runs (not planned); most: T7 15.2 of 8.9, T5 5.4 of 8.9, T3 4.2 of 8.9, T2 4.2 of 8.9, T4 3.3 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 118 rows; 81 taken, 34 placed, 3 open, 0 red.
-Lanes: gameplay held by T2, graphics free, words free, harness not made yet.
+Late notes: 129 rows; 81 taken, 45 placed, 3 open, 0 red.
+Lanes: gameplay free, graphics held by T6, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |  |
 | T1 | done, passed | 1 | first |  |  |  | - Late notes re-read before finishing: 18 rows, unchanged. |
-| T2 | running | 3 | revise |  |  |  | - Report written: `run/results/T2/r2/p0/synthesis.md`. Late notes re-read before finishing: 118 rows |
-| T6 | pending | 3 | again |  | needs T2 |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
-| T3 | pending | 4 | again |  | needs T2, T6 |  | - 05:10:19Z Report written: run/results/T3/r3/p0/draft-codex.md. Late notes re-read before finishing |
+| T2 | done, listed | 3 | revise |  |  |  | - Report: `run/results/T2/r3/p0/revise.md`. Nothing committed; the lane holds five changed files. |
+| T6 | ready | 3 | again |  |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
+| T3 | pending | 4 | again |  | needs T6 |  | - 05:10:19Z Report written: run/results/T3/r3/p0/draft-codex.md. Late notes re-read before finishing |
 | T4 | pending | 3 | again |  | needs T3 |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
 | T5 | pending | 6 | again |  | needs T4 |  | - Report written: run/results/T5/r4/p0/fix.md. Late notes re-read before finishing: 56 rows, unchang |
 | T7 | pending | 4 | again |  | needs T4, T6 |  | - 03:00 Report written: run/results/T7/r2/p0/looker-screen.md (12 found). Server stopped, no browser |
@@ -61,7 +61,7 @@ Lanes: gameplay held by T2, graphics free, words free, harness not made yet.
 - T7 carried art.screens (band, round 2) to G1 as late note LN407: figure band 13.0% edges, over the accepted screens' 12.1% at 1024 wide: 6.4 points where the figures stand (rows 430 to 638), 6.6 under their feet (rows 638 to 
 - T8 carried stop.page (gate, round 2) to J2 as late note LN410: the first screen holds 395 words, over the 300 its screen holds
 
-## Open asks: 51 to the harness, 0 a stage must close, 12 with no stage named, 2 to the owner
+## Open asks: 52 to the harness, 0 a stage must close, 12 with no stage named, 2 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-session-clock (to owner, about docs/yard/only-skating/research/what-binds.md): The skating kind's founder times each session: two minutes in Tony Hawk's Pro Skater 1 + 2, a timer its makers removed
@@ -119,6 +119,7 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T2-lane-art (to harness, about yard/loops/steps.ts): The gameplay loop runs a game's client tests (loops/steps.ts clientSteps), and only-skating's read its art run from disk: games/only-skating/client
 - T2-close-picture (to harness, about yard/packages/core/src/content.ts): A case holds a closing line (CaseDef.told, said in the log) and no closing picture. only-skating's story gives 35 of its 44 figh
 - LN545-holder (to harness, about yard/harness/ledger/rows.json): Row LN545 ("Only Skating's first selection of a run offers three artifacts drawn at random, and the player picks one.") waits on gate ch
+- T2-client-follows (to harness, about yard/harness/graph.ts): A story stage sent round after the game has a client cannot end. T2 (gameplay lane, no clientFollows in harness/graph.ts) rewrote the bible
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T6-belongs-giant (to words, about docs/yard/only-skating/research/belongs/xenos.json): A row in the research's belongs lists for the comic-book green giant: a huge green muscle man with a mop of black
