@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Press, TipWords, TouchAt } from "../../src/shared/ui/Tip.tsx";
-import { TIP_PRESS_MS, TIP_SLOP, TipLayer, Tips, actsOf, tips as pageTips } from "../../src/shared/ui/Tip.tsx";
+import { TIP_PRESS_MS, TIP_SLOP, TipLayer, Tips, actsOf, tips as pageTips, touchAt } from "../../src/shared/ui/Tip.tsx";
 
 type FakeDoc = EventTarget & { closest: (sel: string) => unknown };
 
@@ -73,6 +73,10 @@ describe("a finger on a tooltip's anchor", () => {
     expect(log.took.n).toBe(1);
     vi.advanceTimersByTime(TIP_PRESS_MS + 10);
     expect(log.took.n).toBe(1);
+    // Only the browser's own event carries the finger's time; one a script made is timed by its timer alone.
+    const made = { pointerId: 7, clientX: 100, clientY: 100, timeStamp: 3000 };
+    expect(touchAt({ ...made, isTrusted: true }).timeStamp).toBe(3000);
+    expect("timeStamp" in touchAt({ ...made, isTrusted: false })).toBe(false);
   });
 
   // Regression (DESIGN 1.1 rule 2; Tip.tsx before the YARD kit): every anchor on a press's path started its own 400 ms

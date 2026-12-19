@@ -80,6 +80,15 @@ const TIP_ID = "yard-tip";
 export type TouchAt = { readonly pointerId: number; readonly clientX: number; readonly clientY: number; readonly timeStamp?: number };
 
 /**
+ * A pointer event as a `TouchAt`. Only the browser's own event carries the finger's time: an event a script made carries
+ * the time the script ran, so a page busy between a made press and its lift would read the tap as a hold. (Mend r1: the
+ * WebKit spec's finger, made by script, played no card on a busy page.)
+ */
+export function touchAt(e: { readonly pointerId: number; readonly clientX: number; readonly clientY: number; readonly timeStamp: number; readonly isTrusted: boolean }): TouchAt {
+  return { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, ...(e.isTrusted ? { timeStamp: e.timeStamp } : {}) };
+}
+
+/**
  * A finger's (or a pen's) press on an anchor: what opens, beside what, and how. `acts`: the anchor acts when tapped, so
  * its words open on a hold alone (touch rule 2); else a tap opens them too (rule 1). `took`: the anchor's release click
  * is taken, so a press that opened words is not also a press on what it lies on.
@@ -237,7 +246,7 @@ export class Tips {
     if (e.pointerType !== "mouse") this.touchMove(e);
   }
   private fingerUp(e: globalThis.PointerEvent): void {
-    if (e.pointerType !== "mouse") this.touchUp(e);
+    if (e.pointerType !== "mouse") this.touchUp(touchAt(e));
   }
   /**
    * For the press under way, a tap opens no words; only a hold does. A tap during a replay the player did not start
@@ -359,7 +368,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
   };
-  const touch = (e: PointerEvent<HTMLElement>): TouchAt => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, timeStamp: e.timeStamp });
+  const touch = (e: PointerEvent<HTMLElement>): TouchAt => touchAt(e);
   return {
     tabIndex: opts.focusable === false ? -1 : 0,
     "data-tip": words.title,
