@@ -326,7 +326,8 @@ const DARE_CLEARS_OWED: ModuleExample = {
 };
 
 // dare.cleared: a forfeit owed lands as the next fight's first turn starts, before he plays a card: he comes in at 70
-// owing 7, and his first hand is at 63. Won, that fight owes nothing.
+// owing 7, and his first hand is at 63. Won, that fight owes nothing; won with the moth never out, the Tenant's bonus
+// heals 7 (A4 r1: the cage's `step`), back to 70.
 const DARE_OWED_LANDS: ModuleExample = {
   id: "dare-owed-lands",
   title: "A forfeit owed from the last fight lands as this fight's first turn starts: 70 health is 63 before the first card",
@@ -342,7 +343,7 @@ const DARE_OWED_LANDS: ModuleExample = {
     { act: { do: "play", card: "Found", target: "M" } },
     { act: { do: "play", card: "Steel", target: null } },
     { act: { do: "endTurn", payload: "press" } },
-    { expect: [{ check: "ended", result: "victory" }, { check: "carried", id: "dare", at: "owed", is: [] }, { check: "hp", is: 63 }] },
+    { expect: [{ check: "ended", result: "victory" }, { check: "carried", id: "dare", at: "owed", is: [] }, { check: "hp", is: 70 }] },
   ],
 };
 

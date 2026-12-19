@@ -27,7 +27,7 @@
 
 import type { CardFace, CardUid, EncSim, EnemyUid, Json, Mechanic } from "../../../../packages/core/src/index.ts";
 import { CLEARED_MOST, addEnemy, arrivalOrigin, caseDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
-import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, RuleCtx } from "../types.ts";
+import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, RuleCtx, StepOwed } from "../types.ts";
 import { BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
 import { acts, at, poolRefusal, poolRelicText } from "./ops/index.ts";
@@ -36,6 +36,7 @@ import { OPEN_MOST, cageCheck, cageOps, caseDataOf, hidersIn, queueOf, trophiesO
 import { cagePort, dryPort } from "./port.ts";
 import { applyCardEv, canHold, emptyCage, endOfTurn, kitOf, pickLock, pickRunner, short, turnStartRules } from "./rules.ts";
 import { cageScales } from "./scales.ts";
+import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
 import { CAGE_RULES, CAGE_TROPHY_KEYS, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageTell, cageTrophyText, doorForecast, enemyOpText, payloadName } from "./words.ts";
@@ -246,6 +247,7 @@ export const cage: Mechanic = {
       const won = es.enc.outcome === "victory";
       // A3 r1: the families' `close` (Donation Box), won or lost; what it returns is paid on a win.
       const more = s !== null && acts("close") ? at.close({ es, s: cageOf(s), ctx: ruleCtx(es), won }) : 0;
+      let owed: StepOwed | undefined;
       if (won) {
         const mixed = trophiesOf(es).mixed_bag;
         const doubled = (c: Cell): boolean => mixed && new Set(c.classes).size >= 2;
@@ -255,12 +257,23 @@ export const cage: Mechanic = {
         // pay alone: a family's money more (Donation Box) says its own line (A3 r1's integrator, P-giveaway's report).
         if (pay > 0) cagePort(es, null).emit(cells.some(doubled) ? "paidMixed" : "paid", pay);
         if (pay + more > 0) gainGold(es, pay + more);
+        // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, met and paid now, or owed to the reward
+        // page in place of the prize money just paid (steps.ts).
+        if (s !== null) owed = closeStep(es, cageOf(s), pay + more);
       }
-      return { cells: [...blockOf(r).cells, ...cells] } satisfies CageRun;
+      // A step owed by an earlier fight is gone with its reward page.
+      return { cells: [...blockOf(r).cells, ...cells], ...(owed === undefined ? {} : { owed }) } satisfies CageRun;
     },
     // No run line for the block (A4, ask T5-block-job): its count of cells and its biggest are read by no card, trophy
     // or page, so the line said a number with no job (LN172). Of the block, only the cells A Hundred Days shut are read,
     // at a fight's start (`init` above; the marks family's `barsByHundreds`).
+  },
+  // A4 r1 (the fixer; ask A1-optional-steps): a step taken in place of the prize money, offered on the fight's reward page
+  // (steps.ts `stepHub`); the players weigh it against the prize money it gives back.
+  hub: {
+    menu: (game, run, r, at) => stepHub.menu(game, run, r === null ? null : blockOf(r), at),
+    apply: (sim, r, payload) => stepHub.apply(sim, r === null ? null : blockOf(r), payload) as unknown as Json,
+    leave: stepHub.leave,
   },
   hooks: {
     turnStart: (es: EncSim, s: Json): void => turnStartRules(cageOf(s), cagePort(es, null), ruleCtx(es), es.enc.turn),
@@ -366,7 +379,8 @@ export const cage: Mechanic = {
     const caged = st.cells.reduce((n, c) => n + c.kinds.length, 0);
     return st.written <= 0 ? (es.enc.enemies.length === 0 ? 1 : 0) : Math.min(1, caged / st.written);
   },
-  value: (es: EncSim, s: Json, runWorth = 1) => cageValue(es, cageOf(s), runWorth),
+  // A4 r1 (the fixer): the room's optional step at the leaf (steps.ts `stepValue`), so a searching player plays for it.
+  value: (es: EncSim, s: Json, runWorth = 1) => cageValue(es, cageOf(s), runWorth) + stepValue(es, cageOf(s), runWorth),
   // What each trophy it reads by its id is worth to a run a fight (T5 r7; ask T5-relic-value).
   relicWorth: cageRelicWorth,
   // What one play of each card does through the cage (T5 r8, looker-rules finding 2; ask T5-run-blind).
@@ -382,7 +396,8 @@ export const cage: Mechanic = {
     return own === undefined ? poolRelicText(game, k) : cageTrophyText(game, own);
   },
   cardText: cageCardText,
-  observe: (es: EncSim, s: Json) => cageObserve(es, cageOf(s)),
+  // A4 r1 (the fixer): the room's optional step beside the cage's own view (steps.ts `stepView`).
+  observe: (es: EncSim, s: Json) => ({ ...(cageObserve(es, cageOf(s)) as Record<string, Json>), ...(stepView(es, cageOf(s)) as unknown as Record<string, Json>) }),
   narrate: cageNarrate,
   tell: cageTell,
 };

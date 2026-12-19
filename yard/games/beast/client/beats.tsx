@@ -523,6 +523,8 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   // Each of these names the trophy or card behind a number another event shows (the card's Loud as it lands, the card
   // drawn, the Fright on its thing, the door's price, the fight's pay), or says why a card's word did nothing: the page
   // shows the number where it changes, so they hold nothing of their own.
+  // A room's bonus paid (A4 r1, the fixer, 2026-12-19): a moment for the crowd; its health or prize money shows where it lands.
+  step: (_e, _cue, at) => [hold(HOLD.power, at)],
   confetti: () => [],
   bullhorn: () => [],
   indoor: () => [],

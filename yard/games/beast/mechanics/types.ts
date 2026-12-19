@@ -73,7 +73,42 @@ export type ThingData = {
  * own act's size (`CageState.waiting`). The Porter's After you (`open`) lets the next one through, and a cleared room
  * brings the rest (`cleared`), so every one is fought and none is lost. Each is `written` from the start.
  */
-export type CaseData = { readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly queue?: true };
+export type CaseData = { readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly queue?: true; readonly step?: CageStep };
+
+/**
+ * A room's optional step as the cage judges it (A4 r1, the fixer, 2026-12-19; ask A1-optional-steps; bible/story.ts
+ * `optional`): its name and what to do, as the fight's page says them, what the fight must show for it, and what it pays.
+ * The acts write it from their steps (content/act{1,2,3}/steps.ts), each thing named by its enemy id. None is handed
+ * over for nothing (LN325): each is a harder way to win its fight, or one of two, taken in place of the room's prize money.
+ *
+ * `first`: the fight's first cell holds this kind and no thing of another kind, so it is shut in before any other ("Shut
+ * the chair in before either moth": a moth in the chair's cell is not after it). `last`: the fight's last cell holds this
+ * kind, so nothing is shut in after it. `clean`: no thing got out of the cage all fight. `one-cell`: every thing of the
+ * fight behind one door. `or-prize`: as the fight is won, the step's pay is offered in place of the prize money its cells
+ * paid, on the reward page.
+ */
+export type StepJudge =
+  | { readonly judge: "first"; readonly thing: string }
+  | { readonly judge: "last"; readonly thing: string }
+  | { readonly judge: "clean" }
+  | { readonly judge: "one-cell" }
+  | { readonly judge: "or-prize" };
+export const STEP_JUDGES: readonly StepJudge["judge"][] = ["first", "last", "clean", "one-cell", "or-prize"];
+
+/**
+ * What a step pays (B5.14-optional-list; synthesis 12): a little healing, a little prize money, one more card to pick, or a
+ * tip, which names one Fight on the plan ahead before it is entered, and pays one more card where no such room is left.
+ */
+export type StepPay = "heal" | "gold" | "card" | "tip";
+export const STEP_PAYS: readonly StepPay[] = ["heal", "gold", "card", "tip"];
+
+export type CageStep = { readonly name: string; readonly does: string; readonly judge: StepJudge; readonly pays: StepPay };
+
+/**
+ * A step taken in place of the prize money, on offer while the reward page of the fight that paid it stands (`or-prize`):
+ * the case, the plan's stop it was fought on, and the prize money the fight paid, which taking the step gives back.
+ */
+export type StepOwed = { readonly case: string; readonly stop: string | null; readonly prize: number };
 
 // ---- a card: its faces' operations, and `mech.cage` on its definition (section 4) ----------------------------------
 
@@ -384,6 +419,13 @@ export type CageState = {
   prized: number[];
   /** How many times each thing got out of the cage, by uid (2.6): its Cornered stacks are sized from it. */
   cornered: Record<string, number>;
+  /**
+   * How many got out of the cage in this fight's bursts, all told: a room's clean step reads it (cage/steps.ts). Nothing
+   * lowers it, as `cornered` is lowered by Uncorner and cleared for a thing shut. Absent: none yet. Regression (A4 r1,
+   * the fixer, 2026-12-19): the clean step read `cornered`, which a door clears, so a moth that burst out and was then
+   * shut still met "without it once getting out of the cage".
+   */
+  escaped?: number;
   /** Hiders a card has been aimed at this fight, by uid (10): their intents show from then on. */
   found: number[];
   /** Cards a card has drawn him this turn (Previously On). */
@@ -425,8 +467,11 @@ export type CageState = {
   fam?: Partial<FamStates>;
 };
 
-/** The block (12.2, 12.3): every cell shut this run. Nothing the Beast shuts comes out of it. */
-export type CageRun = { cells: Cell[] };
+/**
+ * The block (12.2, 12.3): every cell shut this run. Nothing the Beast shuts comes out of it. `owed`: the last fight's
+ * step on offer in place of its prize money (`StepOwed`), absent when there is none.
+ */
+export type CageRun = { cells: Cell[]; owed?: StepOwed };
 
 // ---- the rules, pure functions on a port (20.1, item 2) ------------------------------------------------------------
 
@@ -532,6 +577,8 @@ export type CageEvent =
   | "taken" | "broken" | "paid" | "paidMixed" | "idle"
   | "tinHype" | "ringHype" | "pleaserHype" | "bullhorn" | "indoor" | "confetti" | "popper"
   | "earplugs" | "wildHype" | "megaphoneHit" | "spareKey"
+  // A4 r1 (the fixer): the room's optional step done, as the fight is won or as its pay is taken in place of the prize money.
+  | "step"
   // A3 r1 contract: a family's own event, "<family>:<name>" ("dread:ticked"), worded by its family's `line`.
   | PoolEvent;
 /** A pool family's event: its family's id (or the trophies' or the dares' cage side), a colon, its own name. */
@@ -541,7 +588,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
   "barsUp", "barsDown", "hypeUp", "hypeSpent", "power", "megaphone", "louder",
   "taken", "broken", "paid", "paidMixed", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
-  "earplugs", "wildHype", "megaphoneHit", "spareKey",
+  "earplugs", "wildHype", "megaphoneHit", "spareKey", "step",
 ];
 
 /**

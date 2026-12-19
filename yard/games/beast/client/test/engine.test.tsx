@@ -82,8 +82,16 @@ function didOf(a: Act) {
     out: [...out].sort(),
     clears: evs.some((e) => e.e === "encounterEnded" && e.result === "victory"),
     dare: { won: dare("won"), lost: dare("lost"), owed: dare("owed") },
-    lost: a.from.run.hp - a.state.run.hp,
+    // What the room's bonus healed as the press won the fight (A4 r1: the tenant's "Stay for tea" pays health once the
+    // moth is shut with none out), so `lost` is what the press itself cost.
+    lost: a.from.run.hp - a.state.run.hp + bonusHealed(a.log),
   };
+}
+
+/** The health a room's bonus paid in this log: its heal, told beside the cage's `step`. */
+function bonusHealed(log: Log<BeastEvent>): number {
+  if (mechOf(log, CAGE, "step").length === 0) return 0;
+  return events(log).reduce((n, e) => n + (e.e === "hp" && (e as { unit: { unit: string } }).unit.unit === "player" && (e as { cause?: string }).cause === "heal" ? (e as { delta: number }).delta : 0), 0);
 }
 
 /** Each end the pack offers, pressed: what its offer said beside what the press did. */
@@ -171,6 +179,8 @@ describe("each end's offer is what its press does", () => {
     const moth = thing(s, "moth");
     const ends = expectEndsKept(s);
     expect(ends.find((e) => e.payload === "hold")).toMatchObject({ key: "endTurn:hold", does: "shut", takes: 4, caught: [moth], out: [], clears: true, hits: { total: 0, afterBlock: 0 } });
+    // The moth shut with none out keeps the room's bonus, which pays as the fight is won.
+    expect(mechOf(act(s, "endTurn:hold" as ActionKey).log, CAGE, "step").length).toBe(1);
   });
 
   it("on a short cage burst: the moth gets out, and its hit comes after", () => {

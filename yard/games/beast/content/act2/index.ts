@@ -32,6 +32,8 @@ import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX } from "../keys.ts";
 import type { ActTwoThingKey } from "./things.ts";
 import { ACT_TWO_ENEMIES, ACT_TWO_THINGS, actTwoThingId } from "./things.ts";
+import { cageStep } from "../act1/steps.ts";
+import { ACT_TWO_STEPS } from "./steps.ts";
 
 const ACT: ActNo = 2;
 
@@ -157,9 +159,12 @@ function caseOf(p: Piece): CaseDef {
   const opening = SAID_BY_ROW.includes(p.kind) ? null : his(s.opening);
   const told = his(s.close);
   const slot = (k: ActTwoThingKey): EnemySlot => ({ enemy: actTwoThingId(k), cast: null, ownStep: null });
+  // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
+  const step = ACT_TWO_STEPS.find((x) => x.piece === p.key);
   const data: CaseData = {
     ...(p.hides === undefined ? {} : { hides: p.hides.map(actTwoThingId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(actTwoThingId) }),
+    ...(step === undefined ? {} : { step: cageStep(step, actTwoThingId) }),
   };
   const marks = marksOf(p);
   return {

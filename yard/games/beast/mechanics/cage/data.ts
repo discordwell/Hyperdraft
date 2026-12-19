@@ -4,8 +4,8 @@
 import type { CardDef, CardFace, CaseDef, CaseId, EncSim, EnemyDef, EnemyId, Game, Json, MechFault, Op, StatusDef } from "../../../../packages/core/src/index.ts";
 import { statusTableOf } from "../../../../packages/core/src/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK, trophyId } from "../../content/keys.ts";
-import type { CageCardEv, CageEnemyEv, CardData, CardGroup, CaseData, Route, RouteRole, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
-import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, ROUTE_ROLES, TROPHY_KEYS } from "../types.ts";
+import type { CageCardEv, CageEnemyEv, CageStep, CardData, CardGroup, CaseData, Route, RouteRole, StepJudge, StepPay, ThingClass, ThingData, Trophies, TrophyKey } from "../types.ts";
+import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, CAGE_ENEMY_EVS, CARD_GROUPS, CLASSES, DARE, POWER_EVS, ROUTES, ROUTE_ROLES, STEP_JUDGES, STEP_PAYS, TROPHY_KEYS } from "../types.ts";
 import { kindId } from "./cards.ts";
 import type { KindKey } from "./cards.ts";
 
@@ -60,20 +60,39 @@ export function readCard(raw: Json | undefined): CardData | string {
 
 /**
  * A case's `mech.cage`, or why it does not parse: `hides` and `calls`, each a list of enemy ids, `queue` (the front
- * gate's, A4) true, and nothing else. Absent: an empty record.
+ * gate's, A4) true, `step` its optional step (A4 r1, the fixer), and nothing else. Absent: an empty record.
  */
 export function readCase(raw: Json | undefined): CaseData | string {
   if (raw === undefined) return {};
   if (!isObj(raw)) return "is not a record";
-  const bad = extra(raw, ["hides", "calls", "queue"]);
+  const bad = extra(raw, ["hides", "calls", "queue", "step"]);
   if (bad !== null) return bad;
   for (const k of ["hides", "calls"] as const) if (raw[k] !== undefined && !isIds(raw[k])) return `says ${k} with something other than a list of enemy ids`;
   if (raw["queue"] !== undefined && raw["queue"] !== true) return "says queue with something other than true";
+  const step = raw["step"] === undefined ? undefined : readStep(raw["step"]);
+  if (typeof step === "string") return `has a step that ${step}`;
   return {
     ...(raw["hides"] === undefined ? {} : { hides: raw["hides"] as readonly string[] }),
     ...(raw["calls"] === undefined ? {} : { calls: raw["calls"] as readonly string[] }),
     ...(raw["queue"] === true ? { queue: true as const } : {}),
+    ...(step === undefined ? {} : { step }),
   };
+}
+
+/** A case's optional step (types.ts `CageStep`), or why it does not parse: a name, what to do, a judge the cage knows and a pay. */
+function readStep(raw: Json): CageStep | string {
+  if (!isObj(raw)) return "is not a record";
+  const bad = extra(raw, ["name", "does", "judge", "pays"]);
+  if (bad !== null) return bad;
+  const { name, does, judge, pays } = raw;
+  if (typeof name !== "string" || name === "" || typeof does !== "string" || does === "") return "has no name or no words for what to do";
+  if (typeof pays !== "string" || !STEP_PAYS.includes(pays as StepPay)) return `pays what the cage does not know (${STEP_PAYS.join(", ")})`;
+  if (!isObj(judge) || typeof judge["judge"] !== "string" || !STEP_JUDGES.includes(judge["judge"] as StepJudge["judge"])) return `is judged by what the cage does not know (${STEP_JUDGES.join(", ")})`;
+  const j = judge["judge"] as StepJudge["judge"];
+  const thing = judge["thing"];
+  if ((j === "first" || j === "last") !== (typeof thing === "string")) return j === "first" || j === "last" ? `names no thing for ${j}` : `names a thing ${j} does not read`;
+  if (Object.keys(judge).some((k) => k !== "judge" && k !== "thing")) return "has a judge with a key the cage does not read";
+  return { name, does, judge: (j === "first" || j === "last" ? { judge: j, thing: thing as string } : { judge: j }) as StepJudge, pays: pays as StepPay };
 }
 
 /** An enemy's `mech.cage`, or null where it does not parse. */
@@ -261,6 +280,17 @@ export function cageCheck(game: Game): readonly MechFault[] {
     const room = roomOf(game, c);
     for (const e of data.hides ?? []) if (!room.includes(e)) fault("case", `${path}.hides`, `${c.name} says ${e} hides in it, and no ${e} is in its room`);
     for (const e of data.calls ?? []) if (enemies[e] === undefined) fault("case", `${path}.calls`, `${c.name}'s boss calls ${e}, a thing the game does not have`);
+    // A4 r1 (the fixer): a step its room can meet, and only as a harder way to win it or a choice of two (LN325).
+    const step = data.step;
+    if (step !== undefined) {
+      const j = step.judge;
+      if (c.tier === "boss") fault("case", `${path}.step`, `${c.name} is a boss's room, which pays no step: a boss's win ends the act or the run`);
+      if ((j.judge === "first" || j.judge === "last") && !room.includes(j.thing)) fault("case", `${path}.step`, `${c.name}'s step ${step.name} shuts ${j.thing} ${j.judge}, and no ${j.thing} is in its room`);
+      if (j.judge === "first" && !room.some((e) => e !== j.thing)) fault("case", `${path}.step`, `${c.name}'s step ${step.name} shuts ${j.thing} first, and its room holds nothing else: it is no harder way to win`);
+      if (j.judge === "last" && !room.some((e) => e !== j.thing)) fault("case", `${path}.step`, `${c.name}'s step ${step.name} shuts ${j.thing} last, and its room holds nothing else: it is no harder way to win`);
+      if (j.judge === "one-cell" && (c.waves.length > 0 || (data.calls ?? []).length > 0 || data.queue === true)) fault("case", `${path}.step`, `${c.name}'s step ${step.name} asks for one door, and a later wave comes in only once the first is shut in`);
+      if (j.judge === "one-cell" && room.length < 2) fault("case", `${path}.step`, `${c.name}'s step ${step.name} asks for one door on one thing: it is no harder way to win`);
+    }
     // The room's own moves (its Scene: the Porter at the front gate): a word the cage has built, and the door to a queue.
     for (const action of c.scene.pattern?.actions ?? []) {
       const at = `cases.${id}.scene.pattern.${action.id}`;

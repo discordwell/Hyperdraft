@@ -550,7 +550,8 @@ export function travel(sim: Sim, stop: StopId): void {
   if (d === undefined) throw new Error(`${s.id} is of no kind the game names (${s.kind})`);
   switch (d.does.does) {
     case "fight": {
-      if (d.dealt === "entered" && s.case === null) {
+      // A fight a module dealt onto the stop before it was entered (beast's tip, A4 r1) keeps the fight the plan named.
+      if (d.dealt === "entered" && s.case === null && map.dealt?.[s.id] === undefined) {
         const dealt = dealOnEntry(game, run, map, s);
         if (dealt !== null) map.dealt = { ...map.dealt, [s.id]: dealt };
       }
@@ -733,7 +734,9 @@ export function mapView(game: Game, run: RunState): MapView | null {
       return { id: s.id, kind, row: s.row, col: s.col, ...(been === undefined ? {} : { been }), says: "" };
     }
     const kase = caseAt(map, s);
-    const named = kase !== null && (d?.named === true || been !== undefined) ? { name: caseDef(game.content, kase).name } : {};
+    // A fight dealt onto a stop still ahead (a module's tip: beast A4 r1, synthesis 12) is named as a stop behind is.
+    const told = been === undefined && map.dealt?.[s.id] !== undefined;
+    const named = kase !== null && (d?.named === true || been !== undefined || told) ? { name: caseDef(game.content, kase).name } : {};
     const marks = kase === null ? undefined : caseDef(game.content, kase).marks;
     return { id: s.id, kind, row: s.row, col: s.col, ...(been === undefined ? {} : { been }), ...named, ...(marks === undefined || marks.length === 0 ? {} : { marks }), ...saysOf(game, run, s, rules) };
   });

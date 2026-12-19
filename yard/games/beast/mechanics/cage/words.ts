@@ -31,6 +31,7 @@ import { guestTip } from "./ops/crowd.ts";
 import { CREEPED_TIP } from "./ops/dread.ts";
 import { jitteryTip } from "./ops/marks.ts";
 import { cagePort } from "./port.ts";
+import type { StepView } from "./steps.ts";
 import { barsLeftBy, canHold, cagePush, frightOf, holdPrice, inCage, keepsSpare, pickLock, pickRunner, pushOf, short, spareShare, spookedOn, statusNames } from "./rules.ts";
 import { CAGE_POOL, CAGE_TUNING, burstFright, cageTuning, popperRule } from "./tuning.ts";
 
@@ -533,6 +534,9 @@ export function cageLine(ev: string, n: number, names: readonly string[] = []): 
       return `Your cells pay ${n} prize money: each pays the square of its head count.`;
     case "paidMixed":
       return `Your cells pay ${n} prize money: each pays the square of its head count, and Mixed Bag pays a cell once more for each class past the first.`;
+    // A4 r1 (the fixer): a room's optional step done; the cage's own line names it (steps.ts `pay`).
+    case "step":
+      return "Bonus done.";
     // T5 r8, looker-first-timer F1: a burst takes every bar, and the line says so.
     case "broken":
       return `Every bar goes with it: ${n} ${barsNoun(n)}.`;
@@ -822,6 +826,8 @@ export type CageView = {
    * queue is through.
    */
   readonly waiting?: readonly string[];
+  /** The room's optional step (A4 r1, the fixer; steps.ts `stepView`): its name, what to do, what it pays and where it stands. Absent in a room with none. */
+  readonly step?: StepView;
 };
 
 /** The cage words that read Hype, shown in a deck that holds one, and those that read the big noise, shown while one is in his hand (2.9). */
@@ -1046,7 +1052,18 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
   for (const x of v.things) lines.push(`  ${thingLine(x)}`);
   // A4 (story 6.2): the queue at the front gate, first in line first, so none comes through unannounced.
   if (v.waiting !== undefined && v.waiting.length > 0) lines.push(`  Waiting at the gate, in line: ${nameList(v.waiting)}.`);
+  // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, what it asks and pays, or where it stands.
+  if (v.step !== undefined) lines.push(`  ${stepLine(v.step)}`);
   return lines;
+}
+
+/** The step's line in the text game and the page's hover: its name, what to do and what it pays, or where it stands now. */
+export function stepLine(v: StepView): string {
+  if (v.now === "lost") return `Bonus, ${v.name}: missed.`;
+  if (v.now === "kept") return `Bonus, ${v.name}: done. It pays ${v.pays} when the fight is won.`;
+  if (v.now === "met") return v.instead ? `Bonus, ${v.name}: yours for this room's prize money, on the next page. It pays ${v.pays}.` : `Bonus, ${v.name}: done. It pays ${v.pays}.`;
+  const does = `${v.does.charAt(0).toLowerCase()}${v.does.slice(1).replace(/\.$/, "")}`;
+  return `Bonus, ${v.name}: ${v.instead ? `after the fight, ${does}` : does}. It pays ${v.pays}.`;
 }
 
 // ---- the run line and an enemy's words ---------------------------------------------------------------------------

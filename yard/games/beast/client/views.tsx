@@ -603,14 +603,41 @@ function Run(props: Dressed) {
 type Offered = { readonly card: CardFaceView; readonly uid: number; readonly k: ActionKey | null };
 type TrophyOffered = { readonly relic: string; readonly name: string; readonly text: string; readonly k: ActionKey | null };
 
-/** The reward's controls: each card offered, each trophy offered, and the rest (skip, leave) as plain buttons. */
-export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly plain: readonly Legal<Shape>[] } {
+/** A room's bonus offered for its prize money (the cage's or-prize step, A4 r1): its name, its price and what it pays. */
+type BonusOffered = { readonly name: string; readonly price: string; readonly gives: string | null; readonly k: ActionKey | null };
+
+/** The reward's controls: each card offered, each trophy offered, the room's bonus, and the rest (skip, leave) as plain buttons. */
+export function rewardParts(m: Model): { readonly cards: readonly Offered[]; readonly trophies: readonly TrophyOffered[]; readonly bonus: readonly BonusOffered[]; readonly plain: readonly Legal<Shape>[] } {
   const o = pageObs(m);
   const legal = m.legal;
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
   const cards = choice?.choice === "card" ? choice.options.map((f, i) => ({ card: f, uid: 1000 + i, k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) })) : [];
   const trophies = choice !== null && choice.choice !== "card" ? choice.options.map((r) => ({ relic: r.relic, name: r.name, text: r.text, k: keyOf(legal, (a) => a.t === "takeRelic" && a.relic === r.relic) })) : [];
-  return { cards, trophies, plain: leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k)]) };
+  const hub = o?.screen.view === "reward" ? (o.screen.hub ?? []) : [];
+  const bonus = hub.map((h) => ({ name: h.name, price: h.price, gives: h.gives ?? null, k: legal.find((l) => (l.key as string) === (h.key as string))?.key ?? null }));
+  return { cards, trophies, bonus, plain: leftOver(legal, [...cards.map((c) => c.k), ...trophies.map((t) => t.k), ...bonus.map((b) => b.k)]) };
+}
+
+/**
+ * A room's bonus on its reward page (ask A1-optional-steps, built by A4 r1's fixer, 2026-12-19): the crowd's thumbs-up,
+ * its name, and what it costs and pays, the whole the button that takes it. Taking it ends no choice: the card or the
+ * trophy above is still to pick. Regression: with no drawing of its own, the offer stood as a plain button reading "MECH".
+ */
+function BonusOffer(props: { readonly b: BonusOffered }) {
+  const b = props.b;
+  const pays = b.gives === null ? "" : `: ${b.gives}`;
+  const tip = useTip({ title: `Bonus: ${b.name}`, line: `Give up ${b.price} for it${pays}.` });
+  return (
+    <ActionButton actionKey={b.k} tip={tip} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 14px 6px 8px", minHeight: 0, maxWidth: 520, textTransform: "none", whiteSpace: "normal", textAlign: "left" }}>
+      <Glyph name="liked" size={30} title="Bonus" />
+      <span className="col" style={{ gap: 2, minWidth: 0 }}>
+        <span data-bonus-name="" className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15 }}>
+          {b.name}
+        </span>
+        <span data-bonus-pays="" className="small">{`For ${b.price}${pays}`}</span>
+      </span>
+    </ActionButton>
+  );
 }
 
 /** A trophy offered, drawn as what it is: its picture, its name and what it does, the whole the button that keeps it. */
@@ -762,6 +789,13 @@ function Reward(props: Dressed) {
             <div data-region="options" className="row" style={{ width: "100%", gap: 18, alignItems: "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
               {parts.trophies.map((t) => (
                 <TrophyOffer key={t.relic} t={t} n={parts.trophies.length} />
+              ))}
+            </div>
+          )}
+          {parts.bonus.length > 0 && (
+            <div data-region="bonus" className="row" style={{ justifyContent: "center", gap: 10, flex: "none" }}>
+              {parts.bonus.map((b) => (
+                <BonusOffer key={b.k ?? b.name} b={b} />
               ))}
             </div>
           )}

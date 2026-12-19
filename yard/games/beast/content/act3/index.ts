@@ -42,6 +42,8 @@ import { CAGE } from "../../mechanics/types.ts";
 import { PREFIX, thingId } from "../keys.ts";
 import type { ActThreeThingKey } from "./things.ts";
 import { ACT_THREE_ENEMIES, ACT_THREE_THINGS, actThreeThingId } from "./things.ts";
+import { cageStep } from "../act1/steps.ts";
+import { ACT_THREE_STEPS } from "./steps.ts";
 
 // ---- the things and the people ---------------------------------------------------------------------------------------
 
@@ -241,7 +243,10 @@ function caseOf(p: Piece): CaseDef {
   const opening = SAID_BY_ROW.includes(p.kind) ? null : his(s.opening);
   const told = toldOf(s);
   const slot = (k: Foe): EnemySlot => ({ enemy: foeId(k), cast: null, ownStep: null });
-  const data: CaseData | null = p.kind === "boss" ? GATE_DATA : p.hides === undefined ? null : { hides: p.hides.map(foeId) };
+  // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
+  const step = ACT_THREE_STEPS.find((x) => x.piece === p.key);
+  const own: CaseData = { ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }), ...(step === undefined ? {} : { step: cageStep(step, foeId) }) };
+  const data: CaseData | null = p.kind === "boss" ? GATE_DATA : Object.keys(own).length === 0 ? null : own;
   const marks = marksOf(p);
   const waves = (p.then ?? []).map((w) => ({ enemies: nonEmpty(w.things.map(slot), `${p.key}'s wave`), turn: null, via: w.via.id }));
   return {

@@ -2,14 +2,16 @@
 // bible's name for it (bible/story.ts 7.1 `optional`) and paying what the bible says it pays, with what the fight must
 // show for it. The core's optional step is filled by symbols (core content.ts `OptionalStepDef`), and the Beast's cards
 // carry none, so these are data the cage module judges as the fight closes, from the cells it shut (mechanics/types.ts
-// `CageState.cells`, `cornered`). That judge, its line on the fight's page and its pay are the module's, a shared file:
-// the stage's integrator wires them (run/results/A4/r1/p0/author-act-one.md, the join).
+// `CageState.cells`, `cornered`). Each act writes its steps onto its cases with `cageStep` (A4 r1, the fixer), and the
+// cage judges, shows and pays them (mechanics/cage/steps.ts).
 //
 // None is handed over for nothing (LN325; A1 r1, the verifier's finding 8): a step is a harder way to win the fight it
 // stands in (a thing caged first or last, nothing let out, everything behind one door), or it is one of two, taken in
 // place of the room's prize money.
 
 import type { Pay } from "../../../../packages/lint/src/story/types.ts";
+import type { CageStep, StepPay } from "../../mechanics/types.ts";
+import { STEP_PAYS } from "../../mechanics/types.ts";
 import type { Foe } from "./index.ts";
 
 /** What the fight must show for the step, read from the cells it shut. */
@@ -54,3 +56,18 @@ export const ACT_ONE_STEPS: readonly ActOneStep[] = [
   { piece: "gym", name: "Count them with him", does: "Shut the swarm in before the guard.", judge: { judge: "first", thing: "rats" }, pays: { kind: "card" } },
   { piece: "years", name: "Sit in with it for a minute", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "heal" } },
 ];
+
+/**
+ * A step of any act as the cage reads it on its case (`CaseData.step`; A4 r1, the fixer, 2026-12-19): its thing, where it
+ * names one, by its enemy id (`idOf`, the act's own), and its pay of the bible's kinds the cage pays.
+ */
+export function cageStep<K extends string>(
+  step: { readonly name: string; readonly does: string; readonly judge: { readonly judge: CageStep["judge"]["judge"]; readonly thing?: K }; readonly pays: Pay },
+  idOf: (k: K) => string,
+): CageStep {
+  const pays = step.pays.kind;
+  if (!STEP_PAYS.includes(pays as StepPay)) throw new Error(`the step ${step.name} pays ${pays}, which the cage does not pay`);
+  const j = step.judge;
+  const judge = j.judge === "first" || j.judge === "last" ? { judge: j.judge, thing: idOf(j.thing as K) } : { judge: j.judge };
+  return { name: step.name, does: step.does, judge: judge as CageStep["judge"], pays: pays as StepPay };
+}

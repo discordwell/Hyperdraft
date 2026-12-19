@@ -37,6 +37,7 @@ import { PREFIX, THING_KEYS, thingId } from "../keys.ts";
 import { THINGS } from "../things.ts";
 import type { ActOneThingKey } from "./things.ts";
 import { ACT_ONE_ENEMIES, ACT_ONE_THINGS, actOneThingId } from "./things.ts";
+import { ACT_ONE_STEPS, cageStep } from "./steps.ts";
 
 // ---- the things ----------------------------------------------------------------------------------------------------
 
@@ -184,7 +185,10 @@ function caseOf(p: Piece): CaseDef {
   const opening = SAID_BY_ROW.includes(p.kind) ? null : his(s.opening);
   const told = his(s.close);
   const slot = (k: Foe): EnemySlot => ({ enemy: foeId(k), cast: null, ownStep: null });
-  const hides = p.hides === undefined ? null : ({ hides: p.hides.map(foeId) } satisfies CaseData);
+  // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
+  const step = ACT_ONE_STEPS.find((x) => x.piece === p.key);
+  const data: CaseData = { ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }), ...(step === undefined ? {} : { step: cageStep(step, foeId) }) };
+  const hides = Object.keys(data).length === 0 ? null : data;
   const marks = marksOf(p);
   return {
     id,
