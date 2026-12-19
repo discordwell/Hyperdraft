@@ -10,3 +10,9 @@
 - Screen list: 15 of 15 and 24 of 24 marked by script, no stray.
 - names.py search running into a scratch copy of the research folder (never the lane's).
 - Late notes re-read: 80 rows, last LN504, unchanged.
+- 16:11:35Z Late notes re-read: 104 rows (new since start: LN509 to LN532). Taken into the draft: LN509 (Ultimate), LN521 to LN523 (a god trick of every kind; Velvet says "something big, like a seven-twenty"), LN518 to LN520 and LN526 (weapons that read as weapons in every glance; grimdark places; the metal dead's lit-core staves). Proofread fixes: Velvet stands on the rail (the hint), the Taster's ladle became a meat hook, Act 2's offer names the pool not the dome, keys and string paths by role.
+- names.py: titles and cast searched (no work for Only Skating, the two other titles, Tolley, Grimshaw, Alabaster; Nibs is also a Lost Boy in Barrie, kept). Coined party names searching now. Stopped my first, longer run (it was retrying a 503 source); the other seat's search was left running.
+- 16:13:48Z Report written: run/results/T2/r2/p0/draft-1.md (names table waits on the coined-name search). LN526 taken (lit-core staves, look redrawn in code). Cast lines all play; booty 4 times. Late notes re-read: 104 rows, last LN532.
+- 16:14:36Z LN533 read (105 rows): god trick and Ultimate made one concept in the draft and the report. Waiting on the coined-name search to fill the report's names table.
+- 16:18:39Z Coined-name search done (31 names; MusicBrainz 503 on 8). No work for the titles, Tolley, Grimshaw, Alabaster, the Greedyguts, the Oathless, the Sisters of the Stair, the Pay Wagon. The Owing equals a small game's title (kept, fallback "the Owers"). Names table filled in the report. Late notes re-read before finishing: 105 rows, last LN533, unchanged since the last read.
+- Done. Open: the lines heard by their writer only; plain scene titles unsearched (the synthesis's gate); round 1's asks T2-ending-by-fact, T2-party-mark, T2-tip.
