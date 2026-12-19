@@ -20,6 +20,7 @@ import { existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from
 import { dirname, join } from "node:path";
 import { appendJournal, type JournalRow, readJournal } from "../run/journal.ts";
 import type { Fault } from "../run/guard.ts";
+import { type Block, blockFor, nextIn } from "../ledger/blocks.ts";
 import type { Tx } from "../run/state.ts";
 
 export type LateRow = {
@@ -151,11 +152,13 @@ function ledgerIds(ledger: string | null): readonly string[] {
 
 /**
  * The next free id: `LN<n>`, one past the highest LN number in this game's file, every other game's in the runs folder
- * that holds it, and the ledger (`ledger`: the one beside the runs folder, or a test's copy; null for none).
+ * that holds it, and the ledger (`ledger`: the one beside the runs folder, or a test's copy; null for none), counted
+ * inside this trunk's block of numbers (ledger/blocks.ts: every number, unless a blocks file beside the ledger names
+ * the trunk or another one).
  */
-export function nextId(dir: string, ledger: string | null = ledgerBeside(dir)): string {
+export function nextId(dir: string, ledger: string | null = ledgerBeside(dir), block: Block = blockFor(ledger)): string {
   const ids = [...readLateNotes(dir).map((r) => r.id), ...[...everyGamesNotes(dirname(dir)).values()].flat().map((r) => r.id), ...ledgerIds(ledger)];
-  return `LN${Math.max(0, ...ids.map(lnOf)) + 1}`;
+  return `LN${nextIn(block, ids.map(lnOf))}`;
 }
 
 /** A ledger row as the clash check reads it. */
