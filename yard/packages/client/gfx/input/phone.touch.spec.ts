@@ -213,6 +213,9 @@ test("a card reward on a small phone draws no word under 11 px", async ({ page }
 });
 
 test.describe("the fight on a phone", () => {
+  // A test that loads several fights loads each afresh, some 10 s apiece on a busy machine.
+  test.describe.configure({ timeout: 150_000 });
+
   // Regression (unit hermark-phone, 2026-12-19): a part drawn smaller by a transform to fit its room (the last fight's
   // crowded case band at 844 by 390, the cellar's row of arrival chips at 800 by 360) drew its tap pads smaller with
   // it, so its words were pressed in 40 and in 43.
