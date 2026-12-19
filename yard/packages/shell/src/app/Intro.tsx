@@ -6,6 +6,7 @@
 // under it is inert (App.tsx): nothing of the game is reached through it. A game with a frame (game.ts `Frame`) has each
 // screen drawn in its window, the picture over its lines as captions, the page's own bar round it (ask T6-video-bar).
 
+import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { DesignBox, Intro, MotionLevel } from "../game.ts";
 import { introLine, introScreens } from "../game.ts";
@@ -13,6 +14,7 @@ import { Art } from "../ui/Art.tsx";
 import { TipButton } from "../ui/Button.tsx";
 import type { WindowAt } from "../ui/Frame.tsx";
 import { SceneWindow, inWindow } from "../ui/Frame.tsx";
+import { PHONE } from "../theme/css.ts";
 
 /** A screen's picture's shape: the catalog's plate (tools/art/jobs.ts SIZE.plate, 1672 by 941), which `panel.<id>` finishes to. */
 const PICTURE_ASPECT = 1672 / 941;
@@ -107,6 +109,7 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
       </div>
     );
   const { w, h } = props.box.size;
+  if (props.box.form === "phone") return <PhoneScreen {...props} at={at} controls={controls} />;
   const pw = Math.round(Math.min(w - 2 * MARGIN, (h - 2 * MARGIN - GAP - CONTROLS - linesH) * PICTURE_ASPECT));
   const ph = Math.round(pw / PICTURE_ASPECT);
   const lw = Math.min(w - 2 * MARGIN, LINES_W);
@@ -141,6 +144,52 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
       </div>
       <div className="row" style={{ width: Math.max(pw, lw), marginTop: "auto", flex: "none", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
         {controls}
+      </div>
+    </div>
+  );
+}
+
+/** On a phone the screen's lines stand beside its picture, not under it: the page is wide and short. */
+const PHONE_PICTURE_SHARE = 0.58;
+/** The row of controls under a phone's screen: a tap's height and the gap over it. */
+const PHONE_CONTROLS = PHONE.tap + PHONE.gap;
+
+/**
+ * A screen of the introduction on a phone held landscape: the picture at the left, as large as the height leaves and
+ * at most PHONE_PICTURE_SHARE of the width, its lines at its right, SKIP, the dots and CONTINUE along the foot.
+ */
+function PhoneScreen(props: { readonly intro: Intro; readonly at: number; readonly box: DesignBox; readonly level: MotionLevel; readonly onGo: () => void; readonly controls: ReactNode }) {
+  const screens = props.intro.screens!;
+  const screen = screens[props.at]!;
+  const { w, h } = props.box.size;
+  const m = PHONE.edge;
+  const pw = Math.round(Math.min((w - 2 * m) * PHONE_PICTURE_SHARE, (h - 2 * m - PHONE_CONTROLS) * PICTURE_ASPECT));
+  const ph = Math.round(pw / PICTURE_ASPECT);
+  const ms = IN_MS[props.level];
+  return (
+    <div data-region="intro" data-intro-screen={props.at + 1} data-intro-screens={screens.length} onClick={props.onGo} style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", background: "var(--ground)", color: "var(--paper)", padding: m, gap: PHONE.gap }}>
+      {ms > 0 && <style>{KEYFRAMES}</style>}
+      <div key={props.at} className="row" style={{ flex: 1, minHeight: 0, flexWrap: "nowrap", alignItems: "center", gap: 16, ...(ms > 0 ? { animation: `yard-intro-in ${ms}ms ease-out both` } : {}) }}>
+        <div data-region="intro-picture" style={{ width: pw, height: ph, flex: "none", border: "var(--stroke) solid var(--paper)", borderRadius: "var(--radius)", overflow: "hidden" }}>
+          <Art artKey={screen.picture} w={pw} h={ph} fit="cover" />
+        </div>
+        <div className="col" style={{ flex: 1, minWidth: 0, maxHeight: "100%", overflowY: "auto", gap: LINE_GAP, justifyContent: "center" }}>
+          {screen.lines.map(introLine).map((l, i) => (
+            <div key={i} className="col" style={{ gap: 2 }}>
+              {l.by !== null && (
+                <span className="display" data-words="screen" data-intro-by="" style={{ fontSize: "var(--fs-sm)", opacity: 0.85 }}>
+                  {l.by}
+                </span>
+              )}
+              <p data-words="story" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.4 }}>
+                {l.text}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="row" style={{ flex: "none", justifyContent: "space-between", alignItems: "center", flexWrap: "nowrap", gap: 12 }}>
+        {props.controls}
       </div>
     </div>
   );

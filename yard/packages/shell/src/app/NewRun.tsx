@@ -8,8 +8,10 @@
 import { useState } from "react";
 import { RECORD_NOTICE } from "../../../protocol/src/runlog/words.ts";
 import type { Difficulty } from "../game.ts";
+import { PHONE } from "../theme/css.ts";
 import { TipButton } from "../ui/Button.tsx";
 import { useTip } from "../ui/Tip.tsx";
+import { useForm } from "./box.ts";
 import { useSnap, useStore } from "./context.tsx";
 
 /** What Hard does, where the game does not say (GameWords.hard). */
@@ -37,8 +39,10 @@ export function NewRun() {
   const variants = store.game.engine.variants;
   const [difficulty, setDifficulty] = useState<Difficulty>("regular");
   const [variant, setVariant] = useState<string | null>(snap.shell.variant);
+  // On a phone the page is a few hundred px high: the same column, closer.
+  const phone = useForm() === "phone";
   return (
-    <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: 18, padding: 24 }}>
+    <div data-region="new-run" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: phone ? 12 : 18, padding: phone ? PHONE.edge : 24 }}>
       <h2 style={{ fontSize: "var(--fs-xl)" }}>{store.game.words.title}</h2>
       <div className="row" role="radiogroup" aria-label="Difficulty" style={{ gap: 10 }}>
         {difficulties(store.game.words.hard ?? HARD_LINE).map((d) => (

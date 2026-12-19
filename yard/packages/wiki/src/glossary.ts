@@ -4,6 +4,10 @@
 
 import type { CanonicalId, WikiTerm } from "@yard/core";
 import { CANONICAL } from "@yard/core";
+import type { Hit } from "./match.ts";
+import { findHits, formMatchers } from "./match.ts";
+
+export { slugOf } from "./match.ts";
 
 export type Term = WikiTerm & {
   /** The genre behaviour it maps onto, as players know it, or null: the game's own. */
@@ -11,28 +15,7 @@ export type Term = WikiTerm & {
   readonly matchers: readonly RegExp[];
 };
 
-export type TermHit = { readonly start: number; readonly end: number; readonly term: Term };
-
-export function slugOf(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/'/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
-
-const escapeRe = (s: string) => s.replace(/[.*+^${}()|[\]\\]/g, "\\$&");
-const escapeAll = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** A form holding a group or a lookbehind is a pattern already; any other form is a word, where `?` keeps its meaning. */
-const isPattern = (form: string) => /[()[\]|]/.test(form);
-
-/** A form as a pattern: upper case first letter matches only so, lower case matches either case of it. */
-function formSource(form: string): string {
-  const src = isPattern(form) ? form : escapeRe(form);
-  const first = form.charAt(0);
-  if (isPattern(form) || first.toLowerCase() !== first || first.toUpperCase() === first) return src;
-  return `[${first}${first.toUpperCase()}]${src.slice(1)}`;
-}
+export type TermHit = Hit<Term>;
 
 /**
  * A term ready to find. With the game's `title`, each matcher first takes the title whole, as written, so a form never
@@ -40,11 +23,8 @@ function formSource(form: string): string {
  * matches).
  */
 export function compileTerm(t: WikiTerm, title?: string): Term {
-  const forms = t.forms ?? [t.name];
-  const own = title === undefined ? "" : `(?<own>${escapeAll(title)})|`;
-  const matchers = forms.map((f) => new RegExp(`${own}(?<![\\w-])${formSource(f)}(?![\\w-])`, "g"));
   const familiar = t.canonical === undefined ? null : { id: t.canonical, ...CANONICAL[t.canonical] };
-  return { ...t, familiar, matchers };
+  return { ...t, familiar, matchers: formMatchers(t.forms ?? [t.name], title) };
 }
 
 export function compileTerms(terms: readonly WikiTerm[], title?: string): Term[] {
@@ -56,24 +36,9 @@ export function compileTerms(terms: readonly WikiTerm[], title?: string): Term[]
   return terms.map((t) => compileTerm(t, title));
 }
 
-/** Every use of any term in `text`, leftmost first, the longest on a tie, never overlapping. */
+/** Every use of any term in `text`, leftmost first, the longest on a tie, never overlapping (match.ts). */
 export function findTerms(terms: readonly Term[], text: string): TermHit[] {
-  const hits: TermHit[] = [];
-  for (const term of terms) {
-    for (const re of term.matchers) {
-      re.lastIndex = 0;
-      for (const m of text.matchAll(re)) if (m.groups?.["own"] === undefined) hits.push({ start: m.index, end: m.index + m[0].length, term });
-    }
-  }
-  hits.sort((a, b) => a.start - b.start || b.end - a.end);
-  const out: TermHit[] = [];
-  let until = 0;
-  for (const h of hits) {
-    if (h.start < until) continue;
-    out.push(h);
-    until = h.end;
-  }
-  return out;
+  return findHits(terms, text);
 }
 
 /** The distinct terms `texts` use, in order of first use. */

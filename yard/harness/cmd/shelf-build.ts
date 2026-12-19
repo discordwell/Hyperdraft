@@ -4,6 +4,9 @@
 //
 // It builds the game's wiki and its client, copies the client's build to <dir>, its cover beside it, and writes
 // <dir>/entry.json: what the shelf shows and what the site checks, read from the manifest and from this very build.
+// The wiki's words in one file, <dir>/wiki/ask.json (packages/wiki/src/ask.ts), come with it: the shell's build writes a
+// game's that names its terms, and a game whose wiki is its own static site (the first game's) gets its here, from its
+// glossary and rules. A game with neither has none, as before.
 // A game with no client is refused: there is nothing to play. A client with its own build (the first game's) runs it;
 // a client the shell draws is built by the shell (packages/shell/bin/build.ts), which writes its save-format.json.
 //
@@ -102,7 +105,8 @@ export async function shelfBuild(id: string, out: string): Promise<ShelfEntry> {
   await buildClient(m);
   const dist = join(m.root, c.dist);
   const screens = c.kind === "app" ? join(pathIn(m, c.dir), "src", "shared", "layout", "screens.ts") : join(yard, "packages", "shell", "src", "layout", "screens.ts");
-  for (const f of ["index.html", "save-format.json", ...(m.wiki === undefined ? [] : ["wiki/index.html"])])
+  const asks = c.kind === "app" ? (await (await import("../../packages/wiki/bin/ask.ts")).writeAsk(m, dist)) !== null : (await (await import("../../packages/wiki/src/load-terms.ts")).loadTerms(m)) !== null;
+  for (const f of ["index.html", "save-format.json", ...(m.wiki === undefined ? [] : ["wiki/index.html"]), ...(asks ? ["wiki/ask.json"] : [])])
     if (!existsSync(join(dist, f))) throw new Error(`the client's build has no ${f}`);
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });

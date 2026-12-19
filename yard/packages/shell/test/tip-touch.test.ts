@@ -1,0 +1,302 @@
+// Tooltips by touch (ui/Tip.tsx `Tips`; the YARD kit's touch rules, DESIGN 1.1 rules 1, 2 and 4): a tap opens the
+// words of an anchor that only explains, a hold opens a control's and its tap stays its own, the innermost anchor under
+// the finger takes the press, a press that moves is neither, what a finger opens is pinned and the next tap elsewhere
+// closes it and presses nothing, a hold reads during a replay the player did not start, and a peek may keep a card's
+// own words beside it. The browser's own order is gfx/input/tip.touch.spec.ts; the mouse's rules are tip.test.ts.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Press, TipWords, TouchAt } from "../src/ui/Tip.tsx";
+import type { TipProps } from "../src/ui/Tip.tsx";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { TIP_PRESS_MS, TIP_SLOP, TipLayer, Tips, actsOf, byPointer, tips as pageTips } from "../src/ui/Tip.tsx";
+import { tagsWith } from "./helpers.ts";
+
+/** A page's window and document, as the tooltips listen on them. `closest` stands for where a press lands. */
+type FakeDoc = EventTarget & { closest: (sel: string) => unknown };
+
+function page() {
+  const win = new EventTarget();
+  const doc = Object.assign(new EventTarget(), { closest: (_: string): unknown => null }) as FakeDoc;
+  const tips = new Tips({ win, doc });
+  return { win, doc, tips };
+}
+
+/** An anchor: its element, and how many of its release's clicks it took. */
+function anchor(tips: Tips, title: string, acts: boolean) {
+  const el = { isConnected: true } as HTMLElement;
+  const took = { n: 0 };
+  const words: TipWords = { title, line: `${title}'s line.` };
+  const press: Press = { id: tips.id(), el, from: el, words: () => words, acts, took: () => void took.n++ };
+  return { press, el, took };
+}
+
+const at = (x = 100, y = 100, pointerId = 7): TouchAt => ({ pointerId, clientX: x, clientY: y });
+const open = (tips: Tips) => tips.get()?.words.title ?? null;
+
+describe("a finger on a tooltip's anchor", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("opens the words of an anchor that only explains on a tap, pinned, and takes the tap's click", () => {
+    const { tips } = page();
+    const chip = anchor(tips, "Weak", false);
+    tips.touchDown(chip.press, at());
+    tips.touchUp(at());
+    expect(open(tips)).toBe("Weak");
+    expect(tips.get()?.pinned).toBe(true);
+    expect(chip.took.n).toBe(1);
+  });
+
+  it("leaves a control's tap its own, and opens its words on a hold of 400 ms", () => {
+    const { tips } = page();
+    const end = anchor(tips, "End turn", true);
+    tips.touchDown(end.press, at());
+    tips.touchUp(at());
+    expect(open(tips)).toBeNull();
+    expect(end.took.n).toBe(0);
+    tips.touchDown(end.press, at());
+    vi.advanceTimersByTime(TIP_PRESS_MS - 10);
+    expect(open(tips)).toBeNull();
+    vi.advanceTimersByTime(20);
+    expect(open(tips)).toBe("End turn");
+    expect(tips.get()?.pinned).toBe(true);
+    // The hold's release clicks nothing.
+    expect(end.took.n).toBe(1);
+  });
+
+  // Regression (DESIGN 1.1 rule 2; Tip.tsx before the YARD kit): every anchor on a press's path started its own 400 ms
+  // timer and the outermost fired last, so a hold on a status chip inside its plate opened the plate's words.
+  it("gives the press to the innermost anchor under the finger, never an outer one", () => {
+    const { tips } = page();
+    const chip = anchor(tips, "Weak", false);
+    const plate = anchor(tips, "Rat Swarm", true);
+    const ev = {};
+    // The press bubbles from the chip out to its plate: both hand the same event in.
+    tips.touchDown(chip.press, at(), ev);
+    tips.touchDown(plate.press, at(), ev);
+    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
+    expect(open(tips)).toBe("Weak");
+    expect(plate.took.n).toBe(0);
+  });
+
+  it("holds nothing and taps nothing once the finger moves past the slop", () => {
+    const { tips } = page();
+    const card = anchor(tips, "Lunge", true);
+    tips.touchDown(card.press, at(100, 100));
+    tips.touchMove(at(100, 100 + TIP_SLOP - 1));
+    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
+    expect(open(tips)).toBe("Lunge");
+    tips.clear();
+    tips.touchDown(card.press, at(100, 100));
+    tips.touchMove(at(100, 100 + TIP_SLOP + 2));
+    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
+    expect(open(tips)).toBeNull();
+    const chip = anchor(tips, "Weak", false);
+    tips.touchDown(chip.press, at(100, 100));
+    tips.touchMove(at(100 + TIP_SLOP + 2, 100));
+    tips.touchUp(at(100 + TIP_SLOP + 2, 100));
+    expect(open(tips)).toBeNull();
+  });
+
+  it("opens nothing for a press the browser took for a scroll", () => {
+    const { tips } = page();
+    const card = anchor(tips, "Lunge", true);
+    tips.touchDown(card.press, at());
+    tips.touchCancel(at());
+    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
+    expect(open(tips)).toBeNull();
+    expect(tips.holding).toBe(false);
+  });
+
+  it("opens no hold for an anchor the page took away under the finger", () => {
+    const { tips } = page();
+    const card = anchor(tips, "Duck", true);
+    tips.touchDown(card.press, at());
+    (card.el as { isConnected: boolean }).isConnected = false;
+    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
+    expect(open(tips)).toBeNull();
+  });
+});
+
+describe("a finger's pinned tooltip and the next tap", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const tap = (doc: FakeDoc, lands: (sel: string) => unknown) => {
+    doc.closest = lands;
+    const e = new Event("pointerdown", { cancelable: true });
+    doc.dispatchEvent(e);
+    return e;
+  };
+
+  // Regression (DESIGN 1.1 rule 1; Tip.tsx before the YARD kit): the tap that closed a pinned tooltip went through, so
+  // closing a chip's words pressed END TURN beneath them.
+  it("closes on a tap elsewhere, and that tap presses nothing: not its press, not its click", () => {
+    const { win, doc, tips } = page();
+    const chip = anchor(tips, "Weak", false);
+    tips.touchDown(chip.press, at());
+    tips.touchUp(at());
+    expect(open(tips)).toBe("Weak");
+    const endTurn = { closest: (sel: string) => (sel === "[data-tip]" ? null : null) };
+    const e = tap(doc, endTurn.closest);
+    expect(open(tips)).toBeNull();
+    expect(e.defaultPrevented).toBe(true);
+    expect(e.cancelBubble).toBe(true);
+    const click = new Event("click", { cancelable: true });
+    win.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    // The tap after it is the player's again.
+    win.dispatchEvent(new Event("pointerdown"));
+    const next = new Event("click", { cancelable: true });
+    win.dispatchEvent(next);
+    expect(next.defaultPrevented).toBe(false);
+  });
+
+  it("keeps open for a tap on itself: its close mark and its way on are its own", () => {
+    const { doc, tips } = page();
+    const chip = anchor(tips, "Weak", false);
+    tips.touchDown(chip.press, at());
+    tips.touchUp(at());
+    const e = tap(doc, (sel) => (sel === "#yard-tip" ? {} : null));
+    expect(open(tips)).toBe("Weak");
+    expect(e.defaultPrevented).toBe(false);
+  });
+
+  it("lets a tap on another anchor that only explains through, to open its words: a row of statuses is a tap each", () => {
+    const { doc, tips } = page();
+    const weak = anchor(tips, "Weak", false);
+    tips.touchDown(weak.press, at());
+    tips.touchUp(at());
+    const guard = { matches: () => false, getAttribute: () => null } as unknown as Element;
+    const e = tap(doc, (sel) => (sel === "[data-tip]" ? guard : null));
+    expect(open(tips)).toBeNull();
+    expect(e.defaultPrevented).toBe(false);
+    // A control under the next tap is swallowed as any tap elsewhere is.
+    tips.touchDown(weak.press, at());
+    tips.touchUp(at());
+    const button = { matches: () => true, getAttribute: () => null, disabled: false } as unknown as Element;
+    expect(tap(doc, (sel) => (sel === "[data-tip]" ? button : null)).defaultPrevented).toBe(true);
+  });
+});
+
+describe("a finger during a replay, and a peek", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("reads by a hold while a replay plays, where no hover opens, and a tap opens nothing when it skips the replay", () => {
+    const { tips } = page();
+    tips.quiet(true);
+    const chip = anchor(tips, "Weak", false);
+    tips.show(chip.press.id, chip.press.words(), chip.el, false);
+    expect(open(tips)).toBeNull();
+    // A replay the player did not start: the tap skips it (App.tsx), and opens no words.
+    tips.pressed({ pointerType: "touch", clientX: 0, clientY: 0 });
+    tips.holdOnly();
+    tips.touchDown(chip.press, at());
+    tips.touchUp(at());
+    expect(open(tips)).toBeNull();
+    tips.pressed({ pointerType: "touch", clientX: 0, clientY: 0 });
+    tips.holdOnly();
+    tips.touchDown(chip.press, at());
+    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
+    expect(open(tips)).toBe("Weak");
+    tips.quiet(false);
+    tips.clear();
+    // The next press's tap opens again.
+    tips.pressed({ pointerType: "touch", clientX: 0, clientY: 0 });
+    tips.touchDown(chip.press, at());
+    tips.touchUp(at());
+    expect(open(tips)).toBe("Weak");
+  });
+
+  it("shuts the card's words for a press a peek took, unless the peek keeps them beside it", () => {
+    const { win, tips } = page();
+    const card = anchor(tips, "Hold the Door", true);
+    tips.touchDown(card.press, at());
+    tips.takePress();
+    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
+    expect(open(tips)).toBeNull();
+    win.dispatchEvent(new Event("pointerup"));
+    // Kept: the card's own words open beside the peek, and are laid out again once the peek is drawn.
+    let drawn = 0;
+    tips.subscribe(() => drawn++);
+    tips.touchDown(card.press, at());
+    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
+    expect(open(tips)).toBe("Hold the Door");
+    const before = tips.get();
+    tips.takePress({ keep: true });
+    expect(open(tips)).toBe("Hold the Door");
+    expect(tips.get()).not.toBe(before);
+    expect(drawn).toBeGreaterThan(1);
+  });
+});
+
+describe("which anchors act when tapped", () => {
+  const el = (matches: boolean, attrs: Readonly<Record<string, string>> = {}, disabled = false) => ({ matches: () => matches, getAttribute: (n: string) => attrs[n] ?? null, disabled }) as unknown as Element;
+
+  it("a control acts, a disabled one does not (a tap reads why), words alone do not, and an anchor may say", () => {
+    expect(actsOf(el(true))).toBe(true);
+    expect(actsOf(el(true, {}, true))).toBe(false);
+    expect(actsOf(el(true, { "aria-disabled": "true" }))).toBe(false);
+    expect(actsOf(el(false))).toBe(false);
+    expect(actsOf(el(false), true)).toBe(true);
+    expect(actsOf(el(true, { "data-tip-acts": "false" }))).toBe(false);
+    expect(actsOf(el(false, { "data-tip-acts": "true" }))).toBe(true);
+  });
+});
+
+describe("a disabled control's reason", () => {
+  /** An anchor's handlers that note which of them a press reached. */
+  const handlers = (who: string, log: string[]): TipProps =>
+    ({
+      "data-tip": who,
+      onPointerEnter: () => log.push(`${who} enter`),
+      onPointerLeave: () => log.push(`${who} leave`),
+      onPointerMove: () => log.push(`${who} move`),
+      onPointerDown: () => log.push(`${who} down`),
+      onPointerUp: () => log.push(`${who} up`),
+      onPointerCancel: () => log.push(`${who} cancel`),
+      onClickCapture: () => log.push(`${who} click`),
+    }) as unknown as TipProps;
+
+  it("is the words a finger opens on a disabled control, while the mouse reads its words as before (Button.tsx)", () => {
+    const log: string[] = [];
+    const props = byPointer(handlers("own", log), handlers("why", log));
+    const ev = (pointerType: string) => ({ pointerType }) as never;
+    props.onPointerDown(ev("touch"));
+    props.onPointerUp(ev("pen"));
+    props.onPointerEnter(ev("mouse"));
+    props.onPointerDown(ev("mouse"));
+    expect(log).toEqual(["why down", "why up", "own enter", "own down"]);
+    expect(props["data-tip"]).toBe("own");
+  });
+});
+
+describe("a finger's open words", () => {
+  it("draw a close mark and the way on a finger can press, 44 px or more, and stand touchable inside the box", () => {
+    const el = { isConnected: true } as HTMLElement;
+    const went: string[] = [];
+    const words: TipWords = { title: "Weak", line: "Deals less.", more: { label: "MORE", go: () => void went.push("more") } };
+    const press: Press = { id: pageTips.id(), el, from: el, words: () => words, acts: false, took: () => undefined };
+    pageTips.touchDown(press, at());
+    pageTips.touchUp(at());
+    try {
+      const markup = renderToStaticMarkup(createElement(TipLayer));
+      expect(tagsWith(markup, { id: "yard-tip", "data-pinned": "true" })).toHaveLength(1);
+      const close = tagsWith(markup, { "data-tip-close": "" });
+      expect(close).toHaveLength(1);
+      expect(close[0]).toMatch(/min-width:44px;min-height:44px/);
+      const more = tagsWith(markup, { "data-tip-more": "" });
+      expect(more).toHaveLength(1);
+      expect(more[0]).toMatch(/min-height:44px/);
+      expect(markup).toContain(">MORE</button>");
+      // Touchable, and never past the box's edges.
+      const tip = tagsWith(markup, { id: "yard-tip" })[0]!;
+      for (const rule of ["pointer-events:auto", "max-width:min(300px, calc(100% - 16px))", "max-height:calc(100% - 16px)", "overflow-y:auto"]) expect(tip).toContain(rule);
+    } finally {
+      pageTips.clear();
+    }
+    expect(renderToStaticMarkup(createElement(TipLayer))).toBe("");
+  });
+});

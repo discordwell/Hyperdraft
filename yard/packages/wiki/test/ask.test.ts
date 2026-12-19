@@ -1,0 +1,109 @@
+// `wiki/ask.json` (ask.ts; the YARD kit's design 2.2): the whole of what a game's wiki says, as plain text, one file
+// beside the page. Its shape is the contract the in-game pages, the ask box and the site's ask endpoint read; its links
+// name only pages of the file; and nothing the static wiki hides (a foe first met in a game's last act) is in it.
+
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { readManifest } from "../../core/node/manifest.ts";
+import { askFor, packGame, writeAsk } from "../bin/ask.ts";
+import type { AskFile } from "../src/ask.ts";
+import { askBuild, shellAskFile, spoilerFoe, wikiAskFile } from "../src/ask.ts";
+import { terms } from "../../../harness/scaffold/wiki/terms.ts";
+import { loadSource } from "../src/game.ts";
+
+const PREFIX: Readonly<Record<string, string>> = { t: "term", c: "card", r: "trophy", e: "foe", u: "rule" };
+
+/** Every way a file breaks the contract's shape, a line each. */
+function shapeFaults(f: AskFile): string[] {
+  const out: string[] = [];
+  if (f.v !== 1) out.push(`v is ${String(f.v)}`);
+  if (!/^[0-9a-f]{16}$/.test(f.build)) out.push(`build ${f.build} is not a hash`);
+  const ids = new Set<string>();
+  for (const p of f.pages) {
+    if (ids.has(p.id)) out.push(`${p.id} twice`);
+    ids.add(p.id);
+    const kind = PREFIX[p.id.slice(0, p.id.indexOf(":"))];
+    if (kind !== p.kind) out.push(`${p.id} is a ${p.kind}`);
+    if (p.title.trim() === "" || p.text.trim() === "") out.push(`${p.id} has no title or no text`);
+    if (p.kind === "term" && (p.short === undefined || p.makes === undefined || p.reads === undefined)) out.push(`${p.id} has no short, makes or reads`);
+  }
+  return out;
+}
+
+/** Each link, maker and reader that names no page of the file. */
+const loose = (f: AskFile): string[] => {
+  const ids = new Set(f.pages.map((p) => p.id));
+  return f.pages.flatMap((p) => [...p.links, ...(p.makes ?? []), ...(p.reads ?? [])].filter((l) => !ids.has(l)).map((l) => `${p.id} -> ${l}`));
+};
+
+describe("the ask file of a game the shell draws", () => {
+  it("holds the stub's terms (Block and Drunk: none of its status rows is met in it), its cards at every tier, its foe and its rules, in the contract's shape", async () => {
+    const f = (await askFor(readManifest("stub")))!;
+    expect(shapeFaults(f)).toEqual([]);
+    expect([f.v, f.game, f.title]).toEqual([1, "stub", readManifest("stub").title]);
+    expect(f.pages.filter((p) => p.kind === "term").map((p) => p.id)).toEqual(["t:block", "t:drunk"]);
+    const block = f.pages.find((p) => p.id === "t:block")!;
+    expect(block.makes).toEqual(["c:scaffold_guard", "c:scaffold_brace", "e:scaffold_dummy"]);
+    expect(block.text.split("\n").at(-1)).toBe("Makes it: Scaffold Guard, Scaffold Brace, Scaffold Dummy.");
+    expect(f.pages.find((p) => p.id === "c:scaffold_guard")).toMatchObject({ text: "Scaffold Guard: Gain 5 Block.\nScaffold Guard+: Gain 8 Block.", links: ["t:block"] });
+    expect(f.pages.some((p) => p.id === "e:scaffold_dummy") && f.pages.some((p) => p.id === "u:case.spend")).toBe(true);
+    expect(f.build).toBe(askBuild(JSON.stringify({ v: 1, game: f.game, title: f.title, pages: f.pages })));
+  });
+
+  // The verifier of 2026-12-19 read these in the built files: a foe's move said its name twice ("Howl: Howl: gains 2
+  // Rise"), a rule that makes a term was listed as if it were a thing ("Makes it: Salt."), a page said a line twice, and
+  // the classic statuses a game's table carries and nothing in the game meets had pages.
+  it("says each foe's move once, names a rule that makes a term as a rule, says no line twice and leaves out a status nobody meets", async () => {
+    const m = readManifest("stub");
+    const f = (await askFor(m))!;
+    expect(f.pages.find((p) => p.id === "e:scaffold_dummy")!.text).toBe("Health 30.\nSwing 6\nBrace: 3 damage and gains 4 Block");
+    const pack = await packGame(m);
+    const block = { ...terms.terms[0]!, page: [terms.terms[0]!.short, terms.terms[0]!.short, "A hit takes Block before health."], makes: [...terms.terms[0]!.makes, { kind: "rule" as const, id: "case.spend" }] };
+    const g = shellAskFile(pack, "stub", m.title, { ...terms, terms: [block, ...terms.terms.slice(1)] });
+    const text = g.pages.find((p) => p.id === "t:block")!.text.split("\n");
+    expect(text).toEqual([block.short, "A hit takes Block before health.", "Makes it: Scaffold Guard, Scaffold Brace, Scaffold Dummy.", "Made by the rule Spend."]);
+    expect(g.pages.filter((p) => p.kind === "term").map((p) => p.id)).toEqual(["t:block", "t:drunk"]);
+  });
+
+  it("links only pages of the file", async () => {
+    const f = (await askFor(readManifest("stub")))!;
+    expect(f.pages.flatMap((p) => p.links).length).toBeGreaterThan(2);
+    expect(loose(f)).toEqual([]);
+  });
+
+  it("is written beside the page for a game that names its terms, and not for one that names none", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "yard-ask-"));
+    try {
+      expect(await writeAsk(readManifest("stub"), join(dir, "stub"))).toBe(join(dir, "stub", "wiki", "ask.json"));
+      expect((JSON.parse(readFileSync(join(dir, "stub", "wiki", "ask.json"), "utf8")) as AskFile).game).toBe("stub");
+      expect(await writeAsk(readManifest("bench"), join(dir, "bench"))).toBeNull();
+      expect(existsSync(join(dir, "bench"))).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("the ask file of the first game, whose wiki is its own static site", () => {
+  const source = loadSource();
+  const f = wikiAskFile(source, "four-dollars", "Her Mark");
+  const hidden = Object.values(source.game.content.enemies).filter((d) => Math.min(...d.acts) === 3);
+
+  it("holds its glossary, its numbered rules, its cards, trophies and foes, in the contract's shape, linking only its own pages", () => {
+    expect(shapeFaults(f)).toEqual([]);
+    expect(f.pages.filter((p) => p.kind === "term").length).toBe(source.wiki.terms.length);
+    expect(f.pages.filter((p) => p.kind === "rule").length).toBe(Object.keys(source.wiki.rules).length);
+    expect(f.pages.find((p) => p.id === "t:boot")!.links).toContain("u:1");
+    expect(loose(f)).toEqual([]);
+  });
+
+  it("holds no foe the static wiki hides: none first met in Act 3, every other foe", () => {
+    expect(hidden.length).toBeGreaterThan(0);
+    expect(hidden.every((d) => spoilerFoe(source.game, d))).toBe(true);
+    const foes = f.pages.filter((p) => p.kind === "foe").map((p) => p.id);
+    expect(foes.filter((id) => hidden.some((d) => `e:${d.id}` === id))).toEqual([]);
+    expect(foes.length).toBe(Object.keys(source.game.content.enemies).length - hidden.length);
+  });
+});
