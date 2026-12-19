@@ -11,6 +11,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { appendLateNote, everyGamesNotes, readLateNotes } from "../brief/late-notes.ts";
 import type { Registry } from "../checks/registry.ts";
 import { STAGES } from "../graph.ts";
+import { type Block, blockFor, nextIn } from "../ledger/blocks.ts";
 import { heldLine } from "../ledger/held.ts";
 import { HARNESS_UNIT, type Holder, MARKS, type LedgerRow, type Mark, parseRows, parseThen } from "../ledger/schema.ts";
 import { asksFile, readAsks } from "../run/asks.ts";
@@ -90,11 +91,15 @@ function writeLedger(file: string, raw: readonly unknown[]): void {
   renameSync(`${file}.tmp`, file);
 }
 
-/** The next `LN<n>`, past every id in the ledger and the late-notes file. */
-function nextIds(n: number, taken: Iterable<string>): string[] {
-  let top = 0;
-  for (const id of taken) top = Math.max(top, Number(/^LN(\d+)$/.exec(id)?.[1] ?? 0));
-  return Array.from({ length: n }, (_, i) => `LN${top + 1 + i}`);
+/** The next `LN<n>`s, past every id in the ledger and the late-notes files, inside the trunk's block (ledger/blocks.ts). */
+function nextIds(n: number, taken: Iterable<string>, block: Block): string[] {
+  const held = [...taken].map((id) => Number(/^LN(\d+)$/.exec(id)?.[1] ?? 0));
+  const out: string[] = [];
+  for (let i = 0; i < n; i++) {
+    held.push(nextIn(block, held));
+    out.push(`LN${held.at(-1)}`);
+  }
+  return out;
 }
 
 export type Applied = {
@@ -143,7 +148,7 @@ export function applyIntake(result: IntakeResult, m: Message, p: Places): Applie
   // the ledger has no row for, and a counter that read this game's file alone gave them out again (2026-12-11: the
   // second game's rows took LN124 to LN127, which the third game's notes held).
   const others = [...everyGamesNotes(dirname(p.dir)).values()].flat().map((r) => r.id.replace(/-.*$/, ""));
-  const ids = nextIds(bound.length + bound.reduce((n, b) => n + b.fixes.length, 0), [...raw.map((r) => String(r["id"])), ...late.map((r) => r.id), ...others]);
+  const ids = nextIds(bound.length + bound.reduce((n, b) => n + b.fixes.length, 0), [...raw.map((r) => String(r["id"])), ...late.map((r) => r.id), ...others], blockFor(p.ledger));
   const rows: LedgerRow[] = bound.map((b, i) => ({ id: ids[i]!, ...b.row }));
   const check = parseRows([...raw, ...rows]);
   if (check.faults.length > 0) throw new Error(`the new rows do not read: ${check.faults.join("; ")}`);

@@ -7,7 +7,11 @@ import type { Legal, ViewProps, Views } from "../../../../packages/shell/src/gam
 import type { Model as TModel, Shape as TShape } from "../../../../harness/scaffold/client/engine.tsx";
 import { views as template } from "../../../../harness/scaffold/client/views.tsx";
 import type { Model, Shape } from "./engine.tsx";
+import { SLOTS } from "./engine.tsx";
 import { Fight, fireKey } from "./fight.tsx";
+import { PhoneFight } from "./phone/fight.tsx";
+import { PhoneFence, PhoneMapDrawer, PhoneReward, PhoneRest, PhoneRun, PhoneStudy } from "./phone/pages.tsx";
+import { phoneScene } from "./phone/table.ts";
 
 /** The bench's model as the template's: the chassis's observation and view, and the chassis's own legal actions. */
 export function asTemplate(m: Model): TModel {
@@ -16,23 +20,37 @@ export function asTemplate(m: Model): TModel {
   return { obs: m.obs?.inner ?? null, shown: m.shown?.inner ?? null, view: m.view?.inner ?? null, legal, aim: null, dug: m.dug, rest: m.rest, scene: 0, shell: m.shell };
 }
 
-/** A template page drawn on the bench's model; what it sends (an action by its key, a drawer, the title) is the same. */
-const page =
-  (T: ComponentType<ViewProps<TShape>>) =>
-  (props: ViewProps<Shape>) => <T box={props.box} model={asTemplate(props.model)} send={props.send as never} />;
+/**
+ * A page on the box's form (game.ts `DesignBox.form`): the bench's phone page where it has one (phone/pages.tsx), else
+ * the template's, which fits a phone's box as it is (the ending, the deck's drawer).
+ */
+const formed =
+  (T: ComponentType<ViewProps<TShape>>, P: ComponentType<ViewProps<TShape>> = T) =>
+  (props: ViewProps<Shape>) => {
+    const V = props.box.form === "phone" ? P : T;
+    return <V box={props.box} model={asTemplate(props.model)} send={props.send as never} />;
+  };
+
+const PHONE_SERVICES: Readonly<Record<string, ComponentType<ViewProps<TShape>>>> = { fence: PhoneFence, study: PhoneStudy };
+const PHONE_DRAWERS: Readonly<Record<string, ComponentType<ViewProps<TShape>>>> = { map: PhoneMapDrawer };
+
+/** The fight on the box's form: the desk's table (fight.tsx), or the phone's (phone/fight.tsx). */
+function FormFight(props: ViewProps<Shape>) {
+  return props.box.form === "phone" ? <PhoneFight {...props} /> : <Fight {...props} />;
+}
 
 export const views: Views<Shape> = {
-  run: page(template.run),
+  run: formed(template.run, PhoneRun),
   layer: (m) => template.layer(asTemplate(m)),
-  fight: Fight,
-  reward: page(template.reward),
-  rest: template.rest === null ? null : page(template.rest),
-  services: Object.fromEntries(Object.entries(template.services).map(([k, v]) => [k, page(v)])),
-  ending: page(template.ending),
-  drawers: Object.fromEntries(Object.entries(template.drawers).map(([k, v]) => [k, page(v)])),
+  fight: FormFight,
+  reward: formed(template.reward, PhoneReward),
+  rest: template.rest === null ? null : formed(template.rest, PhoneRest),
+  services: Object.fromEntries(Object.entries(template.services).map(([k, v]) => [k, formed(v, PHONE_SERVICES[k])])),
+  ending: formed(template.ending),
+  drawers: Object.fromEntries(Object.entries(template.drawers).map(([k, v]) => [k, formed(v, PHONE_DRAWERS[k])])),
   route: (m, shell) => template.route(asTemplate(m), shell),
   over: () => null,
-  stage: (m, box) => template.stage(asTemplate(m), box),
+  stage: (m, box) => (box.form === "phone" ? phoneScene(asTemplate(m), box, SLOTS) : template.stage(asTemplate(m), box)),
   // F fires the bench.
   keys: (e, m, send) => {
     const fire = fireKey(m.legal);

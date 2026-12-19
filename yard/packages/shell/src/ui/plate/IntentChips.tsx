@@ -8,11 +8,12 @@
 
 import type { CSSProperties } from "react";
 import type { FigureId, Intent, IntentChip } from "../../game.ts";
+import { useForm } from "../../app/box.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import { arrivedStyle, useArrived } from "../presence.ts";
 import { useTip } from "../Tip.tsx";
-import { ChipFace } from "./PlateParts.tsx";
+import { ChipFace, chipRoom, usePlateText } from "./PlateParts.tsx";
 
 /** What an unread intent's stamp says. */
 // A person's words (ask T7-offer-words, the third game's cold read: two of three readers did not read "What it will do
@@ -31,13 +32,14 @@ export function IntentChipView(props: { readonly chip: IntentChip; readonly u: n
   const c = props.chip;
   const title = useGlyphTitle(c.glyph);
   const tip = useTip({ title, line: c.tip });
+  const phone = useForm() === "phone";
   // Its number said once: a tip that already says it is the whole label (the HG cold read: "Hit 6. Swing: 6 damage.").
   const said = c.n !== null && c.tip.includes(String(c.n)) ? c.tip : `${title}${c.n === null ? "" : ` ${c.times > 1 ? `${c.times} times ` : ""}${c.n}`}. ${c.tip}`;
   return (
     <ChipFace glyph={c.glyph} u={props.u} label={said} attrs={{ ...tip, "data-chip-glyph": c.glyph, "data-chip-n": c.n ?? undefined, "data-chip-times": c.times }}>
       {c.n !== null && (
         <span>
-          {c.times > 1 && <span style={{ fontSize: "0.7em" }}>{c.times}×</span>}
+          {c.times > 1 && <span style={{ fontSize: phone ? "max(0.7em, 11px)" : "0.7em" }}>{c.times}×</span>}
           {c.n}
         </span>
       )}
@@ -55,10 +57,12 @@ function UnreadStamp(props: { readonly u: number }) {
   const store = useStore();
   const labels = useSnap().shell.settings.labels;
   const glyph = store.game.glyphs[UNREAD_GLYPH];
+  const fs = usePlateText();
+  const phone = useForm() === "phone";
   const s = 28 * props.u;
   return (
-    <span {...tip} data-intent-unread="true" data-chip-glyph={UNREAD_GLYPH} role="img" aria-label={`${UNREAD_TIP.title}. ${UNREAD_TIP.line}`} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
-      <span className="display" style={{ width: s, height: s, display: "inline-grid", placeItems: "center", border: `${1.5 * props.u}px dashed var(--chip-frame)`, borderRadius: 4 * props.u, background: "var(--chip)", color: "var(--on-chip)", fontSize: 20 * props.u, lineHeight: 1 }}>
+    <span {...tip} data-intent-unread="true" data-chip-glyph={UNREAD_GLYPH} role="img" aria-label={`${UNREAD_TIP.title}. ${UNREAD_TIP.line}`} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", ...(phone ? chipRoom(s, labels) : {}) }}>
+      <span className="display" style={{ width: s, height: s, display: "inline-grid", placeItems: "center", border: `${1.5 * props.u}px dashed var(--chip-frame)`, borderRadius: 4 * props.u, background: "var(--chip)", color: "var(--on-chip)", fontSize: fs(20 * props.u), lineHeight: 1 }}>
         {glyph !== undefined ? <Glyph name={UNREAD_GLYPH} size={Math.max(12, 20 * props.u)} /> : "?"}
       </span>
       {labels && (

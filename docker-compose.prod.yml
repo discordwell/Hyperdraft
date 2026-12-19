@@ -49,6 +49,18 @@ services:
       # folder its release pin names, and run logs posted beside a game go to the runlog service.
       HYPERDRAFT_YARD_ART_ROOT: /app/art-runs
       HYPERDRAFT_YARD_RUNLOG_URL: http://runlog:8031
+      # The games' ask (src/server/ask.py): a question about a game answered from its wiki by the model. With no key
+      # it answers 503 and the game searches its wiki itself; HYPERDRAFT_YARD_ASK=off turns it off with a key set. The
+      # key is the host's .env only, and never ANTHROPIC_API_KEY, which the claude subprocesses here would inherit.
+      # Empty caps keep the defaults in ask.py; the day's count is kept on the storage volume below.
+      HYPERDRAFT_YARD_ASK: "${HYPERDRAFT_YARD_ASK:-}"
+      HYPERDRAFT_YARD_ASK_KEY: "${HYPERDRAFT_YARD_ASK_KEY:-}"
+      HYPERDRAFT_YARD_ASK_MODEL: "${HYPERDRAFT_YARD_ASK_MODEL:-}"
+      HYPERDRAFT_YARD_ASK_BASE_URL: "${HYPERDRAFT_YARD_ASK_BASE_URL:-}"
+      HYPERDRAFT_YARD_ASK_PER_DAY: "${HYPERDRAFT_YARD_ASK_PER_DAY:-}"
+      HYPERDRAFT_YARD_ASK_PER_VISITOR: "${HYPERDRAFT_YARD_ASK_PER_VISITOR:-}"
+      HYPERDRAFT_YARD_ASK_MAX_TOKENS: "${HYPERDRAFT_YARD_ASK_MAX_TOKENS:-}"
+      HYPERDRAFT_YARD_ASK_MAX_QUESTION: "${HYPERDRAFT_YARD_ASK_MAX_QUESTION:-}"
 
     volumes:
       # Persistent claude-code home (auth credentials, session state).

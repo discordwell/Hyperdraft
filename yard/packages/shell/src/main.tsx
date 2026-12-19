@@ -6,7 +6,7 @@ import type { ClientInfo } from "@yard/protocol";
 import { createRoot } from "react-dom/client";
 import game from "virtual:yard-game";
 import { App } from "./app/App.tsx";
-import { installAudio, windowPresses } from "./audio/install.ts";
+import { installAudio, pageShown, windowPresses } from "./audio/install.ts";
 import { browserWorld } from "./audio/player.ts";
 import { readBuildCommit } from "./app/build.ts";
 import { PartsContext, StoreContext } from "./app/context.tsx";
@@ -16,12 +16,14 @@ import { Store } from "./app/store.ts";
 import type { GameShape } from "./game.ts";
 import { clientRefusal } from "./game.ts";
 import { installHooks } from "./hooks/hooks.ts";
+import { keepRun } from "./session/lifecycle.ts";
 import { RunLogBox, browserTransport } from "./session/runlog.ts";
 import { browserStore, readSettings } from "./session/save.ts";
 import { BrowserClock } from "./stage/clock.ts";
 import { Stage } from "./stage/Stage.tsx";
 import { createReplayer } from "./stage/timeline.ts";
 import { installSkin } from "./theme/css.ts";
+import { installTouchPage } from "./theme/touch.ts";
 
 const id = import.meta.env["VITE_YARD_GAME"] as string | undefined;
 const refused = clientRefusal(game, id);
@@ -38,6 +40,7 @@ if (hooks && params.has("frozen")) {
   document.documentElement.dataset["frozen"] = "";
 }
 trackInput();
+installTouchPage();
 const storage = browserStore(game.ns);
 // The build's commit, from the file beside the page (app/build.ts): a run's record and the page's title name it. Read
 // beside the page's start, never before it: awaited here, the store and the test hooks waited on the file, so a loop
@@ -106,12 +109,22 @@ if (runlog !== null) {
   addEventListener("online", () => void runlog.flush());
   void runlog.flush();
 }
+// The run through the page's life (session/lifecycle.ts): a page brought back follows a slot another tab moved, a tab
+// the browser discarded comes back into its run, and a phone's browser is asked once to keep the site's storage.
+keepRun(store, {
+  win: window,
+  doc: document,
+  storage,
+  ns: game.ns,
+  persist: (navigator.storage as StorageManager | undefined) ?? null,
+  coarse: typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches,
+});
 
 // Every face loaded before the first layout (FontSet.load): a layout measured on a fallback face moved chips. A test's
 // `ready()` waits for the commit too, so a run it records names it.
 const ready = store.skin.fonts.load(document.fonts);
 // The game's sound, when its client gives a table the shell plays (audio/install.ts): nothing sounds before a press.
-const audio = installAudio(store, browserWorld(), windowPresses);
+const audio = installAudio(store, browserWorld(), windowPresses, pageShown);
 if (hooks) installHooks(store, clock, Promise.all([ready, named]).then(() => undefined), audio);
 
 const root = document.getElementById("root");

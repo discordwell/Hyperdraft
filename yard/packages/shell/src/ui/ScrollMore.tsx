@@ -8,6 +8,8 @@
 
 import type { RefObject } from "react";
 import { useEffect, useLayoutEffect, useState } from "react";
+import { useForm } from "../app/box.ts";
+import { PHONE } from "../theme/css.ts";
 import { useTip } from "./Tip.tsx";
 
 /** Whether `el` has more below what shows. */
@@ -28,6 +30,8 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
   const [more, setMore] = useState(false);
   const [strip, setStrip] = useState(false);
   const tip = useTip({ title: "More below", line: "Scroll, or press here." });
+  // On a phone the press is a tap's size: the strip's whole height.
+  const phone = useForm() === "phone";
   // Read on every render (the list's content may have changed), and on each scroll and resize.
   useLayoutEffect(() => {
     const el = props.list.current;
@@ -64,7 +68,7 @@ export function ScrollMore(props: { readonly list: RefObject<HTMLElement | null>
           const el = props.list.current;
           el?.scrollBy({ top: el.clientHeight * 0.8, behavior: "smooth" });
         }}
-        style={{ minHeight: 0, minWidth: 0, width: 44, height: 34, padding: 0, display: "inline-grid", placeItems: "center", borderRadius: 17 }}
+        style={{ minHeight: 0, minWidth: 0, width: phone ? 64 : 44, height: phone ? PHONE.tap : 34, padding: 0, display: "inline-grid", placeItems: "center", borderRadius: phone ? 22 : 17 }}
       >
         <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6 9l6 6 6-6" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" }} />
