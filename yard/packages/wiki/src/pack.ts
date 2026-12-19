@@ -20,6 +20,7 @@ import { slugOf } from "./glossary.ts";
 import type { ChipPart } from "./intents.ts";
 import { packManual } from "./manual.ts";
 import type { OwnLines, WikiOwn } from "./own.ts";
+import type { GameTerms } from "./registry.ts";
 import type { Rule, RuleBook } from "./rules.ts";
 
 /** What a game's wiki module adds to its pack's declarations: what only a person writes. Every part may be left out. */
@@ -87,7 +88,7 @@ export function packBook(game: Game, titles: Readonly<Record<string, string>> = 
       const text = asCited(game, r.text);
       const terms = [...text.matchAll(/\*\*([^*]+?)\*\*/g)].map((x) => x[1]!.replace(/:$/, "").trim());
       const cites = [...text.matchAll(/\brules? (\d+)/g)].map((x) => Number(x[1]));
-      rules.push({ n, section: m.id, text, order: false, terms, cites });
+      rules.push({ n, id: r.id, section: m.id, text, order: false, terms, cites });
       section.rules.push(n);
     }
     sections.push(section);
@@ -96,7 +97,7 @@ export function packBook(game: Game, titles: Readonly<Record<string, string>> = 
 }
 
 /** Each status of the game's table as a glossary entry: its name, what it does as the screen's note says it, its glyph. */
-export function statusTerms(game: Game, glyphs: Readonly<Record<string, unknown>> = {}): WikiTerm[] {
+export function statusGlossary(game: Game, glyphs: Readonly<Record<string, unknown>> = {}): WikiTerm[] {
   const w = wordsOf(game);
   return statusTableOf(game).map((d) => {
     const canonical = canonicalOf(d);
@@ -152,15 +153,38 @@ export function packArt(game: Game, data: PackWikiData = {}): GameArt {
   };
 }
 
-/** The wiki's source for a game from its declarations and its wiki module's data. */
-export function packSource(g: PackGame, data: PackWikiData = {}): Source {
+/**
+ * A game's registry terms (registry.ts, its `wiki/terms.ts`) as glossary entries: each cites its rules by their numbers
+ * in the pack's book (`MechRule.id` to the rule's `n`); a rule id the book does not hold is left out.
+ */
+export function glossaryOf(terms: GameTerms, book: RuleBook): WikiTerm[] {
+  const n = new Map(book.rules.flatMap((r) => (r.id === undefined ? [] : [[r.id, r.n] as const])));
+  return terms.terms.map((t) => ({
+    id: t.id,
+    name: t.name,
+    kind: t.kind,
+    short: t.short,
+    ...(t.forms === undefined ? {} : { forms: t.forms }),
+    rules: t.rules.flatMap((id) => (n.has(id) ? [n.get(id)!] : [])),
+    ...(t.glyph === undefined ? {} : { glyph: t.glyph }),
+  }));
+}
+
+/**
+ * The wiki's source for a game from its declarations, its wiki module's data and its registry's terms (`terms`): the
+ * status rows, then the wiki module's terms, then the registry's; a later term of an id replaces an earlier one.
+ */
+export function packSource(g: PackGame, data: PackWikiData = {}, terms?: GameTerms): Source {
   const book = packBook(g.game, data.sectionTitles);
   const own = ownOf(g.game);
-  const given = new Set((data.terms ?? []).map((t) => t.id));
+  const registry = terms === undefined ? [] : glossaryOf(terms, book);
+  const fromRegistry = new Set(registry.map((t) => t.id));
+  const fromData = (data.terms ?? []).filter((t) => !fromRegistry.has(t.id));
+  const given = new Set([...fromData, ...registry].map((t) => t.id));
   const wiki: WikiData = {
     title: g.title,
     tagline: data.tagline ?? g.hook ?? "",
-    terms: [...statusTerms(g.game, data.glyphs).filter((t) => !given.has(t.id)), ...(data.terms ?? [])],
+    terms: [...statusGlossary(g.game, data.glyphs).filter((t) => !given.has(t.id)), ...fromData, ...registry],
     rules: Object.fromEntries(book.rules.map((r) => [r.n, r.text])),
     sectionTitles: {},
     people: data.people ?? [],
@@ -175,7 +199,7 @@ export function packSource(g: PackGame, data: PackWikiData = {}): Source {
   };
 }
 
-/** A game's wiki as the builder takes it (build.ts `WikiGame`), from its declarations and its wiki module's data. */
-export function packWiki(g: PackGame, data: PackWikiData = {}): WikiGame {
-  return { source: () => packSource(g, data), rules: packBook(g.game, data.sectionTitles), bible: null, noExample: data.noExample ?? null, baseline: data.baseline ?? null, ...(data.credits === undefined ? {} : { credits: data.credits }) };
+/** A game's wiki as the builder takes it (build.ts `WikiGame`), from its declarations, its wiki module's data and its registry's terms. */
+export function packWiki(g: PackGame, data: PackWikiData = {}, terms?: GameTerms): WikiGame {
+  return { source: () => packSource(g, data, terms), rules: packBook(g.game, data.sectionTitles), bible: null, noExample: data.noExample ?? null, baseline: data.baseline ?? null, ...(data.credits === undefined ? {} : { credits: data.credits }) };
 }
