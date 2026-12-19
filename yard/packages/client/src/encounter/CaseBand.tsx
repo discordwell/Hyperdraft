@@ -21,7 +21,7 @@ import { CARD_SYMBOL, words } from "../shared/theme/symbols.ts";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { Fist, Pips, Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { useTapPad } from "../shared/ui/TapPad.tsx";
+import { tapScale, useTapPad } from "../shared/ui/TapPad.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { CAST } from "../assets/cast.ts";
 import type { Band, TabPart, Tile, Way } from "./band.ts";
@@ -82,7 +82,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
       // pointer entering or a finger pressing a tile is the tile's.
       onPointerEnter={(e) => e.target === e.currentTarget && tip.onPointerEnter(e)}
       onPointerDown={(e) => e.target === e.currentTarget && tip.onPointerDown(e)}
-      style={{ ...({ "--u": `${u}px` } as CSSProperties), position: "absolute", left: box.x, top: box.y, transform: fit < 1 ? `scale(${fit})` : undefined, transformOrigin: "0 0", zIndex: "var(--z-live)" }}
+      style={{ ...({ "--u": `${u}px` } as CSSProperties), ...tapScale(fit), position: "absolute", left: box.x, top: box.y, transform: fit < 1 ? `scale(${fit})` : undefined, transformOrigin: "0 0", zIndex: "var(--z-live)" }}
     >
       {band.beats.map((b, bi) => (
         <Fragment key={bi}>
@@ -321,8 +321,9 @@ function FirstToggle(props: { readonly on: boolean; readonly wanted: boolean; re
 function Meter(props: { readonly meter: NonNullable<Band["meter"]>; readonly act: number; readonly u: number; readonly reduced: boolean }) {
   const { meter: mt, u } = props;
   const tip = useTip(mt.tip, { reduced: props.reduced });
+  const pad = useTapPad(true);
   return (
-    <div className="enc-meter" data-region="rival" data-meter={`${mt.filled}/${mt.size}`} data-meter-next={mt.next} data-meter-face={mt.face ?? undefined} data-meter-end={mt.end ?? undefined} role="group" aria-label={`${mt.tip.title}. ${mt.tip.line}`} {...tip}>
+    <div className="enc-meter" data-region="rival" data-meter={`${mt.filled}/${mt.size}`} data-meter-next={mt.next} data-meter-face={mt.face ?? undefined} data-meter-end={mt.end ?? undefined} role="group" aria-label={`${mt.tip.title}. ${mt.tip.line}`} {...tip} style={pad.style}>
       {mt.face !== null && <EnemyFace enemy={mt.face} act={props.act} size={30 * u} ring="var(--chip-case-rim)" />}
       <span className="enc-boxes">
         {Array.from({ length: mt.size }, (_, i) => (
@@ -331,6 +332,7 @@ function Meter(props: { readonly meter: NonNullable<Band["meter"]>; readonly act
       </span>
       <Sym name="chevron" size={16 * u} />
       {mt.end !== null && <Sym name={mt.end} size={22 * u} />}
+      {pad.node}
     </div>
   );
 }

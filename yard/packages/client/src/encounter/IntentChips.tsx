@@ -25,6 +25,7 @@ import { EnemyFace } from "../shared/ui/Face.tsx";
 import { MarkChip, StatusChip, SymChip } from "../shared/ui/Sym.tsx";
 import { useFontsIn } from "../shared/ui/fonts.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { tapScale } from "../shared/ui/TapPad.tsx";
 import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
 import type { Chip } from "./chips.ts";
 import { HIDDEN_CHIP, JUST_IN_TIP, intentChips, nextTurnChips } from "./chips.ts";
@@ -165,6 +166,7 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
         alignItems: "flex-end",
         gap: GAP * u,
         transform: placed && fit.k < 1 ? `scale(${fit.k})` : undefined,
+        ...(placed ? tapScale(fit.k) : {}),
         transformOrigin: "0 100%",
         visibility: placed ? "visible" : "hidden",
         zIndex: "var(--z-live)",

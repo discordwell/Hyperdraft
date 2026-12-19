@@ -75,7 +75,47 @@ function audit(page: Page): Promise<{ readonly small: string[]; readonly tiny: s
   });
 }
 
+/**
+ * Every part a tap reads (a tip's anchor) whose press, its tap pad counted (ui/TapPad.tsx), is under 44 on its smaller
+ * side. One inside a part that acts is pressed as that part, and words in a sentence are exempt (DESIGN 1.1 sizes).
+ */
+function smallReads(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const small: string[] = [];
+    for (const el of document.querySelectorAll("[data-tip]")) {
+      const r0 = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      if (r0.width === 0 || r0.height === 0 || cs.visibility === "hidden" || r0.right <= 0 || r0.bottom <= 0 || r0.left >= innerWidth || r0.top >= innerHeight) continue;
+      if (el.closest("[aria-hidden=true], [inert]") !== null || el.parentElement?.closest('button, [role="button"], a[href], [data-tip-acts="true"]') != null) continue;
+      if (cs.display === "inline") continue;
+      const pad = el.querySelector(":scope > [data-tap-pad]");
+      const p = pad !== null && getComputedStyle(pad).display !== "none" ? pad.getBoundingClientRect() : r0;
+      const w = Math.max(r0.right, p.right) - Math.min(r0.left, p.left);
+      const h = Math.max(r0.bottom, p.bottom) - Math.min(r0.top, p.top);
+      if (Math.min(w, h) < 43.5) small.push(`${el.getAttribute("data-tip")} ${Math.round(w)}x${Math.round(h)}`);
+    }
+    return small;
+  });
+}
+
 test.describe("the fight on a phone", () => {
+  // Regression (unit hermark-phone, 2026-12-19): a part drawn smaller by a transform to fit its room (the last fight's
+  // crowded case band at 844 by 390, the cellar's row of arrival chips at 800 by 360) drew its tap pads smaller with
+  // it, so its words were pressed in 40 and in 43.
+  test("every part a tap reads is a tap's size, its pad counted, in a band and a row of chips drawn smaller to fit", async ({ page }) => {
+    const at = [
+      { size: { width: 844, height: 390 }, load: { ending: { hp: 30 } } },
+      { size: { width: 800, height: 360 }, load: { reference: "v2-cellar" } },
+      { size: { width: 844, height: 390 }, load: { reference: "v2-first-turn" } },
+    ];
+    for (const a of at) {
+      await page.setViewportSize(a.size);
+      const errors = await open(page, a.load);
+      expect(await smallReads(page), `${JSON.stringify(a.load)} at ${a.size.width}x${a.size.height}`).toEqual([]);
+      expect(real(errors)).toEqual([]);
+    }
+  });
+
   test("is laid out for the phone: tabs, END TURN under the right thumb, every press 44, no text under 11", async ({ page }) => {
     for (const size of [{ width: 844, height: 390 }, { width: 750, height: 340 }, { width: 932, height: 430 }]) {
       await page.setViewportSize(size);
