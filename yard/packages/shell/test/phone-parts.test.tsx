@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
-import type { DesignBox } from "../src/game.ts";
+import type { DesignBox, Intro } from "../src/game.ts";
 import { BoxContext } from "../src/app/box.ts";
 import { boxOf } from "../src/layout/screens.ts";
 import { PHONE } from "../src/theme/css.ts";
@@ -161,7 +161,7 @@ describe("the parts on the phone form", () => {
     });
 
     it("stands an introduction's picture beside its lines on a phone, the controls along the foot", () => {
-      const intro = { screens: [{ picture: "panel/road", lines: ["You are the courier.", { by: "The Gatekeeper", text: "Nobody passes at night." }] }], who: "the courier", doing: "carrying the letter" };
+      const intro: Intro = { screens: [{ picture: "panel/road", lines: ["You are the courier.", { by: "The Gatekeeper", text: "Nobody passes at night." }] }], who: "the courier", doing: "carrying the letter" };
       const box = at(750, 340);
       const m = drawn(box, createElement(IntroPanel, { intro, at: 0, box, level: "off", onGo: () => {}, onSkip: () => {} }));
       const [picture] = tagsWith(m, { "data-region": "intro-picture" });
