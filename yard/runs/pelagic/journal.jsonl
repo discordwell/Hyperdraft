@@ -126,3 +126,16 @@
 {"at":"2026-12-19T10:30:38.282Z","key":"note-taken|LN2036","event":"note","row":"LN2036","state":"taken","by":["T2 r1 p0"]}
 {"at":"2026-12-19T10:30:38.282Z","key":"note-taken|LN2037","event":"note","row":"LN2037","state":"taken","by":["T2 r1 p0"]}
 {"at":"2026-12-19T10:30:38.282Z","key":"ready|T6|r1|p0","event":"ready","stage":"T6","round":1,"part":0,"work":"several","role":"first"}
+{"at":"2026-12-19T10:41:52.610Z","key":"note|LN2046","event":"note","row":"LN2046","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-19T10:43:05.972Z","key":"note|LN2047","event":"note","row":"LN2047","by":"maintainer","what":"appended to late-notes.md","placed":"T6"}
+{"at":"2026-12-19T10:43:10.979Z","key":"trunk|T6|r1|p0|launch","event":"trunk","stage":"T6","round":1,"part":0,"when":"launch","from":"0f2407a481babb7a760c6d034f7cee29c5a08a9d","to":"fcad6837f6686a15dd64e50151a2cbe7bc0e45a3"}
+{"at":"2026-12-19T10:43:38.137Z","key":"started|T6|r1|p0|wf_5b3e3715-000","event":"started","stage":"T6","round":1,"part":0,"work":"several","run":"wf_5b3e3715-000"}
+{"at":"2026-12-19T14:51:22.821Z","key":"result|T6|r1|p0","event":"result","stage":"T6","round":1,"part":0,"work":"several","result":"results/T6/r1/p0.json"}
+{"at":"2026-12-19T14:51:22.821Z","key":"hours|T6|r1|p0","event":"agent-hours","stage":"T6","round":1,"hours":4.128894166666667,"from":"the workflow's wall time"}
+{"at":"2026-12-19T14:51:22.821Z","key":"model-runs|T6|r1|p0","event":"model-runs","stage":"T6","round":1,"runs":5}
+{"at":"2026-12-19T14:51:22.821Z","key":"ready|T6|r1|p1","event":"ready","stage":"T6","round":1,"part":1,"work":"job","role":"first"}
+{"at":"2026-12-19T14:51:22.821Z","key":"note-taken|LN2038","event":"note","row":"LN2038","state":"taken","by":["T6 r1 p0"]}
+{"at":"2026-12-19T14:51:22.821Z","key":"note-taken|LN2040","event":"note","row":"LN2040","state":"taken","by":["T6 r1 p0"]}
+{"at":"2026-12-19T14:51:22.821Z","key":"note-taken|LN2044","event":"note","row":"LN2044","state":"taken","by":["T6 r1 p0"]}
+{"at":"2026-12-19T14:51:22.821Z","key":"note-taken|LN2047","event":"note","row":"LN2047","state":"taken","by":["T6 r1 p0"]}
+{"at":"2026-12-19T14:51:30.675Z","key":"started|T6|r1|p1|job","event":"started","stage":"T6","round":1,"part":1,"work":"job","run":"job"}

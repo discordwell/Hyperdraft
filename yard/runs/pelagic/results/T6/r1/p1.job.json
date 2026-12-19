@@ -1,0 +1,21 @@
+{
+  "stage": "T6",
+  "round": 1,
+  "part": 1,
+  "cwd": "../../../../../../../hyperdraft-lanes/pelagic/graphics/yard",
+  "argv": [
+    "../../../../../../../hyperdraft-lanes/pelagic/graphics/yard/harness/bin/yard.ts",
+    "job",
+    "T6",
+    "--game",
+    "pelagic",
+    "--round",
+    "1",
+    "--out",
+    "./p1.json"
+  ],
+  "out": "./p1.json",
+  "log": "./p1.job.log",
+  "pid": 618827,
+  "started": "2026-12-19T14:51:30.675Z"
+}
