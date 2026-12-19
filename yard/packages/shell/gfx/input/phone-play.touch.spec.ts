@@ -1,5 +1,5 @@
 // A game on a phone, played from its title by a finger alone (the YARD kit, DESIGN 1.1; LN472: "I want to play them on
-// my phone"). The phone run of the graphics loop (loops/client.ts `gfxPhonePlan`), for a game whose client has the
+// my phone"). The phone run of the graphics loop (loops/client.ts `phoneRun`), for a game whose client has the
 // phone form: in the touch projects (gfx/playwright.config.ts, Chromium's real touches and WebKit's touch pointer
 // events, input/finger.ts), at the first size of the phone grid held on its side (harness/targets.ts PHONE_GRID) at a
 // phone's pixel ratio.
