@@ -722,6 +722,35 @@ def test_too_long_is_413(tmp_path, model):
             assert client.post("/roguelike/nogame/ask", content=b"p" * size).status_code == 413
     assert len(model.seen) == 2
 
+# "how can I blind an enemy?" found no page of Blinded's, "Which enemies put Shaken on me?" was sent cards and no foe,
+# and "why can't I spend another card?" was sent Spend and not Spend limit, though its reason says it: each answer
+# said the wiki does not cover it (ask-mend's verifier). A term asked of by its verb is the term, a question asking
+# which foes gets the foes' pages first, and a why's action and reason name pages as the question does.
+def test_a_term_by_its_verb_the_foes_asked_for_and_the_term_a_reason_names_are_sent(tmp_path):
+    pages = [
+        {"id": "t:shaken", "kind": "term", "title": "Blinded", "text": "This foe's hits deal a third less.", "links": [], "makes": ["c:hurdle"], "reads": []},
+        {"id": "t:spend", "kind": "term", "title": "Spend", "text": "As your turn ends, spend cards for their symbols.", "links": []},
+        {"id": "t:spend-limit", "kind": "term", "title": "Spend limit", "text": "How many cards you may spend in a turn: 2.", "links": []},
+        {"id": "t:shake", "kind": "term", "title": "Shaken", "text": "Attacks deal a third less damage.", "links": []},
+        {"id": "c:hurdle", "kind": "card", "title": "Gate Hurdle", "text": "Gate Hurdle: the front foe gains 2 Blinded. Width 2.", "links": []},
+        {"id": "c:sweet_talk", "kind": "card", "title": "Sweet Talk", "text": "Sweet Talk: Apply 2 Shaken to an enemy.", "links": []},
+        {"id": "e:bull", "kind": "foe", "title": "Yard Bull", "text": "HP 24.\nClub: 11 damage and 2 Shaken on you", "links": []},
+    ] + [{"id": f"c:filler{i}", "kind": "card", "title": f"Filler {i}", "text": f"Filler {i}: you can spend another card this turn.", "links": []} for i in range(12)]
+    _game(tmp_path, pages=pages)
+    wiki = ask.read_wiki(tmp_path / GAME / "wiki" / "ask.json")
+
+    def picked(q, state=None):
+        return [p.id for p in ask.pick(wiki, q, state)]
+
+    assert picked("how can I blind an enemy?")[:2] == ["t:shaken", "c:hurdle"]
+    got = picked("Which enemies put Shaken on me?")
+    assert got[:2] == ["t:shake", "e:bull"], got
+    assert picked("Which cards put Shaken on enemies?")[:2] == ["t:shake", "c:sweet_talk"]
+    got = picked("why cant I spend another card?", {"action": "spend Filler 1", "reason": "Spend limit reached."})
+    assert got[:3] == ["t:spend", "t:spend-limit", "c:filler1"], got
+    assert "t:spend-limit" not in picked("why cant I spend another card?")
+
+
 
 # Per visitor: the rightmost X-Forwarded-For entry, the one the site's proxy adds. A leftmost entry is the client's own.
 def test_a_visitor_has_a_bucket_of_questions(tmp_path, model, monkeypatch):

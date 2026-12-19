@@ -402,7 +402,17 @@ def pick(wiki: Wiki, question: str, state: dict | None = None) -> list[Page]:
     for w in set(asked) - set(vocab) - STOP:
         near = [v for v in vocab if not w.isdigit() and _near(w, v)]
         mended[w] = min(near, key=lambda v: (-vocab[v], v)) if near else w
+    # A term asked of by its verb ("how can I blind an enemy" for Blinded, "expose" for Exposed) is the term: the
+    # answer said the wiki does not cover blinding (ask-mend's verifier).
+    term_words = {w for p in wiki.pages if p.kind == "term" for w in p.named}
+    for w in set(asked) - term_words - STOP:
+        verbed = [w + end for end in ("ed", "d", "en", "n") if w + end in term_words]
+        if verbed and len(w) > 3:
+            mended[w] = verbed[0]
     asked = [mended.get(w, w) for w in asked]
+    # "Which enemies put Shaken on me?" asks for foes: their pages come first among those the words find. Sent cards
+    # alone, the answer said the wiki does not say which enemies do (ask-mend's verifier).
+    foes_asked = any(w in ("which", "what", "who") and {"enemy", "foe", "monster"} & set(asked[i + 1:i + 3]) for i, w in enumerate(asked))
 
     def names(page: Page, ws: list[str]) -> bool:
         n = len(page.named)
@@ -431,17 +441,24 @@ def pick(wiki: Wiki, question: str, state: dict | None = None) -> list[Page]:
         heft = sum(weight(w) * (2 if w in page.named else 1) for w in hits) + 0.5 * sum(weight(w) * (2 if w in page.named else 1) for w in hints)
         return len(hits) + 0.5 * len(hints) + len(phrases & page.pairs), heft
 
-    longest_first = lambda p: (-len(p.named), p.id)  # noqa: E731
+    longest_first = lambda p: (p.kind != "term", -len(p.named), p.id)  # noqa: E731
     terms = sorted((p for p in wiki.pages if p.kind == "term" and names(p, asked)), key=longest_first)
     things = sorted((p for p in wiki.pages if p.kind != "term" and names(p, asked)), key=longest_first)
-    named = terms + things
+    # A why's action and reason are the game's own words ("Spend limit reached."): the pages they name come after the
+    # question's. The answer to "why can't I spend another card?" was sent Spend and not Spend limit (ask-mend's
+    # verifier). The hand and the table name none: they would name every card held.
+    stated = [w for k in ("action", "reason") if isinstance(state, dict) and isinstance(state.get(k), str) for w in [*words_of(state[k]), "."]]
+    asked_ids = {p.id for p in terms + things}
+    by_state = sorted((p for p in wiki.pages if p.id not in asked_ids and names(p, stated)), key=longest_first)
+    named = terms + things + by_state
+    terms += [p for p in by_state if p.kind == "term"]
     seen = {p.id for p in named}
     # Of the pages the words find, those that say a named term come first: "which cards put Shaken on enemies" is about
     # Shaken, so a card that only puts cards on the draw pile comes after every card that says Shaken (Her Mark's file
     # lists no makers, so its cards are found by their words alone).
     told_of = [frozenset(t.named) for t in terms]
     weighed = [(w, p) for p in wiki.pages if p.id not in seen and (w := weigh(p)) is not None]
-    found = [p for w, p in sorted(weighed, key=lambda wp: (not any(t <= wp[1].words for t in told_of), -wp[0][0], -wp[0][1], wp[1].id))]
+    found = [p for w, p in sorted(weighed, key=lambda wp: (not any(t <= wp[1].words for t in told_of), foes_asked and wp[1].kind != "foe", -wp[0][0], -wp[0][1], wp[1].id))]
     # What the question asks of a named term decides which of its lists comes first: its makers for "how do I give a
     # foe Cracks", its readers for "what reads Rise", and for anything else ("what gets past my Guard") the pages the
     # question's words find, before the eighteen things that make Guard.
@@ -451,7 +468,7 @@ def pick(wiki: Wiki, question: str, state: dict | None = None) -> list[Page]:
     makes = [wiki.by_id[i] for p in named for i in p.makes]
     reads = [wiki.by_id[i] for p in named for i in p.reads]
     links = [wiki.by_id[i] for p in named for i in p.links]
-    if giving or reading:
+    if (giving or reading) and not foes_asked:
         # The answer to "how do I give" or "what reads" is cards and trophies: of the pages found, those come first.
         found = sorted(found, key=lambda p: p.kind not in ("card", "trophy"))
     near = [*makes, *found, *reads] if giving else [*reads, *found, *makes] if reading else [*found, *makes, *reads]
