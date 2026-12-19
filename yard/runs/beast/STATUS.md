@@ -25,7 +25,7 @@ Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness n
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
 | A2 | done, passed | 1 | first |  |  |  | - Report written: run/results/A2/r1/p1/solo.md. Late notes read last at the end: 131 rows, none new. |
 | A3 | done, listed | 2 | critics-revision |  |  | carried bold.routes to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6, page.look-alike to A6, players.growth-use to A6 | - Late notes re-read 14:10Z before finishing: 135 rows, none new. |
-| A4 | gating | 1 | first | 10.5 h | its gate's measures: a job makes them before its checks read them |  | - Late notes at last read: LN6..LN489 (146 rows), nothing added during the round. |
+| A4 | gating | 1 | first | 11 h | its gate's measures: a job makes them before its checks read them |  | - Late notes at last read: LN6..LN489 (146 rows), nothing added during the round. |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
@@ -48,7 +48,7 @@ Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness n
 
 ## Measures running
 
-- A4's gate's measures (round 1) (process 1699421, since 2026-12-19T14:57:03.126Z; its log jobs/A4/r1/gate/3502776bc3b2.log)
+- A4's gate's measures (round 1) (process 1715509, since 2026-12-19T15:27:22.050Z; its log jobs/A4/r1/gate/3502776bc3b2.log)
   job:A4: 1 of 3 chunks done (1 from the cache); FAILED: 1 of 3 chunks done when this start ended
 
 ## Measured gates
