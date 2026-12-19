@@ -59,7 +59,8 @@ def _reply(answer: str = "Each Crack takes 1 health as the foe's turn starts, pa
 
 
 class _Model:
-    """A stand-in Messages API on a local port: records each request and answers with ``reply`` (a dict or a callable)."""
+    """A stand-in Messages API on a local port: records each request and answers with ``reply`` (a dict or a callable).
+    A reply is ``{"status", "body"}`` sent as JSON, or ``{"status", "raw", "type"}`` sent as those bytes."""
 
     def __init__(self, reply=None, delay: float = 0.0):
         self.seen: list[dict] = []
@@ -73,9 +74,9 @@ class _Model:
                 if delay:
                     time.sleep(delay)
                 r = model.reply(body) if callable(model.reply) else model.reply
-                data = json.dumps(r["body"]).encode()
+                data = r["raw"] if "raw" in r else json.dumps(r["body"]).encode()
                 self.send_response(r["status"])
-                self.send_header("content-type", "application/json")
+                self.send_header("content-type", r.get("type", "application/json"))
                 self.send_header("x-should-retry", "false")
                 self.send_header("content-length", str(len(data)))
                 self.end_headers()
@@ -292,6 +293,9 @@ def test_no_such_game_or_no_wiki_is_404(tmp_path, model):
     _game(tmp_path, "beast", wiki=False)
     _game(tmp_path, "skating")
     (tmp_path / "skating" / "wiki" / "ask.json").write_text('{"v": 2, "pages": []}')
+    # Nested past what the JSON decoder takes: it raised RecursionError, no ValueError, and the ask answered 500.
+    _game(tmp_path, "deep")
+    (tmp_path / "deep" / "wiki" / "ask.json").write_text('{"v": 1, "pages": ' + "[" * 30000 + "]" * 30000 + "}")
     (tmp_path / "unlisted" / "wiki").mkdir(parents=True)
     (tmp_path / "unlisted" / "index.html").write_text("x")
     _ask_json(tmp_path, "unlisted")
@@ -299,6 +303,7 @@ def test_no_such_game_or_no_wiki_is_404(tmp_path, model):
         assert (_post(client, gid="unlisted").status_code, _post(client, gid="unlisted").json()["reason"]) == (404, "no-game")
         assert (_post(client, gid="beast").status_code, _post(client, gid="beast").json()["reason"]) == (404, "no-wiki")
         assert _post(client, gid="skating").status_code == 404
+        assert (_post(client, gid="deep").status_code, _post(client, gid="deep").json()["reason"]) == (404, "no-wiki")
         assert _post(client, gid="Bad.Id").status_code == 404
     assert model.seen == []
 
@@ -348,6 +353,16 @@ def test_a_lone_half_of_an_emoji_is_read_as_a_replacement_character(tmp_path, mo
     with _app(tmp_path, model, key=None) as client:
         r = client.post("/roguelike/delve/ask", content=state)
     assert (r.status_code, r.json()) == (503, {"ok": False, "reason": "no-model"})
+
+
+# The same half in the build's ask.json (a page's text cut by UTF-16 units, which JSON.stringify writes as an escape)
+# could not be sent, so every question about that game spent a call and was answered 503.
+def test_a_lone_half_of_an_emoji_in_the_wiki_is_read_as_a_replacement_character(tmp_path, model):
+    _game(tmp_path, pages=[{"id": "t:cracks", "title": "Cracks \ud83d", "text": "Cracks never wear off. \udfff"}])
+    with _app(tmp_path, model) as client:
+        assert _post(client).status_code == 200
+    wiki = model.seen[0]["body"]["system"][0]["text"]
+    assert 'title="Cracks \ufffd"' in wiki and "Cracks never wear off. \ufffd" in wiki
 
 
 # A connection cut mid-body (a phone losing signal) raised out of the route, and the server logged a traceback for each
@@ -484,6 +499,38 @@ def test_no_answer_is_a_503(tmp_path, model, reply):
     with _app(tmp_path, model) as client:
         r = _post(client)
         assert (r.status_code, r.json(), r.headers["cache-control"]) == (503, {"ok": False, "reason": "no-answer"}, "no-store")
+        assert _post(client).status_code == 503
+    assert len(model.seen) == 2
+
+
+# An upstream that answers 200 with no Message made the ask answer 500, with no JSON and no no-store, after it had spent
+# a call of the day's cap: the SDK hands a body that is not JSON back as a str (a captive portal's or a proxy's page),
+# raises the JSON decoder's own error, no APIError, for JSON cut short, and builds a "Message" from JSON of any shape
+# without checking it. Whatever comes back that is not a finished answer is no answer.
+def _message(**fields) -> dict:
+    whole = _reply()["body"]
+    return {"status": 200, "body": {**whole, **fields}}
+
+
+@pytest.mark.parametrize("reply", [
+    {"status": 200, "type": "text/html", "raw": b"<html><body>Sign in to the network</body></html>"},
+    {"status": 200, "type": "text/plain", "raw": b"upstream is fine"},
+    {"status": 200, "raw": b'{"id": "msg_test", "type": "message", "content": [{"type": "te'},
+    {"status": 200, "raw": b"[]"},
+    {"status": 200, "raw": b"null"},
+    _message(content=["Cracks hurt."]),
+    _message(content=[None]),
+    _message(content='{"answer": "x", "held": true, "pages": []}'),
+    _reply(text="[" * 20000 + "]" * 20000),
+], ids=["html", "text", "json-cut-short", "json-list", "json-null", "content-of-strings", "content-of-null", "content-a-string", "answer-too-deep"])
+def test_a_reply_that_is_no_message_is_a_503(tmp_path, model, reply):
+    _game(tmp_path)
+    model.reply = reply
+    app = FastAPI()
+    mount_roguelikes(app, tmp_path, ask=AskSettings(key=KEY, base_url=model.url))
+    with TestClient(app, raise_server_exceptions=False) as client:
+        r = _post(client)
+        assert (r.status_code, r.headers.get("cache-control"), r.text) == (503, "no-store", '{"ok":false,"reason":"no-answer"}')
         assert _post(client).status_code == 503
     assert len(model.seen) == 2
 

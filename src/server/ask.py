@@ -167,16 +167,26 @@ def _quote(value: Any) -> str:
     return text.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
 
 
+def _loads(raw: str | bytes) -> Any:
+    """JSON as a browser reads it. JSON lets through half of a UTF-16 pair (an emoji cut in two, which JSON.stringify
+    writes as an escape), and nothing can write that half as UTF-8: each one becomes U+FFFD, as a browser's own encoder
+    makes it. Read back through the C codec, which takes any depth a body can hold. Raises ValueError or RecursionError
+    when ``raw`` is not JSON, or nested deeper than the decoder goes."""
+    data = json.loads(raw)
+    text = json.dumps(data, ensure_ascii=False)
+    return json.loads(LONE.sub("\ufffd", text)) if LONE.search(text) else data
+
+
 def read_wiki(path: Path) -> Wiki | None:
     """The ask.json at ``path`` as the model reads it, or None when it is not one (the reason is logged)."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = _loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or data.get("v") != 1 or not isinstance(data.get("pages"), list):
             raise ValueError("not version 1 with pages")
         pages = [p for p in data["pages"] if isinstance(p, dict) and isinstance(p.get("id"), str) and PAGE_ID.fullmatch(p["id"]) and isinstance(p.get("title"), str) and isinstance(p.get("text"), str)]
         if not pages:
             raise ValueError("no page")
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, RecursionError) as e:
         log.error("%s could not be read (%s): the ask answers 404 for it", path, type(e).__name__)
         return None
     titles = {p["id"]: p["title"] for p in pages}
@@ -397,15 +407,9 @@ class Asker:
 
     def _parse(self, body: bytes) -> tuple[str, str, dict | None]:
         try:
-            data = json.loads(body)
-        except ValueError:
+            data = _loads(body)
+        except (ValueError, RecursionError):
             raise Refused(400, "shape") from None
-        # JSON lets through half of a UTF-16 pair (an emoji a browser cut in two), which nothing can write as UTF-8:
-        # each such half becomes U+FFFD, as a browser's own encoder makes it. Read back through the C codec, which
-        # takes any depth a body can hold.
-        text = json.dumps(data, ensure_ascii=False)
-        if LONE.search(text):
-            data = json.loads(LONE.sub("\ufffd", text))
         if not isinstance(data, dict):
             raise Refused(400, "shape")
         q, kind, state = data.get("q"), data.get("kind", "ask"), data.get("state")
@@ -421,29 +425,52 @@ class Asker:
         if self.client is None:
             s = self.settings
             self.client = anthropic.AsyncAnthropic(api_key=s.key, base_url=s.base_url or API, timeout=TIMEOUT, max_retries=1)
+        request = request_for(wiki, self.settings, question, kind, state)
         try:
-            msg = await self.client.messages.create(**request_for(wiki, self.settings, question, kind, state))
+            msg = await self.client.messages.create(**request)
         except anthropic.APIStatusError as e:
             log.warning("ask %s: the model did not answer (%s %d)", wiki.game, type(e).__name__, e.status_code)
             raise Refused(503, "no-answer") from None
-        except anthropic.APIError as e:
+        except Exception as e:
+            # Not only an APIError: for a 200 whose JSON is cut short the SDK raises the JSON decoder's own error.
             log.warning("ask %s: the model did not answer (%s)", wiki.game, type(e).__name__)
             raise Refused(503, "no-answer") from None
-        if msg.stop_reason != "end_turn":
-            log.warning("ask %s: the model stopped with %s", wiki.game, msg.stop_reason)
-            raise Refused(503, "no-answer")
         try:
-            out = json.loads("".join(b.text for b in msg.content if b.type == "text"))
-            answer, held, pages = out["answer"], out["held"], out["pages"]
-            if not isinstance(answer, str) or not isinstance(held, bool) or not isinstance(pages, list):
-                raise TypeError
-        except (ValueError, KeyError, TypeError):
-            log.warning("ask %s: the model's answer was not the answer's shape", wiki.game)
+            answer, held, pages = read_reply(msg)
+        except NoAnswer as e:
+            log.warning("ask %s: %s", wiki.game, e)
             raise Refused(503, "no-answer") from None
-        if not answer.strip():
-            raise Refused(503, "no-answer")
         kept = list(dict.fromkeys(p for p in pages if isinstance(p, str) and p in wiki.ids))[:5]
-        return {"ok": True, "answer": answer.strip(), "pages": kept, "held": held, "from": "model"}
+        return {"ok": True, "answer": answer, "pages": kept, "held": held, "from": "model"}
+
+
+class NoAnswer(Exception):
+    """What the model gave back is not a finished answer. The message says what it was, for the log, and never holds
+    the model's words."""
+
+
+def read_reply(msg: object) -> tuple[str, bool, list]:
+    """The answer, whether the wiki held it, and the pages it names, from what ``messages.create`` gave back.
+
+    Anything else raises NoAnswer: a refusal, a cut-off, a broken answer, and a 200 whose body is no Message at all.
+    The SDK refuses none of those: it hands a body that is not JSON back as a str (a captive portal's or a proxy's
+    page), and builds a Message from JSON of any shape without checking it, so nothing here is taken on trust."""
+    if not isinstance(msg, anthropic.types.Message):
+        raise NoAnswer(f"the model's reply was a {type(msg).__name__}, not a message")
+    stop = getattr(msg, "stop_reason", None)
+    if stop != "end_turn":
+        raise NoAnswer(f"the model stopped with {stop!s:.40}")
+    content = getattr(msg, "content", None)
+    blocks = content if isinstance(content, list) else []
+    text = "".join(b.text for b in blocks if isinstance(b, anthropic.types.TextBlock) and isinstance(getattr(b, "text", None), str))
+    try:
+        out = json.loads(text)
+    except (ValueError, RecursionError):
+        out = None
+    answer, held, pages = (out.get("answer"), out.get("held"), out.get("pages")) if isinstance(out, dict) else (None, None, None)
+    if not isinstance(answer, str) or not answer.strip() or not isinstance(held, bool) or not isinstance(pages, list):
+        raise NoAnswer("the model's answer was not the answer's shape")
+    return answer.strip(), held, pages
 
 
 async def _read_body(request: Request) -> bytes | None:
