@@ -11,7 +11,8 @@
 //   already there, or adds to a count shown only to its readers, is seen making it.
 // - A trophy is held alone, from the step that enters a fight (so what it does as the fight starts is seen), through the
 //   fight's own plays, against the same fight with no trophy; a step's rises are its own only while the two fights stood
-//   alike before it. And on each probe state with every status standing, through a turn's end that lays nothing.
+//   alike before it, and a turn's end is read before the foes' turn as well as after the step. And on each probe state
+//   with every status standing, through a turn's end that lays nothing.
 // - A status is made where a unit on both sides of the reading holds more of it; a count a term names (`links`), where
 //   it stands higher (summed over the foes for a count on each foe); the term a game calls Block (`block`), where the
 //   hero holds more Block.
@@ -33,7 +34,7 @@ import type { Action, CardId, CardUid, EncSim, EncounterState, Game, GameState }
 import type { CountRef, CountValue } from "../../../packages/sim/src/index.ts";
 
 /** Bump when what the probe reads changes, so a cached reading is made again. */
-export const PROBE_VERSION = 5;
+export const PROBE_VERSION = 6;
 
 /** The ends a laid card is read in beside one other card, at most: on each state, beside each other card, and at each of its places. */
 const PAIRS = 24;
@@ -353,6 +354,23 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
         // hand or a module's state differ, what the foes do next differs too, and that is no work of the trophy's (the
         // second game: a trophy that rang the noise brought its arrivals in higher, with Rise).
         const same = alike(plain, held);
+        // A turn's end is read before the foes' turn too, as a laid card is: what a trophy gives as the Work ends and
+        // loses as the next turn starts (the second game's Loud Hammer, Guard for each mark the Work passes) is seen
+        // only there (the verifier of 2026-12-19, round 2). A term the end makes with no trophy is the laid cards', and a
+        // trophy that only lifts them (a tier) makes none of it (as a pair's card, above): the second game's tier
+        // trophies, read so, made Guard beside every Guard card laid.
+        const from = same && a.t === "endTurn" ? snapOf(plain) : null;
+        if (from !== null) {
+          const ep = atEnd(plain, a);
+          const eh = atEnd(held, a);
+          const own = ep === null ? new Set<string>() : new Set(madeBetween(from, ep, statusTerm, o.links, o.block).map((m) => m.term));
+          if (ep !== null && eh !== null)
+            for (const m of madeBetween(ep, eh, statusTerm, o.links, o.block)) {
+              if (own.has(m.term)) continue;
+              made.add(m.term);
+              saw(`trophy:${def.id}`, m);
+            }
+        }
         const p = step(game, plain, a, { events: false });
         const h = step(game, held, a, { events: false });
         if (!p.ok || !h.ok) break;
