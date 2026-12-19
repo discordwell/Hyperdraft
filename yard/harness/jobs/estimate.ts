@@ -176,6 +176,13 @@ export function estimateChunks(spec: JobSpec, game: string, runs: string | null,
       const last: ChunkEstimate | null = t === null ? null : { id: c.id, measure: c.measure === true, threadSeconds: t.timing.perChunk.mean * t.timing.chunks.total * scaled(t.timing.machine).k, from: t.from, source: `from ${t.source}${scaled(t.timing.machine).said}; priced as if no chunk is answered from its cache` };
       const b = cwd !== null && BUDGETED_LABS.has(c.lab) ? budgetedEstimate(c.cmd ?? spec.cmd ?? [], cwd) : null;
       if (b !== null && (last === null || b.threadSeconds < last.threadSeconds)) return { id: c.id, measure: c.measure === true, threadSeconds: b.threadSeconds, from: "budget", source: `${b.source} (its tool asked with --estimate)` };
+      // A tool's timing counts its pool's chunks alone. What it plays before its pool (the boss measure's whole runs,
+      // 29 of its 37 minutes for the first game's three acts on 2026-12-19) is in the time its chunk took in a job,
+      // so the chunk is priced at the larger of the two.
+      const whole = earlierChunks(join(runs, game, "jobs"), c.id, ownChunks)[0];
+      const wholeSeconds = whole === undefined ? 0 : (whole.ms / 1000) * whole.slots * scaled(whole.machine).k;
+      if (last !== null && whole !== undefined && wholeSeconds > last.threadSeconds)
+        return { id: c.id, measure: c.measure === true, threadSeconds: wholeSeconds, from: "chunk", source: `from its own run in a job of ${whole.at.slice(0, 10)} (${Math.round(whole.ms / 1000)} s on ${whole.slots} worker${whole.slots === 1 ? "" : "s"}, ${whole.machine})${scaled(whole.machine).said}: more than its tool's timing counts (${hours(last.threadSeconds)} thread-hours ${last.source.replace(/; priced as if.*$/, "")})` };
       if (last !== null) return last;
     }
     const prior = earlierChunks(join(runs, game, "jobs"), c.id, ownChunks)[0];

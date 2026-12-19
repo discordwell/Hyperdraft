@@ -109,6 +109,33 @@ describe("the store", () => {
     expect(store.send({ kind: "undo" })).toBe("nothing to undo");
   });
 
+  // Regression (2026-12-19): an undo brought back the engine's state and kept the slice the undone step left. A game
+  // that counts a scene's pictures gone through in its slice, where a step counts none of the next, drew a fight's
+  // opening scene over the page again when its first play was undone: the core keeps a scene until the next action.
+  it("undoes a step back to the page as it stood before it: the slice's state from then, step by step", () => {
+    const { store } = testStore();
+    // A run whose first hand holds a Guard, so two plays stand to be undone (a second Hit fells the first foe).
+    const seed = Array.from({ length: 50 }, (_, i) => i + 1).find((n) => {
+      store.newRun("regular", { seed: n, mode: "fixture" });
+      return store.getSnapshot().obs!.hand.some((h) => h.card === "guard");
+    })!;
+    store.newRun("regular", { seed, mode: "fixture" });
+    const play = (card: "hit" | "guard") => `play:${store.getSnapshot().obs!.hand.find((h) => h.card === card)!.uid}`;
+    store.send({ kind: "local", msg: { t: "pick", uid: 1 } });
+    expect(store.press(play("guard"))).toBeNull();
+    store.send({ kind: "local", msg: { t: "pick", uid: 2 } });
+    expect(store.press(play("hit"))).toBeNull();
+    expect(store.getSnapshot().model.picked).toBeNull();
+    expect(store.getSnapshot().shell.undoDepth).toBe(2);
+    expect(store.send({ kind: "undo" })).toBeNull();
+    expect(store.getSnapshot().model.picked).toBe(2);
+    expect(store.send({ kind: "undo" })).toBeNull();
+    expect(store.getSnapshot().model.picked).toBe(1);
+    // A new session keeps nothing of the last one's.
+    store.newRun("regular", { seed: 1, mode: "fixture" });
+    expect(store.getSnapshot().model.picked).toBeNull();
+  });
+
   it("carries a finished run's profile into the next, and offers CONTINUE only for this game's save", () => {
     const storage = memoryStore();
     const { store, clock } = testStore({ storage });

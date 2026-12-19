@@ -939,3 +939,21 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Fix the instance the owner named: the card pool of Only Skating's build of 2026-12-16 (from LN542).
 - placed: T3
+
+## LN545
+
+- at: 2026-12-19T17:20:09.244Z
+- by: owner
+- rule: Only Skating's first selection of a run offers three artifacts drawn at random, and the player picks one.
+- quote: Only Skating: the first selection should have 3 random artifacts, pick 1.
+- mark: instruction, kept
+- placed: T3
+
+## LN546
+
+- at: 2026-12-19T17:20:09.244Z
+- by: owner
+- rule: A pool grows without growing its count of mechanics by cards that work together in like ways without being the same card, and by cards and artifacts that join two strategies.
+- quote: I'd like you to try doubling the number of cards! There is going to be some tension re: number of mechanics & card variety. One approach is to look for things that are synergystic in similar ways without being the same, or things that enable multi-strat (e.g. an artifact that makes it so that every time you drink you scry 2).
+- mark: guideline, loose
+- placed: T3

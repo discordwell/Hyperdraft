@@ -98,6 +98,29 @@ describe("a job's estimate", () => {
     expect(place.lines.join("\n")).toContain("the job's own: no chunk has an earlier run");
   });
 
+  // 2026-12-19, the first game's A4, after its boss measure had finished once in 2,203 s on 4 workers: the next job
+  // priced it at 0.4 thread-hours from the tool's timing, which counts the pool's chunks and not the whole runs played
+  // before them, and gave the start a budget the measure could not fit.
+  it("prices a tool's chunk at its own last whole run in a job when that is more than the tool's timing counts", () => {
+    plantTiming("boss", { mean: 136, total: 10 });
+    const sp = spec([tool("boss")], 4);
+    const before = jobPlace({ repo, game: GAME, out, chunks, spec: sp, done: [], hereSlots: 8 }).place.chunks[0]!;
+    expect([before.from, before.threadSeconds]).toEqual(["timing", 1360]);
+    const earlier = `runs/${GAME}/jobs/T5/r1/gate/old/boss.json`;
+    s.write(earlier, JSON.stringify({ id: "boss", ms: 2_203_000, slots: 4, at: "2026-12-19T16:04:07.000Z", cmd: ["x"], result: {} }));
+    try {
+      const boss = jobPlace({ repo, game: GAME, out, chunks, spec: sp, done: [], hereSlots: 8 }).place.chunks[0]!;
+      expect([boss.from, boss.threadSeconds]).toEqual(["chunk", 8812]);
+      expect(boss.source).toContain("from its own run in a job of 2026-12-19 (2203 s on 4 workers, here)");
+      expect(boss.source).toContain("more than its tool's timing counts");
+      // A whole run shorter than the timing's count leaves the timing's price.
+      plantTiming("boss", { mean: 3000, total: 4 });
+      expect(jobPlace({ repo, game: GAME, out, chunks, spec: sp, done: [], hereSlots: 8 }).place.chunks[0]!.from).toBe("timing");
+    } finally {
+      rmSync(join(s.root, earlier), { force: true });
+    }
+  });
+
   // 2026-12-19, the first game's A4: its boss measure was priced at 12 thread-seconds from the timing of the game of
   // one boss (a timing that leaves out the whole runs the tool plays before its pool), so each start gave the job the
   // budget's floor, stopped the chunk there, and the next start gave it the same floor again: three starts, none done.
