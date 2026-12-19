@@ -3052,6 +3052,188 @@ Rows LN558 to LN592. Said after 17 recorded runs of the slice of
   these rows are carried to the acts' stages and the next stop's page
   and do not send the story back a third time today.
 
+### 5.59 Only Skating: his own design for the primary mechanic (2026-12-19)
+
+Between 5.58 and this he asked what "Walk" was, could not see it, said no
+such button was needed, then found it: "I see walk on; that's fine."
+(LN593 to LN597; Walk on stays as built.) Told what the reference player
+did on his own starts, he said: "I was simply greeding!"
+
+> All right, some thoughts on the primary mechanic.
+>
+> Eventually I want every trick to have a slightly different identity.
+> There should be cards that are synergistic with different types of
+> tricks. The primary challenge of stacking all trick types at once is
+> that you basically lose out: you lose one of each trick type you have.
+> Every turn if you stay, you lose one flip, you lose a grip, you lose a
+> spin, and you lose a grind.
+>
+> The thing is, grips: there are grip tricks and then grip strength. If
+> you land a grip trick it shows up in the trick bar but the grip strength
+> shows up to the side. These are separate things.
+>
+> Actually we're going to call the trick hands. Instead of grip we're
+> going to call it hands. Every time you do a hands trick, you land one
+> grip and grip works the same way that it does now. It basically protects
+> you if you're taking damage from wiping out.
+>
+> Now each trick should have its own identity. Ultimately I want you to
+> make a lot more cards. I want it to scale harder, with basically more
+> powerful enemies at the end.
+>
+> It's kind of the spire-style design where you have to greed a little
+> bit. You can't just play it safe the whole way throughout. Otherwise
+> you're kind of screwed at the very end. You have to build a strong deck,
+> which promotes greed: basic roguelike mechanics.
+>
+> Relics and Dark God's gifts should be slightly more impactful. Compare
+> these with other games. None of these relics really feel okay. The Dark
+> God's Wheels actually is really powerful. The one that gives you more
+> damage for every Dark God's blessing, that one actually is strong.
+>
+> So trick identities: Spin is the one that helps you the most with
+> damage. Every trick that you land gives you a +0.25 multiplier or every
+> trick that you have gives you a +0.25 multiplier. Once you hit 720 Spin
+> it jumps to a 0.5 multiplier. Landing that 720 immediately should give
+> you an extra 2x and then after that it is +0.5 for everything of Spin.
+>
+> This should be like a little tutorial. I don't know. Maybe if you hover
+> over the trick it'll explain. It of course should link to the wiki but
+> there it says Spin is the best for dealing large damage.
+>
+> Grind is the block one. Say a grind by itself isn't anything special but
+> grind will often help you block; most of the grind cards I've noticed
+> have block as well. Keep amping up the cards and relics that do block
+> with grind. You could have a card that gives you block based on how many
+> grinds you landed.
+>
+> I think I explained hands. Say Each hands trick landed gives you one
+> grip; grip lets you take damage without wiping out.
+>
+> Flip is kind of the meta one. Every flip landed prevents one decay.
+>
+> So if we want to make things hard for the player: maybe at first to
+> impress the dark gods you need to get either a four-of-a-kind or a Hat
+> trick (3 different types of trick). So that's Act 1. In Act 2 you need
+> the 4x4: 4 of a kind, plus one each of the others. Finally, in act 3 you
+> need the Emperor's Own Groove: 4 of each! There should be 8 dark
+> blessings total, or at least in a single playthrough you can get up to
+> eight. This means that we will need stronger relics, more cards, and
+> more powerful trick-based cards.
+>
+> There is a secret ending: an Act 4. You normally can get to Act 4. Act 4
+> is just a fire, and the final skate park (the one that Trazyn is
+> hiding), which has a boss fight with Velvet.
+>
+> So you can get up to two Dark God blessings per act so your last Dark
+> God's blessings come in Act Four. The skate park has you fighting
+> Velvet, but she has such low HP that you're basically just going to
+> clobber her in one turn, so the implication is that you need to be doing
+> tricks. And since you can get the final two blessings of the Dark Gods
+> at the campfire right beforehand (and when I say campfire it doesn't
+> actually mean campfire), I'm just doing the Dark Souls thing of calling
+> any rest area a campfire or bonfire. You have to clear them in a single
+> turn because you're going to be doing so much damage that you just wipe
+> Velvet and the Bailiff off the board. But basically you have to do the
+> Emperor a double Emperor's Own, which will clear two debt. The game
+> shouldn't say this 100% but in Act One if you ever have two debts and
+> you have the 720 or multi-trick equivalent from other tricks, then it
+> says, "Land X more to clear debt, to clear both debts." And of course if
+> you have three deaths, you can land a triple. Generally this is going to
+> be very difficult. The final skate park is kind of set up for it.
+>
+> The final skate park has bonuses for every type of skate area. Also more
+> skate parks should be double. The symbols should be clear. The symbols
+> should be the same symbol as the trick: a flip could be a halfpipe
+> symbol and a spin could be a little circle or an arrow circle. It needs
+> to be visually less confusing. I'm thinking the bonuses are just like:
+> the grip bonus would be that every grip reduces the additional damage
+> that enemies do for being on your board , which should be exponential.
+> The first turn it's 2, then 4, then 8, then 16. It really pushes you to
+> not be on your board forever. grind bonus is just 3 blocks for every
+> grind. Flip is: every flip protects an additional symbol. Spin is Base
+> spin is +0.33. Instead of an extra quarter damage, it's an extra third
+> damage and then scaling the same way, so extra two-thirds thereafter.
+> Then there's an Ultimate Skatepark bonus, where playing two tricks of
+> the type in a turn, gives you an additional trick in that turn.
+>
+> So Velvet, once you beat her the first time, she goes down to 1HP. Then
+> when you hit her again basically a demon comes out because She's a demon
+> host or chaos. Chaos does chaos shit, okay? It's Warhammer. Then you
+> have a normal boss fight With the final, actual final, true boss, if you
+> have all eight blessings of the Dark Gods free and clear (and that
+> requires that you have them when she has 1 HP), you have to hit the
+> Emperor's own twice. You have to hit the 8x4. The bailiffs are, of
+> course, attacking you and doing the typical bailiff things Kind of weak
+> but they scale very quickly, basically punishing you for sticking around
+> too long, and then you still have the turn scaling.
+>
+> But if you can land the double Emperor's Own, then instead of attacking
+> Velvet in her 1 HP stage, you have the option to redeem her. Basically
+> because you just kicked the shit out of the Dark Gods, okay? You are the
+> equivalent of Grok and Mork beating up Nurgle. You skated that hard.
+> This is mostly convincing her that Chaos absolutely let her off easy
+> with an ironic gift instead of just the usual horrible mutations And she
+> absolutely should make use of it. And then you make out with her and
+> then it shows her in a naval officer's uniform as a drop pod ship pilot,
+> ferrying space marines to the battlefield.
+
+Rows LN598 to LN623. This is the spine of the mechanic from here on:
+where it differs from 5.53 to 5.58 it wins, and the faults 5.58 names
+are what the finished design must still not have. Both attempts of 5.58
+(the session's and Codex's) were rebuilt onto it. A number he gives
+while thinking aloud is a starting point; a name, an identity or a rule
+he states flat is kept.
+
+- **Each kind of trick has its own identity** (LN598), with cards and
+  relics that work with it. **Spin is damage** (LN604; his figures,
+  LN605, loose: a quarter more a trick, an immediate extra two times at
+  a 720, a half more a spin after). **Grind is Block** (LN607).
+  **Hands gives Grip** (LN609). **Flip prevents decay** (LN610).
+- **Hands is the kind, Grip is the count** (LN600). The kind called grab
+  is renamed Hands. Each Hands trick landed gives one Grip, a count of
+  its own shown beside the trick bar, which takes a hit that would wipe
+  her out.
+- **Decay** (LN599): every turn she stays on the board, the line loses
+  one trick of each kind it holds.
+- **Riding damage doubles** (LN619): foes do extra damage for every turn
+  she stays on her board (his figures: 2, 4, 8, 16), so no ride goes on
+  forever.
+- **The feat that clears a debt grows by act** (LN611, the sizes loose,
+  the names his): Act 1, a four of a kind or a Hat Trick (three
+  different kinds); Act 2, the 4x4 (four of a kind and one each of the
+  others); Act 3, the Emperor's Own Groove (four of each). **A double
+  feat clears two debts** (LN615), a triple three, and the screen says
+  how many more to land.
+- **Up to eight blessings a run, two an act** (LN612). So relics and
+  gifts are stronger (LN603; the Dark God's Wheels and the
+  damage-per-blessing one already feel right), there are many more
+  cards, and the game scales harder to much stronger last enemies
+  (LN601).
+- **Safe all the way loses** (LN602, every game): a player has to take
+  risks to build a deck strong enough to finish.
+- **Skate areas give bonuses by kind** (LN616), more of them two kinds,
+  the last park every kind (his sketch of the bonuses, LN618, loose).
+  **One symbol a kind, everywhere** (LN617, every game): an area's
+  symbol is its trick's symbol.
+- **Hovering a kind says what it is for** (LN606, loose) and links to
+  its wiki page.
+- **Act 4 and the secret ending** (LN613, LN614, LN620 to LN622): a
+  rest, then the last park, the one the collector hides, where Velvet
+  falls in a turn and stands at 1 health. Hit again, the thing in her
+  comes out and the true last boss follows. With all eight blessings
+  free and clear at that moment, a double Emperor's Own in one line (the
+  8x4), with the Bailiffs coming weak and growing fast, lets the skater
+  redeem her in place of the hit; they kiss, and she is last seen in a
+  naval officer's uniform flying a drop ship that carries the empire's
+  armoured knights to battle.
+
+He speaks in the terms of the setting he is parodying. The session's
+limit of 5.39 stands: in the game the collector is its own Lord
+Alabaster, and its gods, knights and ships are its own, under their own
+names. "The Emperor's Own Groove", "Hat Trick", "4x4", "Hands", "Grip"
+and "Ultimate" are his names for things in this game and are kept.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

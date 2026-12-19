@@ -1366,3 +1366,235 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: I see walk on; that's fine.
 - mark: verdict, kept
 - placed: T3
+
+## LN598
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Each kind of trick has its own identity, and the pool holds cards and relics that work with each kind.
+- quote: Eventually I want every trick to have a slightly different identity. There should be cards that are synergistic with different types of tricks.
+- mark: instruction, kept
+- placed: T3
+
+## LN599
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Every turn she stays on the board, the line loses one trick of each kind it holds, so holding every kind at once is the hard thing.
+- quote: The primary challenge of stacking all trick types at once is that you basically lose out: you lose one of each trick type you have. Every turn if you stay, you lose one flip, you lose a grip, you lose a spin, and you lose a grind.
+- mark: instruction, kept
+- placed: T3
+
+## LN600
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: The kind of trick called grab is named Hands, each Hands trick landed gives one Grip, and Grip is a count of its own, shown beside the trick bar, that lets her take a hit without wiping out as it does now.
+- quote: there are grip tricks and then grip strength. If you land a grip trick it shows up in the trick bar but the grip strength shows up to the side. These are separate things. Actually we're going to call the trick hands. Instead of grip we're going to call it hands. Every time you do a hands trick, you land one grip and grip works the same way that it does now. It basically protects you if you're taking damage from wiping out.
+- mark: instruction, kept
+- placed: T3
+
+## LN601
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: The game has many more cards, scales harder and ends on much more powerful enemies.
+- quote: Ultimately I want you to make a lot more cards. I want it to scale harder, with basically more powerful enemies at the end.
+- mark: instruction, kept
+- placed: T3
+
+## LN602
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: A run that plays safe the whole way loses at the end, so a player has to take risks along the way to build a deck strong enough to finish.
+- quote: It's kind of the spire-style design where you have to greed a little bit. You can't just play it safe the whole way throughout. Otherwise you're kind of screwed at the very end. You have to build a strong deck, which promotes greed: basic roguelike mechanics.
+- mark: instruction, kept
+- placed: T3
+
+## LN603
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Relics and the gods' gifts are stronger than they are, held against other games' relics, with the Dark God's Wheels and the one that adds damage for every blessing as the two that already feel right.
+- quote: Relics and Dark God's gifts should be slightly more impactful. Compare these with other games. None of these relics really feel okay. The Dark God's Wheels actually is really powerful. The one that gives you more damage for every Dark God's blessing, that one actually is strong.
+- mark: complaint, kept
+- placed: T3
+
+## LN623
+
+- at: 2026-12-19T23:18:14.897Z
+- by: maintainer
+- rule: Fix the instance the owner named: the relics and gifts of the build of 2026-12-16, but the Dark God's Wheels and the damage-per-blessing one (from LN603).
+- placed: T3
+
+## LN604
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Spin is the kind that does the most for damage.
+- quote: So trick identities: Spin is the one that helps you the most with damage.
+- mark: instruction, kept
+- placed: T3
+
+## LN605
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Spin's figures as he gave them are a quarter more for each trick, an immediate extra two times at a 720 and a half more for each spin after it.
+- quote: Every trick that you land gives you a +0.25 multiplier or every trick that you have gives you a +0.25 multiplier. Once you hit 720 Spin it jumps to a 0.5 multiplier. Landing that 720 immediately should give you an extra 2x and then after that it is +0.5 for everything of Spin.
+- mark: example, loose
+- placed: T3
+
+## LN606
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Hovering a kind of trick says in a line what that kind is for, as a small tutorial would, and links to its wiki page.
+- quote: This should be like a little tutorial. I don't know. Maybe if you hover over the trick it'll explain. It of course should link to the wiki but there it says Spin is the best for dealing large damage.
+- mark: guideline, loose
+- placed: T7
+
+## LN607
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Grind is the kind that blocks, and more cards and relics give Block through grinds.
+- quote: Grind is the block one. Say a grind by itself isn't anything special but grind will often help you block; most of the grind cards I've noticed have block as well. Keep amping up the cards and relics that do block with grind.
+- mark: instruction, kept
+- placed: T3
+
+## LN608
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: A card could give Block by how many grinds the line holds.
+- quote: You could have a card that gives you block based on how many grinds you landed.
+- mark: example, loose
+- placed: T3
+
+## LN609
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Hands is the kind that keeps her on the board, since each Hands trick gives a Grip and a Grip takes a hit that would wipe her out.
+- quote: I think I explained hands. Say Each hands trick landed gives you one grip; grip lets you take damage without wiping out.
+- mark: instruction, kept
+- placed: T3
+
+## LN610
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Flip is the kind that protects the line, since every flip landed prevents one decay.
+- quote: Flip is kind of the meta one. Every flip landed prevents one decay.
+- mark: instruction, kept
+- placed: T3
+
+## LN611
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: The feat that clears a debt grows by act, a four of a kind or a Hat Trick of three different kinds in Act 1, the 4x4 of four of a kind and one each of the others in Act 2, and the Emperor's Own Groove of four of each in Act 3.
+- quote: So if we want to make things hard for the player: maybe at first to impress the dark gods you need to get either a four-of-a-kind or a Hat trick (3 different types of trick). So that's Act 1. In Act 2 you need the 4x4: 4 of a kind, plus one each of the others. Finally, in act 3 you need the Emperor's Own Groove: 4 of each!
+- mark: guideline, loose
+- placed: T2
+
+## LN612
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: A run can take up to eight blessings of the dark gods, two an act across four acts.
+- quote: There should be 8 dark blessings total, or at least in a single playthrough you can get up to eight. This means that we will need stronger relics, more cards, and more powerful trick-based cards. So you can get up to two Dark God blessings per act so your last Dark God's blessings come in Act Four.
+- mark: owner-number, kept
+- placed: T2
+
+## LN613
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: There is an Act 4 with a secret ending, made of a rest and the last skate park, the one the collector hides, where the boss is Velvet.
+- quote: There is a secret ending: an Act 4. You normally can get to Act 4. Act 4 is just a fire, and the final skate park (the one that Trazyn is hiding), which has a boss fight with Velvet.
+- mark: instruction, kept
+- placed: T2
+
+## LN614
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Velvet has so little health that she falls in a turn, so the last fight is about the tricks, and the last two blessings can be taken at the rest just before it.
+- quote: The skate park has you fighting Velvet, but she has such low HP that you're basically just going to clobber her in one turn, so the implication is that you need to be doing tricks. And since you can get the final two blessings of the Dark Gods at the campfire right beforehand (and when I say campfire it doesn't actually mean campfire), I'm just doing the Dark Souls thing of calling any rest area a campfire or bonfire.
+- mark: instruction, kept
+- placed: T2
+
+## LN615
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: One feat clears one debt, a double feat in one line clears two and a triple three, and the screen says how many more to land to clear the next debt without the rule being spelled out up front.
+- quote: You have to clear them in a single turn because you're going to be doing so much damage that you just wipe Velvet and the Bailiff off the board. But basically you have to do the Emperor a double Emperor's Own, which will clear two debt. The game shouldn't say this 100% but in Act One if you ever have two debts and you have the 720 or multi-trick equivalent from other tricks, then it says, "Land X more to clear debt, to clear both debts." And of course if you have three deaths, you can land a triple.
+- mark: instruction, kept
+- placed: T3
+
+## LN616
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: A skate area gives a bonus to its kind of trick, more of them carry two kinds, and the last park carries every kind.
+- quote: The final skate park has bonuses for every type of skate area. Also more skate parks should be double.
+- mark: instruction, kept
+- placed: T3
+
+## LN617
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: A skate area's symbol is the same symbol as its kind of trick, and each kind has one clear symbol everywhere it is shown.
+- quote: The symbols should be clear. The symbols should be the same symbol as the trick: a flip could be a halfpipe symbol and a spin could be a little circle or an arrow circle. It needs to be visually less confusing.
+- mark: instruction, kept
+- placed: T6
+
+## LN618
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: The spot bonuses as he sketched them are Grip cutting the riding damage, three Block a grind, each flip protecting one more symbol, spin's step a third and two thirds after the 720, and an Ultimate park where two tricks of a kind in a turn give one more trick that turn.
+- quote: I'm thinking the bonuses are just like: the grip bonus would be that every grip reduces the additional damage that enemies do for being on your board
+- mark: example, loose
+- placed: T3
+
+## LN619
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Foes do extra damage for every turn she stays on her board, and it doubles each turn, so no ride goes on forever.
+- quote: the additional damage that enemies do for being on your board , which should be exponential. The first turn it's 2, then 4, then 8, then 16. It really pushes you to not be on your board forever.
+- mark: instruction, kept
+- placed: T3
+
+## LN620
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: Beaten once, Velvet stands at 1 health, and hit again the thing the gods put in her comes out and the true last boss fight follows.
+- quote: So Velvet, once you beat her the first time, she goes down to 1HP. Then when you hit her again basically a demon comes out because She's a demon host or chaos. Chaos does chaos shit, okay? It's Warhammer. Then you have a normal boss fight With the final, actual final, true boss
+- mark: instruction, kept
+- placed: T2
+
+## LN621
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: With all eight blessings free and clear while Velvet stands at 1 health, landing the Emperor's Own twice in one line, the 8x4, while the Bailiffs come weak and grow fast, opens the secret ending.
+- quote: if you have all eight blessings of the Dark Gods free and clear (and that requires that you have them when she has 1 HP), you have to hit the Emperor's own twice. You have to hit the 8x4. The bailiffs are, of course, attacking you and doing the typical bailiff things Kind of weak but they scale very quickly, basically punishing you for sticking around too long, and then you still have the turn scaling.
+- mark: instruction, kept
+- placed: T2
+
+## LN622
+
+- at: 2026-12-19T23:18:14.897Z
+- by: owner
+- rule: The secret ending redeems Velvet in place of the last hit, as the skater shows her that the gods' curse is a gift she should use, they kiss, and she is last seen in a naval officer's uniform flying a drop ship that carries the empire's armoured knights to battle.
+- quote: But if you can land the double Emperor's Own, then instead of attacking Velvet in her 1 HP stage, you have the option to redeem her. Basically because you just kicked the shit out of the Dark Gods, okay? You are the equivalent of Grok and Mork beating up Nurgle. You skated that hard. This is mostly convincing her that Chaos absolutely let her off easy with an ironic gift instead of just the usual horrible mutations And she absolutely should make use of it. And then you make out with her and then it shows her in a naval officer's uniform as a drop pod ship pilot, ferrying space marines to the battlefield.
+- mark: instruction, kept
+- placed: T2
