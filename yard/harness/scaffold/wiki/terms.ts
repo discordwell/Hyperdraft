@@ -13,8 +13,9 @@
 //   core's ops are read for every game, core's Block op as the term `reading.block` names; say here what the game's own
 //   ops do, and for an op that gives a status, whom it gives it to (`on`) and how (`way`: puts it on, passes one foe's
 //   on, or only adds). A status's page says how a player comes by it from these (roles.ts `makerLines(name,
-//   roles.made(id), say)`), never by hand; `wiki.term-makers` holds the makers, their sides and their ways to the
-//   engine's runs.
+//   roles.made(id), say)`), never by hand; `wiki.term-makers` holds the makers, their sides, their ways and those lines
+//   to the engine's runs. A maker whose moment its probe never reaches (a wall a foe hits on its own turn) is named in
+//   `reading.unseen` with why, and the check says it for a person to read in place of failing.
 
 import type { GameTerms } from "../../../packages/wiki/src/registry.ts";
 import type { RoleReading } from "../../../packages/wiki/src/roles.ts";
