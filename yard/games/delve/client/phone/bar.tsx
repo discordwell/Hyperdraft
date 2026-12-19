@@ -9,7 +9,6 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { keepsakeArt } from "../shape.tsx";
-import { AFTER_TITLE } from "../fight.tsx";
 import { ListedRows } from "./hand.tsx";
 import { TAP } from "./rect.tsx";
 
@@ -21,13 +20,11 @@ import { TAP } from "./rect.tsx";
  */
 export const PHONE_BAR_CSS = [
   `[data-form="phone"] :is([data-depth], [data-ore], [data-rested], [data-ore-folded], [data-keepsakes], [data-slept], [data-healed], [data-won-gold], [data-dug], [data-harder-paid], [data-count], [data-stat]) { min-height: ${TAP}px; min-width: ${TAP}px; justify-content: center; box-sizing: border-box; }`,
-  `[data-form="phone"] [data-region="forge"] > [role="img"] { min-height: ${TAP}px; }`,
+  // The forge's head never shrinks under its words: its least height stood in for its words' own in a short panel, and
+  // its line lay over the first raise (verify-r1).
+  `[data-form="phone"] [data-region="forge"] > [role="img"] { min-height: ${TAP}px; flex: none; }`,
   `[data-form="phone"] [data-phone-forge] [data-region="forge"] > [role="img"] { max-width: 146px; }`,
   `[data-form="phone"] [data-phone-forge] [data-region="forge"] > [role="img"] > span { white-space: normal; font-size: 12px; line-height: 1.25; }`,
-  // Wren's after tag stands small at her plate's foot (fight.tsx `AfterTag`, 4 px in from it), its look the desk's; the
-  // finger's room it takes is the plate's whole height over the tag's width. A foe's after tag takes no press on a phone:
-  // its line's chips are read in the foe's column.
-  `[data-form="phone"] [data-region="fight"] > [aria-label^="${AFTER_TITLE}"]::before { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: ${TAP}px; }`,
   // The next fight's line, whose tap says what waits there.
   `[data-form="phone"] [data-next-fight] { min-height: ${TAP}px; }`,
   `[data-form="phone"] [data-stage-line] { justify-content: flex-start !important; }`,

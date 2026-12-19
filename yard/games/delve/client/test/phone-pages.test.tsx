@@ -28,6 +28,7 @@ import { PEEK_LINE, cellAt, layoutOfModel } from "../table.tsx";
 import { isPhone, phoneHandSlots } from "../phone/fight.tsx";
 import { AFTER_OVER, AFTER_TITLE, RIM_TITLE } from "../fight.tsx";
 import { BESIDE_TITLE } from "../course.tsx";
+import { PHONE_BAR_CSS } from "../phone/bar.tsx";
 import { acrossCentres } from "../phone/map.tsx";
 import { phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
 import { BAR_H, PHONE_SIZES, TAP } from "../phone/rect.tsx";
@@ -287,6 +288,19 @@ describe("what a finger presses on a phone (verify-r1)", () => {
     expect(wall).toBe(true);
   });
 
+  it("lets the next fight's line take the tap, its heal's tag taking none", () => {
+    let heals = 0;
+    for (const id of ["reward-boss", "reward-act-end"])
+      for (const s of TWO) {
+        const { markup } = onPhone(frame(id), s);
+        const tags = tagsWith(markup, { "data-act-heal": null });
+        expect(tags.every(quiet), `${id} ${at(s)}`).toBe(true);
+        heals += tags.length;
+        if (tags.length > 0) expect(tagsWith(markup, { "data-next-fight": null }).length).toBe(1);
+      }
+    expect(heals).toBeGreaterThan(0);
+  });
+
   it("draws a mark's name, with Names on, at the phone's least text or more", () => {
     for (const s of TWO) {
       const { markup } = onPhone(frame("names-faces"), s, "mouse", (store) => store.setSettings({ labels: true }));
@@ -294,6 +308,25 @@ describe("what a finger presses on a phone (verify-r1)", () => {
       expect(names.length, at(s)).toBeGreaterThan(0);
       for (const t of names) expect(Number(/font-size:([\d.]+)px/.exec(t)?.[1] ?? 99), `${at(s)} ${t}`).toBeGreaterThanOrEqual(11);
     }
+  });
+
+  it("says the card the trader took out in a row a finger tall, not a card cut to a strip", () => {
+    for (const s of TWO) {
+      const { markup } = onPhone(frame("trader-removed"), s, "mouse", (store) => {
+        const k = store.getSnapshot().legal.find((x) => x.action.t === "inner" && (x.action.action as { readonly t: string }).t === "removeCard")!.key;
+        expect(store.press(k)).toBeNull();
+      });
+      const row = tagsWith(markup, { "data-gone-row": null });
+      expect(row.length, at(s)).toBe(1);
+      expect(boxOf(row[0]!).h, at(s)).toBeGreaterThanOrEqual(TAP);
+      expect(markup).not.toContain('data-card-zone="removed"');
+    }
+  });
+
+  it("keeps the forge's head as tall as its words in a short panel, so its line never lies over the first raise", () => {
+    // Its least height stood in for its words' own as a flex item, and a short panel shrank it to 44 under three lines.
+    const rule = PHONE_BAR_CSS.split("\n").find((r) => r.includes('[data-region="forge"] > [role="img"] {'));
+    expect(rule).toMatch(/flex: none/);
   });
 
   it("holds a boss's line off a phone's stage while the fight's opening stands", () => {

@@ -21,7 +21,7 @@ import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { HOUSE_ART, keepsakeArt } from "../shape.tsx";
 import { RUN } from "../skin.tsx";
 import { pageObs } from "../table.tsx";
-import { Backdrop, Forge, Gain, GoneCard, NextFight, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, TradeCard, dugWords, forgeShort, healedWords, leftOver, paidWords, raisedCard, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, sleptWords, stockLine, traderLine, wonGoldWords } from "../views.tsx";
+import { Backdrop, Forge, Gain, NextFight, goneWords, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, TradeCard, dugWords, forgeShort, healedWords, leftOver, paidWords, raisedCard, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, sleptWords, stockLine, traderLine, wonGoldWords } from "../views.tsx";
 import type { Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { BAR_H, TAP } from "./rect.tsx";
@@ -328,11 +328,7 @@ export function PhoneTrader(props: Props) {
           <Glyph name="gold" size={16} />
         </button>
       )}
-      {gone !== null && goneAt !== null && (
-        <div style={{ ...at(goneAt), overflow: "hidden" }}>
-          <GoneCard card={gone} o={o.inner} />
-        </div>
-      )}
+      {gone !== null && goneAt !== null && <PhoneGone r={goneAt} uid={gone.uid as unknown as number} name={gone.name} />}
       {leave !== null && (
         <ActionButton actionKey={leave} moveOn="leave" tip={leaveTip} style={{ ...at(rectOf(l, "leave")!), minHeight: TAP }}>
           Leave
@@ -341,5 +337,19 @@ export function PhoneTrader(props: Props) {
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       {listing && removable.length > 0 && <RemovalList o={o} cards={removable} price={fence.removalPrice} size={props.box.size} close={() => setListing(false)} />}
     </PhonePage>
+  );
+}
+
+/**
+ * The card the trader just took out, on a phone: its name by the removal's glyph, a finger's height, in the removal's
+ * place. The desk's faded card, cut to the row, showed a strip of it (verify-r1).
+ */
+function PhoneGone(props: { readonly r: Rect; readonly uid: number; readonly name: string }) {
+  const tip = useTip(goneWords(props.name), { focusable: false });
+  return (
+    <span {...tip} role="img" aria-label={`${props.name} is out of your deck`} data-removed={String(props.uid)} data-gone-row="" style={{ ...at(props.r), display: "flex", gap: 6, alignItems: "center", justifyContent: "center", fontSize: 12, lineHeight: 1.2, border: "var(--stroke) dashed var(--hot)", borderRadius: 8, overflow: "hidden", whiteSpace: "nowrap" }}>
+      <Glyph name="out" size={20} />
+      <span>{props.name}</span>
+    </span>
   );
 }

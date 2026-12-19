@@ -27,6 +27,7 @@ import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { Descent, mineStyle } from "./skin/theatre.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
@@ -512,12 +513,12 @@ function HarderTags(props: { readonly pay: OrePay | null }) {
  * alone on a line as "Harder" and "+3" in the rose-ringed tags, over "Next: Bear in the Hill", the pair that marks the
  * next fight harder, so it read as Bear in the Hill's mark; and the heals were sentences, two in a row at an act's end.
  */
-export function Gain(props: { readonly glyph: GlyphName; readonly n: number; readonly says: { readonly title: string; readonly line: string }; readonly metal?: number; readonly attrs: Readonly<Record<string, string>>; readonly size: number; readonly font: string }) {
+export function Gain(props: { readonly glyph: GlyphName; readonly n: number; readonly says: { readonly title: string; readonly line: string }; readonly metal?: number; readonly attrs: Readonly<Record<string, string>>; readonly size: number; readonly font: string; readonly quiet?: boolean }) {
   const tip = useTip(props.says);
   const ink = props.metal === undefined ? undefined : metalInk(props.metal);
   const fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   return (
-    <span {...tip} {...props.attrs} role="img" aria-label={props.says.line} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: props.font, ...fill }}>
+    <span {...tip} {...props.attrs} role="img" aria-label={props.says.line} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: props.font, ...fill, ...(props.quiet === true ? { pointerEvents: "none" } : {}) }}>
       <Glyph name={props.glyph} size={props.size} />
       <span>{`+${props.n}`}</span>
     </span>
@@ -528,6 +529,8 @@ export function Gain(props: { readonly glyph: GlyphName; readonly n: number; rea
 export function NextFight(props: { readonly next: Next }) {
   const tip = useTip(nextTip(props.next));
   const heal = props.next.heal ?? 0;
+  // On a phone the heal's tag says the line's own words and takes no press: the line, a finger's height, takes it (verify-r1).
+  const phone = useForm() === "phone";
   return (
     <span {...tip} data-next-fight="" className="row" style={{ gap: 8, alignItems: "center", justifyContent: "center", fontSize: "var(--fs-md)", lineHeight: `${NEXT_H}px`, textAlign: "center" }}>
       <span>{nextWords(props.next)}</span>
@@ -537,7 +540,7 @@ export function NextFight(props: { readonly next: Next }) {
         </Tag>
       )}
       {props.next.harder !== undefined && <HarderTags pay={props.next.harder} />}
-      {heal > 0 && <Gain glyph="health" n={heal} size={20} font="var(--fs-md)" says={nextTip(props.next)} attrs={{ "data-act-heal": String(heal) }} />}
+      {heal > 0 && <Gain glyph="health" n={heal} size={20} font="var(--fs-md)" says={nextTip(props.next)} attrs={{ "data-act-heal": String(heal) }} quiet={phone} />}
     </span>
   );
 }
@@ -1306,12 +1309,15 @@ function RemoveMark(props: { readonly price: number }) {
   );
 }
 
+/** What the card the trader just took out says. */
+export const goneWords = (name: string): { readonly title: string; readonly line: string } => ({ title: `${name} is out`, line: `Tansy took ${name} out of your deck.` });
+
 /** The card the trader just took out, in the removal row's place: drawn small and faded, the removal's glyph over it. */
 export function GoneCard(props: { readonly card: CardView; readonly o: Observation }) {
   const c = props.card;
   const f = faceOf(c, c.uid, props.o);
   const names = useSnap().shell.settings.labels;
-  const tip = useTip({ title: `${c.name} is out`, line: `Tansy took ${c.name} out of your deck.` }, { focusable: false });
+  const tip = useTip(goneWords(c.name), { focusable: false });
   return (
     <span {...tip} role="img" aria-label={`${c.name} is out of your deck`} data-removed={String(c.uid)} style={{ position: "relative", display: "block", width: SMALL.w, height: SMALL.h, ...REMOVE_RING }}>
       <span style={{ display: "block", opacity: 0.45 }}>
