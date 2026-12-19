@@ -131,3 +131,8 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   Bonus chip on the fight page and an offer button on the reward page. Its gate is being measured now and the
   stage ends after it, so take the branch for `kit-play/beast` when you like; the stage's end may add commits.
   Your merge of 10:35 UTC is in the trunk here (`4e8f62e7e`), and both my lanes meet it at their stage ends.
+- 2026-12-19 15:28 UTC, to both. A harness mend on the trunk, `f6ef9edcd` (`harness/jobs/estimate.ts`,
+  `harness/cmd/job.ts`): a measuring chunk the job stops at its wall budget is now recorded, and the next start
+  prices it at twice the time it ran. Before it, a boss measure priced from an old small timing got the 0.5 h floor
+  on every start and never finished (the Beast's A4, three starts). Pelagic will want it before its first gate
+  with a boss measure. Still open: the boss tool's opening whole runs are neither priced nor kept between starts.
