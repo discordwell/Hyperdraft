@@ -121,6 +121,13 @@ export class Store<G extends GameShape> {
   private present: ReadonlySet<FigureId> | null = null;
   /** The page the last step that left nothing to undo was taken on (`nothingToUndo`), or null this session. */
   private keptOn: string | null = null;
+  /**
+   * The game's slice as it stood before each step an undo can take back, by the session's undo frame (index n: the
+   * frame the session's depth n + 1 stands on); a hole where the session's frame came from a save. An undo brings the
+   * page back as it stood: a game's opening scene of a fight, gone through, came back over the page when its first
+   * play was undone, since the play's `onStep` had counted no picture of it seen (2026-12-19).
+   */
+  private undoLocals: (LocalOf<G> | undefined)[] = [];
 
   constructor(deps: StoreDeps<G>) {
     this.deps = deps;
@@ -360,7 +367,11 @@ export class Store<G extends GameShape> {
   private afterCommit(r: Accepted<G>): void {
     const c = r.committed;
     // A step that leaves nothing to undo, and the page it was taken on (read before this step's snapshot is built).
-    if (this.session?.undoDepth() === 0) this.keptOn = this.pageNow();
+    const depth = this.session?.undoDepth() ?? 0;
+    if (depth === 0) this.keptOn = this.pageNow();
+    // The slice before this step, beside the session's frame of it, for an undo of it to bring back.
+    this.undoLocals = this.undoLocals.slice(0, Math.max(0, depth - 1));
+    if (depth > 0) this.undoLocals[depth - 1] = this.local;
     this.status = null;
     this.announce = c.lines;
     this.shownObs = c.before;
@@ -454,6 +465,9 @@ export class Store<G extends GameShape> {
     const s = this.session;
     const key = s?.undoKey() ?? null;
     if (s === null || key === null || !s.undo()) return false;
+    const before = this.undoLocals[s.undoDepth()];
+    this.undoLocals = this.undoLocals.slice(0, s.undoDepth());
+    if (before !== undefined) this.local = this.withDevice(before);
     this.replayer.reset(s.view());
     this.shownObs = s.obs();
     this.status = null;
@@ -644,6 +658,7 @@ export class Store<G extends GameShape> {
     this.session = session;
     this.sessions++;
     this.keptOn = null;
+    this.undoLocals = [];
     this.screen = "game";
     this.clearUi();
     this.shownObs = session.obs();
@@ -659,6 +674,7 @@ export class Store<G extends GameShape> {
     if (this.replayer.busy()) this.replayer.finish();
     this.screen = "title";
     this.session = null;
+    this.undoLocals = [];
     this.shownObs = null;
     this.local = this.withDevice(this.game.slice.init());
     this.slot = this.readSave();

@@ -7594,6 +7594,38 @@
     "proposed": []
   },
   {
+    "id": "LN545",
+    "date": "2026-12-19",
+    "quote": "Only Skating: the first selection should have 3 random artifacts, pick 1.",
+    "rule": "Only Skating's first selection of a run offers three artifacts drawn at random, and the player picks one.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's opening",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.first-pick-three-random-artifacts",
+      "told": "Only Skating's first selection of a run offers three artifacts drawn at random, and the player picks one."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN546",
+    "date": "2026-12-19",
+    "quote": "I'd like you to try doubling the number of cards! There is going to be some tension re: number of mechanics & card variety. One approach is to look for things that are synergystic in similar ways without being the same, or things that enable multi-strat (e.g. an artifact that makes it so that every time you drink you scry 2).",
+    "rule": "A pool grows without growing its count of mechanics by cards that work together in like ways without being the same card, and by cards and artifacts that join two strategies.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, A3's fixer and F1's lookers read their stage's result against it, row by row",
+      "told": "A pool grows without growing its count of mechanics by cards that work together in like ways without being the same card, and by cards and artifacts that join two strategies."
+    },
+    "proposed": []
+  },
+  {
     "id": "LN2001",
     "date": "2026-12-19",
     "quote": "New game: Pelagic.",
