@@ -279,6 +279,7 @@ export function Pips(props: { readonly count: number; readonly placed: number; r
  */
 export function Fist(props: { readonly standing: number; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs; readonly sets?: boolean }) {
   const u = props.scale ?? 1;
+  const pad = useTapPad(anchored(props.attrs));
   return (
     <span data-fist={props.standing} data-fist-sets={props.sets === true ? "true" : undefined} role="img" aria-label={props.label} {...props.attrs} style={{ ...family("case"), position: "relative", display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2 * u, minWidth: 54 * u, height: 68 * u, padding: `${4 * u}px ${6 * u}px`, borderRadius: 7 * u }}>
       <Sym name="fist" size={28 * u} style={{ color: "var(--glyph)" }} />
@@ -289,6 +290,7 @@ export function Fist(props: { readonly standing: number; readonly label: string;
       </span>
       {/* Passing by fighting sets a flag (IfClearedView.text): the clue on the fist's corner, its words the tooltip's. */}
       {props.sets === true && <Sym name="clue" size={16 * u} style={{ position: "absolute", top: 2 * u, right: 2 * u, color: "var(--glyph)" }} />}
+      {pad.node}
     </span>
   );
 }

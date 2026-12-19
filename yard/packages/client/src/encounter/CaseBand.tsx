@@ -22,6 +22,7 @@ import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { Fist, Pips, Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { tapScale, useTapPad } from "../shared/ui/TapPad.tsx";
+import { useForm } from "../shared/layout/phone.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { CAST } from "../assets/cast.ts";
 import type { Band, TabPart, Tile, Way } from "./band.ts";
@@ -69,7 +70,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   const tip = useTip(band.tip, { reduced });
   const toggle = store.optionalFirstOffered() || snap.staging.optionalFirst;
   const inspect = (key: Tile["key"]) => store.inspect({ kind: "step", key });
-  const tile = (t: Tile) => <TileView key={t.key} t={t} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.has(t.key) ? (props.rewrites.get(t.key) ?? null) : undefined} onInspect={() => inspect(t.key)} />;
+  const tile = (t: Tile, joins: readonly Join[]) => <TileView key={t.key} t={t} joins={joins} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.has(t.key) ? (props.rewrites.get(t.key) ?? null) : undefined} onInspect={() => inspect(t.key)} />;
   return (
     <div
       ref={ref}
@@ -89,14 +90,14 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
           {bi > 0 && <Joiner sym="chevron" done={band.beats[bi - 1]!.state === "done"} u={u} reduced={reduced} />}
           {b.tiles.length === 1 ? (
             <div className="enc-beat" data-beat={bi} data-beat-state={b.state}>
-              {tile(b.tiles[0]!)}
+              {tile(b.tiles[0]!, bi < band.beats.length - 1 ? ["chevron"] : [])}
             </div>
           ) : (
             <div className="enc-beat enc-tray" data-beat={bi} data-beat-state={b.state} data-tray="true">
               {b.tiles.map((t, ti) => (
                 <Fragment key={t.key}>
                   {ti > 0 && <Joiner sym="plus" done={false} u={u} reduced={reduced} />}
-                  {tile(t)}
+                  {tile(t, bi < band.beats.length - 1 ? ["plus", "chevron"] : ["plus"])}
                 </Fragment>
               ))}
             </div>
@@ -136,10 +137,22 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
 }
 
 /** A chevron between beats (yellow once the beat before it is done) or a "+" between a tray's tiles, its words on hover. */
-function Joiner(props: { readonly sym: "chevron" | "plus"; readonly done: boolean; readonly u: number; readonly reduced: boolean }) {
+/** A join between steps: "then" between beats, "together" inside a tray. */
+type Join = "chevron" | "plus";
+
+/**
+ * A join's words, which on a phone its steps carry: a join is drawn a glyph's size between two steps, and a press of
+ * a tap's size there would take the steps' own (DESIGN 1.1 sizes). Each step says the joins it stands in.
+ */
+function joinLines(joins: readonly Join[]): string {
+  return joins.map((j) => `${words(j).title}: ${words(j).line}`).join(" ");
+}
+
+function Joiner(props: { readonly sym: Join; readonly done: boolean; readonly u: number; readonly reduced: boolean }) {
   const tip = useTip(words(props.sym), { reduced: props.reduced, focusable: false });
+  const phone = useForm() === "phone";
   return (
-    <span className="enc-join" data-join={props.sym} data-done={props.done ? "true" : undefined} {...tip}>
+    <span className="enc-join" data-join={props.sym} data-done={props.done ? "true" : undefined} {...(phone ? { "aria-hidden": true } : tip)}>
       <Sym name={props.sym} size={16 * props.u} />
     </span>
   );
@@ -174,12 +187,15 @@ function tileExtra(t: Tile, act: number): { readonly key: string; readonly node:
   };
 }
 
-function TileView(props: { readonly t: Tile; readonly m: EncounterModel; readonly reduced: boolean; readonly stamp: number; readonly rewritten: boolean; readonly coming?: number | null | undefined; readonly optional?: boolean; readonly onInspect: () => void }) {
+function TileView(props: { readonly t: Tile; readonly joins?: readonly Join[]; readonly m: EncounterModel; readonly reduced: boolean; readonly stamp: number; readonly rewritten: boolean; readonly coming?: number | null | undefined; readonly optional?: boolean; readonly onInspect: () => void }) {
   const { t, m } = props;
   const u = m.layout.u;
   const extra = tileExtra(t, m.act);
+  // On a phone a step says the joins it stands in (`joinLines`).
+  const joins = useForm() === "phone" && props.joins !== undefined && props.joins.length > 0 ? joinLines(props.joins) : "";
+  const said = joins === "" ? t.tip : { ...t.tip, line: `${t.tip.line} ${joins}` };
   // A tile opens its panel when tapped; its words open on a hold (DESIGN 1.1 rule 2).
-  const tip = useTip(extra === undefined ? t.tip : { ...t.tip, extra }, { reduced: props.reduced, acts: true });
+  const tip = useTip(extra === undefined ? said : { ...said, extra }, { reduced: props.reduced, acts: true });
   const optional = props.optional === true;
   const tone = t.state === "done" ? "done" : t.state === "open" ? "now" : "wait";
   // A step drawn under a tap's height (a crowded band fits its width) is pressed as a tap on a phone (.enc-tile is positioned).
