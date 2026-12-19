@@ -196,12 +196,13 @@ export const plan: Plan = {
   hub: ["the bunk room", "the tray lift's hatch", "the block and Cell One"],
   promises: [...PROMISES],
   // A3 r1's integrator (2026-12-17; the fire census at run/lab/coverage.json): the boss trophies (nine, and A3 r2's
-  // Feedback Loop) never fire in a whole run, for the pack is one act and no boss's reward is offered until A4 writes the acts (G2-boss-trophies).
+  // Feedback Loop) never fired in a whole run of the one-act pack. A4 (2026-12-19, G2-boss-trophies): Act 1's and Act
+  // 2's bosses each offer three of the ten, so a census run meets one only past a boss, and three at a time.
   unfired: {
     ...Object.fromEntries(
       (["bullhorn", "second_camera", "seekers_lamp", "clown_car", "commentary", "late_checkout", "prize_budget", "found_footage", "clearance", "feedback_loop"] as const).map((k) => [
         `beast_${k}`,
-        "a boss trophy: offered after a boss once A4 writes the acts (G2-boss-trophies); the one-act pack offers none",
+        "a boss trophy: offered three of the ten at a time after Act 1's and Act 2's bosses, so a census run meets it only past a boss",
       ]),
     ),
     // A3 r2 (the fire census on the game's drafter, run/lab/coverage.json): it fires in sampled encounters, and no whole
