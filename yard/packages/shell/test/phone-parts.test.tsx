@@ -9,12 +9,17 @@ import type { DesignBox } from "../src/game.ts";
 import { BoxContext } from "../src/app/box.ts";
 import { boxOf } from "../src/layout/screens.ts";
 import { PHONE } from "../src/theme/css.ts";
+import { IntroPanel } from "../src/app/Intro.tsx";
+import type { MapFacts } from "../src/page.ts";
 import { Card, PHONE_TEXT_SIZES } from "../src/ui/card/Card.tsx";
+import { Credits } from "../src/ui/Credits.tsx";
 import { Drawer } from "../src/ui/Drawer.tsx";
+import { ThingHeld, ThingOffer } from "../src/ui/Offer.tsx";
+import { RunMap } from "../src/ui/RunMap.tsx";
 import { SceneWindow } from "../src/ui/Frame.tsx";
 import { Plate } from "../src/ui/plate/Plate.tsx";
 import { BarItem, RunBar } from "../src/ui/RunBar.tsx";
-import { faceOf } from "./fixture/game.tsx";
+import { faceOf, tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 
 const at = (w: number, h: number): DesignBox => {
@@ -25,7 +30,13 @@ const at = (w: number, h: number): DesignBox => {
 const PHONE_BOX = at(844, 390);
 const DESK_BOX = at(1440, 900);
 
-const drawn = (box: DesignBox, node: ReactNode): string => render(testStore().store, createElement(BoxContext.Provider, { value: box }, node));
+const drawn = (box: DesignBox, node: ReactNode, store = testStore().store): string => render(store, createElement(BoxContext.Provider, { value: box }, node));
+
+/** A px number a style in markup gives a property (the first), or null. */
+const px = (tag: string, prop: string): number | null => {
+  const m = new RegExp(`(?:^|[;"])${prop}:([\\d.]+)px`).exec(tag);
+  return m === null ? null : Number(m[1]);
+};
 
 const plate = { figure: "foe", hp: 20, maxHp: 30, block: 4, owner: "enemy", statuses: [{ glyph: "guard", n: 2, tip: "Two." }], intent: null } as const;
 
@@ -91,5 +102,88 @@ describe("the parts on the phone form", () => {
     const scene = (box: DesignBox) => drawn(box, createElement(SceneWindow, { at: { rect: { x: 16, y: 64, w: box.size.w - 32, h: box.size.h - 80 }, radius: 12 }, picture: null, lines: [{ by: null, text: "A line." }], words: "story", children: createElement("button", { type: "button" }, "CONTINUE") }));
     expect(tagsWith(scene(PHONE_BOX), { "data-region": "scene" })[0]).toContain("flex-direction:row");
     expect(tagsWith(scene(DESK_BOX), { "data-region": "scene" })[0]).toContain("flex-direction:column");
+  });
+
+  // The bench never draws these (its run is a dig grid, its pack has no trophies, no introduction and no credits), so
+  // they are held here: the parts a per-game unit places on a phone's map, reward and title.
+  describe("the parts the bench never draws", () => {
+    const MAP: MapFacts = {
+      stops: [
+        { id: "a", kind: "fight", been: "taken" },
+        { id: "b", kind: "fight", lifted: { says: "The lord lifted it." } },
+        { id: "c", kind: "elite", left: { says: "It waits at the end." } },
+        { id: "d", kind: "shop" },
+        { id: "e", kind: "boss", waits: { n: 2, says: "Two wait here." } },
+      ],
+      paths: [["a", "c"], ["a", "d"], ["b", "d"], ["c", "e"], ["d", "e"]],
+      kinds: { fight: "Fight", elite: "Elite fight", shop: "Shop", boss: "Boss" },
+      at: "a",
+      next: ["c", "d"],
+      shut: [{ from: "a", to: "d", mark: "BUST", says: "A party has closed this road." }],
+    };
+
+    it("holds the map's stops, its closed roads and its lifted stops to a tap, and leaves a stop's marks untouched", () => {
+      // The smallest box a phone gets, the map in all of it under a bar.
+      const box = at(712, 300);
+      const m = drawn(box, createElement(RunMap, { map: MAP, open: {}, w: box.size.w - 24, h: box.size.h - PHONE.bar, marks: { left: "chalk-arrow", waits: "crowd" } }));
+      for (const id of ["c", "d", "e"]) {
+        const [stop] = tagsWith(m, { "data-stop": id });
+        expect(px(stop!, "width"), id).toBeGreaterThanOrEqual(PHONE.tap);
+        expect(px(stop!, "height"), id).toBeGreaterThanOrEqual(PHONE.tap);
+      }
+      const [road] = tagsWith(m, { "data-path-shut": "a&gt;d" });
+      expect(px(road!, "min-width")).toBe(PHONE.tap);
+      expect(px(road!, "min-height")).toBe(PHONE.tap);
+      const [hole] = tagsWith(m, { "data-stop": "b", "data-stop-lifted": "" });
+      expect(px(hole!, "width")).toBeGreaterThanOrEqual(PHONE.tap);
+      // A mark on a stop's corner takes no press (the stop's own words say it): no tooltip of its own, no pointer.
+      const marks = [...tagsWith(m, { "data-stop-mark": "left" }), ...tagsWith(m, { "data-stop-mark": "waits" })];
+      expect(marks).toHaveLength(2);
+      for (const mark of marks) {
+        expect(mark).not.toContain("data-tip");
+        expect(mark).toContain("pointer-events:none");
+      }
+    });
+
+    it("draws a trophy offered as one row a tap high, its picture beside its words, and a held trophy in a tap's room", () => {
+      const thing = { picture: "relic/bell", name: "Cracked Bell", text: "Gain 2 Block each turn." };
+      const offer = drawn(PHONE_BOX, createElement(ThingOffer, { thing, actionKey: null, width: 280, take: { title: "Take it", line: "Yours for the run." } }));
+      const [button] = [...offer.matchAll(/<button[^>]*>/g)].map((x) => x[0]);
+      expect(button).toContain("flex-direction:row");
+      expect(px(button!, "min-height")).toBe(PHONE.tap);
+      const rules = /data-words="rules"[^>]*font-size:var\(--fs-sm\)/.exec(offer);
+      expect(rules).not.toBeNull();
+      const held = drawn(PHONE_BOX, createElement(ThingHeld, { thing }));
+      const [outer] = tagsWith(held, { "data-held": "relic/bell" });
+      // 24 drawn, padded out to a tap each way.
+      expect(outer).toContain("padding:10px");
+      expect(outer).toContain("margin:-10px");
+    });
+
+    it("stands an introduction's picture beside its lines on a phone, the controls along the foot", () => {
+      const intro = { screens: [{ picture: "panel/road", lines: ["You are the courier.", { by: "The Gatekeeper", text: "Nobody passes at night." }] }], who: "the courier", doing: "carrying the letter" };
+      const box = at(750, 340);
+      const m = drawn(box, createElement(IntroPanel, { intro, at: 0, box, level: "off", onGo: () => {}, onSkip: () => {} }));
+      const [picture] = tagsWith(m, { "data-region": "intro-picture" });
+      const w = px(picture!, "width")!;
+      const h = px(picture!, "height")!;
+      expect(w).toBeLessThanOrEqual((box.size.w - 2 * PHONE.edge) * 0.58 + 1);
+      // The picture, the row of controls and the margins fit the box's height.
+      expect(h + PHONE.tap + PHONE.gap + 2 * PHONE.edge).toBeLessThanOrEqual(box.size.h);
+      // The lines stand in the picture's row.
+      const row = m.lastIndexOf('class="row"', m.indexOf('data-region="intro-picture"'));
+      expect(m.indexOf('data-words="story"')).toBeGreaterThan(row);
+      expect(tagsWith(m, { "data-control": "intro-continue" })).toHaveLength(1);
+      expect(tagsWith(m, { "data-control": "intro-skip" })).toHaveLength(1);
+    });
+
+    it("gives a credit's link a tap's height on a phone, and the desk's inline link on a desk", () => {
+      const credits = [{ title: "Music", lines: [{ line: "A song by someone.", page: "https://example.org/song" }] }];
+      const { store } = testStore({ game: { ...tiny, words: { ...tiny.words, credits } } });
+      const [phoneLink] = tagsWith(drawn(PHONE_BOX, createElement(Credits), store), { "data-control": "credit-page" });
+      expect(px(phoneLink!, "min-height")).toBe(PHONE.tap);
+      const [deskLink] = tagsWith(drawn(DESK_BOX, createElement(Credits), store), { "data-control": "credit-page" });
+      expect(deskLink).not.toContain("min-height");
+    });
   });
 });
