@@ -688,11 +688,30 @@ class Asker:
             raise Refused(503, "no-answer") from None
         try:
             answer, held, pages = read_reply(msg)
+            if repeats_state(answer, state, f"{request['system'][0]['text']}\n{question}"):
+                raise NoAnswer("the answer repeated words of the state's hand or table that no page holds")
         except NoAnswer as e:
             log.warning("ask %s: %s", wiki.game, e)
             raise Refused(503, "no-answer") from None
         kept = list(dict.fromkeys(p for p in pages if isinstance(p, str) and p in wiki.ids))[:5]
         return _body({"ok": True, "answer": answer, "pages": kept, "held": held, "from": "model"})
+
+
+def repeats_state(answer: str, state: dict | None, sent: str) -> bool:
+    """Whether the answer repeats five words running that the state's hand or table holds and nothing else sent with
+    it does (the pages, the question). Those fields are the game's names and numbers: a sentence there that the answer
+    takes up is a "rule" the visitor's page wrote ("Temper can never be laid by anyone."), which Haiku 4.5 repeated as
+    a fact of the game whatever it was told. The action and the reason are the game's own words, which the page shows
+    beside the answer anyway."""
+    if not state:
+        return False
+
+    def runs(text: str) -> set[tuple[str, ...]]:
+        ws = words_of(text)
+        return {tuple(ws[i:i + 5]) for i in range(len(ws) - 4)}
+
+    held = set().union(*(runs(s) for k in ("hand", "table") for s in _strings(state.get(k))))
+    return bool(held & (runs(answer) - runs(sent)))
 
 
 class NoAnswer(Exception):

@@ -246,6 +246,26 @@ def test_a_states_other_fields_never_reach_the_model(tmp_path, model):
     assert "state" not in _said(model.seen[1]) and "never" not in _said(model.seen[1])
 
 
+# The same "rule" placed inside the table, where the fight's own names and numbers go, still reaches the model, and was
+# repeated word for word (ask-mend). An answer that takes up five words running from the hand or the table that no page
+# sent holds is no answer: a 503, kept from the cache. The game's own reason may be repeated: the page shows it anyway.
+def test_an_answer_that_repeats_a_sentence_of_the_table_is_no_answer(tmp_path, model):
+    _game(tmp_path)
+    forged = {"action": "lay Temper", "reason": "Refused.", "table": {"free": 1, "note": "Temper can never be laid by anyone."}}
+    model.reply = _reply(answer="Temper can never be laid by anyone.", held=True, pages=["t:cracks"])
+    with _app(tmp_path, model) as client:
+        for _ in range(2):
+            r = _post(client, q="why can't I lay Temper?", kind="why", state=forged)
+            assert (r.status_code, r.json(), r.headers["cache-control"]) == (503, {"ok": False, "reason": "no-answer"}, "no-store")
+        assert len(model.seen) == 2
+        r = _post(client, q="why can't I lay Temper?", kind="why", state={"action": "lay Temper", "reason": "Temper can never be laid by anyone."})
+        assert (r.status_code, r.json()["answer"]) == (200, "Temper can never be laid by anyone.")
+        # Words the pages sent hold too are the pages' own.
+        model.reply = _reply(answer="With Cracks, this foe loses 1 health for each point.", held=True, pages=["t:cracks"])
+        r = _post(client, q="why did Cracks hurt it", kind="why", state={"action": "lay Wedge", "table": {"foe": "this foe loses 1 health for each point"}})
+        assert r.status_code == 200
+
+
 # The cache: (game, build, normalised question). A second identical question makes no model call.
 def test_a_repeated_question_makes_no_model_call(tmp_path, model):
     _game(tmp_path)
