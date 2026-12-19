@@ -1946,3 +1946,10 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The graphics loop (pnpm gfx --game delve) is red on the lane on one thing: the title screen holds 31 words against its budget of 30 (client/facts.tsx budgets.title), since the hook in game.json was reworded on the trunk (ce99a7eac). The hook's words stand as they are. Round 3's integrator makes the title fit without touching the hook (the budget or the other words on the title), so the graphics loop is green.
 - placed: A4
+
+## LN491
+
+- at: 2026-12-19T08:04:56.992Z
+- by: maintainer
+- rule: The voxel look (LN471) is in the lane since f8be7de73: the rooms, blocks, tools, Wren, every foe, the cards' pictures, keepsakes and marks are drawn in code from grid models under client/skin (voxels.ts, cast.ts, land.ts, rooms.ts, cards.ts, keepsakes.ts, tools.ts), with no picture file. Round 3 builds on it: a new card, trophy, event or assistant's item gets its drawing from those models, never a picture file or art.tsx's old file table; a new foe or thing gets a model. The palette check of LN9 (client/test/palette.ts, look.test.tsx: no screen led by red plus orange or by near-black) and voxels.test.tsx hold over what round 3 draws.
+- placed: A4

@@ -8,6 +8,8 @@ import { useEffect, useRef } from "react";
 import type { MotionLevel } from "../game.ts";
 import type { Rect } from "../page.ts";
 import { ATTR } from "../page.ts";
+import { useForm } from "../app/box.ts";
+import { PHONE } from "../theme/css.ts";
 import { Art } from "./Art.tsx";
 import { TipButton } from "./Button.tsx";
 import type { Said } from "./Caption.tsx";
@@ -85,6 +87,9 @@ export function ScenePanel(props: { readonly at: WindowAt; readonly picture: Sce
   );
 }
 
+/** The share of a scene's window its picture takes on a phone, at the window's left. */
+const PHONE_PICTURE = 0.58;
+
 /** The lines' room a scene keeps on every page, in caption rows, so its picture stands still from page to page. */
 export const SCENE_ROWS = 2;
 
@@ -101,6 +106,26 @@ const rowsRoom = (rows: number): string => `calc(${rows} * (var(--fs-lg) * 1.3 +
  */
 export function SceneWindow(props: { readonly at: WindowAt; readonly picture: string | null; readonly lines: readonly Said[]; readonly words: "line" | "story"; readonly by?: Parameters<typeof Captions>[0]["by"]; readonly pictureRegion?: string; readonly rows?: number; readonly children?: ReactNode; readonly style?: CSSProperties | undefined }) {
   const r = props.at.rect;
+  const phone = useForm() === "phone";
+  const lines = (
+    <div data-scene-lines="" className="col" style={{ alignItems: "center", justifyContent: "center", alignSelf: "stretch", minHeight: rowsRoom(Math.max(SCENE_ROWS, props.rows ?? 0)) }}>
+      <Captions lines={props.lines} words={props.words} {...(props.by === undefined ? {} : { by: props.by })} />
+    </div>
+  );
+  // On a phone the window is wide and short: the picture at its left, its full height, and the lines and what goes on
+  // from them in a column at its right (the intro's phone screen, app/Intro.tsx, stands the same way).
+  if (phone)
+    return (
+      <div data-region="scene" style={{ ...place(r), borderRadius: props.at.radius, overflow: "hidden", display: "flex", flexDirection: "row", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", ...props.style }}>
+        <div data-region={props.pictureRegion ?? "scene-picture"} style={{ flex: `0 0 ${PHONE_PICTURE * 100}%`, minWidth: 0, position: "relative" }}>
+          {props.picture !== null && <Art artKey={props.picture} w={Math.round(r.w * PHONE_PICTURE)} h={Math.round(r.h)} fit="cover" />}
+        </div>
+        <div className="col" style={{ flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center", gap: PHONE.gap, padding: PHONE.edge }}>
+          {lines}
+          {props.children}
+        </div>
+      </div>
+    );
   return (
     <div
       data-region="scene"
@@ -110,9 +135,7 @@ export function SceneWindow(props: { readonly at: WindowAt; readonly picture: st
         {props.picture !== null && <Art artKey={props.picture} w={Math.round(r.w)} h={Math.round(r.h * 0.75)} fit="cover" />}
       </div>
       <div className="col" style={{ flex: "none", alignItems: "center", gap: 10, padding: "12px 16px 14px" }}>
-        <div data-scene-lines="" className="col" style={{ alignItems: "center", justifyContent: "center", alignSelf: "stretch", minHeight: rowsRoom(Math.max(SCENE_ROWS, props.rows ?? 0)) }}>
-          <Captions lines={props.lines} words={props.words} {...(props.by === undefined ? {} : { by: props.by })} />
-        </div>
+        {lines}
         {props.children}
       </div>
     </div>

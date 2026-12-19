@@ -35,7 +35,7 @@ export function makeStage(style:Cinema) {
       const unit = 5 / height;
       director.level = reduced ? "light" : level;
       director.prune(stamp);
-      scene.size(current.scale);
+      scene.size(current.scale,current.form ?? "desk");
       const figures = [...director.rigs.values()].map(rig => {
         if (Number.isNaN(rig.born)) rig.born = stamp;
         const pose = director.sampleOf(rig,stamp,{now:stamp,reduced,idles:idle,level,scale:width/1440});
@@ -99,7 +99,7 @@ export function makeStage(style:Cinema) {
       scene.destroy();
     };
   },[failed,backdrop]);
-  useLayoutEffect(() => { update.current(); },[props.scene,props.scale]);
+  useLayoutEffect(() => { update.current(); },[props.scene,props.scale,props.form]);
   if (failed) return <StandardStage {...props} />;
   return <div data-region="stage" aria-hidden="true" style={{position:"absolute",left:rect.x,top:rect.y,width:rect.w,height:rect.h,overflow:"hidden"}}>
     <canvas ref={canvas} data-cinema="fight" data-coast={backdrop} style={{display:"block",width:"100%",height:"100%"}} />
