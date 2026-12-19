@@ -434,15 +434,27 @@ export function hitsLine(h: EndOffer["hits"], lead = "Then they", endsRun = fals
 export const RUN_ENDS = "That takes all your health, and the run ends.";
 
 /**
- * What the cell a door shuts takes of the bars (`EndOffer.barsLeft`, the module's own turn end on a copy): every bar,
- * only those it needs (Scaffolding), or under The Old Padlock (`padlock`, the view's) all but half the bars it did not
- * need (A3 r1: every door, no first); the rest left standing.
+ * What the cell a door shuts takes of the bars, and why, as the module's own turn end on a copy splits them
+ * (`EndOffer.barsLeft`, `cellBars`): every bar; only those it needs (Scaffolding, Measure Twice), when it leaves every
+ * bar it did not need; or half of those under The Old Padlock (`padlock`, the view's; A3 r1: every door, no first). Then
+ * any that go up as the door shuts (Folding Chairs, Scaffolding past the first). Regression (A3 r2, the verifier): the
+ * reason was read from the Padlock alone, so with Measure Twice it named the Padlock for every spare bar left, and it
+ * said the cell took only what it needed of bars Folding Chairs put up.
  */
-export function cellBarsLine(barsLeft: number, padlock = false): string {
-  if (barsLeft <= 0) return "The cell takes every bar, and a new cage stands empty.";
-  const stay = `${barsLeft} ${barsLeft === 1 ? "bar stays" : "bars stay"} up`;
-  if (padlock) return `${TROPHIES.padlock.name} leaves half the bars the cell did not need, so ${stay}, and a new cage stands empty.`;
-  return `The cell takes only the bars it needs, so ${stay}, and a new cage stands empty.`;
+export function cellBarsLine(o: Pick<EndOffer, "barsLeft" | "cellBars">, padlock = false): string {
+  const { spare, kept } = o.cellBars;
+  const cell =
+    kept <= 0
+      ? "The cell takes every bar"
+      : kept >= spare
+        ? "The cell takes only the bars it needs"
+        : padlock
+          ? `${TROPHIES.padlock.name} leaves half the bars the cell did not need`
+          : `The cell leaves ${kept} of the ${spare} bars it did not need`;
+  if (o.barsLeft <= 0) return `${cell}, and a new cage stands empty.`;
+  const up = o.barsLeft - kept;
+  const more = up > 0 ? `, and ${up} ${up === 1 ? "bar goes" : "bars go"} up as the door shuts` : "";
+  return `${cell}${more}, so ${o.barsLeft} ${o.barsLeft === 1 ? "bar stays" : "bars stay"} up, and a new cage stands empty.`;
 }
 
 const healthList = (ns: readonly number[]): string => (ns.length === 1 ? `${ns[0]} health` : `${ns.slice(0, -1).join(", ")} and ${ns[ns.length - 1]} health`);
@@ -472,7 +484,7 @@ export function endLine(o: EndOffer, held: DoorTrophies = NO_DOOR_TROPHIES, hold
   if (o.does === "none") out.push("Nothing is in your cage, so its bars stay up.");
   else if (o.does === "shut") {
     const n = numberWord(o.caught.length);
-    out.push(o.clears ? `The door shuts on the last of them, and the fight is won.` : `The door shuts on ${n}: one cell, out of the fight. ${cellBarsLine(o.barsLeft, held.padlock)}`);
+    out.push(o.clears ? `The door shuts on the last of them, and the fight is won.` : `The door shuts on ${n}: one cell, out of the fight. ${cellBarsLine(o, held.padlock)}`);
   } else out.push(`The bars are short, so ${burstClause(o.out.length, held.padded)}.`);
   if (!o.clears) out.push(hitsLine(o.hits, "Then they", o.endsRun));
   out.push(...dareSaid(o.dare));
@@ -541,7 +553,7 @@ function DoorUnder(props: { readonly o: EndOffer; readonly held: DoorTrophies })
     );
   return (
     <Claimed claims={claims}>
-      <Count glyph="shut" tone="his" size={15} n={null} attrs={{ "data-door-does": "shut" }} tip={{ title: o.clears ? "The last of them" : `The door shuts on ${numberWord(o.caught.length)}`, line: o.clears ? "The door shuts on the last of them, and the fight is won." : `One cell, out of the fight. ${cellBarsLine(o.barsLeft, props.held.padlock)}` }} />
+      <Count glyph="shut" tone="his" size={15} n={null} attrs={{ "data-door-does": "shut" }} tip={{ title: o.clears ? "The last of them" : `The door shuts on ${numberWord(o.caught.length)}`, line: o.clears ? "The door shuts on the last of them, and the fight is won." : `One cell, out of the fight. ${cellBarsLine(o, props.held.padlock)}` }} />
     </Claimed>
   );
 }

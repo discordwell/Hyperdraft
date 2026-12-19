@@ -61,7 +61,7 @@ export function endsRunOf(game: Game, state: GameState, l: LegalAction, known: {
  * it, the bars left standing, whether it ends the run, and the dares it judges. Null when the pack does not take this
  * end now.
  */
-export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAction): EndOffer | null {
+export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAction, cage: CageView): EndOffer | null {
   if (l.action.t !== "endTurn" || !(PAYLOADS as readonly string[]).includes(l.action.payload)) return null;
   const payload = l.action.payload as DoorPayload;
   const p = endTurnPlan(game, state, payload);
@@ -85,15 +85,28 @@ export function offerOf(game: Game, state: GameState, o: Observation, l: LegalAc
     // Any part that cannot be known (a hidden intent, a card not yet seen): the numbers are then the known part.
     hits: { total: p.total, afterBlock: p.afterBlock, unknown },
     barsLeft: does === "shut" ? barsAfterEnd(game, state, payload) : 0,
+    cellBars: does === "shut" ? cellBarsOf(cage, mech) : NO_CELL_BARS,
     endsRun: !p.closes && endsRunOf(game, state, l, { takes, afterBlock: p.afterBlock, unknown }),
     dare: { won: said(mech, DARE, "won"), lost: said(mech, DARE, "lost"), owed: said(mech, DARE, "owed") },
   };
 }
 
+const NO_CELL_BARS: EndOffer["cellBars"] = { spare: 0, kept: 0 };
+
+/**
+ * What the cell a door shuts takes of the bars standing (`EndOffer.cellBars`): the bars past the push, and those it
+ * leaves, as the plan's own `taken` says it (rules.ts `door`). Nothing at the turn's end moves a bar before the door, so
+ * the bars standing are the cage's now.
+ */
+function cellBarsOf(cage: CageView, mech: readonly MechEvent[]): EndOffer["cellBars"] {
+  const taken = said(mech, CAGE, "taken").reduce((a, n) => a + n, 0);
+  return { spare: Math.max(0, cage.bars - cage.push), kept: Math.max(0, cage.bars - taken) };
+}
+
 /** The ends the pack offers now, `press` first (cage `endTurn.menu`). */
-export function endsOf(game: Game, state: GameState, o: Observation): EndOffer[] {
+export function endsOf(game: Game, state: GameState, o: Observation, cage: CageView): EndOffer[] {
   const ends = o.legal.flatMap((l) => {
-    const offer = offerOf(game, state, o, l);
+    const offer = offerOf(game, state, o, l, cage);
     return offer === null ? [] : [offer];
   });
   return ends.sort((a, b) => PAYLOADS.indexOf(a.payload) - PAYLOADS.indexOf(b.payload));
@@ -136,7 +149,7 @@ export function turnFrom(game: Game, state: GameState, o: Observation): CageTurn
   return {
     cage,
     dare: (o.screen.mech?.[DARE] as unknown as DareView | undefined) ?? NO_DARE,
-    ends: endsOf(game, state, o),
+    ends: endsOf(game, state, o, cage),
     previews: previewsOf(game, state, o.legal),
     played: (state.screen.enc.turnState.out ?? []).map((u) => u as unknown as number),
     // Ask T5-chalk-shown: the Stick of Chalk's waiting Fright, once the module's view carries it.
