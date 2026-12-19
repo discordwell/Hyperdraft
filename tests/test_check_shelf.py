@@ -75,11 +75,14 @@ class _Store:
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
 
-def _serve(root: Path, runlog: str, ask: bool = True) -> tuple[uvicorn.Server, str]:
+def _serve(root: Path, runlog: str, ask: str = "first") -> tuple[uvicorn.Server, str]:
+    """``ask``: "first" as mount_roguelikes registers it, "late" after the games' file mounts, "none" not at all (a
+    server whose code is older than the ask)."""
     app = FastAPI()
     mount_roguelikes(app, root, runlog_service=runlog)
-    if not ask:  # a server from before the ask route: the game's files take its POST
-        app.router.routes = [r for r in app.router.routes if getattr(r, "path", "") != "/roguelike/{game_id}/ask"]
+    route = [r for r in app.router.routes if getattr(r, "path", "") == "/roguelike/{game_id}/ask"]
+    rest = [r for r in app.router.routes if r not in route]
+    app.router.routes = {"first": app.router.routes, "late": rest + route, "none": rest}[ask]
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))
     port = sock.getsockname()[1]
@@ -146,10 +149,10 @@ def test_fails_when_runs_are_not_recorded(tmp_path):
 
 # The ask route answers beside each game's page; registered after the games' file mounts it would never run, since
 # those answer a POST 405. The probe needs no key and asks no model.
-def test_fails_when_the_ask_route_is_not_served(tmp_path):
+def test_fails_when_the_ask_route_is_behind_the_games_files(tmp_path):
     (tmp_path / "games.json").write_text(json.dumps({"games": [_build(tmp_path, "alpha")]}))
     store = _Store()
-    server, base = _serve(tmp_path, store.url, ask=False)
+    server, base = _serve(tmp_path, store.url, ask="late")
     try:
         r = _check(base)
     finally:
@@ -157,6 +160,21 @@ def test_fails_when_the_ask_route_is_not_served(tmp_path):
         store.server.shutdown()
     assert r.returncode == 1
     assert "FAIL ask route: an oversized question answered 405 (413 expected)" in r.stdout
+
+
+# deploy.sh pipes this check from the deploying checkout, not from the ref it deployed: a deploy of code from before
+# the ask from a newer checkout failed on the ask after the new site was up. A server with no ask is told, not failed.
+def test_a_server_from_before_the_ask_is_told_not_failed(tmp_path):
+    (tmp_path / "games.json").write_text(json.dumps({"games": [_build(tmp_path, "alpha")]}))
+    store = _Store()
+    server, base = _serve(tmp_path, store.url, ask="none")
+    try:
+        r = _check(base)
+    finally:
+        server.should_exit = True
+        store.server.shutdown()
+    assert r.returncode == 0, r.stdout
+    assert "WARN ask route: this server has none (its code is older than this check)" in r.stdout
 
 
 # The shelf links a game's rules wiki when the list says it has one (games-json.mjs reads it from the build). A listed
