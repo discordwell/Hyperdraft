@@ -252,9 +252,10 @@ function nextFight(g: Game, state: GameState, o: Observation): Next | null {
   const choice = o.legal.find((l) => l.action.t === "skipCard") ?? o.legal.find((l) => l.action.t === "takeCard");
   if (choice === undefined) return null;
   // The step as the pack takes it. A run on the map goes straight on from a row with one way on and nothing else to do,
-  // a rest's among them, by the map's own rule (core run/days.ts `startDay`; WORDS.md rule 8), so the client takes no
-  // step of its own past such a page (A1 r2, 2026-12-12, LN162: the lead board's forced day, which it stepped past, is
-  // gone with the board).
+  // a rest's among them, by the map's own rule (core run/days.ts `startDay`; WORDS.md rule 8), but for the act's boss and
+  // a rest that would mend nothing, which wait on the run page (ADDENDUM 10 item 7; content/map.ts `waits`), so the
+  // client takes no step of its own past such a page (A1 r2, 2026-12-12, LN162: the lead board's forced day, which it
+  // stepped past, is gone with the board). No reward's choice opens the act's boss now.
   const r = step(g, state, choice.action);
   if (!r.ok || r.state.screen.screen !== "encounter") return null;
   const next = observe(g, r.state).screen;

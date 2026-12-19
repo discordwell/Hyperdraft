@@ -933,6 +933,15 @@ export type MapRules = {
    * row by row, again from the top once it runs out, whatever roads meet.
    */
   readonly once?: true;
+  /**
+   * The stops that wait for the player's press when one is the one way on, and are not taken as the row comes
+   * (run/map.ts `waitsAt`; days.ts `startDay`, `goOnFromBoard`): "last", the act's last fight, so the map is shown before
+   * it with it the one stop to take; "idle", a rest that would mend nothing, shown as a stop the player passes by choice.
+   * A stretch of a map with one way on is fine (LN379, the owner, 2026-12-14: "Look at the Slay the Spire maps"); a
+   * one-way hop between other stops is taken at once either way. Absent: every stop with one way on and nothing else to
+   * do before it is taken at once (WORDS.md rule 8). (delve ADDENDUM 10 item 7, 2026-12-19.)
+   */
+  readonly waits?: readonly ("last" | "idle")[];
 };
 
 /**

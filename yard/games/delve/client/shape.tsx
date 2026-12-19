@@ -639,7 +639,11 @@ export const FRAME = {
   runElite: "run-elite",
   rewardOneWay: "reward-one-way",
   rewardPaid: "reward-paid",
-  rewardBoss: "reward-boss",
+  /**
+   * The run page before the act's boss, the boss its one stop (ADDENDUM 10 item 7, 2026-12-19: content/map.ts `waits`).
+   * It took the place of the reward whose choice went straight into the boss, a page the run no longer comes to.
+   */
+  bossWay: "boss-way",
   rewardActEnd: "reward-act-end",
   namesFaces: "names-faces",
   opening: "opening",

@@ -1431,9 +1431,10 @@ describe("a fight's opening line (G2: the Event screen; LN46)", () => {
 
   // The G2 gate (screen.dress at every size): the King's opening, 12 words, read 14 with his name inside the caption.
   it("captions the line alone, its speaker on a tab over it, inside the caption's words", () => {
-    const s = scripted(FRAME.rewardBoss);
-    const skip = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
-    const r = engine.step(s, skip.key);
+    // ADDENDUM 10 item 7 (2026-12-19): the boss is gone to from the run page, its one stop.
+    const s = scripted(FRAME.bossWay);
+    const boss = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "travel")!;
+    const r = engine.step(s, boss.key);
     if (!r.ok) throw new Error(r.reason);
     const enc = engine.observe(r.state).inner.screen;
     if (enc.view !== "encounter" || enc.stage.line === null) throw new Error("no boss line");

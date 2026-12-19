@@ -22,6 +22,7 @@ import type { DelveState, Shape } from "../shape.tsx";
 import { FRAME, KEY } from "../shape.tsx";
 import { REMOVE_LINE, TAKE_LINE, removeRowWidth, rewardKind, route, stockLine, traderLine } from "../views.tsx";
 import { STAGE_LINE_MS } from "../fight.tsx";
+import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 
 const frames = script(null).frames;
 const frame = (id: string): DelveState => {
@@ -454,20 +455,36 @@ describe("a rest (A1 r2 verifier finding 5)", () => {
     expect(healed, "a fight won after the rest healed, and that was not called a rest").toBeGreaterThan(0);
   });
 
-  it("is said on the reward before it when the reward's choice goes through it into the act's last fight", () => {
-    const s = frame(FRAME.rewardBoss);
-    const next = engine.observe(s).next!;
-    expect(next.boss).toBe(true);
-    const skip = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
-    const r = engine.step(s, skip.key);
-    if (!r.ok) throw new Error(r.reason);
-    const heal = r.state.inner.run.hp - s.inner.run.hp;
-    expect(heal).toBeGreaterThan(0);
-    expect(next.heal).toBe(heal);
-    const page = pageOf(storeOf(s));
-    const line = page.slice(page.indexOf("data-next-fight"), page.indexOf("</span></span>", page.indexOf("data-next-fight")));
-    expect(line).toContain(`data-act-heal="${heal}"`);
-    expect(line).toContain(html(`You rest on the way and get back ${heal} health.`));
+  // ADDENDUM 10 item 7 (2026-12-19), from the case played: leaving the Trader went through a bunk at full health and into
+  // the act's boss with no map shown. The boss waits as the one way on (content/map.ts `waits`): a bunk at full health is
+  // a stop the player passes by choice on the run page; a bunk that mends says so on its own page, the boss its way on.
+  it("before the act's boss is passed by choice at full health, and the boss waits after it either way", () => {
+    const ways = (store: Store<Shape>) => store.obs()!.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "travel" ? [{ key: l.key, stop: l.action.action.stop }] : []));
+    const kindOf = (store: Store<Shape>, stop: string) => store.obs()!.inner.run.map?.stops.find((x) => x.id === stop)?.kind;
+    const fresh = tough(engine.newRun({ seed: RUN_SEED, difficulty: "regular", variant: null }, engine.profiles.fresh));
+    const bunk = walk(fresh, (s) => s.inner.screen.screen === "board" && travels(s).length === 1 && travels(s)[0]!.does === "rest", () => {}, 2000);
+    const full = storeOf(bunk);
+    expect(route(full.getSnapshot().model)).toEqual({ view: "run" });
+    const [rest] = ways(full);
+    expect(ways(full)).toHaveLength(1);
+    expect(pageOf(full)).toContain(`data-action-key="${html(rest!.key)}"`);
+    press(full, rest!.key);
+    expect(full.getSnapshot().model.rested).toBe(0);
+    expect(route(full.getSnapshot().model)).toEqual({ view: "run" });
+    expect(ways(full)).toHaveLength(1);
+    expect(kindOf(full, ways(full)[0]!.stop)).toBe(LAST_STOP);
+    expect(pageOf(full)).toContain(`data-action-key="${html(ways(full)[0]!.key)}"`);
+    // Short of health, the bunk mends: its page says by how much, and its one way on is the boss.
+    const hurt = storeOf({ ...bunk, inner: { ...bunk.inner, run: { ...bunk.inner.run, hp: bunk.inner.run.maxHp - 300 } } });
+    press(hurt, rest!.key);
+    const m = hurt.getSnapshot().model;
+    expect(m.rested).toBeGreaterThan(0);
+    expect(route(m)).toEqual({ view: "rest" });
+    expect(ways(hurt)).toHaveLength(1);
+    expect(kindOf(hurt, ways(hurt)[0]!.stop)).toBe(LAST_STOP);
+    const page = pageOf(hurt);
+    expect(page).toContain(`data-slept="${m.rested}"`);
+    expect(page).toContain(`data-action-key="${html(ways(hurt)[0]!.key)}"`);
   });
 });
 
@@ -562,9 +579,11 @@ describe("uninterrupted play", () => {
 
 describe("a boss's opening line (LN46, LN162)", () => {
   it("is said as its fight opens, and goes with the player's first Work", () => {
-    const s = frame(FRAME.rewardBoss);
-    const skip = engine.observe(s).legal.find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
-    const r = engine.step(s, skip.key);
+    // ADDENDUM 10 item 7 (2026-12-19): the boss is gone to from the run page, its one stop.
+    const s = frame(FRAME.bossWay);
+    const [boss] = travels(s);
+    expect(travels(s)).toHaveLength(1);
+    const r = engine.step(s, boss!.key);
     if (!r.ok) throw new Error(r.reason);
     const fight = engine.observe(r.state).inner.screen;
     if (fight.view !== "encounter") throw new Error("no boss fight");
@@ -586,10 +605,10 @@ describe("a boss's opening line (LN46, LN162)", () => {
   // their previews under it, since only the Work cleared it in core. It goes at the player's first action, a lay among
   // them, and stays gone; and it goes by itself after a few seconds (fight.tsx `STAGE_LINE_MS`).
   it("goes at the player's first lay too, and does not come back when the lay is taken back", () => {
-    const store = storeOf(frame(FRAME.rewardBoss));
+    const s = frame(FRAME.bossWay);
+    const store = storeOf(s);
     const legal = () => store.obs()!.legal;
-    const skip = legal().find((l) => l.action.t === "inner" && l.action.action.t === "skipCard")!;
-    press(store, skip.key);
+    press(store, travels(s)[0]!.key);
     expect(pageOf(store)).toContain("data-stage-line");
     const lay = legal().find((l) => l.action.t === "lay")!;
     press(store, lay.key);

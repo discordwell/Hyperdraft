@@ -24,10 +24,10 @@ export const PARITY: readonly ParityLine[] = [
   // ---- the reference deckbuilder's table ----
   { table: REF, screen: "Title and character select", frames: ["title", "title-settings", "new-run"], waits: [{ ask: "G2-seed", what: "the run's seed, shown and entered on the new-run page" }] },
   { table: REF, screen: "Neow (run start)", frames: [FRAME.opening] },
-  { table: REF, screen: "Map", frames: ["run", FRAME.runElite] },
+  { table: REF, screen: "Map", frames: ["run", FRAME.runElite, FRAME.bossWay] },
   { table: REF, screen: "Top bar (every screen)", frames: [FRAME.barFull, FRAME.barKit], waits: [{ ask: "A1-bread", what: "bread, stone and lampstone in the pack" }] },
   { table: REF, screen: "Combat", frames: ["fight"] },
-  { table: REF, screen: "Card reward", frames: ["reward", FRAME.rewardBoss, FRAME.rewardPeek] },
+  { table: REF, screen: "Card reward", frames: ["reward", FRAME.rewardPeek] },
   { table: REF, screen: "Combat rewards", frames: ["reward", FRAME.rewardPaid, FRAME.rewardKeepsake] },
   { table: REF, screen: "Rest site", frames: [FRAME.rest, FRAME.forgePeek], waits: [{ ask: "G2-house", what: "one thing built on the house an act" }] },
   { table: REF, screen: "Merchant", frames: [FRAME.trader] },

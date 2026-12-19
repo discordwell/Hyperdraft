@@ -30,7 +30,7 @@ import { startEncounter } from "../engine/encounter.ts";
 import { setFlag } from "./flags.ts";
 import { bossCase, endDay } from "./days.ts";
 import { topUpKit } from "./kit.ts";
-import { openStudy, rest } from "./off-duty.ts";
+import { openStudy, rest, restHealOf } from "./off-duty.ts";
 import { openFence } from "./fence.ts";
 import type { LeadPay } from "./leads.ts";
 import { rewardOf, rewardText } from "./leads.ts";
@@ -450,6 +450,16 @@ export function travelActions(game: Game, state: GameState): Action[] {
   const map = state.run.map;
   if (!onMap(game) || map === undefined || choosingAt(game, state.run) !== null) return [];
   return nextStops(map).map((s) => ({ t: "travel", stop: s.id }));
+}
+
+/**
+ * Whether a stop that is the one way on waits for the player's press (content `MapRules.waits`): the act's last fight,
+ * or a rest that would mend nothing, where the game says so. Every other one-way stop is taken as the row comes.
+ */
+export function waitsAt(game: Game, run: RunState, stop: MapStop): boolean {
+  const waits = mapRulesOf(game)?.waits ?? [];
+  if (stop.kind === LAST_STOP) return waits.includes("last");
+  return waits.includes("idle") && mapRulesOf(game)?.kinds[stop.kind]?.does.does === "rest" && restHealOf(game, run) === 0;
 }
 
 /** The stop the player stands on, or null before the first row. */

@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Observation } from "../../../../packages/core/src/index.ts";
+import { gameForRun, waitsAt } from "../../../../packages/core/src/index.ts";
 import type { FrameRecord } from "../../../../packages/shell/src/game.ts";
 import { STAGING_TAG, encounterTag } from "../../../../packages/shell/src/page.ts";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -112,14 +113,22 @@ describe("the scripted frames", () => {
     if (!on.ok) throw new Error(on.reason);
     const fight = engine.observe(on.state).inner.screen;
     expect(fight.view === "encounter" && fight.case.name).toBe(next.name);
+    // ADDENDUM 10 item 7 (2026-12-19): or its one way is a stop that waits for the player's press, the act's boss or a
+    // bunk that would mend nothing (content/map.ts `waits`): a stretch of the map with one way on is fine (LN379).
+    let waited = 0;
     for (const v of variants)
       for (const fr of scripts.get(v)!.frames) {
         if (fr.save === null || (fr.save as DelveState).inner.screen.screen !== "board") continue;
+        const run = (fr.save as DelveState).inner.run;
         const legal = engine.observe(fr.save as DelveState).legal;
-        const ways = legal.filter((l) => l.action.t === "inner" && l.action.action.t === "travel");
+        const ways = legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "travel" ? [l.action.action.stop] : []));
         const forge = legal.filter((l) => l.action.t === "inner" && l.action.action.t === "mech");
-        expect(ways.length > 1 || forge.length > 0, `${fr.id} offers more than one way on, or the forge`).toBe(true);
+        const stop = ways.length === 1 ? run.map?.stops.find((x) => x.id === ways[0]) : undefined;
+        const waits = stop !== undefined && waitsAt(gameForRun(game, run), run, stop);
+        if (waits) waited++;
+        expect(ways.length > 1 || forge.length > 0 || waits, `${fr.id} offers more than one way on, the forge, or a stop that waits`).toBe(true);
       }
+    expect(waited, "the run page before the boss is a frame").toBeGreaterThan(0);
   });
 
   it("load every save as the graphics loop does: written as JSON, read back, observed the same", () => {

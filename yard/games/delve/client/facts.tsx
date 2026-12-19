@@ -659,21 +659,22 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   });
 
   // A row of the map with one way on, on Hard (the owner plays Hard first, LN42): the act's middle fight and its bunk's
-  // row before the boss stand alone, so the run goes straight on from the reward before each (core run/days.ts
+  // row before the boss stand alone, so the run goes straight on from the reward before the fight (core run/days.ts
   // `startDay`; LN117 (2)), and the reward names the fight and what a harder one pays. The forge's raises are taken on
   // each reward first, since a raise left to take keeps the run page open (the forge is something to do). The way is
   // fought with Wren's health raised, as `fill` is no Hard player; each page is drawn with her own.
   //
   // T7 r11 fixer (2026-12-11, looker-screen 2, 3): the rewards the run meets to the act's end are frames too: the reward
-  // after a harder fight, which says what it paid; the reward before the act's last fight; and the reward of that
-  // fight, at the act's end. A1 r2 (2026-12-12): the harder way is taken on each row that offers it until one has paid,
-  // then plain ways, and a reward is a frame for each of these it shows; the run goes on into the next act when the
-  // first has not shown them all.
+  // after a harder fight, which says what it paid; and the reward of the act's last fight, at the act's end. A1 r2
+  // (2026-12-12): the harder way is taken on each row that offers it until one has paid, then plain ways, and a reward
+  // is a frame for each of these it shows; the run goes on into the next act when the first has not shown them all.
+  // ADDENDUM 10 item 7 (2026-12-19): the boss waits on the map, its one stop (content/map.ts `waits`), so the run page
+  // before it is a frame in place of the reward whose choice went straight into it.
   moment("a row with one way on, on Hard, and the act's rewards after it", () => {
     const start = firstFight("hard");
     const own = { hp: start.inner.run.hp, maxHp: start.inner.run.maxHp };
     const shown = (x: S): S => withHealth(x, { hp: Math.min(own.maxHp, Math.max(1, own.hp - 20)), maxHp: own.maxHp });
-    const wanted: string[] = [FRAME.rewardOneWay, FRAME.rewardPaid, FRAME.rewardBoss, FRAME.rewardActEnd];
+    const wanted: string[] = [FRAME.rewardOneWay, FRAME.rewardPaid, FRAME.bossWay, FRAME.rewardActEnd];
     const got = new Set<string>();
     let s = withHealth(start, TOUGH);
     let harder = false;
@@ -694,7 +695,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         const o = engine.observe(s);
         const next = o.next ?? null;
         // A reward is a frame for each thing it shows: what a harder fight paid, and the fight its choice opens.
-        const ids = [...(harder && o.paid != null ? [FRAME.rewardPaid] : []), ...(next === null ? [] : [next.act !== null ? FRAME.rewardActEnd : next.boss ? FRAME.rewardBoss : FRAME.rewardOneWay])];
+        const ids = [...(harder && o.paid != null ? [FRAME.rewardPaid] : []), ...(next === null ? [] : [next.act !== null ? FRAME.rewardActEnd : FRAME.rewardOneWay])];
         for (const id of ids) {
           if (got.has(id)) continue;
           push(id, id === FRAME.rewardOneWay ? withHealth(s, own) : shown(s));
@@ -716,6 +717,10 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
         continue;
       }
       const stops = stopsOn(s);
+      if (stops.length === 1 && stops[0]!.does === "boss" && !got.has(FRAME.bossWay)) {
+        push(FRAME.bossWay, shown(s));
+        got.add(FRAME.bossWay);
+      }
       const pick = !got.has(FRAME.rewardPaid) ? (stops.find((x) => x.does === "harder") ?? stops.find((x) => x.does === "fight")) : stops.find((x) => x.does === "fight");
       const on = pick ?? stops.find((x) => x.does !== "rest") ?? stops[0];
       if (on === undefined) throw new Missed("the run page offers no stop");
