@@ -19,7 +19,9 @@ const SEED = 1000773;
 const CAP = 100;
 // A4 r2 (2026-12-18, author-act-two): the run on this seed goes two fights further since the late offers (LN439) and
 // Temper's count of every edge (LN456), 12 fights in 48 s alone where it was 10 in 19 s, so each arm has three minutes.
-const TIME = 180_000;
+// A4 r3 (2026-12-19, the integrator): the events (LN469) are hub choices the strongest rung weighs by rollouts, so the
+// same 12 fights take 151 s alone under a load of 6 where round 2 took 48 s; the arm has seven minutes.
+const TIME = 420_000;
 
 /** The Crawlers fight of the strongest rung's Hard run on the seed, on `g`: its turns and how it ended. */
 function crawlers(g: Game): { readonly turns: number; readonly end: string } {
