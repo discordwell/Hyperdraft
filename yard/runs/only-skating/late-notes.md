@@ -1324,3 +1324,45 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: I think it'd be cool for a final Act 4 if there's a redemption arc where she uses this power. The problem is, if she can never touch the ground, she can never land a trick but you can still have a scenario where she's absolutely doing cool tricks.
 - mark: example, loose
 - placed: T2
+
+## LN593
+
+- at: 2026-12-19T21:32:09.633Z
+- by: owner
+- rule: A control the game counts as offered is one a person can see on the page, and a reading of his play names a choice by the words the screen shows.
+- quote: What is "walk"? I don't even see the "walk" opeion!
+- mark: complaint, kept
+- placed: T7
+
+## LN596
+
+- at: 2026-12-19T21:32:09.633Z
+- by: maintainer
+- rule: Fix the instance the owner named: Walk on at the gods' offer in the build of 2026-12-16, offered 68 times and not seen (from LN593).
+- placed: T7
+
+## LN594
+
+- at: 2026-12-19T21:32:09.633Z
+- by: owner
+- rule: The gods' offer has no Walk on button: an offer not taken is gone once she moves on to the next place, and moving on is how it is refused.
+- quote: okay you don't need an actual "walk on" button; once you move to the next zone the dark gods offers disappear!
+- mark: instruction, kept
+- placed: T3
+
+## LN595
+
+- at: 2026-12-19T21:32:09.633Z
+- by: owner
+- rule: The reading of the owner's play says what the reference player did differently on his own starts, choice by choice, and not only how far it got.
+- quote: What's the reference player doing that I'm not? Is it literally just that they are better at not being super super greedy?
+- mark: question, loose
+
+## LN597
+
+- at: 2026-12-19T21:33:59.503Z
+- by: owner
+- rule: The Walk on control at the gods' offer stays as built, and the owner's earlier word that it is not needed (LN594) and that he could not see it (LN593, for this game) are withdrawn.
+- quote: I see walk on; that's fine.
+- mark: verdict, kept
+- placed: T3
