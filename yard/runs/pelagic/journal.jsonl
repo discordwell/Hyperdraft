@@ -170,3 +170,4 @@
 {"at":"2026-12-19T14:54:29.828Z","key":"note|LN2056","event":"note","row":"LN2056","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
 {"at":"2026-12-19T14:54:58.010Z","key":"note|LN2057","event":"note","row":"LN2057","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
 {"at":"2026-12-19T14:55:08.587Z","key":"trunk|T3|r1|p0|launch","event":"trunk","stage":"T3","round":1,"part":0,"when":"launch","from":"902abd8e8c997b43005c6f37d34c8d9d6a428aef","to":"035a0cdce3bbe28385985f3463e34f8b4071458b"}
+{"at":"2026-12-19T14:55:42.581Z","key":"started|T3|r1|p0|wf_0fee7ecb-914","event":"started","stage":"T3","round":1,"part":0,"work":"several","run":"wf_0fee7ecb-914"}

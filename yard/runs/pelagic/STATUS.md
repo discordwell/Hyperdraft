@@ -1,4 +1,4 @@
-# pelagic: launches printed
+# pelagic: waiting
 
 Play now: the text game, `pnpm yard play --game pelagic --text`; the screen comes with the slice (T7).
 
@@ -17,7 +17,7 @@ Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 | T1 | done, passed | 1 | first |  |  |  |   before finishing: 35 rows, none new. |
 | T2 | done, passed | 1 | first |  |  |  | - Next: the report at `run/results/T2/r1/p0/synthesis.md`, then the result. |
 | T6 | done, listed | 1 | first |  |  |  | - Report written: run/results/T6/r1/p0/synthesis.md. Late notes re-read before finishing: 47 rows, L |
-| T3 | ready | 1 | first |  |  |  |  |
+| T3 | running | 1 | first |  |  |  | - Output: docs/yard/pelagic/mechanic/draft-4.md (lane), report run/results/T3/r1/p0/draft-4.md. |
 | T4 | pending | 1 | first |  | needs T3 |  |  |
 | T5 | pending | 1 | first |  | needs T4 |  |  |
 | T7 | pending | 1 | first |  | needs T4 |  |  |
