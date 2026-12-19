@@ -9,7 +9,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point, Win } from "./finger.ts";
-import { fightWhere, finger, hold, opened, openTip, revision, tap } from "./finger.ts";
+import { ACT_MS, fightWhere, finger, hold, opened, openTip, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -104,7 +104,7 @@ test("the tap that closes a finger's open words presses nothing under it", async
   await settle(page);
   expect(await revision(page), `${a.moveOn.title} not pressed by the tap that closed the words`).toBe(before);
   await tap(f, a.moveOn);
-  await expect.poll(() => revision(page), { message: `${a.moveOn.title} pressed by the next tap` }).toBeGreaterThan(before);
+  await expect.poll(() => revision(page), { message: `${a.moveOn.title} pressed by the next tap`, timeout: ACT_MS }).toBeGreaterThan(before);
 });
 
 test("a hold opens a control's words and presses nothing; its tap presses it and opens none", async ({ page, browserName }) => {
@@ -118,7 +118,7 @@ test("a hold opens a control's words and presses nothing; its tap presses it and
   await tap(f, a.empty);
   await expect.poll(() => openTip(page)).toBeNull();
   await tap(f, a.moveOn);
-  await expect.poll(() => revision(page), { message: `${a.moveOn.title} pressed by a tap` }).toBeGreaterThan(before);
+  await expect.poll(() => revision(page), { message: `${a.moveOn.title} pressed by a tap`, timeout: ACT_MS }).toBeGreaterThan(before);
   expect(await openTip(page)).toBeNull();
 });
 
