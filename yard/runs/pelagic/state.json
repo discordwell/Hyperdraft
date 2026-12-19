@@ -124,7 +124,7 @@
       }
     },
     "T6": {
-      "status": "running",
+      "status": "done",
       "round": 1,
       "part": 1,
       "role": "first",
@@ -135,9 +135,9 @@
       ],
       "run": "job",
       "started": "2026-12-19T10:43:38.137Z",
-      "progress": "2026-12-19T14:51:30.675Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-19T14:51:45.755Z",
+      "merged": "902abd8e8c997b43005c6f37d34c8d9d6a428aef",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -152,19 +152,22 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-19T10:43:38.137Z",
         "cost": null,
-        "read": null
+        "read": 1
       },
       "listed": {
         "bands": [],
-        "defects": [],
+        "defects": [
+          "No check holds LN2018 (a look of its own). It rests on a seat's scratch script over the research's table and on the eye. (waits on ask LN2018-holder, T1-yard-looks)",
+          "The shell's frame reader calls the word 'Heat' on a fight a clock. The kept fights keep the word off at rest; a fight that names its own mana would fail T7's gate. (waits on ask T6-heat-word)"
+        ],
         "pictures": [],
         "advisories": []
       }
     },
     "T3": {
-      "status": "pending",
+      "status": "ready",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -180,7 +183,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T6",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -299,7 +302,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T4, T6",
+      "hold": "needs T4",
       "loop": {
         "fix": 0,
         "premise": false,
