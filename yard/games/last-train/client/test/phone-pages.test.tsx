@@ -13,7 +13,7 @@ import { aspectOf } from "../art.tsx";
 import { isPhoneLayout } from "../phone/fight.tsx";
 import { FREE_FLATCAR_LINE } from "../phone/words.tsx";
 import { TAP } from "../phone/rect.tsx";
-import { PHONES, attr, boxOf, esc, frameOf, onPhone, scripted, tagValue, tagsWith } from "./page-at.tsx";
+import { PHONES, attr, boxOf, drawnAt, esc, frameOf, onPhone, scripted, tagValue, tagsWith } from "./page-at.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
 
@@ -80,5 +80,93 @@ describe("the fight on a phone", () => {
     expect(free(mouse).every((x) => x.startsWith(FREE_FLATCAR_LINE.mouse))).toBe(true);
     expect(free(touch).every((x) => x.startsWith(FREE_FLATCAR_LINE.touch))).toBe(true);
     expect(free(touch).length).toBeGreaterThan(0);
+  });
+});
+
+/** The words a player reads on a page: its text, and what its tooltips and labels say. */
+const readable = (html: string): string => [html.replace(/<[^>]*>/g, " "), ...[...html.matchAll(/(?:data-tip|data-tip-line|aria-label)="([^"]*)"/g)].map((m) => m[1]!)].join(" \n ");
+
+/** Each px font size a page's markup sets, under `least`: none may be. */
+const smallText = (html: string, least: number): string[] => [...html.matchAll(/font-size:(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1])).filter((n) => n < least).map((n) => `${n}px`);
+
+/** The pages between fights as the game's facts make them, each with the page it is. */
+const PAGES: readonly (readonly [string, string])[] = [
+  ["title", "title"],
+  ["new-run", "new-run"],
+  ["reward", "reward"],
+  ["reward-relic", "reward"],
+  ["reward-berth", "reward"],
+  ["shop", "shop"],
+  ["shop-remove", "shop"],
+  ["shed", "shed"],
+  ["run-ways", "run"],
+  ["run-offDuty", "run"],
+  ["run-follow+offDuty", "run"],
+  ["run-berth", "run"],
+  ["rest", "rest"],
+  ["ending-won", "ending"],
+  ["ending-lost", "ending"],
+];
+
+describe("the pages between fights on a phone", () => {
+  it("draws every page at every phone size with a control for each action it offers, the shop's removal behind its own control", () => {
+    for (const [id, region] of PAGES)
+      for (const size of PHONES) {
+        const { markup, model } = onPhone(id, size);
+        const where = `${id} ${size.w}x${size.h}`;
+        expect(tagsWith(markup, { "data-region": region }).length, where).toBeGreaterThan(0);
+        // At the shop the deck's removal keys are drawn only once the deck is opened by its control (LN539).
+        const hidden = id === "shop" ? new Set(model.legal.filter((l) => l.action.t === "inner" && l.action.action.t === "removeCard").map((l) => l.key)) : new Set<string>();
+        for (const l of model.legal) if (!hidden.has(l.key)) expect(markup, `${where}: ${l.key}`).toContain(`data-action-key="${l.key}"`);
+        // No word a player reads is under the phone's least, and none is the workshop's.
+        expect(smallText(markup, 11), where).toEqual([]);
+        expect(readable(markup).match(/.{0,40}\b(leads?|cases?|elites?|fence|study|relics?|gold|day off)\b.{0,40}/i)?.[0] ?? null, where).toBeNull();
+      }
+  });
+
+  it("presses today's ways on the chart in the column at the right, a row a finger tall each, the stations a finger's size", () => {
+    for (const id of ["run-ways", "run-offDuty", "run-follow+offDuty", "run-berth", "rest"])
+      for (const size of PHONES) {
+        const { markup, model } = onPhone(id, size);
+        const where = `${id} ${size.w}x${size.h}`;
+        const column = tagsWith(markup, { "data-region": "ways" });
+        expect(column.length, where).toBe(1);
+        const r = boxOf(column[0]!);
+        expect(r.x + r.w, where).toBeLessThanOrEqual(size.w - 11);
+        expect(r.x + r.w, where).toBeGreaterThan(size.w - 20);
+        const ways = model.legal.filter((l) => l.action.t === "inner" && (l.action.action.t === "follow" || l.action.action.t === "offDuty"));
+        expect(tagsWith(markup, { "data-way": null }).filter((t) => attr(t, "data-way") !== "berth").length, where).toBeGreaterThanOrEqual(ways.length);
+        for (const t of tagsWith(markup, { "data-station": null })) {
+          const s = boxOf(t);
+          expect(Math.min(s.w, s.h), `${where}: ${t}`).toBeGreaterThanOrEqual(TAP);
+        }
+        // The key is one chip at rest, opened by a tap.
+        expect(tagsWith(markup, { "data-control": "chart-key" }).length, where).toBe(1);
+        expect(tagsWith(markup, { "data-region": "chart-key" }), where).toEqual([]);
+      }
+  });
+
+  it("keeps the desk's chart, its signs on the sidings and its key drawn open, on a desk's box", () => {
+    const { markup } = drawnAt("run-ways", { w: 1440, h: 900 }, "desk");
+    expect(tagsWith(markup, { "data-region": "ways" })).toEqual([]);
+    expect(tagsWith(markup, { "data-region": "chart-key" }).length).toBe(1);
+    expect(tagsWith(markup, { "data-control": "chart-key" })).toEqual([]);
+  });
+
+  it("stands the title's and the new-run page's buttons in one row on the board, each a finger tall", () => {
+    for (const id of ["title", "new-run"])
+      for (const size of PHONES) {
+        const { markup } = onPhone(id, size);
+        const where = `${id} ${size.w}x${size.h}`;
+        expect(tagsWith(markup, { "data-region": "title-board" }).length, where).toBe(1);
+        const ctl = id === "title" ? ["new-run", "settings"] : ["back", "start"];
+        for (const c of ctl) expect(tagsWith(markup, { "data-control": c }).length, `${where}: ${c}`).toBe(1);
+        for (const m of ["cowtrain", "cowtrans"]) {
+          const t = tagsWith(markup, { "data-logo": m });
+          expect(t.length, `${where}: ${m}`).toBe(1);
+          const r = boxOf(t[0]!);
+          expect(Math.min(r.w, r.h), `${where}: ${m}`).toBeGreaterThanOrEqual(TAP);
+        }
+      }
   });
 });

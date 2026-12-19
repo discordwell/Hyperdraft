@@ -327,8 +327,26 @@ export function PhoneShop(props: Props) {
   return (
     <>
       <div data-region="shop" style={{ ...at(f.content), ...SCROLLS_DOWN }}>
-        {!open ? (
-          <div style={{ display: "flex", gap: GAP, alignItems: "flex-start", ...SCROLLS_ALONG }}>
+        {/* The deck opened by its control stands first; the crate stays under it, a finger's scroll away (every offer
+            still pressable while the deck is open, as on the desk). */}
+        {open && (
+          <div data-region="remove" style={{ display: "flex", flexDirection: "column", gap: GAP }}>
+            <span style={{ display: "flex", alignItems: "center", gap: 8, minHeight: TAP }}>
+              <Glyph name="junk" size={20} title="Take a card off your hands" />
+              <span className="display" style={{ fontSize: 16 }}>
+                {REMOVE_HEAD}
+              </span>
+              <Price n={s.removalPrice} on={removeKeys} tip={{ title: `Remove a card: ${s.removalPrice}`, line: "Pick a card of your deck, and she takes it off your hands for good." }} />
+            </span>
+            <div data-zone={ZONE.remove} style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+              {piles.map((p) => (
+                <Pile key={p.id} zone={ZONE.remove} w={face.w} h={face.h} copies={p.copies.map(({ c, k }): Copy => ({ face: c, uid: c.uid as unknown as number, actionKey: k, tip: { title: `Remove ${c.name} for ${s.removalPrice}`, line: "Gone from your deck for good." }, why: { title: c.name, line: "She can't take this one." } }))} />
+              ))}
+            </div>
+          </div>
+        )}
+
+          <div style={{ display: "flex", gap: GAP, alignItems: "flex-start", ...SCROLLS_ALONG, ...(open ? { marginTop: 12 } : {}) }}>
             {s.cards.map((c, i) => {
               const k = c.sold ? null : key("buyCard", (a) => a["card"] === c.card.card);
               return (
@@ -356,22 +374,6 @@ export function PhoneShop(props: Props) {
               );
             })}
           </div>
-        ) : (
-          <div data-region="remove" style={{ display: "flex", flexDirection: "column", gap: GAP }}>
-            <span style={{ display: "flex", alignItems: "center", gap: 8, minHeight: TAP }}>
-              <Glyph name="junk" size={20} title="Take a card off your hands" />
-              <span className="display" style={{ fontSize: 16 }}>
-                {REMOVE_HEAD}
-              </span>
-              <Price n={s.removalPrice} on={removeKeys} tip={{ title: `Remove a card: ${s.removalPrice}`, line: "Pick a card of your deck, and she takes it off your hands for good." }} />
-            </span>
-            <div data-zone={ZONE.remove} style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-              {piles.map((p) => (
-                <Pile key={p.id} zone={ZONE.remove} w={face.w} h={face.h} copies={p.copies.map(({ c, k }): Copy => ({ face: c, uid: c.uid as unknown as number, actionKey: k, tip: { title: `Remove ${c.name} for ${s.removalPrice}`, line: "Gone from your deck for good." }, why: { title: c.name, line: "She can't take this one." } }))} />
-              ))}
-            </div>
-          </div>
-        )}
       </div>
       <Abs r={L.lineBox} region="shop-line" style={{ ...SCROLLS_DOWN, display: "flex", flexDirection: "column", gap: 4 }}>
         <span data-region="shop-trader" style={{ display: "block", width: TRADER.w, height: TRADER.h, flex: "none" }}>
