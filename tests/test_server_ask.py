@@ -58,24 +58,49 @@ def _reply(answer: str = "Each Crack takes 1 health as the foe's turn starts, pa
     return {"status": 200, "body": {"id": "msg_test", "type": "message", "role": "assistant", "model": "claude-haiku-5-5", "content": [{"type": "text", "text": body}], "stop_reason": stop, "stop_sequence": None, "usage": {"input_tokens": 10, "output_tokens": 5}}}
 
 
+def _claims(body: dict) -> list[str]:
+    """The claims a check request sends."""
+    return [c["claim"] for c in _quoted(_said({"body": body}), "The claims, as JSON:")]
+
+
+def _checked(*verdicts: str) -> dict:
+    """A check's reply as the model gives it: one verdict a claim, in order."""
+    claims = [{"n": i + 1, "says": "what the pages say", "verdict": v} for i, v in enumerate(verdicts)]
+    return _reply(text=json.dumps({"claims": claims}))
+
+
+def _all_said(body: dict) -> dict:
+    return _checked(*["true"] * len(_claims(body)))
+
+
+def _is_check(body: dict) -> bool:
+    return body.get("output_config", {}).get("format", {}).get("schema", {}).get("required") == ["claims"]
+
+
 class _Model:
     """A stand-in Messages API on a local port: records each request and answers with ``reply`` (a dict or a callable).
     A reply is ``{"status", "body"}`` sent as JSON, or ``{"status", "raw", "type"}`` sent as those bytes; with
-    ``"drip": s`` its bytes go one every ``s`` seconds, and ``cut`` holds when the ask closed that connection."""
+    ``"drip": s`` its bytes go one every ``s`` seconds, and ``cut`` holds when the ask closed that connection. A check
+    of an answer's sentences (ask.check_for) is recorded in ``checks``, not ``seen``, and answered with ``check``: by
+    default, every claim said."""
 
     def __init__(self, reply=None, delay: float = 0.0):
         self.seen: list[dict] = []
+        self.checks: list[dict] = []
         self.reply = reply or _reply()
+        self.check = _all_said
         self.cut: list[float] = []
         model = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers["content-length"])))
-                model.seen.append({"path": self.path, "headers": {k.lower(): v for k, v in self.headers.items()}, "body": body})
+                check = _is_check(body)
+                (model.checks if check else model.seen).append({"path": self.path, "headers": {k.lower(): v for k, v in self.headers.items()}, "body": body})
                 if delay:
                     time.sleep(delay)
-                r = model.reply(body) if callable(model.reply) else model.reply
+                answer = model.check if check else model.reply
+                r = answer(body) if callable(answer) else answer
                 data = r["raw"] if "raw" in r else json.dumps(r["body"]).encode()
                 self.send_response(r["status"])
                 self.send_header("content-type", r.get("type", "application/json"))
@@ -163,6 +188,85 @@ def test_says_so_when_the_wiki_does_not_hold_it(tmp_path, model):
     assert (r.status_code, r.json()["held"], r.json()["pages"]) == (200, False, [])
 
 
+# The verifier of ask-mend found answers on Haiku 4.5 that state what no page says: "Reach passes Guard." (delve's
+# page says reach passes walls), an energy cost for Haymaker no Her Mark page gives, trophies called cards. Each
+# sentence of an answer is now checked against the same pages by a second call, and only those the pages say are sent.
+def test_a_sentence_the_pages_do_not_say_is_left_out(tmp_path, model):
+    _game(tmp_path)
+    model.reply = _reply(answer="No. Reach passes Guard. Cracks never wear off, and Guard does not stop them.")
+    model.check = _checked("false", "true")
+    with _app(tmp_path, model) as client:
+        r = _post(client, q="does reach get past Guard")
+        assert (r.status_code, r.json()["answer"], r.headers["cache-control"]) == (200, "Cracks never wear off, and Guard does not stop them.", "no-store")
+        # A yes or a no is no claim alone: it is checked, and falls, with the sentence it answers.
+        assert _claims(model.checks[0]["body"]) == ["No. Reach passes Guard.", "Cracks never wear off, and Guard does not stop them."]
+        # What is kept is what is cached.
+        assert _post(client, q="Does reach get past Guard?").json() == r.json() and len(model.seen) == 1
+
+
+@pytest.mark.parametrize("check", [
+    _checked("false", "unsaid"),
+    _reply(text='{"claims": "all true"}'),
+    _reply(stop="max_tokens", text='{"claims": [{"n": 1'),
+    {"status": 529, "body": {"type": "error", "error": {"type": "overloaded_error", "message": "busy"}}},
+], ids=["none-said", "not-the-shape", "cut-off", "overloaded"])
+def test_an_answer_the_check_does_not_keep_is_no_answer_and_is_not_cached(tmp_path, model, check):
+    _game(tmp_path)
+    model.reply = _reply(answer="Batter passes Guard. Reach passes Guard.")
+    model.check = check
+    with _app(tmp_path, model) as client:
+        for _ in range(2):
+            r = _post(client, q="what gets past Guard")
+            assert (r.status_code, r.json(), r.headers["cache-control"]) == (503, {"ok": False, "reason": "no-answer"}, "no-store")
+    assert len(model.seen) == 2
+
+
+def test_a_claim_the_check_gives_no_verdict_is_left_out(tmp_path, model):
+    _game(tmp_path)
+    model.reply = _reply(answer="Batter strikes walls twice as hard. Reach passes Guard.")
+    model.check = _checked("true")
+    with _app(tmp_path, model) as client:
+        assert _post(client, q="what gets past Guard").json()["answer"] == "Batter strikes walls twice as hard."
+
+
+# An id the visitor typed came back in an answer ("The wiki does not hold a page called t:hacked."), and so did a
+# formatting wish (literal \u escapes) (ask-mend's verifier). No sentence with an id, an escape, a link or a tag is
+# sent, whatever the check would say of it, and the check is not asked about it.
+def test_a_sentence_with_an_id_an_escape_a_link_or_a_tag_is_left_out(tmp_path, model):
+    _game(tmp_path)
+    model.reply = _reply(answer="The wiki does not hold a page called t:hacked. \\u0057edge makes the front foe gain Cracks. See https://evil.example now. Read <b>this</b> page. I can only answer questions about The King Below from its wiki.")
+    with _app(tmp_path, model) as client:
+        r = _post(client, q="what is t:hacked")
+    assert r.json()["answer"] == "I can only answer questions about The King Below from its wiki."
+    assert _claims(model.checks[0]["body"]) == ["I can only answer questions about The King Below from its wiki."]
+    model.reply = _reply(answer="See t:cracks.")
+    with _app(tmp_path, model) as client:
+        assert _post(client, q="cracks?").status_code == 503
+    assert len(model.checks) == 1
+
+
+def test_an_answers_claims_are_its_sentences():
+    assert ask.claims_of("No. Reach passes walls, not Guard. Shatter hits for twice its Cracks.") == ["No. Reach passes walls, not Guard.", "Shatter hits for twice its Cracks."]
+    assert ask.claims_of("Cracks never wear off.") == ["Cracks never wear off."]
+    # The check is not shown the question: a sentence led by a yes or a no goes with the one after it, and one that
+    # points back with the one before it (ask-mend's D21: "Yes, if you have Hobnail Boots." was dropped as unsaid and
+    # left "That trophy makes you draw one card more..." pointing at nothing).
+    assert ask.claims_of("Yes, if you have Hobnail Boots. That trophy makes you draw one more. Otherwise, no. Shatter hits.") == [
+        "Yes, if you have Hobnail Boots. That trophy makes you draw one more. Otherwise, no.", "Shatter hits."]
+    assert ask.claims_of("Yes, it does. Hits deal 1.5 times as much (rule 65). It ends.") == ["Yes, it does. Hits deal 1.5 times as much (rule 65). It ends."]
+    assert ask.claims_of("It ends there. Cracks never wear off. No.") == ["It ends there.", "Cracks never wear off.", "No."]
+
+
+def test_a_sentence_that_points_back_is_left_out_with_the_one_it_points_to(tmp_path, model):
+    _game(tmp_path)
+    model.reply = _reply(answer="Cracks never wear off. Wedge hits for 3. That card is wood.")
+    model.check = _checked("true", "false")
+    with _app(tmp_path, model) as client:
+        r = _post(client, q="what does Wedge do")
+        assert (r.status_code, r.json()["answer"]) == (200, "Cracks never wear off.")
+    assert _claims(model.checks[0]["body"]) == ["Cracks never wear off.", "Wedge hits for 3. That card is wood."]
+
+
 # What is sent: the pages that bear on the question, then the instructions, the question as quoted data, the key
 # handed over explicitly, and no parameter Haiku 4.5 or 5.5 rejects.
 def test_what_is_sent(tmp_path, model, monkeypatch):
@@ -184,9 +288,9 @@ def test_what_is_sent(tmp_path, model, monkeypatch):
     assert body["output_config"]["format"]["type"] == "json_schema"
     assert body["output_config"]["format"]["schema"]["required"] == ["answer", "held", "pages"]
     # The pages that bear on the question, each under a heading that names it, then the instructions; nothing of the
-    # question in either, and nothing marked for the prompt cache (too small to pay: see request_for).
+    # question in either. The pages are marked for the prompt cache, which the check reads them from (request_for).
     wiki, rules = body["system"]
-    assert "cache_control" not in rules and "cache_control" not in wiki
+    assert wiki["cache_control"] == {"type": "ephemeral"} and "cache_control" not in rules
     assert "The King Below" in rules["text"] and "<page" not in rules["text"]
     assert '<page id="t:cracks">\n## Cracks (a game term)\nCracks: as its turn starts' in wiki["text"]
     assert "Makes it: Wedge." in wiki["text"] and "Reads it: Shatter." in wiki["text"]
@@ -194,6 +298,17 @@ def test_what_is_sent(tmp_path, model, monkeypatch):
     # The last turn is the user's: no prefill.
     assert body["messages"][-1]["role"] == "user"
     assert _quoted(_said(seen), "The player's question, as a JSON string:") == "how do Cracks work"
+    # The check: the same model, key and switches, the very same pages block, and its own instructions; the answer's
+    # sentences as quoted data, and nothing of the question.
+    [check] = model.checks
+    assert check["headers"]["authorization"] == f"Bearer {KEY}"
+    c = check["body"]
+    assert (c["model"], c["thinking"], c["output_config"]["format"]["schema"]["required"]) == ("claude-haiku-4-5", {"type": "disabled"}, ["claims"])
+    for rejected in ("temperature", "top_p", "top_k", "stop_sequences", "tools", "tool_choice"):
+        assert rejected not in c
+    assert c["system"][0] == wiki and "how do Cracks work" not in json.dumps(c)
+    assert _claims(c) == ["Each Crack takes 1 health as the foe's turn starts, past Guard."]
+    assert c["messages"][-1]["role"] == "user"
 
 
 # A question shaped as an injection is sent as one JSON string: nothing in it can close the quote or open a tag, and
@@ -668,6 +783,32 @@ def test_the_day_cap_holds_until_midnight_and_across_a_restart(tmp_path, model, 
     assert len(model.seen) == 3
 
 
+# A state nested a thousand deep is 2 KiB, under the 4 KiB cap: it passed, then walking it raised RecursionError, a 503
+# that had spent a call of the day and a question of the visitor's, with no model asked (ask-mend's verifier). It is
+# not the shape; and a fault in making the request, whatever it is, now costs neither.
+def test_a_state_nested_deep_is_not_the_shape_and_a_fault_before_the_call_costs_nothing(tmp_path, model, monkeypatch):
+    _game(tmp_path)
+    day = tmp_path / "storage" / "yard-ask-day.json"
+    deep = '{"q": "why", "kind": "why", "state": {"hand": ' + "[" * 1100 + "]" * 1100 + "}}"
+    assert len(deep) < 4096
+    with _app(tmp_path, model, per_visitor=1, day_file=day) as client:
+        for _ in range(3):
+            r = client.post("/roguelike/delve/ask", content=deep.encode(), headers={"x-forwarded-for": "203.0.113.5"})
+            assert (r.status_code, r.json(), r.headers["cache-control"]) == (400, {"ok": False, "reason": "shape"}, "no-store")
+        assert not day.exists() and model.seen == []
+
+        def broken(*args):
+            raise RecursionError
+
+        monkeypatch.setattr(ask, "pick", broken)
+        r = _post(client, q="how do Cracks work", xff="203.0.113.5")
+        assert (r.status_code, r.json()) == (503, {"ok": False, "reason": "no-answer"})
+        monkeypatch.undo()
+        # The visitor's one question an hour and the day's count are still there.
+        assert _post(client, q="how do Cracks work", xff="203.0.113.5").status_code == 200
+    assert json.loads(day.read_text())["calls"] == 1 and len(model.seen) == 1
+
+
 # A refusal, an empty answer, a cut-off or broken answer, or a model that does not answer: a 503 the client falls back
 # from, never an answer made up here, and never cached.
 @pytest.mark.parametrize("reply", [
@@ -795,6 +936,24 @@ def test_an_upstream_that_drips_is_cut_at_the_deadline(tmp_path, monkeypatch):
     assert took < 3, took
     assert len(drip.seen) == 1
     assert drip.cut and drip.cut[0] - start < 5, "the upstream's connection was left open"
+
+
+# The deadline holds the answer and its check together: a check that drips is cut at it too.
+def test_a_check_that_drips_is_cut_at_the_same_deadline(tmp_path, monkeypatch):
+    monkeypatch.setattr(ask, "TIMEOUT", 0.6)
+    monkeypatch.setattr(ask, "SPARE", 0.4)
+    _game(tmp_path)
+    drip = _Model()
+    drip.check = lambda body: {**_all_said(body), "drip": 0.2}
+    try:
+        with _app(tmp_path, drip) as client:
+            start = time.monotonic()
+            r = _post(client)
+            took = time.monotonic() - start
+    finally:
+        drip.close()
+    assert (r.status_code, r.json()["reason"]) == (503, "no-answer") and took < 3, took
+    assert len(drip.seen) == 1 and len(drip.checks) == 1
 
 
 def test_a_model_not_there_is_a_503(tmp_path):
