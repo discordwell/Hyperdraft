@@ -42,7 +42,7 @@ import { REFUSED, numberWord } from "../mechanics/cage/words.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
 import { behindCount, behindTip, lastCaseOf, moreAhead } from "./behind.ts";
 import { STORY_URLS, lensSmudgeSvg, look, onLens, warmPictures } from "./art.tsx";
-import { CageCounts, CagePlate, DareChips, Ends, ThingLine } from "./cage.tsx";
+import { CageCounts, CagePlate, DareChips, Ends, ThingLine, endKeyStale, endKeyTaken } from "./cage.tsx";
 import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
@@ -57,6 +57,8 @@ import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
 import type { CardNumber, FightLayout, HandCard, Stand } from "./table.tsx";
 import { INTENT_REACH, INTENT_ROOM, OUT_CARD, SLOT, betOf, cageOf, cagedOf, cardNumbers, caughtByEvery, chipNumber, encounterOf, enemyShown, faceOf, fallenOf, fightLayout, framedOf, heroPlate, intentOf, lineOf, loudBesideTitle, loudFace, movesLine, pageObs, pickOf, presentedHand, revealed, sizeOf, spinesNamed, stageDress, standing, thingNow, turnShown } from "./table.tsx";
 import { useSaid } from "./phone/words.tsx";
+import { PhoneFight } from "./phone/play.tsx";
+import type { PhoneFightLayout } from "./phone/fight.tsx";
 
 export { framedOf };
 
@@ -256,7 +258,7 @@ function MoreTrophies(props: { readonly rest: readonly { readonly relic: string;
 }
 
 /** The hard rooms walked past (behind.ts): their count in the run bar, with what it means behind a hover. */
-function LeftBehind(props: { readonly o: Observation }) {
+export function LeftBehind(props: { readonly o: Observation }) {
   const g = gameAt(props.o);
   const n = behindCount(g, props.o);
   if (n === null) return null;
@@ -367,7 +369,7 @@ function Pile(props: { readonly pile: keyof typeof PILE_NAMES; readonly n: numbe
  * pause), drawn where the ends of the turn stand and never over the hand, and never drawn as the end of the turn (L100):
  * what to pick, how many are left, and where the card goes (T3-noise-count (2)).
  */
-function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number }; readonly spot: Rect }) {
+export function ChoicePrompt(props: { readonly choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number }; readonly spot: Rect }) {
   const top = props.choice.choice === "topdeck";
   const tip = useTip(top ? { title: "Put a card back on top", line: "Pick a card from your hand. It goes on top of your draw pile, so it's the first card you draw next turn." } : { title: "Use a card up", line: "Pick a card from your hand to use up for this fight." }, { focusable: false });
   return (
@@ -988,7 +990,7 @@ export function FigureTip(props: { readonly box: Rect; readonly id: string; read
 export const figureWidth = (h: number, enemy: string, g: Game = game): number => Math.max(Math.round(h * 0.6), enemy === "" ? 0 : Math.round(2 * sizeOf(enemy, g).reach * h));
 
 /** A figure's box on the stage for the pointer, from its stand: as tall as it stands, as wide as it reaches. */
-const figureBox = (s: Stand, enemy: string, g: Game = game): Rect => {
+export const figureBox = (s: Stand, enemy: string, g: Game = game): Rect => {
   const w = figureWidth(s.height, enemy, g);
   return { x: s.feet.x - w / 2, y: s.feet.y - s.height, w, h: s.height };
 };
@@ -1007,7 +1009,7 @@ export const cellDrawn = (painted: boolean, theatre: boolean): boolean => theatr
  * stand-in leans its idle for the caged pose, so without it the thing stood in the room like a fighter (round 1's
  * lookers, 2026-12-11: the Office Chair shut in).
  */
-function CellOver(props: { readonly stands: readonly Stand[]; readonly enemies: readonly string[]; readonly g: Game }) {
+export function CellOver(props: { readonly stands: readonly Stand[]; readonly enemies: readonly string[]; readonly g: Game }) {
   const first = props.stands[0]!;
   const tall = Math.max(...props.stands.map((s) => s.height));
   const h = Math.round(tall * 1.1);
@@ -1358,7 +1360,7 @@ export function OutCards(props: { readonly cards: readonly HandCard[]; readonly 
 const PAGE: CSSProperties = { position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" };
 
 /** His Block after a card held or pointed at (`PlayPreview.block`), drawn by his plate while it differs from his Block now. */
-function BlockAfter(props: { readonly n: number; readonly plate: Rect }) {
+export function BlockAfter(props: { readonly n: number; readonly plate: Rect }) {
   return (
     <span data-preview-of={HERO} className="display" style={{ position: "absolute", left: props.plate.x + props.plate.w - 70, top: props.plate.y - 30, display: "inline-flex", alignItems: "center", gap: 3, zIndex: "var(--z-live)" }}>
       <Glyph name="block" size={18} />
@@ -1493,6 +1495,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const landed = forfeitLanded(o, dare, v?.turn ?? enc.turn);
   const heroModel = heroPlate(o, enc, v, hp);
   const lens = lensOn(o, played) ? lensSpot(l, [hero, ...l.things.flatMap((t) => (t.stand === "shut" ? [] : [l.stands.get(t.figure)!]))], said) : null;
+  // On a phone the same fight, laid out and played for a finger (phone/play.tsx).
+  if ("phone" in l)
+    return <PhoneFight bits={{ m, send, dress, l: l as PhoneFightLayout, o, enc, dealt, cage, dare, shownTurn, aimKeys, freeAim, preview, aimedAt, pick, pickOn, things, caged, said, held, heroModel, landed, choice, done, enemyOf, inCage, total, played, theatre, refusal, say, lens, turnKey, lineOf: (uid) => lineOf(cage, uid) }} />;
   return (
     <div data-region="fight" style={PAGE}>
       <RunBar
@@ -1748,6 +1753,9 @@ export const fightKeys: Keys = (e, m, send) => {
   const k = e.key.toLowerCase();
   const key = k === "e" ? endTurnKey(m.legal) : k === "h" ? holdKey(m.legal) : null;
   if (key === null) return false;
+  // A key pressed again while the turn was ending ends no second turn (cage.tsx `endTaken`).
+  if (endKeyStale(e.timeStamp)) return true;
   send({ kind: "act", key });
+  endKeyTaken();
   return true;
 };

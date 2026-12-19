@@ -594,6 +594,38 @@ const GAP = 6;
 const LABEL: CSSProperties = { display: "inline-flex", alignItems: "center", justifyContent: "center", height: LABEL_H, padding: "0 8px", boxSizing: "border-box", whiteSpace: "nowrap", background: "var(--chip)", color: "var(--on-chip)", border: "var(--stroke) solid var(--chip-frame)", borderRadius: LABEL_H / 2, fontSize: "var(--fs-lg)", flex: "none" };
 
 /**
+ * When an end of the turn the player pressed was last taken, on the clock a press's `timeStamp` reads
+ * (`performance.now()`): set once the press's step has run, which holds the page for seconds while the things take their
+ * turn. A press made before then was made while the turn was ending, and is dropped (`endGate`), wherever it lands.
+ * Regression (the kit's shell-touch verifier, 2026-12-19): a quick double tap on END TURN ended two turns, the second
+ * tap running after the things' turn and pressing the next turn's END TURN.
+ */
+let endTaken = Number.NEGATIVE_INFINITY;
+
+/** The handlers round the ends' controls that drop a press made while the turn was ending (`endTaken`). */
+export type EndGate = { readonly onClickCapture: (e: { readonly timeStamp: number; preventDefault(): void; stopPropagation(): void }) => void; readonly onClick: (e: { readonly target: EventTarget | null }) => void };
+
+/** The ends' gate (`endTaken`): a press stamped before the last end was taken goes nowhere; a press taken stamps it. */
+export function endGate(now: () => number = () => performance.now()): EndGate {
+  return {
+    onClickCapture: (e) => {
+      if (e.timeStamp >= endTaken) return;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    // After the control's own press has run its step (the click's bubble, past the control).
+    onClick: (e) => {
+      const t = e.target as Element | null;
+      if (t !== null && typeof t.closest === "function" && t.closest("[data-action-key]") !== null) endTaken = now();
+    },
+  };
+}
+
+/** Whether a key's press was made while the turn was ending (`endTaken`), and marks one taken (the fight's E and H). */
+export const endKeyStale = (timeStamp: number): boolean => timeStamp < endTaken;
+export const endKeyTaken = (now: () => number = () => performance.now()): void => void (endTaken = now());
+
+/**
  * The ends of the turn (2.5, 2.6): the play disc, which presses (`CONTROL.endTurn`, `endTurn:press`), its label "END
  * TURN", its tooltip and accessible name its offer's name ("End turn: shut the door on two"); while the pack offers
  * `hold`, the held door beside it (`CONTROL.holdDoor`), its own name and price. Under each, what it does to the cage and
@@ -612,7 +644,7 @@ export function Ends(props: EndsProps) {
   const holdW = b.w - discW - GAP;
   const disc = Math.max(32, Math.min(88, discW - 8, b.h - LABEL_H - UNDER_H - 2 * GAP));
   return (
-    <div data-region="ends" role="group" aria-label="The end of your turn" style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
+    <div data-region="ends" role="group" aria-label="The end of your turn" {...endGate()} style={{ ...at(b), display: "flex", flexDirection: "row-reverse", alignItems: "flex-end", gap: GAP, zIndex: "var(--z-live)" }}>
       {press !== null && <PlayDisc o={press} w={discW} disc={disc} held={held} holdOff={holdOff} disabled={props.disabled} />}
       {hold !== null && <HoldDoor o={hold} w={holdW} h={disc + LABEL_H + GAP} held={held} disabled={props.disabled} />}
     </div>
