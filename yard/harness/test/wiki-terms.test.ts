@@ -1,0 +1,129 @@
+// The wiki's checks of a game's terms (the YARD kit's design 2.6; rows LN473, LN500): each fails its plant and passes its
+// twin on the fixture game, the scaffold's registry passes all four, and a game with no registry passes each with one
+// plain finding. `wiki.term-makers` reads the engine itself here (the fixture's fights take well under a second).
+
+import { beforeAll, describe, expect, it } from "vitest";
+import { game as scaffoldGame } from "../scaffold/content/index.ts";
+import { terms as scaffoldTerms } from "../scaffold/wiki/terms.ts";
+import type { Ctx, Game } from "../checks/types.ts";
+import type { GameTerms } from "../../packages/wiki/src/registry.ts";
+import { rolesOf } from "../../packages/wiki/src/roles.ts";
+import { statusTableOf } from "../../packages/core/src/index.ts";
+import { seedsOf } from "../../packages/sim/src/index.ts";
+import termUnused from "../checks/wiki/term-unused.check.ts";
+import ruleWord, { definedWords, ruleWords } from "../checks/wiki/rule-word.check.ts";
+import termFigures, { figuresIn } from "../checks/wiki/term-figures.check.ts";
+import termMakers, { makerFaults } from "../checks/wiki/term-makers.check.ts";
+import type { MakersSeen } from "../checks/wiki/makers-probe.ts";
+import { probeMakers } from "../checks/wiki/makers-probe.ts";
+import unsaid from "../plants/wiki/term-unsaid.plant.ts";
+import unkeyed from "../plants/wiki/rule-word-unkeyed.plant.ts";
+import typed, { TYPED } from "../plants/wiki/figure-typed.plant.ts";
+import unlisted, { withMaker } from "../plants/wiki/maker-unlisted.plant.ts";
+
+const STAMP = { player: "none", difficulty: "none", acts: "none", seeds: "none", mechanicsHash: "test", contentHash: "test", commit: "test", load: 0 };
+const ctx: Ctx = { gameId: "stub", plan: { source: "a test", counts: {} }, root: "/nonexistent", stamp: STAMP, workers: 0, plant: null };
+const game = scaffoldGame as Game;
+const withTerms = (terms: GameTerms | null) => ({ ...ctx, terms, title: "Stub" });
+const codes = (v: { readonly faults?: readonly { readonly code: string }[] }) => (v.faults ?? []).map((f) => f.code);
+const CHECKS = [termUnused, ruleWord, termFigures, termMakers];
+
+describe("the wiki's checks of a game's terms", () => {
+  it("are gates of the wiki's stages that never hold one", () => {
+    for (const c of CHECKS) expect({ id: c.id, cls: c.cls, holds: c.holds.stage, stages: c.stages }).toEqual({ id: c.id, cls: "gate", holds: false, stages: ["W1", "F5"] });
+  });
+
+  it("pass a game with no registry, each with one plain finding", async () => {
+    for (const c of CHECKS) {
+      const v = await c.run(game, withTerms(null));
+      expect({ id: c.id, state: v.state, faults: codes(v) }).toEqual({ id: c.id, state: "pass", faults: ["wiki.no-registry"] });
+    }
+  });
+
+  it("pass the fixture game on the scaffold's registry, read from its terms file", async () => {
+    for (const c of CHECKS) {
+      const v = await c.run(game, ctx);
+      expect({ id: c.id, state: v.state, faults: codes(v) }).toEqual({ id: c.id, state: "pass", faults: [] });
+    }
+  });
+});
+
+describe("wiki.term-unused", () => {
+  it("fails a term no player text says", async () => {
+    const made = await unsaid.make(game, ctx);
+    const v = await termUnused.run(made.game, made.ctx);
+    expect(v.faults!.map((f) => `${f.code} ${f.path}`)).toEqual(["wiki.term-unused games/stub/wiki/terms.ts#overflow"]);
+  });
+
+  it("leaves alone a status row nothing makes or says, and holds a status the game writes as a term", async () => {
+    const v = await termUnused.run(game, ctx);
+    expect(v.evidence).toContain("left alone: Grit, Exposed, Shaken, Bleeding");
+    const own = { ...scaffoldTerms, terms: [...scaffoldTerms.terms, { id: "bleeding", name: "Bleeding", kind: "status" as const, short: "It bleeds.", page: [], rules: [], makes: [], reads: [] }] };
+    expect(codes(await termUnused.run(game, withTerms(own)))).toEqual(["wiki.term-unused"]);
+  });
+});
+
+describe("wiki.rule-word", () => {
+  it("fails a count the rules name that no term covers", async () => {
+    const made = await unkeyed.make(game, ctx);
+    const v = await ruleWord.run(made.game, made.ctx);
+    expect(v.faults!.map((f) => f.message)).toEqual(['"Drunk" reads like a rule (the name of a count the screen shows) and is no term: it stands in rules.drink.refuse, rules.drink.drop']);
+  });
+
+  it("reads the words a rule quotes or bolds, three words at most", () => {
+    expect(definedWords('"Next" is the block just right of it; "To the right" is every block. **Work** fires. "Something stirs out in the dark."')).toEqual(["Next", "To the right", "Work"]);
+  });
+
+  it("finds a word capitalised inside a sentence, never a sentence's first word, a name or a term", async () => {
+    // A status's note is player text: Bleeding's, written here.
+    const said = (text: string): Game => ({ ...game, statuses: statusTableOf(game).map((d) => (d.id === "bleeding" ? { ...d, note: text } : d)) }) as Game;
+    const words = async (text: string) => (await ruleWords(said(text), scaffoldTerms, "Stub")).words.filter((w) => w.kind === "capitalised").map((w) => w.word);
+    const probe = await words("Deal it twice. Then Play Scaffold Strike with Block and the Old Seam: Stub is the title.");
+    expect(probe).toEqual(["Play", "Old Seam"]);
+  });
+});
+
+describe("wiki.term-figures", () => {
+  it("fails a figure none of the term's sources says", async () => {
+    const made = await typed.make(game, ctx);
+    const v = await termFigures.run(made.game, made.ctx);
+    expect(v.faults!.map((f) => `${f.code}: ${f.message}`)).toEqual(["wiki.figure-unbacked: Block says 3, which none of the 4 rules, makers, readers and notes it rests on says"]);
+  });
+
+  it("passes the same line with a figure its makers say, and fails a figure in a term that rests on nothing", async () => {
+    const line = (page: string, rests = true) => ({ ...scaffoldTerms, terms: scaffoldTerms.terms.map((t) => (t.id === "block" ? { ...t, page: [...t.page, page], makes: rests ? t.makes : [] } : t)) });
+    expect(TYPED).toContain("3");
+    expect(codes(await termFigures.run(game, withTerms(line("A Scaffold Guard gains 5 of it, 8 raised."))))).toEqual([]);
+    expect(codes(await termFigures.run(game, withTerms(line("A Scaffold Guard gains 5 of it.", false))))).toEqual(["wiki.figure-unheld"]);
+  });
+
+  it("reads figures in digits and in words", () => {
+    expect(figuresIn("Deal 6 twice, then one more; 30% of 2.5. Gain 06.")).toEqual(["6", "2", "1", "30", "2.5"]);
+  });
+});
+
+describe("wiki.term-makers", () => {
+  let planted: Game;
+  let seen: MakersSeen;
+  beforeAll(async () => {
+    planted = withMaker(game).game;
+    seen = await probeMakers(planted, { seeds: seedsOf("dev", 2), most: 8, fights: 3, steps: 40, links: {} });
+  });
+
+  it("fails a card the engine sees make a status that its term does not list", async () => {
+    const made = await unlisted.make(game, ctx);
+    const v = await termMakers.run(made.game, made.ctx);
+    expect(v.state).toBe("fail");
+    expect(v.faults!.map((f) => f.message)).toEqual([expect.stringMatching(/^the card scaffold_strike makes Exposed in the engine's fights \(at tier 0, 1\)/)]);
+  });
+
+  it("passes the same game with the maker its data gives, and fails a listed maker no probe sees", () => {
+    expect(seen.cards["scaffold_strike"]).toEqual({ exposed: [0, 1] });
+    const roles = rolesOf(planted);
+    const exposed = (makes: GameTerms["terms"][number]["makes"]) => [{ id: "exposed", name: "Exposed", kind: "status" as const, short: "Hits on it deal more.", page: [], rules: [], makes, reads: [] }];
+    expect(roles.makes("exposed")).toEqual([{ kind: "card", id: "scaffold_strike" }]);
+    expect(makerFaults(exposed(roles.makes("exposed")), seen, "f").faults).toEqual([]);
+    const extra = makerFaults(exposed([...roles.makes("exposed"), { kind: "card", id: "scaffold_brace" }]), seen, "f").faults;
+    expect(extra.map((f) => `${f.code}: ${f.message}`)).toEqual(["wiki.maker-unseen: Exposed's makes lists the card scaffold_brace, which no probe saw make it at any tier"]);
+  });
+});

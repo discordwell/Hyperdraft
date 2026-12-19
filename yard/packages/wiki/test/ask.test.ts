@@ -42,7 +42,7 @@ describe("the ask file of a game the shell draws", () => {
     const f = (await askFor(readManifest("stub")))!;
     expect(shapeFaults(f)).toEqual([]);
     expect([f.v, f.game, f.title]).toEqual([1, "stub", readManifest("stub").title]);
-    expect(f.pages.filter((p) => p.kind === "term").map((p) => p.id)).toEqual(["t:grit", "t:exposed", "t:shaken", "t:bleeding", "t:block"]);
+    expect(f.pages.filter((p) => p.kind === "term").map((p) => p.id)).toEqual(["t:grit", "t:exposed", "t:shaken", "t:bleeding", "t:block", "t:drunk"]);
     const block = f.pages.find((p) => p.id === "t:block")!;
     expect(block.makes).toEqual(["c:scaffold_guard", "c:scaffold_brace"]);
     expect(block.text.split("\n").at(-1)).toBe("Makes it: Scaffold Guard, Scaffold Brace.");

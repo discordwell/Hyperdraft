@@ -44,5 +44,16 @@ export const terms: GameTerms = {
       makes: roles.makes("block"),
       reads: roles.reads("block"),
     },
+    {
+      // The drink module's count (its rules say "your Drunk"): a word the rules say is a term (`wiki.rule-word`).
+      id: "drunk",
+      name: "Drunk",
+      kind: "term",
+      short: "How drunk you are. It is read for your draw as your turn starts, then it drops.",
+      page: ["As your turn starts, it is read for the turn's draw, then it drops.", "At its cap you refuse another drink."],
+      rules: ["drink.drop", "drink.refuse"],
+      makes: roles.makes("drunk"),
+      reads: roles.reads("drunk"),
+    },
   ],
 };
