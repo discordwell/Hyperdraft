@@ -3,17 +3,19 @@ import type { StageProps, StageProbe } from "../../../../packages/shell/src/game
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
-import { INK as I } from "../skin.tsx";
+import { INK as I, stageInk, type Lighting } from "../skin.tsx";
 import { figure } from "./cast.ts";
 import { BLOCK, pitch, room } from "./rooms.ts";
 import { chamber, entrance } from "./world.ts";
+import type { Fx } from "../../../../packages/shell/src/stage/director.ts";
 import type { Raster } from "./voxels.ts";
 
 // Upload each projection once. The whole stage is then one blit for the room
 // plus a shadow and a blit per actor. No GPU extensions or image decoding.
-const surfaces = new WeakMap<Raster, HTMLCanvasElement>();
-function surface(r: Raster) {
-  const existing = surfaces.get(r);
+const surfaces = new WeakMap<Raster, Map<Lighting, HTMLCanvasElement>>();
+function surface(r: Raster, light: Lighting = 0) {
+  const variants = surfaces.get(r) ?? new Map<Lighting, HTMLCanvasElement>();
+  const existing = variants.get(light);
   if (existing) return existing;
   const canvas = document.createElement("canvas");
   canvas.width = r.w;
@@ -22,14 +24,15 @@ function surface(r: Raster) {
   const image = ctx.createImageData(r.w, r.h);
   r.pixels.forEach((ink, i) => {
     if (!ink) return;
-    const color = parseInt(ink.slice(1), 16);
+    const color = parseInt(stageInk(ink, light).slice(1), 16);
     image.data[4*i] = color >>> 16;
     image.data[4*i+1] = (color >>> 8) & 255;
     image.data[4*i+2] = color & 255;
     image.data[4*i+3] = 255;
   });
   ctx.putImageData(image, 0, 0);
-  surfaces.set(r, canvas);
+  variants.set(light, canvas);
+  surfaces.set(r, variants);
   return canvas;
 }
 
@@ -46,21 +49,55 @@ function size(canvas: HTMLCanvasElement, w: number, h: number, scale: number) {
   return ctx;
 }
 
-function drawFigure(ctx: CanvasRenderingContext2D, key: string, pose: string, x: number, y: number, height: number, value: number, alpha: number, flash: boolean) {
+function drawFigure(ctx: CanvasRenderingContext2D, key: string, pose: string, x: number, y: number, height: number,
+  light: Lighting = 0, alpha = 1, rise = 0, ground = y) {
   const unit = height / figure(key).h;
   const r = figure(key, pose);
-  const w = Math.round(r.w*unit), h = Math.round(r.h*unit);
+  const w = Math.round(r.w*unit), h = Math.round(r.h*unit + rise);
   const box = { x: Math.round(x-w/2), y: Math.round(y-h), w, h };
   ctx.save();
   ctx.globalAlpha = alpha * .54;
   ctx.fillStyle = I.coal;
-  ctx.fillRect(Math.round(x-w*.39), Math.round(y-unit), Math.round(w*.78), Math.max(2, Math.round(unit)));
+  ctx.fillRect(Math.round(x-w*.39), Math.round(ground-unit), Math.round(w*.78), Math.max(2, Math.round(unit)));
   ctx.globalAlpha = alpha;
-  if (flash) ctx.filter = "brightness(190%)";
-  else if (value < 1) ctx.filter = `brightness(${value})`;
-  ctx.drawImage(surface(r), box.x, box.y, w, h);
+  ctx.drawImage(surface(r, light), box.x, box.y, w, h);
   ctx.restore();
   return box;
+}
+
+// Contact marks are short-lived clusters of square chips. Use the director's
+// own strike clock, including hit pause and the motion-off setting.
+function contact(ctx: CanvasRenderingContext2D, figures: StageProbe["figures"], fx: readonly Fx[], now: number) {
+  for (const f of fx) {
+    if (now < f.t0 || now >= f.t1) continue;
+    const target = figures.find(p => p.id === f.who);
+    if (!target?.box) continue;
+    const unit = Math.max(2, Math.round(target.box.h / 30));
+    const progress = (now - f.t0)/(f.t1 - f.t0);
+    if (f.kind === "guard" || f.kind === "impact") {
+      const x = Math.round(target.x - f.toward*target.box.w*.31);
+      const y = Math.round(target.y - f.high*target.box.h);
+      if (f.kind === "guard") {
+        ctx.fillStyle = I.guard;
+        ctx.fillRect(x-2*unit,y-4*unit,4*unit,3*unit);
+        ctx.fillRect(x-5*unit,y,4*unit,3*unit);
+        ctx.fillRect(x+unit,y,4*unit,3*unit);
+      } else {
+        const reach = Math.round((.15+progress)*f.size);
+        for (const i of [-1,1]) for (const j of [-1,1]) {
+          ctx.fillStyle = j > 0 ? I.amber : I.lamp;
+          ctx.fillRect(x+i*reach,y+j*reach,unit,unit);
+        }
+      }
+    } else if (f.kind === "throw") {
+      const to = figures.find(p => p.id === f.to);
+      if (!to?.box) continue;
+      const x = target.x + (to.x-target.x)*progress;
+      const y = target.y - target.box.h*.55 + (target.box.h-to.box.h)*progress*.55;
+      ctx.fillStyle = I.slateLight;
+      ctx.fillRect(Math.round(x),Math.round(y-80*progress*(1-progress)),3*unit,3*unit);
+    }
+  }
 }
 
 function Scenery({ title }: { title: boolean }) {
@@ -73,7 +110,7 @@ function Scenery({ title }: { title: boolean }) {
       const ctx = size(el, w, h, 1);
       const world = (title ? entrance : chamber)(Math.round(168*w/h), 168);
       ctx.drawImage(surface(world), 0, 0, w, h);
-      if (title) drawFigure(ctx, "hero", "idle", w*.733, h*.85, h*.58, 1, 1, false);
+      if (title) drawFigure(ctx, "hero", "idle", w*.733, h*.85, h*.58);
     }
     paint();
     const resize = new ResizeObserver(paint);
@@ -128,10 +165,15 @@ export function Theatre(props: StageProps) {
         const s = director.sampleOf(rig, now, { now, reduced, idles: !p.frozen && !reduced, level, scale: w/1440 });
         const rise = (s.body?.rise ?? 0)*rig.height;
         const pose = rig.kind === "down" ? "defeat" : s.pose;
-        const box = drawFigure(ctx, rig.art, pose, s.x + director.punchAt(now), s.y + director.punchDownAt(now) - rise,
-          rig.height*s.sy, rig.dark ? .62 : s.value, s.alpha, s.flash);
-        return { id: rig.who, pose, x: s.x, y: s.y, skew: s.skew, rotation: s.rotation, rise, flash: s.flash, alpha: s.alpha, box };
+        const x = s.x + director.punchAt(now), y = s.y + director.punchDownAt(now);
+        const shade = Math.round(Math.min(0,s.value-1)*9 - s.rim*4);
+        const light = s.flash ? "flash" : s.stone ? "stone" : Math.max(-8,shade);
+        const box = drawFigure(ctx, rig.art, pose, x, y, rig.height*s.sy, light, s.alpha, rise, s.ground);
+        // Poses move the joints on the model lattice. The canvas itself
+        // remains upright through a strike or recoil.
+        return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
       });
+      if (!reduced) contact(ctx, figures, director.fx, now);
       facts = { t: now, acting: director.lit(), figures, moving: director.moving(now), renders: ++renders };
       const ids = director.present(now);
       if (shown !== ids.join("|")) {

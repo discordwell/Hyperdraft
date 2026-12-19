@@ -102,6 +102,23 @@ describe("the fight page", () => {
     expect(theirs[0]).toContain(html(note("ravenous")));
   });
 
+  it("keeps one light count on the left while an enemy shows Cracks (LN444)", () => {
+    const s = frame("fell-lit");
+    if (s.inner.screen.screen !== "encounter") throw new Error("missing lit fight");
+    const enc = s.inner.screen.enc;
+    const wolf = enc.enemies[0]!;
+    const enemies = enc.enemies.map(e => e.uid === wolf.uid
+      ? { ...e, statuses: { ...e.statuses, cracks: 2 } as Statuses } : e);
+    const page = render({ ...s, inner: { ...s.inner, screen: { ...s.inner.screen, enc: { ...enc, enemies } } } });
+    const lights = tagsWith(page, { "data-status": "lamp" });
+    expect(lights).toHaveLength(1);
+    expect(lights[0]).toContain(`data-status-of="${HERO}"`);
+    expect(lights[0]).toContain("Lights lit: 1");
+    const cracks = tagsWith(page, { "data-status-of": foeFigure(wolf.uid as unknown as number), "data-status": "cracks" });
+    expect(cracks).toHaveLength(1);
+    expect(cracks[0]).toContain("Cracks 2.");
+  });
+
   // T7 r1 p1 fixer, 2026-12-09 (looker-first-timer F11): a drag begun between two hand cards selected the page's words.
   it("lets no drag select its words", () => {
     expect(tagsWith(render(firstFight()), { "data-region": "fight" })[0]).toContain("user-select:none");

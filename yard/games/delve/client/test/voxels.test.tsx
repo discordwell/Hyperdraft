@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { INK, ramp } from "../skin.tsx";
+import { INK, ramp, stageInk } from "../skin.tsx";
+import { courseStone, room } from "../skin/rooms.ts";
+import { chamber, entrance } from "../skin/world.ts";
 import { Raster } from "../skin/voxels.ts";
 
 describe("textured cubes (LN471)", () => {
@@ -37,5 +39,39 @@ describe("textured cubes (LN471)", () => {
     const wall = new Raster(24, 12);
     for (const x of [0, 12]) wall.box(x, 0, 0, 12, 12, 12, INK.iron);
     expect(wall.pixels.every(Boolean)).toBe(true);
+  });
+
+  it("shows a stable opaque room after a resize, including narrow stages", () => {
+    for (const place of ["fell","salt","hall"] as const) {
+      const first = room(place, 288, 84);
+      expect(room(place, 204, 84).pixels.every(Boolean)).toBe(true);
+      expect(first.pixels.every(Boolean)).toBe(true);
+      expect(room(place, 288, 84).pixels).toEqual(first.pixels);
+    }
+    for (const draw of [entrance, chamber]) {
+      const r = draw(224,168);
+      expect(r.pixels.every(Boolean)).toBe(true);
+      expect(r.pixels).toContain(INK.lamp);
+      expect(r.pixels).toContain(INK.brass);
+    }
+  });
+
+  it("varies the rock between adjacent blocks without changing its seam or status", () => {
+    const block = (index: number) => courseStone({ place: "hall", face: "roots-metal", index, frozen: true });
+    const a = block(0), b = block(1);
+    expect(a.pixels).not.toEqual(b.pixels);
+    for (const ink of [INK.rootsMetal, INK.rime]) {
+      const marks = (r: Raster) => r.pixels.flatMap((p,i) => p === ink ? [i] : []);
+      expect(marks(a).length).toBeGreaterThan(5);
+      expect(marks(a)).toEqual(marks(b));
+    }
+  });
+
+  it("steps through the skin for darkness, hit flash and petrification", () => {
+    expect(stageInk(INK.coat, 0)).toBe(INK.coat);
+    expect(stageInk(INK.coat, -4)).toBe(ramp(INK.coat)[6]);
+    expect(stageInk(INK.coat, "flash")).toBe(INK.rime);
+    expect(ramp(INK.stone)).toContain(stageInk(INK.coat, "stone"));
+    expect(stageInk(INK.coal, "stone")).not.toBe(stageInk(INK.lamp, "stone"));
   });
 });

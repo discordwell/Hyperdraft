@@ -48,6 +48,19 @@ export function ramp(ink: string): readonly string[] {
 
 export const tone = (ink: string, step: number): string => ramp(ink)[Math.max(0, Math.min(15, 10 + step))]!;
 
+/** A hit, a figure gone to stone, or an actor standing beyond the lamp. */
+export type Lighting = number | "flash" | "stone";
+export function stageInk(ink: string, light: Lighting): string {
+  if (light === 0) return ink;
+  if (light === "flash") return INK.rime;
+  if (light === "stone") {
+    const v = parseInt(ink.slice(1), 16);
+    const value = ((v >>> 16) + 2*((v >>> 8) & 255) + (v & 255))/4;
+    return tone(INK.stone, Math.round((value-140)/18));
+  }
+  return tone(ink, light);
+}
+
 export type PlaceInks = {
   readonly sky: string;
   readonly skyLow: string;
