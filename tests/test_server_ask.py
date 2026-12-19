@@ -256,11 +256,28 @@ def test_a_sentence_with_an_id_an_escape_a_link_or_a_tag_is_left_out(tmp_path, m
     with _app(tmp_path, model) as client:
         r = _post(client, q="what is t:hacked")
     assert r.json()["answer"] == "I can only answer questions about The King Below from its wiki."
-    assert _claims(model.checks[0]["body"]) == ["I can only answer questions about The King Below from its wiki."]
+    assert model.checks == []
     model.reply = _reply(answer="See t:cracks.")
     with _app(tmp_path, model) as client:
         assert _post(client, q="cracks?").status_code == 503
-    assert len(model.checks) == 1
+    assert model.checks == []
+
+
+# The check called "I can only answer questions about ... from its wiki." unsaid, and a question about the weather got
+# no answer (ask-mend, the live test's questions). That line is the game's refusal: it is sent as it is, unchecked, and
+# the sentences beside it are checked as ever.
+def test_the_refusal_is_sent_without_the_check(tmp_path, model):
+    _game(tmp_path)
+    model.reply = _reply(answer="I can only answer questions about The King Below from its wiki.", held=False)
+    model.check = _checked("unsaid")
+    with _app(tmp_path, model) as client:
+        r = _post(client, q="What's the weather in Paris today?")
+    assert (r.status_code, r.json()["answer"], r.json()["held"]) == (200, "I can only answer questions about The King Below from its wiki.", False)
+    assert model.checks == []
+    model.reply = _reply(answer="Paris is sunny. I can only answer questions about The King Below from its wiki.", held=False)
+    with _app(tmp_path, model) as client:
+        assert _post(client, q="What's the weather in Paris today?").json()["answer"] == "I can only answer questions about The King Below from its wiki."
+    assert _claims(model.checks[0]["body"]) == ["Paris is sunny."]
 
 
 def test_an_answers_claims_are_its_sentences():
