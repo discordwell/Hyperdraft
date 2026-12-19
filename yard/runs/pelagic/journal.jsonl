@@ -43,3 +43,42 @@
 {"at":"2026-12-19T02:50:52.470Z","key":"note|LN2034","event":"note","row":"LN2034","by":"maintainer","what":"appended to late-notes.md","placed":"T6"}
 {"at":"2026-12-19T02:50:53.263Z","key":"note|LN2035","event":"note","row":"LN2035","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
 {"at":"2026-12-19T02:51:07.737Z","key":"started|T1|r1|p0|wf_6501ac48-042","event":"started","stage":"T1","round":1,"part":0,"work":"build","run":"wf_6501ac48-042"}
+{"at":"2026-12-19T07:37:23.262Z","key":"result|T1|r1|p0","event":"result","stage":"T1","round":1,"part":0,"work":"build","result":"results/T1/r1/p0.json"}
+{"at":"2026-12-19T07:37:23.262Z","key":"hours|T1|r1|p0","event":"agent-hours","stage":"T1","round":1,"hours":4.767890833333333,"from":"the workflow's wall time"}
+{"at":"2026-12-19T07:37:23.262Z","key":"load|T1|r1","event":"load","stage":"T1","round":1,"load":0.41}
+{"at":"2026-12-19T07:37:23.262Z","key":"cell|T1|r1|research.tags","event":"cell","stage":"T1","round":1,"check":"research.tags","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-19T07:37:23.262Z","key":"gate|T1|r1","event":"gate","stage":"T1","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T1.json"}
+{"at":"2026-12-19T07:37:23.262Z","key":"merge|T1|r1","event":"merge","stage":"T1","round":1,"commit":"d95bbd549c37f4fbff177918f80f4275c6731f52","outcome":"passed"}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2001","event":"note","row":"LN2001","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2002","event":"note","row":"LN2002","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2003","event":"note","row":"LN2003","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2004","event":"note","row":"LN2004","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2005","event":"note","row":"LN2005","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2006","event":"note","row":"LN2006","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2007","event":"note","row":"LN2007","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2008","event":"note","row":"LN2008","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2009","event":"note","row":"LN2009","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2010","event":"note","row":"LN2010","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2011","event":"note","row":"LN2011","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2012","event":"note","row":"LN2012","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2013","event":"note","row":"LN2013","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2014","event":"note","row":"LN2014","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2015","event":"note","row":"LN2015","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2016","event":"note","row":"LN2016","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2017","event":"note","row":"LN2017","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2018","event":"note","row":"LN2018","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2022","event":"note","row":"LN2022","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2023","event":"note","row":"LN2023","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2024","event":"note","row":"LN2024","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2025","event":"note","row":"LN2025","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2026","event":"note","row":"LN2026","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2027","event":"note","row":"LN2027","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2028","event":"note","row":"LN2028","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2029","event":"note","row":"LN2029","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2030","event":"note","row":"LN2030","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2031","event":"note","row":"LN2031","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2032","event":"note","row":"LN2032","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2033","event":"note","row":"LN2033","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2034","event":"note","row":"LN2034","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"note-taken|LN2035","event":"note","row":"LN2035","state":"taken","by":["T1 r1 p0"]}
+{"at":"2026-12-19T07:37:23.262Z","key":"ready|T2|r1|p0","event":"ready","stage":"T2","round":1,"part":0,"work":"several","role":"first"}
