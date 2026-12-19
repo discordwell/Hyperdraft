@@ -145,3 +145,6 @@ art-runs/yard-last-train/review/play-build-*/
 art-runs/yard-only-skating/review/play-build-*/
 art-runs/yard-delve/review/built-prototypes/
 art-runs/yard-delve/review/voxel-style-*/
+# pelagic's pictures and their history are kept, in Git LFS (yard new).
+!art-runs/yard-pelagic/
+art-runs/yard-pelagic/review/play-build-*/

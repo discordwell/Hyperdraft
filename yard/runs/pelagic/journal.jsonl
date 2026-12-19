@@ -1,0 +1,23 @@
+{"at":"2026-12-19T01:29:03.023Z","key":"started|T0|r1|p0|session","event":"started","stage":"T0","round":1,"part":0,"work":"session","run":"session","by":"yard new"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2001","event":"note","row":"LN2001","by":"owner","what":"appended to late-notes.md","placed":"T2"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2002","event":"note","row":"LN2002","by":"owner","what":"appended to late-notes.md","placed":"T1"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2003","event":"note","row":"LN2003","by":"owner","what":"appended to late-notes.md","placed":"T1"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2004","event":"note","row":"LN2004","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2005","event":"note","row":"LN2005","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2006","event":"note","row":"LN2006","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2007","event":"note","row":"LN2007","by":"owner","what":"appended to late-notes.md","placed":"T1"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2008","event":"note","row":"LN2008","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2009","event":"note","row":"LN2009","by":"owner","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2010","event":"note","row":"LN2010","by":"owner","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2011","event":"note","row":"LN2011","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2012","event":"note","row":"LN2012","by":"owner","what":"appended to late-notes.md","placed":"W1"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2013","event":"note","row":"LN2013","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2019","event":"note","row":"LN2019","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2014","event":"note","row":"LN2014","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2015","event":"note","row":"LN2015","by":"owner","what":"appended to late-notes.md","placed":"T2"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2016","event":"note","row":"LN2016","by":"owner","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2017","event":"note","row":"LN2017","by":"owner","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2020","event":"note","row":"LN2020","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2018","event":"note","row":"LN2018","by":"owner","what":"appended to late-notes.md","placed":"T6"}
+{"at":"2026-12-19T01:29:03.023Z","key":"note|LN2021","event":"note","row":"LN2021","by":"maintainer","what":"appended to late-notes.md","placed":"T6"}
+{"at":"2026-12-19T01:29:03.023Z","key":"intake|2026-12-19T01:29:03.023Z","event":"note","what":"intake","rows":["LN2001","LN2002","LN2003","LN2004","LN2005","LN2006","LN2007","LN2008","LN2009","LN2010","LN2011","LN2012","LN2013","LN2014","LN2015","LN2016","LN2017","LN2018"],"fixes":["LN2019","LN2020","LN2021"]}

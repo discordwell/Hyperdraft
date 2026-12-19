@@ -1,0 +1,22 @@
+{
+  "id": "pelagic",
+  "title": "Pelagic",
+  "pack": {
+    "module": "yard/games/pelagic/content/index.ts",
+    "export": "game"
+  },
+  "docs": "docs/yard/pelagic",
+  "lanes": {
+    "gameplay": [
+      "yard/games/pelagic/test/**",
+      "yard/games/pelagic/tsconfig.json",
+      "yard/games/pelagic/game.json"
+    ],
+    "graphics": [
+      "yard/games/pelagic/game.json"
+    ],
+    "words": [
+      "yard/games/pelagic/game.json"
+    ]
+  }
+}
