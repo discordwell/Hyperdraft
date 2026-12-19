@@ -1,13 +1,16 @@
 // The phone form's measures (the YARD kit, delve stage 1, 2026-12-19; DESIGN 1.1, 1.2): the box a phone gives the game
-// is the viewport at scale 1, landscape, 660 by 340 to 932 by 430, so a design pixel is a CSS pixel. Every page's phone
+// is the viewport at scale 1, landscape, the shell's phone range (layout/screens.ts `FORMS.phone`: 712 by 300 to 932 by
+// 430; a phone's Chrome under its toolbar is about 300 tall), so a design pixel is a CSS pixel. Every page's phone
 // arrangement (fight.tsx, pages.tsx in this folder) is built from these numbers and these helpers, and the tests hold
-// every rectangle to them. Pure: no React, no DOM; the shell is read for its types alone.
+// every rectangle to them. Pure: no React, no DOM; the shell's measures are read from its own tables.
 
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
+import { FORMS } from "../../../../packages/shell/src/layout/screens.ts";
+import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 
-/** The smallest and the largest phone box the arrangement is drawn for (DESIGN 1.2: narrow to wide, landscape). */
-export const PHONE_NARROW: Size = { w: 660, h: 340 };
-export const PHONE_WIDE: Size = { w: 932, h: 430 };
+/** The smallest and the largest phone box the arrangement is drawn for (DESIGN 1.2: the shell's narrow to wide). */
+export const PHONE_NARROW: Size = FORMS.phone.narrow;
+export const PHONE_WIDE: Size = FORMS.phone.wide;
 
 /** The phone sizes the kit tests by name: three phones held sideways and a real iOS Safari viewport (DESIGN 1.2). */
 export const PHONE_SIZES: readonly Size[] = [
@@ -18,17 +21,17 @@ export const PHONE_SIZES: readonly Size[] = [
 ];
 
 /** The least side of anything a finger presses (DESIGN 1.1: 44 CSS px). */
-export const TAP = 44;
+export const TAP = PHONE.tap;
 /** The least text on a phone, and the least rules text (DESIGN 1.1). */
-export const TEXT_LEAST = 11;
-export const RULES_LEAST = 12;
+export const TEXT_LEAST = PHONE.text;
+export const RULES_LEAST = PHONE.rules;
 
 /** The room kept at the box's left and right edges, where a phone's corners round and a notch may stand. */
-export const SIDE = 12;
+export const SIDE = PHONE.edge;
 /** The room kept under the lowest control, over the home bar's strip. */
 export const FOOT = 4;
-/** The run bar's height on a phone (the kit's brief: at least 44, so its buttons are 44 tall). */
-export const BAR_H = 44;
+/** The run bar's height on a phone: the shell's (ui/RunBar.tsx draws it never shorter than `PHONE.bar`). */
+export const BAR_H = PHONE.bar;
 
 /** How far a box stands between the phone's narrow and wide sizes, 0 to 1, by width and by height. */
 export const phoneFx = (s: Size): number => clamp01((s.w - PHONE_NARROW.w) / (PHONE_WIDE.w - PHONE_NARROW.w));

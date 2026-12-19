@@ -186,11 +186,15 @@ export const UNDER_H = 16;
  * own): the house at the left, each row a column, the boss's at the right, the stops of a row spread down its column.
  * Seven rows of 44 px stops do not stand down a phone's 230 px map, but stand across its 470 to 760.
  */
-export function phoneMapGeometry(rows: number, widest: number, box: Rect): { readonly stop: number; at(row: number, i: number, n: number): { readonly x: number; readonly y: number } } {
+export function phoneMapGeometry(rows: number, widest: number, box: Rect): { readonly stop: number; readonly under: boolean; at(row: number, i: number, n: number): { readonly x: number; readonly y: number } } {
   const cw = box.w / Math.max(1, rows);
   const ch = box.h / Math.max(1, widest);
-  const stop = Math.max(MAP_STOP.least, Math.min(MAP_STOP.most, cw * 0.6, ch - UNDER_H - 4));
-  return { stop, at: (row, i, n) => ({ x: box.x + (row + 0.5) * cw, y: box.y + ((i + 0.5) * box.h) / Math.max(1, n) - UNDER_H / 2 }) };
+  // A map too short for a stop and its marks under it (a phone's Chrome, 300 tall) drops the marks: a harder stop wears
+  // its mark on its corner and says what it pays in its words, a tap away.
+  const under = ch >= MAP_STOP.least + UNDER_H + 4;
+  const stop = Math.max(MAP_STOP.least, Math.min(MAP_STOP.most, cw * 0.6, under ? ch - UNDER_H - 4 : ch - 2));
+  const lift = under ? UNDER_H / 2 : 0;
+  return { stop, under, at: (row, i, n) => ({ x: box.x + (row + 0.5) * cw, y: box.y + ((i + 0.5) * box.h) / Math.max(1, n) - lift }) };
 }
 
 /** The map's key under it: the kinds in one line where the map is wide enough for six, else two. */
@@ -200,7 +204,7 @@ export const keyH = (w: number): number => (w >= 540 ? lineH(12) + 12 : 2 * line
 export type RunNeeds = { readonly tiles: number; readonly leftover: number; readonly rows: number; readonly widest: number };
 
 /** The run page: the place's name, the act's map across under it, its key, the forge in the column. */
-export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly map: Rect; readonly stop: number; readonly at: (row: number, i: number, n: number) => { readonly x: number; readonly y: number }; readonly forgeScrolls: boolean } {
+export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly map: Rect; readonly stop: number; readonly under: boolean; readonly at: (row: number, i: number, n: number) => { readonly x: number; readonly y: number }; readonly forgeScrolls: boolean } {
   const col = column(size);
   const ways = wayParts(col, Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`));
   const forge = forgeParts(over(col, ways), need.tiles);
@@ -217,10 +221,10 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly ma
     for (let i = 0; i < n; i++) {
       const p = g.at(r, i, n);
       parts.push(part(`stop ${r}.${i}`, "control", { x: p.x - g.stop / 2, y: p.y - g.stop / 2, w: g.stop, h: g.stop }, { in: "map" }));
-      parts.push(part(`under ${r}.${i}`, "words", { x: p.x - g.stop / 2, y: p.y + g.stop / 2 + 2, w: g.stop, h: UNDER_H - 2 }, { in: "map", px: 11 }));
+      if (g.under) parts.push(part(`under ${r}.${i}`, "words", { x: p.x - g.stop / 2, y: p.y + g.stop / 2 + 2, w: g.stop, h: UNDER_H - 2 }, { in: "map", px: 11 }));
     }
   }
-  return { size, parts, map, stop: g.stop, at: g.at, forgeScrolls: forge.scrolls };
+  return { size, parts, map, stop: g.stop, under: g.under, at: g.at, forgeScrolls: forge.scrolls };
 }
 
 // ---- the rest -------------------------------------------------------------------------------------------------------
@@ -263,6 +267,9 @@ export type RewardNeeds = {
 export const RELIC_PIC = 44;
 export const TAKE_W = 72;
 
+/** The reward's heading's width beside the next fight's line ("Take a card." at 18 px, and room). */
+export const REWARD_HEAD_W = 170;
+
 /** A gain's mark: its glyph and "+21" at 16 px, three to the column's row. */
 export const GAIN = { w: 50, h: TAP } as const;
 
@@ -279,7 +286,8 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
   let top = col.y;
   if (need.kind === "opening") {
     // The opening's two lines (views.tsx `OPENING_STORY`, `OPENING_RULE`) at 13 px in the column, over the forge if any.
-    const h = (Math.ceil(textW(need.openingChars, 13) / (col.w - 16)) + 2) * lineH(13) + 8;
+    // The opening's lines take the column down to the ways on; on a short phone they scroll inside it.
+    const h = Math.min((Math.ceil(textW(need.openingChars, 13) / (col.w - 16)) + 2) * lineH(13) + 8, ways.top - (ways.parts.length > 0 ? GAP : 0) - top);
     parts.push(part("opening lines", "words", { x: col.x, y: top, w: col.w, h }, { px: 13 }));
     top += h + GAP;
   } else {
@@ -294,12 +302,11 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
     forgeScrolls = f.scrolls;
   }
   const c = content(size, true);
-  parts.push(part("heading", "words", { x: c.x, y: c.y, w: c.w, h: TAP }, { px: 18 }));
-  let y = c.y + TAP + 4;
-  if (need.next) {
-    parts.push(part("next", "explain", { x: c.x, y, w: c.w, h: TAP }, { px: 13 }));
-    y += TAP + 4;
-  }
+  // The heading and the next fight's line share a row: a phone's Chrome (300 tall) has room for one row over the cards.
+  const headW = need.next ? Math.min(REWARD_HEAD_W, Math.floor(c.w / 2)) : c.w;
+  parts.push(part("heading", "words", { x: c.x, y: c.y, w: headW, h: TAP }, { px: 18 }));
+  if (need.next) parts.push(part("next", "explain", { x: c.x + headW + GAP, y: c.y, w: c.w - headW - GAP, h: TAP }, { px: 13 }));
+  const y = c.y + TAP + 4;
   const room: Rect = { x: c.x, y, w: c.w, h: c.y + c.h - y };
   let face = { w: 0, h: 0 };
   let cardsScroll = false;
@@ -338,30 +345,37 @@ export function phoneRewardLayout(size: Size, need: RewardNeeds): Page & { reado
 
 // ---- the trader -----------------------------------------------------------------------------------------------------
 
-/** The trader: Tansy and her line, the three cards with their prices, and in the column the removal and Leave. */
+/** The trader: the three cards with their prices, and in the column Tansy's line, the removal and Leave. */
 export function phoneTraderLayout(size: Size, need: { readonly cards: number; readonly removal: boolean; readonly gone: boolean; readonly leftover: number }): Page & { readonly face: { readonly w: number; readonly h: number } } {
   const col = column(size);
   const ways = wayParts(col, [...Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`), "leave"]);
   const parts: Part[] = [...ways.parts];
-  if (need.removal) parts.push(part("take out", "control", { x: col.x, y: col.y, w: col.w, h: TAP + 8 }, { px: 13 }));
-  if (need.gone) parts.push(part("gone", "explain", { x: col.x, y: col.y + (need.removal ? TAP + 8 + GAP : 0), w: col.w, h: TAP }, { px: 12 }));
+  // Tansy's line heads the column (stage 2: over the cards it left a phone's Chrome, 300 tall, too short for a card at
+  // the read face's least and its price).
+  const y = col.y + TRADER_LINE_H + GAP;
+  parts.push(part("line", "words", { x: col.x, y: col.y, w: col.w, h: TRADER_LINE_H }, { px: 12 }));
+  // The card she took out stands where the removal was (views.tsx: `gone` only once nothing is left to take out).
+  if (need.gone) parts.push(part("gone", "explain", { x: col.x, y, w: col.w, h: TAP }, { px: 12 }));
+  else if (need.removal) parts.push(part("take out", "control", { x: col.x, y, w: col.w, h: TAP + 8 }, { px: 13 }));
   const c = content(size, true);
-  parts.push(part("tansy", "picture", { x: c.x, y: c.y, w: TAP, h: TAP }));
-  parts.push(part("line", "words", { x: c.x + TAP + 8, y: c.y, w: c.w - TAP - 8, h: TAP }, { px: 13 }));
   const priceH = lineH(12) + 4;
-  const room: Rect = { x: c.x, y: c.y + TAP + 4, w: c.w, h: c.y + c.h - (c.y + TAP + 4) };
+  const room: Rect = c;
   const n = Math.max(1, need.cards);
-  const w = Math.max(READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, Math.floor((room.h - priceH) / 1.4), Math.floor((room.w - (n - 1) * GAP) / n)));
+  const w = Math.max(READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, Math.floor((room.h - priceH - 2) / 1.4), Math.floor((room.w - (n - 1) * GAP) / n)));
   const face = { w, h: Math.round(w * 1.4) };
   const span = n * w + (n - 1) * GAP;
   const x0 = Math.round(room.x + (room.w - span) / 2);
+  const y0 = Math.round(room.y + Math.max(0, (room.h - face.h - 2 - priceH) / 2));
   parts.push(part("shop", "area", room));
   for (let i = 0; i < need.cards; i++) {
-    parts.push(part(`card ${i + 1}`, "control", { x: x0 + i * (w + GAP), y: room.y, w, h: face.h }, { in: "shop" }));
-    parts.push(part(`price ${i + 1}`, "words", { x: x0 + i * (w + GAP), y: room.y + face.h + 2, w, h: priceH }, { in: "shop", px: 12 }));
+    parts.push(part(`card ${i + 1}`, "control", { x: x0 + i * (w + GAP), y: y0, w, h: face.h }, { in: "shop" }));
+    parts.push(part(`price ${i + 1}`, "words", { x: x0 + i * (w + GAP), y: y0 + face.h + 2, w, h: priceH }, { in: "shop", px: 12 }));
   }
   return { size, parts, face };
 }
+
+/** Tansy's line at the column's head (traderLine, 70 letters at most): four lines at 12 px across the column. */
+export const TRADER_LINE_H = 4 * lineH(12);
 
 // ---- the ending, the title ------------------------------------------------------------------------------------------
 
@@ -404,14 +418,17 @@ export const TITLE_STORY_W = 300;
 export function phoneTitleLayout(size: Size, need: { readonly buttons: number; readonly storyChars: number }): Page {
   const colW = Math.max(TITLE_STORY_W + 24, Math.round(size.w * 0.46));
   const storyH = Math.ceil(textW(need.storyChars, 13) / TITLE_STORY_W + 1) * lineH(13);
-  const h = lineH(TITLE_PX) + 12 + storyH + 12 + need.buttons * TAP + (need.buttons - 1) * 8;
+  // The gaps close up on a short phone (a phone's Chrome, 300 tall) so three buttons stand under the story.
+  const gap = size.h < 340 ? 6 : 12;
+  const bgap = size.h < 340 ? 4 : 8;
+  const h = lineH(TITLE_PX) + gap + storyH + gap + need.buttons * TAP + (need.buttons - 1) * bgap;
   let y = Math.max(FOOT, Math.round((size.h - h) / 2));
   const parts: Part[] = [part("column", "area", { x: 0, y: 0, w: colW, h: size.h }), part("wren", "picture", { x: colW, y: 0, w: size.w - colW, h: size.h }, { layer: -1 })];
   parts.push(part("title", "words", { x: 24, y, w: colW - 48, h: lineH(TITLE_PX) }, { in: "column", px: TITLE_PX }));
-  y += lineH(TITLE_PX) + 12;
+  y += lineH(TITLE_PX) + gap;
   parts.push(part("story", "words", { x: 24, y, w: TITLE_STORY_W, h: storyH }, { in: "column", px: 13 }));
-  y += storyH + 12;
-  for (let i = 0; i < need.buttons; i++) parts.push(part(`button ${i + 1}`, "control", { x: 24, y: y + i * (TAP + 8), w: 240, h: TAP }, { in: "column", px: 14 }));
+  y += storyH + gap;
+  for (let i = 0; i < need.buttons; i++) parts.push(part(`button ${i + 1}`, "control", { x: 24, y: y + i * (TAP + bgap), w: 240, h: TAP }, { in: "column", px: 14 }));
   return { size, parts };
 }
 

@@ -1,5 +1,5 @@
 // The phone arrangement's tests (the YARD kit, delve stage 1, 2026-12-19; DESIGN 1.1, 1.2): every page's parts on every
-// phone box from 660 by 340 to 932 by 430 stand inside the box, none over another, every tap target a finger's size,
+// phone box from 712 by 300 to 932 by 430 (the shell's FORMS.phone) stand inside the box, none over another, every tap target a finger's size,
 // no text under 11 px and no card's rules under 12; the raised card's words hold the pool's longest words; the hand's
 // tabs hold whole names; the stage keeps its figures at least the desk's least. Run from yard/:
 //   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/phone-layout.test.tsx
@@ -15,7 +15,7 @@ import { TIER_NAMES } from "../../mechanics/types.ts";
 import { GUARD_LINE, HERO } from "../shape.tsx";
 import { PEEK_LINE, hitRoom, tallOf } from "../table.tsx";
 import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
-import { FOE_PLATE_LEAST, HERO_SHARE, HINT_W, READ_FACE_LEAST, TAB_NAME_PX, TAB_PAD, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines } from "../phone/fight.tsx";
+import { FOE_PLATE_LEAST, HERO_SHARE, HINT_W, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines } from "../phone/fight.tsx";
 import { DRAWER_TAB, MAP_STOP, phoneBar, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BAR_H, PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
@@ -138,7 +138,7 @@ describe("the fight on a phone", () => {
   });
 
   // The stage's floor: room for Wren at the desk's least share of the screen (screen.figure-size) at her share of the
-  // figures' room, and the gap over her head: 95 px at 340 tall, 120 at 430.
+  // figures' room, and the gap over her head, on every phone from a phone's Chrome (300 tall) up, Names on or off.
   it("keeps the stage's figures at least the desk's least, and the stage at least what holds Wren at it", () => {
     for (const s of SIZES)
       for (const names of [false, true])
@@ -198,13 +198,13 @@ describe("the fight on a phone", () => {
 // ---- the read face ---------------------------------------------------------------------------------------------------
 
 describe("a raised card on a phone", () => {
-  it(`holds the pool's longest words (${LONGEST.name}, ${LONGEST.text.length} letters with a laid card's lines) at 12 px or more, beside a face at least ${READ_FACE_LEAST} wide`, () => {
+  it(`holds the pool's longest words (${LONGEST.name}, ${LONGEST.text.length} letters with a laid card's lines) at 12 px or more, beside a face at least ${SHEET_FACE_LEAST} wide`, () => {
     expect(LONGEST.text.length).toBeGreaterThan(200);
     for (const s of SIZES) {
       const l = phoneFightLayout({ size: s }, [1, 2, 3], 0, 6, 0, {}, 4, 3, true);
       for (const room of [l.phone.sheet, { x: 0, y: 0, w: s.w, h: s.h }]) {
         const sheet = phoneCardSheet(room);
-        expect(sheet.face.w, at(s)).toBeGreaterThanOrEqual(READ_FACE_LEAST);
+        expect(sheet.face.w, at(s)).toBeGreaterThanOrEqual(SHEET_FACE_LEAST);
         expect(sheet.peek.w).toBe(sheet.face.w);
         const px = sheetHolds(sheet.words, LONGEST_NAME, LONGEST.text);
         expect(px, `${at(s)} words ${JSON.stringify(sheet.words)}`).not.toBeNull();
@@ -234,7 +234,7 @@ describe("the hand on a phone", () => {
     const tabs = phoneHandSlots(l, hand);
     tabs.slots.forEach((r, i) => {
       expect(r.w, `${at(s)} ${n} cards, tab ${i + 1}`).toBeGreaterThanOrEqual(TAP);
-      const words = wrap(hand[i]!, tabs.px, r.w - 2 * TAB_PAD);
+      const words = wrap(hand[i]!, tabs.px, tabNameW(r.w));
       expect(words.fits && words.lines <= tabs.lines, `${at(s)} ${n} cards: "${hand[i]}" whole in ${r.w} px`).toBe(true);
       if (i > 0) expect(r.x).toBeGreaterThanOrEqual(tabs.slots[i - 1]!.x + tabs.slots[i - 1]!.w);
     });

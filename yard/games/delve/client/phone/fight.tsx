@@ -34,17 +34,22 @@ export const BESIDE_W = 44;
 export const MARKS_H = 20;
 export const BLOCK_GAP = 4;
 /** A block's size at the phone's smallest and largest height: the least is a finger's (`TAP`). */
-export const BLOCK = { least: TAP, short: 52, tall: 64 } as const;
+export const BLOCK = { least: TAP, short: TAP, tall: 64 } as const;
 /** WORK's width at the narrowest and widest phone: "WORK" and its glyph at 16 px, and room for a thumb. */
 export const WORK_W = { narrow: 84, wide: 104 } as const;
-/** A hand tab's height at the smallest and largest phone height: a name in up to three lines and the width's marks. */
-export const TAB_H = { short: 56, tall: 64 } as const;
+/**
+ * A hand tab's height at the smallest and largest phone height: a finger's, its name in two lines at 12 px with the
+ * card's width as marks before its first word, and three lines on a tall phone (kit stage 2: a phone's Chrome is 300
+ * tall, where a row of marks under the name left the stage under its figures' floor).
+ */
+export const TAB_H = { short: TAP, tall: 60 } as const;
 /** The gap between two tabs, and the least a tab is wide (a finger's). */
 export const TAB_GAP = 3;
-/** A plate's height: health and Guard (20), the bar's strip (5), the statuses' row (16), and its padding. */
-export const PLATE_H = 42;
-/** How much taller a plate stands with Names on: the names' line under the statuses' row, at 11 px. */
-export const NAMES_ROOM = 13;
+/**
+ * A plate's height: the shell's phone plate (ui/plate/Plate.tsx: health, its bar and the statuses in one row, a tap's
+ * height at least); what one row cannot hold is in the figure's words, a tap on its column away.
+ */
+export const PLATE_H = TAP;
 /** Wren's plate's width: her health, her Guard and the lights lit (A4 r2, LN444: the count on the page's left). */
 export const HERO_PLATE_W = 116;
 /** A foe's place: its least (a plate that holds "999/999" and a Guard shield at 11 px, and the gap), its most. */
@@ -101,7 +106,7 @@ export type PhoneFightParts = {
   readonly blocks: number;
   /** A hand tab's height. */
   readonly tabH: number;
-  /** The plates' height (Names on adds a line). */
+  /** The plates' height (one row on a phone; with Names on the chips' names are in each figure's words, a tap away). */
   readonly plateH: number;
 };
 
@@ -113,7 +118,7 @@ export type PhoneFightLayout = FightLayout & { readonly form: "phone"; readonly 
  * arrivals told, the course's length, its cap (0: no top), the figures' shapes, the most foes the fight stands at once,
  * the group laid out now and whether Names is on. `reach` is Wren's hit room (`phoneHitRoom`).
  */
-export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly number[], told: number, len: number, cap = 8, shapes: FigureShapes = {}, pack = 0, group = foes.length, names = false, reach: (w: number, h: number) => number = phoneHitRoom): PhoneFightLayout {
+export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly number[], told: number, len: number, cap = 8, shapes: FigureShapes = {}, pack = 0, group = foes.length, _names = false, reach: (w: number, h: number) => number = phoneHitRoom): PhoneFightLayout {
   const { w: W, h: H } = box.size;
   const fx = phoneFx(box.size);
   const fy = phoneFy(box.size);
@@ -145,7 +150,9 @@ export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly nu
   const hand: Rect = { x: besideX, y: handTop, w: workX - GAP - besideX, h: tabH };
 
   // The plates under the feet, and the stage over them.
-  const plateH = PLATE_H + (names ? NAMES_ROOM : 0);
+  // Names on adds no line on a phone: a tap on a figure's column lists every chip by name with its words (stage 2: a
+  // line more left the stage under its figures' floor on a phone's Chrome, 300 tall).
+  const plateH = PLATE_H;
   const plateTop = course.y - 4 - plateH;
   const ground = plateTop - 4;
   const stage: Rect = { x: 0, y: BAR_H, w: W, h: plateTop - BAR_H };
@@ -252,15 +259,22 @@ export function phoneRefusal(l: Pick<FightLayout, "course" | "size">, block: num
 
 // ---- the hand: a row of tabs ---------------------------------------------------------------------------------------
 
-/** A tab's words: the card's name at 12 px and the width's and tier's marks under it at 11 px. */
+/** A tab's words: the card's name at 12 px; the card's width as pips along its top edge; its tier is its frame's ink. */
 export const TAB_NAME_PX = 12;
 export const TAB_PAD = 4;
-const TAB_MARKS_H = 13;
+/**
+ * A width pip: a short bar in the tab's top padding, one a block the card takes (stage 2: a row of marks under the name
+ * left the stage under its figures' floor at 300 tall, and a column of them at the left kept eight names from the row).
+ */
+export const TAB_PIP = { w: 8, h: 3, gap: 2 } as const;
 
-/** The most lines a name takes on a tab of height `h`: what is left over the marks' row and the padding. */
-export const tabLines = (h: number, px = TAB_NAME_PX): number => Math.floor((h - 2 * TAB_PAD - TAB_MARKS_H) / lineH(px));
+/** The most lines a name takes on a tab of height `h`: what is left inside the padding. */
+export const tabLines = (h: number, px = TAB_NAME_PX): number => Math.floor((h - 2 * TAB_PAD) / lineH(px));
 
-/** The width a name needs on a tab to stand whole in at most `lines` lines at `px` (its longest word at least). */
+/** The width a tab's name has: the tab's, less its padding. */
+export const tabNameW = (tabW: number): number => tabW - 2 * TAB_PAD;
+
+/** The width a tab needs for its name to stand whole in at most `lines` lines at `px` (its longest word at least). */
 export function nameNeed(name: string, lines: number, px = TAB_NAME_PX): number {
   const words = name.split(/\s+/).filter((x) => x !== "");
   const longest = Math.max(0, ...words.map((x) => x.length));
@@ -316,8 +330,13 @@ export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly str
 
 // ---- a raised card: its face, its words and its raised face ----------------------------------------------------------
 
-/** The least a raised face is wide: the shell's card face stops drawing as narrow at 136 (Card.tsx `NARROW_UNDER`). */
+/** The least a card face offered on a page is wide: the shell's card face stops drawing as narrow at 136 (Card.tsx `NARROW_UNDER`). */
 export const READ_FACE_LEAST = 136;
+/**
+ * The least a raised card's face is wide in its sheet: its words stand beside it at 13 px, so on the shortest phone (300
+ * tall, a phone's Chrome) the face is the picture of the card, drawn narrow, and the words are read beside it.
+ */
+export const SHEET_FACE_LEAST = 100;
 /** A raised face's most: the desk's reward card (views.tsx `CARD`). */
 export const READ_FACE_MOST = { w: 152, h: 212 } as const;
 /** The room round the sheet's parts. */
@@ -329,8 +348,8 @@ export const SHEET_RULES_PX = 13;
 /** A raised face's size in a sheet's room: as tall as the room lets it be, at the card's 1.4, up to the desk's card. */
 export function readFace(sheet: Pick<Rect, "h">): { readonly w: number; readonly h: number } {
   const h = Math.min(READ_FACE_MOST.h, sheet.h - 2 * SHEET_PAD);
-  const w = Math.max(READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, Math.round(h / 1.4)));
-  return { w, h: Math.round(w * 1.4) };
+  const w = Math.max(SHEET_FACE_LEAST, Math.min(READ_FACE_MOST.w, Math.floor(h / 1.4)));
+  return { w, h: Math.floor(w * 1.4) };
 }
 
 /** The parts of a raised card's sheet. */
