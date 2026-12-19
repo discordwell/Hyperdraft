@@ -15,6 +15,7 @@ import * as pack from "../content/index.ts";
 import { PREFIX, game } from "../content/index.ts";
 import { CORNERED, COUNTED, FIGHT_KEYS, FIGHT_TIERS, STARSTRUCK, THING_KEYS, fightId, thingId, trophyId } from "../content/keys.ts";
 import type { FightKey, ThingKey } from "../content/keys.ts";
+import { ACT_ENEMIES } from "../content/fights.ts";
 import { PLAN } from "../content/map.ts";
 import { NAN_DRAWS, NAN_TEN, TROPHIES } from "../content/relics.ts";
 import { CARDS as POOL_CARDS } from "../content/pool/skeleton.ts";
@@ -117,7 +118,7 @@ describe("the probe pack", () => {
   });
 
   // A3 r1: the pool's parts add their kinds after the probe's 53 (test/pool/contract.test.ts holds them to the skeleton).
-  it("holds the probe's 53 kinds and the pool's as the contract makes them and one junk card, the starter, the eight things and the fifteen trophies", () => {
+  it("holds the probe's 53 kinds and the pool's as the contract makes them and one junk card, the starter, the eight things and the acts' own, and the fifteen trophies", () => {
     const cards = Object.values(game.content.cards);
     const probe = KIND_KEYS.filter((k) => (POOL_CARDS as Readonly<Record<string, { readonly probe: boolean } | undefined>>)[k]?.probe === true);
     expect(probe).toHaveLength(53);
@@ -128,7 +129,8 @@ describe("the probe pack", () => {
     expect(junk.map((c) => c.id)).toEqual([game.content.hardJunk]);
     expect(junk[0]).toMatchObject({ name: "Buffering", leaves: "never", says: expect.stringMatching(/^[A-Z].*\.$/) });
     expect(game.content.starterDeck).toEqual(STARTER.map(kindId));
-    expect(Object.keys(game.content.enemies).sort()).toEqual(THING_KEYS.map(thingId).sort());
+    // The eight things, and each act's own kinds (A4: content/act1, act2 and act3), none twice.
+    expect(Object.keys(game.content.enemies).sort()).toEqual([...THING_KEYS.map(thingId), ...ACT_ENEMIES.map((e) => e.id)].sort());
     // A3 r1: the probe's fifteen are in the pack, and every relic is a trophy the modules read (P-trophies adds the pool's).
     for (const k of BUILT_TROPHY_KEYS) expect([k, trophyId(k) in game.content.relics]).toEqual([k, true]);
     expect(Object.keys(game.content.relics).filter((id) => !TROPHY_KEYS.map(trophyId).includes(id as never))).toEqual([]);
@@ -155,11 +157,13 @@ describe("the probe pack", () => {
       const c = game.content.cases[fightId(f)];
       expect([f, c?.enemies.map((s) => s.enemy), c?.tier, c?.beats]).toEqual([f, SIM_FIGHTS[f].map(thingId), FIGHT_TIERS[f], []]);
     }
+    // Act 1's cold opens and boss are the measured fights; the later acts' are their own (A4: three acts).
     const opens = [fightId("moths"), fightId("guards"), fightId("drain")];
-    expect(game.content.acts.map((a) => [a.coldOpens, a.boss.fallback])).toEqual([[opens, fightId("boss")]]);
-    // The plan's first row deals the act's cold opens, and no other.
+    expect(game.content.acts.map((a) => a.act)).toEqual([1, 2, 3]);
+    expect([game.content.acts[0].coldOpens, game.content.acts[0].boss.fallback]).toEqual([opens, fightId("boss")]);
+    // The plan's first row deals each act's cold opens, and no other.
     const first = PLAN.kinds[PLAN.spacing!.through![0]!]!.does;
-    expect(first.does === "fight" ? first.cases : null).toEqual(opens);
+    expect(first.does === "fight" ? first.cases : null).toEqual(game.content.acts.flatMap((a) => a.coldOpens));
   });
 
   // A3 r1 (TT-0.3): no trophy carries words written beside its data; the cage words the probe's thirteen from the numbers

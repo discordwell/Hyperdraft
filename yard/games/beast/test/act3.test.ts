@@ -1,6 +1,6 @@
 // Act three (A4 r1, the act-three author, 2026-12-19): content/act3 holds every encounter of the Yard. This reads the
-// act joined into the pack in memory, as the stage's integrator joins it (content/index.ts), the probe's Act 1 Hard
-// rooms kept so the gate's queue can read their flags: its cases deal only things the pack has and the cage's check
+// act in the pack, which joins the three acts (content/index.ts, the stage's integrator), so the gate's queue reads
+// every act's Hard rooms walked past: its cases deal only things the pack has and the cage's check
 // holds; its plans meet the map's rules on every dev seed (ask G2-act3-unknown); the front gate shows its queue, holds
 // at most three things on the board at once and loses none of them (asks G2-gate-crowd, G2-gate-row, T5-walked-hard);
 // the Porter is never in the fight; SCP-3125 forgets on a turn no card is aimed at it and not on one a card is (12.4);
@@ -8,8 +8,8 @@
 // both difficulties.
 
 import { describe, expect, it } from "vitest";
-import type { CaseId, Game, GameState, MapRules } from "../../../packages/core/src/index.ts";
-import { createLog, encSim, indexById, legalAction, makeMap, mapFaults, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import type { CaseId, Game, GameState } from "../../../packages/core/src/index.ts";
+import { createLog, encSim, legalAction, makeMap, mapFaults, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../packages/protocol/src/text.ts";
 import { encounterState, greedyPolicy, playRun, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
 import { story } from "../bible/story.ts";
@@ -18,43 +18,16 @@ import { ACT_THREE_STEPS } from "../content/act3/steps.ts";
 import { ACT_THREE_THING_KEYS, ACT_THREE_THINGS, FORGETS } from "../content/act3/things.ts";
 import { game } from "../content/index.ts";
 import { HARD, LOOSE } from "../content/fights.ts";
-import { PLAN } from "../content/map.ts";
 import { cageCheck, queueOf } from "../mechanics/cage/data.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
 
-/** The plan with Act 3's pools, rows, scenes and flags beside the pack's own (Act 1's). */
-function plan(p: MapRules): MapRules {
-  const pool = (kind: keyof typeof ACT_THREE.kinds) => {
-    const k = p.kinds[kind]!;
-    if (k.does.does !== "fight") throw new Error(`the plan's ${kind} is not a fight`);
-    return { ...k, does: { ...k.does, cases: [...(k.does.cases ?? []), ...ACT_THREE.kinds[kind]] } };
-  };
-  return {
-    ...p,
-    kinds: { ...p.kinds, open: pool("open"), odd: pool("odd"), hard: pool("hard"), middle: pool("middle"), post: pool("post") },
-    passed: { ...p.passed, ...ACT_THREE.passed },
-    scenes: [...(p.scenes ?? []), ...ACT_THREE.scenes],
-    caseRows: { ...p.caseRows, ...ACT_THREE.caseRows },
-    follows: { ...p.follows, ...ACT_THREE.follows },
-  };
-}
-
-/** The pack with Act 3 joined in, as its only act (a run starts at the first act), the pack's Act 1 rooms kept. */
-const joined: Game = {
-  ...game,
-  content: {
-    ...game.content,
-    enemies: indexById([...Object.values(game.content.enemies), ...ACT_THREE.enemies]),
-    cases: indexById([...Object.values(game.content.cases), ...ACT_THREE.cases]),
-    people: indexById([...Object.values(game.content.people).filter((p) => !ACT_THREE.people.some((x) => x.id === p.id)), ...ACT_THREE.people]),
-    leads: indexById([...Object.values(game.content.leads), ...ACT_THREE.leads]),
-    flags: indexById([...Object.values(game.content.flags), ...ACT_THREE.flags]),
-    acts: [ACT_THREE.act],
-    map: plan(PLAN),
-  },
-};
+/**
+ * Act 3 alone: the pack (content/index.ts, which joins the three acts) with Act 3 as its only act, so a run starts at
+ * the Yard and a whole run here is the Yard's. The pack's tables, the gate's queue among them, are the pack's own.
+ */
+const joined: Game = { ...game, content: { ...game.content, acts: [ACT_THREE.act] } };
 
 const GATE = pieceCaseId(ACT_THREE_PIECES.find((p) => p.kind === "boss")!);
 const allOf = (c: (typeof ACT_THREE.cases)[number]) => [...c.enemies, ...c.waves.flatMap((w) => w.enemies)];
@@ -142,8 +115,8 @@ describe("act three on the plan", () => {
 
 // ---- the front gate --------------------------------------------------------------------------------------------------
 
-/** The walked-past flags of every Hard room the pack holds (Act 1's, then Act 3's), in that order. */
-const WALKED = [...HARD.map((c) => LOOSE[c]!), ...Object.values(ACT_THREE.passed)];
+/** The walked-past flags of every Hard room the pack holds, the three acts' in order: nine, three an act. */
+const WALKED = HARD.map((c) => LOOSE[c]!);
 
 function gateFight(flags: readonly string[]): GameState {
   return encounterState(

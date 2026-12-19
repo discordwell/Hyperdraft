@@ -1,14 +1,13 @@
 // Act two (A4 r1, the act-two author, 2026-12-19): content/act2 holds every encounter of the Offices, staged. This reads
-// the act alone and joined into the pack in memory after the pack's own acts, as the stage's integrator joins it
-// (content/index.ts; once the pack holds Act 2 the join is the pack itself): its cases deal only things the pack has and
+// the act alone and in the pack, which joins the three acts (content/index.ts, the stage's integrator): its cases deal only things the pack has and
 // the cage's rules hold on them, its fights come in more than one shape and no call is promised on a turn it does not
 // come, each room's way in names what it deals, the middle room holds Ruth (ask G2-ruth-flag), a Hard room's stop and
 // its flag name the same thing (ask T5-walked-hard), every optional step pays and is not free (ask A1-optional-steps,
-// LN325), and whole runs on the joined pack end.
+// LN325), and whole runs of the act end.
 
 import { describe, expect, it } from "vitest";
-import type { EndingSays, EnemyDef, Game, Line, MapRules } from "../../../packages/core/src/index.ts";
-import { HERO, indexById } from "../../../packages/core/src/index.ts";
+import type { EndingSays, EnemyDef, Game, Line } from "../../../packages/core/src/index.ts";
+import { HERO } from "../../../packages/core/src/index.ts";
 import { greedyPolicy, playRun, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
 import { story } from "../bible/story.ts";
 import type { Piece } from "../content/act2/index.ts";
@@ -20,39 +19,10 @@ import { game } from "../content/index.ts";
 import { cageCheck, undoBounds } from "../mechanics/cage/data.ts";
 import { CAGE } from "../mechanics/types.ts";
 
-/** The plan with Act 2's pools, rows, scenes and flags beside the pack's own. */
-const plan = (p: MapRules): MapRules => {
-  const pool = (kind: keyof typeof ACT_TWO.kinds) => {
-    const k = p.kinds[kind]!;
-    if (k.does.does !== "fight") throw new Error(`the plan's ${kind} is not a fight`);
-    return { ...k, does: { ...k.does, cases: [...(k.does.cases ?? []), ...ACT_TWO.kinds[kind]] } };
-  };
-  return {
-    ...p,
-    kinds: { ...p.kinds, open: pool("open"), odd: pool("odd"), hard: pool("hard"), middle: pool("middle"), post: pool("post") },
-    passed: { ...p.passed, ...ACT_TWO.passed },
-    scenes: [...(p.scenes ?? []), ...ACT_TWO.scenes],
-    caseRows: { ...p.caseRows, ...ACT_TWO.caseRows },
-    follows: { ...p.follows, ...ACT_TWO.follows },
-  };
-};
-
-/** The pack with Act 2 joined after its own acts; the pack itself once it holds Act 2. */
-const joined: Game = game.content.acts.some((a) => a.act === 2)
-  ? game
-  : {
-      ...game,
-      content: {
-        ...game.content,
-        enemies: indexById([...Object.values(game.content.enemies), ...ACT_TWO.enemies]),
-        cases: indexById([...Object.values(game.content.cases), ...ACT_TWO.cases]),
-        people: indexById([...Object.values(game.content.people), ...ACT_TWO.people.filter((p) => game.content.people[p.id] === undefined)]),
-        leads: indexById([...Object.values(game.content.leads), ...ACT_TWO.leads]),
-        flags: indexById([...Object.values(game.content.flags), ...ACT_TWO.flags]),
-        acts: [...game.content.acts, ACT_TWO.act],
-        map: plan(game.content.map!),
-      },
-    };
+/** The pack, which joins the three acts (content/index.ts). */
+const joined: Game = game;
+/** Act 2 alone: the pack with the Offices as its only act, so a whole run here starts at their cold open. */
+const alone: Game = { ...game, content: { ...game.content, acts: [ACT_TWO.act] } };
 
 const all = (p: Piece): readonly ActTwoThingKey[] => [...p.things, ...(p.then?.things ?? []), ...(p.calls ?? [])];
 /** A picture's lines as a list: core's `EndingSays` is a list, one line, or null. */
@@ -250,15 +220,15 @@ describe("act two's optional steps", () => {
   });
 });
 
-describe("whole runs on the pack with act two joined", () => {
+describe("whole runs of act two, alone", () => {
   const SEEDS = seedsOf("dev", 6);
   for (const difficulty of ["regular", "hard"] as const)
     for (const [bot, policy] of [["greedy", greedyPolicy], ["random", randomPolicy]] as const)
       it(`end on ${difficulty}, the ${bot} player's`, () => {
-        // The sim's one-step players seldom live to the Offices; the searching bots' whole runs through Act 2 are the
-        // report's (sim:runs on the joined pack). Here every run ends, whichever act it ends in.
+        // The sim's one-step players seldom live to the Offices from the Deep Cells, so the act is played alone; whole
+        // runs of the three acts are the stage's (sim:runs on the pack). Every run ends.
         for (const s of SEEDS) {
-          const r = playRun(joined, s, difficulty, rand(s), { cap: 60_000, deep: false, policy });
+          const r = playRun(alone, s, difficulty, rand(s), { cap: 60_000, deep: false, policy });
           expect([s, r.result]).not.toEqual([s, "capped"]);
         }
       }, 240_000);

@@ -20,7 +20,7 @@
 //
 // Counts are what the plan itself promises. A3 r1's synthesis (2026-12-17; the run's results/A3/r1/p0/synthesis.md)
 // wrote the pool's: its cards, trophies, marks, routes, scalers and growth systems, every one a draft number, while
-// things and encounters stay the probe's (21, "What a check counts") until A4 writes them. test/plan.test.ts holds the
+// things and encounters are the acts' A4 wrote (21, "What a check counts"). test/plan.test.ts holds the
 // pack within the pool while A3's authors write it, and equal to it once the pool is in (LN246, LN247: the probe's 53
 // kinds and 15 trophies are the floor, not the game's pool). The harness's content plan is the target `content.counts`
 // in `yard/harness/targets.ts`, and no number of a target is copied here.
@@ -167,14 +167,15 @@ export const plan: Plan = {
     forks: 7,
     // The decided pool less what waits on an ask (`DECIDED`, `WAITING`); core's three statuses (Cornered, Starstruck,
     // Counted) and the cage's seven marks (Spooked, a prize, Hiding, and the new Creeped Out, Special Guest, Jittery and
-    // On Camera). The simulation's eight kinds of thing and Act 1's pieces on the Site's plan (content/fights.ts) are the
-    // probe's until A4 writes the acts.
+    // On Camera). Things and encounters are A4's three acts (A4 r1, the integrator, 2026-12-19): the simulation's eight
+    // kinds of thing, Act 1's six, Act 2's fifteen and Act 3's thirteen; Act 1's 25 rooms, Act 2's 19 and Act 3's 17
+    // (content/act1, act2 and act3, joined in content/fights.ts).
     cards: DECIDED.cards - waitingCards.length,
     relics: DECIDED.relics - Object.keys(WAITING.trophies).length,
     statuses: 3,
     marks: 7,
-    enemies: 8,
-    encounters: 25,
+    enemies: 8 + 6 + 15 + 13,
+    encounters: 25 + 19 + 17,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.

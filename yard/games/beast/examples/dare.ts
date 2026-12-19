@@ -37,7 +37,7 @@ const MOTHS = { ...base, case: fightId("moths"), enemies: { M1: 1, M2: 2, M3: 3 
 const MIRROR = { ...base, case: pieceCaseId({ key: "mirror" }), enemies: { M1: 1, M2: 2 } } as const;
 /** One Hall Moth (*The Tenant*): a door on it clears the room. */
 const TENANT = { ...base, case: pieceCaseId({ key: "tenant" }), enemies: { M: 1 } } as const;
-/** Act 1's boss, the run's last fight: the Counting Man and two Hall Moths. */
+/** Act 1's boss: the Counting Man and two Hall Moths. */
 const BOSS = { ...base, case: fightId("boss"), enemies: { C: 1, M1: 2, M2: 3 } } as const;
 
 /** The cage's word for a card that did nothing, as its event writes it (`idle:<why>`). */
@@ -376,7 +376,9 @@ const DARE_SLAM_CLEARS: ModuleExample = {
 };
 
 // dare.cleared, in the run's last fight: a dare lost as the boss's room clears lands at once, and never takes his last
-// health. Turn 1 shuts the two moths in and frightens the Counting Man to 32 with quiet cards, and his hit, a quarter
+// health. The run's last fight is the last act's boss (dare/index.ts `lastFight`); the run stands in Act 3 here, with
+// the Counting Man's room for its numbers (A4 r1, the integrator, 2026-12-19: Act 1's boss was the run's last fight
+// while the pack had one act). Turn 1 shuts the two moths in and frightens the Counting Man to 32 with quiet cards, and his hit, a quarter
 // softer for Selfie's Starstruck, takes him from 8 to 4. Turn 2 runs the Counting Man in, the door shuts on one, and it
 // loses Last to Leave's dare on two. Its forfeit of 7 finds him at 4 and takes 3.
 const DARE_LAST_FIGHT: ModuleExample = {
@@ -385,6 +387,7 @@ const DARE_LAST_FIGHT: ModuleExample = {
   teaches: [],
   setup: {
     ...BOSS,
+    act: 3,
     hp: 8,
     deck: [
       card("Lights", "lights_out"),

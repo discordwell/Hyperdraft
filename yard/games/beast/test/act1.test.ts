@@ -1,13 +1,13 @@
 // Act one (A4 r1, the act-one author, 2026-12-19): content/act1 holds every encounter of the Deep Cells, staged. This
-// reads the act alone and joined into the pack in memory, as the stage's integrator joins it (content/index.ts): its
+// reads the act alone and in the pack, which joins the three acts (content/index.ts, the stage's integrator): its
 // cases deal only things the pack has, each room's words name what it deals and claim nothing a fight may not show
 // (asks T7-room-lines, T7-close-true), Gus is met before any line names him (ask T5-gus-early), a Hard room's stop and
 // its flag name the same thing (ask T5-walked-hard), every optional step pays and is not free (ask A1-optional-steps,
 // LN325), and whole runs on the joined pack end.
 
 import { describe, expect, it } from "vitest";
-import type { EndingSays, Game, Line, MapRules } from "../../../packages/core/src/index.ts";
-import { HERO, indexById } from "../../../packages/core/src/index.ts";
+import type { EndingSays, Game, Line } from "../../../packages/core/src/index.ts";
+import { HERO } from "../../../packages/core/src/index.ts";
 import { greedyPolicy, playRun, rand, seedsOf } from "../../../packages/sim/src/index.ts";
 import { story } from "../bible/story.ts";
 import type { Foe, Piece } from "../content/act1/index.ts";
@@ -15,40 +15,13 @@ import { ACT_ONE, ACT_ONE_CAST, ACT_ONE_PIECES, foeId, foeName, pieceCaseId, sce
 import { ACT_ONE_STEPS } from "../content/act1/steps.ts";
 import { ACT_ONE_THING_KEYS } from "../content/act1/things.ts";
 import { game } from "../content/index.ts";
-import { PLAN } from "../content/map.ts";
 import { cageCheck } from "../mechanics/cage/data.ts";
 
-/** The plan with Act 1's pools, rows, scenes and flags in place of the probe's. */
-const plan = (p: MapRules): MapRules => {
-  const pool = (kind: keyof typeof ACT_ONE.kinds) => {
-    const k = p.kinds[kind]!;
-    if (k.does.does !== "fight") throw new Error(`the plan's ${kind} is not a fight`);
-    return { ...k, does: { ...k.does, cases: [...ACT_ONE.kinds[kind]] } };
-  };
-  return {
-    ...p,
-    kinds: { ...p.kinds, open: pool("open"), odd: pool("odd"), hard: pool("hard"), middle: pool("middle"), post: pool("post") },
-    passed: ACT_ONE.passed,
-    scenes: ACT_ONE.scenes,
-    caseRows: ACT_ONE.caseRows,
-    follows: ACT_ONE.follows,
-  };
-};
-
-/** The pack with Act 1 joined in. */
-const joined: Game = {
-  ...game,
-  content: {
-    ...game.content,
-    enemies: indexById([...Object.values(game.content.enemies), ...ACT_ONE.enemies]),
-    cases: indexById(ACT_ONE.cases),
-    people: indexById(ACT_ONE.people),
-    leads: indexById(ACT_ONE.leads),
-    flags: indexById(ACT_ONE.flags),
-    acts: [ACT_ONE.act],
-    map: plan(PLAN),
-  },
-};
+/**
+ * Act 1 alone: the pack (content/index.ts, which joins the three acts) with Act 1 as its only act, so a whole run here
+ * is the Deep Cells' and ends at the Counting Man. The pack's tables are the pack's own.
+ */
+const joined: Game = { ...game, content: { ...game.content, acts: [ACT_ONE.act] } };
 
 const all = (p: Piece): readonly Foe[] => [...p.things, ...(p.then?.things ?? [])];
 /** A picture's lines as a list: core's `EndingSays` is a list, one line, or null. */
@@ -151,7 +124,7 @@ describe("act one's optional steps", () => {
   });
 });
 
-describe("whole runs on the pack with act one joined", () => {
+describe("whole runs of act one, alone", () => {
   const SEEDS = seedsOf("dev", 6);
   for (const difficulty of ["regular", "hard"] as const)
     it(`end on ${difficulty}, the greedy player's, and reach past the first rows`, () => {
