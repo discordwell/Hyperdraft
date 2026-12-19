@@ -9,11 +9,23 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { keepsakeArt } from "../shape.tsx";
+import { AFTER_TITLE } from "../fight.tsx";
 import { ListedRows } from "./hand.tsx";
 import { TAP } from "./rect.tsx";
 
-/** The game's own bar items a finger's size on a phone, as the shell's own are (ui/RunBar.tsx `BarItem`). */
-export const PHONE_BAR_CSS = `[data-form="phone"] :is([data-depth], [data-ore], [data-rested], [data-ore-folded], [data-keepsakes]) { min-height: ${TAP}px; min-width: ${TAP}px; justify-content: center; box-sizing: border-box; }`;
+/**
+ * The phone's own rules for the game's parts, drawn with the run bar on every page: the game's own bar items, and every
+ * other thing whose tap says what it is (the forge's head, a gain's mark, the ending's counts, a run's line), a finger's
+ * size, as the shell's own are (ui/RunBar.tsx `BarItem`); the stage's line at 13 px, over the stage's top, so the
+ * figures under it stay in sight on a phone's short stage.
+ */
+export const PHONE_BAR_CSS = [
+  `[data-form="phone"] :is([data-depth], [data-ore], [data-rested], [data-ore-folded], [data-keepsakes], [data-slept], [data-healed], [data-won-gold], [data-dug], [data-harder-paid], [data-count], [data-stat]) { min-height: ${TAP}px; min-width: ${TAP}px; justify-content: center; box-sizing: border-box; }`,
+  `[data-form="phone"] [data-region="forge"] > [role="img"] { min-height: ${TAP}px; }`,
+  `[data-form="phone"] [data-plate-of] ~ [aria-label^="${AFTER_TITLE}"], [data-form="phone"] [data-region="fight"] > [aria-label^="${AFTER_TITLE}"] { min-height: ${TAP}px; }`,
+  `[data-form="phone"] [data-stage-line] { justify-content: flex-start !important; }`,
+  `[data-form="phone"] [data-stage-line] * { font-size: 13px !important; line-height: 1.3 !important; }`,
+].join("\n");
 
 /** The keepsakes as one chip: the first one's picture and how many there are; a tap lists each with its words. */
 export function PhoneKeepsakes(props: { readonly relics: Observation["run"]["relics"] }) {

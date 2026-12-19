@@ -46,6 +46,9 @@ import { useSaid } from "./phone/words.tsx";
 import { PhoneColumn, PhoneHand, PhonePiles, chipsListed, columnWords } from "./phone/hand.tsx";
 import { columnOf, isPhone, phoneRefusal } from "./phone/fight.tsx";
 import { PhoneSheet, SheetRoom } from "./phone/sheet.tsx";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { PHONE_CHIP_U } from "./phone/fight.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -264,14 +267,17 @@ function FoeLine(props: { readonly figure: FigureId; readonly statuses: readonly
   // marks (T7 r1 p1 fixer, 2026-12-09).
   // With Names on, each name under its glyph is counted in the line's scale, as the plate is taller by a names' line.
   const names = useSnap().shell.settings.labels;
-  const u = lineScale(foeLineItems(props.statuses, props.marks, props.after, names, props.named), line, names);
+  // On a phone the line's chips are read in the figure's column (a tap there lists each by name, with its words), so
+  // they take no press of their own, and stand no smaller than a phone's text.
+  const phone = useForm() === "phone";
+  const u = Math.max(lineScale(foeLineItems(props.statuses, props.marks, props.after, names, props.named), line, names), phone ? PHONE_CHIP_U : 0);
   return (
     // The line's words are in the plate's ink: a status chip's name, printed under it with Names on, takes the ink of
     // what holds it, and on the page's ink it stood white on the plate's paper (T7 r3 fixer, 2026-12-09).
     // The line takes no pointer itself, only its chips do: over the plate's lower half it stood between the pointer and
     // the plate, so wherever no chip stood a hover there showed nothing (T7 r5 fixer, 2026-12-09, looker-screen 1).
     <div data-marks-of={props.figure} style={{ ...at(line), ...ON_PLATE, display: "flex", flexWrap: "wrap", alignContent: "flex-start", alignItems: "center", gap: LINE_GAP, color: "var(--on-plate)", zIndex: "var(--z-live)", pointerEvents: "none", ...arrivedStyle(arrived) }}>
-      <span data-line-items={props.figure} style={{ display: "contents", pointerEvents: "auto" }}>
+      <span data-line-items={props.figure} style={{ display: "contents", pointerEvents: phone ? "none" : "auto" }}>
         {props.statuses.map((c) => (
           <StatusChip key={`status-${c.glyph}`} figure={props.figure} chip={c} u={u} />
         ))}
@@ -805,7 +811,7 @@ export function Fight(props: Props) {
       )}
       {/* Wren's plate, her Guard, and what the Work as laid would leave of her. */}
       {/* A4 r2 (2026-12-18, LN444): the lights lit, the one count of light, on Wren's plate at the page's left. */}
-      <Plate plate={heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null)} name="Wren" rect={hero.plate} style={PLATE_INKS} />
+      <Plate plate={heroPlate(hp, o.inner.run.maxHp, v.statuses, v.block, course?.lights ?? null)} name="Wren" rect={hero.plate} style={PLATE_INKS} {...(phone !== null ? { u: PHONE.u } : {})} />
       {after !== null && (after.hero.hp !== hp || after.hero.block !== v.block || heroFalls(after) !== undefined || dark > 0) && <AfterTag figure={HERO} after={{ hp: after.hero.hp, block: after.hero.block, down: after.hero.hp <= 0, lost: false, hit: null, ...(heroFalls(after) === undefined ? {} : { falls: heroFalls(after)! }), ...(dark > 0 && heroFalls(after) === undefined ? { dark } : {}) }} snapped={after.hero.snapped} r={hero.plate} won={after.won} />}
       {foes.map((e) => {
         const uid = e.uid as unknown as number;
@@ -851,8 +857,17 @@ export function Fight(props: Props) {
       {phone !== null ? (
         <>
           <PhonePiles r={phone.phone.piles} draw={dealt ? v.unseen.length : null} discard={dealt ? v.discard.length : null} exhausted={dealt ? v.exhausted.length : null} openDraw={() => send({ kind: "drawer", open: "draw" })} openDiscard={() => send({ kind: "drawer", open: "discard" })} />
-          <PhoneHand l={phone} hand={hand.map((h) => ({ uid: h.uid, tier: h.card.tier, width: widths[h.uid] ?? 1, faced: h.faced }))} aim={m.aim} can={(uid) => laysAnywhere(turn, uid)} says={(uid) => costSays(o, uid)} onDown={turn !== null ? (uid) => (e, ghost) => startDrag({ uid, from: ZONE.hand, event: e.nativeEvent, card: ghost, blocked, onDrop }) : undefined} onPick={(uid) => turn !== null && pick(uid)} />
-          {((a) => (a === undefined ? null : <PhoneSheet key={a.uid} room={phone.phone.sheet} uid={a.uid} tier={a.card.tier} faced={a.faced} raised={nextFace(a.card, a.uid, o.inner)} close={() => send({ kind: "local", msg: { t: "drop" } })} />))(hand.find((h) => h.uid === m.aim))}
+          <PhoneHand l={phone} hand={hand.map((h) => ({ uid: h.uid, tier: h.card.tier, width: widths[h.uid] ?? 1, faced: h.faced }))} aim={m.aim} can={(uid) => laysAnywhere(turn, uid)} says={(uid) => costSays(o, uid)} onDown={turn !== null ? (uid) => (e, ghost) => startDrag({ uid, from: ZONE.hand, event: e.nativeEvent, card: ghost, blocked, onDrop }) : undefined} onPick={(uid) => {
+              // A card no block takes now (or no turn to lay it in) is read in its sheet all the same: a phone has no hover.
+              const p = turn === null ? null : pressCard(turn, m.aim, uid);
+              if (p !== null && "msg" in p) send({ kind: "local", msg: p.msg });
+              else {
+                send({ kind: "local", msg: { t: "peek", card: uid } });
+                if (p !== null) say(p.why, 0);
+              }
+            }} />
+          {/* The card picked up, or a hand card held (its peek): its sheet over the stage. */}
+          {((a) => (a === undefined ? null : <PhoneSheet key={a.uid} room={phone.phone.sheet} uid={a.uid} tier={a.card.tier} faced={a.faced} raised={nextFace(a.card, a.uid, o.inner)} close={() => send({ kind: "local", msg: m.aim === a.uid ? { t: "drop" } : { t: "peek", card: null } })} />))(hand.find((h) => h.uid === (m.aim ?? m.peek)))}
         </>
       ) : (
         <>

@@ -86,7 +86,8 @@ function StopMark(props: { readonly s: Stop; readonly word: string; readonly k: 
 export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly box: Rect; readonly keyBox: Rect; readonly hero: string }) {
   const { map, box } = props;
   const c = acrossCentres(map, box);
-  const kinds = [...new Set(map.stops.map((s) => s.kind))];
+  // One entry a word: kinds the game words alike ("Fight") are one in the key.
+  const kinds = [...new Map(map.stops.map((s) => [map.kinds[s.kind] ?? s.kind, s.kind] as const)).values()];
   return (
     <div data-region="act-map" data-map-across="" style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, color: "var(--paper)" }}>
       <svg aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }} width={1} height={1}>

@@ -620,8 +620,8 @@ function Work(props: { readonly l: FightLayout; readonly turn: CourseTurn | null
   // The course as the cards and the keywords name it (T7 r4 fixer, 2026-12-09, looker-first-timer F5: Work called it "your row").
   const tip = useTip({ title: "Work", line: won ? "Everything on the course fires, block by block from the left, and the fight ends." : "Everything on the course fires, block by block from the left. Then the foes act.", key: "W" });
   return (
-    <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": "" }} style={{ ...place(props.l.work), fontSize: "var(--fs-xl)", ...WORK_LOOK }}>
-      <Glyph name="work" size={Math.round(Math.min(34, props.l.work.h * 0.5))} />
+    <ActionButton actionKey={KEY.work} control={CONTROL.work} moveOn="work" tip={tip} onPressed={workPressed} attrs={{ "data-work-look": "" }} style={{ ...place(props.l.work), fontSize: isPhone(props.l) ? 16 : "var(--fs-xl)", ...WORK_LOOK, ...(isPhone(props.l) ? { gap: 4, padding: "0 6px" } : {}) }}>
+      <Glyph name="work" size={Math.round(Math.min(isPhone(props.l) ? 22 : 34, props.l.work.h * 0.5))} />
       WORK
     </ActionButton>
   );

@@ -50,8 +50,12 @@ export const TAB_GAP = 3;
  * height at least); what one row cannot hold is in the figure's words, a tap on its column away.
  */
 export const PLATE_H = TAP;
-/** Wren's plate's width: her health, her Guard and the lights lit (A4 r2, LN444: the count on the page's left). */
-export const HERO_PLATE_W = 116;
+/**
+ * Wren's plate's width: her health, her Guard and the lights lit (A4 r2, LN444: the count on the page's left), and what
+ * the Work as laid leaves of her, in the phone plate's one row (stage 2: at 116 the lights wrapped to a second row, over
+ * Undo).
+ */
+export const HERO_PLATE_W = 176;
 /** A foe's place: its least (a plate that holds "999/999" and a Guard shield at 11 px, and the gap), its most. */
 export const FOE_GAP = 4;
 export const FOE_PLATE_LEAST = 80;
@@ -401,3 +405,6 @@ export const isPhone = (l: FightLayout): l is PhoneFightLayout => "phone" in l;
 
 /** A figure's column on a phone (its figure's box where it has none). */
 export const columnOf = (l: PhoneFightLayout, id: FigureId, fallback: Rect): Rect => l.phone.columns.find((c) => c.id === id)?.r ?? fallback;
+
+/** The least scale a foe's line of chips draws at on a phone: its numbers at 11 px (a chip's number is 13.5 at 1). */
+export const PHONE_CHIP_U = 0.82;

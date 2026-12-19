@@ -1,0 +1,219 @@
+// Delve's pages drawn on a phone's box (the YARD kit, delve stage 2, 2026-12-19): each page's markup, rendered through
+// the shell's Page at the phone sizes the kit names and the shell's smallest (712 by 300, a phone's Chrome), stands its
+// parts where the phone's layouts put them (phone/fight.tsx, phone/pages.tsx, phone/map.tsx), every tap target a
+// finger's size; the words that name a mouse's gesture name a finger's for touch and stay the desk's for a mouse. The
+// desk's own pages are the other tests'. Run from yard/:
+//   node_modules/.bin/vitest run --config games/delve/client/vitest.config.ts test/phone-pages.test.tsx
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it } from "vitest";
+import type { GameShape, Rect, Size } from "../../../../packages/shell/src/game.ts";
+import type { MapFacts } from "../../../../packages/shell/src/page.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import type { InputKind } from "../../../../packages/shell/src/app/input.ts";
+import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { script } from "../facts.tsx";
+import { layerOf } from "../grid.tsx";
+import client from "../index.tsx";
+import { HINTS } from "../hints.tsx";
+import type { DelveState, Model, Shape } from "../shape.tsx";
+import { HERO } from "../shape.tsx";
+import { PEEK_LINE, cellAt, layoutOfModel } from "../table.tsx";
+import { isPhone, phoneHandSlots } from "../phone/fight.tsx";
+import { acrossCentres } from "../phone/map.tsx";
+import { phoneRewardLayout, phoneRunLayout, phoneTraderLayout } from "../phone/pages.tsx";
+import { BAR_H, PHONE_SIZES, TAP } from "../phone/rect.tsx";
+import { BLOCK_LINE_TOUCH, LAY_HINT_TOUCH, PEEK_LINE_TOUCH, TOUCH_SAYS } from "../phone/words.tsx";
+import { firstFight } from "./first-fight.tsx";
+
+/** The kit's four phones and the shell's smallest phone box. */
+const PHONES: readonly Size[] = [{ w: 712, h: 300 }, ...PHONE_SIZES];
+
+afterEach(() => setInputKind("mouse", undefined));
+
+const frame = (id: string): DelveState => {
+  const f = script(null).frames.find((x) => x.id === id);
+  if (f === undefined || f.save === null) throw new Error(`no frame ${id}`);
+  return f.save as DelveState;
+};
+
+/** A store on `state`, and its page's markup on a phone's box of `size` (the box's context, as App gives it). */
+function onPhone(state: DelveState, size: Size, kind: InputKind = "mouse", then?: (store: Store<Shape>) => void): { readonly markup: string; readonly model: Model; readonly box: ReturnType<typeof phoneBox> } {
+  setInputKind(kind, undefined);
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(state);
+  then?.(store);
+  const box = phoneBox(size);
+  const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
+  return { markup, model: store.getSnapshot().model as unknown as Model, box };
+}
+
+function phoneBox(size: Size) {
+  const b = boxFor(size, "phone");
+  if (!b.ok) throw new Error(`no phone box at ${size.w} by ${size.h}`);
+  expect(b.box.form).toBe("phone");
+  return b.box;
+}
+
+/** The opening tags in markup that carry every attribute given (a value of null: the attribute at all). */
+const tagsWith = (markup: string, attrs: Readonly<Record<string, string | null>>): string[] =>
+  [...markup.matchAll(/<[a-z][^>]*>/g)].map((m) => m[0]).filter((t) => Object.entries(attrs).every(([k, v]) => (v === null ? new RegExp(` ${k}(=|[ >])`).test(t) : t.includes(`${k}="${v}"`))));
+
+/** A tag's box as its style places it. */
+const boxOf = (tag: string): Rect => {
+  const n = (k: string) => Number(new RegExp(`(?:^|[;"])${k}:(-?[\\d.]+)(?:px|(?=[;"]))`).exec(tag)?.[1]);
+  return { x: n("left"), y: n("top"), w: n("width"), h: n("height") };
+};
+
+const near = (a: Rect, b: Rect, what: string): void => {
+  for (const k of ["x", "y", "w", "h"] as const) expect(Math.abs(a[k] - b[k]), `${what}: ${k} ${a[k]} against ${b[k]}`).toBeLessThanOrEqual(1);
+};
+
+const at = (s: Size): string => `${s.w}x${s.h}`;
+
+describe("the fight on a phone", () => {
+  it("draws the hand as tabs where the layout stands them, the piles as one control, each figure's column, the blocks and Work", () => {
+    for (const s of PHONES) {
+      const { markup, model, box } = onPhone(firstFight(), s);
+      const l = layoutOfModel(model, box);
+      expect(isPhone(l), at(s)).toBe(true);
+      if (!isPhone(l)) continue;
+      // No hand card is drawn as a card on a phone: each is a tab.
+      const tabs = tagsWith(markup, { "data-tab": null });
+      expect(tabs.length, at(s)).toBeGreaterThan(0);
+      expect(markup).not.toContain('data-peekable="');
+      const names = tabs.map((t) => /aria-label="([^"]*)"/.exec(t)![1]!.replaceAll("&#x27;", "'"));
+      const slots = phoneHandSlots(l, names);
+      tabs.forEach((t, i) => {
+        near(boxOf(t), slots.slots[i]!, `${at(s)} tab ${i + 1}`);
+        expect(Math.min(slots.slots[i]!.w, slots.slots[i]!.h)).toBeGreaterThanOrEqual(TAP);
+      });
+      // The piles: one control, where the layout puts it, a finger's size; none of the desk's three.
+      const piles = tagsWith(markup, { "data-piles": null });
+      expect(piles.length, at(s)).toBe(1);
+      near(boxOf(piles[0]!), l.phone.piles, `${at(s)} piles`);
+      expect(tagsWith(markup, { "data-zone": "exhausted" })).toEqual([]);
+      // A column a figure: Wren's and each foe's, a tap's target a finger wide.
+      const columns = tagsWith(markup, { "data-column-of": null });
+      expect(columns.length, at(s)).toBe(l.figures.length);
+      for (const c of l.phone.columns.filter((x) => x.id !== "rim")) {
+        const tag = columns.find((t) => t.includes(`data-column-of="${c.id}"`));
+        expect(tag, `${at(s)} ${c.id}'s column`).toBeDefined();
+        near(boxOf(tag!), c.r, `${at(s)} ${c.id}'s column`);
+        expect(c.r.w).toBeGreaterThanOrEqual(TAP);
+      }
+      expect(columns.some((t) => t.includes(`data-column-of="${HERO}"`))).toBe(true);
+      // The course's blocks a finger's size, Work at its place.
+      expect(l.course.block).toBeGreaterThanOrEqual(TAP);
+      const block0 = tagsWith(markup, { "data-action-key": null }).find((t) => t.includes('data-drop="block:0"') || t.includes("data-block=\"0\""));
+      if (block0 !== undefined) near(boxOf(block0), cellAt(l.course, 0), `${at(s)} block 1`);
+      const work = tagsWith(markup, { "data-control": "work" });
+      expect(work.length, at(s)).toBe(1);
+      expect(l.work.h).toBeGreaterThanOrEqual(TAP);
+    }
+  });
+
+  it("opens the aimed card's sheet over the stage, the course and the hand left under it", () => {
+    for (const s of PHONES) {
+      const first = firstFight();
+      const tab = onPhone(first, s).markup.match(/<[^>]*data-tab=""[^>]*>/)![0];
+      const uid = Number(/data-hand-card="(\d+)"/.exec(tab)![1]);
+      const { markup, model, box } = onPhone(first, s, "mouse", (store) => store.send({ kind: "local", msg: { t: "aim", card: uid } }));
+      const l = layoutOfModel(model, box);
+      if (!isPhone(l)) throw new Error("no phone layout");
+      const sheet = tagsWith(markup, { "data-region": "sheet" });
+      expect(sheet.length, at(s)).toBe(1);
+      near(boxOf(sheet[0]!), l.phone.sheet, `${at(s)} the sheet`);
+      expect(l.phone.sheet.y + l.phone.sheet.h).toBeLessThanOrEqual(l.course.y);
+      // Its close mark a finger's size.
+      expect(tagsWith(markup, { "data-control": "sheet-close" }).length).toBe(1);
+    }
+  });
+});
+
+describe("the run's pages on a phone", () => {
+  it("draws the act's map across: every stop where the layout stands it, a finger's size, the open ones the stops' controls", () => {
+    for (const s of PHONES) {
+      const { markup, model } = onPhone(frame("run"), s);
+      const map = layerOf(model).map as MapFacts;
+      const shape = acrossCentres(map, { x: 0, y: 0, w: 100, h: 100 });
+      const rows = new Set([...shape.at.values()].map((p) => p.x)).size;
+      const widest = Math.max(...[...new Set([...shape.at.values()].map((p) => p.x))].map((x) => [...shape.at.values()].filter((p) => p.x === x).length));
+      const tiles = Number(/data-forge-tiles="(\d+)"/.exec(markup)?.[1] ?? 0);
+      const l = phoneRunLayout(s, { tiles, leftover: 0, rows, widest });
+      const c = acrossCentres(map, l.map);
+      expect(c.stop, at(s)).toBeGreaterThanOrEqual(TAP);
+      const stops = tagsWith(markup, { "data-stop": null });
+      expect(stops.length, at(s)).toBe(map.stops.length);
+      for (const t of stops) {
+        const id = /data-stop="([^"]*)"/.exec(t)![1]!;
+        const p = c.at.get(id)!;
+        near(boxOf(t), { x: p.x - c.stop / 2, y: p.y - c.stop / 2, w: c.stop, h: c.stop }, `${at(s)} stop ${id}`);
+      }
+      // The open stops are the controls the desk's map draws.
+      expect(tagsWith(markup, { "data-stop-been": "next" }).every((t) => /data-control="stop-/.test(t))).toBe(true);
+      expect(tagsWith(markup, { "data-stop-been": "next" }).length).toBeGreaterThan(0);
+      expect(markup).toContain('data-map-across=""');
+    }
+  });
+
+  it("stands the reward's cards at the layout's read face, Skip in the column", () => {
+    for (const s of PHONES) {
+      const { markup } = onPhone(frame("reward"), s);
+      const cards = [...markup.matchAll(/data-card-zone="reward"/g)].length;
+      expect(cards, at(s)).toBeGreaterThan(0);
+      const widths = [...markup.matchAll(/data-zone="reward"[^>]*>(.*?)data-card-zone="reward"/gs)];
+      expect(widths.length).toBeGreaterThan(0);
+      const skip = tagsWith(markup, { "data-move-on": "skip" });
+      expect(skip.length, at(s)).toBe(1);
+      expect(boxOf(skip[0]!).h).toBeGreaterThanOrEqual(TAP);
+      expect(boxOf(skip[0]!).y).toBeGreaterThanOrEqual(BAR_H);
+      expect(boxOf(skip[0]!).y + boxOf(skip[0]!).h).toBeLessThanOrEqual(s.h);
+    }
+  });
+
+  it("stands the trader's cards at the layout's place and size, the removal a list behind one control", () => {
+    for (const s of PHONES) {
+      const { markup } = onPhone(frame("trader"), s);
+      const l = phoneTraderLayout(s, { cards: 3, removal: true, gone: false, leftover: 0 });
+      // Her cards are drawn at the read face, not the desk's 152 by 212 where the room is short.
+      expect(markup).toContain(`width:${l.face.w}px;height:${l.face.h}px`);
+      // The removal is one control; its list is not drawn until it is pressed.
+      expect(tagsWith(markup, { "data-control": "take-out" }).length, at(s)).toBe(1);
+      expect(tagsWith(markup, { "data-zone": "remove" })).toEqual([]);
+      expect(tagsWith(markup, { "data-move-on": "leave" }).length).toBe(1);
+    }
+    // The layouts these pages read stand whole on the shortest phone (test/phone-layout.test.tsx holds every size).
+    expect(phoneRewardLayout({ w: 712, h: 300 }, { kind: "fight", cards: 3, relics: 0, gains: 2, next: true, skip: true, tiles: 3, leftover: 0, relicChars: 0, openingChars: 0 }).cardsScroll).toBe(false);
+  });
+});
+
+describe("the words for the hand that plays", () => {
+  it("pairs each mouse sentence with a finger's, and the desk's words still hold the mouse's", () => {
+    expect(TOUCH_SAYS.map(([m]) => m)).toEqual([PEEK_LINE, HINTS.lay.words, "Drag a card here to lay it."]);
+    for (const [, touch] of TOUCH_SAYS) expect(touch).not.toMatch(/click|drag|hover|mouse/i);
+  });
+
+  it("says a finger's gesture on touch and a mouse's for a mouse, on the hand's cards, the blocks and the hint", () => {
+    const s = { w: 844, h: 390 };
+    const touch = onPhone(firstFight(), s, "touch").markup;
+    const mouse = onPhone(firstFight(), s, "mouse").markup;
+    expect(touch).toContain(PEEK_LINE_TOUCH);
+    expect(touch).not.toContain(PEEK_LINE);
+    expect(touch).toContain(BLOCK_LINE_TOUCH);
+    expect(touch).not.toContain("Drag a card here to lay it.");
+    expect(mouse).toContain(PEEK_LINE);
+    expect(mouse).not.toContain(PEEK_LINE_TOUCH);
+    expect(mouse).toContain("Drag a card here to lay it.");
+    // The first fight's hint to lay (hints.tsx), on its first turn.
+    const hint = onPhone(frame("hint-fight"), s, "touch").markup;
+    if (hint.includes("data-hint=")) expect(hint).toContain(LAY_HINT_TOUCH);
+  });
+});

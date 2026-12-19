@@ -20,4 +20,8 @@ export const mineStyle = `
   @media (hover:hover){.mine-title button:hover{background:#226771!important}}
   [data-form="phone"] .mine-title h1{font-size:32px!important;letter-spacing:.02em;text-shadow:0 2px #562c18,0 4px 16px #01050a}
   [data-form="phone"] .mine-title [data-words=story]{font-size:13px;line-height:1.35;max-width:300px!important}
+  [data-form="phone"] .mine-title [data-region=title]{flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:10px!important}
+  [data-form="phone"] .mine-title [data-region=title]>.col{flex:none!important;gap:6px!important}
+  [data-form="phone"] .mine-title [data-region=title]>.col:nth-child(2){flex-direction:row!important;flex-wrap:wrap!important;min-width:0!important;gap:8px!important}
+  [data-form="phone"] .mine-title button{min-width:0!important;padding:0 12px!important;font-size:13px!important;letter-spacing:.08em}
 `;

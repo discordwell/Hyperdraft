@@ -21,7 +21,7 @@ import type { DelveObs, Model, Shape } from "../shape.tsx";
 import { HOUSE_ART, keepsakeArt } from "../shape.tsx";
 import { RUN } from "../skin.tsx";
 import { pageObs } from "../table.tsx";
-import { Backdrop, Forge, Gain, GoneCard, NextFight, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, TradeCard, dugWords, forgeShort, healedWords, leftOver, paidWords, raisedCard, rewardHeading, rewardKind, rewardParts, runParts, sleptWords, stockLine, traderLine, wonGoldWords } from "../views.tsx";
+import { Backdrop, Forge, Gain, GoneCard, NextFight, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, TradeCard, dugWords, forgeShort, healedWords, leftOver, paidWords, raisedCard, rewardHeading, TAKE_LINE, rewardKind, rewardParts, runParts, sleptWords, stockLine, traderLine, wonGoldWords } from "../views.tsx";
 import type { Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { BAR_H, TAP } from "./rect.tsx";
@@ -198,6 +198,7 @@ export function PhoneReward(props: Props) {
       {heading !== null && (
         <h2 {...{ [kind === "fight" ? "data-won" : "data-reward-of"]: kind === "fight" ? "" : kind }} className="display" style={{ ...at(head), margin: 0, fontSize: 18, display: "flex", alignItems: "center", lineHeight: 1.15 }}>
           {heading}
+          {kind === "fight" && cards.length > 0 ? ` ${TAKE_LINE}` : null}
         </h2>
       )}
       {next !== null && (
