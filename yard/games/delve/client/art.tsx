@@ -11,20 +11,13 @@ import { INK } from "./skin.tsx";
 
 import { familyOf, figure, posesOf } from "./skin/cast.ts";
 import { illustrated, vignette } from "./skin/cards.ts";
+import { panel } from "./skin/story.ts";
 import { host } from "./skin/portraits.ts";
 import { keepsake, objects, type KeepsakeLook } from "./skin/keepsakes.ts";
 import { construction } from "./skin/equipment.ts";
 import { cached } from "./skin/voxels.ts";
 import { Theatre } from "./skin/theatre.tsx";
 export { familyOf as standInFamily, figureAspect, ownLook } from "./skin/cast.ts";
-
-// The only files still used are the story and item illustrations.
-const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-delve/final/voxel/{panel,relic}.*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
-);
-
-/** The finals this client names, by their names in the art run. */
-export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
 
 export const HERO_ART = "player";
 
@@ -95,7 +88,7 @@ export const cutFaceBlock = pitch;
 export const cutFace = strata;
 
 export const art: ArtTable = {
-  picture: (key) => FINALS[finalOfKey(key)] ?? null,
+  picture: () => null,
   figure: (key, pose) => poseUrl(`${key}:${pose}`),
   hero: HERO_ART,
   standIn: (key) => {
@@ -105,7 +98,7 @@ export const art: ArtTable = {
     if (finalOfKey(key) === ALIAS[RUN_ART]) return backdrop("run");
     if (finalOfKey(key) === ALIAS[HOUSE_ART]) return backdrop("home");
     if (key.startsWith("bust/")) return size => host(key.slice(5)).svg(size, "xMidYMax meet");
-    if (key.startsWith("panel/")) return backdrop(key.includes("night") ? "fell" : key.includes("dusk") ? "hall" : "home");
+    if (key.startsWith("panel/")) return size => panel(key.slice(6)).svg(size,"xMidYMid slice");
     if (key.startsWith("relic/")) return size => keepsake(keepsakeLook(key)).svg(size, "xMidYMid meet");
     if (key.startsWith("card/")) return size => vignette(key).svg(size);
     return missing;

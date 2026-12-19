@@ -1,5 +1,7 @@
 // Voxel coverage, geometry, contrast and the shell's contracts.
 import { construction, implement } from "../skin/equipment.ts";
+import { panel } from "../skin/story.ts";
+import { keepsake } from "../skin/keepsakes.ts";
 import { figure } from "../skin/cast.ts";
 import { room, section } from "../skin/rooms.ts";
 import { chamber, entrance } from "../skin/world.ts";
@@ -7,14 +9,14 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Drawn, Skin } from "../../../../packages/shell/src/game.ts";
-import { callOf, loadsFinal } from "../../../../packages/shell/src/art/names.ts";
+import { callOf } from "../../../../packages/shell/src/art/names.ts";
 import { backdropSource } from "../../../../packages/shell/src/stage/backdrop.ts";
 import { readManifest } from "../../../../packages/core/node/manifest.ts";
 import { packetFile } from "../../../../tools/art/catalog.ts";
 import { readPacket } from "../../../../tools/art/packets.ts";
 import { game } from "../../content/index.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
-import { FINAL_NAMES, PLATE, art, cutFace, figureAspect, keepsakeLook, look, ownLook, stage, standInFamily } from "../art.tsx";
+import { PLATE, art, cutFace, figureAspect, keepsakeLook, look, ownLook, stage, standInFamily } from "../art.tsx";
 import { BAR_INK } from "../bar.tsx";
 import { KEEPSAKES } from "../fixtures.ts";
 import { glyphs } from "../glyphs.tsx";
@@ -25,12 +27,6 @@ import { PLATE_INKS } from "../fight.tsx";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import type { Frame } from "../../../../packages/shell/gfx/frames.ts";
 import { PAGES, jobsOf, missingPages } from "../../art/screens.ts";
-
-/** The file a URL of the client's names, as vitest serves it: a file URL, or vite's `/@fs/` path. */
-function fileOf(url: string): string {
-  if (url.startsWith("/@fs/")) return decodeURIComponent(url.slice("/@fs".length).split("?")[0]!);
-  return decodeURIComponent(new URL(url).pathname);
-}
 
 const MANIFEST = readManifest("delve");
 const STYLE = MANIFEST.art?.style ?? "";
@@ -165,17 +161,20 @@ describe("the finals", () => {
     expect(existsSync(FINAL_DIR)).toBe(true);
   });
 
-  it("serves every retained relic and panel by its own file (G4.wire.md, screen.wired)", () => {
-    const kept = readdirSync(FINAL_DIR).filter((f) => !/^(bg|char|card|bust)\./.test(f) && /\.(png|webp|jpe?g)$/i.test(f)).map((f) => f.replace(/\.[^.]+$/, ""));
-    expect([...FINAL_NAMES].sort()).toEqual(kept.sort());
-    for (const name of FINAL_NAMES) {
-      const call = callOf(name, art.hero ?? null);
-      expect(call, name).not.toBeNull();
-      const url = call!.kind === "figure" ? art.figure(call!.art, call!.pose) : art.picture(call!.key);
-      expect(url, name).not.toBeNull();
-      expect(loadsFinal(url!, name), `${name} loads ${url}`).toBe(true);
-      expect(fileOf(url!), name).toBe(join(FINAL_DIR, `${name}.webp`));
-    }
+  it("replaces every panel and relic file in the kept style with a distinct projection", () => {
+    const files = readdirSync(FINAL_DIR).filter(f => /^(relic|panel)\./.test(f));
+    expect(files).toHaveLength(8);
+    const draws = files.map(file => {
+      const call = callOf(file.replace(/\.webp$/, ""), art.hero ?? null);
+      if (call?.kind !== "picture") throw new Error(file);
+      expect(art.picture(call.key)).toBeNull();
+      const svg = art.standIn(call.key)({ w: 800, h: 450 });
+      expect(svg).toContain('shape-rendering="crispEdges"');
+      expect(svg).not.toMatch(/<image|stroke=/);
+      expect(coloursIn(svg).filter(c => !INKS.has(c))).toEqual([]);
+      return svg;
+    });
+    expect(new Set(draws).size).toBe(files.length);
   });
 
   it("draws all three fight rooms and the run in code at the shell's size", () => {
@@ -191,19 +190,19 @@ describe("the finals", () => {
     expect(new Set(images).size).toBe(4);
   });
 
-  it("serves each intro picture, as a final or as its stand-in in the packet's palette", () => {
-    for (const id of INTRO_PANELS) {
-      const key = panelKey(id);
-      const url = art.picture(key);
-      if (url !== null) expect(loadsFinal(url, `panel.${id}`), id).toBe(true);
-      else {
-        const svg = art.standIn(key)({ w: 800, h: 450 });
-        expect(svg, id).toMatch(/^<svg /);
-        expect(coloursIn(svg).filter((c) => !INKS.has(c)), id).toEqual([]);
-      }
+  it("projects the three valley views in order and gives the act endings their own scenes", () => {
+    expect(INTRO_PANELS).toEqual(["intro_meadow","intro_dusk","intro_night"]);
+    const keys = [...INTRO_PANELS.map(panelKey), "panel/rubble","panel/the_door","panel/the_last_block"];
+    for (const key of keys) {
+      const r = panel(key.slice(6));
+      expect(r.pixels.every(Boolean),key).toBe(true);
+      expect(new Set(r.pixels).size,key).toBeGreaterThan(70);
+      expect(r.pixels,key).toContain(INK.coat);
+      expect(art.standIn(key)({w:800,h:450})).toContain(r.paths());
     }
-    // the night's stand-in holds the crag climbing out; the morning's does not
-    expect(art.standIn("panel/intro_night")({ w: 800, h: 450 })).not.toBe(art.standIn("panel/intro_dusk")({ w: 800, h: 450 }));
+    expect(panel("intro_night").pixels).toContain(INK.moon);
+    expect(panel("intro_dusk").pixels).not.toContain(INK.moon);
+    expect(panel("intro_meadow").pixels).toContain(RUN.sky);
   });
 
   it("projects the equipment in the hand and every former card picture in code", () => {
@@ -560,10 +559,12 @@ describe("the screen list's look (G2)", () => {
     expect(new Set(portraits).size).toBe(3);
   });
 
-  it("serves each built relic under its keepsake's key", () => {
-    const relics = FINAL_NAMES.filter((n) => n.startsWith("relic."));
-    expect(relics.length).toBeGreaterThan(0);
-    for (const name of relics) expect(loadsFinal(art.picture(keepsakeArt(name.slice("relic.".length)))!, name), name).toBe(true);
+  it("projects the horn and keystone under the original keepsake keys", () => {
+    for (const name of ["horn","keystone"] as const) {
+      const key = keepsakeArt(name);
+      expect(keepsakeLook(key)).toBe(name);
+      expect(art.standIn(key)({w:96,h:96})).toContain(keepsake(name).paths());
+    }
   });
 
   // The fixture's keepsakes (fixtures.ts) and every keepsake a stage writes before its picture is built: five on the

@@ -63,7 +63,7 @@ function stance(pose: string) {
 }
 type Stance = ReturnType<typeof stance>;
 
-function miner(m: Model, id: string, p: Person, s: Stance) {
+function miner(m: Model, id: string, p: Person, s: Stance, emptyHands: boolean) {
   const b = m.add.bind(m);
   const hero = id === "hero", king = id === "stowe", smith = id === "maren", elder = id === "tender2";
   const blind = id === "noonman" || id === "delver";
@@ -208,7 +208,7 @@ function miner(m: Model, id: string, p: Person, s: Stance) {
     }
     if (!king) b(mask ? I.slateDeep : I.furDeep, 2,1,-2, 2,1,1);
   });
-  m.joint(gripX, gripY, -3, () => tool(m, p.item, hero ? I.slateLight : king ? I.crown : I.iron));
+  if (!emptyHands) m.joint(gripX, gripY, -3, () => tool(m, p.item, hero ? I.slateLight : king ? I.crown : I.iron));
   b(I.furDeep, gripX-1,gripY-1,-5, 4,4,4, "hide");
 }
 
@@ -380,7 +380,7 @@ function lake(m: Model, id: string, p: Creature, s: Stance) {
 export function modelOf(key: string, pose: string) {
   const m = new Model();
   const id = nameOf(key), p = look(key), s = stance(pose);
-  if (p.family === "person") miner(m, id, p, s);
+  if (p.family === "person") miner(m, id, p, s, pose === "empty");
   else if (p.family === "stone") crag(m, id, p, s);
   else if (p.family === "serpent" || p.family === "crawler" || p.family === "shell") lake(m, id, p, s);
   else beast(m, id, p, s);

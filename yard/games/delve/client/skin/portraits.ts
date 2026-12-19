@@ -4,7 +4,7 @@ import { tool } from "./tools.ts";
 
 // The two shopkeepers look in toward the wares. Marl keeps his measuring
 // pole. Their busts stop at the apron, just under the hand holding the tool.
-export const host = cached(3, who => {
+export function villager(who: string, standing = false) {
   const smith = who === "smith", trader = who === "trader";
   const m = new Model();
   const b = m.add.bind(m);
@@ -43,5 +43,10 @@ export const host = cached(3, who => {
   }
   m.joint(-4,4,0,() => tool(m, smith ? "hammer" : trader ? "lamp" : "staff", I.slateLight));
   b(I.skin,-5,2,-1,5,4,4,"hide");
-  return m.project(true);
-});
+  if (standing) for (const x of [1,9]) {
+    b(cloth,x,-9,1,5,9,6,"weave");
+    b(I.peat,x,-10,-1,5,4,8,"hide");
+  }
+  return m;
+}
+export const host = cached(3, who => villager(who).project(true));

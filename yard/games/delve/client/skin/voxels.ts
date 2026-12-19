@@ -206,13 +206,21 @@ export class Model {
 
   // Reflect the actual solids so the side of Wren's face, pack and tool
   // visible to the camera changes too. All models keep the same depth axis.
-  project(right = false, scale = 1): Raster {
+  private solids(right: boolean, scale: number) {
     const snap = (n: number) => Math.round(n * scale);
     const span = (p: number, n: number) => Math.max(1, snap(p+n) - snap(p));
-    const cubes = this.parts.map(([x,y,z,w,h,d,...ink]): Parameters<Raster["box"]> => {
+    return this.parts.map(([x,y,z,w,h,d,...ink]): Parameters<Raster["box"]> => {
       const width = span(x,w);
       return [right ? -snap(x)-width : snap(x), snap(y), snap(z), width, span(y,h), span(z,d), ...ink];
     });
+  }
+
+  place(r: Raster, x: number, y: number, z: number, right = false) {
+    for (const [a,b,c,...part] of this.solids(right,1)) r.box(x+a,y+b,z+c,...part);
+  }
+
+  project(right = false, scale = 1): Raster {
+    const cubes = this.solids(right,scale);
     let left = Infinity, bottom = Infinity, top = -Infinity, end = -Infinity;
     for (const [x,y,z,w,h,d] of cubes) {
       left = Math.min(left, Math.floor(x + z*5/8));

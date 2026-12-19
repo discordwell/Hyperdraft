@@ -645,8 +645,7 @@ export type FrameId = (typeof FRAME)[keyof typeof FRAME];
 
 /**
  * The intro's three pictures, in order (docs/yard/delve/story/synthesis.md section 8; LN47, B5.24-intro-pictured): the
- * meadow in the morning, the door at dusk, the King at night. Each is the art table's `panel/<id>`, a final
- * `panel.<id>` of the kept style; one not built yet is drawn as its stand-in, and the facts say so.
+ * meadow in the morning, the door at dusk, the King at night. Each uses its own scene under `panel/<id>`.
  */
 export const INTRO_PANELS = ["intro_meadow", "intro_dusk", "intro_night"] as const;
 export type IntroPanel = (typeof INTRO_PANELS)[number];
