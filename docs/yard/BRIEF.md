@@ -2825,8 +2825,8 @@ stage ran again.
 - **Every kind of trick has spin's depth** (LN521) **and its own god
   trick** (LN522). The 720 was his example of a god trick.
 - **An example names a class; build the class** (LN523, every game). The
-  fault is the agents': they built the example alone. It is 5.11's rule
-  on examples seen from the other side.
+  fault is the agents': they built the example alone. It is 5.5's rule
+  on examples ("I was simply spitballing") seen from the other side.
 
 ## 6. What the research changed (2026-12-02)
 
