@@ -632,12 +632,17 @@ def test_a_question_of_getting_through_guard_sends_what_passes_it(tmp_path, q):
 
 
 # "How many cards are in my hand each turn?" sent the cards that say "hand" and not the Draw rule, so the answer was
-# held false (ask-mend's verifier): the cards in hand are the cards drawn, and hand is read as draw.
-def test_a_question_of_the_hand_sends_the_draw_rule(tmp_path):
+# held false (ask-mend's verifier): a question's "hand" asks what is drawn too. Only a question's: read the other way,
+# a page's "hand" found delve's First hand rule for "Do I draw extra cards on the first turn?", and the answers gave
+# the first turn the each-turn draw (6 of 6).
+def test_a_question_of_the_hand_sends_the_draw_rule_and_a_question_of_drawing_not_the_hand(tmp_path):
     aside = {"id": "c:aside", "kind": "card", "title": "Set Aside", "text": "Set Aside (wood): Put a card from your hand under it. Each turn it gives that card back to your hand. Width 1.", "links": []}
-    _game(tmp_path, pages=REAL + [aside])
+    satchel = {"id": "c:satchel", "kind": "card", "title": "Satchel", "text": "Satchel (wood): Keep one in your hand. Width 1.", "links": []}
+    _game(tmp_path, pages=REAL + [aside, satchel])
     wiki = ask.read_wiki(tmp_path / GAME / "wiki" / "ask.json")
-    assert [p.id for p in ask.pick(wiki, "How many cards are in my hand each turn?")][0] == "u:course.draw"
+    got = [p.id for p in ask.pick(wiki, "How many cards are in my hand each turn?")]
+    assert "u:course.draw" in got[:2] and "c:satchel" in got, got
+    assert "c:satchel" not in [p.id for p in ask.pick(wiki, "When do I draw?")]
 
 
 # Her Mark's file lists no makers, so a card is found by its words: "Which cards put Shaken on enemies?" sent Tip-Off

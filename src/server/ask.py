@@ -249,12 +249,15 @@ STOP = frozenset(
     "read many much tell explain happen".split()
 )
 # A word the ranking reads as another: the forms a stem does not join.
-# "What gets through my Guard?" is the question "what passes Guard" (Fell's own words), which the ranking missed;
-# "How many cards are in my hand each turn?" asks what is drawn, and missed the Draw rule.
+# "What gets through my Guard?" is the question "what passes Guard" (Fell's own words), which the ranking missed.
 ALIKE = {
     "past": "pass", "passed": "pass", "through": "pass", "skip": "pass", "skipped": "pass", "bypass": "pass", "ignore": "pass", "ignored": "pass",
-    "gave": "give", "given": "give", "made": "make", "got": "get", "laid": "lay", "won": "win", "hand": "draw", "drew": "draw", "drawn": "draw",
+    "gave": "give", "given": "give", "made": "make", "got": "get", "laid": "lay", "won": "win", "drew": "draw", "drawn": "draw",
 }
+# A word of a question that asks of another too: "How many cards are in my hand each turn?" asks what is drawn, and
+# missed the Draw rule. One way only: read as one word on the pages, "draw" found delve's First hand rule for "Do I
+# draw extra cards on the first turn?", and the answers gave the first turn the each-turn draw (6 of 6, ask-mend).
+ASKS_ALSO = {"hand": "draw"}
 KIND_WORD = {"term": "a game term", "card": "a card", "trophy": "a trophy", "foe": "a foe", "rule": "a rule"}
 KINDS_WORD = {"term": ("the term", "the terms"), "card": ("the card", "the cards"), "trophy": ("the trophy", "the trophies"), "foe": ("the foe", "the foes"), "rule": ("the rule", "the rules")}
 TERM_WORD = {"status": "a status", "keyword": "a keyword", "symbol": "a symbol", "term": "a game term"}
@@ -415,6 +418,7 @@ def pick(wiki: Wiki, question: str, state: dict | None = None) -> list[Page]:
         return math.log((n_pages + 1) / (vocab.get(w, 0) + 0.5))
 
     content = {w for w in asked if w not in STOP and not w.isdigit()}
+    content |= {ASKS_ALSO[w] for w in content if w in ASKS_ALSO}
     hinted = {w for w in told if w not in STOP and not w.isdigit()} - content
     phrases = pairs_of(asked)
 
