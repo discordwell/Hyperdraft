@@ -6,25 +6,27 @@ import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import type { Place, TIER_NAMES } from "../mechanics/types.ts";
 
+// LN9 (retained by LN48). The large fills come from stone, water and
+// reflected sky. Coal and heated metal are confined to details.
 export const INK = {
-  key: "#141719", text: "#251D18", panel: "#30302A", panelHi: "#504937", bar: "#21211F", trough: "#20201B",
-  paper: "#FFF0CE", paperDim: "#D7C49F",
-  rose: "#CD4933", hit: "#FF8956", guard: "#8BC4DF", gold: "#FFD45D",
-  work: "#FAC046", workDeep: "#AD631F", lamp: "#FFF6AC", moss: "#BADC51", rime: "#F2FAFF", unread: "#374452",
-  wood: "#BD8046", stone: "#948E82", bluesilver: "#77BFFF", lakeIron: "#21B497", rootsMetal: "#EC6441",
-  uncommon: "#4997D1", rare: "#E76028", azure: "#469BCA", roseLight: "#FFAC7B", gemLight: "#F0A74F", slateLight: "#A5B0AA",
-  skin: "#E7A36A", hair: "#47281C", coat: "#ED9C22", scarf: "#D33719", trouser: "#385056", pack: "#598248",
-  fur: "#89837A", furDeep: "#604336", furPale: "#DCC29B", mane: "#433B36", eye: "#FFF9DE",
-  shell: "#DE7046", shellDeep: "#9E3B23", folk: "#687771", folkDeep: "#35413E", mask: "#DDD1AD", litEye: "#FFDF69",
-  mantle: "#4F8846", mantleDeep: "#225340", crown: "#F6B92E", beard: "#EFE1C4", dress: "#A73422", apron: "#278078",
-  greyHair: "#B8AC97", iron: "#BCC6BD", slate: "#607078", slateDeep: "#3D4B50", turf: "#76812D", turfLit: "#B1B54B",
-  ice: "#85DBEF", water: "#218AA1",
+  key: "#17496F", text: "#183852", panel: "#2D495B", panelHi: "#46637C", bar: "#304553", trough: "#193951",
+  paper: "#ECF6F5", paperDim: "#C3DEE9",
+  health: "#ABDC5C", hot: "#85405B", rose: "#FF8976", hit: "#FFA861", guard: "#87D9F2", gold: "#FFDA60",
+  work: "#FFD544", workDeep: "#987329", lamp: "#FFF6AC", moss: "#CDE857", rime: "#F2FAFF", unread: "#345875",
+  wood: "#B39363", stone: "#94A7AB", bluesilver: "#76CFFF", lakeIron: "#1EC598", rootsMetal: "#F36745",
+  uncommon: "#168BD6", rare: "#8543BE", azure: "#3396C7", roseLight: "#8BD4C2", gemLight: "#F0A74F", slateLight: "#C2D7DB",
+  skin: "#E7A36A", hair: "#593F42", coat: "#E7AE23", scarf: "#D64638", trouser: "#344867", pack: "#577F71",
+  fur: "#92938A", furDeep: "#615251", furPale: "#EBE2CB", mane: "#443843", eye: "#FFF9DE",
+  shell: "#CB5866", shellDeep: "#84435E", folk: "#729190", folkDeep: "#374357", mask: "#DDD1AD", litEye: "#FFDF69",
+  mantle: "#396579", mantleDeep: "#225958", crown: "#F6B92E", beard: "#EFE1C4", dress: "#A73422", apron: "#278078",
+  greyHair: "#B8AC97", iron: "#AFC5CF", slate: "#6693B0", slateDeep: "#2B6390", turf: "#568F52", turfLit: "#9BC751",
+  ice: "#79D4FF", water: "#177DBA",
   // Air, distant ridges, water, cut timber and local light.
-  coal: "#0D1012", peat: "#302219", oak: "#825028", bark: "#58341D", ash: "#E5B775",
-  brass: "#BD7725", amber: "#FF9325", flame: "#FFE048", soot: "#201F20",
-  moon: "#FFF1BC", cloud: "#95A8AD", mist: "#679091", hill: "#315F60", pine: "#193C39",
-  lake: "#115668", deep: "#10323C", drip: "#50D9C5", jade: "#207F71",
-  granite: "#535558", basalt: "#303439", copper: "#B7552F", wine: "#69281D", tile: "#6E4937",
+  coal: "#13293B", peat: "#3F4051", oak: "#71614E", bark: "#51475A", ash: "#DEC684",
+  brass: "#C7A04B", amber: "#FF9325", flame: "#FFE048", soot: "#201F20",
+  moon: "#FFF6CD", cloud: "#BAE5E8", mist: "#8EB7B9", hill: "#338171", pine: "#22665A",
+  lake: "#196280", deep: "#163E64", drip: "#76F7F6", jade: "#25ADAE",
+  granite: "#577086", basalt: "#3D4B64", copper: "#287773", wine: "#49477B", tile: "#776293",
 } as const;
 
 export const SHADE_STEPS = Array.from({ length: 16 }, (_, i) => i - 10);
@@ -73,16 +75,16 @@ export type PlaceInks = {
 };
 
 export const GROUND: { readonly [P in Place]: PlaceInks } = {
-  fell: { sky: "#14273D", skyLow: "#438294", far: "#285264", top: "#879041", course: "#A38D70", lip: "#53452B", strata: [["#62432D", 2], ["#453325", 1]], under: "#27261D" },
-  salt: { sky: "#0D1D25", skyLow: "#287882", far: "#174451", top: "#488E84", course: "#739997", lip: "#274645", strata: [["#28494A", 2], ["#263E44", 1]], under: "#11272B" },
-  hall: { sky: "#201A1A", skyLow: "#894226", far: "#522D23", top: "#875A40", course: "#A67758", lip: "#553127", strata: [["#54332A", 2], ["#422621", 1]], under: "#271C1C" },
+  fell: { sky: "#205278", skyLow: "#377592", far: "#347D86", top: "#52996F", course: "#A2AE9E", lip: "#386D65", strata: [["#506F68", 2], ["#345567", 1]], under: "#215648" },
+  salt: { sky: "#203D79", skyLow: "#36679D", far: "#234872", top: "#558FBC", course: "#9FC9D0", lip: "#316D94", strata: [["#375783", 2], ["#324866", 1]], under: "#1E4768" },
+  hall: { sky: "#3C3656", skyLow: "#64516D", far: "#584B74", top: "#8A76AC", course: "#B6A2AD", lip: "#715E88", strata: [["#5B4969", 2], ["#493C5F", 1]], under: "#503D68" },
 };
 
 export const RUN = {
-  sky: "#437B91", skyLow: "#F1C982", turf: INK.turf, turfDeep: INK.pine,
-  open: ["#91562D", "#62737B", "#336461"],
-  shut: ["#553724", "#363536", "#1B3537"],
-  dug: "#B57630",
+  sky: "#529FC5", skyLow: "#B7E1DF", turf: INK.turf, turfDeep: INK.pine,
+  open: ["#548977", "#577D97", "#23536C"],
+  shut: ["#56766B", "#475B73", "#35485E"],
+  dug: "#A69658",
 } as const;
 
 /** A tier's metal by its name (mechanics/types.ts `TIER_NAMES`): the ink a card's frame, a seam's vein and the run bar's ore take. */
@@ -124,16 +126,16 @@ export const voxel: Skin = {
     line: INK.paperDim,
     shadow: INK.key,
     focus: INK.moss,
-    hot: { fill: INK.rose, text: INK.paper },
+    hot: { fill: INK.hot, text: INK.paper },
     // Every button in Wren's mustard, as Work and "Dig on" are on the composed screens (L61), its word in the text ink.
     button: { fill: INK.work, text: INK.text, frame: INK.workDeep },
     tip: { fill: INK.paper, text: INK.text },
     chip: { fill: INK.panel, text: INK.paper, frame: INK.panel },
     // A plate is a flat slab one step off the page's ground, its frame its fill and its trough within the art check's
     // edge step of it, so it draws no box in the figures' band (T7 r7 fixer, 2026-12-10, looker-screen 1). Every health
-    // bar is the style's rose, as the composed screens draw it.
-    plate: { fill: INK.panel, text: INK.paper, frame: INK.panel, trough: INK.trough, back: INK.panel, health: { hero: INK.rose, enemy: INK.rose, boss: INK.rose, villain: INK.rose } },
-    // Rarity reads by shape as well as ink (the shell's printed corner): uncommon azure, rare rose.
+    // bar uses the same spring green against the stone trough.
+    plate: { fill: INK.panel, text: INK.paper, frame: INK.panel, trough: INK.trough, back: INK.panel, health: { hero: INK.health, enemy: INK.health, boss: INK.health, villain: INK.health } },
+    // Rarity reads by shape as well as ink (the shell's printed corner): uncommon azure, rare amethyst.
     card: { fill: INK.paper, text: INK.text, frame: INK.key, back: { fill: INK.unread, text: INK.bluesilver }, rarity: { starter: INK.key, common: INK.key, uncommon: INK.uncommon, rare: INK.rare, special: INK.stone } },
     // Darkness is a lower step of the actor's own skin. No enclosing line.
     stage: { keyline: null, flash: INK.rime, pool: INK.lamp, dark: INK.unread, rim: INK.bluesilver, shade: INK.key },

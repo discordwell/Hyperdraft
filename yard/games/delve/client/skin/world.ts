@@ -17,8 +17,8 @@ function vault(r: Raster, threshold: number, title: boolean) {
     }
     for (let j=back-1;j>=Math.floor(i/2)-2;j--) {
       const n = noise(i,j,3);
-      const light = title && focus ? -2 : -5;
-      r.box(x,-12,j*12,12,12,12, j===back-1?I.granite:I.slate,"rock",light-n%2,n);
+      const light = title ? (focus ? -2 : -8) : -5;
+      r.box(x,-12,j*12,12,12,12, title && !focus ? I.slateDeep : j===back-1 ? I.granite : I.slate,"rock",light-n%2,n);
     }
   }
 }

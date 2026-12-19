@@ -41,7 +41,7 @@ const STAR = "M12 2V22M20.7 7L3.3 17M20.7 17L3.3 7";
 
 export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly title: string }>> = {
   // ---- the run bar and the piles ----
-  health: { svg: inked(HEART, INK.rose), title: "Health" },
+  health: { svg: inked(HEART, INK.health), title: "Health" },
   // A coin of gold with a square hole.
   gold: { svg: `<path d="M12 2.2a9.8 9.8 0 1 0 0.01 0ZM9.6 9.6V14.4H14.4V9.6Z" fill="${INK.gold}" fill-rule="evenodd" stroke="${INK.key}" stroke-width="1.4"/>` + line("M6.4 7.6A7 7 0 0 1 9 5.2", 1.4, INK.paper), title: "Gold" },
   // A lump of ore in its metal's ink where a page names its metal (bar.tsx `OreCount`, through `--ore-fill` and
