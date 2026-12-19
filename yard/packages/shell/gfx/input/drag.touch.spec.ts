@@ -1,0 +1,108 @@
+// A finger drags a card (ui/drag.ts, ui/card/Card.tsx, theme/touch.ts; the YARD kit's touch rules, DESIGN 1.1 rule 3).
+// On a fight of the game served, at a tablet's size with a touch screen: a card a legal action drags is pressed, moved
+// to its target and lifted, and the drop lays it; the page neither scrolls nor zooms under the drag, nor under a pinch
+// or a swipe on the table. A drag the browser takes away (a cancelled touch) springs the card back and plays nothing.
+// Every card a legal action drags takes no pan of the browser's (`touch-action: none`), and the page only its own
+// scroll's (`pan-x pan-y`): WebKit's touches cannot be sent for real, so there its rule is read; Chromium's are real
+// touches through the DevTools protocol (gfx/input/finger.ts). The store's rules are test/drag-touch.test.ts.
+
+import { expect, test } from "@playwright/test";
+import type { Point, Win } from "./finger.ts";
+import { centre, fightWhere, finger, opened, revision, view } from "./finger.ts";
+
+test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page drags nothing");
+
+type Drag = { readonly key: string; readonly from: string; readonly to: string };
+
+/** A fight whose hand holds a card a legal action drags, and that drag. */
+const draggable = (): Drag | null => {
+  const y = (window as unknown as Win).__yard;
+  for (const l of y.legal()) {
+    const g = y.gesture(l.key);
+    if (g?.kind === "drag" && document.querySelector(g.from) !== null && document.querySelector(g.to) !== null) return { key: l.key, from: g.from, to: g.to };
+  }
+  return null;
+};
+
+/** The page's fingers moved from `a` to `b` in steps, as a hand does. */
+async function slide(f: Awaited<ReturnType<typeof finger>>, a: Point, b: Point, steps = 12): Promise<void> {
+  for (let i = 1; i <= steps; i++) await f.move({ x: a.x + ((b.x - a.x) * i) / steps, y: a.y + ((b.y - a.y) * i) / steps });
+}
+
+test("every card a legal action drags takes no pan of the browser's, and the page only its own scroll's", async ({ page }) => {
+  await opened(page);
+  await fightWhere(page, draggable);
+  const read = await page.evaluate(() => {
+    const y = (window as unknown as Win).__yard;
+    const sources = y
+      .legal()
+      .map((l) => y.gesture(l.key))
+      .flatMap((g) => (g?.kind === "drag" ? [...document.querySelectorAll<HTMLElement>(g.from)] : []));
+    return { page: getComputedStyle(document.documentElement).touchAction, body: getComputedStyle(document.body).touchAction, overscroll: getComputedStyle(document.documentElement).overscrollBehaviorY, sources: sources.map((el) => [el.getAttribute("data-card-uid"), getComputedStyle(el).touchAction]) };
+  });
+  expect(read.sources.length, "a card a legal action drags").toBeGreaterThan(0);
+  for (const [uid, action] of read.sources) expect(action, `card ${uid}'s touch-action`).toBe("none");
+  expect(read.page).toBe("pan-x pan-y");
+  expect(read.body).toBe("pan-x pan-y");
+  expect(read.overscroll).toBe("none");
+});
+
+test("a finger's drag lays the card, and the page neither scrolls nor zooms under it", async ({ page, browserName }) => {
+  await opened(page);
+  const drag = await fightWhere(page, draggable);
+  const f = await finger(page, browserName);
+  const before = await revision(page);
+  const still = await view(page);
+  const from = await centre(page, drag.from);
+  const to = await centre(page, drag.to);
+  await f.down(from);
+  await slide(f, from, to);
+  await expect(page.locator("[data-drag-ghost]"), "the card lifted under the finger").toHaveCount(1);
+  expect(await view(page)).toEqual(still);
+  await f.up();
+  await expect.poll(() => revision(page), { message: `${drag.key} laid by the drop` }).toBeGreaterThan(before);
+  expect(await view(page)).toEqual(still);
+});
+
+test("a pinch or a swipe on the table neither zooms nor scrolls the page", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "only Chromium's touches are the browser's own: WebKit's rule is read above");
+  await opened(page);
+  await fightWhere(page, draggable);
+  const f = await finger(page, browserName);
+  const still = await view(page);
+  const table = await page.evaluate(() => ({ x: innerWidth / 2, y: innerHeight * 0.3 }));
+  await f.pinch({ x: table.x - 30, y: table.y - 30 }, { x: table.x + 30, y: table.y + 30 }, 120);
+  await page.waitForTimeout(300);
+  expect(await view(page), "after a pinch").toEqual(still);
+  await f.down(table);
+  await slide(f, table, { x: table.x, y: table.y + 300 });
+  await f.up();
+  await page.waitForTimeout(300);
+  expect(await view(page), "after a swipe down").toEqual(still);
+  await f.down({ x: table.x, y: table.y + 300 });
+  await slide(f, { x: table.x, y: table.y + 300 }, { x: table.x - 300, y: table.y });
+  await f.up();
+  await page.waitForTimeout(300);
+  expect(await view(page), "after a swipe across").toEqual(still);
+});
+
+test("a drag the browser takes away springs the card back and plays nothing", async ({ page, browserName }) => {
+  await opened(page);
+  const drag = await fightWhere(page, draggable);
+  const f = await finger(page, browserName);
+  const before = await revision(page);
+  const from = await centre(page, drag.from);
+  const to = await centre(page, drag.to);
+  await f.down(from);
+  await slide(f, from, to);
+  await expect(page.locator("[data-drag-ghost]")).toHaveCount(1);
+  await f.cancel();
+  await expect(page.locator("[data-drag-ghost]"), "no card left on the finger").toHaveCount(0);
+  await page.waitForTimeout(400);
+  expect(await revision(page), "nothing played").toBe(before);
+  // The next drag works as the first.
+  await f.down(from);
+  await slide(f, from, to);
+  await f.up();
+  await expect.poll(() => revision(page)).toBeGreaterThan(before);
+});

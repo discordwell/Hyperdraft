@@ -2,7 +2,7 @@
 // words of an anchor that only explains, a hold opens a control's and its tap stays its own, the innermost anchor under
 // the finger takes the press, a press that moves is neither, what a finger opens is pinned and the next tap elsewhere
 // closes it and presses nothing, a hold reads during a replay the player did not start, and a peek may keep a card's
-// own words beside it. The browser's own order is gfx/input/tip-touch.touch.spec.ts; the mouse's rules are tip.test.ts.
+// own words beside it. The browser's own order is gfx/input/tip.touch.spec.ts; the mouse's rules are tip.test.ts.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Press, TipWords, TouchAt } from "../src/ui/Tip.tsx";
