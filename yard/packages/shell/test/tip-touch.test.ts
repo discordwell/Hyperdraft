@@ -6,7 +6,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Press, TipWords, TouchAt } from "../src/ui/Tip.tsx";
-import { TIP_PRESS_MS, TIP_SLOP, Tips, actsOf } from "../src/ui/Tip.tsx";
+import type { TipProps } from "../src/ui/Tip.tsx";
+import { TIP_PRESS_MS, TIP_SLOP, Tips, actsOf, byPointer } from "../src/ui/Tip.tsx";
 
 /** A page's window and document, as the tooltips listen on them. `closest` stands for where a press lands. */
 type FakeDoc = EventTarget & { closest: (sel: string) => unknown };
@@ -239,5 +240,32 @@ describe("which anchors act when tapped", () => {
     expect(actsOf(el(false), true)).toBe(true);
     expect(actsOf(el(true, { "data-tip-acts": "false" }))).toBe(false);
     expect(actsOf(el(false, { "data-tip-acts": "true" }))).toBe(true);
+  });
+});
+
+describe("a disabled control's reason", () => {
+  /** An anchor's handlers that note which of them a press reached. */
+  const handlers = (who: string, log: string[]): TipProps =>
+    ({
+      "data-tip": who,
+      onPointerEnter: () => log.push(`${who} enter`),
+      onPointerLeave: () => log.push(`${who} leave`),
+      onPointerMove: () => log.push(`${who} move`),
+      onPointerDown: () => log.push(`${who} down`),
+      onPointerUp: () => log.push(`${who} up`),
+      onPointerCancel: () => log.push(`${who} cancel`),
+      onClickCapture: () => log.push(`${who} click`),
+    }) as unknown as TipProps;
+
+  it("is the words a finger opens on a disabled control, while the mouse reads its words as before (Button.tsx)", () => {
+    const log: string[] = [];
+    const props = byPointer(handlers("own", log), handlers("why", log));
+    const ev = (pointerType: string) => ({ pointerType }) as never;
+    props.onPointerDown(ev("touch"));
+    props.onPointerUp(ev("pen"));
+    props.onPointerEnter(ev("mouse"));
+    props.onPointerDown(ev("mouse"));
+    expect(log).toEqual(["why down", "why up", "own enter", "own down"]);
+    expect(props["data-tip"]).toBe("own");
   });
 });
