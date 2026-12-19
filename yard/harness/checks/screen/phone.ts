@@ -103,7 +103,7 @@ export function deskOnly(check: Check, ctx: Ctx, open: { readonly desk: string; 
     path: open.dir,
     message: `${open.desk}, so no phone page is read and nothing here holds it`,
     row: (check.rows[0] ?? null) as RowId | null,
-    fix: "add \"phone\" to the client's forms (packages/shell ShellClient.forms) and lay each page out for the phone box; `pnpm gfx` then reads it on a phone",
+    fix: "add \"phone\" to the client's forms (`forms` of its `GameClient`, packages/shell/src/game.ts) and lay each page out for the phone box; `pnpm gfx` then reads it on a phone",
   };
   return { check: check.id, state: "pass", examined: 0, stamp: ctx.stamp, faults: [f], evidence: f.message };
 }
