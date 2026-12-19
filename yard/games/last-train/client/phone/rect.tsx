@@ -64,9 +64,10 @@ export const pressed = (r: Rect, at: number = TAP): Rect => {
 /**
  * A letter's width as a share of the type's size, generous: the display face is Avenir Next Condensed or its fallbacks
  * (skin.tsx `FACES`: Arial Narrow, Helvetica Neue, Arial), which on a machine without it is Arial's wider letters; the
- * body face Avenir Next or its fallbacks. `caps` is a word set in the display face's capitals.
+ * body face Avenir Next or its fallbacks. `caps` is a word set in the display face's capitals, with the display's
+ * tracking: HEADBUTT at 11 px stood about 62 px wide in Chromium on a machine without the face (0.71 a letter), so 0.74.
  */
-export const EM = { display: 0.64, body: 0.56, digits: 0.6, caps: 0.7 } as const;
+export const EM = { display: 0.64, body: 0.56, digits: 0.6, caps: 0.74 } as const;
 export type Face = keyof typeof EM;
 
 /** How wide `chars` letters stand at `px` in `face`. */

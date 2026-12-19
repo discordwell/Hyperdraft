@@ -27,7 +27,7 @@ import { CONTROL, DROP, VALUE, ZONE } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
 import { dropKey, laysOf, playsOf } from "../table.tsx";
 import type { PhoneTrainLayout } from "./fight.tsx";
-import { SHEET_RULES_PX, SHEET_TITLE_PX, TAB_COST, TAB_GAP, TAB_PAD, phoneCardSheet, phoneHandTabs, sheetHolds } from "./fight.tsx";
+import { SHEET_RULES_PX, SHEET_TITLE_PX, TAB_BORDER, TAB_COST, TAB_GAP, TAB_PAD, phoneCardSheet, phoneHandTabs, sheetHolds } from "./fight.tsx";
 import { TAP, TEXT_LEAST, lineH } from "./rect.tsx";
 
 // ---- what a drop means on a phone ------------------------------------------------------------------------------------
@@ -116,7 +116,7 @@ function Tab(props: { readonly t: TabCard; readonly r: Rect; readonly px: number
     minWidth: 0,
     minHeight: 0,
     borderRadius: 6,
-    border: `2px solid ${props.aimed ? "var(--game-ring)" : "var(--line)"}`,
+    border: `${TAB_BORDER}px solid ${props.aimed ? "var(--game-ring)" : "var(--line)"}`,
     background: props.aimed ? "var(--game-ring)" : "var(--plate)",
     color: props.aimed ? "var(--ink)" : "var(--on-plate)",
     opacity: props.choosing ? (t.chosen === null ? 0.55 : 1) : t.can ? 1 : 0.62,

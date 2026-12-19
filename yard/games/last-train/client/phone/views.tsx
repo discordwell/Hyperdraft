@@ -102,6 +102,10 @@ function PhonePoster(props: { readonly L: ReturnType<typeof phoneTitleLayout>; r
 const BOARD: CSSProperties = { borderRadius: "var(--radius)", textAlign: "center", padding: 8, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", gap: GAP };
 const BUTTONS: CSSProperties = { display: "flex", gap: 8, justifyContent: "center", flexWrap: "nowrap" };
 const BUTTON: CSSProperties = { fontSize: WAY_PX, minHeight: TAP, padding: "0 14px" };
+/** A tooltip sized by its words alone (a price, the pay, a heading): a finger's size at least. */
+const FINGER: CSSProperties = { minWidth: TAP, minHeight: TAP, justifyContent: "center" };
+/** A pile's copies under its top a finger's width apart, each pressed by its own strip (pages.tsx `Pile`). */
+const PILE_STEP_PHONE = TAP;
 
 /** The title on a phone: the poster, and on the board its line and its buttons in one row. */
 export function PhoneTitle(props: Props) {
@@ -206,7 +210,7 @@ function PhoneBerth(props: { readonly berth: readonly BerthItem[]; readonly o: N
   const f = fittingOf(props.o, first.fitting);
   return (
     <div data-region="berth" style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, marginTop: 8 }}>
-      <BerthHead fitting={first.fitting} title={f.name} line={f.text}>
+      <BerthHead fitting={first.fitting} title={f.name} line={f.text} style={{ height: TAP, minWidth: TAP }}>
         <span style={{ fontSize: 16 }}>Pick a card for flatcar {first.flatcar}</span>
       </BerthHead>
       <div data-zone="berth" style={{ display: "flex", gap: GAP, alignSelf: "stretch", ...SCROLLS_ALONG }}>
@@ -252,9 +256,9 @@ export function PhoneReward(props: Props) {
             <h2 className="display" style={{ margin: 0, fontSize: REWARD_HEAD_PX, lineHeight: 1.32 }}>
               {won.fight}: beaten
             </h2>
-            {won.gold > 0 && <Paid glyph="gold" n={`+${won.gold}`} tip={{ title: `Paid ${won.gold}`, line: "The fight's pay, for the Cash Cow's shop." }} />}
-            {won.heal > 0 && <Paid glyph="health" n={`+${won.heal}`} tip={{ title: `Healed ${won.heal}`, line: "Daisy's health, back after the fight." }} />}
-            {won.pickUp !== null && (won.pickUp > 0 ? <Paid glyph="flatcar" n={`${won.pickUp}`} tip={{ title: `A flatcar picked up: ${won.pickUp} now`, line: "Riders climbed aboard with a flatcar. Your train has one more place for a card." }} /> : <Paid glyph="flatcar" n="+0" tip={{ title: "No room for a flatcar", line: "Your train has all the flatcars it can pull, so the riders paid their fare in money." }} />)}
+            {won.gold > 0 && <Paid style={FINGER} glyph="gold" n={`+${won.gold}`} tip={{ title: `Paid ${won.gold}`, line: "The fight's pay, for the Cash Cow's shop." }} />}
+            {won.heal > 0 && <Paid style={FINGER} glyph="health" n={`+${won.heal}`} tip={{ title: `Healed ${won.heal}`, line: "Daisy's health, back after the fight." }} />}
+            {won.pickUp !== null && (won.pickUp > 0 ? <Paid style={FINGER} glyph="flatcar" n={`${won.pickUp}`} tip={{ title: `A flatcar picked up: ${won.pickUp} now`, line: "Riders climbed aboard with a flatcar. Your train has one more place for a card." }} /> : <Paid style={FINGER} glyph="flatcar" n="+0" tip={{ title: "No room for a flatcar", line: "Your train has all the flatcars it can pull, so the riders paid their fare in money." }} />)}
           </div>
         )}
         {choice.choice === "card" ? (
@@ -336,11 +340,11 @@ export function PhoneShop(props: Props) {
               <span className="display" style={{ fontSize: 16 }}>
                 {REMOVE_HEAD}
               </span>
-              <Price n={s.removalPrice} on={removeKeys} tip={{ title: `Remove a card: ${s.removalPrice}`, line: "Pick a card of your deck, and she takes it off your hands for good." }} />
+              <Price style={FINGER} n={s.removalPrice} on={removeKeys} tip={{ title: `Remove a card: ${s.removalPrice}`, line: "Pick a card of your deck, and she takes it off your hands for good." }} />
             </span>
             <div data-zone={ZONE.remove} style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
               {piles.map((p) => (
-                <Pile key={p.id} zone={ZONE.remove} w={face.w} h={face.h} copies={p.copies.map(({ c, k }): Copy => ({ face: c, uid: c.uid as unknown as number, actionKey: k, tip: { title: `Remove ${c.name} for ${s.removalPrice}`, line: "Gone from your deck for good." }, why: { title: c.name, line: "She can't take this one." } }))} />
+                <Pile key={p.id} step={PILE_STEP_PHONE} zone={ZONE.remove} w={face.w} h={face.h} copies={p.copies.map(({ c, k }): Copy => ({ face: c, uid: c.uid as unknown as number, actionKey: k, tip: { title: `Remove ${c.name} for ${s.removalPrice}`, line: "Gone from your deck for good." }, why: { title: c.name, line: "She can't take this one." } }))} />
               ))}
             </div>
           </div>
@@ -354,7 +358,7 @@ export function PhoneShop(props: Props) {
                   {c.sold ? <SoldSlot w={L.face.w} h={L.face.h} /> : <OfferedCard face={c.card} uid={2000 + i} actionKey={k} zone={ZONE.shop} w={L.face.w} h={L.face.h} kindWord={false} tip={{ title: `Buy ${c.card.name} for ${c.price}`, line: "It goes into your deck." }} why={{ title: `${c.card.name} costs ${c.price}`, line: `You have ${o.run.gold}.` }} />}
                   {!c.sold && (
                     <span style={{ minHeight: TAP, minWidth: TAP, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <Price n={c.price} on={k === null ? [] : [k]} tip={{ title: `Costs ${c.price}`, line: "What she asks for it." }} dim={k === null} />
+                      <Price style={FINGER} n={c.price} on={k === null ? [] : [k]} tip={{ title: `Costs ${c.price}`, line: "What she asks for it." }} dim={k === null} />
                     </span>
                   )}
                 </div>
@@ -367,7 +371,7 @@ export function PhoneShop(props: Props) {
                   {r.sold ? <SoldSlot w={CRATE_RELIC_W} h={L.face.h} /> : k === null ? <RelicDim width={CRATE_RELIC_W} name={r.name} text={r.text} relic={r.relic} why={{ title: `${r.name} costs ${r.price}`, line: `You have ${o.run.gold}.` }} /> : <ThingOffer thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={k} width={CRATE_RELIC_W} take={{ title: `Buy ${r.name} for ${r.price}`, line: `Bolt this ${RELIC} on for the rest of the run.` }} style={{ width: CRATE_RELIC_W }} />}
                   {!r.sold && (
                     <span style={{ minHeight: TAP, minWidth: TAP, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      <Price n={r.price} on={k === null ? [] : [k]} tip={{ title: `Costs ${r.price}`, line: "What she asks for it." }} dim={k === null} />
+                      <Price style={FINGER} n={r.price} on={k === null ? [] : [k]} tip={{ title: `Costs ${r.price}`, line: "What she asks for it." }} dim={k === null} />
                     </span>
                   )}
                 </div>
@@ -434,7 +438,7 @@ export function PhoneShed(props: Props) {
                 <span aria-hidden="true" className="display" style={{ width: 24, textAlign: "center", fontSize: 22 }}>
                   ›
                 </span>
-                <Pile zone={ZONE.shed} w={L.face.w} h={L.face.h} copies={g.copies.map((c): Copy => ({ face: c, uid: c.uid as unknown as number, actionKey: key(c.uid as unknown as number), tip: { title: `Work on ${c.name}`, line: "It goes a tier up, as shown, for the rest of the run." }, why: { title: c.name, line: "Not now." } }))} />
+                <Pile step={PILE_STEP_PHONE} zone={ZONE.shed} w={L.face.w} h={L.face.h} copies={g.copies.map((c): Copy => ({ face: c, uid: c.uid as unknown as number, actionKey: key(c.uid as unknown as number), tip: { title: `Work on ${c.name}`, line: "It goes a tier up, as shown, for the rest of the run." }, why: { title: c.name, line: "Not now." } }))} />
               </div>
             );
           })}

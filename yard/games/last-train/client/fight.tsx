@@ -42,7 +42,7 @@ import { BAR_LAYER, FITTING } from "./chart.tsx";
 import { NUMBER, SLOT, captionRoom, crateRect } from "./layout.tsx";
 import { GroundCount, HeldRings, PhoneBandGround, PhoneChoice, PhoneDone, PhoneEndTurn, PhoneHand, PhoneHighball, PhoneSheet, heldDrops, phoneDrop, useDragged } from "./phone/band.tsx";
 import type { TabCard } from "./phone/band.tsx";
-import { isPhoneLayout, phoneCaptionRoom } from "./phone/fight.tsx";
+import { PHONE_CAPTION, isPhoneLayout, phoneCaptionRoom } from "./phone/fight.tsx";
 import { TAKE_BACK, freeFlatcarLine, playHereLine, touchHandLine } from "./phone/words.tsx";
 import { openingOf } from "./said.ts";
 import type { Lost, Shape } from "./shape.tsx";
@@ -646,7 +646,7 @@ export function Fight(props: Props) {
   const pointed = aim === null && peek !== null && choice === null ? new Set(laysOf(m.legal, peek).map((x) => x.flatcar)) : new Set<number>();
   // The fight's opening line, said over the open ground through its first turn (said.ts; T7 r1 verifier finding 1).
   const opening = v !== null && v.turn === 1 ? openingOf(enc.case.id as string) : [];
-  const captionAt = opening.length === 0 ? null : phone !== null ? phoneCaptionRoom(phone) : captionRoom(l);
+  const captionAt: (Rect & { readonly px?: number }) | null = opening.length === 0 ? null : phone !== null ? phoneCaptionRoom(phone, opening) : captionRoom(l);
   return (
     // No drag selects the page's text (T7 r1 p1, first-timer 18: a drag from the gap between two hand cards did).
     <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" }}>
@@ -679,7 +679,7 @@ export function Fight(props: Props) {
         <Captions
           lines={opening}
           words="line"
-          style={{ position: "absolute", left: captionAt.x, top: captionAt.y, width: captionAt.w, alignItems: "flex-start", zIndex: "var(--z-live)", ["--fs-lg" as string]: "var(--fs-md)" } as CSSProperties}
+          style={{ position: "absolute", left: captionAt.x, top: captionAt.y, width: captionAt.w, alignItems: "flex-start", zIndex: "var(--z-live)", ...(phone === null ? { ["--fs-lg" as string]: "var(--fs-md)" } : { ["--fs-lg" as string]: `${captionAt.px ?? PHONE_CAPTION.px}px`, ["--fs-sm" as string]: `${(captionAt.px ?? PHONE_CAPTION.px) - 2}px` }) } as CSSProperties}
         />
       )}
       {l.foes.map((f) => {
@@ -834,6 +834,9 @@ export function Fight(props: Props) {
   );
 }
 
+/** A pile's count on a phone fills its box, a finger's size (phone/fight.tsx `PILE`): the tooltip's anchor is all of it. */
+const PILE_FILL: CSSProperties = { width: "100%", height: "100%", minWidth: PHONE.tap, minHeight: PHONE.tap, alignItems: "center", justifyContent: "center" };
+
 /**
  * The fight's band and hand on a phone (phone/band.tsx), in the phone layout's rects: the gauge, the hand's tabs,
  * HIGHBALL (or a choice's prompt) and END TURN (or DONE) in the band; the piles and the Cinders on the ground's left
@@ -870,14 +873,14 @@ function PhoneParts(props: {
         <Gauge n={props.energy} full={props.full} />
       </div>
       <GroundCount r={p.piles[0]}>
-        <Counter glyph="draw" n={held.draw} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
+        <Counter style={PILE_FILL} glyph="draw" n={held.draw} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
       </GroundCount>
       <GroundCount r={p.piles[1]}>
-        <Counter glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
+        <Counter style={PILE_FILL} glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
       </GroundCount>
       {props.cinders !== null && (
         <GroundCount r={p.piles[2]}>
-          <Counter glyph="cinder" glyphInk="var(--game-cinder)" n={props.cinders} title="Cinders" line="Cinders thrown onto your draw. A Cinder can't be played; it can be laid as a dead car." valueOf={VALUE.cinders} />
+          <Counter style={PILE_FILL} glyph="cinder" glyphInk="var(--game-cinder)" n={props.cinders} title="Cinders" line="Cinders thrown onto your draw. A Cinder can't be played; it can be laid as a dead car." valueOf={VALUE.cinders} />
         </GroundCount>
       )}
       <PhoneHand l={l} cards={props.cards} aim={props.aim} choosing={props.choice !== null} onTap={props.onTap} onDown={props.onDown} />

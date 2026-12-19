@@ -11,6 +11,9 @@ import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
 import { ROOMS } from "../../content/fights.ts";
+import type { FightKey } from "../../content/keys.ts";
+import { fight } from "../../content/keys.ts";
+import { openingOf } from "../said.ts";
 import { game } from "../../content/index.ts";
 import { aspectOf } from "../art.tsx";
 import { CAR, COUPLING } from "../layout.tsx";
@@ -18,11 +21,11 @@ import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel } from "../table.tsx";
-import { END_W, PLACE, TAB_H, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, stageHigh } from "../phone/fight.tsx";
+import { END_W, PLACE, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, stageHigh } from "../phone/fight.tsx";
 import type { ChartInput } from "../chart.tsx";
 import { chartPlan } from "../chart.tsx";
 import { PHONE_CHART, WAYS_W, phoneChartRight } from "../phone/chart.tsx";
-import { BAR_H, FOOT, GAP, PHONE_GRID, PHONE_SIZES, SIDE, TAP, TEXT_LEAST, inside, least, meets } from "../phone/rect.tsx";
+import { BAR_H, FOOT, GAP, PHONE_GRID, PHONE_SIZES, SIDE, TAP, TEXT_LEAST, inside, least, meets, textW } from "../phone/rect.tsx";
 
 const EPS = 0.5;
 
@@ -170,6 +173,40 @@ describe("the fight on a phone", () => {
   });
 });
 
+// Regression (last-train-phone, the frames at 844 by 390 and 932 by 430): the Yard Gate's opening line, two breaths,
+// ran out of its room above the piles, its second breath drawn over the draw pile's count. The room held two lines at
+// 13 px; the breaths, at the caption's own size, took three or four.
+describe("the line said as a fight opens, on a phone", () => {
+  it("stands in a room that holds every breath of it, clear of every figure, plate and count", () => {
+    const faults: string[] = [];
+    for (const size of PHONE_GRID)
+      for (const { name, input } of fights()) {
+        const key = name.split(" ")[0]!.replace(/\+.*$/, "") as FightKey;
+        const lines = openingOf(fight(key) as string);
+        if (lines.length === 0) continue;
+        const l = phoneTrainLayout(box(size), input, aspectOf);
+        const r = phoneCaptionRoom(l, lines);
+        if (r === null) continue;
+        const at = `${size.w}x${size.h} ${name}`;
+        if (captionNeed(lines, r.w, r.px) > r.h + EPS) faults.push(`${at}: the line needs ${Math.round(captionNeed(lines, r.w, r.px))} of ${Math.round(r.h)}`);
+        if (r.px < TEXT_LEAST) faults.push(`${at}: its words at ${r.px} px`);
+        if (!inside(r, size)) faults.push(`${at}: its room leaves the box`);
+        const taken = [l.hero.plate, l.hero.box, l.heat, l.drag, ...l.phone.piles, l.phone.band, ...l.foes.flatMap((f) => [f.plate, intentPress(f.intent)]), ...l.cars.map((c) => c.chip)];
+        for (const t of taken) if (meets(r, t)) faults.push(`${at}: its room meets ${JSON.stringify(t)}`);
+      }
+    expect(faults.slice(0, 20)).toEqual([]);
+  });
+
+  it("is said somewhere at the kit's phone sizes in the first fight", () => {
+    for (const size of PHONE_SIZES) {
+      const l = phoneTrainLayout(box(size), { flatcars: 3, cars: {}, foes: [{ uid: 1, kind: "yard_bull", place: { at: placeOfKind("yard_bull") } as FoePlace }] }, aspectOf);
+      const lines = openingOf(fight("a1_gate") as string);
+      expect(lines.length).toBeGreaterThan(0);
+      expect(phoneCaptionRoom(l, lines), `${size.w}x${size.h}`).not.toBeNull();
+    }
+  });
+});
+
 describe("the hand on a phone", () => {
   const names = [...new Set(Object.values(game.content.cards).map((c) => (c as { readonly name: string }).name))];
   const longest = [...names].sort((a, b) => b.length - a.length);
@@ -186,6 +223,22 @@ describe("the hand on a phone", () => {
         });
         // A hand that fits stands whole in the row; one that does not scrolls, and says so.
         if (!t.scrolls) for (const r of t.slots) expect(r.x + r.w).toBeLessThanOrEqual(l.phone.tabs.w + EPS);
+      }
+    }
+  });
+
+  // Regression (last-train-phone, the frames at 750 by 340 in Chromium): HEADBUTT's tab cut its last T. The tab's room
+  // for a name left out the tab's border, 2 px each side (phone/band.tsx), so a name sized to its need stood 4 px short.
+  it("holds each name's longest word inside the tab's border, padding and cost disc", () => {
+    for (const size of PHONE_GRID) {
+      const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [] }, aspectOf);
+      for (const hand of [longest.slice(0, 5), longest.slice(0, 10), ["Headbutt", "Brace", "Headbutt", "Brace", "Headbutt"]]) {
+        const t = phoneHandTabs(l.phone.tabs, hand);
+        t.slots.forEach((r, i) => {
+          const room = r.w - 2 * TAB_BORDER - 2 * TAB_PAD - TAB_COST - TAB_GAP;
+          const word = Math.max(...hand[i]!.split(/\s+/).map((x) => x.length));
+          expect(room + EPS, `${size.w}x${size.h} ${hand[i]}`).toBeGreaterThanOrEqual(textW(word, t.px, "caps"));
+        });
       }
     }
   });

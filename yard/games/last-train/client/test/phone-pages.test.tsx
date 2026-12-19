@@ -149,6 +149,27 @@ describe("the pages between fights on a phone", () => {
       }
   });
 
+  // Regression (last-train-phone, the frames in Chromium and WebKit at 750 to 932 wide): the piles' counts, the reward's
+  // pay, the shop's prices and a Berth's heading were tooltips a finger opens 35 to 41 px tall, and a pile of copies at
+  // the shop's removal and the engine shed gave each copy under the top a 40 px strip.
+  it("stands every tooltip and every copy in a pile a finger's size", () => {
+    const least = (tag: string): number => {
+      const px = (k: string) => Number(new RegExp(`(?:^|[;"])${k}:(-?[\\d.]+)px`).exec(tag)?.[1] ?? 0);
+      return Math.min(Math.max(px("width"), px("min-width")), Math.max(px("height"), px("min-height")));
+    };
+    for (const id of [...FIGHTS, "reward", "reward-berth", "run-berth", "shop", "shop-remove", "shed"])
+      for (const size of PHONES) {
+        const { markup } = onPhone(id, size, "touch");
+        const where = `${id} ${size.w}x${size.h}`;
+        // The anchors sized by their words alone: the piles' counts, the pay, the prices, a Berth's heading.
+        const sized = /^(Draw pile|Discard pile|Cinders|Paid|Healed|A flatcar picked up|No room for a flatcar|Costs|Remove a card:)/;
+        const anchors = [...markup.matchAll(/<span [^>]*tabindex="0"[^>]*>/g)].map((m) => m[0]).filter((t) => attr(t, "data-tip") !== undefined && (sized.test(attr(t, "aria-label") ?? "") || attr(t, "data-region") === "berth-head"));
+        if (id === "reward" || id === "shop" || id.startsWith("fight")) expect(anchors.length, where).toBeGreaterThan(0);
+        for (const t of anchors) expect(least(t), `${where}: ${attr(t, "aria-label") ?? attr(t, "data-tip")}`).toBeGreaterThanOrEqual(TAP);
+        for (const t of [...markup.matchAll(/<button [^>]*data-action-key="(?:removeCard|upgrade):[^"]*"[^>]*>/g)].map((m) => m[0])) expect(least(t), `${where}: ${attr(t, "aria-label")}`).toBeGreaterThanOrEqual(TAP);
+      }
+  });
+
   it("keeps the desk's chart, its signs on the sidings and its key drawn open, on a desk's box", () => {
     const { markup } = drawnAt("run-ways", { w: 1440, h: 900 }, "desk");
     expect(tagsWith(markup, { "data-region": "ways" })).toEqual([]);

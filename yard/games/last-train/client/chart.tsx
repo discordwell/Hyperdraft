@@ -1206,10 +1206,10 @@ export function fittingOf(o: Observation, fitting: string): { readonly name: str
 }
 
 /** A Berth's heading: its fitting's picture and what it asks, the fitting's words behind a hover. */
-export function BerthHead(props: { readonly fitting: string; readonly title: string; readonly line: string; readonly children: ReactNode }) {
+export function BerthHead(props: { readonly fitting: string; readonly title: string; readonly line: string; readonly children: ReactNode; readonly style?: CSSProperties }) {
   const tip = useTip({ title: props.title, line: props.line });
   return (
-    <span {...tip} data-region="berth-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
+    <span {...tip} data-region="berth-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap", ...props.style }}>
       <span style={{ width: 36, height: 36, flex: "none", borderRadius: "50%", overflow: "hidden", border: "var(--stroke-hair) solid var(--line)" }}>
         <Art artKey={`relic/${props.fitting}`} w={36} h={36} fit="cover" alt="" />
       </span>

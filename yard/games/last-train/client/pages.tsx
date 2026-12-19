@@ -74,10 +74,10 @@ export function Plain(props: { readonly actionKey: ActionKey; readonly tip: TipW
 }
 
 /** A price: the scrip glyph and the number, said of the action that pays it (B5.29-page-says). */
-export function Price(props: { readonly n: number; readonly on: readonly string[]; readonly tip: TipWords; readonly dim?: boolean }) {
+export function Price(props: { readonly n: number; readonly on: readonly string[]; readonly tip: TipWords; readonly dim?: boolean; readonly style?: CSSProperties }) {
   const tip = useTip(props.tip);
   return (
-    <span {...tip} {...(props.on.length === 0 ? {} : saysAttrs({ what: "costs", of: "gold", n: props.n, on: props.on }))} role="img" aria-label={props.tip.title} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", opacity: props.dim === true ? 0.5 : 1 }}>
+    <span {...tip} {...(props.on.length === 0 ? {} : saysAttrs({ what: "costs", of: "gold", n: props.n, on: props.on }))} role="img" aria-label={props.tip.title} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-md)", opacity: props.dim === true ? 0.5 : 1, ...props.style }}>
       <Glyph name="gold" size={18} />
       <span>{props.n}</span>
     </span>
@@ -182,12 +182,14 @@ export type Copy = { readonly face: CardFaceView; readonly uid: number; readonly
  * its own action, its box the part of it in sight, so a pointer there takes that copy. One card's five copies at 1024
  * by 768 take a face and four steps, where five faces side by side drew each too small for its words.
  */
-export function Pile(props: { readonly copies: readonly Copy[]; readonly zone: string; readonly w: number; readonly h: number }) {
+export function Pile(props: { readonly copies: readonly Copy[]; readonly zone: string; readonly w: number; readonly h: number; readonly step?: number }) {
   const k = props.copies.length;
+  // A phone's step is a finger's width (phone/views.tsx): each copy under the top is pressed by its own strip.
+  const step = props.step ?? PILE_STEP;
   return (
-    <div data-pile={String(k)} style={{ position: "relative", flex: "none", width: props.w + (k - 1) * PILE_STEP, height: props.h }}>
+    <div data-pile={String(k)} style={{ position: "relative", flex: "none", width: props.w + (k - 1) * step, height: props.h }}>
       {props.copies.map((c, i) => (
-        <PileCopy key={c.uid} copy={c} zone={props.zone} w={props.w} h={props.h} left={i * PILE_STEP} inSight={i < k - 1 ? PILE_STEP : props.w} />
+        <PileCopy key={c.uid} copy={c} zone={props.zone} w={props.w} h={props.h} left={i * step} inSight={i < k - 1 ? step : props.w} />
       ))}
     </div>
   );
@@ -264,10 +266,10 @@ export const REWARD_AROUND = 210 + CLOSE_ROW;
 // ---- the reward --------------------------------------------------------------------------------------------------------
 
 /** One thing a fight paid: its glyph and its number, what it is behind a hover. */
-export function Paid(props: { readonly glyph: string; readonly n: string; readonly tip: TipWords }) {
+export function Paid(props: { readonly glyph: string; readonly n: string; readonly tip: TipWords; readonly style?: CSSProperties }) {
   const tip = useTip(props.tip);
   return (
-    <span {...tip} role="img" aria-label={props.tip.title} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
+    <span {...tip} role="img" aria-label={props.tip.title} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", ...props.style }}>
       <Glyph name={props.glyph} size={26} />
       <span>{props.n}</span>
     </span>

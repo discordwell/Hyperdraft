@@ -21,6 +21,7 @@
 
 import type { DesignBox, Point, Rect } from "../../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
+import type { Said } from "../../../../packages/shell/src/ui/Caption.tsx";
 import { CAR, COUPLING, DROP_UNDER, FLATCARS_MOST, RIDER, crateRect, isRider, spread } from "../layout.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, Spot, TrainLayout } from "../shape.tsx";
 import { ART, FIG } from "../shape.tsx";
@@ -399,31 +400,53 @@ export function phoneTrainLayout(box: Pick<DesignBox, "size">, input: LayoutInpu
 
 // ---- the line said as a fight opens ----------------------------------------------------------------------------------
 
-/** The opening line's room on a phone: its least and most width, its least height (two lines at 13 px), its gap. */
-export const PHONE_CAPTION = { least: 200, most: 420, high: 2 * lineH(13) + 8, gap: 6 } as const;
+/**
+ * The opening line's room on a phone: its least and the width it takes first, its least height (two lines at 13 px),
+ * its gap; and how a caption is drawn there (shell ui/Caption.tsx): its words at `px` (else `small`, where a room holds
+ * them only so), the speaker's name 2 px under them, 8 between, each breath a bubble padded 3 by 12, 6 between two.
+ */
+export const PHONE_CAPTION = { least: 200, most: 420, high: 2 * lineH(13) + 8, gap: 6, px: 14, small: 12, padX: 12, padY: 3, between: 8 } as const;
+
+/** Where the opening line stands on a phone, and the size its words are drawn at there. */
+export type CaptionRoom = Rect & { readonly px: number };
+
+/** The height the breaths `lines` take as captions `w` wide at `px` on a phone: Infinity where a word is wider than its bubble. */
+export function captionNeed(lines: readonly Said[], w: number, px: number = PHONE_CAPTION.px): number {
+  const c = PHONE_CAPTION;
+  return lines.reduce((t, s, i) => {
+    const name = s.by === null ? 0 : textW(s.by.length, px - 2, "caps") + c.between;
+    const rows = wrap(s.text, px, w - 2 * c.padX - name, "body");
+    return t + (i > 0 ? c.gap : 0) + (rows.fits ? rows.lines * lineH(px) + 2 * c.padY : Infinity);
+  }, 0);
+}
 
 /**
- * Where the line said as a fight opens stands on a phone: in the open ground between the row of plates and the piles,
- * in the leftmost stretch clear of every figure, plate, intent and count reaching into it; none where there is no
- * stretch PHONE_CAPTION.least wide (layout.tsx `captionRoom`'s rule).
+ * Where the line said as a fight opens stands on a phone: in the open ground under the row of plates, in the leftmost
+ * stretch clear of every figure, plate, intent and count reaching into it; first down to the band (beside the piles),
+ * else above the piles; PHONE_CAPTION.most wide, else the whole stretch; its words at 14 px, else 12; the first that
+ * holds every breath of `lines` (`captionNeed`), none where none does or there is no stretch PHONE_CAPTION.least wide
+ * (layout.tsx `captionRoom`'s rule).
  */
-export function phoneCaptionRoom(l: PhoneTrainLayout): Rect | null {
+export function phoneCaptionRoom(l: PhoneTrainLayout, lines: readonly Said[]): CaptionRoom | null {
   const taken: Rect[] = [l.hero.plate, l.hero.box, l.heat, l.drag, l.engine.box, l.caboose.box, ...l.phone.piles, ...l.foes.flatMap((f) => [f.plate, f.box, intentPress(f.intent)]), ...l.cars.flatMap((c) => [c.chip, c.box])];
   const top = Math.max(l.rail + PLATE_UNDER + PLATE_H, ...l.foes.filter((f) => f.place.at !== "alongside").map((f) => f.plate.y + f.plate.h)) + PHONE_CAPTION.gap;
-  const bottom = l.phone.piles[0].y - PHONE_CAPTION.gap;
-  if (bottom - top < PHONE_CAPTION.high) return null;
-  const spans = taken
-    .filter((r) => r.y < bottom && r.y + r.h > top)
-    .map((r) => [r.x - PHONE_CAPTION.gap, r.x + r.w + PHONE_CAPTION.gap] as const)
-    .sort((a, b) => a[0] - b[0]);
-  let x: number = SIDE;
-  for (const [a, b] of spans) {
-    if (a - x >= PHONE_CAPTION.least) break;
-    x = Math.max(x, b);
+  for (const bottom of [l.phone.band.y - PHONE_CAPTION.gap, l.phone.piles[0].y - PHONE_CAPTION.gap]) {
+    if (bottom - top < PHONE_CAPTION.high) continue;
+    const spans = taken
+      .filter((r) => r.y < bottom && r.y + r.h > top)
+      .map((r) => [r.x - PHONE_CAPTION.gap, r.x + r.w + PHONE_CAPTION.gap] as const)
+      .sort((a, b) => a[0] - b[0]);
+    let x: number = SIDE;
+    for (const [a, b] of spans) {
+      if (a - x >= PHONE_CAPTION.least) break;
+      x = Math.max(x, b);
+    }
+    const end = Math.min(l.stage.w - SIDE, ...spans.filter(([a]) => a >= x).map(([a]) => a));
+    for (const px of [PHONE_CAPTION.px, PHONE_CAPTION.small])
+      for (const w of [Math.min(PHONE_CAPTION.most, end - x), end - x])
+        if (w >= PHONE_CAPTION.least && captionNeed(lines, w, px) <= bottom - top) return { x, y: top, w, h: bottom - top, px };
   }
-  const end = Math.min(l.stage.w - SIDE, ...spans.filter(([a]) => a >= x).map(([a]) => a));
-  const w = Math.min(PHONE_CAPTION.most, end - x);
-  return w < PHONE_CAPTION.least ? null : { x, y: top, w, h: bottom - top };
+  return null;
 }
 
 // ---- the hand: a row of name tabs ------------------------------------------------------------------------------------
@@ -431,6 +454,8 @@ export function phoneCaptionRoom(l: PhoneTrainLayout): Rect | null {
 /** A tab's words: the card's name at 12 px in the display face's capitals; its cost in a disc at its left. */
 export const TAB_NAME_PX = 12;
 export const TAB_PAD = 4;
+/** The tab's border at each side (phone/band.tsx). */
+export const TAB_BORDER = 2;
 /** The cost disc at a tab's left, and its gap to the name. */
 export const TAB_COST = 18;
 export const TAB_GAP = 3;
@@ -446,7 +471,7 @@ export function nameNeed(name: string, lines: number, px = TAB_NAME_PX): number 
   const longest = Math.max(0, ...words.map((x) => x.length));
   let per = longest;
   while (wrap(name, px, textW(per, px, "caps") + 0.01, "caps").lines > lines) per++;
-  return Math.ceil(textW(per, px, "caps") + 2 * TAB_PAD + TAB_COST + TAB_GAP);
+  return Math.ceil(textW(per, px, "caps") + 2 * TAB_BORDER + 2 * TAB_PAD + TAB_COST + TAB_GAP);
 }
 
 /** The hand's tabs: where each card's tab stands in the tabs' row (relative to it), and how they were fitted. */

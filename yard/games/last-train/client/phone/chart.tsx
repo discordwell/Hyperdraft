@@ -204,7 +204,7 @@ function BerthPick(props: { readonly berth: readonly BerthItem[]; readonly first
   const f = fittingOf(props.o, props.first.fitting);
   return (
     <div data-region="berth" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: GAP }}>
-      <BerthHead fitting={props.first.fitting} title={f.name} line={f.text}>
+      <BerthHead fitting={props.first.fitting} title={f.name} line={f.text} style={{ height: "auto", minHeight: TAP, minWidth: TAP }}>
         <span style={{ fontSize: 13, whiteSpace: "normal", lineHeight: 1.2 }}>Pick a card for flatcar {props.first.flatcar}</span>
       </BerthHead>
       <div data-zone="berth" style={{ display: "flex", flexDirection: "column", gap: GAP }}>
