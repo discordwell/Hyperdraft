@@ -83,7 +83,7 @@
       }
     },
     "T2": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -91,9 +91,9 @@
       "work": [
         "several"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_64880ebb-49c",
+      "started": "2026-12-19T07:51:46.054Z",
+      "progress": "2026-12-19T07:51:46.054Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
