@@ -3,7 +3,9 @@
 // card and trophy the engine is seen making a status (or a count a term names, or the term a game calls core's Block) is
 // listed in that term's `makes`; a card or trophy listed there that no probe ever sees making it is a finding too
 // (makers-probe.ts reads the engine: each card at every tier on the plain player's fights, each trophy held alone
-// through them).
+// through them), unless the terms' reading says why no probe reaches its moment (`RoleReading.unseen`; the verifier of
+// 2026-12-19, round 2, found every such finding on both drafts a real maker the probe never reaches): its reason is said
+// in the evidence for a person to read, and a reason the engine belies is a fault.
 //
 // And whom and how (the verifier of 2026-12-19: the first draft's Rise page sent a player to Spit on Your Hands to give a
 // foe Rise, and its Cracks page said Run the Crack only adds to Cracks a foe holds): a status's maker gives it to the
@@ -23,7 +25,7 @@
 
 import type { Game } from "../../../packages/core/src/index.ts";
 import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
-import type { MadeBy, RoleReading, Way } from "../../../packages/wiki/src/roles.ts";
+import type { MadeBy, RoleReading, Unseen, Way } from "../../../packages/wiki/src/roles.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
 import type { MakersSeen, ProbeOptions, Seen } from "./makers-probe.ts";
 import { NOT_HELD, TERM_STAGES, TRUE_TO_ENGINE, noRegistry, some, termsFor, verdictOf } from "./terms-read.ts";
@@ -51,14 +53,26 @@ export async function countLinks(game: Game, terms: readonly GameTerm[], title?:
   return out;
 }
 
-/** The held terms' makers against the probe's: seen and not listed, listed and never seen. */
-export function makerFaults(held: readonly GameTerm[], seen: MakersSeen, file: string): { readonly faults: Fault[]; readonly unheld: number } {
+/**
+ * The held terms' makers against the probe's: seen and not listed, listed and never seen. A listed maker never seen that
+ * the reading says no probe reaches (`unseen`, with why) is no fault: it is named, with its reason, in `unreached`; and a
+ * reason the engine belies (the probe sees it make the term) or that names a maker its term does not list is a fault.
+ */
+export function makerFaults(held: readonly GameTerm[], seen: MakersSeen, file: string, unseen: readonly Unseen[] = []): { readonly faults: Fault[]; readonly unheld: number; readonly unreached: readonly string[] } {
   const faults: Fault[] = [];
+  const unreached: string[] = [];
   let unheld = 0;
   const unplayed = new Set(seen.unplayed);
   const unreplayed = new Set(seen.unreplayed);
+  const sawMake = (r: { readonly kind: string; readonly id: string }, term: string): boolean => (r.kind === "card" ? seen.cards[r.id]?.[term] !== undefined : r.kind === "trophy" ? (seen.trophies[r.id] ?? []).includes(term) : false);
   for (const t of held) {
     const listed = (kind: string, id: string) => t.makes.some((r) => r.kind === kind && r.id === id);
+    const why = (r: { readonly kind: string; readonly id: string }) => unseen.find((u) => u.term === t.id && u.ref.kind === r.kind && u.ref.id === r.id)?.why;
+    for (const u of unseen.filter((x) => x.term === t.id)) {
+      const stale = (message: string) => faults.push({ code: "wiki.unseen-stale", path: `${file}#${t.id}`, message, row: TRUE_TO_ENGINE, fix: "name in the reading's `unseen` only a maker the term lists whose moment no probe reaches" });
+      if (!listed(u.ref.kind, u.ref.id)) stale(`the terms' reading says no probe reaches the ${u.ref.kind} ${u.ref.id} making ${t.name}, and ${t.name}'s makes does not list it`);
+      else if (sawMake(u.ref, t.id)) stale(`the terms' reading says no probe reaches the ${u.ref.kind} ${u.ref.id} making ${t.name}, and the engine's fights see it make it: take it off \`unseen\``);
+    }
     for (const [id, terms] of Object.entries(seen.cards))
       if (terms[t.id] !== undefined && !listed("card", id))
         faults.push({ code: "wiki.maker-unlisted", path: `${file}#${t.id}`, message: `the card ${id} makes ${t.name} in the engine's fights (at tier ${terms[t.id]!.join(", ")}), and ${t.name}'s makes does not list it`, row: TRUE_TO_ENGINE, fix: "read the card's op in the terms' reading (`RoleReading.card`) so rolesOf lists it" });
@@ -66,14 +80,16 @@ export function makerFaults(held: readonly GameTerm[], seen: MakersSeen, file: s
       if (terms.includes(t.id) && !listed("trophy", id))
         faults.push({ code: "wiki.maker-unlisted", path: `${file}#${t.id}`, message: `the trophy ${id} makes ${t.name} in the engine's fights, and ${t.name}'s makes does not list it`, row: TRUE_TO_ENGINE, fix: "read the trophy's passives in the terms' reading (`RoleReading.trophy`) so rolesOf lists it" });
     for (const r of t.makes) {
-      if (r.kind === "card" && !unplayed.has(r.id) && seen.cards[r.id]?.[t.id] === undefined)
+      const excused = (r.kind === "card" || r.kind === "trophy") && !sawMake(r, t.id) ? why(r) : undefined;
+      if (excused !== undefined) unreached.push(`${r.id} for ${t.name} (${excused})`);
+      else if (r.kind === "card" && !unplayed.has(r.id) && seen.cards[r.id]?.[t.id] === undefined)
         faults.push({ code: "wiki.maker-unseen", path: `${file}#${t.id}`, message: `${t.name}'s makes lists the card ${r.id}, which no probe saw make it at any tier`, row: TRUE_TO_ENGINE, fix: "list only what makes it; a card that makes it only at a moment the probes never reach is named here so a person reads its words against the engine" });
       else if (r.kind === "trophy" && !unreplayed.has(r.id) && !(seen.trophies[r.id] ?? []).includes(t.id))
         faults.push({ code: "wiki.maker-unseen", path: `${file}#${t.id}`, message: `${t.name}'s makes lists the trophy ${r.id}, which no replayed fight saw make it`, row: TRUE_TO_ENGINE, fix: "list only what makes it; a trophy that makes it only at a moment the replayed fights never reach is named here so a person reads its words against the engine" });
       else if (r.kind === "foe" || r.kind === "rule" || r.kind === "status") unheld++;
     }
   }
-  return { faults, unheld };
+  return { faults, unheld, unreached };
 }
 
 /**
@@ -195,7 +211,7 @@ const check: Check = {
       seen = r.seen;
       kept = r.kept ? ` (the reading kept for ${r.key})` : "";
     }
-    const listed = makerFaults(held, seen, file);
+    const listed = makerFaults(held, seen, file, reading.unseen ?? []);
     const roles = rolesOf(game, reading);
     const things: Thing[] = [
       ...Object.values(game.content.cards).map((d) => ({ ref: { kind: "card" as const, id: d.id }, name: d.name })),
@@ -203,14 +219,14 @@ const check: Check = {
     ];
     const ofStatus = held.filter((t) => statuses.has(t.id));
     const faults = [...listed.faults, ...wayFaults(ofStatus, (t) => roles.made(t), seen, file), ...(await lineFaults(ofStatus, (t) => roles.made(t), things, file))];
-    const { unheld } = listed;
+    const { unheld, unreached } = listed;
     const notHeld = all.filter((t) => !held.includes(t) && t.makes.length > 0).map((t) => t.name);
     return verdictOf(
       check,
       ctx,
       faults,
       Object.keys(game.content.cards).length + Object.keys(game.content.relics).length,
-      `${held.length} terms held to the engine${kept}: ${seen.states} fight states, every card at every tier, ${seen.fights} fights replayed with each trophy; ${faults.length === 0 ? "every maker seen listed, every listed card and trophy seen, each giving a status to whom and as its reading says" : `${faults.length} makers apart`}${seen.unplayed.length > 0 ? `; never played on a probe: ${some(seen.unplayed)}` : ""}${unheld > 0 ? `; ${unheld} foes and rules listed as makers, not read here` : ""}${notHeld.length > 0 ? `; terms no status, count or Block stands for, their makers not read here: ${some(notHeld)}` : ""}`,
+      `${held.length} terms held to the engine${kept}: ${seen.states} fight states, every card at every tier, ${seen.fights} fights replayed with each trophy; ${faults.length === 0 ? `every maker seen listed, every listed card and trophy seen${unreached.length > 0 ? " but those the reading says no probe reaches" : ""}, each giving a status to whom and as its reading says` : `${faults.length} makers apart`}${unreached.length > 0 ? `; makers no probe reaches, as the reading says, for a person to read against their words: ${unreached.join("; ")}` : ""}${seen.unplayed.length > 0 ? `; never played on a probe: ${some(seen.unplayed)}` : ""}${unheld > 0 ? `; ${unheld} foes and rules listed as makers, not read here` : ""}${notHeld.length > 0 ? `; terms no status, count or Block stands for, their makers not read here: ${some(notHeld)}` : ""}`,
     );
   },
 };

@@ -163,6 +163,35 @@ describe("wiki.term-makers", () => {
     expect(extra.map((f) => `${f.code}: ${f.message}`)).toEqual(["wiki.maker-unseen: Exposed's makes lists the card scaffold_brace, which no probe saw make it at any tier"]);
   });
 
+  // The verifier of 2026-12-19, round 2: Loud Hammer, whose Guard comes as the Work ends and is gone as the next turn
+  // starts, was never seen making Guard, the trophies' fights being read only after the whole step.
+  it("sees a trophy make what it gives as the turn ends and is gone as the next starts", async () => {
+    const shield = { id: "scaffold_shield", name: "Scaffold Shield", rarity: "common", passives: { triggers: [{ on: "turnEnd", when: null, effect: [{ op: "block", amount: 7 }] }], statics: [] } };
+    const withShield = { ...game, content: { ...game.content, relics: { ...game.content.relics, [shield.id]: shield } } } as unknown as Game;
+    const got = await probeMakers(withShield, { seeds: seedsOf("dev", 2), most: 4, fights: 3, steps: 40, links: {}, block: "block" });
+    expect(got.trophies["scaffold_shield"]).toEqual(["block"]);
+    expect(got.ways["trophy:scaffold_shield"]).toEqual({ block: ["you"] });
+  });
+
+  // The verifier of 2026-12-19, round 2: on both drafts every maker-unseen finding was a real maker whose moment the probe
+  // never reaches (a wall a foe hits on its own turn), so the gate read "fail" on each game for nothing it could mend.
+  it("takes a listed maker no probe sees as the reading's when the reading says why no probe reaches it, and fails a reason the engine belies", () => {
+    const exposed = [{ id: "exposed", name: "Exposed", kind: "status" as const, short: "Hits on it deal more.", page: [], rules: [], makes: [{ kind: "card" as const, id: "scaffold_strike" }, { kind: "card" as const, id: "scaffold_brace" }], reads: [] }];
+    const why = "it gives Exposed only on the foes' turn";
+    const excused = makerFaults(exposed, seen, "f", [{ ref: { kind: "card", id: "scaffold_brace" }, term: "exposed", why }]);
+    expect(excused.faults).toEqual([]);
+    expect(excused.unreached).toEqual([`scaffold_brace for Exposed (${why})`]);
+    const belied = makerFaults(exposed, seen, "f", [
+      { ref: { kind: "card", id: "scaffold_brace" }, term: "exposed", why },
+      { ref: { kind: "card", id: "scaffold_strike" }, term: "exposed", why },
+      { ref: { kind: "card", id: "scaffold_guard" }, term: "exposed", why },
+    ]);
+    expect(belied.faults.map((f) => `${f.code}: ${f.message}`)).toEqual([
+      "wiki.unseen-stale: the terms' reading says no probe reaches the card scaffold_strike making Exposed, and the engine's fights see it make it: take it off `unseen`",
+      "wiki.unseen-stale: the terms' reading says no probe reaches the card scaffold_guard making Exposed, and Exposed's makes does not list it",
+    ]);
+  });
+
   it("fails a maker the terms' reading says gives a status to you, which the engine sees give it to foes", async () => {
     const made = await side.make(game, ctx);
     const v = await termMakers.run(made.game, made.ctx);

@@ -45,7 +45,16 @@ export type RoleReading = {
   readonly foe?: (def: EnemyDef, game: Game) => readonly RoleOf[];
   /** The term core's Block is in the game ("guard" where the game calls it Guard): core's ops that gain Block make it. */
   readonly block?: string;
+  /**
+   * Makers whose moment `wiki.term-makers`' probe of the engine never reaches (a wall a foe hits on its own turn), each
+   * with why: a listed maker named here is not a finding for going unseen, and its reason is said in the check's evidence
+   * for a person to read against its words. One the probe does see, or one its term does not list, is a fault.
+   */
+  readonly unseen?: readonly Unseen[];
 };
+
+/** A maker of a term that the engine's probe never reaches, and why (`RoleReading.unseen`). */
+export type Unseen = { readonly ref: Ref; readonly term: string; readonly why: string };
 
 /** Every term's makers and readers, and at which tiers a card holds each role. */
 export type Roles = {
