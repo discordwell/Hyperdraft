@@ -2602,6 +2602,105 @@ Each fault he reported gets a regression test that fails before its fix.
 None of this opens an extra gate round (5.46, 5.47): the acts stage mends
 what is built in one round, and the tuning stages take the rest.
 
+### 5.51 Four asks before bad internet: phones, the wiki in the game, Pelagic, The King Below (2026-12-19)
+
+> Alright I want one more. Four asks this time, so build in parallel.
+>
+> 1) deploy the latest so I can see it. Also, I'd like you to use parallel
+> agents to make this actually work on mobile. We don't need a native app
+> but I'm growing rather fond of my roguelikes and I want to play them on
+> my phone.
+>
+> 2) I would like the wiki integrated with the game. I should be able to
+> ask it to explain how a particular mechanic works and get a clean
+> answer; this means that mechanics should be keyworded and if I hover
+> over them it pulls up a popout and if I click on the keyword it opens up
+> the wiki page for that mechanic. Maybe even like a lil tutorial that
+> uses haiku calls when it's hosted on my website.
+>
+> 3) New game: Pelagic. It's a game about fighting through teh deep sea
+> but it plays like MTG. You get a starter deck and can pull in basic mana
+> (there is an autobalance mana button, this will needs some research as
+> magic is one of the best understood and written about games on earth).
+> Card rewards are biased towards the mana colors you have already.
+>
+> 4) A couple of tweaks to The King Below
+>
+> we have a few strats. cairns, lights, cracks, and walls. we should offer
+> cairns without drive home because cairns are often pretty good. Crack
+> needs more common cards that add some crack, because of how many cards
+> there are devoted to adding crack where crack exists but so few that
+> create crack, so we need a common that does damage and cracks. Artifact
+> that makes everything cracked doesn't fire on new entrants.
+>
+> it's also good to have like 1-3 cards or some artifacts that are
+> intentionally synergistic with the main strategy lines, because
+> otherwise it's too incentivized to go mono-strat. Something like, lamp
+> niche makes it that adjacent walls gain a persistent light (instead of
+> staying).
+>
+> events kinda suck, there should be a random pool, each with like 2-3
+> options. guaranteed getting a card really loses its luster in the end.
+>
+> if there are 4 items on the deep king's assistants, we shouldn't have a
+> counter; we should simply show the items when they're acquired as you
+> can only practically get one or two per run.
+>
+> the graphics need to be more minecraft-like; these aren't really voxel
+> they look too similar to the other Astra slop. Spin up an astra agent
+> for this.
+
+> okay and these all should be on boat because I *will* have lousy
+> internet.
+
+> I will tell you when the internet is good
+
+Rows LN464 to LN475. Three messages to the session on his Mac, while
+travelling. The King Below is block world's name as it is played. His
+examples are examples; the principles are his. All of it is built on Boat
+machines (5.49), in parallel: the session on his Mac deployed The King
+Below with his yes; one coordinator builds the phone layout and the wiki
+inside the game on the branch `yard-kit`; one builds Pelagic on the branch
+`pelagic-trunk`; the trunk's coordinator takes The King Below.
+
+- **The games play on a phone** (LN472, every game). No native app: the
+  game in a phone's browser, laid out for it.
+- **The wiki is inside the game** (LN473, every game). A mechanic is a
+  keyword wherever the game's words say it: hovering it opens a popout
+  that explains it cleanly, and clicking it opens that mechanic's wiki
+  page. His example (LN474, loose): a small tutorial that asks a small
+  model when the game is hosted on his site.
+- **A new game, Pelagic** (LN475). Fighting through the deep sea, played
+  like a trading card game with mana: a starter deck, basic mana pulled
+  in, a button that balances the mana (researched first, since that game
+  is among the best understood there are), and card rewards that lean to
+  the colours the deck already has.
+- **Cairns are offered without Drive Home** (LN464). A card that is good
+  by itself is offered by itself; no road's cards wait on its scaler.
+- **Commons that start Cracks, one that hits and cracks** (LN465, with
+  LN452). Many cards read Cracks and few start it.
+- **A fight-opening effect reaches a foe that enters later** (LN466). The
+  trophy that cracks every foe missed new arrivals; every "as each fight
+  opens, every foe" effect is read for the same fault.
+- **Bridges between the roads** (LN467, loose count of one to three). A
+  card or trophy made to join two of the main lines (Cairns, lights,
+  Cracks, walls), so that one road alone is not the only good build. His
+  example (LN468, loose): Lamp Niche gives the walls beside it a light
+  that stays, in place of standing itself.
+- **Events are choices with a price** (LN469). A random pool, each event
+  with two or three choices; none simply hands over a card.
+- **The assistants' items are shown, not counted** (LN470). With four
+  items and one or two gained a run, each is shown as it is gained.
+- **Real voxels** (LN471). The pictures are not voxel and look like the
+  other games'. The room, the blocks, the tools, Wren and every foe are
+  built from cubes with low-resolution pixel textures, drawn in code by an
+  Astra agent; "minecraft-like" names the kind of look, and nothing of
+  that game's textures, models or names is copied.
+
+The fault he reported gets a regression test that fails before its fix.
+None of this opens an extra gate round (5.46, 5.47): one fix round, then
+carried.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

@@ -1711,7 +1711,7 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - rule: A damage preview shows exactly what the fight then deals: for every card, trophy and status that changes a hit, the number previewed equals the number dealt.
 - quote: it isn't showing up in the damage preview, which I really expect to be as accurate as actual combat implementations.
 - mark: instruction, kept
-- placed: A1
+- placed: A4
 
 ## LN447
 
@@ -1720,7 +1720,7 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - rule: An effect that promises to fire more than once fires every time it promises: when an earlier firing removes what it was aimed at, the later firing lands on what stands next and is never lost.
 - quote: Things that promise firing twice should, if the first fire would mine the ore out, fire after that as well
 - mark: instruction, kept
-- placed: A1
+- placed: A4
 
 ## LN449
 
@@ -1738,14 +1738,14 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - rule: A rule term's root is used for one thing in a game's words, and a mark a card counts is something the screen shows.
 - quote: yeah that was my confusion. We are overloading the word "work"
 - mark: complaint, kept
-- placed: T4
+- placed: A4
 
 ## LN451
 
 - at: 2026-12-18T22:05:44.945Z
 - by: maintainer
 - rule: Fix the instance the owner named: block world uses 'work' for two things, the Work (the turn's act) and a 'worked' edge: 'worked' goes (from LN450).
-- placed: T4
+- placed: A4
 
 ## LN452
 
@@ -1761,4 +1761,181 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - at: 2026-12-18T22:05:46.651Z
 - by: maintainer
 - rule: Fix the instance the owner named: few cards put Cracks on a foe that has none (Wedge on the front foe, Plug Drill when laid on the face), against eight things that read Cracks: more starters are added, at more than one rarity and on more than the front foe (from LN452).
+- placed: A4
+
+## LN456
+
+- at: 2026-12-18T22:07:11.053Z
+- by: maintainer
+- rule: The designer's decision on LN449 and LN445 (the smith's cards, with no 'worked' mark): they count what stands on the row. Temper counts edges; Draw the Edge and Edge on Edge read edges, not a mark; Anvil, Keld's Mark and Hone do something a player can see (lift tiers, or another plain act of the round's choosing); Keld's Heirloom needs a new reason to be a rare; Bellows Chain follows Temper. Choose between two counts on measurement and say which and why: every edge to the right, or the edges raised at the forge (an edge above its starting metal, which shows on the card and is what LN449's second sentence took the word to mean, and which gives the smith a reason to take and raise edges late, beside LN439). Read why the earlier rounds ruled metal out before choosing. Every edge counting makes the count larger, so set the steps on measurement, down from strong. Whatever these cards add shows in the damage preview through the same function as the fight (LN446).
+- placed: A4
+
+## LN457
+
+- at: 2026-12-18T22:07:12.272Z
+- by: maintainer
+- rule: How LN446 is met in this game: the damage preview and the fight's resolution are one function, and a test over the whole pool holds it: for every card, trophy and status that changes a hit, on many seeded positions, the number previewed equals the number dealt. It fails before the mend on the instance LN445 names.
+- placed: A4
+
+## LN458
+
+- at: 2026-12-18T22:07:13.457Z
+- by: maintainer
+- rule: How LN447 is met in this game: decide what a later firing lands on when an earlier one mines the ore out (the designer's reading: the next ore), say it in the card's words where it needs saying, and test every repeat effect in the pool, not one card. The test fails before the mend.
+- placed: A4
+
+## LN459
+
+- at: 2026-12-18T22:07:14.659Z
+- by: maintainer
+- rule: How LN442 and LN444 are met: one count, the lights lit this turn; the rare light card, when it moves to the side, leaves a light that stays lit for the fight and counts in that one count; every card that makes a light or reads lights uses the count and nothing else counts light; the fight screen shows the count on its left; each fault of LN442 has a regression test that fails before its mend.
+- placed: A4
+
+## LN460
+
+- at: 2026-12-18T22:07:15.884Z
+- by: maintainer
+- rule: How LN452 is met: the quarry road gets more cards that start Cracks on a foe that has none, at more than one rarity and on more than the front foe; A3 round 2's rule that Quarryman's Bar and Brittle Ground add only to a foe already cracked is kept if its reason still holds, with starters added beside them; names and numbers are set on measurement. The round also reads the other statuses and roads for the same shape (few starters, many readers) in the pool's own table and reports what it finds.
+- placed: A4
+
+## LN461
+
+- at: 2026-12-18T22:07:17.111Z
+- by: maintainer
+- rule: How LN439 and LN440 are met: LN440's split (half of the upgradeable cards offered at the current tier, half one tier below) is built first as given, with a dated comment; its numbers may then move on measurement, toward LN439's principle that a card offered in Act 3 can be worth taking over what the deck holds. Old saves still open.
+- placed: A4
+
+## LN462
+
+- at: 2026-12-18T22:10:44.106Z
+- by: maintainer
+- rule: Round 2's parts, by seat. The three acts as round 1 wrote and joined them are in the lane (its head holds them, with the Lamp-eaters fix) and are carried over whole, as the send-back's own list of what was not faulted says: each author reads its act once against the rows below and changes in it what they need. Beside its act, author-act-one takes the light (LN442, LN444, LN459) and the starters of Cracks (LN452, LN453, LN460); author-act-two takes the smith's road without the word 'worked' (LN449, LN445, LN450, LN451, LN456) and the late offers (LN439, LN440, LN461); author-act-three takes the preview that is the fight (LN446, LN457) and the later firings (LN447, LN458), and owns the one function the preview and the fight share: the other seats write what their cards need of it in their notes files and leave its file to that seat. The integrator joins the three, then reads every card's and trophy's reminder words against the engine over the whole pool (LN443, LN448) and reports the count of mismatches mended, writes the art handoff again, and runs the whole-game loop. Each fault a person reported gets a regression test that fails before its mend. Seats work in one lane at once: checkpoint your own paths often, and run only your own tests until the integrator's join.
+- placed: A4
+
+## LN463
+
+- at: 2026-12-18T22:13:43.294Z
+- by: maintainer
+- rule: The harness can now read a count whose work shows steps later (ask A3-counts-later, answered): in mechanics/noise/counts.ts the count 'toward' states lands: 4 and claims does: [{ move: 'spurs', when: 'foes' }], with the comment above the claims brought up to date; 4 is the module's own timing. content.counts-explained is read again after it.
+- placed: A6
+
+## LN464
+
+- at: 2026-12-19T01:19:48.552Z
+- by: owner
+- rule: Block world offers its Cairn cards to a deck that holds no Drive Home: a card that is good by itself is offered by itself, and no road's cards wait on that road's scaler being in the deck.
+- quote: we should offer cairns without drive home because cairns are often pretty good.
+- mark: instruction, kept
+- placed: A4
+
+## LN465
+
+- at: 2026-12-19T01:19:48.552Z
+- by: owner
+- rule: Block world's common cards include several that put Cracks on a foe that has none, and one of them is a common that hits and cracks in one card.
+- quote: Crack needs more common cards that add some crack, because of how many cards there are devoted to adding crack where crack exists but so few that create crack, so we need a common that does damage and cracks.
+- mark: instruction, kept
+- placed: A4
+
+## LN466
+
+- at: 2026-12-19T01:19:48.552Z
+- by: owner
+- rule: A trophy or card whose words give something to every foe as a fight opens gives it to a foe that enters the fight later too.
+- quote: Artifact that makes everything cracked doesn't fire on new entrants.
+- mark: instruction, kept
+- placed: A4
+
+## LN467
+
+- at: 2026-12-19T01:19:48.552Z
+- by: owner
+- rule: Block world holds one to three cards or trophies made to join two of its main roads (Cairns, lights, Cracks, walls), so that a deck built across two roads is not worse than a deck built on one.
+- quote: it's also good to have like 1-3 cards or some artifacts that are intentionally synergistic with the main strategy lines, because otherwise it's too incentivized to go mono-strat.
+- mark: guideline, loose
+- placed: A4
+
+## LN468
+
+- at: 2026-12-19T01:19:48.552Z
+- by: owner
+- rule: Lamp Niche gives the walls beside it a light that stays, in place of standing itself.
+- quote: Something like, lamp niche makes it that adjacent walls gain a persistent light (instead of staying).
+- mark: example, loose
+- placed: A4
+
+## LN469
+
+- at: 2026-12-19T01:19:48.552Z
+- by: owner
+- rule: Block world's events are drawn at random from a pool, each offers two or three choices, and no event simply hands over a card: a choice costs something or bets something.
+- quote: events kinda suck, there should be a random pool, each with like 2-3 options. guaranteed getting a card really loses its luster in the end.
+- mark: instruction, kept
+- placed: A4
+
+## LN470
+
+- at: 2026-12-19T01:19:48.552Z
+- by: owner
+- rule: The Deep King's assistants' items carry no counter: each item is shown as it is gained, since a run gains one or two of the four.
+- quote: if there are 4 items on the deep king's assistants, we shouldn't have a counter; we should simply show the items when they're acquired as you can only practically get one or two per run.
+- mark: instruction, kept
+- placed: A4
+
+## LN471
+
+- at: 2026-12-19T01:19:48.552Z
+- by: owner
+- rule: Block world is drawn in real voxels: the room, the blocks, the tools, Wren and every foe are built from cubes on a grid with low-resolution pixel textures, drawn in code, and the game does not look like the other games.
+- quote: the graphics need to be more minecraft-like; these aren't really voxel they look too similar to the other Astra slop. Spin up an astra agent for this.
+- mark: instruction, kept
+- placed: G4
+
+## LN476
+
+- at: 2026-12-19T01:24:53.332Z
+- by: maintainer
+- rule: How LN466 is met: Bag of Wedges gives its Cracks to a foe that enters the fight later, as it gives them to every foe when the fight opens; the same is read over every trophy and card in the pool whose words give something to every foe as a fight opens, and each one that misses a later arrival is mended the same way. One regression test fails before the mend: a fight where a foe enters on a later turn while the trophy is held.
+- placed: A4
+
+## LN477
+
+- at: 2026-12-19T01:24:54.828Z
+- by: maintainer
+- rule: How LN464 is met: the offer no longer ties Cairn cards to Drive Home; a deck without Drive Home can be offered them. The other roads' offers are read for the same tie (a road's cards offered only once its scaler is held), and each tie found is removed unless the card truly does nothing without the scaler, which the round reports card by card.
+- placed: A4
+
+## LN478
+
+- at: 2026-12-19T01:24:56.070Z
+- by: maintainer
+- rule: How LN465 is met, with LN452 and LN460: several commons start Cracks on a foe that has none, and the first is a common that hits and puts Cracks on the foe it hits, in one card. Names and numbers are set on measurement; the starters round 2 added are counted toward this, not doubled.
+- placed: A4
+
+## LN479
+
+- at: 2026-12-19T01:24:57.493Z
+- by: maintainer
+- rule: How LN467 and LN468 are met: one to three cards or trophies are made to join two of the four roads (Cairns, lights, Cracks, walls). His example is built first as given, with a dated comment: Lamp Niche gives the walls beside it a light that stays, in place of standing itself. The round then measures, with the game's own players at a small seed count, that a deck built across two roads on a bridge is not worse than either road alone, and reports the three numbers; the tuning stage measures it in full. A road that stays strong but one-dimensional is still a fault (his standing rule).
+- placed: A4
+
+## LN480
+
+- at: 2026-12-19T01:24:59.005Z
+- by: maintainer
+- rule: How LN469 is met: events are drawn at random from a pool, each with two or three choices, and no choice simply hands over a card: a choice costs something (health, gold, a card, a light, a block of the course) or bets something (a draw from a few outcomes the words name). The events the acts hold today are rewritten into the pool, old saves still open, and the round reports the pool's size, how many events a run meets, and that the players' policy chooses among the choices.
+- placed: A4
+
+## LN481
+
+- at: 2026-12-19T01:25:00.446Z
+- by: maintainer
+- rule: How LN470 is met: the Deep King's assistants' four items carry no counter. Each item is shown when it is gained, with its name and what it does, and the items held are shown where the player can read them in a fight. The words, the tips and the wiki say nothing of a count out of four.
+- placed: A4
+
+## LN482
+
+- at: 2026-12-19T01:25:01.745Z
+- by: maintainer
+- rule: Round 3's parts, by seat. Round 2's work is in the lane and is carried over whole: nothing it built is taken out. Each author reads its act once against the rows below. Beside its act, author-act-one takes the fight-opening effects that must reach a later arrival (LN466) and the commons that start Cracks (LN465); author-act-two takes the Cairns' offer without Drive Home and the other roads' ties (LN464) and the bridges between roads (LN467, LN468); author-act-three takes the events (LN469) and the assistants' items, the client's drawing of them included (LN470). The integrator joins the three, reads the new cards' and trophies' reminder words against the engine, writes the art handoff again, and runs the whole-game loop. The fault a person reported (LN466) gets a regression test that fails before its mend. The look (LN471) is not this round's: another agent redraws the scene on its own branch, so no seat changes how the room, the blocks or the figures are drawn. Seats work in one lane at once: checkpoint your own paths often, and run only your own tests until the integrator's join.
 - placed: A4
