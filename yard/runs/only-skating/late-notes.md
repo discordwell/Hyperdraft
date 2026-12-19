@@ -495,3 +495,147 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: stop.page still failed at T8's gate after its one fix round (round 2), and its failure leaves the game playable: the first screen holds 395 words, over the 300 its screen holds. It was carried here (LN385), not sent round again at T8: take it with this stage's work, or say why it stands.
 - placed: J2
+
+## LN492
+
+- at: 2026-12-19T15:51:33.156Z
+- by: owner
+- rule: New builds may start on the Mac when it is not under load, and what is on Boat stays on Boat.
+- quote: We have stable internet back so you can use the local machine. You don't need to use that if it's under load. Use Boat and go ahead and keep the things on Boat but we can start new builds on the local machine.
+- mark: direction, kept
+
+## LN493
+
+- at: 2026-12-19T15:51:33.156Z
+- by: owner
+- rule: Only Skating's graphics are made by the Codex agent, to whom its slice is handed for the visuals.
+- quote: You're going to want to send it to codex to do the graphics.
+- mark: instruction, kept
+- placed: G1
+
+## LN494
+
+- at: 2026-12-19T15:51:33.156Z
+- by: owner
+- rule: Only Skating's lines that stack clauses with 'and' and end on a made-up saying read as machine-written, and each is rewritten as a plain thing a person would say or is cut.
+- quote: a lot of the text is claudeslop. I'll give you an example when I see it but stuff like "the undecided men live there, and no one has seen them return, and a seeing is not a knowing." would be an example.
+- mark: complaint, kept
+- placed: T2
+
+## LN505
+
+- at: 2026-12-19T15:51:33.156Z
+- by: maintainer
+- rule: Fix the instance the owner named: Only Skating's story, scene and flavour lines in the build of 2026-12-16 (from LN494).
+- placed: T2
+
+## LN506
+
+- at: 2026-12-19T15:51:33.156Z
+- by: maintainer
+- rule: Fix the instance the owner named: lines in the manner of "the undecided men live there, and no one has seen them return, and a seeing is not a knowing." (from LN494).
+- placed: T2
+
+## LN495
+
+- at: 2026-12-19T15:51:33.156Z
+- by: owner
+- rule: A card's text says what the card does in the rule's own words and need not explain the mechanic, whose explanation lives in the tooltip and the wiki.
+- quote: You don't need to explain a mechanic on a card
+- mark: guideline, loose
+- placed: T4
+
+## LN496
+
+- at: 2026-12-19T15:51:33.156Z
+- by: owner
+- rule: Every rule word and every thing on screen that has a meaning shows a tooltip on hover (a tap or hold on a phone) and opens its wiki page on a click.
+- quote: like every other game, hovering over something should bring up a tooltip and clicking should bring up the wiki.
+- mark: instruction, kept
+- placed: T7
+
+## LN497
+
+- at: 2026-12-19T15:51:33.156Z
+- by: owner
+- rule: The tricks stand as built: the owner likes them.
+- quote: I like the tricks
+- mark: verdict, kept
+- placed: T3
+
+## LN498
+
+- at: 2026-12-19T15:51:33.156Z
+- by: owner
+- rule: Landing a line that holds four tricks of one kind lets a debt to the gods go, as a landed 720 does, so every kind of trick has its own way out of a debt.
+- quote: with multiple types of trick, hitting a 4-of-anything (maybe needs an upgrade?) should be considered enough to satisfy a debt to the dark gods.
+- mark: instruction, kept
+- placed: T3
+
+## LN499
+
+- at: 2026-12-19T15:51:33.156Z
+- by: owner
+- rule: Whether four of a kind lets a debt go from the start or only once something is upgraded is the designer's to settle on measurement.
+- quote: (maybe needs an upgrade?)
+- mark: example, loose
+- placed: T3
+
+## LN500
+
+- at: 2026-12-19T15:51:33.156Z
+- by: owner
+- rule: The bail as built is no decision, because the foes' hits are shown before she ends her turn, so she lands whenever a hit would bail her, and losing the whole line leaves no reason to ride on.
+- quote: given that you can see damage previews, bailing becomes less of a thing--there's no reason other than poor play that you'll end up bailing; if you can see that you'd bail you just land what you have. If you're going to lose all your tricks there's no real reason to keep riding.
+- mark: complaint, kept
+- placed: T3
+
+## LN507
+
+- at: 2026-12-19T15:51:33.156Z
+- by: maintainer
+- rule: Fix the instance the owner named: the bail rule: while the line rides, a hit bigger than her Block loses the whole line (from LN500).
+- placed: T3
+
+## LN501
+
+- at: 2026-12-19T15:51:33.156Z
+- by: owner
+- rule: Riding on never loses the line: she keeps her tricks and takes the damage, so each turn of a ride is a choice to continue, paying in health, or to drop and land what she has.
+- quote: Like you should keep your tricks you just take damage so it becomes a continue-or-drop mechanic.
+- mark: instruction, kept
+- placed: T3
+
+## LN502
+
+- at: 2026-12-19T15:51:33.156Z
+- by: owner
+- rule: Where the screen shows an outcome in advance, a push-your-luck mechanic is a priced choice that a strong player still takes, never a penalty she can step around at no cost.
+- quote: given that you can see damage previews, bailing becomes less of a thing--there's no reason other than poor play that you'll end up bailing
+- mark: instruction, kept
+- placed: T3
+
+## LN503
+
+- at: 2026-12-19T15:51:33.156Z
+- by: owner
+- rule: A card that takes a foe, as Pressure Flip does, is played by the gesture a person tries, and the screen shows where it can go while it is held.
+- quote: also I can't seem to play pressure flip!
+- mark: complaint, kept
+- placed: T7
+
+## LN508
+
+- at: 2026-12-19T15:51:33.156Z
+- by: maintainer
+- rule: Fix the instance the owner named: Pressure Flip in the played build of 2026-12-16 (from LN503).
+- placed: T7
+
+## LN504
+
+- at: 2026-12-19T15:51:33.156Z
+- by: owner
+- rule: The 540 is a very strong card in the build of 2026-12-16, which is data for tuning and no fault while it does not win a run alone.
+- quote: and 540 is really good
+- mark: verdict, kept
+- placed: A3
