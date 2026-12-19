@@ -93,6 +93,22 @@ export function Settings() {
   return (
     <Drawer title="SETTINGS" kind="settings">
       <div className="col" style={{ gap: 18, marginTop: 8 }}>
+        {/* The game's rules, a way in for a player who never points at a word (the YARD kit's design 2.3), and its
+            first fight's guide asked for again. First, so a phone's short sheet shows it with no scroll. */}
+        {(store.game.words.terms !== undefined || (store.game.tutorial ?? []).length > 0) && (
+          <Group title="RULES">
+            {store.game.words.terms !== undefined && (
+              <TipButton words={RULES_TIP} data-control="rules" onClick={() => openWiki()} style={{ alignSelf: "flex-start" }}>
+                RULES
+              </TipButton>
+            )}
+            {(store.game.tutorial ?? []).length > 0 && (
+              <TipButton words={GUIDE_AGAIN_TIP} data-control="guide-again" onClick={() => (guideAgain(store.deviceStore(), store.game.ns), store.openDrawer(null))} style={{ alignSelf: "flex-start" }}>
+                SHOW THE GUIDE AGAIN
+              </TipButton>
+            )}
+          </Group>
+        )}
         {playable(store.game.audio) && (
           <>
             <Group title="SOUND">
@@ -121,22 +137,6 @@ export function Settings() {
         {skins.length > 1 && (
           <Group title="LOOK">
             <Choice name="skin" title="Look" options={skins.map((k) => ({ v: k.id, label: k.title.toUpperCase(), line: `Draw the game in its ${k.title} look.` }))} value={skinNow} onPick={(v) => v !== skinNow && switchSkin(() => set({ skin: v }))} />
-          </Group>
-        )}
-        {/* The game's rules, a way in for a player who never points at a word (the YARD kit's design 2.3), and its
-            first fight's guide asked for again. */}
-        {(store.game.words.terms !== undefined || (store.game.tutorial ?? []).length > 0) && (
-          <Group title="RULES">
-            {store.game.words.terms !== undefined && (
-              <TipButton words={RULES_TIP} data-control="rules" onClick={() => openWiki()} style={{ alignSelf: "flex-start" }}>
-                RULES
-              </TipButton>
-            )}
-            {(store.game.tutorial ?? []).length > 0 && (
-              <TipButton words={GUIDE_AGAIN_TIP} data-control="guide-again" onClick={() => (guideAgain(store.deviceStore(), store.game.ns), store.openDrawer(null))} style={{ alignSelf: "flex-start" }}>
-                SHOW THE GUIDE AGAIN
-              </TipButton>
-            )}
           </Group>
         )}
         {(store.game.words.credits ?? []).length > 0 && (

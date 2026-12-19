@@ -1,7 +1,8 @@
 // The ask box's answer with no model (the YARD kit's design 2.4): a search over the game's wiki file (ask.json beside
 // the page; packages/wiki/src/registry.ts `AskFile`). Pages rank by a term named in the question (its name or a form,
 // any case), then a page's whole title in it, then title words, then words of its text. A term's answer is its short,
-// then the cards and trophies that make it; any other page's is its first line; the pages it rests on come with it.
+// then how to make it the way the question asks (or the cards and trophies that make it), or for a question of what
+// reads it, those that read it; any other page's is its first line; the pages it rests on come with it.
 // Pure: the panel and the tests read it alike.
 
 import { findHits, nameMatchers } from "../../../wiki/src/match.ts";
@@ -84,17 +85,58 @@ export function listed(words: readonly string[]): string {
 const firstLine = (p: AskPage): string => p.short ?? p.text.split("\n").find((l) => l.trim() !== "")?.trim() ?? p.title;
 
 /**
- * A term page's line on how to make it that the question asks for: of its lines "To <verb> ...", the one whose verb the
- * question says ("give" in "how do I give a foe Cracks"); for a question of how with no such verb, the first. Null for
- * none.
+ * The words a question may use for each way a term page's "To ..." lines say (the wiki's maker lines: "To give a foe X",
+ * "To pass a foe's X on to other foes", "To add to the X a foe holds", "To gain X", "To take a foe's X", "To add to your
+ * X"): "get" asks for "gain", "put" for "give".
+ */
+const ASKED_WAY: ReadonlyMap<string, string> = new Map(
+  (
+    [
+      ["give", "give gives giving put puts apply applies inflict inflicts"],
+      ["pass", "pass passes passing spread spreads"],
+      ["add", "add adds adding stack stacks increase raise"],
+      ["gain", "gain gains gaining get gets getting earn earns obtain receive"],
+      ["take", "take takes taking steal steals"],
+    ] as const
+  ).flatMap(([way, words]) => words.split(" ").map((w) => [w, way] as const)),
+);
+
+/** A question that names a foe: the lines that give foes the term answer it. */
+const FOE_SAID = /(?<![\p{L}\p{N}])(foes?|enem(y|ies))(?![\p{L}\p{N}])/iu;
+
+/** A question that asks what reads a term (counts it, spends it, grows by it) rather than what makes it. */
+const READS_ASKED = /(?<![\p{L}\p{N}])(reads?|reading|counts?|spends?|uses?|using|cares? about|works? with|benefits? from|scales? with)(?![\p{L}\p{N}])/iu;
+
+/** A "To ..." line's way and whom it gives the term: a foe ("give a foe", "pass", "add to the X a foe holds") or you. */
+function lineWay(l: string): { readonly way: string; readonly foes: boolean } {
+  const way = l.split(/\s+/)[1]!.toLowerCase();
+  if (way === "add") return { way, foes: !/^To add to your /iu.test(l) };
+  return { way, foes: way === "give" || way === "pass" };
+}
+
+/**
+ * A term page's line on how to make it that the question asks for: of its lines "To <way> ...", the one whose way the
+ * question says ("give" in "how do I give a foe Cracks", "get" for "To gain"), a foe's line where it names a foe and
+ * one's own where it does not. A question of how that says no way gets the first such line, one's own first. Null for
+ * none: a way asked for that no line says is not answered by another way's line.
+ * Regression (shell-wiki verify, round 2): "how do I get rise" was answered with "To give a foe Rise", the first line,
+ * since no line's verb was "get".
  */
 export function howLine(q: string, p: AskPage): string | null {
   const lines = p.text.split("\n").map((l) => l.trim()).filter((l) => /^To \p{L}/u.test(l));
   if (lines.length === 0) return null;
-  const said = new Set(q.toLowerCase().match(/\p{L}+/gu) ?? []);
-  const verb = (l: string) => l.split(/\s+/)[1]!.toLowerCase();
-  return lines.find((l) => said.has(verb(l))) ?? (said.has("how") ? lines[0]! : null);
+  const said: readonly string[] = q.toLowerCase().match(/\p{L}+/gu) ?? [];
+  const foe = FOE_SAID.test(q);
+  const asked = new Set(said.map((w) => ASKED_WAY.get(w) ?? (lines.some((l) => lineWay(l).way === w) ? w : null)).filter((w): w is string => w !== null));
+  // Getting a foe a term is giving it one.
+  if (foe && asked.has("gain")) asked.add("give");
+  const whose = (xs: readonly string[]) => xs.find((l) => lineWay(l).foes === foe) ?? xs[0] ?? null;
+  if (asked.size > 0) return whose(lines.filter((l) => asked.has(lineWay(l).way)));
+  return said.includes("how") ? whose(lines) : null;
 }
+
+/** Whether a question asks what reads a term. */
+export const readsAsked = (q: string): boolean => READS_ASKED.test(q);
 
 /** The most pages an answer links. */
 export const MOST_LINKS = 8;
@@ -130,9 +172,18 @@ export function answerLocal(q: string, file: AskFile | null, terms: CompiledTerm
   if (best === undefined) return { answer: "The rules say nothing on that. Try a word from a card.", pages: [] };
   const byId = new Map(pages.map((p) => [p.id, p]));
   if (best.kind === "term") {
-    const makers = (best.makes ?? []).map((id) => byId.get(id)).filter((p): p is AskPage => p !== undefined && (p.kind === "card" || p.kind === "trophy"));
-    // How to make it: the page's own line for what the question asks ("To give a foe Cracks, ..."), else its makers.
+    const things = (ids: readonly string[] | undefined) => (ids ?? []).map((id) => byId.get(id)).filter((p): p is AskPage => p !== undefined && (p.kind === "card" || p.kind === "trophy"));
+    const makers = things(best.makes);
     const how = howLine(q, best);
+    // What reads it, where the question asks that (and not how to come by it): its readers, first in its links.
+    // Regression (shell-wiki verify, round 2): "what reads cracks" was answered with the cards that make Cracks.
+    if (readsAsked(q) && how === null) {
+      const readers = things(best.reads);
+      const read = readers.length === 0 ? "" : ` Read by ${listed(readers.map((p) => p.title))}.`;
+      const links = [best.id, ...readers.map((p) => p.id), ...best.links].filter((id, i, all) => all.indexOf(id) === i && byId.has(id));
+      return { answer: `${firstLine(best)}${read}`, pages: links.slice(0, MOST_LINKS) };
+    }
+    // How to make it: the page's own line for what the question asks ("To give a foe Cracks, ..."), else its makers.
     const made = how !== null ? ` ${how}` : makers.length === 0 ? "" : ` Made by ${listed(makers.map((p) => p.title))}.`;
     // The makers the answer names first, then the rest, then what the page rests on.
     const named = how === null ? makers : [...makers.filter((p) => how.includes(p.title)), ...makers.filter((p) => !how.includes(p.title))];

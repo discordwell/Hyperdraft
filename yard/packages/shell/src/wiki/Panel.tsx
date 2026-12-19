@@ -12,6 +12,7 @@ import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { Card, FACE_ASPECT, NARROW_UNDER } from "../ui/card/Card.tsx";
 import { Words } from "../ui/Words.tsx";
+import type { ModelAnswer } from "./ask.ts";
 import { askFile, askModel, cutQuestion, hostedPage } from "./ask.ts";
 import type { Answer } from "./search.ts";
 import { answerLinks, answerLocal, termPages } from "./search.ts";
@@ -32,8 +33,20 @@ export const WIKI_WORDS = {
   why: "Why not?",
 } as const;
 
-/** An answer drawn: where it came from (the wiki's own search, the site's model, the rules' reason). */
-export type Drawn = Answer & { readonly from: "wiki" | "model" | "rules"; readonly seq: number };
+/**
+ * An answer drawn: where it came from (the wiki's own search, the site's model, the rules' reason), and for a refused
+ * action's Why the engine's own reason, which stays above the model's answer.
+ */
+export type Drawn = Answer & { readonly from: "wiki" | "model" | "rules"; readonly seq: number; readonly reason?: string };
+
+/**
+ * The site's model's answer as drawn, in place of the wiki's own: a Why's keeps the engine's reason beside it (the ask
+ * endpoint's contract: the engine's own reason is shown beside a why answer).
+ * Regression (shell-wiki verify, round 2): the model's answer to a Why replaced the engine's reason whole.
+ */
+export function modelDrawn(m: ModelAnswer, seq: number, reason: string | null): Drawn {
+  return { answer: m.answer, pages: m.pages, from: "model", seq, ...(reason === null ? {} : { reason }) };
+}
 
 const PANEL_Z = "calc(var(--z-dialog) + 5)";
 
@@ -92,15 +105,16 @@ function WikiPanel() {
     const question = cutQuestion(q);
     if (!/[\p{L}\p{N}]/u.test(question)) return;
     const n = ++seq.current;
-    const local = kind === "why" && state.why !== null ? { answer: state.why.reason, pages: [] } : answerLocal(question, file ?? null, terms, given);
-    setAnswer({ ...local, from: kind === "why" ? "rules" : "wiki", seq: n });
+    const reason = kind === "why" && state.why !== null ? state.why.reason : null;
+    const local = reason !== null ? { answer: reason, pages: [] } : answerLocal(question, file ?? null, terms, given);
+    setAnswer({ ...local, from: reason !== null ? "rules" : "wiki", seq: n });
     if (!hostedPage()) return;
-    const why = kind === "why" && state.why !== null ? { action: state.why.action, reason: state.why.reason, ...(store.game.wiki?.why?.(snap.model) ?? {}) } : undefined;
+    const why = reason !== null && state.why !== null ? { action: state.why.action, reason, ...(store.game.wiki?.why?.(snap.model) ?? {}) } : undefined;
     // Its pages are kept whole: they are read against the wiki file when drawn (`answerLinks`), which may have come in
     // since the question was asked (a Why asks as the panel opens, before the file is read).
     void askModel(question, { kind, ...(why === undefined ? {} : { state: why }) }).then((m) => {
       if (m === null || seq.current !== n) return;
-      setAnswer({ answer: m.answer, pages: m.pages, from: "model", seq: n });
+      setAnswer(modelDrawn(m, n, reason));
     });
   };
   // A refused action's Why: its reason at once, and the model's answer where the page is the site's.
@@ -216,11 +230,21 @@ export function AnswerView(props: { readonly answer: Drawn; readonly byId: Reado
   const terms = useTerms();
   const store = useStore();
   const title = store.game.words.title;
-  // The pages it rests on: those it gives and those it names, read against the pages the panel holds now.
-  const links = useMemo(() => answerLinks(props.answer, [...props.byId.values()], terms, title), [props.answer, props.byId, terms, title]);
+  // The pages it rests on: those it gives and those it and a Why's reason name, read against the pages the panel holds now.
+  const links = useMemo(() => {
+    const a = props.answer;
+    const said = a.reason === undefined ? a : { ...a, answer: `${a.answer}\n${a.reason}` };
+    return answerLinks(said, [...props.byId.values()], terms, title);
+  }, [props.answer, props.byId, terms, title]);
   return (
     <section data-wiki-answer="" data-from={props.answer.from} aria-live="polite" style={{ marginBottom: 12, paddingBottom: 8, borderBottom: "var(--stroke-hair) solid var(--line)" }}>
-      {props.answer.from === "rules" && <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.why}</h3>}
+      {(props.answer.from === "rules" || props.answer.reason !== undefined) && <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.why}</h3>}
+      {/* A Why the model answered: the engine's own reason first, as it was shown at once. */}
+      {props.answer.reason !== undefined && (
+        <p data-wiki-reason="" style={{ margin: "0 0 6px", fontWeight: 700 }}>
+          {props.answer.reason}
+        </p>
+      )}
       {/* Plain text, never markup: an answer can hold what the player typed. */}
       <p style={{ margin: 0, whiteSpace: "pre-line" }}>{props.answer.answer}</p>
       <Links ids={links} byId={props.byId} tap={props.tap} />

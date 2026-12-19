@@ -14,7 +14,7 @@ import { textParts } from "../src/ui/card/keywords.ts";
 import { Words } from "../src/ui/Words.tsx";
 import { memoryStore } from "../src/session/save.ts";
 import { askFile, askModel, cutQuestion, forgetAskFile, hostedPage, parseAskFile, MOST_ASKED } from "../src/wiki/ask.ts";
-import { AnswerView, PageView, WordsIndex } from "../src/wiki/Panel.tsx";
+import { AnswerView, PageView, WordsIndex, modelDrawn } from "../src/wiki/Panel.tsx";
 import { answerLocal, howLine, rankPages, termPages } from "../src/wiki/search.ts";
 import { WikiStore } from "../src/wiki/store.ts";
 import type { GuideWhere } from "../src/wiki/Tutorial.tsx";
@@ -117,6 +117,24 @@ describe("the ask box's own answer", () => {
     expect(howLine("can I pass cracks on", cracks)).toMatch(/^To pass a foe's Cracks on/);
     expect(howLine("what are cracks", cracks)).toBeNull();
   });
+
+  // Regression (shell-wiki verify, round 2): "how do I get rise" was answered with a foe's line ("To give a foe Rise"),
+  // the first, since no line's verb was "get"; "what reads cracks" was answered with the cards that make Cracks.
+  it("answers getting a term with one's own line, giving a foe one with the foe's, and what reads it with its readers", () => {
+    const rise = answerLocal("how do I get rise", delve, null);
+    expect(rise.answer).toContain("To gain Rise, lay Spit on Your Hands");
+    expect(rise.answer).not.toContain("To give a foe Rise");
+    expect(answerLocal("how do I give a foe rise", delve, null).answer).toContain("To give a foe Rise, hold Sun-Stone.");
+    expect(answerLocal("how can an enemy get rise", delve, null).answer).toContain("To give a foe Rise");
+    expect(answerLocal("how does rise work", delve, null).answer).toContain("To gain Rise");
+    // A way no line says is not answered by another way's line.
+    expect(howLine("how do I take a foe's rise", delve.pages.find((p) => p.id === "t:rise")!)).toBeNull();
+    const reads = answerLocal("what reads cracks", delve, null);
+    expect(reads.answer).toMatch(/ Read by Feather and Plug, .*Shatter.* and Frost Wedge\.$/);
+    expect(reads.answer).not.toMatch(/Made by|To give a foe/);
+    expect(reads.pages.slice(0, 3)).toEqual(["t:cracks", "c:delve_featherplug", "c:delve_bar"]);
+    expect(answerLocal("what uses rise", delve, null).answer).toMatch(/Read by Take Down a Peg, Every Weak Spot and Tinker's Box\.$/);
+  });
 });
 
 describe("the wiki panel's pages", () => {
@@ -148,6 +166,19 @@ describe("the wiki panel's pages", () => {
     const m = render(testStore().store, createElement(AnswerView, { answer, byId, tap: 44 }));
     const links = [...m.matchAll(/data-wiki-link="([^"]+)"/g)].map((x) => x[1]);
     expect(links).toEqual(["t:cracks", "c:delve_wedge", "c:delve_drill", "r:delve_wedgebag", "r:delve_crackedbell", "c:delve_lamp"]);
+  });
+
+  // Regression (shell-wiki verify, round 2): the site's model's answer to a refused action's Why took the place of the
+  // engine's own reason ("Spend limit reached." was gone once the model answered).
+  it("keeps a refused action's reason above the model's answer to its Why", () => {
+    const answer = modelDrawn({ answer: "Each card can be played once a turn here.", pages: ["t:cracks"] }, 2, "Spend limit reached.");
+    const m = render(testStore().store, createElement(AnswerView, { answer, byId, tap: 44 }));
+    expect(m).toContain('data-from="model"');
+    expect(tagsWith(m, { "data-wiki-reason": "" })).toHaveLength(1);
+    expect(m.indexOf("Spend limit reached.")).toBeGreaterThan(-1);
+    expect(m.indexOf("Spend limit reached.")).toBeLessThan(m.indexOf("Each card can be played once a turn here."));
+    // A question's answer carries no reason.
+    expect(modelDrawn({ answer: "Lay Wedge.", pages: [] }, 3, null)).toEqual({ answer: "Lay Wedge.", pages: [], from: "model", seq: 3 });
   });
 
   // Regression (shell-wiki verify, round 1): a term's page said its "Makes it: ..." line in its text, and again as the
@@ -245,6 +276,26 @@ describe("the ask endpoint's client", () => {
     expect(await askFile(missing)).toBeNull();
     expect(await askFile(missing)).toBeNull();
     expect(none).toBe(1);
+    forgetAskFile();
+  });
+
+  // Regression (shell-wiki verify, round 2): a read of wiki/ask.json that had no reply and no error was kept for the
+  // page's life, and the ask box never came.
+  it("gives up on a wiki file that has no reply, and the next opening reads it again", async () => {
+    forgetAskFile();
+    const file = { v: 1, game: "delve", title: "The King Below", build: "b", pages: [] };
+    let asked = 0;
+    let aborted = false;
+    const get = (_url: string, init?: RequestInit): Promise<Response> => {
+      if (asked++ > 0) return Promise.resolve(new Response(JSON.stringify(file), { status: 200 }));
+      init?.signal?.addEventListener("abort", () => (aborted = true));
+      return new Promise<Response>(() => undefined);
+    };
+    const first = await Promise.race([askFile(get, 50), new Promise((done) => setTimeout(() => done("still waiting"), 1_000))]);
+    expect(first).toBeNull();
+    expect(aborted).toBe(true);
+    expect((await askFile(get, 50))?.title).toBe("The King Below");
+    expect(asked).toBe(2);
     forgetAskFile();
   });
 

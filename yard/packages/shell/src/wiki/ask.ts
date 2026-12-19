@@ -10,7 +10,8 @@ type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 /**
  * The wiki file beside the page (`wiki/ask.json`, relative), read once; null where there is none. A read that failed on
- * the way (no connection, a server's error) is forgotten, so the next opening of the panel asks again.
+ * the way (no connection, a server's error, no reply in `FILE_MS`) is forgotten, so the next opening of the panel asks
+ * again.
  */
 let file: Promise<AskFile | null> | null = null;
 
@@ -26,9 +27,26 @@ export function parseAskFile(raw: unknown): AskFile | null {
   return { v: 1, game: String(o.game ?? ""), title: String(o.title ?? ""), build: String(o.build ?? ""), pages: o.pages.filter(isPage) };
 }
 
-export function askFile(get: Fetch = (u, i) => fetch(u, i)): Promise<AskFile | null> {
+/**
+ * How long the file's reply is waited for: a server that has said nothing by then is given up on, and the next opening
+ * asks again. Only the reply's start is timed; a file coming in slowly is let come.
+ */
+export const FILE_MS = 15_000;
+
+export function askFile(get: Fetch = (u, i) => fetch(u, i), ms: number = FILE_MS): Promise<AskFile | null> {
   if (file !== null) return file;
-  const read: Promise<AskFile | null> = get("wiki/ask.json")
+  const stop = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Regression (shell-wiki verify, round 2): a read that had no reply and no error was kept for the page's life, and
+  // the ask box never came.
+  const late = new Promise<never>((_, fail) => {
+    timer = setTimeout(() => {
+      stop.abort();
+      fail(new Error("wiki/ask.json: no reply"));
+    }, ms);
+  });
+  const replied = Promise.race([get("wiki/ask.json", { signal: stop.signal }), late]).finally(() => clearTimeout(timer));
+  const read: Promise<AskFile | null> = replied
     .then(async (r) => {
       // A game with no file answers 404 (a page served without one): that is kept. A server's error is not.
       if (r.status >= 500) throw new Error(`wiki/ask.json: ${r.status}`);
