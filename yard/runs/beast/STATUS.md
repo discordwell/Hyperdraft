@@ -1,6 +1,6 @@
 # beast: waiting
 
-Play now: `pnpm yard play --game beast` serves the copy A3's end built at 3a90b8677953, of 2026-12-19, 13 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy A3's end built at 3a90b8677953, of 2026-12-19, 15 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
 Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at A3: content.core-share: 19.53 out, carried to A6; bold.routes: 2 out, carried to A6; content.counts-explained: 1 out, carried to A6; bold.spike-proved: 0.2 out, carried to A6; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
@@ -25,7 +25,7 @@ Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness n
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
 | A2 | done, passed | 1 | first |  |  |  | - Report written: run/results/A2/r1/p1/solo.md. Late notes read last at the end: 131 rows, none new. |
 | A3 | done, listed | 2 | critics-revision |  |  | carried bold.routes to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6, page.look-alike to A6, players.growth-use to A6 | - Late notes re-read 14:10Z before finishing: 135 rows, none new. |
-| A4 | gating | 1 | first | 12.7 h | its gate's measures: a job makes them before its checks read them |  | - Late notes at last read: LN6..LN489 (146 rows), nothing added during the round. |
+| A4 | gating | 1 | first | 14.9 h | its gate's measures: a job makes them before its checks read them |  | - Late notes at last read: LN6..LN489 (146 rows), nothing added during the round. |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
@@ -48,10 +48,8 @@ Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness n
 
 ## Measures running
 
-- A4's gate's measures (round 1) (process 1787161, since 2026-12-19T17:09:02.607Z; its log jobs/A4/r1/gate/7142876b342a.log)
-  job:A4: 0 of 3 chunks done; FAILED: 0 of 3 chunks done when this start ended
-    sim:cause: 0 of 4 chunks done; oldest running cause 0 (cause, seeds 1000003 to 1000031) for 101 s
-      no stuck fence yet: 0 of the 3 chunks played whole a fence needs: a chunk is named stuck only past 60 min, and stopped past 180 min
+- A4's gate's measures (round 1) (process 1865676, since 2026-12-19T19:22:24.435Z; its log jobs/A4/r1/gate/7142876b342a.log)
+  job:A4: 2 of 3 chunks done; FAILED: 2 of 3 chunks done when this start ended
 
 ## Measured gates
 
