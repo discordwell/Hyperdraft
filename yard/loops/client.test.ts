@@ -88,6 +88,15 @@ describe("pnpm gfx", () => {
       "node loops/facts.ts --game probe",
     ]);
   });
+
+  // The YARD kit (DESIGN 1.1): a client drawn in the phone form is played by a finger on a phone after its facts; a
+  // desk-only client's steps are the ones above, and a loop that draws some frames alone plays nothing.
+  it("plays a phone-form game on a phone after its facts, in Chromium and WebKit, and a desk game as before", () => {
+    const phone = "YARD_GAME=probe pnpm --filter @yard/shell exec playwright test -c gfx/playwright.config.ts --project=touch-chromium --project=touch-webkit phone-";
+    expect(commands(gfxPlan(shellG, [], () => false, () => [], true)).slice(-2)).toEqual(["node loops/facts.ts --game probe", phone]);
+    expect(commands(gfxPlan(shellG, [], () => false, () => [], false))).toEqual(commands(gfxPlan(shellG, [], () => false, () => [])));
+    expect(commands(gfxPlan(shellG, ["--tag", "page:fight"], () => false, () => [], true))).not.toContain(phone);
+  });
 });
 
 // Regression (HB, 2026-12-08): the first game's client build rewrote its audio credits and generated manifest in a fresh

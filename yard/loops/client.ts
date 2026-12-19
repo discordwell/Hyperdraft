@@ -129,13 +129,23 @@ function factsArgs(argv: readonly string[]): string[] {
 }
 
 /**
+ * The phone run (the YARD kit, DESIGN 1.1; LN472): a shell game whose client has the phone form, played from its title
+ * by a finger alone at the first phone size in Chromium and in WebKit, and its frame record on the phone stand-in
+ * (packages/shell/gfx/input/phone-*.touch.spec.ts, in the shell's touch projects). `pnpm gfx` runs it after the facts,
+ * which read the same game's pages on a phone; `pnpm full` after the whole-game test.
+ */
+export function phoneRun(g: Graphics): LoopStep {
+  return { label: "phone run", cmd: "pnpm", args: ["--filter", "@yard/shell", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project=touch-chromium", "--project=touch-webkit", "phone-"], env: { YARD_GAME: g.id } };
+}
+
+/**
  * `pnpm gfx` on a game. `argv` is the loop's own (`--game` taken out); with a `--tag` or an `--id` it builds and draws
  * only. The first game: the client's typecheck, its unit tests beside its build, frames pass, facts and drawn suite.
  * A shell game: the shell's typecheck and the game client folder's projects (`projects`, by default every tsconfig.json
  * found in it), the shell's unit tests and the client's own beside the game's build, the shell's frames pass and the
- * facts.
+ * facts; and, for a client drawn in the phone form (`phone`, packages/shell/node/load.ts `formsOf`), the phone run.
  */
-export function gfxPlan(g: Graphics, argv: readonly string[], exists: (path: string) => boolean, projects: (dir: string) => readonly string[] = tsProjects): LoopPlan {
+export function gfxPlan(g: Graphics, argv: readonly string[], exists: (path: string) => boolean, projects: (dir: string) => readonly string[] = tsProjects, phone = false): LoopPlan {
   const only = argv.some((a) => a === "--tag" || a === "--id");
   const facts = node("facts", "loops/facts.ts", ["--game", g.id, ...factsArgs(argv)]);
   if (g.client.kind === "app") {
@@ -169,7 +179,7 @@ export function gfxPlan(g: Graphics, argv: readonly string[], exists: (path: str
     first: only ? [] : [{ label: "shell typecheck", cmd: bin("tsc"), args: ["-p", "packages/shell"] }, ...own],
     lanes: [
       ...(only ? [] : [[{ label: "shell unit tests", cmd: bin("vitest"), args: ["run", "--config", "packages/shell/vitest.config.ts"], quiet: true }], ...tests]),
-      [node(`${g.id} build`, "packages/shell/bin/build.ts", ["--game", g.id], { quiet: true, gate: true }), node("frames", "packages/shell/gfx/run.ts", ["--game", g.id, ...argv]), facts],
+      [node(`${g.id} build`, "packages/shell/bin/build.ts", ["--game", g.id], { quiet: true, gate: true }), node("frames", "packages/shell/gfx/run.ts", ["--game", g.id, ...argv]), facts, ...(phone && !only ? [phoneRun(g)] : [])],
     ],
   };
 }
