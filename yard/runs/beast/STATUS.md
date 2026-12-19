@@ -1,15 +1,15 @@
-# beast: launches printed
+# beast: waiting
 
-Play now: `pnpm yard play --game beast` serves the copy G5's end built at dc3543241ba7, of 2026-12-18, 14 hours old; it is recorded and not on this machine, so `pnpm yard play --game beast --register dc3543241ba7` builds it again; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
+Play now: `pnpm yard play --game beast` serves the copy A3's end built at 3a90b8677953, of 2026-12-19, 13 hours old; `pnpm yard play --game beast --build` builds the trunk's client as it stands.
 
-Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
+Grade so far: complete, untuned (bands open at T5: fights.safe-wait: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 36 out, carried to G1; bands open at A3: content.core-share: 19.53 out, carried to A6; bold.routes: 2 out, carried to A6; content.counts-explained: 1 out, carried to A6; bold.spike-proved: 0.2 out, carried to A6; bands open at G1: art.screens: 36 out, carried to G3; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 2, expected by 2026-12-19T14:02:21.324Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 111.4 of 250 agent-hours planned; 100 model runs (not planned); most: T7 33.3 of 8.9, T5 15.8 of 8.9, A3 15.2 of 8.9, T3 13.9 of 8.9, G2 9.4 of 8.9
+Bill: 120.3 of 250 agent-hours planned; 100 model runs (not planned); most: T7 33.3 of 8.9, T5 15.8 of 8.9, A3 15.2 of 8.9, T3 13.9 of 8.9, G2 9.4 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 139 rows; 129 taken, 10 placed, 0 open, 0 red.
-Lanes: gameplay held by A3, graphics not made yet, words not made yet, harness not made yet.
+Late notes: 146 rows; 129 taken, 17 placed, 0 open, 0 red.
+Lanes: gameplay held by A4, graphics not made yet, words not made yet, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
@@ -24,8 +24,8 @@ Lanes: gameplay held by A3, graphics not made yet, words not made yet, harness n
 | T8 | done, passed | 1 | first |  |  |  |  |
 | A1 | done, passed | 2 | fix |  |  |  | - Report written: run/results/A1/r2/p0/verifier.md. Late notes read last at the end: 130 rows. |
 | A2 | done, passed | 1 | first |  |  |  | - Report written: run/results/A2/r1/p1/solo.md. Late notes read last at the end: 131 rows, none new. |
-| A3 | ready | 3 | critics-revision |  |  | carried bold.routes to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6 | - Late notes re-read 14:10Z before finishing: 135 rows, none new. |
-| A4 | pending | 1 | first |  | needs A3 |  |  |
+| A3 | done, listed | 2 | critics-revision |  |  | carried bold.routes to A6, bold.spike-proved to A6, content.core-share to A6, content.counts-explained to A6, page.look-alike to A6, players.growth-use to A6 | - Late notes re-read 14:10Z before finishing: 135 rows, none new. |
+| A4 | gating | 1 | first | 12.7 h | its gate's measures: a job makes them before its checks read them |  | - Late notes at last read: LN6..LN489 (146 rows), nothing added during the round. |
 | A5 | pending | 1 | first |  | needs A4 |  |  |
 | A6 | pending | 1 | first |  | needs A5, A4 |  |  |
 | A7 | pending | 1 | first |  | needs A6 |  |  |
@@ -45,6 +45,11 @@ Lanes: gameplay held by A3, graphics not made yet, words not made yet, harness n
 | F6 | pending | 1 | first |  | needs F4, F5 |  |  |
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
+
+## Measures running
+
+- A4's gate's measures (round 1) (process 1785343, since 2026-12-19T17:07:16.467Z; its log jobs/A4/r1/gate/7142876b342a.log)
+  no progress file yet
 
 ## Measured gates
 
@@ -67,12 +72,14 @@ Lanes: gameplay held by A3, graphics not made yet, words not made yet, harness n
 - A3 carried bold.spike-proved (band, round 2) to A6 as late note LN435: no scaling measure for beast
 - A3 carried content.core-share (band, round 2) to A6 as late note LN436: used up: 1 trophies act on it (beast_must_go), 1 of them making or spending it; at least 3, one making or spending it
 - A3 carried content.counts-explained (band, round 2) to A6 as late note LN437: big noise (cage.noise) (read on runs whose deck holds beast_jump_scare, beast_lights_out, beast_house, beast_air_horn, beast_wall_of_sound, beast_going_live): "
+- A3 carried page.look-alike (advisory, round 2) to A6 as late note LN488: 123 card kinds read from the engine's words, 102 played by the chassis's own play; 123 card kinds drawn, 102 with their place once the turn has ended; 1 look-al
+- A3 carried players.growth-use (advisory, round 2) to A6 as late note LN489: untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's f
 - G1 carried art.screens (band, round 2) to G3 as late note LN416: figure band 20.0% edges, over the accepted screens' 12.1% at 1024 wide: 12.0 points where the figures stand (rows 430 to 709), 7.9 under their feet (rows 709 to
 - G2 carried screen.clipping (gate, round 2) to G4 as late note LN423: the card name "Lean In Hard" is cut by its box at 437,834 to 581,1038
 - G2 carried screen.glyphs (gate, round 2) to G4 as late note LN424: the status starstruck of e3 shows no count
 - G2 carried screen.installed-card-seen (gate, round 2) to G4 as late note LN425: card 1 stands at played and is not drawn on the page
 
-## Open asks: 75 to the harness, 6 a stage must close, 145 with no stage named, 1 to the owner
+## Open asks: 77 to the harness, 2 a stage must close, 143 with no stage named, 1 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - G1-busy-line (to owner, about docs/yard/beast/style/references.json): art.screens holds beast's fight screens to the first game's accepted fight screens (docs/yard/beast/style/references.json accepted
@@ -111,9 +118,6 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T7-handoff-place-words (to harness, about yard/tools/art/handoff.ts): The art handoff gives a place its words from the art tables' `places` only when the tables plan that place as a picture: tools/art
 - T5-text-title (to harness, about yard/packages/protocol/bin/play.ts): The person's text game (pnpm yard play --game beast --text, packages/protocol/bin/play.ts) opens on the pack's internal name: 'HYP
 - T5-hand-header (to harness, about yard/packages/protocol/src/text.ts): The text game's hand header carries one card's refusal: 'Hand (it needs a target, and none can be aimed at now):', where 'it' nam
-- T7-moment-installed (to harness, about yard/harness/checks/screen/installed-card-seen.check.ts): screen.installed-card-seen reads a frame held at a step's moment (tag moment:<key>) against FactsTable.
-- T7-onoff-starstruck (to harness, about yard/harness/checks/screen/glyphs.check.ts): screen.glyphs fails beast's Starstruck chip as 'shows no count' (5 faults, the marks frame, T7 r10): the game's word
-- T7-name-slack (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The shell's card and the facts walker disagree on when a card's name is cut. Card's fit steps a name down only while name.sc
 - T7-choice-words (to harness, about yard/packages/protocol/src/names.ts): A hand card's control during a choice from the hand is named by protocol's chooseCard name, verb before the card: 'put on top S
 - T7-standin-wide (to harness, about yard/packages/shell/src/stage/fallback.tsx): The 2D stage's markup fallback (packages/shell/src/stage/fallback.tsx Figure, the stage a frozen page and a first frame 
 - T7-continue-won (to harness, about yard/packages/shell/src/app/Title.tsx): After a won run the cover's main control is CONTINUE ('Go back to your saved run, where you left it'). It replays the act's c
@@ -153,13 +157,14 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - A3-deck-worth (to harness, about packages/core/src/mechanic.ts): Core's Mechanic.cardWorth(game, card, upgraded) and relicWorth(game, relic) take no deck (packages/core/src/mechanic.ts; read at packag
 - A3-held-falls-walks (to harness, about harness/checks/mechanic/contract.check.ts): The plant mechanic.held-falls is no longer caught by mechanic.contract's probe on beast's A3 r2 pool (games/beast/tes
 - A3-noise-turn-makers (to harness, about packages/sim/src/counts-read.ts): content.counts-explained, read in beast's lane on A3 r2's pool, faults the big noise (cage.noise): 'it says the turn raises it
+- A3-loop-slow (to harness, about yard/harness/targets.ts): beast's A3 end carried as slow, not a fault of the stage's: pnpm game green in 1044.7 s at 3a90b8677953, past its budget of 121.2 s (120 s, sc
+- A3-client-slow (to harness, about yard/harness/targets.ts): beast's A3 end carried as slow, not a fault of the stage's: the beast client's typecheck and suite ran 188.2 s at the merged head, past thei
+- A4-checkpoint-removed (to harness, about yard/harness/run/stage.ts): pnpm yard stage checkpoint skips a path removed with git rm: it keeps a gone path only when git ls-files still lists it (harness/ru
+- A4-seams-safe (to harness, about yard/harness/checks/story/run.ts): story.seams (advisory) reads a built game's seams with no safe place: harness/checks/story/run.ts contentOf passes no `safe` to the 
+- A4-gate-browser (to harness, about yard/loops/facts.ts): The gate could not make the frame facts at A4 r1 (words.cold-read-list read nothing): loops/facts.ts opens a browser through packages/client/gf
 
 A stage must close (each blocks that stage's end):
-- T5-walked-hard (to gameplay, for A4, about yard/games/beast/content/fights.ts): A walked-past Hard room sets a flag that says what was in it 'climbs the stairs ahead of you to the front gate', which t
-- T5-gus-early (to gameplay, for A4, about yard/games/beast/bible/story.ts): 'Gus is back in his locker' shows in the Lockers' win line before Gus is met (beast T5 r3, first-timer A[67], C[52]; r2 L15; 
 - T2-credit-wiki (to words, for W1, about yard/games/beast/bible/story.ts): The game's wiki owes a credits page (docs/yard/beast/research/licence.md section 5), and it now has one entry to credit there:
-- T5-block-job (to gameplay, for A4, about yard/games/beast/mechanics/cage/words.ts): The run line's block ('9 cells, the biggest of four things') has no job a player can find: no card, trophy or screen
-- A1-optional-steps (to gameplay, for A4, about yard/games/beast/content/fights.ts): The bible names an optional step for most of Act 1's rooms (bible/story.ts `optional`: Stay for tea pays a heal, Go t
 - S1-notice-write (to words, for W1, about docs/yard/beast/research/licence.md): The owner chose CC BY-SA 4.0 for beast's SCP-derived text and pictures (stop 1, S1-Q1: '4.0 is fine.'; BRIEF 5.48). Write
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
@@ -171,13 +176,7 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - T7-plays-itself (to gameplay, about docs/yard/beast/mechanic/synthesis.md): Data for LN170 and LN176, read by mouse on the slice (T7 r10 p1 looker-rules 11, looker-first-timer 12 and 16): no card cost
 - T7-cold-words (to gameplay, about yard/games/beast/content/index.ts): Words a first-timer met cold in a whole act (T7 r10 p1 looker-first-timer 11): 'big noise' (Air Horn) never appears as a count on 
 - G2-seam-state (to gameplay, about yard/packages/core/src/run/days.ts): An act's seam is told only as events: core run/days.ts `endDay` emits `actEnded` (the closing's pictures) and `actStarted` (the n
-- G2-ruth-flag (to gameplay, about yard/games/beast/content/index.ts): Story 6.4 and the screen list's Rest site line (yard/games/beast/bible/screens.json, changed): 'While she is held in Act 2 he reads
 - G2-book-lines (to gameplay, about yard/games/beast/content/things.ts): The screen list's 'Run history and compendium' line (yard/games/beast/bible/screens.json, changed): 'The compendium is the Site's
-- G2-boss-trophies (to gameplay, about yard/games/beast/content/relics.ts): The screen list's 'Boss relic choice' line (yard/games/beast/bible/screens.json, ours): 'After each boss, one of three trophie
-- G2-act3-unknown (to gameplay, about yard/games/beast/bible/story.ts): The bible's Act 3 has no Unknown room below row 5: its two (a3-radio and a3-watchtower, story 7.3) stand from day 5, while the pla
-- G2-cell-act (to gameplay, about yard/games/beast/mechanics/types.ts): A cell records the plan's row it was shut on and not its act (mechanics/types.ts Cell.row; cage/port.ts row), so on a run of three
-- G2-gate-crowd (to gameplay, about yard/games/beast/content/fights.ts): Story 6.2 leaves to A4 how many of the Hard rooms walked past come through the front gate at once and how one fight caps them. Me
-- G2-gate-row (to gameplay, about yard/games/beast/content/fights.ts): Beside G2-gate-crowd, what the screen holds: a fight's row lays three things at 1024 by 768 with each thing's line at its least rea
 - A3-card-mosh-pit (to graphics, about yard/games/beast/mechanics/cage/pool/volume.ts): A new card of the Volume (A3 r1, P-volume): Mosh Pit, quiet: frightens every loose thing a little, then every loos
 - A3-card-stage-dive (to graphics, about yard/games/beast/mechanics/cage/pool/volume.ts): A new card of the Volume (A3 r1, P-volume): Stage Dive, aimed, quiet: a scare on one thing, and more for each po
 - A3-card-ringing-ears (to graphics, about yard/games/beast/mechanics/cage/pool/volume.ts): A new card of the Volume (A3 r1, P-volume): Ringing Ears, quiet: every loose thing is Creeped Out by a share o
@@ -308,3 +307,7 @@ To a lane, with no stage named (they block nothing until `pnpm yard ask --assign
 - A3-card-peer-pressure-aimed (to graphics, about yard/games/beast/mechanics/cage/pool/crowd.ts): Peer Pressure changed what it does (A3 r2, judge-bold B21, judge-sameness 1.2): it is aimed now, frighte
 - A3-r2-client-moved (to graphics, about yard/games/beast/client/test): beast's client suite (games/beast/client, vitest --config games/beast/client/vitest.config.ts) on A3 r2's pool: 19 red of 450 in 8
 - A3-card-must-go (to graphics, about yard/games/beast/content/relics.ts): A new rare trophy (A3 r2, the referee's G2: the Giveaway's trophy that makes its count): Everything Must Go (relic beast_must_g
+- A4-gate-porter (to graphics, about yard/games/beast/client/fight.tsx): The front gate (content/act3, case beast_a3_gate) has two things the fight screen does not draw. (1) The Porter is the gate's Sce
+- A4-act3-cast (to graphics, about yard/games/beast/art/tables.ts): Act 3's thirteen kinds are content enemies beast_a3_<key> (content/act3/things.ts; the cast list for the art plan, things and people w
+- A4-act1-cast (to graphics, about yard/games/beast/art/tables.ts): Act 1's six new kinds are content enemies beast_<key> (content/act1/things.ts, each one's look in its header; the cast list for the ar
+- A4-audio-bosses (to graphics, about yard/games/beast/audio/audio.test.ts): pnpm game --game beast fails one test since A4 joined the three acts: games/beast/audio/audio.test.ts:209 holds PACK_BOSSES (

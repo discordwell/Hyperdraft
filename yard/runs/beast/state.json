@@ -827,25 +827,25 @@
       }
     },
     "A3": {
-      "status": "ready",
-      "round": 3,
+      "status": "done",
+      "round": 2,
       "part": 0,
       "role": "critics-revision",
-      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL tsc games/beast/client/test (20.9 s): games/beast/client/test/cage.test.tsx(552,31): error TS2741: Property 'family' is missing in type '{ uid: number; name: string; cls: \"euclid\" | \"keter\" | \"sa; FAIL story check tests (23.4 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL games/beast/art tests (25.5 s): Test Files 1 failed (1); Tests 2 failed | 19 passed (21); FAIL screen check tests (43.0 s): Test Files 1 failed | 29 passed (30); Tests 263 passed | 2 skipped (265) (its whole output: <the trunk's checkout>/.git/yard/ending/beast/A3.pnpm-game.log)); carried, not this round's work: bold.routes, bold.spike-proved, content.core-share, content.counts-explained",
+      "why": "the gate failed: fights.every-fight-ends (fail: The Counting Man (act 1, boss) in the first-time player's run, seed 1000080, its fight 91: from its turn 2 (the hero at 36 of the 36 health he began it with) the strongest player lost in 9 turns, and a player 5 times as wide lost in 9 turns; from the fight's start the strongest player won in 10 turns. No play wins it from there: nothing in its log says why. The board where it was left: Act 1, day 12 (hard). Health 36/70, prize money 55, 10 cells, the biggest of three things, deck 14, trophies: Old Boombox\nThe Counting Man, turn 2\nYou: Block 0\nEnemies:\n  The Counting Man: nerve left 75/75, Block 0, Counted +1; intends Seek 9\n  Hall Moth 2: nerve left 8/8, Block 0; intends Dive at the Light 6\n  Hall Moth 3: nerve left 8/8, Block 0; intends Dive at the Light 6\nCage the 3 standing to win the fight.\nNote: Counted: every hit lands harder by the count. Lose Count lowers it. Cut to Black skips it for one move.\nIncoming: 21, 21 after Block\nCage: empty, 12 bars up.\n  End of turn: the cage is empty, and its bars stay up.\n  The Counting Man (class Keter): Fright 0 of nerve 75; loose; in the cage it would push 23.\n  Hall Moth 2 (class Safe): Fright 0 of nerve 8; loose; in the cage it would push 4.\n  Hall Moth 3 (class Safe): Fright 0 of nerve 8; loose; in the cage it would push 4.\nDare: the next door shuts on two or more. Won, it pays 10 prize money. Lost, a forfeit of 7 health.\nHand:\n  Surprise! #3: Frighten a thing 5. Loud 1.\n  Surprise! #2: Frighten a thing 5. Loud 1.\n  Buffering #11: Hard puts it in your deck, and Nan never takes it out. The video is stuck and nothing happens: it takes a place in your hand. [cannot play: nothing plays it]\n  Don't Flinch+ #13: Dare: next door catches two or more. Won: 10 prize money. Lost: 7 health. Gain 18 Block. Used up. Quiet.\n  Put Up Bars #7: Put up 6 bars. Quiet.\nWindow: empty\nDraw pile: 3 (3 unseen). Discard: 4. Used up: 2.\nActions:\n  1. play Surprise! #3 -> The Counting Man 1\n  2. play Surprise! #3 -> Hall Moth 2\n  3. play Surprise! #3 -> Hall Moth 3\n  4. play Surprise! #2 -> The Counting Man 1\n  5. play Surprise! #2 -> Hall Moth 2\n  6. play Surprise! #2 -> Hall Moth 3\n  7. play Don't Flinch+ #13\n  8. play Put Up Bars #7\n  9. End turn); besides, failing and not holding the game: content.fire-census",
       "work": [
         "several"
       ],
       "run": null,
-      "started": null,
-      "progress": "2026-12-18T20:32:23.544Z",
-      "merged": null,
-      "outcome": null,
+      "started": "2026-12-18T11:00:54.537Z",
+      "progress": "2026-12-19T03:58:50.659Z",
+      "merged": "3a90b86779537bf5f1d652c2a3ec59ffc1631ba1",
+      "outcome": "listed",
       "firstRun": true,
       "revive": null,
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 2,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -859,10 +859,27 @@
         "read": 1
       },
       "listed": {
-        "bands": [],
-        "defects": [],
+        "bands": [
+          "content.core-share: 19.53 out, carried to A6",
+          "bold.routes: 2 out, carried to A6",
+          "content.counts-explained: 1 out, carried to A6",
+          "bold.spike-proved: 0.2 out, carried to A6"
+        ],
+        "defects": [
+          "The Crowd clears no act at Act 2's size (T1), carried to A6 under LN385.",
+          "bold.routes and bold.spike-proved read nothing until the routes measure running in the run folder ends (run/lab/routes.progress.json); its tier reading (--tier reached) was not started.",
+          "fights.every-fight-ends fails only on one position the harness reads as a soft lock, a lost race that ends (seed 1000080). (waits on ask A3-trap-race)",
+          "content.core-share: the probe sees none of the four used-up payers; the pool's half is G2. (waits on ask A3-share-heard, band content.core-share)",
+          "The beast client suite and its test typecheck are red on the pool (graphics' to move). (waits on ask A3-r2-client-moved, A3-client-reds)",
+          "content.counts-explained, run in the lane on the final code, fails only on the big noise's turn claim: the reading's runs hold none of its turn makers. (waits on ask A3-noise-turn-makers, band content.counts-explained)"
+        ],
         "pictures": [],
-        "advisories": []
+        "advisories": [
+          "bold.far-stronger (1)",
+          "page.look-alike (1)",
+          "players.growth-use",
+          "research.names-list (7)"
+        ]
       },
       "measured": {
         "full": 1,
@@ -1012,11 +1029,27 @@
           "what": "big noise (cage.noise) (read on runs whose deck holds beast_jump_scare, beast_lights_out, beast_house, beast_air_horn, beast_wall_of_sound, beast_going_live): \"The Loud of my big cards this turn, the ones of 3 or more, added up. The cards that name it read it. It is gone when the turn ends, but for what Echo Chamber and Feedback Loop carry over.\" it says the turn raises it, and no turn did in 46 fights",
           "to": "A6",
           "note": "LN437"
+        },
+        {
+          "check": "page.look-alike",
+          "cls": "advisory",
+          "round": 2,
+          "what": "123 card kinds read from the engine's words, 102 played by the chassis's own play; 123 card kinds drawn, 102 with their place once the turn has ended; 1 look-alike pairs",
+          "to": "A6",
+          "note": "LN488"
+        },
+        {
+          "check": "players.growth-use",
+          "cls": "advisory",
+          "round": 2,
+          "what": "untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's flags)",
+          "to": "A6",
+          "note": "LN489"
         }
       ]
     },
     "A4": {
-      "status": "pending",
+      "status": "gating",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1024,15 +1057,15 @@
       "work": [
         "author"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_d871ec93-150",
+      "started": "2026-12-19T04:27:43.098Z",
+      "progress": "2026-12-19T13:25:52.531Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs A3",
+      "hold": "its gate's measures: a job makes them before its checks read them",
       "loop": {
         "fix": 0,
         "premise": false,

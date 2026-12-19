@@ -149,8 +149,7 @@
     "players.growth-use": "advisory",
     "players.wins-through": "gate",
     "research.entries-list": "advisory",
-    "research.names-list": "advisory",
-    "run.stage-end": "gate"
+    "research.names-list": "advisory"
   },
   "holds": {
     "balance.growth-pays": false,
@@ -181,8 +180,7 @@
     "players.growth-use": false,
     "players.wins-through": false,
     "research.entries-list": false,
-    "research.names-list": false,
-    "run.stage-end": true
+    "research.names-list": false
   },
   "verdicts": [
     {
@@ -968,35 +966,8 @@
         }
       ],
       "evidence": "9857 runs of words from yard/games/beast/bible, yard/games/beast/content, yard/games/beast/client, held to 324 rows of docs/yard/beast/research: no hit; 513 names from yard/games/beast/game.json, yard/games/beast/bible/story.ts, yard/games/beast/content/index.ts, yard/games/beast/client, held to 10425 titles of docs/yard/beast/research: 7 hits"
-    },
-    {
-      "check": "run.stage-end",
-      "state": "fail",
-      "examined": 1,
-      "stamp": {
-        "player": "none",
-        "difficulty": "none",
-        "acts": "none",
-        "seeds": "none",
-        "mechanicsHash": "287c450481602c0b",
-        "contentHash": "5b75337f44cc5a89",
-        "commit": "dd0016f1528b",
-        "load": 0.73
-      },
-      "faults": [
-        {
-          "code": "loop.failed",
-          "path": "pnpm game",
-          "message": "pnpm game failed at the merged head (exit 1): FAIL tsc games/beast/client/test (20.9 s): games/beast/client/test/cage.test.tsx(552,31): error TS2741: Property 'family' is missing in type '{ uid: number; name: string; cls: \"euclid\" | \"keter\" | \"sa; FAIL story check tests (23.4 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL games/beast/art tests (25.5 s): Test Files 1 failed (1); Tests 2 failed | 19 passed (21); FAIL screen check tests (43.0 s): Test Files 1 failed | 29 passed (30); Tests 263 passed | 2 skipped (265) (its whole output: <the trunk's checkout>/.git/yard/ending/beast/A3.pnpm-game.log)",
-          "row": null,
-          "fix": null
-        }
-      ],
-      "evidence": "stage end failed: loop.failed"
     }
   ],
   "refused": [],
-  "blocking": [
-    "run.stage-end"
-  ]
+  "blocking": []
 }

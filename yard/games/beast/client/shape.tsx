@@ -18,6 +18,7 @@
 // stays the pack's own. The section "G2" at the end of this file holds the new shapes and names; the units own the
 // files the architect's report names and change this file only by asking for it in their report.
 
+import type { ReactNode } from "react";
 import type { Difficulty, EncounterView, Game, GameState, Observation, Profile, View, Action, GameEvent } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
@@ -592,6 +593,11 @@ export type ThingLineProps = {
   readonly box: Rect;
   readonly preview: PlayPreview["things"][string] | null;
   readonly pick: "runNow" | "lockOne" | null;
+  /**
+   * The control laid over the whole plate while a card held can go to this thing (fight.tsx `PlatePlay`): a click on
+   * the plate plays the card there, as a click on its figure does (LN503, 2026-12-19). Absent, the plate takes no click.
+   */
+  readonly play?: ReactNode;
 };
 
 /**
@@ -633,8 +639,8 @@ export type Look = {
 //
 // What each new file exports (the stubs the architect wrote; each unit fills its own, the signatures stay):
 //
-// fixtures.ts   `ACTS_FIXTURE`, `RUTH_HELD`, `FIXTURE`, `onFixture`, `putOnFixture`, `gameOf`, `gameAt`, `ruthHeld`,
-//               `fixtureRun`, `atAct`: the three acts, carried in a state by a run flag (unit fixtures)
+// acts.ts       `RUTH_HELD`, `BOSSES_LATER`, `gameOf`, `gameAt`, `ruthHeld`, `packRun`, `atAct`: the game a page reads,
+//               and a state moved to a later act's start (G2's fixtures.ts, gone with A4's acts in the pack)
 // raised.tsx    `raisedOf`, `RaisedFace`: a card's raised face, shown anywhere a card is (unit fight)
 // seam.ts       `seamOf`, `seamAt`, `seamPictures`: an act's seam as a step tells it (unit run)
 // history.tsx   `keepPlan`, `plansAfter`, `videoOf`, `historyAfter`, `readHistory`, `writeHistory`, `historyOf`,

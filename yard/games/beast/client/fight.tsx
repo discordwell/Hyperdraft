@@ -7,9 +7,11 @@
 // Synthesis 2.4 to 2.9 and the asks T3-cage-screen and T3-noise-count say what is read at a glance; every sentence is
 // behind a hover (L74), and no timer is drawn.
 //
-// A fight's turn is cards played one at a time (a card with one play is picked up by a click and played by a second, or
-// by a click on its thing, him or the cage; an aimed card is picked up and then its thing plays it; either is dragged
-// onto a loose thing or into the room, and Enter plays a focused card), then one of the pack's ends of the turn, each its
+// A fight's turn is cards played one at a time (any card is picked up by a click; a card with one play is played by a
+// second click, or by a click on its thing, him or the cage; a card that takes a thing is played by a click on any thing
+// it can go to, its figure or its plate, each outlined while the card is held or dragged; a card is dragged onto a
+// loose thing, or anywhere into the room when it takes no thing or has one thing to go to; and Enter plays a focused card
+// with one play at once, LN503), then one of the pack's ends of the turn, each its
 // own control: the play disc presses (`endTurn:press`), and while the cage is short a second control holds the door
 // (`endTurn:hold`). While a card is held, dragged or pointed at, the lines, the cage's plate and his Block show what it
 // would make their numbers (`CageTurn.previews`: the push a thing will have is on the screen before the play that pushes
@@ -46,7 +48,7 @@ import { CageCounts, CagePlate, DareChips, Ends, ThingLine, endKeyStale, endKeyT
 import type { Dress, Said } from "./dress.tsx";
 import { DRESS, MARK } from "./dress.tsx";
 import { FallenSpots } from "./fallen.tsx";
-import { gameAt } from "./fixtures.ts";
+import { gameAt } from "./acts.ts";
 import type { Raised } from "./raised.tsx";
 import { RaisedFace, raiseLine, raisedOf, tookPress } from "./raised.tsx";
 import type { BeastObs, CageTurn, GlyphName, Keys, Model, PlayPreview, Shape } from "./shape.tsx";
@@ -73,6 +75,9 @@ const CARD = { w: 120, h: 170 } as const;
 export function playsOf(legal: readonly Legal<Shape>[], uid: number): { readonly key: ActionKey; readonly target: number | null }[] {
   return legal.flatMap((l) => (l.action.t === "play" && (l.action.card as unknown as number) === uid ? [{ key: l.key, target: l.action.target as unknown as number | null }] : []));
 }
+
+/** The things a card can go to: the target of each of its plays (none for a card that takes no thing). */
+export const targetsOf = (plays: readonly { readonly target: number | null }[]): number[] => plays.flatMap((p) => (p.target === null ? [] : [p.target]));
 
 /** An end of the turn the pack offers now, by its payload (`press`, `hold`): its key, or null while it is not legal. */
 export function endKey(legal: readonly Legal<Shape>[], payload: "press" | "hold"): ActionKey | null {
@@ -121,7 +126,12 @@ export function choiceSays(uid: number, chosen: ActionKey | null): Says | null {
   return chosen === null ? null : { what: "leaves", of: `card:${uid}`, n: null, on: [chosen] };
 }
 
-/** The play a card dropped on a figure (or on the stage) makes: a card with no target plays wherever it lands on the stage. */
+/**
+ * The play a card dropped on a figure (or on the stage) makes: a card with no target plays wherever it lands on the stage,
+ * and so does a card that needs a target with one thing to go to. Dropped anywhere else with a choice of things, it says
+ * where it goes. Regression (ADDENDUM 11, 2026-12-19): with one thing standing, a card that takes it dropped on the
+ * floor beside it was refused, with words about the cage.
+ */
 export function dropKey(legal: readonly Legal<Shape>[], card: number, target: string | null): { readonly key: ActionKey } | { readonly why: string } | null {
   const plays = playsOf(legal, card);
   if (plays.length === 0 || target === null) return null;
@@ -129,6 +139,9 @@ export function dropKey(legal: readonly Legal<Shape>[], card: number, target: st
   if (free !== undefined) return { key: free.key };
   const aimed = plays.find((p) => p.target !== null && DROP.thing(p.target) === target);
   if (aimed !== undefined) return { key: aimed.key };
+  // LN503 (the owner's rule, 2026-12-19): a card that takes a thing, with one thing to go to, dropped anywhere on the
+  // stage is played on it.
+  if (target === DROP.stage && plays.length === 1) return { key: plays[0]!.key };
   return { why: "Drop it on a thing that's loose: one in the cage can't be picked." };
 }
 
@@ -907,15 +920,18 @@ export type FreePlay = { readonly key: ActionKey; readonly name: string };
 
 /**
  * What a pointer's click on a hand card does before its control takes it: "aim" picks it up (drawn picked, its forecast
- * on the lines and the cage), "pass" leaves the click to its control. A card with one play is picked by its first click
- * and played by its second, or by a click on its thing, on him or on the cage; a card aimed among several things is
- * picked by its own control (`AimCard`), and a spine a finger touches is picked first, so the finger sees it. Enter
- * plays a focused card at once. Regression (T7 r10 p1, looker-first-timer 1 and looker-screen 3, 2026-12-15): a card
- * with one play took no click, single or double, and only a drag or Enter played it.
+ * on the lines and the cage, the things it can go to outlined), "pass" leaves the click to its control. Every card with a
+ * play is picked up by a pointer's first click, a card that takes a thing however many things it can go to; held, a
+ * second click goes to its control, which plays a card with one play and puts down a card with a choice of things. A
+ * key's click (Enter on the focused card) goes to its control at once: a card with one play is played, a card with a
+ * choice of things is picked up. Regressions: (T7 r10 p1, looker-first-timer 1 and looker-screen 3, 2026-12-15) a card
+ * with one play took no click, single or double, and only a drag or Enter played it; (ADDENDUM 11, 2026-12-19) the rule
+ * read the count of a card's plays, as Only Skating's did when a card that takes a foe took no click with one foe left.
  */
-export function cardClick(c: { readonly keyboard: boolean; readonly choosing: boolean; readonly plays: number; readonly picked: boolean; readonly spine: boolean; readonly touch: boolean }): "aim" | "pass" {
-  if (c.keyboard || c.choosing || c.picked || c.plays === 0) return "pass";
-  return c.plays === 1 || (c.spine && c.touch) ? "aim" : "pass";
+export function cardClick(c: { readonly keyboard: boolean; readonly choosing: boolean; readonly plays: readonly { readonly target: number | null }[]; readonly picked: boolean }): "aim" | "pass" {
+  // LN503 (the owner's rule, 2026-12-19): "A card that takes a foe is played by the gesture a person tries, and the
+  // screen shows where it can go while it is held." A pointer's click picks up any card it can play.
+  return c.keyboard || c.choosing || c.picked || c.plays.length === 0 ? "pass" : "aim";
 }
 
 /** A card with one play: its tooltip says how a click plays it (`cardClick`), and on what (`on`, a thing's name). */
@@ -981,6 +997,50 @@ export function FigureTip(props: { readonly box: Rect; readonly id: string; read
     );
   return <div {...tip} data-figure-tip={props.id} aria-hidden="true" style={box} />;
 }
+
+/**
+ * A thing's plate while a card held can go to it: a control over the whole plate (cage.tsx `ThingLine`'s `play`), so a
+ * click there plays the card on it, as a click on its figure does, and pointed at, the plate shows what the card would do
+ * there. The figure's own control takes the keyboard's focus; this one takes none. LN503 (the owner's rule, 2026-12-19).
+ */
+function PlatePlay(props: { readonly figure: FigureId; readonly actionKey: ActionKey; readonly card: string; readonly thing: string; readonly onOver: (over: boolean) => void }) {
+  const words = useTip({ title: `Play ${props.card}`, line: `Click to play it on ${props.thing}.` });
+  const tip: typeof words = {
+    ...words,
+    onPointerEnter: (e) => {
+      words.onPointerEnter(e);
+      props.onOver(true);
+    },
+    onPointerLeave: (e) => {
+      words.onPointerLeave(e);
+      props.onOver(false);
+    },
+  };
+  return (
+    <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-plate-play": props.figure, tabIndex: "-1" }} style={{ position: "absolute", inset: 0, padding: 0, minHeight: 0, minWidth: 0, background: "transparent", border: "none", zIndex: 1 }}>
+      <span />
+    </ActionButton>
+  );
+}
+
+/** How far a ring stands out from the thing and the plate it goes round. */
+const RING_OUT = 6;
+
+/**
+ * The ring round a thing a card held or dragged can go to, its figure and its plate in one, in his chalk: dashed, and
+ * whole while the pointer or the card is over it. A picture, never a control. LN503 (the owner's rule, 2026-12-19): the
+ * screen shows where a card can go while it is held.
+ */
+function AimRing(props: { readonly figure: FigureId; readonly box: Rect; readonly over: boolean }) {
+  return <div data-aim-at={props.figure} data-aim-over={props.over ? "true" : undefined} aria-hidden="true" style={{ ...at(props.box), boxSizing: "border-box", borderRadius: "var(--radius)", border: `var(--stroke) ${props.over ? "solid" : "dashed"} var(--focus)`, pointerEvents: "none", zIndex: "var(--z-live)" }} />;
+}
+
+/** The smallest box round both, standing `out` px out from them. */
+export const ringAround = (a: Rect, b: Rect, out = RING_OUT): Rect => {
+  const x = Math.min(a.x, b.x) - out;
+  const y = Math.min(a.y, b.y) - out;
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) + out - x, h: Math.max(a.y + a.h, b.y + b.h) + out - y };
+};
 
 /**
  * How wide a thing's figure takes the pointer, a click and a card dropped on it: as wide as it reaches (table.tsx
@@ -1396,7 +1456,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   // Whether the 3D stage draws (the shell's stage/Stage.tsx asks the same, once a stage): it draws no cell round a shut thing.
   const [theatre] = useState(() => !unavailable());
-  const touched = useRef(false);
   const places = useRef<Places | null>(null);
   const latest = useRef(m);
   latest.current = m;
@@ -1413,7 +1472,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   if (o === null || enc === null || l === null) return null;
   const v = m.view?.encounter ?? null;
   const dealt = v !== null;
-  // The game the run plays: the pack under its tuning, or G2's fixture of three acts (fixtures.ts `gameAt`).
+  // The game the run plays: the pack under its tuning (acts.ts `gameAt`).
   const played = gameAt(o);
   // The page draws the presented turn; the controls take the newest observation's keys.
   const shownTurn: CageTurn | null = turnShown(m);
@@ -1465,10 +1524,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       },
     });
   };
-  const pickCard = (uid: number) => {
-    const plays = playsOf(m.legal, uid);
-    if (plays.length > 1) send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
-  };
+  // A card with a choice of things (`AimCard`): Enter picks it up, and a click on it held puts it down.
+  const pickCard = (uid: number) => send({ kind: "local", msg: aim === uid ? { t: "drop" } : { t: "aim", card: uid } });
+  // The card held or dragged, and the things it can go to, each outlined (`AimRing`). LN503 (the owner's rule, 2026-12-19).
+  const lifted = drag?.uid ?? aim;
+  const goesTo = lifted === null ? [] : targetsOf(playsOf(m.legal, lifted));
   const hero = l.stands.get(HERO)!;
   // The hand's places this turn (`keepPlaces`): a played card's slot stays empty, so nothing slides under the pointer.
   const turnKey = placesKey(m.shell.session, enc.case.id as string, v?.turn ?? 0);
@@ -1573,13 +1633,16 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         if (t === undefined || s === undefined || rect === undefined) return null;
         const shown = enemyShown(e, v);
         const caught = t.stand === "cage" && caughtByEvery(shownTurn, uid);
+        // The card held's play on this thing: a click on its plate plays it, as a click on its figure does.
+        const plateKey = t.stand === "loose" ? (aimKeys.find((k) => k.target === uid)?.key ?? null) : null;
         return (
           <div key={uid}>
             {t.stand === "loose" && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ position: "absolute", left: rect.x, top: rect.y, width: rect.w, height: rect.h, pointerEvents: "none" }} />}
             {/* The thing as drawn takes a card dropped on it too, however wide it reaches (the Rat Swarm's heap). */}
             {t.stand === "loose" && <div data-drop={DROP.thing(uid)} aria-hidden="true" style={{ ...at(figureBox(s, e.enemy as string, played)), pointerEvents: "none" }} />}
             {t.stand !== "cage" && <IntentRow figure={t.figure} intent={intentOf(shown, caught, played)} u={1} style={{ position: "absolute", left: s.intent.x, top: s.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />}
-            {x !== null && <ThingLine thing={thingNow(x, shown)} enemy={shown} box={rect} preview={aimedAt(uid)} pick={pickOn === uid ? pick : null} />}
+            {x !== null && <ThingLine thing={thingNow(x, shown)} enemy={shown} box={rect} preview={aimedAt(uid)} pick={pickOn === uid ? pick : null} play={plateKey === null || aimName === null ? undefined : <PlatePlay figure={t.figure} actionKey={plateKey} card={aimName} thing={e.name} onOver={over(uid)} />} />}
+            {t.stand === "loose" && goesTo.includes(uid) && <AimRing figure={t.figure} box={ringAround(figureBox(s, e.enemy as string, played), rect)} over={dragOver === uid || (drag === null && overThing === uid)} />}
           </div>
         );
       })}
@@ -1657,6 +1720,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 {face}
               </ActionButton>
             ) : plays.length === 1 ? (
+              // The keyboard's one step (LN503, 2026-12-19): Enter plays a card with one play at once, a card that takes
+              // a thing with one thing to go to among them, and so does a second click on it held. A card with a choice
+              // of things is picked up by Enter and put down by a second click (`AimCard`).
               <OneWayCard name={h.name} actionKey={plays[0]!.key} picked={aim === h.uid} on={plays[0]!.target === null ? null : (enc.enemies.find((e) => (e.uid as unknown as number) === plays[0]!.target)?.name ?? null)} raise={raise} style={style} attrs={fan}>
                 {face}
               </OneWayCard>
@@ -1678,7 +1744,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 // The keyboard's focus points at a card; a focus the page moves as a clicked card leaves does not.
                 onFocus={(e) => (e.target as Element).matches(":focus-visible") && setPeek(h.uid)}
                 onBlur={() => setPeek((p) => (p === h.uid ? null : p))}
-                onPointerDownCapture={(e) => (touched.current = e.pointerType === "touch")}
                 onClickCapture={(e) => {
                   // The release of a long press that opened the card's raised face picks and plays nothing.
                   if (tookPress()) {
@@ -1686,7 +1751,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                     e.stopPropagation();
                     return;
                   }
-                  if (cardClick({ keyboard: e.detail === 0, choosing: choice !== null, plays: plays.length, picked: aim === h.uid, spine: r.spine === true, touch: touched.current }) === "pass") return;
+                  if (cardClick({ keyboard: e.detail === 0, choosing: choice !== null, plays, picked: aim === h.uid }) === "pass") return;
                   e.preventDefault();
                   e.stopPropagation();
                   send({ kind: "local", msg: { t: "aim", card: h.uid } });
