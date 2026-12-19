@@ -975,7 +975,7 @@ export function roomLine(s: MapStopFacts, plot: string, choosing = false): strin
 export const CHOOSING_LINE = "You're here: pick what to do here first.";
 
 /** One room: its kind's mark in the guards' pencil; a control where it is open now (taken by its action) or ahead (plotted). */
-function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; readonly room: Room; readonly state: RoomState; readonly here: boolean; readonly fighting: boolean; readonly choosing?: boolean; readonly boss?: string | null; readonly past?: number; readonly pastWord?: string; readonly planned: boolean; readonly actionKey: ActionKey | undefined; readonly glyph: GlyphName; readonly plot: (id: string) => void }) {
+function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; readonly room: Room; readonly state: RoomState; readonly here: boolean; readonly fighting: boolean; readonly choosing?: boolean; readonly boss?: string | null; readonly past?: number; readonly pastWord?: string; readonly planned: boolean; readonly actionKey: ActionKey | undefined; readonly glyph: GlyphName; readonly plot: (id: string) => void; readonly hit?: Rect }) {
   const s = props.stop;
   const word = props.map.kinds[s.kind] ?? s.kind;
   // The tooltip says the kind and what it holds and pays, so a harder fight says its pay before it is chosen; a room
@@ -1021,7 +1021,7 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   const pays = paysTrophy(s) ? <PayMark size={Math.max(PAY_MARK_LEAST, Math.round(b.h * 0.62))} /> : null;
   const glyph = (
     <>
-      <Glyph name={props.glyph} size={Math.max(14, Math.round(b.h * 0.72))} title={word} />
+      <Glyph name={props.glyph} size={Math.max(14, Math.round((props.hit === undefined ? b.h : Math.min(b.w, b.h)) * 0.72))} title={word} />
       {pays}
     </>
   );
@@ -1031,18 +1031,22 @@ function RoomOf(props: { readonly stop: MapStopFacts; readonly map: MapFacts; re
   const cleared = props.state === "taken" && !(props.here && props.fighting);
   const chalk = cleared || s.been === "passed" ? <span aria-hidden="true" data-chalk={cleared ? "cleared" : "passed"} data-chalk-of={s.id} style={{ position: "absolute", left: cleared ? b.x + b.w - 10 : b.x + 4, top: cleared ? b.y + 3 : b.y + b.h - 2, width: cleared ? 3 : b.w - 8, height: cleared ? b.h - 6 : 3, borderRadius: 2, background: INK.chalk, transform: cleared ? "rotate(12deg)" : undefined, pointerEvents: "none" }} /> : null;
   const label = props.here ? `You are here: ${word}` : word;
+  // On a phone (`hit`) what a finger takes is a finger's size and the room is drawn inside it (PlanAcross).
+  const h = props.hit;
+  const outer: CSSProperties = h === undefined ? look : { position: "absolute", left: h.x, top: h.y, width: h.w, height: h.h, minWidth: 0, minHeight: 0, padding: 0, background: "transparent", border: "none", boxShadow: "none", outline: "none" };
+  const drawn = h === undefined ? glyph : <span aria-hidden="true" style={{ ...look, left: b.x - h.x, top: b.y - h.y }}>{glyph}</span>;
   const body =
     props.actionKey !== undefined ? (
-      <ActionButton actionKey={props.actionKey} tip={tip} control={`stop-${s.id}`} attrs={attrs} style={look}>
-        {glyph}
+      <ActionButton actionKey={props.actionKey} tip={tip} control={`stop-${s.id}`} attrs={attrs} style={outer}>
+        {drawn}
       </ActionButton>
     ) : props.state === "ahead" ? (
-      <UiButton onClick={() => props.plot(s.id)} selected={props.planned} label={label} control={`plot-${s.id}`} tip={tip} attrs={attrs} style={look}>
-        {glyph}
+      <UiButton onClick={() => props.plot(s.id)} selected={props.planned} label={label} control={`plot-${s.id}`} tip={tip} attrs={attrs} style={outer}>
+        {drawn}
       </UiButton>
     ) : (
-      <div {...attrs} {...tip} role="img" aria-label={label} style={look}>
-        {glyph}
+      <div {...attrs} {...tip} role="img" aria-label={label} style={outer}>
+        {drawn}
       </div>
     );
   return (
@@ -1149,6 +1153,104 @@ export function SitePlan(props: { readonly map: MapFacts; readonly open: Readonl
       {side.block && <BlockCard block={props.block ?? []} w={BLOCK_W} h={props.h} game={g} />}
     </div>
   );
+}
+
+/** Where a room of the plan across stands (phone/pages.tsx `PlanGeometry`): what a finger takes and the room drawn in it, by row and column. */
+export type AcrossGeometry = { readonly pitch: { readonly x: number; readonly y: number }; at(row: number, col: number): Rect; drawnAt(row: number, col: number): Rect };
+
+/** A named room alone in its row stands this many column pitches tall across (coordinator's choice a, the YARD kit's stage 2). */
+export const WIDE_ACROSS = 3.4;
+
+/**
+ * The plan drawn across on a phone (the YARD kit, beast stage 2, 2026-12-19; phone/pages.tsx `phonePlanGeometry`): the
+ * act's first row at the left and its last at the right, each row's rooms down its column, on the sheet's paper; each
+ * room the desk's (its kind's mark, its state's ink, its words, a tap takes it or plots the course through it) inside a
+ * finger's room; the corridors straight from a room's right side to the next row's left; the way taken in his chalk, the
+ * course in chalk dashes, his face on the room he stands in. The key is a tap away (`PlanKey`); what the route left
+ * behind is in each room's words.
+ */
+export function PlanAcross(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly box: Rect; readonly geometry: AcrossGeometry; readonly act: number; readonly fighting?: boolean; readonly choosing?: boolean; readonly game?: Game }) {
+  const { map, box, geometry: geo } = props;
+  const g = props.game ?? planGame(map);
+  const glyphs = mapGlyphs(g, props.act);
+  const [course, toggle] = useCourse(map);
+  const open = new Set(Object.keys(props.open));
+  const reach = reachOf(map);
+  const byId = new Map(map.stops.map((s) => [s.id, s] as const));
+  const state = (id: string): RoomState => roomState(byId.get(id)!, open, reach);
+  const legs = new Set([map.at, ...course].flatMap((a, i, xs) => (i + 1 < xs.length && a !== null ? [`${a}>${xs[i + 1]}`] : [])));
+  const rel = (r: Rect): Rect => ({ x: r.x - box.x, y: r.y - box.y, w: r.w, h: r.h });
+  const rooms = new Map<string, { readonly room: Room; readonly hit: Rect }>();
+  const rows = new Map<number, MapStopFacts[]>();
+  for (const s of map.stops) rows.set(s.row ?? 0, [...(rows.get(s.row ?? 0) ?? []), s]);
+  for (const [row, stops] of rows) {
+    const cols = columnsOf(stops.length);
+    [...stops].sort((a, b) => (a.col ?? 0) - (b.col ?? 0)).forEach((s, i) => {
+      const wide = stops.length === 1 && g.content.map?.kinds[s.kind]?.named === true;
+      let hit = rel(geo.at(row, cols[i]!));
+      let drawn = rel(geo.drawnAt(row, cols[i]!));
+      if (wide) {
+        const h = Math.min(box.h, Math.round(WIDE_ACROSS * geo.pitch.y));
+        const cy = drawn.y + drawn.h / 2;
+        drawn = { ...drawn, y: Math.round(cy - h / 2), h };
+        hit = { ...hit, y: drawn.y, h: Math.max(hit.h, h) };
+      }
+      rooms.set(s.id, { room: { id: s.id, box: drawn, cx: drawn.x + drawn.w / 2, cy: drawn.y + drawn.h / 2, wide }, hit });
+    });
+  }
+  const line = (a: string, b: string): string | null => {
+    const p = rooms.get(a)?.room;
+    const q = rooms.get(b)?.room;
+    if (p === undefined || q === undefined) return null;
+    const [l, r] = p.box.x <= q.box.x ? [p, q] : [q, p];
+    return `${l.box.x + l.box.w},${l.cy} ${r.box.x},${r.cy}`;
+  };
+  const here = map.at === null ? null : (rooms.get(map.at)?.room ?? null);
+  const face = 24;
+  const past = (id: string): number => (props.open[id] === undefined ? 0 : walksPast(g, map, id).length);
+  return (
+    <div data-region="map" data-plan-across="" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, background: INK.sheet, borderRadius: 4, boxShadow: `2px 3px 0 ${INK.faded}` }}>
+      <svg width={box.w} height={box.h} viewBox={`0 0 ${box.w} ${box.h}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
+        {corridorOrder(map.paths, (a, b) => state(a) === "shut" || state(b) === "shut").map(([a, b]) => {
+          const at = line(a, b);
+          if (at === null) return null;
+          const shut = state(a) === "shut" || state(b) === "shut";
+          return (
+            <g key={`${a}>${b}`} data-corridor={`${a}>${b}`}>
+              <polyline data-corridor-casing="" points={at} fill="none" stroke={INK.sheet} strokeWidth={7} strokeLinecap="butt" />
+              <polyline points={at} fill="none" stroke={shut ? INK.faded : INK.print} strokeWidth={5} strokeLinecap="round" opacity={shut ? 0.35 : 1} />
+              <polyline data-path={`${a}>${b}`} points={at} fill="none" stroke={shut ? INK.shut : INK.corridor} strokeWidth={3} strokeLinecap="round" />
+            </g>
+          );
+        })}
+        {map.paths.map(([a, b]) => {
+          const at = line(a, b);
+          if (at === null) return null;
+          const walked = byId.get(a)?.been === "taken" && byId.get(b)?.been === "taken";
+          const plotted = !walked && legs.has(`${a}>${b}`);
+          if (!walked && !plotted) return null;
+          return <polyline key={`chalk:${a}>${b}`} points={at} fill="none" stroke={INK.chalk} strokeWidth={2.5} strokeDasharray={plotted ? "7 5" : undefined} strokeLinecap="round" />;
+        })}
+      </svg>
+      {map.stops.map((s) => {
+        const r = rooms.get(s.id);
+        if (r === undefined) return null;
+        const boss = s.kind === LAST_STOP ? (bossOf(g, props.act)?.name ?? null) : null;
+        return <RoomOf key={s.id} stop={s} map={map} room={r.room} hit={r.hit} boss={boss} state={state(s.id)} here={map.at === s.id} fighting={props.fighting === true} choosing={props.choosing === true && map.at === s.id} past={past(s.id)} pastWord={map.kinds[[...leavingKinds(g)][0] ?? ""] ?? "Hard fight"} planned={course.includes(s.id)} actionKey={props.open[s.id]} glyph={glyphs[s.kind] ?? "fight"} plot={toggle} />;
+      })}
+      {here !== null && (
+        <span aria-hidden="true" data-here-face="" style={{ position: "absolute", left: here.box.x - face / 3, top: here.box.y - face / 3, width: face, height: face, borderRadius: "50%", overflow: "hidden", boxShadow: `0 0 0 2px ${INK.chalk}`, pointerEvents: "none", zIndex: 1 }}>
+          <Art artKey={ART.face} w={face} h={face} fit="cover" />
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** The plan's key (the index card beside the desk's plan), for the phone's key popout. */
+export function PlanKey(props: { readonly map: MapFacts; readonly act: number; readonly game?: Game }) {
+  const g = props.game ?? planGame(props.map);
+  return <Key map={props.map} glyphs={mapGlyphs(g, props.act)} w={196} game={g} />;
 }
 
 /**

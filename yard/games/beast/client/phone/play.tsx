@@ -30,7 +30,7 @@ import { CagePlate, CageCounts, DareChips, END_TURN_WORDS, HOLD_WORDS, endGate, 
 import type { Dress } from "../dress.tsx";
 import { DiscFace } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
-import { BlockAfter, CellOver, ChoicePrompt, DECK_LINE, DrawnBox, ForfeitNote, Ghost, Held, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, cellDrawn, choiceSays, deadLine, dropKey, endsNow, figureLine, playSays, playsOf } from "../fight.tsx";
+import { BlockAfter, CellOver, ChoicePrompt, DECK_LINE, DrawnBox, ForfeitNote, Ghost, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, cellDrawn, choiceSays, deadLine, dropKey, endsNow, figureLine, playSays, playsOf } from "../fight.tsx";
 import type { FreePlay } from "../fight.tsx";
 import { chapterAct } from "../seam.ts";
 import type { BeastObs, CageThing, CageTurn, DareView, Model, PlayPreview, Shape } from "../shape.tsx";
@@ -43,6 +43,10 @@ import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords, wordsIn } from "./parts.tsx";
 import { TAP, lineH } from "./rect.tsx";
 import { useSaid } from "./words.tsx";
+import { PhoneHeld, phoneDress } from "./views.tsx";
+import { phoneBar } from "./bar.tsx";
+import { behindCount } from "../behind.ts";
+import { gameAt } from "../fixtures.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -167,7 +171,9 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
       {b.lens !== null && <DrawnBox svg={lensSmudgeSvg({ w: b.lens.w, h: b.lens.h })} w={b.lens.w} h={b.lens.h} attrs={{ "data-lens-smudge": "" }} style={{ position: "absolute", left: b.lens.x, top: b.lens.y }} />}
       {l.camera.w > 24 && <DrawnBox svg={look.camera({ w: l.camera.w, h: l.camera.h })} w={l.camera.w} h={l.camera.h} attrs={{ "data-camera": "" }} style={{ position: "absolute", left: l.camera.x, top: l.camera.y }} />}
       <PhoneFallen bits={b} />
-      <Plate plate={b.heroModel} name="You" rect={l.heroPlate} u={PHONE.u} />
+      <div data-read-by-column="" style={{ pointerEvents: "none" }}>
+        <Plate plate={b.heroModel} name="You" rect={l.heroPlate} u={PHONE.u} />
+      </div>
       {noted && (
         <div style={{ ...box(notesR), display: "flex", alignItems: "flex-start", justifyContent: "flex-end", flexWrap: "wrap", gap: 4, zIndex: "var(--z-live)", pointerEvents: "none" }}>
           <RestedNote heal={m.rest?.heal ?? null} style={{ fontSize: 13, padding: "0 8px" }} />
@@ -262,17 +268,18 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
 function FightBar(props: { readonly bits: PhoneFightBits }) {
   const { o, l, dress, send, held, m } = props.bits;
   // The Route line under the bar is not drawn on a phone (its 22 px are the stage's): its word is the map's.
-  const dressed = dress === null ? {} : { dress: ((d) => (d.face === undefined ? { items: d.items } : { face: d.face, items: d.items }))(dress.bar(o)) };
+  const folds = phoneBar(l.size, { fight: true, trophies: o.run.relics.length, behind: behindCount(gameAt(o), o) !== null, owed: false, cells: false, map: o.run.map !== undefined, out: held.out.length > 0, used: (held.exhausted ?? 0) > 0, variant: (o.run.tuning?.name ?? null) !== null, chapter: dress?.middle !== undefined }).folds;
+  const dressed = dress === null ? {} : { dress: phoneDress(dress, o, folds.includes("dress")) };
   const n = (x: number | null) => (x === null ? undefined : x);
   return (
     <RunBar
       style={{ ...box(l.bar) }}
       {...dressed}
-      {...(dress === null || l.size.w < 900 ? {} : { middle: dress.middle?.(o, chapterAct(m)) })}
+      {...(dress === null || folds.includes("chapter") ? {} : { middle: dress.middle?.(o, chapterAct(m)) })}
       left={
         <>
           <BarItem glyph="prize" n={o.run.gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: PRIZE_LINE }} />
-          <Held o={o} />
+          <PhoneHeld o={o} />
           <LeftBehind o={o} />
         </>
       }
@@ -285,7 +292,7 @@ function FightBar(props: { readonly bits: PhoneFightBits }) {
           {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control={CONTROL.map} onClick={() => send({ kind: "drawer", open: "map" })} tip={{ title: "The map", line: MAP_LINE }} />}
         </>
       }
-      variant={o.run.tuning?.name ?? null}
+      variant={folds.includes("variant") ? null : (o.run.tuning?.name ?? null)}
     />
   );
 }
@@ -358,7 +365,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly box: Rect; reado
   const share = Math.max(0, Math.min(1, x.fright / Math.max(1, x.nerve)));
   const then = ghost === null ? null : Math.max(0, Math.min(1, ghost / Math.max(1, x.nerve)));
   return (
-    <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...box(props.box), boxSizing: "border-box", display: "flex", alignItems: "center", gap: 4, padding: "0 5px", borderRadius: 10, background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", zIndex: "var(--z-live)", opacity: arrived ? 1 : 0, ...(runsIn ? { outline: "var(--stroke) dashed var(--focus)" } : {}) }}>
+    <div data-plate-of={fig} data-plate-owner="enemy" data-thing-line={fig} data-stand={x.inCage ? "cage" : "loose"} className="plate" role="group" aria-label={`${x.name}, Fright ${x.fright} of ${x.nerve}`} style={{ ...box(props.box), boxSizing: "border-box", display: "flex", alignItems: "center", gap: 4, padding: "0 5px", borderRadius: 10, background: "var(--plate)", color: "var(--on-plate)", border: "var(--stroke-hair) solid var(--plate-frame)", zIndex: "var(--z-live)", opacity: arrived ? 1 : 0, pointerEvents: "none", ...(runsIn ? { outline: "var(--stroke) dashed var(--focus)" } : {}) }}>
       <span {...tip} style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 3, flex: 1, minWidth: 0 }}>
         <span className="display" style={{ fontSize: 15, lineHeight: 1, whiteSpace: "nowrap", display: "flex", alignItems: "baseline", gap: 2 }}>
           <span data-value-of={VALUE.fright(fig)}>{x.fright}</span>
