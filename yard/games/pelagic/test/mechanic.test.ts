@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CardUid, EncSim, Game, GameState } from "../../../packages/core/src/index.ts";
 import { cloneState, createLog, drawCards, encSim, legalActions, newRun, seed, step, toDiscard } from "../../../packages/core/src/index.ts";
-import { game as scaffoldGame } from "../content/index.ts";
+import { game as scaffoldGame } from "../../../harness/scaffold/content/index.ts";
 
 const DOC = readFileSync(new URL("../../../../docs/yard/pelagic/mechanic/synthesis.md", import.meta.url), "utf8");
 

@@ -29,7 +29,7 @@ import {
   toDiscard,
   toExhausted,
 } from "../../../packages/core/src/index.ts";
-import { game as scaffoldGame } from "../content/index.ts";
+import { game as scaffoldGame } from "../../../harness/scaffold/content/index.ts";
 
 const DOC = readFileSync(new URL("../../../../docs/yard/pelagic/mechanic/synthesis.md", import.meta.url), "utf8");
 const CORE_MECHANIC = readFileSync(new URL("../../../packages/core/src/mechanic.ts", import.meta.url), "utf8");
