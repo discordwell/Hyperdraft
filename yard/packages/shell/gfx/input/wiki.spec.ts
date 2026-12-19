@@ -163,23 +163,38 @@ test("opened during the foe's turn, the replay plays on under it and nothing is 
 /** Whether the page is playing a replay (page.ts `data-busy`). */
 const busy = (page: Page) => page.evaluate(() => document.body.getAttribute("data-busy"));
 
+/** A point on the app's page away from the Rules control and the run bar: a press there during a replay is a skip. */
+const skipPoint = (): Point => {
+  const a = document.querySelector("[data-region=app]")!.getBoundingClientRect();
+  return { x: a.left + a.width * 0.3, y: a.top + a.height * 0.45 };
+};
+
 // Regression (shell-wiki verify, round 1): the Rules control clicked during the foe's replay skipped the replay and
 // opened nothing, as any press on the page does then; only the keys reached the wiki mid-replay.
+// Regression (shell-wiki verify, round 2): this spec read the page's busy flag 100 ms after the click, and under load the
+// replay (about 600 ms) had ended by itself by then. Time is held now (`frozen=1`: the page's clock moves only when
+// told), so the replay ends only by skips (store.ts `skip`: the first plays the rest faster, which a held clock does
+// not move; the second ends it), and a skip by the Rules control is seen however slow the machine is.
 test("the Rules control clicked during the foe's turn opens the wiki, and the replay is not skipped by it", async ({ page }) => {
-  await termFight(page, "hooks=1");
+  await termFight(page, "hooks=1&motion=light&frozen=1");
+  await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
   const end = await moveOn(page);
   test.skip(end === null, "no control moves the fight on here");
   const rules = await page.evaluate(() => {
     const r = document.querySelector('[data-region=run-bar] [data-control="rules"]')!.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   });
+  const away = await page.evaluate(skipPoint);
   await page.mouse.click(end!.x, end!.y);
   await expect.poll(() => busy(page), { timeout: ACT_MS }).toBe("true");
   await page.mouse.click(rules.x, rules.y);
-  await page.waitForTimeout(100);
-  // Still playing: a skip ends the replay at once.
-  expect(await busy(page)).toBe("true");
   await expect.poll(() => wikiPage(page)).toBe("index");
-  await page.evaluate(() => (window as unknown as Win).__yard.settled());
-  expect(await page.evaluate(() => document.querySelector("[data-region=wiki]") !== null)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki]") === null)).toBe(true);
+  // One skip: had the Rules control's click been a skip too, this one would end the replay.
+  await page.mouse.click(away.x, away.y);
+  await page.waitForTimeout(400);
+  expect(await busy(page), "one skip, the Rules control's click none").toBe("true");
+  await page.mouse.click(away.x, away.y);
+  await expect.poll(() => busy(page), { message: "the second skip ends the replay" }).toBe("false");
 });

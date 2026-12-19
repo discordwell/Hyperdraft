@@ -120,23 +120,37 @@ for (const size of SIZES) {
 
 // Regression (shell-wiki verify, round 1): a tap on the Rules control during the foe's replay was taken as a tap that
 // skips the replay, and the wiki stayed shut.
+// Regression (shell-wiki verify, round 2): read 100 ms after the tap, the busy flag raced the replay's own end under
+// load. Time is held now (`frozen=1`), so the replay ends only by skips: the first plays the rest faster, which a held
+// clock does not move, the second ends it (store.ts `skip`).
 test.describe("a phone held landscape at 844 by 390, during the foe's turn", () => {
   test.use({ viewport: SIZES[0] });
   test("a tap on the Rules control opens the wiki, and the replay is not skipped by it", async ({ page, browserName }) => {
-    await opened(page, "hooks=1");
+    await opened(page, "hooks=1&motion=light&frozen=1");
     const t = await fightWhere(page, termOnHandCard).catch(() => null);
     test.skip(t === null, "the game gives no terms, or no hand card says one");
+    await page.evaluate(() => (window as unknown as Win).__yard.setSpeed("normal"));
     const end = await moveOn(page);
     test.skip(end === null, "no control moves the fight on here");
     const rules = await centre(page, '[data-region=run-bar] [data-control="rules"]');
+    const away = await page.evaluate(() => {
+      const a = document.querySelector("[data-region=app]")!.getBoundingClientRect();
+      return { x: a.left + a.width * 0.3, y: a.top + a.height * 0.45 };
+    });
     const f = await finger(page, browserName);
     const busy = () => page.evaluate(() => document.body.getAttribute("data-busy"));
     await tap(f, end!);
     await expect.poll(busy, { timeout: ACT_MS }).toBe("true");
     await tap(f, rules);
-    await page.waitForTimeout(100);
-    expect(await busy()).toBe("true");
     await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki] [data-wiki-page]")?.getAttribute("data-wiki-page") ?? null)).toBe("index");
+    await tap(f, await centre(page, "[data-region=wiki] [data-wiki-close]"));
+    await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki]") === null)).toBe(true);
+    // One skip: had the tap on the Rules control been a skip too, this one would end the replay.
+    await tap(f, away);
+    await page.waitForTimeout(400);
+    expect(await busy(), "one skip, the Rules control's tap none").toBe("true");
+    await tap(f, away);
+    await expect.poll(busy, { message: "the second skip ends the replay" }).toBe("false");
   });
 });
 
