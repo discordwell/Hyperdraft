@@ -18,15 +18,17 @@ import type { ActionKey, CardFace, DesignBox, FigureId, Intent, IntentChip, Plat
 import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" with { type: "json" };
 import { game } from "../content/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
+import { canDig } from "../mechanics/course/ops/dig.ts";
 import { isPoolOp } from "../mechanics/course/ops/index.ts";
 import { isLight } from "../mechanics/course/ops/counts.ts";
-import { cardText, tierName } from "../mechanics/course/words.ts";
+import { cardText, heldFace, tierName } from "../mechanics/course/words.ts";
+import { faceTiers, keptData } from "../mechanics/course/keepsakes.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldSteps, goesBeside, temperTiers } from "../mechanics/course/standing.ts";
-import { digAt, magnitudeAt, reachesSeam, sizeAt } from "../mechanics/course/tiers.ts";
+import { digAt, magnitudeAt, sizeAt } from "../mechanics/course/tiers.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
 import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Size as OpSize, WallData, Who } from "../mechanics/types.ts";
-import { TIER_NAMES } from "../mechanics/types.ts";
+import { COURSE, TIER_NAMES } from "../mechanics/types.ts";
 import { figure } from "./skin/cast.ts";
 import { figureAspect, look } from "./art.tsx";
 import { countGlyph, fieldLine } from "./ops/counts.tsx";
@@ -1426,16 +1428,28 @@ export const withoutPeek = (line: string): string => (line.endsWith(` ${PEEK_LIN
  * width) is its tooltip. `width`: the course's (turn.widths), else its definition's. `scale`: what the card reads in
  * the Work as laid, when it is laid and reads a count: Drive Home's face then says what it strikes for.
  */
-export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: number, firesAt?: number, counted?: number, scale?: Scale | null, dealt?: readonly Struck[]): Faced {
+export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: number, firesAt?: number, counted?: number, scale?: Scale | null, dealt?: readonly Struck[], keeps = true): Faced {
   const played = playedGame(o);
-  const data = cardData(played, c.card);
+  // A4 r2 fixer (2026-12-19; LN449: "no edge carries a mark the player cannot see"; LN450): the face is the card as the
+  // fight fires it. Its data and its tier as the keepsakes held leave them (words.ts `heldFace`, keepsakes.ts
+  // `faceTiers`: Keld's Stamp's Picks fire a tier higher and dig no more), as its words already said; and the tiers it
+  // keeps for the rest of the fight (the course view's `kept`: Hone, Keld's Mark, Keld's Heirloom), unless `keeps` is
+  // false (a peek shows the card the forge would make). Before, the hand showed the card's own tier and a dig, and the
+  // Work fired it higher and hit (client/test/kept-tier.test.tsx).
+  const held = o.run.relics.map((r) => r.relic as string);
+  const printed = cardData(played, c.card);
+  const data = printed === null ? null : heldFace(held, printed, c.card);
   const t = courseTuning(played);
   const def = played.content.cards[c.card];
   const w = width ?? (def === undefined || def.type === "junk" ? 1 : data?.kind === "spike" ? t.spikeWidth : def.base.cost);
+  const base = c.tier + (data === null ? 0 : faceTiers(held, c.card));
+  const kept = keeps ? keptTier(o, uid, c.card) : 0;
   // A laid card raised by the row reads at the tier it fires at, numbers and words (T7 r1 p1 fixer, 2026-12-09,
   // looker-rules 9, looker-first-timer F6: Drive Home after a Cairn read 5 +5 where it would strike for 8 +8).
-  const tier = firesAt ?? c.tier;
-  const raised = tier === c.tier || def === undefined ? null : cardText(played, def, tier);
+  const tier = firesAt ?? base + kept;
+  const text = def === undefined || tier === base ? null : cardText(played, def, tier - (base - c.tier), held);
+  const why = firesAt !== undefined && firesAt > base + kept ? `This Work raises it to ${tierName(tier)}.` : `It fires ${kept === 1 ? "a tier" : `${kept} tiers`} higher for the rest of this fight.`;
+  const raised = text === null ? null : `${why} ${text}`;
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
   const strikes = scale?.op === "hitStanding" ? scale.times : counted;
   // Every card with a next tier says how to see it raised (`PEEK_LINE`), as peek.tsx `nextFace` reads it (core
@@ -1444,8 +1458,18 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
     face: { uid, title: c.name, text: faceLine(data, tier, w, t, strikes, dealt), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
-    said: { title: c.name, line: `${raised === null ? c.text : `This Work raises it to ${tierName(tier)}. ${raised}`}${dugSoFar(o, data)}${guardSaid(data)}${peek}` },
+    said: { title: c.name, line: `${raised ?? c.text}${dugSoFar(o, data)}${guardSaid(data)}${peek}` },
   };
+}
+
+/**
+ * The tiers the run's card `uid` (of kind `card`) keeps for the rest of the fight (the course view's `kept`); 0 outside a
+ * fight, and for a card the run's deck does not hold, as an offer is.
+ */
+function keptTier(o: Observation, uid: number, card: string): number {
+  const course = o.screen.view === "encounter" ? (o.screen.mech?.[COURSE] as CourseView | undefined) : undefined;
+  const own = o.run.deck.some((d) => (d.uid as unknown as number) === uid && d.card === card);
+  return own ? (course?.kept?.[uid] ?? 0) : 0;
 }
 
 // ---- the course: what fires where, where a card may go, what stands -----------------------------------------------
@@ -1811,27 +1835,60 @@ export function digFloor(o: DelveObs, course: Pick<CourseView, "seam">): number 
 /** A digging card laid on the seam's face too soft to dig it: its uid and name, the tier it fires at, the seam's metal. */
 export type Soft = { readonly uid: number; readonly name: string; readonly tier: number; readonly metal: number };
 
-/**
- * The card laid on the seam's face that digs but fires at no tier that reaches the seam's metal, and the tier it fires
- * at: it hits instead (2.9). Null when none is laid there, it reaches, or it never fires (T7 r5 fixer, 2026-12-09,
- * looker-rules 2, looker-first-timer F1: a slate Pick on the Salt's salt-iron face hit for 5, while the face said a Pick
- * laid there digs).
- */
-export function faceSoft(o: DelveObs): Soft | null {
+/** The card laid over the seam's face in the row as laid, with its card, or null. */
+function onFace(o: DelveObs): { readonly turn: CourseTurn; readonly uid: number; readonly card: string; readonly name: string } | null {
   const turn = o.turn;
-  const course = turn?.course;
-  if (turn === null || course === undefined) return null;
-  const face = course.blocks.find((b) => b.face);
-  if (face === undefined) return null;
+  const face = turn?.course.blocks.find((b) => b.face);
+  if (turn === null || face === undefined) return null;
   const laid = o.row.find((l) => l.at <= face.at && l.at + (turn.widths[l.uid] ?? 1) - 1 >= face.at);
   const card = laid === undefined ? undefined : o.inner.run.deck.find((c) => (c.uid as unknown as number) === laid.uid);
-  if (laid === undefined || card === undefined) return null;
+  return laid === undefined || card === undefined ? null : { turn, uid: laid.uid, card: card.card, name: card.name };
+}
+
+/** The keepsakes the run holds, by id, as the Work's rules carry them (course/keepsakes.ts `withHeld`). */
+const heldOf = (o: DelveObs): readonly string[] => o.inner.run.relics.map((r) => r.relic as string);
+
+/**
+ * The starter's cards that dig the seam under the keepsakes `held` (course/keepsakes.ts `keptData`), as the face's words
+ * name them: "A Pick or a Mattock"; "" when none does. A4 r2 fixer (2026-12-19; LN443): under Keld's Stamp a Pick digs
+ * no more, and the face said a Pick laid there digs.
+ */
+function diggersNamed(played: typeof game, held: readonly string[]): string {
+  const names = Object.values(played.content.cards).flatMap((d) => {
+    const printed = d.rarity === "starter" ? cardData(played, d.id) : null;
+    return printed !== null && keptData(held, printed, d.id).digs !== undefined ? [d.name] : [];
+  });
+  return names.length === 0 ? "" : `A ${names.join(" or a ")}`;
+}
+
+/** The face's diggers with no keepsake held: "A Pick or a Mattock". */
+export const STARTER_DIGGERS = diggersNamed(game, []);
+
+/** The face's diggers for the run as it stands (`diggersNamed`). */
+export const faceDiggers = (o: DelveObs): string => diggersNamed(playedGame(o.inner), heldOf(o));
+
+/**
+ * The card laid on the seam's face that digs but fires at no tier that reaches the seam's metal, and the tier it fires
+ * at: it hits instead (2.9). Null when none is laid there, it digs in the Work as laid, it reaches, or it never fires
+ * (T7 r5 fixer, 2026-12-09, looker-rules 2, looker-first-timer F1: a slate Pick on the Salt's salt-iron face hit for 5,
+ * while the face said a Pick laid there digs). A4 r2 fixer (2026-12-19; LN446): by the module's own rule of who digs
+ * (course/keepsakes.ts `keptData`, ops/dig.ts `canDig`), so the Auger, which digs a seam of any metal, is never too
+ * soft, and a Pick under Keld's Stamp, which digs no more, is no card too soft but one that hits.
+ */
+export function faceSoft(o: DelveObs): Soft | null {
+  const on = onFace(o);
+  if (on === null) return null;
+  const { turn } = on;
   const played = playedGame(o.inner);
-  const fires = turn.fires.filter((f) => f.uid === laid.uid);
-  if (cardData(played, card.card)?.digs === undefined || fires.length === 0) return null;
+  const printed = cardData(played, on.card);
+  const fires = turn.fires.filter((f) => f.uid === on.uid);
+  if (printed === null || fires.length === 0 || (turn.dug[on.uid] ?? []).some((n) => n > 0)) return null;
+  // The card as the Work lays it under the keepsakes held (course/keepsakes.ts `keptRow`).
+  const data = keptData(heldOf(o), printed, on.card);
   const t = courseTuning(played);
-  if (fires.some((f) => reachesSeam(t, f.tier, course.seam.metal))) return null;
-  return { uid: laid.uid, name: card.name, tier: Math.max(...fires.map((f) => f.tier)), metal: course.seam.metal };
+  const metal = turn.course.seam.metal;
+  if (data.digs === undefined || fires.some((f) => canDig(data, f.tier, t, metal))) return null;
+  return { uid: on.uid, name: on.name, tier: Math.max(...fires.map((f) => f.tier)), metal };
 }
 
 /** What a dig on the face would take in the Work as laid: the laid card there, its fire's tier, and the seam's ore. */
@@ -1844,32 +1901,15 @@ export function digForecast(o: DelveObs): number | null {
  * the seam dry by then or the fire too soft for it (2.9: a card that cannot dig does as written). Null when it digs
  * nothing. A card fired twice whose first fire empties the seam hits with its second (T7 r6 fixer, 2026-12-09,
  * looker-rules 3: the face said "instead of hitting" and the Mattock's second fire struck the stone for 12).
+ *
+ * A4 r2 fixer (2026-12-19; LN446, LN457): the ore each fire takes is the preview's own (CourseTurn `dug`), not a dig
+ * sized here from the card's printed digs and the seam's ore before the Work. That dig said a Pick dug under Keld's
+ * Stamp, that the Auger hit where it digs any metal, and counted the ore the seam held before Dowsing added to it or
+ * Hammer and Gad, or a Pick after Follow the Vein, dug it first (client/test/face-dig.test.tsx: 142 of 360 rows).
  */
 export function digFires(o: DelveObs): { readonly took: number; readonly hits: number } | null {
-  const turn = o.turn;
-  const course = turn?.course;
-  if (turn === null || course === undefined) return null;
-  const face = course.blocks.find((b) => b.face);
-  if (face === undefined) return null;
-  const laid = o.row.find((l) => l.at === face.at || (l.at < face.at && l.at + (turn.widths[l.uid] ?? 1) - 1 >= face.at));
-  if (laid === undefined) return null;
-  const card = o.inner.run.deck.find((c) => (c.uid as unknown as number) === laid.uid)?.card;
-  const played = playedGame(o.inner);
-  const data = card === undefined ? null : cardData(played, card);
-  const fire = turn.fires.filter((f) => f.uid === laid.uid);
-  if (data?.digs === undefined || fire.length === 0) return null;
-  const t = courseTuning(played);
-  let ore = course.seam.ore;
-  let took = 0;
-  let hits = 0;
-  for (const f of fire) {
-    if (ore <= 0 || !reachesSeam(t, f.tier, course.seam.metal)) {
-      hits++;
-      continue;
-    }
-    const d = Math.min(ore, data.digs * digAt(t, f.tier));
-    took += d;
-    ore -= d;
-  }
-  return took === 0 ? null : { took, hits };
+  const on = onFace(o);
+  const fires = on === null ? [] : (on.turn.dug[on.uid] ?? []);
+  const took = fires.reduce((a, n) => a + n, 0);
+  return took === 0 ? null : { took, hits: fires.filter((n) => n === 0).length };
 }

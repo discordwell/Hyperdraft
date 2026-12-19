@@ -679,6 +679,12 @@ export type CourseView = {
    */
   readonly lights: number;
   /**
+   * The tiers each card keeps for the rest of the fight, by uid (ops/edges.ts `keptTiers`: Hone, Keld's Mark, Keld's
+   * Heirloom): its face in the hand shows the tier it fires at with them (A4 r2 fixer, 2026-12-19; LN449, LN450). A card
+   * that keeps none is absent.
+   */
+  readonly kept: Readonly<Record<number, number>>;
+  /**
    * Each standing foe front to back: its name, whether it is the front one, lit, a night thing, and what it snaps back
    * for (0 for none). Never its intent: the chassis shows or hides that.
    */

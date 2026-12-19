@@ -101,6 +101,22 @@ export function dealtOf(p: Preview | null): Record<number, Struck[]> {
 }
 
 /**
+ * The seam's ore each fire of a card digs in the Work as laid, by the card's uid, a number for each of its fires (0 where
+ * a fire digs none), off the preview's own turn end (A4 r2 fixer, 2026-12-19; LN446: the face's chip sized the dig by a
+ * rule of its own). Only a card one of whose fires digs is here.
+ */
+export function dugOf(p: Preview | null): Record<number, number[]> {
+  const out: Record<number, number[]> = {};
+  const fires = p?.fires ?? [];
+  for (const d of p?.dug ?? []) out[d.card] ??= [];
+  for (const [k, f] of fires.entries()) {
+    const mine = out[f.uid];
+    if (mine !== undefined) mine.push(p!.dug.filter((d) => d.fire === k).reduce((a, d) => a + d.n, 0));
+  }
+  return out;
+}
+
+/**
  * A move's hits as its intent shows them, each part a number and how many times it lands; null for a move that hits
  * nothing, a lost move, and one that will do nothing.
  */
@@ -340,6 +356,7 @@ export const turnOf: TurnOf = (game, inner, row) => {
     idle: [...idleOf(said, fires, row), ...counts.empty],
     counted: counts.counted,
     dealt: dealtOf(said),
+    dug: dugOf(said),
     beside: besideOf(inner, course, fires),
     scales: scalesOf(game, inner, payload),
     // What the foes' shown hits take in their turn after the Work, past Guard and the walls (T7 r6 fixer, 2026-12-09,

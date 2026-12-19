@@ -35,10 +35,19 @@ export type Dealt = { readonly card: number; readonly foe: number; readonly amou
 export type Struck = Pick<Dealt, "amount" | "fire">;
 
 /**
- * The turn's end of a row, as the step makes it, on a copy: its fires in order, every hit dealt to a foe in order with
- * its card, the events said (empty when not asked for), and the fight after it, before the foes' turn.
+ * The seam's ore one fire of the Work digs (ops/dig.ts `take`: the seam's `dug`), by the card that fired and the fire's
+ * index in the preview's fires. A fire that digs none has no entry. A4 r2 fixer (2026-12-19; LN446, LN457): the face's
+ * chip sized the dig by a rule of its own, and said a Pick dug under Keld's Stamp, the Auger too soft, and the ore before
+ * Dowsing, Hammer and Gad or Follow the Vein changed it.
  */
-export type Preview = { readonly fires: readonly Fire[]; readonly dealt: readonly Dealt[]; readonly events: readonly EventBlock[]; readonly after: GameState };
+export type Dug = { readonly card: number; readonly fire: number; readonly n: number };
+
+/**
+ * The turn's end of a row, as the step makes it, on a copy: its fires in order, every hit dealt to a foe in order with
+ * its card, the seam's ore each fire digs, the events said (empty when not asked for), and the fight after it, before the
+ * foes' turn.
+ */
+export type Preview = { readonly fires: readonly Fire[]; readonly dealt: readonly Dealt[]; readonly dug: readonly Dug[]; readonly events: readonly EventBlock[]; readonly after: GameState };
 
 /**
  * The turn's end of `payload` on `es` itself (a copy the caller owns), watched. Null for a row the module refuses
@@ -64,9 +73,22 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
     },
   };
   const run = encSim({ game: es.game, state: es.state, log: seen });
+  // The seam's ore dug as each fire starts (the course's own state, which the Work changes in place): what it rose by
+  // until the next fire starts, or the turn's end, is the fire's.
+  const c = courseOf(es);
+  const dug: Dug[] = [];
+  let mark = c.dug;
+  const settle = (): void => {
+    const fire = fires.length - 1;
+    if (fire >= 0 && c.dug > mark) dug.push({ card: fires[fire]!.uid, fire, n: c.dug - mark });
+    mark = c.dug;
+  };
   watchingWork(
     {
-      fired: (at, uid, tier, times) => void fires.push({ at, uid, tier, times }),
+      fired: (at, uid, tier, times) => {
+        settle();
+        fires.push({ at, uid, tier, times });
+      },
       hitting: (card, foe, deal) => {
         const fire = fires.length - 1;
         striking = { card, foe, fire: fire >= 0 && fires[fire]!.uid === card ? fire : -1 };
@@ -83,7 +105,8 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
       seen.close();
     },
   );
-  return { fires, dealt, events: seen.take(), after: es.state };
+  settle();
+  return { fires, dealt, dug, events: seen.take(), after: es.state };
 }
 
 /**
