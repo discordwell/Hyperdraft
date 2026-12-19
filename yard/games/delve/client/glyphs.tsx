@@ -127,7 +127,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A drystone wall: blocks laid with no mortar, in a bond.
   wall: { svg: miniature(construction("wall")), title: "Wall" },
   // A Lampstone: the light that leaves its block after its Work, a block of lampstone set down on the ground.
-  lamp: { svg: lampstone(), title: "Lampstone" },
+  // A4 carry (2026-12-19; ADDENDUM 10 item 5): "Light", where it was "Lampstone": the lamp marks every light, a Waymark or
+  // a Glowworm Jar too, and what a face counts by it is the lights lit, not the Lampstones.
+  lamp: { svg: lampstone(), title: "Light" },
   // Light the Room: the light that grows, never the Lampstone's block (LN108): a pane of lampstone in a frame of four
   // posts, its rays out past the frame.
   "light-room": { svg: miniature(construction("light-room")), title: "Growing light" },

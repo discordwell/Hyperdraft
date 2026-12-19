@@ -113,7 +113,7 @@ describe("the fight page", () => {
     const lights = tagsWith(page, { "data-status": "lamp" });
     expect(lights).toHaveLength(1);
     expect(lights[0]).toContain(`data-status-of="${HERO}"`);
-    expect(lights[0]).toContain("Lights lit: 1");
+    expect(lights[0]).toContain('aria-label="Lights lit 1. 1 light is lit');
     const cracks = tagsWith(page, { "data-status-of": foeFigure(wolf.uid as unknown as number), "data-status": "cracks" });
     expect(cracks).toHaveLength(1);
     expect(cracks[0]).toContain("Cracks 2.");

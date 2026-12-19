@@ -980,9 +980,13 @@ export function lightsChip(n: number): StatusChip {
   const said = n === 1 ? "1 light is lit" : `${n} lights are lit`;
   const what = n > 0 ? "every foe is lit" : "a light you set lights every foe";
   // The lamp, as a card's face draws the count of lights (ops/counts.tsx `countGlyph`), so the plate's number and a face's
-  // read as one count.
-  return { glyph: "lamp", n, tip: `Lights lit: ${said}, so ${what}. Every card that counts lights counts these.` };
+  // read as one count. A4 carry (2026-12-19; ADDENDUM 10 item 5): titled for what it counts, the lights lit; it took the
+  // lamp's name, "Lampstone", with no Lampstone in hand.
+  return { glyph: "lamp", n, title: LIGHTS_TITLE, tip: `${said}, so ${what}. Every card that counts lights counts these.` };
 }
+
+/** The lights count's name, its tooltip's title (`lightsChip`). */
+export const LIGHTS_TITLE = "Lights lit";
 
 /**
  * How wide the shell's Plate draws its health row at scale `u` (PlateParts.tsx): its padding, the Guard shield and its

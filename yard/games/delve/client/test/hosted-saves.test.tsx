@@ -83,7 +83,7 @@ const valuesOf = (page: string, field: string): string[] => [...page.matchAll(ne
 
 /** The number on Wren's lights chip (table.tsx `lightsChip`), read off its words, or null where the page draws none. */
 function lightsShown(page: string): number | null {
-  const m = /data-status-of="hero"[^>]*aria-label="[^"]*?(\d+)\. Lights lit:/.exec(page) ?? /aria-label="[^"]*?(\d+)\. Lights lit:[^"]*"[^>]*data-status-of="hero"/.exec(page);
+  const m = /data-status-of="hero"[^>]*aria-label="Lights lit (\d+)\./.exec(page) ?? /aria-label="Lights lit (\d+)\.[^"]*"[^>]*data-status-of="hero"/.exec(page);
   return m === null ? null : Number(m[1]);
 }
 
