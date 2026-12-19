@@ -8,6 +8,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
+import type { CardFaceView } from "../../../../packages/core/src/index.ts";
 import { cardTextAt, relicText, topTier } from "../../../../packages/core/src/index.ts";
 import type { GameShape, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
@@ -25,7 +26,8 @@ import { PILE_OPENS } from "../fight.tsx";
 import { layerOf } from "../grid.tsx";
 import { Book, bookPageWords } from "../history.tsx";
 import client from "../index.tsx";
-import { RAISE_LINE } from "../raised.tsx";
+import { RAISE_LINE, openRaised, raisedOf } from "../raised.tsx";
+import { engine } from "../engine.tsx";
 import type { BeastState, Model, Shape } from "../shape.tsx";
 import { HERO } from "../shape.tsx";
 import { layoutOf, pageObs } from "../table.tsx";
@@ -263,6 +265,45 @@ describe("the drawers on a phone", () => {
     const onDesk = draw(desk.box);
     expect(tagsWith(onDesk, { "data-book-page": null }).every((t) => attr(t, "data-tip") === null)).toBe(true);
     expect(onDesk).not.toContain("pointer-events:none");
+  });
+});
+
+describe("the raised face under a finger", () => {
+  // Wave 1's fault (b) (the shell-touch verifier, 2026-12-19): what a tap on the raised face outside a chip does. It
+  // opens the face's own words, the card made better; a tap on a mark in its words opens that mark's alone, as the
+  // innermost anchor under the finger takes the press (the shell's gfx/input/tip.touch.spec.ts, run on beast).
+  it("carries the face's own words over its marks, and each mark its own", () => {
+    const state = frame("fight");
+    const o = engine.observe(state as never);
+    if (o.screen.view !== "encounter") throw new Error("no fight");
+    const hand = o.screen.hand as unknown as readonly (CardFaceView & { readonly uid: number })[];
+    const card = hand.find((c) => {
+      const r = raisedOf(c, c.uid, o);
+      return r !== null && Object.keys(client.words.keywords ?? {}).some((k) => r.face.text.toLowerCase().includes(k.toLowerCase()));
+    });
+    expect(card, "a hand card whose face made better says a keyword").toBeDefined();
+    const said = raisedOf(card!, card!.uid, o)!.said;
+    const desk = boxFor({ w: 1280, h: 720 });
+    if (!desk.ok) throw new Error("no desk box");
+    setInputKind("touch", undefined);
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.setSettings({ speed: "instant" });
+    store.loadFixture(state);
+    store.settleNow();
+    openRaised(card!.uid);
+    try {
+      const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: desk.box }, createElement(Page, { box: desk.box }))));
+      const at0 = markup.indexOf('data-region="raised"');
+      expect(at0).toBeGreaterThan(0);
+      const region = markup.slice(markup.lastIndexOf("<", at0), markup.indexOf("data-raised-badge", at0));
+      const tags = [...region.matchAll(/<[a-z][^>]*>/g)].map((m) => m[0]);
+      expect(attr(tags[0]!, "data-tip"), "the face's own words").toBe(said.title);
+      const marks = tags.slice(1).filter((t) => attr(t, "data-tip") !== null);
+      expect(marks.length, "the marks in its words, each an anchor of its own").toBeGreaterThan(0);
+      for (const t of marks) expect(attr(t, "data-tip")).not.toBe(said.title);
+    } finally {
+      openRaised(null);
+    }
   });
 });
 
