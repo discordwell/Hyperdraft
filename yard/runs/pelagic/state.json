@@ -220,7 +220,7 @@
       "follow": null
     },
     "T4": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -228,9 +228,9 @@
       "work": [
         "build"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_6800a395-bdd",
+      "started": "2026-12-19T19:36:43.082Z",
+      "progress": "2026-12-19T19:36:43.082Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
