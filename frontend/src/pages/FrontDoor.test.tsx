@@ -2,10 +2,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { App } from '../App';
 import { LAB_ENGINES } from '../components/lab/engineMeta';
 import { SHELF_URL } from '../roguelike/games';
 import { FrontDoor } from './FrontDoor';
-import { Shelf } from './Shelf';
 
 /** The list the site's build writes (scripts/roguelike/games-json.mjs), trimmed to what the shelf reads. */
 const HER_MARK = {
@@ -37,7 +37,10 @@ function yardSave(screenName: string, contentHash = FORMAT.contentHash): string 
 }
 
 let served: Record<string, unknown> = {};
+/** URLs whose request fails as an unreachable server's does: no answer at all. */
+let unreachable = new Set<string>();
 const fetchMock = vi.fn(async (url: RequestInfo | URL) => {
+  if (unreachable.has(String(url))) throw new TypeError('Failed to fetch');
   const body = served[String(url)];
   return body === undefined ? new Response('not found', { status: 404 }) : Response.json(body);
 });
@@ -48,11 +51,17 @@ function renderAt(path: string) {
       <Routes>
         <Route path="/" element={<FrontDoor />} />
         <Route path="/draft" element={<div data-testid="the-rack">rack</div>} />
-        <Route path="/roguelike" element={<Shelf />} />
       </Routes>
     </MemoryRouter>,
   );
 }
+
+/** Every link on the page, in reading order. */
+const links = () => Array.from(document.querySelectorAll('a'));
+const lastLink = () => links()[links().length - 1];
+
+/** Whether `a` comes before `b` in the page. */
+const before = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
 // happy-dom's localStorage is a bare object under this Node (see discoveryStore.test.ts): install a real one.
 beforeEach(() => {
@@ -73,6 +82,7 @@ beforeEach(() => {
   };
   Object.defineProperty(window, 'localStorage', { value: shim, configurable: true, writable: true });
   served = { [SHELF_URL]: { games: [HER_MARK] }, [`${herMark.href}save-format.json`]: FORMAT };
+  unreachable = new Set();
   fetchMock.mockClear();
   vi.stubGlobal('fetch', fetchMock);
 });
@@ -82,42 +92,70 @@ afterEach(() => {
 });
 
 describe('FrontDoor', () => {
-  it('explains both game modes without promotional copy', () => {
+  // owner 2026-12-19: "show the roguelikes first and foremost because they're new, and then at the end there's a link
+  // to the traditional deckbuilders!"
+  it('leads with the roguelikes and links the card games without promotional copy', () => {
     renderAt('/');
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Choose a game mode');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Roguelike deckbuilders');
     expect(screen.queryByText(/cabinet|first-time play|no signup|door 0/i)).toBeNull();
     const draft = screen.getByTestId('door-draft');
-    const roguelike = screen.getByTestId('door-roguelike');
     expect(draft.getAttribute('href')).toBe('/draft');
-    // Before the shelf's list has loaded the door leads to the shelf.
-    expect(roguelike.getAttribute('href')).toBe('/roguelike');
+    expect(draft).toHaveTextContent('Traditional deckbuilders');
     expect(draft).toHaveTextContent(`${LAB_ENGINES.length} games`);
     expect(draft).toHaveTextContent('against a bot');
-    expect(roguelike).toHaveTextContent('solo run');
+    expect(screen.getByText(/solo run/)).toBeInTheDocument();
     expect(screen.queryByTestId('door-draft-last')).toBeNull();
-    expect(screen.queryByTestId('door-roguelike-last')).toBeNull();
   });
 
-  it("names the one game on the shelf by the title and cover its list gives", async () => {
+  it('shows each game on the shelf by the title, hook and cover its list gives', async () => {
     renderAt('/');
-    const roguelike = screen.getByTestId('door-roguelike');
-    await waitFor(() => expect(roguelike).toHaveTextContent('Her Mark'));
-    expect(roguelike).toHaveTextContent('Play →');
-    expect(roguelike.querySelector('img')?.getAttribute('src')).toBe('/roguelike/four-dollars/cover.webp');
+    const herMarkRow = await screen.findByTestId('shelf-four-dollars');
+    expect(herMarkRow).toHaveTextContent('Her Mark');
+    expect(herMarkRow).toHaveTextContent(HER_MARK.hook);
+    expect(screen.getByTestId('shelf-four-dollars-play')).toHaveTextContent('Play →');
+    expect(herMarkRow.querySelector('img')?.getAttribute('src')).toBe('/roguelike/four-dollars/cover.webp');
   });
 
-  it('counts the games the server lists, and shows the newest', async () => {
+  it('shows every game the server lists, in its order, and the link to the card games after the last of them', async () => {
     served[SHELF_URL] = { games: [HER_MARK, SECOND] };
     renderAt('/');
-    const roguelike = screen.getByTestId('door-roguelike');
-    await waitFor(() => expect(roguelike).toHaveTextContent('2 games · Latest: The Buried Sun'));
-    expect(roguelike).toHaveTextContent('Browse games →');
-    // The newest has no cover: its title on a plain plate.
-    expect(roguelike.querySelector('img')).toBeNull();
+    const second = await screen.findByTestId('shelf-delve');
+    const first = screen.getByTestId('shelf-four-dollars');
+    const draft = screen.getByTestId('door-draft');
+    expect(screen.getAllByRole('article')).toEqual([first, second]);
+    expect(before(screen.getByRole('heading', { level: 1 }), first)).toBe(true);
+    expect(before(second, draft)).toBe(true);
+    // The one link to the rack is the page's last link, and the only one.
+    expect(lastLink()).toBe(draft);
+    expect(links().filter((a) => a.getAttribute('href') === '/draft')).toEqual([draft]);
+    // A game with no cover: its title on a plain plate.
+    expect(second.querySelector('img')).toBeNull();
   });
 
-  it('Draft opens the rack and is marked "Last visited" on the next visit', () => {
+  it('keeps the link to the card games when the list is empty', async () => {
+    served[SHELF_URL] = { games: [] };
+    renderAt('/');
+    expect(await screen.findByRole('status')).toHaveTextContent('No games available.');
+    fireEvent.click(screen.getByTestId('door-draft'));
+    expect(screen.getByTestId('the-rack')).toBeInTheDocument();
+  });
+
+  it('keeps the link to the card games when the list cannot be read', async () => {
+    served = {};
+    const { unmount } = renderAt('/');
+    expect(await screen.findByTestId('shelf-failed')).toBeInTheDocument();
+    expect(lastLink()).toBe(screen.getByTestId('door-draft'));
+    unmount();
+
+    unreachable.add(SHELF_URL);
+    renderAt('/');
+    expect(await screen.findByTestId('shelf-failed')).toHaveTextContent('Couldn’t load games. Reload the page to try again.');
+    fireEvent.click(screen.getByTestId('door-draft'));
+    expect(screen.getByTestId('the-rack')).toBeInTheDocument();
+  });
+
+  it('Draft opens the rack and is marked "Last visited" on the next visit', async () => {
     const { unmount } = renderAt('/');
     fireEvent.click(screen.getByTestId('door-draft'));
     expect(screen.getByTestId('the-rack')).toBeInTheDocument();
@@ -125,44 +163,61 @@ describe('FrontDoor', () => {
 
     renderAt('/');
     expect(screen.getByTestId('door-draft-last')).toBeInTheDocument();
-    expect(screen.queryByTestId('door-roguelike-last')).toBeNull();
+    await screen.findByTestId('shelf-four-dollars');
+    expect(screen.queryByTestId('shelf-four-dollars-last')).toBeNull();
   });
 
   // owner 2026-12-09 (BRIEF 5.21): "a whole selection screen at the beginning (fine with multiple games but I can't
-  // play block world yet)". One game listed: the door opens it, with no shelf page between.
-  it('opens the one game on the shelf straight from the door, and the shelf once there are two', async () => {
+  // play block world yet)". Each game opens straight from the front door, with no page between, one game or several.
+  it('opens each game on the shelf straight from the front door', async () => {
     const { unmount } = renderAt('/');
-    const roguelike = screen.getByTestId('door-roguelike');
-    await waitFor(() => expect(roguelike.getAttribute('href')).toBe('/roguelike/four-dollars/'));
+    expect((await screen.findByTestId('shelf-four-dollars-play')).getAttribute('href')).toBe('/roguelike/four-dollars/');
     unmount();
 
     served[SHELF_URL] = { games: [HER_MARK, SECOND] };
     renderAt('/');
-    await waitFor(() => expect(screen.getByTestId('door-roguelike')).toHaveTextContent('2 games'));
-    expect(screen.getByTestId('door-roguelike').getAttribute('href')).toBe('/roguelike');
+    expect((await screen.findByTestId('shelf-delve-play')).getAttribute('href')).toBe('/roguelike/delve/');
+    expect(screen.getByTestId('shelf-four-dollars-play').getAttribute('href')).toBe('/roguelike/four-dollars/');
   });
 
-  it('Roguelike opens the shelf when there is more than one game, and the shelf leads back to the door', async () => {
+  it('marks the game played last time "Last visited", and only it', async () => {
     served[SHELF_URL] = { games: [HER_MARK, SECOND] };
-    renderAt('/');
-    await waitFor(() => expect(screen.getByTestId('door-roguelike')).toHaveTextContent('2 games'));
-    fireEvent.click(screen.getByTestId('door-roguelike'));
-    expect(await screen.findByTestId('shelf-four-dollars')).toBeInTheDocument();
+    const { unmount } = renderAt('/');
+    fireEvent.click(await screen.findByTestId('shelf-delve-play'));
+    unmount();
 
-    fireEvent.click(screen.getByTestId('shelf-back'));
-    expect(screen.getByTestId('door-roguelike-last')).toBeInTheDocument();
+    renderAt('/');
+    expect(await screen.findByTestId('shelf-delve-last')).toHaveTextContent('Last visited');
+    expect(screen.queryByTestId('shelf-four-dollars-last')).toBeNull();
+    expect(screen.queryByTestId('door-draft-last')).toBeNull();
+  });
+
+  it('reads a door remembered by the two-door page as nothing to mark', async () => {
+    window.localStorage.setItem('hd.door', 'roguelike');
+    renderAt('/');
+    await screen.findByTestId('shelf-four-dollars');
+    expect(screen.queryByTestId('shelf-four-dollars-last')).toBeNull();
+    expect(screen.queryByTestId('door-draft-last')).toBeNull();
+  });
+
+  it("the shelf's old address opens the front door", async () => {
+    window.history.pushState({}, '', '/roguelike/');
+    render(<App />);
+    expect(await screen.findByTestId('shelf-four-dollars')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Roguelike deckbuilders');
+    expect(window.location.pathname).toBe('/');
   });
 
   it('says a run is in progress only while the saved run is not over', async () => {
     window.localStorage.setItem(FORMAT.key, yardSave('board'));
     const { unmount } = renderAt('/');
-    expect((await screen.findByTestId('door-roguelike-note')).textContent).toMatch(/her mark: run in progress/i);
+    await waitFor(() => expect(screen.getByTestId('shelf-four-dollars-play')).toHaveTextContent('Continue →'));
     unmount();
 
     window.localStorage.setItem(FORMAT.key, yardSave('over'));
     renderAt('/');
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
-    expect(screen.queryByTestId('door-roguelike-note')).toBeNull();
+    expect(screen.getByTestId('shelf-four-dollars-play')).toHaveTextContent('Play →');
   });
 
   // The look (docs/design/front-door-look.md, defect 1): after a deploy that changed the game's content, the door
@@ -170,9 +225,9 @@ describe('FrontDoor', () => {
   it('promises no run the served build will refuse', async () => {
     window.localStorage.setItem(FORMAT.key, yardSave('board', 'the-build-before'));
     renderAt('/');
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     await new Promise((r) => setTimeout(r, 0));
-    expect(screen.queryByTestId('door-roguelike-note')).toBeNull();
+    expect(screen.getByTestId('shelf-four-dollars-play')).toHaveTextContent('Play →');
   });
 
   // The one-tuning check, 2026-12-08: the game continues a run of a tuning it retired (written at an older schema,
@@ -181,14 +236,15 @@ describe('FrontDoor', () => {
     served[`${herMark.href}save-format.json`] = { ...FORMAT, retired: ['a-retired-tuning'] };
     window.localStorage.setItem(FORMAT.key, JSON.stringify({ ...JSON.parse(yardSave('board', 'a-retired-tuning')), schema: FORMAT.schema - 1 }));
     renderAt('/');
-    expect(await screen.findByTestId('door-roguelike-note')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('shelf-four-dollars-play')).toHaveTextContent('Continue →'));
   });
 
   it('ignores a save it cannot read, and a game whose build is not served', async () => {
     window.localStorage.setItem(FORMAT.key, '{not json');
     const { unmount } = renderAt('/');
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(screen.queryByTestId('door-roguelike-note')).toBeNull();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.getByTestId('shelf-four-dollars-play')).toHaveTextContent('Play →');
     unmount();
 
     window.localStorage.setItem(FORMAT.key, yardSave('board'));
@@ -196,14 +252,14 @@ describe('FrontDoor', () => {
     renderAt('/');
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
     await new Promise((r) => setTimeout(r, 0));
-    expect(screen.queryByTestId('door-roguelike-note')).toBeNull();
+    expect(screen.getByTestId('shelf-four-dollars-play')).toHaveTextContent('Play →');
   });
 });
 
-describe('Shelf', () => {
+describe('Shelf, on the front door', () => {
   it('lists every game the server lists, in its order, each with what it is and where it is played', async () => {
     served[SHELF_URL] = { games: [HER_MARK, SECOND] };
-    renderAt('/roguelike');
+    renderAt('/');
     const first = await screen.findByTestId('shelf-four-dollars');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Roguelike deckbuilders');
     expect(screen.queryByText(/workbench|lose, learn|first-time play/i)).toBeNull();
@@ -235,36 +291,36 @@ describe('Shelf', () => {
     served[SHELF_URL] = { games: [HER_MARK, SECOND] };
     served['/roguelike/delve/save-format.json'] = format;
     window.localStorage.setItem(format.key, JSON.stringify({ v: 2, game: 'delve', schema: 9, contentHash: 'delve-hash', state: { run: { day: 1 }, screen: { screen: 'encounter' } } }));
-    renderAt('/roguelike');
+    renderAt('/');
     await waitFor(() => expect(screen.getByTestId('shelf-delve-play').textContent).toMatch(/continue/i));
     expect(screen.getByTestId('shelf-four-dollars-play').textContent).toMatch(/^play/i);
   });
 
   it('says so when the list cannot be read', async () => {
     served = {};
-    renderAt('/roguelike');
+    renderAt('/');
     expect(await screen.findByTestId('shelf-failed')).toHaveTextContent('Couldn’t load games. Reload the page to try again.');
   });
 
   it('distinguishes an empty list from a failed request', async () => {
     served[SHELF_URL] = { games: [] };
-    renderAt('/roguelike');
+    renderAt('/');
     expect(await screen.findByRole('status')).toHaveTextContent('No games available.');
     expect(screen.queryByTestId('shelf-failed')).toBeNull();
   });
 
   it('offers to continue a run in progress, and only one this build will load', async () => {
-    const { unmount } = renderAt('/roguelike');
+    const { unmount } = renderAt('/');
     expect((await screen.findByTestId('shelf-four-dollars-play')).textContent).toMatch(/^play/i);
     unmount();
 
     window.localStorage.setItem(FORMAT.key, yardSave('encounter'));
-    const second = renderAt('/roguelike');
+    const second = renderAt('/');
     await waitFor(() => expect(screen.getByTestId('shelf-four-dollars-play').textContent).toMatch(/continue/i));
     second.unmount();
 
     window.localStorage.setItem(FORMAT.key, yardSave('encounter', 'the-build-before'));
-    renderAt('/roguelike');
+    renderAt('/');
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(6));
     await new Promise((r) => setTimeout(r, 0));
     expect(screen.getByTestId('shelf-four-dollars-play').textContent).toMatch(/^play/i);

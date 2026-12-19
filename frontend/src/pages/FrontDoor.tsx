@@ -2,32 +2,33 @@
  * FrontDoor — `/`, where every visitor starts.
  *
  * owner 2026-12-06: "I want you to update the UI for allowing them to play
- * draft or roguelike. At the beginning". One question, two doors: Draft
- * (the card games and their rack, `/draft`) and Roguelike (the YARD shelf,
- * `/roguelike`).
+ * draft or roguelike. At the beginning". Both are on this first page.
  *
- * A returning visitor sees the door they took last time marked, and the
- * Roguelike door says when a game on the shelf holds a run in progress.
- * The choice itself is never skipped. Design notes:
- * docs/design/front-door.notes.md.
+ * owner 2026-12-19: "okay well when I go to hyperdraft.discordwell.com let's
+ * have it show the roguelikes first and foremost because they're new, and
+ * then at the end there's a link to the traditional deckbuilders!" So the
+ * page is the roguelike shelf (Shelf.tsx), each game with its own Play, and
+ * after the last game one link to the card games' rack (`/draft`). The old
+ * shelf address (`/roguelike`) opens this page.
  *
- * owner 2026-12-09 (docs/yard/BRIEF.md 5.21), on a page that stood before
- * the one game he could play: "a whole selection screen at the beginning
- * (fine with multiple games but I can't play block world yet)". So while the
- * shelf lists exactly one game, the Roguelike door opens that game; the
- * shelf page (`/roguelike`) is the door's target again once a second game
- * is listed.
+ * owner 2026-12-09 (docs/yard/BRIEF.md 5.21): "a whole selection screen at
+ * the beginning (fine with multiple games but I can't play block world
+ * yet)". Every game's Play is on this page, so no screen stands between the
+ * visitor and a game.
+ *
+ * A returning visitor sees where they went last time marked "Last visited":
+ * the Draft link or the game they played. A game whose saved run its build
+ * will continue says Continue. Design notes: docs/design/front-door.notes.md
+ * and front-door-look.md.
  */
 
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { LAB_ENGINES } from '../components/lab/engineMeta';
-import { useShelf, type Roguelike } from '../roguelike/games';
-import { lastDoor, rememberDoor, useRunsInProgress, type Door } from '../roguelike/visit';
-import { DRAFT, ROGUELIKE } from '../routes';
+import { lastDoor, rememberDoor } from '../roguelike/visit';
+import { DRAFT } from '../routes';
+import { ShelfList } from './Shelf';
 import './door.css';
-
-const NO_GAMES: readonly Roguelike[] = [];
 
 /** The fan's five cards: the rack's five most finished games, the lead one in the middle. */
 const FAN_ANGLES = [-22, -11, 0, 11, 22];
@@ -54,61 +55,29 @@ function CardFan() {
   );
 }
 
-function DoorPlate({
-  door,
-  to,
-  action,
-  title,
-  line,
-  meta,
-  picture,
-  last,
-  note,
-  out = false,
-}: {
-  door: Door;
-  to: string;
-  /** `to` is another app on this site (a game's own page), not a route of this one. */
-  out?: boolean;
-  action: string;
-  title: string;
-  line: string;
-  meta: string;
-  picture: React.ReactNode;
-  last: boolean;
-  note?: string;
-}) {
+/**
+ * The one link to the Draft rack. Its words take the owner's name for the card games, "the traditional
+ * deckbuilders" (2026-12-19), beside the shelf's "Roguelike deckbuilders"; the line says what they are.
+ */
+function DraftLink({ last }: { last: boolean }) {
   return (
-    <Link
-      to={to}
-      reloadDocument={out}
-      className="door-plate"
-      data-testid={`door-${door}`}
-      onClick={() => rememberDoor(door)}
-    >
-      <div className="door-picture">{picture}</div>
+    <Link to={DRAFT} className="door-plate door-after" data-testid="door-draft" onClick={() => rememberDoor('draft')}>
+      <div className="door-picture">
+        <CardFan />
+      </div>
       <div className="door-body">
-        {(last || note) && (
+        {last && (
           <div className="door-eyebrow">
-            {last && (
-              <span className="door-pill" data-testid={`door-${door}-last`}>
-                Last visited
-              </span>
-            )}
-            {note && (
-              <span className="door-pill quiet" data-testid={`door-${door}-note`}>
-                {note}
-              </span>
-            )}
+            <span className="door-pill" data-testid="door-draft-last">
+              Last visited
+            </span>
           </div>
         )}
-        <h2>{title}</h2>
-        <p className="door-line">{line}</p>
+        <h2>Traditional deckbuilders</h2>
+        <p className="door-line">Pick a deck and play a card game against a bot.</p>
         <div className="door-foot">
-          <span>{meta}</span>
-          <span className="door-cta">
-            {action} →
-          </span>
+          <span>Draft · {LAB_ENGINES.length} games</span>
+          <span className="door-cta">Choose game →</span>
         </div>
       </div>
     </Link>
@@ -118,15 +87,6 @@ function DoorPlate({
 export function FrontDoor() {
   // Read once per visit: the marks describe how the visitor arrived.
   const last = useMemo(() => lastDoor(), []);
-  const shelf = useShelf();
-  const games = shelf.state === 'ready' ? shelf.games : NO_GAMES;
-  const runs = useRunsInProgress(games);
-  const inProgress = games.find((g) => runs.has(g.id)) ?? null;
-  // The list runs from the first released to the newest.
-  const newest = games.length > 0 ? games[games.length - 1] : undefined;
-  // One game on the shelf: nothing to choose there, so the door opens the game itself.
-  const only = games.length === 1 ? games[0] : undefined;
-  const gamesOnRack = LAB_ENGINES.length;
 
   return (
     <div className="door-page">
@@ -135,34 +95,18 @@ export function FrontDoor() {
           <span style={{ color: 'var(--ink)' }}>HYPERDRAFT</span>
         </header>
 
+        {/* owner 2026-12-19, who asked for this placement and this order: "show the roguelikes first and foremost
+            because they're new, and then at the end there's a link to the traditional deckbuilders!" The roguelikes
+            come first and largest, every game on the shelf; the one link to the Draft rack comes after the last of
+            them, at the end of the page. */}
         <section className="door-hero">
-          <h1>Choose a game mode</h1>
+          <h1>Roguelike deckbuilders</h1>
+          <p>Choose a game to start or continue a solo run.</p>
         </section>
 
-        <nav className="door-grid" aria-label="Game modes">
-          <DoorPlate
-            door="draft"
-            to={DRAFT}
-            action="Choose game"
-            title="Draft"
-            line="Pick a deck and play a card game against a bot."
-            meta={`${gamesOnRack} games`}
-            picture={<CardFan />}
-            last={last === 'draft'}
-          />
-          <DoorPlate
-            door="roguelike"
-            to={only?.href ?? ROGUELIKE}
-            out={only !== undefined}
-            action={only ? (inProgress ? 'Continue' : 'Play') : 'Browse games'}
-            title="Roguelike"
-            line="Build your deck as you progress through a solo run."
-            meta={only?.title ?? (newest ? `${games.length} games · Latest: ${newest.title}` : '')}
-            picture={newest?.cover ? <img src={newest.cover} alt={`${newest.title}: cover`} /> : <span className="shelf-plate">{newest?.title ?? 'Roguelike'}</span>}
-            last={last === 'roguelike'}
-            note={inProgress ? `${inProgress.title}: run in progress` : undefined}
-          />
-        </nav>
+        <ShelfList last={last} />
+
+        <DraftLink last={last === 'draft'} />
 
         <footer className="door-colophon">
           <span>Discordwell · MIT</span>

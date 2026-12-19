@@ -6,7 +6,7 @@
  */
 
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
 import { Home } from './pages';
 import { FrontDoor } from './pages/FrontDoor';
 import { DOOR, DRAFT, ROGUELIKE } from './routes';
@@ -36,7 +36,6 @@ const SCPCardViewer = lazy(() => import('./pages/SCPCardViewer'));
 const PublicMatch = lazy(() => import('./pages/PublicMatch'));
 const RulesDiff = lazy(() => import('./pages/RulesDiff'));
 const CatsGameView = lazy(() => import('./pages/CatsGameView').then(m => ({ default: m.CatsGameView })));
-const Shelf = lazy(() => import('./pages/Shelf'));
 const ClankersGameView = lazy(() => import('./pages/ClankersGameView').then(m => ({ default: m.ClankersGameView })));
 
 function LoadingFallback() {
@@ -61,7 +60,8 @@ export function App() {
         <Routes>
           <Route path={DOOR} element={<FrontDoor />} />
           <Route path={DRAFT} element={<Home />} />
-          <Route path={ROGUELIKE} element={<Shelf />} />
+          {/* The shelf's own page until 2026-12-19; the front door now shows the games first. */}
+          <Route path={ROGUELIKE} element={<Navigate to={DOOR} replace />} />
           <Route path="/game/:matchId" element={<GameView />} />
           <Route path="/game/:matchId/hs" element={<HSGameView />} />
           <Route path="/game/:matchId/pkm" element={<PKMGameView />} />

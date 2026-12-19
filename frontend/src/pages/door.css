@@ -1,7 +1,7 @@
 /*
- * The front door (/) and the roguelike shelf (/roguelike): lab frame, lab
- * tokens (styles/lab.css). Two columns from 760px, one below; a 16px side
- * gutter on a phone.
+ * The front door (/): the roguelike shelf's games, then the link to the Draft
+ * rack. Lab frame, lab tokens (styles/lab.css). Two columns from 760px, one
+ * below; a 16px side gutter on a phone.
  */
 
 .door-page {
@@ -276,6 +276,11 @@
   gap: 28px;
 }
 
+/* While the list loads, its room is kept, so the link after it does not stand first and then jump down. */
+.shelf-list[aria-busy="true"] {
+  min-height: 100vh;
+}
+
 .shelf-row {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
@@ -338,6 +343,9 @@
 }
 
 .shelf-play {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 500;
@@ -356,6 +364,10 @@
 }
 
 .shelf-link {
+  /* A finger-sized target around the words. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 500;
@@ -376,6 +388,28 @@
   font-size: 17px;
   font-style: italic;
   color: var(--ink-3);
+}
+
+/* ─── After the games: the one link to the Draft rack ───
+ * owner 2026-12-19 asked for its place: "at the end there's a link to the
+ * traditional deckbuilders". The door's plate, smaller than a game's row:
+ * the card fan beside the words, a smaller title. */
+
+.door-after {
+  display: grid;
+  grid-template-columns: minmax(0, .62fr) minmax(0, 1fr);
+  margin-top: 56px;
+}
+
+.door-after .door-picture {
+  aspect-ratio: auto;
+  min-height: 180px;
+  border-bottom: 0;
+  border-right: 1px solid var(--ink);
+}
+
+.door-after .door-body h2 {
+  font-size: clamp(30px, 3.2vw, 44px);
 }
 
 @media (max-width: 760px) {
@@ -419,6 +453,29 @@
 
   .shelf-body {
     padding: 18px 16px 20px;
+  }
+
+  .door-after {
+    grid-template-columns: 1fr;
+    margin-top: 40px;
+  }
+
+  .door-after .door-picture {
+    aspect-ratio: 3 / 1;
+    min-height: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--ink);
+  }
+}
+
+/* A phone either way up: the small mono words no smaller than 12px, so they read without zooming. */
+@media (max-width: 760px), (max-height: 500px) {
+  .door-eyebrow,
+  .door-pill,
+  .door-foot,
+  .door-colophon,
+  .shelf-link {
+    font-size: 12px;
   }
 }
 

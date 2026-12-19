@@ -1,30 +1,37 @@
 /**
- * Shelf — `/roguelike`, the roguelike shelf behind the front door's second
- * door. One row per game the server lists (roguelike/games.ts, read from
- * /roguelike/games.json, which the site's build writes from the games'
- * release pins); each game is its own app served at its `href`, so its
- * buttons are plain links out of this one.
+ * The roguelike shelf: one row per game the server lists (roguelike/games.ts,
+ * read from /roguelike/games.json, which the site's build writes from the
+ * games' release pins), drawn first on the front door (FrontDoor.tsx). Each
+ * game is its own app served at its `href`, so its buttons are plain links out
+ * of this one.
  *
  * owner 2026-12-06: "I would like them to be able to play Our detective
  * game. We're going to make more games too by the way."
+ *
+ * The shelf had its own page at `/roguelike` until 2026-12-19; that address
+ * now opens the front door (App.tsx).
  */
 
-import { Link } from 'react-router-dom';
 import { difficultiesLine, useShelf, type Roguelike } from '../roguelike/games';
-import { useRunsInProgress } from '../roguelike/visit';
-import { DOOR } from '../routes';
+import { gameDoor, rememberDoor, useRunsInProgress, type Door } from '../roguelike/visit';
 import './door.css';
 
 const NO_GAMES: readonly Roguelike[] = [];
 
-function ShelfRow({ game, inProgress }: { game: Roguelike; inProgress: boolean }) {
+function ShelfRow({ game, inProgress, last }: { game: Roguelike; inProgress: boolean; last: boolean }) {
+  const remember = () => rememberDoor(gameDoor(game));
   return (
     <article className="shelf-row" data-testid={`shelf-${game.id}`}>
-      <a className="shelf-cover" href={game.href} tabIndex={-1} aria-hidden="true">
+      <a className="shelf-cover" href={game.href} tabIndex={-1} aria-hidden="true" onClick={remember}>
         {game.cover !== null ? <img src={game.cover} alt="" /> : <span className="shelf-plate">{game.title}</span>}
       </a>
       <div className="shelf-body">
         <div className="door-eyebrow" style={{ flexWrap: 'wrap' }}>
+          {last && (
+            <span className="door-pill" data-testid={`shelf-${game.id}-last`}>
+              Last visited
+            </span>
+          )}
           <span data-testid={`shelf-${game.id}-difficulties`}>{difficultiesLine(game)}</span>
           {game.note !== null && <span className="door-pill quiet">{game.note}</span>}
         </div>
@@ -37,7 +44,7 @@ function ShelfRow({ game, inProgress }: { game: Roguelike; inProgress: boolean }
           </p>
         )}
         <div className="shelf-actions">
-          <a className="shelf-play" href={game.href} data-testid={`shelf-${game.id}-play`}>
+          <a className="shelf-play" href={game.href} data-testid={`shelf-${game.id}-play`} onClick={remember}>
             {inProgress ? 'Continue →' : 'Play →'}
           </a>
           {game.wiki && (
@@ -51,49 +58,27 @@ function ShelfRow({ game, inProgress }: { game: Roguelike; inProgress: boolean }
   );
 }
 
-export function Shelf() {
+/**
+ * Every game on the shelf, in the server's order (the first released first), or a line saying why there are none.
+ * `last` is where the visitor went from the front door last time: that game's row is marked.
+ */
+export function ShelfList({ last }: { last: Door | null }) {
   const shelf = useShelf();
   const games = shelf.state === 'ready' ? shelf.games : NO_GAMES;
   const runs = useRunsInProgress(games);
   return (
-    <div className="door-page">
-      <main className="door-main">
-        <header className="door-mast">
-          <span>
-            <Link to={DOOR} style={{ color: 'var(--ink)' }} aria-label="HYPERDRAFT home">
-              HYPERDRAFT
-            </Link>
-          </span>
-          <Link to={DOOR} className="crumb" data-testid="shelf-back">
-            ← Game modes
-          </Link>
-        </header>
-
-        <section className="door-hero">
-          <h1>Roguelike deckbuilders</h1>
-          <p>Choose a game to start or continue a solo run.</p>
-        </section>
-
-        <div className="shelf-list">
-          {shelf.state === 'failed' && (
-            <div className="shelf-next" data-testid="shelf-failed">
-              Couldn’t load games. Reload the page to try again.
-            </div>
-          )}
-          {shelf.state === 'ready' && games.length === 0 && (
-            <div className="shelf-next" role="status">No games available.</div>
-          )}
-          {games.map((game) => (
-            <ShelfRow key={game.id} game={game} inProgress={runs.has(game.id)} />
-          ))}
+    <div className="shelf-list" aria-busy={shelf.state === 'loading'}>
+      {shelf.state === 'failed' && (
+        <div className="shelf-next" data-testid="shelf-failed">
+          Couldn’t load games. Reload the page to try again.
         </div>
-
-        <footer className="door-colophon">
-          <span>Discordwell · MIT</span>
-        </footer>
-      </main>
+      )}
+      {shelf.state === 'ready' && games.length === 0 && (
+        <div className="shelf-next" role="status">No games available.</div>
+      )}
+      {games.map((game) => (
+        <ShelfRow key={game.id} game={game} inProgress={runs.has(game.id)} last={last === gameDoor(game)} />
+      ))}
     </div>
   );
 }
-
-export default Shelf;

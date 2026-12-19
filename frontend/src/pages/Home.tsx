@@ -20,7 +20,7 @@ import { getMode, type GameModeId } from '../components/brand';
 import { EngineRack } from '../components/lab/EngineRack';
 import { SectionHead, Timeline } from '../components/lab';
 import { getLabEngine } from '../components/lab/engineMeta';
-import { DOOR, ROGUELIKE } from '../routes';
+import { DOOR } from '../routes';
 import './home.css';
 
 type DeckInfo = DeckSummary;
@@ -359,13 +359,13 @@ export function Home() {
               color: 'var(--ink-2)',
             }}
           >
-            {/* The front door (/) asks Draft or Roguelike; this page is Draft. */}
+            {/* The front door (/) shows the roguelikes, then a link to this page, Draft. */}
             <Link to={DOOR} data-testid="home-front-door" style={{ color: 'inherit', textDecoration: 'none' }}>
               HYPERDRAFT
             </Link>
             <span style={{ color: 'var(--ink-3)' }}> / Draft</span>
             <Link
-              to={ROGUELIKE}
+              to={DOOR}
               style={{ color: 'var(--ink-3)', marginLeft: 18, textDecoration: 'none' }}
             >
               Roguelike →

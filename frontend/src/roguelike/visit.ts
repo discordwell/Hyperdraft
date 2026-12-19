@@ -1,16 +1,23 @@
 /**
- * What the front door remembers about a returning visitor: the last door
- * taken, and whether a roguelike on the shelf holds a run in progress that
- * its game will continue. Both live in this browser's localStorage (the second
- * checked against the served build's save format); every read survives a
- * blocked or missing store by answering "nothing remembered".
+ * What the front door remembers about a returning visitor: where they went
+ * from it last time, and whether a roguelike on the shelf holds a run in
+ * progress that its game will continue. Both live in this browser's
+ * localStorage (the second checked against the served build's save format);
+ * every read survives a blocked or missing store by answering "nothing
+ * remembered".
  */
 import { useEffect, useState } from 'react';
 import type { Roguelike } from './games';
 
-export type Door = 'draft' | 'roguelike';
+/** Where the visitor last went from the front door: the Draft rack, or one roguelike, by its id. */
+export type Door = 'draft' | `roguelike:${string}`;
+
+export const gameDoor = (game: Roguelike): Door => `roguelike:${game.id}`;
 
 const DOOR_KEY = 'hd.door';
+
+/** A stored door this page still has. A bare "roguelike" (the two-door page's, before 2026-12-19) names no game. */
+const isDoor = (v: string | null | undefined): v is Door => v === 'draft' || /^roguelike:[a-z0-9][a-z0-9-]*$/.test(v ?? '');
 
 function store(): Storage | null {
   try {
@@ -23,7 +30,7 @@ function store(): Storage | null {
 export function lastDoor(): Door | null {
   try {
     const v = store()?.getItem(DOOR_KEY);
-    return v === 'draft' || v === 'roguelike' ? v : null;
+    return isDoor(v) ? v : null;
   } catch {
     return null;
   }
