@@ -18,7 +18,7 @@ import type { CourseKeepsake } from "../mechanics/course/keepsakes.ts";
 import { KEEP, KEEPSAKE_WORDS, keepsakeId } from "../mechanics/course/keepsakes.ts";
 import type { NoiseFight } from "../mechanics/noise/index.ts";
 import { weightOf } from "../mechanics/noise/index.ts";
-import { NOISE } from "../mechanics/types.ts";
+import { COURSE, NOISE } from "../mechanics/types.ts";
 
 const STARTER = STARTER_DECK.map((k) => ({ card: `delve_${k}` as CardId, upgraded: true, tier: 1 }));
 /** The four keepsakes whose words give every foe something as a fight opens. */
@@ -68,6 +68,8 @@ describe("LN466: what every foe gains as a fight opens reaches a foe that comes 
     expect(es.enc.turn).toBeGreaterThan(1);
     const arrival = es.enc.enemies.find((e) => e.uid === came[0]!.uid)!;
     expect(gifts(arrival)).toEqual(given(weightOf(game, s.run, (es.enc.mech![NOISE] as unknown as NoiseFight).sends, 1).rise));
+    // Sun-Stone's light is the fight's, so the arrival is lit too: its move shows.
+    expect(game.rules.mechanics.defining.intentHidden!(es, es.enc.mech![COURSE]!, arrival.uid)).toBe(false);
     // Without the keepsakes it comes with its own Rise alone.
     let bare = told(fightWith(5, []));
     for (let i = 0; i < 3 && ((esOf(bare).enc.mech![NOISE] as unknown as NoiseFight).came ?? []).length === 0; i++) bare = pass(bare);

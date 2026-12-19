@@ -55,4 +55,8 @@ export const QUARRY_KINDS = {
   scoring: { name: "Scoring Iron", width: 1, type: "attack", rarity: "common", course: { kind: "edge", arch: "quarry", ops: [{ op: "hit", who: "farthest", size: s(1) }, { op: "status", who: "farthest", status: "cracks", stacks: s(1) }] } },
   drillline: { name: "Drill the Line", width: 1, type: "skill", rarity: "uncommon", course: { kind: "move", arch: "quarry", ops: [{ op: "status", who: "every", status: "cracks", stacks: s(1) }] } },
   freezethaw: { name: "Freeze and Thaw", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "quarry", ops: [{ op: "status", who: "every", status: "cracks", stacks: s(1) }] } },
+  // A4 r3 (2026-12-19; the owner's LN465: "we need a common that does damage and cracks"; LN478): a common edge that hits
+  // the front foe and cracks it, in one card, beside Wedge, Plug Drill and Scoring Iron, the commons that already start
+  // Cracks. Numbers on measurement: run/results/A4/r3/p0/author-act-one.md.
+  spalling: { name: "Spalling Hammer", width: 1, type: "attack", rarity: "common", course: { kind: "edge", arch: "quarry", ops: [{ op: "hit", who: "front", size: s(1) }, { op: "status", who: "front", status: "cracks", stacks: s(1) }] } },
 } as const satisfies Record<string, Kind>;
