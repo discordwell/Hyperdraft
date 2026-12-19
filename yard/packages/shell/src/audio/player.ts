@@ -127,6 +127,12 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   unlock(): void {
     if (this.ctx !== null) {
       if (this.ctx.state !== "running") void this.ctx.resume();
+      // A file bed the browser refused to start outside a press (iOS: "NotAllowedError") starts on this one.
+      const bed = this.bed;
+      if (bed !== null && bed.error !== null && bed.resume !== null && !this.hidden) {
+        bed.error = null;
+        bed.resume();
+      }
       return;
     }
     let ctx: AudioContext;
