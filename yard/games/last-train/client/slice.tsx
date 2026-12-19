@@ -13,8 +13,13 @@ import { berthOfPayload, troubleOf } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, seamAt: 0, taken: [] };
 
-/** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
-export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
+/** Escape (`Slice.cancel`): the pick goes; the shop's deck shuts, as BACK shuts it (LN539); or nothing is held. */
+export const cancel = (l: Local): Local | null => {
+  if (l.aim !== null) return { ...l, aim: null };
+  if (l.removing !== true) return null;
+  const { removing: _shut, ...rest } = l;
+  return rest;
+};
 
 /** The actions of the board a way taken can be: follow a lead, a day off, roll on, a hub act. */
 const BOARD: ReadonlySet<Action["t"]> = new Set(["follow", "offDuty", "walkBeat", "travel", "mech"]);
@@ -150,7 +155,7 @@ export function straightInto(before: Shape["obs"], after: Shape["obs"], a: Actio
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, taken: i.local.taken, ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, seamAt: i.local.seamAt, taken: i.local.taken, ...(i.local.won === undefined ? {} : { won: i.local.won }), ...(i.local.lost === undefined ? {} : { lost: i.local.lost }), ...(i.local.berthed === undefined ? {} : { berthed: i.local.berthed }), ...(i.local.fallen === undefined ? {} : { fallen: i.local.fallen }), ...(i.local.removing === true ? { removing: true as const } : {}), shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -167,6 +172,10 @@ export const slice: Slice<Shape> = {
         return { ...local, won: msg.won };
       case "berthed":
         return { ...local, berthed: msg.berthed };
+      case "removing": {
+        const { removing: _shut, ...rest } = local;
+        return msg.open ? { ...rest, removing: true } : rest;
+      }
     }
   },
   // A way taken on the board is kept for the chart; a water stop opens its page with what it healed; the seam the step

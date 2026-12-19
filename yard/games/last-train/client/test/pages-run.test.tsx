@@ -197,7 +197,8 @@ describe("the pages between fights", () => {
   });
 
   it("draws the Cash Cow's shop: her line for the act, every card and fitting at its price, a removal and LEAVE", () => {
-    const m = modelOf(seen.shop!);
+    // Her deck open (LN539: it opens on a press of the removal's one control; test/shop-removal.test.tsx holds it shut).
+    const m = modelOf(seen.shop!, { removing: true });
     expect(route(m)).toEqual({ view: "service", service: "fence" });
     const html = draw(m, Shop);
     expectPage(m, html);
@@ -365,7 +366,8 @@ describe("a deck's copies as piles, on the Cash Cow's page and in the engine she
   const sizes = [[1024, 768], [1280, 720], [1440, 900]] as const;
 
   it("draws the starter deck's copies as one pile a card, each copy its own control, at the hand's face on every size", () => {
-    const m = modelOf(seen.shop!);
+    // Her deck open (LN539), as a press of the removal's control opens it.
+    const m = modelOf(seen.shop!, { removing: true });
     const o = m.obs!.inner;
     const kinds = new Set(o.run.deck.map((c) => `${c.card}:${c.text}`));
     for (const [w, h] of sizes) {

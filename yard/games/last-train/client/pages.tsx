@@ -433,6 +433,9 @@ export function Shop(props: Props) {
   // under the least face, whose words stand whole; rows the page has no room for scroll.
   const piles = pilesOf(removals, (r) => copyOf(r.c, berthOfCard(pageObs(m), r.c.uid as unknown as number)));
   const laid = deckRows(props.box, piles.map((p) => p.copies.length));
+  // LN539: the deck opens only on a press of the removal's one control, and BACK shuts it, removing nothing.
+  const open = removing && m.removing === true;
+  const setOpen = (v: boolean) => props.send({ kind: "local", msg: { t: "removing", open: v } });
   return (
     <Page {...props} region="shop" style={{ justifyContent: "flex-start", gap: 12 }}>
       <div className="row" style={{ justifyContent: "center", alignItems: "center", gap: 12, flexWrap: "nowrap" }}>
@@ -471,13 +474,20 @@ export function Shop(props: Props) {
           );
         })}
       </div>
-      {/* A card taken off Daisy's hands: her deck, each card's copies a pile, each copy the control that removes it, at
-          the price. */}
-      {removing && (
-        <div className="col" style={{ alignItems: "center", alignSelf: "stretch", gap: 6, flex: "0 1 auto", minHeight: 0 }}>
+      {/* A card taken off Daisy's hands: one control with its price (LN539), which opens her deck. */}
+      {removing && !open && <RemoveCard price={s.removalPrice} on={removeKeys} onOpen={() => setOpen(true)} />}
+      {/* Her deck open: each card's copies a pile, each copy the control that removes it, at the price; BACK shuts it. */}
+      {open && (
+        <div data-region="remove" className="col" style={{ alignItems: "center", alignSelf: "stretch", gap: 6, flex: "0 1 auto", minHeight: 0 }}>
           <span className="row" style={{ alignItems: "center", gap: 10, flex: "none" }}>
             <Glyph name="junk" size={20} title="Take a card off your hands" />
+            <span className="display" style={{ fontSize: "var(--fs-md)" }}>
+              {REMOVE_HEAD}
+            </span>
             <Price n={s.removalPrice} on={removeKeys} tip={{ title: `Remove a card: ${s.removalPrice}`, line: "Pick a card of your deck, and she takes it off your hands for good." }} />
+            <TipButton words={REMOVE_BACK} data-control={CONTROL.removeBack} onClick={() => setOpen(false)}>
+              BACK
+            </TipButton>
           </span>
           <PileRows zone={ZONE.remove} laid={laid} gap={DECK_GAP} rowGap={DECK_GAP}>
             {(i) => (
@@ -498,6 +508,27 @@ export function Shop(props: Props) {
         </Plain>
       )}
     </Page>
+  );
+}
+
+/** The shop's deck open: its heading, and BACK's words (LN539: it leaves without removing a card or paying). */
+export const REMOVE_HEAD = "Pick a card to remove";
+export const REMOVE_BACK = { title: "Back", line: "Shut your deck. No card is removed, and nothing is paid." } as const;
+
+/**
+ * The removal's one control (LN539, the owner, 2026-12-19: "The shop's card removal shows as one control with its price;
+ * the deck opens only on a click or tap of it"): its glyph, its words and its price; a press opens Daisy's deck.
+ */
+export function RemoveCard(props: { readonly price: number; readonly on: readonly string[]; readonly onOpen: () => void; readonly style?: CSSProperties }) {
+  return (
+    <TipButton words={{ title: `Remove a card: ${props.price}`, line: "Open your deck and pick a card: she takes it off your hands for good." }} data-control={CONTROL.removeCard} onClick={props.onOpen} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, flex: "none", ...props.style }}>
+      <Glyph name="junk" size={20} />
+      <span>REMOVE A CARD</span>
+      <span {...saysAttrs({ what: "costs", of: "gold", n: props.price, on: props.on })} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+        <Glyph name="gold" size={18} />
+        <span>{props.price}</span>
+      </span>
+    </TipButton>
   );
 }
 
