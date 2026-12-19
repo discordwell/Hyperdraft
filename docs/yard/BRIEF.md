@@ -2793,6 +2793,41 @@ build he played stays served meanwhile (5.47).
 The session's own limit of 5.39 stands: the game takes none of Warhammer
 40,000's names, characters, designs, art, text or look.
 
+### 5.54 Only Skating: grimdark by Codex, and a god trick for every kind (2026-12-19)
+
+> haiku is fine; we have a haiku api key check my other projects. You can
+> drive a codex 6.3 agent. Tell it to make the graphics grimdark; pass on
+> that it should be evoke 40k more directly (the necrons look like they're
+> weilding fucking plungers FFS). Other tricks should have similar
+> mechanics to spins; this is a fault of agents hewing too closely to my
+> description I meant 720 as an example of a god trick not the
+> end-all-be-all.
+
+Rows LN516 to LN527. Said an hour after 5.53, while the game's story
+stage ran again.
+
+- **The hosted ask runs on Haiku** (LN516), with an Anthropic key taken
+  from his other projects and kept only in the host's environment.
+- **The session drives a Codex 6.3 agent itself** (LN517). It does not
+  wait for his own Codex.
+- **The graphics are grimdark** (LN518). This answers the stop's open
+  question of which finish the game keeps: not the bright 1980s ink. The
+  style stage runs again, and the look is drawn in code, in three
+  dimensions, by Codex (LN526, LN527, the session's rows).
+- **Evoke the setting more directly** (LN519). His words are passed on to
+  Codex as he asked. The session's limit of 5.39 stands beside them: each
+  party is known at a glance as its trope, with that setting's weight and
+  menace, in designs that are the game's own; no name, insignia or model
+  of Games Workshop's is copied.
+- **A weapon reads as a weapon** (LN520, every game). The skeletal
+  machines' weapons read as plungers. What a figure holds reads at a
+  glance as what it is.
+- **Every kind of trick has spin's depth** (LN521) **and its own god
+  trick** (LN522). The 720 was his example of a god trick.
+- **An example names a class; build the class** (LN523, every game). The
+  fault is the agents': they built the example alone. It is 5.11's rule
+  on examples seen from the other side.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

@@ -122,23 +122,23 @@
     },
     "T6": {
       "status": "pending",
-      "round": 2,
+      "round": 3,
       "part": 0,
-      "role": "following",
-      "why": "follows T2, T3, T4, T5, T7, which the owner sent back (LN494, LN496, LN497, LN498, LN500, LN501, LN502, LN503); his words keep its result",
+      "role": "again",
+      "why": "the owner sent the run back here (LN518, LN519, LN520): Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink. The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied. What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
       "work": [
         "several",
         "job"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-19T15:51:56.697Z",
+      "progress": "2026-12-19T16:08:06.988Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T2",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -163,22 +163,22 @@
     },
     "T3": {
       "status": "pending",
-      "round": 3,
+      "round": 4,
       "part": 0,
       "role": "again",
-      "why": "the owner sent the run back here (LN494, LN496, LN497, LN498, LN500, LN501, LN502, LN503): Only Skating's lines that stack clauses with 'and' and end on a made-up saying read as machine-written, and each is rewritten as a plain thing a person would say or is cut. Every rule word and every thing on screen that has a meaning shows a tooltip on hover (a tap or hold on a phone) and opens its wiki page on a click. The tricks stand as built: the owner likes them. Landing a line that holds four tricks of one kind lets a debt to the gods go, as a landed 720 does, so every kind of trick has its own way out of a debt. The bail as built is no decision, because the foes' hits are shown before she ends her turn, so she lands whenever a hit would bail her, and losing the whole line leaves no reason to ride on. Riding on never loses the line: she keeps her tricks and takes the damage, so each turn of a ride is a choice to continue, paying in health, or to drop and land what she has. Where the screen shows an outcome in advance, a push-your-luck mechanic is a priced choice that a strong player still takes, never a penalty she can step around at no cost. A card that takes a foe, as Pressure Flip does, is played by the gesture a person tries, and the screen shows where it can go while it is held.",
+      "why": "the owner sent the run back here (LN518, LN519, LN520): Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink. The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied. What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
       "work": [
         "several"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-19T15:51:56.697Z",
+      "progress": "2026-12-19T16:08:06.988Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T2, T6",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -203,22 +203,22 @@
     },
     "T4": {
       "status": "pending",
-      "round": 2,
+      "round": 3,
       "part": 0,
       "role": "again",
-      "why": "the owner sent the run back here (LN494, LN496, LN497, LN498, LN500, LN501, LN502, LN503): Only Skating's lines that stack clauses with 'and' and end on a made-up saying read as machine-written, and each is rewritten as a plain thing a person would say or is cut. Every rule word and every thing on screen that has a meaning shows a tooltip on hover (a tap or hold on a phone) and opens its wiki page on a click. The tricks stand as built: the owner likes them. Landing a line that holds four tricks of one kind lets a debt to the gods go, as a landed 720 does, so every kind of trick has its own way out of a debt. The bail as built is no decision, because the foes' hits are shown before she ends her turn, so she lands whenever a hit would bail her, and losing the whole line leaves no reason to ride on. Riding on never loses the line: she keeps her tricks and takes the damage, so each turn of a ride is a choice to continue, paying in health, or to drop and land what she has. Where the screen shows an outcome in advance, a push-your-luck mechanic is a priced choice that a strong player still takes, never a penalty she can step around at no cost. A card that takes a foe, as Pressure Flip does, is played by the gesture a person tries, and the screen shows where it can go while it is held.",
+      "why": "the owner sent the run back here (LN518, LN519, LN520): Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink. The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied. What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
       "work": [
         "build"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-19T15:51:56.697Z",
+      "progress": "2026-12-19T16:08:06.988Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T3",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -243,23 +243,23 @@
     },
     "T5": {
       "status": "pending",
-      "round": 5,
+      "round": 6,
       "part": 0,
       "role": "again",
-      "why": "the owner sent the run back here (LN494, LN496, LN497, LN498, LN500, LN501, LN502, LN503): Only Skating's lines that stack clauses with 'and' and end on a made-up saying read as machine-written, and each is rewritten as a plain thing a person would say or is cut. Every rule word and every thing on screen that has a meaning shows a tooltip on hover (a tap or hold on a phone) and opens its wiki page on a click. The tricks stand as built: the owner likes them. Landing a line that holds four tricks of one kind lets a debt to the gods go, as a landed 720 does, so every kind of trick has its own way out of a debt. The bail as built is no decision, because the foes' hits are shown before she ends her turn, so she lands whenever a hit would bail her, and losing the whole line leaves no reason to ride on. Riding on never loses the line: she keeps her tricks and takes the damage, so each turn of a ride is a choice to continue, paying in health, or to drop and land what she has. Where the screen shows an outcome in advance, a push-your-luck mechanic is a priced choice that a strong player still takes, never a penalty she can step around at no cost. A card that takes a foe, as Pressure Flip does, is played by the gesture a person tries, and the screen shows where it can go while it is held.",
+      "why": "the owner sent the run back here (LN518, LN519, LN520): Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink. The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied. What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
       "work": [
         "job",
         "play"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-19T15:51:56.697Z",
+      "progress": "2026-12-19T16:08:06.988Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T4",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -471,23 +471,23 @@
     },
     "T7": {
       "status": "pending",
-      "round": 3,
+      "round": 4,
       "part": 0,
       "role": "again",
-      "why": "the owner sent the run back here (LN494, LN496, LN497, LN498, LN500, LN501, LN502, LN503): Only Skating's lines that stack clauses with 'and' and end on a made-up saying read as machine-written, and each is rewritten as a plain thing a person would say or is cut. Every rule word and every thing on screen that has a meaning shows a tooltip on hover (a tap or hold on a phone) and opens its wiki page on a click. The tricks stand as built: the owner likes them. Landing a line that holds four tricks of one kind lets a debt to the gods go, as a landed 720 does, so every kind of trick has its own way out of a debt. The bail as built is no decision, because the foes' hits are shown before she ends her turn, so she lands whenever a hit would bail her, and losing the whole line leaves no reason to ride on. Riding on never loses the line: she keeps her tricks and takes the damage, so each turn of a ride is a choice to continue, paying in health, or to drop and land what she has. Where the screen shows an outcome in advance, a push-your-luck mechanic is a priced choice that a strong player still takes, never a penalty she can step around at no cost. A card that takes a foe, as Pressure Flip does, is played by the gesture a person tries, and the screen shows where it can go while it is held.",
+      "why": "the owner sent the run back here (LN518, LN519, LN520): Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink. The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied. What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
       "work": [
         "build",
         "look-fix"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-19T15:51:56.697Z",
+      "progress": "2026-12-19T16:08:06.988Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T4, T6",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -741,22 +741,22 @@
     },
     "T8": {
       "status": "pending",
-      "round": 3,
+      "round": 4,
       "part": 0,
       "role": "following",
-      "why": "follows T2, T3, T4, T5, T7, which the owner sent back (LN494, LN496, LN497, LN498, LN500, LN501, LN502, LN503)",
+      "why": "follows T6, which the owner sent back (LN518, LN519, LN520)",
       "work": [
         "page"
       ],
       "run": null,
       "started": null,
-      "progress": "2026-12-19T15:51:56.697Z",
+      "progress": "2026-12-19T16:08:06.988Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T7",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1737,13 +1737,14 @@
     },
     {
       "id": "T6",
-      "how": "following",
-      "kept": true,
+      "how": "again",
+      "kept": false,
       "from": 1,
-      "round": 2,
-      "was": "done",
+      "round": 3,
+      "was": "pending",
       "keys": [
-        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503"
+        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
+        "back|T6|keep:|LN518,LN519,LN520"
       ]
     },
     {
@@ -1751,10 +1752,11 @@
       "how": "again",
       "kept": false,
       "from": 2,
-      "round": 3,
-      "was": "done",
+      "round": 4,
+      "was": "pending",
       "keys": [
-        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503"
+        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
+        "back|T6|keep:|LN518,LN519,LN520"
       ]
     },
     {
@@ -1762,10 +1764,11 @@
       "how": "again",
       "kept": false,
       "from": 1,
-      "round": 2,
-      "was": "done",
+      "round": 3,
+      "was": "pending",
       "keys": [
-        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503"
+        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
+        "back|T6|keep:|LN518,LN519,LN520"
       ]
     },
     {
@@ -1773,10 +1776,11 @@
       "how": "again",
       "kept": false,
       "from": 4,
-      "round": 5,
-      "was": "done",
+      "round": 6,
+      "was": "pending",
       "keys": [
-        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503"
+        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
+        "back|T6|keep:|LN518,LN519,LN520"
       ]
     },
     {
@@ -1784,10 +1788,11 @@
       "how": "again",
       "kept": false,
       "from": 2,
-      "round": 3,
-      "was": "done",
+      "round": 4,
+      "was": "pending",
       "keys": [
-        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503"
+        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
+        "back|T6|keep:|LN518,LN519,LN520"
       ]
     },
     {
@@ -1795,10 +1800,11 @@
       "how": "following",
       "kept": false,
       "from": 2,
-      "round": 3,
-      "was": "done",
+      "round": 4,
+      "was": "pending",
       "keys": [
-        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503"
+        "back|T2,T3,T4,T5,T7|keep:T6|LN494,LN496,LN497,LN498,LN500,LN501,LN502,LN503",
+        "back|T6|keep:|LN518,LN519,LN520"
       ]
     }
   ],

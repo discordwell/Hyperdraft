@@ -698,3 +698,101 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Fix the instance the owner named: the kinds of trick other than spin in the played build of 2026-12-16 (from LN513).
 - placed: T3
+
+## LN516
+
+- at: 2026-12-19T16:07:01.703Z
+- by: owner
+- rule: The hosted ask runs on Haiku with an Anthropic key taken from the owner's other projects.
+- quote: haiku is fine; we have a haiku api key check my other projects.
+- mark: direction, kept
+
+## LN517
+
+- at: 2026-12-19T16:07:01.703Z
+- by: owner
+- rule: The session drives a Codex 6.3 agent itself for the graphics, without waiting for the owner's own Codex.
+- quote: You can drive a codex 6.3 agent.
+- mark: direction, kept
+
+## LN518
+
+- at: 2026-12-19T16:07:01.703Z
+- by: owner
+- rule: Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink.
+- quote: Tell it to make the graphics grimdark
+- mark: instruction, kept
+- placed: T6
+
+## LN519
+
+- at: 2026-12-19T16:07:01.703Z
+- by: owner
+- rule: The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied.
+- quote: pass on that it should be evoke 40k more directly
+- mark: instruction, kept
+- placed: T6
+
+## LN520
+
+- at: 2026-12-19T16:07:01.703Z
+- by: owner
+- rule: What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.
+- quote: (the necrons look like they're weilding fucking plungers FFS)
+- mark: complaint, kept
+- placed: T6
+
+## LN524
+
+- at: 2026-12-19T16:07:01.703Z
+- by: maintainer
+- rule: Fix the instance the owner named: the weapons of the skeletal metal undead in Only Skating's build of 2026-12-16 (from LN520).
+- placed: T6
+
+## LN521
+
+- at: 2026-12-19T16:07:01.703Z
+- by: owner
+- rule: Every kind of trick has mechanics of the depth spin has, a way to build up within a line that pays more at each step and its own god trick at the top, each in its own manner.
+- quote: Other tricks should have similar mechanics to spins
+- mark: instruction, kept
+- placed: T3
+
+## LN522
+
+- at: 2026-12-19T16:07:01.703Z
+- by: owner
+- rule: The 720 is one god trick among several, and each kind of trick has a god trick of its own.
+- quote: I meant 720 as an example of a god trick not the end-all-be-all.
+- mark: instruction, kept
+- placed: T3
+
+## LN523
+
+- at: 2026-12-19T16:07:01.703Z
+- by: owner
+- rule: An example in the owner's description names one member of a class, and the design builds the whole class and never the example alone.
+- quote: this is a fault of agents hewing too closely to my description I meant 720 as an example of a god trick not the end-all-be-all.
+- mark: complaint, kept
+- placed: T1
+
+## LN525
+
+- at: 2026-12-19T16:07:01.703Z
+- by: maintainer
+- rule: Fix the instance the owner named: Only Skating's god trick, built for spin alone because the description named the 720 (from LN523).
+- placed: T1
+
+## LN526
+
+- at: 2026-12-19T16:08:06.182Z
+- by: maintainer
+- rule: How T6 runs for Only Skating this round, a grimdark look drawn in code by Codex (with LN493, LN518, LN519, LN520); this stands in place of the stage's lines on pictures made through codex_image.py and of the kept style hot-rose, and the rest of the stage's task stands. (1) A treatment is code: a three.js scene (the version packages/shell holds) that draws a fight at a spot of each act, with the ground, the light, the weather, the skater in roll, pop, spin, grab, grind, land and hit, one figure of each party (the fanatic empire's armoured knights, its conscript infantry, the skeletal metal undead and their keeper, the green brutes, the dark gods' Bailiff) in idle, attack and hit, and, drawn in code too, card pictures for each kind of trick, a gift, the intro's first picture and a cutscene panel. No image tool, no downloaded texture, model or font file, no binary of any kind; the code lives under yard/games/only-skating/look/<treatment>/ and is committed. (2) Grimdark means dark, heavy, worn and menacing: scale, mass, soot, rust, bone, candle and furnace light, a sky at war. Each party is known at a glance as its trope of the grim dark far future, and what a figure holds reads at once as a weapon of its kind (the undead's weapons in the last build read as plungers: give them long ancient energy weapons with a lit core, blades and staves that could kill). The designs are the game's own: no name, insignia, emblem, heraldry or model of Games Workshop's is copied, and no figure is a copy of one of its characters or kits (the session's limit of 5.39). (3) The seat does not draw the look itself: it writes Codex a brief (its direction, the story's places and cast, the research's look findings, this row's words on grimdark), runs it with `codex exec --skip-git-repo-check -m gpt-6.3-astra -c model_reasoning_effort=xhigh` (never sign in or out of anything; if the route does not serve that model, the strongest it serves, named in the result), opens every render, and sends Codex back with the faults it sees, three rounds at most. (4) A picture is a render: a script beside the treatment renders its composed screens at the size grid's largest and smallest sizes, and each figure alone in each pose, through headless Chromium with software GL (the SOFTWARE flags of yard/loops/picture-diff.ts) into art-runs/yard-only-skating/style/<treatment>/; renders stay on disk for the measures and the judges and are not committed. (5) The measures are the art check's on the renders beside T1's references and beside the yard's other looks; a treatment led by orange, or nearer another yard game's look than delve's voxel look is to the Beast's, is not taken, and grimdark is not a licence for a screen nobody can read: every figure, card and number reads at the smallest size. (6) The pick moves the kept treatment's code to where the slice's client will import it, writes poses.json with every move made in code, and says in the packet what is drawn in three dimensions and what as SVG.
+- placed: T6
+
+## LN527
+
+- at: 2026-12-19T16:08:06.639Z
+- by: maintainer
+- rule: The slice makes no flat picture this round: its look is the grimdark one T6 keeps, built in code in the client by Codex (codex exec, model gpt-6.3-astra, reasoning effort xhigh) on the real layout and beats, the pictures of the style hot-rose are no longer drawn, and the slice is playable without any generated image.
+- placed: T7

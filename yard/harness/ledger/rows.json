@@ -7272,5 +7272,133 @@
       "told": "Every kind of trick pays a benefit a player can see and build on, so that spin is one strong line among several and not the only one worth taking."
     },
     "proposed": []
+  },
+  {
+    "id": "LN516",
+    "date": "2026-12-19",
+    "quote": "haiku is fine; we have a haiku api key check my other projects.",
+    "rule": "The hosted ask runs on Haiku with an Anthropic key taken from the owner's other projects.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about the site's hosting",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN517",
+    "date": "2026-12-19",
+    "quote": "You can drive a codex 6.3 agent.",
+    "rule": "The session drives a Codex 6.3 agent itself for the graphics, without waiting for the owner's own Codex.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about how this session works",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN518",
+    "date": "2026-12-19",
+    "quote": "Tell it to make the graphics grimdark",
+    "rule": "Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's look",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T6's referee, T7's lookers, G1's art lookers, G2's lookers, G3's art lookers and G4's lookers read their stage's result against it, row by row",
+      "told": "Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN519",
+    "date": "2026-12-19",
+    "quote": "pass on that it should be evoke 40k more directly",
+    "rule": "The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's look and setting",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T6's referee, T7's lookers, G1's art lookers, G2's lookers, G3's art lookers and G4's lookers read their stage's result against it, row by row",
+      "told": "The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN520",
+    "date": "2026-12-19",
+    "quote": "(the necrons look like they're weilding fucking plungers FFS)",
+    "rule": "What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:screen.weapons-read-as-plungers-census",
+      "told": "What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN521",
+    "date": "2026-12-19",
+    "quote": "Other tricks should have similar mechanics to spins",
+    "rule": "Every kind of trick has mechanics of the depth spin has, a way to build up within a line that pays more at each step and its own god trick at the top, each in its own manner.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, T7's lookers, A1's verifier and A3's fixer read their stage's result against it, row by row",
+      "told": "Every kind of trick has mechanics of the depth spin has, a way to build up within a line that pays more at each step and its own god trick at the top, each in its own manner."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN522",
+    "date": "2026-12-19",
+    "quote": "I meant 720 as an example of a god trick not the end-all-be-all.",
+    "rule": "The 720 is one god trick among several, and each kind of trick has a god trick of its own.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, A1's verifier and A3's fixer read their stage's result against it, row by row",
+      "told": "The 720 is one god trick among several, and each kind of trick has a god trick of its own."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN523",
+    "date": "2026-12-19",
+    "quote": "this is a fault of agents hewing too closely to my description I meant 720 as an example of a god trick not the end-all-be-all.",
+    "rule": "An example in the owner's description names one member of a class, and the design builds the whole class and never the example alone.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:words.example-built-class-not-built-census",
+      "told": "An example in the owner's description names one member of a class, and the design builds the whole class and never the example alone."
+    },
+    "proposed": []
   }
 ]
