@@ -8001,5 +8001,67 @@
       "observation": "changes.tsv rows on its paths, which head the change list"
     },
     "proposed": []
+  },
+  {
+    "id": "LN593",
+    "date": "2026-12-19",
+    "quote": "What is \"walk\"? I don't even see the \"walk\" opeion!",
+    "rule": "A control the game counts as offered is one a person can see on the page, and a reading of his play names a choice by the words the screen shows.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:screen.walk-on-not-seen",
+      "told": "A control the game counts as offered is one a person can see on the page, and a reading of his play names a choice by the words the screen shows."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN594",
+    "date": "2026-12-19",
+    "quote": "okay you don't need an actual \"walk on\" button; once you move to the next zone the dark gods offers disappear!",
+    "rule": "The gods' offer has no Walk on button: an offer not taken is gone once she moves on to the next place, and moving on is how it is refused.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own offer",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.no-walk-on-moving-on-refuses",
+      "told": "The gods' offer has no Walk on button: an offer not taken is gone once she moves on to the next place, and moving on is how it is refused."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN595",
+    "date": "2026-12-19",
+    "quote": "What's the reference player doing that I'm not? Is it literally just that they are better at not being super super greedy?",
+    "rule": "The reading of the owner's play says what the reference player did differently on his own starts, choice by choice, and not only how far it got.",
+    "mark": "question",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN597",
+    "date": "2026-12-19",
+    "quote": "I see walk on; that's fine.",
+    "rule": "The Walk on control at the gods' offer stays as built, and the owner's earlier word that it is not needed (LN594) and that he could not see it (LN593, for this game) are withdrawn.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own offer",
+    "holder": {
+      "kind": "stop",
+      "part": "Questions"
+    },
+    "proposed": []
   }
 ]
