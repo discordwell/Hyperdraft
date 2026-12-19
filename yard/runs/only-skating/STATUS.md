@@ -1,4 +1,4 @@
-# only-skating: launches printed
+# only-skating: waiting
 
 Play now: `pnpm yard play --game only-skating` serves the copy T7's end built at 11025c1bdd76, of 2026-12-16, 3 days old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
 
@@ -15,7 +15,7 @@ Lanes: gameplay held by T2, graphics free, words free, harness not made yet.
 |---|---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |  |
 | T1 | done, passed | 1 | first |  |  |  | - Late notes re-read before finishing: 18 rows, unchanged. |
-| T2 | ready | 2 | again |  |  |  | - Done. Open: the four asks; the referee's and the cold read's hearing of the lines. |
+| T2 | running | 2 | again |  |  |  | - Done. Open: the four asks; the referee's and the cold read's hearing of the lines. |
 | T6 | pending | 2 | following |  | needs T2 |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
 | T3 | pending | 3 | again |  | needs T2, T6 |  | - 05:10:19Z Report written: run/results/T3/r3/p0/draft-codex.md. Late notes re-read before finishing |
 | T4 | pending | 2 | again |  | needs T3 |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
