@@ -36,7 +36,7 @@
 //
 // `collectPhone` is self-contained, as `collectFacts` is: `page.evaluate` sends its source into the page.
 
-import type { Box, PageRead } from "./facts.ts";
+import type { Box, FrameFacts } from "./facts.ts";
 
 /**
  * Bumped when the shape of what the phone walker reads changes; part of every phone page's cache key. 2: `boxes`, and
@@ -577,14 +577,11 @@ export function collectPhone(): PhoneRead {
 // ---------------------------------------------------------------------------
 // What the facts step's phone pass records (loops/phone-facts.ts), as the screen checks read it.
 
-/** One phone page's file: the frame facts (gfx/facts.ts, read with no photograph) and the phone read beside them. */
-export type PhoneFile = PageRead & {
-  readonly version: number;
-  readonly frame: { readonly id: string; readonly tags: readonly string[]; readonly hash: string };
-  readonly size: { readonly w: number; readonly h: number };
-  readonly build: string;
-  readonly phone: PhoneRead;
-};
+/**
+ * One phone page's file: the frame facts (gfx/facts.ts, read with no photograph, at the phone size) and the phone read
+ * beside them; the desk's checks' verdicts read it as they read a desk page's (phone-fits: the clipping verdict).
+ */
+export type PhoneFile = FrameFacts & { readonly phone: PhoneRead };
 
 /** A finger on one anchor of words: tapped (it only opens words) or held (it acts), and what opened. */
 export type TipTry = {
