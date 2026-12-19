@@ -640,6 +640,13 @@ export type FenceView = {
    * says why (beast promise 14; T5 r5 triage: the text game's shop said nothing of them). Absent where the deck holds none.
    */
   readonly kept?: readonly string[];
+  /**
+   * The acts of the modules listed at the Fence (mechanic.ts `HubActs.atFence`; ask T3-button-screens), none leaving it.
+   * Absent where no module lists one here.
+   */
+  readonly hub?: readonly HubView[];
+  /** The modules' settings (mechanic.ts Settings), taken by key and never listed in `legal`. Absent where none is listed. */
+  readonly settings?: readonly SettingView[];
 };
 
 /** `upgrades`: the upgraded face of each card Study can upgrade now, so the choice needs no wiki. */
@@ -1369,6 +1376,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         removalPrice: screen.stock.removalPrice,
         removalUsed: screen.stock.removalUsed,
         ...(keptNames(game, run).length === 0 ? {} : { kept: keptNames(game, run) }),
+        ...hubView(game, state),
       };
     case "study": {
       const upgrades = legal.flatMap((l) => {

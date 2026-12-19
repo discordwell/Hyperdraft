@@ -108,8 +108,8 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       // While no card is fixed at a stop of one thing or another, finishing goes back to its choices (StudyView.back).
       return screen.view === "study" && screen.back === true ? studyBackWord(w) : w.finishUpgrades;
     case "mech": {
-      // A module's act between fights (X4b), by the name and price the board or the reward screen carries for it.
-      const offer = screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => h.key === legal.key) : undefined;
+      // A module's act between fights (X4b), by the name and price the board, the reward screen or the Fence carries for it.
+      const offer = screen.view === "board" || screen.view === "reward" || screen.view === "fence" ? screen.hub?.find((h) => h.key === legal.key) : undefined;
       return offer === undefined ? legal.key : hubName(offer);
     }
     case "setting":
@@ -142,7 +142,7 @@ function travelSaid(obs: Observation, stop: string): string {
 /** The settings the screen lists (core observe `SettingView`), or undefined where it lists none. */
 function settingsOf(obs: Observation): readonly SettingView[] | undefined {
   const v = obs.screen;
-  return v.view === "board" || v.view === "reward" ? v.settings : undefined;
+  return v.view === "board" || v.view === "reward" || v.view === "fence" ? v.settings : undefined;
 }
 
 /**
@@ -206,7 +206,7 @@ export function spokenName(obs: Observation, key: string): string {
         : a.t === "travel"
         ? travelSaid(obs, a.stop)
         : a.t === "mech"
-        ? ((o) => (o === undefined ? nameOf(obs, look, legal, vocabularyOf(obs).words) : `${o.name}, for ${o.price}`))(screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => h.key === legal.key) : undefined)
+        ? ((o) => (o === undefined ? nameOf(obs, look, legal, vocabularyOf(obs).words) : `${o.name}, for ${o.price}`))(screen.view === "board" || screen.view === "reward" || screen.view === "fence" ? screen.hub?.find((h) => h.key === legal.key) : undefined)
         : nameOf(obs, look, legal, vocabularyOf(obs).words);
   return said.charAt(0).toUpperCase() + said.slice(1);
 }

@@ -583,6 +583,9 @@ function fence(v: FenceView, w: Words): string[] {
     `  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} ${moneyWord(w)}`}`,
     // The cards whose last copy the removal keeps, and the game's why (Words.keptWhy; beast promise 14).
     ...(v.kept === undefined || v.kept.length === 0 ? [] : [`  Never your last ${orList(v.kept)}${w.keptWhy === undefined ? "" : `: ${w.keptWhy}`}.`]),
+    // The acts of the modules listed here (core HubActs.atFence; ask T3-button-screens) and their settings.
+    ...hubLines(v.hub, "Before you leave"),
+    ...settingLines(v.settings),
   ];
 }
 

@@ -136,9 +136,16 @@ export type PayloadFire = { readonly at: number; readonly card: CardUid; readonl
  */
 export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true };
 
-/** Where a module's acts between fights are listed (`HubActs.menu`): the board, or a reward screen, the run's opening choice or another. */
-export type HubAt = { readonly screen: "board" } | { readonly screen: "reward"; readonly opening: boolean };
+/**
+ * Where a module's acts between fights are listed (`HubActs.menu`): the board, a reward screen (the run's opening choice
+ * or another), or the Fence, the shop with its removal (ask T3-button-screens; LN2066 (3): an act that answers the deck,
+ * such as pelagic's button, stands after a buy and a removal too). A module's acts are asked at the Fence only where it
+ * says so (`HubActs.atFence`). `opening` is false there: the run's opening choice is a reward screen's, and a menu that
+ * reads `opening` past the board reads the Fence as any later screen (only-skating's stash offer).
+ */
+export type HubAt = { readonly screen: "board" } | { readonly screen: "reward"; readonly opening: boolean } | { readonly screen: "fence"; readonly opening: false };
 export const ON_BOARD: HubAt = { screen: "board" };
+export const AT_FENCE: HubAt = { screen: "fence", opening: false };
 
 /**
  * The screen a state stands on, as `HubAt` names it, or null where no act or setting between fights is listed (a fight,
@@ -147,6 +154,7 @@ export const ON_BOARD: HubAt = { screen: "board" };
 export function hubAtOf(state: GameState): HubAt | null {
   const s = state.screen;
   if (s.screen === "board") return ON_BOARD;
+  if (s.screen === "fence") return AT_FENCE;
   if (s.screen !== "reward") return null;
   const head = s.queue[0];
   return { screen: "reward", opening: (head?.choice === "card" || head?.choice === "prizeRelic") && head.opening === true };
@@ -162,9 +170,10 @@ export function hubAtOf(state: GameState): HubAt | null {
  */
 export type HubActs<R extends Json = Json> = {
   /**
-   * `at`: the screen the acts are listed on, the board or a reward screen with whether its choice is the run's opening
+   * `at`: the screen the acts are listed on, the board, a reward screen with whether its choice is the run's opening
    * (only-skating T5 finding 15: the dark gods' stash offer stood on the first fight's card screen, before the stash it
-   * stands beside). A module that lists the same acts everywhere ignores it.
+   * stands beside), or the Fence where the module asks for it (`atFence`). A module that lists the same acts everywhere
+   * ignores it.
    */
   readonly menu: (game: Game, run: RunState, r: R | null, at?: HubAt) => readonly HubOffer[];
   readonly apply: (sim: Sim, r: R | null, payload: string) => R;
@@ -176,6 +185,13 @@ export type HubActs<R extends Json = Json> = {
    * them. Absent: the module lists only what is to be taken, and the first listed is taken (delve's forge).
    */
   readonly leave?: { readonly worth?: (game: Game, payload: string) => number };
+  /**
+   * The module's acts are listed at the Fence too (`HubAt` fence; ask T3-button-screens), after its own actions, and
+   * taken there as on the board: none leaves the Fence, and the Fence's own one-way rule (a buy or removal that leaves
+   * nothing to pay for leaves it) waits until the module lists none there. Absent: the module is never asked at the
+   * Fence, so a module that ignores `at` (delve's forge) keeps off the shop.
+   */
+  readonly atFence?: true;
 };
 
 /**
@@ -190,7 +206,7 @@ export type SettingOffer = { readonly payload: string; readonly name: string; re
  * it is never in `legalActions`, so no bot and no walk of every action loops on it: the observation and the text game
  * list it, and it is taken by its key `setting:<id>:<payload>` (the action `{ t: "setting", id, payload }`) through
  * `legalAction` and `step`, recorded and replayed as any action, on each screen `menu` lists it on (the board, a reward
- * screen; `HubAt`). The screen stays: a setting ends no day and answers no choice. `menu` lists what may be set now;
+ * screen, the Fence; `HubAt`). The screen stays: a setting ends no day and answers no choice. `menu` lists what may be set now;
  * `apply` takes one payload it lists, writes the run through `sim` (the deck's cards) and returns the module's run state.
  * A risk module's both run under the L62 comparison. A card the setting adds and removes is marked `basic` (content
  * `CardDef`), so the shop's paid removal and the Study leave it to the setting. A card it adds takes a gain place of
@@ -1041,12 +1057,15 @@ export function observeMech(es: EncSim): Record<string, Json> | undefined {
 // ---------------------------------------------------------------------------
 // Between fights (X4b)
 
-/** What each module offers on the board now, as actions with the offer each names, defining first; empty for a game with no hub. */
+/**
+ * What each module offers on this screen now (the board by default), as actions with the offer each names, defining
+ * first; empty for a game with no hub. At the Fence only the modules that say so (`HubActs.atFence`) are asked.
+ */
 export function hubOffers(game: Game, run: RunState, at: HubAt = ON_BOARD): readonly { readonly action: Extract<Action, { t: "mech" }>; readonly offer: HubOffer }[] {
   const out: { action: Extract<Action, { t: "mech" }>; offer: HubOffer }[] = [];
   for (const m of modulesOf(game)) {
     const hub = m.hub;
-    if (hub === undefined) continue;
+    if (hub === undefined || (at.screen === "fence" && hub.atFence !== true)) continue;
     const offers = guardedAt(game, run, null, m, "hub.menu", () => hub.menu(game, run, mechRunState(run, m), at));
     for (const offer of offers) out.push({ action: { t: "mech", id: m.id, payload: offer.payload }, offer });
   }

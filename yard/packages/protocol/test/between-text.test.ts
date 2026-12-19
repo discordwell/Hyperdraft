@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { observe, step } from "@yard/core";
 import { actionNames, parseCommand, renderObservation } from "../src/index.ts";
-import { ADD, game, held, walk } from "../../core/test/run/between.ts";
+import { ADD, atFence, basics, button, game, held, stubMap, walk, withSettings } from "../../core/test/run/between.ts";
 
 describe("a module's setting in the text game", () => {
   const board = walk(1, (s) => s.screen.screen === "board")!;
@@ -33,5 +33,21 @@ describe("a module's setting in the text game", () => {
   it("a name the screen does not list is read as before", () => {
     const obs = observe(game, board);
     expect(parseCommand("take out a scaffold basic", actionNames(obs), obs, game).ok).toBe(false);
+  });
+});
+
+describe("a module's act and setting at the Fence in the text game", () => {
+  const shop = withSettings(stubMap, basics, { ...button, atFence: true });
+  const fence = atFence(shop, walk(1, (s) => s.screen.screen === "board")!, 999);
+
+  it("lists the act after the shop's own lines and among the numbered actions by its name, and the setting typed", () => {
+    const obs = observe(shop, fence);
+    const text = renderObservation(obs);
+    expect(text).toContain("Before you leave you can also:\n  Balance the basics (free)\nYou can set these as often as you like, typed as each reads:\n  Add a Scaffold Basic (0 held)");
+    expect(actionNames(obs).at(-1)?.name).toBe("Balance the basics (free)");
+    const parsed = parseCommand("add a scaffold basic", actionNames(obs), obs, shop);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const r = step(shop, fence, parsed.legal.action);
+    expect(r.ok && r.state.screen.screen === "fence" && held(r.state)).toBe(1);
   });
 });

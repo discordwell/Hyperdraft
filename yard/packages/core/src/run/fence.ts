@@ -7,6 +7,7 @@ import type { FenceStock, GameState, RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow } from "../rng.ts";
 import { cardDef, cardOf, createCard, deckCards, gainPlace, relicDef } from "../engine/lookup.ts";
+import { AT_FENCE, applyHub, hubOffers } from "../mechanic.ts";
 import { idiv } from "../math.ts";
 import { endDay } from "./days.ts";
 import { onMap } from "./map.ts";
@@ -121,7 +122,10 @@ export function keptNames(game: Game, run: RunState): string[] {
   return out;
 }
 
-/** Affordable unsold items, removable cards (not `never` Junk, not a card its def keeps) while the removal is unused, and leaveFence. */
+/**
+ * Affordable unsold items, removable cards (not `never` Junk, not a card its def keeps) while the removal is unused, and
+ * leaveFence; then the acts of the modules that are listed at the Fence (mechanic.ts `HubActs.atFence`), none ending it.
+ */
 export function fenceActions(game: Game, state: GameState): Action[] {
   const screen = state.screen;
   if (screen.screen !== "fence") return [];
@@ -133,6 +137,7 @@ export function fenceActions(game: Game, state: GameState): Action[] {
     for (const c of removable(game, run)) out.push({ t: "removeCard", card: c.uid });
   }
   out.push({ t: "leaveFence" });
+  for (const h of hubOffers(game, run, AT_FENCE)) out.push(h.action);
   return out;
 }
 
@@ -140,7 +145,8 @@ export function fenceActions(game: Game, state: GameState): Action[] {
  * A buy or a removal that leaves nothing at the Fence to pay for leaves it, as leaving does (asks delve
  * A1-fence-one-choice, G2-fence-one-way, G2-fence-buy; WORDS.md rule 8, a page with one choice): on a map, whose stops
  * go straight on, and on the lead board where the content says so (`oneWay`). The step's log says what was bought or
- * taken out, for the page it comes to. Elsewhere (the first game's) the Fence stays open with its one way out.
+ * taken out, for the page it comes to. Elsewhere (the first game's) the Fence stays open with its one way out. A module's
+ * act listed at the Fence is something to do there, so the Fence stays while one is listed, and leaves once the last is taken.
  */
 function leaveIfOneWay(sim: Sim): void {
   const { game, state } = sim;
@@ -149,7 +155,7 @@ function leaveIfOneWay(sim: Sim): void {
   if (left.length === 1 && left[0]!.t === "leaveFence") endDay(sim);
 }
 
-/** Buys, removes (rule 127 price, run.removals + 1) or leaves (the day ends). */
+/** Buys, removes (rule 127 price, run.removals + 1), takes a module's act (mechanic.ts `applyHub`) or leaves (the day ends). */
 export function fenceAction(sim: Sim, action: Action): void {
   const { game, state } = sim;
   const screen = state.screen;
@@ -190,6 +196,9 @@ export function fenceAction(sim: Sim, action: Action): void {
       sim.log.emit({ e: "cardRemoved", card: card.uid });
       return leaveIfOneWay(sim);
     }
+    case "mech":
+      applyHub(sim, action.id, action.payload);
+      return leaveIfOneWay(sim);
     case "leaveFence":
       return endDay(sim);
     default:

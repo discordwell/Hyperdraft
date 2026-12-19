@@ -2,8 +2,8 @@
 // T3-ways; LN2066): the map's fixture pack (games/stub-map) whose defining module keeps basic cards by a setting. Shared
 // by core's tests and the text game's (packages/protocol/test).
 
-import type { ActionCardDef, CardId, Game, GameState, Mechanic, Settings } from "../../src/index.ts";
-import { cardId, createCard, deckCards, gainPlace, legalAction, legalActions, newRun, seed, step } from "../../src/index.ts";
+import type { ActionCardDef, CardId, Game, GameState, HubActs, Mechanic, Settings } from "../../src/index.ts";
+import { cardId, createCard, deckCards, gainPlace, legalAction, legalActions, newRun, rollFenceStock, seed, step } from "../../src/index.ts";
 import { game as stubMap } from "../../../../games/stub-map/content/index.ts";
 
 export { stubMap };
@@ -14,10 +14,9 @@ const basicDef: ActionCardDef = { ...strike, id: BASIC, name: "Scaffold Basic", 
 
 export const held = (s: Pick<GameState, "run">): number => deckCards(s.run).filter((c) => c.card === BASIC).length;
 
-/** Add a basic, and take one out while the deck holds one: on the board and every reward screen, never elsewhere. */
+/** Add a basic, and take one out while the deck holds one: on every screen between fights it is asked on. */
 export const basics: Settings = {
-  menu: (_game, run, _r, at) => {
-    if (at.screen !== "board" && at.screen !== "reward") return [];
+  menu: (_game, run) => {
     const n = held({ run });
     return [{ payload: "add", name: "Add a Scaffold Basic", now: `${n} held` }, ...(n > 0 ? [{ payload: "remove:1", name: "Take out a Scaffold Basic" }] : [])];
   },
@@ -33,9 +32,20 @@ export const basics: Settings = {
   },
 };
 
-export function withSettings(game: Game, settings: Settings): Game {
+/** Sets the deck's basics to two, a button as pelagic's (its 11.2): listed while the deck holds another count. */
+export const button: HubActs = {
+  menu: (_game, run) => (held({ run }) === 2 ? [] : [{ payload: "balance", name: "Balance the basics", price: "free" }]),
+  apply: (sim, r) => {
+    const run = sim.state.run;
+    while (held(sim.state) < 2) createCard(run, BASIC, 0, "run", gainPlace(sim.state, run.nextCardUid));
+    while (held(sim.state) > 2) delete run.deck[deckCards(run).find((c) => c.card === BASIC)!.uid];
+    return r;
+  },
+};
+
+export function withSettings(game: Game, settings: Settings, hub?: HubActs): Game {
   const m = game.rules.mechanics;
-  const defining: Mechanic = { ...m.defining, settings };
+  const defining: Mechanic = { ...m.defining, settings, ...(hub === undefined ? {} : { hub }) };
   return { ...game, rules: { ...game.rules, mechanics: { ...m, defining } }, content: { ...game.content, cards: { ...game.content.cards, [BASIC]: basicDef } } };
 }
 
@@ -56,11 +66,17 @@ export function walk(n: number, at: (s: GameState) => boolean, g: Game = game): 
   return null;
 }
 
-/** Takes a setting by its key, as a replay or a typed command does. */
-export function set(s: GameState, key: string): GameState {
-  const l = legalAction(game, s, key);
+/** The Fence opened on a run's board, as a shop stop opens it, with `gold` to spend. */
+export function atFence(g: Game, board: GameState, gold: number): GameState {
+  const run = { ...board.run, gold };
+  return { ...board, run, screen: { screen: "fence", stock: rollFenceStock(g, run) } };
+}
+
+/** Takes an action by its key, as a replay or a typed command does. */
+export function set(s: GameState, key: string, g: Game = game): GameState {
+  const l = legalAction(g, s, key);
   if (l === null) throw new Error(`${key} is not taken here`);
-  const r = step(game, s, l.action, { events: true });
+  const r = step(g, s, l.action, { events: true });
   if (!r.ok) throw new Error(`${key} refused`);
   return r.state;
 }
