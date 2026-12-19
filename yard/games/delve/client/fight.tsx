@@ -40,8 +40,8 @@ import { Peekable } from "./peek.tsx";
 import { wholeSentence } from "./turn.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure } from "./shape.tsx";
-import type { Faced, FightLayout, LineItem, Mark, Waiting } from "./table.tsx";
-import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, LOST_LINE } from "./table.tsx";
+import type { Came, Faced, FightLayout, LineItem, Mark, Waiting } from "./table.tsx";
+import { EDGE, JUST_IN_LINE, LINE_GAP, VILLAIN, handFull, movesLine, movesOfKind, chipItem, markName, markNamePx, plateScale, courseOf, digitsOf, encounterOf, faceFor, faceOf, foePlate, foeSaid, handSlots, heroPlate, heroSaid, intentOf, layFor, lightFired, laysAnywhere, layoutOfModel, laysNowhere, lineScale, markItem, marksOf, noiseOf, pageObs, rowLights, rowShown, standing, statusLine, stonedNow, waitingOf, wakeWords, wakesOf, wavesCameIn, LOST_LINE } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -324,11 +324,17 @@ function when(soonest: number, latest: number): string {
  * fight cancels what the noise told; T7 r3 fixer, 2026-12-09, looker-rules 2: on a winning row the told chip still said
  * it comes in). `clears`: the course as laid fells every foe standing, and the fight goes on.
  */
-export function waitingWords(t: Waiting, won: boolean, clears = false): string {
+export function waitingWords(t: Waiting, won: boolean, clears = false, came: Came | null = null): string {
   if (won) return "The course as laid ends the fight, so it never comes in.";
   if (t.from === "wave") return "It comes in at the end of this turn, once the foes have acted.";
-  // A wave that waits for the cleared room (T7 r5 fixer, 2026-12-09, looker-rules 3, looker-first-timer F2).
-  if (t.from === "cleared") return clears ? "This Work fells every foe in the room, so it comes in then." : "It comes in once every foe in the room has fallen.";
+  // A wave that waits for the cleared room (T7 r5 fixer, 2026-12-09, looker-rules 3, looker-first-timer F2), and what
+  // the rest of the Work does to it once in (A4 carry, 2026-12-19; ADDENDUM 10 item 4).
+  if (t.from === "cleared") {
+    if (!clears) return "It comes in once every foe in the room has fallen.";
+    const then = "This Work fells every foe in the room, so it comes in then";
+    if (came === null || came.struck === 0) return `${then}.`;
+    return came.down ? `${then}, and the rest of the Work fells it too.` : `${then}, and the rest of the Work hits it for ${came.struck}: ${came.hp} health left.`;
+  }
   const how = `It comes in ${when(t.soonest, t.latest)}, with ${t.hp} health${t.rise > 0 ? `, each hit ${t.rise} harder` : ""}.`;
   // The act's noise, carried into a fight, is why one waits before any card is laid (T7 r3 fixer, 2026-12-09,
   // looker-rules 7, looker-first-timer: the Woken Bear and the Great Tor opened on a told wolf and nothing said why).
@@ -361,6 +367,8 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
   const page = pageObs(props.m);
   const won = props.after?.won === true;
   const clears = clearsRoom(props.after);
+  const enc = encounterOf(page?.inner ?? null);
+  const cameIn = enc === null ? new Map<FigureId, Came>() : wavesCameIn(enc, props.after);
   const wakes = wakesOf(props.after);
   // With Names on, the chip's name stands on a plate of its own: at the rim's top it lay half on the Fell's pale sky band
   // and half on the heather, white, and could be read on neither (T7 r5 fixer, 2026-12-09, looker-first-timer F6).
@@ -369,12 +377,16 @@ function Rim(props: { readonly l: FightLayout; readonly m: Model; readonly noise
     <>
       {waiting.map((t, k) => {
         const f = l.told[k];
-        const line = waitingWords(t, won, clears);
+        const came = cameIn.get(t.id) ?? null;
+        const line = waitingWords(t, won, clears, came);
+        const r = f === undefined ? null : figureBox(f, figureAspect(look.figureArt(t.enemy)));
         // Its figure has a hover too, as every figure does (T7 r2 fixer, 2026-12-09, looker-rules 8).
-        return f === undefined ? null : (
+        return f === undefined || r === null ? null : (
           <span key={t.id}>
-            <FigureTip figure={t.id} r={figureBox(f, figureAspect(look.figureArt(t.enemy)))} words={{ title: t.name, line: [`It waits past the light. ${line}`, page === null ? null : movesLine(movesOfKind(page.inner, t.enemy), false)].filter((x) => x !== null).join(" ") }} />
+            <FigureTip figure={t.id} r={r} words={{ title: t.name, line: [`It waits past the light. ${line}`, page === null ? null : movesLine(movesOfKind(page.inner, t.enemy), false)].filter((x) => x !== null).join(" ") }} />
             <Told t={t} p={f.intent} line={line} />
+            {/* What the rest of the Work leaves of it once in, as a foe standing shows it (ADDENDUM 10 item 4). */}
+            {came !== null && came.struck > 0 && <AfterTag figure={t.id} r={r} after={{ hp: came.hp, block: came.block, down: came.down, lost: false, hit: null }} won={false} justIn />}
           </span>
         );
       })}

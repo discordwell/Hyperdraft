@@ -129,11 +129,12 @@ export function hitsOf(i: IntentView | null | undefined): HitPart[] | null {
 const sameHits = (a: readonly HitPart[], b: readonly HitPart[]): boolean => a.length === b.length && a.every((x, k) => x.n === b[k]!.n && x.times === b[k]!.times);
 
 /** The fight once the row's Work is done, before the foes' turn (course/forecast.ts `forecastWork`), as `observe` shows it. */
-function outcomeOf(game: Game, inner: GameState, before: Observation, f: Forecast, struck: number): Outcome {
+function outcomeOf(game: Game, inner: GameState, before: Observation, f: Preview | null, struck: number): Outcome {
   const after = f === null ? inner : f.after;
   const o = observe(game, after);
   const enc = o.screen.view === "encounter" ? o.screen : null;
   const was = before.screen.view === "encounter" ? before.screen.enemies : [];
+  const came = cameIn(inner, f, was.map((e) => e.uid as number));
   // A move the row takes away: the foe's intent is a lost move once the Work is done and was not before it (T7 r2
   // fixer, 2026-12-09, looker-first-timer F1, looker-rules 3: the forecast kept only health and Guard, so a light's shy
   // and the Pail's stone, often the turn's biggest effect, showed only after the Work).
@@ -163,7 +164,34 @@ function outcomeOf(game: Game, inner: GameState, before: Observation, f: Forecas
   // What stands on the last block as the Work leaves the course (LN106): the forecast's own Work says which thing keeps
   // its block and which goes beside the course, so the page keeps no rule of its own on it.
   const onFace = course?.blocks[course.len - 1]?.stands?.uid ?? null;
-  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck: won ? 0 : struck }, foes, won, walls, onFace, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
+  return { hero: { hp: o.run.hp, block: enc?.block ?? 0, snapped, struck: won ? 0 : struck }, foes, came, won, walls, onFace, noise: (enc?.mech?.[NOISE] as NoiseView | undefined) ?? null };
+}
+
+/**
+ * Each foe that comes in during the Work as laid, in the order it came (its uid): a wave a cleared room brings at once
+ * (core waves.ts `checkCleared`), which the fires after the felling blow strike, as the preview's own turn end deals them.
+ * A4 carry (2026-12-19; ADDENDUM 10 item 4): in Act 2 Hail of Stones struck such a foe for 5 and 5, and the page drew
+ * only the foes standing before the Work. One that falls in the same Work is read off the fight's fallen, in the order
+ * the log says they fell.
+ */
+function cameIn(inner: GameState, f: Preview | null, was: readonly number[]): Outcome["came"] {
+  if (f === null || inner.screen.screen !== "encounter" || f.after.screen.screen !== "encounter") return [];
+  const before = new Set(was);
+  const enc = f.after.screen.enc;
+  const fell = flat(f.events).flatMap((e) => (e.e === "defeated" ? [e.enemy as unknown as number] : []));
+  const fallen = enc.defeated.slice(inner.screen.enc.defeated.length);
+  const kindOf = new Map<number, string>(fell.map((uid, k) => [uid, fallen[k]?.enemy as string]));
+  for (const e of enc.enemies) kindOf.set(e.uid as unknown as number, e.enemy as string);
+  const struck = new Map<number, number>();
+  for (const d of f.dealt) if (!before.has(d.foe)) struck.set(d.foe, (struck.get(d.foe) ?? 0) + d.amount);
+  const standing = enc.enemies.filter((e) => !before.has(e.uid as unknown as number)).map((e) => e.uid as unknown as number);
+  const uids = [...new Set([...standing, ...fell.filter((u) => !before.has(u)), ...struck.keys()])].sort((a, b) => a - b);
+  return uids.flatMap((uid) => {
+    const kind = kindOf.get(uid);
+    if (kind === undefined) return [];
+    const now = enc.enemies.find((e) => (e.uid as unknown as number) === uid);
+    return [{ uid, enemy: kind, hp: now?.hp ?? 0, block: now?.block ?? 0, down: now === undefined || now.hp <= 0, struck: struck.get(uid) ?? 0 }];
+  });
 }
 
 /** Every event of a log, depth first. */

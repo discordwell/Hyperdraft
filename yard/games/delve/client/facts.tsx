@@ -28,7 +28,7 @@ import { engine } from "./engine.tsx";
 import type { KeepsakeOffer } from "./fixtures.ts";
 import { KEEPSAKES, PIECE, holdKeepsakes, offerKeepsakes } from "./fixtures.ts";
 import { runCounts } from "./stats.tsx";
-import { COURSE_SPAN, figuresOf } from "./table.tsx";
+import { COURSE_SPAN, figuresOf, wavesCameIn } from "./table.tsx";
 import { GO_ON } from "../mechanics/course/events.ts";
 import type { CourseView, DelveEvent, DelveObs, DelveState, Shape } from "./shape.tsx";
 import { COUNTS, DRAWER, FRAME, HERO, KEY, VALUE, composeTag, foeFigure, toldFigure } from "./shape.tsx";
@@ -109,6 +109,8 @@ export const facts: FactsTable<Shape> = {
     for (const f of turn.fires) Object.assign(t, { [VALUE.fireTier(f.at)]: f.tier, [VALUE.fireTimes(f.at)]: (t[VALUE.fireTimes(f.at)] ?? 0) + 1 });
     Object.assign(t, { [VALUE.afterHp(HERO)]: turn.after.hero.hp, [VALUE.afterBlock(HERO)]: turn.after.hero.block, [VALUE.afterHit(HERO)]: turn.after.hero.struck });
     for (const f of turn.after.foes) Object.assign(t, { [VALUE.afterHp(foeFigure(f.uid))]: f.hp, [VALUE.afterBlock(foeFigure(f.uid))]: f.block, ...(f.hit === null || f.hit[0] === undefined ? {} : { [VALUE.afterHit(foeFigure(f.uid))]: f.hit[0].n }) });
+    // Each wave foe the Work as laid brings in and strikes, on its waiting figure (A4 carry, ADDENDUM 10 item 4).
+    if (e.view === "encounter") for (const [fig, c] of wavesCameIn(e, turn.after)) if (c.struck > 0) Object.assign(t, { [VALUE.afterHp(fig)]: c.hp, [VALUE.afterBlock(fig)]: c.block });
     for (const w of turn.after.walls) t[VALUE.wallAfter(w.at)] = w.health;
     // An arrival told and waiting past the light, by its place in the noise's list (from 0).
     turn.noise?.told.forEach((a, k) => Object.assign(t, { [valueField.hp(toldFigure(k))]: a.hp, [valueField.maxHp(toldFigure(k))]: a.hp }));

@@ -498,6 +498,29 @@ export function wavesComing(enc: EncounterView): { readonly arrivals: readonly {
 /** A foe of a wave waiting past the light, by its place among the wave's foes (from 0). */
 export const waveFigure = (k: number): FigureId => `wave${k}`;
 
+/** A foe that comes in during the Work as laid (`Outcome.came`). */
+export type Came = Outcome["came"][number];
+
+/**
+ * Each figure of a wave waiting for the cleared room that the Work as laid brings in, with the foe it comes in as: the
+ * k-th of its kind to come for the k-th of its kind waiting, as the replay hands each foe it brings in to the first
+ * waiting figure of its kind (`waitingOf`). A4 carry (2026-12-19; ADDENDUM 10 item 4): the fires after the felling blow
+ * strike it, and the page showed nothing of it. Empty where the Work brings none in.
+ */
+export function wavesCameIn(enc: EncounterView, after: Pick<Outcome, "came"> | null): ReadonlyMap<FigureId, Came> {
+  const out = new Map<FigureId, Came>();
+  const coming = wavesComing(enc);
+  if (after === null || after.came.length === 0 || coming.when !== "cleared") return out;
+  const seen = new Map<string, number>();
+  coming.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a.enemy)).forEach((enemy, k) => {
+    const n = seen.get(enemy) ?? 0;
+    seen.set(enemy, n + 1);
+    const came = after.came.filter((c) => c.enemy === enemy)[n];
+    if (came !== undefined) out.set(waveFigure(k), came);
+  });
+  return out;
+}
+
 /**
  * What waits past the light on a page: each foe of the wave the fight's tell says comes in at the end of this turn
  * (T7 r3 fixer, 2026-12-09, looker-first-timer F6: Wolves at the Fold's third wolf came in at the first Work's end

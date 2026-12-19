@@ -196,6 +196,12 @@ export type Outcome = {
    * looker-first-timer F8: it showed only when the next turn began).
    */
   readonly foes: readonly { readonly uid: number; readonly hp: number; readonly block: number; readonly down: boolean; readonly lost: boolean; readonly hit: readonly HitPart[] | null; readonly seen?: IntentView | null }[];
+  /**
+   * Each foe that comes in during the Work, in the order it came: a wave a cleared room brings at once, which the fires
+   * after the felling blow strike. Its kind, its health and Guard as the Work leaves it, whether it falls, and what the
+   * Work's hits on it come to (A4 carry, 2026-12-19; ADDENDUM 10 item 4: BRIEF 5.50's preview is the fight).
+   */
+  readonly came: readonly { readonly uid: number; readonly enemy: string; readonly hp: number; readonly block: number; readonly down: boolean; readonly struck: number }[];
   /** Every foe is down in the Work: the fight ends there. */
   readonly won: boolean;
   /**
