@@ -76,8 +76,8 @@ export const TIP_SLOP = 10;
 /** The open tooltip's element's id (the anchor's `aria-describedby`). */
 const TIP_ID = "yard-tip";
 
-/** A finger's pointer event as the tooltips read it: which finger, and where. */
-export type TouchAt = { readonly pointerId: number; readonly clientX: number; readonly clientY: number };
+/** A finger's pointer event as the tooltips read it: which finger, where, and when (the event's `timeStamp`). */
+export type TouchAt = { readonly pointerId: number; readonly clientX: number; readonly clientY: number; readonly timeStamp?: number };
 
 /**
  * A finger's (or a pen's) press on an anchor: what opens, beside what, and how. `acts`: the anchor acts when tapped, so
@@ -132,7 +132,7 @@ export class Tips {
    * The finger's press under way, claimed by the innermost anchor under it (`touchDown`): its hold's timer, and where it
    * came down. `ev` is the press's event, which every anchor the press bubbles through hands in.
    */
-  private pressing: { readonly press: Press; readonly ev: object; readonly pointerId: number; readonly x: number; readonly y: number; readonly timer: ReturnType<typeof setTimeout> } | null = null;
+  private pressing: { readonly press: Press; readonly ev: object; readonly pointerId: number; readonly x: number; readonly y: number; readonly since: number | undefined; readonly timer: ReturnType<typeof setTimeout> } | null = null;
   /** Whether a tap of the press under way may open words (`holdOnly`: a tap during a replay the player did not start skips it). */
   private tapsOpen = true;
   private readonly on: TipsOn;
@@ -207,19 +207,25 @@ export class Tips {
       p.took();
       this.show(p.id, p.words(), p.el, true, p.from);
     }, TIP_PRESS_MS);
-    this.pressing = { press: p, ev, pointerId: e.pointerId, x: e.clientX, y: e.clientY, timer };
+    this.pressing = { press: p, ev, pointerId: e.pointerId, x: e.clientX, y: e.clientY, since: e.timeStamp, timer };
   }
   /** A finger moved: past the slop, the press under way is no hold and no tap (touch rule 2). */
   touchMove(e: TouchAt): void {
     const p = this.pressing;
     if (p !== null && p.pointerId === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP) this.dropPress();
   }
-  /** A finger lifted: before the hold, on an anchor that only explains, a tap opens its words (touch rule 1). */
+  /**
+   * A finger lifted: before the hold, on an anchor that only explains, a tap opens its words (touch rule 1). A press
+   * that lasted the hold is a hold, though its timer has not run: a busy page runs the lift before an overdue timer.
+   * Regression (unit hermark-phone, mend r1): under load such a hold on Log opened the log, and on a foe its panel.
+   */
   touchUp(e: TouchAt): void {
     const p = this.pressing;
     if (p === null || p.pointerId !== e.pointerId) return;
     this.dropPress();
-    if (p.press.acts || !this.tapsOpen || Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP || !p.press.from.isConnected) return;
+    if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP || !p.press.from.isConnected) return;
+    const held = p.since !== undefined && e.timeStamp !== undefined && e.timeStamp - p.since >= TIP_PRESS_MS;
+    if (!held && (p.press.acts || !this.tapsOpen)) return;
     p.press.took();
     this.show(p.press.id, p.press.words(), p.press.el, true, p.press.from);
   }
@@ -353,7 +359,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
   };
-  const touch = (e: PointerEvent<HTMLElement>): TouchAt => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY });
+  const touch = (e: PointerEvent<HTMLElement>): TouchAt => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, timeStamp: e.timeStamp });
   return {
     tabIndex: opts.focusable === false ? -1 : 0,
     "data-tip": words.title,

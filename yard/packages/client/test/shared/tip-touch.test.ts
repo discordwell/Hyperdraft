@@ -58,6 +58,23 @@ describe("a finger on a tooltip's anchor", () => {
     expect(end.took.n).toBe(1);
   });
 
+  // Regression (unit hermark-phone, mend r1): a page too busy to run the hold's timer before the finger lifted let the
+  // lift through as a tap, so a hold on Log opened the log and a hold on a foe's plate opened its panel.
+  it("counts a press that lasted 400 ms as a hold though its timer has not run yet", () => {
+    const { tips } = page();
+    const log = anchor(tips, "Log", true);
+    tips.touchDown(log.press, { ...at(), timeStamp: 1000 });
+    tips.touchUp({ ...at(), timeStamp: 1000 + TIP_PRESS_MS - 50 });
+    expect(open(tips)).toBeNull();
+    expect(log.took.n).toBe(0);
+    tips.touchDown(log.press, { ...at(), timeStamp: 2000 });
+    tips.touchUp({ ...at(), timeStamp: 2000 + TIP_PRESS_MS + 50 });
+    expect(open(tips)).toBe("Log");
+    expect(log.took.n).toBe(1);
+    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
+    expect(log.took.n).toBe(1);
+  });
+
   // Regression (DESIGN 1.1 rule 2; Tip.tsx before the YARD kit): every anchor on a press's path started its own 400 ms
   // timer and the outermost fired last, so a hold on a status chip inside its plate opened the plate's words.
   it("gives the press to the innermost anchor under the finger, never an outer one", () => {
