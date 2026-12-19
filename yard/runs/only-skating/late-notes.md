@@ -844,3 +844,98 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Read LN498, LN509, LN521 and LN522 as one rule: a 720 is four half turns, so it is spin's Ultimate, and each other kind of trick (flip, grab, grind and any the stage adds) gets its own build-up of spin's depth and its own Ultimate at four, each paying in its own manner and each letting a debt go; LN510's bonus for combining kinds sits beside it, sized so a deck that focuses one kind and splashes is best, and LN512 and LN513 are met by lifting the other kinds to spin, with the 540 brought back only as far as it still carries a run alone after that.
 - placed: T3
+
+## LN534
+
+- at: 2026-12-19T16:35:54.982Z
+- by: owner
+- rule: A game's description does not fit everything in: it says one thing a person would say, and a sentence that lists every party and mechanic in clipped clauses is cut down to that one thing.
+- quote: So here's a prime example of claudeslop. It looks like you're trying to fit everything in while making the description terse, like a freshman writing his resume!
+- mark: complaint, kept
+- placed: T2
+
+## LN543
+
+- at: 2026-12-19T16:35:54.982Z
+- by: maintainer
+- rule: Fix the instance the owner named: Only Skating's hook: "You're a skater crossing a grim far future at war to skate the oldest pool there is, with the army after your booty, the brutes after a meal, the pool's ancient keeper wanting you off his ground, and the dark gods selling you power that never ends well, unless you can land a 720." (from LN534).
+- placed: T2
+
+## LN535
+
+- at: 2026-12-19T16:35:54.982Z
+- by: owner
+- rule: Only Skating's description, on its title, its page and the shelf, is exactly "In the grim darkness of the far future, there is only skating".
+- quote: "In the grim darkness of the far future, there is only skating" is perfectly sufficient.
+- mark: instruction, kept
+- placed: T2
+
+## LN536
+
+- at: 2026-12-19T16:35:54.982Z
+- by: owner
+- rule: Every explanation is given on demand: hovering a thing shows its explanation, and a right click while that explanation shows holds it open until a click outside it, so the player can move into it.
+- quote: Provide explanations on demand (hover over, right click when in a hover menu holds a description so you can click through.
+- mark: instruction, kept
+- placed: T7
+
+## LN537
+
+- at: 2026-12-19T16:35:54.982Z
+- by: owner
+- rule: Inside a held explanation, hovering a rule word opens that word's explanation beside it, nested to a small fixed depth and never without end, and a click on a word inside a held explanation opens its wiki page.
+- quote: Only skating example: if a description of an artifact includes tricks then you can right click to hold that description static (until you click somewhere outside of it) and then hover over other things. so you basically can do like a whole lil nested menu (not infinite recursive forever; a click once you're inside the menu takes you to the wiki).
+- mark: instruction, kept
+- placed: T7
+
+## LN538
+
+- at: 2026-12-19T16:35:54.982Z
+- by: owner
+- rule: A shop offers more cards than a fight's reward does, a wider and different selection worth paying for, beside its artifacts.
+- quote: Shops should offer more cards in general; a problem with these games is that the shop selection is artifacts (good) ... but the card selection is just the same 3 cards you'd get after a fight but you're also paying money
+- mark: instruction, kept
+- placed: T3
+
+## LN539
+
+- at: 2026-12-19T16:35:54.982Z
+- by: owner
+- rule: A shop's card removal shows the deck only when it is clicked, and the player can back out of it without removing a card or paying.
+- quote: card removal (should only show your deck when you click and should allow you to back out)
+- mark: instruction, kept
+- placed: T7
+
+## LN540
+
+- at: 2026-12-19T16:35:54.982Z
+- by: owner
+- rule: A fight's gold is not a flat figure: it varies a little within a range, more for an elite and more again for a boss, as in Slay the Spire.
+- quote: Giving a flat 15 gold per fight and 30 for an elite fight is kinda meh; we should be like spire and be a bit random.
+- mark: instruction, kept
+- placed: T3
+
+## LN541
+
+- at: 2026-12-19T16:35:54.982Z
+- by: owner
+- rule: For now each game's economy follows Slay the Spire's (what fights pay, what a shop holds and what things cost, in proportion), and a game may later have an economy of its own.
+- quote: different games can also have different economies but for now I guess that doing everything spirelike when it comes to eco is fine.
+- mark: guideline, loose
+- placed: T1
+
+## LN542
+
+- at: 2026-12-19T16:35:54.982Z
+- by: owner
+- rule: Only Skating has too few cards, which is its main weakness, and its pool is made much larger, with many cards for every kind of trick.
+- quote: Honestly the main weakness of Only Skating so far is that it's undercooked; there simply aren't enough cards.
+- mark: complaint, kept
+- placed: T3
+
+## LN544
+
+- at: 2026-12-19T16:35:54.982Z
+- by: maintainer
+- rule: Fix the instance the owner named: the card pool of Only Skating's build of 2026-12-16 (from LN542).
+- placed: T3
