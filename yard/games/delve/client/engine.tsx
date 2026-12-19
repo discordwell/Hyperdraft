@@ -21,7 +21,7 @@ import { pieceOf } from "../content/kit.ts";
 import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
-import type { CourseRun } from "../mechanics/types.ts";
+import type { Built, CourseRun, CourseState } from "../mechanics/types.ts";
 import { eventPage } from "./event.ts";
 import { gameOf } from "./fixtures.ts";
 import type { Next } from "./shape.tsx";
@@ -339,10 +339,13 @@ const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard"
  * pack, and `namesHeld` reads that off the save itself, so the table needs no edit when the content changes.
  * A3 r3 (2026-12-18; LN426): the table was keyed by the head's own hash, so each change of content closed every
  * released save until the table was edited by hand.
+ * A4 carry (2026-12-19; ADDENDUM 10 item 1): the hosted build, 36ecdf9d0 (df76…, and efd8… its ring-and-a-half), whose
+ * runs opened as another build's content. What it holds that the head holds otherwise is carried below (`benchBehind`,
+ * `STOOD`); its saves are test/fixtures/hosted-36ecdf9d0, made with that commit's own code.
  */
 const RELEASED: readonly (readonly [variant: string | null, hashes: readonly string[]])[] = [
-  [null, ["791f722418d71e91", "5669ff00d7cf546b"]],
-  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca"]],
+  [null, ["791f722418d71e91", "5669ff00d7cf546b", "df7664bd9e0cf6c9"]],
+  ["ring-and-a-half", ["31d4ef022bec6d89", "25074b7df50055ca", "efd8d8674528b367"]],
 ];
 
 /** The head's content hash under a variant (null: the pack's own), or null for a variant the game does not have. */
@@ -368,14 +371,47 @@ function namesHeld(g: Game, inner: GameState): boolean {
  * A4 r3 (2026-12-19; LN469, LN480): a released save standing on the map's `bench` stop came to Keld's bench before the
  * stop was an event, and its card choice was (or is still) the bench's own. Its event is behind it, so the run does not
  * meet one there too; every `bench` stop it has not reached is an event.
+ * A4 carry (2026-12-19; ADDENDUM 10 item 1): so is every `bench` stop of the act's map the run has taken: each was Keld's
+ * bench, the event "bench" of the head's pool, and an event is met once a run (course/events.ts `drawable`), so the run
+ * does not meet Keld's Bench again at a later stop. A bench of an act before this one is not on the save's map and
+ * cannot be read.
  */
 export function benchBehind(inner: GameState): void {
   const map = inner.run.map;
-  const here = map?.stops.find((s) => s.id === map.at);
-  if (map === undefined || here === undefined || here.kind !== "bench") return;
+  if (map === undefined) return;
+  const benches = map.stops.filter((s) => s.kind === "bench" && (s.id === map.at || map.taken.includes(s.id)));
   const r = (inner.run.mech?.[COURSE] ?? { ore: {} }) as CourseRun;
-  if ((r.met ?? []).some((m) => m.act === inner.run.act && m.stop === here.id)) return;
-  inner.run.mech = { ...(inner.run.mech ?? {}), [COURSE]: { ...r, met: [...(r.met ?? []), { act: inner.run.act, stop: here.id, event: "bench", on: true }] } };
+  const met = r.met ?? [];
+  const behind = benches.filter((b) => !met.some((m) => m.act === inner.run.act && m.stop === b.id));
+  if (behind.length === 0) return;
+  inner.run.mech = { ...(inner.run.mech ?? {}), [COURSE]: { ...r, met: [...met, ...behind.map((b) => ({ act: inner.run.act, stop: b.id, event: "bench", on: true as const }))] } };
+}
+
+/**
+ * A4 carry (2026-12-19; ADDENDUM 10 item 1): what a released save may hold standing on the course that the head's pack
+ * no longer stands, by its card, and what it stands as here. Nothing a hosted save (36ecdf9d0) names has left the pack
+ * (every card, keepsake, foe and fight it can name is the head's); one card stands no more:
+ *
+ *   held in the save                                   | carried as
+ *   ---------------------------------------------------|-----------------------------------------------------------------
+ *   Lamp Niche standing on its block: a light, and the | stands on for the rest of that fight and keeps its light, held as
+ *   next card a tier higher (kind "stands", up to      | a lit wall holds one (`Built.lamp`); the head's Lamp Niche is a
+ *   36ecdf9d0)                                         | move that lights the walls beside it and keeps no block (LN468)
+ *
+ * The nearest thing the head has: a thing on its block that is one of the lights lit while it stands, and lifts the
+ * next card as its card still says. Its card in the deck is the same Lamp Niche, a move from the next fight.
+ */
+const STOOD: Readonly<Record<string, (b: Built) => Built>> = {
+  delve_niche: (b) => (b.lamp === true ? b : { ...b, lamp: true }),
+};
+
+/** A released save's fight with each thing standing on the course carried as `STOOD` says. */
+export function stoodCarried(inner: GameState): void {
+  const screen = inner.screen;
+  if (screen.screen !== "encounter") return;
+  const course = screen.enc.mech?.[COURSE] as unknown as CourseState | undefined;
+  if (course === undefined || !Array.isArray(course.built)) return;
+  course.built = course.built.map((b) => (b.at >= 0 ? (STOOD[b.card]?.(b) ?? b) : b));
 }
 
 export const engine: Engine<Shape> = {
@@ -392,6 +428,7 @@ export const engine: Engine<Shape> = {
     const inner = structuredClone(state.inner);
     if (inner.run.map) delete inner.run.map.scenes;
     benchBehind(inner);
+    stoodCarried(inner);
     return { inner: { ...inner, contentHash: current }, row: state.row };
   },
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), row: [] }),
