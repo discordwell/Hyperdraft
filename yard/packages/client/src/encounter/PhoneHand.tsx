@@ -139,7 +139,7 @@ function PhoneTab(props: { readonly m: EncounterModel; readonly slot: HandSlot; 
         }
       }}
     >
-      <span className="display" data-tab-cost={raw.cost ?? ""} aria-hidden="true" style={{ position: "absolute", left: 5, top: 5, width: 17, height: 17, borderRadius: "50%", background: "var(--energy, #f0c93a)", color: "var(--ink)", border: "1.5px solid var(--ink)", display: "grid", placeItems: "center", fontSize: 12, lineHeight: 1 }}>
+      <span className="display" data-tab-cost={raw.cost ?? ""} aria-hidden="true" style={{ position: "absolute", left: 5, top: 5, width: 17, height: 17, borderRadius: "50%", background: "var(--cost)", color: "var(--on-cost)", border: "1.5px solid var(--cost-ring)", display: "grid", placeItems: "center", fontSize: 12, lineHeight: 1 }}>
         {raw.cost ?? "–"}
       </span>
       {/* The name's first line starts past the cost; a narrow tab gives it a second line, broken between words. */}
@@ -197,7 +197,7 @@ function RaisedFace(props: { readonly m: EncounterModel; readonly slot: HandSlot
   return (
     <>
       {!aiming && (
-        <div data-raised={uid} data-region="raised-card" style={{ position: "absolute", left, top, width: card.w, height: card.h, zIndex: "var(--z-preview)", filter: "drop-shadow(0 6px 10px rgba(0,0,0,0.45))" }}>
+        <div data-raised={uid} data-region="raised-card" style={{ position: "absolute", left, top, width: card.w, height: card.h, zIndex: "var(--z-preview)", filter: "drop-shadow(0 6px 10px var(--shadow))" }}>
           <Card face={raw} act={m.act} w={card.w} h={card.h} uid={uid} playable={playable} paired={slot.paired} tips marks={drink} typeWord={false} textFloor={12} />
           <button type="button" data-control="put-back" aria-label={`Put ${raw.name} back`} onClick={() => store.select(null)} style={{ position: "absolute", right: -10, top: -10, width: TAP, height: TAP, minHeight: TAP, minWidth: TAP, padding: 0, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: 20, lineHeight: 1 }}>
             ×
