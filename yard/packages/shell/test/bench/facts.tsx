@@ -1,5 +1,6 @@
 // The bench's facts and frames: the client template's, read on the chassis's part, with no energy (the bench is the
-// turn's limit) and the bench a reach zone; every template frame on an empty bench, and a fight with cards on it.
+// turn's limit) and the bench a reach zone; every template frame on an empty bench, a fight with cards on it, and the
+// shop with its deck open to take a card out (`removing:open`, fence.tsx).
 
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import { observe } from "../../../../packages/core/src/index.ts";
@@ -27,6 +28,9 @@ function scripted() {
     .scripted()
     .filter((f) => !f.tags.some((t) => t.startsWith(`${MOMENT_TAG}:`)))
     .map((f) => (f.save === null ? f : { ...f, save: { inner: f.save, bench: EMPTY } }));
+  // The shop as REMOVE A CARD leaves it: the deck open, each card a removal, and BACK.
+  const shop = out.find((f) => f.id === "fence");
+  if (shop !== undefined) out.push({ id: "fence-remove", tags: [...shop.tags, REMOVING_OPEN], save: shop.save });
   // A fight with a card on the bench, and a wide one beside it: a card of the hand made the content's first of cost 2
   // when the hand holds none (the starter deck has none, so the frame stood no wide card until HL, 2026-12-10).
   const first = templateFrames.scripted().find((f) => f.id === "fight");
@@ -49,4 +53,14 @@ function scripted() {
   return out;
 }
 
-export const frames: FrameSource<Shape> = { scripted, vocabulary: templateFrames.vocabulary, place: (tags, send) => templateFrames.place(tags, send as never) };
+/** The tag of a frame drawn with the shop's deck open (the bench slice's `removing`). */
+export const REMOVING_OPEN = "removing:open";
+
+export const frames: FrameSource<Shape> = {
+  scripted,
+  vocabulary: templateFrames.vocabulary,
+  place: (tags, send) => {
+    templateFrames.place(tags, send as never);
+    if (tags.includes(REMOVING_OPEN)) send({ kind: "local", msg: { t: "removing", open: true } });
+  },
+};
