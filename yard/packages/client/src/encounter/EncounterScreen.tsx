@@ -99,7 +99,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   return (
     <div data-region="encounter" className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
       <style>{ENCOUNTER_CSS + TEACH_CSS}</style>
-      <StageCanvas key={snap.session} rect={m.layout.backdrop} scale={props.frame.scale} scene={scene} />
+      <StageCanvas key={snap.session} rect={m.layout.backdrop} scale={props.frame.scale} form={props.frame.form} scene={scene} />
       {/* The band the figures act in: no drawing of its own, the region a dropped card plays in. */}
       <div data-region="stage" aria-hidden="true" style={at(m.layout.stage, { pointerEvents: "none" })} />
       <RunBar fight compact={m.layout.phone === true} style={at(m.layout.runBar)} />
