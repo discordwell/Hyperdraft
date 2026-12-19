@@ -9,7 +9,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { Observation } from "../../../../packages/core/src/index.ts";
-import type { Size } from "../../../../packages/shell/src/game.ts";
+import type { Point, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { ActionButton, TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
@@ -17,7 +17,7 @@ import { at } from "../../../../packages/shell/src/ui/place.ts";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { BerthItem, ChartMeasures } from "../chart.tsx";
-import { BerthCard, BerthHead, fittingOf } from "../chart.tsx";
+import { BerthCard, BerthHead, fittingOf, overlap } from "../chart.tsx";
 import type { BerthSet, GlyphName, StopKind } from "../shape.tsx";
 import { faceOf } from "../shape.tsx";
 import { BAR_H, GAP, PHONE_GRID, SIDE, TAP } from "./rect.tsx";
@@ -60,6 +60,44 @@ export const WAYS_W = 180;
 /** The room the chart keeps at its paper's right for the column of ways. */
 export function phoneChartRight(): number {
   return WAYS_W + SIDE + GAP - PHONE_CHART.pad;
+}
+
+const around = (c: Point, w: number, h: number): Rect => ({ x: c.x - w / 2, y: c.y - h / 2, w, h });
+const add = (a: Point, b: Point, k = 1): Point => ({ x: a.x + b.x * k, y: a.y + b.y * k });
+
+/**
+ * Each day's name on a phone: up and to the right of its station (over the line, which climbs to the left), else under
+ * and to its left, else over to its left or under to its right; the first inside the paper and clear of every station,
+ * the names before it and `taken`.
+ */
+export function dayNamesOf(paper: Rect, stations: readonly Point[], days: readonly number[], M: ChartMeasures, taken: readonly Rect[]): { readonly day: number; readonly box: Rect }[] {
+  const hits = stations.map((s) => around(s, M.hit, M.hit));
+  const out: { day: number; box: Rect }[] = [];
+  const off = M.station / 2 + 8;
+  for (const d of days) {
+    const s = stations[d - 1]!;
+    const right = s.x + off;
+    const left = s.x - off - M.dayW;
+    const above = s.y + M.labelDy;
+    const below = s.y + 4;
+    const places: Rect[] = [{ x: right, y: above, w: M.dayW, h: M.labelH }, { x: left, y: below, w: M.dayW, h: M.labelH }, { x: left, y: above, w: M.dayW, h: M.labelH }, { x: right, y: below, w: M.dayW, h: M.labelH }];
+    const clear = (r: Rect): boolean => r.x >= paper.x + 4 && r.y >= paper.y + 4 && r.x + r.w <= paper.x + paper.w - 4 && r.y + r.h <= paper.y + paper.h - 4 && [...hits, ...out.map((o) => o.box), ...taken].every((t) => overlap(r, t) === 0);
+    out.push({ day: d, box: places.find(clear) ?? places[0]! });
+  }
+  return out;
+}
+
+/** Where the engine stands on a phone: the first of its places by today's station inside the paper and clear of `taken`. */
+export function engineOf(paper: Rect, from: Point, u: Point, v: Point, M: ChartMeasures, taken: readonly Rect[]): Rect | null {
+  const { w, h } = M.engine;
+  const back = -(w / 2 + M.hit / 2 + 6);
+  const places = [add(add(from, u, back), v, h / 2 + 14), add(add(from, u, back), v, -(h / 2 + 14)), add(from, { x: 0, y: 1 }, M.hit / 2 + 4 + h / 2), add(from, { x: 0, y: -1 }, M.hit / 2 + 4 + h / 2), add(from, { x: -1, y: 0 }, M.hit / 2 + 4 + w / 2)];
+  for (const c of places) {
+    const r = around(c, w, h);
+    const inPaper = r.x >= paper.x && r.y >= paper.y && r.x + r.w <= paper.x + paper.w && r.y + r.h <= paper.y + paper.h;
+    if (inPaper && taken.every((t) => overlap(r, t) === 0)) return r;
+  }
+  return null;
 }
 
 /** The water tower's note under the bar on a phone: its height. */

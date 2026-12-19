@@ -42,7 +42,7 @@ import type { BerthSet, GlyphName, LtObs, Model, Shape, Stop, StopKind } from ".
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { SLOT } from "./layout.tsx";
 import { BERTHS } from "../content/keys.ts";
-import { PHONE_CHART, PhoneKey, PhoneWays, phoneChartRight } from "./phone/chart.tsx";
+import { PHONE_CHART, PhoneKey, PhoneWays, dayNamesOf, engineOf, phoneChartRight } from "./phone/chart.tsx";
 import { BAR_H as PHONE_BAR_H } from "./phone/rect.tsx";
 
 type Props = ViewProps<Shape>;
@@ -534,41 +534,6 @@ function frameOf(size: { readonly w: number; readonly h: number }, input: ChartI
   const fixed: Rect[] = [...stations.map((s) => around(s, M.hit + 8, M.hit + 8)), ...labels.map((l) => l.box), boss, bossLabel, keyZone, title, engine];
   const inner: Rect = { x: paper.x + 6, y: paper.y + 6, w: paper.w - 12, h: paper.h - 12 };
   return { paper, stations, labels, boss, bossLabel, key, engine, title, u, v, from, to, mid, fixed, inner };
-}
-
-/**
- * Each day's name on a phone: up and to the right of its station (over the line, which climbs to the left), else under
- * and to its left, else over to its left or under to its right; the first inside the paper and clear of every station,
- * the names before it and `taken`.
- */
-function dayNamesOf(paper: Rect, stations: readonly Point[], days: readonly number[], M: ChartMeasures, taken: readonly Rect[]): { readonly day: number; readonly box: Rect }[] {
-  const hits = stations.map((s) => around(s, M.hit, M.hit));
-  const out: { day: number; box: Rect }[] = [];
-  const off = M.station / 2 + 8;
-  for (const d of days) {
-    const s = stations[d - 1]!;
-    const right = s.x + off;
-    const left = s.x - off - M.dayW;
-    const above = s.y + M.labelDy;
-    const below = s.y + 4;
-    const places: Rect[] = [{ x: right, y: above, w: M.dayW, h: M.labelH }, { x: left, y: below, w: M.dayW, h: M.labelH }, { x: left, y: above, w: M.dayW, h: M.labelH }, { x: right, y: below, w: M.dayW, h: M.labelH }];
-    const clear = (r: Rect): boolean => r.x >= paper.x + 4 && r.y >= paper.y + 4 && r.x + r.w <= paper.x + paper.w - 4 && r.y + r.h <= paper.y + paper.h - 4 && [...hits, ...out.map((o) => o.box), ...taken].every((t) => overlap(r, t) === 0);
-    out.push({ day: d, box: places.find(clear) ?? places[0]! });
-  }
-  return out;
-}
-
-/** Where the engine stands on a phone: the first of its places by today's station inside the paper and clear of `taken`. */
-function engineOf(paper: Rect, from: Point, u: Point, v: Point, M: ChartMeasures, taken: readonly Rect[]): Rect | null {
-  const { w, h } = M.engine;
-  const back = -(w / 2 + M.hit / 2 + 6);
-  const places = [add(add(from, u, back), v, h / 2 + 14), add(add(from, u, back), v, -(h / 2 + 14)), add(from, { x: 0, y: 1 }, M.hit / 2 + 4 + h / 2), add(from, { x: 0, y: -1 }, M.hit / 2 + 4 + h / 2), add(from, { x: -1, y: 0 }, M.hit / 2 + 4 + w / 2)];
-  for (const c of places) {
-    const r = around(c, w, h);
-    const inPaper = r.x >= paper.x && r.y >= paper.y && r.x + r.w <= paper.x + paper.w && r.y + r.h <= paper.y + paper.h;
-    if (inPaper && taken.every((t) => overlap(r, t) === 0)) return r;
-  }
-  return null;
 }
 
 /** The Devil's disc's radius. */
