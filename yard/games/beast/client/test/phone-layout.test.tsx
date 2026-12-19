@@ -228,7 +228,7 @@ describe("the fight on a phone", () => {
             for (const r of [hero, l.cage, l.dares, l.beside, l.phone.mark, l.ends]) expect(overlap(t.box, r), `${where}: ${t.figure} clear of ${JSON.stringify(r)}`).toBe(false);
           }
           // A home's figure stands clear of every other home's but those of its own cell, which huddle; in a crowd, over
-          // a neighbour by HUDDLE of its width at the most.
+          // a neighbour by HUDDLE of its width at the most (and the two boxes' rounding).
           const cellOf = (f: string) => l.cells.findIndex((c) => c.includes(f as never));
           const homes = l.things.filter((t) => t.stand !== "cage");
           for (let a = 0; a < homes.length; a++)
@@ -238,7 +238,7 @@ describe("the fight on a phone", () => {
               const A = homes[a]!.box;
               const B = homes[b]!.box;
               if (!l.phone.crowded) expect(overlap(A, B, 1), `${where}: ${homes[a]!.figure} clear of ${homes[b]!.figure}`).toBe(false);
-              else expect(Math.max(0, Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x)), `${where}: ${homes[a]!.figure} over ${homes[b]!.figure}`).toBeLessThanOrEqual(HUDDLE * Math.max(A.w, B.w) + 1);
+              else expect(Math.max(0, Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x)), `${where}: ${homes[a]!.figure} over ${homes[b]!.figure}`).toBeLessThanOrEqual(HUDDLE * Math.max(A.w, B.w) + 2);
             }
           // The fallen lie on the stage.
           for (const f of l.fallen) expect(holds(f.box, l.stage, 2), `${where}: ${f.figure} on the stage`).toBe(true);

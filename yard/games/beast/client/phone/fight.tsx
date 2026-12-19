@@ -68,8 +68,6 @@ export const LINE = { least: TAP, full: 96, most: 150 } as const;
 export const LINE_GAP = 4;
 /** The least share of the room a home takes before the room is a crowd: a line a tap wide and its gap. */
 export const CROWD_SHARE = LINE.least + LINE_GAP;
-/** A home's least share of the room in a crowd, where its line stands apart from it. */
-export const CROWD_LEAST = 16;
 /** His channel's mark in the stage's top right corner, and the joke's two lines by END TURN (LN27). */
 export const MARK = 28;
 export const JOKE_H = 2 * lineH(13) + 2;
@@ -224,9 +222,9 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const size = (uid: number): FigureSize => i.sizes.get(uid) ?? { scale: THING_SCALE, reach: LINE.most / 2 / (heroH * THING_SCALE) };
   const styled = (uid: number): number => Math.min(tallest, heroH * size(uid).scale);
   const wants = i.roster.map((uid) => 2 * size(uid).reach * styled(uid) + LINE_GAP);
-  // A crowd's homes share the room as the desk's do (the boss and the Hard ones kept wider), down to a third of a line's
-  // least: its lines stand apart from its homes.
-  const widths = phoneShares(to - from + LINE_GAP, wants, crowded ? CROWD_LEAST : CROWD_SHARE, i.roster.map((uid) => size(uid).keep === true));
+  // A crowd's homes share the room evenly (kept wider, the boss and the Hard ones left the regulars a few px each), its
+  // figures huddling over them; its lines stand apart from its homes.
+  const widths = crowded ? i.roster.map(() => (to - from + LINE_GAP) / n) : phoneShares(to - from + LINE_GAP, wants, CROWD_SHARE, i.roster.map((uid) => size(uid).keep === true));
   const starts = widths.map((_, k) => from - LINE_GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
 
   // Each thing's line: under its home in one row; in a crowd, the homes taken in turn to a lower and an upper row (the
