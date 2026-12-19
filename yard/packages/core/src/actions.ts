@@ -51,7 +51,13 @@ export type Action =
    * A module's act between fights (mechanic.ts HubActs, X4b): on the board, with the module's own payload, so the key
    * `mech:<id>:<payload>` names no game's fields. It does not end the day.
    */
-  | { readonly t: "mech"; readonly id: string; readonly payload: string };
+  | { readonly t: "mech"; readonly id: string; readonly payload: string }
+  /**
+   * A module's setting between fights (mechanic.ts Settings; ask T3-settings): key `setting:<id>:<payload>`. Never in
+   * `legalActions`: the observation lists it, and `legalAction(key)` and `step` take it on the screens it is listed on.
+   * The screen stays.
+   */
+  | { readonly t: "setting"; readonly id: string; readonly payload: string };
 
 export type ActionType = Action["t"];
 

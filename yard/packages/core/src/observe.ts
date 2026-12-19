@@ -22,8 +22,7 @@ import { cannotPlay, defeatEnemies } from "./engine/encounter.ts";
 import { cloneState } from "./engine/clone.ts";
 import { intentHidden, stepSwapChanges, stillToCome } from "./engine/intents.ts";
 import type { Json } from "./mechanic.ts";
-import type { HubAt } from "./mechanic.ts";
-import { ON_BOARD, carriedOf, hubOffers, mechCardText, mechComing, mechFellToWin, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf } from "./mechanic.ts";
+import { ON_BOARD, carriedOf, hubAtOf, hubOffers, mechCardText, mechComing, mechFellToWin, mechRefusal, mechStanding, mechTierWord, modulesOf, observeMech, payloadsOf, settingOffers } from "./mechanic.ts";
 import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
@@ -549,6 +548,8 @@ export type BoardView = {
    * module's name and price for it; none ends the day. Absent for a game whose modules offer none.
    */
   readonly hub?: readonly HubView[];
+  /** The modules' settings (mechanic.ts Settings), taken by key and never listed in `legal`. Absent where none is listed. */
+  readonly settings?: readonly SettingView[];
   /**
    * What lies ahead in the act, so a route through it can be planned (BRIEF 5.27, the owner's golden rule; ask delve
    * T7-map-gate-zero): the lead board's own map. Absent on a run travelled on a map, whose `run.map` shows it.
@@ -594,6 +595,12 @@ export function aheadView(game: Game, run: RunState): AheadView {
 /** One act a module offers between fights, as the board and the reward screen show it; `gives`, what taking it makes (HubOffer). */
 export type HubView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly price: string; readonly gives?: string };
 
+/**
+ * One setting a module lists between fights (mechanic.ts Settings; ask T3-settings), as the screens show it: taken by its
+ * key through `legalAction` and `step`, never in `legal`. `now`: what it stands at (SettingOffer).
+ */
+export type SettingView = { readonly key: ActionKey; readonly by: string; readonly name: string; readonly now?: string };
+
 export type RewardView = {
   readonly view: "reward";
   /**
@@ -602,6 +609,8 @@ export type RewardView = {
    * choice. Absent for a game whose modules offer none.
    */
   readonly hub?: readonly HubView[];
+  /** The modules' settings (mechanic.ts Settings), taken by key and never listed in `legal`. Absent where none is listed. */
+  readonly settings?: readonly SettingView[];
   /**
    * The choice is the run's own first choice (content `FirstChoice`), not a fight's reward: a client titles it so, before
    * the first fight or after the first fight's rewards. Absent for every other choice.
@@ -1303,10 +1312,10 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       return encounterView(encSim({ game, state, log: quietLog }), legal);
     case "board": {
       // A run on a map (run/map.ts) goes on along its paths, shown in `run.map`: its board has no leads and no days off.
-      if (onMap(game)) return { view: "board", ...hubView(game, run), noDaysOff: true, offDutyLeft: 0, offDutyNot: null, offDutyUsable: 0, restHeals: restHealOf(game, run), mustFollow: null, leads: [] };
+      if (onMap(game)) return { view: "board", ...hubView(game, state), noDaysOff: true, offDutyLeft: 0, offDutyNot: null, offDutyUsable: 0, restHeals: restHealOf(game, run), mustFollow: null, leads: [] };
       return {
         view: "board",
-        ...hubView(game, run),
+        ...hubView(game, state),
         ...(economyValue(game, run, "offDutyPerAct") === 0 ? { noDaysOff: true as const } : {}),
         offDutyLeft: run.offDutyLeft,
         offDutyNot: offDutyNotText(game, run),
@@ -1347,10 +1356,10 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const options = choice === undefined ? [] : choice.options.map((o) => offerView(game, o, wilds, run.relics));
         const take = choice?.take === true && run.lastEncounter !== null ? takeName(game, run.lastEncounter.case) : null;
         const opening = choice?.opening === true ? { opening: true as const } : {};
-        return { view: "reward", ...opening, choice: { choice: "card", options, take }, ...hubView(game, run, { screen: "reward", opening: choice?.opening === true }) };
+        return { view: "reward", ...opening, choice: { choice: "card", options, take }, ...hubView(game, state) };
       }
       const opens = choice.choice === "prizeRelic" && choice.opening === true;
-      return { view: "reward", ...(opens ? { opening: true as const } : {}), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, run, { screen: "reward", opening: opens }) };
+      return { view: "reward", ...(opens ? { opening: true as const } : {}), choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) }, ...hubView(game, state) };
     }
     case "fence":
       return {
@@ -1430,10 +1439,15 @@ function mechView(es: EncSim): { readonly mech?: Readonly<Record<string, Json>>;
   return lines.length === 0 ? { mech } : { mech, mechLines: lines };
 }
 
-/** The modules' acts between fights (mechanic.ts hubOffers) as a field to spread: none for a game whose modules offer none. */
-function hubView(game: Game, run: RunState, at: HubAt = ON_BOARD): { readonly hub?: readonly HubView[] } {
-  const hub = hubOffers(game, run, at).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }) }));
-  return hub.length === 0 ? {} : { hub };
+/**
+ * The modules' acts between fights (mechanic.ts hubOffers) and their settings (settingOffers) on the screen the state
+ * stands on, as fields to spread: none for a game whose modules list none, so its observation is unchanged.
+ */
+function hubView(game: Game, state: GameState): { readonly hub?: readonly HubView[]; readonly settings?: readonly SettingView[] } {
+  const at = hubAtOf(state) ?? ON_BOARD;
+  const hub = hubOffers(game, state.run, at).map((h): HubView => ({ key: actionKey(h.action), by: h.action.id, name: h.offer.name, price: h.offer.price, ...(h.offer.gives === undefined ? {} : { gives: h.offer.gives }) }));
+  const settings = settingOffers(game, state.run, at).map((s): SettingView => ({ key: actionKey(s.action), by: s.action.id, name: s.offer.name, ...(s.offer.now === undefined ? {} : { now: s.offer.now }) }));
+  return { ...(hub.length === 0 ? {} : { hub }), ...(settings.length === 0 ? {} : { settings }) };
 }
 
 /** The chassis's parts the game does not use, as a field to spread: none for a game that uses every one. */

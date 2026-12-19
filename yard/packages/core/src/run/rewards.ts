@@ -24,7 +24,7 @@ import { addFollowUps, dropClosedLeads, joinsTake, shiftOpenLeads } from "./lead
 import { runCondition } from "./flags.ts";
 import type { EndingPanel } from "../events.ts";
 import { wordsOf } from "../text/words.ts";
-import { applyHub, hubOffers, mechOfferWeight } from "../mechanic.ts";
+import { applyHub, hubAtOf, hubOffers, mechOfferWeight } from "../mechanic.ts";
 import { dealOnClose } from "./kit.ts";
 
 type RewardRarity = keyof ByRarity<number>;
@@ -423,8 +423,7 @@ export function rewardActions(game: Game, state: GameState): Action[] {
   if (head === undefined) return [];
   const out: Action[] = head.choice !== "card" ? head.options.map((relic): Action => ({ t: "takeRelic", relic })) : [...head.options.map((o): Action => ({ t: "takeCard", card: o.card })), { t: "skipCard" }];
   if (mayLeave(game, head.choice)) out.push({ t: "leaveRelic" });
-  const opening = (head.choice === "card" || head.choice === "prizeRelic") && head.opening === true;
-  for (const h of hubOffers(game, state.run, { screen: "reward", opening })) out.push(h.action);
+  for (const h of hubOffers(game, state.run, hubAtOf(state) ?? undefined)) out.push(h.action);
   return out;
 }
 

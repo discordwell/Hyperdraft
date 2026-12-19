@@ -12,7 +12,7 @@ import type { CardDef, CardFace, RelicDef } from "./content.ts";
 import type { Amount } from "./ops.ts";
 import type { CardId, CardUid, EnemyUid, RelicId } from "./ids.ts";
 import type { EncSim, EventLog, Game, Sim } from "./rules.ts";
-import type { EffectSource, EncounterState, RunState } from "./state.ts";
+import type { EffectSource, EncounterState, GameState, RunState } from "./state.ts";
 import type { Words } from "./text/words.ts";
 import { wordsOf } from "./text/words.ts";
 
@@ -141,6 +141,18 @@ export type HubAt = { readonly screen: "board" } | { readonly screen: "reward"; 
 export const ON_BOARD: HubAt = { screen: "board" };
 
 /**
+ * The screen a state stands on, as `HubAt` names it, or null where no act or setting between fights is listed (a fight,
+ * the Study, the run's end). A reward screen's choice is the run's opening where its open choice says so.
+ */
+export function hubAtOf(state: GameState): HubAt | null {
+  const s = state.screen;
+  if (s.screen === "board") return ON_BOARD;
+  if (s.screen !== "reward") return null;
+  const head = s.queue[0];
+  return { screen: "reward", opening: (head?.choice === "card" || head?.choice === "prizeRelic") && head.opening === true };
+}
+
+/**
  * A module's act between fights (X4b; delve's forge, its promise 23): listed on the board after the day's actions and
  * taken without ending the day, as the action `{ t: "mech", id, payload }` (key `mech:<id>:<payload>`), recorded and
  * replayed as any action. `menu` lists only what the player can take now, best first (the sim's run policy takes the
@@ -164,6 +176,30 @@ export type HubActs<R extends Json = Json> = {
    * them. Absent: the module lists only what is to be taken, and the first listed is taken (delve's forge).
    */
   readonly leave?: { readonly worth?: (game: Game, payload: string) => number };
+};
+
+/**
+ * One setting a module lists between fights (`Settings.menu`): its payload, and its name as the screens and the text
+ * game say it ("Add a Glow Source"). `now`: what it stands at now, where the name alone does not say ("4 Glow Sources").
+ */
+export type SettingOffer = { readonly payload: string; readonly name: string; readonly now?: string };
+
+/**
+ * A module's setting between fights (ask T3-settings; LN2066 (2); pelagic's basic sources, LN2005, LN2030): a change the
+ * player makes free and as often as they like, such as how many basic sources the deck holds. Unlike an act (`HubActs`)
+ * it is never in `legalActions`, so no bot and no walk of every action loops on it: the observation and the text game
+ * list it, and it is taken by its key `setting:<id>:<payload>` (the action `{ t: "setting", id, payload }`) through
+ * `legalAction` and `step`, recorded and replayed as any action, on each screen `menu` lists it on (the board, a reward
+ * screen; `HubAt`). The screen stays: a setting ends no day and answers no choice. `menu` lists what may be set now;
+ * `apply` takes one payload it lists, writes the run through `sim` (the deck's cards) and returns the module's run state.
+ * A risk module's both run under the L62 comparison. A card the setting adds and removes is marked `basic` (content
+ * `CardDef`), so the shop's paid removal and the Study leave it to the setting. A card it adds takes a gain place of
+ * its own (`gainPlace` with a slot no card was gained at, such as the run's next uid): one screen may add, take out and
+ * add again, and rule 129 names each card by its origin.
+ */
+export type Settings<R extends Json = Json> = {
+  readonly menu: (game: Game, run: RunState, r: R | null, at: HubAt) => readonly SettingOffer[];
+  readonly apply: (sim: Sim, r: R | null, payload: string) => R;
 };
 
 /**
@@ -235,6 +271,8 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
   readonly run?: { readonly init: (game: Game, run: RunState) => R; readonly close: (es: EncSim, s: S | null, r: R) => R; readonly carried?: (game: Game, r: R, fight?: { readonly es: EncSim; readonly s: S | null }, run?: RunState) => string | null };
   /** Its act between fights, on the board (X4b): delve's forge. */
   readonly hub?: HubActs<R>;
+  /** Its setting between fights, never in `legalActions` (ask T3-settings): pelagic's basic sources. */
+  readonly settings?: Settings<R>;
   readonly hooks: {
     readonly turnStart?: (es: EncSim, s: S) => void;
     /**
@@ -1013,6 +1051,31 @@ export function hubOffers(game: Game, run: RunState, at: HubAt = ON_BOARD): read
     for (const offer of offers) out.push({ action: { t: "mech", id: m.id, payload: offer.payload }, offer });
   }
   return out;
+}
+
+/**
+ * What each module lets the player set on this screen now (`Settings.menu`), as actions with the setting each names,
+ * defining first; empty for a game whose modules state none.
+ */
+export function settingOffers(game: Game, run: RunState, at: HubAt): readonly { readonly action: Extract<Action, { t: "setting" }>; readonly offer: SettingOffer }[] {
+  const out: { action: Extract<Action, { t: "setting" }>; offer: SettingOffer }[] = [];
+  for (const m of modulesOf(game)) {
+    const settings = m.settings;
+    if (settings === undefined) continue;
+    const offers = guardedAt(game, run, null, m, "settings.menu", () => settings.menu(game, run, mechRunState(run, m), at));
+    for (const offer of offers) out.push({ action: { t: "setting", id: m.id, payload: offer.payload }, offer });
+  }
+  return out;
+}
+
+/** Takes a module's setting: its `apply`, its run state stored back; a risk module's under the L62 comparison. */
+export function applySetting(sim: Sim, id: MechanicId, payload: string): void {
+  const m = modulesOf(sim.game).find((x) => x.id === id);
+  const settings = m?.settings;
+  if (m === undefined || settings === undefined) throw new Error(`no module ${id} has a setting`);
+  const run = sim.state.run;
+  const next = guardedAt(sim.game, run, null, m, "settings.apply", () => settings.apply(sim, mechRunState(run, m), payload));
+  run.mech = { ...(run.mech ?? {}), [m.id]: next };
 }
 
 /** Takes a module's act between fights: its `apply`, its run state stored back; a risk module's under the L62 comparison. */

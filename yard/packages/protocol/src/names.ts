@@ -4,7 +4,7 @@
 // Names are built from the Observation alone, so a player is never told a
 // name for something it cannot see.
 
-import type { Action, CardUid, Game, GameState, HubView, LegalAction, Observation, StatusTable, Words } from "@yard/core";
+import type { Action, CardUid, Game, GameState, HubView, LegalAction, Observation, SettingView, StatusTable, Words } from "@yard/core";
 import { CHASSIS_WORDS, CLASSIC_STATUSES, actionKey, cardLabel, cardUid, endTurnNames, observe, ruleCited, studyBackWord } from "@yard/core";
 
 /** The words and statuses an observation names things by: the game's, or the chassis's for one built by hand. */
@@ -112,6 +112,9 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       const offer = screen.view === "board" || screen.view === "reward" ? screen.hub?.find((h) => h.key === legal.key) : undefined;
       return offer === undefined ? legal.key : hubName(offer);
     }
+    case "setting":
+      // A module's setting (core mechanic.ts Settings), by the name its screen lists it under; never a numbered action.
+      return settingsOf(obs)?.find((x) => x.key === legal.key)?.name ?? legal.key;
     case "travel": {
       // A stop of the act's map by its place, as the text game's map prints it, and its kind: "go to 2b (Elite fight)".
       const stop = obs.run.map?.stops.find((x) => x.id === a.stop);
@@ -134,6 +137,26 @@ function travelSaid(obs: Observation, stop: string): string {
   const i = same.indexOf(s);
   const where = i === 0 ? "on the left" : i === same.length - 1 ? "on the right" : same.length === 3 ? "in the middle" : `${i + 1} from the left`;
   return `go to the ${word} ${where}`;
+}
+
+/** The settings the screen lists (core observe `SettingView`), or undefined where it lists none. */
+function settingsOf(obs: Observation): readonly SettingView[] | undefined {
+  const v = obs.screen;
+  return v.view === "board" || v.view === "reward" ? v.settings : undefined;
+}
+
+/**
+ * A module's setting typed as the screen lists it, or by its key (core mechanic.ts Settings; ask T3-settings): never a
+ * numbered action, so it is read here, and `step` checks it. Case and spacing are loose. Null where the command names
+ * none.
+ */
+function settingTyped(s: string, obs: Observation): ParseResult | null {
+  const plain = (x: string) => x.toLowerCase().replace(/\s+/g, " ").trim();
+  const hit = settingsOf(obs)?.find((x) => x.key === s || plain(x.name) === plain(s));
+  if (hit === undefined) return null;
+  const payload = hit.key.slice(`setting:${hit.by}:`.length);
+  const action: Action = { t: "setting", id: hit.by, payload };
+  return { ok: true, legal: { key: actionKey(action), action } };
 }
 
 /** A module's act between fights by its name and price: the action's name, and the line the screen lists it on. */
@@ -387,6 +410,8 @@ export function parseCommand(input: string, named: readonly NamedAction[], obs?:
   }
   const exact = named.find((n) => n.name === s) ?? named.find((n) => n.legal.key === s);
   if (exact !== undefined) return { ok: true, legal: exact.legal };
+  const setting = obs === undefined ? null : settingTyped(s, obs);
+  if (setting !== null) return setting;
   // A stop of the map typed by its place alone, as the map prints it: "2b", "go 2b", "go to 2b".
   const place = /^(?:go(?: to)? )?(\d+[a-z])$/i.exec(s.replace(/\s+/g, " "));
   if (place !== null) {

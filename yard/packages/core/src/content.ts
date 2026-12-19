@@ -54,6 +54,12 @@ type CardCommon = {
    * thinned only the four cards left). Absent: the shop may take it.
    */
   readonly kept?: true;
+  /**
+   * A basic card, which a module's setting adds to the deck and takes out of it, free, between fights (mechanic.ts
+   * `Settings`; ask T3-settings, LN2030: pelagic's basic sources). The shop's paid removal never offers it and the
+   * Study never practises it (run/fence.ts `removableAt`, run/off-duty.ts). Absent: a card as any other.
+   */
+  readonly basic?: true;
 };
 
 export type ActionCardDef = CardCommon & {

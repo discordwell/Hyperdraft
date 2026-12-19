@@ -427,6 +427,15 @@ function hubLines(hub: BoardView["hub"], before: string): string[] {
 }
 
 /**
+ * The modules' settings (core mechanic.ts Settings; ask T3-settings): typed as each reads, as often as wanted, and never
+ * among the numbered actions. Only a game with a setting shows them, so every other game's text is unchanged.
+ */
+function settingLines(settings: BoardView["settings"]): string[] {
+  if (settings === undefined) return [];
+  return ["You can set these as often as you like, typed as each reads:", ...settings.map((x) => `  ${x.name}${x.now === undefined ? "" : ` (${x.now})`}`)];
+}
+
+/**
  * The act's map (core run/map.ts `MapView`) in few lines, so a reader and a model player can plan a route: where you
  * stand and may go; each row, first to last, each stop by its place ("2b"), its kind and the stops its paths lead to;
  * then what each kind holds and pays. A stop hidden on purpose says its kind is unknown; one behind you says taken or
@@ -542,7 +551,7 @@ function board(v: BoardView, w: Words): string[] {
     if (l.sameCase.length > 0) lines.push(`    Leads to the same ${w.fight} as ${l.sameCase.join(" and ")}, and a ${w.fight} is played only once${ruleCited(w, "rule 122")}.`);
   }
   // The modules' acts between fights (X4b): none ends the day.
-  lines.push(...hubLines(v.hub, "Before the next fight"));
+  lines.push(...hubLines(v.hub, "Before the next fight"), ...settingLines(v.settings));
   return lines;
 }
 
@@ -563,7 +572,7 @@ function reward(v: RewardView, w: Words): string[] {
       ? [v.choice.take === null ? "Choose a card:" : `${v.choice.take}: choose a card:`, ...v.choice.options.map((c) => `  ${cardHead(c)}${rarityOf(c)}: ${c.text}`)]
       : [v.choice.choice === "prizeRelic" ? (v.choice.options.length === 1 ? "Take it, or leave it:" : `Take a ${relic}, or leave them:`) : `Choose a ${relic}:`, ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
   // The modules' acts between fights, here too (T5 r1 finding F2): what the fight paid, spent before the next fight.
-  return [...choice, ...hubLines(v.hub, "Before you choose")];
+  return [...choice, ...hubLines(v.hub, "Before you choose"), ...settingLines(v.settings)];
 }
 
 function fence(v: FenceView, w: Words): string[] {
@@ -609,7 +618,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       break;
     case "board":
       // A run on a map goes on along its paths: the board is the map (core run/map.ts).
-      lines.push(...(r.map === undefined ? board(s, w) : [...mapLines(r.map, w), ...hubLines(s.hub, "Before the next stop")]));
+      lines.push(...(r.map === undefined ? board(s, w) : [...mapLines(r.map, w), ...hubLines(s.hub, "Before the next stop"), ...settingLines(s.settings)]));
       break;
     case "reward":
       // The run's own first choice is titled in the game's words, apart from a fight's reward (HT-a, content firstChoice).

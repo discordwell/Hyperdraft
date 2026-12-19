@@ -30,10 +30,16 @@ import { healRun, panelsOf } from "./rewards.ts";
 import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
-import { applyHub, hubOffers } from "../mechanic.ts";
+import { ON_BOARD, applyHub, hubOffers, settingOffers } from "../mechanic.ts";
 import { choosingAt, dayScenes, ensureMap, nextStops, onMap, stopAt, travel, travelActions } from "./map.ts";
 import { LAST_STOP } from "../content.ts";
 import { actKeepsKit, startKit, topUpKit, topUpPieces } from "./kit.ts";
+
+/**
+ * Whether a map's board holds something to do beside its one way on: a module's act (X4b) or setting (ask T3-settings: a
+ * setting stands before a travel the board would take by itself). With nothing, the board goes straight on.
+ */
+const holdsMore = (game: Game, run: RunState): boolean => hubOffers(game, run).length > 0 || settingOffers(game, run, ON_BOARD).length > 0;
 
 /** Rule 107: day 1's case. Act 1's is the run's chosen variant (rule 150); later acts have one. */
 function coldOpen(game: Game, run: RunState): CaseId {
@@ -80,7 +86,7 @@ export function startDay(sim: Sim): void {
     sim.log.close();
     state.screen = { screen: "board" };
     // WORDS.md rule 8, no screen with one choice: a stop with one way on, and nothing else to do before it, goes straight on.
-    if (next.length === 1 && hubOffers(game, run).length === 0) travel(sim, next[0]!.id);
+    if (next.length === 1 && !holdsMore(game, run)) travel(sim, next[0]!.id);
     return;
   }
   if (run.day >= 3) leadsGoCold(sim);
@@ -126,7 +132,7 @@ function goStraightOn(sim: Sim): void {
  */
 function goOnFromBoard(sim: Sim): void {
   const { game, state } = sim;
-  if (!onMap(game) || state.screen.screen !== "board" || hubOffers(game, state.run).length > 0) return;
+  if (!onMap(game) || state.screen.screen !== "board" || holdsMore(game, state.run)) return;
   if (choosingAt(game, state.run) !== null) return;
   const ways = travelActions(game, state);
   const way = ways.length === 1 ? ways[0]! : null;
