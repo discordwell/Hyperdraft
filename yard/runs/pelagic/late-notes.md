@@ -369,3 +369,52 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Each T6 seat's direction (the research's question Q-look-1; docs/yard/pelagic/research/look.md, section 8). draft-1 takes A, the lime mat: the floor where life feeds, one light from above on a pool of lit ground, deep green beyond it and never black. draft-2 takes E, the engraved deep with one living glow: grey line and wash at mid key drawn in three dimensions by the code's own shading (hatching kept coarse where figures stand), and only living light is coloured. draft-codex takes its own, and tells its model that A and E are taken so that it differs from both in dominant hue and in light. No seat's look is led by the water's blue, cyan or azure: that is the lead of this yard's other looks (look.md, sections 5 and 6), and a look that comes out like theirs is not taken (LN2018, LN2034). The story has no craft and no diver: light comes from the surface far above, from animals, and from the whale. One look must hold all three depths (the story's acts: The Blue, The Sparks, The Bottom), each with a ground of its own; the treatment says how The Blue is the open sea without being led by blue, and how The Sparks stays dark without being led by near-black (Q-look-2). The cast to draw is the story's (docs/yard/pelagic/story/synthesis.md and yard/games/pelagic/bible/story.ts): Maren the octopus, Bosun the grouper, Whisk the goatfish, Carmine and his squid, Broadbill the swordfish, Auntie Glim the anglerfish, the whale.
 - placed: T6
+
+## LN2048
+
+- at: 2026-12-19T14:51:45.755Z
+- by: maintainer
+- rule: T6's referee (round 1) found, for this stage: Frame time through the shell's stage is 24 to 47 ms at the small size and 48 to 66 ms at the large one, in software GL with five figures. The slice's screens are rendered the same way. No line holds it.
+- placed: T7
+
+## LN2049
+
+- at: 2026-12-19T14:51:45.755Z
+- by: maintainer
+- rule: T6's referee (round 1) found, for this stage: The flat stage for a browser without WebGL2 is not built (LN2038). The packet gives a recipe only: the rig's three primitives written as SVG paths.
+- placed: T7
+
+## LN2050
+
+- at: 2026-12-19T14:51:45.755Z
+- by: maintainer
+- rule: T6's referee (round 1) found, for this stage: Maren, Agnes and Auntie Glim share one hue family (rose, wine, mauve). In Glim's fight the hero, an ally and the boss are one colour. The art check lists Agnes and Maren as each other's nearest face (0.920), and the cast's rose is over the advisory margin.
+- placed: G1
+
+## LN2051
+
+- at: 2026-12-19T14:51:45.755Z
+- by: maintainer
+- rule: T6's referee (round 1) found, for this stage: About two dozen of the story's animals and things have no model (stingers, long teeth, scavengers, the giant squid, sea pigs, the sea spider, the boat, the net and more). Each is a model function, so a Codex job. A leaving move exists for four of the eight families at most.
+- placed: G1
+
+## LN2052
+
+- at: 2026-12-19T14:51:45.755Z
+- by: maintainer
+- rule: T6's referee (round 1) found, for this stage: The cards show a cost as marks in the colours of mana. The shell's card face carries one number (CardFace.cost in yard/packages/shell/src/game.ts). The slice may need an ask to the harness.
+- placed: T7
+
+## LN2053
+
+- at: 2026-12-19T14:51:45.755Z
+- by: maintainer
+- rule: T6's referee (round 1) found, for this stage: The stand-in card 'Falling snow' carries 'snow', a word on the voice page's list of words kept off buttons.
+- placed: T4
+
+## LN2054
+
+- at: 2026-12-19T14:51:45.755Z
+- by: maintainer
+- rule: T6's referee (round 1) found, for this stage: Drift's mark is four diamonds on a pale grey-lilac disc. Magic's colourless mana is one diamond on a grey disc. It is not that mark, but a Magic player may read it so.
+- placed: T7

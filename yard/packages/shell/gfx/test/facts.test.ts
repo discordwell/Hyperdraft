@@ -54,6 +54,17 @@ describe("the words at rest", () => {
     expect(wordsProblems(page({ text: [run("Turn 3", { clock: true })] }), BUDGET)).toEqual(['a turn number or Heat: "Turn 3"']);
   });
 
+  // Ask T6-heat-word: the reader called the word Heat a clock in every game, and one game's Heat is a colour of mana.
+  it("reads a clock by the game's own words where the game names them, and by Heat where it names none", () => {
+    const heat = run("Heat 2", { clock: true });
+    const game = (clockWords?: readonly string[]) => ({ budget: null, reach: ["hand"], truth: {}, ...(clockWords === undefined ? {} : { clockWords }) });
+    expect(wordsProblems(page({ text: [heat] }), BUDGET)).toEqual(['a turn number or Heat: "Heat 2"']);
+    expect(wordsProblems(page({ text: [heat], game: game([]) }), BUDGET)).toEqual([]);
+    expect(wordsProblems(page({ text: [run("Turn 3", { clock: true })], game: game([]) }), BUDGET)).toEqual(['a turn number or Heat: "Turn 3"']);
+    expect(wordsProblems(page({ text: [heat, run("Tide: 4")], game: game(["tide"]) }), BUDGET)).toEqual(['a turn number or Heat: "Tide: 4"']);
+    expect(wordsProblems(page({ text: [run("Tide 4", { kind: "rules" }), run("Riptide")], game: game(["tide"]) }), BUDGET)).toEqual([]);
+  });
+
   it("holds any other page to the budget its game gives its kind, and a page with no budget to none", () => {
     const text = [run("pick one of these three cards to keep for the rest of the run")];
     expect(wordsProblems(page({ kind: "reward", budget: 8, text }), BUDGET)).toEqual([`14 words on reward over 8: ${text[0]!.tokens.join(" ")}`]);

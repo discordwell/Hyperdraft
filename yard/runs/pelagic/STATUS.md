@@ -1,4 +1,4 @@
-# pelagic: waiting
+# pelagic: launches printed
 
 Play now: the text game, `pnpm yard play --game pelagic --text`; the screen comes with the slice (T7).
 
@@ -8,19 +8,19 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 11.5 of 250 agent-hours planned; 7 model runs (not planned); most: T1 4.8 of 8.9, T6 4.1 of 8.9, T2 2.6 of 8.9, T0 0 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 47 rows; 38 taken, 9 placed, 0 open, 0 red.
-Lanes: gameplay free, graphics held by T6, words free, harness not made yet.
+Late notes: 54 rows; 38 taken, 16 placed, 0 open, 0 red.
+Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |  |
 | T1 | done, passed | 1 | first |  |  |  |   before finishing: 35 rows, none new. |
 | T2 | done, passed | 1 | first |  |  |  | - Next: the report at `run/results/T2/r1/p0/synthesis.md`, then the result. |
-| T6 | running | 1 | first | 4.1 h (over 3 h) |  |  | - Report written: run/results/T6/r1/p0/synthesis.md. Late notes re-read before finishing: 47 rows, L |
-| T3 | pending | 1 | first |  | needs T6 |  |  |
+| T6 | done, listed | 1 | first |  |  |  | - Report written: run/results/T6/r1/p0/synthesis.md. Late notes re-read before finishing: 47 rows, L |
+| T3 | ready | 1 | first |  |  |  |  |
 | T4 | pending | 1 | first |  | needs T3 |  |  |
 | T5 | pending | 1 | first |  | needs T4 |  |  |
-| T7 | pending | 1 | first |  | needs T4, T6 |  |  |
+| T7 | pending | 1 | first |  | needs T4 |  |  |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
@@ -45,11 +45,6 @@ Lanes: gameplay free, graphics held by T6, words free, harness not made yet.
 | F6 | pending | 1 | first |  | needs F4, F5 |  |  |
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
-
-## Measures running
-
-- T6's job (round 1) (process 618827, since 2026-12-19T14:51:30.675Z; its log results/T6/r1/p1.job.log)
-  no progress file yet
 
 ## Open asks: 14 to the harness, 0 a stage must close, 0 with no stage named, 0 to the owner
 
