@@ -1,0 +1,60 @@
+// The start of her turn (T4 unit fall-round; 6.1 `hooks.turnStart`, 3.2 steps 1 and 3, promises 1, 11 and 30), after
+// the ink's bill (core runs the risk module first). In order: `sinkTheDead`; what lived through the hunt's turn (Curl Up
+// practised eats its `eatsIfLives`; `survives` triggers, from turn 2); Away and Glowing end (Glowing again if
+// `glowNext`, or always under Scrap of Glim's light); followers ready and no longer new, pumps gone; damage on followers
+// and kin worn off (kin by `healEnemy`), the hunter's wounds kept, and its health kept in `hunterAtStart`; sources
+// ready, none laid this turn, mana from them; looks, `struckThisTurn` and `putDown` reset; a waiting kit piece joins
+// where a place is open, new as any follower that joins (promise 30); last, the hunt's intents (`drawHunt`, fall-hunt).
+
+import type { EncSim } from "../../../../packages/core/src/index.ts";
+import { enemyByUid, healEnemy } from "../../../../packages/core/src/index.ts";
+import type { FallState } from "../types.ts";
+import { FALL_EV } from "../types.ts";
+import { sinkNow } from "./cardop.ts";
+import { drawHunt } from "./foes.ts";
+import { join, setAway, theHunter } from "./floor.ts";
+import { refillMana } from "./mana.ts";
+import { byJoined, eatNow, fireOwn, isKin, keepsake } from "./round.ts";
+import { fallTuning } from "./tuning.ts";
+
+export function fallTurnStart(es: EncSim, s: FallState): void {
+  sinkNow(es, s);
+  if (es.enc.outcome !== null) return;
+
+  for (const f of byJoined(s.followers)) {
+    if (f.eatsIfLives > 0) eatNow(es, s, f, f.eatsIfLives, FALL_EV.eat);
+    f.eatsIfLives = 0;
+    if (es.enc.turn > 1) fireOwn(es, s, f, "survives");
+    if (es.enc.outcome !== null) return;
+  }
+
+  setAway(es, s, false);
+  s.awayDraws = 0;
+  s.glowing = s.glowNext || keepsake(es, "alwaysGlow") !== undefined;
+  s.glowNext = false;
+
+  for (const f of s.followers) {
+    f.isNew = false;
+    f.rested = false;
+    f.pump = { power: 0, toughness: 0 };
+    f.damage = 0;
+  }
+  for (const e of es.enc.enemies) if (isKin(es, e) && e.hp < e.maxHp) healEnemy(es, e.uid, e.maxHp - e.hp);
+  const hunter = theHunter(es);
+  const h = hunter === null ? null : enemyByUid(es, hunter);
+  s.hunterAtStart = h === null ? 0 : h.hp;
+
+  s.laid = false;
+  refillMana(s);
+  s.looks = 0;
+  s.struckThisTurn = false;
+  s.putDown = 0;
+
+  const floor = fallTuning(es.game).floor;
+  while (s.kitWaiting.length > 0 && s.followers.length < floor) {
+    const piece = s.kitWaiting.shift()!;
+    join(es, s, piece, null, 0);
+  }
+  // The hunt's intents as the turn starts: an Eat over an empty fall shows the next act (fall-hunt).
+  drawHunt(es, s);
+}
