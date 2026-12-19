@@ -24,7 +24,12 @@ export const PHONE_BAR_CSS = [
   `[data-form="phone"] [data-region="forge"] > [role="img"] { min-height: ${TAP}px; }`,
   `[data-form="phone"] [data-phone-forge] [data-region="forge"] > [role="img"] { max-width: 146px; }`,
   `[data-form="phone"] [data-phone-forge] [data-region="forge"] > [role="img"] > span { white-space: normal; font-size: 12px; line-height: 1.25; }`,
-  `[data-form="phone"] [data-plate-of] ~ [aria-label^="${AFTER_TITLE}"], [data-form="phone"] [data-region="fight"] > [aria-label^="${AFTER_TITLE}"] { min-height: ${TAP}px; }`,
+  // Wren's after tag stands small at her plate's foot (fight.tsx `AfterTag`, 4 px in from it), its look the desk's; the
+  // finger's room it takes is the plate's whole height over the tag's width. A foe's after tag takes no press on a phone:
+  // its line's chips are read in the foe's column.
+  `[data-form="phone"] [data-region="fight"] > [aria-label^="${AFTER_TITLE}"]::before { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: ${TAP}px; }`,
+  // The next fight's line, whose tap says what waits there.
+  `[data-form="phone"] [data-next-fight] { min-height: ${TAP}px; }`,
   `[data-form="phone"] [data-stage-line] { justify-content: flex-start !important; }`,
   `[data-form="phone"] [data-region="ending"] { gap: 8px !important; padding: 8px 12px !important; }`,
   `[data-form="phone"] [data-region="ending"] > div { padding: 10px 16px !important; gap: 10px !important; }`,
