@@ -8,10 +8,11 @@
 // with one finding, so a game made before the registry builds as it did.
 
 import type { GameTerms } from "../../../packages/wiki/src/registry.ts";
+import type { RoleReading } from "../../../packages/wiki/src/roles.ts";
 import type { Check, Ctx, Fault, Verdict } from "../types.ts";
 
-/** What a check of the terms is given beside the context: the terms (null for none) and the game's title, where a plant gives them. */
-export type TermsCtx = Ctx & { readonly terms?: GameTerms | null; readonly title?: string };
+/** What a check of the terms is given beside the context: the terms (null for none), the game's reading of its ops and the game's title, where a plant gives them. */
+export type TermsCtx = Ctx & { readonly terms?: GameTerms | null; readonly reading?: RoleReading; readonly title?: string };
 
 /** The rows the four hold: the owner's keywords (LN473) and the wiki that says what the engine does (LN4001). */
 export const KEYWORDED = "LN473";
@@ -23,15 +24,16 @@ export const NOT_HELD = { stage: false, why: "the wiki's words, not the game's p
 /** The stages that read them: the wiki's (W1) and the finish's (F5), as `wiki.pages`. */
 export const TERM_STAGES = ["W1", "F5"] as const;
 
-/** The game's terms, its title and the file they are read from: a plant's, else the game's terms file. */
-export async function termsFor(ctx: Ctx): Promise<{ readonly terms: GameTerms | null; readonly title: string | undefined; readonly file: string }> {
+/** The game's terms, its reading of its ops, its title and the file they are read from: a plant's, else the game's terms file. */
+export async function termsFor(ctx: Ctx): Promise<{ readonly terms: GameTerms | null; readonly reading: RoleReading; readonly title: string | undefined; readonly file: string }> {
   const given = ctx as TermsCtx;
   const file = `games/${ctx.gameId}/wiki/terms.ts`;
-  if (given.terms !== undefined) return { terms: given.terms, title: given.title, file };
+  if (given.terms !== undefined) return { terms: given.terms, reading: given.reading ?? {}, title: given.title, file };
   const { readManifest } = await import("../../../packages/core/node/manifest.ts");
-  const { loadTerms } = await import("../../../packages/wiki/src/load-terms.ts");
+  const { loadTermsFile } = await import("../../../packages/wiki/src/load-terms.ts");
   const m = readManifest(ctx.gameId);
-  return { terms: await loadTerms(m), title: m.title, file };
+  const got = await loadTermsFile(m);
+  return { terms: got?.terms ?? null, reading: got?.reading ?? {}, title: m.title, file };
 }
 
 /** A game that names no terms: one plain finding, and a pass (the design's 2.6: not a failed gate). */

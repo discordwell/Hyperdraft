@@ -11,6 +11,7 @@ import { pathToFileURL } from "node:url";
 import type { Manifest } from "@yard/core";
 import type { GameTerms } from "./registry.ts";
 import { TERM_ID } from "./registry.ts";
+import type { RoleReading } from "./roles.ts";
 
 /** The file a game's terms are in, from the repository's root, by its place. */
 export const termsFileOf = (id: string): string => `yard/games/${id}/wiki/terms.ts`;
@@ -56,18 +57,24 @@ export function termsShapeFaults(v: unknown): string[] {
 }
 
 /**
- * The game's terms, or null for a game with none. `file`, from the repository's root or absolute, reads another file in
- * place of the game's (a draft's). Throws when the module exports no `terms`, or terms of the wrong shape or game.
+ * The game's terms and its reading of its own ops (roles.ts `RoleReading`, `{}` where the file exports none), or null
+ * for a game with none. `file`, from the repository's root or absolute, reads another file in place of the game's (a
+ * draft's). Throws when the module exports no `terms`, or terms of the wrong shape or game.
  */
-export async function loadTerms(m: Manifest, file?: string): Promise<GameTerms | null> {
+export async function loadTermsFile(m: Manifest, file?: string): Promise<{ readonly terms: GameTerms; readonly reading: RoleReading } | null> {
   const path = file ?? termsPath(m);
   if (path === null) return null;
   const abs = path.startsWith("/") ? path : join(m.root, path);
-  const mod = (await import(pathToFileURL(abs).href)) as { readonly terms?: unknown };
+  const mod = (await import(pathToFileURL(abs).href)) as { readonly terms?: unknown; readonly reading?: RoleReading };
   if (mod.terms === undefined) throw new Error(`${path} exports no \`terms\` (packages/wiki/src/registry.ts GameTerms)`);
   const faults = termsShapeFaults(mod.terms);
   if (faults.length > 0) throw new Error(`${path}: ${faults.slice(0, 5).join("; ")}`);
   const terms = mod.terms as GameTerms;
   if (terms.game !== m.id) throw new Error(`${path} gives the terms of ${terms.game}, not of ${m.id}`);
-  return terms;
+  return { terms, reading: mod.reading ?? {} };
+}
+
+/** The game's terms, or null for a game with none (`loadTermsFile`). */
+export async function loadTerms(m: Manifest, file?: string): Promise<GameTerms | null> {
+  return (await loadTermsFile(m, file))?.terms ?? null;
 }

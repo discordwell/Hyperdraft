@@ -10,10 +10,12 @@
 // - `short` is the popout, `page` the mechanic's page, a line each; every figure in them is read from the game's data
 //   (its tuning, its tables), never typed (`wiki.term-figures`).
 // - `makes` and `reads` are read from the game's data by `rolesOf` with the game's own reading of its ops (`reading`):
-//   core's ops are read for every game; say here what the game's own ops do (`wiki.term-makers` holds the makers to
-//   the engine's runs).
+//   core's ops are read for every game, core's Block op as the term `reading.block` names; say here what the game's own
+//   ops do, and for an op that gives a status, whom it gives it to (`on`) and how (`way`: puts it on, passes one foe's
+//   on, or only adds). A status's page says how a player comes by it from these (roles.ts `makerLines(name,
+//   roles.made(id), say)`), never by hand; `wiki.term-makers` holds the makers, their sides and their ways to the
+//   engine's runs.
 
-import type { Op } from "../../../packages/core/src/index.ts";
 import type { GameTerms } from "../../../packages/wiki/src/registry.ts";
 import type { RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
@@ -22,12 +24,8 @@ import { game } from "../content/index.ts";
 /** The game's id: a game's copy names its own. */
 const GAME = "stub";
 
-const gainsBlock = (effect: readonly Op[]): boolean => effect.some((op) => op.op === "block");
-
-/** What the pack's ops make and read beyond core's statuses: a card that gains Block makes it. */
-export const reading: RoleReading = {
-  card: (def, tier) => (def.type !== "junk" && gainsBlock((tier > 0 ? def.upgraded : def.base).effect) ? [{ term: "block", role: "makes" }] : []),
-};
+/** What the pack's ops make and read beyond core's statuses: core's Block op makes the term Block. */
+export const reading: RoleReading = { block: "block" };
 
 const roles = rolesOf(game, reading);
 

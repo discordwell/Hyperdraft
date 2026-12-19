@@ -13,8 +13,10 @@ import { seedsOf } from "../../packages/sim/src/index.ts";
 import termUnused from "../checks/wiki/term-unused.check.ts";
 import ruleWord, { definedWords, ruleWords } from "../checks/wiki/rule-word.check.ts";
 import termFigures, { figuresIn } from "../checks/wiki/term-figures.check.ts";
-import termMakers, { makerFaults } from "../checks/wiki/term-makers.check.ts";
+import termMakers, { makerFaults, wayFaults } from "../checks/wiki/term-makers.check.ts";
 import type { MakersSeen } from "../checks/wiki/makers-probe.ts";
+import type { MadeBy } from "../../packages/wiki/src/roles.ts";
+import side from "../plants/wiki/maker-side.plant.ts";
 import { probeMakers } from "../checks/wiki/makers-probe.ts";
 import unsaid from "../plants/wiki/term-unsaid.plant.ts";
 import unkeyed from "../plants/wiki/rule-word-unkeyed.plant.ts";
@@ -147,5 +149,26 @@ describe("wiki.term-makers", () => {
     expect(makerFaults(exposed(roles.makes("exposed")), seen, "f").faults).toEqual([]);
     const extra = makerFaults(exposed([...roles.makes("exposed"), { kind: "card", id: "scaffold_brace" }]), seen, "f").faults;
     expect(extra.map((f) => `${f.code}: ${f.message}`)).toEqual(["wiki.maker-unseen: Exposed's makes lists the card scaffold_brace, which no probe saw make it at any tier"]);
+  });
+
+  it("fails a maker the terms' reading says gives a status to you, which the engine sees give it to foes", async () => {
+    const made = await side.make(game, ctx);
+    const v = await termMakers.run(made.game, made.ctx);
+    expect(v.faults!.map((f) => `${f.code}: ${f.message}`)).toEqual(["wiki.maker-side: the terms' reading says the card scaffold_strike gives you Exposed, and the engine's fights see it give only foes Exposed"]);
+    expect(seen.ways["card:scaffold_strike"]?.["exposed"]).toEqual(expect.arrayContaining(["fresh", "more"]));
+  });
+
+  // The verifier of 2026-12-19: Run the Crack, which gives Cracks to foes holding none, was written as only adding to
+  // Cracks a foe holds; a card that only passes one foe's Cracks on would be written as putting them on from nothing.
+  it("fails a maker said only to add that gives a foe with none, and one said to put on from nothing that only passes on", () => {
+    const t = { id: "cracks", name: "Cracks", kind: "status" as const, short: "s", page: [], rules: [], makes: [{ kind: "card" as const, id: "run" }], reads: [] };
+    const by = (ways: MadeBy["ways"]) => () => [{ ref: { kind: "card" as const, id: "run" }, on: ["foes" as const], ways }];
+    const saw = (got: MakersSeen["ways"][string][string]): MakersSeen => ({ ...seen, ways: { "card:run": { cracks: got } } });
+    expect(wayFaults([t], by(["adds"]), saw(["passed", "more"]), "f").map((f) => f.code)).toEqual(["wiki.maker-way"]);
+    expect(wayFaults([t], by(["puts"]), saw(["passed", "more"]), "f").map((f) => f.code)).toEqual(["wiki.maker-way"]);
+    expect(wayFaults([t], by(["passes"]), saw(["passed", "more"]), "f")).toEqual([]);
+    expect(wayFaults([t], by(["passes"]), saw(["fresh"]), "f").map((f) => f.code)).toEqual(["wiki.maker-way"]);
+    expect(wayFaults([t], by(["puts"]), saw(["fresh", "more"]), "f")).toEqual([]);
+    expect(wayFaults([t], by(["puts"]), saw(["you"]), "f").map((f) => f.code)).toEqual(["wiki.maker-side", "wiki.maker-side"]);
   });
 });

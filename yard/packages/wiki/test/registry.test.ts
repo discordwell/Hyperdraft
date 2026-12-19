@@ -14,7 +14,8 @@ import { termsShapeFaults } from "../src/load-terms.ts";
 import { glossaryOf, packBook } from "../src/pack.ts";
 import type { GameTerm, GameTerms } from "../src/registry.ts";
 import { compileTerms, findTerms, pageOf, statusRow, termsUsed, withStatusRows } from "../src/registry.ts";
-import { coreRoles, rolesOf } from "../src/roles.ts";
+import type { MadeBy } from "../src/roles.ts";
+import { coreRoles, makerLines, rolesOf } from "../src/roles.ts";
 
 const PACKAGES = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -131,13 +132,40 @@ describe("makers and readers from the game's data", () => {
 
   it("reads core's ops: applyStatus and gainGrit make, a status count, the statuses-on-enemies condition and the statusApplied trigger read", () => {
     expect(coreRoles([poke, read, { op: "gainGrit", n: 1 }], scaffold)).toEqual([
-      { term: "exposed", role: "makes" },
+      { term: "exposed", role: "makes", on: "foes", way: "puts" },
       { term: "exposed", role: "reads" },
-      { term: "grit", role: "makes" },
+      { term: "grit", role: "makes", on: "you", way: "puts" },
     ]);
     expect(coreRoles({ on: "statusApplied", to: "enemy", status: "shaken", when: { cond: "statusesOnEnemies", statuses: ["bleeding"] }, effect: [] }, scaffold)).toEqual([
       { term: "shaken", role: "reads" },
       { term: "bleeding", role: "reads" },
+    ]);
+  });
+
+  it("says whom a status is given: the hero for a card's self or the player, foes for a foe's self, a trigger's subject as the trigger says", () => {
+    const on = (target: object) => ({ op: "applyStatus", status: "exposed", stacks: 1, target });
+    expect(coreRoles([on({ sel: "player" }), on({ sel: "self" }), on({ sel: "allEnemies" })], scaffold).map((r) => r.on)).toEqual(["you", "you", "foes"]);
+    expect(coreRoles([on({ sel: "self" }), on({ sel: "player" })], scaffold, "foes").map((r) => r.on)).toEqual(["foes", "you"]);
+    expect(coreRoles({ on: "statusApplied", to: "enemy", status: "shaken", when: null, effect: [on({ sel: "subject" })] }, scaffold).find((r) => r.role === "makes")).toEqual({ term: "exposed", role: "makes", on: "foes", way: "puts" });
+    expect(coreRoles([{ op: "block", amount: 5 }], scaffold, "you", "guard")).toEqual([{ term: "guard", role: "makes", on: "you", way: "puts" }]);
+    expect(coreRoles([{ op: "block", amount: 5 }], scaffold)).toEqual([]);
+  });
+
+  // The verifier of 2026-12-19: the first draft's Rise page said "To give a foe Rise it has none of, lay Spit on Your
+  // Hands, or hold Heavy Gloves, Trophy Tooth and Sun-Stone", where only Sun-Stone gives a foe Rise; and its Cracks page
+  // said Run the Crack only adds to Cracks a foe holds, where it gives them to foes with none.
+  it("tells how a player comes by a status from its makers' sides and ways, never a hero's status as a foe's", () => {
+    const by = (kind: "card" | "trophy" | "foe", id: string, on: MadeBy["on"], ways: MadeBy["ways"]): MadeBy => ({ ref: { kind, id }, on, ways });
+    const say = (r: { readonly kind: string; readonly id: string }) => (r.kind === "card" ? `lay ${r.id}` : r.kind === "trophy" ? `hold ${r.id}` : r.id);
+    expect(makerLines("Rise", [by("card", "Spit", ["you"], ["puts"]), by("trophy", "Gloves", ["you"], ["puts"]), by("trophy", "Sun-Stone", ["foes"], ["puts"]), by("foe", "Wolf", ["foes"], ["puts"])], say)).toEqual([
+      "To give a foe Rise, hold Sun-Stone.",
+      "To gain Rise, lay Spit or hold Gloves.",
+      "Wolf gains Rise by its own moves.",
+    ]);
+    expect(makerLines("Cracks", [by("card", "Wedge", ["foes"], ["puts"]), by("card", "Run the Crack", ["foes"], ["passes"]), by("card", "Feather and Plug", ["foes"], ["adds"]), by("trophy", "Bell", ["foes"], ["puts"]), by("card", "Odd", [], [])], say)).toEqual([
+      "To give a foe Cracks, lay Wedge or hold Bell.",
+      "To pass a foe's Cracks on to the foes with none, lay Run the Crack.",
+      "To add to the Cracks a foe holds, lay Feather and Plug.",
     ]);
   });
 
@@ -154,6 +182,7 @@ describe("makers and readers from the game's data", () => {
     };
     const roles = rolesOf(game, { foe: (d) => (d.id.endsWith("dummy") ? [{ term: "exposed", role: "reads" }] : []) });
     expect(roles.makes("exposed")).toEqual([{ kind: "card", id: strike.id }]);
+    expect(roles.made("exposed")).toEqual([{ ref: { kind: "card", id: strike.id }, on: ["foes"], ways: ["puts"] }]);
     expect(roles.tiers("exposed", "makes", strike.id)).toEqual([1]);
     expect(roles.reads("exposed").map((r) => r.kind)).toEqual(["foe"]);
     expect(rolesOf(scaffold).terms).toEqual([]);

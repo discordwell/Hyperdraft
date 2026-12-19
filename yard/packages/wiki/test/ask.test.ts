@@ -45,8 +45,8 @@ describe("the ask file of a game the shell draws", () => {
     expect([f.v, f.game, f.title]).toEqual([1, "stub", readManifest("stub").title]);
     expect(f.pages.filter((p) => p.kind === "term").map((p) => p.id)).toEqual(["t:block", "t:drunk"]);
     const block = f.pages.find((p) => p.id === "t:block")!;
-    expect(block.makes).toEqual(["c:scaffold_guard", "c:scaffold_brace"]);
-    expect(block.text.split("\n").at(-1)).toBe("Makes it: Scaffold Guard, Scaffold Brace.");
+    expect(block.makes).toEqual(["c:scaffold_guard", "c:scaffold_brace", "e:scaffold_dummy"]);
+    expect(block.text.split("\n").at(-1)).toBe("Makes it: Scaffold Guard, Scaffold Brace, Scaffold Dummy.");
     expect(f.pages.find((p) => p.id === "c:scaffold_guard")).toMatchObject({ text: "Scaffold Guard: Gain 5 Block.\nScaffold Guard+: Gain 8 Block.", links: ["t:block"] });
     expect(f.pages.some((p) => p.id === "e:scaffold_dummy") && f.pages.some((p) => p.id === "u:case.spend")).toBe(true);
     expect(f.build).toBe(askBuild(JSON.stringify({ v: 1, game: f.game, title: f.title, pages: f.pages })));
@@ -63,7 +63,7 @@ describe("the ask file of a game the shell draws", () => {
     const block = { ...terms.terms[0]!, page: [terms.terms[0]!.short, terms.terms[0]!.short, "A hit takes Block before health."], makes: [...terms.terms[0]!.makes, { kind: "rule" as const, id: "case.spend" }] };
     const g = shellAskFile(pack, "stub", m.title, { ...terms, terms: [block, ...terms.terms.slice(1)] });
     const text = g.pages.find((p) => p.id === "t:block")!.text.split("\n");
-    expect(text).toEqual([block.short, "A hit takes Block before health.", "Makes it: Scaffold Guard, Scaffold Brace.", "Made by the rule Spend."]);
+    expect(text).toEqual([block.short, "A hit takes Block before health.", "Makes it: Scaffold Guard, Scaffold Brace, Scaffold Dummy.", "Made by the rule Spend."]);
     expect(g.pages.filter((p) => p.kind === "term").map((p) => p.id)).toEqual(["t:block", "t:drunk"]);
   });
 

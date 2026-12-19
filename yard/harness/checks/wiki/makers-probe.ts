@@ -13,7 +13,12 @@
 //   fight's own plays, against the same fight with no trophy; a step's rises are its own only while the two fights stood
 //   alike before it. And on each probe state with every status standing, through a turn's end that lays nothing.
 // - A status is made where a unit on both sides of the reading holds more of it; a count a term names (`links`), where
-//   it stands higher (summed over the foes for a count on each foe).
+//   it stands higher (summed over the foes for a count on each foe); the term a game calls Block (`block`), where the
+//   hero holds more Block.
+// - And how: given to you (the hero); to a foe holding none while no foe held any ("fresh": put on from nothing); to a
+//   foe holding none while another foe held some ("passed", or put on: a third probe state has the front foe alone
+//   holding two of every status, so a card that passes the front foe's stacks on is seen so); or to a foe holding some
+//   ("more"). `wiki.term-makers` holds these to the side and way the terms' reading says (roles.ts `MadeBy`).
 //
 // What it cannot see: a maker whose moment the probes never reach (a wall a foe's hit bites, a trophy's trigger those
 // fights never meet, a card that needs a third card beside it). Read after the foes' turn, every hit that changed what a
@@ -28,7 +33,7 @@ import type { Action, CardId, CardUid, EncSim, EncounterState, Game, GameState }
 import type { CountRef, CountValue } from "../../../packages/sim/src/index.ts";
 
 /** Bump when what the probe reads changes, so a cached reading is made again. */
-export const PROBE_VERSION = 4;
+export const PROBE_VERSION = 5;
 
 /** The ends a laid card is read in beside one other card, at most: on each state, beside each other card, and at each of its places. */
 const PAIRS = 24;
@@ -47,7 +52,12 @@ export type MakersSeen = {
   readonly trophies: Readonly<Record<string, readonly string[]>>;
   /** Trophies no fight was replayed with (every fight read already held them). */
   readonly unreplayed: readonly string[];
+  /** How each card ("card:<id>") and trophy ("trophy:<id>") was seen making each status (and the Block term). */
+  readonly ways: Readonly<Record<string, Readonly<Record<string, readonly Seen[]>>>>;
 };
+
+/** How a status was seen made: given to you; to a foe with none while no foe held any; to one with none while another held some; to one holding some. */
+export type Seen = "you" | "fresh" | "passed" | "more";
 
 export type ProbeOptions = {
   readonly seeds: readonly number[];
@@ -60,9 +70,11 @@ export type ProbeOptions = {
   readonly links: Readonly<Record<string, string>>;
   /** A card that reads each linked count, by the count's key: held in the hand where statuses and counts stand, and through the trophies' fights. */
   readonly readers?: Readonly<Record<string, string>>;
+  /** The term the game calls core's Block (roles.ts `RoleReading.block`): the hero's Block read as it. */
+  readonly block?: string;
 };
 
-type Snap = { readonly units: ReadonlyMap<string, Readonly<Record<string, number>>>; readonly counts: ReadonlyMap<string, CountValue> };
+type Snap = { readonly units: ReadonlyMap<string, Readonly<Record<string, number>>>; readonly counts: ReadonlyMap<string, CountValue>; readonly block: number };
 
 const total = (v: CountValue | undefined): number => (v === undefined ? 0 : typeof v === "number" ? v : Object.values(v).reduce((a, b) => a + b, 0));
 
@@ -73,16 +85,26 @@ function risen(a: CountValue | undefined, b: CountValue | undefined): boolean {
   return Object.entries(b).some(([k, v]) => a[Number(k)] !== undefined && v > a[Number(k)]!);
 }
 
-/** The terms `b` holds more of than `a`: statuses on a unit both hold (by their status's term), and the linked counts. */
-function madeBetween(a: Snap, b: Snap, statusTerm: (id: string) => string, links: Readonly<Record<string, string>>): string[] {
-  const out = new Set<string>();
+/** One term `b` holds more of than `a`, and how (a status's or Block's; null for a count's). */
+type Made = { readonly term: string; readonly seen: Seen | null };
+
+/** The terms `b` holds more of than `a`: statuses on a unit both hold (by their status's term), the linked counts, the hero's Block. */
+function madeBetween(a: Snap, b: Snap, statusTerm: (id: string) => string, links: Readonly<Record<string, string>>, block?: string): Made[] {
+  const out = new Map<string, Set<Seen | null>>();
+  const note = (term: string, seen: Seen | null) => out.set(term, (out.get(term) ?? new Set()).add(seen));
   for (const [unit, sb] of b.units) {
     const sa = a.units.get(unit);
     if (sa === undefined) continue;
-    for (const [id, n] of Object.entries(sb)) if (n > (sa[id] ?? 0)) out.add(statusTerm(id));
+    for (const [id, n] of Object.entries(sb)) {
+      const was = sa[id] ?? 0;
+      if (n <= was) continue;
+      const others = [...a.units].some(([u, s]) => u !== unit && u !== "player" && (s[id] ?? 0) > 0);
+      note(statusTerm(id), unit === "player" ? "you" : was > 0 ? "more" : others ? "passed" : "fresh");
+    }
   }
-  for (const [key, term] of Object.entries(links)) if (risen(a.counts.get(key), b.counts.get(key))) out.add(term);
-  return [...out];
+  for (const [key, term] of Object.entries(links)) if (risen(a.counts.get(key), b.counts.get(key))) note(term, null);
+  if (block !== undefined && b.block > a.block) note(block, "you");
+  return [...out].flatMap(([term, seen]) => [...seen].map((x) => ({ term, seen: x })));
 }
 
 /** Every term the engine is seen making, by card kind (with tiers) and by trophy. */
@@ -105,12 +127,12 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
   const snapOf = (s: GameState): Snap | null => {
     if (s.screen.screen !== "encounter") return null;
     const es = sim.simIn(game, s);
-    return { units: unitsOf(s.screen.enc), counts: countsIn(es) };
+    return { units: unitsOf(s.screen.enc), counts: countsIn(es), block: s.screen.enc.player.block };
   };
   /** The fight after a turn's end and before the foes' turn. */
   const atEnd = (s: GameState, a: Action): Snap | null => {
     let got: Snap | null = null;
-    step(game, s, a, { events: false, betweenTurns: (es) => void (got = { units: unitsOf(es.enc), counts: countsIn(es) }) });
+    step(game, s, a, { events: false, betweenTurns: (es) => void (got = { units: unitsOf(es.enc), counts: countsIn(es), block: es.enc.player.block }) });
     return got;
   };
 
@@ -169,7 +191,24 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
     // Fright set at a thing's nerve with no run-in, so every quiet card read as raising the push), 2026-12-19.
     return copy;
   };
-  const bases = states.flatMap((s) => [s, standing(s)]);
+  /** The state with the front foe alone holding two of every status (the hero and every other foe none), and the readers in hand. */
+  const front = (s: GameState): GameState => {
+    const copy = withReaders(s);
+    if (copy.screen.screen !== "encounter") return copy;
+    const set = (st: Record<string, number>, n: number) => {
+      for (const id of ids) st[id] = n;
+    };
+    set(copy.screen.enc.player.statuses as unknown as Record<string, number>, 0);
+    copy.screen.enc.enemies.forEach((e, i) => set(e.statuses as unknown as Record<string, number>, i === 0 ? 2 : 0));
+    return copy;
+  };
+  const bases = states.flatMap((s) => [s, standing(s), ...(s.screen.screen === "encounter" && s.screen.enc.enemies.length > 1 ? [front(s)] : [])]);
+  const ways: Record<string, Record<string, Seen[]>> = {};
+  const saw = (key: string, m: Made): void => {
+    if (m.seen === null) return;
+    const w = ((ways[key] ??= {})[m.term] ??= []);
+    if (!w.includes(m.seen)) w.push(m.seen);
+  };
 
   // ---- cards ------------------------------------------------------------------------------------------------------
   const endTurn = game.rules.mechanics.defining.endTurn;
@@ -257,7 +296,10 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
           }
           played = true;
           if (before === null || after === null) continue;
-          for (const t of madeBetween(before, after, statusTerm, o.links)) note(t, tier);
+          for (const m of madeBetween(before, after, statusTerm, o.links, o.block)) {
+            note(m.term, tier);
+            saw(`card:${def.id}`, m);
+          }
         }
       }
     if (!played) unplayed.push(def.id);
@@ -303,7 +345,11 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
         const sp = snapOf(plain);
         const sh = snapOf(held);
         if (sp === null || sh === null) break;
-        if (same) for (const t of madeBetween(sp, sh, statusTerm, o.links)) made.add(t);
+        if (same)
+          for (const m of madeBetween(sp, sh, statusTerm, o.links, o.block)) {
+            made.add(m.term);
+            saw(`trophy:${def.id}`, m);
+          }
       }
     }
     // And each probe state with every status standing, its turn ended with nothing laid or played, held and not, read
@@ -321,12 +367,16 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
       const h = step(game, held, bare, { events: false });
       const sp = p.ok ? snapOf(p.state) : null;
       const sh = h.ok ? snapOf(h.state) : null;
-      if (sp !== null && sh !== null) for (const t of madeBetween(sp, sh, statusTerm, o.links)) made.add(t);
+      if (sp !== null && sh !== null)
+        for (const m of madeBetween(sp, sh, statusTerm, o.links, o.block)) {
+          made.add(m.term);
+          saw(`trophy:${def.id}`, m);
+        }
     }
     if (!replayed) unreplayed.push(def.id);
     if (made.size > 0) trophies[def.id] = [...made].sort();
   }
-  return { v: PROBE_VERSION, states: bases.length, fights: fights.length, cards, unplayed, trophies, unreplayed };
+  return { v: PROBE_VERSION, states: bases.length, fights: fights.length, cards, unplayed, trophies, unreplayed, ways };
 }
 
 // ---- the reading kept by content hash -----------------------------------------------------------------------------

@@ -1,21 +1,31 @@
 // wiki.term-makers (the YARD kit's design 2.6; row LN4001, the owner 2026-12-19: "I should be able to ask it to explain
 // how a particular mechanic works and get a clean answer"): what a term says makes it, against the engine's fights. Every
-// card and trophy the engine is seen making a status (or a count a term names) is listed in that term's `makes`; a card
-// or trophy listed there that no probe ever sees making it is a finding too (makers-probe.ts reads the engine: each card
-// at every tier on the plain player's fights, each trophy held alone through them).
+// card and trophy the engine is seen making a status (or a count a term names, or the term a game calls core's Block) is
+// listed in that term's `makes`; a card or trophy listed there that no probe ever sees making it is a finding too
+// (makers-probe.ts reads the engine: each card at every tier on the plain player's fights, each trophy held alone
+// through them).
 //
-// Held: each status's term, and each term a module count names (the count's id is the term's, or its singular, or the
-// term's forms say the count's whole name). The rest (a keyword no status or count stands for, a foe or a rule listed as
-// a maker) the engine cannot be read for here: named in the evidence.
+// And whom and how (the verifier of 2026-12-19: the first draft's Rise page sent a player to Spit on Your Hands to give a
+// foe Rise, and its Cracks page said Run the Crack only adds to Cracks a foe holds): a status's maker gives it to the
+// side and in the way the terms' reading says (roles.ts `MadeBy`, which a status's page lines are written from,
+// `makerLines`). A side the engine sees it give and the reading does not say, or one the reading says and the engine,
+// seeing it make the status, never sees, is a fault; so is a foe holding none given it by a maker the reading says only
+// adds, one with none put on it while no foe held any by a maker that only passes or adds, and a maker said to put it on
+// from nothing that the engine sees give it only where another foe holds some.
+//
+// Held: each status's term, each term a module count names (the count's id is the term's, or its singular, or the
+// term's forms say the count's whole name), and the term the game calls Block. The rest (a keyword no status or count
+// stands for, a foe or a rule listed as a maker) the engine cannot be read for here: named in the evidence.
 
 import type { Game } from "../../../packages/core/src/index.ts";
 import type { GameTerm, GameTerms } from "../../../packages/wiki/src/registry.ts";
+import type { MadeBy, RoleReading } from "../../../packages/wiki/src/roles.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import type { MakersSeen, ProbeOptions } from "./makers-probe.ts";
+import type { MakersSeen, ProbeOptions, Seen } from "./makers-probe.ts";
 import { NOT_HELD, TERM_STAGES, TRUE_TO_ENGINE, noRegistry, some, termsFor, verdictOf } from "./terms-read.ts";
 
 /** What the check is given beside the context: a probe's reading, where a plant or a test gives one. */
-export type MakersCtx = Parameters<Check["run"]>[1] & { readonly terms?: GameTerms | null; readonly title?: string; readonly makers?: MakersSeen };
+export type MakersCtx = Parameters<Check["run"]>[1] & { readonly terms?: GameTerms | null; readonly reading?: RoleReading; readonly title?: string; readonly makers?: MakersSeen };
 
 /** The probe's size: the dev seeds' first two runs, twelve fight states (each also with every status standing), six fights. */
 export const PROBE = { seeds: 2, most: 12, fights: 6, steps: 60 } as const;
@@ -62,6 +72,34 @@ export function makerFaults(held: readonly GameTerm[], seen: MakersSeen, file: s
   return { faults, unheld };
 }
 
+/** Each status term's makers held to the sides and ways the engine was seen giving it with (`made`: the reading's, by term). */
+export function wayFaults(held: readonly GameTerm[], made: (term: string) => readonly MadeBy[], seen: MakersSeen, file: string): Fault[] {
+  const faults: Fault[] = [];
+  const fault = (code: "wiki.maker-side" | "wiki.maker-way", t: GameTerm, message: string) =>
+    faults.push({ code, path: `${file}#${t.id}`, message, row: TRUE_TO_ENGINE, fix: "say in the terms' reading whom the maker's op gives the status to (`on`) and how (`way`), as its handler does; the term's page lines are written from these" });
+  for (const t of held) {
+    for (const m of made(t.id)) {
+      if (m.ref.kind !== "card" && m.ref.kind !== "trophy") continue;
+      if (!t.makes.some((r) => r.kind === m.ref.kind && r.id === m.ref.id)) continue;
+      const got: readonly Seen[] = seen.ways[`${m.ref.kind}:${m.ref.id}`]?.[t.id] ?? [];
+      if (got.length === 0) continue;
+      const what = `the ${m.ref.kind} ${m.ref.id}`;
+      if (m.on.length > 0) {
+        const sides = [...(got.includes("you") ? ["you"] : []), ...(got.some((g) => g !== "you") ? ["foes"] : [])];
+        for (const side of sides) if (!m.on.includes(side as MadeBy["on"][number])) fault("wiki.maker-side", t, `${what} gives ${side === "you" ? "you" : "a foe"} ${t.name} in the engine's fights, and the terms' reading says it gives ${m.on.join(" and ")} ${t.name}`);
+        for (const side of m.on) if (!sides.includes(side)) fault("wiki.maker-side", t, `the terms' reading says ${what} gives ${side} ${t.name}, and the engine's fights see it give only ${sides.join(" and ")} ${t.name}`);
+      }
+      if (m.ways.length > 0 && got.some((g) => g !== "you")) {
+        const none = got.includes("fresh") || got.includes("passed");
+        if (none && m.ways.every((w) => w === "adds")) fault("wiki.maker-way", t, `${what} gives ${t.name} to a foe holding none in the engine's fights, and the terms' reading says it only adds to the ${t.name} a foe holds`);
+        else if (got.includes("fresh") && !m.ways.includes("puts")) fault("wiki.maker-way", t, `${what} puts ${t.name} on a foe while no foe holds any in the engine's fights, and the terms' reading says it only ${m.ways.join(" or ")}`);
+        else if (got.includes("passed") && !got.includes("fresh") && m.ways.every((w) => w === "puts")) fault("wiki.maker-way", t, `${what} gives ${t.name} to a foe holding none only while another foe holds some in the engine's fights, and the terms' reading says it puts it on from nothing`);
+      }
+    }
+  }
+  return faults;
+}
+
 const check: Check = {
   id: "wiki.term-makers",
   rows: [TRUE_TO_ENGINE],
@@ -69,19 +107,21 @@ const check: Check = {
   cls: "gate",
   holds: NOT_HELD,
   stages: [...TERM_STAGES],
-  plants: ["wiki.maker-unlisted"],
-  needs: "each status's term (and each term a count names) in `yard/games/<game>/wiki/terms.ts` lists in `makes` every card and trophy that makes it, read from the game's data by `rolesOf` with the game's reading of its own ops.",
+  plants: ["wiki.maker-unlisted", "wiki.maker-side"],
+  needs: "each status's term (and each term a count names, and the game's Block) in `yard/games/<game>/wiki/terms.ts` lists in `makes` every card and trophy that makes it, read from the game's data by `rolesOf` with the game's reading of its own ops, which says whom each gives a status to and how.",
   async run(game, ctx): Promise<Verdict> {
-    const { terms, title, file } = await termsFor(ctx);
+    const { terms, title, file, reading } = await termsFor(ctx);
     if (terms === null) return noRegistry(check, ctx, file);
     const { termsOf } = await import("../../../packages/wiki/src/game-terms.ts");
     const { termIdOf } = await import("../../../packages/wiki/src/registry.ts");
+    const { rolesOf } = await import("../../../packages/wiki/src/roles.ts");
     const { statusTableOf } = await import("../../../packages/core/src/index.ts");
     const all = termsOf(game, terms).terms;
     const links = await countLinks(game, all, title);
     const statuses = new Set(statusTableOf(game).map((d) => termIdOf(d.id)));
     const linked = new Set(Object.values(links));
-    const held = all.filter((t) => statuses.has(t.id) || linked.has(t.id));
+    const block = reading.block !== undefined && all.some((t) => t.id === reading.block) ? reading.block : undefined;
+    const held = all.filter((t) => statuses.has(t.id) || linked.has(t.id) || t.id === block);
     let seen = (ctx as MakersCtx).makers;
     let kept = "";
     if (seen === undefined) {
@@ -89,19 +129,22 @@ const check: Check = {
       const { readMakers } = await import("./makers-probe.ts");
       // A reader of each linked count: the first card its term lists as reading it.
       const readers = Object.fromEntries(Object.entries(links).flatMap(([key, id]) => all.find((t) => t.id === id)?.reads.filter((r) => r.kind === "card").slice(0, 1).map((r) => [key, r.id] as const) ?? []));
-      const o: ProbeOptions = { seeds: seedsOf("dev", PROBE.seeds), most: PROBE.most, fights: PROBE.fights, steps: PROBE.steps, links, readers };
+      const o: ProbeOptions = { seeds: seedsOf("dev", PROBE.seeds), most: PROBE.most, fights: PROBE.fights, steps: PROBE.steps, links, readers, ...(block === undefined ? {} : { block }) };
       const r = await readMakers(game, ctx.gameId, ctx.root, o);
       seen = r.seen;
       kept = r.kept ? ` (the reading kept for ${r.key})` : "";
     }
-    const { faults, unheld } = makerFaults(held, seen, file);
+    const listed = makerFaults(held, seen, file);
+    const roles = rolesOf(game, reading);
+    const faults = [...listed.faults, ...wayFaults(held.filter((t) => statuses.has(t.id)), (t) => roles.made(t), seen, file)];
+    const { unheld } = listed;
     const notHeld = all.filter((t) => !held.includes(t) && t.makes.length > 0).map((t) => t.name);
     return verdictOf(
       check,
       ctx,
       faults,
       Object.keys(game.content.cards).length + Object.keys(game.content.relics).length,
-      `${held.length} terms held to the engine${kept}: ${seen.states} fight states, every card at every tier, ${seen.fights} fights replayed with each trophy; ${faults.length === 0 ? "every maker seen listed, every listed card and trophy seen" : `${faults.length} makers apart`}${seen.unplayed.length > 0 ? `; never played on a probe: ${some(seen.unplayed)}` : ""}${unheld > 0 ? `; ${unheld} foes and rules listed as makers, not read here` : ""}${notHeld.length > 0 ? `; terms no status or count stands for, their makers not read here: ${some(notHeld)}` : ""}`,
+      `${held.length} terms held to the engine${kept}: ${seen.states} fight states, every card at every tier, ${seen.fights} fights replayed with each trophy; ${faults.length === 0 ? "every maker seen listed, every listed card and trophy seen, each giving a status to whom and as its reading says" : `${faults.length} makers apart`}${seen.unplayed.length > 0 ? `; never played on a probe: ${some(seen.unplayed)}` : ""}${unheld > 0 ? `; ${unheld} foes and rules listed as makers, not read here` : ""}${notHeld.length > 0 ? `; terms no status, count or Block stands for, their makers not read here: ${some(notHeld)}` : ""}`,
     );
   },
 };
