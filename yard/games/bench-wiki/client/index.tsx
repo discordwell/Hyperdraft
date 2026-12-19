@@ -2,7 +2,7 @@
 // The in-game wiki's fixture (games/bench-wiki): the bench (packages/shell/test/bench), every part of it as it is, with
 // what a game gives the shell's wiki: its terms (`GameWords.terms`, its own wiki/terms.ts, the names of its things read
 // first), a first fight's guide of two steps (`GameClient.tutorial`), and its cards' faces for the wiki's pages
-// (`GameClient.wiki.cardFace`). The bench itself gives none of these, so it stands as the proof that a game without
+// (`GameClient.wiki.cardFace`), and an introduction that names its terms. The bench itself gives none of these, so it stands as the proof that a game without
 // terms is drawn as before.
 
 import type { CardDef } from "../../../packages/core/src/index.ts";
@@ -40,7 +40,8 @@ export const tutorial: readonly TutorialStep<Shape>[] = [
 
 const client: GameClient<Shape> = defineGame<Shape>({
   ...bench,
-  words: { ...bench.words, terms },
+  // An introduction whose lines name two terms: a term standing in no card and no control, which a tap reads.
+  words: { ...bench.words, terms, intro: { who: "You keep the bench.", doing: "Lay cards on its slots, then fire.", lines: ["Block takes a hit before your health does.", "Draw fills your hand again."] } },
   tutorial,
   wiki: { cardFace },
 });
