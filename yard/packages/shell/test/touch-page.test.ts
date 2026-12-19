@@ -40,7 +40,11 @@ describe("the page under a finger", () => {
   });
 
   it("neither pans, zooms nor rubber-bands, and leaves a drawer's own pan to scroll it", () => {
-    expect(TOUCH_CSS).toMatch(/html, body \{[^}]*overscroll-behavior: none;[^}]*touch-action: pan-x pan-y;[^}]*-webkit-tap-highlight-color: transparent;/);
+    expect(TOUCH_CSS).toMatch(/html, body \{[^}]*touch-action: pan-x pan-y;[^}]*-webkit-tap-highlight-color: transparent;/);
+    // No overscroll where a finger can touch the page; a desk's (a trackpad's swipe back) as it was.
+    const css = blocks(TOUCH_CSS);
+    expect(css.top).not.toContain("overscroll-behavior");
+    expect(css.media.filter((m) => m.body.includes("overscroll-behavior"))).toEqual([{ when: "(any-pointer: coarse)", body: " html, body { overscroll-behavior: none; } " }]);
     // No rule takes the pan from anything else: a drawer and a list scroll by touch.
     expect([...TOUCH_CSS.matchAll(/touch-action: ([^;]+);/g)].map((m) => m[1])).toEqual(["pan-x pan-y"]);
   });
