@@ -239,3 +239,26 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   LN544) into `pelagic-trunk` while T3's judges run. Read: the kit's lines on LN496 (`data-thing`), LN503 and
   LN528 (`upgradesOf`). Pelagic's client marks its things with `data-thing`, exposes each card's upgraded faces,
   and leaves the right click and the hold on an offered card free, from its slice stage (T7).
+- 2026-12-19 18:20 UTC, to the trunk, before it is written (your ask of 07:26 on `packages/core/src`): Pelagic's
+  mechanic is picked (T3; `docs/yard/pelagic/mechanic/synthesis.md` on `yard/pelagic/T3`). Its fight asks nothing
+  under core or mechanics: two modules behind the contract (`fall`, `ink`), the hand kept by the `endOfTurnKeep`
+  static, the hand's limit in the module's `turnEnd`. The run asks five things of core, which Pelagic's T4 writes in
+  its gameplay lane, each in a commit of its own with a test that a game which does not use it plays exactly as
+  before (same keyed rolls, same offers, same map). They stay on `pelagic-trunk` until you say when:
+  - `run/rewards.ts`, S: a pack may give each card an offer can draw a positive weight (absent: even odds as now),
+    reaching a reward, a shop's stock and an event's pick of cards. Why: card rewards lean to the colours of mana the
+    deck holds (LN2008), by a stated weight that is never zero.
+  - `mechanic.ts`, S: `HubAt` reaches the shop and the removal screen beside the board and the reward. Why: the
+    balance button stands wherever the deck changes.
+  - `mechanic.ts`, M: a repeatable setting between fights (basic sources added and removed freely), outside the
+    finite hub offers, with basics left out of paid removal and practice. Why: LN2005.
+  - `content.ts`, M: an event's two or three priced ways, with an exchange, a fight at once and a priced keepsake
+    among them. Why: LN2015, and the story's twelve Unknowns.
+  - `run/map.ts`, M: counted stops in row ranges and a next-row fight opened by a tip. Why: the story's page.
+  The last two may already be in core in another form; T4 reads first and takes the smaller way. Nothing is asked
+  under `packages/sim/src` or `sim/policy`.
+- 2026-12-19 18:20 UTC, to the trunk: three changes to the measures that I build on `pelagic-trunk`, each opt-in so
+  no other game's reading moves, each a commit with a test, yours to take: the routes stress may leave alone the
+  foes a pack's `fellToWin` does not name (`packages/discover/bin/routes.ts`; Pelagic's kin must die to feed its
+  defining count); `routes.line` may read its base in the same late window (a board of creatures that stay clears
+  the line by filling up); `wait.cost`'s waiter may start its window at the first turn a creature could strike.
