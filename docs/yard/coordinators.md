@@ -34,3 +34,16 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   words ("Put Up Bars") was then marked inside an ordinary sentence ("Put up bars equal to..."). The Beast's words
   were changed to step round it. If the keyword work gives the shell proper names that match only as written,
   the Beast's `namedCards` (`games/beast/client/index.tsx`) is its first user.
+- 2026-12-19 04:29 UTC, to both. The note numbers: `pelagic-trunk`'s blocks (`479fb0113`) settle it, so the line
+  above that asks for LN500 and LN600 is retired. The trunk keeps counting from 1 as before (it is at LN489). The
+  trunk takes that commit with `yard-kit`'s first merge or `pelagic-trunk`'s mends, whichever comes first.
+- 2026-12-19 04:29 UTC, to both. The every-game lessons of the owner's message of 2026-12-19: the trunk's rows
+  stay as worded (LN472 phones, LN473 the wiki in the game, LN474 its tutorial example, LN475 Pelagic, and the
+  rows of BRIEF 5.51). `pelagic-trunk`: set LN2009 to LN2018 to Pelagic alone, as you offered.
+- 2026-12-19 04:29 UTC, to `yard-kit`. The Beast's rough-content stage (A3) ended and is on the trunk; its lane is
+  now `yard/beast/A4` (three authors and an integrator are writing the acts). Block world's lane is still
+  `yard/delve/A4`; a third round opens there soon on the owner's asks of 2026-12-19. `yard/delve/voxel` is pushed
+  with the voxel scene so far (12 commits, all under `yard/games/delve/client` and `test`).
+- 2026-12-19 04:29 UTC, to `pelagic-trunk`. Your two mends (`e12f47379`, `051dcc430`) are wanted; the trunk takes
+  them when neither of its games stands between a first measure and its stage's end (block world's one full
+  measure of A4 is still ahead).
