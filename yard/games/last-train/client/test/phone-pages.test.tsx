@@ -72,6 +72,28 @@ describe("the fight on a phone", () => {
     }
   });
 
+  // Regression (last-train-phone, the touch play in Chromium at 844 by 390): with Headbutt picked up against two Heelers,
+  // a tap on a Heeler's middle met its intent, which stood over the ring, and opened the intent's tooltip; the card was
+  // not played. Each foe and flatcar a held card can go to now stands over the foes' intents.
+  it("stands each foe and flatcar a picked-up card can go to over every foe's intent", () => {
+    const z = (tag: string): number => {
+      const v = /z-index:([^;"]+)/.exec(tag)?.[1]?.trim() ?? "auto";
+      if (v === "auto") return 0;
+      const live = v.replace(/var\(--z-live\)/g, "10");
+      const m = /^calc\((\d+) \+ (\d+)\)$/.exec(live);
+      return m === null ? Number(live) : Number(m[1]) + Number(m[2]);
+    };
+    const id = FIGHTS.find((x) => frameOf(x).tags.some((t) => t.startsWith("aim:")))!;
+    for (const size of PHONES) {
+      const { markup } = onPhone(id, size, "touch");
+      const intents = tagsWith(markup, { "data-intent-of": null });
+      const places = [...tagsWith(markup, { "data-control": "aim-at" }), ...tagsWith(markup, { "data-control": "lay-here" })];
+      expect(intents.length).toBeGreaterThan(0);
+      expect(places.length).toBeGreaterThan(0);
+      for (const p of places) for (const i of intents) expect(z(p), `${size.w}x${size.h}`).toBeGreaterThan(z(i));
+    }
+  });
+
   it("says a finger's gesture to touch and the desk's to a mouse", () => {
     const mouse = onPhone("fight", PHONES[1]!, "mouse").markup;
     const touch = onPhone("fight", PHONES[1]!, "touch").markup;

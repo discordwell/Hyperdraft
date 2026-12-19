@@ -401,11 +401,19 @@ function MarkedChip(props: { readonly f: FlatcarCards; readonly card: TrainCard 
 }
 
 /** A picked-up card's lay on a flatcar, by a press on the flatcar: what a drag onto it does. */
-function LayHere(props: { readonly name: string; readonly uid: number; readonly flatcar: number; readonly actionKey: ActionKey; readonly rect: Rect }) {
+/**
+ * On a phone, a foe and a flatcar a picked-up card can go to stand a layer over the foes' intents and the cars' chips,
+ * which stand inside their rings there: a tap anywhere in a ring plays the card (a tap on a Heeler's middle met its
+ * intent and opened its tooltip). The open ground's ring stays under the parts on the ground (a marked car's chip, a
+ * count). The desk's stay as they were.
+ */
+const OVER_LIVE: CSSProperties = { zIndex: "calc(var(--z-live) + 1)" };
+
+function LayHere(props: { readonly name: string; readonly uid: number; readonly flatcar: number; readonly actionKey: ActionKey; readonly rect: Rect; readonly over?: boolean }) {
   const tip = useTip({ title: `Flatcar ${props.flatcar}`, line: `Lay ${props.name} here. It couples on when you end the turn.` });
   // The press takes the card out of the hand onto its flatcar (page.says-true named this control with no claim).
   const says = saysAttrs({ what: "leaves", of: `card:${props.uid}`, n: null, on: [props.actionKey] });
-  return <ActionButton actionKey={props.actionKey} tip={tip} control="lay-here" attrs={says} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "2px dashed var(--game-ring)", borderRadius: 4 }}>{null}</ActionButton>;
+  return <ActionButton actionKey={props.actionKey} tip={tip} control="lay-here" attrs={says} style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "2px dashed var(--game-ring)", borderRadius: 4, ...(props.over === true ? OVER_LIVE : {}) }}>{null}</ActionButton>;
 }
 
 /**
@@ -413,9 +421,9 @@ function LayHere(props: { readonly name: string; readonly uid: number; readonly 
  * the card is picked. Regression (early slice, verifier r2 finding 3): the picked card's tip said "pick a foe", and a
  * press on the foe's figure did nothing; only its plate took the card.
  */
-function AimAt(props: { readonly card: string; readonly foe: string; readonly actionKey: ActionKey; readonly rect: Rect }) {
+function AimAt(props: { readonly card: string; readonly foe: string; readonly actionKey: ActionKey; readonly rect: Rect; readonly over?: boolean }) {
   const tip = useTip({ title: props.foe, line: `Play ${props.card} at ${props.foe}.` });
-  return <ActionButton actionKey={props.actionKey} tip={tip} control="aim-at" style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "2px dashed var(--game-ring)", borderRadius: 6 }}>{null}</ActionButton>;
+  return <ActionButton actionKey={props.actionKey} tip={tip} control="aim-at" style={{ ...at(props.rect), padding: 0, minWidth: 0, minHeight: 0, background: "transparent", border: "2px dashed var(--game-ring)", borderRadius: 6, ...(props.over === true ? OVER_LIVE : {}) }}>{null}</ActionButton>;
 }
 
 /** A picked-up card with no foe to aim at, played by a press on the open ground: what a drag up onto the stage does. */
@@ -714,14 +722,14 @@ export function Fight(props: Props) {
       })}
       {aimLays.map((x) => {
         const spot = l.cars[x.flatcar - 1];
-        return spot === undefined ? null : <LayHere key={x.flatcar} name={aimedName} uid={aim!} flatcar={x.flatcar} actionKey={x.key} rect={spot.drop} />;
+        return spot === undefined ? null : <LayHere key={x.flatcar} name={aimedName} uid={aim!} flatcar={x.flatcar} actionKey={x.key} rect={spot.drop} over={phone !== null} />;
       })}
       {fight !== null && v !== null && <TrainCount glyph="heat" n={fight.train.heat} valueOf={VALUE.heat} rect={l.heat} ink="var(--game-heat)" title="Heat" line="The firebox's heat. Some cars make it, and some spend it to hit harder." />}
       {/* A picked card's foes, each a press that plays it there. */}
       {aim !== null &&
         drops.flatMap((d) => {
           const p = aimPlays.find((x) => x.target !== null && DROP.foe(x.target) === d.name);
-          return p === undefined ? [] : [<AimAt key={d.name} card={aimedName} foe={foes.get(p.target!)?.name ?? "the foe"} actionKey={p.key} rect={d.rect} />];
+          return p === undefined ? [] : [<AimAt key={d.name} card={aimedName} foe={foes.get(p.target!)?.name ?? "the foe"} actionKey={p.key} rect={d.rect} over={phone !== null} />];
         })}
       {fight !== null && v !== null && fight.train.drag > 0 && <TrainCount glyph="drag" n={fight.train.drag} valueOf={VALUE.drag} rect={l.drag} ink="var(--game-drag)" title="Drag" line={DRAG_LINE} />}
       {phone !== null && (
