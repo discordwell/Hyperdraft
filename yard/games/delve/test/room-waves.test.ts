@@ -8,7 +8,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game } from "../../../packages/core/src/index.ts";
-import { makeBot, parseFlags, runFights } from "../../../packages/sim/src/index.ts";
+import { EVAL_WEIGHTS, T2_DEFAULTS, encounterState, makeBot, paceOf, parseFlags, rootContext, runFights, simIn, wavesToCome } from "../../../packages/sim/src/index.ts";
+import { fightId } from "../content/fights.ts";
+import { kindId } from "../mechanics/course/kinds.ts";
 import { game } from "../content/index.ts";
 
 /** The strongest rung (the ladder's reference: the search with the game's leaf, its fitted drafter and its rollouts). */
@@ -33,8 +35,19 @@ describe("a wave the cleared room brings is priced as foes already in the room (
     expect(crawlers(game).turns).toBeLessThan(CAP);
   }, TIME);
 
-  it("break: a pack that does not state it, caught: the same fight is still going at the cap", () => {
+  // A4 r2 integrator (2026-12-19): the whole-run break no longer catches. Since the late offers (LN439) and Temper's
+  // count of every edge (LN456) the strongest rung ends this Crawlers in 7 turns with or without the pack's word, so the
+  // break is read where the word acts: the leaf's price of the wave the cleared room brings, on delve's own Crawlers.
+  it("break: a pack that does not state it, caught: the leaf prices the Crawlers' room-brought wave at nothing", () => {
+    const deck = (["pick", "pick", "mattock", "wall", "brace", "lamp"] as const).map((k) => ({ card: kindId(k), upgraded: true, tier: 1 }));
+    const s = encounterState(game, { caseId: fightId(10), difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, SEED);
+    const ctx = rootContext(game, s, T2_DEFAULTS, { steps: 0 } as never);
+    const priced = (g: Game) => wavesToCome(simIn(g, s), EVAL_WEIGHTS, ctx, paceOf(simIn(g, s)), []);
+    const kase = game.content.cases[fightId(10)]!;
+    const room = kase.waves.flatMap((w) => w.enemies).reduce((v, x) => v + EVAL_WEIGHTS.enemyHp * game.content.enemies[x.enemy]!.hp + EVAL_WEIGHTS.enemyAlive, 0);
+    expect(simIn(game, s).enc.waves.map((w) => w.due)).toEqual(kase.waves.map(() => null));
+    expect(priced(game)).toBeCloseTo(room, 9);
     const { roomWaves: _waves, ...tuning } = game.content.tuning;
-    expect(crawlers({ ...game, content: { ...game.content, tuning } }).turns).toBeGreaterThanOrEqual(CAP);
-  }, TIME);
+    expect(priced({ ...game, content: { ...game.content, tuning } })).toBe(0);
+  });
 });
