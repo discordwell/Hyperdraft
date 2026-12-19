@@ -19,7 +19,10 @@ import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel } from "../table.tsx";
 import { END_W, PLACE, TAB_H, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, stageHigh } from "../phone/fight.tsx";
-import { BAR_H, FOOT, PHONE_GRID, PHONE_SIZES, SIDE, TAP, TEXT_LEAST, inside, least, meets } from "../phone/rect.tsx";
+import type { ChartInput } from "../chart.tsx";
+import { chartPlan } from "../chart.tsx";
+import { PHONE_CHART, WAYS_W, phoneChartRight } from "../phone/chart.tsx";
+import { BAR_H, FOOT, GAP, PHONE_GRID, PHONE_SIZES, SIDE, TAP, TEXT_LEAST, inside, least, meets } from "../phone/rect.tsx";
 
 const EPS = 0.5;
 
@@ -206,5 +209,54 @@ describe("the fight's model on a phone", () => {
   it("lays the fight out by the phone's arrangement when the box is a phone's", () => {
     const l = layoutOfModel({ obs: null, shown: null, view: null } as never, box({ w: 844, h: 390 }), aspectOf);
     expect(l).toBeNull();
+  });
+});
+
+describe("the chart on a phone", () => {
+  // Every way the act's days can stand on a phone's box: each day today, one to five ways (the shut ones among them),
+  // one way on or a choice, every day ahead named; with and without a Berth's column at the right.
+  function* charts(): Generator<{ readonly where: string; readonly size: Size; readonly input: ChartInput }> {
+    for (const size of PHONE_GRID)
+      for (const column of [false, true])
+        for (let today = 1; today <= 5; today++)
+          for (let lanes = 1; lanes <= 5; lanes++)
+            for (let shut = 0; shut < lanes; shut++)
+              for (const runOn of [false, true]) {
+                if (runOn !== (lanes - shut === 1)) continue;
+                const named = [2, 3, 4, 5].filter((d) => d > today);
+                yield { where: `${size.w}x${size.h} day ${today}, ${lanes} ways, ${shut} shut${runOn ? ", one way on" : ""}${column ? ", a Berth's column" : ""}`, size, input: { right: phoneChartRight(), days: 6, today, lanes, shut, runOn, named, keyRows: 6, top: BAR_H, bottom: 0 } };
+              }
+  }
+
+  it("stands every station, day's name, the engine and the Devil's discs inside the paper, the pressed a finger's size, none over another", () => {
+    const faults: string[] = [];
+    for (const { where, size, input } of charts()) {
+      const p = chartPlan(size, input, PHONE_CHART);
+      const stations = p.stations.map((s, i) => ({ what: `station ${i + 1}`, r: { x: s.x - TAP / 2, y: s.y - TAP / 2, w: TAP, h: TAP } }));
+      const pressed = [...stations, { what: "the engine", r: p.engine }, { what: "the key", r: p.key }, { what: "the boss", r: p.boss }];
+      const names = p.labels.map((l) => ({ what: `day ${l.day}'s name`, r: l.box }));
+      const words = [{ what: "the act's name", r: p.title }, { what: "the boss's name", r: p.bossLabel }];
+      for (const x of pressed) if (least(x.r) < TAP - EPS) faults.push(`${where}: ${x.what} is ${x.r.w}x${x.r.h}`);
+      for (const x of [...pressed, ...names, ...words])
+        if (!(x.r.x >= p.paper.x - EPS && x.r.y >= p.paper.y - EPS && x.r.x + x.r.w <= p.paper.x + p.paper.w + EPS && x.r.y + x.r.h <= p.paper.y + p.paper.h + EPS)) faults.push(`${where}: ${x.what} off the paper`);
+      for (const [i, a] of pressed.entries()) for (const b of pressed.slice(i + 1)) if (meets(a.r, b.r)) faults.push(`${where}: ${a.what} over ${b.what}`);
+      const drawn = [...names, ...words];
+      for (const [i, a] of drawn.entries()) {
+        for (const b of pressed) if (meets(a.r, b.r)) faults.push(`${where}: ${a.what} over ${b.what}`);
+        for (const b of drawn.slice(i + 1)) if (meets(a.r, b.r)) faults.push(`${where}: ${a.what} over ${b.what}`);
+      }
+      for (const [i, d] of p.discs.entries()) {
+        const r = { x: d.x - 7, y: d.y - 7, w: 14, h: 14 };
+        for (const x of [...names, ...words, ...pressed.filter((y) => !y.what.startsWith("station"))]) if (meets(r, x.r)) faults.push(`${where}: disc ${i} under ${x.what}`);
+        if (!(r.x >= p.paper.x && r.y >= p.paper.y && r.x + r.w <= p.paper.x + p.paper.w && r.y + r.h <= p.paper.y + p.paper.h)) faults.push(`${where}: disc ${i} off the paper`);
+      }
+      if (!inside(p.paper, size)) faults.push(`${where}: the paper leaves the box`);
+      if (p.paper.x + p.paper.w > size.w - SIDE - WAYS_W - GAP + EPS) faults.push(`${where}: the paper reaches the column of ways`);
+    }
+    const bySize = new Map<string, number>();
+    for (const f of faults) bySize.set(f.split(" ")[0]!, (bySize.get(f.split(" ")[0]!) ?? 0) + 1);
+    const kinds = new Map<string, number>();
+    for (const f of faults) { const k = f.split(": ").slice(1).join(": ").replace(/\d+/g, "N"); kinds.set(k, (kinds.get(k) ?? 0) + 1); }
+    expect(faults.slice(0, 40), `${faults.length} faults; ${JSON.stringify([...bySize])}; ${JSON.stringify([...kinds])}`).toEqual([]);
   });
 });

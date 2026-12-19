@@ -11,7 +11,7 @@ import { DeckDrawer, Ending, Rest, Reward, Shed, Shop, over, route } from "./pag
 import { stageScene } from "./scene.tsx";
 import type { Shape } from "./shape.tsx";
 import { NewRunPage, Title } from "./title.tsx";
-import { PhoneEnding, PhoneNewRun, PhoneReward, PhoneShed, PhoneShop, PhoneTitle } from "./phone/views.tsx";
+import { PhoneEnding, PhoneNewRun, PhoneRest, PhoneReward, PhoneShed, PhoneShop, PhoneTitle } from "./phone/views.tsx";
 
 /**
  * A page drawn by its form (the YARD kit, last-train-phone, 2026-12-19): the desk's view as it was, and on a phone's box
@@ -31,7 +31,7 @@ export const views: Views<Shape> = {
   layer: layerOf,
   fight: Fight,
   reward: byForm(Reward, PhoneReward),
-  rest: Rest,
+  rest: byForm(Rest, PhoneRest),
   // The services by the pack's screen names: the Cash Cow's shop (`fence`) and the engine shed (`study`).
   services: { fence: byForm(Shop, PhoneShop), study: byForm(Shed, PhoneShed) },
   ending: byForm(Ending, PhoneEnding),

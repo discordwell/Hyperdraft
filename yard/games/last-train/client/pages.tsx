@@ -32,6 +32,7 @@ import { ACT_CARD, CONTROL, ZONE, berthOfPayload, faceOf, keptDeck, pageObs } fr
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
 import { castName, closingOf } from "./said.ts";
+import { phoneDrawerFace, phoneRestNote, phoneSeamPanel } from "./phone/pages.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -700,9 +701,10 @@ export function Ending(props: Props) {
 /** Every card of the deck, two a row, each large enough to keep its picture beside its words (faces.ts). */
 export function DeckDrawer(props: Props) {
   const o = props.model.obs?.inner;
-  const face = drawerFace(props.box);
+  const phone = props.box.form === "phone" ? phoneDrawerFace(props.box.size) : null;
+  const face = phone ?? drawerFace(props.box);
   return (
-    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(2, ${face.w}px)`, gap: DRAWER_GAP, marginTop: 8 }}>
+    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(${phone?.cols ?? 2}, ${face.w}px)`, gap: phone === null ? DRAWER_GAP : 6, marginTop: 8 }}>
       {keptDeck(o?.run.deck ?? []).map((c) => (
         <Card key={c.uid} face={faceOf(c)} w={face.w} h={face.h} zone={ZONE.deck} kindWord={false} tips />
       ))}
@@ -759,7 +761,8 @@ export function SeamOver(props: Props) {
   const picture = pictures[n];
   if (picture === undefined) return null;
   const { w, h } = props.box.size;
-  return <ScenePanel at={{ rect: { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 }, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "seam" } })} />;
+  const rect = props.box.form === "phone" ? phoneSeamPanel(props.box.size) : { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 };
+  return <ScenePanel at={{ rect, radius: 12 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "seam" } })} />;
 }
 
 /** The rest's note over a page: its name as the page says it (`data-page-over`). */
@@ -786,8 +789,11 @@ export function RestOver(props: Props) {
   const straight = props.model.rest?.straight ?? null;
   const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." });
   const { w } = props.box.size;
+  // On a phone: under the bar, inside the sides, its words scrolling where the box is short (phone/pages.tsx).
+  const note = props.box.form === "phone" ? phoneRestNote(props.box.size) : null;
+  const place: CSSProperties = note === null ? { left: Math.round((w - REST_NOTE.w) / 2), top: BAR_H + 56, width: REST_NOTE.w, minHeight: REST_NOTE.h } : { left: note.x, top: note.y, width: note.w, maxHeight: note.h, overflowY: "auto", boxSizing: "border-box" };
   return (
-    <div data-region="rest-over" className="col" style={{ position: "absolute", left: Math.round((w - REST_NOTE.w) / 2), top: BAR_H + 56, width: REST_NOTE.w, minHeight: REST_NOTE.h, alignItems: "center", justifyContent: "center", gap: 12, padding: "16px 20px", borderRadius: 12, background: "var(--ground)", border: "var(--stroke-hair) solid var(--line)" }}>
+    <div data-region="rest-over" className="col" style={{ position: "absolute", ...place, alignItems: "center", justifyContent: "center", gap: 12, padding: "16px 20px", borderRadius: 12, background: "var(--ground)", border: "var(--stroke-hair) solid var(--line)", ...(note === null ? {} : { justifyContent: "flex-start", padding: "10px 14px", gap: 8 }) }}>
       <span {...tip} role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: "var(--fs-xl)" }}>
         <Glyph name="water" size={40} />
         <span>+{heal}</span>

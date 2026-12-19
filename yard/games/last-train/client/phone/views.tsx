@@ -25,7 +25,7 @@ import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { LOGO } from "../art.tsx";
 import type { BerthItem } from "../chart.tsx";
-import { BerthCard, BerthHead, TrainBar, bible, fittingOf } from "../chart.tsx";
+import { BerthCard, BerthHead, Chart, TrainBar, bible, fittingOf } from "../chart.tsx";
 import { backdropOf } from "../scene.tsx";
 import type { Copy } from "../pages.tsx";
 import { Lines, OfferedCard, Paid, Pile, Plain, Price, REMOVE_BACK, REMOVE_HEAD, RelicDim, RemoveCard, SoldSlot, TRADER, berthOf, berthOfCard, breaths, copyOf, panelKey, pilesOf, wonLines } from "../pages.tsx";
@@ -33,7 +33,8 @@ import { castName, closingOf } from "../said.ts";
 import type { Shape } from "../shape.tsx";
 import { CONTROL, ZONE, faceOf, pageObs } from "../shape.tsx";
 import { MARK_TIPS, TITLE_LINE, TITLE_ENGINE, TITLE_PLACE, DifficultyButton, difficulties } from "../title.tsx";
-import { GAP, TAP } from "./rect.tsx";
+import { BAR_H, GAP, SIDE, TAP } from "./rect.tsx";
+import { PHONE_NOTE_H } from "./chart.tsx";
 import { PHONE_FACE, REWARD_HEAD_PX, WAY_PX, phoneEndingLayout, phoneFaces, phoneRewardLayout, phoneShedLayout, phoneShopLayout, phoneTitleLayout } from "./pages.tsx";
 
 type Props = ViewProps<Shape>;
@@ -489,5 +490,34 @@ export function PhoneEnding(props: Props) {
       </div>
       <TrainBar model={props.model} send={props.send} />
     </>
+  );
+}
+
+// ---- the water tower ---------------------------------------------------------------------------------------------------
+
+/** The water tower's note on a phone: a strip under the bar, what it healed, Clinker and his line, over the chart's ways on. */
+export function PhoneRest(props: Props) {
+  const heal = props.model.rest?.heal ?? 0;
+  const tip = useTip({ title: `Healed ${heal}`, line: "Daisy's health, back from the water tower." });
+  return (
+    <div data-region="rest" style={{ position: "absolute", inset: 0 }}>
+      <Chart model={props.model} box={props.box} top={BAR_H + PHONE_NOTE_H} />
+      <div style={{ position: "absolute", left: SIDE, right: SIDE, top: BAR_H + 2, height: PHONE_NOTE_H - 4, display: "flex", alignItems: "center", gap: 10 }}>
+        <span {...tip} role="img" aria-label={`Healed ${heal}`} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, minWidth: TAP, minHeight: TAP, fontSize: 22, color: "var(--game-chart-creek, currentColor)" }}>
+          <Glyph name="water" size={28} />
+          <span>+{heal}</span>
+        </span>
+        <span data-region="rest-stoker" style={{ display: "block", width: TAP, height: TAP, flex: "none" }}>
+          <Art artKey="char/stoker/idle" w={TAP} h={TAP} fit="contain" alt="" />
+        </span>
+        <p data-said="rest" style={{ margin: 0, flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.3 }}>
+          <span className="display" data-words="screen" style={{ marginRight: 6 }}>
+            {castName("stoker")}
+          </span>
+          <span data-words="story">{bible("water/line")}</span>
+        </p>
+      </div>
+      <TrainBar model={props.model} send={props.send} />
+    </div>
   );
 }
