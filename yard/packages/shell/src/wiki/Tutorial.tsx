@@ -42,6 +42,29 @@ export function writeGuide(storage: KeyValueStore | null, ns: Namespace, flag: G
 /** Settings' "show the guide again": the next fight of a run shows it from its first step. */
 export const guideAgain = (storage: KeyValueStore | null, ns: Namespace): void => writeGuide(storage, ns, null);
 
+/** Where the page is, for the guide's flag (`guideFlagAt`). */
+export type GuideWhere = {
+  /** A fight of a run is drawn. */
+  readonly fight: boolean;
+  /** A run is drawn (any page of it). */
+  readonly inRun: boolean;
+  /** The new-run page is drawn: a run is being set up. */
+  readonly newRun: boolean;
+  /** This page has drawn a fight of a run (the guide's, when its flag holds a step). */
+  readonly started: boolean;
+};
+
+/**
+ * The guide's flag as the page moves: a run's fight with no flag starts the guide at its first step; a step held while
+ * no fight is drawn means its fight was left (for another page of the run, the run's end or the title, seen by this
+ * page; or, after a reload, the run continued past it or a new run set up), and the guide is done. A flag cleared by
+ * Settings waits for the next fight. A step held on the title after a reload is kept: CONTINUE goes back to its fight.
+ */
+export function guideFlagAt(flag: GuideFlag, at: GuideWhere): GuideFlag {
+  if (at.fight) return flag === null ? 0 : flag;
+  return typeof flag === "number" && (at.started || at.inRun || at.newRun) ? "done" : flag;
+}
+
 /**
  * The step the guide is at for what is seen: from `at`, past every step done (in order). The steps' predicates are
  * the game's; one that throws counts as not done.
@@ -88,15 +111,15 @@ function Guide(props: { readonly page: PageKind; readonly steps: readonly Tutori
   }, [snap.shell.drawer, storage, ns]);
   const inRun = snap.shell.screen === "game" && store.sessionMode() === "run";
   const fight = inRun && props.page === "fight";
-  // Its fight left (won, lost, or the run left), the guide is done.
+  const newRun = snap.shell.screen === "newRun";
+  // Its fight left (won, lost, the run left for the title), the guide is done. App.tsx draws this layer on every
+  // screen, so it sees the title come.
   const started = useRef(false);
   useEffect(() => {
-    if (flag === "done") return;
-    if (fight) {
-      started.current = true;
-      if (flag === null) set(0);
-    } else if (started.current || (typeof flag === "number" && inRun)) set("done");
-  }, [fight, inRun]);
+    if (fight) started.current = true;
+    const next = guideFlagAt(flag, { fight, inRun, newRun, started: started.current });
+    if (next !== flag) set(next);
+  }, [fight, inRun, newRun]);
   const seen: TutorialSeen<GameShape> = { model: snap.model, obs: snap.obs, page: props.page, step: store.lastStep(), input };
   const at = typeof flag === "number" && fight ? stepAt(props.steps, flag, seen) : null;
   useEffect(() => {

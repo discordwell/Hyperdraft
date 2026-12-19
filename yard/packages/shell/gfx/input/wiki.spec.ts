@@ -159,3 +159,27 @@ test("opened during the foe's turn, the replay plays on under it and nothing is 
   expect(busy === "true" || busy === "false").toBe(true);
   expect((await moment(page)).revision).toBe(during.revision);
 });
+
+/** Whether the page is playing a replay (page.ts `data-busy`). */
+const busy = (page: Page) => page.evaluate(() => document.body.getAttribute("data-busy"));
+
+// Regression (shell-wiki verify, round 1): the Rules control clicked during the foe's replay skipped the replay and
+// opened nothing, as any press on the page does then; only the keys reached the wiki mid-replay.
+test("the Rules control clicked during the foe's turn opens the wiki, and the replay is not skipped by it", async ({ page }) => {
+  await termFight(page, "hooks=1");
+  const end = await moveOn(page);
+  test.skip(end === null, "no control moves the fight on here");
+  const rules = await page.evaluate(() => {
+    const r = document.querySelector('[data-region=run-bar] [data-control="rules"]')!.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  await page.mouse.click(end!.x, end!.y);
+  await expect.poll(() => busy(page), { timeout: ACT_MS }).toBe("true");
+  await page.mouse.click(rules.x, rules.y);
+  await page.waitForTimeout(100);
+  // Still playing: a skip ends the replay at once.
+  expect(await busy(page)).toBe("true");
+  await expect.poll(() => wikiPage(page)).toBe("index");
+  await page.evaluate(() => (window as unknown as Win).__yard.settled());
+  expect(await page.evaluate(() => document.querySelector("[data-region=wiki]") !== null)).toBe(true);
+});

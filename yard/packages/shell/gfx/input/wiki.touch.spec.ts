@@ -9,7 +9,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Point, Win } from "./finger.ts";
-import { ACT_MS, fightWhere, finger, hold, opened, openTip, revision, tap } from "./finger.ts";
+import { ACT_MS, centre, fightWhere, finger, hold, moveOn, opened, openTip, revision, tap } from "./finger.ts";
 
 test.skip(process.env["YARD_GAME"] === undefined || process.env["YARD_GAME"] === "", "no game is served: the contract page has no fight");
 
@@ -115,6 +115,28 @@ for (const size of SIZES) {
     });
   });
 }
+
+// Regression (shell-wiki verify, round 1): a tap on the Rules control during the foe's replay was taken as a tap that
+// skips the replay, and the wiki stayed shut.
+test.describe("a phone held landscape at 844 by 390, during the foe's turn", () => {
+  test.use({ viewport: SIZES[0] });
+  test("a tap on the Rules control opens the wiki, and the replay is not skipped by it", async ({ page, browserName }) => {
+    await opened(page, "hooks=1");
+    const t = await fightWhere(page, termOnHandCard).catch(() => null);
+    test.skip(t === null, "the game gives no terms, or no hand card says one");
+    const end = await moveOn(page);
+    test.skip(end === null, "no control moves the fight on here");
+    const rules = await centre(page, '[data-region=run-bar] [data-control="rules"]');
+    const f = await finger(page, browserName);
+    const busy = () => page.evaluate(() => document.body.getAttribute("data-busy"));
+    await tap(f, end!);
+    await expect.poll(busy, { timeout: ACT_MS }).toBe("true");
+    await tap(f, rules);
+    await page.waitForTimeout(100);
+    expect(await busy()).toBe("true");
+    await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki] [data-wiki-page]")?.getAttribute("data-wiki-page") ?? null)).toBe("index");
+  });
+});
 
 test("a term in the run's introduction, in no card and no control, opens its own popout by a tap, whose more opens its page", async ({ page, browserName }) => {
   await opened(page);

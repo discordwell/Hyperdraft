@@ -312,8 +312,9 @@ export function App() {
           <DrawerLayer box={f} name={s.drawer} />
         </div>
       )}
-      {/* The first fight's guide, over the page and under a drawer's or the wiki's (wiki/Tutorial.tsx). */}
-      {s.screen === "game" && <TutorialLayer page={kind} />}
+      {/* The first fight's guide, over the page and under a drawer's or the wiki's (wiki/Tutorial.tsx). Drawn on every
+          screen, so it sees its fight left for the title. */}
+      <TutorialLayer page={kind} />
       {/* The game's wiki, over every layer but the tooltips' (wiki/Panel.tsx). */}
       <WikiLayer />
       {/* One tooltip layer over every page. */}
@@ -335,8 +336,9 @@ export function App() {
         if (!store.interceptsInput()) return;
         // A finger's popout's own controls (its close mark, its way on) are the popout's, not a skip.
         if (e.target instanceof Element && e.target.closest("[data-tip-open]") !== null) return;
-        // Nor are the game's wiki and the first fight's guide: reading them during the foe's turn skips nothing.
-        if (e.target instanceof Element && e.target.closest("[data-region=wiki], [data-region=guide]") !== null) return;
+        // Nor are the game's wiki, the Rules control that opens it (one press away at any moment) and the first fight's
+        // guide: reading them during the foe's turn skips nothing.
+        if (e.target instanceof Element && e.target.closest("[data-region=wiki], [data-region=guide], [data-control=rules]") !== null) return;
         e.preventDefault();
         // A mouse, and a pointer that names no kind (a script's event), skip at once, as before the touch rules.
         if (kindOfPointer(e.pointerType) !== "touch") {
