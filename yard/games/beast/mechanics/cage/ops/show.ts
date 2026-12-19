@@ -1,0 +1,447 @@
+// The Show family (synthesis 5.4, 7, 8.3, 12.2; A3 r1, 2026-12-17; the run's results/A3/r1/p1/author-4-p-show.md): the
+// pool's `show` words (types.ts `POOL_WORDS.show`), each with its act, its words, its worth and what it grows with, On
+// Camera's count, and Running Commentary's rule. Megaphone's, Go Viral's and The Crowd Goes Wild's rules (B1, B4) are the
+// probe's words, P-rules' in rules.ts.
+//
+// - On Camera (`onCamera n` on its thing, `onCameraLoose n` on every loose thing; the fixer's F1): each adds n On Camera
+//   to a thing. The first time a card's Fright or Loud reaches a thing On Camera, that card gives him 1 Hype for each On
+//   Camera on it, at once, so a reader later in the same card reads it. Once a card: a card that reaches it twice pays
+//   once. Only a card's Fright pays (a port made for a card); a door that shuts on the thing ends it.
+// - `stream n` (Live Stream, a power): at each turn's start, n Hype for each On Camera on a loose thing.
+// - `hypeByNoise n` (Going Live): Hype equal to n percent of the big noise this turn, rounded down.
+// - `hypeBlock n` (The Front Row, a power; B10): at each turn's start, all his Hype is spent and he gains n Block for each
+//   Hype spent. It spends before Live Stream pays, so the Hype banked last turn turns to Block and the stream's Hype is
+//   his to use this turn.
+// - `hypeLoud n` (Superfan, a power): each card that gives Hype is Loud n more for each Hype it gives. The Hype a card
+//   gives is what its own operations raised his Hype by when its Loud step begins (his Hype then, less his Hype as it
+//   began), so the Loud is fixed before the noise lands.
+// - `premiere n` (Premiere Night, aimed; the fixer's F1: not used up): all his Hype is spent, n Fright on its thing for
+//   each Hype spent.
+// - `blockByHype n` (Thumbnail Face; A3 r2 referee G3): n Block for each Hype, as a card reads it, the Hype kept. Thumbnail
+//   Face read Hype as Fright after the revise, and so held The Unboxing's whole act (a floor of Fright and more for each
+//   Hype); it reads Hype as Block, a shape no Show card holds (Cool Down spends it), so its deck still reads the Hype On
+//   Camera makes (content.counts-explained: Hype is shown only in a deck that reads it, words.ts `HYPE_EVS`).
+// - Running Commentary (boss trophy): a card that gave Hype and frightened a thing draws him a card after it; its price,
+//   each card that gives Hype is Loud 2 more.
+//
+// Every power adds per copy (the fixer's F4): a second copy adds its n. Every number is a draft number.
+//
+// The family's state is plain JSON (`ShowState`). A card's own bookkeeping (what it paid for, whether it frightened, his
+// Hype as it began) is set back at its end (`played`) and at each turn's start, so a card that does nothing leaves the
+// state as it found it (index.ts `spentForNothing` compares the cage before and after a dry play).
+
+import type { CountDef, EncSim, Game } from "../../../../../packages/core/src/index.ts";
+import type { CageState, PoolCardEv, RuleCtx, ScalesCount } from "../../types.ts";
+import { POOL_WORDS, key } from "../../types.ts";
+import { makersOf } from "../../../content/statuses.ts";
+import { SHOW_KINDS } from "../pool/show.ts";
+import { BAR, BLOCK, FOE_HP } from "../value.ts";
+import type { CardFight } from "../value.ts";
+import type { Said, Who } from "../words.ts";
+import type { Family, Points, Quantity, TrophyRule, WordAct } from "./family.ts";
+import { famOf } from "./index.ts";
+
+/** The family's fight state (`CageState.fam.show`). */
+export type ShowState = {
+  /** On Camera on each thing, by uid as text: what every card that reaches it pays in Hype. */
+  cam: Record<string, number>;
+  /** The things On Camera that have paid for the card being played: each pays once a card. */
+  paid: number[];
+  /** Whether the card being played has frightened a thing (Running Commentary). */
+  hit: boolean;
+  /** His Hype as the card being played began. */
+  before: number;
+  /** What Superfan and Running Commentary's price add to the card's Loud, set as its Loud step begins. */
+  liftFan: number;
+  liftPrice: number;
+  /** Live Stream's Hype a turn for each On Camera on a loose thing, every copy's n added. */
+  stream: number;
+  /** The Front Row's Block for each Hype it spends, every copy's n added. */
+  front: number;
+  /** Superfan's Loud for each Hype a card gives, every copy's n added. */
+  fan: number;
+};
+
+const fresh = (): ShowState => ({ cam: {}, paid: [], hit: false, before: 0, liftFan: 0, liftPrice: 0, stream: 0, front: 0, fan: 0 });
+
+/** The family's state, made where the fight has none: for a word that writes it. */
+const stateOf = (s: CageState): ShowState => famOf(s, "show");
+/** The family's state where the fight has one, made nowhere: for a point every card meets. */
+const peek = (s: CageState): ShowState | undefined => s.fam?.show;
+
+/** Running Commentary's numbers, which its rule reads and its words say: a card drawn, and its price in Loud. */
+export const COMMENTARY = { name: "Running Commentary", draw: 1, loud: 2 } as const;
+
+/** On Camera's rule, as a card and the thing's chip say it. */
+export const ON_CAMERA_RULE = "each card whose Fright or Loud reaches it gives you 1 Hype for each On Camera on it";
+
+/** A thing's On Camera, for the page's chip (0: none). */
+export const onCameraOf = (s: CageState, uid: number): number => peek(s)?.cam[key(uid)] ?? 0;
+
+/** n percent of x, rounded down; a third is exactly a third. */
+const share = (x: number, n: number): number => (n === 33 || n === 34 ? Math.floor(x / 3) : Math.floor((x * n) / 100));
+
+/** A share in percent before a noun, as a person says it: "half the big noise this turn". */
+function shareOf(n: number, noun: string): string {
+  switch (n) {
+    case 25:
+      return `a quarter of ${noun}`;
+    case 33:
+    case 34:
+      return `a third of ${noun}`;
+    case 50:
+      return `half ${noun}`;
+    case 75:
+      return `three quarters of ${noun}`;
+    case 100:
+      return noun;
+    case 200:
+      return `twice ${noun}`;
+    default:
+      return `${n}% of ${noun}`;
+  }
+}
+
+/** The On Camera on the things not in the cage, added. */
+function looseCamera(s: CageState, st: ShowState, uids: readonly number[]): number {
+  return uids.filter((u) => !s.inCage.includes(u)).reduce((n, u) => n + (st.cam[key(u)] ?? 0), 0);
+}
+
+/** A card's own bookkeeping, set back: nothing paid, nothing frightened, his Hype now as the next card's start. */
+function nextCard(st: ShowState, s: CageState): void {
+  st.paid = [];
+  st.hit = false;
+  st.before = s.hype;
+  st.liftFan = 0;
+  st.liftPrice = 0;
+}
+
+// ---- the acts --------------------------------------------------------------------------------------------------------
+
+function putOn(w: WordAct, uids: readonly number[]): void {
+  if (w.n <= 0) return;
+  const st = stateOf(w.s);
+  for (const uid of uids) {
+    const now = (st.cam[key(uid)] ?? 0) + w.n;
+    st.cam[key(uid)] = now;
+    w.port.emit("show:on", now, uid);
+  }
+}
+
+function apply(ev: PoolCardEv, w: WordAct): void {
+  switch (ev) {
+    case "onCamera":
+      if (w.aim !== undefined) putOn(w, [w.aim.uid]);
+      return;
+    case "onCameraLoose":
+      putOn(w, w.kit.loose().map((th) => th.uid));
+      return;
+    case "stream":
+      stateOf(w.s).stream += w.n;
+      w.port.emit("power", w.n);
+      return;
+    case "hypeByNoise":
+      w.kit.addHype(share(w.s.noise, w.n));
+      return;
+    case "hypeBlock":
+      stateOf(w.s).front += w.n;
+      w.port.emit("power", w.n);
+      return;
+    case "hypeLoud":
+      stateOf(w.s).fan += w.n;
+      w.port.emit("power", w.n);
+      return;
+    case "premiere": {
+      if (w.aim === undefined) return;
+      const spent = w.kit.spendHype();
+      w.kit.frighten(w.aim.uid, w.n * spent);
+      return;
+    }
+    case "blockByHype": {
+      const hype = w.kit.hype();
+      if (hype === 0) w.kit.idle("noHype");
+      if (w.n * hype > 0) w.port.block(w.n * hype);
+      return;
+    }
+    default:
+      throw new Error(`the Show builds no word ${ev}`);
+  }
+}
+
+// ---- the words -------------------------------------------------------------------------------------------------------
+
+function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
+  const num = q(() => "");
+  const times = k === 1 ? "" : ` ${num} times`;
+  switch (ev) {
+    case "onCamera":
+      return `put ${who} On Camera${times}: ${ON_CAMERA_RULE}`;
+    case "onCameraLoose":
+      return `put every loose thing On Camera${times}: ${ON_CAMERA_RULE.replace("reaches it", "reaches one")}`;
+    case "stream":
+      return `for the rest of the fight, at each turn's start, gain ${num} Hype for each On Camera on a loose thing`;
+    // A3 r2 (judge-bold B18): all of it at 100, so the words say the count as the plan's scales words read it.
+    case "hypeByNoise":
+      return `gain Hype equal to ${k === 100 ? "all the big noise this turn" : shareOf(k, "the big noise this turn")}`;
+    case "hypeBlock":
+      return `for the rest of the fight, at each turn's start, ${said.held.has("confetti") ? "spend half your Hype" : "spend all your Hype"}: gain ${num} ${said.block} for each Hype spent`;
+    case "hypeLoud":
+      return `for the rest of the fight, each card that gives Hype is Loud ${num} more for each Hype it gives`;
+    case "premiere":
+      return `${said.held.has("confetti") ? "spend half your Hype" : "spend all your Hype"}: frighten ${who} ${num} for each Hype spent`;
+    case "blockByHype":
+      return `gain ${num} ${said.block} for each Hype`;
+    default:
+      return ev;
+  }
+}
+
+function line(ev: string, n: number, names: readonly string[]): string | null {
+  const it = names[0] ?? "It";
+  switch (ev) {
+    case "show:on":
+      return `${it} is On Camera${n > 1 ? ` ${n}` : ""}.`;
+    case "show:camera":
+      return `${it} is On Camera: you gain ${n} Hype.`;
+    case "show:stream":
+      return `${SHOW_KINDS.live_stream.name}: you gain ${n} Hype.`;
+    case "show:front":
+      return `${SHOW_KINDS.front_row.name}: you gain ${n} Block.`;
+    case "show:fan":
+      return `${SHOW_KINDS.superfan.name}: this card is Loud ${n} more.`;
+    case "show:price":
+      return `${COMMENTARY.name}: this card is Loud ${n} more.`;
+    case "show:drew":
+      return `${COMMENTARY.name}: you draw ${n === 1 ? "a card" : `${n} cards`}.`;
+    default:
+      return null;
+  }
+}
+
+// ---- the worth -------------------------------------------------------------------------------------------------------
+
+/**
+ * The fight a word is priced on, as value.ts `A_FIGHT` sizes the probe's (its own numbers, never a win rate's): a point of
+ * Hype at the best reader's Fright (The Unboxing's 3) in the half of hands that draw it and the half of decks that hold
+ * one; the cards of a hand after this one that carry a Loud (the starter's six of ten, four cards after it); the loose
+ * things a card meets and the things in the cage; a fight's turns and those left after a power goes down; the hits a turn
+ * brings; a card drawn (the starter's Surprise!); the Hype a Show card gives, and the cards a turn that give it.
+ */
+const F = { perHype: 3, drawn: 0.5, reader: 0.5, reach: 2.4, loose: 1.5, caged: 0.5, turns: 3, turnsAfter: 2, hits: 7.5, card: 5, given: 3, givers: 1.5 } as const;
+
+/** n Hype, in health. */
+const hype = (n: number): number => n * F.perHype * FOE_HP * F.drawn * F.reader;
+
+/** One play of a word, in health, on the fight a card meets (value.ts `opWorth`). */
+function worth(ev: PoolCardEv, n: number, k: CardFight): number {
+  switch (ev) {
+    // Hype from the cards that reach it after this one, this turn.
+    case "onCamera":
+      return hype(n * F.reach);
+    case "onCameraLoose":
+      return hype(n * F.reach) * F.loose;
+    // A stack on a loose thing, paid at each turn's start left.
+    case "stream":
+      return hype(n * F.turnsAfter);
+    case "hypeByNoise":
+      return hype(share(k.noise, n));
+    // The Hype a reader meets, as Block each turn left, up to a turn's hits.
+    case "hypeBlock":
+      return BLOCK * Math.min(k.hype * n, F.hits) * F.turnsAfter;
+    // The Hype cards' Loud on what is loose, less the panic it puts on the cage.
+    case "hypeLoud":
+      return n * F.given * F.givers * F.turnsAfter * (FOE_HP * F.loose - BAR * k.caged);
+    case "premiere":
+      return FOE_HP * Math.min(n * k.hype, k.nerve);
+    // The Hype a reader meets, as Block, up to a turn's hits.
+    case "blockByHype":
+      return BLOCK * Math.min(n * k.hype, F.hits);
+    default:
+      return 0;
+  }
+}
+
+/** The family's state at a search's leaf, in health: what its stacks and powers pay from the next turn on. */
+function value(es: EncSim, s: CageState, _ctx: RuleCtx): number {
+  const st = peek(s);
+  if (st === undefined) return 0;
+  const uids = es.enc.enemies.map((e) => e.uid as number);
+  if (uids.every((u) => s.inCage.includes(u))) return 0;
+  const cam = looseCamera(s, st, uids);
+  return (
+    // Every On Camera on a loose thing pays the next hand's cards that reach it, and Live Stream at the next turn's start.
+    hype(cam * (F.reach + st.stream)) +
+    // The Front Row turns the Hype he holds to Block at the next turn's start.
+    BLOCK * Math.min(s.hype * st.front, F.hits) +
+    // Superfan's Loud on the next turn's Hype cards.
+    st.fan * F.given * F.givers * (FOE_HP * F.loose - BAR * F.caged)
+  );
+}
+
+// ---- the points ------------------------------------------------------------------------------------------------------
+
+const at: Points = {
+  init: ({ s }) => {
+    stateOf(s).before = s.hype;
+  },
+  // The Front Row first, then Live Stream: see the file's head.
+  turnStart: ({ s, port, ctx, kit }) => {
+    const st = peek(s);
+    if (st === undefined) return;
+    // Confetti Cannon spends half: Hype 1 under it spends none, and says nothing.
+    if (st.front > 0 && s.hype >= (ctx.r.confetti ? 2 : 1)) {
+      const got = kit.spendHype() * st.front;
+      if (got > 0) {
+        port.emit("show:front", got);
+        port.block(got);
+      }
+    }
+    const stream = st.stream * looseCamera(s, st, port.things().map((th) => th.uid));
+    if (stream > 0) {
+      s.hype += stream;
+      port.emit("show:stream", stream);
+    }
+    nextCard(st, s);
+  },
+  // What the card gave before its Loud lands sets Superfan's and Running Commentary's Loud, said before the noise.
+  beforeLoud: ({ s, port, ctx }) => {
+    const st = peek(s);
+    if (st === undefined) return;
+    const gave = Math.max(0, s.hype - st.before);
+    st.liftFan = st.fan * gave;
+    st.liftPrice = ctx.r.commentary && gave > 0 ? COMMENTARY.loud : 0;
+    if (st.liftFan > 0) port.emit("show:fan", st.liftFan);
+    if (st.liftPrice > 0) port.emit("show:price", st.liftPrice);
+  },
+  loud: ({ s, n }) => {
+    const st = peek(s);
+    return st === undefined ? n : n + st.liftFan + st.liftPrice;
+  },
+  frightened: ({ s, port, ctx, th, n }) => {
+    if (n <= 0) return;
+    const st = peek(s);
+    if (st === undefined) return;
+    const cam = st.paid.includes(th.uid) ? 0 : (st.cam[key(th.uid)] ?? 0);
+    // Only On Camera pays here, and only Running Commentary reads whether the card frightened: the port's card is read
+    // where one of them needs it.
+    if (cam <= 0 && (!ctx.r.commentary || st.hit)) return;
+    if (port.card() === null) return;
+    st.hit = true;
+    if (cam <= 0) return;
+    st.paid.push(th.uid);
+    s.hype += cam;
+    port.emit("show:camera", cam, th.uid);
+  },
+  played: ({ s, port, ctx, kit }) => {
+    const st = peek(s);
+    if (st === undefined) return;
+    if (ctx.r.commentary && st.hit && s.hype > st.before) {
+      port.emit("show:drew", COMMENTARY.draw);
+      kit.draw(COMMENTARY.draw);
+    }
+    nextCard(st, s);
+  },
+  // A thing a door shut in is out of the fight, and its On Camera with it.
+  door: ({ s, port }) => {
+    const st = peek(s);
+    if (st === undefined) return;
+    const on = new Set(port.things().map((th) => key(th.uid)));
+    for (const k of Object.keys(st.cam)) if (!on.has(k)) delete st.cam[k];
+  },
+};
+
+// ---- the count on the screen (LN172, LN174, LN229; the fixer's F1) ----------------------------------------------------
+
+const whole = (n: number): number => Math.max(0, Math.round(n));
+
+function counts(): readonly CountDef[] {
+  return [
+    {
+      id: "onCamera",
+      name: "On Camera",
+      on: "foe",
+      // Every thing on the board, 0 where it has none, as Special Guest reads: the sim sets and compares a count on each
+      // foe only on the foes its read names (sim counts.ts `withCount`, share.ts `riseOf`), so read where it stood above
+      // 0 alone, no probe could raise it, and content.counts-explained found no card that makes it (A3 r1's integrator).
+      read: (es, s) => {
+        const st = peek(s as unknown as CageState);
+        const out: Record<number, number> = {};
+        for (const e of es.enc.enemies) out[e.uid] = st?.cam[key(e.uid)] ?? 0;
+        return out;
+      },
+      set: (es, s, n, foe) => {
+        const st = stateOf(s as unknown as CageState);
+        for (const e of es.enc.enemies) {
+          if (foe !== undefined && e.uid !== foe) continue;
+          if (whole(n) > 0) st.cam[key(e.uid)] = whole(n);
+          else delete st.cam[key(e.uid)];
+        }
+      },
+      // The fixer's F1 sentence.
+      // A3 r2 (TT-7): its makers named from the pack.
+      says: `${makersOf(["onCamera", "onCameraLoose"], { one: "puts", many: "put" })} it On Camera. Every card that reaches it gives me Hype, one for each, and my cards that read Hype turn it into Fright or Block.`,
+      // Raised by Thumbnail Face and Like and Subscribe; it goes only with the thing, into a cell. Taken away, the cards
+      // that reach it give no Hype (Hype, another count, moves). A3 r1 fixer: it claimed a foe's health as well, through
+      // the reader played after, and taken away on 284 steps it never did; what it does is Hype's. A3 r2: Thumbnail Face
+      // reads Hype now, so a deck of On Camera's makers lands its Hype as Fright, and play shows it (7 fights of 55,
+      // its move most seen past the Hype itself): it claims that again. The referee's G3: Thumbnail Face reads Hype as
+      // Block (as Fright it held The Unboxing's act), so its deck still shows the Hype, and the move play shows most past
+      // the Hype is Block (content.counts-explained in the lane: 46 fights of 55, Block in 13, a foe's health in none).
+      claims: { raisedBy: ["card"], loweredBy: [], does: [{ move: "count", when: "card" }, { move: "guards", when: "card" }] },
+      mechanic: "the show",
+    },
+  ];
+}
+
+// ---- Running Commentary ----------------------------------------------------------------------------------------------
+
+/**
+ * Its words from its numbers (TT-0.3), and its worth a fight: a card drawn for each card a fight that gives Hype and
+ * frightens (a Show deck's Hype cards a turn, in the half of decks that hold them, over a fight's three turns), and each
+ * such card's 2 more Loud on what is loose, less the panic it puts on the cage.
+ */
+const commentary: TrophyRule = {
+  text: () =>
+    `Each card that gives Hype and frightens a thing draws you ${COMMENTARY.draw === 1 ? "a card" : `${COMMENTARY.draw} cards`} after it. Price: each card that gives Hype is Loud ${COMMENTARY.loud} more.`,
+  worth: (_game: Game) => {
+    const cards = F.givers * F.turns * F.reader;
+    return cards * (COMMENTARY.draw * F.card * FOE_HP + COMMENTARY.loud * (FOE_HP * F.loose - BAR * F.caged));
+  },
+};
+
+// ---- the family ------------------------------------------------------------------------------------------------------
+
+const GROWS: Partial<Readonly<Record<PoolCardEv, ScalesCount>>> = {
+  stream: "On Camera things",
+  hypeByNoise: "the big noise this turn",
+  hypeBlock: "your Hype",
+  hypeLoud: "Hype a card gives",
+  premiere: "your Hype",
+  blockByHype: "your Hype",
+};
+
+export const show: Family = {
+  id: "show",
+  part: "P-show",
+  words: POOL_WORDS.show,
+  fresh,
+  apply,
+  text,
+  worth,
+  grows: GROWS,
+  line,
+  counts,
+  value,
+  at,
+  trophies: { commentary },
+  shown: (s, _ctx, say) => {
+    const st = peek(s);
+    if (st === undefined) return { fight: [], turn: [] };
+    return { fight: [...(st.stream > 0 ? [say("stream", st.stream)] : []), ...(st.front > 0 ? [say("hypeBlock", st.front)] : []), ...(st.fan > 0 ? [say("hypeLoud", st.fan)] : [])], turn: [] };
+  },
+  // What a point of Hype is worth to a word that spends it (value.ts `hypeRate`): Premiere Night's Fright on one thing,
+  // The Front Row's Block.
+  hypeWorth: (ev, n) => (ev === "premiere" ? n * FOE_HP : ev === "hypeBlock" || ev === "blockByHype" ? n * BLOCK : 0),
+  // On Camera, for Never Seen This Before's and Prop Box's list (TT-0.4).
+  marks: { names: ["On Camera"], on: (s, th) => (onCameraOf(s, th.uid) > 0 ? ["On Camera"] : []) },
+};

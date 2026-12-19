@@ -647,21 +647,22 @@ describe("what the three acts' fixture names (G2), on the nearest picture the ga
   });
 
   // As every trophy of the pack not painted yet is drawn (`trophy`): the object it is named for, each its own, never
-  // the plain cup, and none like a trophy of the pack's.
+  // the plain cup, and none like another trophy of the pack's. A3 (2026-12-18): the boss room on the fixture offers the
+  // pool's boss trophies, where the fixture's own three (a brick, a peephole, a thermos) stood in.
   it("draws each boss trophy as what it is named for, each its own, none the plain cup", () => {
     const g = gameAt({ run: { flags: [ACTS_FIXTURE] } });
-    const named = FIXTURE.trophies.filter((id) => id in g.content.relics);
+    expect(Object.keys(g.content.relics)).toEqual(Object.keys(game.content.relics));
+    const named = Object.values(g.content.relics).filter((d) => d.rarity === "boss").map((d) => d.id as string);
+    expect(named.length).toBeGreaterThanOrEqual(3);
     const pics = named.map((id) => draw(art.standIn(`relic/${id}`), 96, 96));
     const cup = draw(art.standIn("relic/beast_no_such_thing"), 96, 96);
-    const pack = Object.keys(game.content.relics).map((id) => draw(art.standIn(`relic/${id}`), 96, 96));
+    const others = Object.values(game.content.relics).filter((d) => d.rarity !== "boss").map((d) => draw(art.standIn(`relic/${d.id}`), 96, 96));
     expect(new Set(pics).size).toBe(named.length);
     for (const [i, p] of pics.entries()) {
       expect(art.picture(`relic/${named[i]}`), named[i]).toBeNull();
       expect(p, named[i]).not.toBe(cup);
-      expect(pack, named[i]).not.toContain(p);
+      expect(others, named[i]).not.toContain(p);
     }
-    // The fixture's three today: a brick off the Counting Man's wall, a cell door's peephole, the night shift's thermos.
-    expect(named.map((id) => g.content.relics[id]!.name)).toEqual(["A Brick off Its Wall", "The Peephole", "The Night Shift's Thermos"]);
     // Act 1's close, which the fixture's seam names by its scene, is the painting the pack's ending draws.
     expect(art.picture("scene/a1-close")).toBe(art.picture(ART.close(1)));
   });

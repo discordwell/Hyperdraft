@@ -12,20 +12,22 @@ import contractCheck, { contractFaults } from "../../../harness/checks/mechanic/
 import { plan } from "../bible/plan.ts";
 import { cardDefOf } from "../mechanics/cage/cards.ts";
 import type { DareView } from "../mechanics/dare/index.ts";
-import { DARE_COUNTS, GOLD_WORTH, betText, dare, dareNarrate, dareOf, dareTell, dareValue, owedText } from "../mechanics/dare/index.ts";
+import { DARE_COUNTS, GOLD_WORTH, betText, dare, dareNarrate, dareOf, dareRelicText, dareRelicWorth, dareTell, dareValue, owedText } from "../mechanics/dare/index.ts";
 import { judge, judgeAll } from "../mechanics/dare/judge.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
 import type { DareRun, OpenDare, TurnMark } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import type { CaseKey, StubCage } from "./helpers/dare-fixture.ts";
 import {
-  BET_I_CAN, DOUBLE, DOUBLE_DARE, DUCK, HUNDRED, LAST_TO_LEAVE, SLAM, STEEL, STUNT_MAT, act, byBlock, cageIn, cageJson, dareIn, edit, fight, fixture, flat, herd,
+  BET_I_CAN, DOUBLE, DOUBLE_DARE, DUCK, HUNDRED, LAST_TO_LEAVE, PRIZE_BUDGET, SLAM, STEEL, STUNT_MAT, act, byBlock, cageIn, cageJson, dareIn, edit, fight, fixture, flat, herd,
   inHand, mechEvents, nextFight, owedIn, play, read, turn, withDareTuning, withHand, withRisk,
 } from "./helpers/dare-fixture.ts";
 
 const T = DARE_TUNING;
 /** What a won dare of `bet` pays under the tuning: prize money for each head. */
 const pays = (bet: number): number => T.paysPerHead * bet;
+/** A forfeit under the Stunt Mat: half, rounded down (A3 r1 synthesis 2, item 12). */
+const halved = (n: number): number => Math.floor(n / 2);
 
 /** The dare's events, as `dare.ev:n`. */
 const dareEvs = (events: readonly GameEvent[] | undefined): string[] => mechEvents(events ?? []).filter((e) => e.startsWith("dare."));
@@ -102,7 +104,7 @@ function promise19(risk: Mechanic): void {
 
   // 6. Met by Slam the Door on three in the middle of a turn; the turn's own door then shuts on one, and does not judge it.
   {
-    const s = playAll(at("five", [BET_I_CAN, STEEL, SLAM, STEEL], 3), [BET_I_CAN, STEEL, SLAM]);
+    const s = playAll(at("five", [BET_I_CAN, STEEL, STEEL, SLAM, STEEL], 3), [BET_I_CAN, STEEL, STEEL, SLAM]);
     expect(cageIn(s, game).marks).toEqual([{ kind: "door", heads: 3, held: false, mid: true }]);
     const r = turn(herd(s, 1, game), [STEEL], "press", game);
     expect(r.state.screen.screen).toBe("encounter");
@@ -151,7 +153,7 @@ function promise19(risk: Mechanic): void {
 
   // LN249: Slam the Door on short bars shuts nothing and judges nothing; the held door after it judges the dare.
   {
-    const s = playAll(at("last", [LAST_TO_LEAVE, SLAM], 3), [LAST_TO_LEAVE, SLAM]);
+    const s = playAll(at("last", [DOUBLE_DARE, SLAM], 3), [DOUBLE_DARE, SLAM]);
     expect(cageIn(s, game).marks).toEqual([]);
     const r = turn(s, [], "hold", game);
     expect(dareEvs(endOf(r.events, 1)), "the held door after a slam on short bars").toEqual([`dare.won:${pays(2)}`]);
@@ -184,6 +186,19 @@ function promise21Standing(risk: Mechanic): void {
   expect(bars, "bars stand into the next turn").toBeGreaterThan(0);
   expect(billOf(startOf(lost.events, 2)).slice(0, 2)).toEqual([`dare.forfeit:${T.forfeit}`, `hit:player:${T.forfeit}`]);
   expect(cageIn(lost.state, game).bars).toBe(bars);
+}
+
+/**
+ * The Stunt Mat with no first (A3 r1 synthesis 2, item 12), on the risk module `risk`: two dares lost in one fight, each
+ * forfeit halved, rounded down, and each landing at that at the next turn's start.
+ */
+function stuntMat(risk: Mechanic): void {
+  const game = withRisk(risk);
+  const lose = (s: GameState) => turn(herd(withHand(s, [BET_I_CAN], game), 1, game), [BET_I_CAN], "press", game);
+  const first = lose(fight("five", { game, relics: [STUNT_MAT] }));
+  expect(billOf(startOf(first.events, 2)).slice(0, 2), "the first forfeit of the fight, halved").toEqual([`dare.forfeit:${halved(T.forfeit)}`, `hit:player:${halved(T.forfeit)}`]);
+  const second = lose(first.state);
+  expect(billOf(startOf(second.events, 3)).slice(0, 2), "the second forfeit of the fight, halved too").toEqual([`dare.forfeit:${halved(T.forfeit)}`, `hit:player:${halved(T.forfeit)}`]);
 }
 
 /** Whether a card of this kind in the hand is a legal play. */
@@ -242,10 +257,10 @@ function watched(risk: Mechanic, seen: Map<string, number>): Mechanic {
 }
 
 /**
- * Promise 21 at the module's level (13.3): a fight that takes dares, wins one (paid twice), loses one to the Stunt Mat
- * and one that lands, and clears the room by Slam the Door with one open; then the next fight, where what is owed lands.
- * The stub cage's fight and run state, as JSON, are the same after every member of the dare the engine calls as before,
- * and after its `value`, `observe` and run line at every state.
+ * Promise 21 at the module's level (13.3): a fight that takes dares under the Stunt Mat and Double or Nothing, wins one
+ * (paid twice), loses two whose halved forfeits land, and clears the room by Slam the Door with one open; then the next
+ * fight, where what is owed lands. The stub cage's fight and run state, as JSON, are the same after every member of the
+ * dare the engine calls as before, and after its `value`, `observe` and run line at every state.
  */
 function promise21(risk: Mechanic): void {
   const seen = new Map<string, number>();
@@ -263,7 +278,7 @@ function promise21(risk: Mechanic): void {
   };
   const turns: { readonly plays: readonly string[]; readonly inCage: number; readonly end: boolean }[] = [
     { plays: [LAST_TO_LEAVE], inCage: 2, end: true }, // met by a door of two, paid twice
-    { plays: [BET_I_CAN], inCage: 1, end: true }, // lost to a door of one: the Stunt Mat takes it at the next turn's start
+    { plays: [BET_I_CAN, STEEL], inCage: 1, end: true }, // lost to a door of one: its halved forfeit lands at the next turn's start
     { plays: [LAST_TO_LEAVE], inCage: 1, end: true }, // lost to a door of one: it lands
     { plays: [DOUBLE_DARE, STEEL, SLAM], inCage: 1, end: false }, // Slam the Door clears the room with a dare of three open: owed
   ];
@@ -285,10 +300,10 @@ function promise21(risk: Mechanic): void {
     look(s);
   }
   expect(s.run.lastEncounter?.result).toBe("victory");
-  expect(new Set(told.map((e) => e.split(":")[0]))).toEqual(new Set(["dare.taken", "dare.won", "dare.lost", "dare.mat", "dare.forfeit", "dare.owed"]));
+  expect(new Set(told.map((e) => e.split(":")[0]))).toEqual(new Set(["dare.taken", "dare.won", "dare.lost", "dare.forfeit", "dare.owed"]));
   const next = nextFight(s, "first", game);
   look(next.state);
-  expect(dareEvs(flat(next.events))).toEqual([`dare.mat:${T.forfeit}`]);
+  expect(dareEvs(flat(next.events))).toEqual([`dare.forfeit:${halved(T.forfeit)}`]);
   for (const member of ["init", "run.close", "turnStart", "turnEnd", "cardOp", "value", "observe"]) expect(seen.get(member) ?? 0, member).toBeGreaterThan(0);
   if (risk.cleared !== undefined) expect(seen.get("cleared") ?? 0, "cleared").toBeGreaterThan(0);
 }
@@ -393,6 +408,21 @@ const standingBarTaker: Mechanic = {
   },
 };
 
+/** The Stunt Mat's cap put back: a dare's forfeit is halved only for the fight's first dare taken. */
+const matOnce: Mechanic = {
+  ...dare,
+  cardOp: {
+    ...dare.cardOp!,
+    apply: (es, s, ev, n, a) => {
+      const d = dareOf(s) as ReturnType<typeof dareOf> & { taken?: number };
+      const open = d.open.length;
+      dare.cardOp!.apply(es, s, ev, n, a);
+      d.taken = (d.taken ?? 0) + 1;
+      if (d.taken > 1) Object.assign(d.open.at(-1)!, { forfeit: T.forfeit + T.step * open });
+    },
+  },
+};
+
 /** The fixture with Last to Leave not used up. */
 const keptDare: Game = (() => {
   const card = cardDefOf("last_to_leave");
@@ -470,15 +500,49 @@ describe("promise 19: a dare is judged at the next door after it, in the middle 
     expect(() => carriedDare(fromKept)).toThrow(/carried, met by the next turn's door/);
   });
 
-  it("a won dare pays twice under Double or Nothing, and the Stunt Mat takes the first forfeit of each fight", () => {
+  it("a won dare pays twice under Double or Nothing", () => {
     const won = turn(herd(withHand(fight("last", { relics: [DOUBLE] }), [LAST_TO_LEAVE]), 2), [LAST_TO_LEAVE], "press");
     expect(goldOf(endOf(won.events, 1))).toEqual([2 * pays(2)]);
+  });
 
-    const lose = (s: GameState) => turn(herd(withHand(s, [BET_I_CAN]), 1), [BET_I_CAN], "press");
-    const first = lose(fight("five", { relics: [STUNT_MAT] }));
-    expect(billOf(startOf(first.events, 2))).toEqual([`dare.mat:${T.forfeit}`]);
-    const second = lose(first.state);
-    expect(billOf(startOf(second.events, 3)).slice(0, 2)).toEqual([`dare.forfeit:${T.forfeit}`, `hit:player:${T.forfeit}`]);
+  // A3 r1 (synthesis 2, item 12; B1.4): the Stunt Mat took the first forfeit each fight, a cap; it halves every one now.
+  it("the Stunt Mat halves every forfeit of a fight, rounded down, as each dare is taken, and each lands at that", () => {
+    stuntMat(dare);
+  });
+
+  it("break: the Stunt Mat's cap put back (it halves the fight's first dare alone), caught by the second forfeit's bill", () => {
+    expect(() => stuntMat(matOnce)).toThrow(/the second forfeit of the fight, halved too/);
+  });
+
+  it("the step and the trophies stack in one order: the step, then the Stunt Mat's half, then Prize Budget's price", () => {
+    const three = (relics: readonly string[]): number[] => {
+      let s = withHand(fight("last", { relics }), [LAST_TO_LEAVE, BET_I_CAN, DOUBLE_DARE]);
+      for (const card of [LAST_TO_LEAVE, BET_I_CAN, DOUBLE_DARE]) s = play(s, card).state;
+      return dareIn(s).open.map((d) => d.forfeit);
+    };
+    const stakes = [T.forfeit, T.forfeit + T.step, T.forfeit + 2 * T.step];
+    expect(three([])).toEqual(stakes);
+    expect(three([STUNT_MAT])).toEqual(stakes.map(halved));
+    expect(three([PRIZE_BUDGET])).toEqual(stakes.map((n) => n + T.budgetPrice));
+    expect(three([STUNT_MAT, PRIZE_BUDGET])).toEqual(stakes.map((n) => halved(n) + T.budgetPrice));
+  });
+
+  it("the view gives the stakes a dare card played now takes, which the next dare then carries (B5.29-page-says)", () => {
+    for (const relics of [[], [STUNT_MAT], [PRIZE_BUDGET], [DOUBLE], [STUNT_MAT, PRIZE_BUDGET, DOUBLE]]) {
+      let s = withHand(fight("last", { relics }), [LAST_TO_LEAVE, BET_I_CAN]);
+      for (const card of [LAST_TO_LEAVE, BET_I_CAN]) {
+        const next = viewOf(s).next!;
+        s = play(s, card).state;
+        const taken = viewOf(s).open.at(-1)!;
+        expect([relics, next.forfeit, next.payTimes * T.paysPerHead * taken.bet]).toEqual([relics, taken.forfeit, taken.pays]);
+      }
+    }
+  });
+
+  it("Prize Budget's price is the tuning's, and a lost dare's forfeit lands with it", () => {
+    const game = withDareTuning(fixture, { budgetPrice: 5 });
+    const lost = turn(herd(withHand(fight("five", { game, relics: [PRIZE_BUDGET] }), [BET_I_CAN], game), 1, game), [BET_I_CAN], "press", game);
+    expect(billOf(startOf(lost.events, 2)).slice(0, 2)).toEqual([`dare.forfeit:${T.forfeit + 5}`, `hit:player:${T.forfeit + 5}`]);
   });
 });
 
@@ -589,13 +653,12 @@ describe("the dare's worth at the leaf", () => {
     expect(value(edit(taken, (es) => void dareOf(es.enc.mech![DARE]!).due.push(9)))).toBe(-T.forfeit - 9);
   });
 
-  it("the Stunt Mat takes the first forfeit to land: this fight's while unspent, the next fight's at a won leaf", () => {
+  it("under the Stunt Mat an open dare costs its halved forfeit, at every leaf, and a forfeit booked costs what lands", () => {
     const taken = play(withHand(fight("five", { relics: [STUNT_MAT] }), [LAST_TO_LEAVE]), LAST_TO_LEAVE).state;
-    const booked = edit(taken, (es) => void (dareOf(es.enc.mech![DARE]!).due = [9, 4]));
-    expect(value(booked)).toBe(-T.forfeit - 4);
-    const spent = edit(booked, (es) => void (dareOf(es.enc.mech![DARE]!).mat = true));
-    expect(value(spent)).toBe(-T.forfeit - 13);
-    expect(value(edit(spent, (es) => void (es.enc.outcome = "victory")))).toBe(-T.forfeit - 4);
+    expect(value(taken)).toBe(-halved(T.forfeit));
+    const booked = edit(taken, (es) => void (dareOf(es.enc.mech![DARE]!).due = [4, 2]));
+    expect(value(booked)).toBe(-halved(T.forfeit) - 6);
+    expect(value(edit(booked, (es) => void (es.enc.outcome = "victory")))).toBe(-halved(T.forfeit) - 6);
   });
 
   it("value reads and writes nothing else", () => {
@@ -641,24 +704,25 @@ describe("the dare's count: the open dares (LN229, LN232)", () => {
 describe("the dare's view, its words and its run line", () => {
   const lines = (s: GameState): readonly string[] => dareNarrate(viewOf(s), wordsOf(fixture));
 
-  it("the screen lists each dare with its bet, its pay and its forfeit, then what a door in the middle of the turn made of it", () => {
+  it("the screen lists each dare with its bet, its pay and the forfeit that lands, then what a door in the middle of the turn made of it", () => {
     const taken = play(herd(withHand(fight("five", { relics: [STUNT_MAT] }), [LAST_TO_LEAVE, SLAM, HUNDRED]), 2), LAST_TO_LEAVE).state;
-    expect(lines(taken)).toEqual([
-      `Dare: the next door shuts on two or more. Won, it pays ${pays(2)} prize money. Lost, a forfeit of ${T.forfeit} health.`,
-      "The Stunt Mat takes the first forfeit this fight.",
-    ]);
-    expect(lines(play(taken, SLAM).state)).toEqual([`Dare met: it pays ${pays(2)} prize money as the turn ends.`, "The Stunt Mat takes the first forfeit this fight."]);
-    expect(lines(play(taken, HUNDRED).state)[0]).toBe(`Dare lost: a forfeit of ${T.forfeit} health lands at the start of next turn.`);
+    expect(lines(taken)).toEqual([`Dare: the next door shuts on two or more. Won, it pays ${pays(2)} prize money. Lost, a forfeit of ${halved(T.forfeit)} health.`]);
+    expect(lines(play(taken, SLAM).state)).toEqual([`Dare met: it pays ${pays(2)} prize money as the turn ends.`]);
+    expect(lines(play(taken, HUNDRED).state)[0]).toBe(`Dare lost: a forfeit of ${halved(T.forfeit)} health lands at the start of next turn.`);
     const screen = observe(fixture, taken).screen as unknown as { readonly mechLines?: readonly string[] };
     expect(screen.mechLines ?? []).toEqual(expect.arrayContaining([lines(taken)[0]]));
   });
 
-  it("a forfeit booked is told until it lands, and the Stunt Mat is told only while a dare is open or a forfeit due", () => {
+  // A3 r1: the Stunt Mat takes no forfeit whole, so no line says it takes the first or is spent (its once-a-fight words,
+  // T5 r3's S20 and T5 r9's F5, said of the cap the pool removed).
+  it("a forfeit booked is told until it lands, and no line says the Stunt Mat takes or spends a forfeit", () => {
     const words = wordsOf(fixture);
-    expect(dareNarrate({ open: [], due: [7], mat: null } satisfies DareView as unknown as Json, words)).toEqual(["A forfeit of 7 health lands at the start of next turn."]);
-    // T5 r9, looker-first-timer F5: spent, the Stunt Mat says so while a forfeit can land.
-    expect(dareNarrate({ open: [], due: [7], mat: false } satisfies DareView as unknown as Json, words)).toEqual(["A forfeit of 7 health lands at the start of next turn.", "The Stunt Mat is spent: it took this fight's first forfeit."]);
-    expect(dareNarrate({ open: [], due: [], mat: true } satisfies DareView as unknown as Json, words)).toEqual([]);
+    for (const mat of [null, false, true]) {
+      expect(dareNarrate({ open: [], due: [7], mat } satisfies DareView as unknown as Json, words)).toEqual(["A forfeit of 7 health lands at the start of next turn."]);
+      expect(dareNarrate({ open: [], due: [], mat } satisfies DareView as unknown as Json, words)).toEqual([]);
+    }
+    const s = play(withHand(fight("five", { relics: [STUNT_MAT] }), [LAST_TO_LEAVE]), LAST_TO_LEAVE).state;
+    expect(viewOf(s).mat).toBeNull();
   });
 
   it("its lines in the narration, each naming the forfeit's unit, the money told once, by the chassis", () => {
@@ -669,7 +733,7 @@ describe("the dare's view, its words and its run line", () => {
       "Dare lost: a forfeit of 7 health lands at the start of next turn.",
       "Dare lost as the room clears: a forfeit of 7 health is owed at the next fight.",
       "The forfeit lands.",
-      "The Stunt Mat takes the forfeit of 7 health, and is spent for this fight.",
+      null,
     ]);
     expect(dareTell({ by: CAGE, ev: "shut", n: 2 })).toBeNull();
     const twice = turn(herd(withHand(fight("last", { relics: [DOUBLE] }), [LAST_TO_LEAVE]), 2), [LAST_TO_LEAVE], "press");
@@ -685,10 +749,36 @@ describe("the dare's view, its words and its run line", () => {
     expect(dare.run!.carried!(fixture, r([7]), { es: read(s), s: dareIn(s) as unknown as Json })).toBeNull();
   });
 
-  it("a card's bet says its stakes before it is played: the head count, the pay, the forfeit and its step; the rules one an entry", () => {
+  it("a card's bet says its stakes before it is played: the head count, the pay and the forfeit; the step is the rules'", () => {
     const said = (noun: (n: number) => string) => `1 ${noun(1)}`;
-    expect(betText("bet", 2, said)).toBe(`dare: the next door shuts on two or more, for ${pays(2)} prize money, or lose ${T.forfeit} health, ${T.step} more for each dare open`);
-    expect(betText("bet", { per: "x", n: 1 } as never, said)).toMatch(/^dare: the next door shuts on 1 thing or more, for 5 prize money a head/);
+    expect(betText("bet", 2, said)).toBe(`dare: next door catches two or more. Won: ${pays(2)} prize money. Lost: ${T.forfeit} health`);
+    expect(betText("bet", { per: "x", n: 1 } as never, said)).toBe(`dare: next door catches 1 thing or more. Won: ${T.paysPerHead} prize money a head. Lost: ${T.forfeit} health`);
     expect(dare.rules.map((x) => x.id)).toEqual(["dare.bet", "dare.door", "dare.burst", "dare.won", "dare.lost", "dare.step", "dare.cleared", "dare.cage"]);
+    expect(dare.rules.find((x) => x.id === "dare.step")!.text).toBe(`A dare's forfeit is ${T.forfeit} health, and ${T.step} more for each dare still open when you take it. Nothing refuses a dare.`);
+  });
+});
+
+describe("the dare's trophies: their words from data and their worth (A3 r1 synthesis 6; TT-0.3)", () => {
+  const relic = (id: string): { readonly id: never } => ({ id: id as never });
+
+  it("the dare words the Stunt Mat and Double or Nothing, and no other trophy", () => {
+    expect(dareRelicText(fixture, relic(STUNT_MAT))).toBe("Each dare you take has its forfeit halved, rounded down.");
+    expect(dareRelicText(fixture, relic(DOUBLE))).toBe("A dare you win pays twice.");
+    expect(dareRelicText(fixture, relic(PRIZE_BUDGET)), "Prize Budget is worded whole by its cage half").toBeNull();
+    expect(dare.relicText).toBe(dareRelicText);
+  });
+
+  it("each is worth what it spares or adds a fight; Prize Budget's dare half is its price, less than nothing", () => {
+    const worth = (id: string, game: Game = fixture): number => dareRelicWorth(game, id as never);
+    expect(worth(STUNT_MAT)).toBeGreaterThan(0);
+    expect(worth(DOUBLE)).toBeGreaterThan(0);
+    expect(worth(PRIZE_BUDGET)).toBeLessThan(0);
+    expect(worth(PRIZE_BUDGET, withDareTuning(fixture, { budgetPrice: 4 }))).toBe(2 * worth(PRIZE_BUDGET));
+    expect(worth("beast_pleaser")).toBe(0);
+  });
+
+  it("dare.check: Prize Budget's price is a whole number of 0 or more", () => {
+    expect(dare.check(withDareTuning(fixture, { budgetPrice: -1 })).map((f) => f.path)).toEqual(["tuning.mech.dare.budgetPrice"]);
+    expect(dare.check(withDareTuning(fixture, { budgetPrice: 1.5 })).map((f) => f.path)).toEqual(["tuning.mech.dare.budgetPrice"]);
   });
 });

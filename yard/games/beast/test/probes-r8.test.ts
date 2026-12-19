@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { caseId, legalActions, observe, step } from "../../../packages/core/src/index.ts";
+import { caseId, legalActions, observe, step, moduleRelicText } from "../../../packages/core/src/index.ts";
 import { narrate, renderIntro, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/index.ts";
 import { cardFeatures, dot } from "../../../packages/sim/src/policy.ts";
@@ -81,14 +81,15 @@ describe("T5 r8: the defects this round's lookers found", () => {
   // Looker-rules 1: Party Popper drew at the first loud card of any size, so the starter's own Surprise! drew a card
   // almost every turn (LN139, LN297).
   it("finding 1: Party Popper reads a big card, never the starter's Surprise!", () => {
-    expect(pack.content.relics[trophyId("popper")]!.says).toBe("Your first card of Loud 3 or more each turn draws a card.");
+    // A3 r1 (B8, TT-0.3): every card of Loud 3 or more draws, worded from its data.
+    expect(moduleRelicText(pack, pack.content.relics[trophyId("popper")]!)).toBe("Every card of Loud 3 or more draws a card as it lands.");
     const surprise = playKind(handOf(packFight(STARTER, { relics: ["popper"] }), ["surprise"]), "surprise");
     expect(surprise.lines.filter((l) => l.startsWith("Party Popper"))).toEqual([]);
     // T5 r9 (looker-rules finding 2): nor the kept Hello, Everybody!, now Loud 2; a big card a deck drafts draws.
     const hello = playKind(handOf(packFight(STARTER, { relics: ["popper"] }), ["hello"]), "hello");
     expect(hello.lines.filter((l) => l.startsWith("Party Popper"))).toEqual([]);
     const scare = playKind(handOf(packFight([...STARTER, "jump_scare"], { relics: ["popper"] }), ["jump_scare"]), "jump_scare");
-    expect(scare.lines).toContain("Party Popper: your first card of Loud 3 or more this turn draws a card.");
+    expect(scare.lines).toContain("Party Popper: a card of Loud 3 or more, so you draw a card.");
   });
 
   // Looker-rules 10, looker-screen S7, looker-first-timer F4: the pile line said "Exhausted" beside "Used up." (LN356).
@@ -153,7 +154,8 @@ describe("T5 r8: the defects this round's lookers found", () => {
 
   // Looker-screen S4: Mixed Bag doubled a cell's pay, and the reason the line gave did not add up to the pay.
   it("S4: a pay Mixed Bag doubles names it", () => {
-    // The Drain: two Drain Hands (Euclid) and a Safe thing, one cell of three of two classes: 9, doubled to 18.
+    // The Drain: two Drain Hands (Euclid) and a Safe thing, one cell of three of two classes: 9, once more for the second
+    // class (A3 r1, the fixer's F1), 18.
     const pay = (relics: readonly TrophyKey[]): string => {
       const s = ed(packFight(STARTER, { fight: "drain", relics }), (es, c) => {
         for (const e of es.enc.enemies) putIn(es, c, e.uid);
@@ -161,7 +163,7 @@ describe("T5 r8: the defects this round's lookers found", () => {
       });
       return told(s, (k) => k === "endTurn:press").lines.find((l) => l.startsWith("Your cells pay"))!;
     };
-    expect(pay(["mixed_bag"])).toBe("Your cells pay 18 prize money: each pays the square of its head count, and Mixed Bag doubles a cell of two classes or more.");
+    expect(pay(["mixed_bag"])).toBe("Your cells pay 18 prize money: each pays the square of its head count, and Mixed Bag pays a cell once more for each class past the first.");
     expect(pay([])).toBe("Your cells pay 9 prize money: each pays the square of its head count.");
   });
 
