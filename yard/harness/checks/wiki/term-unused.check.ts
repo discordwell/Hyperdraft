@@ -12,15 +12,13 @@ import { KEYWORDED, NOT_HELD, TERM_STAGES, noRegistry, some, termsFor, verdictOf
 
 /** The terms no player text says, as faults; the status rows nobody meets; how many terms were read. */
 export async function unusedTerms(game: Game, terms: GameTerms, file: string, title?: string): Promise<{ readonly faults: Fault[]; readonly quiet: string[]; readonly examined: number }> {
-  const { compileTerms, findTerms, termIdOf } = await import("../../../packages/wiki/src/registry.ts");
+  const { compileTerms } = await import("../../../packages/wiki/src/registry.ts");
   const { termsOf } = await import("../../../packages/wiki/src/game-terms.ts");
   const { rolesOf } = await import("../../../packages/wiki/src/roles.ts");
-  const { playerSaid } = await import("../../../packages/wiki/src/said.ts");
-  const c = compileTerms(termsOf(game, terms), title);
-  const used = new Set<string>();
-  // A status's own note is shown only where the status stands, so it says nothing of its own term.
-  for (const s of playerSaid(game)) for (const h of findTerms(c, s.text)) if (!(s.ref?.kind === "status" && termIdOf(s.ref.id) === h.term.id)) used.add(h.term.id);
-  for (const t of c.terms) for (const line of [t.short, ...t.page]) for (const h of findTerms(c, line)) if (h.term.id !== t.id) used.add(h.term.id);
+  const { termsSaid } = await import("../../../packages/wiki/src/said.ts");
+  const all = termsOf(game, terms);
+  const c = compileTerms(all, title);
+  const used = termsSaid(game, all, title);
   const core = rolesOf(game);
   const own = new Set(terms.terms.map((t) => t.id));
   const faults: Fault[] = [];

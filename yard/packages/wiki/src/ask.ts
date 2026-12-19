@@ -13,7 +13,7 @@ import { termsOf } from "./game-terms.ts";
 import { findHits, formMatchers } from "./match.ts";
 import type { GameTerm, GameTerms, Ref } from "./registry.ts";
 import { compileTerms, findTerms, pageOf } from "./registry.ts";
-import { cardTiers, foeMoves, wikiVoice } from "./said.ts";
+import { cardTiers, foeMoves, unmetRows, wikiVoice } from "./said.ts";
 
 export type AskKind = "term" | "card" | "trophy" | "foe" | "rule";
 
@@ -78,25 +78,39 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
     ...input.terms.terms.map((t: GameTerm): Draft => ({ id: `t:${t.id}`, kind: "term", title: t.name, short: t.short, text: t.page.join("\n"), extra: t.rules.map((r) => `u:${r}`), refs: { makes: t.makes, reads: t.reads } })),
     ...Object.values(c.cards).map((d): Draft => ({ id: pageOf({ kind: "card", id: d.id }), kind: "card", title: d.name, text: cardTiers(game, d).map((t) => `${t.name}: ${t.text}`).join("\n"), extra: [] })),
     ...Object.values(c.relics).map((d): Draft => ({ id: pageOf({ kind: "trophy", id: d.id }), kind: "trophy", title: d.name, text: relicText(tc, d), extra: [] })),
-    ...foes.map((d): Draft => ({ id: pageOf({ kind: "foe", id: d.id }), kind: "foe", title: d.name, text: [`${health} ${d.hp}.`, ...foeMoves(game, d).map((m) => `${m.name}: ${m.text}`)].join("\n"), extra: [] })),
+    // A move's words name it already ("Howl: gains 2 Rise", "Bite 8"); one that does not is named first.
+    ...foes.map((d): Draft => ({ id: pageOf({ kind: "foe", id: d.id }), kind: "foe", title: d.name, text: [`${health} ${d.hp}.`, ...foeMoves(game, d).map((m) => (m.text.startsWith(m.name) ? m.text : `${m.name}: ${m.text}`))].join("\n"), extra: [] })),
     ...input.rules.map((r): Draft => ({ id: `u:${r.id}`, kind: "rule", title: r.title, text: r.text, extra: [] })),
   ];
   const titles = new Map(drafts.map((d) => [d.id, d.title]));
   const has = (id: string): boolean => titles.has(id);
   const terms = compileTerms(input.terms, title);
+  // A thing named as the game is (the third game's card Everybody Back In) is found by its name all the same.
+  const nameMatchers = (name: string) => formMatchers([name], name === title ? undefined : title);
   const named = [
-    ...Object.values(c.cards).map((d) => ({ id: pageOf({ kind: "card", id: d.id }), matchers: formMatchers([d.name], title) })),
-    ...Object.values(c.relics).map((d) => ({ id: pageOf({ kind: "trophy", id: d.id }), matchers: formMatchers([d.name], title) })),
-    ...foes.map((d) => ({ id: pageOf({ kind: "foe", id: d.id }), matchers: formMatchers([d.name], title) })),
+    ...Object.values(c.cards).map((d) => ({ id: pageOf({ kind: "card", id: d.id }), matchers: nameMatchers(d.name) })),
+    ...Object.values(c.relics).map((d) => ({ id: pageOf({ kind: "trophy", id: d.id }), matchers: nameMatchers(d.name) })),
+    ...foes.map((d) => ({ id: pageOf({ kind: "foe", id: d.id }), matchers: nameMatchers(d.name) })),
   ];
   const said = (text: string): string[] => [...findTerms(terms, text).map((h) => `t:${h.term.id}`), ...findHits(named, text).map((h) => h.term.id)];
   const ids = (refs: readonly Ref[]): string[] => [...new Set(refs.map(pageOf))].filter(has);
   const listed = (refs: readonly string[]): string => refs.map((r) => titles.get(r)!).join(", ");
+  const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
   const pages = drafts.map((d): AskPage => {
     const makes = d.refs === undefined ? [] : ids(d.refs.makes);
     const reads = d.refs === undefined ? [] : ids(d.refs.reads);
-    // A term's page says what makes it and what reads it, by name, as the page in the game lists them.
-    const text = [d.text, ...(makes.length > 0 ? [`Makes it: ${listed(makes)}.`] : []), ...(reads.length > 0 ? [`Reads it: ${listed(reads)}.`] : [])].filter((x) => x !== "").join("\n");
+    // A term's page says what makes it and what reads it, by name, as the page in the game lists them: the things by
+    // their names, a rule as a rule (its title alone reads as a thing's name: "Makes it: Salt.").
+    const things = (xs: readonly string[]) => xs.filter((x) => !x.startsWith("u:"));
+    const ruled = makes.filter((x) => x.startsWith("u:")).map((x) => titles.get(x)!);
+    const lines = [
+      ...d.text.split("\n"),
+      ...(things(makes).length > 0 ? [`Makes it: ${listed(things(makes))}.`] : []),
+      ...(ruled.length > 0 ? [`Made by the rule${ruled.length > 1 ? "s" : ""} ${and(ruled)}.`] : []),
+      ...(reads.length > 0 ? [`Reads it: ${listed(reads)}.`] : []),
+    ].filter((x) => x !== "");
+    // A line said once: a page's first line is its popout, which a game's page may say again.
+    const text = lines.filter((x, i) => lines.indexOf(x) === i).join("\n");
     const links = [...new Set([...d.extra, ...makes, ...reads, ...said(`${d.short ?? ""}\n${d.text}`)])].filter((x) => x !== d.id && has(x));
     return { id: d.id, kind: d.kind, title: d.title, ...(d.short === undefined ? {} : { short: d.short }), text, links, ...(d.refs === undefined ? {} : { makes, reads }) };
   });
@@ -104,9 +118,11 @@ export function askFile(input: { readonly game: Game; readonly id: string; reado
   return { v: 1, game: input.id, title, build: askBuild(JSON.stringify(body)), pages };
 }
 
-/** The file of a game the shell draws: its terms over its status rows, its modules' rules. */
+/** The file of a game the shell draws: its terms over its status rows (but the rows nobody meets in it), its modules' rules. */
 export function shellAskFile(game: Game, id: string, title: string, terms: GameTerms): AskFile {
-  return askFile({ game, id, title, terms: termsOf(game, terms), rules: moduleRules(game) });
+  const all = termsOf(game, terms);
+  const unmet = new Set(unmetRows(game, terms, title));
+  return askFile({ game, id, title, terms: { ...all, terms: all.terms.filter((t) => !unmet.has(t.id)) }, rules: moduleRules(game) });
 }
 
 /**

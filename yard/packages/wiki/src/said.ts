@@ -6,7 +6,10 @@
 import type { CardDef, EnemyDef, Game, TextCtx } from "@yard/core";
 import { actionText, cardLabel, cardTextAt, modulesOf, relicText, rulesOf, statusTableOf, tierMark, topTier, withVoice, wordsOf } from "@yard/core";
 import { statusNote } from "@yard/protocol";
-import type { Ref } from "./registry.ts";
+import { termsOf } from "./game-terms.ts";
+import type { GameTerms, Ref } from "./registry.ts";
+import { compileTerms, findTerms, termIdOf } from "./registry.ts";
+import { rolesOf } from "./roles.ts";
 
 /** One sentence (or a few) a player reads: where it stands, the thing that says it (null for the content's own lines), and its words. */
 export type Said = { readonly where: string; readonly ref: Ref | null; readonly text: string };
@@ -73,4 +76,28 @@ export function namesOf(game: Game, title?: string): string[] {
   ];
   const also = names.flatMap((n) => [...(n.startsWith("The ") ? [n.slice(4)] : []), ...[...n.matchAll(/([A-Z][\w-]*)['’]s\b/g)].map((m) => m[1]!)]);
   return [...new Set([...names, ...also].filter((n) => n.trim() !== ""))];
+}
+
+/**
+ * The terms of a whole registry (`termsOf` applied) that something says: the game's player text (a status's own note is
+ * no use of it, being shown only where it stands) and every other term's popout and page.
+ */
+export function termsSaid(game: Game, all: GameTerms, title?: string): Set<string> {
+  const c = compileTerms(all, title);
+  const used = new Set<string>();
+  for (const s of playerSaid(game)) for (const h of findTerms(c, s.text)) if (!(s.ref?.kind === "status" && termIdOf(s.ref.id) === h.term.id)) used.add(h.term.id);
+  for (const t of c.terms) for (const line of [t.short, ...t.page]) for (const h of findTerms(c, line)) if (h.term.id !== t.id) used.add(h.term.id);
+  return used;
+}
+
+/**
+ * The status rows a player of the game never meets: rows of its table its own terms do not write, which no core op of
+ * its cards, trophies or foes makes and nothing says (a classic status a table carries for a game that has no use of it).
+ */
+export function unmetRows(game: Game, own: GameTerms, title?: string): string[] {
+  const all = termsOf(game, own);
+  const said = termsSaid(game, all, title);
+  const core = rolesOf(game);
+  const written = new Set(own.terms.map((t) => t.id));
+  return all.terms.filter((t) => t.kind === "status" && !written.has(t.id) && !said.has(t.id) && core.makes(t.id).length === 0).map((t) => t.id);
 }
