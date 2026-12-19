@@ -9,6 +9,7 @@
 // gray glove; Act 3's lamps). No caption: Ida's paper on the blotter, pointed at, opens large to its witness line. A
 // day off shut today shows a padlock and says why under the pointer. An act's day 1 has no office (W3).
 
+import { useTapPad } from "../../shared/ui/TapPad.tsx";
 import type { ActNo, BoardView, KitPieceView, LeadId, Observation } from "@yard/core";
 import type { ArrivalShow, CityThing, OfficeDay, OfficeProp, Passage } from "@yard/content-noir";
 import { arrivalShow, leadCorners, noirCity, noirStory } from "@yard/content-noir";
@@ -646,7 +647,12 @@ function PaperFoot() {
  */
 function IdasPaper(props: { readonly pic: Rect; readonly act: 1 | 2 }) {
   const tip = useTip({ title: "Ida's paper", line: "", width: OPEN_W + 24, extra: { key: "ida-paper", node: <PaperFoot /> } });
-  return <span {...tip} className="hot" data-thing="blotter" data-opens="paper" role="img" aria-label="Ida's paper" style={pos(hotRect(officeNow(), props.pic, "blotter"))} />;
+  const pad = useTapPad(true);
+  return (
+    <span {...tip} className="hot" data-thing="blotter" data-opens="paper" role="img" aria-label="Ida's paper" style={pos(hotRect(officeNow(), props.pic, "blotter"))}>
+      {pad.node}
+    </span>
+  );
 }
 
 /**
@@ -676,8 +682,13 @@ function BlotterKit(props: { readonly kit: readonly KitPieceView[]; readonly pic
 function Glove(props: { readonly pic: Rect }) {
   const r = propRect(officeNow(), props.pic, "glove");
   const tip = useTip({ title: "A gray glove", line: "" });
+  const pad = useTapPad(true);
   if (r === null) return null;
-  return <span {...tip} className="hot" data-thing="glove" role="img" aria-label="A gray glove" style={pos(r)} />;
+  return (
+    <span {...tip} className="hot" data-thing="glove" role="img" aria-label="A gray glove" style={pos(r)}>
+      {pad.node}
+    </span>
+  );
 }
 
 /**
@@ -709,6 +720,11 @@ function PropOpens(props: { readonly id: OfficeProp; readonly art?: string; read
       ),
     },
   });
+  const pad = useTapPad(true);
   if (r === null) return null;
-  return <span {...tip} className="hot" data-thing={props.id} data-opens={props.id} role="img" aria-label={props.aria ?? (set === undefined ? key : wordsOf(set))} style={pos(r)} />;
+  return (
+    <span {...tip} className="hot" data-thing={props.id} data-opens={props.id} role="img" aria-label={props.aria ?? (set === undefined ? key : wordsOf(set))} style={pos(r)}>
+      {pad.node}
+    </span>
+  );
 }

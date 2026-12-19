@@ -15,6 +15,7 @@
 import type { EnemyId } from "@yard/core";
 import { useStore } from "../shared/app/context.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { NameLabel, isProperName, useNamedOnce } from "../shared/ui/NameUnder.tsx";
 import { stepsOf } from "./beats.ts";
 import type { IntentContext } from "./chips.ts";
@@ -39,6 +40,8 @@ function Stander(props: { readonly m: EncounterModel; readonly e: Extra; readonl
   const ctx: IntentContext = { actor: null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
   const tip = useTip(waiting ? { ...words, line: `${words.line} Press for its wiki page.`, extra: patternTip(pattern, null, Math.min(1, m.layout.u) * 0.8, ctx) } : words, { reduced: props.reduced, acts: waiting });
   const named = useNamedOnce(!waiting && isProperName(e.name) ? e.id : null);
+  // A thin figure is tapped as a tap's width on a phone (its box is placed absolutely, so the pad needs no style).
+  const pad = useTapPad(true);
   return (
     <>
       {named && <NameLabel who={e.id} name={e.name} size={13 * Math.max(1, m.layout.u)} style={{ position: "absolute", left: e.feet.x, top: e.feet.y + 6, transform: "translateX(-50%)", zIndex: 1 }} />}
@@ -60,7 +63,9 @@ function Stander(props: { readonly m: EncounterModel; readonly e: Extra; readonl
             : undefined
         }
         style={at(e.box, { cursor: waiting ? "help" : "default", zIndex: 1 })}
-      />
+      >
+        {pad.node}
+      </div>
     </>
   );
 }

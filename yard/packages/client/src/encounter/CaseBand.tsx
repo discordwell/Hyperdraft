@@ -21,6 +21,7 @@ import { CARD_SYMBOL, words } from "../shared/theme/symbols.ts";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { Fist, Pips, Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
+import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { CAST } from "../assets/cast.ts";
 import type { Band, TabPart, Tile, Way } from "./band.ts";
@@ -181,6 +182,8 @@ function TileView(props: { readonly t: Tile; readonly m: EncounterModel; readonl
   const tip = useTip(extra === undefined ? t.tip : { ...t.tip, extra }, { reduced: props.reduced, acts: true });
   const optional = props.optional === true;
   const tone = t.state === "done" ? "done" : t.state === "open" ? "now" : "wait";
+  // A step drawn under a tap's height (a crowded band fits its width) is pressed as a tap on a phone (.enc-tile is positioned).
+  const pad = useTapPad(true);
   return (
     <div
       className="enc-tile"
@@ -242,6 +245,7 @@ function TileView(props: { readonly t: Tile; readonly m: EncounterModel; readonl
           </span>
         )
       )}
+      {pad.node}
     </div>
   );
 }
