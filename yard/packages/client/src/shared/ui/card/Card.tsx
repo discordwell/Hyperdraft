@@ -499,12 +499,12 @@ function DeadSymbols(props: { readonly marks: CardMarks; readonly size: number }
  * hand's size scaled by the container's `--face-k`, so the card offered is the
  * card the player will hold, keyword tips included.
  */
-export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number; readonly was?: CardFaceView | undefined; readonly tips?: boolean }) {
+export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number; readonly was?: CardFaceView | undefined; readonly tips?: boolean; readonly textFloor?: number | undefined }) {
   const { w, h } = skin.card.wide;
   return (
     <div style={{ position: "relative", width: `calc(${w}px * var(--face-k, 1))`, height: `calc(${h}px * var(--face-k, 1))` }}>
       <div style={{ position: "absolute", left: 0, top: 0, transform: "scale(var(--face-k, 1))", transformOrigin: "0 0" }}>
-        <Card face={props.face} act={props.act} w={w} h={h} tips={props.tips ?? true} was={props.was} />
+        <Card face={props.face} act={props.act} w={w} h={h} tips={props.tips ?? true} was={props.was} textFloor={props.textFloor} />
       </div>
     </div>
   );

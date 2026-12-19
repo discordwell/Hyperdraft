@@ -189,6 +189,9 @@ button {
 }
 ${TOUCH_CSS}
 [data-form="phone"] input[type="range"] { min-height: 44px; }
+/* A tap pad (ui/TapPad.tsx) reaches past its part only where nothing acts: inside a button or another part that acts
+   on a tap, the part keeps its drawn size, so the pad never takes the press its button would have. */
+:is(button, [role="button"], a[href], [data-tip-acts="true"]) [data-tip] > [data-tap-pad] { display: none; }
 button:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; box-shadow: 0 0 0 1px var(--ink); }
 button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
 button[data-selected="true"], [data-selected="true"] > .face { background: var(--spot); color: var(--on-spot); }

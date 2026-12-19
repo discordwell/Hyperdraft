@@ -10,9 +10,13 @@ import type { SymbolName } from "../theme/symbols.ts";
 import { SYMBOLS } from "../theme/symbols.ts";
 import { skin } from "../theme/skin.ts";
 import type { TipProps } from "./Tip.tsx";
+import { useTapPad } from "./TapPad.tsx";
 
 /** What a part may carry beyond its look: a tooltip's handlers (Tip.tsx `useTip`) and data attributes for the tests. */
 export type PartAttrs = Partial<TipProps> & { readonly [data: `data-${string}`]: string | number | undefined };
+
+/** Whether a part's attributes make it a tip's anchor: tapped for its words, so pressed as a tap on a phone (TapPad.tsx). */
+const anchored = (attrs: PartAttrs | undefined): boolean => attrs?.["data-tip"] !== undefined;
 
 /** The pulp offset of each symbol's copy (ui-v2 section 4: 1.2 by 1.4 at 24), in the symbol's own units. */
 const OFFSET = { x: 1.2, y: 1.4 } as const;
@@ -94,8 +98,9 @@ export function SymChip(props: {
 }) {
   const u = props.scale ?? 1;
   const later = props.later === true ? { filter: "grayscale(0.9)", boxShadow: RING } : {};
+  const pad = useTapPad(anchored(props.attrs));
   return (
-    <span data-chip={props.family} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.family), ...later, display: "inline-flex", alignItems: "center", gap: 3 * u, height: 42 * u, padding: `0 ${8 * u}px 0 ${6 * u}px`, borderRadius: 6 * u, whiteSpace: "nowrap" }}>
+    <span data-chip={props.family} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.family), ...later, display: "inline-flex", alignItems: "center", gap: 3 * u, height: 42 * u, padding: `0 ${8 * u}px 0 ${6 * u}px`, borderRadius: 6 * u, whiteSpace: "nowrap", ...pad.style }}>
       {props.struck === true ? (
         <span data-struck="true" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 3 * u }}>
           <Sym name={props.sym} size={28 * u} style={{ color: "var(--glyph)" }} />
@@ -127,6 +132,7 @@ export function SymChip(props: {
         </span>
       )}
       {props.children}
+      {pad.node}
     </span>
   );
 }
@@ -138,9 +144,11 @@ export function SymChip(props: {
  */
 export function MarkChip(props: { readonly family: ChipFamily; readonly sym: SymbolName; readonly label: string; readonly scale?: number; readonly overlap: number; readonly attrs?: PartAttrs }) {
   const u = props.scale ?? 1;
+  const pad = useTapPad(anchored(props.attrs));
   return (
     <span data-chip-mark={props.sym} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.family), position: "relative", zIndex: 1, alignSelf: "center", flex: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 28 * u, height: 32 * u, marginRight: -props.overlap, borderRadius: 5 * u, boxSizing: "border-box" }}>
       <Sym name={props.sym} size={22 * u} style={{ color: "var(--glyph)" }} />
+      {pad.node}
     </span>
   );
 }
@@ -164,11 +172,13 @@ export const STATUS_CHIP_H = 30;
 
 export function StatusChip(props: { readonly sym: SymbolName; readonly n: number | string; readonly kind: "hurt" | "help" | "board"; readonly label: string; readonly scale?: number; readonly ghost?: boolean; readonly attrs?: PartAttrs; readonly children?: ReactNode }) {
   const u = props.scale ?? 1;
+  const pad = useTapPad(anchored(props.attrs));
   return (
-    <span data-status-chip={props.sym} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.kind), display: "inline-flex", alignItems: "center", gap: 2 * u, height: STATUS_CHIP_H * u, padding: `0 ${5 * u}px 0 ${3 * u}px`, borderRadius: 5 * u, whiteSpace: "nowrap", ...(props.ghost === true ? { borderStyle: "dashed", boxShadow: RING, opacity: 0.9 } : {}) }}>
+    <span data-status-chip={props.sym} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.kind), display: "inline-flex", alignItems: "center", gap: 2 * u, height: STATUS_CHIP_H * u, padding: `0 ${5 * u}px 0 ${3 * u}px`, borderRadius: 5 * u, whiteSpace: "nowrap", ...(props.ghost === true ? { borderStyle: "dashed", boxShadow: RING, opacity: 0.9 } : {}), ...pad.style }}>
       <Sym name={props.sym} size={19 * u} style={{ color: "var(--glyph)" }} />
       <span style={{ ...NUMBER, fontSize: 21 * u }}>{props.n}</span>
       {props.children}
+      {pad.node}
     </span>
   );
 }
@@ -195,11 +205,13 @@ const TRAIT_GLYPH: Readonly<Record<string, string>> = {
 export function TraitChip(props: { readonly id: string; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
   const u = props.scale ?? 1;
   const glyph = TRAIT_GLYPH[props.id] ?? '<circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/>';
+  const pad = useTapPad(anchored(props.attrs));
   return (
-    <span data-trait={props.id} role="img" aria-label={props.label} {...props.attrs} style={{ ...family("board"), display: "inline-flex", alignItems: "center", height: STATUS_CHIP_H * u, padding: `0 ${4 * u}px`, borderRadius: 5 * u, whiteSpace: "nowrap" }}>
+    <span data-trait={props.id} role="img" aria-label={props.label} {...props.attrs} style={{ ...family("board"), display: "inline-flex", alignItems: "center", height: STATUS_CHIP_H * u, padding: `0 ${4 * u}px`, borderRadius: 5 * u, whiteSpace: "nowrap", ...pad.style }}>
       <svg data-trait-glyph={props.id} width={21 * u} height={21 * u} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", color: "var(--glyph)" }}>
         <g fill="currentColor" dangerouslySetInnerHTML={{ __html: glyph }} />
       </svg>
+      {pad.node}
     </span>
   );
 }
@@ -213,8 +225,9 @@ export function HeartTag(props: { readonly loss: number; readonly causes?: React
   const u = props.scale ?? 1;
   const floor = props.causes !== undefined && props.causes !== null && props.causes !== false;
   const blocked = props.loss === 0 && !floor;
+  const pad = useTapPad(anchored(props.attrs));
   return (
-    <span data-heart-tag={props.loss} data-heart-floor={floor ? "true" : undefined} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(blocked ? "self" : "harm"), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${7 * u}px 0 ${5 * u}px`, borderRadius: 5 * u, flex: "none" }}>
+    <span data-heart-tag={props.loss} data-heart-floor={floor ? "true" : undefined} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(blocked ? "self" : "harm"), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${7 * u}px 0 ${5 * u}px`, borderRadius: 5 * u, flex: "none", ...pad.style }}>
       <Sym name={blocked ? "shield" : "heart"} size={17 * u} style={{ color: "var(--glyph)" }} />
       <span style={{ ...NUMBER, fontSize: 23 * u }}>{blocked ? <Sym name="tick" size={15 * u} /> : `${props.loss === 0 ? "0" : `−${props.loss}`}${floor ? "+" : ""}`}</span>
       {floor && (
@@ -222,6 +235,7 @@ export function HeartTag(props: { readonly loss: number; readonly causes?: React
           {props.causes}
         </span>
       )}
+      {pad.node}
     </span>
   );
 }

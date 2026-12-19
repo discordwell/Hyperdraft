@@ -264,6 +264,27 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
   .duty .ttl { font-size: var(--fs-lg); }
 }
 
+/* The phone form (the YARD kit, DESIGN 1.1; sizes in shared/layout/run-phone.ts RUN_PHONE). The reward: the receipt a
+   column at the left, the offers right of it over the deck strip and SKIP. The Fence: the host a column at the left
+   (her face, your gold, LEAVE), the shelves beside her scrolling down. A big button is a tap and a bit. */
+[data-form="phone"] .btn-big { min-height: 48px; }
+[data-form="phone"] .reward-grid { grid-template-columns: 176px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; padding: 8px; gap: 12px; }
+[data-form="phone"] .reward-receipt { grid-row: 1 / -1; max-width: none; }
+[data-form="phone"] .reward-grid .receipt { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px; padding: 10px 10px 16px; clip-path: var(--receipt-edge); }
+[data-form="phone"] .reward-grid .receipt-head { width: 56px; height: 56px; }
+[data-form="phone"] .reward-grid .receipt .display { font-size: var(--fs-lg) !important; }
+[data-form="phone"] .reward-grid .receipt-facts { flex-wrap: wrap; gap: 6px 12px; }
+[data-form="phone"] .reward-foot { grid-column: 2; min-height: 48px; }
+[data-form="phone"] .reward-foot .deck-strip { gap: 10px; flex-wrap: wrap; }
+[data-form="phone"] .fence-grid { grid-template-columns: 148px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; padding: 8px; }
+[data-form="phone"] .fence-rosa { order: 0; display: flex !important; flex-direction: column; gap: 8px !important; min-height: 0; overflow-y: auto; }
+[data-form="phone"] .fence-rosa .rosa-bust { width: 72px !important; align-self: center; }
+[data-form="phone"] .fence-rosa .rosa-line { font-size: var(--fs-sm) !important; }
+[data-form="phone"] .fence-shelves { justify-content: flex-start; min-height: 0; overflow-y: auto; gap: 12px; padding-bottom: 8px; }
+[data-form="phone"] .fence-cards { gap: 8px; }
+[data-form="phone"] .fence-relics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+[data-form="phone"] .fence-relics .tx { font-size: var(--fs-sm) !important; }
+
 /* Title rain (SPEC §7.9). */
 .rain line { stroke: var(--paper); stroke-width: 1.5; stroke-linecap: round; }
 .rain g { animation: yard-rain 900ms linear infinite; }

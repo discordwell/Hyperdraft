@@ -15,6 +15,7 @@ import type { SymbolName } from "../theme/symbols.ts";
 import type { Observation } from "@yard/core";
 import { variantsOf } from "@yard/core";
 import { BUILD_COMMIT } from "../../run/variant.ts";
+import { PHONE, useForm } from "../layout/phone.ts";
 import { Art } from "./Art.tsx";
 import { KitSlots } from "./Piece.tsx";
 import { Sym } from "./Sym.tsx";
@@ -26,6 +27,7 @@ export const DAYS_PER_ACT = 12;
 /** A glyph and its number on the bar, its words a tooltip; a button when it opens a drawer. */
 function BarPart(props: { readonly sym: SymbolName; readonly n?: number | string | undefined; readonly tip: TipWords; readonly onClick?: () => void; readonly label: string; readonly data?: Record<string, string | number> }) {
   const tip = useTip(props.tip);
+  const phone = useForm() === "phone";
   const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
   const body = (
     <>
@@ -33,7 +35,8 @@ function BarPart(props: { readonly sym: SymbolName; readonly n?: number | string
       {props.n !== undefined && <span>{props.n}</span>}
     </>
   );
-  const style: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 5, ...({ "--cut": "var(--ink)" } as CSSProperties) };
+  // On a phone what is tapped for its words is a tap's size, as the shell's bar draws it (ui/RunBar.tsx).
+  const style: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 5, ...({ "--cut": "var(--ink)" } as CSSProperties), ...(phone ? { minHeight: PHONE.tap, minWidth: PHONE.tap, justifyContent: "center" } : {}) };
   if (props.onClick === undefined)
     return (
       <span {...tip} {...data} role="img" aria-label={props.label} style={style}>
@@ -41,7 +44,7 @@ function BarPart(props: { readonly sym: SymbolName; readonly n?: number | string
       </span>
     );
   return (
-    <button type="button" {...tip} {...data} aria-label={props.label} onClick={props.onClick} style={{ ...style, minHeight: 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)" }}>
+    <button type="button" {...tip} {...data} aria-label={props.label} onClick={props.onClick} style={{ ...style, minHeight: phone ? PHONE.tap : 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)" }}>
       {body}
     </button>
   );
@@ -58,9 +61,10 @@ function VariantMark(props: { readonly fight: boolean }) {
   const v = (snap.shown ?? snap.obs)?.run.tuning ?? null;
   const about = v === null ? undefined : variantsOf(store.pageGame).find((x) => x.name === v.name)?.about;
   const tip = useTip({ title: v?.title ?? "", line: `${about ?? ""}` });
+  const phone = useForm() === "phone";
   if (v === null || v.isDefault) return null;
   return (
-    <span {...tip} className="spot" data-variant={v.name} role="img" aria-label={v.title} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}>
+    <span {...tip} className="spot" data-variant={v.name} role="img" aria-label={v.title} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap", ...(phone ? { minHeight: PHONE.tap } : {}) }}>
       {props.fight ? <Sym name="plus" size={16} /> : v.title.toUpperCase()}
     </span>
   );
@@ -69,8 +73,9 @@ function VariantMark(props: { readonly fight: boolean }) {
 /** The act's days as boxes, today lit; their words a tooltip. */
 function Days(props: { readonly day: number }) {
   const tip = useTip({ title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: `Day ${DAYS_PER_ACT} is the act's last case.` });
+  const phone = useForm() === "phone";
   return (
-    <span {...tip} className="row" style={{ gap: 2, alignItems: "center", flex: "none", flexWrap: "nowrap" }} role="img" aria-label={`Day ${props.day} of ${DAYS_PER_ACT}`}>
+    <span {...tip} className="row" style={{ gap: 2, alignItems: "center", flex: "none", flexWrap: "nowrap", ...(phone ? { minHeight: PHONE.tap } : {}) }} role="img" aria-label={`Day ${props.day} of ${DAYS_PER_ACT}`}>
       {Array.from({ length: DAYS_PER_ACT }, (_, i) => (
         <span key={i} data-day={i + 1} data-today={i + 1 === props.day ? "true" : undefined} style={{ width: 14, height: 14, border: "var(--stroke-hair) solid var(--paper)", background: i + 1 === props.day ? "var(--spot)" : i + 1 < props.day ? "var(--paper)" : "transparent" }} />
       ))}
@@ -136,19 +141,21 @@ function HealBar(props: { readonly heal: BarHeal }) {
 export function RunBar(props: { readonly fight?: boolean; readonly compact?: boolean; readonly style?: CSSProperties; readonly heal?: BarHeal; readonly obs?: Observation }) {
   const store = useStore();
   const snap = useSnap();
+  const phone = useForm() === "phone";
   // The presented screen's observation (§3.4): the day turns at the day event, after Rest's heal, not before it. The heal
   // between acts shows the act that ended (rule 186: the next act's card comes after it).
   const obs = props.obs ?? snap.shown ?? snap.obs;
   if (obs === null) return null;
   const run = obs.run;
   const view = props.obs === undefined ? snap.view : null;
-  // The bar is 30 to 36 px high (SPEC §5.2, §5.3); its buttons fill it.
-  const bar = { minHeight: 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)" } as const;
+  // The bar is 30 to 36 px high (SPEC §5.2, §5.3); its buttons fill it. On a phone it is never shorter than a tap, so
+  // its buttons are a tap's size.
+  const bar = { minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)" } as const;
   const hp = view?.hp ?? run.hp;
   const gold = view?.gold ?? run.gold;
   const deck = view?.deck.length ?? run.deck.length;
   return (
-    <div data-region="run-bar" className={props.compact === true ? "display" : "ink display"} style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--paper)", ...(props.compact === true ? { gap: 6, padding: "0 6px", borderBottom: "none", justifyContent: "flex-end" } : {}), ...props.style }}>
+    <div data-region="run-bar" className={props.compact === true ? "display" : "ink display"} style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--paper)", ...(props.compact === true ? { gap: 6, padding: "0 6px", borderBottom: "none", justifyContent: "flex-end" } : {}), ...props.style, ...(phone ? { minHeight: PHONE.tap, flex: "none" } : {}) }}>
       {/* No act and no HARD on the bar (BUILD-WORDS W10, 2026-12-09): the act card names the act, and the new-run screen
           the difficulty the player chose. */}
       {props.compact !== true && <VariantMark fight={props.fight === true} />}
