@@ -4,6 +4,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
+import { useForm } from "../app/box.ts";
 import { useStore } from "../app/context.tsx";
 import { TipButton } from "./Button.tsx";
 import { ScrollMore } from "./ScrollMore.tsx";
@@ -12,8 +13,16 @@ import { focusQuietly } from "./Tip.tsx";
 /** What a drawer's or a panel's close says when pointed at. */
 export const CLOSE_TIP = { title: "Close", line: "Back to the game." } as const;
 
+/**
+ * The drawer's width: at most 384 and a third of the box (a share of the box it stands in, never of the window: inside
+ * the scaled box a `vw` is the window's, not the box's); on a phone a sheet over most of the page, its left edge
+ * leaving a strip of the page in sight.
+ */
+export const drawerWidth = (phone: boolean): string => (phone ? "max(360px, 64%)" : "min(384px, 34%)");
+
 export function Drawer(props: { readonly title: string; readonly kind: string; readonly children: ReactNode }) {
   const store = useStore();
+  const phone = useForm() === "phone";
   const ref = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -30,10 +39,11 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
       aria-label={props.title}
       data-region={`drawer-${props.kind}`}
       className="ink"
-      style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: "min(384px, 34vw)", zIndex: "var(--z-dialog)", borderLeft: "var(--stroke) solid var(--paper)", padding: 12, display: "flex", flexDirection: "column" }}
+      data-sheet={phone ? "" : undefined}
+      style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: drawerWidth(phone), zIndex: "var(--z-dialog)", borderLeft: "var(--stroke) solid var(--paper)", padding: phone ? "8px 12px 0" : 12, display: "flex", flexDirection: "column", ...(phone ? { boxShadow: "-8px 0 24px var(--shadow)" } : {}) }}
     >
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "center", flex: "none" }}>
-        <h2>{props.title}</h2>
+      <div className="row" style={{ justifyContent: "space-between", alignItems: "center", flex: "none", ...(phone ? { flexWrap: "nowrap" } : {}) }}>
+        <h2 style={phone ? { fontSize: "var(--fs-lg)" } : undefined}>{props.title}</h2>
         <TipButton words={CLOSE_TIP} data-control="drawer-close" onClick={() => store.openDrawer(null)} aria-label="Close">
           ✕
         </TipButton>

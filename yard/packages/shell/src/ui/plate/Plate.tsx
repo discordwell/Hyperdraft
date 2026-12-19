@@ -9,13 +9,15 @@
 
 import type { CSSProperties } from "react";
 import type { PlateModel, Rect } from "../../game.ts";
+import { useForm } from "../../app/box.ts";
 import { useStore } from "../../app/context.tsx";
+import { PHONE } from "../../theme/css.ts";
 import { ActionButton } from "../Button.tsx";
 import { at } from "../place.ts";
 import { arrivedStyle, useArrived } from "../presence.ts";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
-import { BlockShield, HpBar, HpNumbers, StatusRow } from "./PlateParts.tsx";
+import { BlockShield, HpBar, HpNumbers, StatusRow, usePlateText } from "./PlateParts.tsx";
 
 /** The shield's words where the game gives none (GameWords.block): Block, taken off a hit before health. */
 export const BLOCK_WORDS = { word: "Block", line: "Taken off a hit before health." } as const;
@@ -41,11 +43,13 @@ export function Plate(props: {
   const health = `${p.hp} of ${p.maxHp}`;
   const block = useStore().game.words.block;
   const tip = useTip({ title: props.name, line: p.tip ?? `Health ${health}.` }, { focusable: props.actionKey == null });
+  const fs = usePlateText();
+  const phone = useForm() === "phone";
   const body = (
     <span style={{ display: "flex", flexDirection: "column", gap: 5 * u, width: "100%", textAlign: "left" }}>
       <span style={{ display: "flex", alignItems: "center", gap: 6 * u }}>
         {p.mark !== undefined && (
-          <span data-plate-mark={p.figure} style={{ minWidth: 16 * u, textAlign: "center", fontWeight: 700, fontSize: 13 * u, lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
+          <span data-plate-mark={p.figure} style={{ minWidth: 16 * u, textAlign: "center", fontWeight: 700, fontSize: fs(13 * u), lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
             {p.mark}
           </span>
         )}
@@ -60,7 +64,7 @@ export function Plate(props: {
   return (
     <div {...(props.actionKey == null ? tip : {})} data-plate-of={p.figure} data-plate-owner={p.owner} className="plate" role="group" aria-label={`${props.name}, health ${health}`} style={{ ...place, display: "flex", alignItems: "flex-start", padding: 3 * u, zIndex: "var(--z-live)", ...props.style, ...arrivedStyle(arrived) }}>
       {props.actionKey != null ? (
-        <ActionButton actionKey={props.actionKey} tip={tip} style={{ flex: 1, width: "100%", padding: 2, textTransform: "none", background: "var(--plate)", color: "var(--on-plate)", border: "none", minHeight: 0 }}>
+        <ActionButton actionKey={props.actionKey} tip={tip} style={{ flex: 1, width: "100%", padding: 2, textTransform: "none", background: "var(--plate)", color: "var(--on-plate)", border: "none", minHeight: phone ? PHONE.tap : 0 }}>
           {body}
         </ActionButton>
       ) : (

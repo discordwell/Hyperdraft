@@ -43,6 +43,17 @@ export const PHONE = {
   edge: 12,
 } as const;
 
+/**
+ * A part drawn smaller than a tap (a chip, a shield, a held trophy) pressed as one: padding that makes its box `least`
+ * on each side and a negative margin of the same, so it stands where it stood and draws as it drew (its ink is its
+ * inner part's) while a finger anywhere in the larger box finds it. Nothing where it is already that large.
+ */
+export function pressRoom(drawn: { readonly w: number; readonly h: number }, least: number = PHONE.tap): { readonly padding: string; readonly margin: string } {
+  const x = Math.max(0, (least - drawn.w) / 2);
+  const y = Math.max(0, (least - drawn.h) / 2);
+  return { padding: `${y}px ${x}px`, margin: `${-y}px ${-x}px` };
+}
+
 /** A token name a custom property may carry: lower-case letters, digits and dashes. */
 const NAME = /^[a-z][a-z0-9-]*$/;
 
