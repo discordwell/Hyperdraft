@@ -1049,7 +1049,7 @@
       ]
     },
     "A4": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -1057,9 +1057,9 @@
       "work": [
         "author"
       ],
-      "run": null,
-      "started": null,
-      "progress": null,
+      "run": "wf_d871ec93-150",
+      "started": "2026-12-19T04:27:43.098Z",
+      "progress": "2026-12-19T04:27:43.098Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
