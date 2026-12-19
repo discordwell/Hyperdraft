@@ -1,0 +1,381 @@
+// The fight on a phone held sideways (the YARD kit, delve stage 1, 2026-12-19; DESIGN 1.1 to 1.4): the same parts as
+// the desk's `fightLayout` (table.tsx), arranged for 660 by 340 to 932 by 430 CSS px, where the desk's stack of bar,
+// stage, plates, course and hand needs 433 px before a figure stands (games map, "delve").
+//
+// Top to bottom (the reasons are the notes' "fight"):
+//   the run bar, 44 tall, so each of its buttons is a finger's size;
+//   the stage, full width, Wren at the left and the foes toward the rim, each foe's intent over its head, its plate
+//   folded under its feet (health and Guard on one row, its bar a strip under it, its statuses and marks one row under
+//   that; past what the row holds, a "+N" chip, the rest in the foe's words);
+//   the course along the floor: UNDO at the left edge, the things beside the course, the blocks, WORK at the far end,
+//   reaching down to the page's foot in the right corner where the right thumb rests;
+//   the hand under it, a row of tabs, each card's name whole on its tab, between the piles' one control at the left
+//   corner and WORK at the right.
+// A tap on a hand card raises it (`phoneCardSheet`): its whole face, its words and its raised face (the peek) stand over
+// the bar and the stage, and the course and the hand stay live under it, so the next tap lays it on a block.
+//
+// Pure: no React, no DOM. `phoneFightLayout` takes what `fightLayout` takes and returns the same shape with the phone's
+// own parts beside it, so the wiring branches at the top of `fightLayout` on `box.form`.
+
+import type { DesignBox, FigureId, Rect, Size } from "../../../../packages/shell/src/game.ts";
+import type { CourseBox, FightLayout, FigureShapes, Placed } from "../table.tsx";
+import { HERO, foeFigure, toldFigure } from "../shape.tsx";
+import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
+
+// ---- the fight's measures on a phone ---------------------------------------------------------------------------------
+
+/** The gap between the page's parts. */
+export const GAP = 6;
+/** The column at the page's left edge: UNDO on the course's row, the piles' control on the hand's. */
+export const LEFT_W = 48;
+/** The column of things beside the course, left of its first block: one tap shows what stands there. */
+export const BESIDE_W = 44;
+/** The row of the forecast's marks over the blocks (a fire's tier, a count, the seam's ore). */
+export const MARKS_H = 20;
+export const BLOCK_GAP = 4;
+/** A block's size at the phone's smallest and largest height: the least is a finger's (`TAP`). */
+export const BLOCK = { least: TAP, short: 52, tall: 64 } as const;
+/** WORK's width at the narrowest and widest phone: "WORK" and its glyph at 16 px, and room for a thumb. */
+export const WORK_W = { narrow: 84, wide: 104 } as const;
+/** A hand tab's height at the smallest and largest phone height: a name in up to three lines and the width's marks. */
+export const TAB_H = { short: 56, tall: 64 } as const;
+/** The gap between two tabs, and the least a tab is wide (a finger's). */
+export const TAB_GAP = 3;
+/** A plate's height: health and Guard (20), the bar's strip (5), the statuses' row (16), and its padding. */
+export const PLATE_H = 42;
+/** How much taller a plate stands with Names on: the names' line under the statuses' row, at 11 px. */
+export const NAMES_ROOM = 13;
+/** Wren's plate's width: her health, her Guard and the lights lit (A4 r2, LN444: the count on the page's left). */
+export const HERO_PLATE_W = 116;
+/** A foe's place: its least (a plate that holds "999/999" and a Guard shield at 11 px, and the gap), its most. */
+export const FOE_GAP = 4;
+export const FOE_PLATE_LEAST = 80;
+export const FOE_SLOT = { least: FOE_PLATE_LEAST + FOE_GAP, comfy: 100, most: 260 } as const;
+export const FOE_PLATE_MOST = 180;
+/** The room an intent's chips take over a foe's head (chips at 0.8: 21 px, and the unread stamp's 22), and its gap. */
+export const INTENT_H = 24;
+export const INTENT_ROOM = 4 + INTENT_H + 2;
+/** The rim of the light at the stage's right: room for a told arrival a person can make out at 660 px. */
+export const RIM_LEAST = 64;
+/** Each later told arrival's chip stands this much higher (a chip at 0.64, with no name under it on a phone). */
+export const TOLD_CHIP_H = 18;
+/** Wren's height as a share of the figures' room, and a foe's (the desk's are 0.74 and 0.68). */
+export const HERO_SHARE = 0.78;
+const FOE_SHARE = 0.68;
+const FOE_SPREAD = 1.15;
+const COMMON_PACK = 3;
+const TOLD_STEP = 0.5;
+const EXIT_SLIDE = 30;
+/** How far Wren's figure reaches in front of her feet, as a share of her height (table.tsx `HERO_FRONT`). */
+const HERO_FRONT = 0.3;
+/** The blocks the course is drawn for at full size (table.tsx `COURSE_SPAN`): a prop moves only WORK up to it. */
+export const PHONE_SPAN = 8;
+
+/**
+ * The room Wren's hit pose needs behind her feet at a window `w` wide and her height `h`: table.tsx `hitRoom`, its
+ * numbers written here so this file reads nothing of the shell but its types (the director's medium knock of 34 and
+ * shake of 5 at 1440, the third blow knocking twice; her hit pose reaching 0.655 of her height). The tests hold the two
+ * equal on every phone size, so a change to either fails there.
+ */
+export const phoneHitRoom = (w: number, h: number): number => 0.655 * h + (34 * 2 + 5) * (w / 1440);
+
+// ---- the shape ----------------------------------------------------------------------------------------------------
+
+/** What a tap on a figure opens: its words and every chip's on it. A figure's column is its intent, figure and plate. */
+export type Column = { readonly id: FigureId; readonly r: Rect };
+
+/** The phone's own parts of the fight, beside the desk's shape. */
+export type PhoneFightParts = {
+  /** The piles' one control at the hand's left: the draw pile's, the discard pile's and the used-up count on it. */
+  readonly piles: Rect;
+  /** Each figure's column, Wren first: one tap opens its words (rule 1). The rim is the told arrivals' one column. */
+  readonly columns: readonly Column[];
+  /** The room a raised card stands in: everything over the course, the bar too; the course and the hand stay live. */
+  readonly sheet: Rect;
+  /** Where the first fight's hint stands: on the course's row between its last block and Work; null with no room. */
+  readonly hint: Rect | null;
+  /** The course's window. A course too long for its blocks at a finger's size scrolls inside it (`scrolls`). */
+  readonly courseView: Rect;
+  readonly scrolls: boolean;
+  /** The blocks the course holds now (its length, up to its cap). */
+  readonly blocks: number;
+  /** A hand tab's height. */
+  readonly tabH: number;
+  /** The plates' height (Names on adds a line). */
+  readonly plateH: number;
+};
+
+/** The desk's shape with the phone's parts. Its `piles.draw`, `.discard` and `.exhausted` are all the one control. */
+export type PhoneFightLayout = FightLayout & { readonly form: "phone"; readonly phone: PhoneFightParts };
+
+/**
+ * The fight's layout on a phone, from what `fightLayout` takes: the foes standing (their uids, left to right), the
+ * arrivals told, the course's length, its cap (0: no top), the figures' shapes, the most foes the fight stands at once,
+ * the group laid out now and whether Names is on. `reach` is Wren's hit room (`phoneHitRoom`).
+ */
+export function phoneFightLayout(box: Pick<DesignBox, "size">, foes: readonly number[], told: number, len: number, cap = 8, shapes: FigureShapes = {}, pack = 0, group = foes.length, names = false, reach: (w: number, h: number) => number = phoneHitRoom): PhoneFightLayout {
+  const { w: W, h: H } = box.size;
+  const fx = phoneFx(box.size);
+  const fy = phoneFy(box.size);
+  const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H };
+
+  // The bottom band, from the foot up: the hand's row, then the course's.
+  const tabH = Math.round(lerp(TAB_H.short, TAB_H.tall, fy));
+  const handBottom = H - FOOT;
+  const handTop = handBottom - tabH;
+  const workW = Math.round(lerp(WORK_W.narrow, WORK_W.wide, fx));
+  const workX = W - SIDE - workW;
+  const besideX = SIDE + LEFT_W + GAP;
+  const courseX = besideX + BESIDE_W + GAP;
+  const room = workX - GAP - courseX;
+  const span = cap > 0 ? cap : Math.max(PHONE_SPAN, len);
+  const fit = (room - (span - 1) * BLOCK_GAP) / span;
+  const n = Math.max(1, cap > 0 ? Math.min(len, cap) : len);
+  const want = Math.floor(Math.min(fit, lerp(BLOCK.short, BLOCK.tall, fy)));
+  // A course too long for blocks a finger can press keeps them at a finger's size and scrolls in its window.
+  const block = Math.max(BLOCK.least, want);
+  const scrolls = n * block + (n - 1) * BLOCK_GAP > room + 0.5;
+  const blockTop = handTop - GAP - block;
+  const course: CourseBox = { x: courseX, y: blockTop - MARKS_H, block, gap: BLOCK_GAP, marks: MARKS_H, cell: block };
+  const courseView: Rect = { x: courseX, y: course.y, w: room, h: MARKS_H + block };
+  const work: Rect = { x: workX, y: blockTop, w: workW, h: handBottom - blockTop };
+  const beside: Rect = { x: besideX, y: course.y, w: BESIDE_W, h: MARKS_H + block };
+  const undo: Rect = { x: SIDE, y: course.y, w: LEFT_W, h: MARKS_H + block };
+  const piles: Rect = { x: SIDE, y: handTop, w: LEFT_W, h: tabH };
+  const hand: Rect = { x: besideX, y: handTop, w: workX - GAP - besideX, h: tabH };
+
+  // The plates under the feet, and the stage over them.
+  const plateH = PLATE_H + (names ? NAMES_ROOM : 0);
+  const plateTop = course.y - 4 - plateH;
+  const ground = plateTop - 4;
+  const stage: Rect = { x: 0, y: BAR_H, w: W, h: plateTop - BAR_H };
+  const figRoom = ground - BAR_H;
+  const place = (id: FigureId, x: number, height: number, plateW: number): Placed => ({
+    id,
+    feet: { x, y: ground },
+    height,
+    plate: { x: Math.round(x - plateW / 2), y: plateTop, w: Math.round(plateW), h: plateH },
+    intent: { x, y: ground - height - 4 },
+  });
+  const rimW = Math.round(Math.max(W * 0.085, RIM_LEAST));
+  const rim: Rect = { x: W - SIDE - rimW, y: BAR_H, w: rimW, h: ground - BAR_H };
+  const heroH = Math.round(figRoom * HERO_SHARE);
+  const heroX = Math.max(Math.round(W * 0.13), SIDE + HERO_PLATE_W / 2, Math.ceil(reach(W, heroH)));
+  // The foes share the stage right of Wren's plate and inside the rim, each in a place of its own, sized for the most the
+  // fight stands at once (`pack`), so one keeps its size when another falls (the desk's rules, table.tsx).
+  const k = Math.max(1, foes.length, group);
+  const most = Math.max(k, pack);
+  const to = rim.x - GAP;
+  // Wren's plate stands under her, its right edge at her front; where a crowded fight's foes would stand in places too
+  // narrow for their plates, it moves toward the page's edge first (a tall narrow phone stands her far in for her hit).
+  const roomy = to - most * FOE_SLOT.least - FOE_GAP - HERO_PLATE_W;
+  const heroPlateX = Math.round(Math.max(SIDE, Math.min(heroX - HERO_PLATE_W / 2, heroX + HERO_FRONT * heroH - HERO_PLATE_W, roomy)));
+  const heroEnd = heroPlateX + HERO_PLATE_W + FOE_GAP;
+  const open = W * 0.4;
+  const from = (to - open) / most >= FOE_SLOT.comfy ? open : Math.max(heroEnd, to - most * FOE_SLOT.comfy);
+  const slot = Math.min(FOE_SLOT.most, (to - from) / most);
+  const plateW = Math.min(FOE_PLATE_MOST, slot - FOE_GAP);
+  const first = from + (to - from - k * slot) / 2 + slot / 2;
+  const foeH = Math.round(figRoom * FOE_SHARE);
+  const tallest = figRoom - INTENT_ROOM;
+  const fits = (full: number, w: number, aspect: number | undefined): number => Math.round(Math.min(full, (w * FOE_SPREAD) / Math.max(0.1, aspect ?? 1)));
+  const common = Math.min(slot, (to - from) / Math.max(most, COMMON_PACK));
+  const full = (i: number): number => {
+    const t = shapes.tall?.[i];
+    return Math.min(tallest, t === undefined ? foeH : heroH * t);
+  };
+  const hero = place(HERO, heroX, heroH, HERO_PLATE_W);
+  const figures: Placed[] = [{ ...hero, plate: { ...hero.plate, x: heroPlateX } }, ...foes.map((uid, i) => place(foeFigure(uid), first + i * slot, fits(full(i), shapes.heavy?.[i] === true ? slot : common, shapes.foes?.[i]), plateW))];
+  const inner = rimW - Math.ceil((EXIT_SLIDE * W) / 1440) - 2;
+  const toldW = told <= 1 ? inner : inner / (1 + TOLD_STEP * (told - 1));
+  const waiting: Placed[] = Array.from({ length: told }, (_, i) => {
+    const height = Math.round(Math.min(foeH * 0.7, toldW / Math.max(0.1, shapes.told?.[i] ?? 1)));
+    const p = place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
+    return { ...p, intent: { x: p.intent.x, y: Math.max(BAR_H + INTENT_H, p.intent.y - i * (TOLD_CHIP_H + 4)) } };
+  });
+
+  // What a tap on a figure opens: from its intent's chips to its plate's foot, a finger wide at least.
+  const columns: Column[] = [
+    ...figures.map((f): Column => {
+      const w = Math.max(f.plate.w, TAP);
+      const top = f.id === HERO ? f.feet.y - f.height : f.intent.y - INTENT_H;
+      return { id: f.id, r: { x: Math.round(f.plate.x + (f.plate.w - w) / 2), y: Math.max(BAR_H, top), w, h: f.plate.y + f.plate.h - Math.max(BAR_H, top) } };
+    }),
+    ...(told > 0 ? [{ id: "rim" as FigureId, r: rim }] : []),
+  ];
+
+  // The raised card's room: over the course, the bar's top to the marks' row. The hint's: the course's row between its
+  // last block and Work, the one room of the page with nothing on it while the course is short (hints.tsx `hintRoom`
+  // stands it right of Work on the desk; here Work keeps the corner, so the room is on Work's left).
+  const sheet: Rect = { x: 0, y: 0, w: W, h: course.y - 2 };
+  const end = scrolls ? courseX + room : courseX + n * block + (n - 1) * BLOCK_GAP;
+  const hintW = Math.min(HINT_W.most, workX - GAP - (end + GAP));
+  const hint: Rect | null = hintW >= HINT_W.least ? { x: end + GAP, y: blockTop, w: hintW, h: block } : null;
+
+  return {
+    size: box.size,
+    bar,
+    stage,
+    ground,
+    bandTop: handTop,
+    figures,
+    told: waiting,
+    rim,
+    course,
+    beside,
+    work,
+    hand,
+    card: readFace(sheet),
+    piles: { draw: piles, discard: piles, exhausted: piles },
+    undo,
+    form: "phone",
+    phone: { piles, columns, sheet, hint, courseView, scrolls, blocks: n, tabH, plateH },
+  };
+}
+
+/**
+ * The first fight's hint on a phone: up to two lines at 13 px beside its arrow and glyph in a block's height, at least
+ * as wide as "Tap a card, then a block." needs in two.
+ */
+export const HINT_W = { least: 150, most: 300 } as const;
+
+/**
+ * Where a refused lay's words stand on a phone: over the plates' row, centred on the block, inside the page (fight.tsx
+ * `refusalBox` stands them over the forecast's marks on the desk). Two lines at 13 px.
+ */
+export function phoneRefusal(l: Pick<FightLayout, "course" | "size">, block: number): Rect {
+  const w = Math.min(300, l.size.w - 2 * SIDE);
+  const mid = l.course.x + block * (l.course.block + l.course.gap) + l.course.block / 2;
+  const h = 2 * lineH(13) + 8;
+  return { x: Math.round(Math.max(SIDE, Math.min(mid - w / 2, l.size.w - SIDE - w))), y: l.course.y - 4 - h, w, h };
+}
+
+// ---- the hand: a row of tabs ---------------------------------------------------------------------------------------
+
+/** A tab's words: the card's name at 12 px and the width's and tier's marks under it at 11 px. */
+export const TAB_NAME_PX = 12;
+export const TAB_PAD = 4;
+const TAB_MARKS_H = 13;
+
+/** The most lines a name takes on a tab of height `h`: what is left over the marks' row and the padding. */
+export const tabLines = (h: number, px = TAB_NAME_PX): number => Math.floor((h - 2 * TAB_PAD - TAB_MARKS_H) / lineH(px));
+
+/** The width a name needs on a tab to stand whole in at most `lines` lines at `px` (its longest word at least). */
+export function nameNeed(name: string, lines: number, px = TAB_NAME_PX): number {
+  const words = name.split(/\s+/).filter((x) => x !== "");
+  const longest = Math.max(0, ...words.map((x) => x.length));
+  // The narrowest line width, in letters, at which the name breaks into `lines` lines or fewer.
+  let per = longest;
+  while (wrap(name, px, textW(per, px) + 0.01).lines > lines) per++;
+  return Math.ceil(textW(per, px) + 2 * TAB_PAD);
+}
+
+/** The hand's tabs: where each card's tab stands in the hand's rect (relative to it), and how they were fitted. */
+export type HandTabs = { readonly slots: readonly Rect[]; readonly px: number; readonly lines: number; readonly whole: boolean; readonly scrolls: boolean; readonly span: number };
+
+/**
+ * Each hand card's tab, by its name, left to right in the hand's rect (relative to it): every tab as wide as its name
+ * needs to stand whole in two lines at 12 px, a finger's width at least; where the row is too short for that, three
+ * lines, then 11 px; the room left over shared out evenly. A row still too short keeps the tabs at their need and
+ * scrolls (`scrolls`), so no name is ever cut: a swipe along the hand shows the rest (the notes' "hand").
+ */
+export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly string[]): HandTabs {
+  const n = names.length;
+  if (n === 0) return { slots: [], px: TAB_NAME_PX, lines: 2, whole: true, scrolls: false, span: 0 };
+  const room = l.hand.w - (n - 1) * TAB_GAP;
+  const tries = [
+    { px: TAB_NAME_PX, lines: 2 },
+    { px: TAB_NAME_PX, lines: tabLines(l.hand.h, TAB_NAME_PX) },
+    { px: TEXT_LEAST, lines: tabLines(l.hand.h, TEXT_LEAST) },
+  ].filter((t) => t.lines >= 1);
+  let pick = tries[tries.length - 1]!;
+  let need = names.map((x) => Math.max(TAP, nameNeed(x, pick.lines, pick.px)));
+  for (const t of tries) {
+    const w = names.map((x) => Math.max(TAP, nameNeed(x, t.lines, t.px)));
+    if (w.reduce((a, b) => a + b, 0) <= room) {
+      pick = t;
+      need = w;
+      break;
+    }
+  }
+  const total = need.reduce((a, b) => a + b, 0);
+  const scrolls = total > room + 0.5;
+  // The room left over goes to every tab alike, up to a tab as wide as a raised face's third, so a short hand is not a
+  // row of wide empty tabs; the row stands centred.
+  const extra = scrolls ? 0 : Math.min((room - total) / n, Math.max(0, 140 - Math.max(...need)));
+  const widths = need.map((w) => Math.floor(w + extra));
+  const span = widths.reduce((a, b) => a + b, 0) + (n - 1) * TAB_GAP;
+  let x = scrolls ? 0 : Math.round((l.hand.w - span) / 2);
+  const slots = widths.map((w) => {
+    const r = { x, y: 0, w, h: l.hand.h };
+    x += w + TAB_GAP;
+    return r;
+  });
+  return { slots, px: pick.px, lines: pick.lines, whole: true, scrolls, span };
+}
+
+// ---- a raised card: its face, its words and its raised face ----------------------------------------------------------
+
+/** The least a raised face is wide: the shell's card face stops drawing as narrow at 136 (Card.tsx `NARROW_UNDER`). */
+export const READ_FACE_LEAST = 136;
+/** A raised face's most: the desk's reward card (views.tsx `CARD`). */
+export const READ_FACE_MOST = { w: 152, h: 212 } as const;
+/** The room round the sheet's parts. */
+export const SHEET_PAD = 5;
+/** The words' sizes in the sheet: the card's name, the tier's line, the rules. */
+export const SHEET_TITLE_PX = 16;
+export const SHEET_RULES_PX = 13;
+
+/** A raised face's size in a sheet's room: as tall as the room lets it be, at the card's 1.4, up to the desk's card. */
+export function readFace(sheet: Pick<Rect, "h">): { readonly w: number; readonly h: number } {
+  const h = Math.min(READ_FACE_MOST.h, sheet.h - 2 * SHEET_PAD);
+  const w = Math.max(READ_FACE_LEAST, Math.min(READ_FACE_MOST.w, Math.round(h / 1.4)));
+  return { w, h: Math.round(w * 1.4) };
+}
+
+/** The parts of a raised card's sheet. */
+export type CardSheet = {
+  readonly box: Rect;
+  /** The card's face at its tier. */
+  readonly face: Rect;
+  /** Its words: the name, the tier's line, the rules (the card's sentence) at `rulesPx`. */
+  readonly words: Rect;
+  readonly rulesPx: number;
+  /** The card one tier up (the peek): a tap on it puts its words in `words`, and a tap on `face` puts back the card's. */
+  readonly peek: Rect;
+  /** Shuts the sheet (and lets go of an aimed card). */
+  readonly close: Rect;
+};
+
+/**
+ * A raised card's sheet in `room` (the fight's `phone.sheet`; a page's whole box for a card held on the reward, the
+ * trader, the forge or a drawer): the face at the left, its words beside it, the raised face, and the close mark at the
+ * top right, in the corner a right thumb reaches. The words' box is the room the rules have at `SHEET_RULES_PX` (13), or
+ * 12 where 13 does not hold the longest sentence (`sheetHolds`).
+ */
+export function phoneCardSheet(room: Rect): CardSheet {
+  const face = readFace(room);
+  const top = room.y + SHEET_PAD;
+  const close: Rect = { x: room.x + room.w - SIDE - TAP, y: top, w: TAP, h: TAP };
+  const peek: Rect = { x: close.x - GAP - face.w, y: top, w: face.w, h: face.h };
+  const f: Rect = { x: room.x + SIDE, y: top, w: face.w, h: face.h };
+  const words: Rect = { x: f.x + f.w + 2 * GAP, y: top, w: peek.x - 2 * GAP - (f.x + f.w + 2 * GAP), h: face.h };
+  return { box: room, face: f, words, rulesPx: SHEET_RULES_PX, peek, close };
+}
+
+/**
+ * The px the sheet's words set a card's words at, or null when they do not stand whole at the rules' least (12): its
+ * name at 16 px in the display face, its tier's line at 11, then its sentence broken at spaces, every word whole.
+ */
+export function sheetHolds(words: Pick<Rect, "w" | "h">, name: string, text: string): number | null {
+  const title = wrap(name, SHEET_TITLE_PX, words.w, "display");
+  if (!title.fits) return null;
+  for (const px of [SHEET_RULES_PX, RULES_LEAST]) {
+    const body = wrap(text, px, words.w);
+    if (body.fits && title.lines * lineH(SHEET_TITLE_PX) + lineH(TEXT_LEAST) + 4 + body.lines * lineH(px) <= words.h) return px;
+  }
+  return null;
+}
+
+/** The box a phone's fight is laid out in, for a test or a wireframe: the size at scale 1. */
+export const phoneBox = (s: Size): Pick<DesignBox, "size"> => ({ size: s });
