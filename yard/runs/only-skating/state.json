@@ -138,7 +138,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T2",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -178,7 +178,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T2, T6",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -218,7 +218,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T3",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -259,7 +259,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T4",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -487,7 +487,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T4, T6",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -756,7 +756,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": null,
+      "hold": "needs T7",
       "loop": {
         "fix": 0,
         "premise": false,
