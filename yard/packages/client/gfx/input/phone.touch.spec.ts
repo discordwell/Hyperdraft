@@ -1,0 +1,257 @@
+// Her Mark on a phone held sideways (the YARD kit's phone form and touch rules, DESIGN 1.1; unit hermark-phone), in the
+// built page at 844 by 390 with a touch screen, in Chromium (real touches) and WebKit (touch pointer events):
+// - the fight is the phone's own: the hand a row of tabs, END TURN at the bottom right, every press 44 or more and no
+//   text under 11 px;
+// - a tap on a tab raises the card's whole face, raising never plays, and a tap on its PLAY plays it; a hold reads it;
+// - a finger's drag of a tab onto its enemy plays it;
+// - a tap on an intent opens its words pinned with a close mark, and the tap that closes them presses nothing;
+// - the phone turned upright draws "Turn the phone." over the page, and turned back the fight is as it was;
+// - the sound starts after the first tap, and stops while the page is hidden;
+// - the home screen's manifest and icons are served beside the page;
+// - the guided cellar plays to its end by taps alone.
+
+import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { hooks, watchErrors } from "../../e2e/helpers.ts";
+import type { Finger, Point } from "./finger.ts";
+import { centre, finger, hold, tap } from "./finger.ts";
+
+type Y = { load(x: unknown): Promise<void>; settle(): Promise<void>; observation(): { screen: { view: string; hand: readonly { uid: number; name: string }[]; enemies: readonly { uid: number }[] } } };
+
+async function open(page: Page, load: unknown): Promise<string[]> {
+  const errors = watchErrors(page);
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (h) => h.ready());
+  await hooks(page, (h) => h.setSpeed("instant"));
+  if (load !== null) await page.evaluate((l) => (window as unknown as { __yard: Y }).__yard.load(l), load);
+  await hooks(page, (h) => h.settle());
+  await page.evaluate(() => document.fonts.ready);
+  return errors;
+}
+
+const handSize = (page: Page): Promise<number> => page.evaluate(() => (window as unknown as { __yard: Y }).__yard.observation().screen.hand.length);
+const settle = (page: Page): Promise<void> => hooks(page, (h) => h.settle());
+
+/** Every press under 44 on its smaller side, and every text under 11 px, on the page as it stands. */
+function audit(page: Page): Promise<{ readonly small: string[]; readonly tiny: string[] }> {
+  return page.evaluate(() => {
+    const SEL = "button, a[href], input, select, textarea, summary, [role=button], [data-control]";
+    const shown = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight && el.closest("[aria-hidden=true], [inert]") === null;
+    };
+    const small: string[] = [];
+    for (const el of document.querySelectorAll(SEL)) {
+      if (!shown(el)) continue;
+      // Words in a sentence are exempt, as inline links are (DESIGN 1.1 sizes).
+      if (getComputedStyle(el).display === "inline") continue;
+      const r = el.getBoundingClientRect();
+      if (Math.min(r.width, r.height) < 43.5) small.push(`${el.tagName} ${el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 20)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+    }
+    const tiny: string[] = [];
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n !== null; n = w.nextNode()) {
+      const t = n.textContent?.trim() ?? "";
+      const el = n.parentElement;
+      if (t === "" || el === null || !shown(el)) continue;
+      // What a scaled part draws is its size times its scale (the case band fits its width).
+      let k = 1;
+      for (let a: Element | null = el; a !== null; a = a.parentElement) {
+        const m = getComputedStyle(a).transform.match(/^matrix\(([^,]+)/);
+        if (m !== null) k *= Number(m[1]);
+      }
+      const px = parseFloat(getComputedStyle(el).fontSize) * k;
+      if (px < 10.95) tiny.push(`${t.slice(0, 24)} ${px.toFixed(1)}`);
+    }
+    return { small, tiny };
+  });
+}
+
+test.describe("the fight on a phone", () => {
+  test("is laid out for the phone: tabs, END TURN under the right thumb, every press 44, no text under 11", async ({ page }) => {
+    for (const size of [{ width: 844, height: 390 }, { width: 750, height: 340 }, { width: 932, height: 430 }]) {
+      await page.setViewportSize(size);
+      const errors = await open(page, { reference: "v2-first-turn" });
+      await expect(page.locator("[data-region=app]")).toHaveAttribute("data-form", "phone");
+      await expect(page.locator(".enc-phone-tab")).toHaveCount(await handSize(page));
+      const end = await page.locator("[data-region=end-turn]").boundingBox();
+      expect(end!.x + end!.width).toBeGreaterThan(size.width - 20);
+      expect(end!.y + end!.height).toBeGreaterThan(size.height - 20);
+      const a = await audit(page);
+      expect(a.small, `presses under 44 at ${size.width}x${size.height}`).toEqual([]);
+      expect(a.tiny, `text under 11 at ${size.width}x${size.height}`).toEqual([]);
+      expect(errors).toEqual([]);
+    }
+  });
+
+  test("a tap on a tab raises the card's whole face and plays nothing; a tap on its PLAY plays it", async ({ page, browserName }) => {
+    await open(page, { reference: "v2-first-turn" });
+    const f = await finger(page, browserName);
+    const n = await handSize(page);
+    const jab = await page.evaluate(() => (window as unknown as { __yard: Y }).__yard.observation().screen.hand.find((h) => h.name === "Jab")!.uid);
+    await tap(f, await centre(page, `.enc-phone-tab[data-hand-uid="${jab}"]`));
+    await expect(page.locator(`[data-raised="${jab}"]`)).toBeVisible();
+    // The whole face, its rules at 12 px or more.
+    const rules = await page.locator(`[data-raised="${jab}"]`).evaluate((el) => Math.min(...[...el.querySelectorAll("p, [data-rules], div")].filter((e) => (e.textContent ?? "").includes("damage")).map((e) => parseFloat(getComputedStyle(e).fontSize))));
+    expect(rules).toBeGreaterThanOrEqual(12);
+    await settle(page);
+    expect(await handSize(page), "raising never plays").toBe(n);
+    const play = page.locator(`[data-card-controls="${jab}"] button[data-action-key]`).first();
+    await expect(play).toBeVisible();
+    await tap(f, await centre(page, `[data-card-controls="${jab}"] button[data-action-key]`));
+    await settle(page);
+    expect(await handSize(page), "the tap on PLAY played it").toBe(n - 1);
+  });
+
+  test("a tap on the raised card's tab, or its close mark, puts it back", async ({ page, browserName }) => {
+    await open(page, { reference: "v2-first-turn" });
+    const f = await finger(page, browserName);
+    await tap(f, await centre(page, ".enc-phone-tab"));
+    await expect(page.locator("[data-raised]")).toHaveCount(1);
+    await tap(f, await centre(page, "[data-control=put-back]"));
+    await expect(page.locator("[data-raised]")).toHaveCount(0);
+    await tap(f, await centre(page, ".enc-phone-tab"));
+    await expect(page.locator("[data-raised]")).toHaveCount(1);
+    await tap(f, await centre(page, ".enc-phone-tab"));
+    await expect(page.locator("[data-raised]")).toHaveCount(0);
+  });
+
+  test("a hold on a tab reads the card and plays nothing", async ({ page, browserName }) => {
+    await open(page, { reference: "v2-first-turn" });
+    const f = await finger(page, browserName);
+    const n = await handSize(page);
+    await hold(page, f, await centre(page, ".enc-phone-tab"), 800);
+    await expect(page.locator("[data-region=peek]")).toBeVisible();
+    await settle(page);
+    expect(await handSize(page)).toBe(n);
+  });
+
+  test("a finger's drag of a tab onto its enemy plays it", async ({ page, browserName }) => {
+    await open(page, { reference: "v2-first-turn" });
+    const f = await finger(page, browserName);
+    const n = await handSize(page);
+    const y = page.evaluate.bind(page);
+    const jab = await y(() => (window as unknown as { __yard: Y }).__yard.observation().screen.hand.find((h) => h.name === "Jab")!.uid);
+    const from = await centre(page, `.enc-phone-tab[data-hand-uid="${jab}"]`);
+    const to = await centre(page, "[data-enemy-uid]");
+    await f.down(from);
+    for (let i = 1; i <= 12; i++) await f.move({ x: from.x + ((to.x - from.x) * i) / 12, y: from.y + ((to.y - from.y) * i) / 12 });
+    await f.up();
+    await settle(page);
+    expect(await handSize(page)).toBe(n - 1);
+  });
+
+  test("a tap on an intent opens its words pinned with a close mark; the tap that closes them presses nothing", async ({ page, browserName }) => {
+    await open(page, { reference: "v2-first-turn" });
+    const f = await finger(page, browserName);
+    await tap(f, await centre(page, "[data-intent-of] [data-tip]"));
+    await expect(page.locator("[data-tip-open]")).toBeVisible();
+    await expect(page.locator("[data-tip-close]")).toBeVisible();
+    const close = await page.locator("[data-tip-close]").boundingBox();
+    expect(Math.min(close!.width, close!.height)).toBeGreaterThanOrEqual(44);
+    // A tap on a tab while the words are open closes them, and raises nothing.
+    await tap(f, await centre(page, ".enc-phone-tab"));
+    await expect(page.locator("[data-tip-open]")).toHaveCount(0);
+    await expect(page.locator("[data-raised]")).toHaveCount(0);
+  });
+});
+
+test("the phone turned upright asks to be turned back over the page, and the fight comes back as it was", async ({ page, browserName }) => {
+  await open(page, { reference: "v2-first-turn" });
+  const f = await finger(page, browserName);
+  await tap(f, await centre(page, ".enc-phone-tab"));
+  await expect(page.locator("[data-raised]")).toHaveCount(1);
+  const raised = await page.locator("[data-raised]").getAttribute("data-raised");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("[data-region=turn]")).toHaveText("Turn the phone.");
+  // The page stays under the ask, mounted, the fight and the raised card in it.
+  await expect(page.locator("[data-region=encounter]")).toHaveCount(1);
+  await expect(page.locator("[data-region=app]")).toHaveAttribute("inert", "");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator("[data-region=turn]")).toHaveCount(0);
+  await expect(page.locator(`[data-raised="${raised}"]`)).toBeVisible();
+});
+
+test("the sound starts after the first tap, and stops while the page is hidden", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "WebKit's headless page has no sound to start");
+  await open(page, null);
+  const f = await finger(page, browserName);
+  const state = () => page.evaluate(() => (window as unknown as { __yardAudio?: { state(): { context: string } } }).__yardAudio?.state().context ?? "none");
+  await tap(f, await centre(page, "[data-control=settings]"));
+  await expect.poll(state).toBe("running");
+  const shown = (hidden: boolean) =>
+    page.evaluate((h) => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (h ? "hidden" : "visible") });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+  await shown(true);
+  await expect.poll(state).toBe("suspended");
+  await shown(false);
+  await expect.poll(state).toBe("running");
+});
+
+test("the home screen's manifest and icons are served beside the page", async ({ page }) => {
+  await open(page, null);
+  const href = await page.locator("link[rel=manifest]").getAttribute("href");
+  expect(href).not.toBeNull();
+  const manifest = await page.evaluate(async (h) => (await fetch(h)).json(), href!);
+  expect(manifest.name).toBe("Her Mark");
+  expect(manifest.orientation).toBe("landscape");
+  for (const icon of manifest.icons as { src: string }[]) {
+    const r = await page.evaluate(async (src) => {
+      const res = await fetch(src);
+      return { ok: res.ok, type: res.headers.get("content-type") };
+    }, icon.src);
+    expect(r.ok).toBe(true);
+    expect(r.type).toBe("image/png");
+  }
+  await expect(page.locator("link[rel=apple-touch-icon]")).toHaveCount(1);
+});
+
+/** One move of the guided cellar by taps alone, as its marks show it; false when nothing is marked. */
+async function guidedMove(page: Page, f: Finger): Promise<boolean> {
+  const at = (sel: string): Promise<Point | null> => page.locator(sel).first().isVisible().then((v) => (v ? centre(page, sel) : null));
+  const play = await at(".enc-phone-tab[data-guide=play]");
+  if (play !== null) {
+    await tap(f, play);
+    const aim = await at("[data-card-controls] [data-aim]");
+    if (aim !== null) {
+      await tap(f, aim);
+      const target = await at("[data-guide=target]");
+      if (target !== null) await tap(f, target);
+    } else {
+      const p = await at("[data-card-controls] button[data-action-key]");
+      if (p !== null) await tap(f, p);
+    }
+    return true;
+  }
+  const spend = await at(".enc-phone-tab[data-guide=spend]");
+  if (spend !== null) {
+    await tap(f, spend);
+    const s = await at("[data-card-controls] [data-spend-selected]");
+    if (s !== null) await tap(f, s);
+    return true;
+  }
+  const end = await at("[data-guide=end]");
+  if (end !== null) {
+    await tap(f, end);
+    return true;
+  }
+  return false;
+}
+
+test("the guided cellar plays to its end by taps alone", async ({ page, browserName }) => {
+  test.setTimeout(240_000);
+  const errors = await open(page, null);
+  const f = await finger(page, browserName);
+  await tap(f, await centre(page, "[data-control=guided]"));
+  await settle(page);
+  for (let i = 0; i < 120; i++) {
+    await settle(page);
+    if ((await page.locator("[data-region=guided-end], [data-guide-off=true]").count()) > 0) break;
+    if (!(await guidedMove(page, f))) await page.waitForTimeout(200);
+  }
+  await expect(page.locator("[data-region=guided-end], [data-guide-off=true]").first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
