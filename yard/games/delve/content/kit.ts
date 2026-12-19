@@ -46,9 +46,11 @@ export const KIT_FLAGS: readonly FlagDef[] = [
  * two per run"), LN481: no count of the four anywhere; each thing shown as it is gained, by its name and what it does.
  * Each sentence is the King's moves' own rule (act3/foes.ts `mend`, `kingsCall`, his opener; act3/fights.ts `litWhen`).
  */
+// A4 r3 fixer (2026-12-19; LN443): the horn's said "no miners come to his fight", and the rank he opens with
+// (act3/foes.ts `KING.rankAtStart`) stands by him whatever the kit holds; the horn stops his call alone.
 export const KIT_DOES: Readonly<Record<Piece, string>> = {
   dew: "His menders can't patch the King up in his fight.",
-  song: "Nobody answers the King's call: no miners come to his fight.",
+  song: "Nobody answers the King's call: no more miners join his fight.",
   colour: "Its stolen light shows every foe in the King's fight, and what each will do.",
   warmth: "It takes the King's opening blow.",
 };

@@ -13,7 +13,8 @@
 
 import type { CardUid, EncSim, EventBlock, EventLog, Game, GameState, PayloadFire } from "../../../../packages/core/src/index.ts";
 import { cloneState, createLog, encSim, runTurnEnd } from "../../../../packages/core/src/index.ts";
-import { courseOf, rowView } from "./data.ts";
+import { courseOf, dataFn, rowView } from "./data.ts";
+import { lightsLit } from "./ops/counts.ts";
 import { watchingWork } from "./port.ts";
 import { rowOf, rowProblem } from "./row.ts";
 
@@ -50,7 +51,19 @@ export type Dug = { readonly card: number; readonly fire: number; readonly n: nu
  * its card, the seam's ore each fire digs, the events said (empty when not asked for), and the fight after it, before the
  * foes' turn.
  */
-export type Preview = { readonly fires: readonly Fire[]; readonly dealt: readonly Dealt[]; readonly dug: readonly Dug[]; readonly events: readonly EventBlock[]; readonly after: GameState };
+export type Preview = {
+  readonly fires: readonly Fire[];
+  readonly dealt: readonly Dealt[];
+  readonly dug: readonly Dug[];
+  /**
+   * The lights lit (ops/counts.ts `lightsLit`, the one count of light) as each fire of the Work is done, by the fire's
+   * index. A4 r3 fixer (2026-12-19; LN444, LN468): the page asked whether a card with the op `light` had fired, so a
+   * Lamp Niche's lit walls left the foes drawn dark through the Work, and a dark foe's mark said nothing of the light.
+   */
+  readonly lit: readonly number[];
+  readonly events: readonly EventBlock[];
+  readonly after: GameState;
+};
 
 /**
  * The turn's end of `payload` on `es` itself (a copy the caller owns), watched. Null for a row the module refuses
@@ -81,9 +94,12 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
   const c = courseOf(es);
   const dug: Dug[] = [];
   let mark = c.dug;
+  const lit: number[] = [];
+  const data = dataFn(es.game);
   const settle = (): void => {
     const fire = fires.length - 1;
     if (fire >= 0 && c.dug > mark) dug.push({ card: fires[fire]!.uid, fire, n: c.dug - mark });
+    if (fire >= 0) lit[fire] = lightsLit(c, data);
     mark = c.dug;
   };
   watchingWork(
@@ -109,7 +125,7 @@ function watched(es: EncSim, payload: string, said: boolean): Preview | null {
     },
   );
   settle();
-  return { fires, dealt, dug, events: seen.take(), after: es.state };
+  return { fires, dealt, dug, lit, events: seen.take(), after: es.state };
 }
 
 /**

@@ -385,6 +385,7 @@ export const turnOf: TurnOf = (game, inner, row) => {
     counted: counts.counted,
     dealt: dealtOf(said),
     dug: dugOf(said),
+    lit: said?.lit ?? [],
     beside: besideOf(inner, course, fires),
     scales: scalesOf(game, inner, payload),
     // What the foes' shown hits take in their turn after the Work, past Guard and the walls (T7 r6 fixer, 2026-12-09,
