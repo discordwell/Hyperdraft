@@ -1890,3 +1890,52 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: the graphics need to be more minecraft-like; these aren't really voxel they look too similar to the other Astra slop. Spin up an astra agent for this.
 - mark: instruction, kept
 - placed: G4
+
+## LN476
+
+- at: 2026-12-19T01:24:53.332Z
+- by: maintainer
+- rule: How LN466 is met: Bag of Wedges gives its Cracks to a foe that enters the fight later, as it gives them to every foe when the fight opens; the same is read over every trophy and card in the pool whose words give something to every foe as a fight opens, and each one that misses a later arrival is mended the same way. One regression test fails before the mend: a fight where a foe enters on a later turn while the trophy is held.
+- placed: A4
+
+## LN477
+
+- at: 2026-12-19T01:24:54.828Z
+- by: maintainer
+- rule: How LN464 is met: the offer no longer ties Cairn cards to Drive Home; a deck without Drive Home can be offered them. The other roads' offers are read for the same tie (a road's cards offered only once its scaler is held), and each tie found is removed unless the card truly does nothing without the scaler, which the round reports card by card.
+- placed: A4
+
+## LN478
+
+- at: 2026-12-19T01:24:56.070Z
+- by: maintainer
+- rule: How LN465 is met, with LN452 and LN460: several commons start Cracks on a foe that has none, and the first is a common that hits and puts Cracks on the foe it hits, in one card. Names and numbers are set on measurement; the starters round 2 added are counted toward this, not doubled.
+- placed: A4
+
+## LN479
+
+- at: 2026-12-19T01:24:57.493Z
+- by: maintainer
+- rule: How LN467 and LN468 are met: one to three cards or trophies are made to join two of the four roads (Cairns, lights, Cracks, walls). His example is built first as given, with a dated comment: Lamp Niche gives the walls beside it a light that stays, in place of standing itself. The round then measures, with the game's own players at a small seed count, that a deck built across two roads on a bridge is not worse than either road alone, and reports the three numbers; the tuning stage measures it in full. A road that stays strong but one-dimensional is still a fault (his standing rule).
+- placed: A4
+
+## LN480
+
+- at: 2026-12-19T01:24:59.005Z
+- by: maintainer
+- rule: How LN469 is met: events are drawn at random from a pool, each with two or three choices, and no choice simply hands over a card: a choice costs something (health, gold, a card, a light, a block of the course) or bets something (a draw from a few outcomes the words name). The events the acts hold today are rewritten into the pool, old saves still open, and the round reports the pool's size, how many events a run meets, and that the players' policy chooses among the choices.
+- placed: A4
+
+## LN481
+
+- at: 2026-12-19T01:25:00.446Z
+- by: maintainer
+- rule: How LN470 is met: the Deep King's assistants' four items carry no counter. Each item is shown when it is gained, with its name and what it does, and the items held are shown where the player can read them in a fight. The words, the tips and the wiki say nothing of a count out of four.
+- placed: A4
+
+## LN482
+
+- at: 2026-12-19T01:25:01.745Z
+- by: maintainer
+- rule: Round 3's parts, by seat. Round 2's work is in the lane and is carried over whole: nothing it built is taken out. Each author reads its act once against the rows below. Beside its act, author-act-one takes the fight-opening effects that must reach a later arrival (LN466) and the commons that start Cracks (LN465); author-act-two takes the Cairns' offer without Drive Home and the other roads' ties (LN464) and the bridges between roads (LN467, LN468); author-act-three takes the events (LN469) and the assistants' items, the client's drawing of them included (LN470). The integrator joins the three, reads the new cards' and trophies' reminder words against the engine, writes the art handoff again, and runs the whole-game loop. The fault a person reported (LN466) gets a regression test that fails before its mend. The look (LN471) is not this round's: another agent redraws the scene on its own branch, so no seat changes how the room, the blocks or the figures are drawn. Seats work in one lane at once: checkpoint your own paths often, and run only your own tests until the integrator's join.
+- placed: A4
