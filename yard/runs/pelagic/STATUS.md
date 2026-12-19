@@ -8,7 +8,7 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 11.5 of 250 agent-hours planned; 7 model runs (not planned); most: T1 4.8 of 8.9, T6 4.1 of 8.9, T2 2.6 of 8.9, T0 0 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 54 rows; 38 taken, 16 placed, 0 open, 0 red.
+Late notes: 57 rows; 38 taken, 19 placed, 0 open, 0 red.
 Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
@@ -46,7 +46,7 @@ Lanes: gameplay held by T3, graphics free, words free, harness not made yet.
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
-## Open asks: 14 to the harness, 0 a stage must close, 0 with no stage named, 0 to the owner
+## Open asks: 11 to the harness, 0 a stage must close, 0 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - LN2013-holder (to harness, about yard/harness/ledger/rows.json): Row LN2013 ("A mechanic that many cards read has enough cards that start it, commons among them, so that a player offered a card that r
@@ -60,6 +60,3 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T1-tags-tail-clause (to harness, about yard/tools/research/readers.py): tags.py's tail rule (readers.py untagged_tail) reads a block's text after its last tag as a tail only when it opens with a capit
 - T1-loop-slow (to harness, about yard/harness/targets.ts): pelagic's T1 end carried as slow, not a fault of the stage's: pnpm game green in 578 s at d95bbd549c37, past its budget of 120 s, with 5.9 s m
 - T2-loop-slow (to harness, about yard/harness/targets.ts): pelagic's T2 end carried as slow, not a fault of the stage's: pnpm game green in 571.7 s at 0f2407a481ba, past its budget of 127.2 s (120 s, s
-- T6-codex-browser (to harness, about yard/loops/picture-diff.ts): LN2037 has Codex build a look in three.js and render it through headless Chromium, but Codex's workspace-write sandbox cannot start Chr
-- T6-heat-word (to harness, about yard/packages/shell/gfx/facts.ts): The shell's frame reader calls any text at rest on a fight page that holds the word 'heat' a clock: yard/packages/shell/gfx/facts.ts 
-- T6-codex-sandbox-setting (to harness, about yard/loops/picture-diff.ts): An answer to the open ask T6-codex-browser, to write into the guide for running Codex (LN2036, LN2037): headless Chromium with 

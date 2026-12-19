@@ -418,3 +418,24 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: T6's referee (round 1) found, for this stage: Drift's mark is four diamonds on a pale grey-lilac disc. Magic's colourless mana is one diamond on a grey disc. It is not that mark, but a Magic player may read it so.
 - placed: T7
+
+## LN2055
+
+- at: 2026-12-19T14:54:28.671Z
+- by: maintainer
+- rule: For a seat that has Codex render or measure in a browser (with LN2036): headless Chromium with the SOFTWARE flags of yard/loops/picture-diff.ts starts inside Codex's sandbox under this setting, found by T6's seats: codex exec --skip-git-repo-check -m gpt-6.3-astra -c model_reasoning_effort=xhigh -c sandbox_mode=workspace-write -c sandbox_workspace_write.network_access=true -c approval_policy=never, with sandbox_workspace_write.writable_roots holding the seat's scratch folder and the folder where packages/lock keeps the browser slot's locks. Under it Codex ran node games/pelagic/skin/render.ts and pnpm yard art check itself. Pelagic's client facts give clockWords: [] (packages/shell/src/game.ts FactsTable, mend 4d40913d9): Heat is a colour of mana and no clock, so the word may stand on a fight.
+- placed: T7
+
+## LN2056
+
+- at: 2026-12-19T14:54:29.828Z
+- by: maintainer
+- rule: Two readings of T6's referee, decided for the slice (run/results/T6/r1/p0/referee.md, readings 2 and 4). (a) Barring a look led by blue (LN2047) did not bar the colour: The Blue's far water and Glow's mark may hold blue-green, as the story says them, while lime still leads every screen and the measured distance to the nearest yard look stays at 0.40 or more on every screen. (b) The look is three-dimensional in its places too, and not in its figures alone: the lit ground is a surface the figures stand on and cast shadows on, and the near and far shapes of each depth (the slope's ledges, the kelp and columns, the chimneys, the old bones, the whale) are forms with depth between them, seen with a slow drift of the view, so nothing reads as a flat painted plate. Keep the frame time through the shell's stage no worse than T6 measured it. The referee's five findings for the fixer and its findings 6, 7, 10 and 12 for T7 stand beside this.
+- placed: T7
+
+## LN2057
+
+- at: 2026-12-19T14:54:58.010Z
+- by: maintainer
+- rule: The maintainer's reading of two lines of T3's task for Pelagic. (a) 'Its turn plays unlike the reference game's turn' (B5.16-own-turn) stands beside LN2003 and B5.25-kind, which ask for a turn a Magic player knows on sight: the turn is not Slay the Spire's (energy that refills, a hand thrown away each turn, block that fades) and not any other yard game's, and it is Magic's in its rules (sources laid from the hand, mana in colours, followers that stay, attackers and blockers) with nothing of Magic's own. What is Pelagic's own, and its one defining mechanic (L17), is what a descent alone against the deep adds to that turn: say it in one sentence, and it is more than the mana button. (b) The engine. The research's account of costs (docs/yard/pelagic/research/engine-costs.md) says what today's engine lacks. A draft may ask for a change under yard/packages/core or yard/packages/mechanics where the mechanic needs it: it names each change with its size and what the fight loses without it, so the pick can weigh a Magic-like fight that fits today's engine against one that needs more. Another trunk measures on those folders, so the smallest change that keeps the fight Magic's is preferred, and each is told to that trunk's coordinator before T4 writes it. (c) The look is kept (T6, run/results/T6/r1/p0/synthesis.md): followers and foes stand as figures on a lit floor with a hand of cards below, sources as marks at the left, and a block drawn as a line from blocker to attacker; the mechanic is one that screen can show plainly.
+- placed: T3
