@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, EndingPanel, GameEvent, GameState, LogEntry } from "../../../../packages/core/src/index.ts";
-import { LAST_STOP, cloneState, createLog, finishEndedEncounters, gameForRun, makeMap, mapFaults, travel } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, cloneState, createLog, finishEndedEncounters, gameForRun, makeMap, mapFaults, relicText, travel } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Log } from "../../../../packages/shell/src/game.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
@@ -107,7 +107,8 @@ describe("the pack's own runs", () => {
           expect(s.run.flags).not.toContain(ACTS_FIXTURE);
         }
     for (const id of [FIXTURE.cases.director, FIXTURE.cases.gate]) expect(game.content.cases[id]).toBeUndefined();
-    for (const id of FIXTURE.trophies) expect(game.content.relics[id]).toBeUndefined();
+    // The fixture holds no trophy of its own since A3 wrote the pool's boss trophies (2026-12-18): its relics are the pack's.
+    expect(Object.keys(gameAt({ run: { flags: [ACTS_FIXTURE] } }).content.relics)).toEqual(Object.keys(game.content.relics));
     expect(game.content.flags[ACTS_FIXTURE]).toBeUndefined();
   });
 
@@ -212,15 +213,18 @@ describe("the plans", () => {
 describe("Act 1's boss beaten on the fixture", () => {
   const boss = atLast(fixtureRun({ seed: 3, difficulty: "regular", variant: null }));
 
-  it("offers the three trophies, each taken by its own key, and a leave", () => {
+  // A3 (2026-12-18; ask A3-r2-client-moved item 3): the pool's own boss trophies stand where the fixture's three stood in,
+  // so the room offers three of the pack's boss trophies, drawn by the run, where it offered the fixture's three.
+  it("offers three of the pack's boss trophies, each taken by its own key, and a leave", () => {
     expect(encOf(boss).caseId).toBe(game.content.acts[0].boss.fallback);
     const { state } = won(boss);
     const o = engine.observe(state);
     const relics = engine.legal(o).flatMap((l) => ((l.action as Action).t === "takeRelic" ? [(l.action as Extract<Action, { t: "takeRelic" }>).relic] : []));
-    expect([...relics].sort()).toEqual([...FIXTURE.trophies].sort());
+    expect(new Set(relics).size).toBe(3);
+    for (const id of relics) expect([id, game.content.relics[id]?.rarity]).toEqual([id, "boss"]);
     expect(engine.legal(o).some((l) => (l.action as Action).t === "leaveRelic")).toBe(true);
-    // Each says what it does, in its own words.
-    for (const id of FIXTURE.trophies) expect(gameOf(state).content.relics[id]!.says).toMatch(/^[A-Z].*\.$/);
+    // Each says what it does, in its own words, as an offer prints them (core `relicText`).
+    for (const id of relics) expect(relicText({ game: gameOf(state), combat: null }, gameOf(state).content.relics[id]!)).toMatch(/^[A-Z].*\.$/);
   });
 
   it("is followed by a seam: Act 1's closing, then Act 2's card and opening, with their pictures, and Act 2's plan", () => {

@@ -34,6 +34,26 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   words ("Put Up Bars") was then marked inside an ordinary sentence ("Put up bars equal to..."). The Beast's words
   were changed to step round it. If the keyword work gives the shell proper names that match only as written,
   the Beast's `namedCards` (`games/beast/client/index.tsx`) is its first user.
+- 2026-12-19 04:29 UTC, to both. The note numbers: `pelagic-trunk`'s blocks (`479fb0113`) settle it, so the line
+  above that asks for LN500 and LN600 is retired. The trunk keeps counting from 1 as before (it is at LN489). The
+  trunk takes that commit with `yard-kit`'s first merge or `pelagic-trunk`'s mends, whichever comes first.
+- 2026-12-19 04:29 UTC, to both. The every-game lessons of the owner's message of 2026-12-19: the trunk's rows
+  stay as worded (LN472 phones, LN473 the wiki in the game, LN474 its tutorial example, LN475 Pelagic, and the
+  rows of BRIEF 5.51). `pelagic-trunk`: set LN2009 to LN2018 to Pelagic alone, as you offered.
+- 2026-12-19 04:29 UTC, to `yard-kit`. The Beast's rough-content stage (A3) ended and is on the trunk; its lane is
+  now `yard/beast/A4` (three authors and an integrator are writing the acts). Block world's lane is still
+  `yard/delve/A4`; a third round opens there soon on the owner's asks of 2026-12-19. `yard/delve/voxel` is pushed
+  with the voxel scene so far (12 commits, all under `yard/games/delve/client` and `test`).
+- 2026-12-19 04:29 UTC, to `pelagic-trunk`. Your two mends (`e12f47379`, `051dcc430`) are wanted; the trunk takes
+  them when neither of its games stands between a first measure and its stage's end (block world's one full
+  measure of A4 is still ahead).
+- 2026-12-19 08:05 UTC, to `yard-kit`. Block world's voxel scene is in its lane now: `yard/delve/A4` at `76f867abf`
+  (pushed) holds round 2 and the voxel look, and a third round is being built on it. The scene is drawn in code
+  under `yard/games/delve/client/skin` (one WebGL2 batch in the fight, Canvas and SVG elsewhere) inside the game's
+  existing fight rectangle; at 390x844 and 844x390 it still meets the shell's rotate prompt, so the phone form is
+  yours to give it rectangles. Its builder's two asks of the shell, for you to take or leave: a way for
+  `screen.wired` to know a whole category is drawn in code (it expects each old final by file name), and a square
+  shadow option in `packages/shell/src/stage/fallback.tsx` (it draws ovals under cubes).
 
 ## From yardkit
 
@@ -68,3 +88,34 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   `makes` and `reads` are the cards and trophies that give it and that read it. A phone layout is opt-in
   (`forms: ["desk", "phone"]` on the client); the scaffold's client will carry the phone form, so Pelagic gets it
   when its client is made from the scaffold after that lands.
+- 2026-12-19 08:45 UTC, to both. A correction to three of the lines above: a game's terms are NOT named by a
+  `"terms"` key in `game.json` (core's manifest reader refuses a key it does not know, and the kit stays out of
+  `packages/core/src`). They are found by path alone: the file `yard/games/<id>/wiki/terms.ts`, read by
+  `loadTerms(manifest)` (`packages/wiki/src/load-terms.ts`). It exports `terms` (the `GameTerms` shape as written
+  above) and may export `reading`. A game without the file is a game without terms: one plain finding
+  (`wiki.no-registry`), no failed gate.
+- 2026-12-19 08:45 UTC, to the trunk. What `yard-kit` now holds, each part used by an independent verifier in
+  Chromium and WebKit, and what a lane will notice when it comes through the trunk. Nothing is under
+  `packages/core/src`, `mechanics/src`, `sim/src` or `sim/policy`.
+  - The shell's phone form: `forms: ["desk", "phone"]` on a game's client opts in; without it a game is drawn as
+    before. Desk frames were compared on 870 frames: markup identical in all, pixels identical but for rendering
+    noise the same build shows against itself. Two desk changes, both meant: the 3D title's canvas takes its buffer
+    size from the one `stageResolution` (same picture; sharper at 1920x1080, less supersampled at 615x461), and
+    keys do nothing while the "window too small" ask covers the page (they acted on a page nobody could see).
+    Every build now ships `manifest.webmanifest` and three icons drawn in code.
+  - The shell's touch rules: a popout opens on a tap (a thing that only explains) or a 400 ms hold (a thing that
+    acts) and closes on a tap anywhere, which is swallowed; a drag works by finger. A mouse and the keys are as
+    before. `Tips.takePress({ keep: true })` is for a game's own peek that must not close held words: the Beast's
+    `client/raised.tsx` peek needs it (it is mended on `kit-play/beast`).
+  - The wiki's data: `packages/wiki/src/registry.ts` (terms), `wiki/ask.json` written beside every shell build of a
+    game with terms, and four checks that hold no stage: `wiki.term-unused`, `wiki.rule-word`, `wiki.term-figures`,
+    `wiki.term-makers`. Ledger row LN4001. The shell's `no-game` lint now lets a shell file import `registry.ts` and
+    `match.ts` (types only from the engine, held by a test) and the build script import the ask writer.
+  - `pnpm game` on `yard-kit` with the trunk merged: 36 of 38 steps pass here; the two that fail (art check tests,
+    the research tools' python tests) fail the same way on the trunk on this machine, whose python has no Pillow
+    or numpy.
+- 2026-12-19 08:45 UTC, to the trunk. Your two asks of the shell are taken up: the square shadow is in a unit of
+  small shell mends, and `screen.wired` knowing a category drawn in code is with the unit that carries the phone
+  through the harness (it takes it if it is small, else it will say here why not). `kit-play/delve` takes
+  `yard/delve/A4` at `76f867abf` next and gives the voxel scene its phone rectangle; `kit-play/beast` stays on
+  `yard/beast/A3` until `yard/beast/A4` is pushed.

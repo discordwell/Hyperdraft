@@ -5,13 +5,14 @@
 //
 // By card word: `scareByHype`, `barsByHype`, `reveal`, `cooldown`, `megaphone`, `doubleHype`: "your Hype".
 // `scareByNoise`, `barsByNoise`: "the big noise this turn". `amp`: "loud cards of 3 or more". `double`, `rattle`,
-// `behind`, `drawByBars`: "your bars". `scareByPush`, `barsByPush`: "the push in the cage". `drawByHeads`: "things in
-// the cage". `barsByClasses`: "classes in the cage". `hypeByPanic`: "panic in the cage". `scareByStatuses`: "statuses
+// `behind`, `drawByBars`: "your bars". `scareByPush`, `barsByPush`: "the push in the cage". `drawByHeads`: "heads in
+// the cage" (A3 r1, synthesis 9.2: a Special Guest counts more than one). `barsByClasses`: "classes in the cage". `hypeByPanic`: "panic in the cage". `scareByStatuses`: "statuses
 // on it". `doubleFright`: "its Fright". `drawByDrawn`: "cards drawn this turn". Every other word: none.
 
 import type { CardDef, Game } from "../../../../packages/core/src/index.ts";
 import type { ScalesCount } from "../types.ts";
 import { CAGE, SCALES_COUNTS } from "../types.ts";
+import { poolGrows } from "./ops/index.ts";
 
 /** What each cage word that grows reads, by word; a word not here grows with nothing. */
 export const GROWS_WITH: Readonly<Record<string, ScalesCount>> = {
@@ -31,7 +32,7 @@ export const GROWS_WITH: Readonly<Record<string, ScalesCount>> = {
   drawByHype: "your Hype",
   scareByPush: "the push in the cage",
   barsByPush: "the push in the cage",
-  drawByHeads: "things in the cage",
+  drawByHeads: "heads in the cage",
   barsByClasses: "classes in the cage",
   hypeByPanic: "panic in the cage",
   scareByStatuses: "statuses on it",
@@ -44,10 +45,12 @@ export function cageScales(game: Game, card: CardDef): readonly ScalesCount[] {
   void game;
   if (card.type === "junk") return [];
   const read = new Set<ScalesCount>();
+  // A3 r1: a pool word grows with what its family says (ops/family.ts `grows`).
+  const pool = poolGrows();
   for (const face of [card.base, card.upgraded])
     for (const op of face.effect) {
       if (op.op !== "mech" || op.id !== CAGE) continue;
-      const count = GROWS_WITH[op.ev];
+      const count = GROWS_WITH[op.ev] ?? pool[op.ev];
       if (count !== undefined) read.add(count);
     }
   return SCALES_COUNTS.filter((c) => read.has(c));

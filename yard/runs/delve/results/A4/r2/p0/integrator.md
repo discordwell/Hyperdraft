@@ -67,12 +67,78 @@ Written again from the joined pack (`pnpm art:handoff --game delve`, out to `run
 `card.delve_freezethaw`, `card.delve_scoring`; dropped none; renamed none; words changed none; finals gained or lost
 none. 388 keys, 119 with a final.
 
-FIT_SECTION
+## The run policy (LN166): fitted, not installed
+
+`pnpm sim:fit` ran on the joined pool (20 runs of dev[5000..5020), census 20, 3 workers, the current table as its
+start). Under a machine load of 7 to 8 it slowed to about one label a minute and stood at 518 of 599 labels after
+95 minutes. I fitted the table on its 478 saved labels with the tool's own `fitWeights` and defaults, as A3 r2 did.
+Held out (every fifth seed, 110 decisions) the fitted table loses **19.8 health an act against the start table's
+16.7** (cards 21.7 against 20.3, board days 19.3 against 10.1, fences 14.4 against 14.7). It is worse, so it is not
+installed: `games/delve/players/run-policy.json` stays A3 r2's, and the fit is stopped. The three new cards have no
+fitted weight. The labels say Drill the Line is worth taking (+17.7 health an act over skipping, 10 offers, SE 4.5)
+and Scoring Iron likely so (+8.0, SE 5.2); Freeze and Thaw was offered too seldom to read.
 
 ## Checks
 
-CHECKS_SECTION
+All at the lane's head `38bf22150` unless said.
+
+- **The gate** (`pnpm yard check --stage A4 --game delve`, 3 workers, about 3 h 30 min; verdicts in the game's scratch,
+  `checks/delve/verdicts/A4.json`): every gate passes but one. `fights.every-fight-ends` passes on 2,234 fights,
+  `fights.boss-acts`, `fights.harder-pays`, `content.board-ways`, `content.map-made`, `content.owner-numbers`,
+  `engine.player-text-words`, `story.dates-agree`, `story.no-text-says-no-effect`, `story.pieces-read-as-intended`
+  and `story.spine-must` pass. **`content.act-seams` fails**: no scene between the acts. That waits on the owner
+  (ask `A4-seam-scenes`; LN370 says not to put the pages back to pass the check). Bands: `count-twice` and
+  `safe-wait` pass; `counts-explained` fails only on the noise's count `noise.toward` (A6's, LN463);
+  `core-share` fails on the cairn's share, 5 of 109 kinds (A6's, LN421); `boss-threatens` reads untrusted, as at
+  round 1. Advisories: `story.seams` fails (the same missing seams), and `words.cold-read-list` examined nothing (no
+  frame facts until `pnpm gfx --game delve` runs; LN490 gives the graphics loop's title to round 3).
+- **The whole-game loop** (`pnpm game --game delve`, 4 workers): ok in 2,199 s. Seven steps failed first on
+  timeouts under the machine's load and passed run again alone, as the loop does. The delve client's 25 files pass
+  (575 tests), act-three's 4,140-row preview test among them.
+- **Whole runs** (`pnpm sim:runs --game delve`, 100 dev seeds each): random, random `--hard`, greedy and greedy
+  `--hard` all complete, 400 of 400 runs ended (every one lost, as these players do). No run that never ends.
+- **The gameplay tests** (`games/delve/test`, 61 files then 62): all pass, 1,293 tests at the join's mends; the new
+  census file passes. Typecheck clean on `games/delve`, its client and client tests, and `packages/core`.
+  `node games/delve/bible/sync-rules.ts --check`: in step.
+
+## Decisions
+
+- Pen Them In now counts the Fold (the engine), not "every wall but the Fold" (the words): the Fold's face says
+  "Wall", and every other card that reaches walls (Buttress, Raise a Course, Staggered Stones, Behind the Wall)
+  already reached it. The Fold's own steps are unchanged. To overrule: put `feedWeight` back to the cards that feed
+  `wall` and add "but Raise the Fold" to Pen Them In's op words.
+- Rings of Felt and Sacking Cloth: the words follow the engine, which silences and holds back every ring (its test
+  says "no ring is heard"). To overrule: have `workNoise` and `hear` read only rings with a card, and put the words
+  back.
+- The edge line says "a card whose words open with Edge" in place of a list of names, so a new edge needs no line
+  change. To overrule: name the edges in the line.
+- The fitted run policy is not installed (it is worse held out). To overrule: run `pnpm sim:fit` to its end on fewer
+  loaded workers and install what it writes.
 
 ## Done, and open
 
-OPEN_SECTION
+Done: the three units joined whole; the reminder words read over the pool, 8 mismatches mended with their tests and a
+census test that holds the plain hit sentences; the counts' sentences for the Cairns and the ore beyond; the room-waves
+break read at the leaf; the art handoff written (3 cards added); ask `A3-keyword-words` answered; loop green, whole
+runs complete, every gate but act-seams passing. Checkpoints: `a064b6187`, `04d71889a`, `308fe56d1`, `f89d665f9`,
+`6dd4f2d6c`, `38bf22150`.
+
+Open, worst first:
+
+1. `content.act-seams` (gate) fails until the owner answers ask `A4-seam-scenes` (LN370). `story.seams` (advisory)
+   fails with it.
+2. The run policy holds no weight for Scoring Iron, Drill the Line and Freeze and Thaw (LN166): the fit was worse
+   held out and is not installed.
+3. `content.core-share` (band, cairn 4.6%; A6's, LN421, ask `A3-share-laid`) and `content.counts-explained`
+   (band, `noise.toward`; A6's, LN463).
+4. `content.boss-threatens` reads untrusted (the measuring player), as at round 1.
+5. From author-act-two: Temper's opening against LN438; the late offers raise the reference player's Hard wins
+   (18.0% to 30.5% dev); its drafting thins a Temper deck; the first-hand rule deals Temper first for most decks
+   (unmeasured); the routes and spike-proved bands have not read Temper's new count (A6's LN420). Ask `A4-edge-mark`
+   (graphics): the style packet still says "a worked edge".
+6. From author-act-three: `client/turn.tsx` `scalesOf` runs a Work of its own, and `client/table.tsx` `digFires` and
+   `faceSoft` replay the dig by their own rules; a thing standing from an earlier Work shows its hits on no face.
+   Ask `A4-preview` (harness).
+7. A keepsake that gives every foe something as a fight opens misses a foe that comes in later (Bag of Wedges and its
+   kind): LN466 and LN476 give it to round 3's author-act-one. `words.cold-read-list` waits on the graphics loop's
+   frame facts (LN490, round 3's integrator).

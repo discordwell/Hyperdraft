@@ -25,14 +25,40 @@ export const CAGE_TUNING: CageTuning = {
   firstHandBlock: true,
   // 3.1, 3.2 and 8.4's trophies, at their draft numbers.
   tin: 3,
-  bullhorn: 3,
+  // A3 r1 (synthesis 3, B14): The Bullhorn at the boss tier lifts every card of Loud 3 or more as printed by 2, no first.
+  bullhorn: 2,
+  // A3 r1 (the fixer's F1): 3 Fright for each head past the first a door shuts on.
   chalk: 3,
-  ringLight: 1,
-  pleaser: 2,
+  // A3 r1 (synthesis 6.1): Ring Light's Hype a door, 1 to 2 (d1 404).
+  ringLight: 2,
+  // A3 r2 (content.fire-census on the game's drafter: no whole run took it, priced at 0.3 dares a fight, the lowest
+  // trophy of the pool): a dare deck's Hype comes in larger sums. A draft number, set high.
+  pleaser: 5,
   spareKey: 1,
+  // A3 r1 (synthesis 3, B8): every card of Loud 3 or more draws as it lands. `popperNth` is read no more (promise 25: no
+  // rule fires on a count reaching a number); the integrator drops it from `CageTuning`.
   popperLoud: 3,
   popperNth: 1,
 };
+
+/**
+ * The pool's rule numbers that `CageTuning` (types.ts, the contract's) has no key for yet, at the synthesis's draft
+ * numbers (A3 r1): the integrator moves each under `CageTuning`, so the pack states it under `tuning.mech.cage`.
+ * - `scaffoldBars`: each Scaffolding down past the first puts up this many bars at a door that keeps its surplus (B5).
+ * - `bullhornAimed`: under The Bullhorn, a card aimed after a big card this turn is this much Louder (B14).
+ * - `paddedBps`: under The Padded Cage, a burst lets things out at this share of their nerve (the fixer's F10).
+ */
+export type CagePoolTuning = { readonly scaffoldBars: number; readonly bullhornAimed: number; readonly paddedBps: number };
+export const CAGE_POOL: CagePoolTuning = { scaffoldBars: 4, bullhornAimed: 1, paddedBps: 7500 };
+
+/**
+ * The Fright a thing gets out of a burst with (2.6): `burstBps` of its nerve, rounded down, or The Padded Cage's
+ * `paddedBps` where he holds it (the fixer's F10). cage.short says the rounding from this (words.ts `burstRounding`), so
+ * the sentence and the burst cannot part (A1 r2, the verifier's finding 3). It lives here, beside the numbers it reads,
+ * so words.ts can read it as it loads whatever order the cage's files load in (rules.ts loads the families, and a
+ * family may load value.ts and words.ts before rules.ts is done).
+ */
+export const burstFright = (nerve: number, t: Pick<CageTuning, "burstBps">, padded = false): number => Math.floor((nerve * (padded ? CAGE_POOL.paddedBps : t.burstBps)) / 10000);
 
 /** The cage's tuning in this game: the content's `tuning.mech.cage` over the defaults. */
 export function cageTuning(game: Game): CageTuning {
@@ -40,10 +66,7 @@ export function cageTuning(game: Game): CageTuning {
   return own === undefined ? CAGE_TUNING : { ...CAGE_TUNING, ...own };
 }
 
-const NTH = ["", "first", "second", "third"] as const;
-
-/** Party Popper's rule as its words say it: "your first card of Loud 3 or more each turn draws a card" (T5 r8). */
-export function popperRule(t: Pick<CageTuning, "popperLoud" | "popperNth">): string {
-  const nth = NTH[t.popperNth] ?? `${t.popperNth}th`;
-  return t.popperLoud <= 1 ? `your ${nth} loud card each turn draws a card` : `your ${nth} card of Loud ${t.popperLoud} or more each turn draws a card`;
+/** Party Popper's rule as its words say it (A3 r1, B8: no first): "every card of Loud 3 or more draws a card as it lands". */
+export function popperRule(t: Pick<CageTuning, "popperLoud">): string {
+  return `every ${t.popperLoud <= 1 ? "loud card" : `card of Loud ${t.popperLoud} or more`} draws a card as it lands`;
 }

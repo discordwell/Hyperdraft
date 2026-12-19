@@ -2,8 +2,8 @@
 // defining module with the cage's id that keeps this turn's doors as the cage does (types.ts `TurnMark`: a door's mark is
 // appended before anyone is caged) and shuts doors in the middle of a turn: its own Slam the Door and A Hundred Days. So
 // the dare is shown on the marks it reads, with no Fright, nerve or noise under it. It does not import the pack: its
-// cards are `KINDS`' dare cards, Slam the Door, A Hundred Days, Steel Bars and Duck, and its relics the dare's two
-// trophies under their ids.
+// cards are `KINDS`' dare cards, Slam the Door, A Hundred Days, Steel Bars and Duck, and its relics the trophies the dare
+// reads (types.ts `DARE_TROPHIES`) under their ids.
 //
 // The stub cage: a test puts things into it (`herd`, at 0 as the cage keeps them under `atZero: "stays"`); each pushes
 // `PUSH`. Its end-turn payload is "press" (the door shuts on everything in the cage if the bars cover the push and takes
@@ -22,7 +22,8 @@ import { dare } from "../../mechanics/dare/index.ts";
 import { DARE_TUNING } from "../../mechanics/dare/tuning.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { cardDefOf, kindId } from "../../mechanics/cage/cards.ts";
-import type { BeastTuning, DareRun, DareState, DareTuning, TrophyKey, TurnMark } from "../../mechanics/types.ts";
+import type { DareNumbers } from "../../mechanics/dare/tuning.ts";
+import type { BeastTuning, DareRun, DareState, TrophyKey, TurnMark } from "../../mechanics/types.ts";
 import { CAGE, DARE } from "../../mechanics/types.ts";
 
 const id = (s: string): string => `${SCAFFOLD_PREFIX}${s}`;
@@ -123,11 +124,12 @@ export const STEEL = kindId("steel_bars");
 export const DUCK = kindId("duck");
 const KINDS_HERE: readonly KindKey[] = ["last_to_leave", "bet_i_can", "double_dare", "slam", "hundred_days", "steel_bars", "duck"];
 
-/** The dare's two trophies (6), by the ids the dare reads; no passives, as the pack's. */
-const TROPHIES: Readonly<Partial<Record<TrophyKey, string>>> = { stunt_mat: "Stunt Mat", double: "Double or Nothing" };
+/** The trophies the dare reads (6; A3 r1 synthesis 6), by their ids; no passives, as the pack's. */
+const TROPHIES: Readonly<Partial<Record<TrophyKey, string>>> = { stunt_mat: "Stunt Mat", double: "Double or Nothing", prize_budget: "Prize Budget" };
 const RELICS: RelicDef[] = Object.entries(TROPHIES).map(([k, name]) => ({ id: trophyId(k as TrophyKey), name: name!, rarity: "common", passives: { triggers: [], statics: [] } }));
 export const STUNT_MAT = trophyId("stunt_mat");
 export const DOUBLE = trophyId("double");
+export const PRIZE_BUDGET = trophyId("prize_budget");
 
 /** Each case is won by clearing the room (it has no step): "first" holds one dummy, "pair" two, "last" three, "five" five. */
 const cleared = (c: CaseDef): CaseDef => ({ ...c, beats: [] });
@@ -155,7 +157,7 @@ export function withRisk(risk: Mechanic, game: Game = fixture): Game {
 }
 
 /** The fixture with the dare's tuning changed. */
-export function withDareTuning(game: Game, change: Partial<DareTuning>): Game {
+export function withDareTuning(game: Game, change: Partial<DareNumbers>): Game {
   const tuning = game.content.tuning as BeastTuning;
   const mech = { ...tuning.mech, dare: { ...DARE_TUNING, ...tuning.mech.dare, ...change } };
   return { ...game, content: { ...game.content, tuning: { ...tuning, mech } as BeastTuning } };
