@@ -8,6 +8,8 @@ import type { Game, Op } from "../../../packages/core/src/index.ts";
 import { statusTableOf } from "../../../packages/core/src/index.ts";
 import type { Plant } from "../../checks/types.ts";
 import type { TermsCtx } from "../../checks/wiki/terms-read.ts";
+import type { RoleReading } from "../../../packages/wiki/src/roles.ts";
+import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { reading, terms } from "../../scaffold/wiki/terms.ts";
 
 /** The game with its first starter card (the fixture's Strike) also adding 2 of a status (Exposed where the table has it) to the foe it hits, only where that foe holds some. */
@@ -29,14 +31,11 @@ const plant: Plant = {
   async make(game, ctx) {
     const made = withAdder(game);
     const name = statusTableOf(made.game).find((d) => d.id === made.status)!.name;
-    const term = { id: made.status, name, kind: "status" as const, short: "It is planted.", page: [], rules: [], makes: [{ kind: "card" as const, id: made.card }], reads: [] };
-    const planted: TermsCtx = {
-      ...ctx,
-      terms: { ...terms, terms: [...terms.terms, term] },
-      reading: { ...reading, card: (def) => (def.id === made.card ? [{ term: made.status, role: "makes", on: "foes", way: "puts" }] : []) },
-      title: "Stub",
-      plant: plant.id,
-    };
+    const said: RoleReading = { ...reading, card: (def) => (def.id === made.card ? [{ term: made.status, role: "makes", on: "foes", way: "puts" }] : []) };
+    // Its page says how to come by it as the reading has it (`makerLines`), so only the way is planted.
+    const page = makerLines(name, rolesOf(made.game, said).made(made.status), (r) => `play ${made.game.content.cards[r.id as keyof typeof made.game.content.cards]?.name ?? r.id}`);
+    const term = { id: made.status, name, kind: "status" as const, short: "It is planted.", page, rules: [], makes: [{ kind: "card" as const, id: made.card }], reads: [] };
+    const planted: TermsCtx = { ...ctx, terms: { ...terms, terms: [...terms.terms, term] }, reading: said, title: "Stub", plant: plant.id };
     return { game: made.game, ctx: planted };
   },
 };

@@ -7,7 +7,7 @@ import { game as scaffoldGame } from "../scaffold/content/index.ts";
 import { terms as scaffoldTerms } from "../scaffold/wiki/terms.ts";
 import type { Ctx, Game } from "../checks/types.ts";
 import type { GameTerms } from "../../packages/wiki/src/registry.ts";
-import { rolesOf } from "../../packages/wiki/src/roles.ts";
+import { makerLines, rolesOf } from "../../packages/wiki/src/roles.ts";
 import { statusTableOf } from "../../packages/core/src/index.ts";
 import { seedsOf } from "../../packages/sim/src/index.ts";
 import termUnused from "../checks/wiki/term-unused.check.ts";
@@ -15,9 +15,11 @@ import ruleWord, { definedWords, ruleWords } from "../checks/wiki/rule-word.chec
 import termFigures, { figuresIn } from "../checks/wiki/term-figures.check.ts";
 import termMakers, { makerFaults, wayFaults } from "../checks/wiki/term-makers.check.ts";
 import type { MakersSeen } from "../checks/wiki/makers-probe.ts";
+import type { TermsCtx } from "../checks/wiki/terms-read.ts";
 import type { MadeBy } from "../../packages/wiki/src/roles.ts";
 import side from "../plants/wiki/maker-side.plant.ts";
 import way from "../plants/wiki/maker-way.plant.ts";
+import line from "../plants/wiki/maker-line.plant.ts";
 import { probeMakers } from "../checks/wiki/makers-probe.ts";
 import unsaid from "../plants/wiki/term-unsaid.plant.ts";
 import unkeyed from "../plants/wiki/rule-word-unkeyed.plant.ts";
@@ -201,6 +203,21 @@ describe("wiki.term-makers", () => {
     expect(wayFaults([t], by(["adds"]), saw(["more"]), "f")).toEqual([]);
     expect(wayFaults([t], by(["passes", "adds"]), saw(["passed", "more"]), "f")).toEqual([]);
     expect(wayFaults([t], by(["puts", "adds"]), saw(["fresh", "passed", "more"]), "f")).toEqual([]);
+  });
+
+  // The verifier of 2026-12-19, round 2: round 1's wrong Rise line, written by hand on a page whose reading was right,
+  // passed all four checks.
+  it("fails a status's page line that says a maker gives it otherwise than the reading, or leaves a maker off its line", async () => {
+    const made = await line.make(game, ctx);
+    const v = await termMakers.run(made.game, made.ctx);
+    expect(v.faults!.map((f) => `${f.code}: ${f.message}`)).toEqual([
+      `wiki.maker-line: Exposed's page names the card scaffold_strike in "To gain Exposed", and the terms' reading says it gives foes Exposed (puts)`,
+      "wiki.maker-line: the terms' reading says the card scaffold_strike gives foes Exposed (puts), and no line of Exposed's page that says so names it",
+    ]);
+    const twin = made.ctx as TermsCtx;
+    const fixed = { ...twin, terms: { ...twin.terms!, terms: twin.terms!.terms.map((t) => (t.id === "exposed" ? { ...t, page: makerLines(t.name, rolesOf(made.game, twin.reading).made(t.id), (r) => `play ${made.game.content.cards[r.id as keyof typeof made.game.content.cards]!.name}`) } : t)) } };
+    expect(fixed.terms.terms.find((t) => t.id === "exposed")!.page).toEqual(["To give a foe Exposed, play Scaffold Strike."]);
+    expect((await termMakers.run(made.game, fixed)).faults).toEqual([]);
   });
 
   it("fails a maker the terms' reading says puts a status on from nothing, which the engine sees only add to a foe's", async () => {

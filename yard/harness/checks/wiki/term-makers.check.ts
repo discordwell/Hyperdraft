@@ -12,14 +12,17 @@
 // engine, seeing it give foes the status, never sees, is a fault (`wayApart`): a foe holding none given it by a maker the
 // reading says only adds; one put on while no foe held any by a maker said only to pass or add; and a maker said to put it
 // on from nothing, to pass a foe's on, or to add to a foe's, that the engine never sees do so (the verifier's round 2:
-// Feather and Plug, which only doubles, said to put Cracks on, wrote "To give a foe Cracks, lay Feather and Plug").
+// Feather and Plug, which only doubles, said to put Cracks on, wrote "To give a foe Cracks, lay Feather and Plug"). And a
+// status's page lines that say how to come by it ("To give a foe Cracks, lay Wedge.") are the reading's: each thing such a
+// line names gives the status as its head says, and each maker the reading gives a side and a way is on its line
+// (`lineFaults`; a line written by hand is held as one `makerLines` wrote).
 //
 // Held: each status's term, each term a module count names (the count's id is the term's, or its singular, or the
 // term's forms say the count's whole name), and the term the game calls Block. The rest (a keyword no status or count
 // stands for, a foe or a rule listed as a maker) the engine cannot be read for here: named in the evidence.
 
 import type { Game } from "../../../packages/core/src/index.ts";
-import type { GameTerm, GameTerms } from "../../../packages/wiki/src/registry.ts";
+import type { GameTerm, GameTerms, Ref } from "../../../packages/wiki/src/registry.ts";
 import type { MadeBy, RoleReading, Way } from "../../../packages/wiki/src/roles.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
 import type { MakersSeen, ProbeOptions, Seen } from "./makers-probe.ts";
@@ -95,6 +98,45 @@ export function wayApart(name: string, ways: readonly Way[], got: readonly Seen[
   return null;
 }
 
+/** A card or trophy by the name the game writes it with. */
+export type Thing = { readonly ref: Ref; readonly name: string };
+
+/**
+ * Each status term's page held to the reading where it says how a player comes by the status (the verifier of
+ * 2026-12-19, round 2: a hand-written "To give a foe Rise, lay Spit on Your Hands." passed every check, the reading being
+ * right). A line that opens as `makerLines`' do (roles.ts `makerLineOf`) says each card and trophy it names gives the
+ * status to that side in that way: each must be a maker the term lists whose reading says so; and each maker the term
+ * lists whose reading gives it a side and a way is named on that side's and way's line, as `makerLines` writes it.
+ */
+export async function lineFaults(held: readonly GameTerm[], made: (term: string) => readonly MadeBy[], things: readonly Thing[], file: string): Promise<Fault[]> {
+  const { makerLineOf } = await import("../../../packages/wiki/src/roles.ts");
+  const { findHits, formMatchers } = await import("../../../packages/wiki/src/match.ts");
+  const items = things.map((x) => ({ ...x, matchers: formMatchers([x.name]) }));
+  const faults: Fault[] = [];
+  const fault = (t: GameTerm, message: string) => faults.push({ code: "wiki.maker-line", path: `${file}#${t.id}`, message, row: TRUE_TO_ENGINE, fix: "write a status's maker lines with roles.ts `makerLines(name, roles.made(id), say)`, from the reading, never by hand" });
+  const key = (r: Ref) => `${r.kind}:${r.id}`;
+  for (const t of held) {
+    const by = made(t.id).filter((m) => (m.ref.kind === "card" || m.ref.kind === "trophy") && t.makes.some((r) => key(r) === key(m.ref)));
+    const named = new Set<string>();
+    for (const line of t.page) {
+      const l = makerLineOf(line, t.name);
+      if (l === null) continue;
+      for (const h of findHits(items, l.rest)) {
+        const r = h.term.ref;
+        named.add(`${l.on} ${l.way} ${key(r)}`);
+        const m = by.find((x) => key(x.ref) === key(r));
+        if (m === undefined) fault(t, `${t.name}'s page names the ${r.kind} ${r.id} in "${l.head}", and ${t.name}'s makes does not list it`);
+        else if (!m.on.includes(l.on) || !m.ways.includes(l.way)) fault(t, `${t.name}'s page names the ${r.kind} ${r.id} in "${l.head}", and the terms' reading says it gives ${m.on.join(" and ") || "no side"} ${t.name} (${m.ways.join(", ") || "no way"})`);
+      }
+    }
+    for (const m of by)
+      for (const on of m.on)
+        for (const way of m.ways)
+          if (!named.has(`${on} ${way} ${key(m.ref)}`)) fault(t, `the terms' reading says the ${m.ref.kind} ${m.ref.id} gives ${on} ${t.name} (${way}), and no line of ${t.name}'s page that says so names it`);
+  }
+  return faults;
+}
+
 /** Each status term's makers held to the sides and ways the engine was seen giving it with (`made`: the reading's, by term). */
 export function wayFaults(held: readonly GameTerm[], made: (term: string) => readonly MadeBy[], seen: MakersSeen, file: string): Fault[] {
   const faults: Fault[] = [];
@@ -126,8 +168,8 @@ const check: Check = {
   cls: "gate",
   holds: NOT_HELD,
   stages: [...TERM_STAGES],
-  plants: ["wiki.maker-unlisted", "wiki.maker-side", "wiki.maker-way"],
-  needs: "each status's term (and each term a count names, and the game's Block) in `yard/games/<game>/wiki/terms.ts` lists in `makes` every card and trophy that makes it, read from the game's data by `rolesOf` with the game's reading of its own ops, which says whom each gives a status to and how.",
+  plants: ["wiki.maker-unlisted", "wiki.maker-side", "wiki.maker-way", "wiki.maker-line"],
+  needs: "each status's term (and each term a count names, and the game's Block) in `yard/games/<game>/wiki/terms.ts` lists in `makes` every card and trophy that makes it, read from the game's data by `rolesOf` with the game's reading of its own ops, which says whom each gives a status to and how; a status's page says how a player comes by it in the lines roles.ts `makerLines` writes from that reading.",
   async run(game, ctx): Promise<Verdict> {
     const { terms, title, file, reading } = await termsFor(ctx);
     if (terms === null) return noRegistry(check, ctx, file);
@@ -155,7 +197,12 @@ const check: Check = {
     }
     const listed = makerFaults(held, seen, file);
     const roles = rolesOf(game, reading);
-    const faults = [...listed.faults, ...wayFaults(held.filter((t) => statuses.has(t.id)), (t) => roles.made(t), seen, file)];
+    const things: Thing[] = [
+      ...Object.values(game.content.cards).map((d) => ({ ref: { kind: "card" as const, id: d.id }, name: d.name })),
+      ...Object.values(game.content.relics).map((d) => ({ ref: { kind: "trophy" as const, id: d.id }, name: d.name })),
+    ];
+    const ofStatus = held.filter((t) => statuses.has(t.id));
+    const faults = [...listed.faults, ...wayFaults(ofStatus, (t) => roles.made(t), seen, file), ...(await lineFaults(ofStatus, (t) => roles.made(t), things, file))];
     const { unheld } = listed;
     const notHeld = all.filter((t) => !held.includes(t) && t.makes.length > 0).map((t) => t.name);
     return verdictOf(

@@ -6,6 +6,8 @@
 import { statusTableOf } from "../../../packages/core/src/index.ts";
 import type { Plant } from "../../checks/types.ts";
 import type { TermsCtx } from "../../checks/wiki/terms-read.ts";
+import type { RoleReading } from "../../../packages/wiki/src/roles.ts";
+import { makerLines, rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { reading, terms } from "../../scaffold/wiki/terms.ts";
 import { withMaker } from "./maker-unlisted.plant.ts";
 
@@ -16,14 +18,11 @@ const plant: Plant = {
   async make(game, ctx) {
     const made = withMaker(game);
     const name = statusTableOf(made.game).find((d) => d.id === made.status)!.name;
-    const term = { id: made.status, name, kind: "status" as const, short: "It is planted.", page: [], rules: [], makes: [{ kind: "card" as const, id: made.card }], reads: [] };
-    const planted: TermsCtx = {
-      ...ctx,
-      terms: { ...terms, terms: [...terms.terms, term] },
-      reading: { ...reading, card: (def) => (def.id === made.card ? [{ term: made.status, role: "makes", on: "you", way: "puts" }] : []) },
-      title: "Stub",
-      plant: plant.id,
-    };
+    const said: RoleReading = { ...reading, card: (def) => (def.id === made.card ? [{ term: made.status, role: "makes", on: "you", way: "puts" }] : []) };
+    // Its page says how to come by it as the reading has it (`makerLines`), so only the side is planted.
+    const page = makerLines(name, rolesOf(made.game, said).made(made.status), (r) => `play ${made.game.content.cards[r.id as keyof typeof made.game.content.cards]?.name ?? r.id}`);
+    const term = { id: made.status, name, kind: "status" as const, short: "It is planted.", page, rules: [], makes: [{ kind: "card" as const, id: made.card }], reads: [] };
+    const planted: TermsCtx = { ...ctx, terms: { ...terms, terms: [...terms.terms, term] }, reading: said, title: "Stub", plant: plant.id };
     return { game: made.game, ctx: planted };
   },
 };
