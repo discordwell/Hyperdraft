@@ -11,6 +11,7 @@ import { idOf } from "../mechanics/fall/data.ts";
 import { join, theHunter } from "../mechanics/fall/floor.ts";
 import type { RivalState } from "../mechanics/fall/rival.ts";
 import { RIVAL, RIVAL_RULES, rivalCost, rivalDeck, rivalHand, rivalIntents, rivalOf, rivalPlay } from "../mechanics/fall/rival.ts";
+import { fallView } from "../mechanics/fall/observe.ts";
 import { fallOf } from "../mechanics/state.ts";
 import type { FallState, FallTuning } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
@@ -76,7 +77,7 @@ function onFight<T>(g: Game, s: GameState, run: (es: EncSim, f: FallState, h: En
 
 /** The deck foe's state planted on the fall's (the shape `rivalOf` reads). */
 const plant = (f: FallState, r: RivalState): void => {
-  (f as FallState & { rival?: RivalState }).rival = r;
+  f.rival = r;
 };
 const cards = (...ids: readonly ActionId[]): string[] => [...ids];
 
@@ -296,6 +297,15 @@ describe("the deck foe's hand on the screen", () => {
       });
     expect(handAt(false)).toEqual(["Strike", "Eat 2"]);
     expect(handAt(true)).toEqual(["Strike 3", "Eat 2"]);
+  });
+
+  it("the fall's view carries the hand under F1's rival arm, and none under the built arm", () => {
+    const viewOf = (g: Game) => {
+      const s = fightOf(g, testKey("rival-three"), PLAIN_DECK, { hp: 60 });
+      return fallView(read(g, s), fallIn(g, s)).rivalHand;
+    };
+    expect(viewOf(game)).toBeNull();
+    expect(viewOf(rival)).toHaveLength(RIVAL.hand);
   });
 
   it("its rules are one a sentence, each naming the hunter", () => {

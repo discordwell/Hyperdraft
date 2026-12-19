@@ -2,8 +2,9 @@
 // and kit piece the plan's counts name (docs/yard/pelagic/mechanic/synthesis.md 14.5), so the units build against one
 // list. Keys are roles and plain animals, never a cast name or a word of the title (test/story.test.ts's rule for the
 // bible, held here too): Bosun is the starter's grouper, Whisk its goatfish, the bosses `boss-1` to `boss-3`.
-// Shared: nobody edits it but the integrator; the pool unit's eighteen new cards and ten new keepsakes are keyed in its
-// own file (content/pool.ts) and joined here by the integrator.
+// Shared: nobody edits it but the integrator. The pool unit's eighteen new cards and ten new keepsakes stay keyed in
+// its own files (content/pool.ts `POOL`, content/keepsakes.ts `POOL_KEEPSAKES`); the integrator joined them where the
+// pack reads them (content/cards.ts `NAMED_CARDS`, mechanics/fall/data.ts `KEEPSAKES_FALL`), not into these lists.
 
 import type { CaseTier } from "../../../packages/core/src/index.ts";
 import type { Colour, Family } from "../mechanics/types.ts";

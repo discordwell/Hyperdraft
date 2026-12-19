@@ -3,21 +3,22 @@
 The rules T4's units built differently from `synthesis.md` in this folder, and the rules they settled where the
 synthesis left one open or said it two ways (LN2084). Read it beside the synthesis: a rule not listed here is built as
 the synthesis says it. Written 2026-12-19 from the units' reports and the lane's code as it stood then, before the
-integrator's join; the forks unit was still at work.
+integrator's join; the forks unit was still at work. The integrator's join (the same day) fixed eleven of the faults
+listed last and changed the rows it touched; the last section lists what stays open.
 
 Each row names the synthesis section, what is built, the unit that built it and its file. A bare path is under
 `yard/games/pelagic/`; a core path starts `yard/packages/core/`. The kinds:
 
 - **differs**: built other than the synthesis says.
 - **settled**: the synthesis leaves the rule open or says it two ways, and the unit chose.
-- **fault**: built short of what was meant. Each is open, and the last section lists them for the integrator.
+- **fault**: built short of what was meant. The last section lists those still open after the join.
 
 ## The referee's rules left unsaid (LN2084)
 
 | Rule | As built | Kind | Unit | File |
 |---|---|---|---|---|
 | Maren's health (12) | 80 at the run's start, and a run starts with 60 catch. At each act's seam she heals nine tenths of the health she has lost, so she starts the next act at nine tenths or more. The synthesis says she heals *to* nine tenths. | differs | pack | `content/index.ts` (`bossHealMissing` 9000) |
-| The refused ink (5, promise 16) | Refused when her health less the halved shown strikes of the coming hunt's turn would not stay above the bill. A dark strike's hidden number is not counted; an At glow strike counts only while the floor glows; guards, Away and the Bite's price are not counted. | settled | ink | `mechanics/ink/bill.ts` (`halvedShown`, `inkRefused`) |
+| The refused ink (5, promise 16) | Refused when her health less the halved shown strikes of the coming hunt's turn, and less the price of a Bite in the same payload, would not stay above the bill. A dark strike's hidden number is not counted; an At glow strike counts only while the floor glows; guards and Away are not counted. | settled | ink, integrator | `mechanics/ink/bill.ts` (`halvedShown`, `inkRefused`), `mechanics/fall/payload.ts` |
 | The kept hand's carrier (6) | Core's `pocket` keyword on both faces of every card. `fallCheck` refuses a card without it (`fall.pocket`). No keepsake keeps the hand. | settled | fall-play | `mechanics/fall/data.ts` |
 | Black Water fells the hunter (5, promise 12) | Any hit that fells the hunter, a card's included, sends the kin off in the same call. Tested with a strike, Nip, Spout, Black Water and the Bite. | settled | fall-play, fall-round | `mechanics/fall/floor.ts` (`fleeIfFallen`) |
 | Term kinds (13) | Only the kit's four: status, keyword, symbol, term. | settled | fall-words | `content/terms.ts` |
@@ -39,9 +40,9 @@ Each row names the synthesis section, what is built, the unit that built it and 
 | What lives through the hunt's turn | Curl Up practised's eat and every "when it lives through the hunt's turn" trigger fire as her next turn starts, from turn 2. The turn's-end forecast does not list them. | settled | fall-round | `mechanics/fall/turn.ts` |
 | The proposed orders (3.2 step 5) | A follower with no power and Tend tends; nothing is proposed to strike for 0. | settled | fall-round | `mechanics/fall/payload.ts` |
 | An Eat over an empty fall (3.2 step 3) | The foe shows its next act instead, skipping at most as many acts as its pattern holds. | settled | fall-hunt | `mechanics/fall/foes.ts` (`drawHunt`) |
-| A kin's bite (3.2 step 6f) | Each bite is +1 health and +1 most health on the chassis foe, with no health event, so nothing reads as a heal. Its wounds stay. | settled | fall-hunt | `mechanics/fall/foes.ts` |
+| A kin's bite (3.2 step 6f) | Each bite is +1 most health on the chassis foe, and +1 health by core's `healEnemy`, so the turn's events fold to the state it leaves. The log says the kin "gains" it (`foeRecovers`). Its wounds stay. | settled | fall-hunt, integrator | `mechanics/fall/foes.ts`, `content/index.ts` |
 | The shown strike (9) | The fight screen's number for a strike counts what the proposed orders change by the hunt's turn (core's `byThen`). On a turn her followers could strike it reads one more than section 9's table until her orders are given. | settled | pack | `test/example.test.ts` |
-| The kit as Carmine's fight opens (12, promise 30) | The kit stands ready on turn 1, not new, as the T3 simulation played it (LN2071 leaves the crowd joining new to T5). A piece that waits for a place joins new. | settled | fall-play, fall-round | `mechanics/fall/state.ts`, `mechanics/fall/turn.ts` |
+| The kit as Carmine's fight opens (12, promise 30) | The kit stands ready on turn 1, not new, as the T3 simulation played it (LN2071 leaves the crowd joining new to T5). Each piece stands as its bodies (`KIT_BODIES`: a full kit is nine), so three wait. A body that waits for a place joins new. Every body fires its `joins` triggers as it joins, so the firefly squid dazzles the biggest kin as the fight opens. | settled | fall-play, fall-round, integrator | `mechanics/fall/state.ts`, `mechanics/fall/turn.ts`, `mechanics/fall/cardop.ts` (`joinKit`) |
 | Comb of Light (8.3) | Counts the colours among the deck's sources, since no source is on the floor as a fight opens. | settled | fall-play | `mechanics/fall/state.ts` |
 | Vent Keeper practised (11.6) | It vents before the strikes every turn; 11.6's "may" is no choice the payload holds. Its words say "it vents before your strikes". | differs | fall-round, fall-words | `mechanics/fall/round.ts`, `mechanics/fall/words.ts` |
 | Black Water practised (11.6) | It deals for the inks of the fight as it is played, and a stored effect deals for the ink she chooses this turn as her next turn starts, because the ink is counted after the fall's turn end. | settled | fall-play | `mechanics/fall/cardop.ts` |
@@ -101,7 +102,7 @@ Each row names the synthesis section, what is built, the unit that built it and 
 | Hunters' numbers | Section 9's shark as written (24 health). Every other hunter's health is its T3 simulation case's at 0.8, and a hunter's power is the mean of its strikes, rounded. | settled | hunts | `content/foes.ts` |
 | Roles | Plain hunters and every kin are `regular`, hard hunters `elite`, bosses `boss`. Core's Hard health rule reads only the last two. | settled | hunts | `content/foes.ts` |
 | Carmine's ring (10) | One kind of squid stands in five fights: 2/2, showing Eat 2, Strike 2, Guard. The ring eats first, as 10 asks, but strikes 2, not 3. | differs | hunts | `content/foes.ts` |
-| The deck foe's deck (10, F1) | Its hunter's own plays, each twice, not twelve followers. A hand of three face up; one draw a turn from turn 2. The deck's order is not saved: each draw is rolled from the run's seed as it is made. | differs | rival | `mechanics/fall/rival.ts` |
+| The deck foe's deck (10, F1) | Its hunter's own plays, each twice, not twelve followers. A hand of three face up, kept in `FallState.rival` and shown in the fall's view and the text game ("The hunter's hand: ..."); one draw a turn from turn 2. The deck's order is not saved: each draw is rolled from the run's seed as it is made. | differs | rival, integrator | `mechanics/fall/rival.ts`, `mechanics/fall/observe.ts` |
 | The deck foe's mana (10, LN2081) | What it can pay is Bold's rises this fight, from 0. It has no sources. | differs | rival | `mechanics/fall/rival.ts` (`rivalMana`) |
 | The deck foe's play | One play a turn. A strike costs one for each smaller strike in its deck, a Grow N costs N, the rest cost 0. It plays an Eat while the fall holds food, else the dearest card it can pay for; with nothing payable it strikes its smallest. | settled | rival | `mechanics/fall/rival.ts` |
 
@@ -120,7 +121,7 @@ Each row names the synthesis section, what is built, the unit that built it and 
 | An Unknown on the map | Hidden until it is reached. | settled | pack | `content/map.ts` |
 | The Unknowns' pools (12, LN2043) | A way core cannot run (a fight at once, a tip) is not dealt, and an Unknown left with fewer than two ways leaves its act's pool. a1-boat is out, so Act 1's pool holds four. | differs | fall-run | `mechanics/fall/gang.ts` (`built`, `unknownPool`) |
 | Which Unknown a stop deals | The act's pool in the map's keyed order, the next not met. Entering the stop again deals the same one. | settled | fall-run | `mechanics/fall/gang.ts` (`unknownAt`) |
-| The Unknowns' amounts (story 7.5) | A little health 4, some 8; a little catch 15, some 30; a little healing 8. A way that gives catch gives some. A card at the cleaners' price costs a common's. | settled | fall-run | `mechanics/fall/gang.ts` (`UNKNOWN_AMOUNTS`) |
+| The Unknowns' amounts (story 7.5) | A little health 4, some 8; a little catch 15, some 30; a little healing 8, as the fall's tuning `unknown`. A way that gives catch gives some. A card at the cleaners' price costs a common's. | settled | fall-run | `mechanics/fall/tuning.ts`, `mechanics/fall/gang.ts` (`unknownAmounts`) |
 | a2-trick's "give up a trick" | Any trick in the deck. | settled | fall-run | `mechanics/fall/gang.ts` (`givable`) |
 | The first ones there (12) | Join the kit as the first fight of Act 3 is won, not at the act's call scene. | settled | fall-run | `mechanics/fall/run.ts` |
 | The kit's pieces (12) | Each is a follower card that costs nothing, the same at both tiers, of core's `special` rarity, so no offer deals it. | settled | hunts | `content/kit.ts` |
@@ -151,26 +152,20 @@ Each row names the synthesis section, what is built, the unit that built it and 
 | F3 and F13 (14.3, LN2073) | F3 gains the measure "share of quiet turns bitten". F13 gains a `byRule` arm: the payload holds no Bite, and on a turn Bold would rise the game bites at the first price while her health is above it, and Bold does not rise. | differs | architect, fall-round | `bible/forks.json`, `mechanics/fall/round.ts` |
 | The fall's `value` (6.1) | The T3 leaf, with the hunt's printed strikes over the turns it has left added, so a sooner kill is worth more. A won fight is worth its deeds done, at their catch. | settled | fall-value | `mechanics/fall/value.ts` |
 
-## Faults, open for the integrator
+## Faults still open after the join
 
 | What | Unit that found it | File |
 |---|---|---|
-| The ten new keepsakes are not parsed by the fall until the pool unit's `wiring.patch` is applied; `mechanic.contract` fails on them. | pool | `content/keepsakes.ts`, `mechanics/types.ts`, `mechanics/fall/data.ts` |
-| A kin's bite raises its health with no health event, so the events of a turn a kin eats do not fold to the state it leaves; Tier 0 deep fails on every fight whose kin eat. | pack | `mechanics/fall/foes.ts` |
 | Core rolls a boss's keepsake from both boss keepsakes, so Broadbill can give the Scrap of Glim's Light; draft-2 gives each boss its own. | pack | `content/keepsakes.ts`, `content/fights.ts` |
-| `offerWeight: leanWeight` and `settings: fallSettings` are built and not wired into the fall's member map, so no reward leans and no basic can be added in play. | core-asks, fall-run | `mechanics/fall/index.ts` |
-| A full kit stands as seven bodies, not nine: `initFall` joins one body a piece and does not read `KIT_BODIES`. | hunts | `mechanics/fall/state.ts`, `content/kit.ts` |
-| A kit piece's `joins` trigger never fires, so the firefly squid piece Dazzles nothing. | hunts | `mechanics/fall/floor.ts` (`join`), `mechanics/fall/state.ts`, `mechanics/fall/turn.ts` |
-| The late deserter is never found: `KIT_FINDS` keys it on `a3-flashes`, which is not one of the twenty fights. | hunts | `mechanics/fall/run.ts` |
-| Don't get touched is never paid: `FallState` keeps no `touched`. | fall-run | `mechanics/fall/run.ts`, `mechanics/types.ts` |
-| Mussel Shell's +6 most health is applied by no code. | fall-value, pool | `content/keepsakes.ts`, `mechanics/fall/value.ts` |
-| F7's `lasting` arm and F9's `whisk` arm are read by no module, so both play the built arm. | forks | `mechanics/fall/tuning.ts` |
-| The fall's typed `read` does not read back a turn as `name` words it ("End turn: all wait; ink; bite"); `mechanic.contract`'s probe faults `mechanic.read`. | fall-value, ink | `mechanics/fall/payload.ts` |
-| The inks count claims `costs` at turn start and `hurts` at a card; play shows `costs` at the turn's end and `hand` at turn start. | fall-value | `mechanics/ink/observe.ts` |
-| The fall's `problem` weighs `;ink` before a `;bite` in the same payload is paid, so an ink can pass whose bill the floor at 1 health then cuts. Its `flagsOpen` reads the first ink as given on any turn with no ink made, where the ink gives it only as turn 1 ends. | ink | `mechanics/fall/payload.ts` |
+| Mussel Shell's +6 most health is applied by no code: core has no relic rule that raises the run's most health. | fall-value, pool | `content/keepsakes.ts`, `yard/packages/core/src/ops.ts` |
+| F7's `lasting` arm and F9's `whisk` arm are read by no module, so in whole runs both play the built arm. | forks | `mechanics/fall/tuning.ts` |
 | The contract's keys hold hyphens, which core's ids refuse; `idOf` turns them into underscores wherever an id is made. | fall-play | `content/keys.ts`, `mechanics/fall/data.ts` |
 | A source beyond the basic can be practised at a Rest, and nothing changes. | pool | `yard/packages/core/src/run/off-duty.ts`, `mechanics/fall/data.ts` |
-| The deck foe's state rides outside `FallState`, and `FallView` does not carry its hand, so the text game does not show it. | rival | `mechanics/fall/rival.ts`, `mechanics/fall/observe.ts` |
-| The Unknowns' run state (`met`, `pending`) and amounts ride outside `FallRun` and `FallTuning`. | fall-run | `mechanics/fall/gang.ts`, `mechanics/types.ts` |
 | The text game's card head shows no cost, kind or body: core gives no cost without energy, and a card's words carry none. | fall-words | `mechanics/fall/words.ts`, `yard/packages/protocol/src/text.ts` |
 | Not built: a way that starts a fight at once, a way that gives a tip (asks `T3-ways`, `T3-page`), and the den's keepsake choice. The two tipped hard fights (a1-biggest, a2-red) stand as plain hard stops. | fall-run, pack | `mechanics/fall/gang.ts`, `content/map.ts` |
+
+Fixed in the join: the ten keepsakes' wiring; the kin's bite with no health event; `offerWeight` and `settings` in the
+fall's member map; the kit of nine; the kit's `joins` triggers; the late deserter's fight (`a3-first-frozen`); Don't
+get touched (`FallState.touched`); the typed `read` of a named turn; the inks count's claims (`costs` at the turn's end,
+`hand` at the next turn's start); the ink weighed before the Bite and `flagsOpen`'s given ink (`inkGiven`); the deck
+foe's state and hand in `FallState` and `FallView`; the Unknowns' state in `FallRun` and amounts in `FallTuning`.

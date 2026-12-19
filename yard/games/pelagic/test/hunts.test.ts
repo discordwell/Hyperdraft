@@ -10,7 +10,7 @@ import { story } from "../bible/story.ts";
 import { FAMILY_MARK, FIGHT_DEFS, FIGHT_SPECS, WHALE, fightId } from "../content/fights.ts";
 import { FOE_DEFS, HUNTER_SPECS, KIN_SPECS, foeId, strikePowerOf } from "../content/foes.ts";
 import { KIT_BODIES, KIT_CARDS, KIT_DEFS } from "../content/kit.ts";
-import { FIGHTS, FOES, KIN, KIT, STARTER, hunterOf } from "../content/keys.ts";
+import { FIGHTS, FOES, KIN, KIT, STARTER, STATUS, hunterOf } from "../content/keys.ts";
 import { caseOf, cardOf, foeOf, idOf } from "../mechanics/fall/data.ts";
 import { fall } from "../mechanics/fall/index.ts";
 import { KIT_KIND, kitName } from "../mechanics/fall/run.ts";
@@ -138,9 +138,24 @@ describe("the fights, through the engine", () => {
     expect([carmine!.hp, shown(carmine!)]).toEqual([72, "call"]);
     expect(ring.map(shown)).toEqual(["eat_2", "eat_2", "eat_2", "eat_2"]);
     expect(fallIn(game, s).fall).toBe(WHALE);
+    // The floor's six: the first ones there's three bodies, then the pieces in the run's order; the rest wait.
     const f = fallIn(game, s);
-    expect(f.followers.map((x) => x.kind)).toEqual(kit);
+    expect(f.followers.map((x) => x.kind)).toEqual(["kit-first", "kit-first", "kit-first", "kit-freed", "kit-sparks", "kit-deserter"]);
     expect(f.followers.every((x) => !x.isNew)).toBe(true);
+  });
+
+  // Regression (the integrator, T4 round 1): initFall joined one body a piece, so a full kit stood as seven, and no
+  // kit body fired its `joins` triggers, so the firefly squid dazzled nothing.
+  it("stands a full kit as nine bodies, the three past the floor waiting, and the firefly squid's flash dazzles the biggest kin", () => {
+    const s = open("boss-3", ["kit-first", "kit-freed", "kit-sparks", "kit-deserter", "kit-unfed", "kit-pigs"]);
+    const f = fallIn(game, s);
+    expect([...f.followers.map((x) => x.kind), ...f.kitWaiting].length).toBe(9);
+    expect(f.kitWaiting).toEqual(["kit-unfed", "kit-pigs", "kit-pigs"]);
+    const [, ...ring] = enemiesOf(s);
+    const dazzled = (e: EnemyState): boolean => ((e.statuses as Readonly<Record<string, number>>)[STATUS.dazzled] ?? 0) > 0;
+    expect(ring.filter(dazzled)).toHaveLength(1);
+    const dark = open("boss-3", ["kit-first", "kit-freed", "kit-deserter"]);
+    expect(enemiesOf(dark).some(dazzled)).toBe(false);
   });
 
   it("stands no kit in any other fight, though the run holds one", () => {

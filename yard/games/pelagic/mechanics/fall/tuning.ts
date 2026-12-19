@@ -34,6 +34,8 @@ export const FALL_TUNING: FallTuning = {
   // content to set then; the report lists them). The middle of each range stands in.
   catch: { normal: 15, elite: 30, boss: 100 },
   deedPays: 10,
+  // Story 7.5: a little health 4, some 8; a little catch 15, some 30; a little healing 8 (fall-run's draft numbers).
+  unknown: { littleHealth: 4, someHealth: 8, littleCatch: 15, someCatch: 30, littleHeal: 8 },
 };
 
 /** The fall's tuning in this game: the content's `tuning.mech.fall` over the defaults. */

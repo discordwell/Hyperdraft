@@ -17,42 +17,21 @@
 //   the first drawn on a tie. It never plays an Eat over an empty fall. With nothing it can play, it strikes its smallest
 //   strike and keeps its cards.
 //
-// The deck foe's state is kept on the fall's state as `rival` (`RivalState`). The contract's `FallState` has no place for
-// it yet, so this file reads and writes it through `rivalOf` alone; the report asks the integrator to declare it there.
+// The deck foe's state is kept on the fall's state as `rival` (types.ts `RivalState`), read through `rivalOf`.
 
-import type { ActionDef, ActionId, EncSim, EnemyUid, Json, MechRule, Op, PatternDef, RngKey } from "../../../../packages/core/src/index.ts";
+import type { ActionDef, ActionId, EncSim, EnemyUid, MechRule, Op, PatternDef, RngKey } from "../../../../packages/core/src/index.ts";
 import { enemyByUid, opsIn, patternOf, rollBelow } from "../../../../packages/core/src/index.ts";
-import type { FallState } from "../types.ts";
+import type { FallState, RivalState } from "../types.ts";
 import { FALL } from "../types.ts";
 import { foeOf } from "./data.ts";
 
 /** The deck foe's own numbers, at draft numbers for T5's probe of F1: each play twice in the deck, and three in the hand. */
 export const RIVAL = { copies: 2, hand: 3 } as const;
 
-/** The deck foe's cards, each the id of a play of its hunter's pattern. JSON, kept on the fall's state as `rival`. */
-export type RivalState = {
-  /** The cards not yet drawn, sorted: no order is kept. */
-  deck: string[];
-  /** The hand, face up, in the order drawn. */
-  hand: string[];
-  /** The cards played since the deck was last filled, sorted. */
-  spent: string[];
-  /** The card it plays this round, still in the hand until her next turn starts; null: its smallest strike, no card. */
-  playing: string | null;
-  /** The turn its play was chosen on; 0 before its first. */
-  turn: number;
-  /** Draws so far: the counter of the next draw's roll. */
-  draws: number;
-};
-type IsJson<T> = T extends Json ? true : false;
-const rivalIsJson: IsJson<RivalState> = true;
-void rivalIsJson;
-
-/** The fall's state with the deck foe's beside it (the contract change the report asks for). */
-type WithRival = FallState & { rival?: RivalState };
+export type { RivalState };
 
 /** The deck foe's state in this fight, or null before its first play. */
-export const rivalOf = (s: FallState): RivalState | null => (s as WithRival).rival ?? null;
+export const rivalOf = (s: FallState): RivalState | null => s.rival ?? null;
 
 // ---- the deck and its costs ----------------------------------------------------------------------------------------
 
@@ -175,8 +154,7 @@ const huntersPattern = (es: EncSim, hunter: EnemyUid): PatternDef => {
  */
 export function rivalPlay(es: EncSim, s: FallState, hunter: EnemyUid, mana: number): readonly Op[] {
   const pattern = huntersPattern(es, hunter);
-  const held = s as WithRival;
-  const r = (held.rival ??= opening(es, pattern));
+  const r = (s.rival ??= opening(es, pattern));
   if (r.turn !== es.enc.turn) {
     if (r.turn > 0) {
       if (r.playing !== null) {

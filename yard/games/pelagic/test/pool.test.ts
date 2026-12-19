@@ -211,7 +211,7 @@ function practisedDoesMore(g: Game): void {
 
 describe("promise 26 and 27 on the pool", () => {
   it("every card of the slice but a source has a practised form, those 11.6 left open among them", () => {
-    // Before the integrator joins the forms into cards.ts, UNPRACTISED is the 31 the pool practises; after, the sources.
+    // The forms are joined into cards.ts, so UNPRACTISED holds the sources alone.
     expect(UNPRACTISED.filter((k) => !PRACTISED_KEYS.includes(k) && SLICE_CARDS[k]!.data.kind !== "source")).toEqual([]);
     const same = (c: NamedCard): boolean => JSON.stringify(c.data.faces[0]) === JSON.stringify(c.data.faces[1]);
     expect(Object.entries(SLICE_CARDS).filter(([, c]) => c.line !== "basic" && c.data.kind !== "source" && same(c)).map(([k]) => k)).toEqual([]);

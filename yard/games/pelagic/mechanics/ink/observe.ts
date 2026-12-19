@@ -54,12 +54,14 @@ const INKS: CountDef<InkState> = {
     markInked(es, s.inks);
   },
   says: "Each ink halves this round's strikes; the next one costs a draw and more blood.",
+  // As play shows them (the fall-value unit's reading of 12 greedy runs, joined by the integrator, T4 round 1): the
+  // count's bill is set as the turn ends (`costs`), and it takes its draw as her next turn starts (`hand`).
   claims: {
     raisedBy: ["turn"],
     loweredBy: [],
     does: [
-      { move: "costs", when: "turn-start" },
-      { move: "hurts", when: "card" },
+      { move: "costs", when: "turn-end" },
+      { move: "hand", when: "turn-start" },
     ],
   },
 };

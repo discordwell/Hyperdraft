@@ -286,10 +286,48 @@ export type FallState = {
   /** Whether the first striker of this turn, and of this fight, has had its keepsake's gift. */
   struckThisTurn: boolean;
   struckThisFight: boolean;
+  /** A hit took her health this fight (Don't get touched, 12): the ink's bill and the Bite are no hit. */
+  touched: boolean;
+  /** Her health as the hit now landing met the guards: `afterHit` reads whether the hit took any. */
+  hpAtHit: number;
+  /** F1's deck foe (`foe: "rival"`, fall/rival.ts): absent under the built arm and before its first play. */
+  rival?: RivalState;
 };
 
-/** The fall's run state: `run.mech.fall`. The kit, in the order its pieces were brought (story 7.6; promise 30). */
-export type FallRun = { kit: string[] };
+/** F1's deck foe's cards, each the id of a play of its hunter's pattern (fall/rival.ts). */
+export type RivalState = {
+  /** The cards not yet drawn, sorted: no order is kept. */
+  deck: string[];
+  /** The hand, face up, in the order drawn. */
+  hand: string[];
+  /** The cards played since the deck was last filled, sorted. */
+  spent: string[];
+  /** The card it plays this round, still in the hand until her next turn starts; null: its smallest strike, no card. */
+  playing: string | null;
+  /** The turn its play was chosen on; 0 before its first. */
+  turn: number;
+  /** Draws so far: the counter of the next draw's roll. */
+  draws: number;
+};
+
+/** An Unknown met: the act, the stop and the piece dealt there (mechanics/fall/gang.ts). */
+export type Met = { readonly act: number; readonly stop: string; readonly piece: string };
+
+/** A choice an Unknown's way asks next: what is given up, then what is taken (`options`: the cards offered, by id). */
+export type Pending = {
+  readonly act: number;
+  readonly stop: string;
+  readonly piece: string;
+  readonly way: number;
+  readonly step: "give" | "take" | "practise" | "out";
+  readonly options?: readonly string[];
+};
+
+/**
+ * The fall's run state: `run.mech.fall`. The kit, in the order its pieces were brought (story 7.6; promise 30); the
+ * Unknowns met, and the choice one asks next (fall-run's contract change, joined by the integrator).
+ */
+export type FallRun = { kit: string[]; readonly met?: readonly Met[]; readonly pending?: Pending };
 
 // ---- the ink's state: `enc.mech.ink` (5) -----------------------------------------------------------------------------
 
@@ -447,7 +485,12 @@ export type FallTuning = {
   readonly catch: { readonly normal: number; readonly elite: number; readonly boss: number };
   /** What a deed done pays in catch (12). */
   readonly deedPays: number;
+  /** The Unknowns' amounts (story 7.5: "amounts are the tuning's"); the cleaners' price is the shop's common card. */
+  readonly unknown: UnknownAmounts;
 };
+
+/** A little and some health, a little and some catch, and a little healing, as an Unknown's way costs or gives them. */
+export type UnknownAmounts = { readonly littleHealth: number; readonly someHealth: number; readonly littleCatch: number; readonly someCatch: number; readonly littleHeal: number };
 
 /** The ink's numbers (5) and F2 `ink-bill`'s switches. */
 export type InkTuning = {

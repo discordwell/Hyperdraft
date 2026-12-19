@@ -93,14 +93,19 @@ export function halvedShown(es: EncSim): number {
   return n;
 }
 
-/** Why an ink now is refused (her health less the halved shown strikes would not stay above its bill), or null. Read only. */
-export function inkRefused(game: Game, es: EncSim): string | null {
+/**
+ * Why an ink now is refused (her health less the halved shown strikes would not stay above its bill), or null. Read
+ * only. `bite` is health she pays first as the same turn ends (the fall's Bite in the same payload, whose price the
+ * fall's turn end takes before the ink is weighed; the integrator, T4 round 1).
+ */
+export function inkRefused(game: Game, es: EncSim, bite = 0): string | null {
   const s = inkOf(es);
   if (s === null || inkGiven(es, s)) return null;
   const bill = nextBill(game, es.run, s);
   const halved = halvedShown(es);
-  const left = es.run.hp - halved;
+  const left = es.run.hp - bite - halved;
   if (left > bill.health) return null;
-  const after = halved === 0 ? `you have ${es.run.hp}` : `after the halved strikes (${halved}) you would have ${Math.max(0, left)}`;
+  const paid = [...(bite > 0 ? [`your Bite (${bite})`] : []), ...(halved > 0 ? [`the halved strikes (${halved})`] : [])];
+  const after = paid.length === 0 ? `you have ${es.run.hp}` : `after ${paid.join(" and ")} you would have ${Math.max(0, left)}`;
   return `No ink: its bill is ${bill.health} health, and ${after}.`;
 }

@@ -8,10 +8,10 @@ import { cloneState, deckCards, eventAt, legalAction, legalActions, newRun, obse
 import { MAP } from "../../stub-map/content/index.ts";
 import { choices } from "../bible/story.ts";
 import { idOf } from "../mechanics/fall/data.ts";
-import type { GangRun } from "../mechanics/fall/gang.ts";
 import { UNKNOWN_AMOUNTS, UNKNOWN_WAYS, fallHub, fallSettings, unknownPool } from "../mechanics/fall/gang.ts";
 import { leanWeight } from "../mechanics/fall/lean.ts";
 import { fallRunOf } from "../mechanics/state.ts";
+import type { FallRun } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
 import { game, withFallModule } from "./helpers/fixture.ts";
 
@@ -30,7 +30,7 @@ const mapped: Game = (() => {
 
 const keys = (s: GameState): string[] => legalActions(mapped, s).map((l) => l.key as string);
 const way = (piece: string, i: number): string => `mech:${FALL}:way:${piece}:${i}`;
-const gang = (s: GameState): GangRun => fallRunOf(s.run) as GangRun;
+const gang = (s: GameState): FallRun => fallRunOf(s.run);
 
 function take(s: GameState, key: string): GameState {
   const l = legalAction(mapped, s, key);
@@ -58,7 +58,7 @@ function atUnknown(piece: string, at: At = {}): GameState {
   const order = shuffled(s.run.seed, rngKeys.mapCases(act, "unknown"), unknownPool(act));
   const k = order.indexOf(piece);
   if (k < 0) throw new Error(`${piece} is not in act ${act}'s pool`);
-  const r: GangRun = { kit: [], met: order.slice(0, k).map((p, i) => ({ act, stop: `elsewhere${i}`, piece: p })) };
+  const r: FallRun = { kit: [], met: order.slice(0, k).map((p, i) => ({ act, stop: `elsewhere${i}`, piece: p })) };
   s.run.mech = { ...s.run.mech, [FALL]: r as unknown as Json };
   return take(s, `travel:${first.id}`);
 }

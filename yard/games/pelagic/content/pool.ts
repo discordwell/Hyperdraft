@@ -135,7 +135,7 @@ export const POOL_CARDS: Readonly<Record<string, NamedCard>> = {
   "warm-shallows": { name: "Warm Shallows", rarity: "uncommon", line: "heat", data: seam("glow", "heat") },
 };
 
-/** The eighteen by line, as keys.ts `NAMED` lists the named cards; the integrator joins them there. */
+/** The eighteen by line, as keys.ts `NAMED` lists the named cards (kept here: the pack reads them through cards.ts `sliceCards`). */
 export const POOL = {
   glow: ["krill", "flashlight-fish", "barreleye", "light-up", "little-fry", "reef-edge", "dim-water"],
   drift: ["tripod-fish", "basket-star", "drop-off", "warm-silt"],
@@ -215,7 +215,7 @@ export function practisedForms(named: Readonly<Record<string, NamedCard>>): Read
   );
 }
 
-/** The named cards with this unit's practised forms in place: what cards.ts holds once the integrator joins them. */
+/** The named cards with this unit's practised forms in place: what cards.ts `NAMED_CARDS` holds. */
 export function withPractised(named: Readonly<Record<string, NamedCard>>): Readonly<Record<string, NamedCard>> {
   const forms = practisedForms(named);
   return Object.fromEntries(

@@ -41,7 +41,7 @@ export type PoolKeepsakeRule =
   | { readonly k: "eatMore"; readonly n: number } // Sunken Log
   | { readonly k: "ventKin"; readonly n: number }; // Pumice
 
-/** The contract's rule once the integrator joins the ten. */
+/** The contract's rule with the ten joined (types.ts `KeepsakeRule` holds both). */
 export type SliceKeepsakeRule = KeepsakeRule | PoolKeepsakeRule;
 /** A keepsake's data once the ten are joined: the fall reads every new rule. */
 export type SliceKeepsakeData = KeepsakeData | { readonly [FALL]: PoolKeepsakeRule };

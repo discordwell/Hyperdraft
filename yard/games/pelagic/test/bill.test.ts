@@ -165,6 +165,20 @@ describe("promise 16: the bill in a fight", () => {
     expect(problem(game, withHp(game, s, 3), ";ink")).toBeNull();
   });
 
+  // Regression (the integrator, T4 round 1; the ink unit's open 4): the fall weighed `;ink` before the Bite beside it
+  // was paid, so the payload passed and the turn's end, the Bite paid, dropped the ink with no word.
+  it("promise 16: an ink beside a Bite is weighed after the Bite's price, and a payload whose ink the Bite leaves short is refused", () => {
+    const s = endTurn(game, deal(game, FIGHT.idle, STARTER)).state;
+    // The second ink's bill is 2 and the first Bite costs 2: at 4 health either alone is taken, both together not.
+    expect(problem(game, withHp(game, s, 4), ";ink")).toBeNull();
+    expect(problem(game, withHp(game, s, 4), ";bite")).toBeNull();
+    expect(problem(game, withHp(game, s, 4), ";ink;bite")).toBe("No ink: its bill is 2 health, and after your Bite (2) you would have 2.");
+    expect(problem(game, withHp(game, s, 5), ";ink;bite")).toBeNull();
+    // Taken at 5, both are paid: the Bite as the turn ends, the ink's bill of 2 as the next starts.
+    const after = endTurn(game, withHp(game, s, 5), ";ink;bite").state;
+    expect([hp(game, after), viewOf(game, after).inks]).toEqual([1, 2]);
+  });
+
   it("promise 16: the bill is no hit: Away held as the next turn starts stops nothing of it, and no hit reaches her", () => {
     let s = deal(game, FIGHT.idle, STARTER);
     s = endTurn(game, s).state;

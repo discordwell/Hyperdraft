@@ -17,7 +17,6 @@ import type { Ctx, Verdict } from "../../../harness/checks/types.ts";
 import { plan } from "../bible/plan.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
-import { POOL_KEEPSAKES } from "../content/keepsakes.ts";
 import { FIGHTS, STARTER, STOP } from "../content/keys.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
@@ -110,16 +109,11 @@ describe("the gate's map checks on the pack's map", () => {
 });
 
 describe("the gate's contract check on the pack", () => {
-  // The pack's own faults are its neighbours' until the integrator's join: the pool keepsakes' rules, which the fall's
-  // keepsake reader does not know yet (content/keepsakes.ts `PoolKeepsakeRule`), and the turn's words read back
-  // (mechanics/fall/payload.ts `endTurn.read`). Nothing else may fail; once both are joined the check passes clean.
-  const neighbours = (f: { readonly code: string; readonly path: string }): boolean =>
-    (f.code === "mechanic.fall.fall.keepsake" && Object.keys(POOL_KEEPSAKES).some((k) => f.path === `relics.${idOf(k)}.mech.fall`)) ||
-    (f.code === "mechanic.read" && f.path === "rules.mechanics.defining.endTurn.read");
-
+  // The integrator's join wired the pool keepsakes' rules (content/keepsakes.ts) and the turn's words read back
+  // (mechanics/fall/payload.ts `endTurn.read`), the two faults the units left; the check now passes clean.
   it("fits the contract: the plan's two modules are the pack's, and no fault is the pack's own", async () => {
     const v = await contract.run(game, ctx);
-    expect((v.faults ?? []).filter((f) => !neighbours(f))).toEqual([]);
+    expect(v.faults ?? []).toEqual([]);
   });
 
   it("break: the ink declares a write of the fall's state, caught by mechanic.contract (its plant)", async () => {

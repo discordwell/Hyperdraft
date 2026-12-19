@@ -20,8 +20,7 @@
 import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, Game } from "../../../../packages/core/src/index.ts";
 import { cardId, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
 import { FRY } from "../../content/keys.ts";
-import { inkRefused } from "../ink/bill.ts";
-import { inkTuning } from "../ink/tuning.ts";
+import { inkGiven, inkRefused } from "../ink/bill.ts";
 import { fallOf, inkOf } from "../state.ts";
 import type { FallPayload, FallState, Follower, Order, StrikeRef } from "../types.ts";
 import { parsePayload, payloadText } from "../types.ts";
@@ -123,7 +122,7 @@ const asPayload = (plan: Plan, ink = false, bite = false): FallPayload => ({ ord
 /** Whether a payload's ink and Bite flags change anything now: the first ink of a fight is given (5), the Bite needs a hunter. */
 function flagsOpen(es: EncSim, s: FallState): { readonly ink: boolean; readonly bite: boolean } {
   const ink = inkOf(es);
-  const given = ink !== null && ink.inks === 0 && inkTuning(es.game).first === "given";
+  const given = ink !== null && inkGiven(es, ink);
   const bite = fallTuning(es.game).bite.form !== "byRule" && theHunter(es) !== null && es.run.hp > bitePrice(es.game, s);
   return { ink: ink !== null && !given, bite };
 }
@@ -230,15 +229,16 @@ function problemOf(es: EncSim, payload: string): string | null {
       food -= Math.min(t.eat + keepsakeN(es, "eatMore"), food);
     } else if (kind === "g" && hollow !== undefined) food -= Math.min(hollow.eat, food);
   }
-  if (p.ink && inkOf(es) !== null) {
-    const why = inkRefused(game, es);
-    if (why !== null) return why;
-  }
   if (p.bite) {
     if (t.bite.form === "byRule") return "The game bites by rule in this fight: there is no Bite to choose.";
     if (theHunter(es) === null) return "No hunter stands to bite.";
     const price = bitePrice(game, s);
     if (es.run.hp <= price) return `Your Bite costs ${price} health and you have ${es.run.hp}: you may bite only while your health is above its price.`;
+  }
+  // The Bite is paid before the ink is weighed as the turn ends (round.ts), so an ink beside it is weighed after its price.
+  if (p.ink && inkOf(es) !== null) {
+    const why = inkRefused(game, es, p.bite ? bitePrice(game, s) : 0);
+    if (why !== null) return why;
   }
   if (p.spend.length > 0) {
     const hand = new Set(es.enc.piles.hand.map((h) => h.uid as number));

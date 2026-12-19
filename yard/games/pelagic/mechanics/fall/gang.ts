@@ -17,9 +17,8 @@
 // - A way that asks a choice (a card given up, a card to practise or take out, one of three to take) lists that choice
 //   next, as forced offers too; the stop's day ends once the last is taken. An Unknown gives a card only for a card given
 //   up or at the cleaners' price (promise 21), which `UNKNOWN_WAYS` holds and test/gang.test.ts reads.
-// - The run state the Unknowns need beside the kit (`met`, `pending`) rides on `FallRun` as `GangRun`: a contract change
-//   this unit asks for (types.ts `FallRun`). Their amounts are `UNKNOWN_AMOUNTS`, read over by `tuning.mech.fall.unknown`
-//   once the contract's `FallTuning` holds them.
+// - The run state the Unknowns need beside the kit (`met`, `pending`) is `FallRun`'s, and their amounts are the fall's
+//   tuning (`unknown`), read over field by field by `tuning.mech.fall.unknown` (types.ts; joined by the integrator).
 
 import type { CardId, CardUid, Game, HubActs, HubAt, HubOffer, RelicId, RunState, Settings, Sim } from "../../../../packages/core/src/index.ts";
 import {
@@ -44,55 +43,39 @@ import {
 } from "../../../../packages/core/src/index.ts";
 import { chart, choices } from "../../bible/story.ts";
 import { BASIC } from "../../content/keys.ts";
-import type { Colour, FallRun } from "../types.ts";
+import type { Colour, FallRun, Met, PelagicTuning, Pending, UnknownAmounts } from "../types.ts";
 import { COLOURS, COLOUR_WORD } from "../types.ts";
 import { buttonAnswer, buttonLine, heldAsAnswered } from "./button.ts";
 import { cardOf, idOf } from "./data.ts";
 import { coloursOf, leanWeight } from "./lean.ts";
 import type { KitPiece } from "./run.ts";
 import { withPiece } from "./run.ts";
+import { FALL_TUNING } from "./tuning.ts";
 
 // ---- the run state beside the kit -------------------------------------------------------------------------------------------
 
-/** An Unknown met: the act, the stop and the piece dealt there. */
-export type Met = { readonly act: number; readonly stop: string; readonly piece: string };
-
-/** A choice an Unknown's way asks next: what is given up, then what is taken (`options`: the cards offered, by id). */
-export type Pending = {
-  readonly act: number;
-  readonly stop: string;
-  readonly piece: string;
-  readonly way: number;
-  readonly step: "give" | "take" | "practise" | "out";
-  readonly options?: readonly string[];
-};
-
-/** The fall's run state with what the Unknowns keep beside the kit (the contract change asked: `FallRun` gains these). */
-export type GangRun = FallRun & { readonly met?: readonly Met[]; readonly pending?: Pending };
-
-const metOf = (r: FallRun | null): readonly Met[] => (r as GangRun | null)?.met ?? [];
-const pendingOf = (r: FallRun | null): Pending | undefined => (r as GangRun | null)?.pending;
+const metOf = (r: FallRun | null): readonly Met[] => r?.met ?? [];
+const pendingOf = (r: FallRun | null): Pending | undefined => r?.pending;
 const kitOf = (r: FallRun | null): FallRun => (r === null ? { kit: [] } : r);
 
 /** The run state with the stop decided and nothing pending. */
-function decided(r: FallRun, m: Met): GangRun {
-  const { pending: _done, ...rest } = r as GangRun;
+function decided(r: FallRun, m: Met): FallRun {
+  const { pending: _done, ...rest } = r;
   return { ...rest, met: [...metOf(r), m] };
 }
 
-function withPending(r: FallRun, p: Pending): GangRun {
-  return { ...(r as GangRun), pending: p };
+function withPending(r: FallRun, p: Pending): FallRun {
+  return { ...r, pending: p };
 }
 
 // ---- the Unknowns' ways as rules -------------------------------------------------------------------------------------------
 
-/** The Unknowns' amounts at draft numbers (story 7.5: "amounts are the tuning's"). The cleaners' price is the shop's common card. */
-export type UnknownAmounts = { readonly littleHealth: number; readonly someHealth: number; readonly littleCatch: number; readonly someCatch: number; readonly littleHeal: number };
-export const UNKNOWN_AMOUNTS: UnknownAmounts = { littleHealth: 4, someHealth: 8, littleCatch: 15, someCatch: 30, littleHeal: 8 };
+/** The Unknowns' amounts at draft numbers (the fall's tuning, `unknown`). */
+export const UNKNOWN_AMOUNTS: UnknownAmounts = FALL_TUNING.unknown;
 
-/** The Unknowns' amounts in this game: the content's `tuning.mech.fall.unknown` over the draft numbers. */
+/** The Unknowns' amounts in this game: the content's `tuning.mech.fall.unknown` over the draft numbers, field by field. */
 export function unknownAmounts(game: Game): UnknownAmounts {
-  const own = (game.content.tuning as { readonly mech?: { readonly fall?: { readonly unknown?: Partial<UnknownAmounts> } } }).mech?.fall?.unknown;
+  const own = (game.content.tuning as Partial<PelagicTuning>).mech?.fall?.unknown as Partial<UnknownAmounts> | undefined;
   return own === undefined ? UNKNOWN_AMOUNTS : { ...UNKNOWN_AMOUNTS, ...own };
 }
 

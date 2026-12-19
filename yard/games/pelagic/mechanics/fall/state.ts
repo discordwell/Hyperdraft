@@ -4,13 +4,16 @@
 // six and their one free redeal (promise 19) are the hand's (`dealAgain` in hand.ts), called from here.
 //
 // The kit stands on her side as the fight opens, before the first turn: it is not new on turn one (as the joined
-// simulation played Carmine's crowd; LN2071 names the crowd joining new as T5's to read).
+// simulation played Carmine's crowd; LN2071 names the crowd joining new as T5's to read). A piece stands as its
+// `KIT_BODIES` (content/kit.ts), and each body's `joins` triggers fire as it joins (the integrator, T4 round 1).
 
 import type { EncSim } from "../../../../packages/core/src/index.ts";
 import type { FallRun, FallState } from "../types.ts";
 import { COLOURS } from "../types.ts";
 import { caseOf, cardOf, fallKeepsakes } from "./data.ts";
-import { join, theHunter } from "./floor.ts";
+import { KIT_BODIES, type KitPiece } from "../../content/kit.ts";
+import { joinKit } from "./cardop.ts";
+import { theHunter } from "./floor.ts";
 import { dealAgain } from "./hand.ts";
 
 export function initFall(es: EncSim, run: FallRun | null): FallState {
@@ -43,6 +46,8 @@ export function initFall(es: EncSim, run: FallRun | null): FallState {
     orders: [],
     struckThisTurn: false,
     struckThisFight: false,
+    touched: false,
+    hpAtHit: 0,
   };
   // Comb of Light: a fight starts with n in the fall for each colour among her sources (the deck's).
   const comb = keepsakes.reduce((n, k) => n + (k.k === "combOfLight" ? k.n : 0), 0);
@@ -50,10 +55,14 @@ export function initFall(es: EncSim, run: FallRun | null): FallState {
     const colours = new Set(Object.values(es.run.deck).flatMap((inst) => cardOf(es.game, inst.card)?.source?.colours ?? []));
     s.fall += comb * COLOURS.filter((col) => colours.has(col)).length;
   }
+  // Each piece stands as its bodies (the first ones there three, the sea pigs two: a full kit is nine), and a body
+  // that joins fires its `joins` triggers; the bodies past the floor's six wait (promise 30).
   if (c.kit === true) {
     for (const piece of run?.kit ?? []) {
-      const f = join(es, s, piece, null, 0);
-      if (f !== null) f.isNew = false;
+      for (let i = 0; i < (KIT_BODIES[piece as KitPiece] ?? 1); i++) {
+        const f = joinKit(es, s, piece);
+        if (f !== null) f.isNew = false;
+      }
     }
   }
   dealAgain(es, s);

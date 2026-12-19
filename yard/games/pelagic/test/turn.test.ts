@@ -106,19 +106,23 @@ describe("the turn's start", () => {
 
 // ---- promise 30: the kit fills the floor ----------------------------------------------------------------------------
 
-/** Promise 30's example: a kit of nine; six join, three wait; a piece dies and the next waiting piece joins, new. */
+/**
+ * Promise 30's example: a kit of nine; six join, three wait; a body dies and the next waiting body joins, new. The full
+ * kit is six pieces, the first ones there three bodies and the sea pigs two (content/kit.ts `KIT_BODIES`; the join).
+ */
 function kitFills(g: Game): string[] {
   const { faults, check } = faultsOf();
-  const kit = [...KIT, KIT[0], KIT[1]];
+  const kit = ["kit-first", "kit-freed", "kit-sparks", "kit-deserter", "kit-unfed", "kit-pigs"];
+  const bodies = ["kit-first", "kit-first", "kit-first", "kit-freed", "kit-sparks", "kit-deserter", "kit-unfed", "kit-pigs", "kit-pigs"];
   const s = fightOf(g, KIT_FIGHT.id, DECK, { kit });
   const f = fallIn(g, s);
-  check("the floor at the fight's start", f.followers.map((x) => x.kind), kit.slice(0, 6));
-  check("waiting", f.kitWaiting, kit.slice(6));
-  // The first piece guards the strike of 6 and dies; as her next turn starts the seventh joins, new, and two wait.
+  check("the floor at the fight's start", f.followers.map((x) => x.kind), bodies.slice(0, 6));
+  check("waiting", f.kitWaiting, bodies.slice(6));
+  // The first body guards the strike of 6 and dies; as her next turn starts the seventh joins, new, and two wait.
   const next = fallIn(g, endTurn(g, s, "1:g>h").state);
-  check("the floor after a death", next.followers.map((x) => x.kind), [...kit.slice(1, 6), kit[6]]);
-  check("the piece that joined is new", next.followers.map((x) => x.isNew), [false, false, false, false, false, true]);
-  check("still waiting", next.kitWaiting, kit.slice(7));
+  check("the floor after a death", next.followers.map((x) => x.kind), [...bodies.slice(1, 6), bodies[6]]);
+  check("the body that joined is new", next.followers.map((x) => x.isNew), [false, false, false, false, false, true]);
+  check("still waiting", next.kitWaiting, bodies.slice(7));
   return faults;
 }
 

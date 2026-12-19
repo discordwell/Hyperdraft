@@ -16,9 +16,10 @@ import { COLOUR_WORD, COLOURS, FALL_EV, parsePayload } from "../types.ts";
 import { amountOf } from "./cardop.ts";
 import { manaNow } from "./counts.ts";
 import { cardOf, faceAt, fallKeepsakes } from "./data.ts";
-import { faceOfFollower, powerOf, toughnessOf } from "./floor.ts";
+import { faceOfFollower, powerOf, theHunter, toughnessOf } from "./floor.ts";
 import { handLimit } from "./hand.ts";
 import { fallEndTurn, followerName } from "./payload.ts";
+import { rivalHand } from "./rival.ts";
 import { bitePrice, byJoined, kinBlocks } from "./round.ts";
 import { kitName } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
@@ -79,6 +80,8 @@ export type FallView = {
   readonly kitWaiting: readonly string[];
   /** Whether the opening six were dealt again (promise 19); said on the fight's first turn. */
   readonly dealtAgain: boolean;
+  /** F1's deck foe's hand, face up, in the order it plays (rival.ts `rivalHand`); null under the built arm. */
+  readonly rivalHand: readonly string[] | null;
 };
 
 /** The orders the screen shows: the game's proposal while it is her turn, else the orders the round took. */
@@ -142,7 +145,15 @@ export function fallView(es: EncSim, s: FallState): FallView {
     proposed,
     kitWaiting: s.kitWaiting.map((k) => kitName(game, k)),
     dealtAgain: s.dealtAgain,
+    rivalHand: rivalHandNow(es, s),
   };
+}
+
+/** The deck foe's hand while its hunter stands, under F1's `rival` arm alone. */
+function rivalHandNow(es: EncSim, s: FallState): readonly string[] | null {
+  if (fallTuning(es.game).foe !== "rival") return null;
+  const hunter = theHunter(es);
+  return hunter === null ? null : rivalHand(es, s, hunter);
 }
 
 export function fallObserve(es: EncSim, s: FallState): Json {
@@ -191,6 +202,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
   lines.push(`The Bite costs ${v.bitePrice} health. Hand limit: ${v.handLimit}.`);
   if (v.kitWaiting.length > 0) lines.push(`Waiting for a place: ${v.kitWaiting.join(", ")}.`);
   if (v.dealtAgain) lines.push("Your opening hand was dealt again.");
+  if (v.rivalHand !== null) lines.push(`The hunter's hand: ${v.rivalHand.length === 0 ? "empty" : v.rivalHand.join(", ")}.`);
   return lines;
 }
 

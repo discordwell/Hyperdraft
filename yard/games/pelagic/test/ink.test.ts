@@ -10,8 +10,8 @@
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { CountDef, EncSim, Game, GameEvent, GameState, IncomingHit, Json, LogEntry, MechEvent, Mechanic, StatusDef } from "../../../packages/core/src/index.ts";
-import { cloneState, computeHit, endTurnPlan, endTurnThroughEnemyTurn, hitFactors, indexById, loseHp, observe, relicId, riskWrote, statusTableOf, wordsOf } from "../../../packages/core/src/index.ts";
-import { EVAL_WEIGHTS } from "../../../packages/sim/src/index.ts";
+import { cloneState, computeHit, step, endTurnPlan, endTurnThroughEnemyTurn, hitFactors, indexById, loseHp, observe, relicId, riskWrote, statusTableOf, wordsOf } from "../../../packages/core/src/index.ts";
+import { EVAL_WEIGHTS, countRefs, makeBot, movesOf, readCounts, seedsOf, withCount } from "../../../packages/sim/src/index.ts";
 import contractCheck, { contractFaults } from "../../../harness/checks/mechanic/contract.check.ts";
 import { plan } from "../bible/plan.ts";
 import { STARTER, STATUS } from "../content/keys.ts";
@@ -370,6 +370,26 @@ describe("the ink's members", () => {
       expect(st).toMatchObject({ inks: 0, owed: null });
       expect(inkedOn(es) ?? 0).toBe(0);
     });
+  });
+
+  // Regression (the integrator, T4 round 1; the fall-value unit's reading): the count claimed `costs` at the turn's
+  // start and `hurts` at a card, where play shows its bill set as the turn ends and its draw taken as the next starts.
+  it("the count's claims are the moves play shows taking it away, read as the harness reads them", () => {
+    const [count] = inkCounts();
+    const ref = countRefs(game).find((c) => c.key === `${INK}.inks`)!;
+    const movesAway = (s: GameState, payload: string): string[] => {
+      const action = { t: "endTurn", payload } as const;
+      const a = step(game, s, action, { events: true });
+      const b = step(game, withCount(game, s, ref, 0), action, { events: true });
+      if (!a.ok || !b.ok) throw new Error(`the turn's end ${payload} was refused`);
+      return movesOf(game, action, { ok: true, state: a.state, events: a.events }, { ok: true, state: b.state, events: b.events }, countRefs(game), ref).map((m) => `${m.move} at ${m.when}`);
+    };
+    // The second ink of a fight: taken away, it is the first, and its bill takes no health.
+    const shown = new Set([FIGHT.odd, FIGHT.idle].flatMap((hunt) => movesAway(endTurn(game, deal(game, hunt, STARTER)).state, ";ink")));
+    // The given first ink, set back as turn 1 ends, as the harness reads whole runs: turn 2 draws its card.
+    const reading = readCounts(game, makeBot(game, { bot: "greedy" }), "greedy", { seeds: seedsOf("dev", 2), difficulty: "hard", steps: 40 });
+    for (const m of reading.counts.find((c) => c.key === ref.key)!.moves) shown.add(`${m.move} at ${m.when}`);
+    expect([...shown].sort()).toEqual(count!.claims.does.map((d) => `${d.move} at ${d.when}`).sort());
   });
 
   it("observe and narrate: the inks, the round inked, the bill owed, and the next ink's bill or why it is refused", () => {

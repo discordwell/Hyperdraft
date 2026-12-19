@@ -84,9 +84,8 @@ export function fallRunInit(_game: Game, _run: RunState): FallRun {
 /**
  * Whether a deed of the fight was done at its win (12, LN2042), read from the floor as the fight ended:
  * - `together`: Bosun and Whisk both stand on her side;
- * - `untouched`: no hit reached Maren this fight (an inked strike halved to 0 is no hit, nor is the ink's bill). The
- *   fall's state says so once it keeps `touched` (a contract change this unit asks for: `fallAfterHit` sets it when a
- *   hit takes her health); until then the deed is never paid;
+ * - `untouched`: no hit reached Maren this fight (an inked strike halved to 0 is no hit, nor is the ink's bill):
+ *   `fallAfterHit` sets `touched` when a hit takes her health;
  * - `crowd`: three followers or more stand on her side.
  */
 export function deedDone(s: FallState, deed: FightDeed): boolean {
@@ -94,16 +93,10 @@ export function deedDone(s: FallState, deed: FightDeed): boolean {
     case "together":
       return TOGETHER.every((kind) => s.followers.some((f) => f.kind === kind));
     case "untouched":
-      return touchedOf(s) === false;
+      return !s.touched;
     case "crowd":
       return s.followers.length >= CROWD_AT_WIN;
   }
-}
-
-/** Whether a hit reached Maren this fight, or undefined while the fall's state does not keep it (see `deedDone`). */
-function touchedOf(s: FallState): boolean | undefined {
-  const kept = (s as FallState & { readonly touched?: boolean }).touched;
-  return typeof kept === "boolean" ? kept : undefined;
 }
 
 /** The deeds of the fight that were done, in the case's order (none on a loss, or with no fall state). */

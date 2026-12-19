@@ -12,7 +12,7 @@ import { fall } from "../mechanics/fall/index.ts";
 import { fallRunOf, inkOf } from "../mechanics/state.ts";
 import type { FallCase, FallRun, FallState, Follower } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
-import { edit, fallIn, inHand, inkIn, nextFight, read } from "./helpers/fight.ts";
+import { edit, endTurn, fallIn, inHand, inkIn, nextFight, read } from "./helpers/fight.ts";
 import { HUNT, deal, failsItsCheck, game, withFall, withFallModule } from "./helpers/fixture.ts";
 
 /** Takes an action by its key with the log off (the run's rules, not its words, are what these tests read). */
@@ -147,8 +147,25 @@ describe("the fall between fights", () => {
     const s = fallIn(game, deal(game, HUNT.alone, DECK));
     expect(deedDone({ ...s, touched: false } as FallState, "untouched")).toBe(true);
     expect(deedDone({ ...s, touched: true } as FallState, "untouched")).toBe(false);
-    // Until the fall keeps it (the contract change this unit asks for), the deed is never paid.
-    expect(deedDone(s, "untouched")).toBe(false);
+    expect(deedDone(s, "untouched")).toBe(true);
+  });
+
+  // Regression (integrator, round 1): the fall kept no `touched`, so Don't get touched was never paid in any fight.
+  it("Don't get touched is paid for a fight won with no hit taking her health, and not for one a hit reached", () => {
+    const pays = fallTuning(game).deedPays;
+    const g = withCase(game, HUNT.alone, { deeds: ["untouched"] });
+    const opened = deal(g, HUNT.alone, DECK);
+    // The hunter's turn-1 strike, halved by the given first ink, still takes her health.
+    const hit = endTurn(g, opened, "").state;
+    expect(read(g, hit).run.hp).toBeLessThan(read(g, opened).run.hp);
+    expect(fallIn(g, hit).touched).toBe(true);
+    // Away stops it, and the Bite's price is no hit: she is not touched.
+    const away = endTurn(g, withFall(g, opened, (f) => (f.away = true)), ";bite").state;
+    expect(read(g, away).run.hp).toBeLessThan(read(g, opened).run.hp);
+    expect(fallIn(g, away).touched).toBe(false);
+    const catchOf = (s: GameState) => win(g, oneFromWinning(g, s)).run.gold;
+    expect(catchOf(away) - catchOf(hit)).toBe(pays);
+    expect(catchOf(opened) - catchOf(hit)).toBe(pays);
   });
 
   it("the kit gains the first ones there once a fight of the kit's act is won, once", () => {

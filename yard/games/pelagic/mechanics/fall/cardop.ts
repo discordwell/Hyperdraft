@@ -65,6 +65,17 @@ export function fireTriggers(es: EncSim, s: FallState, f: Follower, when: Trigge
   }
 }
 
+/**
+ * A kit piece's body joins her floor, its `joins` triggers firing (the firefly squid's flash); with no place open it
+ * waits in `kitWaiting` (the floor's `join`). Each body is a call: the state's `initFall` calls it `KIT_BODIES` times a
+ * piece, and a waiting body joins with one call as a place opens (turn.ts).
+ */
+export function joinKit(es: EncSim, s: FallState, piece: string): Follower | null {
+  const f = join(es, s, piece, null, 0);
+  if (f !== null) fireTriggers(es, s, f, "joins");
+  return f;
+}
+
 /** The dead sink, each dead follower's `dies` triggers firing (the floor's `sinkTheDead` with the card play's clauses). */
 export function sinkNow(es: EncSim, s: FallState): void {
   sinkTheDead(es, s, (f) => fireTriggers(es, s, f, "dies"));

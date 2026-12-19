@@ -10,7 +10,7 @@ import type { EncSim } from "../../../../packages/core/src/index.ts";
 import { enemyByUid, healEnemy } from "../../../../packages/core/src/index.ts";
 import type { FallState } from "../types.ts";
 import { FALL_EV } from "../types.ts";
-import { sinkNow } from "./cardop.ts";
+import { joinKit, sinkNow } from "./cardop.ts";
 import { drawHunt } from "./foes.ts";
 import { join, putIn, setAway, theHunter } from "./floor.ts";
 import { refillMana } from "./mana.ts";
@@ -55,8 +55,7 @@ export function fallTurnStart(es: EncSim, s: FallState): void {
 
   const floor = fallTuning(es.game).floor;
   while (s.kitWaiting.length > 0 && s.followers.length < floor) {
-    const piece = s.kitWaiting.shift()!;
-    join(es, s, piece, null, 0);
+    joinKit(es, s, s.kitWaiting.shift()!);
   }
   // Bright Pebble: the fight's first turn opens with fry on her floor, after the kit.
   if (es.enc.turn === 1) for (let i = 0; i < keepsakeN(es, "fryAtStart"); i++) join(es, s, FRY, null, 0);

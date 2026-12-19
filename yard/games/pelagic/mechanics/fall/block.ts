@@ -50,6 +50,7 @@ export function guardsOn(es: EncSim, s: FallState, ref: StrikeRef): Follower[] {
 }
 
 export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): HitAnswer {
+  s.hpAtHit = es.run.hp;
   if (hit.source.src !== "enemy") return { pass: hit.amount, block: true };
   const foe = hit.source.enemy;
   if (hit.flags.includes("atGlow") && !s.glowing) return { pass: 0, block: true };
@@ -92,7 +93,9 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
   return { pass, block: true };
 }
 
-/** After a hit lands: the guards it killed, and a kin a guard's power killed, sink (`sinkTheDead`). */
+/** After a hit lands: whether it took her health (`touched`), and the guards it killed, and a kin a guard's power killed, sink (`sinkTheDead`). */
 export function fallAfterHit(es: EncSim, s: FallState, _hit: IncomingHit): void {
+  // What reached her after the guards and the ink's halving: a strike halved to 0, or stopped by Away, took nothing.
+  if (es.run.hp < s.hpAtHit) s.touched = true;
   sinkNow(es, s);
 }
