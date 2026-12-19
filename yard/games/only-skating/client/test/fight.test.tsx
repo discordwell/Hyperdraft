@@ -1,7 +1,9 @@
 // The fight unit's tests (T7 r1, 2026-12-14: table.tsx, line.tsx, fight.tsx, gestures.tsx). The fight's layout holds
 // three foes, the line and a hand of ten inside every size of the grid with no part over another, and its tallest figure
 // over half the art check's figure band; a trooper stands a head over Scuff and the big ones half again her height.
-// Every legal action of the plan's example fight has its gesture's target on the page; each landing mark's claims are
+// Every legal action of the plan's example fight has its gesture's target on the page; a card with a foe is picked up by
+// a press, played by a press on its foe's plate or figure, rings its foes while dragged, and with one foe plays from a
+// drop anywhere on the stage, against one foe as against three; each landing mark's claims are
 // what the engine's own step does; the sticker says "End turn", the ride by its glyph with a line open, and is drawn
 // off with why while she cannot ride; every glyph the fight draws is one the look draws, and a foe's hit is its party's
 // want. Run from yard/:
@@ -17,6 +19,7 @@ import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { FIGURE_LEAST } from "../../../../harness/checks/screen/figure-size.check.ts";
 import { heldTo, saysIn } from "../../../../harness/checks/page/sweep.tsx";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
@@ -27,11 +30,12 @@ import { STARTER, fight, foe } from "../../content/keys.ts";
 import type { DebtRun } from "../../mechanics/types.ts";
 import { endTurn, fightOf, play, read } from "../../test/helpers/fight.ts";
 import { handUid, plantHand } from "../../test/helpers/fixture.ts";
+import { AIMED_LOOK, playAt, playsOf } from "../fight.tsx";
 import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
-import { CONTROL, DROP, END, GLYPHS, PARTY_FACES, SEL } from "../shape.tsx";
+import { CONTROL, DROP, END, GLYPHS, PARTY_FACES, SEL, ZONE } from "../shape.tsx";
 import { STICKER_W } from "../line.tsx";
 import { BAR_H, END_W, intentOf, layoutOf, scaleOf, slotsOf } from "../table.tsx";
 import { turnOf } from "../turn.tsx";
@@ -79,12 +83,13 @@ function grabbed(): GameState {
   return lay(s, ["ollie", "ollie", "ollie", "brace", "brace"], ["ollie", "ollie", "ollie"]);
 }
 
-/** The page a state draws, at a window's size, settled, as markup. */
-function page(state: GameState, size: readonly [number, number] = [1024, 768]): string {
+/** The page a state draws, at a window's size, settled, as markup; `then` acts on the page's store before it is drawn. */
+function page(state: GameState, size: readonly [number, number] = [1024, 768], then?: (store: Store<Shape>) => void): string {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
   store.setSettings({ speed: "instant" });
   store.loadFixture(state as Shape["state"]);
   store.settleNow();
+  then?.(store);
   const b = boxFor({ w: size[0], h: size[1] });
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
@@ -203,6 +208,81 @@ describe("the fight's gestures", () => {
       if (l.key.startsWith("endTurn:land:")) expect(g).toEqual({ kind: "drag", from: SEL.control(CONTROL.line), to: SEL.drop(DROP.foe(Number(l.key.split(":")[2]))) });
       else if (l.key.startsWith("endTurn:")) expect(g).toEqual({ kind: "click", at: SEL.control(CONTROL.endTurn) });
       else if (l.action.t === "play") expect(g.kind).toBe("drag");
+    }
+  });
+});
+
+// The owner's play, 2026-12-19, on Hard at a desktop's size: "I can't seem to play pressure flip!". In a fight of one foe
+// (the Unbending Captain, the Provost) Pressure Flip was drawn as a card with one play: a press on it did nothing and
+// rang no foe, so the foe's plate took no press after it; a drag up onto the stage, as every card with no foe is played,
+// sprang it back; nothing marked the foe while it was dragged. Only a drop inside the foe's own box played it.
+describe("a card with a foe", () => {
+  const hand: readonly CardKey[] = ["pressure_flip", "carve", "ollie", "brace", "boneless"];
+  const deck: readonly CardKey[] = [...STARTER, "pressure_flip", "carve"];
+  /** Pressure Flip and Carve in hand against one foe (the Unbending Captain), and against three troopers. */
+  const fights = { "one foe": () => lay(fightOf(game, fight("a1-orders"), deck), hand, []), "three foes": () => lay(fightOf(game, fight("a1-first-boots"), deck), hand, []) } as const;
+  const aimed: readonly CardKey[] = ["pressure_flip", "carve"];
+  /** The opening tag of the hand's control that holds a card. */
+  const controlOf = (markup: string, uid: number): string => {
+    const card = [...markup.matchAll(/<[a-zA-Z][^>]*>/g)].find((t) => t[0].includes(` data-card-uid="${uid}"`) && t[0].includes(` data-card-zone="hand"`));
+    if (card === undefined) throw new Error(`no hand card ${uid}`);
+    const before = markup.slice(0, card.index);
+    return before.slice(before.lastIndexOf("<button")).match(/^<button[^>]*>/)![0];
+  };
+  /** The foes whose plates are ringed as a card's targets. */
+  const ringed = (markup: string): string[] => tagsWith(markup, "data-plate-of").filter((t) => t.tag.includes(`outline:${AIMED_LOOK.outline}`)).map((t) => t.value);
+  const foesOf = (s: GameState): string[] => read(game, s).enc.enemies.map((e) => DROP.foe(e.uid as number));
+
+  for (const [what, make] of Object.entries(fights)) {
+    it(`picks up Pressure Flip and Carve by a press against ${what}, never a press that does nothing`, () => {
+      const s = make();
+      const m = page(s, [1440, 900]);
+      for (const k of aimed) {
+        const tag = controlOf(m, handUid(game, s, k));
+        expect(tag, k).toContain(' data-control="aim"');
+        expect(tag, k).not.toContain(" disabled");
+        expect(tag, k).not.toContain("data-action-key");
+        expect(tag, k).toContain("pick it up and then pick them");
+      }
+    });
+
+    it(`plays a card picked up by a press on its foe's plate or its figure, against ${what}`, () => {
+      const s = make();
+      const uid = handUid(game, s, "pressure_flip");
+      const plays = playsOf(engine.legal(engine.observe(s)), uid);
+      expect(plays.map((p) => p.target).sort()).toEqual(read(game, s).enc.enemies.map((e) => e.uid as number).sort());
+      const m = page(s, [1440, 900], (store) => store.send({ kind: "local", msg: { t: "aim", card: uid } }));
+      expect(ringed(m).sort()).toEqual(foesOf(s).sort());
+      for (const p of plays) {
+        const plate = tagsWith(m, "data-plate-of").find((t) => t.value === DROP.foe(p.target!))!;
+        const plateAt = m.indexOf(plate.tag);
+        expect(m.slice(plateAt, m.indexOf("</div>", plateAt + plate.tag.length) + 1), `the plate of ${p.target}`).toContain(`data-action-key="${p.key}"`);
+        expect(tagsWith(m, "data-control").filter((t) => t.value === "aim-at" && t.tag.includes(`data-action-key="${p.key}"`)), `the figure of ${p.target}`).toHaveLength(1);
+      }
+    });
+
+    it(`rings every foe a dragged card can be played on against ${what}, and none for a card with no foe`, () => {
+      const s = make();
+      const held = (k: CardKey): string[] => {
+        drags.set({ uid: handUid(game, s, k), from: ZONE.hand, x: 0, y: 0, grab: { x: 0, y: 0 }, w: 120, h: 170, over: null });
+        try {
+          return ringed(page(s, [1440, 900]));
+        } finally {
+          drags.set(null);
+        }
+      };
+      for (const k of aimed) expect(held(k).sort(), k).toEqual(foesOf(s).sort());
+      expect(held("ollie")).toEqual([]);
+      expect(ringed(page(s, [1440, 900]))).toEqual([]);
+    });
+  }
+
+  it("plays a card with one foe to be for wherever on the stage it is dropped, and one with several only on its foe", () => {
+    for (const [what, make] of Object.entries(fights)) {
+      const s = make();
+      const plays = playsOf(engine.legal(engine.observe(s)), handUid(game, s, "pressure_flip"));
+      expect(playAt(plays, DROP.stage), what).toBe(plays.length === 1 ? plays[0]!.key : null);
+      for (const p of plays) expect(playAt(plays, DROP.foe(p.target!)), what).toBe(p.key);
     }
   });
 });
