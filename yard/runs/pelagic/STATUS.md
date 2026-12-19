@@ -18,7 +18,7 @@ Lanes: gameplay held by T4, graphics free, words free, harness not made yet.
 | T2 | done, passed | 1 | first |  |  |  | - Next: the report at `run/results/T2/r1/p0/synthesis.md`, then the result. |
 | T6 | done, listed | 1 | first |  |  |  | - Report written: run/results/T6/r1/p0/synthesis.md. Late notes re-read before finishing: 47 rows, L |
 | T3 | done, listed | 2 | look-fix |  |  |  | - Report written: run/results/T3/r2/p0/looker-screen.md, thirteen findings (one at 3, seven at 2, fi |
-| T4 | running | 1 | first |  |  |  |  |
+| T4 | running | 1 | first | 0 h |  |  |  |
 | T5 | pending | 1 | first |  | needs T4 |  |  |
 | T7 | pending | 1 | first |  | needs T4 |  |  |
 | T8 | pending | 1 | first |  | needs T7 |  |  |
