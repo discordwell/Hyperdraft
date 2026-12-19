@@ -223,6 +223,16 @@ export class Tips {
   holdOnly(): void {
     this.tapsOpen = false;
   }
+  /**
+   * The press of `pointerId` lifted a card (ui/drag.ts): it is a drag now, no hold and no tap, and what is open closes.
+   * Regression (DESIGN 1.1 rule 2; the YARD kit's shell-touch verify r1, 2026-12-19): a card lifted past the drag's 6
+   * design px, inside the tooltips' 10 px slop, and held there opened its words over the lifted card; after it sprang
+   * back they stayed pinned, and the next tap on END TURN only closed them.
+   */
+  lifted(pointerId: number): void {
+    if (this.pressing?.pointerId === pointerId) this.dropPress();
+    this.clear();
+  }
   /** Whether a press is under way that may still open words. For tests. */
   get holding(): boolean {
     return this.pressing !== null;

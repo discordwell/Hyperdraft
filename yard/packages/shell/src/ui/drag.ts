@@ -197,8 +197,9 @@ export function startDrag(opts: {
     if (!dragging) {
       if (Math.hypot(p.x - start.x, p.y - start.y) < THRESHOLD) return;
       dragging = true;
-      // A card lifted is no press to read: a finger's hold that opened its words is over.
-      tips.clear();
+      // A card lifted is no press to read: a finger's hold that opened its words is over, and one still to come never
+      // comes (Tip.tsx `lifted`).
+      tips.lifted(e.pointerId);
       measure();
     }
     store.set({ uid: opts.uid, from: opts.from, x: p.x, y: p.y, grab, w: card.w, h: card.h, over: over(p) });
