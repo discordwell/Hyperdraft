@@ -105,7 +105,9 @@ describe("the harness's checks", () => {
 
   it("hold fewer stages than the gates did", () => {
     const checks = [...registry.checks.values()];
-    expect(checks.filter((c) => c.cls === "gate").length).toBe(64);
+    // 68: the YARD kit's four wiki checks of a game's terms (wiki.term-unused, wiki.rule-word, wiki.term-figures,
+    // wiki.term-makers) are gates that hold no stage.
+    expect(checks.filter((c) => c.cls === "gate").length).toBe(68);
     expect(checks.filter((c) => c.holds.stage).length).toBe(Object.keys(HOLDING).length);
     // A band or a census never held a stage, and holds none now.
     expect(checks.filter((c) => c.cls !== "gate" && c.holds.stage).map((c) => c.id)).toEqual([]);

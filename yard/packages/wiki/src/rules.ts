@@ -14,6 +14,8 @@ const REPO = fileURLToPath(new URL("../../../../", import.meta.url));
 
 export type Rule = {
   readonly n: number;
+  /** A module's rule's own id (core `MechRule.id`, "course.width"), which a term cites and no new rule moves; absent for the bible's. */
+  readonly id?: string;
   /** "2.6" */
   readonly section: string;
   /** The rule as the bible writes it, Markdown bold included, without its number. */

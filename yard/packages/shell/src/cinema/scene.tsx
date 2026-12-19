@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
+import { useDesignBox } from "../app/box.ts";
+import type { Form } from "../layout/screens.ts";
 import { stageResolution } from "../stage/resolution.ts";
 import { unavailable } from "./available.ts";
 
@@ -150,8 +152,9 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   // draws it, under the 3D stage's own caps. Regression (the join of block world's two lines, 2026-12-13): read at the
   // window's pixel ratio alone, a stage in a box scaled to 1.2 drew 1440 buffer pixels across where 1728 show
   // (gfx/input/resize.spec.ts "stretch" at 1920 by 1080).
-  function size(scale = 1) {
-    const ratio = Math.min(1.6,stageResolution(devicePixelRatio || 1,scale),2048/Math.max(1,canvas.clientWidth));
+  // The 3D caps are the function's (1.6 on desk, 1.5 on a phone, the buffer 2048 px across at most).
+  function size(scale = 1, form: Form = "desk") {
+    const ratio = stageResolution(devicePixelRatio || 1,scale,form,"three",canvas.clientWidth);
     const nextWidth = Math.max(1,Math.round(canvas.clientWidth * ratio));
     const nextHeight = Math.max(1,Math.round(canvas.clientHeight * ratio));
     if (width === nextWidth && height === nextHeight) return;
@@ -230,6 +233,12 @@ export { unavailable };
 export function makeTitle(style:Cinema) {
   return function CinemaTitle({ still }: {still:boolean}) {
   const surface = useRef<HTMLCanvasElement>(null);
+  // The box the title is drawn in, for its resolution, as the fight's stage reads it. Regression (the YARD kit,
+  // 2026-12-19): the title drew at scale 1 in any box, so a phone's capped ratio and a scaled box's were never its.
+  const box = useDesignBox();
+  const fit = useRef({ scale: 1, form: "desk" as Form });
+  fit.current = { scale: box?.scale ?? 1, form: box?.form ?? "desk" };
+  const redraw = useRef<() => void>(() => {});
   useLayoutEffect(() => {
     const canvas = surface.current;
     if (!canvas || unavailable()) return;
@@ -237,7 +246,7 @@ export function makeTitle(style:Cinema) {
     let scene:ReturnType<typeof world>;
     try { scene = world(canvas,style,"title",true); } catch { return; }
     const draw = (ms:number) => {
-      scene.size();
+      scene.size(fit.current.scale, fit.current.form);
       const time = still ? 0 : ms/1000;
       const hero = scene.place("hero","hero",scene.camera.right*(style.titleX ?? .49),style.titleY ?? .02,style.titleHeight ?? 2.55,time,0,0,0,1);
       hero.rotation.y = (style.turn ?? -.52) + Math.sin(time*.6)*.09;
@@ -249,10 +258,13 @@ export function makeTitle(style:Cinema) {
       if (!still) frame = requestAnimationFrame(tick);
     }
     tick(0);
+    redraw.current = () => draw(previous);
     const resize = new ResizeObserver(() => draw(previous));
     resize.observe(canvas);
-    return () => { cancelAnimationFrame(frame); resize.disconnect(); scene.destroy(); };
+    return () => { cancelAnimationFrame(frame); resize.disconnect(); redraw.current = () => {}; scene.destroy(); };
   },[still]);
+  // A new scale or form leaves the canvas's own size as it was, so no resize is seen: drawn again at its resolution.
+  useLayoutEffect(() => { redraw.current(); },[fit.current.scale,fit.current.form]);
   return <canvas ref={surface} aria-hidden="true" data-cinema="title" style={{position:"absolute",inset:0,pointerEvents:"none",width:"100%",height:"100%",display:"block"}} />;
 }
 
