@@ -17,14 +17,14 @@
 //      nothing, so a machine out of memory reads as fast here while a loop's test workers wait on the disk for their
 //      pages. On 2026-12-12 a system process held 48 GB, swap was full, the bench read a scale of 1.04, and a loop ran
 //      past four times its budget: the stage was held at fault for it. A machine the system reports as short of memory
-//      before the loop begins is the machine's fault for a loop that then runs past its budget (stage.ts).
+//      before the loop begins is the machine's fault for a loop that then runs to its hard stop (stage.ts).
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { availableParallelism, homedir, loadavg } from "node:os";
 import { dirname, join } from "node:path";
 import { Worker } from "node:worker_threads";
-import { machineSlots } from "../../packages/lock/src/index.ts";
+import { capacity } from "../../packages/lock/src/index.ts";
 import { LIMITS } from "../targets.ts";
 import { type Load, loadSplit } from "./reap.ts";
 
@@ -176,7 +176,7 @@ const r1 = (n: number): string => (Math.round(n * 10) / 10).toFixed(1);
 
 /** Reads the machine (steps 1 to 4) and prints what it read. About a second at rest, more under load. */
 export async function bench(o: BenchOptions): Promise<Reading> {
-  const threads = Math.max(1, Math.min(o.threads ?? machineSlots(), availableParallelism()));
+  const threads = Math.max(1, Math.min(o.threads ?? capacity(), availableParallelism()));
   const load = o.load ?? loadSplit({ roots: o.roots, ...(o.pids ? { pids: o.pids } : {}), exclude: [process.pid] });
   const la = loadavg()[0] ?? 0;
   const memory = o.memory ?? readMemory();

@@ -25,7 +25,19 @@
       "tuning.mech.cage.door": "none"
      }
     }
-   ]
+   ],
+   "settled": {
+    "state": "open",
+    "variant": "no-held-door",
+    "by": "T5 r8 fixer",
+    "why": "Read again on the reference the gate trusts (the turn search with probes and distinct, the boss searched four turns ahead, LN293), 40 dev seeds, the starter over an act of Act 1's size with health carried, on the lane of T5 r8: the careless player's acts two-a-bar 2, one-a-bar 20, no-held-door 0; the reference player's 28, 40 and 40; no fight capped. Two-a-bar lowers the reference by 12 acts, past the five-act noise, so by its measure it fails and no-held-door, the lowest careless arm, holds the reference; one-a-bar misses the direction by 18. But with no held door the same reference never leaves a cage short (0 bursts a fight) and ends the act at 17.7 health, while two-a-bar's holds cost it 3.9 health a fight (0.53 holds) and 12 deaths at the boss: it takes holds it does not need. A measure read by a player who misses a play is not trusted until the play is mended (LN90), so the fork stays open as the named variant No Holding the Door (variants/no-held-door.ts), with ask T5-held-door-search to the harness.",
+    "settles": "The same act, the same seeds and players, read again once the reference player's held doors are read over the act (ask T5-held-door-search). No-held-door wins if two-a-bar still lowers the reference's acts past the five-act noise; two-a-bar stays if it does not, as T5 r5 chose it (the held door is the answer to a short cage every deck holds, LN153, LN154).",
+    "was": {
+     "arm": "two-a-bar",
+     "by": "T5 r5 triage",
+     "why": "Careless acts of 40 (jobs/T5/r5/p0): two-a-bar 2, one-a-bar 20, no-held-door 0; the reference player's 17, 34 and 13; no fight capped. One-a-bar fails the direction by 18 acts. No-held-door's 0 against 2, and its reference's 13 against 17, are under the five-act noise, so the measure is flat between those two; two-a-bar keeps the held door, the answer to a short cage every deck holds at every turn's end (LN153, LN154), where no-held-door bursts the careless player 1.32 times a fight. Its turns swing: six of six players held 1 to 4 doors a run, each a priced choice (model-a's boss door for 22 health; first-timer-b 32 health over four holds, each ending a fight). Routes: none changes; two-a-bar asks for the bars arranged before the run-in turn, and keeps Spare Key a trophy that does something."
+    }
+   }
   },
   {
    "id": "cell-bars",
@@ -45,7 +57,14 @@
       "tuning.mech.cage.cellBars": "needed"
      }
     }
-   ]
+   ],
+   "settled": {
+    "state": "closed",
+    "arm": "every",
+    "by": "T5 r5 triage",
+    "why": "Careless acts of 40: every 2, needed 16; the reference player's 17 and 28. The guard is breached: every raises the reference player's health lost a won fight from 13.18 to 15.2, paired fight by fight +2.02 [90%: +1.64, +2.39] over 320 fights (the triage's probe), past the noise though 3% of his health. Needed misses the direction by 14 acts, makes the bars one pile every door draws on (the slow bars line gets safer, LN179, LN180), and leaves Scaffolding and The Old Padlock, whose whole job is that rule for a fight or a door, doing nothing (LN79). Six of six players favour every: timing the bars to the run-in turn is the decision a fight turns on. Overrule: cellBars 'needed', with new jobs for Scaffolding and The Old Padlock.",
+    "reread": "T5 r8 read it again on the reference the gate trusts (40 dev seeds, players/forks.ts as the lane stood): careless acts every 2, needed 16; the reference's health lost a won fight 13.36 and 11.68, its acts 28 and 36. The pattern is round 5's: needed misses the direction by 14 acts and every raises the reference's health lost; round 5's reasons stand, and so does every."
+   }
   },
   {
    "id": "hype-rule",
@@ -65,7 +84,14 @@
       "tuning.mech.cage.hypeRule": "aimed"
      }
     }
-   ]
+   ],
+   "settled": {
+    "state": "closed",
+    "arm": "named",
+    "by": "T5 r5 triage",
+    "why": "The makers alone over the Show: 0 in both arms (the makers alone clear 0 of 40 in both), so the measure is flat; the Show clears 5 of 40 named and 2 aimed, so named is the arm whose turns swing more. Aimed lifts the starter's four Surprise! by the Tin's Hype from the first turn, a power-up that keeps no place (LN139), and the scaler then peaks with any aimed card beside it (the weaker arm by the owner's rule); model-b's aimed run tripled the panic (120 points against 40 and 47). Five of five players who read it favour named; it asks for a Hype maker and a named reader arranged.",
+    "reread": "T5 r8 read it again on the trusted reference (40 dev seeds, Turn It Up as round 7 left it): named, the makers alone 0 over the Show's 13 (0); aimed, 3 over 8 (0.375). Lower is better: named stands."
+   }
   },
   {
    "id": "push",
@@ -85,7 +111,13 @@
       "tuning.mech.cage.pushBps": 15000
      }
     }
-   ]
+   ],
+   "settled": {
+    "state": "closed",
+    "arm": "third",
+    "by": "T5 r5 triage",
+    "why": "Each route's acts over the best plain deck's: at a third the Show clears 5 of 40, the Volume 0 and every plain deck 0; at half every deck clears 0. Higher is better: third. At half the Counting Man pushes about 35 and every two-thing cell of Act 1 needs a held door (models a to d, on their own turns). Five of five players who read it favour third."
+   }
   },
   {
    "id": "left",
@@ -118,7 +150,14 @@
       "tuning.mech.cage.left": "bite"
      }
     }
-   ]
+   ],
+   "settled": {
+    "state": "closed",
+    "arm": "nothing",
+    "by": "T5 r5 triage",
+    "why": "No arm meets the direction: the slow player's cost a turn falls with the turns under every arm (late less early: nothing -2.60, cornered-quarter -2.18, cornered-half -1.42, bite -2.27; the room thins as things are caged), and every arm but nothing drops the reference player's Act 1 acts with the starter from 17 of 40 to 0, far past the five-act noise (falling at the boss and the Eyes). The cornered arms tax a thing's progress toward its nerve, not a wait: a thing kept under half its nerve is never Cornered, so bars first and one big turn stays safe, while a boss of 75 nerve that no hand clears is Cornered for turns (first-timer-a's hits 13, 19, 28; model-d's quarter arm cost 18 health over the act on the same seed and lines; model-c 7; first-timer-b 42 health at the boss against 33). Under nothing no wait is safe: everything not shut in acts every turn and the price is steady (model-a's slow line 11 then 15 a turn; fights.safe-wait reads four turns of waiting at 9.0 health in the middle fight, a pass; LN254). Six of six players favour nothing; a rule that prices a long wait in a room is a new arm (promise 25 forbids one keyed on the turn's number), not one of these.",
+    "reread": "T5 r8 read it again on the trusted reference (40 dev seeds): the slow player's rise, late less early, nothing -2.60, cornered-quarter -2.16, cornered-half -1.42, bite -2.27, so no arm meets the direction; the reference's Act 1 acts with the starter 28, 11, 1 and 12, so every arm but nothing lowers it past the five-act noise. Nothing stands."
+   }
   },
   {
    "id": "draw-back",
@@ -165,7 +204,14 @@
       ]
      }
     }
-   ]
+   ],
+   "settled": {
+    "state": "closed",
+    "arm": "put-back",
+    "by": "T5 r5 triage",
+    "why": "draw3's acts over the better route's: put back 0 (draw3 0 of 40, the Show 5), free 0.44 (draw3 4, the Show 9). Lower is better: put back. Free makes a plain draw carry a plain deck; put back keeps a choice of what comes back first (model-c's boss turn 2, first-timer-b's bar card for the next turn's last thing). Five of five players who read it favour put back.",
+    "reread": "T5 r8 read it again on the trusted reference (40 dev seeds, Turn It Up as round 7 left it): put back, draw3 0 over the Show's 13 (0); free, 14 over 20 (0.70). Lower is better: put back stands."
+   }
   },
   {
    "id": "gate",
@@ -193,7 +239,17 @@
       "count": 1
      }
     }
-   ]
+   ],
+   "settled": {
+    "state": "closed",
+    "arm": "boss-as-rooms",
+    "by": "T5 r7 fixer",
+    "why": "Read again on the reference the gate trusts (the turn search with probes and distinct, the boss searched four turns ahead, LN293), 40 dev seeds, decks of seventeen, health carried, on the lane's cards of T5 r7: the best plain deck's acts over each route's: as decided the Show 6, the Volume 0, the best plain 0, with no route at the floor of three acts in ten; boss-as-rooms the Show 13 (0.33), the Volume 5, the best plain 2 (plain-fright): 0.15 over the Show and 0.4 over the Volume; count-one the Show 15 (0.38), the Volume 1, the best plain 2 (plain-scares): 0.13 over the Show and 2.0 over the Volume. Only the two smaller bosses meet the floor; of them boss-as-rooms leaves two routes that clear acts, where count-one leaves the Show alone (the brief: an arm that leaves one route winning is the weaker), and its Show differs from count-one's by 2 acts, under the measure's noise of five. T5 r5's triage closed as decided on the default reference, at which no arm met the floor (results/T5/r7/p0/fixer.md).",
+    "was": {
+     "arm": "as-decided",
+     "by": "T5 r5 triage"
+    }
+   }
   }
  ],
  "job": {

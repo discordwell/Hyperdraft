@@ -189,11 +189,15 @@ describe("a Work's record", () => {
     expect(w.walls).toBe(2);
   });
 
-  it("worked edges: an edge laid above the starter's tier counts, one at it does not", () => {
+  // A3 r2 (bold R1): under the bar "card" a card works an edge and no metal does, so a Pick raised above the starter's
+  // tier is no worked edge, and Keld's Heirloom is one at any tier.
+  it("worked edges: Keld's Heirloom counts at any tier, a Pick raised above the starter's tier does not", () => {
     const s = cloneState(start);
     const picks = Object.values(s.run.deck).filter((c) => c.card === kindId("pick")).map((c) => c.uid as number);
     expect(picks).toHaveLength(count(STARTER, "pick"));
     (s.run.deck[picks[0]! as never] as { tier: number }).tier = 2;
+    expect(workOf(pack, s, `${picks[0]}@0,${picks[1]}@1`).worked).toBe(0);
+    (s.run.deck[picks[1]! as never] as { card: string }).card = kindId("heirloom");
     expect(workOf(pack, s, `${picks[0]}@0,${picks[1]}@1`).worked).toBe(1);
   });
 });
@@ -286,6 +290,16 @@ function rightwardOnly(game: Game): Game {
  */
 const LN100_DECK = ["pick", "pick", "mattock", "chisel", "swing", "grain", "cairn", "drive", "wall", "lamp"] as const;
 
+/**
+ * The pack with the draw LN100's hands were dealt under: A3 r1's found cards' draw (B12; course/index.ts `foundDraw`)
+ * off. LN100's deck holds four different found cards, so with it each first hand holds a card more and is no longer the
+ * hand LN100 names (the Cairn joins it, and the search lays it first: still a set-up card before the cards it lifts).
+ */
+const LN100_PACK: Game = (() => {
+  const t = pack.content.tuning as Game["content"]["tuning"] & { readonly mech: { readonly course: object } };
+  return { ...pack, content: { ...pack.content, tuning: { ...t, mech: { ...t.mech, course: { ...t.mech.course, drawPerFound: 0 } } } as Game["content"]["tuning"] } };
+})();
+
 /** The strong player's row at a run's first Work on Hard (LN100's deck, Hard's Rubble), as kinds at their blocks from 0. */
 function firstWork(game: Game, runSeed: number): string[] {
   const s0 = runSeat(game);
@@ -302,20 +316,28 @@ describe("LN100: the strong player's first Work of a run on Hard, the search gro
   // block 1. On this lane's leaf, which prices where a Cairn stands (value.ts CAIRN_PLACE, LN89), the search as built
   // lays it there too, so the seeds below hold the growth.
   it("LN100: on dev seeds 1000234, 1000360 and 1000374 the run's first Work lays the Cairn on block 1", () => {
-    for (const s of [1000234, 1000360, 1000374]) expect(firstWork(pack, s)[0], `seed ${s}`).toBe("cairn@0");
+    for (const s of [1000234, 1000360, 1000374]) expect(firstWork(LN100_PACK, s)[0], `seed ${s}`).toBe("cairn@0");
   }, 120_000);
 
   // T4 r4 fixer (2026-12-11): the first Works of dev seeds where the two searches differ, Read the Grain's: it lifts
   // every card to its right, so alone it is worth nothing and the search as built pruned it. These are the first four of
-  // dev seeds 0 to 399 on the run's map, whose first fight opens under its own roll (A1).
+  // dev seeds 0 to 399 on the run's map, whose first fight opens under its own roll (A1). The A3 r1 fixer (2026-12-12):
+  // the example is of the search's growth order, so its pack leaves out the noise's price at the leaf. With it, since the
+  // leaf prices the noise heard toward the next mark (mechanics/noise `towardNext`), a Lampstone takes block 1 on these
+  // seeds, the wolves shying from it: Read the Grain's lift of the Pick on the face digs one ore more, one noise more.
   const GRAIN_SEEDS = [1000062, 1000098, 1000103, 1000121];
+  const GRAIN_PACK: Game = (() => {
+    const { defining, risk } = LN100_PACK.rules.mechanics;
+    const { value: _priced, ...unpriced } = risk as Mechanic;
+    return { ...LN100_PACK, rules: { ...LN100_PACK.rules, mechanics: { defining, risk: unpriced } } };
+  })();
 
   it("LN100: on dev seeds where the hand holds Read the Grain and a row to lift, the first Work lays it on block 1, before the cards it lifts", () => {
-    for (const s of GRAIN_SEEDS) expect(firstWork(pack, s), `seed ${s}`).toEqual(["grain@0", "wall@1", "chisel@2", "pick@3"]);
+    for (const s of GRAIN_SEEDS) expect(firstWork(GRAIN_PACK, s), `seed ${s}`).toEqual(["grain@0", "wall@1", "chisel@2", "pick@3"]);
   }, 120_000);
 
   it("break: the search as built, growing a row only to the right of its last card, caught by Read the Grain left in hand", () => {
-    const asBuilt = rightwardOnly(pack);
+    const asBuilt = rightwardOnly(GRAIN_PACK);
     for (const s of GRAIN_SEEDS) expect(firstWork(asBuilt, s), `seed ${s}`).not.toContain("grain@0");
   }, 120_000);
 });

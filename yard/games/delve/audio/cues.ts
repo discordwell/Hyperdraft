@@ -131,6 +131,23 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   unfired: null,
   snapped: null,
   harder: "ore.pay",
+  // A3 r1's pool's events (mechanics/types.ts COURSE_EVENTS), met at the merge of the trunk into A3's lane (2026-12-14):
+  // the pool was written with no sound table to fill, and the table with no pool. Each is silent until a sound is
+  // chosen for it; the card that causes it is still heard as it fires (`fireSound`).
+  statused: null,
+  ticked: null,
+  stripped: null,
+  kept: null,
+  rebuilt: null,
+  thrown: null,
+  seamed: null,
+  thawed: null,
+  drew: null,
+  spent: null,
+  healed: null,
+  revealed: null,
+  again: null,
+  hushed: null,
 };
 
 /** The noise's own events. An arrival it told is heard as the arrival itself (`arrived`). */

@@ -205,6 +205,28 @@ describe("the seats the graph gives the screens and the pool", () => {
     expect(brief("A1", "four-dollars")).not.toContain("## The game's client");
   });
 
+  // Ask A3-pool-draws (2026-12-18): the second game's pool added members its client draws by hand, its gate read every
+  // card's pages, and its lane could not write the client. Where the client is the game's own, the pool holds it and is
+  // told to draw what it adds; the screen's look stays the screen stages'.
+  it("the pool names the client's folder in its paths and draws what it adds, where the client is the game's own", () => {
+    const pool = (game: string) => {
+      const cast = castOf("A3", "author", "first");
+      const seat = seatsOf("author", cast)[0]!;
+      return briefText({ game, dir, id: "A3", round: 1, part: 1, role: "first", shape: "author", index, worker }, cast, seat).replace(/\s+/g, " ");
+    };
+    const drawn = pool("stub-frame");
+    expect(drawn).toContain("and the game's client in `yard/games/stub-frame/client/`");
+    expect(drawn).toContain("since this game's client draws its cards by hand in `yard/games/stub-frame/client/`, which this stage holds, the card's own drawing there");
+    expect(drawn).not.toContain("and no change to the client");
+    expect(drawn).not.toContain("## The game's client");
+    // The scaffold's own client (a test game's) is no game's to write; a client that is an app of its own is not drawn so.
+    for (const game of ["stub", "four-dollars"]) {
+      const other = pool(game);
+      expect(other, game).toContain("one a card, and no change to the client.");
+      expect(other, game).not.toContain("and the game's client in");
+    }
+  });
+
   it("the pool's fix rounds are its critics, a revision and the referee", () => {
     expect(workOf("A3", "critics-revision")).toEqual(["several"]);
     const cast = castOf("A3", "several", "critics-revision");
@@ -295,7 +317,7 @@ describe("writing a round's briefs", () => {
     expect(text("fixer")).not.toContain("No stage text exists yet");
     expect(text("confirm")).toContain("You are the second reader.");
     expect(a.files.length).toBeGreaterThan(0);
-    expect(readFileSync(join(HARNESS_DIR, "brief", "common.js"), "utf8")).toContain("band: STR, of: { type: 'string', enum: ['gate', 'tuning', 'owner'] }, stage: STR }");
+    expect(readFileSync(join(HARNESS_DIR, "brief", "common.js"), "utf8")).toContain("band: STR, fault: STRS, of: { type: 'string', enum: ['gate', 'tuning', 'owner'] }, stage: STR }");
   });
 
   it("makes each named seat's scratch folder with its brief, the folder its brief's command prints", () => {

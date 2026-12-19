@@ -139,6 +139,18 @@ export function harnessUnread(check: Pick<Check, "id">, stamp: Stamp, what: stri
   return { check: check.id, state: "fail", examined: 0, stamp, faults: [{ code: HARNESS_UNREAD, path: check.id, message, row: null, fix: null }], evidence: message };
 }
 
+/**
+ * Set to "1" in the environment of a gate's checks run by `advance` (run/stage.ts `gateInLane`): a check that finds a
+ * long measure it reads missing or stale makes nothing in line (lab-result.ts `readOrMake`, bold/strength-make.ts,
+ * fights' `makeEnds`) and reads `harnessUnread`. The gate's measures job (harness/jobs/gate.ts) made them before the
+ * checks ran; a census made in line there ran five hours on 2026-12-14, printing nothing, with no clean way to stop it.
+ * A check run by hand (`pnpm yard check`) still makes what it lacks.
+ */
+export const NO_INLINE_MEASURE = "YARD_NO_INLINE_MEASURE";
+
+/** Whether this process is a gate's check run by `advance`, which makes no measure in line (NO_INLINE_MEASURE). */
+export const inlineMeasureBarred = (env: NodeJS.ProcessEnv = process.env): boolean => env[NO_INLINE_MEASURE] === "1";
+
 /** The codes of a verdict that read nothing, for a record or for the harness: it holds its stage and opens no round. */
 export const UNREAD: ReadonlySet<string> = new Set([NOTHING_EXAMINED, HARNESS_UNREAD]);
 
@@ -170,6 +182,11 @@ export type VerdictFile = {
   readonly plan: Plan;
   /** The class of each check run, by id, so a reader of the file needs no registry. */
   readonly classes: Readonly<Record<CheckId, Check["cls"]>>;
+  /**
+   * Whether each check's failure holds its stage (LN385), by id. Absent in a file written before it existed: the runner
+   * asks the registry, else reads a gate as holding (run/state.ts `holdsIn`).
+   */
+  readonly holds?: Readonly<Record<CheckId, boolean>>;
   readonly verdicts: readonly Verdict[];
   readonly refused: readonly Refusal[];
   /** The gates that block. */

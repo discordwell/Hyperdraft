@@ -1,25 +1,33 @@
 # Whether taking cards pays: beast
 
-hard, 200 runs an arm on dev seeds from 0, paired by seed, by strongest (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy prior --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1)); content 468775aebf4087b8, engine 040da00ab0967105, players 6c280e0285e807d0. Read by act 1's boss: the run as it stood at that act's end. The table drafter's worths: the census's pay for strongest, ../../../yard-trunk/yard/runs/beast/lab/census.json.
+hard, 200 runs an arm on dev seeds from 0, paired by seed, by strongest (the ladder's reference rung: the search with this game's leaf and its fitted drafter: the reference, a module's act between fights chosen by rollouts (--bot p4 --policy games/beast/players/run-policy.json --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000)); content 5b75337f44cc5a89, engine 1e5e2070be1936a9, players 507adbabf5870ddb. Read by act 1's boss: the run as it stood at that act's end. The table drafter's worths: the census's pay for strongest, ../../../../hyperdraft/yard/runs/beast/lab/census.json.
 
-| Drafter | By act 1's end, against taking none | Act 1's boss beaten | Against taking none | Whole run against none | Runs won |
-|---|---|---|---|---|---|
-| none |  | 72.5% |  |  | 72.5% |
-| first | -0.12 [-0.30, +0.06] | 70.5% | -2.0 [-9.3, +5.3] | -0.12 [-0.30, +0.06] | 70.5% |
-| random | -0.10 [-0.28, +0.08] | 67.5% | -5.0 [-13.1, +3.1] | -0.10 [-0.28, +0.08] | 67.5% |
-| table | +0.40 [+0.24, +0.56] | 84.5% | +12.0 [+5.9, +18.1] | +0.40 [+0.24, +0.56] | 84.5% |
+## How these readings were made
+
+- growth: all 10 arms made on this content: the engine changed (c0e81e62d7510e98 to 1e5e2070be1936a9)
+
+## How far it went
+
+12 passes this start, 10 runs an arm first and up to 200; 0.883 of 1 thread-hours spent; it ended at the full sample, 4 arms not settled at it.
+
+| Drafter | Runs | By act 1's end, against taking none | Act 1's boss beaten | Against taking none | Whole run against none | Runs won |
+|---|---|---|---|---|---|---|
+| none | 200 |  | 85% |  |  | 85% |
+| first | 200 | +0.03 [-0.05, +0.12], not settled | 87% | +2.0 [-3.7, +7.7] | +0.03 [-0.05, +0.12] | 87% |
+| random | 200 | +0.03 [-0.07, +0.12], not settled | 88.5% | +3.5 [-1.9, +8.9] | +0.03 [-0.07, +0.12] | 88.5% |
+| table | 20 | +0.33 [+0.08, +0.57] | 100% | +15.0 [-2.1, +32.1] | +0.33 [+0.11, +0.54] | 100% |
 
 Growing pays: table beat taking none.
 
 ## What the next cards cost
 
-The starter less the starter with cards added (live: beast_crowd_wild, beast_selfie, beast_mixed_company, beast_lean_on_it, beast_take_cover).
+The starter less the starter with cards added (live: beast_under_bed, beast_scaffolding, beast_tally_marks, beast_rattle, beast_bump).
 
 | Cards added | Dead: score | Dead: runs won | Live: score | Live: runs won |
 |---|---|---|---|---|
-| 1 | +0.66 [+0.51, +0.81] | +27.0 [+20.1, +33.9] | +0.29 [+0.14, +0.44] | +10.5 [+3.9, +17.1] |
-| 2 | +1.67 [+1.47, +1.87] | +54.0 [+46.8, +61.2] | +0.50 [+0.32, +0.69] | +14.0 [+6.9, +21.1] |
-| 5 | +4.01 [+3.78, +4.23] | +71.5 [+65.2, +77.8] | -0.36 [-0.53, -0.19] | -7.5 [-14.0, -1.0] |
+| 1 | +0.65 [+0.15, +1.16] | +30.0 [+3.3, +56.7] | -0.00 [-0.11, +0.10] | -4.5 [-9.0, -0.0] |
+| 2 | +0.65 [+0.27, +1.04] | +50.0 [+12.3, +87.7] | -0.22 [-0.40, -0.05] | -12.5 [-25.3, +0.3] |
+| 5 | +2.65 [+1.30, +4.00] | +80.0 [+49.9, +110.1] | +0.05 [-0.03, +0.14] | -0.5 [-6.0, +5.0] |
 
 ## Where the starter's engine meets
 

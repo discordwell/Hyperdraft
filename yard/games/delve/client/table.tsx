@@ -18,14 +18,18 @@ import type { ActionKey, CardFace, DesignBox, FigureId, Intent, IntentChip, Plat
 import VOXEL from "../../../../art-runs/yard-delve/final/voxel/manifest.json" with { type: "json" };
 import { game } from "../content/index.ts";
 import { cardData } from "../mechanics/course/data.ts";
+import { isPoolOp } from "../mechanics/course/ops/index.ts";
 import { cardText, tierName } from "../mechanics/course/words.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldSteps, goesBeside, temperTiers } from "../mechanics/course/standing.ts";
 import { digAt, magnitudeAt, reachesSeam, sizeAt } from "../mechanics/course/tiers.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
-import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Size as OpSize, Who } from "../mechanics/types.ts";
+import type { Built, CourseCardData, CourseOp, CourseState, CourseTuning, FeedKind, Size as OpSize, WallData, Who } from "../mechanics/types.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { figureAspect, look } from "./art.tsx";
+import { countGlyph, fieldLine } from "./ops/counts.tsx";
+import { poolLine } from "./ops/index.tsx";
+import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot } from "./shape.tsx";
 import { GUARD_LINE, HERO, foeFigure, toldFigure } from "./shape.tsx";
 
@@ -197,9 +201,16 @@ export function marksAt(c: CourseBox, at: number): Rect {
 export const courseEnd = (c: CourseBox, len: number): number => c.x + len * c.block + (len - 1) * c.gap;
 
 /**
+ * The blocks a course with no top is drawn for at full size (A3 r1 cap 1, bold B8): the eight the old cap held. A course
+ * as long or shorter keeps its blocks' size as it widens; a longer one shrinks them to fit.
+ */
+export const COURSE_SPAN = 8;
+
+/**
  * The fight's layout for a box, the foes standing now (left to right), the arrivals told, and the course's length. A
- * block keeps its size whatever the length (it is sized for the course's cap), so a prop that widens the course moves
- * nothing but Work. `cap`: the most blocks a course holds (8.1).
+ * block keeps its size whatever the length up to the cap, or to `COURSE_SPAN` for a course with no top, so a prop that
+ * widens the course moves nothing but Work; past that the blocks shrink so the whole course fits. `cap`: the most blocks
+ * a course holds (8.1), 0 for no top (A3 r1 cap 1).
  */
 export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[], told: number, len: number, cap = 8, shapes: FigureShapes = {}, pack = 0, group = foes.length, names = false): FightLayout {
   const { w: W, h: H } = box.size;
@@ -215,13 +226,14 @@ export function fightLayout(box: Pick<DesignBox, "size">, foes: readonly number[
   // The course: blocks sized so the cap fits the width with Work at its end, no taller than the height allows.
   const workW = Math.round(lerp(124, 150, fx));
   const workGap = 14;
-  const fit = (W - 2 * EDGE - BESIDE_W - 8 - workW - workGap - (cap - 1) * BLOCK_GAP) / cap;
+  const span = cap > 0 ? cap : Math.max(COURSE_SPAN, len);
+  const fit = (W - 2 * EDGE - BESIDE_W - 8 - workW - workGap - (span - 1) * BLOCK_GAP) / span;
   const block = Math.floor(Math.min(fit, lerp(96, 112, fy)));
   const marks = 26;
   const cell = Math.round(block * 1.3);
   const courseTop = bandTop - 8 - marks - cell;
   const course: CourseBox = { x: EDGE + BESIDE_W + 8, y: courseTop, block, gap: BLOCK_GAP, marks, cell };
-  const n = Math.max(1, Math.min(len, cap));
+  const n = Math.max(1, cap > 0 ? Math.min(len, cap) : len);
   const end = courseEnd(course, n);
   const work: Rect = { x: end + workGap, y: course.y + marks + Math.round((cell - 64) / 2), w: workW, h: 64 };
   const beside: Rect = { x: EDGE, y: course.y, w: BESIDE_W, h: marks + cell };
@@ -385,10 +397,18 @@ export function handFull(l: Pick<FightLayout, "card">, slot: Pick<Rect, "w">, na
  * and each card's right 18 px lay under the next card; T7 r4 fixer, 2026-12-09, looker-rules 2 and LN37 (5): laid over
  * its neighbour's frame by 5 px, a card of a hand of ten at 1024 by 768 still lay partly under the next).
  */
+/** The least width a card in the hand is drawn at (A3 r1, bold B8): past it, cards overlap rather than shrink. */
+const HAND_LEAST = 80;
+
+/** The least of a card the next leaves showing, when the hand overlaps (A3 r1, bold B8). */
+export const HAND_STRIP = 24;
+
 export function handSlots(l: Pick<FightLayout, "hand" | "card">, n: number): readonly Rect[] {
   if (n <= 0) return [];
   const fanned = (w: number): number => (n === 1 ? 0 : Math.min(w + 8, (l.hand.w - w) / (n - 1)));
-  const w = n === 1 || fanned(l.card.w) >= l.card.w ? l.card.w : Math.floor(l.hand.w / n);
+  // A3 r1 cap 2 (bold B8): the hand has no top. Cards shrink to share the band, down to their least width; past that they
+  // keep it and overlap, each a strip in from the last (HAND_STRIP at the most a turn can draw on the page's sizes).
+  const w = n === 1 || fanned(l.card.w) >= l.card.w ? l.card.w : Math.max(Math.min(l.card.w, HAND_LEAST), Math.floor(l.hand.w / n));
   const h = w === l.card.w ? l.card.h : Math.round(w * 1.4);
   const step = fanned(w);
   const span = step * (n - 1) + w;
@@ -530,7 +550,7 @@ export function packOf(o: DelveObs, enc: EncounterView): number {
   return c === undefined ? 0 : c.enemies.length + c.waves.reduce((n, w) => n + w.enemies.length, 0);
 }
 
-/** The most blocks a course holds, as the run's tuning says (8.1). */
+/** The most blocks a course holds, as the run's tuning says (8.1); 0 for no top (A3 r1 cap 1). */
 function courseCap(o: DelveObs | null): number {
   return o === null ? 8 : courseTuning(playedGame(o.inner)).cap;
 }
@@ -1050,7 +1070,7 @@ export function tierMaterial(tier: number): Material {
 }
 
 const g = (name: GlyphName): string => `{glyph:${name}}`;
-const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far", every: " all", lit: ` ${g("lit")}`, night: ` ${g("night")}` };
+const WHO: Readonly<Record<Who, string>> = { front: "", farthest: " far", every: " all", lit: ` ${g("lit")}`, night: ` ${g("night")}`, arrived: ` ${g("arrive")}` };
 const NEXT = "→";
 const RIGHT = "→→";
 
@@ -1069,7 +1089,7 @@ function standingWith(kind: FeedKind, k: number): { readonly c: CourseState; rea
 const steps = (ns: readonly number[]): string => ns.join("/");
 
 /** The glyph of the kind a count reads. */
-const fedGlyph = (kind: FeedKind): GlyphName => (kind === "cairn" ? "cairn" : "wall");
+const fedGlyph = (kind: FeedKind): GlyphName => (kind === "cairn" ? "cairn" : kind === "light" ? "lamp" : "wall");
 
 /**
  * One op as glyphs and numbers at a tier; the card's sentence is its tooltip (L74: sentences sit behind a hover). Every
@@ -1080,22 +1100,26 @@ const fedGlyph = (kind: FeedKind): GlyphName => (kind === "cairn" ? "cairn" : "w
  */
 export function opLine(op: CourseOp, tier: number, t: CourseTuning, counted?: number): string {
   const n = (s: OpSize) => sizeAt(t, s, tier);
+  // A3 r1: a pool op's line is its family's (client/ops/index.tsx).
+  if (isPoolOp(op)) return poolLine(op, tier, t, counted);
   switch (op.op) {
     case "hit":
-      return `${g("hit")}${n(op.size)}${WHO[op.who]}`;
+      // A3 r1 S38: a hit whose overflow goes on to the next foe carries a mark after it (Crowbar).
+      return `${g("hit")}${n(op.size)}${WHO[op.who]}${op.overflow === true ? OVERFLOW : ""}`;
     case "hitStanding": {
-      // Laid, it reads what it strikes for with the Cairns standing as the Work fires it (its `Scale`); else what it
-      // strikes for with none, one and two standing.
-      if (counted !== undefined) return `${g("hit")}${counted}${WHO[op.who]}`;
+      // A3 r1 B2: its hits are separate, so it reads one hit's size and how many: laid, the hits it makes with the Cairns
+      // standing as the Work fires it (its `Scale`, which faceOf passes as `counted`); else with none, one and two.
+      if (counted !== undefined) return `${g("hit")}${n(op.size)}×${counted}${WHO[op.who]}`;
       const at = (k: number) => {
         const s = standingWith(op.count, k);
-        return n(op.size) * driveTimes(op, s.c, s.data);
+        return driveTimes(op, s.c, s.data);
       };
-      return `${g("hit")}${steps([0, 1, 2].map(at))}${g(fedGlyph(op.count))}${WHO[op.who]}`;
+      return `${g("hit")}${n(op.size)}×${steps([0, 1, 2].map(at))}${g(fedGlyph(op.count))}${WHO[op.who]}`;
     }
     case "hitPer":
-      // Laid, it reads what it strikes for as the Work counts it (T7 r6 fixer, 2026-12-09, looker-first-timer F4).
-      return counted === undefined ? `${g("hit")}${op.per}×${g(op.count === "oreDug" ? "ore" : "spike")}${WHO[op.who]}` : `${g("hit")}${counted}${WHO[op.who]}`;
+      // Laid, it reads what it strikes for as the Work counts it (T7 r6 fixer, 2026-12-09, looker-first-timer F4). A3 r1:
+      // `per` may be a Size at the card's tier, and each count has its glyph (client/ops/counts.tsx).
+      return counted === undefined ? `${g("hit")}${typeof op.per === "number" ? op.per : n(op.per)}×${g(countGlyph(op.count))}${WHO[op.who]}` : `${g("hit")}${counted}${WHO[op.who]}`;
     case "guard":
       return `${g("guard")}${n(op.size)}`;
     case "tier":
@@ -1132,6 +1156,23 @@ export function opLine(op: CourseOp, tier: number, t: CourseTuning, counted?: nu
       return none;
     }
   }
+}
+
+/** The mark after a hit whose overflow goes on to the next foe (A3 r1 S38: Crowbar). */
+const OVERFLOW = "↷";
+
+/**
+ * A wall's numbers on its face (2.5; A3 r1 S16): its health, or `per` for each of a count (Tailings Heap), and its gain
+ * a fire; the status a foe that hits it gains (Gate Hurdle); Guard at each gain (Rampart).
+ */
+function wallLine(wall: WallData, tier: number, t: CourseTuning): string {
+  const n = (s: OpSize) => sizeAt(t, s, tier);
+  const per = wall.healthPer;
+  const base = n(wall.health);
+  const health = per === undefined ? `${base}` : `${base > 0 ? `${base}+` : ""}${n(per.per)}×${g(countGlyph(per.count))}`;
+  const gain = n(wall.mend);
+  const bites = wall.bites === undefined ? "" : ` ${statusGlyph(wall.bites.status)}${n(wall.bites.stacks)}`;
+  return `${g("wall")}${health}${gain > 0 ? ` +${gain}` : ""}${bites}${wall.guards === true ? ` ${g("guard")}+` : ""}`;
 }
 
 /** A space no line breaks at. */
@@ -1182,11 +1223,14 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   // Tier 1" past the Mattock's face at every size, its tier's number cut off (T7 r9 p1 fixer, 2026-12-11, looker-screen 4).
   const parts: string[] = [blocks, `${g("tier")}${tier}`];
   if (data.kind === "stands" && data.wall === undefined) parts.push(g("stands"));
-  if (data.wall !== undefined) parts.push(`${g("wall")}${sizeAt(t, data.wall.health, tier)} +${sizeAt(t, data.wall.mend, tier)}`);
+  if (data.wall !== undefined) parts.push(wallLine(data.wall, tier, t));
   // A spike that grows says by how much; one that reads a count instead (the Fold, Temper) shows no number that never
   // moves (ask T5-fold-chip).
   if (data.spike !== undefined) parts.push(data.spike.grows > 0 ? `${g("spike")}+${data.spike.grows}` : g("spike"));
   for (const op of data.ops) parts.push(opLine(op, tier, t, counted));
+  // A3 r1 (the integrator, P-counts's join): what a card counts as (a Cairn, two, a footing for the cards to its right).
+  const field = fieldLine(data);
+  if (field !== "") parts.push(field);
   if (data.digs !== undefined) parts.push(`${g("seam")}${data.digs * digAt(t, tier)}`);
   if (data.usedUp === true) parts.push(g("exhausted"));
   return parts.map(held).join(" ");
@@ -1232,8 +1276,10 @@ function namedMark(group: string): string {
 export function windowGlyph(data: CourseCardData | null): GlyphName {
   if (data === null) return "card";
   const has = (op: CourseOp["op"]) => data.ops.some((o) => o.op === op);
-  // Light the Room, a light that grows, never wears the Lampstone's lamp (LN108).
-  if (has("light")) return data.kind === "spike" ? "light-room" : "lamp";
+  // Light the Room, the spike that reads the lights, never wears the Lampstone's lamp (LN108). It is no light itself (the
+  // A3 r1 fixer, 2026-12-12), so it is told by what it reads.
+  if (readsLights(data)) return "light-room";
+  if (has("light")) return "lamp";
   // A wall that raises the walls is not the wall's picture (G2 r2, looker-first-timer F6: on the forge's tiles Drystone
   // Wall and Raise the Fold were one stack of blocks).
   if (data.wall !== undefined) return has("foldMend") ? "fold" : "wall";
@@ -1274,9 +1320,12 @@ function guardSaid(data: CourseCardData | null): string {
 }
 
 function dugSoFar(o: Observation, data: CourseCardData | null): string {
-  if (data === null || !data.ops.some((op) => op.op === "hitPer" && op.count === "oreDug")) return "";
+  const count = data?.ops.find((op) => op.op === "hitPer" && (op.count === "oreDug" || op.count === "oreBeyond"));
+  if (count === undefined || count.op !== "hitPer") return "";
   const c = encounterOf(o)?.mech?.["course"] as CourseView | undefined;
   if (c === undefined) return "";
+  // A3 r1 (LN167 R5): Burst the Vein counts the ore dug beyond the seam's own, said so; the view gives it (`beyond`).
+  if (count.count === "oreBeyond") return c.beyond === undefined ? "" : ` So far you have dug ${c.beyond === 0 ? "no" : c.beyond} ore beyond the seam's own in this fight.`;
   const n = c.dug + c.loose;
   return ` So far you have dug ${n === 0 ? "no" : n} ore in this fight.`;
 }
@@ -1321,7 +1370,8 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   // looker-rules 9, looker-first-timer F6: Drive Home after a Cairn read 5 +5 where it would strike for 8 +8).
   const tier = firesAt ?? c.tier;
   const raised = tier === c.tier || def === undefined ? null : cardText(played, def, tier);
-  const strikes = scale?.op === "hitStanding" ? scaleSize(data, tier, t) * scale.times : counted;
+  // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
+  const strikes = scale?.op === "hitStanding" ? scale.times : counted;
   // Every card with a next tier says how to see it raised (`PEEK_LINE`), as peek.tsx `nextFace` reads it (core
   // `CardFaceView.upgrade`): junk and a card at the top tier have none.
   const peek = raisesTo(c) ? ` ${PEEK_LINE}` : "";
@@ -1430,8 +1480,9 @@ const plural = (n: number, one: string, many: string): string => (n === 1 ? `one
 /**
  * What a card that reads a count reads in the Work as laid, in words, for its count's chip (asks T4-road-ops,
  * T5-fold-chip). `size` is what one of it is worth at its tier: Drive Home's hit, the Fold's own size (a wall's step).
+ * `worked` is what a worked edge is, in the game's own sentence (course/ops/edges.ts `workedRuleWords`), for Temper's.
  */
-export function scaleWords(name: string, s: Scale, size: number): Said {
+export function scaleWords(name: string, s: Scale, size: number, worked = ""): Said {
   switch (s.op) {
     case "hitStanding":
       return {
@@ -1439,17 +1490,19 @@ export function scaleWords(name: string, s: Scale, size: number): Said {
         line: s.count === 0 ? `No Cairn stands on the course when it fires, so it hits for ${size}. Each Cairn standing makes it hit harder.` : `${s.count === 1 ? "One Cairn stands" : `${s.count} Cairns stand`} on the course when it fires, so it hits for ${size * s.times}.`,
       };
     case "foldMend": {
-      const title = `${name}: ${plural(s.count, "drystone wall", "drystone walls")}`;
+      // The integrator (2026-12-12): the Fold counts every wall, Turf Wall, Gate Hurdle and Rampart among them.
+      const title = `${name}: ${plural(s.count, "wall", "walls")}`;
       if (!s.counts) return { title, line: "Two of these don't add up: only the larger counts, so this one is a plain wall that makes no noise." };
-      if (s.steps === 0) return { title, line: `With ${s.count <= 1 ? "one drystone wall" : `${s.count} drystone walls`} standing, the walls gain nothing more yet. With two or more, each wall gains more each time it fires, and hits the front foe for it.` };
+      if (s.steps === 0) return { title, line: `With ${s.count <= 1 ? "one wall" : `${s.count} walls`} standing, the walls gain nothing more yet. With two or more, each wall gains more each time it fires, and hits the front foe for it.` };
       return { title, line: `${s.count} drystone walls stand, so each wall gains ${s.steps * size} more each time it fires, and hits the front foe for all it gains.` };
     }
     case "edgeTier": {
       const title = `${name}: ${plural(s.count, "worked edge", "worked edges")}`;
-      const worked = "A worked edge is a Pick, Mattock, Sledge or Chisel of bluesilver or better.";
+      // A3 r3 (2026-12-18; LN426): the line follows the pool's rule. Temper keeps its block and reads the row to its
+      // right (rule course.temper-row), and what works an edge is the game's own sentence.
       if (!s.counts) return { title, line: "Two of these don't add up: only one counts, so this one raises nothing." };
-      if (s.count === 0 || s.tiers === 0) return { title, line: `${s.count === 0 ? "No worked edge is laid in this Work" : "Not enough worked edges are laid to its right in the Work it is laid"}, so it raises nothing. ${worked}` };
-      return { title, line: `${s.count === 1 ? "One worked edge is laid" : `${s.count} worked edges are laid`} in this Work, so each Pick, Mattock, Sledge or Chisel laid fires ${s.tiers} tiers higher. ${worked}` };
+      if (s.count === 0 || s.tiers === 0) return { title, line: `${s.count === 0 ? "No worked edge is laid to its right" : "Not enough worked edges are laid to its right in the Work it is laid"}, so it raises nothing. ${worked}`.trimEnd() };
+      return { title, line: `${s.count === 1 ? "One worked edge is laid" : `${s.count} worked edges are laid`} to its right, so each edge laid there fires ${s.tiers} tiers higher. ${worked}`.trimEnd() };
     }
   }
 }
@@ -1537,9 +1590,13 @@ export function lookOfData(data: CourseCardData | null): BuiltLook {
   if (data.wall !== undefined) return "wall";
   if (has("edgeTier")) return "temper";
   if (has("loose") || has("oreHits")) return "lode";
-  if (has("light")) return data.kind === "spike" ? "light-room" : "lamp";
+  if (readsLights(data)) return "light-room";
+  if (has("light")) return "lamp";
   return data.kind === "spike" ? "spike" : "stands";
 }
+
+/** Light the Room: a spike that lifts the cards by the lights set (its `tierPer` over the lights). */
+const readsLights = (data: CourseCardData): boolean => data.kind === "spike" && data.ops.some((x) => x.op === "tierPer" && x.count === "light");
 
 /** A card that stands, as the look draws it, by its content id (`lookOfData`). */
 export function standsLook(card: string | null, o: Observation): BuiltLook {

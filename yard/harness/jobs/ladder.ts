@@ -45,9 +45,11 @@ export function rungsOf(m: Manifest): { readonly rungs: readonly Rung[]; readonl
  * futures, the act's boss played on from each) and the turn search's two probes where the module grows its rows (the
  * kill probe, the loss plateau's ranking): harness unit HT-a's census player. Its beam keeps one line of each outcome
  * (`--distinct 1`; ask beast T5-search-order): with the same cards in other orders kept apart, a beam of 10 held one to
- * four different lines, and a search five times as wide beat it on 5.1% of the third game's turns, 0.5% with it.
+ * four different lines, and a search five times as wide beat it on 5.1% of the third game's turns, 0.5% with it. One
+ * decision's work is bounded in engine steps (`--max-steps`, LIMITS `search.decision-steps`; harness unit ID): the
+ * measure of a live game (its late note LN394) stood at its gate on decisions of up to 624 s.
  */
-export const RUN_SEARCH = ["--la-kinds", "hub", "--la-beam", "4", "--la-samples", "2", "--la-horizon", "0", "--probes", "1", "--distinct", "1"] as const;
+export const RUN_SEARCH = ["--la-kinds", "hub", "--la-beam", "4", "--la-samples", "2", "--la-horizon", "0", "--probes", "1", "--distinct", "1", "--max-steps", String(LIMITS["search.decision-steps"].value)] as const;
 
 /** Where a game states the beam its measuring player searches at: `{ "beam": N }`, read by `measuringRung`. */
 export const searchFile = (id: string): string => join("games", id, "players", "search.json");
@@ -100,6 +102,8 @@ export function ladderJob(m: Manifest, o: { readonly what: string; readonly seed
       from: b.from,
       to: b.to,
       cmd: [process.execPath, "packages/sim/bin/sim-runs.ts", "--game", m.id, ...r.flags, "--hard", "--seeds", "confirm", "--from", String(b.from), "--runs", String(b.to - b.from), "--workers", "{workers}", "--out", "{out}"],
+      // Whole runs, no picture: it may run on the machine that would finish first (harness unit HY, HX's not-held 2).
+      measure: true as const,
     })),
   );
   const [lo, hi] = wilson(Math.round(seeds / 2), seeds);

@@ -52,12 +52,13 @@ describe("16.3's breaks, each planted as JSON and caught by course.check", () =>
     expect(found(withCard("temper", { ...json(KINDS.temper.course), usedUp: true }), "card", "a spike is never used up")).toBeDefined();
   });
 
+  // A3 r1: planted on Struck Lode, the growing spike the pool kept (its Light the Room reads a count, bold B3).
   it("break: a spike with no ring, or a condition, or that does not grow, caught by course.check", () => {
-    const { spike: _, ...noSpike } = json(KINDS.lightroom.course);
-    expect(found(withCard("lightroom", noSpike), "card", "a spike with no ring")).toBeDefined();
-    expect(found(withCard("lightroom", { ...noSpike, spike: { grows: 1 } }), "card", "a spike with no ring")).toBeDefined();
-    expect(found(withCard("lightroom", { ...noSpike, spike: { grows: 1, ring: "ring", when: "lit" } }), "card", "has a condition")).toBeDefined();
-    expect(found(withCard("lightroom", { ...noSpike, spike: { grows: 0, ring: "ring" } }), "card", "adds to its number at every Work")).toBeDefined();
+    const { spike: _, ...noSpike } = json(KINDS.lode.course);
+    expect(found(withCard("lode", noSpike), "card", "a spike with no ring")).toBeDefined();
+    expect(found(withCard("lode", { ...noSpike, spike: { grows: 1 } }), "card", "a spike with no ring")).toBeDefined();
+    expect(found(withCard("lode", { ...noSpike, spike: { grows: 1, ring: "ring", when: "lit" } }), "card", "has a condition")).toBeDefined();
+    expect(found(withCard("lode", { ...noSpike, spike: { grows: 0, ring: "ring" } }), "card", "adds to its number at every Work")).toBeDefined();
   });
 
   it("break: a block that takes only edges (LN3), on a card or on a fight, caught by course.check", () => {
@@ -107,8 +108,12 @@ describe("16.3's breaks, each planted as JSON and caught by course.check", () =>
     expect(found(withCase("wolf", { place: "fell", litWhen: "fx_dew" }), "case", "not one the content states")).toBeDefined();
   });
 
-  it("the tuning: a course past the cap, and the caves' Ravenous with no status to give", () => {
-    expect(found(withTuning({ lengths: [4, 5, 9] }), "tuning", "from 1 block to the cap")).toBeDefined();
+  // A3 r1 cap 1 (bold B8): the cap is 0, no top, as decided; under a cap a course past it is still caught, and with no
+  // top a course of no blocks, and a cap that is no whole number.
+  it("the tuning: a course past a cap, a course of no blocks, a cap that is no count, and the caves' Ravenous with no status to give", () => {
+    expect(found(withTuning({ cap: 8, lengths: [4, 5, 9] }), "tuning", "from 1 block to the cap")).toBeDefined();
+    expect(found(withTuning({ lengths: [4, 0, 6] }), "tuning", "a course is 1 block or more")).toBeDefined();
+    expect(found(withTuning({ cap: -1 }), "tuning", "cap is 0 (no top)")).toBeDefined();
     expect(found({ ...fixture, statuses: fixture.statuses!.filter((d) => d.id !== "ravenous") }, "tuning", "no status ravenous")).toBeDefined();
   });
 

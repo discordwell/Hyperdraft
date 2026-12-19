@@ -11,7 +11,7 @@
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import { labCommand, labStamp, nobodyWins, readLab, readOrMake, readOrMakeTrust, trustSaid, trustedState } from "../content/lab-result.ts";
+import { labCommand, labStamp, nobodyWins, readLab, readOrMake, readOrMakeTrust, trustFaults, trustSaid, trustedState } from "../content/lab-result.ts";
 
 /** Whether a growth result's table drafter ran with no census of its content (bin/growth.ts `tableSaid`). */
 export const tableWithoutCensus = (table: string): boolean => table.startsWith("none: no census") || table.startsWith("none: the census");
@@ -23,6 +23,7 @@ const check: Check = {
   rows: [ROW, "LN75"],
   level: "lab",
   cls: "band",
+  holds: { stage: false, why: "a balance measure; tuning takes it" },
   stages: ["T5", "A3", "A6", "F3"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
   target: "growth.pays",
@@ -59,10 +60,11 @@ const check: Check = {
         fix: `make growing worth it by design (LN77): the starter's cards weak basic attacks and blocks any deck holds, so a card taken is better than the cards it sits among, and a means in the game that lessens what a larger deck costs; never fail or cut a route because more copies of its own card do not lift it (LN75). Then run ${labCommand(ctx, "growth")} again`,
       });
     const trust = await readOrMakeTrust(ctx, game);
-    // The growth measure reads at its act's boss: where no drafter's runs beat it, every arm is a loss there.
-    const best = j === null ? null : Math.max(...j.drafters.map((d) => d.beaten));
-    const runs = m?.seeds.runs ?? 0;
-    const losing = best === null ? null : nobodyWins(Math.round((best * runs) / 100), runs, `past act ${j!.act}'s boss by the best way of drafting`);
+    faults.push(...trustFaults(trust));
+    // The growth measure reads at its act's boss: where no drafter's runs beat it, every arm is a loss there. Read on the
+    // best drafter's own runs, against the full sample (on a budget an arm reads fewer; harness unit ID).
+    const best = j === null || j.drafters.length === 0 ? null : j.drafters.reduce((a, d) => (d.beaten > a.beaten ? d : a));
+    const losing = best === null ? null : nobodyWins(Math.round((best.beaten * best.runs) / 100), best.runs, `past act ${j!.act}'s boss by the best way of drafting`, m!.seeds.runs);
     return {
       check: check.id,
       state: trustedState(r.faults.length, faults.length, m !== null, trust, losing),
@@ -74,7 +76,7 @@ const check: Check = {
         ...(losing === null ? [] : [losing]),
         trustSaid(trust),
         `read by act ${j?.act ?? LIMITS["growth.act"].value}'s boss (growth.act)`,
-        ...(j === null ? [] : j.drafters.filter((d) => d.drafter !== "none").map((d) => `${d.drafter} against none ${est(d.byEnd)}${d.beats ? ", beats it" : ""}`)),
+        ...(j === null ? [] : j.drafters.filter((d) => d.drafter !== "none").map((d) => `${d.drafter} against none ${est(d.byEnd)} on ${d.runs} runs${d.beats ? ", beats it" : d.open ? ", not settled: listed for tuning, faulted nowhere" : ""}`)),
         why,
       ]
         .filter((x) => x !== "")

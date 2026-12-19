@@ -381,3 +381,136 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - quote: Can you hand the slice off to Codex? For visuals when it's ready
 - mark: instruction, kept
 - placed: T7
+
+## LN374
+
+- at: 2026-12-14T07:45:50.010Z
+- by: owner
+- rule: This game's art is handed to Codex now, ahead of its slice stage: Codex paints from the kept style and the content as they stand, the steadiest things first, and the slice stage makes no picture of its own and reads the pictures by the content's keys.
+- quote: Are you able to hand-start the handoff of Art to Codex on Last Train?
+- mark: instruction, kept
+- placed: T7
+
+## LN375
+
+- at: 2026-12-14T07:59:11.586Z
+- by: maintainer
+- rule: By row LN374 the art is Codex's and its first pass is on the trunk (merge 1482cff96, Codex's commit dc1df935a): 139 pictures under art-runs/yard-last-train/final/night-line by the content's keys (every foe in idle, attack and hit; each card's picture and its car at rest and at work; the fittings; logo.last_train, logo.cowtrain and logo.cowtrans, sources in games/last-train/art/marks) with no catalog or manifest edit, so T7 lists them where the gate's art checks read finals, wires the three logo keys by name, keeps every such file when finals are made again from the sample table, paints none of its own, and treats the smoke lilac #BCA2FA Codex named as the ash cards' paint.
+- placed: T7
+
+## LN377
+
+- at: 2026-12-14T17:00:55.685Z
+- by: owner
+- rule: A gate that rests on measures is measured in full once, so a check that fails there opens a fix round whose end does not send the whole gate through its measures again, and what is still open after that round is carried to the tuning stages as data.
+- quote: This is a gate that you don't need to run repeatedly. This is not the kind of gate that you run through and then it's like, "Okay one thing failed so you run through the gate again."
+- mark: instruction, kept
+- placed: T5
+
+## LN378
+
+- at: 2026-12-14T17:00:55.685Z
+- by: owner
+- rule: After a fix round a measure is made again only for the content the round changed (the cards, fittings, foes and fights whose rules or numbers moved, and what reads them); a reading of unchanged content stands.
+- quote: Can you measure the changed content only when you've done a fix round?
+- mark: instruction, kept
+- placed: T5
+
+## LN379
+
+- at: 2026-12-14T17:00:55.685Z
+- by: owner
+- rule: On a run's map or board a stretch with one way on is fine, since a choice may lock the player in for a while, and only a page that draws a single option as if it were a choice is a fault.
+- quote: One way on is fine. Look at the Slay the Spire maps. Often you make a choice and that locks you in for a little bit.
+- mark: verdict, kept
+- placed: T5
+
+## LN380
+
+- at: 2026-12-14T17:00:55.685Z
+- by: owner
+- rule: No single card wins a run by itself; a card that is far more powerful than the others is allowed and is not a fault by that alone.
+- quote: Cruise, yeah. No one card should be run-winning by itself but you definitely can't have cards that are more powerful.
+- mark: verdict, kept
+- placed: T5
+
+## LN381
+
+- at: 2026-12-14T17:00:55.685Z
+- by: owner
+- rule: The screen and the art wait on the mechanic and not on the tuning, so once a game's mechanic stands its screen and art are built while cards are tuned and added, a tuned or new card needs only its own picture and animation, and only a change to a core mechanic reopens the art.
+- quote: Generally you want the rules, you want the mechanics before the art. If you are changing a core mechanic, like in the Beast, you would have to change the art. But if you're fine-tuning cards and creating more cards, then you just need art and animations for those cards. You don't need to change the art overall.
+- mark: instruction, kept
+- placed: T7
+
+## LN382
+
+- at: 2026-12-14T17:00:55.685Z
+- by: owner
+- rule: A game reaches a playable build quickly and is improved from there by fix rounds on the playable game; rounds of gating and measuring are spent where a quality game needs them and never hold the playable build back.
+- quote: I do like the premise of getting to a playable game quickly and then continuing to iterate on and run fix rounds on that.
+- mark: philosophy, kept
+- placed: T5
+
+## LN387
+
+- at: 2026-12-15T05:09:19.004Z
+- by: maintainer
+- rule: T7's first agent starts the slice from the branch last-train-early-slice (head 8134389e3, on origin), which holds an early slice built by hand and already played through Act 1: in the slice's lane it takes from that branch's head every file in the slice's own paths (the client, the game's art and audio folders, its art run, docs/yard/last-train/style), runs the drawing loop on it, keeps what works and builds nothing of it again, and files each other part of that branch (mechanics, core, sim, content, players, bible, tests of those, and the eleven asks in docs/yard/last-train/early-slice-asks.jsonl) as an ask to gameplay or the harness naming the commit, never merging it into the graphics lane.
+- placed: T7
+
+## LN394
+
+- at: 2026-12-15T15:21:38.976Z
+- by: maintainer
+- rule: The cause measure's stuck chunk (seeds 1001053 to 1001081) is slow, not looping: played alone it ended in 43 minutes, and 37 decisions of the searching player took 40 of them, the worst 624 s on one turn of the Devil's fight (a3_devil turn 7, hand 6; also 268 s and 270 s on turns 4 and 5), so the player's search needs a bound on one decision's work before this measure is made again.
+- placed: T5
+
+## LN395
+
+- at: 2026-12-15T16:18:23.056Z
+- by: maintainer
+- rule: Round 2's removableAt throws on a recorded deck that holds a card the scored game lacks (packages/sim/test/players.test.ts, the newcomer's run policy: unknown card cold_feet, a deck from players/pilot-1.json scored on the first game), so the shop price must treat an unknown card as not removable, with a test, before T5 merges.
+- placed: T5
+
+## LN405
+
+- at: 2026-12-16T08:52:06.784Z
+- by: maintainer
+- rule: Round 1's fixer left one real defect open: stage-contract.spec fails because two replays of one run draw different pictures at frame 8, cause not found, so the fixer finds that cause first; start.spec (4 tests) and wide-card.spec fail for asks already filed; the Mac runs 9 to 18 times slower than a free core by the bench, so a spec that times out is rerun alone before it is called a fault.
+- placed: T7
+
+## LN408
+
+- at: 2026-12-16T15:25:07.545Z
+- by: maintainer
+- rule: content.counts-explained still failed at T5's gate after its fix round (round 2, a band): Heat (train.heat) (read on runs whose deck holds coal_shovel, runaway_boiler, bellows, firebox_blast): it stood in 24 fights of 24 runs and showed what it does in 20 (taken away on 248 steps, the step went otherwise in 20 fights): a person plays a run and does not see what it is for. It says: "Coal in the boiler: my shovels put it in, my hammers burn it.". It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN409
+
+- at: 2026-12-16T17:02:27.307Z
+- by: maintainer
+- rule: Round 2's gate passed its checks and failed only at the stage's end: with the trunk merged in, the lane's changes to packages/core (mechanic.ts, ops/attack.ts, run/fence.ts) and packages/sim/src/policy.ts fail six tests that pass on the trunk, each again when run alone (packages/discover/test census, hyck-census, hzck-sample and idck-cause; packages/sim/test/players.test.ts with 'unknown card cold_feet' from fence.ts removableAt; harness/test/fights.test.ts 'the follow into scaffold_last was rejected'), so round 3 mends those at their cause in the lane's own changes and changes no content or number, and content.counts-explained is carried and not this round's work.
+- placed: T5
+
+## LN411
+
+- at: 2026-12-16T20:14:02.185Z
+- by: maintainer
+- rule: art.screens still failed at T7's gate after its fix round (round 2, a band): holds 3.77 hues, under the accepted screens' least 3.83 (the fixer: art.screens examined nothing at this build: its screens were composed from an older build; the stage's end composes them again.). It was carried here as open tuning (LN377), not sent round again at T7: take it with this stage's tuning, or say why it stands.
+- placed: G1
+
+## LN413
+
+- at: 2026-12-17T11:35:56.444Z
+- by: maintainer
+- rule: content.pool-seen-census still failed at T5's gate after its fix round (round 3, a advisory): # What a run shows of its pool: last-train 300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, shops and picks by the sim's run policy; carried at 0.3 of the top (3.85 revives a run), fights closed at turn 60 (1.79 a run). Ends: won 300. The reference game's number is in brackets: Slay the Spire, middle case, four characters (yard/notes. It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: F3
+
+## LN414
+
+- at: 2026-12-17T11:35:56.444Z
+- by: maintainer
+- rule: players.growth-use still failed at T5's gate after its fix round (round 3, a advisory): untrusted: no reading at runs/last-train/lab/growth-use.json: pnpm sim:growth --game last-train --hard --out runs/last-train/lab/growth-use.json (with the measuring player's flags). It was carried here as open tuning (LN377), not sent round again at T5: take it with this stage's tuning, or say why it stands.
+- placed: A6

@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { SCHEMA } from "@yard/core";
 import type { FightPlay, Played } from "../src/index.ts";
-import { shellLog, trapOf } from "../src/index.ts";
+import { shellLog, stillHealthy, trapOf } from "../src/index.ts";
 
 const game = { content: { name: "beast-probe" } } as never;
 const log = (h: object) => ({ file: "f", converted: false, log: { header: { game: "beast", build: { commit: "c", contentHash: "h", schema: SCHEMA * 100 + 1, tuning: null }, setup: { seed: 1, difficulty: "hard", coldOpen: "" }, ...h }, actions: [], footer: null } });
@@ -36,6 +36,13 @@ describe("a state played on from", () => {
   });
   it("is a soft lock when both lose a fight the strongest player wins from its start, the hero still healthy", () => {
     expect(trapOf(played("lost", 4), played("lost", 4), played("won", 5), true).fault).toBe("soft-lock");
+  });
+  // Ask beast T5-lock-healthy: The Gym, begun at 13 of 70 and lost in two turns to a hit of 14, read as a soft lock.
+  it("reads the hero healthy at half the health he began it with and half his most, never at half of a fight begun near death", () => {
+    const at = (hp: number) => ({ run: { hp, maxHp: 70 } }) as never;
+    expect(stillHealthy(at(13), at(13))).toBe(false);
+    expect(stillHealthy(at(35), at(40))).toBe(true);
+    expect(stillHealthy(at(30), at(70))).toBe(false);
   });
   it("is a lost position when both lose, nothing repeats, and the hero was already down or the fight is lost from its start", () => {
     expect(trapOf(played("lost", 4), played("lost", 4), played("won", 5), false).fault).toBe("lost");

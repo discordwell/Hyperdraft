@@ -348,7 +348,8 @@ describe("delve's cue table", () => {
   // names neither card nor block: each is read off the row as laid by the module's own rule (standing.ts goesBeside).
   it("flies each thing a Work moves beside the course from its own block, in the order it was built", () => {
     const card = (uid: number, key: KindKey) => ({ uid, card: kindId(key) });
-    const obs = { run: { tuning: null, deck: [card(1, "lamp"), card(2, "pick"), card(3, "temper")] }, screen: { view: "encounter", enemies: [] }, legal: [] } as unknown as Observation;
+    // A3 r1 (bold B1): the second thing to leave its block is a Glowworm Jar, since Temper keeps its block.
+    const obs = { run: { tuning: null, deck: [card(1, "lamp"), card(2, "pick"), card(3, "glowworm")] }, screen: { view: "encounter", enemies: [] }, legal: [] } as unknown as Observation;
     const view: DelveView = { inner: { hp: 70, gold: 0, deck: [], encounter: null }, row: [{ uid: 1, at: 0 }, { uid: 2, at: 1 }, { uid: 3, at: 2 }], fired: 0 };
     const first = mech("beside");
     const second = mech("beside");

@@ -42,8 +42,10 @@ export type T2Params = {
   readonly exactScry?: boolean;
   /**
    * Where the defining module grows its rows: the kill probe (the rows grown again ranked by the foes' health left) and
-   * the loss plateau's ranking (a losing row by how far it falls short), HT-a item 1. Off when absent, so a game's own
-   * players and its tests that plant an older search play as they did; the harness's measuring rungs set it.
+   * the loss plateau's ranking (a losing row by how far it falls short), HT-a item 1; and in every game, a leaf that
+   * loses valued by how far it falls short, so the turn's tree does not tie every losing line with ending the turn
+   * (HX-b, ask beast T5-end-turn-full-hand). Off when absent, so a game's own players and its tests that plant an older
+   * search play as they did; the harness's measuring rungs set it.
    */
   readonly probes?: boolean;
   /**
@@ -62,12 +64,27 @@ export type T2Params = {
    * players and the first game's records play as they did; the harness's measuring rungs set it.
    */
   readonly distinct?: boolean;
+  /**
+   * Engine steps (`SearchCounter.steps`: plays, choices and ends of turn) one decision's search may make; past them it
+   * expands no node and grows no payload and returns its best plan so far (harness unit ID, item 4; LIMITS
+   * `search.decision-steps`). A bound in work, never in wall time, so a measure reads the same on any machine and under
+   * any load. Absent: unbounded, so a game's own players and the first game's records play as they did; the harness's
+   * measuring rungs set it. Last-train's measure stood at its gate (late note LN394) on 37 decisions of one chunk: the
+   * worst took 624 s, every leaf growing its end-of-turn payloads round after round.
+   */
+  readonly maxSteps?: number;
 };
 
 export const T2_DEFAULTS: T2Params = { beam: 10, maxNodes: 120, chanceSamples: 3, chanceBeam: 3, chanceNodes: 12, weights: EVAL_WEIGHTS, chanceShrink: 1, habitSamples: 3 };
 
-/** Engine calls a search made: plays and choices applied, and ends of turn run. */
-export type SearchCounter = { steps: number };
+/** Engine calls a search made: plays and choices applied, and ends of turn run; `cap`, the most one decision may make (T2Params.maxSteps). */
+export type SearchCounter = { steps: number; readonly cap?: number };
+
+/** A decision's counter, bounded by the search's `maxSteps` where it states one. */
+export const decisionCounter = (p: Pick<T2Params, "maxSteps">): SearchCounter => (p.maxSteps === undefined ? { steps: 0 } : { steps: 0, cap: p.maxSteps });
+
+/** Whether a decision's search has made the steps it may. */
+export const spent = (c: SearchCounter): boolean => c.cap !== undefined && c.steps >= c.cap;
 
 // ---------------------------------------------------------------------------
 // Choices outside the tree
@@ -215,16 +232,26 @@ export type Leaf = { readonly value: number; readonly payload: string; readonly 
  */
 export function leafValue(game: Game, state: GameState, w: EvalWeights, counter: SearchCounter, all = false, ctx: LeafContext = NO_CONTEXT, beam = T2_DEFAULTS.beam, probes = false): Leaf {
   const es = simIn(game, state);
-  const scored = new Map<string, EncSim>();
+  // What the search reads of each payload's leaf, kept in place of the leaf: the fight state after the enemy turn, kept
+  // for every payload scored, filled the heap where a course had grown wide and a hand large (2026-12-12, the A3 r1
+  // fixer: the second game's turn search held about 27,000 leaves at fifteen blocks and fifteen cards, and its worker
+  // ran out of memory on Regular dev seed 1002159). The best payload's leaf is played again for its outcome's key.
+  const scored = new Map<string, LeafRead>();
   const value = new Map<string, number>();
-  const leafOf = (payload: string): EncSim => {
+  // The leaf of the best row so far by rank, kept for its outcome's key (the first of equals, as growUnderBeam keeps).
+  let lastSim: EncSim | null = null;
+  let top: { readonly rank: number; readonly payload: string; readonly sim: EncSim | null } | null = null;
+  const leafOf = (payload: string): LeafRead => {
     let leaf = scored.get(payload);
+    lastSim = null;
     if (leaf === undefined) {
-      leaf = simOf(game, state);
-      endTurnThroughEnemyTurn(leaf, payload);
+      const sim = simOf(game, state);
+      endTurnThroughEnemyTurn(sim, payload);
       counter.steps++;
+      leaf = { outcome: sim.enc.outcome, hp: sim.run.hp, foes: sim.enc.enemies.reduce((a, e) => a + w.enemyHp * (e.hp + 0.5 * e.block) + w.enemyAlive, 0) };
       scored.set(payload, leaf);
-      value.set(payload, evaluate(leaf, w, ctx));
+      value.set(payload, evaluate(sim, w, ctx));
+      lastSim = sim;
     }
     return leaf;
   };
@@ -245,10 +272,22 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
   };
   const rank = (payload: string): number => {
     const leaf = leafOf(payload);
+    const sim = lastSim;
     const v = value.get(payload)!;
-    return probes && search.grow !== undefined && leaf.enc.outcome !== "victory" && (leaf.enc.outcome === "loss" || leaf.run.hp <= 0) ? v - short(payload) : v;
+    const r = probes && search.grow !== undefined && leaf.outcome !== "victory" && (leaf.outcome === "loss" || leaf.hp <= 0) ? v - short(payload) : v;
+    if (top === null || r > top.rank + 1e-9) top = { rank: r, payload, sim };
+    return r;
   };
-  const ranked = growUnderBeam(es, search, all, beam, rank);
+  /** The leaf of `payload`: the one kept for the best by rank, else played again (the kill probe's pick, now and then). */
+  const leafSim = (payload: string): EncSim => {
+    const kept: { readonly payload: string; readonly sim: EncSim | null } | null = top;
+    if (kept !== null && kept.payload === payload && kept.sim !== null) return kept.sim;
+    const sim = simOf(game, state);
+    endTurnThroughEnemyTurn(sim, payload);
+    return sim;
+  };
+  const stop = (): boolean => spent(counter);
+  const ranked = growUnderBeam(es, search, all, beam, rank, undefined, stop);
   if (ranked === null) throw new Error(`leafValue: the defining module ${game.rules.mechanics.defining.id} offered no payload`);
   let best: ScoredPayload = { value: value.get(ranked.payload)!, payload: ranked.payload };
   // The kill probe (HT-a item 1): a row that ends the fight pays only once it is whole, and its first cards rank below a
@@ -260,14 +299,25 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
       const leaf = leafOf(payload);
       const v = value.get(payload)!;
       if (v > best.value + 1e-9) best = { value: v, payload };
-      if (leaf.enc.outcome === "victory") return Number.MAX_VALUE;
+      if (leaf.outcome === "victory") return Number.MAX_VALUE;
       // A row that loses is ranked by the foes as any other: the first cards of a row that fells the foe before its blow
       // lose like every short row (the cheaper census player's worst turns, +1,237 to +1,293 HP, were such rows).
-      return -leaf.enc.enemies.reduce((a, e) => a + w.enemyHp * (e.hp + 0.5 * e.block) + w.enemyAlive, 0);
-    });
+      return -leaf.foes;
+    }, undefined, stop);
   }
-  return { value: best.value, payload: best.payload, kind: outcomeKey(scored.get(best.payload)!) };
+  // The loss plateau in the turn's tree (harness unit HX-b; ask beast T5-end-turn-full-hand): every leaf that loses
+  // valued the same (health clamped at 0), so a turn whose every line short of the whole one loses tied each of them
+  // with ending the turn, the beam kept the first ties, and the plan that won the tie was the first found, ending the
+  // turn: on the third game a full hand was left unplayed where four cards lived. With the probes a losing leaf is
+  // valued by the health it would have needed, so a line nearer living ranks above one further, and every line that
+  // lives above both.
+  const leafLoses = (leaf: LeafRead): boolean => leaf.outcome !== "victory" && (leaf.outcome === "loss" || leaf.hp <= 0);
+  const shortBy = probes && leafLoses(scored.get(best.payload)!) ? short(best.payload) : 0;
+  return { value: best.value - shortBy, payload: best.payload, kind: outcomeKey(leafSim(best.payload)) };
 }
+
+/** What the payload search reads of a payload's leaf (`leafValue`): its outcome, Wren's health, and the foes as the kill probe ranks them. */
+type LeafRead = { readonly outcome: EncSim["enc"]["outcome"]; readonly hp: number; readonly foes: number };
 
 /** Health a losing row is played again with, to read how far it falls short (leafValue's loss plateau). */
 const SHORT_BUFFER = 100_000;
@@ -276,18 +326,27 @@ const SHORT_BUFFER = 100_000;
 export type ScoredPayload = { readonly value: number; readonly payload: string };
 
 /**
+ * The most payloads one growth scores before it stops with the best found (2026-12-12, the A3 r1 fixer). A module that
+ * grows by swapping two cards as well as by adding one (the second game's course) grows rows of one length again and
+ * again, so at fifteen cards on fifteen blocks the growth walked their orders until its set of payloads seen passed the
+ * engine's largest set (Regular dev seed 1002159). At ten blocks one growth scores about 40,000.
+ */
+export const GROW_MOST = 200_000;
+
+/**
  * The payload search the leaf runs (ask T3-contract 2), with the leaf given as `score`: every seed is scored; with
  * `grow`, the best `beam` of each round are grown and the new payloads scored, until none grows. The best of all, the
  * first of equals, or null when the module offered none. `found` stops the search at the first payload it accepts.
  * The growth contract's check (grow-order.ts) runs this same search on a planted leaf.
  */
-export function growUnderBeam(es: EncSim, search: EndTurnPayloads["search"], all: boolean, beam: number, score: (payload: string) => number, found?: (s: ScoredPayload) => boolean): ScoredPayload | null {
+export function growUnderBeam(es: EncSim, search: EndTurnPayloads["search"], all: boolean, beam: number, score: (payload: string) => number, found?: (s: ScoredPayload) => boolean, stop?: () => boolean): ScoredPayload | null {
   let best: ScoredPayload | null = null;
   let done = false;
+  let scored = 0;
   const scoreOne = (payload: string): ScoredPayload => {
     const r: ScoredPayload = { value: score(payload), payload };
     if (best === null || r.value > best.value + 1e-9) best = r;
-    if (found?.(r) === true) done = true;
+    if (found?.(r) === true || ++scored >= GROW_MOST) done = true;
     return r;
   };
   let round: ScoredPayload[] = [];
@@ -302,6 +361,8 @@ export function growUnderBeam(es: EncSim, search: EndTurnPayloads["search"], all
       const kept = [...round].sort((a, b) => b.value - a.value).slice(0, beam);
       const next: ScoredPayload[] = [];
       for (const r of kept) {
+        // A decision past its steps grows no further: the best payload scored so far stands (T2Params.maxSteps).
+        if (stop?.() === true) return best;
         for (const p of grow(es, r.payload)) {
           if (seen.has(p)) continue;
           seen.add(p);
@@ -561,13 +622,17 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
   while (level.length > 0) {
     const next: Node[] = [];
     for (const node of level) {
-      if (expanded >= params.maxNodes) {
+      if (expanded >= params.maxNodes || spent(counter)) {
         capHit = true;
         break;
       }
       expanded++;
       const es = simIn(game, node.state);
       for (const play of playActionsOf(es)) {
+        if (spent(counter)) {
+          capHit = true;
+          break;
+        }
         const child = cloneState(node.state);
         const ces = simIn(game, child);
         const mark = chanceMark(ces);
@@ -624,7 +689,163 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
     if (line !== null) plans.push({ plays: line.plays, end: null, value: evaluate(simIn(game, line.state), w), chance: false, kind: outcomeKey(simIn(game, line.state)) });
   }
   plans.sort((a, b) => b.value - a.value);
+  // A module whose plays' order matters past the beam (core `search.reorder`): the best line played again in other
+  // orders, in the turn's own search and in a chance node's small one (the rest of the turn after a draw), never in G1's.
+  if (payloadsOf(game).search.reorder === true && params.maxNodes > 1 && !spent(counter)) {
+    const better = polish(game, root, plans[0]!, params, counter, leafCtx);
+    if (better !== null) plans.unshift(better);
+  }
   const best = plans[0]!.kind;
   const other = plans.find((p) => p.kind !== best);
   return { plans, second: other === undefined ? null : other.value, greedy, capHit };
+}
+
+/** Rounds of `polish`: each keeps the best neighbour that rates higher, and stops when none does. */
+const POLISH_ROUNDS = 4;
+
+/**
+ * The best line made better by its neighbours (core `search.reorder`; A2 r1, beast): the line played again on the
+ * search's sample with one play moved to another place, two plays swapped, one play left out, or an aimed play at
+ * another thing, each ended by the leaf as the search ends a line. The beam ranks a depth's lines by ending the turn
+ * there, so a card worth more after the others (Duck's calm after the noise that panics the cage) is played first in
+ * every line it keeps.
+ *
+ * A line that stops at a chance play (a draw) is weighed against the same line with its draw played first, and against
+ * the whole turn it starts on this sample polished (its plays, the rest of the turn as a search that knows the sample's
+ * draw plays it, then the same neighbours) up to its first chance play: each on the chance node's samples, each sample's
+ * rest of the turn played by a search of the turn's own size that knows that sample's draw. The chance nodes' small
+ * searches play the rest of a turn with a few nodes, so a line that draws first and leaves more to them ranked below
+ * one that drew last (A2 r1: Party Popper's draw on Jump Scare played after Last One In ran the rats in, so its noise
+ * panicked them and the door was held for 2 more). The best of them is kept where it beats the line, ranked above the
+ * line by what it gained.
+ *
+ * Null when no neighbour rates higher than the line.
+ */
+function polish(game: Game, root: GameState, best: Plan, params: T2Params, counter: SearchCounter, ctx: LeafContext): Plan | null {
+  if (best.plays.length === 0 || (best.end === null && !best.chance)) return null;
+  if (!best.chance) return polishLine(game, root, best, params, counter, ctx, false);
+  const deterministic: T2Params = { ...params, chanceSamples: 0 };
+  // The rest of the turn after `prefix` on a sample, played by a search that knows its draws: the value it reaches.
+  const restOn = (sample: GameState, prefix: readonly Action[]): { value: number; plays: Action[]; end: string | null } | null => {
+    const es = simOf(game, sample);
+    for (const play of prefix) {
+      if (!playActionsOf(es).some((a) => a.t === "play" && play.t === "play" && a.card === play.card && a.target === play.target)) return null;
+      applyInPlace(es, play);
+      counter.steps++;
+      resolvePending(es, counter);
+      if (es.enc.outcome !== null) return { value: evaluate(es, params.weights), plays: [], end: null };
+    }
+    const rest = searchTurn(game, es.state, deterministic, counter, ctx).plans[0]!;
+    return { value: rest.value, plays: [...rest.plays], end: rest.end };
+  };
+  const draw = best.plays[best.plays.length - 1]!;
+  // The draw played first, the rest left to the search after it.
+  const tries: (readonly Action[])[] = [[draw]];
+  // The whole turn on this sample, polished, up to its first chance play.
+  const here = restOn(root, best.plays);
+  if (here !== null) {
+    const whole: Plan = { plays: [...best.plays, ...here.plays], end: here.end, value: here.value, chance: false, kind: "" };
+    const better = polishLine(game, root, whole, params, counter, ctx, true);
+    if (better !== null) {
+      const at = firstChance(game, root, better.plays);
+      if (at !== null) tries.push(better.plays.slice(0, at + 1));
+    }
+  }
+  const samples = Math.max(1, params.chanceSamples);
+  const salt = mix(root.run.seed, simIn(game, root).enc.turn, 0x9011);
+  const worth = (prefix: readonly Action[]): number | null => {
+    let sum = 0;
+    for (let k = 0; k < samples; k++) {
+      const got = restOn(determinize(game, root, mix(salt, k + 1)), prefix);
+      if (got === null) return null;
+      sum += got.value;
+    }
+    return sum / samples;
+  };
+  const kept = tries.filter((t) => t.length > 0 && !sameLine(t, best.plays));
+  if (kept.length === 0) return null;
+  const base = worth(best.plays);
+  if (base === null) return null;
+  let chosen: { plays: readonly Action[]; gain: number } | null = null;
+  for (const t of kept) {
+    const v = worth(t);
+    if (v !== null && v > base + 1e-9 && (chosen === null || v - base > chosen.gain)) chosen = { plays: t, gain: v - base };
+  }
+  if (chosen === null) return null;
+  return { plays: chosen.plays, end: null, value: best.value + chosen.gain, chance: true, kind: `${best.kind}|polished` };
+}
+
+/** Whether two lines are the same plays in the same order. */
+function sameLine(a: readonly Action[], b: readonly Action[]): boolean {
+  return a.length === b.length && a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i]));
+}
+
+/** The place of the first play of `plays` that meets hidden information on `root`, or null when none does. */
+function firstChance(game: Game, root: GameState, plays: readonly Action[]): number | null {
+  const es = simOf(game, root);
+  for (let i = 0; i < plays.length; i++) {
+    const mark = chanceMark(es);
+    applyInPlace(es, plays[i]!);
+    if (metChance(mark, es)) return i;
+    resolvePending(es, { steps: 0 });
+    if (es.enc.outcome !== null) return null;
+  }
+  return null;
+}
+
+/** `polish`'s hill climb on one line on `root`; with `draws`, a play that meets hidden information is played as the sample has it. */
+function polishLine(game: Game, root: GameState, best: Plan, params: T2Params, counter: SearchCounter, ctx: LeafContext, draws: boolean): Plan | null {
+  const replay = (plays: readonly Action[]): Plan | null => {
+    const state = cloneState(root);
+    const es = simIn(game, state);
+    const done: Action[] = [];
+    for (const play of plays) {
+      if (spent(counter)) return null;
+      if (play.t !== "play") return null;
+      const legal = playActionsOf(es).some((a) => a.t === "play" && a.card === play.card && a.target === play.target);
+      if (!legal) return null;
+      const mark = chanceMark(es);
+      applyInPlace(es, play);
+      counter.steps++;
+      if (!draws && metChance(mark, es)) return null;
+      resolvePending(es, counter);
+      done.push(play);
+      if (es.enc.outcome !== null) return { plays: done, end: null, value: evaluate(es, params.weights), chance: false, kind: outcomeKey(es) };
+    }
+    const leaf = leafValue(game, state, params.weights, counter, params.fullSpends === true, ctx, params.beam, params.probes === true);
+    return { plays: done, end: leaf.payload, value: leaf.value, chance: false, kind: leaf.kind };
+  };
+  const targets = simIn(game, root).enc.enemies.map((e) => e.uid);
+  let line: Plan = best;
+  let improved = false;
+  for (let round = 0; round < POLISH_ROUNDS; round++) {
+    const plays = line.plays;
+    const tries: Action[][] = [];
+    for (let i = 0; i < plays.length; i++) {
+      for (let j = 0; j < plays.length; j++) {
+        if (j === i) continue;
+        const moved = [...plays];
+        const [p] = moved.splice(i, 1);
+        moved.splice(j, 0, p!);
+        tries.push(moved);
+        if (j > i + 1) {
+          const swapped = [...plays];
+          [swapped[i], swapped[j]] = [plays[j]!, plays[i]!];
+          tries.push(swapped);
+        }
+      }
+      tries.push(plays.filter((_, x) => x !== i));
+      const p = plays[i]!;
+      if (p.t === "play" && p.target !== null) for (const t of targets) if (t !== p.target) tries.push(plays.map((q, x) => (x === i ? { ...p, target: t } : q)));
+    }
+    let next: Plan | null = null;
+    for (const t of tries) {
+      const got = replay(t);
+      if (got !== null && got.value > (next ?? line).value + 1e-9) next = got;
+    }
+    if (next === null) break;
+    line = next;
+    improved = true;
+  }
+  return improved ? line : null;
 }

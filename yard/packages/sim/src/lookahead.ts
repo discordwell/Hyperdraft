@@ -24,7 +24,7 @@ import { SearchBot } from "./bots.ts";
 import type { PublicModel } from "./model.ts";
 import { publicModel } from "./model.ts";
 import type { Scored } from "./run-policy.ts";
-import { runChoice } from "./run-policy.ts";
+import { hubLeave, runChoice } from "./run-policy.ts";
 import { watchStep, watching } from "./step-watch.ts";
 import type { T2Params } from "./turn-search.ts";
 
@@ -240,6 +240,11 @@ export class LookaheadBot implements Bot {
    */
   private hub(obs: Observation, model: PublicModel): Decision {
     const acts = obs.legal.filter((l) => l.action.t === "mech").slice(0, this.p.hubOptions);
+    // Offers a player may leave (core HubActs.leave; ask T3-hub-refuse) are weighed against leaving them: the run
+    // policy's best action that is no module act is one more option on the same futures.
+    const leavable = acts.filter((l) => l.action.t === "mech" && hubLeave(this.game, l.action.id) !== null);
+    const away = leavable.length === 0 ? undefined : runChoice(this.game, obs, this.o.run, this.o.variant).find((s) => s.legal.action.t !== "mech");
+    if (away !== undefined) acts.push(away.legal);
     if (acts.length < 2) return { key: acts[0]!.key, steps: 0, search: null };
     const values = optionValues(this.game, model, acts.map((l) => l.action), this.rollouts, this.p);
     const order = values.map((v, i) => ({ v, i })).sort((a, b) => b.v.mean - a.v.mean || a.i - b.i);

@@ -1,15 +1,24 @@
-// `bold.far-stronger` (ledger LN70; harness unit HQ): no card carries a deck with nothing arranged. It passes a sound
-// result (two strong cards close together, the rest ordinary) and a centrepiece that reads near the median with nothing
-// arranged; it fails a result that is missing, of other content, or that left a card unread; it catches its plants, a
-// pool card far stronger than the rest and the same card in the starter; and it reads the starter's own work, failing a
-// starter card that takes most of its damage for little of its effort. Each fault names the number, the card, the next
-// strongest and a fix that is never a cap.
+// `bold.far-stronger` (ledger LN70, narrowed by LN380; harness units HQ and HZ-b): which card carries a deck with nothing
+// arranged, a reading for the tuning stages. It passes a sound result (two strong cards close together, the rest
+// ordinary) and a centrepiece that reads near the median with nothing arranged; it fails a result that is missing, of
+// other content, or that left a card unread; it lists its plants, a pool card far stronger than the rest and the same
+// card in the starter, and reads the starter's own work, listing a starter card that takes most of its damage for little
+// of its effort. Since 2026-12-14 (LN380) each is an entry, never a fault: the check passes, and each reading names the
+// number, the card, the next strongest and a fix that is never a cap.
 
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import type { Ctx, Game, Verdict } from "../checks/types.ts";
+/** The verdict as a tuning stage is given it: passed, with the card listed and its reading in the evidence. */
+const forTuning = (v: Verdict, card?: string): string => {
+  expect(v.faults ?? []).toEqual([]);
+  expect(v.state).toBe("pass");
+  if (card !== undefined) expect(v.entries).toContainEqual({ path: card });
+  expect(v.evidence).toContain("for tuning, no fault (LN380): ");
+  return v.evidence;
+};
 import farStronger from "../checks/bold/far-stronger.check.ts";
 import card from "../plants/bold/far-stronger-card.plant.ts";
 import starter from "../plants/bold/far-stronger-starter.plant.ts";
@@ -34,14 +43,14 @@ const planted = async (name: string, of?: (card: string, i: number) => number, c
 describe("bold.far-stronger at the tiers a run reaches", () => {
   // Ask T5-strength-tier (the second game): Temper read as a weak card at the starter's tier, where a run that raised
   // its edges felled the act's elite on its first Work.
-  it("fails a card ordinary at the starter's tier and far stronger a tier up, naming the tier", async () => {
+  it("lists a card ordinary at the starter's tier and far stronger a tier up, naming the tier, and fails nothing", async () => {
     const made = await tier.make(game, ctx);
     const v = await farStronger.run(made.game, made.ctx);
-    expect(codes(v)).toEqual(["bold.far-stronger"]);
-    const f = v.faults![0]!;
-    expect(f.message).toMatch(/carries the starter raised to tier 1, a tier the run's growth gives by the second act, with nothing arranged: it adds \+2\d\.\d health a fight over the median card there .*; at the starter's tier it adds \+?-?\d\.\d/);
-    expect(f.fix).toMatch(/never cap it or its tiers/);
-    expect(v.evidence).toMatch(/at tier 1: /);
+    const e = forTuning(v);
+    expect(v.entries?.length).toBe(1);
+    expect(e).toMatch(/carries the starter raised to tier 1, a tier the run's growth gives by the second act, with nothing arranged: it adds \+2\d\.\d health a fight over the median card there .*; at the starter's tier it adds \+?-?\d\.\d/);
+    expect(e).toMatch(/never cap it or its tiers/);
+    expect(e).toMatch(/at tier 1: /);
   });
 });
 
@@ -59,28 +68,29 @@ describe("bold.far-stronger", () => {
     expect(v.state).toBe("pass");
   });
 
-  it("catches a pool card far stronger than the rest, and the same card in the starter", async () => {
+  // LN380: red before 2026-12-14 (a bold.far-stronger fault, a band failed and a round opened), green after.
+  it("lists a pool card far stronger than the rest, and the same card in the starter, for tuning, and fails nothing", async () => {
     for (const p of [card, starter]) {
       const made = await p.make(game, ctx);
       const v = await farStronger.run(made.game, made.ctx);
-      expect(codes(v), p.id).toContain("bold.far-stronger");
-      const f = v.faults!.find((x) => x.code === "bold.far-stronger")!;
+      const e = forTuning(v);
+      expect(v.entries?.length, p.id).toBe(1);
       // The number, the card, the next strongest, and a fix in the owner's terms that is never a cap.
-      expect(f.message).toMatch(/adds \+2\d\.\d health a fight over the median card .* times the next strongest card, .* \(\+\d+\.\d\)/);
-      expect(f.message).toMatch(/strength\.times, proposed/);
-      expect(f.fix).toMatch(/need arranging .* or raise at least two rivals to its height; keep its height, never cap it/);
-      if (p === starter) expect(f.message).toMatch(/\(a starter card\)/);
+      expect(e).toMatch(/adds \+2\d\.\d health a fight over the median card .* times the next strongest card, .* \(\+\d+\.\d\)/);
+      expect(e).toMatch(/strength\.times, proposed/);
+      expect(e).toMatch(/need arranging .* or raise at least two rivals to its height; keep its height, never cap it/);
+      expect(e).toContain("a card that wins a run by itself is balance.no-cruise's");
+      if (p === starter) expect(e).toMatch(/\(a starter card\)/);
     }
   });
 
-  it("catches the owner's own case as a plant: a starter card doing the starter's work while every slot reads sound", async () => {
+  it("lists the owner's own case as a plant: a starter card doing the starter's work while every slot reads sound", async () => {
     const made = await work.make(game, ctx);
-    const v = await farStronger.run(made.game, made.ctx);
-    expect(codes(v)).toEqual(["bold.does-the-work"]);
-    expect(v.faults![0]!.message).toMatch(/takes 5\d% of the health the starter takes off foes for 28% of the effort/);
+    const e = forTuning(await farStronger.run(made.game, made.ctx));
+    expect(e).toMatch(/takes 5\d% of the health the starter takes off foes for 28% of the effort/);
   });
 
-  it("fails a starter card that takes most of the starter's damage for little of its effort", async () => {
+  it("lists a starter card that takes most of the starter's damage for little of its effort", async () => {
     const sound = await soundStrength(game, "stub");
     const names = sound.result.cards.filter((c) => c.inStarter).map((c) => c.name);
     const [a, b] = names as [string, string];
@@ -88,11 +98,10 @@ describe("bold.far-stronger", () => {
     const effort = Array.from({ length: 60 }, () => ({ [a]: 1, [b]: 3 }));
     const ids = sound.result.cards.filter((c) => c.inStarter).map((c) => ({ card: c.card, name: c.name, copies: 1 }));
     const v = await farStronger.run(game, plantStrength(ctx, "work", { ...sound.result, work: { fights: 60, dealt: fights, effort, cards: ids } }));
-    expect(codes(v)).toEqual(["bold.does-the-work"]);
-    expect(v.faults![0]!.message).toMatch(new RegExp(`${a} takes 8\\d% of the health the starter takes off foes for 25% of the effort`));
+    expect(forTuning(v)).toMatch(new RegExp(`${a} takes 8\\d% of the health the starter takes off foes for 25% of the effort`));
   });
 
-  it("fails a reward card that does the work of the starter it joins, and says it is a reward card added to the starter", async () => {
+  it("lists a reward card that does the work of the starter it joins, and says it is a reward card added to the starter", async () => {
     const sound = await soundStrength(game, "stub");
     const inStarter = sound.result.cards.filter((c) => c.inStarter);
     const reward = sound.result.cards.find((c) => !c.inStarter)!;
@@ -102,9 +111,8 @@ describe("bold.far-stronger", () => {
     const ids = inStarter.map((c) => ({ card: c.card, name: c.name, copies: 1 }));
     const withReward = { fights: 60, dealt: Array.from({ length: 60 }, (_, i) => ({ [a]: 10, [reward.name]: 48 + (i % 5) })), effort: Array.from({ length: 60 }, () => ({ [a]: 3, [reward.name]: 1 })), cards: [...ids, { card: reward.card, name: reward.name, copies: 1 }] };
     const v = await farStronger.run(game, plantStrength(ctx, "reward", { ...sound.result, work: { fights: 60, dealt: even, effort: ones, cards: ids }, rewardWork: [{ card: reward.card, work: withReward }] }));
-    expect(codes(v)).toEqual(["bold.does-the-work"]);
-    const message = v.faults![0]!.message;
-    expect(message).toMatch(new RegExp(`^${reward.name} \\(a reward card, one copy added to the starter\\) takes 8\\d% of the health the starter with it takes off foes`));
+    const message = forTuning(v, reward.card);
+    expect(message).toMatch(new RegExp(`for tuning, no fault \\(LN380\\): ${reward.name} \\(a reward card, one copy added to the starter\\) takes 8\\d% of the health the starter with it takes off foes`));
     expect(message).toContain("it carries any starter that takes it");
     expect(message).not.toContain("the starter carries it into every deck");
   });
@@ -151,10 +159,11 @@ describe("bold.far-stronger", () => {
     expect(codes(await farStronger.run(game, await planted("unread", undefined, (r) => ({ ...r, cards: r.cards.slice(1) }))))).toEqual(["bold.strength-unread"]);
   });
 
-  it("is registered for the stages before the owner first plays and after, with its plants, and binds LN70", async () => {
+  it("is registered for the stages before the owner first plays and after, an advisory with its plants, and binds LN70", async () => {
     const h = await openHarness(join(YARD, "harness"));
     expect(h.registry.refused.filter((r) => r.id.includes("far-stronger"))).toEqual([]);
     const c = h.registry.checks.get("bold.far-stronger")!;
+    expect(c.cls).toBe("advisory");
     expect(c.stages).toEqual(["T5", "A3", "A6", "F3"]);
     expect(c.plants).toEqual(["bold.far-stronger-card", "bold.far-stronger-starter", "bold.far-stronger-work", "bold.far-stronger-tier"]);
     expect(h.rows.find((r) => r.id === "LN70")?.holder).toEqual({ kind: "check", id: "bold.far-stronger" });
@@ -164,24 +173,23 @@ describe("bold.far-stronger", () => {
 // Ask delve A3-kept-verdict: the second game's Struck Lode reads far stronger and self-starting, and its owner's kept row
 // LN80 says it stays as it is, so a band round met the same fault no stage may mend.
 describe("a card an owner's kept row holds as built", () => {
-  it("is read apart with its row, and the check fails only on the others", async () => {
+  it("is listed apart with its row", async () => {
     const made = await card.make(game, ctx);
-    const before = await farStronger.run(made.game, made.ctx);
-    const f = before.faults!.find((x) => x.code === "bold.far-stronger")!;
-    const kept = { ...made.ctx, plan: { ...made.ctx.plan, kept: { [f.path]: "LN81" } } };
+    const path = (await farStronger.run(made.game, made.ctx)).entries![0]!.path;
+    const kept = { ...made.ctx, plan: { ...made.ctx.plan, kept: { [path]: "LN81" } } };
     const v = await farStronger.run(made.game, kept);
-    expect(codes(v)).not.toContain("bold.far-stronger");
-    expect(v.entries).toContainEqual({ path: f.path });
-    expect(v.evidence).toMatch(new RegExp(`${f.path}, kept as built by the owner's row LN81 \\(".*"\\), read apart: bold\\.far-stronger`));
+    expect(codes(v)).toEqual([]);
+    expect(v.entries).toContainEqual({ path });
+    expect(v.evidence).toMatch(new RegExp(`${path}, kept as built by the owner's row LN81 \\(".*"\\), read apart: bold\\.far-stronger`));
   });
 
-  it("is not held by a row that is loose or another game's: the plan's entry is a fault and the card's fault stands", async () => {
+  it("is not held by a row that is loose or another game's: the plan's entry is a fault and the card's reading stands", async () => {
     const made = await card.make(game, ctx);
-    const f = (await farStronger.run(made.game, made.ctx)).faults!.find((x) => x.code === "bold.far-stronger")!;
+    const path = (await farStronger.run(made.game, made.ctx)).entries![0]!.path;
     for (const row of ["LN172", "LN80"]) {
-      const v = await farStronger.run(made.game, { ...made.ctx, plan: { ...made.ctx.plan, kept: { [f.path]: row } } });
-      expect(codes(v), row).toContain("bold.far-stronger");
-      expect(codes(v), row).toContain("bold.kept-unheld");
+      const v = await farStronger.run(made.game, { ...made.ctx, plan: { ...made.ctx.plan, kept: { [path]: row } } });
+      expect(codes(v), row).toEqual(["bold.kept-unheld"]);
+      expect(v.entries, row).toContainEqual({ path });
     }
   });
 });

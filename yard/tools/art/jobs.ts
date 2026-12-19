@@ -227,6 +227,20 @@ export function relicPicture(r: { readonly key: string; readonly file: string; r
   };
 }
 
+/** A logo's picture: one mark with its lettering on a clear ground, cut out as an icon is. */
+export function logoPicture(g: { readonly key: string; readonly file: string; readonly subject: string; readonly game: string }, recipe: Recipe): Picture {
+  return {
+    key: g.key,
+    kind: "logo",
+    need: "other",
+    file: g.file,
+    size: SIZE.landscape,
+    transparent: true,
+    head: [sentence(`A logo for ${g.game}, one mark and its lettering on their own, centred, filling about 80% of a wide canvas: ${g.subject}`)],
+    body: [...recipe.style("icon", 1, { hero: false, accent: ICON_ACCENT }), recipe.objectBackground],
+  };
+}
+
 // ---------------------------------------------------------------------------
 // The engine
 

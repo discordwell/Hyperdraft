@@ -2366,6 +2366,341 @@ game has a screen yet and that tuning stands before the slice.
   maintainer's reading.
 - Tuning comes first, and that is accepted.
 
+### 5.45 Last Train's art starts now (2026-12-14)
+
+> Okay I want to be able to go to sleep. Are you able to hand-start the
+> handoff of Art to Codex on Last Train?
+
+Row LN374. Asked at night with the game still in tuning, after 5.44 had
+set the handoff at the slice's gates.
+
+- **Last Train**: its art is handed to Codex now, by hand, ahead of the
+  slice stage. Codex paints from the kept style and the content as they
+  stand, the steadiest things first (the cast, the train, the places, the
+  title and logos, then foes, then cards and fittings). The slice stage
+  makes no picture of its own and reads the pictures by the content's keys.
+- What the art needs to start is `yard/notes/last-train-art-handoff.md`
+  and its data file. That the order above is the right one while tuning
+  moves the cards is the maintainer's reading.
+
+### 5.46 Gates and measures do not hold a playable game back (2026-12-14)
+
+> Okay a couple things. This is a gate that you don't need to run
+> repeatedly. This is not the kind of gate that you run through and then
+> it's like, "Okay one thing failed so you run through the gate again."
+> One way on is fine. Look at the Slay the Spire maps. Often you make a
+> choice and that locks you in for a little bit. Cruise, yeah. No one card
+> should be run-winning by itself but you definitely can't have cards that
+> are more powerful. Yeah I think that the rules and art are at least
+> somewhat distinct. Generally you want the rules, you want the mechanics
+> before the art. If you are changing a core mechanic, like in the Beast,
+> you would have to change the art. But if you're fine-tuning cards and
+> creating more cards, then you just need art and animations for those
+> cards. You don't need to change the art overall. Can you measure the
+> changed content only when you've done a fix round? I feel like for this
+> the thing is, I want to have production results that aren't being held
+> back by endless rounds of gating and measuring. Sometimes you do need to
+> do this to produce a quality game but I do like the premise of getting
+> to a playable game quickly and then continuing to iterate on and run fix
+> rounds on that.
+
+Rows LN377 to LN382. Said after the session explained the probes stage's
+gate: Last Train's screen was waiting most of a day on that gate's
+measures, and the Beast's probes stage was in its eighth round of fix and
+measure.
+
+- **A measured gate is measured in full once** (LN377). A check that fails
+  opens a fix round; the round's end does not send the whole gate through
+  its measures again. What is still open is carried to the tuning stages.
+- **After a fix round only the changed content is measured** (LN378).
+- **One way on is fine** on a map or board (LN379): a choice may lock the
+  player in for a while. This narrows `B5.21-one-way-board` to a page that
+  draws a single option as if it were a choice.
+- **No single card wins a run by itself; a far stronger card is allowed**
+  (LN380). He said "can't have cards that are more powerful"; the
+  maintainer reads "can", since the sentence turns on "but" and it agrees
+  with 5.x on bold cards, and said the reading back to him. It narrows
+  LN70: strength alone is not a fault.
+- **The screen and the art wait on the mechanic, not on the tuning**
+  (LN381). A tuned or new card needs only its own picture and animation; a
+  changed core mechanic reopens the art.
+- **Playable first, then iterate** (LN382): fix rounds run on the playable
+  game, and rounds of gating and measuring are spent where a quality game
+  needs them.
+
+How the stage graph and the gates change for this is the maintainer's
+design (harness unit HZ).
+
+### 5.47 A gate throws no build away, and a playable game stays playable (2026-12-15)
+
+> Okay just ugh. The problem is you keep making builds and then throwing
+> them the fuck away because of some stupid gate. Be less excessive about
+> the gates.
+
+> And the beast was playable.
+
+Rows LN384 to LN386. Said after the session reported that the skating
+game's probes gate had sent the game back to its mechanic stage, which
+marked the screen build in progress as not to be read, and that the Beast
+was text only while its screen was built again. He had played the Beast
+on a screen as v0.5.
+
+- **No build is thrown away for a gate** (LN384). A build in progress or
+  finished is read and kept; what changed before it is mended on it in a
+  later round.
+- **A gate holds a stage only for what leaves the game unplayable**
+  (LN385). Every other finding gets at most one fix round and is then
+  carried as a note to the stage that owns it.
+- **A playable game stays playable** (LN386). Its last playable build is
+  kept, served and named as how to play it until a newer playable build
+  replaces it.
+
+How the runner changes for this is the maintainer's design (harness unit
+IA).
+
+### 5.48 The Beast's licence and its pitch line; a name in or out is no rule to make (2026-12-17)
+
+> 4.0 is fine. I think Beast of YouTube is fine. We don't reference
+> YouTube all the time but people will know what I'm talking about. I
+> think you should worry less about those sorts of scenarios and making
+> rules about "oh this name can either be in or not in." It really
+> doesn't matter either way.
+
+Said in answer to the two questions of the Beast's first stop.
+
+- **The Beast's SCP-derived text and pictures are offered under CC BY-SA
+  4.0.**
+- **"The Beast of YouTube" stays** as the game's pitch line. The game
+  does not name the site all the time, and a player knows who is meant.
+- **Whether a name is in or out is not a thing to make rules about or to
+  ask him.** The harness opens no question, round or gate over a name
+  appearing in a game's words. (The maintainer's reading: this is about
+  names in words. It does not reach copying another maker's pictures or
+  designs, which earlier rows and the maintainer's own limit still cover.)
+
+### 5.49 Work moves to Boat while the owner travels (2026-12-18)
+
+> All right I'm about to go on a car trip and then a plane trip. I want
+> you to start moving work to boat. And putting a coordinator on boat as
+> well
+
+> okay this is good. Yeah you can go ahead and top it up for safety; I
+> like to have boat available I also need to continue to use
+> long-running agents
+
+> okay very nice, thank you kindly. I've added boat credtis and am about
+> to get on a plane so go ahead and complete wave 6 on boat machines.
+
+Rows LN454 and LN455. Three messages to the session on his Mac, before a
+car trip and a flight, while the Mac was to sleep for the trip. "Boat" is
+the rented machines the runs can work on. The third message's "wave 6" is
+the card games' work, which is not YARD's and has no row here.
+
+- **The games' work moves to Boat machines, with a coordinator there**
+  (LN454). The runs carry on while he travels and his Mac is off; the
+  coordinator there decides what it can undo, writes down what it chose
+  and why, and leaves him what only he can answer.
+- **Boat is kept available** (LN455). He allowed the session he spoke to
+  to top its credit up for safety; he wants Boat there and long-running
+  agents to go on. (The maintainer's reading: this allowed that top-up. It
+  does not let a run spend money by itself.)
+
+### 5.50 Block world played on Hard: light, a word with two meanings, late offers, Cracks (2026-12-18)
+
+> some thoughts on the reworked block world: it's tricky to get started
+> (in hard mode) but very easy once you get a run rolling. Perhaps this
+> is simply me being greedy; I'll try another run where I really
+> conserve because in general in these games I tend to play greedy.
+>
+> it's rarely worth taking upgradeable cards later on because they all
+> start at tier 1 and if you've done a good job of keeping up most of
+> your deck is going to be at the current tier. maybe make half of them
+> the current tier and half a tier below, so like your available
+> selections for Act 3 are either T3 or T4.
+>
+> some of the new cards, e.g. rain of stones, are incredibly powerful.
+> some others don't seem to work properly. the light the way IDK what
+> it's called but it's the rare light card is supposed to bump the level
+> of everything with a light but 1) because it moves to the side it only
+> activates once per battle and 2) it should, itself, count as a light
+> source. Maybe it's something that's absurdly powerful if you go
+> through the effort to set up up properly, which is fine, but stuff
+> like the reminder text being off makes me wonder about how well it's
+> coded.
+>
+> we should probably have a single system for light, if cards are
+> starting to reference light sources. So, like, how many lights do you
+> have going at any given turn.
+
+> show this on the left
+
+> I think it should create a persistent light if it's going to "move to
+> the side"
+
+> also the whole "worked edge" I don't understand and the implementation
+> seems jank. or at least it isn't showing up in the damage preview,
+> which I really expect to be as accurate as actual combat
+> implementations. Things that promise firing twice should, if the first
+> fire would mine the ore out, fire after that as well
+
+> yeah that was my confusion. We are overloading the word "work"
+
+> I thought it was an upgraded card
+
+> how do I give a foe cracks? not seeing a lot of cards that do it
+
+Rows LN438 to LN453. Said while he played The King Below on Hard, on the
+build of the acts stage (A4) as its first round left it. The first four
+paragraphs are one message; the rest came one at a time. "show this on the
+left" is of the count of lights. "yeah that was my confusion" answers the
+session's account of the worked edge (a mark with four sources that four
+of the smith's cards read) and its proposal to drop the word; "I thought
+it was an upgraded card" is what he had taken the word to mean. Earlier
+the same day, before playing, of the reference player's 16 wins in 100 on
+Hard, he had said "we'll see if 16/100 is comparable to my human prowess",
+and after playing, "okay that is genuinely impressive". His examples are
+examples; the principles are his.
+
+- **A damage preview is exactly as accurate as the fight** (LN446, every
+  game). For every card, trophy and status that changes a hit, the number
+  previewed equals the number dealt. Held by a gate the harness writes;
+  the preview and the fight are one function.
+- **A second firing is never lost** (LN447, every game). An effect that
+  promises to fire more than once fires every time: when an earlier firing
+  removes what it was aimed at, the later one lands on what stands next.
+- **One word, one meaning** (LN450, every game). A rule term's root is
+  used for one thing in a game's words, and a mark a card counts is
+  something the screen shows. Held by a census of the class.
+- **"Worked" goes from block world** (LN449, with LN445). No card, rule,
+  tooltip, glyph title or wiki page says "worked edge", no edge carries a
+  mark the player cannot see, and "Work" means only the Work, the turn's
+  act. What the smith's cards count instead is the maintainer's, on
+  measurement.
+- **The rare light card leaves a light** (LN442). If it moves to the side,
+  it leaves a light that stays lit for the fight and counts as one, and
+  its reminder words say so.
+- **One count for light, shown on the left** (LN444): the lights lit this
+  turn. Every card that makes or reads a light uses it.
+- **Words against effect, the whole pool** (LN443). His doubt is the code
+  behind the new cards: every card's and trophy's reminder words are read
+  against what the engine does, and each mismatch is mended at its cause
+  with a test.
+- **A card offered late can be worth taking** (LN439). Upgradeable cards
+  offered late arrive near the tier the deck has reached. His example
+  (LN440, loose): half at the current tier and half one below.
+- **More cards start Cracks** (LN452): at more than one rarity and on more
+  than the front foe, so that a player offered a card that reads Cracks
+  can expect to find a starter.
+- **Hard once a run is rolling** (LN438, loose; he may have played greedy
+  and will try a careful run). The later acts are measured against the
+  build that leaves Act 1 strong; the tricky opening stays, as he has
+  asked before.
+- **Rain of Stones stands** (LN441, loose). A stronger card is no fault
+  (5.46); it is checked only for whether it wins a run by itself.
+
+Each fault he reported gets a regression test that fails before its fix.
+None of this opens an extra gate round (5.46, 5.47): the acts stage mends
+what is built in one round, and the tuning stages take the rest.
+
+### 5.51 Four asks before bad internet: phones, the wiki in the game, Pelagic, The King Below (2026-12-19)
+
+> Alright I want one more. Four asks this time, so build in parallel.
+>
+> 1) deploy the latest so I can see it. Also, I'd like you to use parallel
+> agents to make this actually work on mobile. We don't need a native app
+> but I'm growing rather fond of my roguelikes and I want to play them on
+> my phone.
+>
+> 2) I would like the wiki integrated with the game. I should be able to
+> ask it to explain how a particular mechanic works and get a clean
+> answer; this means that mechanics should be keyworded and if I hover
+> over them it pulls up a popout and if I click on the keyword it opens up
+> the wiki page for that mechanic. Maybe even like a lil tutorial that
+> uses haiku calls when it's hosted on my website.
+>
+> 3) New game: Pelagic. It's a game about fighting through teh deep sea
+> but it plays like MTG. You get a starter deck and can pull in basic mana
+> (there is an autobalance mana button, this will needs some research as
+> magic is one of the best understood and written about games on earth).
+> Card rewards are biased towards the mana colors you have already.
+>
+> 4) A couple of tweaks to The King Below
+>
+> we have a few strats. cairns, lights, cracks, and walls. we should offer
+> cairns without drive home because cairns are often pretty good. Crack
+> needs more common cards that add some crack, because of how many cards
+> there are devoted to adding crack where crack exists but so few that
+> create crack, so we need a common that does damage and cracks. Artifact
+> that makes everything cracked doesn't fire on new entrants.
+>
+> it's also good to have like 1-3 cards or some artifacts that are
+> intentionally synergistic with the main strategy lines, because
+> otherwise it's too incentivized to go mono-strat. Something like, lamp
+> niche makes it that adjacent walls gain a persistent light (instead of
+> staying).
+>
+> events kinda suck, there should be a random pool, each with like 2-3
+> options. guaranteed getting a card really loses its luster in the end.
+>
+> if there are 4 items on the deep king's assistants, we shouldn't have a
+> counter; we should simply show the items when they're acquired as you
+> can only practically get one or two per run.
+>
+> the graphics need to be more minecraft-like; these aren't really voxel
+> they look too similar to the other Astra slop. Spin up an astra agent
+> for this.
+
+> okay and these all should be on boat because I *will* have lousy
+> internet.
+
+> I will tell you when the internet is good
+
+Rows LN464 to LN475. Three messages to the session on his Mac, while
+travelling. The King Below is block world's name as it is played. His
+examples are examples; the principles are his. All of it is built on Boat
+machines (5.49), in parallel: the session on his Mac deployed The King
+Below with his yes; one coordinator builds the phone layout and the wiki
+inside the game on the branch `yard-kit`; one builds Pelagic on the branch
+`pelagic-trunk`; the trunk's coordinator takes The King Below.
+
+- **The games play on a phone** (LN472, every game). No native app: the
+  game in a phone's browser, laid out for it.
+- **The wiki is inside the game** (LN473, every game). A mechanic is a
+  keyword wherever the game's words say it: hovering it opens a popout
+  that explains it cleanly, and clicking it opens that mechanic's wiki
+  page. His example (LN474, loose): a small tutorial that asks a small
+  model when the game is hosted on his site.
+- **A new game, Pelagic** (LN475). Fighting through the deep sea, played
+  like a trading card game with mana: a starter deck, basic mana pulled
+  in, a button that balances the mana (researched first, since that game
+  is among the best understood there are), and card rewards that lean to
+  the colours the deck already has.
+- **Cairns are offered without Drive Home** (LN464). A card that is good
+  by itself is offered by itself; no road's cards wait on its scaler.
+- **Commons that start Cracks, one that hits and cracks** (LN465, with
+  LN452). Many cards read Cracks and few start it.
+- **A fight-opening effect reaches a foe that enters later** (LN466). The
+  trophy that cracks every foe missed new arrivals; every "as each fight
+  opens, every foe" effect is read for the same fault.
+- **Bridges between the roads** (LN467, loose count of one to three). A
+  card or trophy made to join two of the main lines (Cairns, lights,
+  Cracks, walls), so that one road alone is not the only good build. His
+  example (LN468, loose): Lamp Niche gives the walls beside it a light
+  that stays, in place of standing itself.
+- **Events are choices with a price** (LN469). A random pool, each event
+  with two or three choices; none simply hands over a card.
+- **The assistants' items are shown, not counted** (LN470). With four
+  items and one or two gained a run, each is shown as it is gained.
+- **Real voxels** (LN471). The pictures are not voxel and look like the
+  other games'. The room, the blocks, the tools, Wren and every foe are
+  built from cubes with low-resolution pixel textures, drawn in code by an
+  Astra agent; "minecraft-like" names the kind of look, and nothing of
+  that game's textures, models or names is copied.
+
+The fault he reported gets a regression test that fails before its fix.
+None of this opens an extra gate round (5.46, 5.47): one fix round, then
+carried.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

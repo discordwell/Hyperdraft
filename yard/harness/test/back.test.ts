@@ -66,7 +66,8 @@ describe("which stages go round, and how", () => {
     ]);
     expect(plan.to).toEqual(["T2", "T6"]);
     expect(plan.notYet).toContain("A1");
-    expect(launchOrder(plan)).toEqual([["T2"], ["T6"], ["T3"], ["T4"], ["T5"], ["T7"], ["T8"]]);
+    // The slice needs the mechanic in text and the style, not the probes (LN381): the two launch side by side.
+    expect(launchOrder(plan)).toEqual([["T2"], ["T6"], ["T3"], ["T4"], ["T5", "T7"], ["T8"]]);
   });
 
   it("refuses a named stage that never ran, a kept stage nothing sends round, and a send-back that keeps everything", () => {
@@ -105,23 +106,34 @@ describe("which stages go round, and how", () => {
     expect(t.decisions[0]!.what).toBe("The owner sent the run back to T2 on his words (LN1): the theme and the look are redone");
   });
 
-  it("a stage caught running is not left without a word: its result is not read, and its round's work stays on its branch for the next", () => {
+  // LN384 (2026-12-15): no build is thrown away. A stage his send-back moves only as following keeps its round while it
+  // works: its result is read, its gate is read, and the round it opens next follows. Only his words naming it to be made
+  // again set its result aside.
+  it("a following stage caught running keeps its round, its result read, and follows after; one he names again is set aside", () => {
     const s = readState(dir);
     Object.assign(s.stages["T7"]!, { status: "running", run: "wf_t7" });
     const t = sendIt(s, ["T6"]);
-    const row = t.rows.find((r) => r.key === "orphan|T7|r7")!;
-    expect(row["what"]).toBe("it was running: its result will not be read; what its round left in its lane stays on its branch as round 7's, and round 8 starts from it");
-    expect(s.stages["T7"]).toMatchObject({ status: "pending", round: 8, role: "following", run: null });
+    expect(t.rows.filter((r) => /will not be read/.test(String(r["what"] ?? "")))).toEqual([]);
+    expect(s.stages["T7"]).toMatchObject({ status: "running", round: 7, role: "band", run: "wf_t7" });
+    expect(s.stages["T7"]!.follow?.why).toEqual(["follows T6, which the owner sent back (LN1)"]);
+    const again = atStop();
+    Object.assign(again.stages["T7"]!, { status: "running", run: "wf_t7" });
+    const t2 = sendIt(again, ["T7"]);
+    expect(t2.rows.find((r) => r.key === "orphan|T7|r7")!["what"]).toBe("it was running: the owner named it to be made again, so its result will not be read; what its round left in its lane stays on its branch as round 7's, and round 8 starts from it");
+    expect(again.stages["T7"]).toMatchObject({ status: "pending", round: 8, role: "again", run: null });
   });
 
-  // Regression (HK-A, 2026-12-09): a step back reopened a running stage with "its result will not be read" and nothing
-  // of what its lane held, though the lane's parking or its next gate commits that work and its next round starts there.
-  it("a runner's step back says the same of a stage it catches running", () => {
+  // Regression (the sixth game, 2026-12-15): the probes' step back to the mechanic marked the slice's build in progress
+  // "its result will not be read". A runner's step back leaves a stage it catches at work to finish and be read.
+  it("a runner's step back leaves a stage it catches at its gate to be read, and it follows after", () => {
     const s = readState(dir);
     Object.assign(s.stages["T7"]!, { status: "gating" });
     const t = new Tx(LATER);
     expect(stepBack(s, t, "T5", "T3", "a fork the mechanic must close", "step-back", "verdicts/T5.json")).toBe(true);
-    expect(t.rows.find((r) => r.key === "orphan|T7|r7")!["what"]).toMatch(/stays on its branch as round 7's, and round 8 starts from it$/);
+    expect(t.rows.filter((r) => r.key.startsWith("orphan|"))).toEqual([]);
+    expect(t.rows.find((r) => r.key.startsWith("follow|T7|r7"))!["what"]).toMatch(/^it was gating: its result is read when it returns and its gate is read/);
+    expect(s.stages["T7"]).toMatchObject({ status: "gating", round: 7 });
+    expect([s.stages["T5"]!.status, s.stages["T5"]!.role]).toEqual(["pending", "following"]);
   });
 });
 

@@ -1,81 +1,112 @@
-# only-skating: launches printed
+# only-skating: at a stop
 
-Grade so far: complete, untuned (the go line was not read in this run)
+Play now: `pnpm yard play --game only-skating` serves the copy T7's end built at 11025c1bdd76, of 2026-12-16, 0 minutes old; `pnpm yard play --game only-skating --build` builds the trunk's client as it stands.
+
+Grade so far: complete, untuned (bands open at T5: content.counts-explained: 4 out, carried to A6; content.dud-census: no change may be made from its reading, carried to A6; bands open at T7: art.screens: 39 out, carried to G1; the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-14T00:10:40.707Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 13.5 of 250 agent-hours planned; 92 model runs (not planned); most: T3 4.2 of 8.9, T4 3.3 of 8.9, T6 2.7 of 8.9, T1 2 of 8.9, T2 1.4 of 8.9
+Bill: 34.2 of 250 agent-hours planned; 96 model runs (not planned); most: T7 15.2 of 8.9, T5 5.4 of 8.9, T3 4.2 of 8.9, T4 3.3 of 8.9, T6 2.7 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 51 rows; 40 taken, 11 placed, 0 open, 0 red.
-Lanes: gameplay held by T4, graphics free, words free, harness not made yet.
+Late notes: 63 rows; 54 taken, 9 placed, 0 open, 0 red.
+Lanes: gameplay free, graphics free, words free, harness not made yet.
 
-| Stage | Status | Round | Role | Age | Waits on | Last notes line |
-|---|---|---|---|---|---|---|
-| T0 | done, passed | 1 | first |  |  |  |
-| T1 | done, passed | 1 | first |  |  | - Late notes re-read before finishing: 18 rows, unchanged. |
-| T2 | done, passed | 1 | first |  |  | - Done. Open: the four asks; the referee's and the cold read's hearing of the lines. |
-| T6 | done, passed | 1 | first |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
-| T3 | done, passed | 2 | revise |  |  | - Open, worst first: one route carries the probe's runs; an Act 1 let-off still marks the run; 5 of  |
-| T4 | ready | 2 | fix |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
-| T5 | pending | 1 | first |  | needs T4 |  |
-| T7 | pending | 1 | first |  | needs T5 |  |
-| T8 | pending | 1 | first |  | needs T7 |  |
-| A1 | pending | 1 | first |  | needs T8, T5 |  |
-| A2 | pending | 1 | first |  | needs A1 |  |
-| A3 | pending | 1 | first |  | needs A2 |  |
-| A4 | pending | 1 | first |  | needs A3 |  |
-| A5 | pending | 1 | first |  | needs A4 |  |
-| A6 | pending | 1 | first |  | needs A5, A4 |  |
-| A7 | pending | 1 | first |  | needs A6 |  |
-| G1 | pending | 1 | first |  | needs T8 |  |
-| G2 | pending | 1 | first |  | needs G1, A1 |  |
-| G3 | pending | 1 | first |  | needs G1, A4 |  |
-| G4 | pending | 1 | first |  | needs G2, G3 |  |
-| G5 | pending | 1 | first |  | needs A1 |  |
-| W1 | pending | 1 | first |  | needs A4 |  |
-| J1 | pending | 1 | first |  | needs A7, G4, G5, W1 |  |
-| J2 | pending | 1 | first |  | needs J1 |  |
-| F1 | pending | 1 | first |  | needs J2 |  |
-| F2 | pending | 1 | first |  | needs F1 |  |
-| F3 | pending | 1 | first |  | needs F2 |  |
-| F4 | pending | 1 | first |  | needs F3 |  |
-| F5 | pending | 1 | first |  | needs F3 |  |
-| F6 | pending | 1 | first |  | needs F4, F5 |  |
-| F7 | pending | 1 | first |  | needs F6 |  |
-| F8 | pending | 1 | first |  | needs F7 |  |
+| Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
+|---|---|---|---|---|---|---|---|
+| T0 | done, passed | 1 | first |  |  |  |  |
+| T1 | done, passed | 1 | first |  |  |  | - Late notes re-read before finishing: 18 rows, unchanged. |
+| T2 | done, passed | 1 | first |  |  |  | - Done. Open: the four asks; the referee's and the cold read's hearing of the lines. |
+| T6 | done, passed | 1 | first |  |  |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
+| T3 | done, passed | 2 | revise |  |  |  | - 05:10:19Z Report written: run/results/T3/r3/p0/draft-codex.md. Late notes re-read before finishing |
+| T4 | done, passed | 1 | first |  |  |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
+| T5 | done, listed | 4 | fix |  |  | would have sent the game back to T3 (asked): an ask on the next stop page; carried players.wins-through to A3, content.counts-explained to A6, content.dud-census to A6, content.pool-seen-census to F3, players.growth-use to A6 | - Report written: run/results/T5/r4/p0/fix.md. Late notes re-read before finishing: 56 rows, unchang |
+| T7 | done, listed | 2 | rerun |  |  | carried screen.glyphs to G2, art.screens to G1 | - 03:00 Report written: run/results/T7/r2/p0/looker-screen.md (12 found). Server stopped, no browser |
+| T8 | done, listed | 2 | fix |  |  | carried stop.page to J2 |  |
+| A1 | held | 1 | first |  | stop 1 |  |  |
+| A2 | pending | 1 | first |  | needs A1 |  |  |
+| A3 | pending | 1 | first |  | needs A2 |  |  |
+| A4 | pending | 1 | first |  | needs A3 |  |  |
+| A5 | pending | 1 | first |  | needs A4 |  |  |
+| A6 | pending | 1 | first |  | needs A5, A4 |  |  |
+| A7 | pending | 1 | first |  | needs A6 |  |  |
+| G1 | held | 1 | first |  | stop 1 |  |  |
+| G2 | pending | 1 | first |  | needs G1, A1 |  |  |
+| G3 | pending | 1 | first |  | needs G1, A4 |  |  |
+| G4 | pending | 1 | first |  | needs G2, G3 |  |  |
+| G5 | pending | 1 | first |  | needs A1 |  |  |
+| W1 | pending | 1 | first |  | needs A4 |  |  |
+| J1 | pending | 1 | first |  | needs A7, G4, G5, W1 |  |  |
+| J2 | pending | 1 | first |  | needs J1 |  |  |
+| F1 | pending | 1 | first |  | needs J2 |  |  |
+| F2 | pending | 1 | first |  | needs F1 |  |  |
+| F3 | pending | 1 | first |  | needs F2 |  |  |
+| F4 | pending | 1 | first |  | needs F3 |  |  |
+| F5 | pending | 1 | first |  | needs F3 |  |  |
+| F6 | pending | 1 | first |  | needs F4, F5 |  |  |
+| F7 | pending | 1 | first |  | needs F6 |  |  |
+| F8 | pending | 1 | first |  | needs F7 |  |  |
 
-## Open asks: 24 to the harness, 0 a stage must close, 2 with no stage named, 2 to the owner
+## Measured gates
+
+- T5 measured round 3 changed only (player-cause: 1 made, 0 stood; strength: 31 made, 0 stood; strength-tiers: 31 made, 0 stood; census: 100 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 9 made, 0 stood; fight-ends: 1 made, 0 stood), round 4 changed only (player-cause: 1 made, 0 stood; strength: 31 made, 0 stood; strength-tiers: 31 made, 0 stood; census: 107 made, 0 stood; pool-seen: 1 made, 0 stood; growth: 10 made, 0 stood; boss: 9 made, 0 stood; fight-ends: 1 made, 0 stood)
+
+## Carried, open: what a stage passed with, and the step backs the runner did not take
+
+- T5 carried players.wins-through (gate, round 3) to A3 as late note LN391: the measuring player (the ladder's search rung: the one-turn search on the prior run policy, a module's act between fights chosen by rollouts (--bot p4 --policy
+- T5 carried content.counts-explained (band, round 3) to A6 as late note LN392: ridden (line.ridden): it stood in 53 fights of 24 runs and showed what it does in 14 (taken away on 261 steps, the step went otherwise in 14 fights): a person p
+- T5 carried content.dud-census (band, round 4) to A6 as late note LN396: Ask Them takes a place and pays little or nothing for it: with it in the starter the strongest player's runs come to -3.44 [-3.87, -3.00] fights a run against a
+- T5 carried content.pool-seen-census (advisory, round 4) to F3 as late note LN397: # What a run shows of its pool: only-skating 300 whole runs of 300 on hard (dev seeds from 0) by the ladder's greedy rung (--bot greedy): its route, days off, s
+- T5 carried players.growth-use (advisory, round 4) to A6 as late note LN398: untrusted: no reading at runs/only-skating/lab/growth-use.json: pnpm sim:growth --game only-skating --hard --out runs/only-skating/lab/growth-use.json (with the
+- The probes stage (T5) asked to send the game back to its mechanic stage (T3): Rules 1, LN350 and LN352: a ride never risks a bail. Promises 3, 8, 9 and 30 show every hit of the foes' turn before the player ends hers, and round 2's priced ends say the result in words. The one hidden move, the Forewarned's, is a cycle . It was carried, not taken: T7 had run, and A1 takes it as late note LN393. `pnpm yard back --game only-skating --to T3 --note <your row>` sends it.
+- T7 carried screen.glyphs (gate, round 2) to G2 as late note LN406: the status winded of hero shows no count
+- T7 carried art.screens (band, round 2) to G1 as late note LN407: figure band 13.0% edges, over the accepted screens' 12.1% at 1024 wide: 6.4 points where the figures stand (rows 430 to 638), 6.6 under their feet (rows 638 to 
+- T8 carried stop.page (gate, round 2) to J2 as late note LN410: the first screen holds 395 words, over the 300 its screen holds
+
+## Open asks: 28 to the harness, 0 a stage must close, 11 with no stage named, 2 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-session-clock (to owner, about docs/yard/only-skating/research/what-binds.md): The skating kind's founder times each session: two minutes in Tony Hawk's Pro Skater 1 + 2, a timer its makers removed
 - T6-finish-pick (to owner, about docs/yard/only-skating/style/packet-hot-rose.md): Which finish the game keeps. Two of the owner's rows name two finishes and no row says which wins: LN267, the fan film
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
-- LN262-holder (to harness, about yard/harness/ledger/rows.json): Row LN262 ("The player may choose the power of Chaos, and choosing it always costs the player later.") waits on advisory check content.c
-- LN263-holder (to harness, about yard/harness/ledger/rows.json): Row LN263 ("A big enough trick lets the player skip what Chaos's power would cost.") waits on advisory check content.big-trick-skips-the
-- LN268-holder (to harness, about yard/harness/ledger/rows.json): Row LN268 ("The game carries no notice that a character is someone's copyright.") waits on advisory check content.no-copyright-notice-ce
-- LN272-holder (to harness, about yard/harness/ledger/rows.json): Row LN272 ("The owner asks for Games Workshop's 1980s style to be copied, which the session declined on 2026-12-13 (BRIEF 5.39), so the 
 - T2-party-mark (to harness, about yard/packages/core/src/run/map.ts): Two marks on a fight stop of the map, shown before the stop is chosen: the party whose fight it is (its face) and the shape of the 
 - T2-tip (to harness, about yard/packages/core/src/content.ts): An optional step's pay that is a tip: it marks a hard fight on the next row of the map, which pays more if it is taken next and is gone if
 - T2-ending-by-fact (to harness, about yard/packages/shell): The ending cutscene shows one of two pictures by a fact of the run that a module holds: whether a landed 720 let the skater off a debt to the
-- T6-pose-lift (to harness, about yard/tools/art/finals.ts): A painted pose's own height off its figure's baseline, in the finals and on the stage, with its shadow kept on the floor. `pnpm art:finals` s
-- T6-map-shut (to harness, about yard/packages/shell/src/game.ts): Two facts of the map the run page draws and `MapFacts` does not hold (B5.27-run-page; story synthesis 6.1): a road a party has closed, 
 - T3-hub-at-stop (to harness, about yard/packages/core/src/mechanic.ts): only-skating's risk module (the dark gods, T3 draft-2 section 5.1) makes its offer through `hub`, but only at a Rest stop of the 
 - T3-line-goal (to harness, about yard/packages/core/src/content.ts): Each fight's optional trick in only-skating (bible `optional`: 'Clear the whole stair in one', 'Jump the gap', 'Get high enough to h
-- T3-fixture (to harness, about yard/harness/stages/T3.draft.md): The T3 drafts' stage text names no fight list and no seed lists for the drafts' throwaway simulations, so only-skating's five drafts ran
-- T3-hub-refuse (to harness, about yard/packages/sim/src/run-policy.ts): only-skating's risk module offers the dark gods' gifts through `hub`, and the offer is a choice with a real no: T3's probes read 
-- LN321-holder (to harness, about yard/harness/ledger/rows.json): Row LN321 ("An offer that a strong player sometimes refuses is a good decision for a game to hold, and it is kept as a choice.") waits o
-- LN323-holder (to harness, about yard/harness/ledger/rows.json): Row LN323 ("The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the
-- LN324-holder (to harness, about yard/harness/ledger/rows.json): Row LN324 ("That taking everything offered is the worst way to play is right: an offer asks for the player's judgement.") waits on band 
-- LN325-holder (to harness, about yard/harness/ledger/rows.json): Row LN325 ("A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one o
 - T3-cans (to harness, about yard/packages/core/src/wiki.ts): A carried one-use thing, the reference's potion: only-skating's story sells cans at the Shop, pays one as a fight's reward and counts them o
-- T3-worker-crash-is-machine (to harness): A stage's end opened a revise round for a crashed test worker. Seen at the sixth game's T3 round 2 regate (2026-12-13): pnpm game's fast tests read 'Test Files
-- T3-jobs-starve-a-stage-end (to harness): A stage's end is failed for load the harness itself made. Seen at the sixth game's T3 round 2 (2026-12-13): three other games' measuring jobs (a census on 4 wo
 - T4-pick-shown (to harness, about yard/games/only-skating/mechanics/line/cardop.ts): A pick of the player's own among cards a module shows: only-skating's Scout the Spot reads 'Look at the top 3 of you
-- T4-counts-payers (to harness, about yard/harness/checks/content/counts-read.ts): content.counts-explained's reading (harness/checks/content/counts-read.ts make) reads a count again with the cards that
 - T4-follow-marks (to harness, about yard/packages/core/src/run/map.ts): A follow-up (`MapRules.follows`) stands only on a kind dealt as the player enters (core run/map.ts `mapFaults`), so the map canno
-- T4-forks-lift (to harness, about yard/harness/jobs/T5.job.ts): The same gap as last-train's open ask T4-forks-lift, now on only-skating: harness/jobs/T5.job.ts runs the game's own chunks (only-skating
+- T5-boss-elites (to harness, about yard/packages/sim/src/case-bench.ts): The boss reading never harvests a map game's hard fight. harvestBoards (packages/sim/src/case-bench.ts) keeps a case's board onl
+- T5-card-worth-check (to harness, about yard/harness/checks/mechanic/contract.check.ts): No check holds beast's ask T5-run-blind for the next game: a game whose cards act through module operations and 
+- T5-target-names (to harness, about yard/packages/protocol/src/names.ts): A card played at a foe names the foe by its kind and board number in the action list and its refusals ('play Carve #9 -> Sergea
+- T5-intent-words (to harness, about yard/packages/protocol/src/text.ts): Three lines core's and protocol's text says on only-skating's fight screen that the game cannot word itself (T5 r3 looker-screen
+- T7-hard-junk (to harness, about yard/harness/scaffold/client/hard.ts): The client template's HARD line (yard/harness/scaffold/client/hard.ts hardLine) reads only the healing: it says 'Harder fights.' 
+- T7-frame-twice (to harness, about yard/harness/scaffold/client/facts.tsx): The client template's frames (yard/harness/scaffold/client/facts.tsx scripted, the board branch) push a frame `run-map-<act>-
+- T7-onoff-count (to harness, about yard/harness/checks/screen/glyphs.check.ts): screen.glyphs fails every status chip the shell draws by its glyph alone as 'shows no count'. Harness HV-c (a34a022bf, as
+- T7-faces (to harness, about yard/packages/shell/src/ui/fonts.ts): Only Skating's style packet sets its cut letters in League Gothic and its typed lines in Courier Prime (packet section 4), faces the y
+- T7-cost-slot (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The packet draws a card's cost in a rose ring (section 4). A game's own cost mark is the skin's CardSlots.cost(face), which i
+- T7-map-face (to harness, about yard/packages/shell/src/ui/RunMap.tsx): The kept style draws the run's map as the zine's page (packet section 5; B5.27-run-page): each fight its party's face in an inked
+- T7-sample-from (to harness, about yard/packages/shell/bin/stage-sample.ts): stage-sample.ts starts from the first scripted fight frame only. Only Skating's first fight (three troopers) has no foe whos
+- T7-name-fit-scale (to harness, about yard/packages/shell/src/ui/card/Card.tsx): The shell's Card steps a name down while scrollWidth > clientWidth + 1 (CSS px, packages/shell/src/ui/card/Card.tsx), bu
+- T7-stage-warmup (to harness, about yard/packages/shell/gfx/input/stage-contract.spec.ts): gfx:input's stage-contract spec ('a replay draws the same twice') fails on Only Skating at frame 0 every run. 
+- T7-tip-cut (to harness, about yard/harness/readers/stage.ts): words.cold-read-list asks to cut what row B5.4-tip-every-control requires, and to plain what row B5.22-period-talk keeps. (1) 96 of its 18
+- T5-ridden-resets (to harness, about yard/packages/sim/src/fight-ends-read.ts): fights.every-fight-ends's stall reading (count-resets in stallWhy) reads a foe status the player's own landing empties by
+- T7-map-drawer (to harness, about yard/packages/shell/src/ui/Drawer.tsx): The shell's Drawer is a column at most 384 wide (packages/shell/src/ui/Drawer.tsx), so a game's map drawn in it runs top to bot
+- T7-clip-in-tile (to harness, about yard/harness/checks/screen/clipping.check.ts): screen.clipping passed the Shop frame where a part's name was cut inside its tile ('PATCHWORK DECK' read 'PATCHWOR' at
+- T7-button-face (to harness, about yard/packages/shell/src/theme/css.ts): One card in two type faces: a card drawn as a control (the hand, the Shop, a reward, the fix) sets its rules in the display fac
+- T7-front-pages (to harness, about yard/packages/shell/src/app/Title.tsx): The title and new-run pages are the shell's (packages/shell/src/app/Title.tsx, NewRun.tsx) and draw nothing of a game: small b
+- T7-seam-facts (to harness, about yard/harness/checks/screen/scene-shown.check.ts): screen.scene-shown cannot read a seam between acts. Core plays an act's closing and the next act's opening as events 
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T6-belongs-giant (to words, about docs/yard/only-skating/research/belongs/xenos.json): A row in the research's belongs lists for the comic-book green giant: a huge green muscle man with a mop of black
-- T4-wiki-rules-at (to words, about yard/packages/wiki/src/pack.ts): The wiki's rule book reads each module's `rules` (packages/wiki/src/pack.ts `packBook`, `for (const r of m.rules)`). Core now has `ru
+- T7-story-ids (to gameplay, about yard/games/only-skating/mechanics/debt/observe.ts): LN282 (T2 referee finding 8): the identifiers that carry a cast name or a word of the hook and reach past the bible
+- T7-cook-name (to words, about docs/yard/only-skating/words/VOICE.md): The voice page names Act 2's boss by his old name: 'Gristle the Cook and the Greedyguts talk about food' (section 'The people'). T
+- T7-cold-words (to gameplay, about yard/games/only-skating/mechanics/line/foes.ts): The slice's cold read (words.cold-read-list, run/results/T7/r1/p0/fixer.md) lists words the pack and the bible write,
+- T7-home-order (to gameplay, about yard/games/only-skating/content/map.ts): The home scene a1-home (bible/story.ts day 1.5: Velvet 'The stash is under the rail. Take one, everybody does.', the gods 'Ta
+- T7-act-seams (to gameplay, about yard/games/only-skating/content/act1.ts): No act's closing or opening cutscene is placed: content/act1.ts and act2.ts give ActDef opening null and no closing, though b
+- T7-act3-ending (to gameplay, about yard/games/only-skating/content/act3.ts): The run's ending is never played: content/act3.ts gives Act 3 no ActDef.ending, and content/index.ts withSeams adds only th
+- T7-foe-words (to gameplay, about yard/games/only-skating/mechanics/line/foes.ts): Words of the pack a looker read as no one would say them (T7 r2 looker-rules 18, first-timer 11): the Sisters' Penance
+- T7-penance-sum (to gameplay, about yard/games/only-skating/mechanics/line/observe.ts): The Sisters' Penance intent gives its rate, 1 for each trick she played this turn, and nothing on the screen hold
+- T7-ridden-forecast (to gameplay, about yard/games/only-skating/mechanics/line/observe.ts): An intent's hit counts the Ridden a ride would stamp only on the first hit that meets a riding line, and none
+- T7-part-words (to gameplay, about yard/games/only-skating/mechanics/line/words.ts): The slice's cold read (T7 r2, run/results/T7/r2/p0/fixer-cold-read-list.txt, 3 trusted readers) did not read cold th

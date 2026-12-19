@@ -3,9 +3,12 @@
 import { parentPort } from "node:worker_threads";
 import type { Job } from "./jobs.ts";
 import { runJob } from "./jobs.ts";
+import { beNice } from "../../lock/src/polite.ts";
 
 const port = parentPort;
 if (port === null) throw new Error("worker.ts runs only as a worker thread");
+// A round's sim gives way to the machine's other work (lock polite.ts).
+beNice();
 
 port.on("message", (env: { index: number; job: Job }) => {
   runJob(env.job).then(

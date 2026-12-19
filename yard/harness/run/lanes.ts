@@ -185,10 +185,17 @@ export const gameDocsDir = (game: string): string => `docs/yard/${game}`;
 
 /**
  * The stages that write the game's documents besides their lanes' paths: the theme phase's (T1 research, T2 the
- * story, T6 style, T3 the mechanic's drafts, ...). The phase runs strictly in order (graph.ts), so no two stages
- * write there at once, and no later stage writes there.
+ * story, T6 style, T3 the mechanic's drafts, ...). The phase runs in order (graph.ts) but for the slice beside the
+ * probes, which writes only its own folder there (graph.ts `docs`), so no two stages write one document at once; no
+ * later stage writes there.
  */
-export const writesGameDocs = (stage: string): boolean => !isHarnessStage(stage) && stageOf(stage).phase === "theme";
+export const writesGameDocs = (stage: string): boolean => !isHarnessStage(stage) && stageOf(stage).phase === "theme" && stageOf(stage).docs === undefined;
+
+/** The folder of the game's documents a theme stage that runs beside another writes whole (graph.ts `docs`), or null. */
+export const ownDocsFolder = (stage: string, game: string): string | null => {
+  const own = isHarnessStage(stage) ? undefined : stageOf(stage).docs;
+  return own === undefined ? null : `${gameDocsDir(game)}/${own}`;
+};
 
 /**
  * A later stage of a game (with a lane, after the theme phase) amends the game's documents only for a finding that made
@@ -196,7 +203,7 @@ export const writesGameDocs = (stage: string): boolean => !isHarnessStage(stage)
  * game's mechanic document said its forge works one piece a visit and its meadow holds no prop, while the rules stage
  * had measured and built otherwise, and no lane after the theme phase could write the document).
  */
-export const amendsGameDocs = (stage: string): boolean => !isHarnessStage(stage) && stageOf(stage).phase !== "theme" && stageOf(stage).lanes.length > 0;
+export const amendsGameDocs = (stage: string): boolean => !isHarnessStage(stage) && stageOf(stage).lanes.length > 0 && (stageOf(stage).phase !== "theme" || stageOf(stage).docs !== undefined);
 
 /** A `harness:` stage (2.3): the one kind of stage that may write check files. Its id is `harness:<name>`. */
 export const isHarnessStage = (stage: string): boolean => /^harness:[a-z0-9][a-z0-9-]*$/.test(stage);
@@ -257,6 +264,9 @@ export type LaneConfig = {
   /** The most of a loop's wait for the machine's worker lock its budget forgives, in seconds (stage.ts; an hour when
    * absent). A test sets it short. */
   readonly lockWaitCap?: number;
+  /** The game's client suite's budget at a stage's end, in seconds, before the bench's scale (`loop.game`'s when
+   * absent; stage.ts runLoops). A test sets it short. */
+  readonly clientBudget?: number;
 };
 
 /** A push hangs past this (seconds)†. An expired art-store token loops and never ends on its own. */

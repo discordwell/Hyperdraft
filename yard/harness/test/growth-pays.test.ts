@@ -26,7 +26,7 @@ describe("balance.growth-pays", () => {
     const v = await growth.run(game, plantLab(ctx, "pays", "growth", r));
     expect(codes(v)).toEqual([]);
     expect(v.state).toBe("pass");
-    expect(v.evidence).toMatch(/table against none \+0\.15 \[\+0\.15, \+0\.15\], beats it/);
+    expect(v.evidence).toMatch(/table against none \+0\.15 \[\+0\.15, \+0\.15\] on 120 runs, beats it/);
   });
 
   it("fails a game where no way of taking cards pays, with the next cards' cost and the engine as the reason", async () => {

@@ -18,7 +18,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Lane, stageOf } from "../graph.ts";
-import { type GameLanes, amendsGameDocs, gameDir, gameDocsDir, gitTry, isHarnessStage, lanePaths, writesGameDocs } from "./lanes.ts";
+import { type GameLanes, amendsGameDocs, gameDir, gameDocsDir, gitTry, isHarnessStage, lanePaths, ownDocsFolder, writesGameDocs } from "./lanes.ts";
 import { PIN_STAGE, pinFaults, pinPath } from "./pin.ts";
 import { RECORD_STAGE, recordFaults, recordedPath } from "./references.ts";
 
@@ -109,14 +109,15 @@ export function lanesAtEnd(base: GameLanes, end: GameLanes, game: string): GameL
 export function declaredPaths(repo: string, base: string, stage: string, game: string, lanes: readonly Lane[], end: GameLanes = {}): readonly string[] {
   const extra = lanesAtEnd(readGameLanes(repo, base, game), end, game);
   const checks = readCheckFiles(repo, base);
-  const client = !isHarnessStage(stage) && stageOf(stage).clientFollows === true && !lanes.includes("graphics") ? clientFolderOf(show(repo, base, `${gameDir(game)}/game.json`)) : null;
-  return [...lanes.flatMap((l) => lanePaths(l, game, extra, checks)), ...(writesGameDocs(stage) || amendsGameDocs(stage) ? [`${gameDocsDir(game)}/**`] : []), ...(stage === PIN_STAGE ? [pinPath(game)] : []), ...(stage === RECORD_STAGE ? [recordedPath(game)] : []), ...(client === null ? [] : [`${client}/**`])];
+  const client = heldClient(stage, game, lanes, show(repo, base, `${gameDir(game)}/game.json`));
+  // Once each: a game's manifest may name the client folder its pool holds (the second game's did before the harness).
+  return [...new Set([...lanes.flatMap((l) => lanePaths(l, game, extra, checks)), ...(writesGameDocs(stage) || amendsGameDocs(stage) ? [`${gameDocsDir(game)}/**`] : []), ...(stage === PIN_STAGE ? [pinPath(game)] : []), ...(stage === RECORD_STAGE ? [recordedPath(game)] : []), ...(client === null ? [] : [`${client}/**`])])];
 }
 
 /**
  * The folder of the client a manifest names when the shell draws it (a module: `yard/games/<id>/client/index.tsx`), from
- * the repository root; null for none, or for a client that is an app of its own (the first game's). A stage whose work
- * the client follows (graph.ts `clientFollows`) holds it.
+ * the repository root; null for none, or for a client that is an app of its own (the first game's). Which stages hold
+ * it: `heldClient`.
  */
 export function clientFolderOf(manifest: string | null): string | null {
   if (manifest === null) return null;
@@ -126,6 +127,22 @@ export function clientFolderOf(manifest: string | null): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * The client's folder a stage holds beside its lanes' paths, from the game's manifest (its text), or null. A stage whose
+ * work the client follows (graph.ts `clientFollows`) holds the folder of any client the shell draws. A stage that adds
+ * what the client draws one by one (graph.ts `clientDraws`: the pool) holds it only where the client is a module in the
+ * game's own folder, which draws its members by hand: a client elsewhere (the scaffold's, a test's) is no game's to
+ * write. A stage that holds the graphics lane holds the client already.
+ */
+export function heldClient(stage: string, game: string, lanes: readonly Lane[], manifest: string | null): string | null {
+  if (isHarnessStage(stage) || lanes.includes("graphics")) return null;
+  const g = stageOf(stage);
+  if (g.clientFollows !== true && g.clientDraws !== true) return null;
+  const folder = clientFolderOf(manifest);
+  if (folder === null) return null;
+  return g.clientFollows === true || folder.startsWith(`${gameDir(game)}/`) ? folder : null;
 }
 
 // ---- what changed ---------------------------------------------------------------------------------------------------
@@ -287,9 +304,11 @@ export function amendFaults(repo: string, base: string, head: string, stage: str
   const reasons = amendReasons(repo, base, head);
   const named = (p: string) => [...reasons.keys()].some((k) => p === k || p.startsWith(`${k}/`));
   const docs = `${gameDocsDir(game)}/`;
+  // A theme stage that runs beside another writes its own folder whole (graph.ts `docs`: the slice's style packet).
+  const own = ownDocsFolder(stage, game);
   return changesOf(repo, base, head)
     .flatMap((c) => [...new Set([c.path, ...(c.old === null ? [] : [c.old])])])
-    .filter((p) => p.startsWith(docs) && !named(p))
+    .filter((p) => p.startsWith(docs) && !named(p) && !(own !== null && p.startsWith(`${own}/`)))
     .map((p) => ({ code: "docs.amend-unsaid", path: p, message: `is the game's document, which a stage after the theme amends only for a finding that made it false, so it says what the game does; \`${statesAmend(stage, game, p)}\` names it` }));
 }
 

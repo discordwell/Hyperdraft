@@ -3,7 +3,7 @@
 // when it exits. A job is started by the runner (run/job-start.ts) and read by `advance` only once its process is gone;
 // before this command the session heard nothing when a job ended and watched its process id by hand.
 //
-//   pnpm yard wait --game <id> [--lines N] [--runs <dir>]
+//   pnpm yard wait --game <id> [--lines N] [--to-end] [--runs <dir>]
 //
 // With several jobs running (a job in each of two lanes), it exits when the first ends and names the others. With none
 // running it exits at once and says so. It reads the run's files and starts or stops nothing.
@@ -14,8 +14,15 @@
 // measure that hangs is told, never waited on in silence (harness unit HW, gap 2: the second game's A3 gate stood nine
 // hours on one chunk). At its end it prints where each measure stands too.
 //
+// With --to-end a stuck chunk does not end the wait (the coordinator's backlog, 2026-12-18: on a loaded machine a slow
+// chunk is named stuck long before its tool's hard bound, the wait ended on each such notice, and a session that took
+// the exit for the job's end ran advance on a job still running): each notice is printed as it comes, the wait goes on
+// to the process's exit, and its last lines say again which chunks were named. A tool past its hard bound still stops
+// itself, which ends the job and so the wait.
+//
 // Exit: 0 a job ended with its result written, or none runs; 1 a job ended with no result (advance launches it again,
-// and it continues from its chunks); 3 a chunk was named stuck (the job runs on); 2 a usage error or no run.
+// and it continues from its chunks); 3 a chunk was named stuck (the job runs on; never with --to-end); 2 a usage error
+// or no run.
 
 import { existsSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -25,7 +32,7 @@ import { type JobPlan, type LaunchedJob, jobAlive, logTail } from "../run/job-st
 import { measuresNow, stuckKeys, watchedOf } from "../run/progress.ts";
 import { MEASURES_HOLD, readState, runPaths } from "../run/state.ts";
 
-export const about = "--game <id>: waits for the game's running job to exit, then prints its last lines and what to run next";
+export const about = "--game <id> [--to-end]: waits for the game's running job to exit, then prints its last lines and what to run next; a chunk named stuck ends the wait early unless --to-end";
 
 const YARD = resolve(fileURLToPath(new URL("..", import.meta.url)), "..");
 
@@ -41,6 +48,10 @@ export type WaitOptions = {
   readonly alive?: (p: JobPlan) => boolean;
   /** The clock progress ages are read against. */
   readonly now?: () => string;
+  /** Wait through a stuck chunk's notice to the job's exit (--to-end). */
+  readonly toEnd?: boolean;
+  /** Told each line a --to-end wait says while it waits (the command prints them as they come). */
+  readonly say?: (line: string) => void;
 };
 
 const next = (game: string) => `then: pnpm yard advance --game ${game}`;
@@ -57,17 +68,24 @@ export async function waitForJob(o: WaitOptions): Promise<WaitOut> {
     const m = measuresNow(o.dir, watched, now(), (j) => alive(j.plan));
     return m.length === 0 ? [] : ["where the measures stand:", ...m];
   };
-  const before = stuckKeys(o.dir, watched);
+  const before = new Set(stuckKeys(o.dir, watched));
+  // What a --to-end wait was told of stuck chunks while it waited, said again at the job's exit.
+  const named: string[] = [];
   let ended: LaunchedJob | undefined;
   while ((ended = jobs.find((j) => !alive(j.plan))) === undefined) {
     const fresh = [...stuckKeys(o.dir, watched)].filter((k) => !before.has(k));
-    if (fresh.length > 0)
+    if (fresh.length > 0 && o.toEnd === true) {
+      for (const k of fresh) before.add(k);
+      const said = [`${now()}: a measure names ${fresh.length === 1 ? "a chunk" : `${fresh.length} chunks`} stuck, far past ${fresh.length === 1 ? "its" : "their"} fellows; the job runs on and this wait with it`, ...where()];
+      for (const l of said) o.say?.(l);
+      named.push(...fresh.map((k) => k.split("|").slice(1).join(" ")));
+    } else if (fresh.length > 0)
       return {
         code: 3,
         lines: [
           `a measure names ${fresh.length === 1 ? "a chunk" : `${fresh.length} chunks`} stuck, far past ${fresh.length === 1 ? "its" : "their"} fellows; the job runs on, and a tool past its hard bound stops itself`,
           ...where(),
-          `play a stuck chunk alone with its command above to find where it holds; run \`pnpm yard wait --game ${o.game}\` in the background again to hear of the job's end`,
+          `play a stuck chunk alone with its command above to find where it holds; run \`pnpm yard wait --game ${o.game} --to-end\` in the background to hear of the job's end and of nothing before it`,
         ],
       };
     await new Promise((r) => setTimeout(r, o.poll ?? 5000));
@@ -82,6 +100,7 @@ export async function waitForJob(o: WaitOptions): Promise<WaitOut> {
       tail.length === 0 ? `its log is empty (${relative(o.dir, ended.plan.log)})` : `its last lines (${relative(o.dir, ended.plan.log)}):`,
       ...tail.map((l) => `  ${l}`),
       ...where(),
+      ...(named.length === 0 ? [] : [`named stuck while this waited: ${named.join("; ")}`]),
       ...others.map((j) => `${name(j)} still runs (process ${j.plan.pid}): once \`pnpm yard advance --game ${o.game}\` has read ${ended.stage}'s, run \`pnpm yard wait --game ${o.game}\` in the background again`),
       next(o.game),
     ],
@@ -89,10 +108,10 @@ export async function waitForJob(o: WaitOptions): Promise<WaitOut> {
 }
 
 export async function main(argv: readonly string[]): Promise<number> {
-  const { values } = parseArgs({ args: [...argv], options: { game: { type: "string" }, lines: { type: "string", default: "20" }, runs: { type: "string" } } });
+  const { values } = parseArgs({ args: [...argv], options: { game: { type: "string" }, lines: { type: "string", default: "20" }, runs: { type: "string" }, "to-end": { type: "boolean", default: false } } });
   const lines = Number(values.lines);
   if (values.game === undefined || !/^[a-z0-9][a-z0-9-]*$/.test(values.game) || !Number.isInteger(lines) || lines < 0) {
-    console.error("usage: pnpm yard wait --game <id> [--lines N] [--runs <dir>]");
+    console.error("usage: pnpm yard wait --game <id> [--lines N] [--to-end] [--runs <dir>]");
     return 2;
   }
   const dir = join(resolve(values.runs ?? join(YARD, "runs")), values.game);
@@ -100,7 +119,7 @@ export async function main(argv: readonly string[]): Promise<number> {
     console.error(`yard wait: no run at ${dir}; \`pnpm yard new\` starts one`);
     return 2;
   }
-  const out = await waitForJob({ dir, game: values.game, lines });
+  const out = await waitForJob({ dir, game: values.game, lines, toEnd: values["to-end"], say: (l) => console.log(l) });
   for (const l of out.lines) console.log(l);
   return out.code;
 }

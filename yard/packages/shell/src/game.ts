@@ -405,6 +405,13 @@ export type Delivered<E extends GameEvent> = {
   readonly replay: number;
 };
 
+/**
+ * A cue as the stage is given it: its beats and its place on the replay's clock, without the game's event it was made
+ * from. A stage moves by beats alone (`StageProps.replay`), so a replay draws the same whatever the game's state, and a
+ * stage built outside the round (`Theatre`) can read nothing of the game's.
+ */
+export type StageCue = Omit<Delivered<GameEvent>, "cue">;
+
 export type Replay<G extends GameShape> = {
   readonly shown: Log<EventOf<G>>;
   /** The presented view of the new state: where the replay must end. */
@@ -499,8 +506,12 @@ export type Beat =
   | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number }
   | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" }
   | { readonly beat: "defeat"; readonly who: FigureId; readonly how: "fall" | "flee"; readonly weight: Weight }
-  /** A figure shows a pose: the hero playing a card. */
-  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string }
+  /**
+   * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
+   * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that
+   * card plays it; `as` is the pose a stage shows where the figure has no pose by that name (the 2D stage's `play`).
+   */
+  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string }
   /** A card flies between zones (page.ts `data-zone`). */
   | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string }
   /** The picture changes: a dip to dark while the stage is set again. */
@@ -545,7 +556,25 @@ export type StageFigure = {
   readonly kind: "fighter" | "bystander" | "waiting" | "down";
   /** Drawn in the ground's dark ink with a pale rim: a figure past the light. */
   readonly dark: boolean;
+  /**
+   * The figure it stands on (a cow on an engine's footplate, a foe on a car's roof; ask last-train T6-train-stage), its
+   * feet where it stands on it at rest: every move its carrier makes carries it, its own moves on top. It never walks
+   * in or across on its own: it comes and goes with its carrier, or by its own beats. Absent: it stands on the ground.
+   */
+  readonly rides?: FigureId;
+  /**
+   * The poses drawn off the ground (a skater's ollie; ask only-skating T6-pose-lift), each with how high its drawing
+   * stands above the feet, as a share of the figure's idle height: the stage raises the pose by it and keeps the
+   * shadow on the floor. The finals' manifest gives each in stage units (`CharacterEntry.lifts`); `liftsOf` reads it.
+   * Absent: every pose stands on the feet.
+   */
+  readonly lifts?: Readonly<Record<string, number>>;
 };
+
+/** A figure's pose lifts as the stage takes them (`StageFigure.lifts`), from its finals' manifest entry, both in stage units. */
+export function liftsOf(entry: { readonly height: number; readonly lifts?: Readonly<Record<string, number>> }): Readonly<Record<string, number>> {
+  return entry.height <= 0 ? {} : Object.fromEntries(Object.entries(entry.lifts ?? {}).map(([pose, lift]) => [pose, lift / entry.height]));
+}
 
 export type StageScene = {
   /** Where the stage stands in the design box. */
@@ -557,6 +586,11 @@ export type StageScene = {
   readonly acting: FigureId | null;
   /** Where the bottom band (a hand, a bench) starts: the shade under it rises from here; null for none. */
   readonly bandTop: number | null;
+  /**
+   * The figures a foe's intent names (the carriage it means to hit; ask last-train T6-train-stage): the shell draws
+   * brackets round each where it stands, on every stage and its fallback (stage/marks.tsx). Absent: none.
+   */
+  readonly marked?: readonly FigureId[];
 };
 
 /** How a figure takes a hit: a flash toward the skin's stage flash, or none. */
@@ -565,18 +599,39 @@ export type HitLook = "flash" | "none";
  * How a figure goes down: ink draining into its shadow, two tinted copies slipping out of register, stone, a fade; or
  * `stays`, for a game whose defeat is no death (a game that cages its foes): it falls into its defeat pose (with
  * none, it crumples in its hit pose) and stays on the stage in it, in colour, for the rest of the fight, and the scene
- * names it from then on as `down`.
+ * names it from then on as `down`. `slides`: it is left behind, sliding off the stage's right edge in the pose it was in,
+ * as a train runs on past a beaten foe or an uncoupled car (ask last-train T6-train-stage); the row closes up as the
+ * scene lays it again.
  */
-export type DefeatLook = "ink" | "split" | "stone" | "fade" | "stays";
+export type DefeatLook = "ink" | "split" | "stone" | "fade" | "stays" | "slides";
+
+/**
+ * How a figure comes into the fight: walking in strides, or `slides`, on from its side's edge with no step (a car
+ * coupled on, a vehicle drawing up; ask last-train T6-train-stage).
+ */
+export type EnterLook = "walks" | "slides";
 
 /** A drawing made in code: SVG markup for a box of the given size. The stage rasterizes it; the fallback shows it. */
 export type Drawn = (size: Size) => string;
 
+/**
+ * A stage drawn another way than the shell's 2D stage (a 3D one: cinema/stage.tsx `makeStage`, or one built outside a
+ * game's rounds), given what any stage is given and nothing more (`StageProps`): the scene's figures, each by a stable
+ * id for its place and its art key; the beats as they land on the replay's clock (`StageCue`, no game event); the motion
+ * level, read every frame; the design box's scale. It may not read the game's state: none reaches it. It moves a
+ * figure only by a beat, so a replay draws the same twice; it keeps the page's hooks (controls, numbers and piles stay
+ * the page's, over its canvas, which takes no input). The shell draws it only where WebGL2 is there and the page was not
+ * opened with `?nowebgl`, and draws the 2D stage in its place there and when it throws (stage/Stage.tsx): the screen
+ * checks read that stage.
+ */
+export type Theatre = ComponentType<StageProps>;
+
 export type StageTable = {
-  readonly renderer?: ComponentType<StageProps>;
+  /** A stage of the game's own (`Theatre`); absent, the 2D stage draws. */
+  readonly renderer?: Theatre;
   /** The poses an art key has, its idle first. */
   poses(art: string): readonly string[];
-  looks(art: string): { readonly hit: HitLook; readonly defeat: DefeatLook };
+  looks(art: string): { readonly hit: HitLook; readonly defeat: DefeatLook; readonly enters?: EnterLook };
   /** A backdrop by key: a picture from the art table, or a drawing made in code (blocks, ground, a room dug out). */
   backdrop(key: string): { readonly picture: string } | { readonly drawn: Drawn };
   /** The light under whoever acts: a glow, two rings of flat ink, or none. */
@@ -593,8 +648,11 @@ export type StageProps = {
   readonly art: ArtTable;
   readonly tokens: ShellTokens["stage"];
   readonly clock: Clock;
-  /** The cues as they land, the replay's clock, and where the stage says how far a blow must travel. */
-  readonly replay: Pick<Replayer<GameShape>, "subscribe" | "progress" | "setReach" | "setGoing" | "setPlaced">;
+  /**
+   * The cues as they land (their beats, never the game's events: `StageCue`), the replay's clock, and where the stage
+   * says how far a blow must travel.
+   */
+  readonly replay: Pick<Replayer<GameShape>, "progress" | "setReach" | "setGoing" | "setPlaced"> & { subscribe(fn: (d: StageCue) => void): () => void };
   /** Read every frame. */
   readonly motion: () => MotionSetting;
   readonly labels: boolean;
@@ -691,6 +749,11 @@ export type PlateModel = {
    * Absent: its health.
    */
   readonly tip?: string;
+  /**
+   * A short mark at the plate's left end: a car's place in the order its cars fire ("1", "2"; ask last-train
+   * T6-train-stage). Absent: none.
+   */
+  readonly mark?: string;
 };
 
 // ---------------------------------------------------------------------------

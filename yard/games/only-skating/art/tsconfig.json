@@ -1,6 +1,6 @@
 {
-  "//": "Only Skating's art tables (games/only-skating/art/tables.ts), as each game's art folder has its own project.",
+  "//": "Only Skating's art tools: the art tables (tables.ts) and the composed screens (screens.ts, whose page functions run in the browser, hence the DOM's types), as each game's art folder has its own project.",
   "extends": "../../../tsconfig.base.json",
-  "compilerOptions": { "types": ["node"] },
+  "compilerOptions": { "lib": ["es2023", "dom", "dom.iterable"], "types": ["node"] },
   "include": ["*.ts"]
 }

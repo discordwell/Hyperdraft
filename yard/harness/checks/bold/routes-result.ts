@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { contentHash } from "../../../packages/core/src/index.ts";
 import type { RoutesJudged, RoutesMeasured } from "../../../packages/discover/src/routes.ts";
 import { LIMITS, TARGETS } from "../../targets.ts";
-import { runsOf } from "../players/job-result.ts";
+import { recordShown, runsOf } from "../players/job-result.ts";
 import type { Ctx, Fault, Game, RowId, Stamp } from "../types.ts";
 
 /** Where a game's scaling measure is kept. */
@@ -28,17 +28,19 @@ export type RoutesRead = { readonly measured: RoutesMeasured | null; readonly ju
 /** Reads and judges the result, or says why it cannot. `unread`: whether module cards no statement reached are a fault here. */
 export async function readRoutes(game: Game, ctx: Ctx, row: RowId, unread: boolean, file = routesPath(ctx)): Promise<RoutesRead> {
   const faults: Fault[] = [];
-  const fault = (code: string, message: string, fix: string): void => void faults.push({ code, path: file, message, row, fix });
+  // A verdict names the file from the yard folder, never the machine's absolute folder (harness unit HY, gap 2).
+  const shown = recordShown(runsOf(ctx), file);
+  const fault = (code: string, message: string, fix: string): void => void faults.push({ code, path: shown, message, row, fix });
   if (!existsSync(file)) {
     fault("bold.no-routes", `no scaling measure for ${ctx.gameId}`, `run it: ${routesCommand(ctx)}`);
-    return { measured: null, judged: null, faults, file };
+    return { measured: null, judged: null, faults, file: shown };
   }
   let measured: RoutesMeasured;
   try {
     measured = JSON.parse(readFileSync(file, "utf8")) as RoutesMeasured;
   } catch (e) {
     fault("bold.no-routes", `the scaling measure does not parse: ${e instanceof Error ? e.message : String(e)}`, `run it again: ${routesCommand(ctx)}`);
-    return { measured: null, judged: null, faults, file };
+    return { measured: null, judged: null, faults, file: shown };
   }
   const line = TARGETS["routes.line"].value;
   if (measured.tool !== "discover:routes" || !Array.isArray(measured.reads)) fault("bold.no-routes", "the file is not the scaling measure's result", `run it: ${routesCommand(ctx)}`);
@@ -52,9 +54,9 @@ export async function readRoutes(game: Game, ctx: Ctx, row: RowId, unread: boole
       `${measured.census.unread.length} cards carry a module's data that no module statement reaches (${measured.census.unread.join(", ")}): the lab cannot say whether they scale`,
       "the defining module states what each of its cards reads (the contract member `scales`), then run the measure again",
     );
-  if (faults.some((f) => f.code !== "bold.unread")) return { measured, judged: null, faults, file };
+  if (faults.some((f) => f.code !== "bold.unread")) return { measured, judged: null, faults, file: shown };
   const { judge } = await import("../../../packages/discover/src/routes.ts");
-  return { measured, judged: judge(measured, line, LIMITS["routes.least-decks"].value, TARGETS["bold.spike-proved"].value), faults, file };
+  return { measured, judged: judge(measured, line, LIMITS["routes.least-decks"].value, TARGETS["bold.spike-proved"].value), faults, file: shown };
 }
 
 /** The stamp of a check that read the measure. */

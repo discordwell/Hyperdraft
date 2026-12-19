@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { RuleEntry, RulesFile } from "../../src/index.ts";
-import { parseRulesFile, rulesFileFaults } from "../../src/index.ts";
+import { parseRulesFile, rulesFileFaults, rulesJson, syncRules } from "../../src/index.ts";
 import { cairn, echo, fixture } from "../../../sim/test/contract/fixture.ts";
 
 const said = (id: string): string => [...cairn.rules, ...echo.rules].find((r) => r.id === id)!.text;
@@ -96,5 +96,54 @@ describe("rulesFileFaults", () => {
     expect(faults(withPromise(1, { examples: ["stack", "hear"] }))).toEqual(["promise 1 names the example hear, which none of its rules plays"]);
     expect(faults(withPromise(3, { rules: ["echo.hear"] }))).toEqual(["promise 3 names a test and also rules or examples: one or the other shows it"]);
     expect(faults(withPromise(3, { test: "test/pack.test.ts: promise 31" }))).toEqual(['promise 3\'s test "test/pack.test.ts: promise 31" does not name promise 3 in its title']);
+  });
+});
+
+// The file brought back to the game's sentences (beast's A1, 2026-12-17: delve's bible/sync-rules.ts, moved to core for
+// the second game that needs it).
+describe("syncRules", () => {
+  const stale: RulesFile = {
+    rules: agrees.rules.map((r) => (r.id === "echo.room" || r.id === "content.kit" ? { ...r, text: "Old words." } : r)),
+    promises: agrees.promises.map((p) => (p.n === 2 ? { ...p, text: "An old promise." } : p)),
+  };
+
+  it("leaves a file that agrees as it is", () => {
+    expect(syncRules(agrees, fixture, PROMISES)).toEqual({ file: agrees, faults: [], changed: [] });
+  });
+
+  it("writes each module's sentence and the plan's promise back, and leaves a content rule and every other field as they were", () => {
+    const out = syncRules(stale, fixture, PROMISES);
+    expect(out.faults).toEqual([]);
+    expect(out.changed).toEqual(["rule echo.room", "promise 2"]);
+    expect(out.file.rules).toEqual(agrees.rules.map((r) => (r.id === "content.kit" ? { ...r, text: "Old words." } : r)));
+    expect(out.file.promises).toEqual(agrees.promises);
+    expect(rulesFileFaults(out.file, fixture, EXAMPLES, PROMISES)).toEqual([]);
+  });
+
+  it("writes a module's sentence as the game's tuning plays it (rulesAt), as rulesFileFaults reads it", () => {
+    const tuned = { ...cairn, rulesAt: () => cairn.rules.map((r) => (r.id === "cairn.work" ? { ...r, text: "A stack is worked top first." } : r)) };
+    const game = { ...fixture, rules: { ...fixture.rules, mechanics: { defining: tuned, risk: echo } } };
+    const out = syncRules(agrees, game, PROMISES);
+    expect(out.changed).toEqual(["rule cairn.work"]);
+    expect(out.file.rules.find((r) => r.id === "cairn.work")?.text).toBe("A stack is worked top first.");
+    expect(rulesFileFaults(out.file, game, EXAMPLES, PROMISES)).toEqual([]);
+  });
+
+  it("refuses a file rule no module states, a module rule the file lacks, and a plan with another count of promises", () => {
+    const file: RulesFile = { ...agrees, rules: [...agrees.rules.filter((r) => r.id !== "echo.hear"), { ...agrees.rules[0]!, id: "cairn.gone" }] };
+    expect(syncRules(file, fixture, [...PROMISES, "One more."]).faults).toEqual([
+      "rule cairn.gone: module cairn states no rule of that id; remove it from the file or give it back to the module",
+      "rule echo.hear: module echo states it and the file lacks it; add it with its kind and its examples",
+      "the plan makes 4 promises and the file holds 3; add or remove each with its rules and examples",
+    ]);
+  });
+});
+
+describe("rulesJson", () => {
+  it("is two-space JSON with a last newline, which reads back as the file", () => {
+    const text = rulesJson(agrees);
+    expect(text.endsWith("}\n")).toBe(true);
+    expect(text.split("\n")[1]).toBe('  "rules": [');
+    expect(parseRulesFile(JSON.parse(text))).toEqual(agrees);
   });
 });

@@ -21,6 +21,26 @@ export type StageId = string;
 export type Rung = On["player"];
 
 export type CheckClass = "gate" | "band" | "advisory";
+
+/**
+ * What a failure that holds a stage leaves undone (BRIEF 5.47, LN385): a person cannot build, start or play the game
+ * through, or the failure must never reach the public repository or a player.
+ * - loop: a loop is red (the typecheck, the tests, the build);
+ * - fight-ends: a fight cannot end; way-on: a board has no way on; run-ends: a run cannot be finished or won at all;
+ * - screen-loads: a screen does not load; control: a control a player needs cannot be reached or read at all;
+ * - secret: a secret or a machine path in a record; maker: another maker's name, art or likeness; licence: a licence
+ *   the game does not hold; pin: a release pin moved without the owner.
+ */
+export type HoldsFor = "loop" | "fight-ends" | "way-on" | "run-ends" | "screen-loads" | "control" | "secret" | "maker" | "licence" | "pin";
+
+/**
+ * Whether a failure of a check holds its stage (LN385), with why in a few words. One that does not hold gets at most one
+ * fix round and is then carried to the stage that owns it. `only`: the fault codes whose failure holds, for a check that
+ * reads a holding thing beside others; a failure with none of them is carried.
+ */
+export type Holds =
+  | { readonly stage: true; readonly for: HoldsFor; readonly why: string; readonly only?: readonly string[] }
+  | { readonly stage: false; readonly why: string };
 export type CheckLevel = "data" | "engine" | "lab" | "reference" | "reader";
 
 /**
@@ -99,6 +119,8 @@ export type Check = {
   readonly level: CheckLevel;
   /** advisory: a census, a list and nothing else (3.2). */
   readonly cls: CheckClass;
+  /** Whether its failure holds a stage (LN385), whatever its class. */
+  readonly holds: Holds;
   readonly stages: readonly StageId[];
   readonly on?: CheckOn;
   /** Its band, in targets.ts; never a literal here. */

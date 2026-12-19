@@ -1359,7 +1359,7 @@
     "holder": {
       "kind": "default",
       "path": "harness/run/lanes.ts",
-      "example": "each lane has one loop of its own, `pnpm game` with no browser for gameplay, words and the harness and `pnpm gfx` for graphics, run at the merged head within its budget from LIMITS, scaled by the bench read just before the loop for load from outside the harness only and by at most 2, and stage end fails a loop that runs past it"
+      "example": "each lane has one loop of its own, `pnpm game` with no browser for gameplay, words and the harness and `pnpm gfx` for graphics, run at the merged head within its budget from LIMITS, scaled by the bench read just before the loop for load from outside the harness only and by at most 2, and stage end carries a green loop that runs past it as slow and fails one still running at its hard stop"
     },
     "proposed": []
   },
@@ -3929,7 +3929,7 @@
     "id": "LN70",
     "date": "2026-12-10",
     "quote": "So a better request might be: do we not have a harness check that would detect for something like drive home that's just much more powerful than the other abilities?",
-    "rule": "A harness check finds any one ability that is much more powerful than the game's other abilities, a starter's card included, and fails the build before a person plays it.",
+    "rule": "A harness check finds any one ability that is much more powerful than the game's other abilities, a starter's card included, and gives it to the tuning stages as a reading before a person plays the build; strength alone fails nothing and opens no round (narrowed by LN380, 2026-12-14).",
     "mark": "instruction",
     "binding": "kept",
     "scope": "every-game",
@@ -4600,13 +4600,13 @@
     "id": "B5.21-one-way-board",
     "date": "2026-12-11",
     "quote": "a whole selection screen at the beginning (fine with multiple games but I can't play block world yet)",
-    "rule": "The run's own board, read through the engine with no page, offers no day with one way on and nothing else: such a day goes straight on to its fight, as a boss's day does, or keeps another way open.",
+    "rule": "A page that draws one way on and nothing else as if it were a choice is a page with one choice, while a day or a stretch of a map with one way on is fine (narrowed by LN379, 2026-12-14).",
     "mark": "complaint",
     "binding": "kept",
     "scope": "every-game",
     "holder": {
       "kind": "check",
-      "id": "content.board-ways"
+      "id": "screen.harder-way"
     },
     "proposed": []
   },
@@ -5372,9 +5372,8 @@
     "scope": "game:last-train",
     "alone": "Said of this game's mechanic.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.balance-extra-care-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T5's players, A2's seat, A3's fixer, A5's seat, A6's mid-check, F2's seat and F3's mid-check read their stage's result against it, row by row",
       "told": "This game's balance gets more care than a game's usual share, as cards that fire by themselves every turn are hard to balance."
     },
     "proposed": []
@@ -5405,10 +5404,8 @@
     "scope": "game:last-train",
     "alone": "This game's defining mechanic.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:content.play-or-install",
-      "told": "A card in hand is either played as a card or installed in a free carriage of the train, where it stays for the rest of the combat."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -5422,10 +5419,8 @@
     "scope": "game:last-train",
     "alone": "This game's defining mechanic.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:content.carriages-fire-in-order",
-      "told": "Every installed card activates by itself each turn, in carriage order from the locomotive to the caboose."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -5471,10 +5466,8 @@
     "scope": "game:last-train",
     "alone": "This game's defining mechanic.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:gate:content.install-thins-the-deck",
-      "told": "An installed card no longer comes round in the draw for that combat, so installing builds the engine and thins the deck at once."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -5599,10 +5592,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.pool-feels-limited-census",
-      "told": "A game's card pool is broad enough that a player does not feel its limits within a few runs."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -5616,10 +5607,8 @@
     "scope": "game:delve",
     "alone": "A verdict on this game's build.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.miner-pool-tight",
-      "told": "Block world's pool, as played, is well balanced and too small."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -5632,10 +5621,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.runs-feel-samey-census",
-      "told": "Runs of one game do not feel alike: a pool whose runs feel the same is a worse fault than a pool that is only small."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -5712,10 +5699,8 @@
     "scope": "game:delve",
     "alone": "A task on three named games, of which this is one.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.improve-three-pools-census",
-      "told": "The card selection of block world, the Beast and the Moth game is looked at and improved now."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -5809,10 +5794,8 @@
     "scope": "game:only-skating",
     "alone": "This game's own power and its cost.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.chaos-by-choice-census",
-      "told": "The player may choose the power of Chaos, and choosing it always costs the player later."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -5826,10 +5809,8 @@
     "scope": "game:only-skating",
     "alone": "This game's own rule.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.big-trick-skips-the-cost-census",
-      "told": "A big enough trick lets the player skip what Chaos's power would cost."
+      "kind": "check",
+      "id": "engine.promise-examples"
     },
     "proposed": []
   },
@@ -5905,9 +5886,8 @@
     "scope": "game:only-skating",
     "alone": "This game's source.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.no-copyright-notice-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T2's referee and W1's lookers read their stage's result against it, row by row",
       "told": "The game carries no notice that a character is someone's copyright."
     },
     "proposed": []
@@ -5969,9 +5949,8 @@
     "scope": "game:only-skating",
     "alone": "This game's style and the session's answer to it.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:words.copy-eighties-style-declined-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T6's referee, T7's lookers, G1's art lookers and G3's art lookers read their stage's result against it, row by row",
       "told": "The owner asks for Games Workshop's 1980s style to be copied, which the session declined on 2026-12-13 (BRIEF 5.39), so the style candidate of that decade is drawn from the wider punk-gothic science-fiction and skate-zine illustration of 1980s Britain and no Games Workshop picture or design is copied."
     },
     "proposed": []
@@ -6047,10 +6026,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.no-cruise-after-online-census",
-      "told": "No pick turns the rest of a run into a cruise: a route that is hard for its first fights still asks something of the player in every fight after it comes online."
+      "kind": "check",
+      "id": "balance.no-cruise"
     },
     "proposed": []
   },
@@ -6254,10 +6231,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.refusable-offer-is-good",
-      "told": "An offer that a strong player sometimes refuses is a good decision for a game to hold, and it is kept as a choice."
+      "kind": "stop",
+      "part": "Questions"
     },
     "proposed": []
   },
@@ -6270,10 +6245,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.players-weigh-an-offer-census",
-      "told": "The harness's players weigh an offer they may leave, and one that always takes it is read as a fault of the player or of the offer before any measure it made is trusted."
+      "kind": "check",
+      "id": "content.players-weigh-an-offer-census"
     },
     "proposed": []
   },
@@ -6286,10 +6259,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:band:balance.taking-everything-loses",
-      "told": "That taking everything offered is the worst way to play is right: an offer asks for the player's judgement."
+      "kind": "check",
+      "id": "balance.taking-everything-loses"
     },
     "proposed": []
   },
@@ -6302,9 +6273,8 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.upside-behind-a-fight-or-a-pick-census",
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, A1's verifier, A3's fixer and A4's fixer read their stage's result against it, row by row",
       "told": "A thing that is mostly upside is not handed over as take-or-leave: either a hard fight stands in front of it, or it is one of a couple the player picks between."
     },
     "proposed": []
@@ -6318,10 +6288,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.run-does-not-repeat-its-cards-census",
-      "told": "A run does not show the player the same cards again and again: a game's pool is wide enough for the number of cards a run offers."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -6334,10 +6302,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.pool-seen-per-run-census",
-      "told": "Each game's pool is measured by how many cards of each rarity a run shows and what share of that rarity's pool that is, and the shares are held beside the reference game's."
+      "kind": "check",
+      "id": "content.pool-seen-census"
     },
     "proposed": []
   },
@@ -6350,10 +6316,8 @@
     "binding": "loose",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.cannot-count-on-a-card-census",
-      "told": "A pool is wide enough when a player cannot count on a given card appearing in a run, and it need be no wider than that."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -6367,10 +6331,8 @@
     "scope": "game:delve",
     "alone": "He names this game as one of the worst; the other two named games have their own runs.",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.block-world-pool-too-narrow-census",
-      "told": "Block world's pool is widened until a player cannot count on a given card appearing in a run."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -6383,10 +6345,8 @@
     "binding": "kept",
     "scope": "every-game",
     "holder": {
-      "kind": "pending",
-      "unit": "harness",
-      "then": "check:advisory:content.relics-vary-as-cards-do-census",
-      "told": "What holds for a game's cards holds for its relics: a run does not show the same relics again and again, the pool is measured by what a run shows of it beside the reference game, and it is wide enough when a player cannot count on a given relic appearing."
+      "kind": "check",
+      "id": "balance.pool-seen"
     },
     "proposed": []
   },
@@ -6419,6 +6379,593 @@
       "kind": "none",
       "proxy": "a judge, no check: T7's lookers and the owner at T8's stop read their stage's result against it, row by row",
       "told": "When this game's slice works, its visuals are handed to Codex: the slice stage builds the playable screen, its controls, beats and a plain fallback stage, makes no new picture batch of its own, and gives Codex the real layout and beats to draw the game by."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN374",
+    "date": "2026-12-14",
+    "quote": "Are you able to hand-start the handoff of Art to Codex on Last Train?",
+    "rule": "This game's art is handed to Codex now, ahead of its slice stage: Codex paints from the kept style and the content as they stand, the steadiest things first, and the slice stage makes no picture of its own and reads the pictures by the content's keys.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:last-train",
+    "alone": "last-train",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T7's lookers and the owner at T8's stop read their stage's result against it, row by row",
+      "told": "This game's art is handed to Codex now, ahead of its slice stage: Codex paints from the kept style and the content as they stand, the steadiest things first, and the slice stage makes no picture of its own and reads the pictures by the content's keys."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN377",
+    "date": "2026-12-14",
+    "quote": "This is a gate that you don't need to run repeatedly. This is not the kind of gate that you run through and then it's like, \"Okay one thing failed so you run through the gate again.\"",
+    "rule": "A gate that rests on measures is measured in full once, so a check that fails there opens a fix round whose end does not send the whole gate through its measures again, and what is still open after that round is carried to the tuning stages as data.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/run/measured.ts",
+      "example": "a measured gate's first round asks its measures in full (--full); one fix round follows, asked as changed only; a band or advisory still failing after it is carried as a late note to the tuning stage that owns it and the stage passes, while a gate check still failing holds it (harness/test/lanes-run/hz-rounds.test.ts)"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN378",
+    "date": "2026-12-14",
+    "quote": "Can you measure the changed content only when you've done a fix round?",
+    "rule": "After a fix round a measure is made again only for the content the round changed (the cards, fittings, foes and fights whose rules or numbers moved, and what reads them); a reading of unchanged content stands.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "packages/discover/src/standing.ts",
+      "example": "after a fix round a census, growth or strength reading whose own cards and shared content are unchanged is kept and marked with the content it was read on, and only the changed content's readings are made again; a census, growth or player-cause chunk is kept under the content its arm plays and the code its runs load read without types or comments, so a card retuned leaves every other arm's chunks to be read, and what a measure spent is kept beside its chunks, so a start after a stop spends one budget (packages/discover/test/standing.test.ts, packages/discover/test/ib-stamp.test.ts, packages/discover/test/id-cause.test.ts)"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN379",
+    "date": "2026-12-14",
+    "quote": "One way on is fine. Look at the Slay the Spire maps. Often you make a choice and that locks you in for a little bit.",
+    "rule": "On a run's map or board a stretch with one way on is fine, since a choice may lock the player in for a while, and only a page that draws a single option as if it were a choice is a fault.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "screen.harder-way"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN380",
+    "date": "2026-12-14",
+    "quote": "Cruise, yeah. No one card should be run-winning by itself but you definitely can't have cards that are more powerful.",
+    "rule": "No single card wins a run by itself; a card that is far more powerful than the others is allowed and is not a fault by that alone.",
+    "mark": "verdict",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "check",
+      "id": "balance.no-cruise"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN381",
+    "date": "2026-12-14",
+    "quote": "Generally you want the rules, you want the mechanics before the art. If you are changing a core mechanic, like in the Beast, you would have to change the art. But if you're fine-tuning cards and creating more cards, then you just need art and animations for those cards. You don't need to change the art overall.",
+    "rule": "The screen and the art wait on the mechanic and not on the tuning, so once a game's mechanic stands its screen and art are built while cards are tuned and added, a tuned or new card needs only its own picture and animation, and only a change to a core mechanic reopens the art.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "edge",
+      "from": "T4",
+      "to": "T7"
+    },
+    "proposed": [],
+    "otherReading": "Or an example: \"Generally\" is in the words. Read so, it is loose, built first as given, with no check."
+  },
+  {
+    "id": "LN382",
+    "date": "2026-12-14",
+    "quote": "I do like the premise of getting to a playable game quickly and then continuing to iterate on and run fix rounds on that.",
+    "rule": "A game reaches a playable build quickly and is improved from there by fix rounds on the playable game; rounds of gating and measuring are spent where a quality game needs them and never hold the playable build back.",
+    "mark": "philosophy",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/run/play-copy.ts",
+      "example": "every stage end whose merge changes the game's own files builds the newest play copy again, and STATUS.md opens with how to play the game now: that copy, the trunk's client by pnpm yard play --build, or the text game (harness/test/stage/play-copy.test.ts, harness/test/hz-play-now.test.ts)"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN384",
+    "date": "2026-12-15",
+    "quote": "The problem is you keep making builds and then throwing them the fuck away because of some stupid gate.",
+    "rule": "A build in progress or finished is never discarded because a gate failed or a stage stepped back: its result is read and kept, and what changed before it is mended on it in a later round.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/run/state.ts",
+      "example": "a stage at work when a stage before it changes keeps its round: its result is read and its gate is read, and the next round it opens starts from that result and mends it on what changed; a step back the runner would take by itself over work already done is carried as a late note and an ask on the next stop page, and pnpm yard withdraw takes back a step back already taken (harness/test/ia-rounds.test.ts, harness/test/ia-withdraw.test.ts, harness/test/lanes-run/ia-follow.test.ts)"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN385",
+    "date": "2026-12-15",
+    "quote": "Be less excessive about the gates.",
+    "rule": "A gate holds a stage only for what leaves the game unplayable, and every other finding gets at most one fix round and is then carried as a note to the stage that owns it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/checks/registry.ts",
+      "example": "every check states whether its failure holds a stage, read from the registry, and a holding one names the clause of LN385 it falls under (12 of 114 hold); a failure that holds opens fix rounds as before, every other gets one fix round and is carried to the stage that owns it (harness/test/ia-holds.test.ts, harness/test/ia-rounds.test.ts)"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN386",
+    "date": "2026-12-15",
+    "quote": "And the beast was playable.",
+    "rule": "A game that has been playable on a screen stays playable on a screen while it is reworked, so its last playable build is kept, served and named as how to play it until a newer playable build replaces it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "default",
+      "path": "harness/run/play-copy.ts",
+      "example": "a game's newest playable copy (a stop's, one registered from a commit or a tag, one kept before a send-back) is served by pnpm yard play and named first on STATUS.md with which build it is and how old, whatever the trunk holds (harness/test/stage/ia-play.test.ts)"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN412",
+    "date": "2026-12-17",
+    "quote": "I think you should worry less about those sorts of scenarios and making rules about \"oh this name can either be in or not in.\" It really doesn't matter either way.",
+    "rule": "Whether a real name (a site, a product) appears in a game's words does not matter either way, so no stage makes a rule, a finding, a round or an owner's question of a name being in or out (BRIEF 5.48; it loosens LN24 and B5.26-send-up for names in words, and leaves copied pictures and designs where earlier rows put them).",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "brief",
+      "line": "Whether a real name appears in a game's words does not matter either way: open no question, finding, round or gate over a name being in or out, and ask the owner nothing about it.",
+      "observation": "a stop's page asks no question about a name being in or out, and no open item gives a name in a game's words as its fault"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN438",
+    "date": "2026-12-18",
+    "quote": "it's tricky to get started (in hard mode) but very easy once you get a run rolling. Perhaps this is simply me being greedy; I'll try another run where I really conserve because in general in these games I tend to play greedy.",
+    "rule": "On Hard, block world still asks something of the player once a run is rolling: the later acts are measured and tuned against the build that leaves Act 1 strong, and the tricky opening is kept as it is.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:delve",
+    "alone": "A report of this game on Hard as he played it; that no pick turns a run into a cruise is every game's row already (LN296).",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A6's mid-check reads its stage's result against it",
+      "told": "On Hard, block world still asks something of the player once a run is rolling: the later acts are measured and tuned against the build that leaves Act 1 strong, and the tricky opening is kept as it is."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN439",
+    "date": "2026-12-18",
+    "quote": "it's rarely worth taking upgradeable cards later on because they all start at tier 1 and if you've done a good job of keeping up most of your deck is going to be at the current tier.",
+    "rule": "An upgradeable card offered late in a run arrives near the tier the deck has reached, so that a card offered in Act 3 can be worth taking over what the deck already holds.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "Block world's cards carry tiers; the remark is about this game's offers.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "An upgradeable card offered late in a run arrives near the tier the deck has reached, so that a card offered in Act 3 can be worth taking over what the deck already holds."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN440",
+    "date": "2026-12-18",
+    "quote": "maybe make half of them the current tier and half a tier below, so like your available selections for Act 3 are either T3 or T4.",
+    "rule": "Of the upgradeable cards offered, half arrive at the current tier and half one tier below, so that Act 3's offers are tier 3 or tier 4.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:delve",
+    "alone": "This game's tiers.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN441",
+    "date": "2026-12-18",
+    "quote": "some of the new cards, e.g. rain of stones, are incredibly powerful.",
+    "rule": "A new card that is very strong stands as it is: Rain of Stones is checked only for whether it wins a run by itself.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:delve",
+    "alone": "This game's card.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A6's mid-check reads its stage's result against it",
+      "told": "A new card that is very strong stands as it is: Rain of Stones is checked only for whether it wins a run by itself."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN442",
+    "date": "2026-12-18",
+    "quote": "the light the way IDK what it's called but it's the rare light card is supposed to bump the level of everything with a light but 1) because it moves to the side it only activates once per battle and 2) it should, itself, count as a light source. / I think it should create a persistent light if it's going to \"move to the side\"",
+    "rule": "The rare light card that lifts the level of everything with a light leaves, when it moves to the side, a light that stays lit for the rest of the fight; that light counts as a light, and the card's reminder words say so.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's card.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer reads its stage's result against it",
+      "told": "The rare light card that lifts the level of everything with a light leaves, when it moves to the side, a light that stays lit for the rest of the fight; that light counts as a light, and the card's reminder words say so."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN443",
+    "date": "2026-12-18",
+    "quote": "some others don't seem to work properly. / stuff like the reminder text being off makes me wonder about how well it's coded.",
+    "rule": "Every card's and trophy's reminder words in block world's pool say what the engine does, and each mismatch is mended at its cause with a test.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "A doubt about this game's new cards after he played them; that a card says what it does is every game's rule already (B5.21-card-words, L102).",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.words-match-effect-census",
+      "told": "Every card's and trophy's reminder words in block world's pool say what the engine does, and each mismatch is mended at its cause with a test."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN444",
+    "date": "2026-12-18",
+    "quote": "we should probably have a single system for light, if cards are starting to reference light sources. So, like, how many lights do you have going at any given turn. / show this on the left",
+    "rule": "Block world has one count for light, the lights lit this turn: every card that makes a light or reads lights uses it, nothing else counts light, and the fight screen shows the count on its left.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's light.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer reads its stage's result against it",
+      "told": "Block world has one count for light, the lights lit this turn: every card that makes a light or reads lights uses it, nothing else counts light, and the fight screen shows the count on its left."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN445",
+    "date": "2026-12-18",
+    "quote": "also the whole \"worked edge\" I don't understand and the implementation seems jank.",
+    "rule": "Worked edge is said in a few words and seen in the damage preview, so that a player understands it after playing, or it is cut or replaced.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's mechanic.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer reads its stage's result against it",
+      "told": "Worked edge is said in a few words and seen in the damage preview, so that a player understands it after playing, or it is cut or replaced."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN446",
+    "date": "2026-12-18",
+    "quote": "it isn't showing up in the damage preview, which I really expect to be as accurate as actual combat implementations.",
+    "rule": "A damage preview shows exactly what the fight then deals: for every card, trophy and status that changes a hit, the number previewed equals the number dealt.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.preview-equals-fight",
+      "told": "A damage preview shows exactly what the fight then deals: for every card, trophy and status that changes a hit, the number previewed equals the number dealt."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN447",
+    "date": "2026-12-18",
+    "quote": "Things that promise firing twice should, if the first fire would mine the ore out, fire after that as well",
+    "rule": "An effect that promises to fire more than once fires every time it promises: when an earlier firing removes what it was aimed at, the later firing lands on what stands next and is never lost.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.repeat-firings-kept",
+      "told": "An effect that promises to fire more than once fires every time it promises: when an earlier firing removes what it was aimed at, the later firing lands on what stands next and is never lost."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN449",
+    "date": "2026-12-18",
+    "quote": "yeah that was my confusion. We are overloading the word \"work\" / I thought it was an upgraded card",
+    "rule": "Block world drops the word 'worked': no card, rule, tooltip, glyph title or wiki page says 'worked edge', no edge carries a mark the player cannot see, and 'Work' keeps one meaning, the Work, the turn's act.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's words and its smith's cards.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer and W1's lookers read their stage's result against it, row by row",
+      "told": "Block world drops the word 'worked': no card, rule, tooltip, glyph title or wiki page says 'worked edge', no edge carries a mark the player cannot see, and 'Work' keeps one meaning, the Work, the turn's act."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN450",
+    "date": "2026-12-18",
+    "quote": "yeah that was my confusion. We are overloading the word \"work\"",
+    "rule": "A rule term's root is used for one thing in a game's words, and a mark a card counts is something the screen shows.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.one-word-one-meaning-census",
+      "told": "A rule term's root is used for one thing in a game's words, and a mark a card counts is something the screen shows."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN452",
+    "date": "2026-12-18",
+    "quote": "how do I give a foe cracks? not seeing a lot of cards that do it",
+    "rule": "Block world's pool holds enough cards that put Cracks on a foe that has none, at more than one rarity and on more than the front foe, so that a player offered a card that reads Cracks can expect to find a starter.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's quarry road; that a core mechanic has many cards acting on it, the ones that apply it plentiful, is every game's row already (LN177).",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.cracks-starters-census",
+      "told": "Block world's pool holds enough cards that put Cracks on a foe that has none, at more than one rarity and on more than the front foe, so that a player offered a card that reads Cracks can expect to find a starter."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN454",
+    "date": "2026-12-18",
+    "quote": "I want you to start moving work to boat. And putting a coordinator on boat as well",
+    "rule": "While the owner travels and his own machine is off, the games' runs are carried on rented machines by a coordinator there, which makes every choice it can undo, writes down what it chose and why, and leaves him what only he can answer.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the coordinating session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN455",
+    "date": "2026-12-18",
+    "quote": "Yeah you can go ahead and top it up for safety; I like to have boat available I also need to continue to use long-running agents",
+    "rule": "The rented machines are kept available and long-running agents go on; the session he spoke to was allowed to top their credit up for safety, and no run spends money by itself.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the coordinating session"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN464",
+    "date": "2026-12-19",
+    "quote": "we should offer cairns without drive home because cairns are often pretty good.",
+    "rule": "Block world offers its Cairn cards to a deck that holds no Drive Home: a card that is good by itself is offered by itself, and no road's cards wait on that road's scaler being in the deck.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's offer rule and its roads.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer reads its stage's result against it",
+      "told": "Block world offers its Cairn cards to a deck that holds no Drive Home: a card that is good by itself is offered by itself, and no road's cards wait on that road's scaler being in the deck."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN465",
+    "date": "2026-12-19",
+    "quote": "Crack needs more common cards that add some crack, because of how many cards there are devoted to adding crack where crack exists but so few that create crack, so we need a common that does damage and cracks.",
+    "rule": "Block world's common cards include several that put Cracks on a foe that has none, and one of them is a common that hits and cracks in one card.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's quarry road; LN452 asks for starters at more than one rarity, and this names the commons and the first of them.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "Block world's common cards include several that put Cracks on a foe that has none, and one of them is a common that hits and cracks in one card."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN466",
+    "date": "2026-12-19",
+    "quote": "Artifact that makes everything cracked doesn't fire on new entrants.",
+    "rule": "A trophy or card whose words give something to every foe as a fight opens gives it to a foe that enters the fight later too.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "Reported of this game's trophy; read over every 'as each fight opens, every foe' effect in this game's pool.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer reads its stage's result against it",
+      "told": "A trophy or card whose words give something to every foe as a fight opens gives it to a foe that enters the fight later too."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN467",
+    "date": "2026-12-19",
+    "quote": "it's also good to have like 1-3 cards or some artifacts that are intentionally synergistic with the main strategy lines, because otherwise it's too incentivized to go mono-strat.",
+    "rule": "Block world holds one to three cards or trophies made to join two of its main roads (Cairns, lights, Cracks, walls), so that a deck built across two roads is not worse than a deck built on one.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "game:delve",
+    "alone": "This game's four roads; that a strong but one-dimensional route is still a problem is every game's row already.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "Block world holds one to three cards or trophies made to join two of its main roads (Cairns, lights, Cracks, walls), so that a deck built across two roads is not worse than a deck built on one."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN468",
+    "date": "2026-12-19",
+    "quote": "Something like, lamp niche makes it that adjacent walls gain a persistent light (instead of staying).",
+    "rule": "Lamp Niche gives the walls beside it a light that stays, in place of standing itself.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "game:delve",
+    "alone": "This game's card.",
+    "holder": {
+      "kind": "brief",
+      "line": "The owner's example is built first exactly as given, with a dated comment; its numbers may move on evidence with a cause table, and a move heads the change list.",
+      "observation": "changes.tsv rows on its paths, which head the change list"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN469",
+    "date": "2026-12-19",
+    "quote": "events kinda suck, there should be a random pool, each with like 2-3 options. guaranteed getting a card really loses its luster in the end.",
+    "rule": "Block world's events are drawn at random from a pool, each offers two or three choices, and no event simply hands over a card: a choice costs something or bets something.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "Said of this game's events.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer reads its stage's result against it",
+      "told": "Block world's events are drawn at random from a pool, each offers two or three choices, and no event simply hands over a card: a choice costs something or bets something."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN470",
+    "date": "2026-12-19",
+    "quote": "if there are 4 items on the deep king's assistants, we shouldn't have a counter; we should simply show the items when they're acquired as you can only practically get one or two per run.",
+    "rule": "The Deep King's assistants' items carry no counter: each item is shown as it is gained, since a run gains one or two of the four.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's boss and its items.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: A4's fixer reads its stage's result against it",
+      "told": "The Deep King's assistants' items carry no counter: each item is shown as it is gained, since a run gains one or two of the four."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN471",
+    "date": "2026-12-19",
+    "quote": "the graphics need to be more minecraft-like; these aren't really voxel they look too similar to the other Astra slop. Spin up an astra agent for this.",
+    "rule": "Block world is drawn in real voxels: the room, the blocks, the tools, Wren and every foe are built from cubes on a grid with low-resolution pixel textures, drawn in code, and the game does not look like the other games.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:delve",
+    "alone": "This game's look; that the games' designs come out the same is his standing complaint and a row already.",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: G4's lookers reads its stage's result against it",
+      "told": "Block world is drawn in real voxels: the room, the blocks, the tools, Wren and every foe are built from cubes on a grid with low-resolution pixel textures, drawn in code, and the game does not look like the other games."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN472",
+    "date": "2026-12-19",
+    "quote": "I'd like you to use parallel agents to make this actually work on mobile. We don't need a native app but I'm growing rather fond of my roguelikes and I want to play them on my phone.",
+    "rule": "Every game plays well in a phone's browser, laid out for a phone's screen and touch; no native app is built.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the coordinating session on the branch yard-kit"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN473",
+    "date": "2026-12-19",
+    "quote": "mechanics should be keyworded and if I hover over them it pulls up a popout and if I click on the keyword it opens up the wiki page for that mechanic.",
+    "rule": "A game's wiki is inside the game: each mechanic is a keyword wherever the game's words say it, hovering it opens a popout that explains it cleanly, and clicking it opens that mechanic's wiki page.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the coordinating session on the branch yard-kit"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN474",
+    "date": "2026-12-19",
+    "quote": "Maybe even like a lil tutorial that uses haiku calls when it's hosted on my website.",
+    "rule": "A hosted game may carry a small tutorial that asks a small model to explain a mechanic.",
+    "mark": "example",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the coordinating session on the branch yard-kit"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN475",
+    "date": "2026-12-19",
+    "quote": "New game: Pelagic. It's a game about fighting through teh deep sea but it plays like MTG.",
+    "rule": "A new game, Pelagic, is built: fighting through the deep sea, played with a starter deck and basic mana pulled in, a button that balances the mana, and card rewards that lean to the colours the deck already has.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: the coordinating session on the branch pelagic-trunk"
     },
     "proposed": []
   }

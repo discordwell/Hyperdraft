@@ -23,7 +23,7 @@ import { pathToFileURL } from "node:url";
 import type { Action, ActionKey, CardDef, CardId, CardUid, Difficulty, Game, GameState, Mechanic } from "@yard/core";
 import { legalAction, newRun, observe, seed as toSeed, step } from "@yard/core";
 import type { Bot, BotSpec, GameRef } from "@yard/sim";
-import { flat, makeBot, publicModel } from "@yard/sim";
+import { flat, hpAfterFight, makeBot, publicModel } from "@yard/sim";
 import { loadGame } from "./game.ts";
 import { kindOf } from "./harvest.ts";
 import type { Est } from "./stats.ts";
@@ -109,11 +109,18 @@ export type ArmAgg = {
   readonly reorders: number;
   /** Player turns, and those whose hand and standing cards held the whole engine, by act. */
   readonly meet: readonly { readonly act: number; readonly turns: number; readonly met: number }[];
+  /**
+   * The health a fight cost, as a share of the player's most, summed by the fight's place in its run (index 0 is each
+   * run's first fight), and the fights summed (the cruise reading, src/cruise.ts: once a pick carries a run, its later
+   * fights cost a small share of its first). Absent in a result read before 2026-12-14.
+   */
+  readonly cost?: readonly number[];
+  readonly costFights?: readonly number[];
 };
 
 export type CensusChunk = { readonly runs: readonly CensusRun[]; readonly agg: ArmAgg };
 
-export const emptyAgg = (): ArmAgg => ({ fights: 0, first: {}, dealt: [], reach: [], lengths: [], movedUp: {}, reorders: 0, meet: [] });
+export const emptyAgg = (): ArmAgg => ({ fights: 0, first: {}, dealt: [], reach: [], lengths: [], movedUp: {}, reorders: 0, meet: [], cost: [], costFights: [] });
 
 /** Two arms' readings summed. */
 export function mergeAgg(a: ArmAgg, b: ArmAgg): ArmAgg {
@@ -138,6 +145,8 @@ export function mergeAgg(a: ArmAgg, b: ArmAgg): ArmAgg {
     movedUp: moved,
     reorders: a.reorders + b.reorders,
     meet: [...meet.values()].sort((x, y) => x.act - y.act),
+    cost: add(a.cost ?? [], b.cost ?? []).map((x) => Math.round(x * 1000) / 1000),
+    costFights: add(a.costFights ?? [], b.costFights ?? []),
   };
 }
 
@@ -219,7 +228,7 @@ function drafted(game: Game, state: GameState, legal: readonly { readonly key: A
   return best !== undefined && best.v > 0 ? best.l.key : (skip?.key ?? null);
 }
 
-type Tally = { fights: number; first: Record<string, { with: number; even: number }>; dealt: number[]; reach: number[]; lengths: number[]; movedUp: Record<string, number>; reorders: number; meet: Map<number, { act: number; turns: number; met: number }> };
+type Tally = { fights: number; first: Record<string, { with: number; even: number }>; dealt: number[]; reach: number[]; lengths: number[]; movedUp: Record<string, number>; reorders: number; meet: Map<number, { act: number; turns: number; met: number }>; cost: number[]; costFights: number[] };
 
 /** Plays one run of an arm and adds what its fights showed to `t`. */
 /** The chance that a hand of `h` dealt evenly from `n` cards holds at least one of `k` copies. */
@@ -256,6 +265,8 @@ export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "diffic
     fights,
   });
   let encKey: string | null = null;
+  let hpStart = 0;
+  let fightNo = 0;
   const opened = (st: GameState): void => {
     if (st.screen.screen !== "encounter") {
       encKey = null;
@@ -263,6 +274,7 @@ export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "diffic
     }
     if (st.screen.enc.key === encKey) return;
     encKey = st.screen.enc.key;
+    hpStart = st.run.hp;
     turn = 0;
     dealt = [];
     for (const up of moves.splice(0)) {
@@ -321,6 +333,11 @@ export function playCensusRun(game: Game, bot: Bot, job: Pick<CensusJob, "diffic
       if (r.state.screen.screen !== "encounter" || r.state.screen.enc.key !== state.screen.enc.key) {
         const won = r.state.run.lastEncounter?.result === "victory";
         if (won) fights++;
+        // What the fight cost, by its place in the run: the health it took before its end, all of it when it was lost.
+        const left = won ? hpAfterFight(flat(r.events), state.run.hp) : 0;
+        t.cost[fightNo] = (t.cost[fightNo] ?? 0) + Math.max(0, hpStart - left) / Math.max(1, state.run.maxHp);
+        t.costFights[fightNo] = (t.costFights[fightNo] ?? 0) + 1;
+        fightNo++;
         if (won && state.screen.enc.tier === "boss") bosses.push(state.run.act);
         t.fights++;
         const len = Math.max(1, state.screen.enc.turn);
@@ -358,17 +375,21 @@ export async function censusJob(job: CensusJob): Promise<CensusChunk> {
     }
     games.set(gk, (game = dealShaped(g, new Set(job.arm.dealAny))));
   }
-  const bk = `${gk}|${JSON.stringify(job.bot)}`;
+  // A drafter but `own` removes no card (playCensusRun), so its player prices a Fence visit with none: priced, a card
+  // the Fence may remove and the dead card it stands beside (which never leaves) were met by different players, and a
+  // card never playable no longer paid what a card never played pays (T5 r3).
+  const spec = job.arm.draft === "own" ? job.bot : { ...job.bot, removesNone: true as const };
+  const bk = `${gk}|${JSON.stringify(spec)}`;
   let bot = bots.get(bk);
-  if (bot === undefined) bots.set(bk, (bot = makeBot(game, job.bot)));
+  if (bot === undefined) bots.set(bk, (bot = makeBot(game, spec)));
   if (games.size > 32) games.clear();
   if (bots.size > 32) bots.clear();
-  const t: Tally = { fights: 0, first: {}, dealt: [], reach: [], lengths: [], movedUp: {}, reorders: 0, meet: new Map() };
+  const t: Tally = { fights: 0, first: {}, dealt: [], reach: [], lengths: [], movedUp: {}, reorders: 0, meet: new Map(), cost: [], costFights: [] };
   const runs = job.seeds.map((s) => playCensusRun(game!, bot!, job, s, t));
   const r1 = (x: number): number => Math.round(x * 1000) / 1000;
   return {
     runs,
-    agg: { fights: t.fights, first: Object.fromEntries(Object.entries(t.first).map(([c, f]) => [c, { with: f.with, even: r1(f.even) }])), dealt: Array.from(t.dealt, (x) => x ?? 0), reach: Array.from(t.reach, (x) => x ?? 0), lengths: Array.from(t.lengths, (x) => x ?? 0), movedUp: t.movedUp, reorders: t.reorders, meet: [...t.meet.values()].sort((a, b) => a.act - b.act) },
+    agg: { fights: t.fights, first: Object.fromEntries(Object.entries(t.first).map(([c, f]) => [c, { with: f.with, even: r1(f.even) }])), dealt: Array.from(t.dealt, (x) => x ?? 0), reach: Array.from(t.reach, (x) => x ?? 0), lengths: Array.from(t.lengths, (x) => x ?? 0), movedUp: t.movedUp, reorders: t.reorders, meet: [...t.meet.values()].sort((a, b) => a.act - b.act), cost: Array.from(t.cost, (x) => r1(x ?? 0)), costFights: Array.from(t.costFights, (x) => x ?? 0) },
   };
 }
 
@@ -412,8 +433,11 @@ export function lostByAct(runs: readonly CensusRun[]): Record<number, number> {
 
 // ---- the stamp ----------------------------------------------------------------------------------------------------------
 
-/** A hash of every source file under `paths` (a folder, or a file; tests left out), each named from the yard folder. */
-export function sourceHash(yardRoot: string, paths: readonly string[], ends: readonly string[] = [".ts"]): string {
+/**
+ * A hash of every source file under `paths` (a folder, or a file; tests left out), each named from the yard folder;
+ * `skip` names files, from the yard folder, that no play reads.
+ */
+export function sourceHash(yardRoot: string, paths: readonly string[], ends: readonly string[] = [".ts"], skip: readonly string[] = []): string {
   const h = createHash("sha256");
   for (const p of paths) {
     if (!existsSync(p)) continue;
@@ -422,6 +446,7 @@ export function sourceHash(yardRoot: string, paths: readonly string[], ends: rea
       : readdirSync(p, { withFileTypes: true, recursive: true })
           .filter((e) => e.isFile() && ends.some((x) => e.name.endsWith(x)) && !e.name.endsWith(".test.ts"))
           .map((e) => join(e.parentPath, e.name))
+          .filter((f) => !skip.includes(relative(yardRoot, f)))
           .sort();
     for (const f of files) h.update(relative(yardRoot, f)).update("\0").update(readFileSync(f)).update("\0");
   }
@@ -429,12 +454,20 @@ export function sourceHash(yardRoot: string, paths: readonly string[], ends: rea
 }
 
 /**
- * Who played the runs: the sim's players, the census's own run (this file, and what it reads of a game and of an
+ * Who played the runs: the sim's players and the run policy tables they read (packages/sim/policy: run-policy.json,
+ * which they import, and prior.json and the others, which they read by name; named by no stamp before 2026-12-15, so a
+ * refit there left every result standing), the census's own run (this file, and what it reads of a game and of an
  * action), and a game's own players (its fitted run policy, `games/<id>/players/`). A result read by other players is
  * stale; a change to how a result is judged is not, since a check judges the runs again.
  */
 export const playerHash = (yardRoot: string, gameDir: string | null): string =>
-  sourceHash(yardRoot, [join(yardRoot, "packages/sim/src"), ...["census.ts", "game.ts", "harvest.ts"].map((f) => join(yardRoot, "packages/discover/src", f)), ...(gameDir === null ? [] : [join(gameDir, "players")])], [".ts", ".json"]);
+  sourceHash(yardRoot, [join(yardRoot, "packages/sim/src"), join(yardRoot, "packages/sim/policy"), ...["census.ts", "game.ts", "harvest.ts"].map((f) => join(yardRoot, "packages/discover/src", f)), ...(gameDir === null ? [] : [join(gameDir, "players")])], [".ts", ".json"], PLAY_SILENT);
+
+/**
+ * The sim's files no play reads: a measure's progress and timing files (progress.ts). A change there leaves every
+ * result standing; before 2026-12-14 each such change sent every game's measures, and their caches, cold.
+ */
+export const PLAY_SILENT: readonly string[] = ["packages/sim/src/progress.ts"];
 
 // ---- on disk ------------------------------------------------------------------------------------------------------------
 

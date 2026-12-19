@@ -4,10 +4,14 @@
 // `virtual:yard-game`. Its id, title and hook are the manifest's, which the build hands in (packages/shell/vite.config.ts):
 // no line here carries the title or the hook (LN12), so changing either is one edit to game.json.
 
+import { starterTier } from "../../../packages/core/src/index.ts";
 import type { GameWords } from "../../../packages/shell/src/game.ts";
 import { defineGame, namespaceOf } from "../../../packages/shell/src/game.ts";
 import { CREDIT_PARTS } from "../audio/credits.ts";
-import { tierName } from "../mechanics/course/words.ts";
+import { game } from "../content/index.ts";
+import { workedRuleWords } from "../mechanics/course/ops/edges.ts";
+import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
+import { numberWord, tierName } from "../mechanics/course/words.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { art, stage } from "./art.tsx";
 import { audio } from "./audio.ts";
@@ -51,19 +55,31 @@ export const words: GameWords = {
   keywords: {
     // T7 r4 fixer, 2026-12-09 (looker-first-timer F5): the cards say "course" and nothing said what it is.
     course: "The row where you place cards. Work activates them from left to right.",
-    "beside the course": "These cards activate every turn without taking up a block.",
+    // A3 r1 (LN159; the true-text judge's T1): a card that leaves says so in these words, and this is what it means.
+    "Leaves its block": "After the Work it is laid in, it moves beside the course. There it takes up no block, and it keeps working at every Work.",
     Width: "The number of blocks a card needs. There’s no energy cost.",
     Work: "Activate your row from left to right. Then enemies act.",
     Guard: GUARD_LINE,
     tier: `From low to high, the tiers are ${LADDER}. Most cards' numbers grow with their tier.`,
     Cairn: "A stack of stones that stays on its block. At every Work, every card to its right gains a tier.",
     front: "The foe nearest you. Your hits strike it unless the card says otherwise.",
-    seam: "The vein of ore in the last block of the course. Digging it makes noise.",
+    // A3 r1 (LN159): when a card digs is said here, since every digger follows it (course/words.ts; ask T7-dig-words's condition kept).
+    seam: `The vein of ore in the last block of the course. A card that digs, laid there, digs in place of what it does, if it is no more than ${numberWord(COURSE_TUNING.digReach)} ${COURSE_TUNING.digReach === 1 ? "metal" : "metals"} softer than the seam. Digging makes noise.`,
     ore: "Spend ore at the forge between fights to upgrade cards.",
-    noise: "Digging and some structures make noise. Fill the meter and another enemy arrives in one or two turns.",
-    lit: "In your light. You can see what a lit foe will do, and the dark doesn't help it.",
+    // A3 r1 (LN159): "Noise 1." on a card is this keyword's form (the true-text judge's T1).
+    noise: "Digging and some cards make noise. A card marked Noise and a number makes that much each time it fires. Fill the meter and another enemy arrives in one or two turns.",
+    // A3 r1 (LN159): the meadow's dark and its shy are said here, where every light's words show "lit", since a light's
+    // face says only that it lights (course/words.ts; ask T7-lamp-words's condition kept).
+    lit: "In your light. You can see what a lit foe will do, and the dark doesn't help it. On the meadow, where the first act's fights are, only the front foe stands in your light, and a night thing still in the dark when a light you set reaches it loses its next move.",
     "night thing": "A nocturnal enemy, such as a wolf or a risen stone. Some cards only affect these enemies.",
-    meadow: "Only the front enemy starts in the light. Enemies in the dark hide their moves and bypass Guard. Walls still stop them.",
+    // A3 r1 (2026-12-12; the true-text judge's T1 to T3, LN159): a rule every card of a kind follows is the keyword's,
+    // so each face holds its numbers in the words a card holds (`cards.words`).
+    Stays: "It keeps its block for the rest of the fight and fires at every Work.",
+    Wall: "A wall keeps its block and takes the foes' hits after your Guard and before your health. It starts with its first number and gains the second each time it fires after that.",
+    flat: "A wall lying flat at 0 health keeps its block and stands again the next time it fires.",
+    edge: "A card that hits, like a Pick, a Mattock or a Chisel. Temper lifts edges.",
+    // A3 r3 (2026-12-18; LN426): the game's own sentence (course/ops/edges.ts), since the pool changed what works an edge.
+    worked: `${workedRuleWords(COURSE_TUNING, starterTier(game))}.`,
   },
 };
 

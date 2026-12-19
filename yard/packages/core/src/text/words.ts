@@ -165,6 +165,25 @@ export type Words = {
    */
   readonly exhaust?: string;
   /**
+   * The piles line's word for the cards a module says stand on its board (`Mechanic.standing`), before their count:
+   * absent, "Standing" (the second game's course). The fourth game's cars say "In cars": its goal line counts the foes
+   * "standing" just above (ask last-train T5-standing-word).
+   */
+  readonly standingPile?: string;
+  /**
+   * Where a turn can end more than one way (a lay riding the turn's end, a door held), the condition the fight's
+   * forecast holds under, said after a move's "does nothing now" and after Incoming: "if you lay nothing" (ask last-train
+   * T5-nothing-now-lay: a foe's "Hook the Back Car" read as doing nothing, and the lay at the turn's end gave it a car to
+   * hook). The forecast is read for the turn's plain end. Absent: no condition, the first game's.
+   */
+  readonly plainEnd?: string;
+  /**
+   * The fix list's way back to a stop's choices while no card is fixed yet (StudyView.back; ask only-skating
+   * T5-fix-back), as its action is named: absent, "go back and choose again". The first game's study is on no map and has
+   * no way back, so it never reads this.
+   */
+  readonly studyBack?: string;
+  /**
    * Why a foe's move does nothing because the coming blow takes it out first (rule 155): absent, "it will not live to
    * act", the first game's. A game whose foes are not killed says its own (ask beast T4-cage-words: "it is shut in
    * first").
@@ -219,6 +238,18 @@ export type Words = {
    */
   readonly healthLost?: string;
   /**
+   * The verb the narration says a foe's health coming back by, said with `healthLost`'s noun: "gets back" for "Hall Moth
+   * 1 gets back 4 nerve, to 4." where a foe's health is a thing's nerve and it comes back as Fright falls (ask beast T5
+   * r5 triage F10: a burst's fall to half the nerve read "Hall Moth 1 mends 4, to 4.", healing in a game where nothing
+   * is hurt). Absent: "mends 4, to 4.".
+   */
+  readonly foeRecovers?: string;
+  /**
+   * Why the shop never takes the last copy of a kept card (content `kept`), a sentence a person says, said on the shop's
+   * page after the cards it names (beast promise 14, "her page says why"). Absent: the page names them alone.
+   */
+  readonly keptWhy?: string;
+  /**
    * What a stop hidden on purpose may hold, in the game's words ("a fight, a find or a person"), said where the text
    * game's map counts the hidden stops ahead (ask beast T7-unknown-ahead). Absent: the count alone.
    */
@@ -235,6 +266,12 @@ export type Words = {
    * are (ask beast T5-close-speaker). Absent: the line plain, the telling's own.
    */
   readonly toldBy?: "hero";
+  /**
+   * Whether the log says a cutscene picture's key before its lines ("[panel.a1.lighter] I signed ..."): "said", the
+   * first game's words table (W1, W2); "unsaid", its lines alone, where a game's keys name no picture a player reads
+   * (only-skating T5 r2, looker-screen S8: "[scene/a1-close]" on every picture of a seam). Absent: "said".
+   */
+  readonly pictureKeys?: "said" | "unsaid";
   /**
    * How a status's count is said, by the status's id (asks beast T5-status-count, T7-shaken-count): "none", a state on
    * or off, said and drawn by its name alone ("Hall Moth 1 is Shaken.", not "has 1 Shaken"); "adds", a hit's bonus, said
@@ -294,6 +331,9 @@ export const heroHealthWord = (w: Pick<Words, "health" | "heroHealth">): string 
 
 /** What the player does to the last standing, as a verb (Words.beat). */
 export const beatWord = (w: Pick<Words, "beat">): string => w.beat ?? "beat";
+
+/** The fix list's way back to a stop's choices, as its action is named (Words.studyBack). */
+export const studyBackWord = (w: Pick<Words, "studyBack">): string => w.studyBack ?? "go back and choose again";
 
 /** What a foe's defeat is, after "an enemy" (Words.defeated). */
 export const defeatedWord = (w: Pick<Words, "defeated">): string => w.defeated ?? "is defeated";

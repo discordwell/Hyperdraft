@@ -13,7 +13,7 @@ import { encounterKey, rngKeys } from "../rng-keys.ts";
 import { contentHash } from "../rng.ts";
 import { caseDef, deckCards, encSim } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
-import { finishEndedEncounters, step } from "../engine/step.ts";
+import { actionKey, finishEndedEncounters, legalAction, step } from "../engine/step.ts";
 import { payloadForecast } from "../engine/forecast.ts";
 import { initialRun } from "../run/new-run.ts";
 import { foldEventsUntilLast, projectView } from "../view.ts";
@@ -123,6 +123,8 @@ function toAction(labels: Labels, a: ExampleAction | MechAction): Action {
       return { t: "scryPlace", window: a.keep.map((l) => cardLabel(labels, l)) };
     case "hub":
       return { t: "mech", id: a.id, payload: payloadOfLabels(a.payload, (l) => cardLabel(labels, l)) };
+    case "choose":
+      return { t: "chooseCard", card: cardLabel(labels, a.card) };
   }
 }
 
@@ -193,6 +195,12 @@ function failsMechCheck(game: Game, check: MechCheck, state: GameState, labels: 
       if (last === null) return "events needs an action before it";
       const found = mechEventsBy(last, check.id).map((e) => writtenEvent(e, name));
       return differs(`events ${check.id} [${found.join(", ")}]`, `events ${check.id} [${check.are.join(", ")}]`);
+    }
+    case "can": {
+      // Legal as the step judges it: listed, or a scry's answer or an end of the turn the module takes off its menu.
+      const key = actionKey(toAction(labels, check.do));
+      const legal = legalAction(game, state, key) !== null;
+      return differs(`can ${key} ${legal}`, `can ${key} ${check.is}`);
     }
   }
   if (state.screen.screen !== "encounter") return "no encounter";

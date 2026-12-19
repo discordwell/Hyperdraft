@@ -104,18 +104,24 @@ export function kindPools(game: Game, act: ActNo, rules: MapRules): ReadonlyMap<
 /** The fewest forks every route of a map of this many rows meets (the start counts): one at least every three rows. */
 export const minForks = (rows: number): number => Math.max(1, idivCeil(rows, 3));
 
-const ATTEMPTS = 40;
+/**
+ * The tries `makeMap` makes before the last stands. Each try is keyed by the seed, the act and its place, so a map met
+ * within fewer tries is the same map at any budget, and a larger budget changes only a map that failed every try of a
+ * smaller one. Beast's A1 (2026-12-17): 40 left beast's seeds 1 and 466 faulty, met first at tries 40 and 52; about
+ * one beast try in six meets its rules.
+ */
+export const MAP_ATTEMPTS = 120;
 
 /**
  * The act's map, made from the run's seed: row widths, paths that never cross, then each stop's kind by the spacing
  * and its case by its kind's pool. A try that breaks a promise (`mapFaults`) is made again on the next key; after
- * `ATTEMPTS` tries the last stands, and `mapFaults` names what it breaks (a game whose rules no map can meet).
+ * `attempts` tries the last stands, and `mapFaults` names what it breaks (a game whose rules no map can meet).
  */
-export function makeMap(game: Game, run: RunState, act: ActNo = run.act): MapState {
+export function makeMap(game: Game, run: RunState, act: ActNo = run.act, attempts: number = MAP_ATTEMPTS): MapState {
   const rules = mapRulesOf(game);
   if (rules === null) throw new Error("the game's run has no map");
   let map: MapState | null = null;
-  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+  for (let attempt = 0; attempt < Math.max(1, attempts); attempt++) {
     map = attemptMap(game, run, act, rules, attempt);
     if (mapFaults(game, map).length === 0) return map;
   }
@@ -201,19 +207,35 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
     }),
   );
   const stops: MapStop[] = [];
+  // With `once`, the cases bound on the stops with a path to each stop, row by row (a road meets each case once).
+  const bound: (CaseId | null)[][] = widths.map((w) => Array.from({ length: w }, () => null));
+  const behind: Set<CaseId>[][] = widths.map((w) => Array.from({ length: w }, () => new Set<CaseId>()));
   for (let r = 0; r < rules.rows; r++) {
     for (let c = 0; c < widths[r]!; c++) {
       const kind = kinds[r]![c]!;
       const order = orders.get(kind);
+      const met = behind[r]![c]!;
+      if (rules.once === true && r > 0)
+        for (let p = 0; p < widths[r - 1]!; p++) {
+          if (!to[r - 1]![p]!.includes(c)) continue;
+          for (const x of behind[r - 1]![p]!) met.add(x);
+          const b = bound[r - 1]![p]!;
+          if (b !== null) met.add(b);
+        }
       let kase: CaseId | null = null;
       if (order !== undefined && order.length > 0 && rules.kinds[kind]?.dealt !== "entered") {
         const fits = (x: CaseId) => (rules.caseRows?.[x] ?? 0) <= r;
+        const fresh = (x: CaseId) => fits(x) && !met.has(x);
         let now = left.get(kind) ?? [];
         if (!now.some(fits)) now = [...order];
-        const at = now.findIndex(fits);
-        kase = at < 0 ? null : now[at]!;
+        // A case no road to here has met: the first left in the pool's order, else the first of the whole order (the rest
+        // of the round stays as it is); only where the pool holds none does the round's next case stand again.
+        const pick = rules.once !== true ? now.find(fits) : (now.find(fresh) ?? order.find(fresh) ?? now.find(fits));
+        kase = pick ?? null;
+        const at = pick === undefined ? -1 : now.indexOf(pick);
         left.set(kind, at < 0 ? now : now.filter((_, i) => i !== at));
       }
+      bound[r]![c] = kase;
       const outs = r + 1 < rules.rows ? to[r]![c]!.map((j) => stopId(r + 1, j)) : [stopId(rules.rows, 0)];
       stops.push({ id: stopId(r, c), row: r, col: c, kind, case: kase, to: outs });
     }
@@ -387,6 +409,15 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
   const m = routeMeasure(map);
   if (m.forks < minForks(rules.rows)) out.push(`a route meets ${m.forks} forks, fewer than ${minForks(rules.rows)} (one every three rows)`);
   if (m.kindForks < 1) out.push("a route meets no fork whose ways on differ in kind");
+  // A road meets each fight once (`MapRules.once`): no stop holds a case a stop with a path to it holds.
+  if (rules.once === true) {
+    const behind = new Map<StopId, Set<CaseId>>();
+    for (const s of [...map.stops].sort((a, b) => a.row - b.row)) {
+      const met = behind.get(s.id) ?? new Set<CaseId>();
+      if (s.case !== null && met.has(s.case)) out.push(`${s.id} holds ${s.case}, which a road to it has met already`);
+      for (const t of s.to) behind.set(t, new Set([...(behind.get(t) ?? []), ...met, ...(s.case === null ? [] : [s.case])]));
+    }
+  }
   return out;
 }
 
@@ -450,16 +481,44 @@ const entryCases = (game: Game, rules: MapRules, kind: StopKind, act: ActNo): re
 
 /**
  * A fight's case dealt as the player enters its stop (content `StopKindDef.dealt`): its kind's pool in the map's own
- * order for the kind, the first not yet dealt this act that may stand on the stop's row (`caseRows`) and whose first
- * piece, for a follow-up (`follows`), has been closed this run; with none new, the first that may stand there again.
+ * order for the kind, the first that may stand on the stop's row (`caseRows`) and whose first piece, for a follow-up
+ * (`follows`), has been closed this run, and that this act's road has not met (dealt as entered, or bound on a stop it
+ * took) nor holds on a stop still ahead of it; with none such, the first not met on the road; with none new, the first
+ * that may stand there again. A kind whose pool no other kind's holds meets only its own deals: the first not yet dealt.
  */
 export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop): CaseId | null {
   const rules = mapRulesOf(game);
   if (rules === null) return null;
   const order = shuffled(run.seed, rngKeys.mapCases(map.act, s.kind), [...entryCases(game, rules, s.kind, map.act)]);
-  const met = new Set(Object.values(map.dealt ?? {}));
+  const byId = new Map(map.stops.map((x) => [x.id, x]));
+  const bound = (id: StopId): CaseId[] => {
+    const c = byId.get(id)?.case;
+    return c === undefined || c === null ? [] : [c];
+  };
+  // Met on the road: dealt as entered this act, or bound on a stop taken (only-skating T4 fixer, 2026-12-13: its
+  // follow-ups' kind deals the plain pieces its fights hold, and dealt one a road had already fought).
+  const met = new Set([...Object.values(map.dealt ?? {}), ...map.taken.flatMap(bound)]);
+  const ahead = new Set<CaseId>();
+  const seen = new Set<StopId>();
+  const todo = [...s.to];
+  for (let id = todo.pop(); id !== undefined; id = todo.pop()) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    for (const c of bound(id)) ahead.add(c);
+    todo.push(...(byId.get(id)?.to ?? []));
+  }
+  // Named on the map's page anywhere (bound on any stop): a stop dealt as entered deals one of those last, since the page
+  // told the player that fight stands elsewhere (only-skating T5 r2, looker-screen S11: 15 of 16 unnamed fights entered
+  // dealt a fight the same map named at another stop).
+  const named = new Set(map.stops.flatMap((x) => bound(x.id)));
   const may = (c: CaseId) => (rules.caseRows?.[c] ?? 0) <= s.row && (rules.follows?.[c] === undefined || run.closed.includes(rules.follows[c]!));
-  return order.find((c) => may(c) && !met.has(c)) ?? order.find(may) ?? null;
+  return (
+    order.find((c) => may(c) && !met.has(c) && !named.has(c)) ??
+    order.find((c) => may(c) && !met.has(c) && !ahead.has(c)) ??
+    order.find((c) => may(c) && !met.has(c)) ??
+    order.find(may) ??
+    null
+  );
 }
 
 /** The case at a stop: bound as the map was made, or dealt as it was entered. */

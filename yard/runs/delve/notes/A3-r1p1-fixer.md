@@ -25,3 +25,15 @@
   test noise.test.ts. T2 500 with quiet: 49 won (was 28), 14 stalled. Fit restarted fresh (scratch fit/), writes
   players/run-policy.json; integrator's copy kept in scratch run-policy.integrator.json. Asks: A3-coverage-laid
   answered; A3-kept-verdict filed (Struck Lode, LN80). Load ~100.
+- 19:20: (8) turn search kept every leaf's EncSim: OOM at 15 blocks / 15 cards (T2 dev 1002159); turn-search.ts
+  LeafRead + one kept leaf; soak test games/delve/test/wide-course.soak.test.ts (+ helpers/wide-leaf.ts); fails on
+  base (412 MB vs 80 MB). (9) leaf Rise unbounded: Spit on Your Hands for 70 Works (T2 dev 1000570); status.ts cap at
+  foes' health; test leaf.test.ts. runs.test LN100 Grain example: noise share flipped grain->lamp on T4 r4 seeds; the
+  example now runs without the noise's leaf price (GRAIN_PACK). Tiers at temperPer 1: Temper +34.0, 1.9x (bound 1.6),
+  moved to run/lab. Fit done (round 2, lambda 3): Temper 89 -> 30, Struck Lode 120.6 top, positive cards 14 -> 30;
+  written to players/run-policy.json. Census 3 running on new policy. page.says-true passes.
+- 20:15: (10) wave deadlock (Out of the Lake, dev 1003356): quiet rule counts only standing own foes; test noise.test.ts.
+  (9b) growth walked permutations via swaps: Set max size at dev 1002159; GROW_MOST 200k; soak 15-block case. Final:
+  census 200/500 T2 won, 22 cards + Lucky Coin never fired (all priced <= skip; 18 wait on A3-fit-partner); T2 500
+  stalls 4. Suite 1682 pass (mechanic.contract timeout under load, passes alone); client 394; tsc clean. Stopped
+  old-6-all and page.look-alike. Report written: run/results/A3/r1/p1/fixer.md. Late notes at last read: 146, none new.

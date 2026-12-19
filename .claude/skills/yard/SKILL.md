@@ -43,11 +43,16 @@ Run `pnpm yard advance --game <id>`. It is safe at any time. Do what each line i
 | `launch <stage> ... the session: ...` | Do that work yourself and write the result file it names. |
 | `judge <stage> rN: ...` | No check is registered for that gate. Read the stage's result against the gate's words it quotes, then `--judged <stage>=pass --why "<what you read>"`, or `=fail` for a fix round. Judge honestly: a pass is a `by hand` row on every page. |
 | `revive <stage> ...` | Confirm the daemon and the network answer, then follow the `revive-workflow-agents` skill. Never start it fresh. |
+| `Play now: ...` names a copy | That is the newest playable build, whatever the trunk holds now; `pnpm yard back` keeps one before it reworks the client. |
 | `message to the owner: ...` | Send it, then `--sent '<key>'`. |
 | `at stop N` | Publish the stop page it names and wait. The owner plays first and reads second. `pnpm yard go --game <id>` leaves the stop. |
 | `halted: ...` | Tell the owner what halted. Their answer goes in with `--resume "<what they said>"`. |
 | `advance: waiting` | A `judge` line above waits on you, or something is out: run advance again when it returns. |
 | `advance: finished` | The third page is written. It is the one thing the owner must read. |
+| STATUS.md's first line, `Play now: ...` | When the owner asks to play, run what it names: the newest copy a stage's end left, the trunk's client with `--build`, or the text game. The game is playable at any stage; no gate holds it. |
+| STATUS.md's `Open, carried` column and `Carried, open` section | Nothing to do. A gate holds a stage only for a failure that leaves the game unplayable (the registry's `holds`); every other failure gets one fix round, then is carried as a late note to the stage that owns it, and the stage passes. A gate that reads measures is measured in full once. Never regate a stage to measure it again or to send a carried finding round. |
+| `would have sent the game back to <stage>` on a stage's row | The runner carried a step back instead of undoing work (a stage's ask, or the flat-game check). The next stop page asks the owner, with the one `pnpm yard back` line that sends the game back. Never send it back yourself: it is his. |
+| A stage at work when one before it changes (`follows what changed before it`) | Nothing to do. Its round goes on; its result is read and its gate is read, and its next round mends its own result on what changed. Never stop its workflow. |
 
 When anything returns, run advance again. Between stops, that and note intake are your whole job. Advance keeps
 `yard/runs/<id>/` up to date; leave the files it writes as it leaves them.
@@ -64,7 +69,8 @@ a restart. Then, by what he said:
 |---|---|
 | Anything about the game | Intake, as above. A stage still to run carries it in its brief; a running stage reads it. |
 | "This is wrong, go back" (after playing: the theme, the look or a stage's result is wrong) | Intake first. A done stage reads no new note, so intake prints the done stages his words bear on and one `pnpm yard back` line. Read it with him: `--to` the stages he faults, `--keep` each stage he says stands, `--stands "<what he did not fault>"`. Run it with `--dry`, check it, run it without, then `pnpm yard advance`. Tell him what goes round again and what is kept. |
-| He answers a stop's questions, or says go | `pnpm yard go --game <id>`, with `--answer Q<n>="<his answer>"` for each he answered. |
+| He answers a stop's questions, or says go | `pnpm yard go --game <id>`, with `--answer Q<n>="<his answer>"` for each he answered. A yes to a carried step back is intake, then the `pnpm yard back` line it names. |
+| He says a step back the runner took threw work away | `pnpm yard withdraw --game <id> --from <stage> --why "<his words>"` with `--dry` first: the target returns to the round it had passed, the stages it reopened to where they were, a workflow it set aside is its stage's again, and the next advance reads the stage's gate again. It refuses when a stage it reopened has since launched a round. |
 | He says he played | Run `pnpm yard balance --game <id>` at once and give him its first screen, the lines above `---- The rest, run by run ----`, in its words: how far his runs got, what did most of his damage and its share, what he never took, what was hidden from him, where it departs from the targets. Give him the rest only when he asks. It is a reading, never a gate; the next stop page draws it under "Your play", the rest folded. |
 
 ## Never asked, always confirmed

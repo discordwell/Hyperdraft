@@ -9,16 +9,16 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { openHarness } from "../checks/registry.ts";
-import { type Lane, type Shape, type StageId, stageOf } from "../graph.ts";
+import { type Lane, type Shape, type StageId, needsOf, stageOf } from "../graph.ts";
 import { type LedgerRow, parseThen } from "../ledger/schema.ts";
 import { agentsOf, type Cast, castOf, ORDER, type Seat, seatsOf } from "./cast.ts";
-import { backSection } from "./back.ts";
+import { backSection, followSection } from "./back.ts";
 import { readLateNotes } from "./late-notes.ts";
 import { type Carry, carriedAt, lineOf, readCarry } from "../intake/carry.ts";
 import { asksOf, readAsks } from "../run/asks.ts";
 import { dutyOf } from "./roles.ts";
-import { amendsGameDocs, gameDocsDir, primaryOf, writesGameDocs } from "../run/lanes.ts";
-import { clientFolderOf } from "../run/guard.ts";
+import { amendsGameDocs, gameDocsDir, ownDocsFolder, primaryOf, writesGameDocs } from "../run/lanes.ts";
+import { heldClient } from "../run/guard.ts";
 import { CLIENT_CHECK } from "../run/client-suite.ts";
 import { homeRelative, workerFolder } from "./worker.ts";
 import { makeSeatScratch, scratchCommand } from "../run/scratch.ts";
@@ -128,7 +128,8 @@ function pathsOf(seat: Seat, id: StageId, game: string, client: string | null): 
   const lanes = stageOf(id).lanes;
   const lane = lanes.length ? `${lanes.map((l) => `the ${l} lane`).join(" and ")} of \`${game}\`` : "no lane";
   const amend = amendsGameDocs(id) ? `, and a sentence of the game's documents in \`${gameDocsDir(game)}/\` that a finding made false, each named in your checkpoint (\`--amends <path>="<the finding>"\`)` : "";
-  const docs = `${writesGameDocs(id) ? `, and the game's documents in \`${gameDocsDir(game)}/\`` : ""}${amend}${client === null ? "" : `, and the game's client in \`${client}/\``}`;
+  const own = ownDocsFolder(id, game);
+  const docs = `${writesGameDocs(id) ? `, and the game's documents in \`${gameDocsDir(game)}/\`` : own !== null ? `, and the game's documents in \`${own}/\`` : ""}${amend}${client === null ? "" : `, and the game's client in \`${client}/\``}`;
   if (READS.has(seat.duty)) return "your report and your notes under `run/`, and nothing else: you change no code";
   if (TESTS.has(seat.duty)) return `your report and notes under \`run/\`, and test files in the paths of ${lane} (\`yard/harness/run/lanes.ts\` lists them)`;
   if (seat.fanned) return "the paths the plan gives your part, and your report and notes under `run/`";
@@ -239,13 +240,13 @@ function manifestOf(input: BriefInput): { readonly pack: string | null; readonly
 }
 
 /**
- * The client's folder when this stage's work is one the client follows (graph.ts `clientFollows`) and the game has a
- * client the shell draws: the stage holds it beside its lanes' paths (run/guard.ts `declaredPaths`). Null otherwise.
+ * The client's folder this stage holds beside its lanes' paths (run/guard.ts `heldClient`, which `declaredPaths` reads):
+ * a stage the client follows, or the pool where the client is a module of the game (graph.ts `clientDraws`). Null
+ * otherwise.
  */
-function clientFollowed(input: BriefInput): string | null {
-  if (stageOf(input.id).clientFollows !== true) return null;
+function clientHeld(input: BriefInput): string | null {
   const file = join(input.harness ?? HARNESS, "..", "games", input.game, "game.json");
-  return existsSync(file) ? clientFolderOf(readFileSync(file, "utf8")) : null;
+  return existsSync(file) ? heldClient(input.id, input.game, stageOf(input.id).lanes, readFileSync(file, "utf8")) : null;
 }
 
 /**
@@ -254,7 +255,7 @@ function clientFollowed(input: BriefInput): string | null {
  * lane by hand): one unit brings the client along, its look left to the next screen stage, and the gate runs its suite.
  */
 function clientPart(input: BriefInput): string[] {
-  const folder = clientFollowed(input);
+  const folder = stageOf(input.id).clientFollows === true ? clientHeld(input) : null;
   if (folder === null) return [];
   return [
     "## The game's client",
@@ -304,6 +305,8 @@ function inputs(input: BriefInput, cast: Cast, seat: Seat): string[] {
   const m = manifestOf(input);
   if (m !== null) out.push(`- The game's brief, \`yard/games/${input.game}/brief.md\`${m.docs ? `, and its documents in \`${m.docs}/\`` : ""}.`);
   if (g.needs.length) out.push(`- The results of the stages this one needs: ${g.needs.map((n) => code(`run/results/${n}/`)).join(", ")}.`);
+  // The slice runs beside the probes (graph.ts `onContract`, LN381): it reads the content as it stands, not tuned.
+  if ((g.onContract ?? []).length > 0) out.push(`- The game's content as it stands when your round starts: the probes may still be tuning it beside you. A card they tune or add reaches you as content and as an ask or a late note for its picture and animation, never as a new round of this stage.`);
   const before = ORDER[shape].slice(0, ORDER[shape].indexOf(seat.role));
   const earlier = before.flatMap((r) => (cast[r] ?? []).map((s) => (s.fanned ? `${code(`run/${here}/${s.role}-*.md`)} (the ${s.role}s)` : `${code(reportOf(input, s))} (${s.name})`)));
   if (earlier.length) out.push(`- This round's reports before yours: ${earlier.join(", ")}.`);
@@ -347,20 +350,29 @@ function task(input: BriefInput, seat: Seat): string[] {
         ]),
     duty.does,
     ...(seat.lens ? ["", `Your lens: ${seat.lens}.`] : []),
+    ...(HANDOFF_AGAIN.has(input.id) && !READS.has(seat.duty) && !TESTS.has(seat.duty)
+      ? ["", `When your change adds, renames or drops a card, a relic, a foe or a place, write the art handoff again (${code(`pnpm art:handoff --game ${input.game}`)}, from the ${code("yard/")} folder) and name its change list in your report: the model painting the game reads that list.`]
+      : []),
   ];
 }
+
+/**
+ * Stages after the slice that may change a content key (gap 3 of harness unit HY): T7 writes the art handoff first, its
+ * own text says so; each of these writes it again, so a fix's changes reach the model painting the game as a short list.
+ */
+const HANDOFF_AGAIN: ReadonlySet<string> = new Set(["A1", "A2", "A3", "A4"]);
 
 function resultPart(input: BriefInput, seat: Seat): string[] {
   const duty = dutyOf(seat.duty);
   const fills = new Set(duty.fills ?? []);
   const lines = [
-    `Write your report to ${code(reportOf(input, seat))}${seat.fanned ? ", with your name from your prompt's second line" : ""}. Then return the result your StructuredOutput tool asks for:`,
-    "- `report`: that path.",
+    `Write your report to ${code(reportOf(input, seat))}${seat.fanned ? ", with your name from your prompt's second line" : ""}. In it, in your notes and in your result, name a file from the lane's root (${code("yard/games/...")}) or the run folder (${code("run/...")}), never by a folder of this machine (the account's home folder or a temp folder): the run's record is public, and its commit refuses one. Then return the result your StructuredOutput tool asks for:`,
+    "- `report`: that path, as written here (`run/...`).",
     "- `late_notes`: every row id in `run/late-notes.md`, each `taken` (and how) or `not mine` (and why), as the file stood at your last read.",
     duty.finds
       ? `- \`found\`: each defect or finding a fixer must take, with \`worst\` (higher is worse)${seat.duty === "referee" ? ', and `of`: "gate" when it fails the gate\'s own words (a fixer mends it in this round, and a second reader confirms it), "tuning" when it is data for a later stage, with that stage\'s id in `stage` (it is filed there as a late note when this stage ends), or "owner" for each reading of an owner row he should see before it is built (the next stop page asks it). Nothing you find is dropped: give every finding one of the three.' : ""}.`
       : "- `found`: an empty list; you hand nothing to a fixer.",
-    "- `open`: what you leave open, worst first, one defect an item, each with two fields the runner reads instead of its words: `ask`, the id of every filed ask it waits on, and `band`, the id of the band check whose own fault it is; an empty list and an empty string for a defect of your own; both only for a band that cannot be read until the ask is answered, or a band that fails only on a fault of the harness's own reading, every ask to the harness (the stage then waits for the harness with no round spent).",
+    "- `open`: what you leave open, worst first, one defect an item, each with two fields the runner reads instead of its words: `ask`, the id of every filed ask it waits on, and `band`, the id of the band check whose own fault it is; an empty list and an empty string for a defect of your own; both only for a band that cannot be read until the ask is answered, or a band that fails only on a fault of the harness's own reading, every ask to the harness, with `fault` naming each of the band's faults the item covers by its code, or its code and path (the stage then waits for the harness with no round spent only when every fault of the band is named; a fault no item names is the band round's).",
     "- `left`: what is not done, a line each.",
   ];
   if (fills.has("tests")) lines.push("- `tests`: each regression test you added, by path and name; each fails without its fix.");
@@ -393,6 +405,29 @@ function scratchPart(input: BriefInput, seat: Seat): string[] {
 }
 
 /** One seat's brief, whole. */
+/**
+ * What the screen takes from a gameplay stage after the mechanic in text whose work the client does not follow (the
+ * probes, the pool, the tuning; LN381, 2026-12-14): a tuned or new card asks the graphics lane for its own picture and
+ * animation, and a change to the core mechanic is a step back to the mechanic, which sends the slice round. Where the
+ * pool holds the client's folder (graph.ts `clientDraws`: a client that draws its cards by hand), a card it adds is
+ * drawn there too, since its gate reads every card's pages (ask A3-pool-draws, 2026-12-18).
+ */
+function screenPart(input: BriefInput): string[] {
+  const g = stageOf(input.id);
+  if (!g.lanes.includes("gameplay") || g.lanes.includes("graphics") || g.clientFollows === true || !needsOf(input.id).has("T4")) return [];
+  const drawn = g.clientDraws === true ? clientHeld(input) : null;
+  const client =
+    drawn === null
+      ? "and no change to the client"
+      : `and, since this game's client draws its cards by hand in \`${drawn}/\`, which this stage holds, the card's own drawing there: a card the client does not draw yet is drawn with the shell's own parts (\`yard/packages/shell\`), so every card renders and every page says true things, as the gate reads them (\`page.every-card-renders\`, \`page.says-true\`); the rest of the client, and how its pages look, stay the screen stages'`;
+  return [
+    "## What the screen takes from this stage",
+    "",
+    `The screen draws this game's content as it stands. A card you tune or add needs only its own picture and animation: an ask to \`graphics\` in \`run/asks.jsonl\` (see Asks above), one a card, ${client}. A change to the core mechanic (the plan's promises, a module's members) is a step back to T3 in your result's \`stepBack\`, which sends the slice round: never an edit of the screen.`,
+    "",
+  ];
+}
+
 export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
   const g = stageOf(input.id);
   const head = fill(readFileSync(join(input.harness ?? HARNESS, "head.md"), "utf8"), {
@@ -406,7 +441,7 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     round: String(input.round),
     round_role: input.role,
     shape: input.shape,
-    paths: pathsOf(seat, input.id, input.game, clientFollowed(input)),
+    paths: pathsOf(seat, input.id, input.game, clientHeld(input)),
     commit_rule: dutyOf(seat.duty).commits ? " You commit a checkpoint at each unit's result, naming each path; never with a catch-all." : " Do not commit: the integrator or the stage's end does.",
     loop: g.lanes.length ? g.lanes.map((l) => LOOP(input.game)[l]).join(" ") : "This stage holds no lane.",
     lane: g.lanes[0] ?? "session",
@@ -424,6 +459,7 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     ...scratchPart(input, seat),
     ...theGame(input),
     ...clientPart(input),
+    ...screenPart(input),
     "## The owner's rows for this stage",
     "",
     ...(rows.length ? rows : ["No ledger row is bound to this stage by a check or an edge. The lines below still hold."]),
@@ -442,6 +478,7 @@ export function briefText(input: BriefInput, cast: Cast, seat: Seat): string {
     "A note adds work to the round and never narrows it: what it asks is done beside every finding, never instead of one.",
     "",
     ...asksToClose(input),
+    ...followSection(input),
     ...backSection(input),
     "## Inputs",
     "",

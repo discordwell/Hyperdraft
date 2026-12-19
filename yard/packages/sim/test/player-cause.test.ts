@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { EncSim, Game, GameState, Mechanic } from "@yard/core";
 import { caseId, legalAction, observe, step } from "@yard/core";
 import type { HeadlineRead, TurnsRead, WatchRead } from "../src/index.ts";
+import type { DraftsRead } from "../src/index.ts";
 import { PLAYER_CAUSE_LIMITS, WatchedBot, encounterState, judgePlayerCause, makeBot, pairedHeadline, publicModel, readFightsCause, turnsRead, widerSpec } from "../src/index.ts";
 import { cairn, echo, fixture, growStackUpward } from "./contract/fixture.ts";
 
@@ -111,6 +112,30 @@ describe("the judgement", () => {
 
   it("blind: a player that searched no turn", () => {
     expect(judgePlayerCause(turns(0, 0), flat).verdict).toBe("blind");
+  });
+
+  // Harness unit HY-b, ask last-train T5-cause-run-policy: a wider fight search also won 0 of 200, so the reading said
+  // "trusted" of a run policy that skipped all 14 card rewards of a run. The drafting arm reads the run policy.
+  const none = pairedHeadline("runs won", Array(200).fill(0), Array(200).fill(0));
+  const drafted = (wins: number): DraftsRead => ({
+    spec: { bot: "t2", draft: { kind: "first" } },
+    headline: pairedHeadline("runs won", Array(200).fill(0), [...Array(wins).fill(1), ...Array(200 - wins).fill(0)]),
+    took: { player: { taken: 0, offered: 2800 }, drafts: { taken: 2800, offered: 2800 } },
+  });
+
+  it("player: the same player taking cards wins runs the player never does, named as the run policy", () => {
+    const j = judgePlayerCause(turns(100, 0), none, PLAYER_CAUSE_LIMITS, drafted(30));
+    expect(j.verdict).toBe("player");
+    expect(j.reasons[0]).toMatch(/^the run policy: the same player taking the first card of every reward wins runs won 0\.150 against 0\.000, \+0\.150 \[\+0\.\d+, \+0\.\d+\] \(the player took 0 of the 2800 cards offered, the drafting arm 2800 of the 2800 cards offered\)$/);
+  });
+
+  it("blind: no arm wins a run, so none tells whether the player is the cause; before, this read trusted", () => {
+    expect(judgePlayerCause(turns(100, 0), none).verdict).toBe("trusted");
+    const j = judgePlayerCause(turns(100, 0), none, PLAYER_CAUSE_LIMITS, drafted(0));
+    expect(j.verdict).toBe("blind");
+    expect(j.reasons[0]).toContain("neither the player, one 5 times as wide, nor one that takes the first card of every reward wins a run (the player took 0 of the 2800 cards offered)");
+    // A wider search that beats the play still names the player.
+    expect(judgePlayerCause(turns(100, 3), none, PLAYER_CAUSE_LIMITS, drafted(0)).verdict).toBe("player");
   });
 
   it("the headline pairs seed by seed: gained and lost count the pairs", () => {

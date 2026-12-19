@@ -17,6 +17,7 @@ import { DEFAULT_PLAN, type Plan } from "./bill.ts";
 import type { Decision, DecisionKind } from "./decisions.ts";
 import { type JournalEvent, type JournalRow, readJournal } from "./journal.ts";
 import { HARNESS_UNREAD, NOTHING_EXAMINED, UNREAD, type VerdictFile } from "./verdict.ts";
+import { treePath } from "./record-path.ts";
 
 // ---- run.json ---------------------------------------------------------------------------------------------------
 
@@ -73,6 +74,12 @@ export type LoopState = {
   since: string | null;
   /** At twice its plan in agent-hours the stage's next round is a premise attack (2.5). */
   cost: "due" | "taken" | null;
+  /**
+   * A measured gate's first reading in this loop (LN377): the round it was read at. A later round of the loop is its fix
+   * round's, after which a band or advisory still failing is carried, not sent round again. Absent in a state written
+   * before it existed: read from the loop's counts (`firstRead`).
+   */
+  read?: number | null;
 };
 
 export type Listed = { bands: string[]; defects: string[]; pictures: string[]; advisories: string[] };
@@ -109,7 +116,100 @@ export type StageState = {
   waitsOn?: AsksWait | null;
   loop: LoopState;
   listed: Listed;
+  /** What its gate's measuring made and carried, for a stage whose gate reads a job's measures (`Measured`). */
+  measured?: Measured | null;
+  /**
+   * For a stage that follows a need only on a change of the core mechanic (graph.ts `onContract`): the mechanic's
+   * contract its round launched on (harness/jobs/contract.ts), or null when it could not be read.
+   */
+  contract?: { readonly stamp: string; readonly parts: unknown } | null;
+  /**
+   * A round caught at work when a stage before it changed (LN384): its result is read when it returns and its gate is
+   * read; the next round the stage opens, whatever its kind, starts from that result and mends it on what changed
+   * (`nextRound` folds it in), and a stage that ends with one owed opens a following round (`followOwed`).
+   */
+  follow?: Follow | null;
+  /**
+   * What the stage's end carried instead of another round (LN377, LN385): each check still failing that does not hold
+   * the game, after the stage's one fix round, a late note at the stage that owns it (run/carry.ts `fileCarried`).
+   */
+  carried?: CarriedCheck[];
+  /** Each step back the runner would have taken from this stage and carried instead (LN384), open until closed. */
+  backs?: CarriedBack[];
 };
+
+/** A result still owed to a stage, and the changes before it that its next round mends on (`StageState.follow`). */
+export type Follow = { readonly round: number; readonly why: readonly string[]; readonly since: string };
+
+/**
+ * A step back the runner would have taken by itself and carried instead, because it would have sent round stages that
+ * had run and no failure that holds the game asked for it (LN384, LN385): a late note at the stage that owns the work,
+ * an ask on the next stop page with the command that sends the game back, and the stage's row names it as open. The
+ * owner's send-back over it closes it (`yard back`), as does `yard withdraw` of the step back it was read from.
+ */
+export type CarriedBack = {
+  readonly from: StageId;
+  readonly round: number;
+  readonly to: StageId;
+  readonly why: string;
+  /** A result asked for it, or the flat-game check found the game flat. (A fix ladder's end is reached only by a failure
+   * that holds the game, and its step back is taken.) */
+  readonly cause: "asked" | "flat";
+  /** The stages that have run that it would have sent round. */
+  readonly undoes: readonly StageId[];
+  /** Where its late note is placed (`backOwner`): null when no stage is left to take it, and the page asks alone. */
+  readonly at: StageId | null;
+  note: string | null;
+  readonly since: string;
+  closed: string | null;
+};
+
+/**
+ * A measured gate's record on its stage's row (LN377, LN378; harness unit HZ): the round whose gate job made the full
+ * measures, and each later gate job and what its measures said they made again. Kept across steps back: once measured
+ * in full, a stage's measures are asked as changed only, and a measure that finds the engine or its players changed
+ * makes everything again and says why. What a stage's end carries is the stage's own (`StageState.carried`); a row
+ * written before that kept it here (`carried`), and `readState` moves it.
+ */
+export type Measured = {
+  full: number | null;
+  reads: MeasuredRead[];
+  carried?: CarriedCheck[];
+};
+
+/** One gate job's reading: asked in full or as changed only, and what each measure said back (`making`, builder B's). */
+export type MeasuredRead = { readonly round: number; readonly asked: "full" | "changed"; readonly told: readonly MeasureTold[] };
+
+/** A measure's own account of what it made: `unsaid` for a result made before measures said so. */
+export type MeasureTold = { readonly lab: string; readonly mode: "full" | "changed" | "unsaid"; readonly made: number; readonly stood: number; readonly why: string | null };
+
+/**
+ * A check still failing after its stage's one fix round that does not hold the game (LN385), or a measured gate's band
+ * or advisory (LN377), carried to the stage that owns it.
+ */
+export type CarriedCheck = { readonly check: string; readonly cls: "gate" | "band" | "advisory"; readonly round: number; readonly what: string; readonly to: StageId | null; note: string | null };
+
+export const freshMeasured = (): Measured => ({ full: null, reads: [] });
+
+/**
+ * The tuning stage that owns a check carried from `from` (LN377): the first tuning stage after it in the graph, not yet
+ * done, whose gate reads the check; else the first such stage not yet done; null when every one is done (the check is
+ * then open tuning on the page alone).
+ */
+export function tuningOwner(from: StageId, check: string, checksAt: (stage: StageId) => readonly string[], done: (stage: StageId) => boolean): StageId | null {
+  const i = STAGES.findIndex((g) => g.id === from);
+  const later = STAGES.slice(i + 1).filter((g) => g.loop === "tuning" && !done(g.id));
+  return (later.find((g) => checksAt(g.id).includes(check)) ?? later[0])?.id ?? null;
+}
+
+/**
+ * The stage that owns a check carried from `from` that is not a measured gate's (LN385): the first stage after it in the
+ * graph, not yet done, whose gate reads the check; null when none does (it is then open on the page alone).
+ */
+export function checkOwner(from: StageId, check: string, checksAt: (stage: StageId) => readonly string[], done: (stage: StageId) => boolean): StageId | null {
+  const i = STAGES.findIndex((g) => g.id === from);
+  return STAGES.slice(i + 1).find((g) => !done(g.id) && checksAt(g.id).includes(check))?.id ?? null;
+}
 
 /** A stage held at its gate for asks to the harness (`StageState.waitsOn`). */
 export type AsksWait = { readonly round: number; readonly bands: readonly string[]; readonly asks: readonly string[]; readonly since: string };
@@ -127,10 +227,18 @@ export const HALTS: Readonly<Record<HaltReason, string>> = {
   "over-slots": "the harness's own process tree holding the machine above its slots for 20 minutes†",
   "api-gone": "an API that does not come back after the prefix's probes",
   "confirmed-action": "a deploy or other confirmed action",
-  machine: "a stage's end refused by the machine, not the stage: a loop past its budget on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree",
+  machine: "a stage's end refused by the machine, not the stage: a loop still running at its hard stop on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree",
 };
 
-export type Halt = { reason: HaltReason; stage: StageId | null; round: number; message: string; at: string };
+/**
+ * `alone`: the machine refused one stage's gate (its measure, its records, a process in its lane, a test that is not the
+ * game's). That stage holds at its gate and the rest of the run goes on (brief 5.47, LN384 to LN386; harness unit IC).
+ * Absent in a state written before it existed: such a halt stops the run, as it did.
+ */
+export type Halt = { reason: HaltReason; stage: StageId | null; round: number; message: string; at: string; alone?: boolean };
+
+/** Whether the run's halt stops the whole run: every halt but a machine's that holds one stage alone at its gate. */
+export const haltsRun = (s: RunState): boolean => s.halt !== null && !(s.halt.alone === true && s.halt.reason === "machine" && s.halt.stage !== null);
 
 export type Trust = { closed: false } | { closed: true; since: StageId; round: number; why: string; at: string };
 
@@ -165,7 +273,19 @@ export type RunState = {
 /** A stage the owner's send-back moved, while the send-back is not finished (`RunState.sentBack`). */
 export type LiveStage = BackStage & { readonly keys: readonly string[] };
 
-const freshLoop = (): LoopState => ({ fix: 0, premise: false, look: 0, redo: 0, amended: false, band: 0, good: 0, flat: 0, gap: null, since: null, cost: null });
+const freshLoop = (): LoopState => ({ fix: 0, premise: false, look: 0, redo: 0, amended: false, band: 0, good: 0, flat: 0, gap: null, since: null, cost: null, read: null });
+
+/**
+ * The round a stage's gate was first read at in this loop (`LoopState.read`). A loop written before the field existed
+ * is past its first reading (0) when it has spent a round of any kind, or when its stage has run a round before this
+ * one: the third game's probes at round 8 and the fourth's at round 2 when HZ landed (LN377: "a stage already past its
+ * first full measure is treated as past it"), and the third game's slice at round 10 when IA did (LN385: it passes with
+ * what still fails and does not hold carried). A loop written since always has the field.
+ */
+export function firstRead(L: LoopState, round = 1): number | null {
+  if (L.read !== undefined) return L.read;
+  return L.fix + L.look + L.band + L.redo + L.good > 0 || L.premise || round > 1 ? 0 : null;
+}
 const freshListed = (): Listed => ({ bands: [], defects: [], pictures: [], advisories: [] });
 
 export function initState(run: RunConfig, now: string): RunState {
@@ -235,6 +355,13 @@ export function readState(dir: string): RunState {
   const s = JSON.parse(readFileSync(runPaths(dir).state, "utf8")) as RunState;
   if (s.version !== 1) throw new Error(`${runPaths(dir).state}: version ${String(s.version)} is not 1`);
   if (s.sentBack === undefined) s.sentBack = sentBackFrom(readJournal(dir), s);
+  // What a measured gate carried was kept on its `measured` record before every stage could carry (LN385): moved.
+  for (const st of Object.values(s.stages)) {
+    const old = st.measured?.carried;
+    if (old === undefined) continue;
+    st.carried = [...(st.carried ?? []), ...old];
+    delete st.measured!.carried;
+  }
   return s;
 }
 
@@ -291,7 +418,14 @@ const obj = (v: unknown): Record<string, unknown> => (typeof v === "object" && v
  * Both empty: a defect of the lane's own, for a look round. The shapes' result schema (brief/common.js `OPEN`) requires
  * both fields; a result written before they existed reads as the lane's own.
  */
-export type OpenItem = { readonly what: string; readonly worst: number; readonly asks: readonly string[]; readonly band: string | null };
+export type OpenItem = {
+  readonly what: string;
+  readonly worst: number;
+  readonly asks: readonly string[];
+  readonly band: string | null;
+  /** The band's faults it covers, each by its code or its code and path (`content.count-shows-nothing dares`). */
+  readonly faults?: readonly string[];
+};
 
 /**
  * The `worst` of a defect a player cannot go on past: a fight with no end, a blank page, a control that does nothing
@@ -427,15 +561,27 @@ export function placeOpen(items: readonly OpenItem[], filed: readonly FiledAsk[]
   };
 }
 
+/** A band's fault as an item names it: its code, and its code and path. */
+export type BandFault = { readonly code: string; readonly path: string };
+
+/** Whether an item's `faults` name a fault: by its code alone, or by its code and path. */
+export const namesFault = (named: readonly string[], f: BandFault): boolean => named.some((n) => n === f.code || n === `${f.code} ${f.path}`);
+
 /**
  * The failed bands a gate holds for the harness: each named by at least one item that waits on asks to the harness
- * (`onHarness`) and by no item that is the band's own work (`banded`). Their asks, each once, in the items' order.
+ * (`onHarness`), by no item that is the band's own work (`banded`), and with every fault the band read named by one of
+ * those items' `faults` (`faultsOf`). Today's hold trusted the items (the HW check's "not held" 3): a fault no item
+ * named waited on asks that could not mend it. Such a band is the round's (`unnamed`, with the faults). Their asks,
+ * each once, in the items' order.
  */
-export function bandsOnHarness(placed: Pick<Placed, "onHarness" | "banded">): { readonly bands: readonly string[]; readonly asks: readonly string[] } {
+export function bandsOnHarness(placed: Pick<Placed, "onHarness" | "banded">, faultsOf: (band: string) => readonly BandFault[] = () => []): { readonly bands: readonly string[]; readonly asks: readonly string[]; readonly unnamed: readonly { readonly band: string; readonly faults: readonly BandFault[] }[] } {
   const own = new Set(placed.banded.map((d) => d.band));
-  const bands = [...new Set(placed.onHarness.map((d) => d.band!))].filter((b) => !own.has(b));
+  const named = (b: string): readonly string[] => placed.onHarness.filter((d) => d.band === b).flatMap((d) => d.faults ?? []);
+  const candidates = [...new Set(placed.onHarness.map((d) => d.band!))].filter((b) => !own.has(b));
+  const unnamed = candidates.map((b) => ({ band: b, faults: faultsOf(b).filter((f) => !namesFault(named(b), f)) })).filter((u) => u.faults.length > 0);
+  const bands = candidates.filter((b) => !unnamed.some((u) => u.band === b));
   const asks = [...new Set(placed.onHarness.filter((d) => bands.includes(d.band!)).flatMap((d) => d.asks))];
-  return { bands, asks };
+  return { bands, asks, unnamed };
 }
 
 /** The `ask` field: one id or a list, the ids split at commas or spaces. Nothing else is read for an id. */
@@ -447,7 +593,8 @@ export function parseResult(raw: unknown, failedRows = 0): StageResult {
   const open: OpenItem[] = Array.isArray(r["open"])
     ? r["open"].map(obj).map((x) => {
         const band = typeof x["band"] === "string" ? x["band"].trim() : "";
-        return { what: String(x["what"] ?? ""), worst: typeof x["worst"] === "number" ? x["worst"] : 0, asks: askField(x["ask"]), band: band === "" ? null : band };
+        const faults = strings(x["fault"]).map((f) => f.trim()).filter((f) => f !== "");
+        return { what: String(x["what"] ?? ""), worst: typeof x["worst"] === "number" ? x["worst"] : 0, asks: askField(x["ask"]), band: band === "" ? null : band, ...(faults.length > 0 ? { faults } : {}) };
       })
     : [];
   const redo = r["redo"] === undefined ? null : { keys: strings(obj(r["redo"])["keys"]), batch: Number(obj(r["redo"])["batch"] ?? 0), drawn: strings(obj(r["redo"])["drawn"]), missing: strings(obj(r["redo"])["missing"]) };
@@ -466,7 +613,8 @@ export function parseResult(raw: unknown, failedRows = 0): StageResult {
     stepBack: typeof sb["to"] === "string" ? { to: sb["to"], why: String(sb["why"] ?? "") } : null,
     halt: typeof h["reason"] === "string" && h["reason"] in HALTS ? { reason: h["reason"] as HaltReason, message: String(h["message"] ?? "") } : null,
     decisions,
-    shrinks: Array.isArray(r["shrinks"]) ? r["shrinks"].map(obj).flatMap((x) => (typeof x["path"] === "string" && typeof x["why"] === "string" && x["why"].trim() !== "" ? [{ path: x["path"].replace(/^\.\//, ""), why: x["why"].replace(/\s+/g, " ").trim() }] : [])) : [],
+    // A path in any of a record's forms, the old absolute one included, read as the tree names it (record-path.ts).
+    shrinks: Array.isArray(r["shrinks"]) ? r["shrinks"].map(obj).flatMap((x) => (typeof x["path"] === "string" && typeof x["why"] === "string" && x["why"].trim() !== "" ? [{ path: treePath(x["path"]) ?? x["path"], why: x["why"].replace(/\s+/g, " ").trim() }] : [])) : [],
   };
 }
 
@@ -524,7 +672,10 @@ export function moved(previous: Gap | null, now: readonly Gap[]): boolean {
 
 export type Reading = {
   cells: { check: string; cls: Cls; state: State5; then: string }[];
+  /** What holds the stage: a failing check whose failure holds the game (LN385), and what is no check's verdict. */
   blocking: { check: string; state: State5; why: string }[];
+  /** Gates that did not pass and do not hold the game (LN385): one fix round, then carried. */
+  soft: { check: string; state: State5; why: string }[];
   /** Bands that fail or are blind: another round. */
   bands: Gap[];
   blindBands: string[];
@@ -538,9 +689,21 @@ export type Reading = {
   gaps: Gap[];
 };
 
-/** A verdict file read against the 2.6 table. `asks`: requests to the stage's lanes still open. */
-export function readVerdicts(file: VerdictFile | null, gateError: string | null, asks: readonly string[], lineOf: (check: string) => Line): Reading {
-  const out: Reading = { cells: [], blocking: [], bands: [], blindBands: [], frozen: [], advisories: [], untrustedGates: [], unexamined: [], go: null, gaps: [] };
+/**
+ * Whether a check's failure holds its stage (LN385): the verdict file's own record of it, else what the registry says now
+ * (`registry`, for a file written before the record existed), else a gate holds and nothing else does, as before.
+ */
+export function holdsIn(file: VerdictFile | null, v: Verdict, cls: Cls, registry?: (check: string, v: Verdict) => boolean | undefined): boolean {
+  return file?.holds?.[v.check] ?? registry?.(v.check, v) ?? cls === "gate";
+}
+
+/**
+ * A verdict file read against the 2.6 table. `asks`: requests to the stage's lanes still open. A gate that did not pass
+ * holds the stage only when its failure holds the game (`holdsIn`); one that does not is `soft`. A band whose failure
+ * holds the game holds the stage too.
+ */
+export function readVerdicts(file: VerdictFile | null, gateError: string | null, asks: readonly string[], lineOf: (check: string) => Line, registry?: (check: string, v: Verdict) => boolean | undefined): Reading {
+  const out: Reading = { cells: [], blocking: [], soft: [], bands: [], blindBands: [], frozen: [], advisories: [], untrustedGates: [], unexamined: [], go: null, gaps: [] };
   if (gateError !== null || file === null) out.blocking.push({ check: "yard check", state: "fail", why: gateError ?? "no verdict file" });
   // A gate that ran no check has looked at nothing, and a gate that looked at nothing has not passed (2.6).
   else if (file.verdicts.length === 0 && file.refused.length === 0) out.blocking.push({ check: "yard check", state: "fail", why: "no check is registered for this stage's gate" });
@@ -561,7 +724,9 @@ export function readVerdicts(file: VerdictFile | null, gateError: string | null,
       out.unexamined.push({ check: v.check, why: unread.message, code: unread.code });
       continue;
     }
-    if (cls === "gate" && v.state !== "pass") {
+    const holds = holdsIn(file, v, cls, registry);
+    if (cls === "gate" && v.state !== "pass" && !holds) out.soft.push({ check: v.check, state, why: v.faults?.[0]?.message ?? v.evidence });
+    else if (cls === "gate" && v.state !== "pass") {
       out.blocking.push({ check: v.check, state, why: v.faults?.[0]?.message ?? v.evidence });
       if (state === "untrusted") out.untrustedGates.push(v.check);
       else out.gaps.push(gapOf(v, lineOf(v.check)));
@@ -572,6 +737,7 @@ export function readVerdicts(file: VerdictFile | null, gateError: string | null,
         out.bands.push(g);
         out.gaps.push(g);
         if (state === "blind") out.blindBands.push(v.check);
+        if (holds && state === "fail") out.blocking.push({ check: v.check, state, why: v.faults?.[0]?.message ?? v.evidence });
       } else if (state === "undecided" || state === "untrusted") out.frozen.push(v.check);
     }
     // An advisory is a list: on the page whenever it holds entries, with its count (3.2), or when it did not pass.
@@ -619,14 +785,19 @@ export function freshWork(s: RunState, tx: Tx): readonly StageId[] {
   return changed;
 }
 
-/** The stage's next round, pending until it can launch. */
+/**
+ * The stage's next round, pending until it can launch. A follow the stage owes (`StageState.follow`) is folded in: this
+ * round starts from the last one's result and mends it on what changed before it too, so it costs no round of its own.
+ */
 export function nextRound(s: RunState, tx: Tx, id: StageId, role: string, why: string, resetLoop = false): void {
   const st = s.stages[id]!;
+  const owed = st.follow ?? null;
+  st.follow = null;
   st.round += 1;
   st.part = 0;
   st.status = "pending";
   st.role = role;
-  st.why = why;
+  st.why = owed === null || owed.why.every((w) => why.includes(w)) ? why : `${why}; and it follows what changed before it while round ${owed.round} worked: ${owed.why.join("; ")}`;
   st.work = workFor(id, role);
   st.run = null;
   st.started = null;
@@ -640,7 +811,7 @@ export function nextRound(s: RunState, tx: Tx, id: StageId, role: string, why: s
     st.loop = freshLoop();
     st.listed = freshListed();
   }
-  tx.log("round", `round|${id}|r${st.round}`, { stage: id, round: st.round, role, why });
+  tx.log("round", `round|${id}|r${st.round}`, { stage: id, round: st.round, role, why: st.why });
 }
 
 function premiseRound(s: RunState, tx: Tx, id: StageId, cause: string): void {
@@ -651,14 +822,21 @@ function premiseRound(s: RunState, tx: Tx, id: StageId, cause: string): void {
   nextRound(s, tx, id, "premise", `a premise attack: ${cause}`);
 }
 
-/** `then`: how the run carries on, when it is not the owner's answer and `--resume` (a machine's halt reads its gate again). */
-export function haltRun(s: RunState, tx: Tx, reason: HaltReason, id: StageId | null, detail: string, failStage = true, then: string | null = null): void {
+/**
+ * `then`: how the run carries on, when it is not the owner's answer and `--resume` (a machine's halt reads its gate again).
+ * `alone`: a machine's halt for stage `id`'s own gate, which holds that stage and lets the rest of the run go on
+ * (`haltsRun`). It never takes the place of a halt that stops the run: that one stays, and the stage keeps its hold.
+ */
+export function haltRun(s: RunState, tx: Tx, reason: HaltReason, id: StageId | null, detail: string, failStage = true, then: string | null = null, alone = false): void {
   const round = id === null ? 0 : s.stages[id]!.round;
   if (id !== null && failStage) s.stages[id]!.status = "failed";
   const moving = STAGES.filter((x) => ["running", "gating"].includes(s.stages[x.id]!.status)).map((x) => x.id);
   const carry = then ?? `To carry on, answer this, then the session runs \`pnpm yard advance --game ${s.game} --resume "<what you said>"\`.`;
-  const message = `The run of ${s.game} halted: ${HALTS[reason]}${id ? ` at ${id} round ${round}` : ""}. ${detail}${moving.length ? ` Still moving: ${moving.join(", ")}.` : " Nothing else is moving."} ${carry}`;
-  s.halt = { reason, stage: id, round, message, at: tx.at };
+  const held = alone && reason === "machine" && id !== null;
+  const message = held
+    ? `The run of ${s.game} holds ${id} at its gate and goes on without it: ${HALTS[reason]} at ${id} round ${round}. ${detail}${moving.length > 1 ? ` Still moving: ${moving.filter((x) => x !== id).join(", ")}.` : ""} ${carry}`
+    : `The run of ${s.game} halted: ${HALTS[reason]}${id ? ` at ${id} round ${round}` : ""}. ${detail}${moving.length ? ` Still moving: ${moving.join(", ")}.` : " Nothing else is moving."} ${carry}`;
+  if (!(held && haltsRun(s))) s.halt = { reason, stage: id, round, message, at: tx.at, ...(held ? { alone: true } : {}) };
   const key = `halt|${reason}|${id ?? "-"}|r${round}|${tx.at}`;
   tx.log("halt", key, { stage: id ?? undefined, round, reason, why: HALTS[reason], detail });
   sendMessage(s, tx, key, message);
@@ -707,15 +885,61 @@ export function stepBack(s: RunState, tx: Tx, from: StageId, to: StageId, why: s
     tx.log("bound", `bound|${from}>${to}|r${round}`, { stage: from, round, to, bound: over.what, taken: s.steps[over.key] ?? 0, of: over.bound });
     return false;
   }
+  // What it moves, as it stood, so `yard withdraw` can take it back (LN384): the target and each stage after it that has
+  // run, and the stops and the finish their rounds reset.
+  const was: StepWas = { stages: Object.fromEntries([to, ...dependentsOf(to)].filter((x) => x === to || hasRun(s.stages[x]!)).map((x) => [x, structuredClone(s.stages[x]!)])), stops: structuredClone(s.stops), finished: s.finished };
   for (const b of bounds) s.steps[b.key] = (s.steps[b.key] ?? 0) + 1;
   const n = s.steps[`edge:${from}>${to}`]!;
-  tx.log("step-back", `step-back|${from}>${to}|${n}`, { stage: from, round, to, why, taken: n });
+  tx.log("step-back", `step-back|${from}>${to}|${n}`, { stage: from, round, to, why, taken: n, was });
   tx.decide(from, "runner", `Stepped back from ${from} to ${to} (${role}): ${why}`, `halt at ${from}`, evidence, "stop page: reset the stage instead", `step-back|${from}>${to}|${n}`);
   // A stage that follows the owner's live send-back keeps following: his words make its last result its base, and a
   // panel draws no drafts (the runner's own step back, HK check, 2026-12-09).
   nextRound(s, tx, to, backRole(s, to) === "following" ? "following" : role, `stepped back from ${from}: ${why}`, true);
-  reopen(s, tx, dependentsOf(to), `reopened: ${from} stepped back to ${to}`);
+  // The stage that stepped back had its gate read: it goes round now. A later stage caught at work keeps its round.
+  reopen(s, tx, dependentsOf(to), `reopened: ${from} stepped back to ${to}`, new Set([from]));
   return true;
+}
+
+/** What a runner's step back moved, as it stood (its journal row's `was`): `yard withdraw` restores it. */
+export type StepWas = { readonly stages: Readonly<Record<StageId, StageState>>; readonly stops: RunState["stops"]; readonly finished: string | null };
+
+/**
+ * The stages that have run that a step back from `from` to `to` would send round, besides `from` itself and the stages
+ * it needs (LN384): the work it would undo. Empty: the step back undoes nothing the asking stage does not rest on.
+ */
+export function undoneBy(s: RunState, from: StageId, to: StageId): readonly StageId[] {
+  const own = needsOf(from);
+  return dependentsOf(to).filter((x) => x !== from && !own.has(x) && hasRun(s.stages[x]!));
+}
+
+/**
+ * Where a carried step back's late note goes (LN384): the first stage after the game's next stop that owns the kind of
+ * work the step back named, not yet done. A step back to the mechanic (or to a stage that changes the rules) is the first
+ * later stage that changes the rules (graph.ts `clientFollows`), or, after the last of those, the first later stage in
+ * its target's lane; any other, the first later stage in its target's lane. Null when none is left: the stop page asks
+ * alone.
+ */
+export function backOwner(s: RunState, from: StageId, to: StageId): StageId | null {
+  const page = STAGES.findIndex((g) => g.work.includes("page") && g.stop === STOP_OF[stageOf(from).phase]);
+  const rules = to === "T3" || stageOf(to).clientFollows === true;
+  const lanes = stageOf(to).lanes;
+  const later = STAGES.slice(page + 1).filter((g) => s.stages[g.id]!.status !== "done" && g.lanes.length > 0 && !g.work.includes("page"));
+  const inLane = later.find((g) => g.lanes.some((l) => lanes.includes(l)));
+  return ((rules ? later.find((g) => g.clientFollows === true) : undefined) ?? inLane)?.id ?? null;
+}
+
+/**
+ * A step back the runner would have taken and does not (LN384): on the stage's row, open, with where its late note goes;
+ * `fileCarried` (run/carry.ts) files the note, and the stop page asks the owner with the command that sends it back.
+ */
+export function carryBack(s: RunState, tx: Tx, b: Pick<CarriedBack, "from" | "to" | "why" | "cause" | "undoes">): void {
+  const st = s.stages[b.from]!;
+  const backs = (st.backs ??= []);
+  if (backs.some((x) => x.round === st.round && x.to === b.to && x.cause === b.cause)) return;
+  const entry: CarriedBack = { ...b, round: st.round, at: backOwner(s, b.from, b.to), note: null, since: tx.at, closed: null };
+  backs.push(entry);
+  const what = b.cause === "asked" ? `asked to step back to ${b.to}` : `found the game flat, which steps back to ${b.to}`;
+  tx.log("carried", `carried-back|${b.from}>${b.to}|r${st.round}`, { stage: b.from, round: st.round, to: b.to, cause: b.cause, undoes: b.undoes, at: entry.at, why: b.why, what: `${b.from} ${what}; it would have sent round ${b.undoes.join(", ")}, which had run, so it is carried (a late note${entry.at === null ? "" : ` at ${entry.at}`} and an ask on the next stop page) and the game goes on` });
 }
 
 /**
@@ -730,8 +954,21 @@ function backRole(s: RunState, id: StageId): "again" | "following" | null {
   return b.how === "again" && st.round === b.round && st.started === null ? "again" : "following";
 }
 
-/** Stages whose input changed go round again. A stage that has not yet run is left as it is. */
-function reopen(s: RunState, tx: Tx, ids: readonly StageId[], why: string): void {
+/**
+ * A need of a stage that follows it on the contract alone (graph.ts `onContract`) changed the core mechanic: the stage
+ * and every stage after it go round again, as a step back sends them (LN381).
+ */
+export function followContract(s: RunState, tx: Tx, id: StageId, why: string): void {
+  reopen(s, tx, [id, ...dependentsOf(id)], why);
+}
+
+/**
+ * Stages whose input changed go round again. A stage that has not yet run is left as it is. A stage caught at work keeps
+ * its round (LN384): its result is read when it returns and its gate is read, and it owes a following round on what
+ * changed (`follow`); a stage in `read` (one whose gate was just read) is not at work. A stage that is done goes round
+ * following: its last result is its base.
+ */
+function reopen(s: RunState, tx: Tx, ids: readonly StageId[], why: string, read: ReadonlySet<StageId> = new Set()): void {
   const touched: StageId[] = [];
   for (const id of ids) {
     const st = s.stages[id]!;
@@ -739,10 +976,37 @@ function reopen(s: RunState, tx: Tx, ids: readonly StageId[], why: string): void
       if (st.status === "ready") st.status = "pending";
       continue;
     }
-    goRound(s, tx, id, backRole(s, id) ?? "rerun", why);
+    if (atWork(st) && !read.has(id)) {
+      owe(s, tx, id, why);
+      continue;
+    }
+    goRound(s, tx, id, backRole(s, id) ?? "following", why, read.has(id));
     touched.push(id);
   }
   if (touched.length > 0) tx.log("stale", `stale|${why}|${touched.join(",")}|${tx.at}`, { stages: touched, why });
+}
+
+/** Whether a stage's round is at work: launched, and not yet ended (ready between its parts, running, or at its gate). */
+const atWork = (st: StageState): boolean => ["ready", "running", "gating"].includes(st.status) && st.started !== null;
+
+/** A stage at work owes a following round once its gate is read (LN384): nothing it is doing is set aside. */
+function owe(s: RunState, tx: Tx, id: StageId, why: string): void {
+  const st = s.stages[id]!;
+  if (st.follow?.why.includes(why)) return;
+  const was = st.status === "ready" ? "between the parts of its round" : st.status;
+  st.follow = { round: st.round, why: [...(st.follow?.why ?? []), why], since: st.follow?.since ?? tx.at };
+  tx.log("stale", `follow|${id}|r${st.round}|${tx.at}`, { stage: id, round: st.round, run: st.run, what: `it was ${was}: its result is read when it returns and its gate is read, and the round it opens next follows what changed (${why})` });
+}
+
+/**
+ * Once a stage that owes a follow has ended (LN384): its following round, which starts from the result it just merged.
+ * Run after the stage's end has filed what it carried (cmd/advance.ts `gate`). False when it owes none.
+ */
+export function followOwed(s: RunState, tx: Tx, id: StageId): boolean {
+  const st = s.stages[id]!;
+  if (st.follow == null || st.status !== "done") return false;
+  goRound(s, tx, id, backRole(s, id) ?? "following", st.follow.why.join("; "));
+  return true;
 }
 
 /** Whether a stage has run: a round past its first, or its first started. A stage not yet run is left as it is. */
@@ -752,17 +1016,17 @@ const hasRun = (st: StageState): boolean => !(st.round === 1 && st.started === n
 const lastRan = (st: StageState): number => (st.started !== null ? st.round : st.round - 1);
 
 /**
- * A stage that has run goes round again because something before it changed: its next round, its loop counts cleared,
- * and the stop it writes reached again. A stage caught running is not left without a word: its workflow's result is not
- * read, and what its round left in its lane stays on its branch (the lane's parking or its next gate commits it, as
- * `yard back` does at once), so its next round starts from it.
+ * A stage goes round again because something before it changed: its next round, its loop counts cleared, and the stop
+ * it writes reached again. Only the owner's send-back that names a stage to be made again ("again") reaches one at work:
+ * its workflow's result is not read, and what its round left in its lane stays on its branch (the lane's parking or its
+ * next gate commits it, as `yard back` does at once), so its next round starts from it.
  */
-function goRound(s: RunState, tx: Tx, id: StageId, role: string, why: string): void {
+function goRound(s: RunState, tx: Tx, id: StageId, role: string, why: string, read = false): void {
   const st = s.stages[id]!;
-  if (["ready", "running", "gating"].includes(st.status) && st.started !== null) {
+  if (atWork(st) && !read) {
     const was = st.status === "ready" ? "between the parts of its round" : st.status;
     const lane = stageOf(id).lanes.length > 0 ? `; what its round left in its lane stays on its branch as round ${st.round}'s, and round ${st.round + 1} starts from it` : "";
-    tx.log("stale", `orphan|${id}|r${st.round}`, { stage: id, round: st.round, run: st.run, what: `it was ${was}: its result will not be read${lane}` });
+    tx.log("stale", `orphan|${id}|r${st.round}`, { stage: id, round: st.round, run: st.run, what: `it was ${was}: the owner named it to be made again, so its result will not be read${lane}` });
   }
   nextRound(s, tx, id, role, why, true);
   const stop = stageOf(id).stop;
@@ -840,8 +1104,19 @@ export function sendBack(s: RunState, tx: Tx, plan: BackPlan, words: BackWords):
   const key = backKey(plan, words.notes);
   const rows = words.notes.join(", ");
   s.sentBack = foldBack(s.sentBack ?? [], plan.stages, key, (id) => s.stages[id]!);
-  for (const b of plan.stages)
-    goRound(s, tx, b.id, b.how, b.how === "again" ? `the owner sent the run back here (${rows}): ${words.why}` : `follows ${plan.to.join(", ")}, which the owner sent back (${rows})${b.kept ? "; his words keep its result" : ""}`);
+  for (const b of plan.stages) {
+    const why = b.how === "again" ? `the owner sent the run back here (${rows}): ${words.why}` : `follows ${plan.to.join(", ")}, which the owner sent back (${rows})${b.kept ? "; his words keep its result" : ""}`;
+    // A following stage at work keeps its round (LN384): its result is read, then it follows. Only "again" sets one aside.
+    if (b.how === "following" && atWork(s.stages[b.id]!)) owe(s, tx, b.id, why);
+    else goRound(s, tx, b.id, b.how, why);
+  }
+  // A step back the runner carried to a stage this send-back moves again is the owner's answer to it.
+  for (const g of STAGES)
+    for (const c of s.stages[g.id]!.backs ?? [])
+      if (c.closed === null && plan.to.some((t) => t === c.to || needsOf(c.to).has(t))) {
+        c.closed = tx.at;
+        tx.log("carried", `carried-back-closed|${c.from}>${c.to}|r${c.round}|${key}`, { stage: c.from, round: c.round, to: c.to, what: `the owner sent the game back to ${plan.to.join(", ")}: the carried step back to ${c.to} is taken` });
+      }
   tx.log("step-back", key, { by: "the owner", to: plan.to, keep: plan.keep, notes: words.notes, stands: words.stands, why: words.why, stages: plan.stages, notYet: plan.notYet });
   const kept = plan.keep.length ? `; ${plan.keep.join(", ")} kept, following only` : "";
   tx.decide(plan.to.join(", "), "runner", `The owner sent the run back to ${plan.to.join(", ")} on his words (${rows})${kept}: ${words.why}`, "carry on, with his words reaching only stages still to run", "journal.jsonl", "his own to change: say so, and the session sends the run back again or carries on", key);
@@ -897,7 +1172,7 @@ export function endStage(s: RunState, tx: Tx, run: RunConfig, id: StageId, outco
     tx.log("merge", `merge|${id}|r${st.round}`, { stage: id, round: st.round, commit, outcome });
   } else tx.log("listed", `dropped|${id}|r${st.round}`, { stage: id, round: st.round, what: "the variant is dropped and listed" });
   // The owner's send-back is finished once every stage it moved is done: later rounds carry his words no more.
-  if (s.sentBack?.length && s.sentBack.every((b) => s.stages[b.id]!.status === "done")) {
+  if (s.sentBack?.length && s.sentBack.every((b) => s.stages[b.id]!.status === "done" && s.stages[b.id]!.round >= b.round && !s.stages[b.id]!.follow)) {
     tx.log("listed", `sent-back-done|${s.sentBack.flatMap((b) => b.keys).filter((k, i, all) => all.indexOf(k) === i).join(";")}|${id}|r${st.round}`, { stage: id, round: st.round, what: "every stage the owner's send-back moved is done: its words leave the briefs" });
     s.sentBack = null;
   }
@@ -980,19 +1255,31 @@ export const MEASURES_HOLD = "its gate's measures: a job makes them before its c
 /**
  * The hold of a stage whose gate's measure stopped on a chunk far past its fellows (a progress file's `stopped`,
  * lab.chunk-stuck): no check reads a measure that did not finish, and no round is opened, since the work was not at
- * fault; the run halts naming the chunk and the command that plays it alone.
+ * fault; the stage holds alone (`haltsRun`), its halt naming the chunk and the command that plays it alone.
  */
 export const STUCK_HOLD = "a stuck measure: its gate's measure stopped on a chunk far past its fellows";
 
 /**
+ * The hold of a stage whose gate's measures job ended with no result on each of its starts (MEASURE_STARTS): no check
+ * makes a measure in line inside `advance` (a census of 1,200 chunks ran five hours there on 2026-12-14, printing
+ * nothing, seen by no `yard status`, with no clean stop), and no round is opened; the stage holds alone, its halt naming
+ * the job's log, and `--regate` starts the job again once the measure is mended.
+ */
+export const MEASURES_FAILED_HOLD = "its gate's measures failed: their job ended with no result on every start, and no check makes them in line";
+
+/**
  * The hold of a stage whose end was refused only for tests that are not the game's (stage.ts `harness.test-failing`: a
  * test of the harness or of another game, failing at the merged head): no round of the game mends them, so none is
- * opened; the run halts naming each test, and is read again once the trunk mends them.
+ * opened; the stage holds alone, its halt naming each test, and is read again once the trunk mends them.
  */
 export const TEST_HOLD = "a test that is not the game's: its end was refused for a failing test of the harness or of another game";
 
 /** Whether a hold keeps its stage at its gate for the machine's or the harness's sake, with no round opened. */
-export const atGate = (hold: string | null): boolean => hold === MACHINE_HOLD || hold === RECORDS_HOLD || hold === PROCESS_HOLD || hold === HARNESS_HOLD || hold === STUCK_HOLD || hold === TEST_HOLD;
+export const atGate = (hold: string | null): boolean => hold === MACHINE_HOLD || hold === RECORDS_HOLD || hold === PROCESS_HOLD || hold === HARNESS_HOLD || hold === STUCK_HOLD || hold === MEASURES_FAILED_HOLD || hold === TEST_HOLD;
+
+/** Whether a stage waits at its gate for one command (`--regate`): held there for the machine's or the harness's sake, and
+ * not by the machine's own refusal of its end, which the next advance reads again by itself (MACHINE_HOLD). */
+export const heldAtGate = (st: StageState): boolean => st.status === "gating" && atGate(st.hold) && st.hold !== MACHINE_HOLD;
 
 // ---- after a gate ------------------------------------------------------------------------------------------------
 
@@ -1019,6 +1306,18 @@ export type GateInput = {
    * the gate's words.
    */
   readonly gateWordsRun?: number;
+  /**
+   * For a stage whose gate reads measures made by a job (LN377): the tuning stage that owns each check, for what is
+   * carried once the stage's fix round is spent. Absent for a stage whose gate reads none: its rounds go as before.
+   */
+  readonly measured?: { readonly ownerOf: (check: string) => StageId | null };
+  /**
+   * For any other stage (LN385): the stage that owns each check carried once the stage's fix round is spent
+   * (`checkOwner`). Absent: none, and each is open on the page alone.
+   */
+  readonly ownerOf?: (check: string) => StageId | null;
+  /** Whether a check's failure holds its stage, as the registry says now, for a verdict file that does not say (`holdsIn`). */
+  readonly holdsOf?: (check: string, v?: Verdict) => boolean | undefined;
 };
 
 /**
@@ -1044,9 +1343,15 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
   const st = s.stages[id]!;
   const r = st.round;
   const L = st.loop;
-  const reading = readVerdicts(input.file, input.gateError, input.asks, input.lineOf);
+  const reading = readVerdicts(input.file, input.gateError, input.asks, input.lineOf, input.holdsOf);
+  // Every stage's loop (LN377 for a measured gate, LN385 for the rest): its first reading opens at most one fix round
+  // for what does not hold the game; a reading after it carries what is still open. Only a failure that holds the game
+  // goes further.
+  const read = firstRead(L, r) ?? r;
+  L.read = read;
+  const past = r > read && g.loop !== "tuning";
   for (const c of reading.cells) tx.log("cell", `cell|${id}|r${r}|${c.check}`, { stage: id, round: r, check: c.check, cls: c.cls, state: c.state, then: c.then });
-  tx.log("gate", `gate|${id}|r${r}`, { stage: id, round: r, blocking: reading.blocking.map((b) => b.check), ...(reading.unexamined.length > 0 ? { unexamined: reading.unexamined.map((u) => u.check) } : {}), bands: reading.bands.map((b) => b.check), frozen: reading.frozen, verdicts: input.evidence });
+  tx.log("gate", `gate|${id}|r${r}`, { stage: id, round: r, blocking: reading.blocking.map((b) => b.check), ...(reading.soft.length > 0 ? { soft: reading.soft.map((b) => b.check) } : {}), ...(reading.unexamined.length > 0 ? { unexamined: reading.unexamined.map((u) => u.check) } : {}), bands: reading.bands.map((b) => b.check), frozen: reading.frozen, verdicts: input.evidence });
   L.since ??= st.started ?? tx.at;
 
   const results = input.results;
@@ -1074,8 +1379,12 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
     return;
   }
 
+  // A result that asks to step back (LN384): taken when it undoes nothing the asking stage does not rest on; otherwise
+  // carried, and the gate is read as if it had not asked.
   const asked = results.find((x) => x.stepBack !== null)?.stepBack ?? null;
+  const undoes = asked === null || !needsOf(id).has(asked.to) ? [] : undoneBy(s, id, asked.to);
   if (asked !== null && !needsOf(id).has(asked.to)) tx.log("listed", `ignored|${id}|r${r}`, { stage: id, round: r, what: `asked to step back to ${asked.to}, which it does not need; ignored` });
+  else if (asked !== null && undoes.length > 0) carryBack(s, tx, { from: id, to: asked.to, why: asked.why, cause: "asked", undoes });
   else if (asked !== null) {
     if (stepBack(s, tx, id, asked.to, asked.why, "step-back", input.evidence)) return;
     tx.log("ceiling", `ceiling|step-back|${id}|r${r}`, { stage: id, round: r, loop: "step-back", mode: mode(run, id), then: "Halt." });
@@ -1091,7 +1400,21 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
       }
       return gettingGood(s, tx, input, reading, `the certificate fails: ${blocking.map((b) => `${b.check} ${b.state}`).join(", ")}`);
     }
-    return fixLoop(s, tx, input, `the gate failed: ${blocking.map((b) => `${b.check} (${b.state}: ${b.why})`).join("; ")}`);
+    // Past the stage's one fix round (LN385): what still fails and does not hold the game is carried now, as late notes
+    // to the stages that own it, and the rounds the holding failure opens are that failure's alone.
+    const open = past ? carryOpen(s, tx, input, reading, input.measured?.ownerOf ?? input.ownerOf ?? (() => null)) : [];
+    const soft = open.length > 0 ? `; carried, not this round's work: ${open.join(", ")}` : reading.soft.length > 0 ? `; besides, failing and not holding the game: ${reading.soft.map((b) => b.check).join(", ")}` : "";
+    return fixLoop(s, tx, input, `the gate failed: ${blocking.map((b) => `${b.check} (${b.state}: ${b.why})`).join("; ")}${soft}`);
+  }
+
+  // A getting-good stage's certificate that fails and does not hold the game (LN385): one more round of its loop at its
+  // first reading, then the loop's end.
+  if (g.loop === "getting-good" && reading.soft.length > 0) {
+    if (s.trust.closed) {
+      tx.log("listed", `closed|${id}|r${r}`, { stage: id, round: r, what: `the certificate still fails; the reference level is closed since ${s.trust.since} (2.7)` });
+      return endStage(s, tx, run, id, "degraded", input.commit);
+    }
+    return gettingGood(s, tx, input, reading, `the certificate fails: ${reading.soft.map((b) => `${b.check} ${b.state}`).join(", ")}`, past);
   }
 
   // A gate that examined nothing for a record the gate could not make for its tree (run/records.ts) found no defect: the
@@ -1105,18 +1428,28 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
     const unreadBy = (code: string) => [...new Set(reading.unexamined.filter((u) => u.code === code).map((u) => u.why.replace(/^nothing examined: /, "")))].join("; ");
     if (reading.unexamined.every((u) => u.code === HARNESS_UNREAD)) {
       st.hold = HARNESS_HOLD;
-      return haltRun(s, tx, "machine", id, `Its gates met what the game declares and the harness cannot read: ${unreadBy(HARNESS_UNREAD)}. No fix round is opened, since no lane can mend a reading the harness lacks.`, false, `Once the harness reads it, the session reads the gate again: \`pnpm yard advance --game ${s.game} --regate ${id} --why "<what mended the harness>"\`.`);
+      return haltRun(s, tx, "machine", id, `Its gates met what the game declares and the harness cannot read: ${unreadBy(HARNESS_UNREAD)}. No fix round is opened, since no lane can mend a reading the harness lacks.`, false, `Once the harness reads it, the session reads the gate again: \`pnpm yard advance --game ${s.game} --regate ${id} --why "<what mended the harness>"\`.`, true);
     }
     st.hold = RECORDS_HOLD;
     const records = unreadBy(NOTHING_EXAMINED);
     const harness = unreadBy(HARNESS_UNREAD);
-    return haltRun(s, tx, "machine", id, `A record its gates read is not this tree's, and the gate could not make it again: ${records}.${harness === "" ? "" : ` And the harness cannot read what the game declares: ${harness}.`} No fix round is opened, since the work was not at fault.`, false, `Once the records can be made for the lane's tree, the session reads the gate again: \`pnpm yard advance --game ${s.game} --regate ${id} --why "<what mended the records>"\`.`);
+    return haltRun(s, tx, "machine", id, `A record its gates read is not this tree's, and the gate could not make it again: ${records}.${harness === "" ? "" : ` And the harness cannot read what the game declares: ${harness}.`} No fix round is opened, since the work was not at fault.`, false, `Once the records can be made for the lane's tree, the session reads the gate again: \`pnpm yard advance --game ${s.game} --regate ${id} --why "<what mended the records>"\`.`, true);
   }
 
+  // A gate that fails and does not hold the game (LN385): one fix round for the stage at its first reading, no more;
+  // after it, carried with the bands below, and the stage passes.
+  // A tuning stage's own loop is its round: such a gate is carried at its end.
+  if (reading.soft.length > 0 && !past && g.loop !== "tuning") return softRound(s, tx, input, `the gate failed on what leaves the game playable: ${reading.soft.map((b) => `${b.check} (${b.state}: ${b.why})`).join("; ")}`);
+
   // Look and fix (2.5): the lane's own defects still open go round again, then to the page, worst first. An item says by
-  // its fields what else it waits on (`OpenItem`, `placeOpen`); one whose fields name what is not there fails the round.
+  // its fields what else it waits on (`OpenItem`, `placeOpen`); one whose fields name what is not there fails the round,
+  // once: after the stage's one round it is listed (LN385).
   const placed = placeOpen(results.flatMap((x) => x.open), input.filed ?? [], reading, input.file?.classes ?? {}, input.notes ?? []);
-  if (placed.wrong.length > 0) return fixLoop(s, tx, input, `open items name what is not there: ${placed.wrong.join("; ")}`);
+  if (placed.wrong.length > 0 && !past) return softRound(s, tx, input, `open items name what is not there: ${placed.wrong.join("; ")}`);
+  if (placed.wrong.length > 0) {
+    st.listed.defects = [...st.listed.defects, ...placed.wrong];
+    tx.log("listed", `listed|wrong|${id}|r${r}`, { stage: id, round: r, defects: placed.wrong, why: "the stage's one round is spent (LN385): open items that name what is not there are listed" });
+  }
   const { waiting, onHarness, settled, defects } = placed;
   if (settled.length > 0) tx.log("listed", `settled|${id}|r${r}`, { stage: id, round: r, settled: settled.map((d) => ({ what: d.what, band: d.band })), why: "its band, or the gate check it says is failing, passed at this gate" });
   // What waits is this gate's reading alone: an item an earlier reading listed as waiting, and this one settled (its
@@ -1125,11 +1458,11 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
   st.listed.defects = [...st.listed.defects.filter((x) => !/ \(waits on ask /.test(x)), ...waits.map((d) => `${d.what} (waits on ask ${d.asks.join(", ")}${d.band !== null && onHarness.includes(d) ? `, band ${d.band}` : ""})`)];
   if (waits.length > 0) tx.log("listed", `listed|waiting|${id}|r${r}`, { stage: id, round: r, waiting: waits.map((d) => ({ what: d.what, asks: d.asks, ...(onHarness.includes(d) ? { band: d.band } : {}) })) });
   if (defects.length > 0) {
-    if (L.look < LOOK_ROUNDS) {
+    if (L.look < LOOK_ROUNDS && !past) {
       L.look += 1;
       return nextRound(s, tx, id, "look-fix", `${defects.length} defect${defects.length === 1 ? "" : "s"} still open: ${defects.map((d) => d.what).join("; ")}`);
     }
-    tx.log("ceiling", `ceiling|look-fix|${id}|r${r}`, { stage: id, round: r, loop: "look-fix", mode: mode(run, id), then: "Open defects go to the page, worst first. A defect that blocks play is a gate." });
+    tx.log("ceiling", `ceiling|look-fix|${id}|r${r}`, { stage: id, round: r, loop: "look-fix", mode: mode(run, id), then: past ? "Its one fix round is spent (LN377, LN385): open defects go to the page, worst first. A defect that blocks play is a gate." : "Open defects go to the page, worst first. A defect that blocks play is a gate." });
     const blocks = defects.filter((d) => d.worst >= BLOCKS_PLAY);
     if (blocks.length > 0) return fixLoop(s, tx, input, `${blocks.length === 1 ? "a defect blocks" : `${blocks.length} defects block`} play past the look rounds, so the gate fails: ${blocks.map((d) => d.what).join("; ")}`);
     st.listed.defects = [...defects.map((d) => d.what), ...st.listed.defects.filter((x) => / \(waits on ask /.test(x))];
@@ -1158,17 +1491,26 @@ export async function afterGate(s: RunState, tx: Tx, input: GateInput): Promise<
   // harness's reading (harness unit HW, gap 1). With no other band out, the stage holds at its gate until the asks are
   // answered (below the band ceiling, where a round would otherwise open); beside a band of the lane's own, the round
   // opens for that band alone.
-  const held = bandsOnHarness(placed);
+  const faultsOf = (band: string): readonly BandFault[] => (input.file?.verdicts.find((v) => v.check === band)?.faults ?? []).map((f) => ({ code: f.code, path: f.path ?? "" }));
+  const held = bandsOnHarness(placed, faultsOf);
   const own = reading.bands.filter((b) => !held.bands.includes(b.check));
   if (held.bands.length > 0) tx.log("listed", `on-harness|${id}|r${r}`, { stage: id, round: r, bands: held.bands, asks: held.asks, why: "every open fault of these bands waits on asks to the harness" });
+  if (held.unnamed.length > 0) tx.log("listed", `unnamed-faults|${id}|r${r}`, { stage: id, round: r, bands: held.unnamed.map((u) => ({ band: u.band, faults: u.faults.map((f) => `${f.code}${f.path ? ` ${f.path}` : ""}`) })), why: "a fault of a band no item that waits on the harness names is the band round's work" });
+  // Past the stage's one fix round (LN377, LN385): every gate that does not hold the game and every band still failing
+  // is carried to the stage that owns it (a measured gate's bands and advisories to its tuning stage), and the stage
+  // passes. A failure that holds the game held it above.
+  const ownerOf = input.measured?.ownerOf ?? input.ownerOf ?? (() => null);
+  if (past && (reading.soft.length > 0 || reading.bands.length > 0 || reading.frozen.length > 0 || (input.measured !== undefined && failedAdvisories(input.file).length > 0))) return endCarried(s, tx, input, reading, placed.banded, ownerOf);
+  if (g.loop === "tuning" && reading.soft.length > 0 && own.length === 0 && held.bands.length === 0) return endCarried(s, tx, input, reading, placed.banded, ownerOf);
   if (held.bands.length > 0 && own.length === 0 && (g.loop === "tuning" || L.band < g.fix.length)) return holdOnAsks(s, tx, id, held);
   const opens: Reading = { ...reading, bands: own };
   if (opens.bands.length > 0) {
-    if (g.loop === "tuning") return tuning(s, tx, input, opens);
-    if (L.cost === "due") return premiseRound(s, tx, id, `${id} is at twice its plan in agent-hours`);
-    if (L.band < g.fix.length) {
+    if (g.loop === "tuning") return tuning(s, tx, input, opens, ownerOf);
+    // A band does not hold the game: no premise attack for it (LN385), one band round at the stage's first reading.
+    if (L.band < g.fix.length && !past) {
       L.band += 1;
-      return nextRound(s, tx, id, "band", `${bandWhy(opens, placed.banded)}${held.bands.length > 0 ? `; ${held.bands.join(", ")} wait${held.bands.length === 1 ? "s" : ""} on the harness (ask${held.asks.length === 1 ? "" : "s"} ${held.asks.join(", ")}), no round's work` : ""}`);
+      const unnamed = held.unnamed.map((u) => `${u.band}'s ${u.faults.map((f) => `${f.code}${f.path ? ` ${f.path}` : ""}`).join(", ")}, which no item that waits on the harness names`);
+      return nextRound(s, tx, id, "band", `${bandWhy(opens, placed.banded)}${unnamed.length > 0 ? `; ${unnamed.join("; ")}` : ""}${held.bands.length > 0 ? `; ${held.bands.join(", ")} wait${held.bands.length === 1 ? "s" : ""} on the harness (ask${held.asks.length === 1 ? "" : "s"} ${held.asks.join(", ")}), no round's work` : ""}`);
     }
   }
   if (reading.bands.length > 0) {
@@ -1214,6 +1556,84 @@ function endListed(s: RunState, tx: Tx, input: GateInput, reading: Reading, band
   st.listed.bands = [...ranked, ...reading.frozen.map((c) => `${c}: no change may be made from its reading`)];
   tx.log("listed", `listed|bands|${input.id}|r${st.round}`, { stage: input.id, round: st.round, bands: st.listed.bands });
   endStage(s, tx, input.run, input.id, "listed", input.commit);
+}
+
+/** The advisory checks of a verdict file that did not pass, with what each said. */
+const failedAdvisories = (file: VerdictFile | null): readonly { readonly check: string; readonly what: string }[] =>
+  (file?.verdicts ?? []).filter((v) => file?.classes[v.check] === "advisory" && v.state !== "pass").map((v) => ({ check: v.check, what: v.faults?.[0]?.message ?? v.evidence }));
+
+/**
+ * Adds to a stage's carried checks each one this loop has not carried yet (from its first reading on), and returns those
+ * added: a check carried once is one late note, however many readings it still fails at.
+ */
+function addCarried(st: StageState, checks: readonly CarriedCheck[]): CarriedCheck[] {
+  const since = st.loop.read ?? st.round;
+  const had = new Set((st.carried ?? []).filter((c) => c.round >= since).map((c) => c.check));
+  const fresh = checks.filter((c) => !had.has(c.check));
+  st.carried = [...(st.carried ?? []), ...fresh];
+  return fresh;
+}
+
+/**
+ * Past the stage's one fix round while a failure that holds the game keeps it in rounds (LN385): each gate that does not
+ * hold and each band whose failure does not hold, still failing, is carried now. Returns every check carried in this loop
+ * that still fails, for the round's why.
+ */
+function carryOpen(s: RunState, tx: Tx, input: GateInput, reading: Reading, ownerOf: (check: string) => StageId | null): readonly string[] {
+  const st = s.stages[input.id]!;
+  const holding = new Set(reading.blocking.map((b) => b.check));
+  const checks: CarriedCheck[] = [
+    ...reading.soft.map((c): CarriedCheck => ({ check: c.check, cls: "gate", round: st.round, what: c.why, to: (input.ownerOf ?? ownerOf)(c.check), note: null })),
+    ...reading.bands.filter((b) => !holding.has(b.check)).map((b): CarriedCheck => ({ check: b.check, cls: "band", round: st.round, what: input.file?.verdicts.find((v) => v.check === b.check)?.faults?.[0]?.message ?? b.check, to: ownerOf(b.check), note: null })),
+  ];
+  const fresh = addCarried(st, checks);
+  if (fresh.length > 0) tx.log("listed", `carried|${input.id}|r${st.round}`, { stage: input.id, round: st.round, carried: fresh.map((c) => ({ check: c.check, cls: c.cls, to: c.to })), why: "its one fix round is spent (LN385): what still fails and does not hold the game is carried to the stage that owns it, while a failure that holds keeps the stage in rounds" });
+  return checks.map((c) => c.check);
+}
+
+/** A tuning stage's gates that do not hold the game, carried at its loop's end (LN385). */
+function carrySoft(s: RunState, tx: Tx, input: GateInput, reading: Reading, ownerOf: (check: string) => StageId | null): void {
+  const st = s.stages[input.id]!;
+  const checks = addCarried(st, reading.soft.map((c): CarriedCheck => ({ check: c.check, cls: "gate", round: st.round, what: c.why, to: ownerOf(c.check), note: null })));
+  tx.log("listed", `carried|${input.id}|r${st.round}`, { stage: input.id, round: st.round, carried: checks.map((c) => ({ check: c.check, cls: c.cls, to: c.to })), why: "its tuning loop ended and these gates do not hold the game (LN385): each is carried to the stage that owns it" });
+}
+
+/**
+ * A stage past its one fix round (LN377, LN385): each gate that does not hold the game and each band still failing (a
+ * measured gate's failing advisories too) is carried, a late note at the stage that owns it (`ownerOf`; run/carry.ts
+ * `fileCarried` files the notes once the stage merges), listed on the stage's row as open, and the stage ends.
+ */
+function endCarried(s: RunState, tx: Tx, input: GateInput, reading: Reading, banded: readonly OpenItem[], ownerOf: (check: string) => StageId | null): void {
+  const st = s.stages[input.id]!;
+  const verdict = (c: string) => input.file?.verdicts.find((v) => v.check === c);
+  const said = (c: string) => verdict(c)?.faults?.[0]?.message ?? verdict(c)?.evidence ?? "";
+  const bands = [...reading.bands.map((b) => b.check), ...reading.frozen].filter((c, i, all) => all.indexOf(c) === i);
+  const checks: CarriedCheck[] = [
+    // A gate goes to the first later stage whose gate reads it; a measured gate's bands and advisories to its tuning stage.
+    ...reading.soft.map((c): CarriedCheck => ({ check: c.check, cls: "gate", round: st.round, what: c.why, to: (input.ownerOf ?? ownerOf)(c.check), note: null })),
+    ...bands.map((c): CarriedCheck => ({ check: c, cls: "band", round: st.round, what: `${said(c)}${fixersOn(c, banded)}`, to: ownerOf(c), note: null })),
+    ...(input.measured === undefined ? [] : failedAdvisories(input.file).map((a): CarriedCheck => ({ check: a.check, cls: "advisory", round: st.round, what: a.what, to: ownerOf(a.check), note: null }))),
+  ];
+  addCarried(st, checks);
+  const why = input.measured !== undefined ? "its measured gate's fix round is spent (LN377): what is still open is the tuning stages' work, and the stage passes" : "its one fix round is spent and nothing still failing holds the game (LN385): each is carried to the stage that owns it, and the stage passes";
+  tx.log("listed", `carried|${input.id}|r${st.round}`, { stage: input.id, round: st.round, carried: checks.map((c) => ({ check: c.check, cls: c.cls, to: c.to })), why });
+  if (reading.bands.length > 0 || reading.frozen.length > 0) {
+    const ranked = [...reading.bands].sort((a, b) => inIntervals(b) - inIntervals(a)).map((b) => `${b.check}: ${Math.round(b.size * 100) / 100} out${b.half > 0 ? ` (${Math.round(inIntervals(b) * 10) / 10} intervals)` : ""}, carried to ${ownerOf(b.check) ?? "the page"}`);
+    st.listed.bands = [...ranked, ...reading.frozen.map((c) => `${c}: no change may be made from its reading, carried to ${ownerOf(c) ?? "the page"}`)];
+  }
+  endStage(s, tx, input.run, input.id, "listed", input.commit);
+}
+
+/**
+ * The one fix round a stage gets for what does not hold the game (LN385): its fix ladder's first rung that keeps the
+ * round's work, with no premise attack and no fresh drafts.
+ */
+function softRound(s: RunState, tx: Tx, input: GateInput, why: string): void {
+  const g = stageOf(input.id);
+  const L = s.stages[input.id]!.loop;
+  const role = g.fix.find((x) => !FRESH_DRAFTS.has(x)) ?? g.fix[0] ?? "fix";
+  L.fix += 1;
+  nextRound(s, tx, input.id, role, why);
 }
 
 function fixLoop(s: RunState, tx: Tx, input: GateInput, why: string): void {
@@ -1270,13 +1690,15 @@ function progressRule(tx: Tx, id: StageId, L: LoopState, round: number, gaps: re
   return L.flat === FLAT_PREMISE ? "premise" : "go on";
 }
 
-async function gettingGood(s: RunState, tx: Tx, input: GateInput, reading: Reading, why: string): Promise<void> {
+/** `spent`: a certificate that does not hold the game past its one round (LN385) goes to the loop's end at once. */
+async function gettingGood(s: RunState, tx: Tx, input: GateInput, reading: Reading, why: string, spent = false): Promise<void> {
   const { id, run } = input;
   const st = s.stages[id]!;
   const L = st.loop;
   L.good += 1;
   const m = mode(run, id);
-  if (m === "stop waiting") {
+  if (spent) tx.log("ceiling", `ceiling|getting-good|${id}|r${st.round}`, { stage: id, round: st.round, loop: "getting-good", mode: m, then: "Its certificate does not hold the game and its one round is spent (LN385): the flat-game check (2.7), then one return to the pool, or the degraded mode." });
+  else if (m === "stop waiting") {
     if (L.good < GOOD_ROUNDS) return L.cost === "due" ? premiseRound(s, tx, id, `${id} is at twice its plan in agent-hours`) : nextRound(s, tx, id, "get-good", why);
     tx.log("ceiling", `ceiling|getting-good|${id}|r${st.round}`, { stage: id, round: st.round, loop: "getting-good", mode: m, then: "The flat-game check (2.7), then one return to the pool, or the degraded mode." });
   } else {
@@ -1291,13 +1713,18 @@ async function gettingGood(s: RunState, tx: Tx, input: GateInput, reading: Readi
   tx.log("gate", `flat-game|${id}|r${st.round}`, { stage: id, round: st.round, check: PLAYER_CHECKS.flatGame, state: flat?.state ?? "not registered", flat: isFlat, evidence: flat?.evidence ?? "no flat-game check is registered (Q4b): read as not flat" });
   if (isFlat) {
     const to = stageOf(id).back!.to;
-    if (stepBack(s, tx, id, to, `the flat-game check finds no depth: ${flat.evidence}`, "bold-lens", input.evidence)) return;
+    const why = `the flat-game check finds no depth: ${flat.evidence}`;
+    // The return to the pool undoes the work after it unless the flat game holds the game (LN384, LN385): carried then.
+    const undoes = undoneBy(s, id, to);
+    const holds = input.holdsOf?.(PLAYER_CHECKS.flatGame, flat) ?? false;
+    if (undoes.length > 0 && !holds) carryBack(s, tx, { from: id, to, why, cause: "flat", undoes });
+    else if (stepBack(s, tx, id, to, why, "bold-lens", input.evidence)) return;
   }
   degrade(s, tx, id, isFlat ? `the game is flat and its one return to the pool is spent: ${flat.evidence}` : `the certificate still fails after its loop: ${why}`, input.evidence);
   endStage(s, tx, run, id, "degraded", input.commit);
 }
 
-function tuning(s: RunState, tx: Tx, input: GateInput, reading: Reading): void {
+function tuning(s: RunState, tx: Tx, input: GateInput, reading: Reading, ownerOf: (check: string) => StageId | null = () => null): void {
   const { id, run } = input;
   const st = s.stages[id]!;
   const L = st.loop;
@@ -1320,6 +1747,8 @@ function tuning(s: RunState, tx: Tx, input: GateInput, reading: Reading): void {
     end = "the progress rule: a third flat round ends the loop";
   }
   tx.log("ceiling", `ceiling|tuning|${id}|r${st.round}`, { stage: id, round: st.round, loop: "tuning", mode: m, why: end, then: "Open bands listed, ranked." });
+  // A gate that does not hold the game, failing beside the tuning, is carried at its end (LN385).
+  if (reading.soft.length > 0) carrySoft(s, tx, input, reading, ownerOf);
   endListed(s, tx, input, reading);
 }
 
@@ -1329,7 +1758,7 @@ const BUSY: readonly Status[] = ["ready", "running", "gating"];
 
 /** Pending stages whose needs are done: ready when their lanes are free and no stop holds them, else held. */
 export function readyStages(s: RunState): readonly StageId[] {
-  if (s.halt !== null) return [];
+  if (haltsRun(s)) return [];
   const out: StageId[] = [];
   for (const g of STAGES) {
     const st = s.stages[g.id]!;
@@ -1363,12 +1792,14 @@ export function readyStages(s: RunState): readonly StageId[] {
 
 export type Standing = "launches printed" | "waiting" | "at a stop" | "halted" | "finished";
 
+/** A halt that holds one stage alone is "halted" only once nothing else in the run moves: until then the run goes on. */
 export function standingOf(s: RunState): Standing {
-  if (s.halt !== null) return "halted";
+  if (haltsRun(s)) return "halted";
   if (s.finished !== null) return "finished";
   if (STAGES.some((g) => s.stages[g.id]!.status === "ready")) return "launches printed";
-  if (STAGES.some((g) => ["running", "gating"].includes(s.stages[g.id]!.status))) return "waiting";
+  if (STAGES.some((g) => ["running", "gating"].includes(s.stages[g.id]!.status) && !heldAtGate(s.stages[g.id]!))) return "waiting";
   if (([1, 2, 3] as const).some((n) => s.stops[`${n}`].reached !== null && s.stops[`${n}`].left === null)) return "at a stop";
+  if (s.halt !== null) return "halted";
   return "waiting";
 }
 
@@ -1378,7 +1809,7 @@ export type Grade = { grade: "tuned" | "complete, untuned" | "not done"; why: st
 
 /** The grade so far. A proposed number never decides it: † targets are advisory and never reach a band. */
 export function gradeOf(s: RunState): Grade {
-  if (s.halt !== null) return { grade: "not done", why: [`halted: ${HALTS[s.halt.reason]} at ${s.halt.stage ?? "the run"}`] };
+  if (s.halt !== null) return { grade: "not done", why: [`${haltsRun(s) ? "halted" : "held at its gate"}: ${HALTS[s.halt.reason]} at ${s.halt.stage ?? "the run"}`] };
   const red = STAGES.filter((g) => s.stages[g.id]!.status === "failed").map((g) => g.id);
   if (red.length > 0) return { grade: "not done", why: [`a gate is red at ${red.join(", ")}`] };
   const why: string[] = [];

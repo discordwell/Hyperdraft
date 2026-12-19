@@ -1,7 +1,8 @@
 // The readings `content.counts-explained`, `content.count-twice` and `content.core-share` share (sim counts.ts and
 // share.ts), made once a process for each game: the plain player's whole runs, each count taken away on
-// every step it stands on, and the share probes. A count no plain run raised is read again on runs whose starting deck
-// holds the cards the probes found make it, so a count is never failed for a card the plain player's draft never takes.
+// every step it stands on, and the share probes. A count the plain runs met seldom, saw no card raise, or saw show too
+// little is read again on runs whose starting deck holds the cards the probes found make or pay it, so a count is never
+// failed for a card the plain player's draft never takes.
 //
 // The plain player is the greedy player (G1: one play at a time by the searching player's leaf, the expert's draft), at
 // a cost a gate can bear (the measuring player's search costs minutes a run), with the play a person sees at once: a
@@ -12,7 +13,7 @@
 
 import type { CountsReading, CountSeen, ShareReading } from "../../../packages/sim/src/index.ts";
 import type { Game } from "../types.ts";
-import { LIMITS } from "../../targets.ts";
+import { LIMITS, TARGETS } from "../../targets.ts";
 
 /** The plain player, in the words a verdict's stamp gives. */
 export const PLAIN = "greedy (G1) with a count's makers before its readers, the expert's draft";
@@ -35,12 +36,18 @@ async function make(game: Game): Promise<{ readonly counts: CountsReading; reado
   const roles = countRoles(share);
   const player = () => new MakersFirst(game, makeBot(game, { bot: "greedy" }), roles);
   const plain = readCounts(game, player(), PLAIN, { seeds, difficulty: "hard", steps: LIMITS["counts.steps"].value });
-  // A count only cards raise is met only by a deck that takes them, as a person drafting its route does: one the plain
-  // runs met in fewer fights than they number is read again with the cards the probes found make or pay it in the
-  // starting deck (three of each at most). A count the turn raises is met by every deck, and is read on the plain runs.
+  // A count a card makes or pays is met with that card only by a deck that takes it, as a person drafting its route
+  // does: one the plain runs met in fewer fights than they number, or saw no card raise though its sentence says one
+  // does, or saw show what it does in fewer fights than they number, is read again with the cards the probes found make
+  // or pay it in the starting deck (three of each at most), whatever the turn did. The turn raising a count does not
+  // put its cards in the plain player's deck (asks last-train T4-counts-reading, only-skating T4-counts-payers: a count
+  // the turn raised was read on the plain runs alone, so "a card raises it" read as contradicted, and a count only a
+  // card pays as showing nothing). A count every deck meets and shows fully is read on the plain runs.
+  const showLine = TARGETS["counts.explained"].value;
   const again = new Map<string, CountSeen>();
   for (const c of plain.counts) {
-    if (c.raised.turn > 0 || c.stood >= plain.runs) continue;
+    const noCard = c.claims.raisedBy.includes("card") && c.raised.card === 0;
+    if (c.stood >= plain.runs && !noCard && c.moved >= plain.runs * showLine) continue;
     const of = (role: string) => Object.entries(share.cards).filter(([, r]) => (r[c.key] ?? []).includes(role as never)).map(([id]) => id).slice(0, 3);
     const deck = [...new Set([...of("makes"), ...of("pays")])];
     if (deck.length === 0) continue;

@@ -53,21 +53,22 @@
 // --json           the outcome as one JSON object
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from "node:fs";
-import { homedir, loadavg } from "node:os";
-import { basename, join, relative, resolve } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir, loadavg, uptime } from "node:os";
+import { basename, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import type { Verdict } from "../checks/types.ts";
-import { openHarness } from "../checks/registry.ts";
+import { holdsStage, openHarness } from "../checks/registry.ts";
 import { PHASES, type Shape, STAGES, type StageId, type Work, stageOf } from "../graph.ts";
 import { LIMITS } from "../targets.ts";
-import { forgetJob, gateJobFolder, gateJobPlanFile, gateJobs, jobAlive, jobPlanFile, jobStanding, launchedJobs, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
+import { forgetJob, gateJobFolder, gateJobPlanFile, gateJobs, jobAlive, jobPlanFile, jobStanding, launchedJobs, logTail, planJob, readJobPlan, startJob, waitGone } from "../run/job-start.ts";
 import { measuresFor } from "../jobs/gate.ts";
-import { measuresNow, progressLines, readProgress, watchedOf } from "../run/progress.ts";
+import { jobProgressAt, measuresNow, progressLines, readProgress, watchedOf } from "../run/progress.ts";
 import { billLines, billOf, gameOverPlan, stagesOverPlan } from "../run/bill.ts";
 import { appendDecisions, readDecisions } from "../run/decisions.ts";
 import { appendJournal, type JournalRow, readJournal } from "../run/journal.ts";
+import { type RecordRoots, recordJson, recordRootsOf } from "../run/record-path.ts";
 import {
   API_GONE,
   FRESH_DRAFTS,
@@ -77,6 +78,7 @@ import {
   ASKS_HOLD,
   HARNESS_HOLD,
   MACHINE_HOLD,
+  MEASURES_FAILED_HOLD,
   MEASURES_HOLD,
   PROCESS_HOLD,
   RECORDS_HOLD,
@@ -91,11 +93,17 @@ import {
   Tx,
   afterGate,
   asksWaitLine,
+  checkOwner,
+  followContract,
+  followOwed,
+  tuningOwner,
   workFor,
   firstRuns,
   freshWork,
   gradeOf,
   haltRun,
+  haltsRun,
+  heldAtGate,
   markSent,
   parseResult,
   readRun,
@@ -108,10 +116,14 @@ import {
 } from "../run/state.ts";
 import { type VerdictFile, advisoryListsOf } from "../run/verdict.ts";
 import { LANES, everyLane, readConfig, readRecord, sha, spares, topOf } from "../run/lanes.ts";
-import { type EndOut, type TrunkIn, changedSince, checkpoint, dropStage, endStage as endInLane, gateInLane, laneStateOf, machineOnly, markRound, parkStage, stagePaths, startStage, statedOnly, trunkIntoHeld, whereStage, withStageEnd } from "../run/stage.ts";
+import { type EndOut, type TrunkIn, STAGE_END_CHECK, changedSince, checkpoint, dropStage, endRefusedIn, endStage as endInLane, gateInLane, laneStateOf, machineOnly, markRound, outsideOnly, parkStage, stagePaths, startStage, statedOnly, trunkIntoHeld, ungranted, whereStage, withStageEnd, withoutStageEnd } from "../run/stage.ts";
 import { RECORD_STAGE, recordReferences } from "../run/references.ts";
-import { carryOlderRound } from "../run/carry.ts";
+import { backLine, carriedLines, carryOlderRound, fileCarried } from "../run/carry.ts";
+import { keepPlayable } from "../run/keep.ts";
 import { carryReferee, refereeOf, unmendedGate } from "../run/referee.ts";
+import { asking, measuredLines, recordRead } from "../run/measured.ts";
+import { playNowLine } from "../run/play-copy.ts";
+import { type ContractParts, contractChanges } from "../jobs/contract.ts";
 import { commitRunFolder } from "../run/run-folder.ts";
 import { type ArtDisk, artDiskNow } from "../run/art-disk.ts";
 import { packOf, plant } from "../run/blind.ts";
@@ -304,6 +316,38 @@ function workflowReturn(sessions: readonly string[], runId: string): { readonly 
   return null;
 }
 
+/** When this machine started, in ms. `YARD_BOOTED_AT` (an ISO time) stands in for it in a test. */
+const bootedAt = (): number => {
+  const env = process.env["YARD_BOOTED_AT"];
+  return env !== undefined && env !== "" ? Date.parse(env) : Date.now() - uptime() * 1000;
+};
+
+/** What a run that died with the machine is said to have stopped on, in its revive line. */
+const DIED_WITH_MACHINE = "the machine was restarted under it: it left no record, and nothing of it was written since the machine started";
+
+/**
+ * A run that died with the machine: this machine holds its folder, it left no record, and nothing in its folder was
+ * written since the machine started, so no process of it is left. Such a run writes no failed row and no stopped list
+ * (the session that would have written them died too), and `advance` waited on it for ever (2026-12-15: four restarts
+ * under three games' look rounds). A run whose folder this machine does not hold is not this machine's to call dead.
+ */
+function diedWithMachine(sessions: readonly string[], runId: string): boolean {
+  if (!/^[A-Za-z0-9_.:-]+$/.test(runId)) return false;
+  const booted = bootedAt();
+  for (const session of sessions) {
+    if (existsSync(join(session, "workflows", `${runId}.json`))) return false;
+    const folder = join(session, "subagents", "workflows", runId);
+    if (!existsSync(folder)) continue;
+    try {
+      const written = [folder, ...readdirSync(folder).map((f) => join(folder, f))].map((f) => statSync(f).mtimeMs);
+      return Math.max(...written) < booted;
+    } catch {
+      return false; // being written or removed: read it at the next advance
+    }
+  }
+  return false;
+}
+
 /**
  * Requests across lanes (2.1) that block a stage's end: open, addressed to one of its lanes, and naming it as the stage
  * that must close them (`yard ask --assign`). An ask nobody owns blocks nothing; STATUS.md lists it.
@@ -333,6 +377,41 @@ const STATED_HOLD = "a line the session states: its checks passed and its end as
 const statedFile = (dir: string, id: StageId, round: number): string => join(dir, "results", id, `r${round}`, "stated.json");
 
 /**
+ * The hold of a stage whose checks passed or were carried and whose end was refused only for paths outside its declared
+ * paths (stage.ts `outsideOnly`): ask A3-pool-draws, 2026-12-18, where the second game's pool wrote the client files
+ * that draw its new cards, its end was refused on path.outside alone, and the runner opened a premise round.
+ *
+ * Neither round fits. A premise round sends the work back as if what it rested on were wrong, and a fix round would
+ * have the stage's agents undo work the game needs (the pages that draw each new card) or widen their own lane, while
+ * what is missing is a grant: a decision about which paths the game's lanes hold, which the session makes on the trunk
+ * (the game's manifest, `lanes`, or the harness). So no round is opened. The stage waits at its gate alone, and the rest
+ * of the run goes on (BRIEF 5.47): its work stays whole on its branch in its lane (LN384), and the trunk and its
+ * playable build stand as they were (LN386). Each advance names every path no grant holds yet and the one command to
+ * run once they are granted, `pnpm yard advance --game <id>`; that advance, finding them granted, takes the trunk
+ * into the lane and reads the end again on the round's verdicts, with no check and no measure run again. A path the
+ * stage should not have written is taken out of its branch instead, and the gate is then read again whole, as it is for
+ * a grant committed in the lane rather than on the trunk (`heldEnd`: a lane changed in its files); the line says both.
+ */
+const OUTSIDE_HOLD = "a grant: its checks passed and its end was refused only for paths its lanes do not hold";
+
+/** Where an outside hold keeps the paths its end was refused for, and the lane's head when it was set. */
+const outsideFile = (dir: string, id: StageId, round: number): string => join(dir, "results", id, `r${round}`, "outside.json");
+
+/**
+ * The paths an outside hold names, as grants: the files under one folder of the game's own (or of one package) as that
+ * folder, when there are more than one, so the second game's 30 client files read as `yard/games/delve/client/**`.
+ */
+export function grantsOf(paths: readonly string[], game: string): readonly string[] {
+  const groups = new Map<string, string[]>();
+  for (const p of paths) {
+    const m = new RegExp(`^(yard/games/${game}/[^/]+|yard/packages/[^/]+)/.+`).exec(p);
+    const key = m === null ? p : `${m[1]}/**`;
+    groups.set(key, [...(groups.get(key) ?? []), p]);
+  }
+  return [...groups].map(([key, files]) => (files.length === 1 ? files[0]! : `${key} (${files.length} files)`));
+}
+
+/**
  * A judgment the session withdrew by a regate (`judged/<stage>.r<round>.withdrawn-<n>.json`): kept beside the one that
  * replaces it. The session's own judgment is a reading like any check's, and a reading found wrong is read again.
  */
@@ -349,7 +428,8 @@ function withJudgment(file: VerdictFile, j: Judged, evidence: string): VerdictFi
   const stamp = { player: "the session", difficulty: "-", acts: "-", seeds: "-", ...file.machine };
   const fault = { code: JUDGED_CHECK, path: evidence, message: `the session judged the gate failed: ${j.why}`, row: null, fix: null };
   const v: Verdict = { check: JUDGED_CHECK, state: j.verdict, examined: 1, stamp, evidence: `judged by the session, by hand: ${j.why}`, ...(j.verdict === "fail" ? { faults: [fault] } : {}) };
-  return { ...file, classes: { ...file.classes, [JUDGED_CHECK]: "gate" }, verdicts: [v], blocking: j.verdict === "fail" ? [JUDGED_CHECK] : [] };
+  // The session's judgment names gate words, never a check whose failure holds the game (LN385): one fix round, then carried.
+  return { ...file, classes: { ...file.classes, [JUDGED_CHECK]: "gate" }, holds: { ...file.holds, [JUDGED_CHECK]: false }, verdicts: [v], blocking: j.verdict === "fail" ? [JUDGED_CHECK] : [] };
 }
 
 /**
@@ -403,7 +483,8 @@ function judgeLine(game: string, dir: string, id: StageId, round: number): strin
 // nothing to fix. Once the harness is fixed on the trunk, `--regate` reads the failed round's gate again: the stage is
 // put back at that round's gate, with the fix round the failure opened withdrawn before it launched and its count
 // given back, and the gate runs as `advance` runs it (the lane's checks, then `stage end`), with the current trunk
-// merged into the lane first, so the lane's checks are the fixed ones. It is a `by hand` act. It is refused when the
+// merged into the lane first, so the lane's checks are the fixed ones; a round whose checks let it end and whose end
+// alone said no has its end alone read again, on the round's reading of its checks. It is a `by hand` act. It is refused when the
 // lane changed since that round's checkpoint, since then it would read another round's work, and when the trunk does
 // not merge into the lane.
 
@@ -412,6 +493,25 @@ const regateLine = (game: string, id: StageId, freed = "what freed the machine")
 
 /** What a regate after a process no stage started says was done. */
 const PROCESS_FREED = "what stopped the process";
+
+/** What frees a stage the machine holds at its gate, by its hold, and the one command that reads the gate again. */
+function regateWhen(game: string, id: StageId, hold: string | null): string {
+  switch (hold) {
+    case RECORDS_HOLD:
+      return `Once the records can be made: ${regateLine(game, id, "what mended the records")}`;
+    case PROCESS_HOLD:
+      return `Once that process is stopped: ${regateLine(game, id, PROCESS_FREED)}`;
+    case HARNESS_HOLD:
+      return `Once the harness reads it: ${regateLine(game, id, "what mended the harness")}`;
+    case TEST_HOLD:
+      return `Once the trunk mends the test: ${regateLine(game, id, "what mended the test")}`;
+    case STUCK_HOLD:
+    case MEASURES_FAILED_HOLD:
+      return `Once the measure is mended: ${regateLine(game, id, "what mended the measure")}`;
+    default:
+      return `Once the machine is free: ${regateLine(game, id)}`;
+  }
+}
 
 /** `--regate <stage> --why "<what was fixed in the harness>"`. */
 export type Regate = { readonly stage: StageId; readonly why: string };
@@ -451,13 +551,24 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   if (st === undefined) throw new Error(`--regate ${id}: no such stage`);
   const record = readRegated(dir, id);
   if (record.some((x) => x.why === r.why)) return null; // read again for this reason already: the line was run twice
-  // A stage the machine's halt keeps at its gate (state.ts MACHINE_HOLD): no fix round was opened, so none is given back.
-  const machine = s.halt?.reason === "machine" && s.halt.stage === id;
+  // Its gate did not fail: its end waits on a grant, and the advance after it reads the end again (OUTSIDE_HOLD).
+  if (st.status === "gating" && st.hold === OUTSIDE_HOLD) throw new Error(`--regate ${id}: ${outsideLine(o, dir, id, st.round) ?? `${id} waits on a grant of the paths its end was refused for`}`);
+  // A stage the machine's halt keeps at its gate, or the machine holds there (state.ts `atGate`), whether or not the
+  // run's one halt still names it: no fix round was opened, so none is given back.
+  const named = s.halt?.reason === "machine" && s.halt.stage === id;
+  // A stage that waits on its gate's measures (MEASURES_HOLD) is read again too, once the job's process is gone: a job
+  // that ended with no result is started again by the next advance on the lane's own tree, which holds no mend the
+  // trunk has since taken (the fifth game's T5, 2026-12-16: a job placed on a machine slowed from outside was stopped at
+  // its wall budget, the mend was on the trunk, and the regate was refused). While the job lives nothing moves under it.
+  const making = st.status === "gating" && st.hold === MEASURES_HOLD ? readJobPlan(gateJobPlanFile(dir, id, st.round)) : null;
+  if (making !== null && jobAlive(making)) throw new Error(`--regate ${id}: its gate's measures are being made by a job (process ${making.pid}); a regate starts the job again on the trunk once that one has ended. ${waitLine(o.game)}`);
+  const ended = st.status === "gating" && st.hold === MEASURES_HOLD;
+  const machine = named || ended || (st.status === "gating" && atGate(st.hold));
   const g = stageOf(id);
   const L = st.loop;
   let round: number;
   if (machine) {
-    if (st.status !== "gating" || !atGate(st.hold)) throw new Error(`--regate ${id}: the machine's halt names ${id}, which is ${st.status}, not held at its gate`);
+    if (st.status !== "gating" || !(ended || atGate(st.hold))) throw new Error(`--regate ${id}: the machine's halt names ${id}, which is ${st.status}, not held at its gate`);
     round = st.round;
   } else {
     const gates = journal.filter((x) => x.event === "gate" && x.stage === id && x.key.startsWith(`gate|${id}|r`));
@@ -472,7 +583,9 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
     // T5 was offered round 7 for content.counts-explained, whose two faults were the counts reading's own) is given back
     // the same way, once the harness is mended: its band read again may pass.
     const bandOpened = st.role === "band" && L.band > 0 && Array.isArray(last["bands"]) && last["bands"].length > 0 && journal.some((x) => x.key === `round|${id}|r${round + 1}` && x["role"] === "band");
-    if ((!Array.isArray(last["blocking"]) || last["blocking"].length === 0) && !misnamed && !bandOpened) throw new Error(`--regate ${id}: its last gate, round ${round}, did not fail`);
+    // A gate that failed only on what does not hold the game (LN385) failed too: its one fix round is given back the same way.
+    const failedAt = [...(Array.isArray(last["blocking"]) ? (last["blocking"] as string[]) : []), ...(Array.isArray(last["soft"]) ? (last["soft"] as string[]) : [])];
+    if (failedAt.length === 0 && !misnamed && !bandOpened) throw new Error(`--regate ${id}: its last gate, round ${round}, did not fail`);
     if (st.round !== round + 1 || !(st.status === "pending" || st.status === "ready") || st.run !== null)
       throw new Error(`--regate ${id}: ${id} is ${st.status} at round ${st.round}; a regate reads again the round a failed gate closed (round ${round}), before the fix round it opened is launched`);
     // The rung a failure opened, or the revise that stood in for fresh drafts (run/state.ts `fixLoop`).
@@ -496,6 +609,29 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
     if (m.kind === "conflict") throw new Error(`--regate ${id}: ${m.fault.message} (${m.fault.path})`);
     if (m.kind === "waits") throw new Error(`--regate ${id}: the trunk was not merged into the lane: ${m.reasons.join("; ")}`);
   }
+  // A round whose checks let the stage end, and whose end alone said no, has only its end read again, on the reading of
+  // its checks the round made (`kept`): the round's gate was blocked by its end alone (`endAlone`, below), or the end
+  // was refused for a process no stage started or a test that is not the game's, which hold the stage at the round's
+  // gate before any refusal is written (`machineRefused`). A measured gate is measured in full once, and its end does not send it through its
+  // measures again (BRIEF 5.46, LN377). Read whole, the regate did whenever the trunk it merged had moved the rules' or
+  // the players' code that the measures' key rests on (jobs/gate.ts `measuresStamp`), with no check to read again: the
+  // second game's A3, 2026-12-18, refused at its end on path.outside alone, was granted the paths on the trunk and
+  // regated, and measured for six hours under a new key, since another game's stage had merged a flagged search change.
+  // A round that failed on a check is still read whole: its mend is the trunk's check, and the job keeps its measures
+  // where the key stands and makes them again where the trunk moved what they rest on, as each check holds them to the
+  // tree it reads (checks/content/lab-result.ts).
+  //
+  // That the end alone said no is read from the regated round's own gate row, which names every check that blocked it,
+  // and then from the verdict file, which must hold that end's refusal. The file is the stage's, written by its last
+  // `yard check`, not the round's: a later round whose check could not run (code 2: killed, hung, a lane's disk, a
+  // manifest it could not read) writes none, and an earlier round's file, its end's refusal in it, was read as the later
+  // round's checks, which never ran (the review of A3-pool-draws, 2026-12-18).
+  const lastGate = journal.filter((x) => x.event === "gate" && x.stage === id && x.key.startsWith(`gate|${id}|r`)).at(-1);
+  const blockedBy = Array.isArray(lastGate?.["blocking"]) ? (lastGate["blocking"] as string[]) : [];
+  const vfile = join(dir, "verdicts", `${id}.json`);
+  const endAlone = blockedBy.length === 1 && blockedBy[0] === STAGE_END_CHECK && existsSync(vfile) && endRefusedIn(JSON.parse(readFileSync(vfile, "utf8")) as VerdictFile);
+  const kept = g.lanes.length > 0 && (machine ? st.hold === PROCESS_HOLD || st.hold === TEST_HOLD : endAlone);
+  const read = kept ? "end again, on the reading of its checks it made," : "gate again";
 
   const n = record.length + 1;
   const trunk = trunkHead(o);
@@ -504,18 +640,19 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   // the same judgment and fail as before, and the stage would go on to a round the session no longer asks for (the
   // third game's mechanic, 2026-12-10: a third fail opened five new drafts over a judgment the session had taken back).
   // The judgment is withdrawn, kept beside the one that replaces it, and the gate waits for the session again.
-  const lastGate = journal.filter((x) => x.event === "gate" && x.stage === id && x.key.startsWith(`gate|${id}|r`)).at(-1);
-  const judgedAlone = !machine && Array.isArray(lastGate?.["blocking"]) && lastGate["blocking"].length === 1 && lastGate["blocking"][0] === JUDGED_CHECK;
+  const failed = [...(Array.isArray(lastGate?.["blocking"]) ? (lastGate["blocking"] as string[]) : []), ...(Array.isArray(lastGate?.["soft"]) ? (lastGate["soft"] as string[]) : [])];
+  const judgedAlone = !machine && failed.length === 1 && failed[0] === JUDGED_CHECK;
   // Only a judgment of fail is taken back: a gate the session passed and the stage's end then refused is read again
   // with its judgment standing.
   if (judgedAlone && readJudged(dir, id, round)?.verdict === "fail")
     renameSync(judgedFile(dir, id, round), join(dir, "judged", `${id}.r${round}.withdrawn-${withdrawnJudged(dir, id, round).length + 1}.json`));
   if (machine) {
-    // The halt is lifted and the gate read again: the work was never at fault, and its round is still its own.
+    // The halt is lifted and the gate read again: the work was never at fault, and its round is still its own. A halt
+    // that names another stage stays.
     st.hold = null;
-    s.halt = null;
+    if (named) s.halt = null;
     t.log("resume", `resume|machine|${id}|r${round}|${n}`, { stage: id, round, said: r.why });
-    t.log("by hand", `by-hand|regate|${id}|r${round}|${n}`, { stage: id, round, what: `read ${id}'s round ${round} gate again at the trunk ${trunk.slice(0, 12)}, after the machine's halt and with no round spent: ${r.why}` });
+    t.log("by hand", `by-hand|regate|${id}|r${round}|${n}`, { stage: id, round, what: `read ${id}'s round ${round} ${read} at the trunk ${trunk.slice(0, 12)}, after the machine's halt and with no round spent: ${r.why}` });
     t.decide(id, "runner", `Read ${id}'s round ${round} gate again by hand, after the machine refused its end: ${r.why}`, "a fix round of the stage's own", relative(dir, regatedFile(dir, id)), "resume the halt instead: advance --resume", `regate|${id}|r${round}|${n}`);
   }
   // Back to round `round`'s gate; the fix round its failure opened is withdrawn, and its count given back.
@@ -544,29 +681,33 @@ async function regate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunStat
   st.revive = null;
   st.after = null;
   st.hold = null;
-  t.log("by hand", `by-hand|regate|${id}|r${round}|${n}`, { stage: id, round, what: `read ${id}'s round ${round} gate again at the trunk ${trunk.slice(0, 12)}, without spending a round of its ceiling (round ${round + 1}, which that gate opened, was not launched and is withdrawn): ${r.why}` });
+  t.log("by hand", `by-hand|regate|${id}|r${round}|${n}`, { stage: id, round, what: `read ${id}'s round ${round} ${read} at the trunk ${trunk.slice(0, 12)}, without spending a round of its ceiling (round ${round + 1}, which that gate opened, was not launched and is withdrawn): ${r.why}` });
   t.decide(id, "runner", `Read ${id}'s failed round ${round} gate again by hand, after a fix to the harness: ${r.why}`, "a fix round of the stage's own", relative(dir, regatedFile(dir, id)), "let the fix round run: advance without --regate", `regate|${id}|r${round}|${n}`);
   }
   mkdirSync(join(dir, "regated"), { recursive: true });
   writeFileSync(regatedFile(dir, id), `${JSON.stringify([...record, { round, why: r.why, at: o.now, trunk }], null, 2)}\n`);
   commit(t);
 
-  // The first reading's logs are kept beside the second's.
+  // The first reading's logs are kept beside the second's; a reading of the end alone keeps the checks' log where it is.
   const roundDir = join(dir, "results", id, `r${round}`);
   const before = join(roundDir, `before-regate-${n}`);
-  for (const f of ["gate.log", "stage-end.log"]) if (existsSync(join(roundDir, f))) {
+  for (const f of kept ? ["stage-end.log"] : ["gate.log", "stage-end.log"]) if (existsSync(join(roundDir, f))) {
     mkdirSync(before, { recursive: true });
     renameSync(join(roundDir, f), join(before, f));
   }
   const again = new Again(o.now, `regate${n}`);
-  await gate(o, dir, run, s, again, id, lineOf);
+  await gate(o, dir, run, s, again, id, lineOf, kept);
   commit(again);
   const after = s.stages[id]!;
   if (after.status === "done") return `regated ${id}: round ${round}'s gate read again (${r.why}); ${id} is done (${after.outcome}), with no round spent`;
-  if (s.halt?.reason === "machine" && s.halt.stage === id) return `regated ${id}: round ${round}'s gate read again (${r.why}), and the machine refused its end again; the run is halted`;
+  if (heldAtGate(after)) return `regated ${id}: round ${round}'s gate read again (${r.why}), and the machine refused its end again; ${haltsRun(s) ? "the run is halted" : `${id} holds at its gate, and the rest of the run goes on`}`;
+  if (after.status === "gating" && after.hold === MACHINE_HOLD) return `regated ${id}: round ${round}'s gate read again (${r.why}), and the machine refused its end again; it holds at its gate, and the next advance reads its end again by itself, with no round spent`;
   if (after.status === "gating" && after.hold === JUDGE_HOLD) return `regated ${id}: the session's judgment of round ${round}'s gate is withdrawn (${r.why}); the gate waits for the session's judgment again, with no round spent`;
   if (after.status === "gating" && after.hold === MEASURES_HOLD) return `regated ${id}: round ${round}'s gate is read again (${r.why}); its measures run first as a job in its lane, and its checks run at the first advance after the job ends, with no round spent. ${waitLine(o.game)}`;
   if (after.status === "gating" && after.hold === ASKS_HOLD) return `regated ${id}: round ${round}'s gate read again (${r.why}); its failing bands wait on asks to the harness, so it holds at its gate with no round spent`;
+  // Held at its end with no round opened: the line advance prints for the hold follows this one, and says what to do.
+  if (after.status === "gating" && after.hold === OUTSIDE_HOLD) return `regated ${id}: round ${round}'s gate read again (${r.why}); its checks passed or were carried, and its end was refused only for paths its lanes do not hold, so no round is opened: it waits at its gate on their grant, with no round spent. The line below names each path and the one command to run once they are granted`;
+  if (after.status === "gating" && after.hold === STATED_HOLD) return `regated ${id}: round ${round}'s gate read again (${r.why}); its checks passed, and its end asks only for what one line states, so no round is opened: it waits at its gate for that line, with no round spent. The line below names it`;
   return `regated ${id}: round ${round}'s gate read again (${r.why}) and failed again; round ${after.round} (${after.role}) follows`;
 }
 
@@ -696,7 +837,8 @@ export function writePage(dir: string, s: RunState, n: StopNo): string {
     const advisory = (a: string) => [`- ${g.id} advisory: ${a}`, ...(lists.get(a.split(" ")[0]!) ?? []).map((line) => `  - ${line}`)];
     const st = s.stages[g.id]!;
     const held = st.status === "gating" && st.hold === ASKS_HOLD && st.waitsOn ? [`- ${asksWaitLine(g.id, st.waitsOn, stillOpen(dir, st.waitsOn.asks), s.game)}`] : [];
-    return [...held, ...l.bands.map((b) => `- ${g.id} band ${b}`), ...l.defects.map((d) => `- ${g.id} defect: ${d}`), ...l.pictures.map((p) => `- ${g.id} picture ${p}`), ...l.advisories.flatMap(advisory)];
+    const backs = (st.backs ?? []).filter((x) => x.closed === null).map((x) => `- ${g.id} ${backLine(s.game, x)}`);
+    return [...held, ...backs, ...l.bands.map((b) => `- ${g.id} band ${b}`), ...l.defects.map((d) => `- ${g.id} defect: ${d}`), ...l.pictures.map((p) => `- ${g.id} picture ${p}`), ...l.advisories.flatMap(advisory)];
   });
   const sinceStop = n === 1 ? null : s.stops[`${(n - 1) as StopNo}`].left;
   const decided = readDecisions(dir).filter((d) => sinceStop === null || d.at >= sinceStop);
@@ -779,7 +921,27 @@ function measuresPart(dir: string, s: RunState, now: string): string[] {
   return lines.length === 0 ? [] : ["## Measures running", "", ...lines, ""];
 }
 
-function writeStatus(dir: string, run: RunConfig, s: RunState, journal: readonly JournalRow[], now: string, standing: Standing, lanes: string): void {
+/** How each measured gate was measured (LN377), and what every stage carried and each step back carried, open (LN385, LN384). */
+function measuredPart(s: RunState): string[] {
+  const lines = measuredLines(s);
+  const carried = carriedLines(s);
+  return [...(lines.length === 0 ? [] : ["## Measured gates", "", ...lines, ""]), ...(carried.length === 0 ? [] : ["## Carried, open: what a stage passed with, and the step backs the runner did not take", "", ...carried, ""])];
+}
+
+/**
+ * A stage's row's word on what it passed with and what the runner did not send back (LN384, LN385): each step back it
+ * carried, still open, and the checks it carried; and a result it still owes, while a round at work follows a change.
+ */
+export function openCell(st: RunState["stages"][string]): string {
+  const backs = (st.backs ?? []).filter((b) => b.closed === null).map((b) => `would have sent the game back to ${b.to} (${b.cause === "asked" ? "asked" : "flat game"}): an ask on the next stop page`);
+  // What this loop carried (from its first reading on), named while a failure that holds keeps the stage in rounds.
+  const carried = (st.carried ?? []).filter((c) => c.round >= (st.loop.read ?? st.round) || st.status === "done");
+  const checks = carried.length === 0 ? [] : [`carried ${carried.map((c) => `${c.check} to ${c.to ?? "the page"}`).join(", ")}`];
+  const follow = st.follow ? [`follows what changed before it once round ${st.follow.round} is read`] : [];
+  return [...backs, ...checks, ...follow].join("; ");
+}
+
+function writeStatus(dir: string, run: RunConfig, s: RunState, journal: readonly JournalRow[], now: string, standing: Standing, lanes: string, play: string): void {
   const grade = gradeOf(s);
   const flagAt = LIMITS["agent.stage-flagged"].value;
   const rows = STAGES.map((g) => {
@@ -788,7 +950,7 @@ function writeStatus(dir: string, run: RunConfig, s: RunState, journal: readonly
     const flag = st.status === "running" && age >= flagAt ? ` (over ${flagAt} h)` : "";
     const w = st.hold === ASKS_HOLD ? st.waitsOn ?? null : null;
     const waits = st.revive ? `revive ${st.revive.run}` : st.after ? `${st.after} first` : w !== null ? `the harness: ${stillOpen(dir, w.asks).join(", ") || "every ask answered, read again at the next advance"} (${w.bands.join(", ")})` : st.hold ?? "";
-    return `| ${g.id} | ${st.status}${st.outcome ? `, ${st.outcome}` : ""} | ${st.round} | ${st.role} | ${age > 0 ? h1(age) + flag : ""} | ${waits} | ${lastNotesLine(dir, g.id).replace(/\|/g, "/")} |`;
+    return `| ${g.id} | ${st.status}${st.outcome ? `, ${st.outcome}` : ""} | ${st.round} | ${st.role} | ${age > 0 ? h1(age) + flag : ""} | ${waits} | ${openCell(st).replace(/\|/g, "/")} | ${lastNotesLine(dir, g.id).replace(/\|/g, "/")} |`;
   });
   const phaseBudget = LIMITS["phase.hours"].value;
   const nextStop = ([1, 2, 3] as const).find((n) => s.stops[`${n}`].left === null);
@@ -797,8 +959,10 @@ function writeStatus(dir: string, run: RunConfig, s: RunState, journal: readonly
   const text = [
     `# ${run.game}: ${standing}`,
     "",
+    play,
+    "",
     `Grade so far: ${grade.grade}${grade.why.length ? ` (${grade.why.join("; ")})` : ""}`,
-    ...(s.halt ? ["", `HALTED: ${s.halt.message}`] : []),
+    ...(s.halt ? ["", `${haltsRun(s) ? "HALTED" : "HELD"}: ${s.halt.message}`] : []),
     `Stops: ${run.stops.length ? run.stops.join(", ") : "none"}. ${nextStop === undefined ? "Every stop passed." : `Next: stop ${nextStop}${expected ? `, expected by ${expected}` : ""}.`}`,
     run.restartJob
       ? "Restart job: installed."
@@ -809,11 +973,12 @@ function writeStatus(dir: string, run: RunConfig, s: RunState, journal: readonly
     notesStatusLine(dir, journal),
     lanes,
     "",
-    "| Stage | Status | Round | Role | Age | Waits on | Last notes line |",
-    "|---|---|---|---|---|---|---|",
+    "| Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |",
+    "|---|---|---|---|---|---|---|---|",
     ...rows,
     "",
     ...measuresPart(dir, s, now),
+    ...measuredPart(s),
     ...asksPart(dir),
   ].join("\n");
   writeFileSync(join(dir, "STATUS.md"), text);
@@ -926,7 +1091,8 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
 
   const regated = o.regate ? await regate(o, dir, run, s, journal, commit, o.regate, await lineReader()) : null;
 
-  for (let pass = 0; pass < 10_000 && s.halt === null; pass++) {
+  // A machine's halt for one stage's gate holds that stage alone: the rest of the run goes on (state.ts `haltsRun`).
+  for (let pass = 0; pass < 10_000 && !haltsRun(s); pass++) {
     let moved = false;
 
     // 1. Collect.
@@ -971,7 +1137,17 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
         if (st.run === null) continue;
         sessions ??= sessionsUnder(o.claude);
         const back = workflowReturn(sessions, st.run);
-        if (back === null) continue;
+        if (back === null) {
+          // No record yet: the run is at work, unless the machine was restarted under it.
+          if (diedWithMachine(sessions, st.run)) {
+            const t = tx();
+            st.revive = { run: st.run, stopped: [{ label: "the run", why: DIED_WITH_MACHINE }], failed: 0 };
+            t.log("failed", `failed|${g.id}|r${st.round}|p${st.part}|${st.run}`, { stage: g.id, round: st.round, part: st.part, run: st.run, stopped: st.revive.stopped, failedRows: 0 });
+            commit(t);
+            moved = true;
+          }
+          continue;
+        }
         ({ result: raw, failed: failedRows, hours: wall } = back);
       }
       const res = parseResult(raw, failedRows);
@@ -987,7 +1163,8 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
       }
       if (!fileWork) {
         mkdirSync(join(dir, "results", g.id, `r${st.round}`), { recursive: true });
-        writeFileSync(file, `${JSON.stringify(raw, null, 2)}\n`);
+        // The workflow's result as the run's record writes it: no folder of this machine (record-path.ts).
+        writeFileSync(file, `${JSON.stringify(await resultRecord(o, dir, raw), null, 2)}\n`);
       }
       const agentHours = res.agentHours ?? (fileWork ? 0 : wall);
       st.started ??= o.now;
@@ -1005,19 +1182,20 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
       bill(s, run, journal, commit, tx, g.id);
       moved = true;
     }
-    if (s.halt !== null) break;
+    if (haltsRun(s)) break;
 
-    // 2. Gate. The last stage does not close while a late-note row is owed: no round is left to read it.
+    // 2. Gate. The last stage does not close while a late-note row is owed: no round is left to read it. A stage held at
+    // its gate for one command is read again by that command (`--regate`, or `--resume` of the halt that names it).
     for (const g of STAGES) {
       const st = s.stages[g.id]!;
-      if (st.status !== "gating") continue;
+      if (st.status !== "gating" || heldAtGate(st)) continue;
       if (g.id === LAST && owedRows(dir, journal).length > 0) continue;
       const t = tx();
       if (await gate(o, dir, run, s, t, g.id, await lineReader())) moved = true;
       commit(t);
-      if (s.halt !== null) break;
+      if (haltsRun(s)) break;
     }
-    if (s.halt !== null) break;
+    if (haltsRun(s)) break;
 
     // 3. Notes: each late-note row a result took, and each nobody took in one cycle (DESIGN 1.4).
     {
@@ -1067,7 +1245,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
   const merges = tx();
   for (const g of STAGES) {
     const st = s.stages[g.id]!;
-    if (st.status !== "ready" || s.halt !== null) continue;
+    if (st.status !== "ready" || haltsRun(s)) continue;
     let folder: string | null = null;
     if (g.lanes.length > 0) {
       const lane = startInLane(o, s, g.id);
@@ -1098,6 +1276,8 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
       lines.push(...trunk.lines);
       if (!trunk.ok) continue;
     }
+    // A stage that follows a need on the contract alone reads the contract its round launches on (`contractFollows`).
+    if ((g.onContract ?? []).length > 0 && g.lanes.length > 0 && st.part === 0) st.contract = contractIn(o, g.id).at;
     if (st.work[st.part] === "play") lines.push(...(await plantBlindPair(o, dir, g.id, st.round, st.role)));
     launches.push(launchOf(o, dir, run, g.id, st.round, st.part, st.work[st.part]!, st.role, st.why, index!, folder));
     const mine = asksOf(readAsks(dir), g.id);
@@ -1106,14 +1286,16 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
   commit(merges);
   // A ready stage that cannot start in its lane launches nothing: the run waits, and the lines say on what.
   const standing = launches.length === 0 && standingOf(s) === "launches printed" ? "waiting" : standingOf(s);
-  writeStatus(dir, run, s, journal, o.now, standing, lanesLine(o));
+  writeStatus(dir, run, s, journal, o.now, standing, lanesLine(o), playNowLine(dir, o.repo, o.game, o.now));
   const owed = s.stages[LAST]!.status === "gating" ? owedRows(dir, journal) : [];
   for (const n of [1, 2, 3] as const) {
     const stop = s.stops[`${n}`];
     if (stop.reached !== null && stop.left === null) lines.push(`at stop ${n}: the owner plays first and reads ${stop.page ?? "the page"}; \`pnpm yard go\` leaves it`);
   }
   if (s.halt !== null)
-    lines.push(`halted: ${HALTS[s.halt.reason]}${s.halt.stage ? ` at ${s.halt.stage}` : ""}. ${s.halt.reason !== "machine" || !s.halt.stage ? "The owner's answer goes in with --resume." : s.stages[s.halt.stage]!.hold === RECORDS_HOLD ? `Once the records can be made: ${regateLine(o.game, s.halt.stage, "what mended the records")}` : s.stages[s.halt.stage]!.hold === PROCESS_HOLD ? `Once that process is stopped: ${regateLine(o.game, s.halt.stage, PROCESS_FREED)}` : s.stages[s.halt.stage]!.hold === HARNESS_HOLD ? `Once the harness reads it: ${regateLine(o.game, s.halt.stage, "what mended the harness")}` : s.stages[s.halt.stage]!.hold === TEST_HOLD ? `Once the trunk mends the test: ${regateLine(o.game, s.halt.stage, "what mended the test")}` : s.stages[s.halt.stage]!.hold === STUCK_HOLD ? `Once the measure is mended: ${regateLine(o.game, s.halt.stage, "what mended the measure")}` : `Once the machine is free: ${regateLine(o.game, s.halt.stage)}`}`);
+    lines.push(`halted: ${HALTS[s.halt.reason]}${s.halt.stage ? ` at ${s.halt.stage}` : ""}. ${haltsRun(s) ? "" : `Only ${s.halt.stage} waits; the rest of the run goes on. `}${s.halt.reason !== "machine" || !s.halt.stage ? "The owner's answer goes in with --resume." : regateWhen(o.game, s.halt.stage, s.stages[s.halt.stage]!.hold)}`);
+  // A stage still held at its gate after another halt took the run's one halt is named with its command too.
+  for (const g of STAGES) if (heldAtGate(s.stages[g.id]!) && s.halt?.stage !== g.id) lines.push(`${g.id} waits at its gate (${s.stages[g.id]!.hold}). ${regateWhen(o.game, g.id, s.stages[g.id]!.hold)}`);
   const revive = STAGES.flatMap((g) => {
     const r = s.stages[g.id]!.revive;
     return r === null ? [] : [{ stage: g.id, run: r.run, line: reviveLine(o.game, g.id, r.run, r.stopped, r.failed) }];
@@ -1122,7 +1304,11 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
     const st = s.stages[g.id]!;
     const said = st.status === "gating" && st.hold === STATED_HOLD ? statedLine(dir, o.game, g.id, st.round) : null;
     if (said !== null) lines.push(said);
+    const outside = st.status === "gating" && st.hold === OUTSIDE_HOLD ? outsideLine(o, dir, g.id, st.round) : null;
+    if (outside !== null) lines.push(outside);
     if (st.status === "gating" && st.hold === ASKS_HOLD && st.waitsOn) lines.push(asksWaitLine(g.id, st.waitsOn, stillOpen(dir, st.waitsOn.asks), o.game));
+    const machine = st.status === "gating" && st.hold === MACHINE_HOLD && !haltsRun(s) ? machineLine(dir, o.game, g.id, st.round) : null;
+    if (machine !== null) lines.push(machine);
   }
   const judge = STAGES.flatMap((g) => {
     const st = s.stages[g.id]!;
@@ -1145,7 +1331,7 @@ export async function advance(o: AdvanceOptions): Promise<AdvanceOut> {
  */
 export async function artDiskAtLaunch(s: RunState, t: Tx, run: RunConfig, read: ArtDisk): Promise<readonly StageId[]> {
   const disk = run.disk;
-  if (disk === undefined || s.halt !== null) return [];
+  if (disk === undefined || haltsRun(s)) return [];
   const out: StageId[] = [];
   for (const g of STAGES) {
     const st = s.stages[g.id]!;
@@ -1214,7 +1400,20 @@ function bill(s: RunState, run: RunConfig, journal: readonly JournalRow[], commi
  * gated where advance runs, and closes on the trunk as it stands. A gate that ran no check waits for the session's
  * judgment (`--judged`), which stands as its one gate. Returns false while it waits: nothing moved.
  */
-async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState, t: Tx, id: StageId, lineOf: (check: string) => Line): Promise<boolean> {
+/**
+ * Reads a stage's gate (`readGate`), then files what it carried (run/carry.ts) and, once a stage that owed a follow has
+ * ended, opens its following round (LN384); a step back the runner took keeps a playable copy first (LN386). `kept`:
+ * the round's reading of its checks stands and only its end is read again (a regate's, `regate`).
+ */
+async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState, t: Tx, id: StageId, lineOf: (check: string) => Line, kept = false): Promise<boolean> {
+  const moved = await readGate(o, dir, run, s, t, id, lineOf, kept);
+  fileCarried(dir, o.game, s, t, id);
+  const followed = followOwed(s, t, id);
+  if (t.rows.some((r) => r.event === "step-back" && r["by"] !== "the owner")) for (const [i, l] of (await keepPlayable(o, dir, `${id} stepped back`)).entries()) t.log("listed", `kept-copy|${id}|${i}|${t.at}`, { stage: id, what: l });
+  return moved || followed;
+}
+
+async function readGate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState, t: Tx, id: StageId, lineOf: (check: string) => Line, kept = false): Promise<boolean> {
   const st = s.stages[id]!;
   const g = stageOf(id);
   // Held for asks to the harness (state.ts ASKS_HOLD): nothing moves while one is open; once every one is answered the
@@ -1229,8 +1428,8 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
   }
   // Waiting for the session's judgment, with still no check registered: nothing to run again, so nothing changes.
   if (st.hold === JUDGE_HOLD && readJudged(dir, id, st.round) === null && ((await briefIndex(o.harness)).checks[id] ?? []).length === 0) return false;
-  if (st.hold === STATED_HOLD) {
-    const read = await statedEnd(o, dir, run, s, t, id, lineOf);
+  if (st.hold === STATED_HOLD || st.hold === MACHINE_HOLD || st.hold === OUTSIDE_HOLD) {
+    const read = await heldEnd(o, dir, run, s, t, id, lineOf, st.hold === MACHINE_HOLD ? "machine" : st.hold === OUTSIDE_HOLD ? "outside" : "stated");
     if (read !== "gate again") return read;
   }
   const roundDir = join(dir, "results", id, `r${st.round}`);
@@ -1240,8 +1439,14 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
   const vfile = join(dir, "verdicts", `${id}.json`);
   const a = g.lanes.length > 0 ? { repo: o.repo, game: o.game, stage: id, now: o.now } : null;
   const inLane = (check: string | null) => gateInLane({ ...a!, runs: o.runs, workers: o.workers, harness: ownHarness(o) ? null : o.harness, check });
+  // The round's own reading of its checks, its end's refusal taken out, where only the end is read again (the regate's
+  // by-hand row says so): no check runs and no measure is made, and the end below reads the trunk as every end does.
+  const keep = kept && a !== null && existsSync(vfile);
   let r: { readonly code: number; readonly out: string };
-  if (a === null) r = await yardCheck(["--stage", id, ...common]);
+  if (keep) {
+    writeFileSync(vfile, `${JSON.stringify(withoutStageEnd(JSON.parse(readFileSync(vfile, "utf8")) as VerdictFile), null, 2)}\n`);
+    r = { code: 0, out: "" };
+  } else if (a === null) r = await yardCheck(["--stage", id, ...common]);
   else {
     const where = laneStateOf(a);
     if (where === "held") {
@@ -1267,8 +1472,16 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
         st.hold = MEASURES_HOLD;
         return false;
       }
-      // The round's work committed, the lane takes the trunk before its checks are read (`trunkAtGate`).
-      const trunk = await trunkAtGate(a, t, st.round);
+      // Measures made for the lane as it stands are read on that tree: the lane takes no trunk between its measures
+      // and its gate. Taking it sent a finished job's measures stale whenever another game's stage had merged rules
+      // meanwhile (the fourth game's T5 gate measured four times on 2026-12-14 and was read none). The stage's end
+      // takes the trunk and runs the loop at the merged head.
+      const stand = making !== null && existsSync(making.out) && (await measuresStand(o, dir, s, id, st.round, making.out));
+      // Nor does it take the trunk between two starts of one gate's measures (harness unit ID; the IB check): a start
+      // after a merge played under the key of another tree, and every chunk the earlier start kept went cold. It takes
+      // the trunk between rounds, before the round's first start (`trunkAtGate`), and at its end; a regate takes it too.
+      const trunk =
+        making !== null ? [stand ? "the lane keeps the tree its measures were made for: its end takes the trunk" : "the lane keeps the tree its measures were started on, so a start again plays under the same key: its end takes the trunk"] : await trunkAtGate(a, t, st.round);
       // The gate's long measures first, as a job in the lane: advance returns at once and says what it waits on.
       const measured = await measuresFirst(o, dir, s, t, id, head);
       if (measured !== "go") return measured !== "waiting";
@@ -1289,7 +1502,7 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
       r = { code: existsSync(vfile) ? 0 : 2, out: `${id} was ${where} by an advance stopped before it wrote state.json; its gate is read as that advance left it` };
     else r = { code: 2, out: `${id} holds no lane: it was freed by hand. \`pnpm yard stage start ${id} --game ${o.game}\` gives it back` };
   }
-  writeFileSync(join(roundDir, "gate.log"), `${scrub(r.out)}\n`);
+  if (!keep) writeFileSync(join(roundDir, "gate.log"), `${scrub(r.out)}\n`);
   let file = r.code !== 2 && existsSync(vfile) ? (JSON.parse(readFileSync(vfile, "utf8")) as VerdictFile) : null;
   if (file !== null && file.verdicts.length === 0 && file.refused.length === 0) {
     const j = readJudged(dir, id, st.round);
@@ -1303,6 +1516,7 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
     writeFileSync(vfile, `${JSON.stringify(file, null, 2)}\n`);
   }
   t.log("load", `load|${id}|r${st.round}`, { stage: id, round: st.round, load: Math.round(loadavg()[0]! * 100) / 100 });
+  const owners = await gateOwners(o, s, id);
   const results: StageResult[] = st.work.map((_, p) => gatedResult(dir, id, st.round, p));
   let flat: Promise<Verdict | null> | null = null;
   const flatGame = (): Promise<Verdict | null> =>
@@ -1326,6 +1540,7 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
     flatGame,
     evidence: relative(dir, vfile),
     commit,
+    ...owners,
   });
   if (a === null) return afterGate(s, t, input(file, trunkHead(o))).then(() => true);
 
@@ -1339,29 +1554,77 @@ async function gate(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState,
   if (e.state === "merged") {
     await afterGate(s, t, input(file, e.merged ?? ""));
     carryReferee(dir, o.game, s, t, id, st.round);
+    contractFollows(o, s, t, id);
     return true;
   }
-  // Refused by the machine alone (stage.ts MACHINE_FAULTS): no fix round, for the work was not at fault. The run halts
-  // with the reason and the one command that reads this gate again, and the stage waits at its gate.
-  if (machineOnly(e)) {
-    const why = e.faults.map((f) => `${f.code}: ${scrub(f.message)}`).join("; ");
-    // A process no stage started (a preview) is stopped by the command its fault names, not by waiting for the machine.
-    const process = e.faults.every((f) => f.code === "process.foreign");
-    // A test that is not the game's is mended on the trunk (stage.ts `harness.test-failing`), not by the machine.
-    const tests = e.faults.every((f) => f.code === "harness.test-failing");
-    st.hold = process ? PROCESS_HOLD : tests ? TEST_HOLD : MACHINE_HOLD;
-    t.log("gate", `machine|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, faults: e.faults.map((f) => f.code), evidence: relative(dir, join(roundDir, "stage-end.log")) });
-    if (process) haltRun(s, t, "machine", id, `Its checks passed and its end was refused for a process in its lane that no stage started: ${why}. No fix round is opened, since the work was not at fault.`, false, `Once it is stopped, the session reads the gate again: \`${regateLine(o.game, id, PROCESS_FREED)}\`.`);
-    else if (tests) haltRun(s, t, "machine", id, `Its checks passed and its end was refused for a failing test that is not ${o.game}'s: ${why}. No fix round is opened, since no round of this game mends it.`, false, `Once the trunk mends it, the session reads the gate again: \`${regateLine(o.game, id, "what mended the test")}\`.`);
-    else haltRun(s, t, "machine", id, `Its checks passed and its end was refused by the machine: ${why}. No fix round is opened, since the work was not at fault.`, false, `Once the machine is free, the session reads the gate again: \`${regateLine(o.game, id)}\`.`);
-    return true;
-  }
+  // Refused by the machine alone (stage.ts MACHINE_FAULTS): no fix round, for the work was not at fault.
+  if (machineOnly(e)) return machineRefused(o, dir, s, t, id, e);
   // Refused only for what the session states in a line, changing no file: no round is opened (STATED_HOLD).
   if (statedOnly(e)) return holdStated(o, dir, st, t, id, e);
+  // Refused only for paths its lanes do not hold: no round, premise or fix, is opened; a grant frees it (OUTSIDE_HOLD).
+  if (outsideOnly(e)) return holdOutside(o, dir, st, t, id, e);
   // The refusal is the stage's last gate: the fix round's brief points at this file.
   file = withStageEnd(file, { ...e, faults: e.faults.map((f) => ({ ...f, path: scrub(f.path), message: scrub(f.message) })) })!;
   writeFileSync(vfile, `${JSON.stringify(file, null, 2)}\n`);
   return afterGate(s, t, input(file, "")).then(() => true);
+}
+
+/**
+ * Who owns what a gate carries once its stage's fix round is spent, and whether a check's failure holds the stage as the
+ * registry says now. A gate that reads measures a job makes (LN377): each check to the tuning stage that owns it
+ * (`measured`). Any other (LN385): to the first later stage whose gate reads it (`ownerOf`).
+ */
+async function gateOwners(o: AdvanceOptions, s: RunState, id: StageId): Promise<Pick<GateInput, "measured" | "ownerOf" | "holdsOf">> {
+  const index = await briefIndex(o.harness);
+  const checksAt = (stage: StageId): readonly string[] => (index.checks[stage] ?? []).map((c) => c.id);
+  const done = (x: StageId): boolean => s.stages[x]!.status === "done";
+  const registry = (await openHarness(o.harness)).registry;
+  const holdsOf = (check: string, v?: Verdict): boolean | undefined => {
+    const c = registry.checks.get(check);
+    return c === undefined ? undefined : v === undefined ? c.holds.stage : holdsStage(c, v);
+  };
+  const measured = measuresFor(checksAt(id)).length > 0 ? { measured: { ownerOf: (check: string) => tuningOwner(id, check, checksAt, done) } } : {};
+  return { ...measured, ownerOf: (check: string) => checkOwner(id, check, checksAt, done), holdsOf };
+}
+
+/** The mechanic's contract as a stage's lane holds it now (harness/jobs/contract.ts), or null with why. */
+function contractIn(o: AdvanceOptions, id: StageId): { readonly at: { readonly stamp: string; readonly parts: ContractParts } | null; readonly why: string | null } {
+  const lane = join(whereStage({ repo: o.repo, game: o.game, stage: id }), "yard");
+  if (!existsSync(join(lane, "harness", "jobs", "contract.ts"))) return { at: null, why: "the lane's harness does not read the contract" };
+  const r = spawnSync(process.execPath, ["harness/jobs/contract.ts", "--game", o.game], { cwd: lane, encoding: "utf8" });
+  try {
+    if (r.status === 0) return { at: JSON.parse(r.stdout.trim().split("\n").at(-1) ?? "null") as { stamp: string; parts: ContractParts }, why: null };
+  } catch {
+    // Read below as unread.
+  }
+  return { at: null, why: (r.stderr || r.stdout || `exit ${String(r.status)}`).trim().split("\n").at(-1)!.slice(0, 200) };
+}
+
+/**
+ * Once a stage merges that others follow on the contract alone (graph.ts `onContract`: the slice follows the mechanic in
+ * text): each such stage that has run goes round again when the merged contract is not the one its round launched on,
+ * naming what changed, and stands when it is (LN381: a tuned or new card reaches the screen as content). A contract
+ * either side could not read sends it round, as before.
+ */
+function contractFollows(o: AdvanceOptions, s: RunState, t: Tx, id: StageId): void {
+  const followers = STAGES.filter((g) => (g.onContract ?? []).includes(id)).map((g) => g.id).filter((x) => {
+    const st = s.stages[x]!;
+    return st.started !== null && st.status !== "pending" && st.status !== "held";
+  });
+  if (followers.length === 0) return;
+  const now = contractIn(o, id);
+  const round = s.stages[id]!.round;
+  for (const x of followers) {
+    const was = s.stages[x]!.contract ?? null;
+    const before = was as { stamp: string; parts: ContractParts } | null;
+    if (now.at !== null && before !== null && before.stamp === now.at.stamp) {
+      t.log("listed", `contract-kept|${x}|${id}|r${round}`, { stage: x, by: id, round, what: `${id} round ${round} changed neither the plan's promises nor the modules' contract: ${x} stands, and a tuned or new card reaches it as content` });
+      continue;
+    }
+    const what = now.at !== null && before !== null ? contractChanges(before.parts, now.at.parts).join(", ") : null;
+    const why = what !== null ? `${id} round ${round} changed ${what || "the mechanic's contract"}: the screen follows the core mechanic (LN381)` : `${id} round ${round} merged and the mechanic's contract could not be read on both sides (${now.why ?? `${x}'s round launched before it was read`}): ${x} follows, as before`;
+    followContract(s, t, x, why);
+  }
 }
 
 /** The asks a stage held for the harness still waits on (`AsksWait.asks`): those filed and open. */
@@ -1418,12 +1681,14 @@ function gatedResult(dir: string, id: StageId, round: number, part: number): Sta
 /**
  * The gate's long measures (harness/jobs/gate.ts), made by a job in the stage's lane before its checks run, keyed by
  * what they rest on (gate.ts `measuresStamp`: the game's content, the rules' and the players' code, the measuring
- * player and the measures' commands, read in the lane once it has taken the trunk), so a lane that takes a trunk which
- * moved in none of those keeps its measures, and one that takes new rules makes them again. A lane whose harness gives
- * no stamp is keyed by its head, as before. "go" when the gate reads none, or this key's job has written its result, or
- * its job ended with no result twice (the checks then make what they lack in line, as before); "started" when the job
- * was started now; "waiting" while it runs; "stuck" when a measure stopped on a chunk far past its fellows, which halts
- * the run with the chunk named and no round opened.
+ * player and the measures' commands, read in the lane as it stands), so a lane that takes a trunk which moved in none
+ * of those keeps its measures, and one that takes new rules before its job starts measures those. Once the job has
+ * ended the gate is read on the tree it measured (`measuresStand`), and the lane takes no trunk till its end. A lane whose harness gives
+ * no stamp is keyed by its head, as before. "go" when the gate reads none, or this key's job has written its result;
+ * "started" when the job was started now; "waiting" while it runs; "stuck" when a measure stopped on a chunk far past
+ * its fellows, or its job ended with no result on every start (`measuresFailed`), which halts the run with the chunk
+ * or the job's log named and no round opened. No measure is ever made in line inside `advance`: its checks run with
+ * NO_INLINE_MEASURE set, so a check that finds its measure missing reads nothing rather than making it.
  */
 /** The last line `harness/jobs/gate.ts --stamp` printed: the job's spec with its stamp, or a bare spec (an older lane's). */
 export function gateSpecOf(stdout: string): { readonly spec: unknown; readonly stamp: string | null } {
@@ -1452,64 +1717,219 @@ function seedChunks(dir: string, id: StageId, round: number, key: string): void 
   }
 }
 
+/**
+ * The gate job's spec and stamp as the stage's lane gives them now (`harness/jobs/gate.ts --stamp`, run there), and,
+ * where the lane has that file and it failed, what it printed: no job can be made, and none is made in line instead.
+ */
+function gateSpecIn(o: AdvanceOptions, id: StageId, checks: readonly string[], full: boolean): { readonly spec: unknown; readonly stamp: string | null; readonly error: string | null } {
+  const lane = join(whereStage({ repo: o.repo, game: o.game, stage: id }), "yard");
+  // `--full` on the stage's first full measure only (LN377): every later gate job is asked as changed only.
+  const made = spawnSync(process.execPath, ["harness/jobs/gate.ts", "--game", o.game, "--runs", resolve(o.runs), "--stage", id, "--stamp", ...(full ? ["--full"] : []), "--", ...checks], { cwd: lane, encoding: "utf8" });
+  const failed = made.status !== 0 && existsSync(join(lane, "harness", "jobs", "gate.ts"));
+  return { ...gateSpecOf(made.status === 0 ? made.stdout : ""), error: failed ? `${made.stderr ?? ""}${made.stdout ?? ""}`.trim() || `exit ${String(made.status)}` : null };
+}
+
+/** Whether the finished measures at `out` were made for the lane as it stands: its stamp now is the one they are named by. */
+async function measuresStand(o: AdvanceOptions, dir: string, s: RunState, id: StageId, round: number, out: string): Promise<boolean> {
+  const checks = ((await briefIndex(o.harness)).checks[id] ?? []).map((c) => c.id);
+  const { stamp } = gateSpecIn(o, id, checks, asking(dir, id, s.stages[id]!).flag);
+  return stamp !== null && out === join(gateJobFolder(dir, id, round), `${stamp}.json`);
+}
+
 async function measuresFirst(o: AdvanceOptions, dir: string, s: RunState, t: Tx, id: StageId, head: string | null): Promise<"go" | "started" | "waiting" | "stuck"> {
   const st = s.stages[id]!;
   if (head === null) return "go";
   // Every check of the stage's gate, whatever its class: an advisory makes what it reads too (content.player-cause).
   const checks = ((await briefIndex(o.harness)).checks[id] ?? []).map((c) => c.id);
   if (measuresFor(checks).length === 0) return "go";
-  const lane = join(whereStage({ repo: o.repo, game: o.game, stage: id }), "yard");
-  const made = spawnSync(process.execPath, ["harness/jobs/gate.ts", "--game", o.game, "--runs", resolve(o.runs), "--stage", id, "--stamp", "--", ...checks], { cwd: lane, encoding: "utf8" });
-  const { spec, stamp } = gateSpecOf(made.status === 0 ? made.stdout : "");
-  // A lane whose harness has no gate job (an older one), or a game with no measure to make: the checks make them.
+  const { flag: full, asked } = asking(dir, id, st);
+  const { spec, stamp, error } = gateSpecIn(o, id, checks, full);
+  const folder = gateJobFolder(dir, id, st.round);
+  // The lane's gate job threw: no job can be made, so the gate holds with what it printed (never the checks in line).
+  if (spec === null && error !== null) {
+    mkdirSync(folder, { recursive: true });
+    const log = join(folder, "spec.log");
+    writeFileSync(log, `${error}\n`);
+    return measuresFailed(o, s, t, id, "spec", log, 0, false, "the lane's harness/jobs/gate.ts could not give its job");
+  }
+  // A lane whose harness has no gate job (an older one), or a game with no measure to make: no job.
   if (spec === null) return "go";
   const key = stamp ?? head.slice(0, 12);
-  const folder = gateJobFolder(dir, id, st.round);
   const out = join(folder, `${key}.json`);
   const planFile = gateJobPlanFile(dir, id, st.round);
   const plan = readJobPlan(planFile);
-  // A job an older harness started is named by the lane's head as that advance read it: it is this key's while the
-  // lane's work is still that head, so the move to the stamp makes no measure again.
-  const mine = plan !== null && (plan.out === out || (stamp !== null && plan.out === join(folder, `${head.slice(0, 12)}.json`)));
-  if (mine && existsSync(plan.out)) return "go";
+  const mine = plan !== null && plan.out === out;
+  // A job the machine halted (its slots, its disk) leaves a result that says so and holds no measure. Read as the
+  // job's end, it sent the checks to make every measure it lacked in line, inside this command: the fourth game's T5
+  // gate stood hours so on 2026-12-14, with no job to watch. Such a job starts again, and counts the chunks it kept.
+  const halted = mine && existsSync(out) ? jobHaltOf(out) : null;
+  // The starts of this key's job since the gate was last read again by hand: a regate starts its count afresh.
+  const rows = readJournal(dir);
+  const since = rows.findLastIndex((r) => String(r.key).startsWith(`by-hand|regate|${id}|r${st.round}|`));
+  const starts = rows.slice(since + 1).filter((r) => String(r.key).startsWith(`measures|${id}|r${st.round}|${key}|`)).length;
+  // A finished job whose reading of fights that cannot end lacks runs people and lookers played that the folders hold
+  // now (a walk a looker named since its chunk ran, or a lane whose chunk listed none) makes that one reading again:
+  // those runs are no part of the job's stamp, so its key stands and its other chunks are kept. Once for each reading
+  // of the gate by hand; a reading still behind after that is the check's to refuse. Before, the gate read the
+  // finished job's reading as stale and the run halted with no job to make it (the Beast's T5 round 9, 2026-12-15).
+  const remades = rows.slice(since + 1).filter((r) => String(r.key).startsWith(`measures-recorded|${id}|r${st.round}|${key}|`)).length;
+  const remake = mine && existsSync(out) && halted === null && remades < RECORDED_REMAKES && (await endsBehind(o, dir, id, spec));
+  if (mine && existsSync(out) && halted === null && !remake) {
+    recordRead(dir, s, t, id, asked, spec);
+    return "go";
+  }
   if (mine && jobAlive(plan)) {
     st.hold = MEASURES_HOLD;
     return "waiting";
   }
-  if (mine && plan.pid !== undefined) {
-    // Ended with no result: a measure that stopped on a stuck chunk halts the run; anything else starts once more.
-    const stuck = stuckLines(join(folder, key));
+  if (halted !== null) {
+    // A disk halt read before the gate was last read again by hand is the one the regate answered (the ID check: the
+    // regate read the old halted result and held at once, with no job started): the job starts again, and halts itself
+    // if the disk still lacks room.
+    if ((halted.reason === "disk-floor" && starts > 0) || starts >= HALTED_STARTS) {
+      st.hold = STUCK_HOLD;
+      t.log("gate", `measures-halted|${id}|r${st.round}|${key}|${starts}`, { stage: id, round: st.round, starts, halt: halted });
+      haltRun(s, t, "machine", id, `Its gate's measures were halted by the machine${starts > 1 ? `, ${starts} starts in all` : ""}, so no check reads them: ${halted.message}. No fix round is opened, since the work was not at fault.`, false, `Once the machine has room, the session reads the gate again: \`${regateLine(o.game, id, "what made room")}\`.`);
+      return "stuck";
+    }
+  } else if (!remake && mine && plan.pid !== undefined) {
+    // Ended with no result: a measure that stopped on a stuck chunk halts the run; anything else starts once more. A
+    // stop read before the gate was last read again by hand is the one the regate answered: the job starts again, so
+    // the mend is measured (harness unit ID; before, the regate read the old stop and held at once, with no job started).
+    const stuck = starts > 0 ? stuckLines(join(folder, key)) : [];
     if (stuck.length > 0) {
       st.hold = STUCK_HOLD;
       t.log("gate", `stuck|${id}|r${st.round}|${key}`, { stage: id, round: st.round, lines: stuck });
-      haltRun(s, t, "machine", id, `Its gate's measures stopped on a chunk far past its fellows, so no check reads them: ${stuck.join(" ")} No fix round is opened, since the work was not at fault.`, false, `Once the measure is mended, the session reads the gate again: \`${regateLine(o.game, id, "what mended the measure")}\`.`);
+      haltRun(s, t, "machine", id, `Its gate's measures stopped on a chunk far past its fellows, so no check reads them: ${stuck.join(" ")} No fix round is opened, since the work was not at fault.`, false, `Once the measure is mended, the session reads the gate again: \`${regateLine(o.game, id, "what mended the measure")}\`.`, true);
       return "stuck";
     }
-    const tries = readJournal(dir).filter((r) => String(r.key).startsWith(`measures|${id}|r${st.round}|${key}|`)).length;
-    if (tries >= 2) {
-      t.log("gate", `measures-gave-up|${id}|r${st.round}|${key}`, { stage: id, round: st.round, log: relative(dir, plan.log), what: "the gate's measures ended with no result twice: the checks make what they lack in line" });
-      return "go";
-    }
+    // A start that ran past its wall budget stopped itself with its chunks kept, and says to start it again: it is
+    // no failed start. Counted as one, a long census's second start sent its measures in line (2026-12-14).
+    const past = jobPastBudget(plan.log);
+    if (starts >= (past ? HALTED_STARTS : MEASURE_STARTS)) return measuresFailed(o, s, t, id, key, plan.log, starts, past);
   }
   mkdirSync(folder, { recursive: true });
+  if (remake) {
+    // The job's result and that one chunk go; started again, the job counts its other chunks and makes this one.
+    rmSync(out, { force: true });
+    rmSync(join(folder, key, `${ENDS_CHUNK}.json`), { force: true });
+    t.log("gate", `measures-recorded|${id}|r${st.round}|${key}|${remades + 1}`, { stage: id, round: st.round, why: "the reading of fights that cannot end lacks runs people and lookers played that the game's folders hold now", then: "its job makes that reading again and keeps its other measures" });
+  }
   // Chunks an earlier round's job made under this key are the same measures: the job counts each whose signature and
   // command are its own (cmd/job.ts), so a round that changed nothing the measures rest on makes none again.
   seedChunks(dir, id, st.round, key);
+  const lane = join(whereStage({ repo: o.repo, game: o.game, stage: id }), "yard");
   const specFile = join(folder, `${key}.spec.json`);
   writeFileSync(specFile, `${JSON.stringify(spec, null, 2)}
 `);
   planJob(planFile, { stage: id, round: st.round, part: -1, cwd: lane, argv: [join(lane, "harness", "bin", "yard.ts"), "job", id, "--game", o.game, "--round", String(st.round), "--out", out, "--spec", specFile, "--chunks", join(folder, key)], out, log: join(folder, `${key}.log`) });
   const started = startJob(planFile, o.now);
-  if (started === null || started.pid === undefined) return "go";
+  if (started === null || started.pid === undefined) return measuresFailed(o, s, t, id, key, join(folder, `${key}.log`), starts, false);
   const n = readJournal(dir).filter((r) => String(r.key).startsWith(`measures|${id}|r${st.round}|${key}|`)).length + 1;
-  t.log("gate", `measures|${id}|r${st.round}|${key}|${n}`, { stage: id, round: st.round, pid: started.pid, measures: measuresFor(checks), then: "its checks run once the job's process is gone" });
+  t.log("gate", `measures|${id}|r${st.round}|${key}|${n}`, { stage: id, round: st.round, pid: started.pid, measures: measuresFor(checks), asked: full ? "full" : "changed", then: "its checks run once the job's process is gone" });
   st.hold = MEASURES_HOLD;
   return "started";
 }
 
+/** The gate job's chunk that makes the reading of fights that cannot end (jobs/T5.job.ts `endsChunk`). */
+const ENDS_CHUNK = "fight-ends";
+
+/** How many times a finished gate job makes its reading of fights that cannot end again for runs played since, for each
+ * reading of the gate by hand. */
+export const RECORDED_REMAKES = 1;
+
+/** Whether the finished gate job of `spec` left a reading of fights that cannot end that lacks runs played since. */
+async function endsBehind(o: AdvanceOptions, dir: string, id: StageId, spec: unknown): Promise<boolean> {
+  const chunks = (spec as { readonly chunks?: readonly { readonly id?: unknown }[] } | null)?.chunks ?? [];
+  if (!chunks.some((c) => c.id === ENDS_CHUNK)) return false;
+  const reading = join(dir, "lab", `${ENDS_CHUNK}.json`);
+  if (!existsSync(reading)) return false;
+  // A person's run log names the game by its title: read from the pack where it loads, else the id alone.
+  const names = new Set([o.game]);
+  try {
+    const { loadGame } = await import("./check.ts");
+    names.add((await loadGame(o.game)).content.name);
+  } catch {
+    // The id alone.
+  }
+  const { recordedBehind } = await import("../checks/fights/every-fight-ends.check.ts");
+  return recordedBehind(names, join(whereStage({ repo: o.repo, game: o.game, stage: id }), "yard"), reading);
+}
+
+/** How many times a gate's measures job the machine halted, or one that ran past its wall budget, is started before
+ * the run halts for the machine. */
+export const HALTED_STARTS = 6;
+
+/** How many times a gate's measures job that ended with no result for any other reason is started before its gate holds. */
+export const MEASURE_STARTS = 2;
+
+/**
+ * A gate whose measures' job ended with no result on every start it is given (MEASURE_STARTS, or HALTED_STARTS for
+ * starts past the wall budget): the stage holds at its gate (MEASURES_FAILED_HOLD) and the run halts naming the job's log
+ * and its last lines, with no check read and no round opened. Its checks made every measure they lacked in line before,
+ * inside `pnpm yard advance`: a census of 1,200 chunks ran five hours there on 2026-12-14, printing nothing, seen by no
+ * `yard status`, with no clean way to stop it. The regate line starts the job again, its starts counted afresh.
+ */
+function measuresFailed(o: AdvanceOptions, s: RunState, t: Tx, id: StageId, key: string, log: string, starts: number, past: boolean, said: string | null = null): "stuck" {
+  const st = s.stages[id]!;
+  st.hold = MEASURES_FAILED_HOLD;
+  const shown = fromRepo(o.repo, log);
+  const tail = logTail(log, 3).map(scrubber(o));
+  t.log("gate", `measures-failed|${id}|r${st.round}|${key}|${starts}`, { stage: id, round: st.round, starts, log: shown, last: tail, pastBudget: past });
+  const why = said !== null ? said : starts === 0 ? "its job could not be started" : past ? `its job ran past its wall budget ${starts} times` : `its job ended with no result ${starts} times`;
+  haltRun(s, t, "machine", id, `Its gate's measures were not made: ${why} (its log: ${shown}${tail.length > 0 ? `; it ends: ${tail.join(" / ")}` : ""}). No check makes them in line, and no fix round is opened, since the gate has read nothing.`, false, `Once the measure is mended, the session starts its job again: \`${regateLine(o.game, id, "what mended the measure")}\`.`, true);
+  return "stuck";
+}
+
+/**
+ * A workflow's result as the run's record writes it (record-path.ts): every path of this machine in its record form,
+ * and each seat's `report`, which the brief names from the run folder (`run/results/...`), from the repository's root.
+ * Seats returned their report paths as this machine's folders, which the public record kept (2026-12-14).
+ */
+async function resultRecord(o: AdvanceOptions, dir: string, raw: unknown): Promise<unknown> {
+  let roots: RecordRoots;
+  try {
+    roots = await recordRootsOf(o.repo);
+  } catch {
+    return raw;
+  }
+  const runRel = fromRepo(o.repo, dir);
+  const report = (v: unknown): unknown => (typeof v === "string" && v.startsWith("run/") && !isAbsolute(runRel) ? `${runRel}/${v.slice(4)}` : v);
+  const r = recordJson(raw, roots) as Record<string, unknown>;
+  if (typeof r !== "object" || r === null || Array.isArray(r)) return r;
+  return { ...r, ...("report" in r ? { report: report(r["report"]) } : {}), ...(Array.isArray(r["agents"]) ? { agents: (r["agents"] as unknown[]).map((a) => (typeof a === "object" && a !== null && "report" in a ? { ...a, report: report((a as Record<string, unknown>)["report"]) } : a)) } : {}) };
+}
+
+/** A path as a run record and a line to the session name it: from the repository's root where it lies inside. */
+function fromRepo(repo: string, p: string): string {
+  const r = relative(repo, p);
+  return r !== "" && !r.startsWith("..") && !isAbsolute(r) ? r : p;
+}
+
+/** Whether a job's last start ended past its wall budget: its log's last line says so (cmd/job.ts, exit 3). */
+export function jobPastBudget(log: string): boolean {
+  try {
+    const lines = readFileSync(log, "utf8").split("\n").filter((l) => l.trim() !== "");
+    return /wall budget .*start it again to continue$/.test(lines.at(-1) ?? "");
+  } catch {
+    return false;
+  }
+}
+
+/** What halted a job whose result says it is not complete; null for a finished job's result, or one that cannot be read. */
+export function jobHaltOf(out: string): { readonly reason: string; readonly message: string } | null {
+  try {
+    const r = JSON.parse(readFileSync(out, "utf8")) as { job?: { complete?: boolean }; halt?: { reason?: unknown; message?: unknown } };
+    if (r.job?.complete !== false) return null;
+    return { reason: typeof r.halt?.reason === "string" ? r.halt.reason : "halted", message: typeof r.halt?.message === "string" ? r.halt.message : "its result says it did not finish" };
+  } catch {
+    return null;
+  }
+}
+
 /** The lines of a gate measures job's tools that stopped on a stuck chunk: its own progress file names their files. */
 function stuckLines(chunks: string): readonly string[] {
-  const own = readProgress(join(chunks, "progress.json"));
+  const own = readProgress(jobProgressAt(chunks));
   const parts = (own?.parts ?? []).map(readProgress).filter((p) => p !== null);
   return parts.filter((p) => p!.stopped !== null).flatMap((p) => progressLines(p!, new Date().toISOString()));
 }
@@ -1524,6 +1944,32 @@ function holdStated(o: AdvanceOptions, dir: string, st: RunState["stages"][strin
   return true;
 }
 
+/** Holds a stage at its gate for paths outside its declared paths (OUTSIDE_HOLD), and records them with the lane's head. */
+function holdOutside(o: AdvanceOptions, dir: string, st: RunState["stages"][string], t: Tx, id: StageId, e: EndOut): boolean {
+  const scrub = scrubber(o);
+  const paths = [...new Set(e.faults.map((f) => scrub(f.path)))];
+  st.hold = OUTSIDE_HOLD;
+  writeFileSync(outsideFile(dir, id, st.round), `${JSON.stringify({ head: sha(whereStage({ repo: o.repo, game: o.game, stage: id }), "HEAD"), paths, at: t.at }, null, 2)}\n`);
+  t.log("gate", `outside|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, paths: grantsOf(paths, o.game), then: "no round: the session grants each path on the trunk, and the next advance reads the end again" });
+  return true;
+}
+
+/** The line advance prints for a stage held for paths its lanes do not hold, or null: each path, and the one command. */
+function outsideLine(o: AdvanceOptions, dir: string, id: StageId, round: number): string | null {
+  const f = outsideFile(dir, id, round);
+  if (!existsSync(f)) return null;
+  const { paths } = JSON.parse(readFileSync(f, "utf8")) as { paths: string[] };
+  let left: readonly string[] = paths;
+  try {
+    left = ungranted({ repo: o.repo, game: o.game, stage: id }, paths);
+  } catch {
+    // The lane is not held: the next advance reads the gate again whole.
+  }
+  const lane = stageOf(id).lanes[0] ?? "gameplay";
+  const what = grantsOf(left.length > 0 ? left : paths, o.game);
+  return `${id}'s checks passed or were carried, and its end was refused only for paths its lanes do not hold, so no round is opened: its work stays on its branch, and the playable build stands. ${left.length > 0 ? `Not granted: ${what.join(", ")}. Grant each to its ${lane} lane on the trunk (in yard/games/${o.game}/game.json, under "lanes": {"${lane}": [...]}) and commit it there, then run \`pnpm yard advance --game ${o.game}\`: it takes the trunk into the lane and reads the end again, with no check run again. A grant committed in the lane instead, or a path taken out of the branch, changes the lane's files, and that advance reads the gate again whole, its checks run again.` : `Granted on the trunk now: ${what.join(", ")}; \`pnpm yard advance --game ${o.game}\` reads the end again.`}`;
+}
+
 /** The line advance prints for a stage held for faults the session states, or null. */
 function statedLine(dir: string, game: string, id: StageId, round: number): string | null {
   const f = statedFile(dir, id, round);
@@ -1533,37 +1979,110 @@ function statedLine(dir: string, game: string, id: StageId, round: number): stri
 }
 
 /**
- * A stage held for faults the session states (STATED_HOLD): while its lane holds nothing new it waits; once its lane
- * holds only commits that change no file (the stated lines), its end is read again on the round's verdicts, with no
- * check run and no round spent; a lane changed in its files is gated again whole.
+ * A stage's end refused by the machine alone (stage.ts MACHINE_FAULTS). The machine's own (a loop at its hard stop on a
+ * loaded machine, the worker lock that granted too little or too late, a test worker killed by a signal again when run
+ * alone, a lane that did not install) hold the stage at its gate with the reason, and the next advance reads its end
+ * again by itself, with no round spent and nothing halted (harness unit HX, gap 1: the sixth game's T3 end was read again
+ * by hand five times). A process no stage started, or a failing test that is not the game's, holds the stage alone, its
+ * halt naming the one command that reads the gate again once it is stopped or mended.
  */
-async function statedEnd(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState, t: Tx, id: StageId, lineOf: (check: string) => Line): Promise<boolean | "gate again"> {
+function machineRefused(o: AdvanceOptions, dir: string, s: RunState, t: Tx, id: StageId, e: EndOut): boolean {
+  const st = s.stages[id]!;
+  const scrub = scrubber(o);
+  const why = e.faults.map((f) => `${f.code}: ${scrub(f.message)}`).join("; ");
+  // A process no stage started (a preview) is stopped by the command its fault names, not by waiting for the machine.
+  const process = e.faults.every((f) => f.code === "process.foreign");
+  // A test that is not the game's is mended on the trunk (stage.ts `harness.test-failing`), not by the machine.
+  const tests = e.faults.every((f) => f.code === "harness.test-failing");
+  st.hold = process ? PROCESS_HOLD : tests ? TEST_HOLD : MACHINE_HOLD;
+  t.log("gate", `machine|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, faults: e.faults.map((f) => f.code), evidence: relative(dir, join(dir, "results", id, `r${st.round}`, "stage-end.log")) });
+  if (process) haltRun(s, t, "machine", id, `Its checks passed and its end was refused for a process in its lane that no stage started: ${why}. No fix round is opened, since the work was not at fault.`, false, `Once it is stopped, the session reads the gate again: \`${regateLine(o.game, id, PROCESS_FREED)}\`.`, true);
+  else if (tests) haltRun(s, t, "machine", id, `Its checks passed and its end was refused for a failing test that is not ${o.game}'s: ${why}. No fix round is opened, since no round of this game mends it.`, false, `Once the trunk mends it, the session reads the gate again: \`${regateLine(o.game, id, "what mended the test")}\`.`, true);
+  else {
+    writeFileSync(heldFile(dir, id, st.round, "machine"), `${JSON.stringify({ head: sha(whereStage({ repo: o.repo, game: o.game, stage: id }), "HEAD"), faults: e.faults.map((f) => ({ code: f.code, path: scrub(f.path), message: scrub(f.message) })), at: t.at }, null, 2)}\n`);
+    t.log("gate", `machine-hold|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, why, then: "no round: its end is read again at the next advance by itself" });
+  }
+  return true;
+}
+
+/** How long a stage the machine refused waits before an advance reads its end again, by the run's clock. */
+const MACHINE_READ_GAP_MS = 10 * 60_000;
+
+/** The line advance prints for a stage the machine holds at its gate, or null. */
+function machineLine(dir: string, game: string, id: StageId, round: number): string | null {
+  const f = heldFile(dir, id, round, "machine");
+  if (!existsSync(f)) return null;
+  const { faults, at } = JSON.parse(readFileSync(f, "utf8")) as { faults: { code: string; message: string }[]; at: string };
+  return `${id}'s checks passed, and the machine refused its end (${faults.map((x) => x.code).join(", ")}, at ${at}), so no round is opened: \`pnpm yard advance --game ${game}\` reads its end again by itself from ${new Date(Date.parse(at) + MACHINE_READ_GAP_MS).toISOString()}. ${faults[0]?.message ?? ""}`;
+}
+
+/** Where a stage held at its end keeps its lane's head and faults: one the session states, one the machine refused, or
+ * one refused for paths its lanes do not hold. */
+const heldFile = (dir: string, id: StageId, round: number, kind: HeldKind): string => (kind === "stated" ? statedFile(dir, id, round) : kind === "outside" ? outsideFile(dir, id, round) : join(dir, "results", id, `r${round}`, "machine.json"));
+
+type HeldKind = "stated" | "machine" | "outside";
+
+/** What each hold at a stage's end is said to have been, when the lane changed under it. */
+const HELD_FOR: Readonly<Record<HeldKind, string>> = { stated: "asked for a stated line", machine: "refused by the machine", outside: "refused for paths its lanes do not hold" };
+
+/**
+ * A stage held at its end, its checks passed: for faults the session states (STATED_HOLD), by the machine
+ * (MACHINE_HOLD), or for paths its lanes do not hold (OUTSIDE_HOLD). One the session states waits while its lane holds
+ * nothing new; once its lane holds only commits that change no file (the stated lines), its end is read again. One the
+ * machine refused is read again at once, each advance. One outside its paths waits until the trunk grants every path,
+ * then takes the trunk into its lane, which the end's guard reads its lanes from. Each is read on the round's verdicts,
+ * with no check run and no round spent; a lane changed in its files is gated again whole.
+ */
+async function heldEnd(o: AdvanceOptions, dir: string, run: RunConfig, s: RunState, t: Tx, id: StageId, lineOf: (check: string) => Line, kind: HeldKind): Promise<boolean | "gate again"> {
   const st = s.stages[id]!;
   const a = { repo: o.repo, game: o.game, stage: id, now: o.now };
-  const rec = statedFile(dir, id, st.round);
+  const rec = heldFile(dir, id, st.round, kind);
   const held = existsSync(rec) ? (JSON.parse(readFileSync(rec, "utf8")) as { head: string | null }).head : null;
   if (held === null || laneStateOf(a) !== "held") {
     st.hold = null;
     return "gate again";
   }
-  if (sha(whereStage(a), "HEAD") === held) return false;
+  if (kind === "stated" && sha(whereStage(a), "HEAD") === held) return false;
+  // One the machine refused is read again once its gap has passed by the run's clock: two advances in a row change
+  // nothing, and a machine still loaded is not handed another loop at once.
+  if (kind === "machine" && Date.parse(o.now) - Date.parse((JSON.parse(readFileSync(rec, "utf8")) as { at: string }).at) < MACHINE_READ_GAP_MS) return false;
   if (changedSince(a, held).length > 0) {
     st.hold = null;
-    t.log("gate", `stated-changed|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, what: "the lane changed in its files since its end asked for a stated line: the gate is read again whole" });
+    t.log("gate", `${kind}-changed|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, what: `the lane changed in its files since its end was ${HELD_FOR[kind]}: the gate is read again whole` });
     return "gate again";
+  }
+  // One outside its paths: nothing moves while a path is not granted. Once all are, the lane takes the trunk that
+  // grants them, as its end will, so the end's guard reads its lanes there; a trunk that does not merge is the end's
+  // refusal, which the stage's own round mends.
+  let refused: EndOut | null = null;
+  if (kind === "outside") {
+    if (ungranted(a, (JSON.parse(readFileSync(rec, "utf8")) as { paths: string[] }).paths).length > 0) return false;
+    const m = await trunkIntoHeld(a);
+    if (m.kind === "waits") return false;
+    if (m.kind === "merged") t.log("trunk", `trunk|${id}|r${st.round}|granted|${t.at}`, { stage: id, round: st.round, when: "granted", from: m.from, to: m.to });
+    if (m.kind === "conflict") refused = { stage: id, game: o.game, state: "refused", merged: null, pushed: null, faults: [m.fault], lines: [], checkFiles: [] };
   }
   const vfile = join(dir, "verdicts", `${id}.json`);
   const file = existsSync(vfile) ? (JSON.parse(readFileSync(vfile, "utf8")) as VerdictFile) : null;
-  const e = await endInLane({ ...a, runs: o.runs });
+  const e = refused ?? (await endInLane({ ...a, runs: o.runs }));
   const scrub = scrubber(o);
-  writeFileSync(join(dir, "results", id, `r${st.round}`, "stage-end.log"), `${scrub([...e.lines, ...e.faults.map((f) => `${f.code} ${f.path}: ${f.message}`), `stage end: ${e.state}`].join("\n"))}\n`);
-  t.log("gate", `stated-read|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, end: e.state, faults: e.faults.map((f) => f.code) });
+  const roundDir = join(dir, "results", id, `r${st.round}`);
+  // The reading before keeps its log beside this one's.
+  if (kind !== "stated" && existsSync(join(roundDir, "stage-end.log"))) renameSync(join(roundDir, "stage-end.log"), join(roundDir, `stage-end.before-${t.at.replace(/[^0-9A-Za-z]/g, "")}.log`));
+  writeFileSync(join(roundDir, "stage-end.log"), `${scrub([...e.lines, ...e.faults.map((f) => `${f.code} ${f.path}: ${f.message}`), `stage end: ${e.state}`].join("\n"))}\n`);
+  t.log("gate", `${kind}-read|${id}|r${st.round}|${t.at}`, { stage: id, round: st.round, end: e.state, faults: e.faults.map((f) => f.code) });
   if (statedOnly(e)) return holdStated(o, dir, st, t, id, e);
+  if (machineOnly(e)) {
+    machineRefused(o, dir, s, t, id, e);
+    return false;
+  }
+  if (outsideOnly(e)) return holdOutside(o, dir, st, t, id, e);
   st.hold = null;
   const results: StageResult[] = st.work.map((_, p) => gatedResult(dir, id, st.round, p));
   const ended = e.state === "merged" ? file : withStageEnd(file, { ...e, faults: e.faults.map((f) => ({ ...f, path: scrub(f.path), message: scrub(f.message) })) });
   if (ended !== file && ended !== null) writeFileSync(vfile, `${JSON.stringify(ended, null, 2)}\n`);
-  await afterGate(s, t, { run, id, gateWordsRun: 0, file: ended, gateError: null, results, asks: openAsks(dir, id, stageOf(id).lanes), filed: readAsks(dir).map((x) => ({ id: x.id, status: x.status, to: x.to })), notes: readLateNotes(dir).map((n) => n.id), lineOf, flatGame: async () => null, evidence: relative(dir, vfile), commit: e.merged ?? "" });
+  const owners = await gateOwners(o, s, id);
+  await afterGate(s, t, { run, id, gateWordsRun: 0, file: ended, gateError: null, results, asks: openAsks(dir, id, stageOf(id).lanes), filed: readAsks(dir).map((x) => ({ id: x.id, status: x.status, to: x.to })), notes: readLateNotes(dir).map((n) => n.id), lineOf, flatGame: async () => null, evidence: relative(dir, vfile), commit: e.merged ?? "", ...owners });
   if (e.state === "merged" && s.stages[id]!.status === "done") carryReferee(dir, o.game, s, t, id, st.round);
   return true;
 }

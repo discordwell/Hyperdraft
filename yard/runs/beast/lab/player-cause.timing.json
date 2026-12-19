@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "tool": "sim:cause",
+ "game": "beast",
+ "at": "2026-12-18T17:27:23.260Z",
+ "machine": "here",
+ "workers": 4,
+ "wallSeconds": 1554.623,
+ "chunks": {
+  "total": 29,
+  "played": 29,
+  "partial": 0,
+  "cached": 0
+ },
+ "threadSeconds": 5001.261845736,
+ "perChunk": {
+  "mean": 172.45730502537933,
+  "q1": 74.76987194899999,
+  "median": 126.12481715000001,
+  "q3": 205.66884952499996,
+  "max": 566.78317552
+ }
+}

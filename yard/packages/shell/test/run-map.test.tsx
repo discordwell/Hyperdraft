@@ -90,6 +90,34 @@ describe("the map of branching paths", () => {
     expect(plain).not.toContain("data-stop-mark");
   });
 
+  // Ask only-skating T6-map-shut: the run page draws a road a party has closed (BUST across it) and a stop a lord has
+  // lifted (a square hole), and MapFacts held taken, passed and next only.
+  it("draws a road closed with the game's word across it, and a stop taken off the map as a hole, each saying why", () => {
+    const { store, keys } = opened();
+    const map: MapFacts = {
+      ...MAP,
+      at: "a",
+      next: ["c"],
+      shut: [{ from: "a", to: "d", mark: "BUST", says: "A party has closed this road." }],
+      stops: MAP.stops.map((s) => (s.id === "a" ? { ...s, been: "taken" as const } : s.id === "b" ? { ...s, lifted: { says: "The lord lifted it." } } : s)),
+    };
+    const html = render(store, createElement(RunMap, { map, open: { c: keys[0]! }, w: 800, h: 600 }));
+    const road = tagsWith(html, { "data-path-shut": "a&gt;d" });
+    expect(road).toHaveLength(1);
+    expect(road[0]).toContain('data-tip="A party has closed this road."');
+    expect(html).toContain(">BUST</span>");
+    // The closed road is drawn as one behind; an open one is not.
+    expect(tagsWith(html, { "data-path": "a&gt;d" })[0]).toMatch(/stroke-dasharray="3 6"/);
+    expect(tagsWith(html, { "data-path": "a&gt;c" })[0]).not.toMatch(/stroke-dasharray="3 6"/);
+    // The lifted stop: a hole that says what became of it, never pressed, and its roads drawn behind.
+    const hole = tagsWith(html, { "data-stop": "b", "data-stop-lifted": "" });
+    expect(hole).toHaveLength(1);
+    expect(hole[0]).toMatch(/^<div/);
+    expect(hole[0]).toContain('data-tip-line="The lord lifted it."');
+    expect(tagsWith(html, { "data-control": "plot-b" })).toHaveLength(0);
+    expect(tagsWith(html, { "data-path": "b&gt;d" })[0]).toMatch(/stroke-dasharray="3 6"/);
+  });
+
   // Regression (ask beast T7-plan-inks, 2026-12-11): every part was drawn in the skin's shared tokens, so a plan could
   // not be drawn as its packet draws it.
   it("draws each part of the map in the game's ink for it, and in the shared tokens where it gives none", () => {

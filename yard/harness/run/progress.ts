@@ -123,9 +123,26 @@ export function progressLines(p: Progress, now: string, isAlive: (pid: number) =
   return lines;
 }
 
+/**
+ * A job's own progress file: beside its chunks' folder, never in it (`<chunks>.progress.json`, as a tool's is beside its
+ * result). The folder's `.json` files are its chunks and nothing else: a progress file inside it was read as a chunk
+ * (harness/test/machine/job.test.ts, red on the trunk since HW-2b), and a chunk named `progress` would have written over it.
+ */
+export const jobProgressOf = (chunks: string): string => `${chunks.replace(/[/\\]+$/, "")}.progress.json`;
+
+/**
+ * The job's progress file a reader finds: beside the chunks, or, for a job started by a runner from before harness
+ * unit HX (2026-12-14) and still running across its merge, inside them. Remove once no such job runs.
+ */
+export const jobProgressAt = (chunks: string): string => {
+  const now = jobProgressOf(chunks);
+  const before = join(chunks, "progress.json");
+  return !existsSync(now) && existsSync(before) ? before : now;
+};
+
 /** The progress files a job's chunks write, from their commands, and the job's own; each that exists. */
 export function jobProgressFiles(chunks: string, cmds: readonly (readonly string[])[], cwd: string): readonly string[] {
-  const own = join(chunks, "progress.json");
+  const own = jobProgressAt(chunks);
   const tools = cmds.map((c) => progressOf(c, cwd)).filter((f): f is string => f !== null);
   return [own, ...new Set(tools)].filter((f) => existsSync(f));
 }
@@ -145,7 +162,7 @@ export function measuresNow(dir: string, watched: readonly Watched[], now: strin
   for (const w of watched) {
     if (!isAlive(w.job)) continue;
     lines.push(`- ${w.label} (process ${w.job.plan.pid}, since ${w.job.plan.started ?? "its start"}; its log ${shown(w.job.plan.log)})`);
-    const own = join(w.chunks, "progress.json");
+    const own = jobProgressAt(w.chunks);
     const p = readProgress(own);
     seen.add(own);
     if (p === null) {
@@ -172,7 +189,7 @@ export function measuresNow(dir: string, watched: readonly Watched[], now: strin
 
 /** Each stuck or stopped chunk named by the files of the watched jobs and the lab folder, as `<file>|<key>`. */
 export function stuckKeys(dir: string, watched: readonly Watched[]): ReadonlySet<string> {
-  const files = [...watched.flatMap((w) => [join(w.chunks, "progress.json"), ...(readProgress(join(w.chunks, "progress.json"))?.parts ?? [])]), ...(existsSync(join(dir, "lab")) ? readdirSync(join(dir, "lab")).filter((x) => x.endsWith(".progress.json")).map((x) => join(dir, "lab", x)) : [])];
+  const files = [...watched.flatMap((w) => [jobProgressAt(w.chunks), ...(readProgress(jobProgressAt(w.chunks))?.parts ?? [])]), ...(existsSync(join(dir, "lab")) ? readdirSync(join(dir, "lab")).filter((x) => x.endsWith(".progress.json")).map((x) => join(dir, "lab", x)) : [])];
   const out = new Set<string>();
   for (const f of new Set(files.map((x) => resolve(x)))) {
     const p = readProgress(f);

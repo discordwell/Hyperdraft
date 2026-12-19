@@ -15,7 +15,7 @@
 
 import { LIMITS } from "../../targets.ts";
 import type { Check, Fault, Verdict } from "../types.ts";
-import { labCommand, labStamp, nobodyWins, readOrMake, readOrMakeTrust, trustSaid, trustedState } from "./lab-result.ts";
+import { labCommand, labStamp, nobodyWins, readOrMake, readOrMakeTrust, trustFaults, trustSaid, trustedState } from "./lab-result.ts";
 
 const ROW = "LN74";
 
@@ -24,6 +24,7 @@ const check: Check = {
   rows: [ROW],
   level: "lab",
   cls: "band",
+  holds: { stage: false, why: "a boss that idles; the fight still ends" },
   stages: ["T5", "A4", "F1", "F3"],
   on: { player: "reference", difficulty: "hard", acts: [1, 3] },
   target: "boss.threatens",
@@ -58,6 +59,7 @@ const check: Check = {
     const common = reads.flatMap((b) => b.firstTurn.filter((x) => x.common).map((x) => ({ b, x })));
     const lines = reads.map((b) => `${b.name} (${b.tier}${b.lab ? ", read in the lab: no run reached it" : ""}): ${pct(b.share)} of ${b.turns} turns after set-up do nothing${b.people.fights > 0 ? `, as people played it ${pct(b.people.share)} of ${b.people.turns}` : ""}; waits ${b.waits}; felled on the first turn ${b.firstTurn.map((x) => `${x.felled} of ${x.fights} (${x.route})`).join(", ")}`);
     const trust = await readOrMakeTrust(ctx, game);
+    faults.push(...trustFaults(trust));
     // A boss no run reached, the player's or a person's, cannot be passed: the reading is blind there.
     const unreadBosses = (m?.unread ?? []).filter((u) => u.tier === "boss");
     // The HU check's "Not held" 9: where the measuring player wins too few of the bosses' fights the reading is read on,

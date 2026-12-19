@@ -141,6 +141,10 @@ describe("the stops of the map that are no fight", () => {
     const o = engine.observe(s);
     expect(rewardKind(o.inner)).toBe("prize");
     const page = pageOf(storeOf(s));
+    // A3 r1 (synthesis decision 10, P-rules's content/map.ts): the bench makes the three standing kinds a road counts. The
+    // stop's words that said so head the page no longer (the next test), so they are read off the cards the bench offers.
+    const offered = o.inner.screen.view === "reward" && o.inner.screen.choice.choice === "card" ? o.inner.screen.choice.options.map((c) => c.name) : [];
+    expect([...offered].sort()).toEqual(["Cairn", "Drystone Wall", "Lampstone"]);
     expect(page).not.toContain("data-won");
     expect(page).toContain(`data-host="smith"`);
     expect(page).toContain(`data-art="bust/smith"`);
@@ -504,6 +508,19 @@ describe("uninterrupted play", () => {
         expect(openEnvelope<Shape>(JSON.stringify(slot), expectOf(client)).kind, `${variant ?? "default"}: ${previous} onto ${head}`).toBe("ok");
       }
     }
+  });
+
+  // A3 r3 (2026-12-18; LN426): a released save opens on the head's content whatever its hash is, so what guards a save
+  // is what it names: a run that holds a card or a keepsake the pack has since dropped cannot be played on.
+  it("opens a released save that names a card or a keepsake the pack no longer holds as another build's", () => {
+    const previous = "5669ff00d7cf546b";
+    const saved = frame(FRAME.seam);
+    const run = saved.inner.run;
+    const [uid, first] = Object.entries(run.deck)[0]!;
+    const slot = (over: object) => JSON.stringify({ game: client.ns, schema: engine.schema, v: ENVELOPE_VERSION, variant: null, contentHash: previous, state: { ...saved, inner: { ...saved.inner, contentHash: previous, run: { ...run, ...over } } } });
+    expect(openEnvelope<Shape>(slot({}), expectOf(client)).kind).toBe("ok");
+    expect(openEnvelope<Shape>(slot({ deck: { ...run.deck, [uid]: { ...first, card: "delve_gone" } } }), expectOf(client)).kind).toBe("stale");
+    expect(openEnvelope<Shape>(slot({ relics: [...run.relics, "delve_gone"] }), expectOf(client)).kind).toBe("stale");
   });
 
   // The trunk keeps a won run's save so CONTINUE opens its ending (Envelope.won, ask G2-won-reload); Codex's line

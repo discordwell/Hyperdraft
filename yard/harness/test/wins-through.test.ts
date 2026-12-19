@@ -61,5 +61,12 @@ describe("players.growth-use (sim:growth as a check)", () => {
     const v = await growthUse.run(other, made.ctx);
     expect(v.examined).toBe(0);
     expect(v.evidence).toMatch(/set aside/);
+    expect(v.state).toBe("untrusted");
+  });
+
+  it("is untrusted, never a pass, with no reading of this build (the run-blind ask)", async () => {
+    const v = await growthUse.run(game, { ...ctx, plant: "growth-none", runs: "/nowhere/runs" });
+    expect([v.state, v.examined]).toEqual(["untrusted", 0]);
+    expect(v.evidence).toMatch(/^untrusted: no reading at /);
   });
 });

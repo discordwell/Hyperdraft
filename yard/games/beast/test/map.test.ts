@@ -57,6 +57,19 @@ describe("Act 1's plan is made on every dev seed", () => {
     }
   });
 
+  // Regression (A1 r1, 2026-12-17): `content.map-made` read seeds 1 and 466 faulty, "a route meets 3 forks, fewer
+  // than 4". About one try in six meets this plan, and those two seeds are met first at the core's tries 40 and 52, past
+  // its old budget of 40 (core run/map.ts MAP_ATTEMPTS).
+  it("with no fault on every seed the gate reads, seeds 1 and 466 among them", () => {
+    const gate = Array.from({ length: LIMITS["map.seeds"].value }, (_, i) => i + 1);
+    expect(gate).toEqual(expect.arrayContaining([1, 466]));
+    const faulty = gate.flatMap((n) => {
+      const faults = mapFaults(game, mapOf(n));
+      return faults.length === 0 ? [] : [`seed ${n}: ${faults[0]}`];
+    });
+    expect(faulty).toEqual([]);
+  });
+
   it("asks nothing a run cannot meet: each scene on a row of the act, each follow-up after a piece some stop deals", () => {
     expect(unmetRules(game)).toEqual([]);
   });
@@ -71,21 +84,24 @@ describe("Act 1's plan is made on every dev seed", () => {
 });
 
 describe("the plan as the bible writes it (story 6.1 to 6.3, synthesis 12.6)", () => {
-  it("is eleven rows of three or four rooms, the cold open, the middle room and the last guard post one room each, then the boss", () => {
+  it("is eleven rows of three or four rooms, the cold open, the middle room, the last guard post and the Rest row one room each, then the boss", () => {
     for (const [n, map] of MAPS) {
       expect(rowOf(map, 0).map((s) => s.kind), `seed ${n}`).toEqual(["open"]);
       expect(rowOf(map, 5).map((s) => s.kind), `seed ${n}`).toEqual(["middle"]);
       expect(rowOf(map, 9).map((s) => s.kind), `seed ${n}`).toEqual(["post"]);
+      expect(rowOf(map, 10).map((s) => s.kind), `seed ${n}`).toEqual(["rest"]);
       expect(rowOf(map, 11).map((s) => s.kind), `seed ${n}`).toEqual([LAST_STOP]);
-      for (const r of [1, 2, 3, 4, 6, 7, 8, 10]) expect(rowOf(map, r).length, `seed ${n} row ${r + 1}`).toBeGreaterThanOrEqual(3);
+      for (const r of [1, 2, 3, 4, 6, 7, 8]) expect(rowOf(map, r).length, `seed ${n} row ${r + 1}`).toBeGreaterThanOrEqual(3);
     }
   });
 
-  it("gives the Rest row under the stair bunk rooms only, each reached from the last guard post", () => {
+  // T5 r5 triage F5: three or four Rest rooms off the one guard post, each only the way on to the boss, were a chooser
+  // with one choice; the Rest row is now where every route meets (story 6.1's table), and its choice is sleep or a page.
+  it("gives the Rest row under the stair one bunk room, reached from the last guard post, leading only to the boss", () => {
     for (const [n, map] of MAPS) {
       const row = rowOf(map, 10);
-      expect(new Set(row.map((s) => s.kind)), `seed ${n}`).toEqual(new Set(["rest"]));
-      expect(rowOf(map, 9)[0]!.to.length, `seed ${n}`).toBe(row.length);
+      expect(rowOf(map, 9)[0]!.to, `seed ${n}`).toEqual(row.map((s) => s.id));
+      expect(row[0]!.to, `seed ${n}`).toEqual(rowOf(map, 11).map((s) => s.id));
     }
   });
 
@@ -122,7 +138,8 @@ describe("the plan as the bible writes it (story 6.1 to 6.3, synthesis 12.6)", (
     expect(words).toEqual({ fight: "Fight", hard: "Hard fight", odd: "Unknown", stores: "Stores", rest: "Rest", shop: "Shop", open: "Fight", middle: "Fight", post: "Fight" });
     expect([PLAN.last.word, PLAN.unknown]).toEqual(["Boss", "Unknown"]);
     expect(Object.entries(PLAN.kinds).filter(([, d]) => d.hidden === true).map(([k]) => k)).toEqual(["odd"]);
-    expect(PLAN.kinds["stores"]!.does).toEqual({ does: "prize", relics: 1 });
+    // T5 r8, looker-first-timer F6: a choice of two (LN319).
+    expect(PLAN.kinds["stores"]!.does).toEqual({ does: "prize", relics: 2 });
     expect(Object.entries(PLAN.kinds).filter(([, d]) => d.named === true).map(([k]) => k)).toEqual(["middle", "post"]);
   });
 

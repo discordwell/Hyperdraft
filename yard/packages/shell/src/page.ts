@@ -61,6 +61,12 @@ export const ATTR = {
   /** A status chip, by its owner's figure id and its glyph; its count is its text. */
   statusOf: "data-status-of",
   status: "data-status",
+  /**
+   * On a status chip, how its count is drawn (game.ts `StatusChip.shown`, as the game's words `statusCounts` state it):
+   * `none`, a state on or off, its glyph alone; `adds`, a hit's bonus, what it adds; absent, its count. `screen.glyphs`
+   * passes a chip of `none` with no count (asks beast T7-onoff-starstruck, only-skating T7-onoff-count).
+   */
+  statusCount: "data-status-count",
   /** Where a run of words counts (WordKind); `[role=tooltip]` counts as `tooltip`, anything in `[data-card]` as `cards`. */
   words: "data-words",
   card: "data-card",
@@ -77,6 +83,10 @@ export const ATTR = {
   stopKind: "data-stop-kind",
   /** A path of the run's map, as "<from>><to>" by the stops' ids, on the element that draws it. */
   path: "data-path",
+  /** A road of the map a party has closed (`MapFacts.shut`), as "<from>><to>", on the mark drawn across it. */
+  pathShut: "data-path-shut",
+  /** A stop taken off the map (`MapStopFacts.lifted`), on the element that draws it, with `ATTR.stop`. */
+  stopLifted: "data-stop-lifted",
   /**
    * A mark drawn on a stop of the run's map (`MapStopFacts.left`, `.waits`), by what it marks (`left`, `waits`), on the
    * element that draws it; `ATTR.markOf` names the stop, and `ATTR.markN` the count a `waits` mark shows.
@@ -287,7 +297,16 @@ export type MapFacts = {
   readonly at: string | null;
   /** The stops the player may go to next, where the run says (a map open over a fight draws them too). */
   readonly next?: readonly string[];
+  /**
+   * The roads closed this act (a party across a road; ask only-skating T6-map-shut): each by its two stops, the word
+   * drawn across it, and what it means in the game's words, its tooltip. The map draws the mark on the road, and the
+   * road as one no route takes. Absent: none.
+   */
+  readonly shut?: readonly MapShut[];
 };
+
+/** A road of the map closed (`MapFacts.shut`): its stops, the word drawn across it ("BUST"), and what it means. */
+export type MapShut = { readonly from: string; readonly to: string; readonly mark: string; readonly says: string };
 
 /**
  * The kind a stop hidden on purpose shows until it is reached (core content.ts `UNKNOWN_STOP`): the one kind a map may
@@ -330,6 +349,11 @@ export type MapStopFacts = {
    * map marks the stop with the count (`ATTR.stopMark` `waits`).
    */
   readonly waits?: { readonly n: number; readonly says: string };
+  /**
+   * Taken off the map (a stop a lord has lifted; ask only-skating T6-map-shut): drawn as a hole where it stood, never
+   * pressed, its tooltip saying what became of it in the game's words. Absent: it stands.
+   */
+  readonly lifted?: { readonly says: string };
 };
 
 /** The tag of a frame whose staging the staging question asks (game.ts `FactsTable.staging`). */
@@ -381,6 +405,15 @@ export type StageProbe = {
   /** Whether a move other than the idles is under way. */
   readonly moving: boolean;
   readonly renders: number;
+};
+
+/** A cue the stage was given (game.ts `StageCue`), as the page's hooks keep it. */
+export type StageCueRecord = {
+  readonly beats: readonly { readonly beat: string; readonly who?: string | null; readonly at?: readonly string[]; readonly pose?: string; readonly as?: string }[];
+  readonly at: number;
+  readonly dur: number;
+  readonly snap: boolean;
+  readonly replay: number;
 };
 
 /** What became of a sound a cue asked for (packages/shell/src/audio/player.ts). */
@@ -457,6 +490,12 @@ export type ShellHooks = {
   /** How many steps and undos the page's run has taken: a gesture the page took moves it, one it refused does not. */
   revision(): number;
   act(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
+  /**
+   * Presses a legal action and returns once it is taken, its replay left to play on the page's clock: on a held clock
+   * (`&frozen=1`) each `clock.advance` plays it that far, the same every time, as a step held at its moment of action
+   * does (MOMENT_TAG). Held time lapses first, so what the stage keeps of earlier moments is gone.
+   */
+  press(key: string): Promise<{ readonly ok: true } | { readonly ok: false; readonly reason: string }>;
   idle(): boolean;
   /** Plays what is playing to its end at once. */
   settle(): Promise<void>;
@@ -468,6 +507,12 @@ export type ShellHooks = {
   errors(): readonly string[];
   /** What the stage shows now, or null with no stage on the page. */
   stage(): StageProbe | null;
+  /**
+   * The cues the replay has delivered since the last `loadSave`, as a stage is given them (their beats and their place on
+   * the replay's clock, never the game's event; game.ts `StageCue`): a spec holds a stage's moves to them
+   * (gfx/input/stage-contract.spec.ts).
+   */
+  cues(): readonly StageCueRecord[];
   /** What the page's sound is doing, its log drained; null for a game the shell does not hear (no table it can play). */
   audio(): AudioProbe | null;
   /** The game's own hooks (game.ts GameHooks), apart so they never shadow the shell's. */

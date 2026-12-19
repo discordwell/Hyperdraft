@@ -29,7 +29,7 @@ import { andList, capitalize, comparePhrase, plural, quantity, sentence, shownAm
 import type { StatusKey } from "../statuses.ts";
 import { hitBonusStatus, statusKit, statusTableOf } from "../statuses.ts";
 import type { Words } from "./words.ts";
-import { mechCardText } from "../mechanic.ts";
+import { mechCardText, moduleRelicText } from "../mechanic.ts";
 import { defeatedWord, wordsOf } from "./words.ts";
 import { kitHolds } from "../run/kit.ts";
 
@@ -78,7 +78,7 @@ function junkText(leaves: "encounter" | "act" | "never", w: Words): string {
  * chassis's from its face, the upgraded face from tier 1. Every screen that prints a card reads it here.
  */
 export function cardTextAt(tc: TextCtx, def: CardDef, tier: number, body?: readonly string[]): string {
-  return mechCardText(tc.game, def, tier) ?? cardText(tc, def, tier > 0, body);
+  return mechCardText(tc.game, def, tier, tc.relics ?? tc.combat?.es.run.relics) ?? cardText(tc, def, tier > 0, body);
 }
 
 /**
@@ -451,8 +451,9 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
   }
 }
 
+/** A relic's words: the pack's own, else its module's from its data (Mechanic.relicText), else its passives'. */
 export function relicText(tc: TextCtx, def: RelicDef): string {
-  return def.says ?? passivesText(tc, def.passives);
+  return def.says ?? moduleRelicText(tc.game, def) ?? passivesText(tc, def.passives);
 }
 
 /** An intent as shown: "Bite 2", "Size Up: gains 1 Grit", a Scene's "1 Sewer Rat arrives". With tc.combat, numbers include statuses (rule 47). */

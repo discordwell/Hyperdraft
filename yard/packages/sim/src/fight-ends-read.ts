@@ -4,7 +4,7 @@
 // deterministic) and by the player `width` times as wide, each turn's health, counts and board kept for the reasons.
 
 import type { Action, Difficulty, Game, GameEvent, GameState } from "@yard/core";
-import { cloneState, legalAction, newRun, observe, payloadsOf, seed as toSeed, step } from "@yard/core";
+import { cloneState, createLog, encSim, legalAction, mechState, modulesOf, newRun, observe, payloadsOf, seed as toSeed, step } from "@yard/core";
 import { renderObservation } from "@yard/protocol";
 import type { Bot } from "./bots.ts";
 import { flat } from "./bot.ts";
@@ -108,6 +108,11 @@ export type TurnLog = {
   readonly work?: Readonly<Record<string, readonly [number, number]>>;
   /** Every count at the turn's start: "health of X", "block of X", "<status> on X". */
   readonly counts: Readonly<Record<string, number>>;
+  /**
+   * The modules' progress at the turn's start (core mechanic.ts `progress`, summed): what the player's work has come to.
+   * Absent for a game whose modules state none.
+   */
+  readonly progress?: number;
   /** Units whose health moved in the turn (by any hp event with a change). */
   readonly moved: ReadonlySet<string>;
   /** Cards played or laid by the player in the turn. */
@@ -145,6 +150,15 @@ function countsOf(game: Game, s: GameState): { counts: Record<string, number>; b
   return { counts, board: JSON.stringify({ counts, mech: (view as { mech?: unknown }).mech ?? null, enemies: enc.enemies.map((e) => ({ e: e.enemy, hp: e.hp, b: e.block, st: e.statuses, i: e.intent })) }) };
 }
 
+/** The modules' progress in the fight, summed (core mechanic.ts `progress`), or undefined where none states one. */
+function progressIn(game: Game, s: GameState): number | undefined {
+  if (s.screen.screen !== "encounter") return undefined;
+  const mods = modulesOf(game).filter((m) => m.progress !== undefined);
+  if (mods.length === 0) return undefined;
+  const es = encSim({ game, state: s, log: createLog(false) });
+  return mods.reduce((sum, m) => sum + m.progress!(es, mechState(es, m) as never), 0);
+}
+
 /** Plays the fight on `start` with `bot` (already set for it) until it ends or turn `cap + 1` starts. */
 export function playFightLog(game: Game, start: GameState, bot: Bot, cap: number): Played {
   return playFightBy(game, start, cap, (s) => {
@@ -171,8 +185,11 @@ export function playFightBy(game: Game, start: GameState, cap: number, next: (s:
   // undone (ask beast T5-loss-read-as-lock: the cage's push and bars read so on every fight a thing ran into it).
   const refs = countRefs(game).filter((c) => c.def.empties !== "turn-end");
   const declared = (st: GameState): Record<string, number> => Object.fromEntries(refs.map((c) => [c.def.name, total(readCount(game, st, c))]));
-  const open = (st: GameState, turn: number) => ({ turn, ...countsOf(game, st), moved: new Set<string>(), laid: 0, ...(refs.length === 0 ? {} : { started: declared(st), work: {} as Record<string, readonly [number, number]> }) });
-  let cur: { turn: number; counts: Record<string, number>; board: string; moved: Set<string>; laid: number; started?: Record<string, number>; work?: Record<string, readonly [number, number]> } = open(s, s.screen.enc.turn);
+  const open = (st: GameState, turn: number) => {
+    const progress = progressIn(game, st);
+    return { turn, ...countsOf(game, st), ...(progress === undefined ? {} : { progress }), moved: new Set<string>(), laid: 0, ...(refs.length === 0 ? {} : { started: declared(st), work: {} as Record<string, readonly [number, number]> }) };
+  };
+  let cur: { turn: number; counts: Record<string, number>; progress?: number; board: string; moved: Set<string>; laid: number; started?: Record<string, number>; work?: Record<string, readonly [number, number]> } = open(s, s.screen.enc.turn);
   let end: FightEnd | null = null;
   for (let i = 0; i < 40_000; i++) {
     if (s.screen.screen !== "encounter" || s.screen.enc.caseId !== caseId) break;
@@ -222,12 +239,22 @@ export function stallWhy(log: readonly TurnLog[], from: number): StallWhy[] {
   let best: { count: string; low: number; high: number; times: number } | null = null;
   const names = new Set(w.flatMap((t) => Object.keys(t.counts)));
   for (const name of names) {
-    const xs = w.map((t) => t.counts[name]).filter((x): x is number => x !== undefined);
+    // Each reading with the turn it was read at the start of, so the turn between two readings is the one whose moves
+    // are read (A3 r2, 2026-12-17: the readings were filtered first and then read beside the window's turns by place, so
+    // a count absent on some turns was read against another turn's moves, and the second game's lost fights at the Great
+    // Tor were read as soft locks).
+    const at = w.map((t, i) => [i, t.counts[name]] as const).filter((x): x is readonly [number, number] => x[1] !== undefined);
+    const xs = at.map(([, x]) => x);
     if (xs.length < 3) continue;
     const isHealth = name.endsWith("health");
+    // The unit the count is the health of, as the log names a unit whose health moved ("you", or a foe's label).
+    const unit = name === "your health" ? "you" : name.startsWith("the ") && name.endsWith("'s health") ? name.slice(4, -"'s health".length) : null;
     let times = 0;
     for (let i = 1; i < xs.length; i++) {
-      const movedHealth = isHealth && w[i - 1]!.moved.size > 0 && [...w[i - 1]!.moved].some((u) => name.includes(u) || (u === "you" && name === "your health"));
+      // The turn that ran from the earlier reading to this one: its own unit's health moved in it, read by its whole label
+      // (a lone "Starving Wolf" is no part of "Starving Wolf #3").
+      const between = w[at[i]![0] - 1]!;
+      const movedHealth = isHealth && unit !== null && at[i]![0] - at[i - 1]![0] === 1 && between.moved.has(unit);
       const back = xs[i] === xs[i - 1] && movedHealth;
       const cycled = xs[i] !== xs[i - 1] && xs.slice(0, i - 1).includes(xs[i]!) && !name.endsWith("block");
       if (back || cycled) times++;
@@ -247,7 +274,10 @@ export function stallWhy(log: readonly TurnLog[], from: number): StallWhy[] {
   }
   if (w.every((t) => t.laid === 0)) why.push({ why: "player-waits", turns: w.length });
   // The player's work undone (LN154): a count he raised in his turn stands, at the next turn's start, no higher than at
-  // this turn's, every turn he raised it, at least twice (the third game's bars: built each turn, burst each press).
+  // this turn's, every turn he raised it, at least twice (the third game's bars: built each turn, burst each press). A
+  // turn whose work the fight's progress took (a door shut on what he brought into the cage, a step filled) spent the
+  // count and did not undo it, and is not read (ask beast T5-loss-read-as-lock: the cage's push falls to none at every
+  // shut door, by rule, and lost fights were read as soft locks).
   let undone: { count: string; times: number; high: number } | null = null;
   for (const name of new Set(w.flatMap((t) => Object.keys(t.work ?? {})))) {
     let raised = 0;
@@ -257,6 +287,7 @@ export function stallWhy(log: readonly TurnLog[], from: number): StallWhy[] {
       const at = w[i]!.work?.[name];
       const next = w[i + 1]!.work?.[name];
       if (at === undefined || next === undefined || at[1] <= at[0]) continue;
+      if ((w[i + 1]!.progress ?? 0) > (w[i]!.progress ?? 0)) continue;
       raised++;
       high = Math.max(high, at[1]);
       if (next[0] <= at[0]) times++;

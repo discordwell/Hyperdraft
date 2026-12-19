@@ -87,6 +87,14 @@ function agent(c: Call): unknown {
 /** A workflow launched and left out: its agents have begun writing in the lane, and it has not returned. */
 let held: Launch | null = null;
 
+/** Lets the held workflow return, under the id it was launched with, as its end would (LN384: it is read). */
+async function release(): Promise<void> {
+  const l = held!;
+  const wf = workflowOf(l);
+  await stub.run(wf.scriptPath, wf.args, agent, { runId: `wf_held-${l.stage}-r${l.round}` });
+  held = null;
+}
+
 /**
  * One turn of the session: advance, launch each line, record the launches, let the work return. A launch of `hold`
  * is recorded and its agents' first file written in the lane, but its workflow does not return (`held`).
@@ -233,7 +241,8 @@ describe.skipIf(spawnSync("git", ["lfs", "version"]).status !== 0)("the owner se
     expect(lines.find((l) => l.trim().startsWith("T2 "))).toMatch(/again: round \d+ replaces round \d+ \(done\)\. A new round of the whole stage, drafted fresh/);
     expect(lines.find((l) => l.trim().startsWith("T3 "))).toMatch(/following, kept: .*no drafts: its synthesis seat revises the standing synthesis/);
     expect(lines.find((l) => l.trim().startsWith("T8 "))).toContain("Stop 1 is reached again.");
-    expect(r.out).toContain("Launch order, as the graph's needs say: T2; then T6; then T3; then T4; then T5; then T7; then T8.");
+    // The slice needs the mechanic in text and the style, not the probes (LN381): the two launch side by side.
+    expect(r.out).toContain("Launch order, as the graph's needs say: T2; then T6; then T3; then T4; then T5 and T7; then T8.");
     report.push("## yard back --dry", "", ...lines.map((l) => `    ${l}`), "");
   });
 
@@ -300,23 +309,28 @@ describe.skipIf(spawnSync("git", ["lfs", "version"]).status !== 0)("the owner se
     const critic = brief("T3", "critic-rows");
     expect(critic).toContain("## The mechanic, judged");
     expect(critic).toContain("There are no drafts this round");
-    const t7 = brief("T7", "architect");
+    // A following round of a build mends its own last result with the fix seats (LN384): no architect draws it anew.
+    const t7 = brief("T7", "fix");
     expect(t7).toContain("## Sent back: this stage follows");
     expect(t7).toMatch(/- `T6` \(style\), done again/);
     report.push("## The briefs", "");
-    for (const [id, name, text] of [["T2", "draft-1", t2], ["T3", "revise", t3], ["T3", "critic-rows", critic], ["T7", "architect", t7]] as const) {
+    for (const [id, name, text] of [["T2", "draft-1", t2], ["T3", "revise", t3], ["T3", "critic-rows", critic], ["T7", "fix", t7]] as const) {
       const part = text.slice(text.indexOf("## Sent back"), text.indexOf("## Inputs"));
       report.push(`### ${id} ${name}`, "", ...part.trim().split("\n").map((l) => `    ${l}`), "");
     }
     expect(s.stages["T3"]!.status).toBe("done");
   });
 
-  it("a stage caught running: its workflow is not read, its lane's work is committed as its round's, and its next round starts from it", async () => {
+  // LN384 (2026-12-15): no build is thrown away. Sent back to the mechanic while the slice builds, the slice only follows:
+  // its round goes on, its result is read and its gate is read, and its next round follows the mechanic.
+  it("a stage caught running that only follows keeps its round: its result is read, it merges, and its next round follows", async () => {
     // A kept word of the owner's placed on a stage already done: `yard note` says so too.
-    const said = await quiet(() => noteMain(["--game", GAME, "--runs", runs, "--now", at(hours), "--by", "owner", "--mark", "instruction", "--binding", "kept", "--placed", "T5", "--quote", "the probes ask the wrong question", "The probes are read again on the block world."]));
+    // Sent back to the mechanic: a send-back to the probes no longer moves the slice, which follows the core mechanic and
+    // not the tuning (LN381, 2026-12-14).
+    const said = await quiet(() => noteMain(["--game", GAME, "--runs", runs, "--now", at(hours), "--by", "owner", "--mark", "instruction", "--binding", "kept", "--placed", "T3", "--quote", "the mechanic asks the wrong question", "The mechanic is read again on the block world."]));
     const first = readLateNotes(dir).at(-1)!.id;
-    expect(said.out).toContain(`${first} (instruction, kept) bears on stages already done: T5. The earliest is T5.`);
-    expect((await quiet(() => backMain(["--game", GAME, "--runs", runs, "--repo", lanes.repo, "--to", "T5", "--note", first, "--now", at(hours)]))).value).toBe(0);
+    expect(said.out).toContain(`${first} (instruction, kept) bears on stages already done: T3. The earliest is T3.`);
+    expect((await quiet(() => backMain(["--game", GAME, "--runs", runs, "--repo", lanes.repo, "--to", "T3", "--note", first, "--now", at(hours)]))).value).toBe(0);
     // The session launches the slice's workflow; its agents have begun in the lane when the owner speaks again.
     for (let i = 0; i < 10 && held === null; i++) await turn("T7");
     const caught = held as Launch | null;
@@ -324,60 +338,55 @@ describe.skipIf(spawnSync("git", ["lfs", "version"]).status !== 0)("the owner se
     const lane = whereStage({ repo: lanes.repo, game: GAME, stage: "T7" });
     const path = `yard/games/${GAME}/art/T7-r${caught!.round}-p${caught!.part}.md`;
     expect(git(lane, ["status", "--porcelain"])).toContain(path);
-    await quiet(() => noteMain(["--game", GAME, "--runs", runs, "--now", at(hours), "--by", "owner", "--mark", "instruction", "--binding", "kept", "--placed", "T5", "The probes are read again, once more."]));
+    await quiet(() => noteMain(["--game", GAME, "--runs", runs, "--now", at(hours), "--by", "owner", "--mark", "instruction", "--binding", "kept", "--placed", "T3", "The mechanic is read again, once more."]));
     const second = readLateNotes(dir).at(-1)!.id;
-    const r = await quiet(() => backMain(["--game", GAME, "--runs", runs, "--repo", lanes.repo, "--to", "T5", "--note", second, "--now", at(hours)]));
-    expect(r.out).toMatch(new RegExp(`T7 +the slice: following: round ${caught!.round + 1} builds on round ${caught!.round} \\(running\\)\\..* It was running: its result is not read \\(stop its workflow wf_held-T7-r${caught!.round} if this session launched it\\)\\.`));
-    expect(r.out).toMatch(new RegExp(`T7: what round ${caught!.round} left in its lane is committed on its branch \\([0-9a-f]{12}\\), and round ${caught!.round + 1} starts from it\\.`));
-    const row = readJournal(dir).find((x) => x.key.startsWith(`back-checkpoint|T7|r${caught!.round}|`))!;
-    const commit = String(row["commit"]);
-    expect(git(lanes.repo, ["show", "-s", "--format=%s", commit]).trim()).toBe(`checkpoint(${GAME} T7): T7 r${caught!.round} sent back`);
-    expect(git(lanes.repo, ["show", `${commit}:${path}`])).toBe("the round in flight, not committed\n");
-    expect(git(lane, ["status", "--porcelain"])).toBe("");
-    expect(readJournal(dir).find((x) => x.key === `orphan|T7|r${caught!.round}`)!["what"]).toMatch(/^it was running: its result will not be read/);
-    held = null;
+    const r = await quiet(() => backMain(["--game", GAME, "--runs", runs, "--repo", lanes.repo, "--to", "T3", "--note", second, "--now", at(hours)]));
+    expect(r.out).toMatch(new RegExp(`T7 +the slice: following: round ${caught!.round + 1} builds on round ${caught!.round} \\(running\\)\\..* It is running: its round goes on, its result is read and its gate is read, and the round it opens next follows\\.`));
+    // Nothing of its round is committed from outside, set aside or marked unread: its agents are still at work.
+    expect(readJournal(dir).filter((x) => x.key.startsWith(`back-checkpoint|T7|`) || x.key === `orphan|T7|r${caught!.round}`)).toEqual([]);
+    expect(readJournal(dir).filter((x) => /will not be read/.test(String(x["what"] ?? "")))).toEqual([]);
+    expect(git(lane, ["status", "--porcelain"])).toContain(path);
+    expect(readState(dir).stages["T7"]).toMatchObject({ status: "running", round: caught!.round, run: `wf_held-T7-r${caught!.round}` });
     report.push("## A stage caught running", "", ...r.out.split("\n").map((l) => `    ${l}`), "");
-    // The next round starts from it: once the slice ends again, the trunk holds what the caught round wrote.
+    // Its workflow returns: it is read, its gate is read, it merges, and its next round follows the mechanic.
+    await release();
     const out = await toStop();
     expect(out.standing).toBe("at a stop");
-    expect(git(lanes.repo, ["show", `main:${path}`])).toBe("the round in flight, not committed\n");
+    const j = readJournal(dir);
+    expect(j.some((x) => x.event === "result" && x.stage === "T7" && x.round === caught!.round && x["part"] === 0)).toBe(true);
+    expect(j.some((x) => x.event === "merge" && x.stage === "T7" && x.round === caught!.round)).toBe(true);
+    // The trunk holds what that round's workflow left in the lane, its build read and merged, not thrown away.
+    expect(git(lanes.repo, ["show", `main:${path}`])).toBe(`T7 round ${caught!.round} part 0\n`);
     expect(readState(dir).stages["T7"]).toMatchObject({ status: "done", round: caught!.round + 1, role: "following" });
     if (process.env["YARD_BACK_REPORT"]) writeFileSync(process.env["YARD_BACK_REPORT"], report.join("\n"));
   });
 
-  // The HK check (2026-12-09): the slice caught running in the graphics lane when the owner sends the run back to the
-  // style, which works in that same lane, with a file of the slice's left outside its paths. The slice's round is
-  // committed on its branch, `yard back` names the file it could not commit, the style cannot take the lane while the
-  // file is there, and once it is gone the style takes the lane, the slice follows it and the trunk holds the slice's
-  // caught work.
-  it("a stage caught running in the lane of the stage sent back: the lane is parked for it, and a file outside its paths is named", async () => {
-    await quiet(() => noteMain(["--game", GAME, "--runs", runs, "--now", at(hours), "--by", "owner", "--mark", "instruction", "--binding", "kept", "--placed", "T5", "The probes are read again a third time."]));
-    expect((await quiet(() => backMain(["--game", GAME, "--runs", runs, "--repo", lanes.repo, "--to", "T5", "--note", readLateNotes(dir).at(-1)!.id, "--now", at(hours)]))).value).toBe(0);
+// The HK check (2026-12-09), under LN384 (2026-12-15): the slice at work in the graphics lane when the owner sends the
+// run back to the style, which works in that same lane. The slice only follows, so its round goes on and keeps its lane;
+// the style waits for the lane, then takes it; the slice's round merges, its next round follows the style, and the trunk
+// holds what the round in flight wrote.
+  it("a stage at work in the lane of the stage sent back keeps it until its round ends; the style waits, then takes it", async () => {
+    await quiet(() => noteMain(["--game", GAME, "--runs", runs, "--now", at(hours), "--by", "owner", "--mark", "instruction", "--binding", "kept", "--placed", "T3", "The mechanic is read again a third time."]));
+    expect((await quiet(() => backMain(["--game", GAME, "--runs", runs, "--repo", lanes.repo, "--to", "T3", "--note", readLateNotes(dir).at(-1)!.id, "--now", at(hours)]))).value).toBe(0);
     for (let i = 0; i < 10 && held === null; i++) await turn("T7");
     const caught = held as Launch | null;
     expect(caught?.stage).toBe("T7");
-    const lane = whereStage({ repo: lanes.repo, game: GAME, stage: "T7" });
     const path = `yard/games/${GAME}/art/T7-r${caught!.round}-p${caught!.part}.md`;
-    const stray = "yard/packages/stray-T7.md";
-    mkdirSync(join(lane, "yard", "packages"), { recursive: true });
-    writeFileSync(join(lane, stray), "outside the slice's paths\n");
     const t6 = readState(dir).stages["T6"]!.round;
     await quiet(() => noteMain(["--game", GAME, "--runs", runs, "--now", at(hours), "--by", "owner", "--mark", "complaint", "--binding", "kept", "--placed", "T6", "--quote", "the figures should be chunkier", "The figures are chunkier."]));
     const r = await quiet(() => backMain(["--game", GAME, "--runs", runs, "--repo", lanes.repo, "--to", "T6", "--note", readLateNotes(dir).at(-1)!.id, "--now", at(hours)]));
     expect(r.value).toBe(0);
-    report.push("## A stage caught running in the lane of the stage sent back", "", ...r.out.split("\n").map((l) => `    ${l}`), "");
-    expect(r.out).toMatch(new RegExp(`T7: what round ${caught!.round} left in its lane is committed on its branch`));
-    expect(r.out).toContain(`T7: ${stray} is outside its paths and was not committed`);
-    expect(git(lane, ["status", "--porcelain"]).trim()).toBe(`?? ${stray}`);
-    held = null;
-    // The style cannot take the lane while the slice's stray file is in it, and the line says why.
-    const blocked = await turn();
-    expect(blocked.lines.join("\n")).toMatch(/T6 cannot start in its lane:[\s\S]*lane\.dirty graphics:yard\/packages\/stray-T7\.md/);
-    rmSync(join(lane, stray));
+    report.push("## A stage at work in the lane of the stage sent back", "", ...r.out.split("\n").map((l) => `    ${l}`), "");
+    expect(r.out).toMatch(/T7 +the slice: following: .* It is running: its round goes on/);
+    // The style waits for the slice's round to end before it takes the lane.
+    const waits = await turn();
+    expect(waits.launches.some((l) => l.stage === "T6")).toBe(false);
+    expect(readState(dir).stages["T6"]!.hold).toBe("lane graphics (T7)");
+    await release();
     const out = await toStop();
     expect(out.standing).toBe("at a stop");
     expect(readState(dir).stages["T6"]).toMatchObject({ status: "done", round: t6 + 1, role: "again" });
     expect(readState(dir).stages["T7"]).toMatchObject({ status: "done", round: caught!.round + 1, role: "following" });
-    expect(git(lanes.repo, ["show", `main:${path}`])).toBe("the round in flight, not committed\n");
+    expect(git(lanes.repo, ["show", `main:${path}`])).toBe(`T7 round ${caught!.round} part 0\n`);
   });
 });

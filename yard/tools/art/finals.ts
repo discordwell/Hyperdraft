@@ -32,7 +32,8 @@
 // height), its canvas, baseline, anchor and facing, and each background key's `raining` (a `raining.override.json` in
 // the out folder, a map of background key to boolean, overrides it for test stand-ins) and its stage cuts, `occluders`
 // and `ways` (cuts.ts), where the raw picture is the one they were measured on; and what the game's table adds
-// (`casts`, `hub`). The out folder converges on the raw folder: a listed final with no raw image is removed. The pixel
+// (`casts`, `hub`). The out folder converges on the raw folder: a listed final whose raw image was set aside is
+// removed; one that never had a raw image here (another hand painted it and delivered it as a final) is kept. The pixel
 // work is finals.py (Pillow); every number is decided here. To look at the result:
 // `python3 tools/art/finals.py sheet <out> --to x.png` stands each character's poses on one background.
 
@@ -145,6 +146,8 @@ export type FinalsTable = {
   readonly background: (row: FinalsRow) => boolean;
   /** A character's height, by content id. */
   readonly height: (id: string) => Height | undefined;
+  /** A character's poses painted off the ground, each its height above the floor in stage units, by content id. */
+  readonly lifts?: (id: string) => Readonly<Record<string, number>> | undefined;
   /** A bystander's height, by content id. */
   readonly person: (id: string) => { readonly share: number } | undefined;
   /** Each background's weather, by key. */
@@ -269,6 +272,8 @@ export type CharacterEntry = {
   readonly poses: readonly string[];
   /** For a character that wears another's art (the first game's Debtor), whose. */
   readonly shows?: string;
+  /** Each pose painted off the ground, its height above the floor in stage units (the stage raises it; `FigureData.lifts`). */
+  readonly lifts?: Readonly<Record<string, number>>;
 };
 
 /** A bystander's entry: one figure, so one file (`person.<id>`), on its own canvas. */
@@ -389,18 +394,21 @@ function python<T>(cmd: "measure" | "render", jobs: readonly unknown[], work: st
   return lines.map((l) => JSON.parse(l) as T);
 }
 
-/** The matte folder beside a raw folder: .../raw/<style> -> .../matte/<style>, or none. */
-function matteDirOf(rawDir: string): string | null {
+/** A folder beside a raw folder: .../raw/<style> -> .../<kind>/<style> (the mattes, the raw images set aside), or none. */
+function siblingOf(rawDir: string, kind: "matte" | "rejected"): string | null {
   const parts = resolve(rawDir).split("/");
   const i = parts.lastIndexOf("raw");
   if (i < 0) return null;
-  parts[i] = "matte";
+  parts[i] = kind;
   return parts.join("/");
 }
 
 export type Report = {
   readonly written: readonly (Rendered & { readonly kind: string })[];
+  /** Finals whose raw image was set aside since they were made. */
   readonly removed: readonly string[];
+  /** Finals with no raw image here and none set aside: painted and delivered as finals by another hand, kept. */
+  readonly kept: readonly string[];
   readonly warnings: readonly string[];
   /** Where the cut-outs' mattes came from: matte/<style>/, or made now. */
   readonly mattes: { readonly existing: number; readonly made: number };
@@ -454,7 +462,7 @@ export function makeFinals(o: {
       if (fault !== null) throw new Error(`STAGE_CUTS ${key} ${name}: ${fault}`);
     }
   }
-  const matteDir = matteDirOf(o.from);
+  const matteDir = siblingOf(o.from, "matte");
   const warnings: string[] = [];
   const work = mkdtempSync(join(tmpdir(), "yard-finals-"));
   try {
@@ -523,7 +531,8 @@ export function makeFinals(o: {
         push(r, p);
         for (const e of enemies) push({ ...r, file: `char.${e}.${pose}` }, p);
       }
-      characters[id] = { height: round4(h.share * heroHeight), canvas: lay.canvas, baseline: lay.baseline, anchor: lay.anchor, facing: list[0]!.facing, poses: [...lay.poses.keys()] };
+      const lifted = Object.entries(t.lifts?.(id) ?? {}).filter(([pose]) => lay.poses.has(pose));
+      characters[id] = { height: round4(h.share * heroHeight), canvas: lay.canvas, baseline: lay.baseline, anchor: lay.anchor, facing: list[0]!.facing, poses: [...lay.poses.keys()], ...(lifted.length === 0 ? {} : { lifts: Object.fromEntries(lifted) }) };
       for (const e of enemies) characters[e] = characters[id];
     }
     // A character that wears another's art (the first game's Debtor on the Mugger) gets that one's entry.
@@ -583,7 +592,13 @@ export function makeFinals(o: {
     const written = rendered.map((x, i) => ({ ...x, kind: opKind[i]! }));
     const keep = new Set(written.map((w) => w.file));
     const finalName = new Set(rows.filter(listed).flatMap((r) => [`${r.file}.webp`, `${r.file}.png`]));
-    const removed = readdirSync(o.out).filter((f) => finalName.has(f) && !keep.has(f));
+    // A final with no raw image now is removed when its raw was set aside (redo.py reject: rejected/<style>/<file>.a<N>.png);
+    // one that never had a raw here was painted and delivered as a final by another hand, and is kept.
+    const rejected = siblingOf(o.from, "rejected");
+    const setAside = new Set(rejected !== null && existsSync(rejected) ? readdirSync(rejected).flatMap((f) => /^(.+)\.a\d+\.png$/.exec(f)?.[1] ?? []) : []);
+    const stale = readdirSync(o.out).filter((f) => finalName.has(f) && !keep.has(f));
+    const removed = stale.filter((f) => setAside.has(f.replace(/\.(webp|png)$/, "")));
+    const kept = stale.filter((f) => !removed.includes(f));
     for (const f of removed) rmSync(join(o.out, f));
 
     // A plate's cuts stand only on the picture they were measured on.
@@ -610,7 +625,7 @@ export function makeFinals(o: {
     const have = new Set(written.map((w) => w.file.replace(/\.(webp|png)$/, "")));
     const missing = rows.filter((r) => r.parent === null && listed(r) && !have.has(r.file));
     const mattes = { existing: measured.filter((x) => x.matte === "existing").length, made: measured.filter((x) => x.matte === "made").length };
-    return { written, removed, warnings, mattes, manifest, missing };
+    return { written, removed, kept, warnings, mattes, manifest, missing };
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
@@ -651,6 +666,8 @@ export function finishOfKind(kind: string): Finish | null {
       return { ...CUT_OUT, as: { kind: "square", side: SQUARE_SIDE.bust } };
     case "relic":
       return { ...CUT_OUT, as: { kind: "square", side: SQUARE_SIDE.relic } };
+    case "logo":
+      return { ...CUT_OUT, as: { kind: "crop", max: OVERLAY_MAX_HEIGHT } };
     case "card":
       return { ...FLAT, as: { kind: "flat", size: SIZE.card, shape: true } };
     case "place":
@@ -691,6 +708,7 @@ export function tableFromArt(l: Loaded, art: GameArt): FinalsTable {
       case "card":
       case "relic":
       case "panel":
+      case "logo":
         return { ...base, contentId: parts.slice(1).join("/"), pose: null, facing: "right" };
       case "place":
         return { ...base, contentId: parts.at(-1)!, pose: null, facing: "right" };
@@ -712,6 +730,7 @@ export function tableFromArt(l: Loaded, art: GameArt): FinalsTable {
       if (d === undefined) return undefined;
       return { share: d.height ?? 1, why: d.height === undefined ? "the art tables give no height: a standing figure, the hero's" : "the art tables' height", ...(d.anchor === undefined ? {} : { anchor: d.anchor }) };
     },
+    lifts: (id) => cast[id]?.lifts,
     person: (id) => (people[id] === undefined ? undefined : { share: people[id]!.figure?.height ?? 1 }),
     scenes: Object.fromEntries(Object.entries(places).map(([k, p]) => [k, p.raining === undefined ? {} : { raining: p.raining }])),
     drawnScale: (style) => fin.drawnScale?.[style] ?? {},
@@ -784,7 +803,8 @@ async function main(argv: readonly string[]): Promise<number> {
   console.log(`  raining: ${rain.length === 0 ? "none" : rain.join(", ")}${existsSync(join(out, RAINING_OVERRIDE)) ? ` (with ${RAINING_OVERRIDE})` : ""}`);
   const cut = Object.entries(rep.manifest.backgrounds).filter(([, b]) => b.occluders !== undefined || b.ways !== undefined);
   console.log(`  stage cuts: ${cut.length === 0 ? "none" : cut.map(([k, b]) => `${k} (${b.occluders?.length ?? 0} occluders${b.ways === undefined ? "" : `, ways ${Object.keys(b.ways).join(" ")}`})`).join("; ")}`);
-  if (rep.removed.length > 0) console.log(`  removed (no raw image now): ${rep.removed.join(", ")}`);
+  if (rep.removed.length > 0) console.log(`  removed (its raw image set aside): ${rep.removed.join(", ")}`);
+  if (rep.kept.length > 0) console.log(`  kept, delivered as finals with no raw image here: ${rep.kept.length} (${rep.kept.slice(0, 8).join(", ")}${rep.kept.length > 8 ? ", ..." : ""})`);
   for (const w of rep.warnings) console.log(`  warning: ${w}`);
   const act1 = rep.missing.filter(table.act1 ?? (() => true));
   const group = new Map<string, string[]>();

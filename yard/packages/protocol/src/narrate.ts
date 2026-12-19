@@ -3,7 +3,7 @@
 // step's events and the observations before and after it, so it names only
 // what the player could see.
 
-import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
+import type { BlockKind, CardUid, EncounterView, EndingPanel, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy, Words } from "@yard/core";
 import { blockWord, cagedWord, cardLabel, defeatHow, healthWord, heroHealthWord, lostWord, moneyWord, playerEvents, relicWord, ruleCited, statusKit, statusNameIn, statusSaid } from "@yard/core";
 import { endingLine, heldText } from "./text.ts";
 import { foeName, vocabularyOf } from "./names.ts";
@@ -71,7 +71,29 @@ function standingOf(before: Observation, after: Observation): readonly { readonl
 /** The words the step is told in: the later screen's, else the earlier's. */
 const wordsAt = (before: Observation, after: Observation): Words => vocabularyOf(after.words === undefined ? before : after).words;
 
-function namesOf(before: Observation, after: Observation): Names {
+/**
+ * The names the step's own events give what neither screen shows (asks last-train T5-lead-id, T5-cinder-name): a lead the
+ * day went straight to (its `leadGone` carries its title, where its arrival carries only its id), and a card made and gone
+ * within the step (a Cinder a highball threw, drawn, and gone as the fight ended), by a copy of its kind either screen
+ * shows, else its kind's id in words. Both read "lead_a1_heelers" and "card #20" before.
+ */
+function learned(events: readonly GameEvent[], before: Observation, after: Observation): { readonly leads: ReadonlyMap<string, string>; readonly cards: ReadonlyMap<number, string> } {
+  const faces = new Map<string, Observation["run"]["deck"][number]>();
+  for (const obs of [before, after]) for (const c of obs.run.deck) if (!faces.has(c.card)) faces.set(c.card, c);
+  const leads = new Map<string, string>();
+  const cards = new Map<number, string>();
+  for (const e of events) {
+    if (e.e === "leadGone") leads.set(e.lead, e.title);
+    else if (e.e === "cardGained") {
+      const face = faces.get(e.def);
+      const words = e.def.replace(/_/g, " ");
+      cards.set(e.card, face === undefined ? words.charAt(0).toUpperCase() + words.slice(1) : face.tier === e.tier ? cardLabel(face) : face.name);
+    }
+  }
+  return { leads, cards };
+}
+
+function namesOf(before: Observation, after: Observation, events: readonly GameEvent[] = []): Names {
   const both = standingOf(before, after);
   const w = wordsAt(before, after);
   const cards = new Map<number, string>();
@@ -107,6 +129,9 @@ function namesOf(before: Observation, after: Observation): Names {
       if (obs.screen.optional !== null) steps.set(obs.screen.optional.key, obs.screen.optional.name);
     }
   }
+  const told = learned(events, before, after);
+  for (const [uid, name] of told.cards) if (!cards.has(uid)) cards.set(uid, name);
+  for (const [id, title] of told.leads) if (!leads.has(id)) leads.set(id, title);
   // A game that numbers only twins names no foe by its number alone: one no screen shows is "an enemy".
   const twins = w.foeNumbers === "twins";
   const enemy = (uid: number) => enemies.get(uid) ?? (twins ? "an enemy" : `enemy ${uid}`);
@@ -341,6 +366,16 @@ function lossLine(e: Extract<GameEvent, { e: "hp" }>, n: Names, overTime: string
 }
 
 /**
+ * A picture of a cutscene as the log says it, one line a picture: its key, then its lines; under the game's
+ * `pictureKeys: "unsaid"` its lines alone, and nothing for a picture with none (Words.pictureKeys).
+ */
+function pictureLine(lines: string[], p: EndingPanel, w: Words): void {
+  const said = p.lines.map(endingLine).join("");
+  if (w.pictureKeys !== "unsaid") lines.push(`[${p.panel}]${said}`);
+  else if (said !== "") lines.push(said.trimStart());
+}
+
+/**
  * The line a screen's log draws as a rule between turns (`narrate`'s `turns: "rule"`): the owner, 2026-12-04, "I don't
  * want a timer", so a log a player looks at says when a turn starts without its number. The text game keeps "Turn 6.".
  */
@@ -356,7 +391,9 @@ export type NarrateOpts = {
 /** The step's lines, from what the player may see of its events (core's playerEvents): never the unseen order or a hidden intent. */
 export function narrate(events: readonly EventBlock[], before: Observation, after: Observation, opts: NarrateOpts = {}): string[] {
   const numbered = opts.turns !== "rule";
-  const n = namesOf(before, after);
+  const log = playerEvents(events, before, after);
+  const flat = flatten(log, "", [], [], actingNames(log, before, after, wordsAt(before, after).actorLead === "name"));
+  const n = namesOf(before, after, flat.map((x) => x.e));
   const { words: w, statuses } = vocabularyOf(after.words === undefined ? before : after);
   // Rule 77's HP loss names the status that took it: the game's one that does damage over time (or each, if several).
   const overTime = statusKit(statuses).byBehaviour.overTime.map((id) => statusNameIn(statuses, id)).join(" or ");
@@ -392,8 +429,6 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   const joined = new Map<number, { readonly at: number; readonly by: string; readonly leaves: string }>();
   // Enemies that came in during this step: their first intent is not a change.
   const arrivedNow = new Set<number>();
-  const log = playerEvents(events, before, after);
-  const flat = flatten(log, "", [], [], actingNames(log, before, after, w.actorLead === "name"));
   for (const { e } of flat) {
     if (e.e === "turnStarted") semis.push(false);
     else if (e.e === "cardMoved" && e.to === "hand" && (e.from === "window" || e.from === "unseen") && n.card(e.card).includes(",")) semis[semis.length - 1] = true;
@@ -468,13 +503,18 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       }
       case "hp":
         if (e.cause === "bleeding") lines.push(lossLine(e, n, overTime, w));
-        if (e.cause === "heal") lines.push(e.unit.unit === "player" ? `You heal ${e.delta}, to ${e.after}.` : `${n.unit(e.unit)} mends ${e.delta}, to ${e.after}.`);
+        // A foe's health coming back in the game's words for it (Words.foeRecovers): beast's "gets back 4 nerve".
+        if (e.cause === "heal")
+          lines.push(e.unit.unit === "player" ? `You heal ${e.delta}, to ${e.after}.` : w.foeRecovers === undefined ? `${n.unit(e.unit)} mends ${e.delta}, to ${e.after}.` : `${n.unit(e.unit)} ${w.foeRecovers} ${e.delta} ${lostWord(w, false)}, to ${e.after}.`);
         break;
       case "status":
         // "Goon 2: you have 2 Exposed." The line opens with a capital when no actor comes before it.
         if (e.delta !== 0) {
           // HG: a foe's own status is not led by its name again ("Salt-Eel 2 has 2 Rise.") where its acts are led by name.
-          const lead = w.actorLead === "name" && e.unit.unit === "enemy" && n.unit(e.unit) === actor ? "" : by;
+          // A foe's state that ends is said as that foe's alone, never after another's colon (only-skating T5 r2,
+          // looker-screen S2: "Sister of the Stair 1: Sister of the Stair 2's Ridden ends.").
+          const endsOnFoe = e.after === 0 && w.statusEnds === "ends" && e.unit.unit === "enemy";
+          const lead = endsOnFoe || (w.actorLead === "name" && e.unit.unit === "enemy" && n.unit(e.unit) === actor) ? "" : by;
           // A status that ends, said as a person says a state that is over, where the game says so (Words.statusEnds).
           if (e.after === 0 && w.statusEnds === "ends") lines.push(`${lead}${e.unit.unit === "player" ? (lead === "" ? "Your" : "your") : `${n.unit(e.unit)}'s`} ${statusNameIn(statuses, e.status)} ends.`);
           else if (e.after > 0 && w.statusCounts?.[e.status] === "none") {
@@ -626,15 +666,15 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "actEnded":
         // Rule 186: the closing cutscene of the act that ended, one line a picture, as the ending's.
-        for (const p of e.panels) lines.push(`[${p.panel}]${p.lines.map(endingLine).join("")}`);
+        for (const p of e.panels) pictureLine(lines, p, w);
         break;
       case "actStarted":
         // Rule 186: the act card, its number and name, then its opening cutscene.
         lines.push(`ACT ${["ONE", "TWO", "THREE"][e.act - 1] ?? e.act}${w.actNames === false ? "" : `: ${e.name.toUpperCase()}`}.`);
-        for (const p of e.panels) lines.push(`[${p.panel}]${p.lines.map(endingLine).join("")}`);
+        for (const p of e.panels) pictureLine(lines, p, w);
         break;
       case "ending":
-        for (const p of e.panels) lines.push(`[${p.panel}]${p.lines.map(endingLine).join("")}`);
+        for (const p of e.panels) pictureLine(lines, p, w);
         break;
       case "block":
         // A loss of Block is a hit's "(n into Block)" or the turn's reset, which the screen shows.

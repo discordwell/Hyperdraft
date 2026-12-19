@@ -3,9 +3,12 @@
 // rules that keep it and the examples that show it. A module's `rules` member (mechanic.ts `MechRule`) says the same
 // sentences under the same ids, so the engine, the text game and the file cannot drift. Nothing in the harness reads
 // the file yet: a game's own test reads it with `rulesFileFaults` (delve's test/rules.test.ts), and a later check can.
+// `syncRules` writes the modules' and the plan's sentences back into the file, and `rulesJson` is the file as it is
+// written; a game's `bible/sync-rules.ts` reads and writes the file over them (beast's A1, 2026-12-17: the second game
+// that needs them).
 
 import type { Game } from "../rules.ts";
-import { modulesOf } from "../mechanic.ts";
+import { modulesOf, rulesOf } from "../mechanic.ts";
 
 /** What a rule's examples must show (DESIGN 6.4: "a behaviour rule with no passing example fails"). */
 export type RuleKind =
@@ -165,7 +168,7 @@ export function rulesFileFaults(file: RulesFile, game: Game, examples: readonly 
   for (const r of file.rules) {
     if (r.by !== "content") {
       const m = modules.find((x) => x.id === r.by);
-      const said = m?.rules.find((x) => x.id === r.id);
+      const said = m === undefined ? undefined : rulesOf(game, m).find((x) => x.id === r.id);
       if (m === undefined) faults.push(`rule ${r.id} is by ${r.by}, which is neither a module of the game nor "content"`);
       else if (said === undefined) faults.push(`rule ${r.id} is by ${r.by}, whose rules have no ${r.id}`);
       else if (said.text !== r.text) faults.push(`rule ${r.id} says "${r.text}" where the module ${r.by} says "${said.text}"`);
@@ -181,7 +184,7 @@ export function rulesFileFaults(file: RulesFile, game: Game, examples: readonly 
     }
   }
   const held = new Set(file.rules.map((r) => r.id));
-  for (const m of modules) for (const r of m.rules) if (!held.has(r.id)) faults.push(`the ${m.role} module ${m.id} states the rule ${r.id}, which the file lacks`);
+  for (const m of modules) for (const r of rulesOf(game, m)) if (!held.has(r.id)) faults.push(`the ${m.role} module ${m.id} states the rule ${r.id}, which the file lacks`);
 
   // The promises: the plan's, in order, each kept by rules and shown by their examples, or shown by a test.
   if (file.promises.length !== promises.length) faults.push(`the file lists ${file.promises.length} promises and the plan ${promises.length}`);
@@ -203,4 +206,48 @@ export function rulesFileFaults(file: RulesFile, game: Game, examples: readonly 
     for (const ex of p.examples) if (!played.has(ex)) faults.push(`promise ${n} names the example ${ex}, which none of its rules plays`);
   });
   return faults;
+}
+
+/** A file brought back to the game's sentences: the file, what stops it being written, and what it changed. */
+export type Synced = { readonly file: RulesFile; readonly faults: readonly string[]; readonly changed: readonly string[] };
+
+/**
+ * The file with each module rule's sentence the module's as the game's tuning plays it (`rulesOf`), and each promise's
+ * the plan's, in order. Nothing else changes: a rule's kind, examples, `twice`, `shuffle` and `edge`, which rules and
+ * examples keep a promise, and every rule `by` "content" are the file's own. Its faults stop the file being written: a
+ * file rule its module no longer states, a module rule the file lacks (a new rule needs its kind and its examples,
+ * which only a person can give), and a plan whose promises are not as many as the file's.
+ */
+export function syncRules(file: RulesFile, game: Game, promises: readonly string[]): Synced {
+  const faults: string[] = [];
+  const changed: string[] = [];
+  const said = new Map(modulesOf(game).flatMap((m) => rulesOf(game, m).map((r) => [r.id, { by: m.id as string, text: r.text }] as const)));
+  const held = new Set(file.rules.map((r) => r.id));
+  const rules = file.rules.map((r) => {
+    if (r.by === "content") return r;
+    const s = said.get(r.id);
+    if (s === undefined || s.by !== r.by) {
+      faults.push(`rule ${r.id}: module ${r.by} states no rule of that id; remove it from the file or give it back to the module`);
+      return r;
+    }
+    if (s.text === r.text) return r;
+    changed.push(`rule ${r.id}`);
+    return { ...r, text: s.text };
+  });
+  for (const [id, s] of said)
+    if (!held.has(id)) faults.push(`rule ${id}: module ${s.by} states it and the file lacks it; add it with its kind and its examples`);
+  if (promises.length !== file.promises.length)
+    faults.push(`the plan makes ${promises.length} promises and the file holds ${file.promises.length}; add or remove each with its rules and examples`);
+  const kept = file.promises.map((p, i) => {
+    const text = promises[i];
+    if (text === undefined || text === p.text) return p;
+    changed.push(`promise ${p.n}`);
+    return { ...p, text };
+  });
+  return { file: { rules, promises: kept }, faults, changed };
+}
+
+/** The file as it is written: two-space JSON and a last newline. */
+export function rulesJson(file: RulesFile): string {
+  return `${JSON.stringify(file, null, 2)}\n`;
 }

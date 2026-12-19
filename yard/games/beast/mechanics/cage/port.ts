@@ -61,6 +61,77 @@ export function viewOf(es: EncSim, e: EnemyState, hiders: ReadonlySet<string> = 
 }
 
 /**
+ * A card's draw (cage.put-back; L26, beast A1 2026-12-17): it takes the cards below the ones put back on top of the draw
+ * pile (core's `window`, which only `topdeck` fills in this game), the discard shuffled in beneath them when nothing
+ * else is left, and never the cards put back: with nothing below them it draws fewer. So a card put back waits for the
+ * next hand, as the card that puts it back says, and a second card put back goes on top of the first. Before, the second
+ * Read Me the Rules drew the card the first put back, so putting back twice undid the first put-back (the reordering L26
+ * asks never to be). Regression (A1 r2, the verifier's finding 2): a draw with nothing below took the cards put back, so
+ * the card's "it waits for your next hand" was false on a thin pile.
+ */
+export function drawBelowPutBack(es: EncSim, n: number): number {
+  const piles = es.enc.piles;
+  const putBack = piles.window.splice(0);
+  try {
+    return drawCards(es, n);
+  } finally {
+    // Anything put back during the draw (none of this game's cards does) is newer, so it stays above.
+    piles.window.push(...putBack);
+  }
+}
+
+/**
+ * A port that reads the board as the real one does and changes nothing (cage.picks' edge: index.ts `spentForNothing`).
+ * Each verb that would change the fight marks the port touched instead. A draw of one or more and a prize mark it
+ * whatever the piles and the thing's move hold, so a card it reads as doing nothing surely does nothing.
+ */
+export function dryPort(es: EncSim): { readonly port: CagePort; readonly touched: () => boolean } {
+  const real = cagePort(es, null);
+  const find = (uid: number): EnemyState | undefined => es.enc.enemies.find((e) => e.uid === uid);
+  let touched = false;
+  const touch = (yes: boolean): void => {
+    if (yes) touched = true;
+  };
+  const port: CagePort = {
+    things: real.things,
+    health: real.health,
+    row: real.row,
+    loseNerve: (uid, n) => {
+      const e = find(uid);
+      const took = e === undefined || n <= 0 ? 0 : Math.min(n, e.hp);
+      touch(took > 0);
+      return took;
+    },
+    restoreNerve: (uid, left) => {
+      const e = find(uid);
+      touch(e !== undefined && left > e.hp);
+    },
+    cage: (uids) => touch(uids.length > 0),
+    corner: (uid, stacks) => {
+      const e = find(uid);
+      touch(e !== undefined && Math.max(0, stacks) !== stacksOf(e, CORNERED));
+    },
+    star: (uid) => {
+      const e = find(uid);
+      touch(e !== undefined && stacksOf(e, STARSTRUCK) === 0);
+    },
+    hesitate: () => {
+      touched = true;
+      return true;
+    },
+    count: (uid, n) => touch(n > 0 && find(uid) !== undefined),
+    draw: (n) => {
+      touch(n > 0);
+      return Math.max(0, n);
+    },
+    block: (n) => touch(n > 0),
+    hurt: (n) => touch(n > 0),
+    emit: () => undefined,
+  };
+  return { port, touched: () => touched };
+}
+
+/**
  * The real port, for one card (the source of its Fright, LN115: core's `loseHp` names it, so the strength measure and
  * the balance page credit the card and not Bleeding) or for none (the turn's end and start, an enemy's word). Its
  * events are the cage's (`emitMech`), about the thing they name and the card where there is one, worded by the cage's
@@ -102,7 +173,7 @@ export function cagePort(es: EncSim, card: CardUid | null): CagePort {
     count: (uid, n) => {
       if (n > 0 && find(uid) !== undefined) changeStacks(es, enemyUnit(uid), COUNTED, n);
     },
-    draw: (n) => (n > 0 ? drawCards(es, n) : 0),
+    draw: (n) => (n > 0 ? drawBelowPutBack(es, n) : 0),
     block: (n) => addBlock(es, PLAYER, n),
     hurt: (n) => {
       if (n > 0) loseHp(es, PLAYER, n);

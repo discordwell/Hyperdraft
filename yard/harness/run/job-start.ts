@@ -17,7 +17,7 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { closeSync, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import type { StageId } from "../graph.ts";
 
 /** What the runner starts for a job part, and once started, its process. */
@@ -40,21 +40,55 @@ export type JobPlan = {
 
 export const jobPlanFile = (dir: string, id: StageId, round: number, part: number): string => join(dir, "results", id, `r${round}`, `p${part}.job.json`);
 
+/**
+ * A plan's folders, as its file holds them: each from the plan file's own folder, so the file names no folder of this
+ * machine (a stage job's plan lies in the run's record, which a public repository tracks; the HW check's "not held" 7:
+ * it named the account's home folder). A plan an older runner wrote with whole paths reads the same.
+ */
+const PATH_KEYS = ["cwd", "out", "log"] as const;
+
+function fromFile(file: string, plan: JobPlan): JobPlan {
+  const at = dirname(resolve(file));
+  const abs = (p: string): string => resolve(at, p);
+  return { ...plan, ...Object.fromEntries(PATH_KEYS.map((k) => [k, abs(plan[k])])), argv: plan.argv.map((a) => (a.startsWith("./") || a.startsWith("../") ? abs(a) : a)) };
+}
+
+function toFile(file: string, plan: JobPlan): JobPlan {
+  const at = dirname(resolve(file));
+  const rel = (p: string): string => {
+    const r = relative(at, p);
+    return r.startsWith("..") ? r : `./${r}`;
+  };
+  return { ...plan, ...Object.fromEntries(PATH_KEYS.map((k) => [k, rel(plan[k])])), argv: plan.argv.map((a) => (isAbsolute(a) ? rel(a) : a)) };
+}
+
 export function readJobPlan(file: string): JobPlan | null {
   if (!existsSync(file)) return null;
   try {
-    return JSON.parse(readFileSync(file, "utf8")) as JobPlan;
+    return fromFile(file, JSON.parse(readFileSync(file, "utf8")) as JobPlan);
   } catch {
     return null;
   }
 }
 
 function writePlan(file: string, plan: JobPlan): void {
-  const text = `${JSON.stringify(plan, null, 2)}\n`;
+  const text = `${JSON.stringify(toFile(file, plan), null, 2)}\n`;
   if (existsSync(file) && readFileSync(file, "utf8") === text) return;
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(`${file}.tmp`, text);
   renameSync(`${file}.tmp`, file);
+}
+
+/**
+ * A plan an older runner wrote with whole paths, written again in its own form (each folder from the plan file's own
+ * folder), its process and all else kept; true when it changed. Run twice, the second changes nothing.
+ */
+export function writePlanForm(file: string): boolean {
+  const plan = readJobPlan(file);
+  if (plan === null) return false;
+  const before = readFileSync(file, "utf8");
+  writePlan(file, plan);
+  return readFileSync(file, "utf8") !== before;
 }
 
 /** Whether the plan's process still runs: its id is alive and its command names the plan's result file (an id the

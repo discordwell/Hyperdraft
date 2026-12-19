@@ -14,10 +14,11 @@
 // classes or more doubled under Mixed Bag); `hooks.turnStart` `turnStartRules`; `hooks.turnEnd` `endOfTurn` on the
 // payload; `cardOp.apply` `applyCardEv` through a port made for the card; `enemyOp` `cut` and `call` (A4 builds
 // `open` and `forget`); `canPlay` refuses A Hundred Days with the cage empty and Last One In with no thing to pick
-// (by the room, never by a target: 13.5, G2); `endTurn` `press` and `hold` (`hold` listed only when `canHold`), no
-// `grow` (cards are the chassis's plays; every seed is scored); no `draw` (the chassis's five); `intentHidden` a hider
-// no card has been aimed at this fight; `progress` the things caged over those the fight wrote (and every arrival),
-// never falling; `value`, `counts`, `scales`, `cardText` and the words from their files.
+// (by the room, never by a target: 13.5, G2), and a used-up card that would do nothing at all (`spentForNothing`);
+// `endTurn` `press` and `hold` (`hold` listed only when `canHold`), no `grow` (cards are the chassis's plays; every seed
+// is scored); no `draw` (the chassis's five); `intentHidden` a hider no card has been aimed at this fight; `progress`
+// the things caged over those the fight wrote (and every arrival), never falling; `value`, `counts`, `scales`,
+// `cardText` and the words from their files.
 //
 // The things a fight writes are counted as it starts: those on the board, every written wave's and the case's call list
 // (types.ts `CaseData` `calls`), each of which comes in at most once. So an arrival never lowers `progress` (promise 23).
@@ -25,15 +26,15 @@
 import type { CardFace, CardUid, EncSim, EnemyUid, Json, Mechanic } from "../../../../packages/core/src/index.ts";
 import { addEnemy, arrivalOrigin, caseDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, RuleCtx } from "../types.ts";
-import { BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, key } from "../types.ts";
+import { BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, POWER_EVS, key } from "../types.ts";
 import { cageCounts } from "./counts.ts";
 import { cageCheck, cageOps, caseDataOf, hidersIn, trophiesOf } from "./data.ts";
-import { cagePort } from "./port.ts";
+import { cagePort, dryPort } from "./port.ts";
 import { applyCardEv, canHold, emptyCage, endOfTurn, pickLock, pickRunner, short, turnStartRules } from "./rules.ts";
 import { cageScales } from "./scales.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
-import { cageValue } from "./value.ts";
-import { CAGE_RULES, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageTell, carriedText, enemyOpText, payloadName } from "./words.ts";
+import { cageCardWorth, cageRelicWorth, cageValue } from "./value.ts";
+import { CAGE_RULES, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageTell, carriedText, doorForecast, enemyOpText, payloadName } from "./words.ts";
 
 /** The cage's fight state, as the contract hands it over. */
 export const cageOf = (s: Json): CageState => s as unknown as CageState;
@@ -84,8 +85,60 @@ function openingBlock(es: EncSim, on: boolean): void {
   }
 }
 
-/** The payload a turn ends on: `hold`, or `press` for anything else the module took (`none` is `press`). */
+/**
+ * Whether a used-up face would do nothing at all if played now (cage.picks' edge): each of its operations is the cage's
+ * and aims at nothing, and played in order on a copy of the cage through a port that changes nothing (port.ts
+ * `dryPort`), they change neither the copy nor the board. Its Loud is played with the rest, so a noise that lands, or
+ * The Stick of Chalk's Fright waiting for the next card, is something done. An aimed face is never refused here: its
+ * thing is picked after (13.5, G2).
+ *
+ * Regression (A1 r2, the verifier's finding 1): this read one face's printed operations (Go Viral's quiet face at no
+ * Hype), so Make Some Noise! with its power already down, and a card of Loud 1 under Indoor Voice, were spent for nothing.
+ */
+function spentForNothing(es: EncSim, s: CageState, face: CardFace): boolean {
+  if (!face.keywords.includes("exhaust")) return false;
+  if (!face.effect.every((o) => o.op === "mech" && o.id === CAGE && o.target === undefined)) return false;
+  const copy = structuredClone(s);
+  const dry = dryPort(es);
+  const ctx = ruleCtx(es);
+  for (const o of cageOps(face.effect)) applyCardEv(copy, dry.port, o.ev as CageCardEv, o.n, null, ctx);
+  return !dry.touched() && JSON.stringify(copy) === JSON.stringify(s);
+}
+
+/** Why a used-up face that would do nothing now is refused: its own act's reason, and its noise's where it has a Loud. */
+function nothingWhy(face: CardFace): string {
+  const ops = cageOps(face.effect);
+  const evs = ops.map((o) => o.ev);
+  const loud = ops.some((o) => o.ev === "loud" && o.n > 0);
+  if (evs.includes("doubleHype")) return REFUSED.hypeNone(loud);
+  if (POWER_EVS.some((p) => evs.includes(p))) return REFUSED.powerDown(loud);
+  return REFUSED.nothing();
+}
+
+/**
+ * The payload a turn ends on: `hold`, or `press` for anything else the module took (`none` is `press`). `shut` and
+ * `burst` are `press` typed as what it does ("End turn: shut the door on two"), each taken only while press does that
+ * (`problem`).
+ */
 const payloadOf = (payload: string): DoorPayload => (payload === "hold" ? "hold" : "press");
+
+/**
+ * A bare "End turn" typed with nothing after it (`endTurn.read`): `press`, but refused where the control offers two ends,
+ * a burst and a hold, so it names both (T5 r7, looker-screen S1: it played the burst; round 4's S29).
+ */
+const BARE = "end";
+
+/**
+ * Why a press typed as what it does is refused now, or null where press does it (promise 10): `shut` while the bars hold
+ * a cage with something in it, `burst` while they are short of one. T5 r5 triage F1: a typed "End turn: shut the door on
+ * one" pressed a short cage, which burst (6 to 12 health and Cornered), or passed a turn on an empty one.
+ */
+function pressRefusal(es: EncSim, payload: "shut" | "burst"): string | null {
+  const s = stateIn(es);
+  const f = s === null ? null : doorForecast(s, cagePort(es, null), ruleCtx(es));
+  const does = f?.press ?? "none";
+  return does === payload ? null : REFUSED.press(payload, does);
+}
 
 /** What the end-turn control may end on now: `press`, and `hold` while the cage is short and holding leaves him alive (2.6). */
 function menuOf(es: EncSim): readonly string[] {
@@ -142,7 +195,11 @@ export const cage: Mechanic = {
       const cells: readonly Cell[] = s === null ? [] : cageOf(s).cells;
       if (es.enc.outcome === "victory") {
         const mixed = trophiesOf(es).mixed_bag;
-        const pay = cells.reduce((sum, c) => sum + c.heads * c.heads * (mixed && new Set(c.classes).size >= 2 ? 2 : 1), 0);
+        const doubled = (c: Cell): boolean => mixed && new Set(c.classes).size >= 2;
+        const pay = cells.reduce((sum, c) => sum + c.heads * c.heads * (doubled(c) ? 2 : 1), 0);
+        // Why the fight pays, before the chassis's line of the money (T5 r7, looker-first-timer F2), Mixed Bag named
+        // where it doubled a cell (T5 r8, looker-screen S4: the reason's numbers did not add up to the pay).
+        if (pay > 0) cagePort(es, null).emit(cells.some(doubled) ? "paidMixed" : "paid", pay);
         if (pay > 0) gainGold(es, pay);
       }
       return { cells: [...blockOf(r).cells, ...cells] } satisfies CageRun;
@@ -153,16 +210,18 @@ export const cage: Mechanic = {
     turnStart: (es: EncSim, s: Json): void => turnStartRules(cageOf(s), cagePort(es, null), ruleCtx(es), es.enc.turn),
     turnEnd: (es: EncSim, s: Json, end): void => void endOfTurn(cageOf(s), cagePort(es, null), payloadOf(end.payload), ruleCtx(es)),
   },
-  // 13.5, G2: a card is refused by the room, never by a target. A Hundred Days needs a thing in the cage; Last One In a
-  // loose thing at half its nerve or more.
+  // 13.5, G2: a card is refused by the room, never by a target. A Hundred Days and Squeeze In need a thing in the cage;
+  // Last One In a loose thing at half its nerve or more; any other used-up card something it would do.
   canPlay: (es: EncSim, s: Json, _card: CardUid, face: CardFace): string | null => {
+    const st = cageOf(s);
     const evs = cageOps(face.effect).map((o) => o.ev);
-    if (!evs.includes("lockOne") && !evs.includes("runNow")) return null;
-    const port = cagePort(es, null);
-    const ctx = ruleCtx(es);
-    if (evs.includes("lockOne") && pickLock(cageOf(s), port, ctx) === null) return REFUSED.lockEmpty();
-    if (evs.includes("runNow") && pickRunner(cageOf(s), port, ctx) === null) return REFUSED.runNone();
-    return null;
+    if (evs.includes("lockOne") && pickLock(st, cagePort(es, null), ruleCtx(es)) === null) return REFUSED.lockEmpty();
+    // Squeeze In, used up, reads the push in the cage: on an empty one it would be spent for nothing (T5 r9, looker-screen
+    // S6), so it is refused as A Hundred Days is.
+    if (evs.includes("barsByPush") && st.inCage.length === 0) return REFUSED.pushEmpty();
+    if (evs.includes("runNow") && pickRunner(st, cagePort(es, null), ruleCtx(es)) === null) return REFUSED.runNone();
+    // A used-up card that would do nothing at all is refused, so it is not spent for nothing (cage.picks' edge).
+    return spentForNothing(es, st, face) ? nothingWhy(face) : null;
   },
   cardOp: {
     apply: (es: EncSim, s: Json, ev: string, n: number, at: { readonly card: CardUid; readonly target: EnemyUid | null }): void => {
@@ -193,20 +252,31 @@ export const cage: Mechanic = {
     menu: menuOf,
     problem: (es: EncSim, payload: string): string | null => {
       if (payload === "press") return null;
+      if (payload === BARE) {
+        const s = stateIn(es);
+        return s !== null && menuOf(es).includes("hold") ? REFUSED.bare(doorForecast(s, cagePort(es, null), ruleCtx(es))) : null;
+      }
+      if (payload === "shut" || payload === "burst") return pressRefusal(es, payload);
       if (payload !== "hold") return REFUSED.unknown(payload);
       return menuOf(es).includes("hold") ? null : holdRefusal(es);
     },
     name: (payload: string, _card, fight?: EncSim) => payloadName(payload, fight),
     cards: () => [],
-    // A turn's end typed in the control's words: "End turn: hold the door (take 4)" holds it; "End turn", "End turn:
-    // shut the door on two" and "End turn: the cage bursts (2 get out)" press.
+    // A turn's end typed in the control's words: "End turn: hold the door (take 4)" holds it; "End turn" presses; "End
+    // turn: shut the door on two" presses where it shuts and "End turn: the cage bursts (2 get out)" where it bursts,
+    // each refused where press would do otherwise (`problem`; T5 r5 triage F1).
     read: (typed: string): string | null => {
       const w = typed.trim().toLowerCase().replace(/^end turn\b:?\s*/, "");
       if (/^hold\b/.test(w)) return "hold";
-      if (w === "" || /^(press|shut|the door shuts|the cage bursts|let it burst|burst)\b/.test(w)) return "press";
+      if (w === "") return BARE;
+      if (/^press\b/.test(w)) return "press";
+      if (/^(shut|the door shuts)\b/.test(w)) return "shut";
+      if (/^(the cage bursts|let it burst|burst)\b/.test(w)) return "burst";
       return null;
     },
-    search: { seeds: (es: EncSim): readonly string[] => menuOf(es) },
+    // The plays' order matters past the turn search's beam (core `search.reorder`; A2 r1): Duck's calm after the noise
+    // that panics the cage, Hello, Everybody! before a thing is in it, Double Take after the Fright it doubles.
+    search: { seeds: (es: EncSim): readonly string[] => menuOf(es), reorder: true },
   },
   // 10, promise 15: a hider's intent is hidden until a card is aimed at it this fight.
   intentHidden: (es: EncSim, s: Json, enemy: EnemyUid): boolean => {
@@ -220,6 +290,10 @@ export const cage: Mechanic = {
     return st.written <= 0 ? (es.enc.enemies.length === 0 ? 1 : 0) : Math.min(1, caged / st.written);
   },
   value: (es: EncSim, s: Json, runWorth = 1) => cageValue(es, cageOf(s), runWorth),
+  // What each trophy it reads by its id is worth to a run a fight (T5 r7; ask T5-relic-value).
+  relicWorth: cageRelicWorth,
+  // What one play of each card does through the cage (T5 r8, looker-rules finding 2; ask T5-run-blind).
+  cardWorth: cageCardWorth,
   scales: cageScales,
   counts: cageCounts(),
   cardText: cageCardText,

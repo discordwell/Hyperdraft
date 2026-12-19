@@ -1,0 +1,72 @@
+/// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
+// Beast's sound as the shell plays it (packages/shell/src/game.ts `GameAudio`; L47, LN202). The effects are drawn in the
+// page by the shared synth from the game's patches (audio/patches.ts), each take seeded as the audio report's renderer
+// seeds it (packages/client/tools/audio/render-sfx.ts `renderPatch`), so the page plays what the report measured. The
+// beds are the files audio/build.ts builds from their pinned downloads into audio/built/, which git ignores: a checkout
+// that has not built them names no bed, and plays none. The rules are audio/cues.ts's: every engine event by its own
+// values, the two beats no event voices (his honk as a play's scare starts, a thing's lunge as its move does), and a bed
+// by the kind of page, the floor the run is on and whether the fight is a boss's.
+
+import type { AudioBed, AudioSound, BedAt, GameAudio } from "../../../packages/shell/src/game.ts";
+import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
+import type { BedId } from "../audio/beds.ts";
+import type { BeastSound } from "../audio/cues.ts";
+import { PACK_BOSSES, SOUNDS, beatSoundOf, bedFor, busOf, soundOf } from "../audio/cues.ts";
+import { PATCHES } from "../audio/patches.ts";
+import { FIXTURE, gameAt } from "./fixtures.ts";
+import type { BeastObs, Shape } from "./shape.tsx";
+import { HERO } from "./shape.tsx";
+
+/** A take's seed, as `renderPatch` seeds it: the sound's id hashed, and a prime step for each take. */
+export const takeSeed = (id: BeastSound, variant: number): number => hashString(id) + variant * 7919;
+
+/** Every sound of the cue table, drawn by its patch into whatever context the shell hands it. */
+export const SOUND_TABLE: Readonly<Record<BeastSound, AudioSound>> = Object.fromEntries(
+  SOUNDS.map((id): [BeastSound, AudioSound] => {
+    const p = PATCHES[id];
+    return [id, { bus: busOf(id), variants: p.variants, ms: p.ms, level: p.level, draw: (ctx, variant) => p.draw(new Synth(ctx, takeSeed(id, variant))) }];
+  }),
+) as Record<BeastSound, AudioSound>;
+
+/** The beds built in this checkout, by bed: each bed's files (`<id>.webm`, `<id>.m4a`), the first the browser plays played. */
+export function bedsOf(built: Readonly<Record<string, string>>): Readonly<Partial<Record<BedId, AudioBed>>> {
+  const files = new Map<string, string[]>();
+  for (const ext of [".webm", ".m4a"])
+    for (const [path, url] of Object.entries(built)) {
+      if (!path.endsWith(ext)) continue;
+      const id = path.slice(path.lastIndexOf("/") + 1, -ext.length);
+      files.set(id, [...(files.get(id) ?? []), url]);
+    }
+  return Object.fromEntries([...files].map(([id, f]) => [id, { files: f }]));
+}
+
+const BEDS = bedsOf(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { eager: true, query: "?url", import: "default" }));
+
+/** The bosses a page may meet: the pack's, and the fixture's later two (the Director, SCP-3125) until A4's acts are the pack's. */
+export const BOSSES: ReadonlySet<string> = new Set([...PACK_BOSSES, FIXTURE.enemies.director, FIXTURE.enemies.scp3125]);
+
+/**
+ * Where the run stands for its bed: its act, and whether the fight under way holds a boss. The game is the one the
+ * observation's run is stepped against (fixtures.ts `gameAt`), so a boss of the fixture's later acts is a boss.
+ */
+export function bedAt(o: BeastObs): BedAt {
+  const enemies = gameAt(o).content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>;
+  const boss = o.screen.view === "encounter" && o.screen.enemies.some((e) => enemies[e.enemy]?.role === "boss");
+  return { act: o.run.act, boss };
+}
+
+export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
+  return {
+    sounds: SOUND_TABLE,
+    beds: beds as Readonly<Record<string, AudioBed>>,
+    event: (e) => soundOf(e, BOSSES),
+    beat: beatSoundOf(HERO),
+    at: bedAt,
+    bed: (page, where) => {
+      const id = bedFor(page, where);
+      return beds[id] === undefined ? null : id;
+    },
+  };
+}
+
+export const audio: GameAudio<Shape> = audioOf(BEDS);
