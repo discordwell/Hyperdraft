@@ -807,3 +807,4 @@
 {"at":"2026-12-19T18:01:23.879Z","key":"note-taken|LN543","event":"note","row":"LN543","state":"taken","by":["T2 r2 p0"]}
 {"at":"2026-12-19T18:01:23.879Z","key":"note-taken|LN535","event":"note","row":"LN535","state":"taken","by":["T2 r2 p0"]}
 {"at":"2026-12-19T18:01:23.879Z","key":"ready|T2|r3|p0","event":"ready","stage":"T2","round":3,"part":0,"work":"several","role":"revise"}
+{"at":"2026-12-19T18:24:19.788Z","key":"started|T2|r3|p0|wf_7e911854-e90","event":"started","stage":"T2","round":3,"part":0,"work":"several","run":"wf_7e911854-e90"}
