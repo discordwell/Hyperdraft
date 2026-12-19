@@ -330,6 +330,73 @@ def test_not_the_shape_is_400(tmp_path, model, body):
     assert model.seen == []
 
 
+# A browser that cuts a question between the two halves of an emoji, then JSON.stringify, sends the lone half as an
+# escape: Python reads it, and UTF-8 cannot write it, so the ask answered 500 with no body and no no-store, before any
+# key was looked at for a state, and after a call was counted for a question. Each lone half is now read as U+FFFD, as
+# a browser's own encoder reads it.
+def test_a_lone_half_of_an_emoji_is_read_as_a_replacement_character(tmp_path, model):
+    _game(tmp_path)
+    with _app(tmp_path, model) as client:
+        for body in (b'{"q": "how do Cracks work \\ud83d"}', b'{"q": "how do Cracks work \xed\xa0\xbd"}'):
+            r = client.post("/roguelike/delve/ask", content=body)
+            assert (r.status_code, r.headers["cache-control"]) == (200, "no-store")
+        state = b'{"q": "why", "kind": "why", "state": {"hand\\udfff": ["Wedge \\ud83d"]}}'
+        assert client.post("/roguelike/delve/ask", content=state).status_code == 200
+    assert _quoted(_said(model.seen[0]), "The player's question, as a JSON string:") == "how do Cracks work \ufffd"
+    assert len(model.seen) == 2  # the raw form is the same question, answered from the cache
+    assert _quoted(_said(model.seen[1]), "The fight's state, as JSON the game made:") == {"hand\ufffd": ["Wedge \ufffd"]}
+    with _app(tmp_path, model, key=None) as client:
+        r = client.post("/roguelike/delve/ask", content=state)
+    assert (r.status_code, r.json()) == (503, {"ok": False, "reason": "no-model"})
+
+
+# A connection cut mid-body (a phone losing signal) raised out of the route, and the server logged a traceback for each
+# one. A body cut short is answered as one that is not the shape; nobody is left to read it.
+def test_a_body_cut_short_raises_nothing(tmp_path, model):
+    _game(tmp_path)
+    app = FastAPI()
+    mount_roguelikes(app, tmp_path, ask=AskSettings(key=KEY, base_url=model.url))
+    sent = []
+
+    async def cut():
+        parts = [{"type": "http.request", "body": b'{"q": "how do', "more_body": True}]
+
+        async def receive():
+            return parts.pop(0) if parts else {"type": "http.disconnect"}
+
+        async def send(message):
+            sent.append(message)
+
+        path = "/roguelike/delve/ask"
+        scope = {
+            "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "POST", "scheme": "http",
+            "path": path, "raw_path": path.encode(), "root_path": "", "query_string": b"",
+            "headers": [(b"content-type", b"application/json"), (b"content-length", b"4000")],
+            "client": ("127.0.0.1", 1), "server": ("127.0.0.1", 80),
+        }
+        await app(scope, receive, send)
+
+    asyncio.run(cut())
+    assert sent[0]["status"] == 400
+    assert model.seen == []
+
+
+# Haiku 5.5's price is five times as much for a prompt past 100K tokens, and Haiku 4.5 holds 200K at most. Its
+# tokenizer reads these wikis at 2.16 to 2.29 characters a token (Her Mark's and delve's, counted), so pages past
+# MAX_WIKI are not answered from: the game searches its own wiki, and the log says why.
+def test_a_wiki_past_the_price_step_is_not_answered_from(tmp_path, model, caplog):
+    assert ask.MAX_WIKI / 2.16 < 90_000
+    filler = "Cracks never wear off. " * 400
+    pages = [{"id": f"u:{i}", "kind": "rule", "title": f"Rule {i}", "text": filler} for i in range(ask.MAX_WIKI // len(filler) + 1)]
+    _game(tmp_path, pages=pages)
+    _game(tmp_path, "beast", pages=pages[:-2])
+    with _app(tmp_path, model) as client:
+        assert (_post(client).status_code, _post(client).json()) == (404, {"ok": False, "reason": "no-wiki"})
+        assert _post(client, gid="beast").status_code == 200
+    assert len(model.seen) == 1
+    assert "past the" in caplog.text
+
+
 def test_too_long_is_413(tmp_path, model):
     _game(tmp_path)
     with _app(tmp_path, model, max_question=40) as client:

@@ -49,6 +49,7 @@ from typing import Any
 import anthropic
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from starlette.requests import ClientDisconnect
 
 log = logging.getLogger(__name__)
 # The SDK logs each request's body at DEBUG, and a body here is a visitor's question.
@@ -58,13 +59,16 @@ MAX_BODY = 8 * 1024
 MAX_STATE = 4 * 1024
 # Past MAX_BODY a body is read and thrown away up to here, then no further.
 DRAIN = 1 << 20
-# The most page text one prompt carries (about 150K tokens): a bigger file is not answered from.
-MAX_WIKI = 600_000
+# The most page text one prompt carries: a bigger file is not answered from. Haiku 5.5's tokenizer reads a wiki at
+# about 2.2 characters a token (Her Mark's 2.16, delve's 2.29, counted), so this is about 83K tokens, under the 100K
+# past which Haiku 5.5 costs five times as much (and Haiku 4.5's 200K context). Her Mark's whole wiki is 113,000.
+MAX_WIKI = 180_000
 CACHE_SIZE = 512
 API = "https://api.anthropic.com"
 TIMEOUT = 15.0
 NO_STORE = {"Cache-Control": "no-store"}
 PAGE_ID = re.compile(r"[a-z]:[A-Za-z0-9._-]{1,120}")
+LONE = re.compile("[\ud800-\udfff]")
 HOUR = 3600.0
 
 
@@ -395,6 +399,12 @@ class Asker:
             data = json.loads(body)
         except ValueError:
             raise Refused(400, "shape") from None
+        # JSON lets through half of a UTF-16 pair (an emoji a browser cut in two), which nothing can write as UTF-8:
+        # each such half becomes U+FFFD, as a browser's own encoder makes it. Read back through the C codec, which
+        # takes any depth a body can hold.
+        text = json.dumps(data, ensure_ascii=False)
+        if LONE.search(text):
+            data = json.loads(LONE.sub("\ufffd", text))
         if not isinstance(data, dict):
             raise Refused(400, "shape")
         q, kind, state = data.get("q"), data.get("kind", "ask"), data.get("state")
@@ -436,15 +446,19 @@ class Asker:
 
 
 async def _read_body(request: Request) -> bytes | None:
-    """The body, or None past MAX_BODY. Past it the rest is read and dropped up to DRAIN, then left unread."""
+    """The body, or None past MAX_BODY. Past it the rest is read and dropped up to DRAIN, then left unread. A body cut
+    short by its client is not the shape (and nobody is left to read so)."""
     kept = bytearray()
     size = 0
-    async for chunk in request.stream():
-        size += len(chunk)
-        if size <= MAX_BODY:
-            kept += chunk
-        elif size > DRAIN:
-            break
+    try:
+        async for chunk in request.stream():
+            size += len(chunk)
+            if size <= MAX_BODY:
+                kept += chunk
+            elif size > DRAIN:
+                break
+    except ClientDisconnect:
+        raise Refused(400, "shape") from None
     return None if size > MAX_BODY else bytes(kept)
 
 
