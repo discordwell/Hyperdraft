@@ -19,7 +19,7 @@
 
 import type { Amount, CardDef, EncSim, EnemyDef, EnemyId, Game, Json, MechEvent, MechRule, Op, TextCtx, Words } from "../../../../packages/core/src/index.ts";
 import { blockWord, hitFactors, quantity, sentence, wordsOf } from "../../../../packages/core/src/index.ts";
-import type { BuiltTrophyKey, CagePort, CageRun, CageState, CageTuning, DoorPayload, IdleWhy, PoolCardEv, RuleCtx, ThingClass, ThingView } from "../types.ts";
+import type { BuiltTrophyKey, CagePort, CageState, CageTuning, DoorPayload, IdleWhy, PoolCardEv, RuleCtx, ThingClass, ThingView } from "../types.ts";
 import type { TrophyKey } from "../types.ts";
 import { AIMED_EVS, CAGE, IDLE_WHY, TROPHY_KEYS, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
@@ -1050,16 +1050,6 @@ export function cageNarrate(view: Json, words: Words): readonly string[] {
 }
 
 // ---- the run line and an enemy's words ---------------------------------------------------------------------------
-
-/** The run line's words for the block (`run.carried`): "cells 9, the biggest of four"; null before the first cell. */
-export function carriedText(game: Game, r: CageRun): string | null {
-  void game;
-  if (r.cells.length === 0) return null;
-  const most = r.cells.reduce((m, c) => Math.max(m, c.heads), 0);
-  // T5 r7, looker-screen S11: "cells 1, of two" read as one of two, and "the biggest of three" named no unit.
-  const things = (k: number): string => `${numberWord(k)} ${k === 1 ? "thing" : "things"}`;
-  return r.cells.length === 1 ? `1 cell, of ${things(most)}` : most === 1 ? `${r.cells.length} cells, each of one thing` : `${r.cells.length} cells, the biggest of ${things(most)}`;
-}
 
 /** An enemy word's clause in an intent (`enemyOp.text`): "cuts 2 bars". `open` and `forget` are A4's to build, and are worded so an intent never reads as a code. */
 export function enemyOpText(ev: string, n: number): string {

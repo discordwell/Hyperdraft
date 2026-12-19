@@ -38,7 +38,7 @@ import { applyCardEv, canHold, emptyCage, endOfTurn, kitOf, pickLock, pickRunner
 import { cageScales } from "./scales.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
-import { CAGE_RULES, CAGE_TROPHY_KEYS, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageTell, cageTrophyText, carriedText, doorForecast, enemyOpText, payloadName } from "./words.ts";
+import { CAGE_RULES, CAGE_TROPHY_KEYS, REFUSED, cageCardText, cageNarrate, cageObserve, cageOpText, cageTell, cageTrophyText, doorForecast, enemyOpText, payloadName } from "./words.ts";
 
 /** The cage's fight state, as the contract hands it over. */
 export const cageOf = (s: Json): CageState => s as unknown as CageState;
@@ -258,7 +258,9 @@ export const cage: Mechanic = {
       }
       return { cells: [...blockOf(r).cells, ...cells] } satisfies CageRun;
     },
-    carried: (game, r) => carriedText(game, blockOf(r)),
+    // No run line for the block (A4, ask T5-block-job): its count of cells and its biggest are read by no card, trophy
+    // or page, so the line said a number with no job (LN172). Of the block, only the cells A Hundred Days shut are read,
+    // at a fight's start (`init` above; the marks family's `barsByHundreds`).
   },
   hooks: {
     turnStart: (es: EncSim, s: Json): void => turnStartRules(cageOf(s), cagePort(es, null), ruleCtx(es), es.enc.turn),
