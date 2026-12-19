@@ -104,6 +104,8 @@ const BUTTONS: CSSProperties = { display: "flex", gap: 8, justifyContent: "cente
 const BUTTON: CSSProperties = { fontSize: WAY_PX, minHeight: TAP, padding: "0 14px" };
 /** A tooltip sized by its words alone (a price, the pay, a heading): a finger's size at least. */
 const FINGER: CSSProperties = { minWidth: TAP, minHeight: TAP, justifyContent: "center" };
+/** An offer in a column of them: as tall as its words (the shell's offer takes its width as its flex basis, a row's). */
+const OFFER_IN_COLUMN: CSSProperties = { flex: "none" };
 /** A pile's copies under its top a finger's width apart, each pressed by its own strip (pages.tsx `Pile`). */
 const PILE_STEP_PHONE = TAP;
 
@@ -270,7 +272,7 @@ export function PhoneReward(props: Props) {
         ) : (
           <div data-region="options" style={{ display: "flex", flexDirection: "column", gap: GAP }}>
             {choice.options.map((r) => (
-              <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={keyOf("takeRelic", r.relic)} width={f.content.w} take={{ title: `Take ${r.name}`, line: `Bolt this ${RELIC} on for the rest of the run.` }} moveOn="relic" />
+              <ThingOffer key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} actionKey={keyOf("takeRelic", r.relic)} width={f.content.w} take={{ title: `Take ${r.name}`, line: `Bolt this ${RELIC} on for the rest of the run.` }} moveOn="relic" style={OFFER_IN_COLUMN} />
             ))}
           </div>
         )}

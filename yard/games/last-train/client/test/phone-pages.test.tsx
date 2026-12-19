@@ -134,6 +134,18 @@ const PAGES: readonly (readonly [string, string])[] = [
 ];
 
 describe("the pages between fights on a phone", () => {
+  // Regression (last-train-phone, the frames in Chromium): a hard fight's fitting offered on the reward stood as a box
+  // as tall as the page was wide, its picture and name at its foot and its words out of sight. The shell's offer takes
+  // its width as its flex basis, and the reward's options were a column, so the basis set its height.
+  it("stands each fitting the reward offers by its words' height in the column, not by the page's width", () => {
+    for (const size of PHONES) {
+      const { markup } = onPhone("reward-relic", size, "touch");
+      const offers = tagsWith(markup, { "data-offer": null });
+      expect(offers.length, `${size.w}x${size.h}`).toBeGreaterThan(0);
+      for (const t of offers) expect(/flex:0 1 \d+px/.test(t), `${size.w}x${size.h}: ${t}`).toBe(false);
+    }
+  });
+
   it("draws every page at every phone size with a control for each action it offers, the shop's removal behind its own control", () => {
     for (const [id, region] of PAGES)
       for (const size of PHONES) {
