@@ -6,6 +6,7 @@
 // and the plays limit (rule 160) are a glyph and numbers. Every word each part
 // used to print is its tooltip.
 
+import { useTapPad } from "../shared/ui/TapPad.tsx";
 import type { ReactNode } from "react";
 import { skin } from "../shared/theme/skin.ts";
 import { Glyph } from "../shared/ui/Glyph.tsx";
@@ -22,10 +23,12 @@ import { WindowList } from "./WindowList.tsx";
 /** A small number beside the burst, with its words in a tooltip. */
 function Aside(props: { readonly tip: TipWords; readonly u: number; readonly reduced: boolean; readonly dashed?: boolean; readonly attrs: Readonly<Record<`data-${string}`, string | number>>; readonly children: ReactNode }) {
   const tip = useTip(props.tip, { reduced: props.reduced });
+  const pad = useTapPad(true);
   const u = props.u;
   return (
-    <span {...tip} {...props.attrs} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, padding: `${2 * u}px ${5 * u}px`, border: `1.5px ${props.dashed === true ? "dashed" : "solid"} var(--paper)`, borderRadius: 4, fontFamily: "var(--font-display)", fontSize: Math.max(12, 20 * u), lineHeight: 1, ...({ "--cut": "var(--panel)" } as object) }}>
+    <span {...tip} {...props.attrs} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, padding: `${2 * u}px ${5 * u}px`, border: `1.5px ${props.dashed === true ? "dashed" : "solid"} var(--paper)`, borderRadius: 4, fontFamily: "var(--font-display)", fontSize: Math.max(12, 20 * u), lineHeight: 1, ...({ "--cut": "var(--panel)" } as object), ...pad.style }}>
       {props.children}
+      {pad.node}
     </span>
   );
 }
