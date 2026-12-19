@@ -63,7 +63,11 @@ const economy: Economy = {
   // the story's 0.9; A6 tunes it.
   bossHealMissing: { regular: 10000, hard: 9000 },
   restHeal: 3000,
-  gold: { normal: 15, elite: 30, boss: 100 },
+  // LN540, LN541 (the owner, 2026-12-19: a fight's gold "varies a little within a range, more for an elite and more again
+  // for a boss, as in Slay the Spire"): Spire's own ranges (docs/yard/research/spire-economy.md, its Gold page), each
+  // rolled once as the fight closes (core rewards.ts `rollGold`). Was 15, 30 and 100 flat, the middle of each. The last
+  // act's boss pays nothing, as Spire's Act 3 boss gives nothing: it wins the run (rule 102).
+  gold: { normal: { min: 10, max: 20 }, elite: { min: 25, max: 35 }, boss: { min: 95, max: 105 } },
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 75, step: 25 },

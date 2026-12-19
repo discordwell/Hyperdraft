@@ -4,10 +4,10 @@
 import { describe, expect, it } from "vitest";
 import type { Game, MapRules, MapState, MapStop } from "../../src/index.ts";
 import { LAST_STOP } from "../../src/content.ts";
-import { dealOnEntry, mapFaults, makeMap, minForks, nextStops, routeMeasure, rowOf, spacingOf, waitsAt } from "../../src/run/map.ts";
+import { dealOnEntry, mapFaults, mapView, makeMap, minForks, nextStops, routeMeasure, rowOf, spacingOf, waitsAt } from "../../src/run/map.ts";
 import { initialRun } from "../../src/run/new-run.ts";
 import { seed } from "../../src/ids.ts";
-import { mkCase, world } from "./world.ts";
+import { mkAct, mkCase, world } from "./world.ts";
 
 const KINDS: MapRules["kinds"] = {
   fight: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 5 },
@@ -275,5 +275,33 @@ describe("the stops that wait (MapRules.waits)", () => {
     const game = mapGame(RULES);
     for (const kind of [LAST_STOP, "rest", "fight"]) expect(waitsAt(game, run(50), stop(kind)), kind).toBe(false);
     expect(waitsAt(mapGame({ ...RULES, waits: ["last"] }), run(50), stop("rest"))).toBe(false);
+  });
+});
+
+// delve ADDENDUM-12 part 1 (2026-12-19; LN541): the last act's boss wins the run and pays nothing (rule 102), so its stop
+// promises nothing; an earlier act's last fight still says its tier's gold, as a range where the game gives one.
+describe("what the last fight's stop promises", () => {
+  const twoActs = (gold: Game["content"]["economy"]["gold"]): Game => {
+    const g = world({ cases: [mkCase("boss2", { tier: "boss" })], acts: [mkAct({ act: 1 }), mkAct({ act: 2, boss: "boss2" })], economy: { gold } });
+    return { ...g, content: { ...g.content, map: RULES } };
+  };
+  const lastOf = (game: Game, act: 1 | 2) => {
+    const run = { ...initialRun(game, { seed: seed(3), difficulty: "regular" }), act };
+    const v = mapView(game, { ...run, map: makeMap(game, run, act) })!;
+    return v.stops.find((s) => s.kind === LAST_STOP)!;
+  };
+
+  it("says an earlier act's boss gold as its range, and nothing for the last act's", () => {
+    const game = twoActs({ normal: { min: 10, max: 20 }, elite: { min: 25, max: 35 }, boss: { min: 95, max: 105 } });
+    const first = lastOf(game, 1);
+    expect(first.says).toMatch(/^95 to 105 gold/);
+    expect(first.pays).toMatchObject({ gold: 100, goldRange: { min: 95, max: 105 } });
+    const last = lastOf(game, 2);
+    expect(last.says).toBe("");
+    expect(last.pays).toEqual({ gold: 0, relic: false, card: false, takes: [] });
+  });
+
+  it("promises nothing at the last act's boss with flat gold too", () => {
+    expect(lastOf(twoActs({ normal: 15, elite: 30, boss: 100 }), 2).says).toBe("");
   });
 });
