@@ -3,12 +3,12 @@
   "ran": {
     "stage": "T3"
   },
-  "at": "2026-12-19T19:08:09.794Z",
+  "at": "2026-12-19T19:09:37.892Z",
   "machine": {
     "mechanicsHash": "26246df46b6aa593",
     "contentHash": "9bed1ecad52f042b",
-    "commit": "e3198ceb249e",
-    "load": 0.12
+    "commit": "68472de50b8b",
+    "load": 0.82
   },
   "plan": {
     "source": "counts derived from the content (games/pelagic/bible/plan.ts does not exist)",
@@ -24,9 +24,30 @@
       "starterDeck": 10
     }
   },
-  "classes": {},
-  "holds": {},
-  "verdicts": [],
+  "classes": {
+    "session.judged": "gate"
+  },
+  "holds": {
+    "session.judged": false
+  },
+  "verdicts": [
+    {
+      "check": "session.judged",
+      "state": "pass",
+      "examined": 1,
+      "stamp": {
+        "player": "the session",
+        "difficulty": "-",
+        "acts": "-",
+        "seeds": "-",
+        "mechanicsHash": "26246df46b6aa593",
+        "contentHash": "9bed1ecad52f042b",
+        "commit": "68472de50b8b",
+        "load": 0.82
+      },
+      "evidence": "judged by the session, by hand: Round 2 (look-fix) read by the session: the mended document in the gameplay lane (docs/yard/pelagic/mechanic/synthesis.md, sections 5 to 7) and the fixer's report. (1) The contract fits: both tables now name every required member (id, role, secondWay false, tuning, rules, check, observe, narrate, tell), the kept hand rides core's pocket keyword, a laid source stands in the exhausted pile, the preview is core's endTurnPlan, and cardOp pays mana; a new test file of 17 holds each table against core's Mechanic type and plays four cases on core's engine. (2) Six growth systems still (section 7), the floor now six a side. (3) ink writes ['ink'] only: its bill lands by loseHp and no longer as a hit that ran fall's beforeBlock under L62, and every card that wounds the hunter is fall's. In the lane, the game's 104 tests pass and tsc is clean. The fixer's twelve open items are tuning for T5 and later."
+    }
+  ],
   "refused": [],
   "blocking": []
 }

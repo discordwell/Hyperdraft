@@ -183,7 +183,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "the session's judgment of its gate (no check is registered)",
+      "hold": "a test that is not the game's: its end was refused for a failing test of the harness or of another game",
       "loop": {
         "fix": 0,
         "premise": false,
@@ -1312,9 +1312,24 @@
   },
   "goLine": null,
   "steps": {},
-  "halt": null,
-  "messages": [],
-  "outbox": [],
+  "halt": {
+    "reason": "machine",
+    "stage": "T3",
+    "round": 2,
+    "message": "The run of pelagic holds T3 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop still running at its hard stop on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T3 round 2. Its checks passed and its end was refused for a failing test that is not pelagic's: harness.test-failing: pnpm game failed at the merged head on 2 tests that are not pelagic's, outside its folders and its lanes' paths: yard/packages/protocol/test/truth/properties.test.ts > the screen tells the truth over random encounters > every number in a playable hand card's text is what playing it does (fast tests); yard/packages/protocol/test/truth/properties.test.ts > the screen tells the truth over random encounters > every number in a playable hand card's text is what playing it does (fast tests). It is mended on the trunk, not in this stage (FAIL story check tests (17.4 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL fast tests (610.2 s): Test Files 1 failed | 521 passed (522); Tests 1 failed | 7971 passed | 3 expected fail | 24 skipped | 2 todo (8001); FAIL fast tests: packages/protocol/test/truth/properties.test.ts timed out under load, run again alone (10.9 s): Test Files 1 failed (1); Tests 1 failed | 1 passed (2) (its whole output: <the trunk's checkout>/.git/yard/ending/pelagic/T3.pnpm-game.log)). No fix round is opened, since no round of this game mends it. Once the trunk mends it, the session reads the gate again: `pnpm yard advance --game pelagic --regate T3 --why \"<what mended the test>\"`.",
+    "at": "2026-12-19T19:09:36.457Z",
+    "alone": true
+  },
+  "messages": [
+    "halt|machine|T3|r2|2026-12-19T19:09:36.457Z"
+  ],
+  "outbox": [
+    {
+      "key": "halt|machine|T3|r2|2026-12-19T19:09:36.457Z",
+      "message": "The run of pelagic holds T3 at its gate and goes on without it: a stage's end refused by the machine, not the stage: a loop still running at its hard stop on a machine loaded from outside at the bench's cap, or short of memory by its system's own report, or past the forgiven wait for the worker lock, or a lane whose packages do not install, or a process in its lane that no stage started; or a stage's gates that examined nothing, for records the gate could not make for its tree at T3 round 2. Its checks passed and its end was refused for a failing test that is not pelagic's: harness.test-failing: pnpm game failed at the merged head on 2 tests that are not pelagic's, outside its folders and its lanes' paths: yard/packages/protocol/test/truth/properties.test.ts > the screen tells the truth over random encounters > every number in a playable hand card's text is what playing it does (fast tests); yard/packages/protocol/test/truth/properties.test.ts > the screen tells the truth over random encounters > every number in a playable hand card's text is what playing it does (fast tests). It is mended on the trunk, not in this stage (FAIL story check tests (17.4 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL fast tests (610.2 s): Test Files 1 failed | 521 passed (522); Tests 1 failed | 7971 passed | 3 expected fail | 24 skipped | 2 todo (8001); FAIL fast tests: packages/protocol/test/truth/properties.test.ts timed out under load, run again alone (10.9 s): Test Files 1 failed (1); Tests 1 failed | 1 passed (2) (its whole output: <the trunk's checkout>/.git/yard/ending/pelagic/T3.pnpm-game.log)). No fix round is opened, since no round of this game mends it. Once the trunk mends it, the session reads the gate again: `pnpm yard advance --game pelagic --regate T3 --why \"<what mended the test>\"`.",
+      "at": "2026-12-19T19:09:36.457Z"
+    }
+  ],
   "sentBack": null,
   "finished": null
 }
