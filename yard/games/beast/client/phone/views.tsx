@@ -178,7 +178,10 @@ function FaceTap(props: { readonly card: CardFaceView; readonly uid: number; rea
   const tip = useSaid({ title: face.title, line: `${face.text} Tap it to read it whole.` });
   return (
     <UiButton control={`face-${props.uid}`} label={props.label} tip={tip} attrs={{ "data-card-uid": String(props.uid), "data-card-zone": props.zone }} onClick={props.open} style={{ ...box(props.r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", ...(props.faded === true ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
-      <Card face={face} w={props.r.w} h={props.r.h} zone={props.zone} tips={false} />
+      {/* The face is the tap's whole: its words' marks are read on its sheet, so none of them takes the tap here. */}
+      <span style={{ display: "block", pointerEvents: "none" }}>
+        <Card face={face} w={props.r.w} h={props.r.h} zone={props.zone} tips={false} />
+      </span>
     </UiButton>
   );
 }
@@ -445,8 +448,9 @@ export function PhoneShop(props: Dressed) {
   const nan = nanSays(o);
   const removal = parts.removal !== null;
   const l = phoneShopLayout(props.box.size, { bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.length, removal: removal || f.removalUsed, story: nan !== null });
-  const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
-  const t = parts.trophies.find((x) => x.relic === trophy) ?? null;
+  // A card or a trophy bought takes its sheet with it.
+  const shown = parts.cards.find((c) => c.uid === sheet && !c.sold) ?? null;
+  const t = parts.trophies.find((x) => x.relic === trophy && !x.sold) ?? null;
   const ends = removalEnds(f, o.run.gold, gameAt(o));
   const room = { x: 0, y: PHONE.bar, w: props.box.size.w, h: props.box.size.h - PHONE.bar };
   return (
