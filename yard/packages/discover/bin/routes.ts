@@ -160,7 +160,7 @@ const result: RoutesMeasured = {
   base: measured.base,
   reads: measured.reads,
   runs,
-  stressBy: game.rules.mechanics.defining.atZero === "stays" ? "refill" : "health",
+  stressBy: game.rules.mechanics.defining.atZero === "stays" ? "refill" : game.rules.mechanics.defining.measures?.stress === "named" ? "named" : "health",
   ...(drawGrows ? { sized: true as const } : {}),
   ...(readAt === null ? {} : { tier: readAt }),
 };

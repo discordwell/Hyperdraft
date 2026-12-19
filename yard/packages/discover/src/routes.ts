@@ -173,10 +173,11 @@ export type RoutesMeasured = {
   /**
    * How the measure made its fights last (shape.ts `shaped`): "health", every foe's health times the stress; "refill",
    * for a game whose foes stay at 0 until its module takes them, each foe's own health and the room filled again as it
-   * is cleared. Absent: "health" (a result written before the other way was). With `sized`, each deck was read
-   * against a base of its own size (its hand grows with it, ask T3-routes-size).
+   * is cleared; "named", for a game whose lesser foes must die in a fight, only the foes its `fellToWin` names times the
+   * stress. Absent: "health" (a result written before the other ways were). With `sized`, each deck was read against a
+   * base of its own size (its hand grows with it, ask T3-routes-size).
    */
-  readonly stressBy?: "health" | "refill";
+  readonly stressBy?: "health" | "refill" | "named";
   readonly sized?: true;
   /**
    * The tier the decks were read at (`--tier`; asks delve T3-routes-tier, A3-scaler-as-run-plays): the starter raised to

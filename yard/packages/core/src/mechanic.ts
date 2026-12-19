@@ -299,6 +299,14 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly atZero?: "stays";
   /**
+   * Where the harness's measures must read this game otherwise than a fight of the reference game's kind (the defining
+   * module's only; docs/yard/harness/X4-contract.md). Absent, or a key absent: that measure reads it as any other game.
+   * - `stress: "named"` (ask T3-stress-hunter), for a game whose lesser foes must die in a fight (what falls feeds its
+   *   count): the measures' stress raises only the foes `fellToWin` names as a case's fight opens; the rest keep their
+   *   own health.
+   */
+  readonly measures?: { readonly stress?: "named" };
+  /**
    * Its words for a hit word on an enemy's attack (ops.ts AttackOp `flags`, which its `beforeBlock` reads), a clause the
    * intent shows after the hit ("reaches past your walls"), or null for a word it does not read. An intent showed only a
    * hit's name and number, and a reach, a batter and rime were never seen until they landed (T5 r1 finding F1).
