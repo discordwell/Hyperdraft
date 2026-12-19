@@ -12,8 +12,7 @@ say what came from each draft and where the judges were overruled.
 
 ## On one page
 
-- **The hook.** A dead whale is sinking to the bottom of the sea with every hunter in the sea after it, and you are an
-  octopus fighting your way down through them with a gang of fish, to lay your eggs where it lands.
+- **The hook.** You are an octopus fighting your way down to a dead whale.
 - **As a player would say it.** "So a whale dies and sinks to the bottom of the sea, and everything that hunts goes
   down after it. You're an octopus with a little gang of fish, and you want it for your eggs. It plays like Magic:
   your fish are your creatures, you attack and block with them, and each depth gives you its own colour of mana.
@@ -50,6 +49,12 @@ say what came from each draft and where the judges were overruled.
 ## 1. The hook
 
 **One sentence.** As on one page. It is `hook` in `yard/games/pelagic/game.json`, beside `title`.
+
+**Cut down on 2026-12-19 (LN534).** The stage's sentence was "A dead whale is sinking to the bottom of the sea with
+every hunter in the sea after it, and you are an octopus fighting your way down through them with a gang of fish, to
+lay your eggs where it lands." It fitted every party and the want into one sentence, which is the fault LN534 names in
+another game's description. The hook now says one thing. The gang, the hunters and the eggs are the story's, told by
+its first scene, and nothing else in this document changes.
 
 **The owner's sentence, part by part.**
 

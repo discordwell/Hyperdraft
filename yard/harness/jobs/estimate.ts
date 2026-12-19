@@ -38,7 +38,7 @@ export type ChunkEstimate = {
   /** May run on another machine (JobChunk `measure`). */
   readonly measure: boolean;
   readonly threadSeconds: number;
-  readonly from: "timing" | "progress" | "chunk" | "flat" | "budget";
+  readonly from: "timing" | "progress" | "chunk" | "flat" | "budget" | "stopped";
   readonly source: string;
 };
 
@@ -105,6 +105,29 @@ export function earlierChunks(jobs: string, id: string, skip: string | null): re
   return found.sort((a, b) => b.at.localeCompare(a.at));
 }
 
+/** How many times the time a stopped chunk ran its next start prices it at: each stop at least doubles its room. */
+export const STOPPED_GROWTH = 2;
+
+/** Where a job keeps the record of a chunk its start stopped at the wall budget, in its chunks folder. */
+export const stoppedFile = (chunks: string, id: string): string => join(chunks, `${id}.stopped.json`);
+
+/**
+ * The time chunk `id` ran in this job's last start before the wall budget stopped it, or null. A chunk priced from an
+ * earlier run of other content can cost far more now, and a tool's own timing leaves out what it plays before its pool
+ * (the boss measure's whole runs): on 2026-12-19 the first game's boss measure, priced at 12 thread-seconds from the
+ * game of one boss, was stopped at the budget's floor on each of three starts of its three acts, and a start given the
+ * same budget again can never finish it. So the stop is recorded, and the next start prices the chunk from it.
+ */
+export function stoppedChunk(chunks: string | null, id: string): { readonly ms: number; readonly slots: number; readonly at: string } | null {
+  if (chunks === null || !existsSync(stoppedFile(chunks, id))) return null;
+  try {
+    const c = JSON.parse(readFileSync(stoppedFile(chunks, id), "utf8")) as { id?: unknown; ms?: unknown; slots?: unknown; at?: unknown };
+    return c.id === id && typeof c.ms === "number" && typeof c.slots === "number" && typeof c.at === "string" ? { ms: c.ms, slots: c.slots, at: c.at } : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The lab tools that play on a budget and print what a start would spend with `--estimate` (harness unit IB, item 4). */
 export const BUDGETED_LABS: ReadonlySet<string> = new Set(["census", "growth", "player-cause"]);
 
@@ -139,7 +162,14 @@ export function estimateChunks(spec: JobSpec, game: string, runs: string | null,
     const s = speedOf(machine);
     return { k: s.factor, said: s.measured ? `, made this machine's by ${machine}'s speed (${s.factor.toFixed(2)} of this one's a worker)` : `, ${machine}'s speed not measured: taken as this machine's` };
   };
-  return spec.chunks.map((c): ChunkEstimate => {
+  // A chunk this job's last start stopped at the wall budget costs more than it was given, whatever an earlier run says.
+  const floored = (e: ChunkEstimate): ChunkEstimate => {
+    const st = stoppedChunk(ownChunks, e.id);
+    const least = st === null ? 0 : STOPPED_GROWTH * (st.ms / 1000) * st.slots;
+    return st === null || e.threadSeconds >= least ? e : { ...e, threadSeconds: least, from: "stopped", source: `its last start ran ${Math.round(st.ms / 1000)} s on ${st.slots} worker${st.slots === 1 ? "" : "s"} and was stopped at the wall budget (${st.at.slice(0, 16)}Z): priced at ${STOPPED_GROWTH} times that, not ${hours(e.threadSeconds)} thread-hours ${e.source}` };
+  };
+  return spec.chunks.map((c) => floored(priceOf(c)));
+  function priceOf(c: JobSpec["chunks"][number]): ChunkEstimate {
     if (runs === null) return flat(c);
     if (c.lab !== undefined) {
       const t = lastTiming(join(runs, game, "lab"), c.lab);
@@ -154,7 +184,7 @@ export function estimateChunks(spec: JobSpec, game: string, runs: string | null,
       return { id: c.id, measure: c.measure === true, threadSeconds: (prior.ms / 1000) * prior.slots * k, from: "chunk", source: `from its own run of ${prior.at.slice(0, 10)} (${Math.round(prior.ms / 1000)} s on ${prior.slots} worker${prior.slots === 1 ? "" : "s"}, ${prior.machine})${said}` };
     }
     return flat(c);
-  });
+  }
 }
 
 /** The workers a job asking `want` gets on a place of `slots` beside `running` other jobs: an even share, at least one. */
