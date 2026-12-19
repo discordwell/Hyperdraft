@@ -21,7 +21,7 @@ import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { handRow } from "../../../../packages/shell/src/ui/hand.ts";
 import { Peek } from "../../../../harness/scaffold/client/fight.tsx";
 import { END_COLUMN, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, layoutOf } from "../../../../harness/scaffold/client/table.tsx";
-import type { Bench, Shape } from "./engine.tsx";
+import type { Bench, Model, Shape } from "./engine.tsx";
 import { SLOTS, widthOf } from "./engine.tsx";
 
 type Props = ViewProps<Shape>;
@@ -37,19 +37,18 @@ export const placeKey = (legal: readonly Legal<Shape>[], card: number, slot: num
 export const fireKey = (legal: readonly Legal<Shape>[]): ActionKey | null => legal.find((l) => l.action.t === "fire")?.key ?? null;
 
 /** A glyph and its number; a number not known yet (the fight's first turn has not begun) is left blank, never 0. */
-function Counter(props: { readonly glyph: string; readonly n: number | null; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone: string }) {
+export function Counter(props: { readonly glyph: string; readonly n: number | null; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone: string; readonly size?: { readonly glyph: number; readonly font: string; readonly least?: number } }) {
   const tip = useTip({ title: props.title, line: props.line });
   return (
-    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)" }}>
-      <Glyph name={props.glyph} size={26} />
+    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.size?.font ?? "var(--fs-xl)", ...(props.size?.least === undefined ? {} : { minHeight: props.size.least, minWidth: props.size.least, justifyContent: "center" }) }}>
+      <Glyph name={props.glyph} size={props.size?.glyph ?? 26} />
       {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.valueOf}>{props.n}</span>}
     </span>
   );
 }
 
-export function Fight(props: Props) {
-  const [peek, setPeek] = useState<number | null>(null);
-  const { model: m, send, box } = props;
+/** What both tables read off the model: the presented fight, the bench, the hand less the bench's, and each action. */
+export function benchFight(m: Model, send: Props["send"]) {
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o?.inner ?? null);
   if (o === null || enc === null) return null;
@@ -57,8 +56,6 @@ export function Fight(props: Props) {
   const bench: Bench = m.view?.bench ?? o.bench;
   // Until the replay has folded the fight's start in, nothing of it is dealt (the template's fight.tsx).
   const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
-  const l = layoutOf(box, enemies.map((e) => e.uid));
-  const placed = (id: string) => l.figures.find((f) => f.id === id)!;
   const hp = m.view?.inner.hp ?? o.inner.run.hp;
   const onBench = new Set(bench.filter((x): x is number => x !== null));
   // The presented hand: the cards the replay has folded into it, less the bench's, faced from the newest deck.
@@ -68,11 +65,6 @@ export function Fight(props: Props) {
     const c = deck.get(uid);
     return onBench.has(uid) || c === undefined ? [] : [c];
   });
-  const handX = wellAt(SLOTS).x + 24;
-  const handW = box.size.w - handX - END_COLUMN;
-  // The hand in a row: whole while it fits, else fanned by spines (the shell's ui/hand.ts), its card shown whole when pointed at.
-  const row = handRow(hand.length, handW, HAND, 8);
-  const peekAt = peek === null ? -1 : hand.findIndex((c) => (c.uid as unknown as number) === peek);
   // The piles before the fight's first turn has folded in are not dealt yet: blank, not 0.
   const dealt = v !== null && v.turn > 0;
   const act = (key: ActionKey) => send({ kind: "act", key });
@@ -98,17 +90,36 @@ export function Fight(props: Props) {
   const chosen = (uid: number) => m.legal.find((x) => x.action.t === "inner" && x.action.action.t === "chooseCard" && x.action.action.card === uid)?.key ?? null;
   const done = m.legal.find((x) => x.action.t === "inner" && x.action.action.t === "doneChoosing")?.key ?? null;
   const fire = fireKey(m.legal);
+  const placeable = (uid: number) => m.legal.some((x) => x.action.t === "place" && x.action.card === uid);
+  const lift = (i: number) => m.legal.find((x) => x.action.t === "lift" && x.action.slot === i)?.key ?? null;
+  return { o, enc, v, bench, enemies, hp, deck, hand, dealt, drag, choice, chosen, done, fire, placeable, lift };
+}
+
+/** The fight on the desk form; the phone form's is phone/fight.tsx, on the same `benchFight`. */
+export function Fight(props: Props) {
+  const [peek, setPeek] = useState<number | null>(null);
+  const { model: m, send, box } = props;
+  const f = benchFight(m, send);
+  if (f === null) return null;
+  const { o, enc, v, bench, enemies, hp, deck, hand, dealt, drag, choice, chosen, done, fire } = f;
+  const l = layoutOf(box, enemies.map((e) => e.uid));
+  const placed = (id: string) => l.figures.find((x) => x.id === id)!;
+  const handX = wellAt(SLOTS).x + 24;
+  const handW = box.size.w - handX - END_COLUMN;
+  // The hand in a row: whole while it fits, else fanned by spines (the shell's ui/hand.ts), its card shown whole when pointed at.
+  const row = handRow(hand.length, handW, HAND, 8);
+  const peekAt = peek === null ? -1 : hand.findIndex((c) => (c.uid as unknown as number) === peek);
   return (
     <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <RunBar style={{ ...at(l.bar) }} left={<BarItem glyph="gold" n={o.inner.run.gold} valueOf="gold" label={`Gold ${o.inner.run.gold}`} tip={{ title: `${o.inner.run.gold} gold`, line: "Spent between fights." }} />} right={<BarItem glyph="deck" n={o.inner.run.deck.length} valueOf="deck" label={`Deck ${o.inner.run.deck.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: "Your deck", line: "Every card you own." }} />} variant={null} />
       <Plate plate={heroPlate(o.inner, enc, v, hp)} name="You" rect={placed(HERO).plate} />
       {enemies.map((e) => {
-        const f = placed(enemyId(e.uid));
+        const spot = placed(enemyId(e.uid));
         const plate = enemyPlate(e, v, enc.intentsHidden);
         return (
           <div key={e.uid}>
-            <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
-            <Plate plate={plate} name={e.name} rect={f.plate} />
+            <IntentRow figure={plate.figure} intent={plate.intent} u={1} style={{ position: "absolute", left: spot.intent.x, top: spot.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }} />
+            <Plate plate={plate} name={e.name} rect={spot.plate} />
           </div>
         );
       })}
@@ -123,7 +134,7 @@ export function Fight(props: Props) {
             const c = deck.get(uid);
             if (c === undefined) return null;
             const r = wellAt(i, widthOf(c.cost));
-            const lift = m.legal.find((x) => x.action.t === "lift" && x.action.slot === i)?.key ?? null;
+            const lift = f.lift(i);
             return (
               <ActionButton key={`b-${uid}`} actionKey={lift} control={`lift-${i}`} style={{ position: "absolute", ...at(r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
                 <Card face={{ ...faceOf(c), cost: null }} w={r.w} h={r.h} zone={`bench:${i}`} kindWord={false} />
@@ -135,7 +146,7 @@ export function Fight(props: Props) {
           {hand.map((c, k) => {
             const uid = c.uid as unknown as number;
             const r = row[k]!;
-            const placeable = m.legal.some((x) => x.action.t === "place" && x.action.card === uid);
+            const placeable = f.placeable(uid);
             const face = <Card face={{ ...faceOf(c), cost: null }} w={r.w} h={r.h} zone="hand" kindWord={false} tips spine={r.spine} onPointerDown={placeable ? drag(uid) : undefined} playable={choice === null ? placeable : chosen(uid) !== null} />;
             const style = { position: "absolute", left: r.x, top: r.y, zIndex: k + 1, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" } as const;
             const hover = { onPointerEnter: () => setPeek(uid), onPointerLeave: () => setPeek((p) => (p === uid ? null : p)) };

@@ -16,9 +16,11 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useSyncExternalStore } from "react";
+import { useForm } from "../app/box.ts";
 import type { ActionKey } from "../engine.ts";
 import type { MapFacts, MapShut, MapStopFacts } from "../page.ts";
 import { ATTR } from "../page.ts";
+import { PHONE } from "../theme/css.ts";
 import { Art } from "./Art.tsx";
 import { ActionButton, UiButton } from "./Button.tsx";
 import { Glyph } from "./Glyph.tsx";
@@ -291,17 +293,20 @@ export function stopLine(s: Pick<MapStopFacts, "name" | "been" | "left" | "waits
  */
 function StopMark(props: { readonly stop: string; readonly mark: "left" | "waits"; readonly glyph: string; readonly n: number | null; readonly says: string; readonly x: number; readonly y: number; readonly size: number }) {
   const tip = useTip({ title: props.says, line: "" }, { focusable: false });
+  // On a phone the mark is drawn and not touched: it stands on its stop's corner, where a tap's room round it would take
+  // the stop's own presses, and the stop's words say what it marks (`stopLine`).
+  const phone = useForm() === "phone";
   const g = Math.round(props.size * 0.34);
   return (
     <span
-      {...tip}
+      {...(phone ? {} : tip)}
       role="img"
       aria-label={props.says}
       data-stop-mark={props.mark}
       data-mark-of={props.stop}
       {...(props.n === null ? {} : { "data-mark-n": String(props.n) })}
       className="display"
-      style={{ position: "absolute", left: props.x + props.size * 0.22, top: props.y - props.size * 0.78, display: "inline-flex", alignItems: "center", gap: 2, padding: "1px 6px", borderRadius: 999, background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-hair) solid var(--line)", fontSize: "var(--fs-sm)", lineHeight: 1.2, whiteSpace: "nowrap" }}
+      style={{ position: "absolute", left: props.x + props.size * 0.22, top: props.y - props.size * 0.78, display: "inline-flex", alignItems: "center", gap: 2, padding: "1px 6px", borderRadius: 999, background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-hair) solid var(--line)", fontSize: "var(--fs-sm)", lineHeight: 1.2, whiteSpace: "nowrap", ...(phone ? { pointerEvents: "none" } : {}) }}
     >
       <Glyph name={props.glyph} size={g} />
       {props.n !== null && <span>{props.n}</span>}
@@ -316,6 +321,19 @@ function StopMark(props: { readonly stop: string; readonly mark: "left" | "waits
 function ShutMark(props: { readonly road: MapShut; readonly x: number; readonly y: number; readonly turn: number; readonly size: number }) {
   const tip = useTip({ title: props.road.says, line: "" }, { focusable: false });
   const upright = props.turn > Math.PI / 2 ? props.turn - Math.PI : props.turn < -Math.PI / 2 ? props.turn + Math.PI : props.turn;
+  // On a phone it is tapped for its words: a tap's room round the word, the word drawn as on desk inside it.
+  if (useForm() === "phone")
+    return (
+      <span
+        {...tip}
+        role="img"
+        aria-label={props.road.says}
+        {...{ [ATTR.pathShut]: `${props.road.from}>${props.road.to}` }}
+        style={{ position: "absolute", left: props.x, top: props.y, transform: `translate(-50%, -50%) rotate(${upright}rad)`, minWidth: PHONE.tap, minHeight: PHONE.tap, display: "inline-flex", alignItems: "center", justifyContent: "center" }}
+      >
+        <span className="display" style={{ padding: "1px 8px", borderRadius: 4, background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-hair) solid var(--line)", fontSize: "var(--fs-sm)", lineHeight: 1.2, whiteSpace: "nowrap", letterSpacing: "0.06em" }}>{props.road.mark}</span>
+      </span>
+    );
   return (
     <span
       {...tip}
@@ -426,7 +444,9 @@ function Stop(props: {
 function LiftedStop(props: { readonly stop: MapStopFacts; readonly word: string; readonly x: number; readonly y: number; readonly size: number }) {
   const says = props.stop.lifted!.says;
   const tip = useTip({ title: props.word, line: says }, { focusable: false });
-  const size = props.size * 0.8;
+  // On a phone it is tapped for its words: never under a tap's size.
+  const phone = useForm() === "phone";
+  const size = phone ? Math.max(PHONE.tap, props.size * 0.8) : props.size * 0.8;
   return (
     <div
       {...tip}

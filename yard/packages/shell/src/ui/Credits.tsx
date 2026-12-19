@@ -3,7 +3,9 @@
 // part by part, each line in whole sentences with a link to the page that states what it credits and its licence. The
 // game's wiki draws the same list on its own credits page.
 
+import { useForm } from "../app/box.ts";
 import { useStore } from "../app/context.tsx";
+import { PHONE } from "../theme/css.ts";
 import { Drawer } from "./Drawer.tsx";
 import { useTip } from "./Tip.tsx";
 
@@ -15,10 +17,14 @@ export const CREDITS_TIP = { title: "Credits", line: "Who made the music, the wo
 
 const PAGE_TIP = { title: "Its page", line: "Opens the page that says what it is and its licence." } as const;
 
+/** On a phone a link is pressed with a finger: a tap's height, its words in the middle of it (theme/css.ts PHONE). */
+const PHONE_LINK = { display: "inline-flex", alignItems: "center", minHeight: PHONE.tap, minWidth: PHONE.tap, verticalAlign: "middle" } as const;
+
 function PageLink(props: { readonly href: string }) {
   const tip = useTip(PAGE_TIP);
+  const phone = useForm() === "phone";
   return (
-    <a {...tip} href={props.href} target="_blank" rel="noreferrer" data-control="credit-page" style={{ color: "inherit", whiteSpace: "nowrap" }}>
+    <a {...tip} href={props.href} target="_blank" rel="noreferrer" data-control="credit-page" style={{ color: "inherit", whiteSpace: "nowrap", ...(phone ? PHONE_LINK : {}) }}>
       Its page
     </a>
   );
