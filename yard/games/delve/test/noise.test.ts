@@ -980,4 +980,18 @@ describe("A3 r1: the noise keepsakes, each at its point", () => {
     expect(workNoise(es, NOISE_TUNING, work1.slice(1))).toEqual({ units: NOISE_TUNING.ore + 2 * NOISE_TUNING.ring, rings: 2 * NOISE_TUNING.ring });
     expect(workNoise(read(holding([]), kept), NOISE_TUNING, work1)).toEqual({ units: NOISE_TUNING.ore + 2 * NOISE_TUNING.ring, rings: 2 * NOISE_TUNING.ring });
   });
+
+  // A4 r2 integrator (2026-12-19; LN443, LN448): Rings of Felt and Sacking Cloth said "cards", and each reads every ring
+  // the Work makes, a keepsake's among them: Double Hook's ring is the course's `rang` with no card (keepsakes.ts `ring`).
+  it("Rings of Felt and Sacking Cloth say that a keepsake's ring is one they read, as the noise reads it", () => {
+    const s = holding(["felt"]);
+    const es = read(s, kept);
+    const muffle = Object.values(es.run.deck).find((c) => c.card === MUFFLE)!.uid;
+    const hook = [{ by: "course", ev: "fired", n: 1, about: { card: muffle } }, { by: "course", ev: "rang", n: 1 }] satisfies MechEvent[];
+    expect(workNoise(es, NOISE_TUNING, hook)).toEqual({ units: 0, rings: 0 });
+    const says = (key: NoiseKeepsake): string => pack.content.relics[keepsakeId(key) as keyof typeof pack.content.relics]!.says ?? "";
+    expect([says("felt"), says("cloth")].map((w) => /\bkeepsake\b/.test(w))).toEqual([true, true]);
+    const carried = win(work(holding(["cloth"]), "rang:1", kept).state);
+    expect(noiseRunOf(carried)).toEqual({ act: 1, count: NOISE_TUNING.cell });
+  });
 });

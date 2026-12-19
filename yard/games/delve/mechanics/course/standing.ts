@@ -6,7 +6,7 @@
 // ops/counts.ts, the one reader of every count.
 
 import type { CourseCardData, CourseOp, CourseState, CourseTuning, Tier } from "../types.ts";
-import { fedCount, rise } from "./ops/counts.ts";
+import { fedCount, onCourse, rise } from "./ops/counts.ts";
 
 type DriveOp = Extract<CourseOp, { readonly op: "hitStanding" }>;
 type FoldOp = Extract<CourseOp, { readonly op: "foldMend" }>;
@@ -22,8 +22,18 @@ export function driveTimes(op: DriveOp, c: CourseState, data: (card: string) => 
  * many times the Fold's own M more.
  */
 export function foldSteps(op: FoldOp, c: CourseState, data: (card: string) => CourseCardData, t: CourseTuning): number {
-  const k = Math.max(0, fedCount(c, data, op.count) - (op.from - 1));
+  const k = Math.max(0, foldCounted(op, c, data) - (op.from - 1));
   return t.foldShape === "square" ? k * k : rise(k);
+}
+
+/**
+ * The walls the Fold counts (its words: "other walls"): every wall of its kind standing on the course but a Fold. The
+ * count of walls holds the Fold (ops/counts.ts `isWall`; A4 r2 integrator, 2026-12-19, LN443: Pen Them In counts it), and
+ * the Fold's own steps stay as its face says them.
+ */
+export function foldCounted(op: FoldOp, c: CourseState, data: (card: string) => CourseCardData): number {
+  const folds = op.count === "wall" ? c.built.filter((b) => onCourse(b) && data(b.card).ops.some((o) => o.op === "foldMend")).length : 0;
+  return fedCount(c, data, op.count) - folds;
 }
 
 /**

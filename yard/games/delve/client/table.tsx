@@ -1551,11 +1551,14 @@ export function scaleWords(name: string, s: Scale, size: number, bar = ""): Said
         line: s.count === 0 ? `No Cairn stands on the course when it fires, so it hits for ${size}. Each Cairn standing makes it hit harder.` : `${s.count === 1 ? "One Cairn stands" : `${s.count} Cairns stand`} on the course when it fires, so it hits for ${size * s.times}.`,
       };
     case "foldMend": {
-      // The integrator (2026-12-12): the Fold counts every wall, Turf Wall, Gate Hurdle and Rampart among them.
-      const title = `${name}: ${plural(s.count, "wall", "walls")}`;
+      // The integrator (2026-12-12): the Fold counts every wall, Turf Wall, Gate Hurdle and Rampart among them. A4 r2
+      // integrator (2026-12-19, LN443): it counts the other walls, as its face says (`foldCounted`); the line said
+      // "drystone walls" over Turf Walls, and "one wall" with none standing.
+      const title = `${name}: ${plural(s.count, "other wall", "other walls")}`;
+      const stand = s.count === 0 ? "No other wall stands" : s.count === 1 ? "One other wall stands" : `${s.count} other walls stand`;
       if (!s.counts) return { title, line: "Two of these don't add up: only the larger counts, so this one is a plain wall that makes no noise." };
-      if (s.steps === 0) return { title, line: `With ${s.count <= 1 ? "one wall" : `${s.count} walls`} standing, the walls gain nothing more yet. With two or more, each wall gains more each time it fires, and hits the front foe for it.` };
-      return { title, line: `${s.count} drystone walls stand, so each wall gains ${s.steps * size} more each time it fires, and hits the front foe for all it gains.` };
+      if (s.steps === 0) return { title, line: `${stand}, so the walls gain nothing more yet. With more walls standing, each wall gains more each time it fires, and hits the front foe for it.` };
+      return { title, line: `${stand}, so each wall gains ${s.steps * size} more each time it fires, and hits the front foe for all it gains.` };
     }
     case "edgeTier": {
       const title = `${name}: ${plural(s.count, "edge", "edges")}`;

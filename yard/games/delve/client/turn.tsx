@@ -14,7 +14,7 @@ import { keptRow, withHeld } from "../mechanics/course/keepsakes.ts";
 import { coursePort } from "../mechanics/course/port.ts";
 import { payloadOf, rowName, rowOf, rowProblem } from "../mechanics/course/row.ts";
 import { countedCard } from "../mechanics/course/ops/edges.ts";
-import { driveTimes, foldSteps, temperTiers } from "../mechanics/course/standing.ts";
+import { driveTimes, foldCounted, foldSteps, temperTiers } from "../mechanics/course/standing.ts";
 import { fedCount } from "../mechanics/course/ops/counts.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { work } from "../mechanics/course/work.ts";
@@ -237,7 +237,7 @@ const scaleOpOf = (d: CourseCardData | null): ScaleOp | undefined => d?.ops.find
  *
  * - Drive Home: the Cairns standing as it fires (those built to its left this Work count, those to its right do not
  *   yet), and its hits in sizes (`driveTimes`);
- * - Raise the Fold: the drystone walls standing once the Work is done, and its step (`foldSteps`);
+ * - Raise the Fold: the other walls standing once the Work is done (`foldCounted`), and its step (`foldSteps`);
  * - Temper: its tiers, the lift the Work gave it as it fired it (its number, promise 29), and the edges it read
  *   for that lift (`temperTiers`: every one from beside the course, those to its right from its block).
  *
@@ -296,7 +296,7 @@ export function scalesOf(game: Game, inner: GameState, payload: string): Record<
         out[uid] ??= drive(op);
         break;
       case "foldMend":
-        out[uid] = { op: "foldMend", count: fedCount(c, r.data, op.count), steps: foldSteps(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid) };
+        out[uid] = { op: "foldMend", count: foldCounted(op, c, r.data), steps: foldSteps(op, c, r.data, r.t), counts: r.t.foldCopies === "add" || only("foldMend") || rang.has(uid) };
         break;
       case "edgeTier": {
         // The Work's own lift: a Temper it fired holds it as its number, and the count is the one `temperTiers` gives

@@ -49,10 +49,18 @@ const stands = (b: Built): boolean => b.at < 0 || onCourse(b);
  */
 export const isLight = (d: CourseCardData): boolean => d.feeds === "light" || d.ops.some((op) => op.op === "light");
 
-/** How many of `kind` a thing counts as while it stands (S10): its `feedsAs` (absent 1) for the kind it feeds; one for a light. */
+/**
+ * Whether a card is a wall: it stands with a wall's health (its face says "Wall"), or it feeds the kind `wall`. A4 r2
+ * integrator (2026-12-19, LN443, LN448; the A3 r2 true-text C6): Raise the Fold wears "Wall 10" and Pen Them In, which
+ * counts "each wall standing on the course", left it out.
+ */
+export const isWall = (d: CourseCardData): boolean => d.feeds === "wall" || d.wall !== undefined;
+
+/** How many of `kind` a thing counts as while it stands (S10): its `feedsAs` (absent 1) for the kind it feeds; one for a light or a wall. */
 export function feedWeight(d: CourseCardData, kind: FeedKind): number {
   if (d.feeds === kind) return d.feedsAs ?? 1;
-  return kind === "light" && isLight(d) ? 1 : 0;
+  if (kind === "light") return isLight(d) ? 1 : 0;
+  return kind === "wall" && isWall(d) ? 1 : 0;
 }
 
 /** Where a thing counts toward `kind`: a Cairn or a wall on the course and not flat; a light there or beside it (S10). */

@@ -43,6 +43,13 @@ const LADDER = `${TIER_NAMES.slice(0, -1).join(", ")} and ${TIER_NAMES.at(-1)}, 
  * "King's Folk" (the run page counts them). A4 r2 (2026-12-18; LN449): no card, rule or tooltip says "worked edge".
  * The statuses (Rise, Ravenous) carry their own words on their chips.
  */
+/** What the meadow's dark does to a foe in it, by the tuning's `fellDark` (rule light.fell): said after "your light". */
+const MEADOW_DARK: Readonly<Record<typeof COURSE_TUNING.fellDark, string>> = {
+  strike: ": a foe in the dark there hides its next move, and its hits get past your Guard, though not your walls",
+  unread: ": a foe in the dark there hides its next move",
+  none: "",
+};
+
 export const words: GameWords = {
   title: env["VITE_YARD_TITLE"] ?? id,
   hook: env["VITE_YARD_HOOK"] ?? null,
@@ -62,7 +69,10 @@ export const words: GameWords = {
     Work: "Activate your row from left to right. Then enemies act.",
     Guard: GUARD_LINE,
     tier: `From low to high, the tiers are ${LADDER}. Most cards' numbers grow with their tier.`,
-    Cairn: "A stack of stones that stays on its block. At every Work, every card to its right gains a tier.",
+    // A4 r2 integrator (2026-12-19, LN443, LN448; ask A3-keyword-words (2)): it said every Cairn lifts the cards to its
+    // right, and Waymark, Standing Stone, Guide Stone and Heaped Cairn count as a Cairn and lift nothing there. The card
+    // named Cairn says its lift on its own face.
+    Cairn: "A stack of stones that stays on its block. Some cards grow with the Cairns standing on the course. A card that counts as a Cairn is one for them, and does only what its own words say.",
     front: "The foe nearest you. Your hits strike it unless the card says otherwise.",
     // A3 r1 (LN159): when a card digs is said here, since every digger follows it (course/words.ts; ask T7-dig-words's condition kept).
     // A4 r2 (LN447, LN458): a fire after the seam is dug out is never lost. It lands on what stands next: the next ore
@@ -74,7 +84,9 @@ export const words: GameWords = {
     noise: "Digging and some cards make noise. A card marked Noise and a number makes that much each time it fires. Fill the meter and another enemy arrives in one or two turns.",
     // A3 r1 (LN159): the meadow's dark and its shy are said here, where every light's words show "lit", since a light's
     // face says only that it lights (course/words.ts; ask T7-lamp-words's condition kept).
-    lit: "In your light. You can see what a lit foe will do, and the dark doesn't help it. On the meadow, where the first act's fights are, only the front foe stands in your light, and a night thing still in the dark when a light you set reaches it loses its next move.",
+    // A4 r2 integrator (2026-12-19, LN376, LN443; ask A3-keyword-words (4)): what the meadow's dark does to a foe in it
+    // (rule light.fell, course/index.ts `beforeBlock`), as the tuning's `fellDark` has it.
+    lit: `In your light. You can see what a lit foe will do, and the dark doesn't help it. On the meadow, where the first act's fights are, only the front foe stands in your light${MEADOW_DARK[COURSE_TUNING.fellDark]}, and a night thing still in the dark when a light you set reaches it loses its next move.`,
     "night thing": "A nocturnal enemy, such as a wolf or a risen stone. Some cards only affect these enemies.",
     // A3 r1 (2026-12-12; the true-text judge's T1 to T3, LN159): a rule every card of a kind follows is the keyword's,
     // so each face holds its numbers in the words a card holds (`cards.words`).
@@ -83,7 +95,9 @@ export const words: GameWords = {
     flat: "A wall lying flat at 0 health keeps its block and stands again the next time it fires.",
     // A4 r2 (2026-12-18; LN449, LN456): what Temper counts is said here, in the game's own sentence (course/ops/edges.ts),
     // only where it counts fewer than every edge.
-    edge: `A card that hits, like a Pick, a Mattock or a Chisel. Temper lifts edges.${((bar) => (bar === null ? "" : ` ${bar}.`))(edgeBarWords(COURSE_TUNING, starterTier(game)))}`,
+    // A4 r2 integrator (2026-12-19, LN443, LN448; ask A3-keyword-words (1)): it said "a card that hits", and Drive Home,
+    // Swing and a dozen more hit and are no edge. An edge is the card whose words open with "Edge" (course/words.ts).
+    edge: `A card whose words open with Edge, like a Pick, a Mattock or a Chisel. Not every card that hits is an edge. Temper lifts edges.${((bar) => (bar === null ? "" : ` ${bar}.`))(edgeBarWords(COURSE_TUNING, starterTier(game)))}`,
   },
 };
 
