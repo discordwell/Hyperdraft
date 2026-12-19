@@ -1,7 +1,7 @@
 """The roguelikes' ask: ``POST /roguelike/<id>/ask`` answers a visitor's question about a game from its wiki alone.
 
-The game's build writes ``wiki/ask.json`` beside its page (docs/yard/kit DESIGN 2.2: every page of the wiki as plain
-text). That file is everything the model is told about the game: its pages go in the system prompt as data, cached so
+The game's build writes ``wiki/ask.json`` beside its page: every page of its wiki as plain text, with the ids the
+pages link by. That file is everything the model is told about the game: its pages go in the system prompt as data, cached so
 that a second question about the same build reads them from the prompt cache. The visitor's question, and for a
 ``why`` the fight's state, go in the user turn as JSON strings, quoted data that is never an instruction. The model
 answers through a JSON schema: a few plain sentences, whether the wiki holds the answer, and the pages it rests on,
@@ -64,7 +64,7 @@ CACHE_SIZE = 512
 API = "https://api.anthropic.com"
 TIMEOUT = 15.0
 NO_STORE = {"Cache-Control": "no-store"}
-PAGE_ID = re.compile(r"^[a-z]:[A-Za-z0-9._-]{1,120}$")
+PAGE_ID = re.compile(r"[a-z]:[A-Za-z0-9._-]{1,120}")
 HOUR = 3600.0
 
 
@@ -169,7 +169,7 @@ def read_wiki(path: Path) -> Wiki | None:
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or data.get("v") != 1 or not isinstance(data.get("pages"), list):
             raise ValueError("not version 1 with pages")
-        pages = [p for p in data["pages"] if isinstance(p, dict) and isinstance(p.get("id"), str) and PAGE_ID.match(p["id"]) and isinstance(p.get("title"), str) and isinstance(p.get("text"), str)]
+        pages = [p for p in data["pages"] if isinstance(p, dict) and isinstance(p.get("id"), str) and PAGE_ID.fullmatch(p["id"]) and isinstance(p.get("title"), str) and isinstance(p.get("text"), str)]
         if not pages:
             raise ValueError("no page")
     except (OSError, ValueError) as e:
@@ -240,6 +240,8 @@ def request_for(wiki: Wiki, settings: AskSettings, question: str, kind: str, sta
 
 
 class Refused(Exception):
+    """A request answered with something other than an answer: its status, its reason, and when to ask again."""
+
     def __init__(self, status: int, reason: str, retry_after: int | None = None):
         super().__init__(reason)
         self.status, self.reason, self.retry_after = status, reason, retry_after
@@ -328,7 +330,7 @@ class Asker:
 
     # The game's wiki.
 
-    def wiki(self, game_id: str) -> Wiki | None:
+    def wiki(self, game_id: str) -> Wiki:
         gid = self.ids.get(game_id)
         if gid is None:
             raise Refused(404, "no-game")
@@ -455,7 +457,8 @@ def mount_ask(app: FastAPI, root: Path, games: list[dict], settings: AskSettings
             body = await _read_body(request)
             if body is None:
                 raise Refused(413, "long")
-            answer = await asker.take(game_id, body, request.headers.get("x-forwarded-for"))
+            # Every X-Forwarded-For line as one list, so the rightmost entry is the proxy's whatever a client sent.
+            answer = await asker.take(game_id, body, ", ".join(request.headers.getlist("x-forwarded-for")))
         except Refused as r:
             headers = {**NO_STORE, **({"Retry-After": str(r.retry_after)} if r.retry_after is not None else {})}
             return JSONResponse({"ok": False, "reason": r.reason}, status_code=r.status, headers=headers)

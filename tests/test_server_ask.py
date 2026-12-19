@@ -321,7 +321,7 @@ def test_the_route_wins_over_the_games_files(tmp_path, model):
         assert client.get("/roguelike/delve/").text == "game"
 
 
-@pytest.mark.parametrize("body", [b"not json", b"[]", b'"q"', b"{}", b'{"q": ""}', b'{"q": "   "}', b'{"q": 3}', b'{"q": "x", "kind": "how"}', b'{"q": "x", "state": [1]}', b'{"q": "x", "kind": null}', b"\xff\xfe"])
+@pytest.mark.parametrize("body", [b"not json", b"[]", b'"q"', b"{}", b'{"q": ""}', b'{"q": "   "}', b'{"q": 3}', b'{"q": "x", "kind": "how"}', b'{"q": "x", "state": [1]}', b'{"q": "x", "kind": null}', b"\xff\xfe", b"[" * 4000 + b"]" * 4000])
 def test_not_the_shape_is_400(tmp_path, model, body):
     _game(tmp_path)
     with _app(tmp_path, model) as client:
@@ -365,6 +365,16 @@ def test_a_visitor_has_a_bucket_of_questions(tmp_path, model, monkeypatch):
         assert _post(client, q="five", xff="203.0.113.5").status_code == 200
         assert _post(client, q="six", xff="203.0.113.5").status_code == 429
     assert len(model.seen) == 5
+
+
+# A client may send X-Forwarded-For lines of its own: the proxy's entry is still the rightmost of them all.
+def test_a_visitor_is_the_rightmost_entry_of_every_forwarded_for_line(tmp_path, model):
+    _game(tmp_path)
+    with _app(tmp_path, model, per_visitor=1) as client:
+        two_lines = [("content-type", "application/json"), ("x-forwarded-for", "10.0.0.1"), ("x-forwarded-for", "203.0.113.5")]
+        assert client.post("/roguelike/delve/ask", content=b'{"q": "one"}', headers=two_lines).status_code == 200
+        assert _post(client, q="two", xff="203.0.113.5").status_code == 429
+        assert _post(client, q="two", xff="10.0.0.1").status_code == 200
 
 
 # Per day for the whole site, until UTC midnight, and kept across a restart: every deploy restarts the server.
