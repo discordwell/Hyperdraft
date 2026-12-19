@@ -85,21 +85,42 @@ describe("wiki.rule-word", () => {
 });
 
 describe("wiki.term-figures", () => {
+  const withLine = (id: string, page: string, also: Partial<GameTerms["terms"][number]> = {}) => withTerms({ ...scaffoldTerms, terms: scaffoldTerms.terms.map((t) => (t.id === id ? { ...t, ...also, page: [...t.page, page] } : t)) });
+
   it("fails a figure none of the term's sources says", async () => {
     const made = await typed.make(game, ctx);
     const v = await termFigures.run(made.game, made.ctx);
-    expect(v.faults!.map((f) => `${f.code}: ${f.message}`)).toEqual(["wiki.figure-unbacked: Block says 3, which none of the 4 rules, makers, readers and notes it rests on says"]);
+    expect(v.faults!.map((f) => `${f.code}: ${f.message}`)).toEqual(["wiki.figure-unbacked: Drunk says 2, which none of the 2 rules, notes and things named it rests on says"]);
   });
 
-  it("passes the same line with a figure its makers say, and fails a figure in a term that rests on nothing", async () => {
-    const line = (page: string, rests = true) => ({ ...scaffoldTerms, terms: scaffoldTerms.terms.map((t) => (t.id === "block" ? { ...t, page: [...t.page, page], makes: rests ? t.makes : [] } : t)) });
-    expect(TYPED).toContain("3");
-    expect(codes(await termFigures.run(game, withTerms(line("A Scaffold Guard gains 5 of it, 8 raised."))))).toEqual([]);
-    expect(codes(await termFigures.run(game, withTerms(line("A Scaffold Guard gains 5 of it.", false))))).toEqual(["wiki.figure-unheld"]);
+  // The verifier of 2026-12-19: a figure was held to every figure of every maker and reader, so the Beast's bar "3 health
+  // for each bar short" (the rule says 2) passed on a reader's "3 more", and "a third softer" passed where the note says
+  // "a quarter": a share in words was no figure.
+  it("fails a typed figure a maker of the term says elsewhere, and a share in words the rule does not say", async () => {
+    expect(TYPED).toContain("2");
+    const masked = withLine("drunk", "It drops by 5 as your turn starts.", { makes: [{ kind: "card", id: "scaffold_guard" }] });
+    expect(codes(await termFigures.run(game, masked))).toEqual(["wiki.figure-unbacked"]);
+    expect(codes(await termFigures.run(game, withLine("drunk", "It drops by half as your turn starts.")))).toEqual(["wiki.figure-unbacked"]);
+    expect(codes(await termFigures.run(game, withLine("drunk", "It drops by 1 as your turn starts.")))).toEqual([]);
   });
 
-  it("reads figures in digits and in words", () => {
+  it("passes a figure the thing its sentence names says, and fails a figure in a sentence that rests on nothing", async () => {
+    expect(codes(await termFigures.run(game, withLine("block", "A Scaffold Guard gains 5 of it, 8 raised.")))).toEqual([]);
+    expect(codes(await termFigures.run(game, withLine("block", "A hit takes 5 of it.")))).toEqual(["wiki.figure-unheld"]);
+  });
+
+  it("fails a rule, card, trophy or foe a term names that the game has none of", async () => {
+    const typo = withTerms({ ...scaffoldTerms, terms: scaffoldTerms.terms.map((t) => (t.id === "drunk" ? { ...t, rules: ["drink.drop", "drink.dorp"], makes: [{ kind: "card", id: "scaffold_gaurd" }] } : t)) });
+    const v = await termFigures.run(game, typo);
+    expect(v.faults!.map((f) => `${f.code}: ${f.message}`)).toEqual([
+      "wiki.unknown-id: Drunk names the rule drink.dorp, which the game has none of: its page drops the link without a word",
+      "wiki.unknown-id: Drunk names the card scaffold_gaurd, which the game has none of: its page drops the link without a word",
+    ]);
+  });
+
+  it("reads figures in digits, in words and in shares", () => {
     expect(figuresIn("Deal 6 twice, then one more; 30% of 2.5. Gain 06. Once played, it is out.")).toEqual(["6", "2", "1", "30", "2.5"]);
+    expect(figuresIn("Half again as much; a third less; a quarter softer; two thirds; three quarters.")).toEqual(["1/2", "1/3", "1/4", "2", "2/3", "3", "3/4"]);
   });
 });
 

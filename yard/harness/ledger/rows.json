@@ -6973,7 +6973,7 @@
     "id": "LN4001",
     "date": "2026-12-19",
     "quote": "I should be able to ask it to explain how a particular mechanic works and get a clean answer",
-    "rule": "What a game's wiki says of a mechanic is what its engine does: every figure a term gives is one its rules, makers or readers state, and the cards and trophies it lists as making it are the ones the engine's fights see make it.",
+    "rule": "What a game's wiki says of a mechanic is what its engine does: every figure a term gives is one its rules or its note state, or the thing its sentence names, and the cards and trophies it lists as making it are the ones the engine's fights see make it, giving it to whom and in the way the term says.",
     "mark": "instruction",
     "binding": "kept",
     "scope": "every-game",
