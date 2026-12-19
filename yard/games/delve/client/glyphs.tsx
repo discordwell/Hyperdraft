@@ -1,6 +1,8 @@
 // Named marks stay in the shell's 24-unit box. Shrink the real equipment
 // projections for the map and card faces. Keep abstract marks simple for
 // legibility at the smallest chip size.
+import { forge } from "./skin/cards.ts";
+import { courseStone } from "./skin/rooms.ts";
 import { construction, crossed, implement } from "./skin/equipment.ts";
 import type { Raster } from "./skin/voxels.ts";
 import type { GlyphName } from "./shape.tsx";
@@ -102,8 +104,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // Three steps of the ladder: wood, bluesilver, roots-metal.
   tier: { svg: block(1.8, 15.6, 6.6, 6.6, INK.wood) + block(8.7, 9, 6.6, 13.2, INK.bluesilver) + block(15.6, 2.4, 6.6, 19.8, INK.rootsMetal), title: "Tier" },
   twice: { svg: line("M4.8 6L10.8 12L4.8 18M12 6L18 12L12 18", 2.6), title: "Fires twice" },
-  // The seam: one vein of ore across its block (packet section 7: never flecks).
-  seam: { svg: block(1.8, 1.8, 20.4, 20.4, INK.slate) + flat(3.6, 13.2, 5.4, 3.6, INK.bluesilver) + flat(8.4, 10.8, 5.4, 3.6, INK.bluesilver) + flat(13.2, 12, 5.4, 3.6, INK.bluesilver) + flat(17.4, 8.4, 3.6, 3.6, INK.bluesilver) + flat(14.4, 12.6, 1.8, 1.2, INK.gold), title: "Seam" },
+  // The same exposed vein as in the row.
+  seam: { svg: miniature(courseStone({ place: "salt", face: "bluesilver", frozen: false })), title: "Seam" },
   noise: { svg: flat(3, 17.4, 3.6, 3.6, INK.rose) + line("M4.8 13.2A6 6 0 0 1 10.8 19.2M4.8 8.4A10.8 10.8 0 0 1 15.6 19.2M4.8 3.6A15.6 15.6 0 0 1 20.4 19.2", 2.2, INK.rose), title: "Noise" },
   // A drystone wall: blocks laid with no mortar, in a bond.
   wall: { svg: miniature(construction("wall")), title: "Wall" },
@@ -148,7 +150,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A shaft going down: dig on.
   on: { svg: block(1.2, 9.6, 7.2, 13.2, INK.turf) + block(15.6, 9.6, 7.2, 13.2, INK.turf) + line("M12 1.8V16.8M7.8 12.6L12 16.8L16.2 12.6", 2.4), title: "Dig on" },
   // Keld's forge: a block of stone with its warm mouth, a hammer over it (no flame: packet section 1).
-  forge: { svg: block(3.6, 10.8, 16.8, 12, INK.stone) + flat(8.4, 15.6, 7.2, 4.8, INK.gold) + inked("M13.2 1.2H21.6V6H13.2Z", INK.iron) + line("M16.8 6L9.6 10.2", 2.2, INK.wood), title: "Forge" },
+  forge: { svg: miniature(forge()), title: "Forge" },
   // A paper slip: its own marks in the text's ink, so they read on the dark run bar too.
   card: { svg: block(5.4, 2.4, 13.2, 19.2, INK.paper) + flat(8.4, 6, 7.2, 1.6, INK.text) + flat(10.2, 15, 3.6, 3.6, INK.uncommon), title: "Card" },
   // Rock no way goes through (B5.27-run-page): a block of shut rock, barred.

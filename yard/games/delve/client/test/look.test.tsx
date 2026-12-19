@@ -183,8 +183,8 @@ describe("the finals", () => {
     expect(existsSync(FINAL_DIR)).toBe(true);
   });
 
-  it("serves every retained item, bust and panel by its own file (G4.wire.md, screen.wired)", () => {
-    const kept = readdirSync(FINAL_DIR).filter((f) => !/^(bg|char)\./.test(f) && /\.(png|webp|jpe?g)$/i.test(f)).map((f) => f.replace(/\.[^.]+$/, ""));
+  it("serves every retained relic and panel by its own file (G4.wire.md, screen.wired)", () => {
+    const kept = readdirSync(FINAL_DIR).filter((f) => !/^(bg|char|card|bust)\./.test(f) && /\.(png|webp|jpe?g)$/i.test(f)).map((f) => f.replace(/\.[^.]+$/, ""));
     expect([...FINAL_NAMES].sort()).toEqual(kept.sort());
     for (const name of FINAL_NAMES) {
       const call = callOf(name, art.hero ?? null);
@@ -224,12 +224,23 @@ describe("the finals", () => {
     expect(art.standIn("panel/intro_night")({ w: 800, h: 450 })).not.toBe(art.standIn("panel/intro_dusk")({ w: 800, h: 450 }));
   });
 
-  it("gives a card the picture the art run has for it, and none for a card it lacks", () => {
+  it("projects the equipment in the hand and every former card picture in code", () => {
     const cards = Object.keys(game.content.cards);
-    const pictured = cards.filter((c) => look.cardArt(c) !== null);
-    expect(pictured.sort()).toEqual(FINAL_NAMES.filter((n) => n.startsWith("card.")).map((n) => n.slice("card.".length)).filter((c) => cards.includes(c)).sort());
-    expect(pictured.length).toBeGreaterThan(0);
-    for (const c of pictured) expect(loadsFinal(art.picture(look.cardArt(c)!)!, `card.${c}`), c).toBe(true);
+    const pictured = cards.filter(c => look.cardArt(c) !== null);
+    const previous = readdirSync(FINAL_DIR).filter(f => f.startsWith("card.")).map(f => f.split(".")[1]!);
+    for (const id of [...previous, ...game.content.starterDeck, "delve_hammer", "delve_standing", "delve_behindwall"])
+      expect(pictured).toContain(id);
+    const drawings = pictured.map(c => {
+      const key = look.cardArt(c)!;
+      expect(art.picture(key)).toBeNull();
+      const svg = art.standIn(key)({ w: 180, h: 90 });
+      expect(svg).toContain('shape-rendering="crispEdges"');
+      expect(new Set(coloursIn(svg)).size).toBeGreaterThan(10);
+      expect(coloursIn(svg).filter(ink => !INKS.has(ink))).toEqual([]);
+      return svg;
+    });
+    expect(new Set(drawings).size).toBe(pictured.length);
+    expect(look.cardArt("absent")).toBeNull();
   });
 });
 
@@ -531,6 +542,18 @@ describe("the screen list's look (G2)", () => {
     expect(house).not.toBe(art.standIn("bg/none")({ w: 1440, h: 900 }));
   });
 
+  it("models the shopkeepers and surveyor with their own faces and tools", () => {
+    const portraits = ["smith", "trader", "surveyor"].map(who => {
+      const key = "bust/" + who;
+      expect(art.picture(key)).toBeNull();
+      const svg = art.standIn(key)({ w: 200, h: 200 });
+      expect(svg).toContain('shape-rendering="crispEdges"');
+      expect(new Set(coloursIn(svg)).size).toBeGreaterThan(18);
+      return svg;
+    });
+    expect(new Set(portraits).size).toBe(3);
+  });
+
   it("serves each built relic under its keepsake's key", () => {
     const relics = FINAL_NAMES.filter((n) => n.startsWith("relic."));
     expect(relics.length).toBeGreaterThan(0);
@@ -546,7 +569,7 @@ describe("the screen list's look (G2)", () => {
       expect(new Set(looks).size, `${missing.join(", ")}: ${looks.join(", ")}`).toBe(missing.length);
       for (const id of missing) {
         const svg = art.standIn(keepsakeArt(id))({ w: 96, h: 96 });
-        expect(svg, id).toMatch(/^<svg [^>]*>.*<rect /s);
+        expect(svg, id).toMatch(/^<svg [^>]*crispEdges[^>]*>.*<path /s);
         expect(coloursIn(svg).filter((c) => !INKS.has(c)), id).toEqual([]);
       }
     }
