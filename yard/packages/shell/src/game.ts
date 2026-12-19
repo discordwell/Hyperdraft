@@ -965,6 +965,12 @@ export type FrameSource<G extends GameShape> = {
 export type FactsTable<G extends GameShape> = {
   /** Words at rest a page of each kind may show; the fight's is the owner's, from the targets, and not the game's. */
   readonly budgets: Readonly<Partial<Record<Exclude<PageKind, "fight">, number>>>;
+  /**
+   * The words that name this game's turn clock, which no fight at rest shows (gfx/facts.ts `wordsProblems`). Absent:
+   * `heat`, the first game's clock, as the reader held every game to before. A game whose Heat is no clock (a colour of mana,
+   * say; ask T6-heat-word) names its own clock's words here, or none.
+   */
+  readonly clockWords?: readonly string[];
   /** Every number the screen may show, by the field its `data-value-of` names, as the engine says it. */
   truth(obs: ObsOf<G>): Readonly<Record<string, number>>;
   paid?(field: string, log: Log<EventOf<G>>): number | undefined;
