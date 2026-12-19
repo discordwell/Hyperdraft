@@ -1,23 +1,23 @@
-# pelagic: waiting
+# pelagic: launches printed
 
 Play now: the text game, `pnpm yard play --game pelagic --text`; the screen comes with the slice (T7).
 
 Grade so far: complete, untuned (the go line was not read in this run)
 Stops: 1, 2, 3. Next: stop 1, expected by 2026-12-19T15:29:03.023Z.
 Restart job: none. If the session running advance ends, the run is stopped: no restart job. A new session runs `pnpm yard status`, then `pnpm yard advance`.
-Bill: 4.8 of 250 agent-hours planned; 0 model runs (not planned); most: T1 4.8 of 8.9, T0 0 of 8.9
+Bill: 7.4 of 250 agent-hours planned; 2 model runs (not planned); most: T1 4.8 of 8.9, T2 2.6 of 8.9, T0 0 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 36 rows; 32 taken, 4 placed, 0 open, 0 red.
-Lanes: gameplay held by T2, graphics not made yet, words free, harness not made yet.
+Late notes: 45 rows; 34 taken, 11 placed, 0 open, 0 red.
+Lanes: gameplay free, graphics held by T6, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |  |
 | T1 | done, passed | 1 | first |  |  |  |   before finishing: 35 rows, none new. |
-| T2 | running | 1 | first |  |  |  |  |
-| T6 | pending | 1 | first |  | needs T2 |  |  |
-| T3 | pending | 1 | first |  | needs T2, T6 |  |  |
+| T2 | done, passed | 1 | first |  |  |  | - Next: the report at `run/results/T2/r1/p0/synthesis.md`, then the result. |
+| T6 | ready | 1 | first |  |  |  |  |
+| T3 | pending | 1 | first |  | needs T6 |  |  |
 | T4 | pending | 1 | first |  | needs T3 |  |  |
 | T5 | pending | 1 | first |  | needs T4 |  |  |
 | T7 | pending | 1 | first |  | needs T4, T6 |  |  |
@@ -46,7 +46,7 @@ Lanes: gameplay held by T2, graphics not made yet, words free, harness not made 
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
 
-## Open asks: 10 to the harness, 0 a stage must close, 0 with no stage named, 0 to the owner
+## Open asks: 11 to the harness, 0 a stage must close, 0 with no stage named, 0 to the owner
 
 To the harness (they block no stage of the game; a harness unit answers them with `pnpm yard ask --answer`):
 - LN2013-holder (to harness, about yard/harness/ledger/rows.json): Row LN2013 ("A mechanic that many cards read has enough cards that start it, commons among them, so that a player offered a card that r
@@ -59,3 +59,4 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - T1-refs-originals (to harness, about yard/tools/research/refs.py): refs.py fetches a Wikimedia Commons file 1920 px wide or narrower as its original file (Fetcher.picture_url takes info['url'] unless 
 - T1-tags-tail-clause (to harness, about yard/tools/research/readers.py): tags.py's tail rule (readers.py untagged_tail) reads a block's text after its last tag as a tail only when it opens with a capit
 - T1-loop-slow (to harness, about yard/harness/targets.ts): pelagic's T1 end carried as slow, not a fault of the stage's: pnpm game green in 578 s at d95bbd549c37, past its budget of 120 s, with 5.9 s m
+- T2-loop-slow (to harness, about yard/harness/targets.ts): pelagic's T2 end carried as slow, not a fault of the stage's: pnpm game green in 571.7 s at 0f2407a481ba, past its budget of 127.2 s (120 s, s

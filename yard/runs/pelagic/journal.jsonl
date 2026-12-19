@@ -85,3 +85,44 @@
 {"at":"2026-12-19T07:51:15.983Z","key":"trunk|T2|r1|p0|launch","event":"trunk","stage":"T2","round":1,"part":0,"when":"launch","from":"d95bbd549c37f4fbff177918f80f4275c6731f52","to":"efd7c5027290ef114c13be5e223730db4a680963"}
 {"at":"2026-12-19T07:51:37.077Z","key":"note|LN2036","event":"note","row":"LN2036","by":"maintainer","what":"appended to late-notes.md","placed":"T2"}
 {"at":"2026-12-19T07:51:46.054Z","key":"started|T2|r1|p0|wf_64880ebb-49c","event":"started","stage":"T2","round":1,"part":0,"work":"several","run":"wf_64880ebb-49c"}
+{"at":"2026-12-19T07:55:30.881Z","key":"note|LN2037","event":"note","row":"LN2037","by":"maintainer","what":"appended to late-notes.md","placed":"T6"}
+{"at":"2026-12-19T07:55:32.330Z","key":"note|LN2038","event":"note","row":"LN2038","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-19T07:55:33.250Z","key":"note|LN2039","event":"note","row":"LN2039","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-19T07:55:52.712Z","key":"note|LN2040","event":"note","row":"LN2040","by":"maintainer","what":"appended to late-notes.md","placed":"T6"}
+{"at":"2026-12-19T10:30:38.282Z","key":"result|T2|r1|p0","event":"result","stage":"T2","round":1,"part":0,"work":"several","result":"results/T2/r1/p0.json"}
+{"at":"2026-12-19T10:30:38.282Z","key":"hours|T2|r1|p0","event":"agent-hours","stage":"T2","round":1,"hours":2.6457930555555556,"from":"the workflow's wall time"}
+{"at":"2026-12-19T10:30:38.282Z","key":"model-runs|T2|r1|p0","event":"model-runs","stage":"T2","round":1,"runs":2}
+{"at":"2026-12-19T10:30:38.282Z","key":"note|LN2041","event":"note","row":"LN2041","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T10:30:38.282Z","key":"note|LN2042","event":"note","row":"LN2042","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T10:30:38.282Z","key":"note|LN2043","event":"note","row":"LN2043","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T10:30:38.282Z","key":"note|LN2044","event":"note","row":"LN2044","by":"maintainer","what":"appended to late-notes.md","placed":"T6"}
+{"at":"2026-12-19T10:30:38.282Z","key":"note|LN2045","event":"note","row":"LN2045","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-19T10:30:38.282Z","key":"trunk|T2|r1|gate","event":"trunk","stage":"T2","round":1,"when":"gate","from":"93b4bc746a1dd57f25defbcbc67deddfcba114b6","to":"0f2407a481babb7a760c6d034f7cee29c5a08a9d"}
+{"at":"2026-12-19T10:30:38.282Z","key":"load|T2|r1","event":"load","stage":"T2","round":1,"load":0.59}
+{"at":"2026-12-19T10:30:38.282Z","key":"cell|T2|r1|parity.screen-list","event":"cell","stage":"T2","round":1,"check":"parity.screen-list","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-19T10:30:38.282Z","key":"cell|T2|r1|research.entries-list","event":"cell","stage":"T2","round":1,"check":"research.entries-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-19T10:30:38.282Z","key":"cell|T2|r1|research.names-list","event":"cell","stage":"T2","round":1,"check":"research.names-list","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-19T10:30:38.282Z","key":"cell|T2|r1|research.names-searched","event":"cell","stage":"T2","round":1,"check":"research.names-searched","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-19T10:30:38.282Z","key":"cell|T2|r1|story.boss-reason-felt","event":"cell","stage":"T2","round":1,"check":"story.boss-reason-felt","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-19T10:30:38.282Z","key":"cell|T2|r1|story.cast-wants","event":"cell","stage":"T2","round":1,"check":"story.cast-wants","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-19T10:30:38.282Z","key":"cell|T2|r1|story.collectible","event":"cell","stage":"T2","round":1,"check":"story.collectible","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-19T10:30:38.282Z","key":"cell|T2|r1|story.dates-agree","event":"cell","stage":"T2","round":1,"check":"story.dates-agree","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-19T10:30:38.282Z","key":"cell|T2|r1|story.hook-object","event":"cell","stage":"T2","round":1,"check":"story.hook-object","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-19T10:30:38.282Z","key":"cell|T2|r1|story.optional-step-pays","event":"cell","stage":"T2","round":1,"check":"story.optional-step-pays","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-19T10:30:38.282Z","key":"cell|T2|r1|story.pieces-read-as-intended","event":"cell","stage":"T2","round":1,"check":"story.pieces-read-as-intended","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-19T10:30:38.282Z","key":"cell|T2|r1|story.refrains","event":"cell","stage":"T2","round":1,"check":"story.refrains","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-19T10:30:38.282Z","key":"cell|T2|r1|story.seams","event":"cell","stage":"T2","round":1,"check":"story.seams","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-19T10:30:38.282Z","key":"cell|T2|r1|story.spine-must","event":"cell","stage":"T2","round":1,"check":"story.spine-must","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-19T10:30:38.282Z","key":"cell|T2|r1|story.turn-on-spine","event":"cell","stage":"T2","round":1,"check":"story.turn-on-spine","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-19T10:30:38.282Z","key":"cell|T2|r1|story.turn-teased","event":"cell","stage":"T2","round":1,"check":"story.turn-teased","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-19T10:30:38.282Z","key":"cell|T2|r1|story.villain-graph","event":"cell","stage":"T2","round":1,"check":"story.villain-graph","cls":"advisory","state":"pass","then":"Recorded."}
+{"at":"2026-12-19T10:30:38.282Z","key":"gate|T2|r1","event":"gate","stage":"T2","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T2.json"}
+{"at":"2026-12-19T10:30:38.282Z","key":"merge|T2|r1","event":"merge","stage":"T2","round":1,"commit":"0f2407a481babb7a760c6d034f7cee29c5a08a9d","outcome":"passed"}
+{"at":"2026-12-19T10:30:38.282Z","key":"referee-carried|T2|r1|5","event":"referee","stage":"T2","round":1,"note":"LN2041","placed":"T3","what":"Each colour of mana is met most at one depth, so Heat arrives in Act 3 while rewards lean to the colours already held (LN2008). The story's own third telling (7.7) says a player who wants Heat cannot find it. A colour that arrives last may never be playable."}
+{"at":"2026-12-19T10:30:38.282Z","key":"referee-carried|T2|r1|6","event":"referee","stage":"T2","round":1,"note":"LN2042","placed":"T3","what":"The rule words and deeds as handed on. Bring everyone through asks that no follower die in a game of attackers and blockers. Win in a crowd is used once. Feeding the squid in Act 2 buys the kit piece a fight in Act 3 gives for nothing. Follower, trick and source replace words that are not Magic's own, at some cost to a Magic player knowing the table on sight (LN2003). A keepsake from the last boss cannot be used."}
+{"at":"2026-12-19T10:30:38.282Z","key":"referee-carried|T2|r1|7","event":"referee","stage":"T2","round":1,"note":"LN2043","placed":"T3","what":"The story does not say how many Unknown stops a page holds. The pools are 5, 4 and 3, so Act 3's draw may not be random at all (LN2015)."}
+{"at":"2026-12-19T10:30:38.282Z","key":"referee-carried|T2|r1|8","event":"referee","stage":"T2","round":1,"note":"LN2044","placed":"T6","what":"The bible asks for 37 ways in or out that are a picture with no words and stages 53 more lines with a picture, all to be drawn in code (LN2033). The build judge asked for one leaving move a family; the synthesis neither took it nor answered it."}
+{"at":"2026-12-19T10:30:38.282Z","key":"referee-carried|T2|r1|9","event":"referee","stage":"T2","round":1,"note":"LN2045","placed":"T7","what":"Words on screens. `Boss relic choice` is marked ours whole in yard/games/pelagic/bible/screens.json, and that line's words come on hover (LN2009). A way's gain is to be said on its button, and `a2-snow`'s holds \"snow\", a word on the voice page's list. The intro is 63 words and Act 2's call 54, against text read in a breath."}
+{"at":"2026-12-19T10:30:38.282Z","key":"note-taken|LN2036","event":"note","row":"LN2036","state":"taken","by":["T2 r1 p0"]}
+{"at":"2026-12-19T10:30:38.282Z","key":"note-taken|LN2037","event":"note","row":"LN2037","state":"taken","by":["T2 r1 p0"]}
+{"at":"2026-12-19T10:30:38.282Z","key":"ready|T6|r1|p0","event":"ready","stage":"T6","round":1,"part":0,"work":"several","role":"first"}

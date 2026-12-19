@@ -292,3 +292,66 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: For a seat that runs Codex on this machine: gh is not signed in here, so pstack's models.json cannot be read from GitHub. Read the installed copy beside the worker's skill (the plugin folder's models.json, its codex block: strongest is gpt-6.3-astra). Run `codex exec --skip-git-repo-check -m gpt-6.3-astra -c model_reasoning_effort=xhigh`; it answered on this route on 2026-12-19. Never sign in or out of anything.
 - placed: T2
+
+## LN2037
+
+- at: 2026-12-19T07:55:30.881Z
+- by: maintainer
+- rule: How T6 runs for Pelagic, a look drawn in code (with LN2033 and LN2034). This stands in place of the stage's lines on pictures made through codex_image.py and on the built route of cube models; the rest of the stage's task stands. (1) A treatment is code: a three.js scene (the version packages/shell holds) that draws a fight in each act's place, with the water, the light, the ground, the hero, the villain, an enemy of each act in idle, attack and hit, and a bystander, each a form in three dimensions made in code and read by its silhouette; and, drawn in code too, card pictures across the places, a relic, the intro's first picture and a cutscene panel. No image tool, no downloaded texture, model or font file, no binary of any kind. The code lives under yard/games/pelagic/look/<treatment>/ and is committed. (2) The seat does not write the look itself: it writes Codex a brief (its direction, the story's places and cast, look.md's findings, the list of what belongs to one game), runs it as LN2036 says (gpt-6.3-astra, effort xhigh), opens every render, and sends Codex back with the faults it sees, three rounds at most. Its result names the model that ran. The Codex seat does the same as its brief says. (3) A picture is a render. A script beside the treatment renders its composed screens at the size grid's largest and smallest sizes, and each figure alone in each pose, through headless Chromium with software GL (the SOFTWARE flags of yard/loops/picture-diff.ts) into art-runs/yard-pelagic/style/<treatment>/. Renders are on disk for the measures and the judges and are never committed: .gitignore holds Pelagic's pictures out, and this machine pushes no LFS object. Any machine makes them again by the script, and the document says the one command. Sidecar JSON holds paths from the repository's root only. (4) The measures are the art check's on the renders, beside T1's references, and beside the yard's other looks as look.md's table Y measures them: the document gives the treatment's distance to the nearest yard look. One led by orange or by near-black, or nearer a yard look than delve's voxel look is to the Beast's (0.29), is not taken. A fight must read at software GL's frame rate: say the frame time measured. (5) The pick moves the kept treatment's code to where the slice's client will import it, says in the packet what is drawn in three dimensions and what as SVG, writes poses.json with every move made in code, and renders the kept finals by the catalog's names into art-runs/yard-pelagic/final/<kept style>/ on disk, where the stage's job and the gate's art checks read them in this lane. Where the stage's task says a picture is kept or left for a later reader, read: the code and the command that renders it.
+- placed: T6
+
+## LN2038
+
+- at: 2026-12-19T07:55:32.330Z
+- by: maintainer
+- rule: How the slice shows Pelagic's look (with LN2035). The fight is drawn by the kept look's code as the game's own stage (the shell's `stage.renderer`, a Theatre), built by Codex as LN2036 says from the real layout and beats. The art table returns no picture file: where the shell asks for a picture (a card's, a relic's, a backdrop's, an intro screen's) the game answers with a drawing made in code, and the stage the shell draws without WebGL2 is the same figures drawn flat in code, so the screen checks read Pelagic's own look and never a blank or a grey stand-in. The slice's screens for the checks are renders made by a script (headless Chromium, software GL) into art-runs/yard-pelagic/final/<kept style>/screens/ on disk, never committed (.gitignore holds them out); the result gives the one command that makes them again.
+- placed: T7
+
+## LN2039
+
+- at: 2026-12-19T07:55:33.250Z
+- by: maintainer
+- rule: The keyword popouts and the wiki inside the game are built by another coordinator (yard-kit) and read a game's rule terms as GameTerms from yard/games/pelagic/wiki/terms.ts, named by a "terms" key in game.json (packages/wiki/src/registry.ts, which reaches this trunk with yard-kit's first merge): { game, terms: [{ id, name, kind: status | keyword | symbol | term, forms?, short, page: string[], rules: string[], makes: Ref[], reads: Ref[], glyph? }] }, Ref = { kind: card | trophy | foe | status | rule, id }. short is the popout's one sentence; page and rules are the mechanic's page with its numbers; makes and reads are the cards and relics that give it and that read it. Pelagic's rule words are written so they map across one to one (LN2032): if the registry is not on this trunk yet, keep the same fields in the pack's own glossary data.
+- placed: T4
+
+## LN2040
+
+- at: 2026-12-19T07:55:52.712Z
+- by: maintainer
+- rule: A correction to LN2037, which named a folder no graphics stage may write: a treatment's code lives under yard/games/pelagic/art/look/<treatment>/ (the graphics lane holds the game's art/, skin/, style/, client/, audio/ and readers/ folders and its art run), and the pick moves the kept look's code to yard/games/pelagic/skin/, where the slice's client imports it. Nothing else of LN2037 changes.
+- placed: T6
+
+## LN2041
+
+- at: 2026-12-19T10:30:38.282Z
+- by: maintainer
+- rule: T2's referee (round 1) found, for this stage: Each colour of mana is met most at one depth, so Heat arrives in Act 3 while rewards lean to the colours already held (LN2008). The story's own third telling (7.7) says a player who wants Heat cannot find it. A colour that arrives last may never be playable.
+- placed: T3
+
+## LN2042
+
+- at: 2026-12-19T10:30:38.282Z
+- by: maintainer
+- rule: T2's referee (round 1) found, for this stage: The rule words and deeds as handed on. Bring everyone through asks that no follower die in a game of attackers and blockers. Win in a crowd is used once. Feeding the squid in Act 2 buys the kit piece a fight in Act 3 gives for nothing. Follower, trick and source replace words that are not Magic's own, at some cost to a Magic player knowing the table on sight (LN2003). A keepsake from the last boss cannot be used.
+- placed: T3
+
+## LN2043
+
+- at: 2026-12-19T10:30:38.282Z
+- by: maintainer
+- rule: T2's referee (round 1) found, for this stage: The story does not say how many Unknown stops a page holds. The pools are 5, 4 and 3, so Act 3's draw may not be random at all (LN2015).
+- placed: T3
+
+## LN2044
+
+- at: 2026-12-19T10:30:38.282Z
+- by: maintainer
+- rule: T2's referee (round 1) found, for this stage: The bible asks for 37 ways in or out that are a picture with no words and stages 53 more lines with a picture, all to be drawn in code (LN2033). The build judge asked for one leaving move a family; the synthesis neither took it nor answered it.
+- placed: T6
+
+## LN2045
+
+- at: 2026-12-19T10:30:38.282Z
+- by: maintainer
+- rule: T2's referee (round 1) found, for this stage: Words on screens. `Boss relic choice` is marked ours whole in yard/games/pelagic/bible/screens.json, and that line's words come on hover (LN2009). A way's gain is to be said on its button, and `a2-snow`'s holds "snow", a word on the voice page's list. The intro is 63 words and Act 2's call 54, against text read in a breath.
+- placed: T7
