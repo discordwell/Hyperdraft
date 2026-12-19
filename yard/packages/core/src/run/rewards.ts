@@ -1,14 +1,14 @@
 // Closing a case and its rewards (rules 96, 100-102, 123-125). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
-import type { ByRarity, CaseTier, EndingSays, EndingSlot, Line, PlayableCardDef, RelicRarity, StopDoes } from "../content.ts";
+import type { ByRarity, CaseTier, EndingSays, EndingSlot, Gold, Line, PlayableCardDef, RelicRarity, StopDoes } from "../content.ts";
 import type { RelicId } from "../ids.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
 import type { CardOffer, GameState, RewardChoice, RewardRoll, RunState } from "../state.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { drawFrom, rollBelow } from "../rng.ts";
+import { drawFrom, rollBelow, rollIndex } from "../rng.ts";
 import { cardDef, caseDef, createCard, gainPlace } from "../engine/lookup.ts";
 import { healPlayer } from "../engine/damage.ts";
 import { drive, runEffect } from "../engine/interpreter.ts";
@@ -42,6 +42,15 @@ export function healRun(sim: Sim, n: number): number {
   const healed = healPlayer(run, n);
   if (healed > 0) sim.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: run.hp, cause: "heal" });
   return healed;
+}
+
+/**
+ * What a `Gold` pays now (LN540): a flat number as it is, drawing no roll; a range by one roll of `key` (a forced `index`
+ * there states which of its numbers, from 0 for `min`).
+ */
+function rollGold(run: RunState, key: RngKey, g: Gold): number {
+  if (typeof g === "number") return g;
+  return g.min + rollIndex(run, key, g.max - g.min + 1);
 }
 
 export function gainGold(sim: Sim, delta: number): void {
@@ -100,15 +109,28 @@ function prizeTier(game: Game, run: RunState, key: RngKey | undefined, i: number
   return (key === undefined ? null : actTier(game, run, () => rollBelow(run.seed, key, i, 10000))) ?? foundTier(game);
 }
 
-/** The reward pool: playable cards that are common, uncommon or rare. */
-export function rewardCards(game: Game): RewardCard[] {
+/** Playable cards that are common, uncommon or rare, in content order: the shop's own (CardDef `fenceOnly`), or the rest. */
+function cardsOfRarity(game: Game, fenceOnly: boolean): RewardCard[] {
   const out: RewardCard[] = [];
   for (const def of Object.values(game.content.cards)) {
-    if (def.type === "junk") continue;
+    if (def.type === "junk" || (def.fenceOnly === true) !== fenceOnly) continue;
     const rarity = def.rarity;
     if (rarity === "common" || rarity === "uncommon" || rarity === "rare") out.push({ ...def, rarity });
   }
   return out;
+}
+
+/**
+ * The reward pool: playable cards that are common, uncommon or rare, but for the cards only the shop sells. A fight's
+ * reward, a prize's card and the shop's first shelf draw from it.
+ */
+export function rewardCards(game: Game): RewardCard[] {
+  return cardsOfRarity(game, false);
+}
+
+/** The cards only the shop sells (CardDef `fenceOnly`; LN538): its second shelf's pool (fence.ts rollFenceStock). */
+export function fenceOnlyCards(game: Game): RewardCard[] {
+  return cardsOfRarity(game, true);
 }
 
 /** Relics of these rarities the player does not own, in content order. */
@@ -264,7 +286,8 @@ export function closeCase(es: EncSim): void {
   fireCaseClosed(es, heals);
   // Rules 190, 191: the case's find goes into the kit, or a refused find's 15 gold comes before the case's own.
   dealOnClose(es, def, gainGold);
-  gainGold(es, eco.gold[def.tier]);
+  // LN540: a tier's gold may be a range, rolled once here on a key of its own; the log's `gold` says what was paid.
+  gainGold(es, rollGold(run, rngKeys.gold(enc.key), eco.gold[def.tier]));
   // Rule 43: a `reward` operation paid its gold at once; its cards and relics are given here.
   const bonus: RewardRoll[] = [];
   // Rule 100 (the one tuning's dial, 2026-12-08, BRIEF 5.19, the owner: "consistent double card rewards for elites ... We

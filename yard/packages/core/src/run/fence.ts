@@ -2,16 +2,19 @@
 
 import type { Action } from "../actions.ts";
 import type { CardDef } from "../content.ts";
+import type { FenceCardView, FenceView } from "../observe.ts";
 import type { Game, Sim } from "../rules.ts";
-import type { FenceStock, GameState, RunState } from "../state.ts";
+import type { FenceCard, FenceStock, GameState, RunState } from "../state.ts";
+import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow } from "../rng.ts";
 import { cardDef, cardOf, createCard, deckCards, gainPlace, relicDef } from "../engine/lookup.ts";
-import { idiv } from "../math.ts";
+import { idiv, mulBps } from "../math.ts";
 import { endDay } from "./days.ts";
 import { onMap } from "./map.ts";
 import { spendOffDuty } from "./off-duty.ts";
-import { foundTier, gainGold, giveRelic, offerTier, relicPool, rewardCards, rollRarity } from "./rewards.ts";
+import type { RewardCard } from "./rewards.ts";
+import { fenceOnlyCards, foundTier, gainGold, giveRelic, offerTier, relicPool, rewardCards, rollRarity } from "./rewards.ts";
 
 // Roll counters within the visit's stream: two per card (rarity, pick), then
 // the half-price picks, then the relics. A pick is a draw (rng.ts drawFrom):
@@ -33,16 +36,13 @@ export function removalPrice(game: Game, run: RunState): number {
 }
 
 /**
- * New stock, rolled with rngKeys.fence(act, visit): 6 different cards (one at
- * half price), 3 relics, one removal. Card rarities follow a normal case's
- * offer odds (rule 123) without pity; relics are any non-boss relic not owned.
+ * Up to `count` different cards of `pool` on `key`'s stream, two rolls each (rarity, pick): each card's rarity at a
+ * normal case's offer odds (rule 123) without pity, any card left where none of that rarity is.
  */
-export function rollFenceStock(game: Game, run: RunState): FenceStock {
+function shelfCards(game: Game, run: RunState, key: RngKey, pool: readonly RewardCard[], count: number, price: (c: RewardCard) => number): FenceCard[] {
   const eco = game.content.economy;
-  const key = rngKeys.fence(run.act, run.fenceVisits);
-  const pool = rewardCards(game);
-  const cards: FenceStock["cards"] = [];
-  for (let i = 0; i < eco.fence.cards; i++) {
+  const cards: FenceCard[] = [];
+  for (let i = 0; i < count; i++) {
     const left = pool.filter((c) => !cards.some((s) => s.offer.card === c.id));
     if (left.length === 0) break;
     const rarity = rollRarity(eco.offerOdds.normal, 0, rollBelow(run.seed, key, 2 * i, 10000));
@@ -50,10 +50,35 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
     const from = ofRarity.length > 0 ? ofRarity : left;
     const card = drawFrom(run.seed, key, 2 * i + 1, from, (c) => c.id)!;
     // A4 r2 (2026-12-18; the second game's LN439, LN440): under `offerTierByAct` the fence's cards arrive at the act's
-    // tier as a reward's do; without it, at the found tier as before (no fence card was ever offered upgraded).
+    // tier as a reward's do; without it, at the found tier as before (no fence card was ever offered upgraded). A second
+    // shelf's cards follow the same rule on their own stream.
     const tier = eco.offerTierByAct === undefined ? foundTier(game) : offerTier(game, run, card.rarity, () => rollBelow(run.seed, key, TIER_ROLLS + i, 10000));
-    cards.push({ offer: { card: card.id, tier }, price: eco.cardPrice[card.rarity], sold: false });
+    cards.push({ offer: { card: card.id, tier }, price: price(card), sold: false });
   }
+  return cards;
+}
+
+/** A second-shelf card's price (content `SecondShelf.price`): its own table, the first shelf's with the markup, or the first shelf's. */
+export function secondShelfPrice(game: Game, card: RewardCard): number {
+  const eco = game.content.economy;
+  const price = eco.fence.secondShelf?.price;
+  if (price?.byRarity !== undefined) return price.byRarity[card.rarity];
+  const base = eco.cardPrice[card.rarity];
+  return price?.markup === undefined ? base : base + mulBps(base, price.markup);
+}
+
+/**
+ * New stock, rolled with rngKeys.fence(act, visit): 6 different cards (one at
+ * half price), 3 relics, one removal. Card rarities follow a normal case's
+ * offer odds (rule 123) without pity; relics are any non-boss relic not owned.
+ * Where the game gives the Fence a second shelf (LN538), its cards are the
+ * Fence's own, drawn the same way on rngKeys.fenceSecond(act, visit), so the
+ * first shelf, the half price and the relics fall as they would without it.
+ */
+export function rollFenceStock(game: Game, run: RunState): FenceStock {
+  const eco = game.content.economy;
+  const key = rngKeys.fence(run.act, run.fenceVisits);
+  const cards = shelfCards(game, run, key, rewardCards(game), eco.fence.cards, (c) => eco.cardPrice[c.rarity]);
   const full = cards.map((_, i) => i);
   for (let h = 0; h < eco.fence.halfPrice && full.length > 0; h++) {
     const [at] = full.splice(rollBelow(run.seed, key, HALF_PRICE_ROLLS + h, full.length), 1);
@@ -71,7 +96,9 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
     if (rarity === "boss") throw new Error(`boss relic ${relic} in the Fence pool`);
     relics.push({ relic, price: relicPrice(game, rarity), sold: false });
   }
-  return { cards, relics, removalPrice: removalPrice(game, run), removalUsed: false };
+  const second = eco.fence.secondShelf;
+  const secondShelf = second === undefined ? {} : { secondShelf: shelfCards(game, run, rngKeys.fenceSecond(run.act, run.fenceVisits), fenceOnlyCards(game), second.cards, (c) => secondShelfPrice(game, c)) };
+  return { cards, ...secondShelf, relics, removalPrice: removalPrice(game, run), removalUsed: false };
 }
 
 /** Spends an off-duty action and shows the Fence. */
@@ -124,13 +151,31 @@ export function keptNames(game: Game, run: RunState): string[] {
   return out;
 }
 
+/** Which shelf of the Fence a card is on: the first, every game's; the second, a game's own cards (LN538). */
+export type Shelf = "first" | "second";
+
+/** A card on sale at the Fence: its shelf, its place on that shelf, and its slot as the stock or the view holds it. */
+export type OnSale<S> = { readonly shelf: Shelf; readonly index: number; readonly slot: S };
+
+/**
+ * Every card on sale in a Fence's stock or in its view, both shelves in one row, the first's then the second's (content
+ * `Fence.secondShelf`, LN538): the row a buy's place counts in. Every reader of the Fence's cards reads them here, so no
+ * reader skips a shelf.
+ */
+export function cardsForSale(fence: FenceStock): OnSale<FenceCard>[];
+export function cardsForSale(fence: FenceView): OnSale<FenceCardView>[];
+export function cardsForSale<S>(fence: { readonly cards: readonly S[]; readonly secondShelf?: readonly S[] }): OnSale<S>[] {
+  const second = (fence.secondShelf ?? []).map((slot, index) => ({ shelf: "second" as const, index, slot }));
+  return [...fence.cards.map((slot, index) => ({ shelf: "first" as const, index, slot })), ...second];
+}
+
 /** Affordable unsold items, removable cards (not `never` Junk, not a card its def keeps) while the removal is unused, and leaveFence. */
 export function fenceActions(game: Game, state: GameState): Action[] {
   const screen = state.screen;
   if (screen.screen !== "fence") return [];
   const run = state.run;
   const out: Action[] = [];
-  for (const c of screen.stock.cards) if (!c.sold && c.price <= run.gold) out.push({ t: "buyCard", card: c.offer.card });
+  for (const { slot } of cardsForSale(screen.stock)) if (!slot.sold && slot.price <= run.gold) out.push({ t: "buyCard", card: slot.offer.card });
   for (const r of screen.stock.relics) if (!r.sold && r.price <= run.gold) out.push({ t: "buyRelic", relic: r.relic });
   if (!screen.stock.removalUsed && screen.stock.removalPrice <= run.gold) {
     for (const c of removable(game, run)) out.push({ t: "removeCard", card: c.uid });
@@ -165,8 +210,10 @@ export function fenceAction(sim: Sim, action: Action): void {
   };
   switch (action.t) {
     case "buyCard": {
-      const at = stock.cards.findIndex((c) => !c.sold && c.offer.card === action.card);
-      const slot = stock.cards[at];
+      // Both shelves in one row of slots, the second's after the first's: no card is on both (CardDef `fenceOnly`).
+      const shelves = cardsForSale(stock);
+      const at = shelves.findIndex((c) => !c.slot.sold && c.slot.offer.card === action.card);
+      const slot = shelves[at]?.slot;
       if (slot === undefined) throw new Error(`card ${action.card} is not for sale`);
       pay(slot.price);
       slot.sold = true;

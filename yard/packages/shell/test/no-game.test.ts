@@ -39,11 +39,23 @@ const BANNED_PACKAGES = /^@yard\/(?:content-[\w-]+|client|core|mechanics|sim|wik
  */
 const BANNED_PATHS = [/^packages\/content-[\w-]+\//, /^packages\/client\//, /^packages\/(?:core\/src|mechanics|sim|wiki|players|discover)\//, /^games\//, /^harness\/scaffold\/(?:content|client)\//];
 
+/**
+ * The two halves of the wiki package a shell file may reach, by path (the YARD kit, 2026-12-19: a game's terms are drawn
+ * in the game, and its build writes wiki/ask.json). The terms' browser half (the registry and its matcher) takes nothing
+ * but types from the engine, which a test below holds, so any shell file may import it. The half that reads a game from
+ * disk and writes the file runs in Node at build time and is in no bundle: only the shell's build script may import it.
+ * The rest of the wiki (its builder, its cases, the sim) stays out.
+ */
+const WIKI_TERMS = ["packages/wiki/src/registry.ts", "packages/wiki/src/match.ts"];
+const WIKI_AT_BUILD = ["packages/wiki/src/load-terms.ts", "packages/wiki/bin/ask.ts"];
+
 /** Why an import of `spec` from `file` (both relative to yard/) is not allowed, or null. */
 export function badImport(file: string, spec: string): string | null {
   if (BANNED_PACKAGES.test(spec)) return `imports ${spec}`;
   if (!spec.startsWith(".")) return null;
   const to = relative(YARD, resolve(YARD, file, "..", spec));
+  if (WIKI_TERMS.includes(to)) return null;
+  if (file.startsWith("packages/shell/bin/") && WIKI_AT_BUILD.includes(to)) return null;
   // The template's own tests read it, as a test may read the game it is a fixture of; the bench fixture is a game's
   // client (games/bench), on the template and the scaffold's pack.
   if (file.startsWith("packages/shell/test/") && to.startsWith("harness/scaffold/client/")) return null;
@@ -74,6 +86,14 @@ describe("the shell names no game", () => {
     expect(bad).toEqual([]);
   });
 
+  it("the wiki's terms, which the shell may import, take nothing but types from outside themselves", () => {
+    const bad = WIKI_TERMS.flatMap((f) => {
+      const text = readFileSync(join(YARD, f), "utf8").replace(/\bimport\s+type\s[^;]*;/g, "");
+      return importsOf(text).filter((s) => !WIKI_TERMS.includes(relative(YARD, resolve(YARD, f, "..", s)))).map((s) => `${f}: imports ${s}`);
+    });
+    expect(bad).toEqual([]);
+  });
+
   it("names no game in the shell or the client template", () => {
     const bad = heldFiles(YARD).flatMap((f) => namesIn(relative(YARD, f), readFileSync(f, "utf8"), names));
     expect(bad).toEqual([]);
@@ -88,6 +108,15 @@ describe("the shell names no game", () => {
     expect(badImport("packages/shell/test/template.test.ts", "../../../harness/scaffold/client/table.tsx")).toBeNull();
     expect(badImport("packages/shell/bin/build.ts", "../../core/node/manifest.ts")).toBeNull();
     expect(badImport("packages/shell/src/app/store.ts", "@yard/protocol")).toBeNull();
+    // The wiki: the terms' browser half from anywhere in the shell, the half that writes ask.json from the build script
+    // alone, and nothing else of it from anywhere.
+    expect(badImport("packages/shell/src/ui/Tip.tsx", "../../../wiki/src/registry.ts")).toBeNull();
+    expect(badImport("packages/shell/bin/build.ts", "../../wiki/bin/ask.ts")).toBeNull();
+    expect(badImport("packages/shell/bin/build.ts", "../../wiki/src/load-terms.ts")).toBeNull();
+    expect(badImport("packages/shell/src/ui/Tip.tsx", "../../../wiki/bin/ask.ts")).toBe("imports packages/wiki/bin/ask.ts");
+    expect(badImport("packages/shell/src/ui/Tip.tsx", "../../../wiki/src/ask.ts")).toBe("imports packages/wiki/src/ask.ts");
+    expect(badImport("packages/shell/bin/build.ts", "../../wiki/src/build.ts")).toBe("imports packages/wiki/src/build.ts");
+    expect(badImport("packages/shell/src/ui/Tip.tsx", "@yard/wiki")).not.toBeNull();
     expect(importsOf('import a from "x";\nimport "y";\nconst z = await import("z");\nexport { q } from "./q.ts";')).toEqual(["x", "y", "z", "./q.ts"]);
     // The second game's title as its manifest has it now (it was "The Buried Sun" until its T2 went back, 2026-12-10).
     const title = JSON.parse(readFileSync(join(YARD, "games/delve/game.json"), "utf8")).title as string;

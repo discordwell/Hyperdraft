@@ -9,7 +9,9 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { FigureId, StatusChip as StatusChipModel } from "../../game.ts";
+import { useForm } from "../../app/box.ts";
 import { useSnap } from "../../app/context.tsx";
+import { PHONE, pressRoom } from "../../theme/css.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
@@ -32,10 +34,20 @@ export function HpBar(props: { readonly hp: number; readonly max: number; readon
   );
 }
 
+/**
+ * A plate part's text size: as the plate's `u` gives it, and on a phone never under `PHONE.text` (theme/css.ts), so a
+ * game may draw its plates at any `u` there.
+ */
+export function usePlateText(): (px: number) => number {
+  const phone = useForm() === "phone";
+  return phone ? (px) => Math.max(PHONE.text, px) : (px) => px;
+}
+
 /** "47/70": health large, the most small after it, on their own dark back so they read over any picture. */
 export function HpNumbers(props: { readonly figure: FigureId; readonly hp: number; readonly max: number; readonly u: number }) {
+  const fs = usePlateText();
   return (
-    <span className="display" style={{ fontSize: 22 * props.u, lineHeight: 1, whiteSpace: "nowrap", flex: "none", color: "var(--on-plate)", background: "var(--hp-back)", padding: `${1 * props.u}px ${4 * props.u}px`, borderRadius: 4 * props.u }}>
+    <span className="display" style={{ fontSize: fs(22 * props.u), lineHeight: 1, whiteSpace: "nowrap", flex: "none", color: "var(--on-plate)", background: "var(--hp-back)", padding: `${1 * props.u}px ${4 * props.u}px`, borderRadius: 4 * props.u }}>
       <span data-value-of={valueField.hp(props.figure)}>{props.hp}</span>
       <span data-value-of={valueField.maxHp(props.figure)} style={{ fontSize: Math.max(12, 14 * props.u) }}>
         /{props.max}
@@ -62,39 +74,59 @@ export function shieldFontSize(n: number, u: number): number {
 
 export function BlockShield(props: { readonly figure: FigureId; readonly n: number; readonly u: number; readonly tip: TipWords }) {
   const tip = useTip(props.tip);
+  const fs = usePlateText();
+  const phone = useForm() === "phone";
   const s = 28 * props.u;
-  return (
-    <span {...tip} role="img" aria-label={props.tip.title} style={{ position: "relative", width: s, height: s * 1.07, flex: "none", display: "inline-grid", placeItems: "center", color: "var(--chip)" }}>
-      <svg width={s} height={s * 1.07} viewBox="0 0 24 26" style={{ position: "absolute", inset: 0 }} aria-hidden="true">
+  const shield = (
+    <>
+      <svg width={s} height={s * 1.07} viewBox="0 0 24 26" style={phone ? { position: "absolute", left: "50%", top: "50%", transform: "translate(-50%, -50%)" } : { position: "absolute", inset: 0 }} aria-hidden="true">
         <path d="M12 1L22 5V12C22 18 17.5 22.5 12 25C6.5 22.5 2 18 2 12V5Z" style={{ fill: "currentColor", stroke: "var(--chip-frame)", strokeWidth: 1.5 }} />
       </svg>
-      <span className="display" data-value-of={valueField.block(props.figure)} style={{ position: "relative", fontSize: shieldFontSize(props.n, props.u), lineHeight: 1, color: "var(--on-chip)", paddingBottom: 2 }}>
+      <span className="display" data-value-of={valueField.block(props.figure)} style={{ position: "relative", fontSize: fs(shieldFontSize(props.n, props.u)), lineHeight: 1, color: "var(--on-chip)", paddingBottom: 2 }}>
         {props.n}
       </span>
+    </>
+  );
+  // On a phone it is tapped for its words: its press area a tap's size round it, where it stands (theme/css.ts `pressRoom`).
+  return (
+    <span {...tip} role="img" aria-label={props.tip.title} style={{ position: "relative", width: s, height: s * 1.07, flex: "none", display: "inline-grid", placeItems: "center", color: "var(--chip)", ...(phone ? { ...pressRoom({ w: s, h: s * 1.07 }), boxSizing: "content-box" } : {}) }}>
+      {shield}
     </span>
   );
 }
 
 /** A chip's look: its glyph and what follows it, in the chip's ink, a dashed edge for a chip not yet true. */
+/**
+ * On a phone a chip is tapped for its words: its box is a tap's size, the chip drawn in its middle, and it takes no more
+ * of its row's height than its ink (the room above and below is given back), so a status row stands as on desk.
+ */
+export function chipRoom(drawnHigh: number, labels: boolean): CSSProperties {
+  const y = labels ? 0 : Math.max(0, (PHONE.tap - drawnHigh) / 2);
+  return { minWidth: PHONE.tap, minHeight: PHONE.tap, justifyContent: "center", marginTop: -y, marginBottom: -y };
+}
+
 export function ChipFace(props: { readonly glyph: string; readonly u: number; readonly dashed?: boolean; readonly attrs?: object; readonly children?: ReactNode; readonly style?: CSSProperties; readonly label: string }) {
   const snap = useSnap();
   const title = useGlyphTitle(props.glyph);
+  const fs = usePlateText();
+  const phone = useForm() === "phone";
   const u = props.u;
+  const labels = snap.shell.settings.labels;
   return (
     <span
       {...props.attrs}
       role="img"
       aria-label={props.label}
-      style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", ...props.style }}
+      style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", ...(phone ? chipRoom(26 * u, labels) : {}), ...props.style }}
     >
       <span
         className="display"
-        style={{ display: "inline-flex", alignItems: "center", gap: 2 * u, minHeight: 26 * u, padding: `${1 * u}px ${5 * u}px`, background: "var(--chip)", color: "var(--on-chip)", border: `${1.5 * u}px ${props.dashed === true ? "dashed" : "solid"} var(--chip-frame)`, borderRadius: 6 * u, fontSize: 18 * u, lineHeight: 1 }}
+        style={{ display: "inline-flex", alignItems: "center", gap: 2 * u, minHeight: 26 * u, padding: `${1 * u}px ${5 * u}px`, background: "var(--chip)", color: "var(--on-chip)", border: `${1.5 * u}px ${props.dashed === true ? "dashed" : "solid"} var(--chip-frame)`, borderRadius: 6 * u, fontSize: fs(18 * u), lineHeight: 1 }}
       >
         <Glyph name={props.glyph} size={Math.max(12, 20 * u)} />
         {props.children}
       </span>
-      {snap.shell.settings.labels && (
+      {labels && (
         <span className="small" data-label-of={props.glyph} style={{ fontSize: Math.max(11, 11 * u), whiteSpace: "nowrap" }}>
           {title}
         </span>

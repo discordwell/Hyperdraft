@@ -5,7 +5,8 @@
 // viewport and centres on ink: larger past 1440 by 900, smaller below 1024 wide
 // or 768 high. Only a viewport the box would shrink below 60% of itself in asks
 // for landscape. React and Pixi both place from these rectangles, so a sprite
-// and its plate never disagree.
+// and its plate never disagree. A game may also lay its pages out in a phone's
+// box (`Form`, `FORMS`, `boxOf`), the same rule over a phone's range.
 
 import type { DesignBox } from "../game.ts";
 import type { Rect, Size } from "../page.ts";
@@ -20,37 +21,111 @@ export const NARROW: Size = { w: 1024, h: 768 };
  */
 export const MIN_SCALE = 0.6;
 
-export type BoxResult = { readonly ok: true; readonly box: DesignBox } | { readonly ok: false; readonly reason: "landscape" };
+/**
+ * The design boxes a game may lay its pages out in (the YARD kit, DESIGN 1.1-1.2): `desk`, the box every game has, and
+ * `phone`, a box a game opts into (`GameClient.forms`) for a phone held landscape. A game branches on `box.form` at the
+ * top of each layout function; the shell gives a game only the forms it lists.
+ */
+export type Form = "desk" | "phone";
+
+/** A form's range: the box is the viewport between `narrow` and `wide`, scales below `narrow` down to `minScale`, then asks. */
+export type FormRange = { readonly narrow: Size; readonly wide: Size; readonly minScale: number };
+
+/**
+ * The phone box is the viewport itself at scale 1 between 712 by 300 and 932 by 430, so a design pixel is a CSS pixel
+ * there: 44 is 44 to press and 12 px is 12 px to read. The numbers are the landscape viewports Playwright's device table
+ * measured on real phones (its 1.65 descriptors): Safari on an iPhone 12 mini to 17 is 712 to 756 by 325 to 352 (less
+ * the 21 px foot of the home bar, which the box keeps clear: 304 to 331), Chrome on a Pixel 5, 9 or 10 or a Galaxy Flip
+ * 756 to 840 by 293 to 312 under its toolbar, a Pixel 7 863 by 360, an installed app the whole screen (844 by 390 to 932
+ * by 430). So `narrow` is 712 by 300: every one of them is drawn at scale 1 but the Pixel 5 (0.98) and the iPhone SE
+ * (667 wide, 0.94). `wide` is the largest iPhone's screen. Below 0.85 (606 by 255: a phone split in two, a 2016 iPhone
+ * SE) 44 would draw under 38 and 12 px text under 10.2, so the page asks instead.
+ */
+export const FORMS: Readonly<Record<Form, FormRange>> = {
+  desk: { narrow: NARROW, wide: WIDE, minScale: MIN_SCALE },
+  phone: { narrow: { w: 712, h: 300 }, wide: { w: 932, h: 430 }, minScale: 0.85 },
+};
+
+/**
+ * Why no box is drawn: `landscape`, a desk-only game's window too small (the ask today's games have always shown);
+ * `turn`, a phone-form game's window held upright that would fit turned; `small`, a phone-form game's window too small
+ * either way.
+ */
+export type BoxResult = { readonly ok: true; readonly box: DesignBox } | { readonly ok: false; readonly reason: "landscape" | "turn" | "small" };
+
+/** The parts of the window a device covers or keeps for itself (a notch, the home bar), in CSS px: `env(safe-area-inset-*)`. */
+export type Insets = { readonly top: number; readonly right: number; readonly bottom: number; readonly left: number };
+
+export const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
 const clamp01 = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
 const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n));
 
 /**
- * The box for a viewport: each side the viewport's, held between its 1024 by 768 and 1440 by 900 sizes, then scaled
- * to fit the viewport whole. Regression (2026-12-06, BRIEF 5.12, the owner: "The side button to move on sometimes
- * was clipped."): a viewport wider than 1440 and shorter than 768 (1920 by 720) took its height as the box's, shorter
- * than any layout is drawn for, and the box clipped the bottom of every screen; and a window shorter than 700 (a
- * laptop's browser, or one at 125%) showed only the landscape ask.
+ * The box for a viewport in a form (desk unless named): each side the viewport's, held between the form's narrow and
+ * wide sizes, then scaled to fit the viewport whole. Regression (2026-12-06, BRIEF 5.12, the owner: "The side button to
+ * move on sometimes was clipped."): a viewport wider than 1440 and shorter than 768 (1920 by 720) took its height as the
+ * box's, shorter than any layout is drawn for, and the box clipped the bottom of every screen; and a window shorter than
+ * 700 (a laptop's browser, or one at 125%) showed only the landscape ask. The desk box is what it always was, to the
+ * bit (test/forms.test.ts holds it to a frozen copy of the function before the phone form).
  */
-export function boxFor(viewport: Size): BoxResult {
-  const size = { w: clamp(viewport.w, NARROW.w, WIDE.w), h: clamp(viewport.h, NARROW.h, WIDE.h) };
+export function boxFor(viewport: Size, form: Form = "desk"): BoxResult {
+  const { narrow, wide, minScale } = FORMS[form];
+  const size = { w: clamp(viewport.w, narrow.w, wide.w), h: clamp(viewport.h, narrow.h, wide.h) };
   const scale = Math.min(viewport.w / size.w, viewport.h / size.h);
-  if (scale < MIN_SCALE) return { ok: false, reason: "landscape" };
+  if (scale < minScale) return { ok: false, reason: form === "desk" ? "landscape" : viewport.h > viewport.w ? "turn" : "small" };
   return {
     ok: true,
     box: {
       size,
       scale,
       offset: { x: (viewport.w - size.w * scale) / 2, y: (viewport.h - size.h * scale) / 2 },
-      fx: clamp01((size.w - NARROW.w) / (WIDE.w - NARROW.w)),
-      fy: clamp01((size.h - NARROW.h) / (WIDE.h - NARROW.h)),
+      fx: clamp01((size.w - narrow.w) / (wide.w - narrow.w)),
+      fy: clamp01((size.h - narrow.h) / (wide.h - narrow.h)),
+      form,
     },
   };
 }
 
+/** A game that names no forms lays out the desk box alone. */
+export const DESK_ONLY: readonly Form[] = ["desk"];
+
+/**
+ * The box a game gets: its first form that fits the window inside its insets, placed inside them. None fitting, a
+ * game without the phone form asks for landscape as it always has; a phone-form game held upright that would fit turned
+ * gets `turn`, else `small`.
+ */
+export function boxOf(viewport: Size, forms: readonly Form[], insets: Insets = NO_INSETS): BoxResult {
+  const room = { w: Math.max(0, viewport.w - insets.left - insets.right), h: Math.max(0, viewport.h - insets.top - insets.bottom) };
+  const list = forms.length === 0 ? DESK_ONLY : forms;
+  for (const form of list) {
+    const r = boxFor(room, form);
+    if (!r.ok) continue;
+    if (insets.left === 0 && insets.top === 0) return r;
+    return { ok: true, box: { ...r.box, offset: { x: r.box.offset.x + insets.left, y: r.box.offset.y + insets.top } } };
+  }
+  if (!list.includes("phone")) return { ok: false, reason: "landscape" };
+  const turned = { w: room.h, h: room.w };
+  return room.h > room.w && list.some((f) => boxFor(turned, f).ok) ? { ok: false, reason: "turn" } : { ok: false, reason: "small" };
+}
+
+/**
+ * The smallest window a game with these forms is drawn in, in CSS px (what the shelf's games.json `screen` says): each
+ * form's narrow size at its least scale, the least of them side by side. The phone's is under the desk's on both sides,
+ * so for a game with both it is the phone's.
+ */
+export function smallestFor(forms: readonly Form[]): Size {
+  const list = forms.length === 0 ? DESK_ONLY : forms;
+  const least = list.map((f) => FORMS[f]).map((r) => ({ w: Math.ceil(r.narrow.w * r.minScale), h: Math.ceil(r.narrow.h * r.minScale) }));
+  return { w: Math.min(...least.map((s) => s.w)), h: Math.min(...least.map((s) => s.h)) };
+}
+
 const lerp = (a: number, b: number, f: number): number => a + (b - a) * f;
 
-/** A rectangle between its 1024 by 768 and 1440 by 900 values: x and w on width, y and h on height. */
+/**
+ * A rectangle between its values at the box's form's narrow and wide sizes (the desk's 1024 by 768 and 1440 by 900):
+ * x and w on width, y and h on height.
+ */
 export function between(narrow: Rect, wide: Rect, f: DesignBox): Rect {
   return { x: lerp(narrow.x, wide.x, f.fx), y: lerp(narrow.y, wide.y, f.fy), w: lerp(narrow.w, wide.w, f.fx), h: lerp(narrow.h, wide.h, f.fy) };
 }

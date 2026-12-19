@@ -168,9 +168,10 @@ describe("research.names-searched, T2's gate", () => {
 describe("the names and entries checks, over a game's words", () => {
   it("read the stub's bible, pack and client words, its string literals and JSX text and never a comment", async () => {
     const { items, places } = await gameWords(base);
-    expect(places).toEqual(["yard/harness/scaffold/content", "yard/harness/scaffold/client"]);
+    // The stub's terms live where every game's do, yard/games/stub/wiki/terms.ts (the YARD kit's registry).
+    expect(places).toEqual(["yard/harness/scaffold/content", "yard/games/stub/wiki", "yard/harness/scaffold/client"]);
     expect(items.length).toBeGreaterThan(20);
-    expect(items.every((i) => /^yard\/harness\/scaffold\/(content|client)\/[^:]+:\d+$/.test(i.where))).toBe(true);
+    expect(items.every((i) => /^yard\/(harness\/scaffold\/(content|client)|games\/stub\/wiki)\/[^:]+:\d+$/.test(i.where))).toBe(true);
     // The pack's head comment is the code's: no run of words holds it.
     const comment = readFileSync(join(YARD, "harness/scaffold/content/index.ts"), "utf8").split("\n")[0]!.replace(/^\/\/\s*/, "").slice(0, 40);
     expect(comment.length).toBeGreaterThan(20);

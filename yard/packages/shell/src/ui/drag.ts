@@ -5,8 +5,14 @@
 //
 // Positions are in design pixels: the design box is scaled to the window, so a pointer's client position is divided
 // back by the box's scale.
+//
+// By touch (the YARD kit's touch rules, DESIGN 1.1 rule 5): a card that starts a drag takes no pan or zoom of the page
+// (`touch-action: none`, Card.tsx), the finger is captured to it, and a drag the browser or the page takes away (a
+// cancelled pointer, the window losing focus, the page hidden, the phone turned, a press of another pointer after a
+// release that never came) springs the card back, so no drag is left stuck under no finger.
 
 import type { Rect } from "../game.ts";
+import { tips } from "./Tip.tsx";
 
 /** A place a card may be dropped: its name (page.ts `data-drop`) and where it stands, in design pixels. */
 export type DropTarget = { readonly name: string; readonly rect: Rect };
@@ -116,8 +122,6 @@ export class DragStore {
   private back: DragBack | null = null;
   private backs = 0;
   private readonly listeners = new Set<() => void>();
-  /** A press that turned into a drag must not also click. */
-  swallowClick = false;
 
   subscribe = (fn: () => void): (() => void) => {
     this.listeners.add(fn);
@@ -193,6 +197,9 @@ export function startDrag(opts: {
     if (!dragging) {
       if (Math.hypot(p.x - start.x, p.y - start.y) < THRESHOLD) return;
       dragging = true;
+      // A card lifted is no press to read: a finger's hold that opened its words is over, and one still to come never
+      // comes (Tip.tsx `lifted`).
+      tips.lifted(e.pointerId);
       measure();
     }
     store.set({ uid: opts.uid, from: opts.from, x: p.x, y: p.y, grab, w: card.w, h: card.h, over: over(p) });
@@ -214,11 +221,14 @@ export function startDrag(opts: {
     });
   };
   const stop = () => {
-    window.removeEventListener("pointermove", move);
-    window.removeEventListener("pointerup", up);
-    window.removeEventListener("pointercancel", cancel);
+    window.removeEventListener("pointermove", move, { capture: true });
+    window.removeEventListener("pointerup", up, { capture: true });
+    window.removeEventListener("pointercancel", cancel, { capture: true });
+    window.removeEventListener("pointerdown", other, { capture: true });
     window.removeEventListener("blur", cancel);
+    window.removeEventListener("orientationchange", cancel);
     window.removeEventListener("resize", resized);
+    document.removeEventListener("visibilitychange", hidden);
     if (frame !== null) cancelAnimationFrame(frame);
     frame = null;
   };
@@ -230,19 +240,40 @@ export function startDrag(opts: {
     if (dragging) measure();
     store.set(null);
     if (!dragging || s === null) return;
-    store.swallowClick = true;
-    setTimeout(() => (store.swallowClick = false), 0);
     const target = over(point);
     if (target === null || opts.blocked() || opts.onDrop(s.uid, target) === "none") store.springBack({ ...s, ...point, over: target });
   };
+  /** The drag is taken away: the card lifted springs back from where it is, and nothing is dropped. */
   const cancel = (event: Event) => {
     if ("pointerId" in event && event.pointerId !== e.pointerId) return;
     stop();
+    const s = store.get();
     store.set(null);
+    if (dragging && s !== null) store.springBack(s);
   };
-  window.addEventListener("pointermove", move);
-  window.addEventListener("pointerup", up);
-  window.addEventListener("pointercancel", cancel);
+  const hidden = (event: Event) => {
+    if (document.visibilityState === "hidden") cancel(event);
+  };
+  // A press of another pointer, while this one's release never came (a finger lifted off the glass's edge, a pointer
+  // the browser lost): this drag is over.
+  const other = (ev: PointerEvent) => {
+    if (ev.pointerId !== e.pointerId && ev.isPrimary) cancel(new Event("lost"));
+  };
+  // A finger's press is held to the card it pressed (a mouse's is not: its hover tooltips over the page stay as they were).
+  if (e.pointerType !== "mouse" && typeof Element !== "undefined" && e.target instanceof Element) {
+    try {
+      e.target.setPointerCapture(e.pointerId);
+    } catch {
+      // A pointer the browser no longer knows (a script's event): its moves still come to the window.
+    }
+  }
+  // On the window, in its capture: nothing on the page under the pointer can keep its moves and release from the drag.
+  window.addEventListener("pointermove", move, { capture: true });
+  window.addEventListener("pointerup", up, { capture: true });
+  window.addEventListener("pointercancel", cancel, { capture: true });
+  window.addEventListener("pointerdown", other, { capture: true });
   window.addEventListener("blur", cancel);
+  window.addEventListener("orientationchange", cancel);
   window.addEventListener("resize", resized);
+  document.addEventListener("visibilitychange", hidden);
 }

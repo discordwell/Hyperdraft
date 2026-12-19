@@ -1,6 +1,6 @@
 # The King Below: the art handoff
 
-Written 2026-12-19 at commit `a064b6187`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
+Written 2026-12-19 at commit `947c8c3a9`, from the game's content and its art tables. The data is `art-handoff.json` beside this page.
 
 ## Where things are
 
@@ -9,9 +9,9 @@ Written 2026-12-19 at commit `a064b6187`, from the game's content and its art ta
 - Or a painted picture goes in `art-runs/yard-delve/raw/voxel/` as `<file>.png` on the canvas below; `pnpm art:finals --game delve` then cuts it out, stands a figure on its baseline and writes its final and the manifest entry the stage reads.
 - The art tables: yard/games/delve/art/tables.ts (art). Each key's full prompt, where the tables have words for it, is in the data.
 
-## What changed since the handoff of 2026-12-18 (`yard/runs/delve/art-handoff.json`, commit `ad37afecc`)
+## What changed since the handoff of 2026-12-19 (`yard/runs/delve/art-handoff.json`, commit `a064b6187`)
 
-- Added: `card.delve_drillline`, `card.delve_freezethaw`, `card.delve_scoring`
+- Added: `card.delve_spalling`, `card.delve_wedgecairn`
 - Dropped: none
 - Renamed: none
 - Its words changed: none
@@ -22,14 +22,14 @@ Written 2026-12-19 at commit `a064b6187`, from the game's content and its art ta
 
 | What | Keys | Final | Raw | Stand-in | Nothing |
 |---|---|---|---|---|---|
-| card | 110 | 5 | 0 | 0 | 105 |
+| card | 112 | 5 | 0 | 0 | 107 |
 | relic | 48 | 0 | 0 | 0 | 48 |
 | pose | 165 | 100 | 0 | 0 | 65 |
 | face | 7 | 3 | 0 | 0 | 4 |
 | place | 52 | 5 | 0 | 0 | 47 |
 | panel | 6 | 6 | 0 | 0 | 0 |
 
-269 keys the art checks ask a picture of have no final yet.
+271 keys the art checks ask a picture of have no final yet.
 
 ## Still to paint
 
@@ -178,6 +178,7 @@ Written 2026-12-19 at commit `a064b6187`, from the game's content and its art ta
 | `card.delve_shatter` | a card, checked | Shatter | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_shim` | a card, checked | Shim | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_sledge` | a card, checked | Sledge | 1536x512 | A heavy sledge of dark iron on a long haft coming down on a block of slate, the block split down its middle. |
+| `card.delve_spalling` | a card, checked | Spalling Hammer | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_spit` | a card, checked | Spit on Your Hands | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_split` | a card, checked | Split the Stone | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_staggered` | a card, checked | Staggered Stones | 1536x512 | none yet: no brief in art/subjects/cards.json |
@@ -190,6 +191,7 @@ Written 2026-12-19 at commit `a064b6187`, from the game's content and its art ta
 | `card.delve_waymark` | a card, checked | Waymark | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_weakspot` | a card, checked | Every Weak Spot | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_wedge` | a card, checked | Wedge | 1536x512 | none yet: no brief in art/subjects/cards.json |
+| `card.delve_wedgecairn` | a card, checked | Wedge Cairn | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `card.delve_wind` | a card, checked | Second Wind | 1536x512 | none yet: no brief in art/subjects/cards.json |
 | `char.delve_bearer.attack` | a foe's pose (attack), checked | Shield-bearer | 1024x1536, clear ground | none yet: no figure for delve_bearer in the art tables (cast) |
 | `char.delve_bearer.defeat` | a foe's pose (defeat), checked | Shield-bearer | 1024x1536, clear ground | none yet: no figure for delve_bearer in the art tables (cast) |
