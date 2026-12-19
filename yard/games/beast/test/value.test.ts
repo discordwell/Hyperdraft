@@ -9,8 +9,8 @@ import type { Game, GameState, Mechanic, StatusStacks } from "../../../packages/
 import { observe } from "../../../packages/core/src/index.ts";
 import { evaluate, makeBot, publicModel } from "../../../packages/sim/src/index.ts";
 import { CORNERED } from "../content/keys.ts";
-import type { KindKey } from "../mechanics/cage/cards.ts";
-import { kindId } from "../mechanics/cage/cards.ts";
+import type { Kind, KindKey } from "../mechanics/cage/cards.ts";
+import { KINDS, kindId } from "../mechanics/cage/cards.ts";
 import { cage } from "../mechanics/cage/index.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { BAR, FOE_HP, FOE_STANDS, barsHeld, cageValue, prizeWorth } from "../mechanics/cage/value.ts";
@@ -134,11 +134,14 @@ describe("the cage's value: its state in health at a search's leaf", () => {
   });
 
   it("the searching player doubles its Hype into a cage it must then hold when the deck holds a card that reads it, and keeps Go Viral in hand when it holds none", () => {
-    // The moth in the cage on bars that just hold it, the eyes loose, Hype 10: Go Viral's Loud 1 makes the door cost 2.
+    // The moth in the cage on bars two over its push, the eyes loose, Hype 10: Go Viral's Loud makes the door cost its price
+    // a bar short. A3 r1 (B1): Go Viral is Loud 4 at its base face, 2 bars short: the door costs 4, which the doubled Hype
+    // a reader makes something of is worth more than, and which a deck with no reader pays for nothing but its noise.
+    const loud = (KINDS.go_viral as Kind).base.loud;
     const at = (reader: KindKey) =>
       handOf(edit(fightOf("eyes", ["go_viral", reader, reader, "duck", "duck", "duck", "duck", "duck", "duck", "duck"]), (es, c) => {
         putIn(es, c, es.enc.enemies[1]!.uid);
-        c.bars = THING.moth.push;
+        c.bars = THING.moth.push + loud - 2;
         c.hype = 10;
       }), "go_viral");
     expect(turnOf(fixture, at("unboxing")).keys).toEqual([kindId("go_viral"), "endTurn:hold"]);
@@ -185,7 +188,7 @@ describe("the cage's value: its state in health at a search's leaf", () => {
     expect(value(base(["surprise"]))).toBeCloseTo(none, 9);
     expect(value(base(["air_horn", "wall_of_sound"], (c) => {
       c.noise = 12;
-      c.megaphone = true;
+      c.megaphone = 1;
     }))).toBeCloseTo(value(base(["air_horn", "wall_of_sound"])), 9);
     // Both things in a cage: the leaf never sees one, and the value does not price its door, held, shut or burst.
     const inCage = (bars: number) =>
@@ -222,7 +225,7 @@ describe("the cage's value: its state in health at a search's leaf", () => {
           if (caged) putIn(es, c, e.uid);
           else if (left !== null) frighten(es, e.uid, e.maxHp - left);
         }
-        c.powers.scaffold = scaffold;
+        c.powers.scaffold = scaffold ? 1 : 0;
       }));
     const whole = at(null, true) - at(null, false);
     expect(whole).toBeGreaterThan(0);
@@ -231,7 +234,7 @@ describe("the cage's value: its state in health at a search's leaf", () => {
   });
 
   it("Make Some Noise! down is worth nothing to a deck with no card of Loud 3 or more", () => {
-    const at = (deck: readonly Entry[], amp: boolean) => value(edit(fightOf("boss", deck), (_es, c) => void (c.powers.amp = amp)));
+    const at = (deck: readonly Entry[], amp: boolean) => value(edit(fightOf("boss", deck), (_es, c) => void (c.powers.amp = amp ? 1 : 0)));
     expect(at(STARTER_DECK, true) - at(STARTER_DECK, false)).toBeCloseTo(0, 9);
     const loud: readonly Entry[] = [...STARTER_DECK, "jump_scare"];
     expect(at(loud, true) - at(loud, false)).toBeGreaterThan(0);

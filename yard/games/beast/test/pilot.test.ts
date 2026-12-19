@@ -94,7 +94,7 @@ function position(p: Position): GameState {
       }
       c.bars = p.bars ?? 0;
       c.hype = p.hype ?? 0;
-      if (p.amp === true) c.powers.amp = true;
+      if (p.amp === true) c.powers.amp = 1;
     },
     pack,
   );
@@ -277,8 +277,10 @@ both(
 both(
   "Slam the Door",
   {
-    what: "two moths in the cage on 8 bars and a third loose: slammed now, its Loud 3 lands on the third alone",
-    at: { fight: "laundry", hand: ["slam"], things: [{ caged: true }, { caged: true }, { fright: 4 }], bars: 8 },
+    // A3 r2 (judge-sameness 1.1): Slam the Door frightens what is still loose after its door, so the third starts at
+    // none: its Fright and Loud, 7, leave it short of its nerve, 8.
+    what: "two moths in the cage on 8 bars and a third loose: slammed now, its Fright and Loud 3 land on the third alone",
+    at: { fight: "laundry", hand: ["slam"], things: [{ caged: true }, { caged: true }, { fright: 0 }], bars: 8 },
     holds: (t) => {
       expect(t.plays).toEqual(["slam"]);
       expect(t.end).not.toBe("hold");
@@ -372,23 +374,22 @@ both(
 
 // ---- a power ---------------------------------------------------------------------------------------------------------
 
+// A3 r1 (synthesis 5.5): Make Some Noise! is big itself (Loud 3) and draws a card, so the probe's plainly wrong case (a
+// deck with no big card, where its Loud 1 only panicked the cage) is gone: with a card to draw it wins that fight by a
+// hold. These are the pool's card's plain plays.
 both(
   "Make Some Noise! before the big cards",
   {
-    what: "Make Some Noise! and Jump Scare on the Rat Swarm and a moth, 12 bars: the power first, so the doubled noise runs the rats in",
-    at: { fight: "drains", hand: ["make_noise", "jump_scare"], things: [{ fright: 0 }, { fright: 0 }], bars: 12 },
-    holds: (t) => {
-      expect(placeOf(t, "make_noise")).toBeLessThan(placeOf(t, "jump_scare"));
-      expect(cellsAfter(t)).toBe(1);
-    },
+    what: "Make Some Noise! and Lights Out on the Eyes, far from its nerve, 20 bars: the power first, so Lights Out lands twice",
+    at: { fight: "eyes", hand: ["make_noise", "lights_out"], things: [{ fright: 0 }], bars: 20 },
+    holds: (t) => expect(placeOf(t, "make_noise")).toBeLessThan(placeOf(t, "lights_out")),
   },
   {
-    what: "a deck with no card of Loud 3 or more, a moth in the cage on bars that just hold it: the power doubles nothing and its Loud 1 panics the cage",
-    at: { fight: "moths", hand: ["make_noise"], pile: ["surprise", "put_up_bars", "duck"], things: [{ caged: true }, { fright: 0 }], bars: 4 },
+    what: "the room in a cage its bars just hold, nothing to draw: the door wins the fight, and the power's noise would panic the cage short",
+    at: { fight: "moths", hand: ["make_noise"], pile: [], things: [{ caged: true }, { caged: true }], bars: 8 },
     holds: (t) => {
       expect(t.plays).not.toContain("make_noise");
       expect(t.end).toBe("press");
-      expect(cellsAfter(t)).toBe(1);
     },
   },
 );

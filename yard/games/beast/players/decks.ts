@@ -15,8 +15,7 @@ import { KINDS, STARTER } from "../mechanics/cage/cards.ts";
 import { cageOf, ruleCtx } from "../mechanics/cage/index.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
 import { holdPrice } from "../mechanics/cage/rules.ts";
-import type { Route } from "../mechanics/types.ts";
-import { CAGE, ROUTES } from "../mechanics/types.ts";
+import { CAGE } from "../mechanics/types.ts";
 
 export type DeckCard = { readonly key: KindKey; readonly tier: number };
 
@@ -37,8 +36,15 @@ export const PLAIN7: Readonly<Record<PlainKind, readonly KindKey[]>> = {
   aimed: [...SUPPORT, "jump_scare", "steel_bars", "found_you", "jump_scare"],
 };
 
+/**
+ * The forks' two route decks (T3, T5: the Show and the Volume, sim.py `ROUTES`). A3 r1's contract (2026-12-17): the plan's
+ * routes grew to six (types.ts `ROUTES`), and the forks, settled at T5 on these two, keep reading these two alone.
+ */
+export const DECK_ROUTES = ["show", "volume"] as const;
+export type DeckRoute = (typeof DECK_ROUTES)[number];
+
 /** Each route's two readers and two makers in its deck (8.1, 8.2; sim.py `ROUTES`, scalers and partners). */
-export const ROUTE_CARDS: Readonly<Record<Route, { readonly readers: readonly KindKey[]; readonly makers: readonly KindKey[] }>> = {
+export const ROUTE_CARDS: Readonly<Record<DeckRoute, { readonly readers: readonly KindKey[]; readonly makers: readonly KindKey[] }>> = {
   show: { readers: ["unboxing", "crowd_barrier"], makers: ["turn_it_up", "hype_man"] },
   volume: { readers: ["air_horn", "wall_of_sound"], makers: ["encore", "jump_scare"] },
 };
@@ -58,7 +64,7 @@ export const ROUTE_AT_24: readonly KindKey[] = ["found_you", "steel_bars", "take
 /** The decks of seventeen, by name (and the starter): `plain-<kind>`, each route whole, its readers alone, its makers alone, and draw3. */
 export const DECKS_17 = [
   ...PLAIN_KINDS.map((k) => `plain-${k}` as const),
-  ...ROUTES.flatMap((r) => [r, `${r}-readers`, `${r}-makers`] as const),
+  ...DECK_ROUTES.flatMap((r) => [r, `${r}-readers`, `${r}-makers`] as const),
   "draw3",
 ] as const;
 export type Deck17 = (typeof DECKS_17)[number];
@@ -73,7 +79,7 @@ export const PLAIN_DECKS: readonly Deck17[] = PLAIN_KINDS.map((k) => `plain-${k}
 function finds17(name: Deck17): readonly KindKey[] {
   if (name === "draw3") return DRAW3;
   if (name.startsWith("plain-")) return PLAIN7[name.slice("plain-".length) as PlainKind];
-  const [route, half] = name.split("-") as [Route, "readers" | "makers" | undefined];
+  const [route, half] = name.split("-") as [DeckRoute, "readers" | "makers" | undefined];
   const { readers, makers } = ROUTE_CARDS[route];
   if (half === "readers") return [...SUPPORT, ...readers, ...IN_MAKERS_PLACES];
   if (half === "makers") return [...SUPPORT, ...IN_READERS_PLACES, ...makers];
@@ -83,8 +89,8 @@ function finds17(name: Deck17): readonly KindKey[] {
 /** A deck of twenty-four: a route's whole deck adds its four route cards again and three plain finds; every other grows by the plain finds (16.1). */
 function finds24(name: Deck17): readonly KindKey[] {
   const seventeen = finds17(name);
-  if ((ROUTES as readonly string[]).includes(name)) {
-    const { readers, makers } = ROUTE_CARDS[name as Route];
+  if ((DECK_ROUTES as readonly string[]).includes(name)) {
+    const { readers, makers } = ROUTE_CARDS[name as DeckRoute];
     return [...seventeen, ...readers, ...makers, ...ROUTE_AT_24];
   }
   return [...seventeen, ...GROW];

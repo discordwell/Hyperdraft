@@ -195,24 +195,62 @@ describe("each end's offer is what its press does", () => {
   });
 
   // Regression (T7 r10 p1, looker-first-timer 2, 2026-12-15): with The Old Padlock, END TURN said "The cell takes every
-  // bar" where the door took only the bars it needed and left the rest up.
-  it("says the bars a shut leaves standing, every bar taken or only those the cell needs under The Old Padlock", () => {
+  // bar" where the door took only the bars it needed and left the rest up. A3 r1 (ask A3-trophy-client-words): the
+  // Padlock now leaves half the bars a door did not need, at every door, so of a surplus of 8 it leaves 4.
+  it("says the bars a shut leaves standing, every bar taken or half those the cell did not need under The Old Padlock", () => {
     const shut = (relics: readonly TrophyKey[]) => {
       const s = cloneState(twoChairs(relics));
       cageOf(s).bars += 8;
-      const press = engine.observe(s).turn!.ends.find((e) => e.payload === "press")!;
+      const turn = engine.observe(s).turn!;
+      const press = turn.ends.find((e) => e.payload === "press")!;
       const a = act(s, press.key);
       // What stood once the door shut: the bars after the step, and any a guard cut in the things' turn after it.
       const cut = mechOf(a.log, CAGE, "cut").reduce((n, e) => n + (e as { n: number }).n, 0);
-      return { said: press.barsLeft, stood: cageOf(a.state).bars + cut, line: endLine(press) };
+      return { said: press.barsLeft, stood: cageOf(a.state).bars + cut, line: endLine(press, turn.cage) };
     };
     const plain = shut([]);
     expect(plain).toMatchObject({ said: 0, stood: 0 });
     expect(plain.line).toContain("The cell takes every bar");
     const lock = shut(["padlock"]);
-    expect(lock).toMatchObject({ said: 8, stood: 8 });
-    expect(lock.line).toContain("The cell takes only the bars it needs, so 8 bars stay up");
+    expect(lock).toMatchObject({ said: 4, stood: 4 });
+    expect(lock.line).toContain("The Old Padlock leaves half the bars the cell did not need, so 4 bars stay up");
     expect(lock.line).not.toContain("every bar");
+  });
+
+  // Regression (A3 r2, the verifier): the line's reason was read from The Old Padlock alone. With Measure Twice played
+  // under the Padlock the door left every bar it did not need, and the line said the Padlock left half; with Folding
+  // Chairs it said the cell took only the bars it needed, of bars the trophy put up as the door shut.
+  it("gives the rules' reason for the bars a shut leaves: Measure Twice under The Old Padlock, and Folding Chairs", () => {
+    const shut = (s0: BeastState, extra = 0) => {
+      const s = cloneState(s0);
+      cageOf(s).bars += extra;
+      const turn = engine.observe(s).turn!;
+      const press = turn.ends.find((e) => e.payload === "press")!;
+      const a = act(s, press.key);
+      const cut = mechOf(a.log, CAGE, "cut").reduce((n, e) => n + (e as { n: number }).n, 0);
+      return { said: press.barsLeft, stood: cageOf(a.state).bars + cut, spare: turn.cage.bars - turn.cage.push, line: endLine(press, turn.cage) };
+    };
+    // Measure Twice played under the Padlock, 8 bars more: every spare bar stays, and the line says the cell took only
+    // what it needed.
+    const m0 = fightOf("chairs", [...STARTER, "measure"], ["surprise", "surprise", "hello", "put_up_bars", "measure"], 4, "regular", ["padlock"]);
+    let m = act(m0, playKey(m0, "surprise", thing(m0, "chair", 0))).state;
+    m = act(m, playKey(m, "surprise", thing(m, "chair", 1))).state;
+    m = act(m, playKey(m, "hello")).state;
+    m = act(m, playKey(m, "put_up_bars")).state;
+    m = act(m, playKey(m, "measure")).state;
+    const measured = shut(m, 8);
+    expect(measured.spare).toBeGreaterThan(1);
+    expect(measured).toMatchObject({ said: measured.spare, stood: measured.spare });
+    expect(measured.line).toContain(`The cell takes only the bars it needs, so ${measured.spare} bars stay up`);
+    expect(measured.line).not.toContain("Old Padlock");
+    // Folding Chairs: the cell takes every bar, and two go up for each of the two heads it shuts on.
+    const chairs = shut(twoChairs(["folding_chairs"]));
+    expect(chairs).toMatchObject({ said: 4, stood: 4 });
+    expect(chairs.line).toContain("The cell takes every bar, and 4 bars go up as the door shuts, so 4 bars stay up");
+    // Both trophies, 8 spare: the Padlock leaves 4 of them and the chairs put up 4.
+    const both = shut(twoChairs(["padlock", "folding_chairs"]), 8);
+    expect(both).toMatchObject({ said: 8, stood: 8, spare: 8 });
+    expect(both.line).toContain("The Old Padlock leaves half the bars the cell did not need, and 4 bars go up as the door shuts, so 8 bars stay up");
   });
 
   // Regression (T7 r10 p1, looker-screen 2, 2026-12-15): the boss's last END TURN at 2 health said only "they hit you for

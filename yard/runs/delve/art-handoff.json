@@ -1,8 +1,8 @@
 {
  "game": "delve",
  "title": "The King Below",
- "at": "2026-12-18T11:57:25.772Z",
- "commit": "ad37afecc",
+ "at": "2026-12-19T01:01:47.760Z",
+ "commit": "a064b6187",
  "style": "voxel",
  "packet": "yard/games/delve/style/packet-voxel.md",
  "finals": "art-runs/yard-delve/final/voxel",
@@ -1254,7 +1254,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/bg.caves.stair.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/bg.caves.stair.png",
    "standIn": null
   },
   {
@@ -1279,7 +1279,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/bg.home.day.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/bg.home.day.png",
    "standIn": null
   },
   {
@@ -1304,7 +1304,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/bg.meadow.night.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/bg.meadow.night.png",
    "standIn": null
   },
   {
@@ -1329,7 +1329,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/bg.oldcountry.hall.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/bg.oldcountry.hall.png",
    "standIn": null
   },
   {
@@ -1354,7 +1354,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/bg.run.section.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/bg.run.section.png",
    "standIn": null
   },
   {
@@ -1483,7 +1483,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/bust.smith.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/bust.smith.png",
    "standIn": null
   },
   {
@@ -1508,7 +1508,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/bust.surveyor.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/bust.surveyor.png",
    "standIn": null
   },
   {
@@ -1533,7 +1533,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/bust.trader.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/bust.trader.png",
    "standIn": null
   },
   {
@@ -1923,7 +1923,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/card.delve_cairn.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/card.delve_cairn.png",
    "standIn": null
   },
   {
@@ -2395,6 +2395,32 @@
    "standIn": null
   },
   {
+   "file": "card.delve_drillline",
+   "kind": "card",
+   "what": "a card",
+   "id": "delve_drillline",
+   "pose": null,
+   "name": "Drill the Line",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
    "file": "card.delve_drive",
    "kind": "card",
    "what": "a card",
@@ -2635,6 +2661,32 @@
    "id": "delve_foot",
    "pose": null,
    "name": "Set the Foot",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.delve_freezethaw",
+   "kind": "card",
+   "what": "a card",
+   "id": "delve_freezethaw",
+   "pose": null,
+   "name": "Freeze and Thaw",
    "subject": null,
    "waiting": "no brief in art/subjects/cards.json",
    "prompt": null,
@@ -3145,7 +3197,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/card.delve_lamp.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/card.delve_lamp.png",
    "standIn": null
   },
   {
@@ -3223,7 +3275,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/card.delve_lode.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/card.delve_lode.png",
    "standIn": null
   },
   {
@@ -3613,7 +3665,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/card.delve_pick.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/card.delve_pick.png",
    "standIn": null
   },
   {
@@ -3831,6 +3883,32 @@
    "id": "delve_sap",
    "pose": null,
    "name": "Sap",
+   "subject": null,
+   "waiting": "no brief in art/subjects/cards.json",
+   "prompt": null,
+   "named": [
+    "content",
+    "tables"
+   ],
+   "checked": true,
+   "size": [
+    1536,
+    512
+   ],
+   "clear": false,
+   "shownBy": null,
+   "has": "nothing",
+   "final": null,
+   "raw": null,
+   "standIn": null
+  },
+  {
+   "file": "card.delve_scoring",
+   "kind": "card",
+   "what": "a card",
+   "id": "delve_scoring",
+   "pose": null,
+   "name": "Scoring Iron",
    "subject": null,
    "waiting": "no brief in art/subjects/cards.json",
    "prompt": null,
@@ -4211,7 +4289,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/card.delve_wall.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/card.delve_wall.png",
    "standIn": null
   },
   {
@@ -4341,7 +4419,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_bear.attack.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_bear.attack.png",
    "standIn": null
   },
   {
@@ -4367,7 +4445,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_bear.defeat.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_bear.defeat.png",
    "standIn": null
   },
   {
@@ -4393,7 +4471,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_bear.hit.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_bear.hit.png",
    "standIn": null
   },
   {
@@ -4419,7 +4497,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_bear.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_bear.idle.png",
    "standIn": null
   },
   {
@@ -4445,7 +4523,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_bear.recover.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_bear.recover.png",
    "standIn": null
   },
   {
@@ -4731,7 +4809,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_crawler.attack.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_crawler.attack.png",
    "standIn": null
   },
   {
@@ -4757,7 +4835,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_crawler.defeat.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_crawler.defeat.png",
    "standIn": null
   },
   {
@@ -4783,7 +4861,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_crawler.hit.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_crawler.hit.png",
    "standIn": null
   },
   {
@@ -4809,7 +4887,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_crawler.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_crawler.idle.png",
    "standIn": null
   },
   {
@@ -4835,7 +4913,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_crawler.recover.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_crawler.recover.png",
    "standIn": null
   },
   {
@@ -5121,7 +5199,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_eel.attack.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_eel.attack.png",
    "standIn": null
   },
   {
@@ -5147,7 +5225,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_eel.defeat.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_eel.defeat.png",
    "standIn": null
   },
   {
@@ -5173,7 +5251,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_eel.hit.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_eel.hit.png",
    "standIn": null
   },
   {
@@ -5199,7 +5277,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_eel.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_eel.idle.png",
    "standIn": null
   },
   {
@@ -5225,7 +5303,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_eel.recover.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_eel.recover.png",
    "standIn": null
   },
   {
@@ -6031,7 +6109,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_household.attack.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_household.attack.png",
    "standIn": null
   },
   {
@@ -6057,7 +6135,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_household.contact.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_household.contact.png",
    "standIn": null
   },
   {
@@ -6083,7 +6161,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_household.defeat.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_household.defeat.png",
    "standIn": null
   },
   {
@@ -6109,7 +6187,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_household.hit.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_household.hit.png",
    "standIn": null
   },
   {
@@ -6135,7 +6213,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_household.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_household.idle.png",
    "standIn": null
   },
   {
@@ -6161,7 +6239,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_household.recover.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_household.recover.png",
    "standIn": null
   },
   {
@@ -6187,7 +6265,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_hungry.attack.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_hungry.attack.png",
    "standIn": null
   },
   {
@@ -6213,7 +6291,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_hungry.defeat.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_hungry.defeat.png",
    "standIn": null
   },
   {
@@ -6239,7 +6317,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_hungry.hit.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_hungry.hit.png",
    "standIn": null
   },
   {
@@ -6265,7 +6343,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_hungry.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_hungry.idle.png",
    "standIn": null
   },
   {
@@ -6291,7 +6369,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_hungry.recover.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_hungry.recover.png",
    "standIn": null
   },
   {
@@ -6317,7 +6395,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_maren.attack.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_maren.attack.png",
    "standIn": null
   },
   {
@@ -6343,7 +6421,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_maren.contact.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_maren.contact.png",
    "standIn": null
   },
   {
@@ -6369,7 +6447,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_maren.defeat.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_maren.defeat.png",
    "standIn": null
   },
   {
@@ -6395,7 +6473,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_maren.hit.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_maren.hit.png",
    "standIn": null
   },
   {
@@ -6421,7 +6499,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_maren.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_maren.idle.png",
    "standIn": null
   },
   {
@@ -6447,7 +6525,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_maren.recover.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_maren.recover.png",
    "standIn": null
   },
   {
@@ -6473,7 +6551,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_noonman.attack.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_noonman.attack.png",
    "standIn": null
   },
   {
@@ -6498,7 +6576,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_noonman.contact.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_noonman.contact.png",
    "standIn": null
   },
   {
@@ -6524,7 +6602,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_noonman.defeat.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_noonman.defeat.png",
    "standIn": null
   },
   {
@@ -6550,7 +6628,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_noonman.hit.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_noonman.hit.png",
    "standIn": null
   },
   {
@@ -6576,7 +6654,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_noonman.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_noonman.idle.png",
    "standIn": null
   },
   {
@@ -6602,7 +6680,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_noonman.recover.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_noonman.recover.png",
    "standIn": null
   },
   {
@@ -6888,7 +6966,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_serpent.attack.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_serpent.attack.png",
    "standIn": null
   },
   {
@@ -6914,7 +6992,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_serpent.defeat.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_serpent.defeat.png",
    "standIn": null
   },
   {
@@ -6940,7 +7018,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_serpent.hit.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_serpent.hit.png",
    "standIn": null
   },
   {
@@ -6966,7 +7044,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_serpent.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_serpent.idle.png",
    "standIn": null
   },
   {
@@ -6992,7 +7070,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_serpent.recover.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_serpent.recover.png",
    "standIn": null
   },
   {
@@ -7018,7 +7096,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_shell.attack.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_shell.attack.png",
    "standIn": null
   },
   {
@@ -7044,7 +7122,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_shell.defeat.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_shell.defeat.png",
    "standIn": null
   },
   {
@@ -7070,7 +7148,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_shell.hit.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_shell.hit.png",
    "standIn": null
   },
   {
@@ -7096,7 +7174,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_shell.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_shell.idle.png",
    "standIn": null
   },
   {
@@ -7122,7 +7200,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_shell.recover.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_shell.recover.png",
    "standIn": null
   },
   {
@@ -7148,7 +7226,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_stone.attack.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_stone.attack.png",
    "standIn": null
   },
   {
@@ -7174,7 +7252,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_stone.defeat.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_stone.defeat.png",
    "standIn": null
   },
   {
@@ -7200,7 +7278,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_stone.hit.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_stone.hit.png",
    "standIn": null
   },
   {
@@ -7226,7 +7304,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_stone.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_stone.idle.png",
    "standIn": null
   },
   {
@@ -7252,7 +7330,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_stone.recover.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_stone.recover.png",
    "standIn": null
   },
   {
@@ -7278,7 +7356,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_stowe.attack.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_stowe.attack.png",
    "standIn": null
   },
   {
@@ -7304,7 +7382,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_stowe.contact.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_stowe.contact.png",
    "standIn": null
   },
   {
@@ -7330,7 +7408,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_stowe.defeat.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_stowe.defeat.png",
    "standIn": null
   },
   {
@@ -7356,7 +7434,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_stowe.hit.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_stowe.hit.png",
    "standIn": null
   },
   {
@@ -7382,7 +7460,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_stowe.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_stowe.idle.png",
    "standIn": null
   },
   {
@@ -7408,7 +7486,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_stowe.recover.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_stowe.recover.png",
    "standIn": null
   },
   {
@@ -7434,7 +7512,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_tender.attack.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_tender.attack.png",
    "standIn": null
   },
   {
@@ -7460,7 +7538,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_tender.defeat.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_tender.defeat.png",
    "standIn": null
   },
   {
@@ -7486,7 +7564,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_tender.hit.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_tender.hit.png",
    "standIn": null
   },
   {
@@ -7512,7 +7590,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_tender.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_tender.idle.png",
    "standIn": null
   },
   {
@@ -7538,7 +7616,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_tender.recover.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_tender.recover.png",
    "standIn": null
   },
   {
@@ -7564,7 +7642,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_tender2.attack.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_tender2.attack.png",
    "standIn": null
   },
   {
@@ -7590,7 +7668,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_tender2.defeat.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_tender2.defeat.png",
    "standIn": null
   },
   {
@@ -7616,7 +7694,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_tender2.hit.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_tender2.hit.png",
    "standIn": null
   },
   {
@@ -7642,7 +7720,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_tender2.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_tender2.idle.png",
    "standIn": null
   },
   {
@@ -7668,7 +7746,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_tender2.recover.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_tender2.recover.png",
    "standIn": null
   },
   {
@@ -7694,7 +7772,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_thaw.attack.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_thaw.attack.png",
    "standIn": null
   },
   {
@@ -7720,7 +7798,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_thaw.defeat.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_thaw.defeat.png",
    "standIn": null
   },
   {
@@ -7746,7 +7824,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_thaw.hit.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_thaw.hit.png",
    "standIn": null
   },
   {
@@ -7772,7 +7850,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_thaw.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_thaw.idle.png",
    "standIn": null
   },
   {
@@ -7798,7 +7876,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_thaw.recover.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_thaw.recover.png",
    "standIn": null
   },
   {
@@ -7954,7 +8032,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_tor.attack.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_tor.attack.png",
    "standIn": null
   },
   {
@@ -7980,7 +8058,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_tor.contact.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_tor.contact.png",
    "standIn": null
   },
   {
@@ -8006,7 +8084,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_tor.defeat.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_tor.defeat.png",
    "standIn": null
   },
   {
@@ -8032,7 +8110,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_tor.hit.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_tor.hit.png",
    "standIn": null
   },
   {
@@ -8058,7 +8136,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_tor.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_tor.idle.png",
    "standIn": null
   },
   {
@@ -8084,7 +8162,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_tor.recover.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_tor.recover.png",
    "standIn": null
   },
   {
@@ -8110,7 +8188,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_watch.attack.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_watch.attack.png",
    "standIn": null
   },
   {
@@ -8136,7 +8214,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_watch.defeat.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_watch.defeat.png",
    "standIn": null
   },
   {
@@ -8162,7 +8240,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_watch.hit.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_watch.hit.png",
    "standIn": null
   },
   {
@@ -8188,7 +8266,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_watch.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_watch.idle.png",
    "standIn": null
   },
   {
@@ -8214,7 +8292,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_watch.recover.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_watch.recover.png",
    "standIn": null
   },
   {
@@ -8240,7 +8318,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_wolf.attack.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_wolf.attack.png",
    "standIn": null
   },
   {
@@ -8266,7 +8344,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_wolf.defeat.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_wolf.defeat.png",
    "standIn": null
   },
   {
@@ -8292,7 +8370,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_wolf.hit.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_wolf.hit.png",
    "standIn": null
   },
   {
@@ -8318,7 +8396,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_wolf.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_wolf.idle.png",
    "standIn": null
   },
   {
@@ -8344,7 +8422,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.delve_wolf.recover.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.delve_wolf.recover.png",
    "standIn": null
   },
   {
@@ -8369,7 +8447,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.player.attack.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.player.attack.png",
    "standIn": null
   },
   {
@@ -8394,7 +8472,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.player.contact.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.player.contact.png",
    "standIn": null
   },
   {
@@ -8419,7 +8497,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.player.defeat.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.player.defeat.png",
    "standIn": null
   },
   {
@@ -8444,7 +8522,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.player.empty.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.player.empty.png",
    "standIn": null
   },
   {
@@ -8469,7 +8547,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.player.hit.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.player.hit.png",
    "standIn": null
   },
   {
@@ -8494,7 +8572,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.player.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.player.idle.png",
    "standIn": null
   },
   {
@@ -8519,7 +8597,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.player.recover.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.player.recover.png",
    "standIn": null
   },
   {
@@ -8544,7 +8622,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.smith.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.smith.idle.png",
    "standIn": null
   },
   {
@@ -8569,7 +8647,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.surveyor.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.surveyor.idle.png",
    "standIn": null
   },
   {
@@ -8594,7 +8672,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/char.trader.idle.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/char.trader.idle.png",
    "standIn": null
   },
   {
@@ -8619,7 +8697,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/panel.intro_dusk.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/panel.intro_dusk.png",
    "standIn": null
   },
   {
@@ -8644,7 +8722,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/panel.intro_meadow.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/panel.intro_meadow.png",
    "standIn": null
   },
   {
@@ -8669,7 +8747,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/panel.intro_night.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/panel.intro_night.png",
    "standIn": null
   },
   {
@@ -8694,7 +8772,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/panel.rubble.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/panel.rubble.png",
    "standIn": null
   },
   {
@@ -8719,7 +8797,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/panel.the_door.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/panel.the_door.png",
    "standIn": null
   },
   {
@@ -8744,7 +8822,7 @@
    "shownBy": null,
    "has": "final",
    "final": "art-runs/yard-delve/final/voxel/panel.the_last_block.webp",
-   "raw": null,
+   "raw": "art-runs/yard-delve/raw/voxel/panel.the_last_block.png",
    "standIn": null
   },
   {
@@ -10002,107 +10080,14 @@
  ],
  "since": {
   "from": {
-   "file": "../../yard-trunk/yard/runs/delve/art-handoff.json",
-   "at": "2026-12-17T17:37:29.412Z",
-   "commit": "deec99cd6"
+   "file": "yard/runs/delve/art-handoff.json",
+   "at": "2026-12-18T11:57:25.772Z",
+   "commit": "ad37afecc"
   },
   "added": [
-   "bg.case.delve_a1_diggers",
-   "bg.case.delve_a1_diggings",
-   "bg.case.delve_a1_down",
-   "bg.case.delve_a1_late",
-   "bg.case.delve_a1_mule",
-   "bg.case.delve_a1_open_floor",
-   "bg.case.delve_a1_open_rocks",
-   "bg.case.delve_a1_orchard",
-   "bg.case.delve_a1_ring",
-   "bg.case.delve_a1_rock",
-   "bg.case.delve_a1_rocks",
-   "bg.case.delve_a1_tinker",
-   "bg.case.delve_a1_vein",
-   "bg.case.delve_a2_foreman",
-   "bg.case.delve_a2_horn",
-   "bg.case.delve_a2_iron",
-   "bg.case.delve_a2_lake",
-   "bg.case.delve_a2_lamp",
-   "bg.case.delve_a2_moss",
-   "bg.case.delve_a2_ravine",
-   "bg.case.delve_a2_scaffold",
-   "bg.case.delve_fight_301",
-   "bg.case.delve_fight_302",
-   "bg.case.delve_fight_303",
-   "bg.case.delve_fight_304",
-   "bg.case.delve_fight_305",
-   "bg.case.delve_fight_306",
-   "bust.delve_flock",
-   "bust.delve_mule",
-   "bust.delve_surveyor",
-   "bust.delve_tinker",
-   "char.delve_bearer.attack",
-   "char.delve_bearer.defeat",
-   "char.delve_bearer.hit",
-   "char.delve_bearer.idle",
-   "char.delve_bearer.recover",
-   "char.delve_climber.attack",
-   "char.delve_climber.defeat",
-   "char.delve_climber.hit",
-   "char.delve_climber.idle",
-   "char.delve_climber.recover",
-   "char.delve_dam.attack",
-   "char.delve_dam.defeat",
-   "char.delve_dam.hit",
-   "char.delve_dam.idle",
-   "char.delve_dam.recover",
-   "char.delve_delver.attack",
-   "char.delve_delver.defeat",
-   "char.delve_delver.hit",
-   "char.delve_delver.idle",
-   "char.delve_delver.recover",
-   "char.delve_foreman.attack",
-   "char.delve_foreman.defeat",
-   "char.delve_foreman.hit",
-   "char.delve_foreman.idle",
-   "char.delve_foreman.recover",
-   "char.delve_gnawer.attack",
-   "char.delve_gnawer.defeat",
-   "char.delve_gnawer.hit",
-   "char.delve_gnawer.idle",
-   "char.delve_gnawer.recover",
-   "char.delve_hallminer.attack",
-   "char.delve_hallminer.defeat",
-   "char.delve_hallminer.hit",
-   "char.delve_hallminer.idle",
-   "char.delve_hallminer.recover",
-   "char.delve_hod.attack",
-   "char.delve_hod.defeat",
-   "char.delve_hod.hit",
-   "char.delve_hod.idle",
-   "char.delve_hod.recover",
-   "char.delve_hornblower.attack",
-   "char.delve_hornblower.defeat",
-   "char.delve_hornblower.hit",
-   "char.delve_hornblower.idle",
-   "char.delve_hornblower.recover",
-   "char.delve_hound.attack",
-   "char.delve_hound.defeat",
-   "char.delve_hound.hit",
-   "char.delve_hound.idle",
-   "char.delve_hound.recover",
-   "char.delve_pebble.attack",
-   "char.delve_pebble.defeat",
-   "char.delve_pebble.hit",
-   "char.delve_pebble.idle",
-   "char.delve_pebble.recover",
-   "char.delve_ringstone.attack",
-   "char.delve_ringstone.defeat",
-   "char.delve_ringstone.hit",
-   "char.delve_ringstone.idle",
-   "char.delve_ringstone.recover",
-   "char.delve_thief.attack",
-   "char.delve_thief.defeat",
-   "char.delve_thief.hit",
-   "char.delve_thief.idle",
-   "char.delve_thief.recover"
+   "card.delve_drillline",
+   "card.delve_freezethaw",
+   "card.delve_scoring"
   ],
   "dropped": [],
   "renamed": [],

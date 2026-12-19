@@ -1,0 +1,70 @@
+// A card kind's shape (A3 r1's contract, 2026-12-17; the run's results/A3/r1/p1/contract.md): what every part's pool
+// file writes its cards in (mechanics/cage/pool/<part>.ts), and the helpers they write them with. Moved here from
+// cards.ts, which joins the parts' kinds, so a pool file and the join share no file and no import runs in a circle. The
+// contract's file: no part writes it.
+//
+// A card's act is its operations, in order: `aimed` first on a card aimed at a thing (13.1), then what it does, then its
+// Loud number as the cage's `loud` operation, last, on every card (0 for a quiet one): the noise lands and the run-in
+// runs there (types.ts `CageCardEv`). Core's `block`, `topdeck`, `scry` and `exhaustFromHand` (a give-away: `giveAway`)
+// are the chassis's; a card's draw is the cage's `draw`, so the cage counts the cards a card has drawn this turn
+// (Previously On); everything else is the cage's (`{ op: "mech", id: "cage", ev, n }`) or the dare's
+// (`{ op: "mech", id: "dare", ev: "bet", n }`). A dare card tells the cage it was taken with its own `dared` operation
+// (13.3). The card's words are the cage's (`cardText`, `cage/words.ts`), never written on a kind.
+//
+// A reader with a floor is two operations, the floor and the reader (The Unboxing: `scare` 6, then `scareByHype` 3), so
+// each number has one meaning.
+
+import type { Rarity } from "../../../../packages/core/src/index.ts";
+import type { CageCardEv, CardGroup, Route, RouteRole } from "../types.ts";
+
+/** Every key of the pack's content tables starts with this. */
+export const PREFIX = "beast_";
+
+/** One operation of a kind's face, before it is made a core operation. The cage's trailing `loud` is the face's `loud`, never listed here. */
+export type KindOp =
+  | { readonly cage: Exclude<CageCardEv, "aimed" | "loud">; readonly n: number }
+  | { readonly block: number }
+  | { readonly topdeck: number }
+  | { readonly bet: number }
+  // A3 r1 (synthesis 12.2): core's look at the top of the draw pile, and a give-away (core `exhaustFromHand`: up to n
+  // cards of the hand used up for the fight).
+  | { readonly scry: number }
+  | { readonly giveAway: number };
+
+/** One face: what it does, and its Loud number (0: quiet). */
+export type KindFace = { readonly ops: readonly KindOp[]; readonly loud: number };
+
+/**
+ * A card kind (synthesis 4; A3 r1 synthesis 5). `aimed`: the card is aimed at a thing (its first operation is `aimed`).
+ * `usedUp`: it leaves the deck for the fight when played (core `exhaust`). `power`: its act lasts the fight (used up too).
+ * `pocket`: it stays in his hand as the turn ends (core `pocket`; A3 r1 synthesis 9.6: Air Horn, Wall of Sound).
+ * `kept`: Nan never takes its last copy out (core `kept`; 2.2, promise 14; T5 r5, LN255). `group` is its archetype tag
+ * and `route` and `role` its route's (content/pool/skeleton.ts names each card's).
+ */
+export type Kind = {
+  readonly name: string;
+  readonly group: CardGroup;
+  readonly route?: Route;
+  readonly role?: RouteRole;
+  readonly aimed: boolean;
+  readonly usedUp?: true;
+  readonly power?: true;
+  readonly pocket?: true;
+  readonly kept?: true;
+  readonly rarity: Exclude<Rarity, "special">;
+  readonly base: KindFace;
+  readonly upgraded: KindFace;
+};
+
+/** A cage word with its number. */
+export const c = (ev: Exclude<CageCardEv, "aimed" | "loud">, n = 0): KindOp => ({ cage: ev, n });
+/** Core's Block, put-back, look and give-away, and the dare's bet. */
+export const block = (n: number): KindOp => ({ block: n });
+export const topdeck = (n: number): KindOp => ({ topdeck: n });
+export const scry = (n: number): KindOp => ({ scry: n });
+export const giveAway = (n: number): KindOp => ({ giveAway: n });
+export const bet = (n: number): KindOp => ({ bet: n });
+/** A face: its Loud number, then its operations. */
+export const face = (loud: number, ...ops: KindOp[]): KindFace => ({ ops, loud });
+/** The better face's first number: half again, at least one more. */
+export const up = (n: number): number => n + Math.max(1, Math.round(n / 2));

@@ -34,18 +34,24 @@ const unescape = (s: string): string => s.replaceAll("&quot;", '"').replaceAll("
 
 /**
  * The first board of a run that offers two ways on or more (and meets `also`), played by the greedy player at full health
- * from `from` (a new run of the pack's, by default), against the game the state is on (fixtures.ts `gameOf`).
+ * from `from` (a new run of the pack's, by default), against the game the state is on (fixtures.ts `gameOf`): by the
+ * first of the player's seeds whose run comes to one before it ends. A3 (2026-12-18): on the pool's cards and trophies
+ * the first seed's walk of Act 3 passed its Hard rooms only where one way went on, and ran on to the run's end.
  */
 function boardWithWays(from?: GameState, also: (s: GameState) => boolean = () => true): GameState {
-  const r0 = rand(1);
-  let s = from ?? newRun(game, { seed: seed(70_001), difficulty: "regular", profile: NEW_PROFILE });
-  for (let i = 0; i < 2000; i++) {
-    const g = gameOf(s);
-    const legal = legalActions(g, s);
-    if (s.screen.screen === "board" && legal.filter((l) => l.action.t === "travel").length >= 2 && also(s)) return s;
-    const r = step(g, s, greedyPolicy(r0, legal, s, g).action, { events: false });
-    if (!r.ok) break;
-    s = { ...r.state, run: { ...r.state.run, hp: r.state.run.maxHp } };
+  for (let k = 1; k <= 8; k++) {
+    const r0 = rand(k);
+    let s = from ?? newRun(game, { seed: seed(70_001), difficulty: "regular", profile: NEW_PROFILE });
+    for (let i = 0; i < 2000; i++) {
+      const g = gameOf(s);
+      const legal = legalActions(g, s);
+      if (s.screen.screen === "board" && legal.filter((l) => l.action.t === "travel").length >= 2 && also(s)) return s;
+      // The run is over: nothing more to step.
+      if (legal.length === 0) break;
+      const r = step(g, s, greedyPolicy(r0, legal, s, g).action, { events: false });
+      if (!r.ok) break;
+      s = { ...r.state, run: { ...r.state.run, hp: r.state.run.maxHp } };
+    }
   }
   throw new Error("no board with two ways on");
 }

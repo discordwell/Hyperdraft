@@ -1101,71 +1101,138 @@ function cardStandIn(key: string): Drawn {
 }
 
 /**
- * A trophy not painted yet, as the object it is named for (packet section 7: a cup, keys, a cap), else a cup. Each of the
- * cage's has a picture of its own: two that look alike in the bar read as one control (the looker-screen, T7 r3).
+ * Each trophy not painted yet, as the object it is named for (packet section 7: a cup, keys, a cap), by its id behind
+ * `beast_`, in a box of 100. Each has a picture of its own: two that look alike in the bar read as one control (the
+ * looker-screen, T7 r3). A3 r1 and r2 (asks A3-client-reds item 1, A3-trophy-*, A3-dare-trophies, 2026-12-18): the pool's
+ * 43 new trophies are drawn here as the first 15 are, until the 3D redo (LN193); no picture is painted for them.
  */
+const TROPHY_DRAWN: Readonly<Record<string, string>> = {
+  padlock: stroke("M34 48V34a16 16 0 0 1 32 0v14", PALETTE.ink, 9) + stroke("M34 48V34a16 16 0 0 1 32 0v14", PALETTE.steel, 5) + inked("M24 46h52v38H24Z", PALETTE.steelDark) + flat(ellipse(50, 62, 4, 4), PALETTE.ink),
+  // The Stick of Chalk: a stick of his chalk, its worn end and the stroke it leaves.
+  chalk: inked("M24 66L70 20L82 32L36 78Z", PALETTE.pink) + stroke("M70 20L82 32", PALETTE.chalkLight, 3) + chalk("M14 88C30 86 40 80 48 70", 4),
+  biscuit: inked(ellipse(50, 74, 34, 10), PALETTE.door) + inked("M16 46v28a34 10 0 0 0 68 0V46Z", PALETTE.door) + inked(ellipse(50, 46, 34, 10), PALETTE.doorDark),
+  // A bullhorn, not a play control: its flared horn, the grip under it and the sound out of its mouth (the looker-screen,
+  // T7 r2, 2026-12-11: a ringed triangle in the bar read as a video's back button).
+  bullhorn: inked("M14 42h12l38-18v52L26 58H14Z", PALETTE.steel) + inked(ellipse(64, 50, 6, 26), PALETTE.steelDark, 2.4) + stroke("M28 58l4 22h10l-2-20", PALETTE.ink, 3) + stroke("M78 36q8 14 0 28M86 28q14 22 0 44", PALETTE.ink, 3),
+  // Indoor Voice: a sound meter, quiet at its left and loud in his pink at its right, its needle low. Regression (the
+  // looker-screen, T7 r3, 2026-12-12): drawn as the Bullhorn's horn, the two trophies side by side in the bar read as a
+  // video player's rewind control, and only their tooltips told them apart.
+  indoor: inked("M12 22h76v58H12Z", PALETTE.cream) + stroke("M24 66a26 26 0 0 1 52 0", PALETTE.ink, 3) + stroke("M66 47a26 26 0 0 1 10 19", PALETTE.pink, 6) + stroke("M28 52l5 4M38 43l3 5M50 40v6M62 43l-3 5", PALETTE.ink, 2.4) + stroke("M50 70L34 54", PALETTE.ink, 3.4) + flat(ellipse(50, 70, 4, 4), PALETTE.ink),
+  // Two foam plugs, squashed and rounded.
+  earplugs: inked("M20 40C20 28 40 26 44 38L46 66C46 78 22 78 22 66Z", PALETTE.lemon) + inked("M56 34C56 22 76 20 80 32L82 60C82 72 58 72 58 60Z", PALETTE.lemon) + stroke("M24 50h20M60 44h20", PALETTE.ink, 2),
+  // One key on its ring, his pink tag on it.
+  spare_key: inked(ellipse(30, 50, 16, 16), PALETTE.steel) + flat(ellipse(30, 50, 7, 7), PALETTE.paper) + inked("M44 46h40v8h-6v10h-8v-10h-6v8h-8v-8H44Z", PALETTE.steel) + inked("M12 64l10 4-4 12-10-4Z", PALETTE.pink, 2),
+  // The padded cage: a cage of bars with a quilted cushion in it.
+  padded: inked(box(14, 30, 72, 52), PALETTE.creamLight) + stroke("M14 47h72M14 64h72M38 30v52M62 30v52", PALETTE.steelDark, 2) + stroke("M20 22v66M40 22v66M60 22v66M80 22v66", PALETTE.ink, 5) + stroke("M20 22v66M40 22v66M60 22v66M80 22v66", PALETTE.steel, 3) + inked(box(14, 16, 72, 8), PALETTE.steel) + inked(box(14, 84, 72, 8), PALETTE.steelDark),
+  // A party popper: its cone and the streamers out of it.
+  popper: inked("M14 86L36 44L56 64Z", PALETTE.door) + stroke("M46 50C52 34 64 30 70 16M52 56C66 50 74 56 88 46M44 46C40 32 46 22 40 10", PALETTE.pink, 3) + flat(ellipse(76, 28, 3, 3), PALETTE.lemon) + flat(ellipse(62, 40, 3, 3), PALETTE.tile),
+  // A ring light on its stand.
+  ring_light: inked(ellipse(50, 40, 30, 30), PALETTE.paper) + flat(ellipse(50, 40, 18, 18), PALETTE.night) + stroke("M50 70v20M38 92h24", PALETTE.ink, 4),
+  // A confetti cannon: a tube aimed up, the confetti out of it.
+  confetti: inked("M24 88L36 52L54 58L42 94Z", PALETTE.steel) + inked(ellipse(45, 55, 9, 4), PALETTE.steelDark, 2) + [[52, 34, PALETTE.pink], [64, 22, PALETTE.lemon], [40, 26, PALETTE.tile], [72, 40, PALETTE.lilac], [58, 12, PALETTE.pink], [80, 24, PALETTE.tile]].map(([x, y, ink]) => flat(box(x as number, y as number, 6, 6), ink as string)).join(""),
+  // Crowd Pleaser: a foam hand with its finger up.
+  pleaser: inked("M30 92V54C30 46 36 42 42 44V18C42 10 54 10 54 18V44H70C76 44 78 50 76 56L70 92Z", PALETTE.lemon) + stroke("M54 56h16M52 68h18", PALETTE.ink, 2),
+  // A folded stunt mat.
+  stunt_mat: inked("M10 66L50 52L90 66L50 80Z", PALETTE.door) + inked("M10 66V78L50 92V80Z", PALETTE.doorDark) + inked("M90 66V78L50 92V80Z", PALETTE.doorDark) + stroke("M30 59L70 73M30 73L70 59", PALETTE.doorLight, 2),
+  // Double or Nothing: a coin with his two on it.
+  double: inked(ellipse(50, 52, 34, 34), PALETTE.steel) + inked(ellipse(50, 52, 26, 26), PALETTE.creamLight, 2) + stroke("M38 40c0-8 16-8 16 0 0 8-16 14-16 24h16M60 46l12 14M72 46L60 60", PALETTE.ink, 4),
+  // Mixed Bag: a sack tied at the neck.
+  mixed_bag: inked("M30 30C20 50 14 70 22 86C40 94 60 94 78 86C86 70 80 50 70 30Z", PALETTE.cream) + inked("M32 22h36l-4 10H36Z", PALETTE.cream) + stroke("M34 32h32", PALETTE.pink, 4),
+  // ---- the pool's (A3) -------------------------------------------------------------------------------------------------
+  // Old Boombox: its case, its handle and two speakers.
+  boombox: stroke("M28 30V20h44v10", PALETTE.ink, 4) + inked(box(10, 30, 80, 48), PALETTE.steelDark) + inked(ellipse(30, 56, 13, 13), PALETTE.steel) + inked(ellipse(70, 56, 13, 13), PALETTE.steel) + flat(ellipse(30, 56, 5, 5), PALETTE.ink) + flat(ellipse(70, 56, 5, 5), PALETTE.ink) + inked(box(42, 36, 16, 8), PALETTE.tile, 2),
+  // Creepy Doll: a round head with button eyes and a stitched mouth, a frock under it.
+  creepy_doll: inked("M32 92L38 58H62L68 92Z", PALETTE.lilac) + inked(ellipse(50, 38, 20, 20), PALETTE.creamLight) + flat(ellipse(42, 36, 4, 4), PALETTE.ink) + flat(ellipse(58, 36, 4, 4), PALETTE.ink) + stroke("M40 48h20M44 45v6M50 45v6M56 45v6", PALETTE.ink, 2) + stroke("M32 22q8-8 18-4q10-4 18 4", PALETTE.doorDark, 4),
+  // Bedtime Story: a book open on its spine, a crescent moon over it.
+  bedtime: inked("M50 46C40 40 22 40 10 44V84C22 80 40 80 50 86Z", PALETTE.paper) + inked("M50 46C60 40 78 40 90 44V84C78 80 60 80 50 86Z", PALETTE.paper) + stroke("M18 56h22M18 64h22M60 56h22M60 64h22", PALETTE.steelDark, 2) + inked("M62 10a14 14 0 1 0 12 22a11 11 0 1 1-12-22Z", PALETTE.lemon, 2),
+  // Glow Stick: a bent tube in the tile's glow, its two caps.
+  glow_stick: stroke("M22 84C22 40 78 60 78 16", PALETTE.ink, 16) + stroke("M22 84C22 40 78 60 78 16", PALETTE.tile, 10) + stroke("M24 70C28 50 60 56 70 30", PALETTE.tileLight, 3) + inked(box(14, 82, 16, 10), PALETTE.steel, 2) + inked(box(70, 8, 16, 10), PALETTE.steel, 2),
+  // Clicker: a hand tally counter, its window of figures and its button.
+  clicker: inked(ellipse(50, 58, 30, 30), PALETTE.steel) + inked(box(36, 48, 28, 14), PALETTE.creamLight, 2) + stroke("M42 52v6M49 52v6M56 52v6", PALETTE.ink, 2) + inked(box(44, 18, 12, 12), PALETTE.steelDark, 2) + stroke("M78 70q10 6 4 18", PALETTE.ink, 3),
+  // Toolbox: a box with its lid's handle and a hammer's head out of it.
+  toolbox: inked(box(12, 44, 76, 40), PALETTE.door) + inked(box(12, 44, 76, 10), PALETTE.doorDark) + stroke("M36 44V32h28v12", PALETTE.ink, 4) + flat(box(44, 62, 12, 6), PALETTE.steel) + inked("M70 18l10 10-8 8-10-10Z", PALETTE.steel, 2),
+  // Hard Hat: the hazard yellow dome, its brim and its ridge.
+  hard_hat: inked("M18 66C18 38 82 38 82 66Z", PALETTE.hazard) + inked("M10 66h80v10H10Z", PALETTE.hazard) + stroke("M50 40v26M38 44l4 22M62 44l-4 22", PALETTE.ink, 2.4),
+  // Poker Chip: a chip of the dare's table, notched round its edge, his pink in the ring.
+  poker_chip: inked(ellipse(50, 50, 36, 36), PALETTE.pink) + stroke("M50 14v12M50 74v12M14 50h12M74 50h12M25 25l8 8M67 67l8 8M75 25l-8 8M33 67l-8 8", PALETTE.paper, 5) + inked(ellipse(50, 50, 20, 20), PALETTE.paper, 2) + flat(ellipse(50, 50, 6, 6), PALETTE.pink),
+  // Gift Bag: a paper bag, its rope handles and the tissue out of its top.
+  gift_bag: stroke("M36 36C36 18 48 18 48 36M52 36C52 18 64 18 64 36", PALETTE.ink, 3) + inked("M22 36h56l-4 54H26Z", PALETTE.lilac) + inked("M34 36l8-14 8 10 8-12 8 16Z", PALETTE.paper, 2),
+  // Donation Box: a box with a slot in its lid and a coin going in.
+  donation_box: inked(box(18, 44, 64, 46), PALETTE.sage) + inked("M18 44l10-10h64l-10 10Z", PALETTE.wallDark) + flat(box(42, 38, 20, 3), PALETTE.ink) + inked(ellipse(52, 22, 10, 10), PALETTE.lemon, 2) + stroke("M40 62h20M40 72h20", PALETTE.ink, 2),
+  // Snack Bag: a crinkled bag of crisps, sealed at both ends.
+  snack_bag: inked("M24 14h52l-4 8 4 8-4 50 4 8H24l4-8-4-50 4-8Z", PALETTE.hazard) + stroke("M24 22h52M24 80h52", PALETTE.ink, 2) + inked(ellipse(50, 52, 14, 10), PALETTE.creamLight, 2),
+  // Clipboard: a board, its steel clip and the lines of a form.
+  clipboard: inked(box(20, 16, 60, 78), PALETTE.door) + inked(box(28, 26, 44, 60), PALETTE.paper, 2) + inked(box(38, 10, 24, 12), PALETTE.steel) + stroke("M34 40h32M34 50h32M34 60h24M34 70h28", PALETTE.steelDark, 2.4),
+  // Night-Vision Camera: a camera's body and its wide lens glowing green.
+  night_vision: inked(box(12, 34, 56, 40), PALETTE.steelDark) + inked("M68 40l20-8v44l-20-8Z", PALETTE.steel) + inked(ellipse(40, 54, 14, 14), PALETTE.ink) + flat(ellipse(40, 54, 9, 9), PALETTE.green) + flat(ellipse(37, 51, 3, 3), PALETTE.wall) + inked(box(20, 24, 16, 10), PALETTE.steel, 2),
+  // Whistle: a whistle's barrel, its mouthpiece and the ring for its cord.
+  whistle: inked("M30 40h44v12H54a22 22 0 1 1-24-12Z", PALETTE.steel) + flat(ellipse(32, 62, 7, 7), PALETTE.ink) + inked(box(70, 40, 18, 12), PALETTE.steelDark, 2) + stroke("M22 34a8 8 0 1 1 10-6", PALETTE.ink, 3),
+  // Laugh Track: a cassette tape, its two reels and its label.
+  laugh_track: inked(box(10, 26, 80, 50), PALETTE.steelDark) + inked(box(18, 32, 64, 22), PALETTE.creamLight, 2) + inked(ellipse(34, 60, 7, 7), PALETTE.paper, 2) + inked(ellipse(66, 60, 7, 7), PALETTE.paper, 2) + stroke("M28 40h44", PALETTE.pink, 3),
+  // Catch and Release: a butterfly net on its pole.
+  catch_release: stroke("M14 90L48 54", PALETTE.ink, 6) + stroke("M14 90L48 54", PALETTE.door, 3) + inked(ellipse(64, 36, 24, 20), PALETTE.creamLight) + stroke("M48 28l30 20M52 46l26-24M64 16v40", PALETTE.steel, 2),
+  // Foam Finger: a big foam hand pointing across, a number one on its cuff.
+  foam_finger: inked("M10 50h30V38h46c6 0 6 10 0 10H58v10h12c5 0 5 8 0 8H58v8H40V72H10Z", PALETTE.tile) + stroke("M22 56v10", PALETTE.ink, 3),
+  // Velvet Rope: two brass posts and the rope sagging between them.
+  velvet_rope: inked(box(14, 30, 10, 60), PALETTE.lemon) + inked(box(76, 30, 10, 60), PALETTE.lemon) + inked(ellipse(19, 26, 8, 6), PALETTE.lemon) + inked(ellipse(81, 26, 8, 6), PALETTE.lemon) + stroke("M24 38C40 66 60 66 76 38", PALETTE.ink, 9) + stroke("M24 38C40 66 60 66 76 38", PALETTE.dusk, 5),
+  // Name Tags: a tag with its coloured band and a written name.
+  name_tags: inked(box(12, 26, 76, 52), PALETTE.paper) + inked(box(12, 26, 76, 16), PALETTE.door) + stroke("M24 60c6-10 10 6 16-4s10 6 16-2 8 4 14 0", PALETTE.ink, 3),
+  // Folding Chairs: a folding chair seen from its side, its legs crossed.
+  folding_chairs: stroke("M30 14v44M30 58l36 32M66 58L30 90", PALETTE.ink, 7) + stroke("M30 14v44M30 58l36 32M66 58L30 90", PALETTE.steel, 4) + inked(box(28, 52, 44, 8), PALETTE.door),
+  // Gaffer Tape: a roll of tape on its side, its hole, and a strip pulled off along the floor, its end torn.
+  gaffer: inked("M40 66h42l4 4-4 4 4 4-4 4H40Z", PALETTE.steelDark, 2) + inked(ellipse(40, 48, 30, 30), PALETTE.steelDark) + inked(ellipse(40, 48, 13, 13), PALETTE.paper),
+  // The Tally Wall: a stretch of the block's wall, his chalk tally on it.
+  tally_wall: inked(box(8, 14, 84, 72), PALETTE.wall) + stroke("M8 38h84M8 62h84M30 14v24M66 14v24M48 38v24M20 62v24M76 62v24", PALETTE.wallDark, 2) + chalk("M22 44v14M30 44v14M38 44v14M46 44v14M18 54L50 46", 3),
+  // Prop Box: a crate open at its top, a mask and a cane out of it.
+  prop_box: inked(box(14, 50, 72, 40), PALETTE.cream) + stroke("M14 70h72M38 50v40M62 50v40", PALETTE.ink, 2) + inked("M28 50C26 30 50 28 50 42C50 28 74 30 72 50Z", PALETTE.lilac) + flat(ellipse(40, 42, 4, 3), PALETTE.ink) + flat(ellipse(60, 42, 4, 3), PALETTE.ink) + stroke("M80 50V14q0-6 6-6", PALETTE.ink, 3),
+  // Sticky Note: a square note in the highlighter's yellow, its corner curled.
+  sticky_note: inked("M16 16h68v52L68 84H16Z", PALETTE.highlight) + inked("M84 68L68 84V68Z", PALETTE.hazard, 2) + stroke("M26 34h44M26 46h36M26 58h28", PALETTE.grease, 2.4),
+  // Teleprompter: a screen on its stand with lines of words, the glass leaning over it.
+  teleprompter: inked(box(14, 18, 72, 46), PALETTE.night) + stroke("M24 30h52M24 40h44M24 50h48", PALETTE.paper, 3) + stroke("M50 64v20M34 90h32", PALETTE.ink, 4) + stroke("M14 18L30 4h56L86 18", PALETTE.tileLight, 2),
+  // Studio Audience: two rows of heads in their seats.
+  studio_audience: [20, 40, 60, 80].map((x) => inked(ellipse(x, 34, 8, 8), PALETTE.creamLight, 2)).join("") + inked(box(8, 44, 84, 12), PALETTE.door, 2) + [30, 50, 70].map((x) => inked(ellipse(x, 66, 9, 9), PALETTE.cream, 2)).join("") + inked(box(8, 76, 84, 14), PALETTE.doorDark, 2),
+  // Echo Chamber: a sound and its echoes, ring after ring off one wall.
+  echo_chamber: inked(box(8, 12, 12, 76), PALETTE.steel) + stroke("M30 38a14 14 0 0 1 0 24M42 28a28 28 0 0 1 0 44M54 18a42 42 0 0 1 0 64M66 10a56 56 0 0 1 0 80", PALETTE.ink, 3),
+  // Night Light: a small dome plugged into the wall, its glow round it.
+  night_light: flat(ellipse(50, 48, 40, 40), PALETTE.creamLight) + inked(box(36, 70, 28, 14), PALETTE.steel) + inked("M28 70C28 34 72 34 72 70Z", PALETTE.lemon) + stroke("M44 84v8M56 84v8", PALETTE.ink, 3),
+  // Blackout Curtains: a window of night with its heavy curtains drawn almost to.
+  blackout: inked(box(16, 16, 68, 74), PALETTE.night) + flat(ellipse(58, 34, 6, 6), PALETTE.paper) + inked("M10 10h40c-6 30-6 54 0 84H10Z", PALETTE.dusk) + inked("M90 10H58c4 30 4 54 0 84h32Z", PALETTE.dusk) + stroke("M8 10h84", PALETTE.ink, 4),
+  // Collector's Shelf: a shelf of three things each on its own stand.
+  collector_shelf: inked(box(8, 64, 84, 8), PALETTE.door) + stroke("M16 72v18M84 72v18", PALETTE.ink, 4) + inked("M18 64l8-22 8 22Z", PALETTE.lilac) + inked(ellipse(50, 54, 9, 10), PALETTE.tile) + inked(box(66, 40, 16, 24), PALETTE.lemon),
+  // The Prize Wheel: a wheel of coloured slices and its pointer at the top.
+  prize_wheel: inked(ellipse(50, 54, 38, 38), PALETTE.paper) + flat("M50 54L50 16A38 38 0 0 1 83 35Z", PALETTE.pink) + flat("M50 54L83 73A38 38 0 0 1 50 92Z", PALETTE.tile) + flat("M50 54L17 73A38 38 0 0 1 17 35Z", PALETTE.lemon) + stroke("M50 16v76M17 35l66 38M83 35L17 73", PALETTE.ink, 2) + inked("M44 4h12l-6 14Z", PALETTE.steelDark, 2),
+  // Turnstile: its post and three arms.
+  turnstile: inked(box(40, 40, 20, 52), PALETTE.steel) + stroke("M50 46L18 34M50 46l32-12M50 46v-34", PALETTE.ink, 7) + stroke("M50 46L18 34M50 46l32-12M50 46v-34", PALETTE.steel, 4) + inked(ellipse(50, 46, 7, 7), PALETTE.steelDark, 2),
+  // Reading Glasses: a pair of round lenses on their bridge and arms.
+  reading_glasses: inked(ellipse(30, 54, 16, 14), PALETTE.creamLight) + inked(ellipse(70, 54, 16, 14), PALETTE.creamLight) + stroke("M46 52q4-6 8 0M14 50L6 36M86 50l8-14", PALETTE.ink, 3),
+  // Second Camera: a camcorder on its three legs, the second at his shoulder.
+  second_camera: inked(box(18, 22, 50, 30), PALETTE.creamLight) + inked("M68 28l18-8v34l-18-8Z", PALETTE.steel) + inked(ellipse(30, 30, 5, 5), PALETTE.pink, 2) + stroke("M42 52L26 92M42 52v40M42 52l16 40", PALETTE.ink, 3),
+  // The Seeker's Lamp: a torch and the cone of its beam.
+  seekers_lamp: flat("M54 40L96 16V84L54 60Z", PALETTE.highlight) + inked("M8 42h32l14-8v32l-14-8H8Z", PALETTE.steelDark) + inked(box(44, 36, 10, 28), PALETTE.steel, 2),
+  // Clown Car: a little car, too many heads in it.
+  clown_car: [30, 42, 54, 66].map((x, i) => inked(ellipse(x, 38 - (i % 2) * 6, 7, 7), PALETTE.creamLight, 2)).join("") + inked("M10 70V52h20l8-10h28l10 10h14v18Z", PALETTE.lilac) + inked(ellipse(28, 72, 9, 9), PALETTE.ink) + inked(ellipse(72, 72, 9, 9), PALETTE.ink),
+  // Running Commentary: a desk microphone on its stand.
+  commentary: inked("M38 14h24v34a12 12 0 0 1-24 0Z", PALETTE.steel) + stroke("M38 26h24M38 36h24", PALETTE.steelDark, 2) + stroke("M30 42a20 20 0 0 0 40 0M50 62v18", PALETTE.ink, 3) + inked(box(30, 80, 40, 8), PALETTE.steelDark),
+  // Late Checkout: a hotel door hanger.
+  late_checkout: inked("M30 8h40v84H30Z", PALETTE.cream) + flat(ellipse(50, 22, 8, 8), PALETTE.paper) + stroke(ellipse(50, 22, 8, 8), PALETTE.ink, 2) + stroke("M38 46h24M38 56h24M38 66h16", PALETTE.door, 3) + stroke("M58 22h12", PALETTE.ink, 2),
+  // Prize Budget: a piggy bank, its slot and a coin.
+  prize_budget: inked(ellipse(48, 58, 32, 24), PALETTE.lilac) + inked(ellipse(82, 58, 8, 8), PALETTE.lilacDark, 2) + stroke("M30 80v10M62 80v10M34 36l-6-10 12 4", PALETTE.ink, 4) + flat(box(40, 34, 16, 3), PALETTE.ink) + inked(ellipse(48, 18, 8, 8), PALETTE.lemon, 2) + flat(ellipse(64, 50, 3, 3), PALETTE.ink),
+  // Found Footage: a video tape, its window and its two spools.
+  found_footage: inked(box(8, 28, 84, 46), PALETTE.ink) + inked(box(28, 36, 44, 18), PALETTE.grey, 2) + inked(ellipse(38, 45, 6, 6), PALETTE.paper, 2) + inked(ellipse(62, 45, 6, 6), PALETTE.paper, 2) + inked(box(16, 60, 68, 8), PALETTE.creamLight, 2),
+  // Clearance Sale: a price tag on its string, its old price struck through.
+  clearance: inked("M30 20h44l16 16v44H30L14 50Z", PALETTE.highlight) + inked(ellipse(28, 50, 5, 5), PALETTE.paper, 2) + stroke("M46 42h28M46 58h28", PALETTE.ink, 3) + stroke("M44 64L76 36", PALETTE.grease, 3) + stroke("M23 50C14 40 8 30 10 18", PALETTE.ink, 2),
+  // Feedback Loop: a speaker and the loop its sound comes back round on.
+  feedback_loop: inked(box(10, 30, 30, 40), PALETTE.steelDark) + inked(ellipse(25, 50, 10, 10), PALETTE.steel) + stroke("M46 50C46 18 92 18 92 50C92 82 46 82 46 64", PALETTE.ink, 4) + inked("M40 58l6 12 8-10Z", PALETTE.ink, 2),
+  // Everything Must Go: a sale board on its stake, every line of it shouting.
+  must_go: inked(box(10, 14, 80, 48), PALETTE.hazard) + stroke("M50 62v32", PALETTE.ink, 6) + stroke("M20 30h40M20 44h52", PALETTE.ink, 4) + inked(box(70, 22, 10, 16), PALETTE.paper, 2),
+};
+
+/** The cup a trophy with no drawing of its own takes. */
+const CUP = inked("M30 16h40v18a20 20 0 0 1-40 0Z", PALETTE.steel) + stroke("M30 22H20a10 10 0 0 0 10 16M70 22h10a10 10 0 0 1-10 16", PALETTE.ink, 3) + inked("M46 54h8v14h-8Z", PALETTE.steel) + inked("M32 68h36v12H32Z", PALETTE.steelDark) + inked("M50 64L40 80L50 76L60 80Z", PALETTE.pink, 2);
+
+/** A trophy not painted yet, as the object it is named for (`TROPHY_DRAWN`), else a cup. */
 function trophy(key: string): Drawn {
-  const named = trophyName(key).toLowerCase();
-  // The boss trophies the fixture's acts offer (fixtures.ts), from the Counting Man's room, by what each is named for.
-  const id = /\bbrick\b/.test(named) ? "brick" : /peephole/.test(named) ? "peephole" : /thermos/.test(named) ? "thermos" : key.slice("relic/".length).replace(/^beast_/, "");
-  const ribbon = inked("M50 64L40 80L50 76L60 80Z", PALETTE.pink, 2);
-  const body =
-    id === "padlock"
-      ? stroke("M34 48V34a16 16 0 0 1 32 0v14", PALETTE.ink, 9) + stroke("M34 48V34a16 16 0 0 1 32 0v14", PALETTE.steel, 5) + inked("M24 46h52v38H24Z", PALETTE.steelDark) + flat(ellipse(50, 62, 4, 4), PALETTE.ink)
-      : id === "chalk"
-        ? // The Stick of Chalk: a stick of his chalk, its worn end and the stroke it leaves.
-          inked("M24 66L70 20L82 32L36 78Z", PALETTE.pink) + stroke("M70 20L82 32", PALETTE.chalkLight, 3) + chalk("M14 88C30 86 40 80 48 70", 4)
-        : id === "biscuit"
-          ? inked(ellipse(50, 74, 34, 10), PALETTE.door) + inked("M16 46v28a34 10 0 0 0 68 0V46Z", PALETTE.door) + inked(ellipse(50, 46, 34, 10), PALETTE.doorDark)
-          : id === "bullhorn"
-            ? // A bullhorn, not a play control: its flared horn, the grip under it and the sound out of its mouth (the
-              // looker-screen, T7 r2, 2026-12-11: a ringed triangle in the bar read as a video's back button).
-              inked("M14 42h12l38-18v52L26 58H14Z", PALETTE.steel) + inked(ellipse(64, 50, 6, 26), PALETTE.steelDark, 2.4) + stroke("M28 58l4 22h10l-2-20", PALETTE.ink, 3) + stroke("M78 36q8 14 0 28M86 28q14 22 0 44", PALETTE.ink, 3)
-            : id === "indoor"
-              ? // Indoor Voice: a sound meter, quiet at its left and loud in his pink at its right, its needle low. Regression
-                // (the looker-screen, T7 r3, 2026-12-12): drawn as the Bullhorn's horn, the two trophies side by side in the
-                // bar read as a video player's rewind control, and only their tooltips told them apart.
-                inked("M12 22h76v58H12Z", PALETTE.cream) + stroke("M24 66a26 26 0 0 1 52 0", PALETTE.ink, 3) + stroke("M66 47a26 26 0 0 1 10 19", PALETTE.pink, 6) + stroke("M28 52l5 4M38 43l3 5M50 40v6M62 43l-3 5", PALETTE.ink, 2.4) + stroke("M50 70L34 54", PALETTE.ink, 3.4) + flat(ellipse(50, 70, 4, 4), PALETTE.ink)
-              : id === "earplugs"
-                ? // Two foam plugs, squashed and rounded.
-                  inked("M20 40C20 28 40 26 44 38L46 66C46 78 22 78 22 66Z", PALETTE.lemon) + inked("M56 34C56 22 76 20 80 32L82 60C82 72 58 72 58 60Z", PALETTE.lemon) + stroke("M24 50h20M60 44h20", PALETTE.ink, 2)
-                : id === "spare_key"
-                  ? // One key on its ring, his pink tag on it.
-                    inked(ellipse(30, 50, 16, 16), PALETTE.steel) + flat(ellipse(30, 50, 7, 7), PALETTE.paper) + inked("M44 46h40v8h-6v10h-8v-10h-6v8h-8v-8H44Z", PALETTE.steel) + inked("M12 64l10 4-4 12-10-4Z", PALETTE.pink, 2)
-                  : id === "padded"
-                    ? // The padded cage: a cage of bars with a quilted cushion in it.
-                      inked(box(14, 30, 72, 52), PALETTE.creamLight) + stroke("M14 47h72M14 64h72M38 30v52M62 30v52", PALETTE.steelDark, 2) + stroke("M20 22v66M40 22v66M60 22v66M80 22v66", PALETTE.ink, 5) + stroke("M20 22v66M40 22v66M60 22v66M80 22v66", PALETTE.steel, 3) + inked(box(14, 16, 72, 8), PALETTE.steel) + inked(box(14, 84, 72, 8), PALETTE.steelDark)
-                    : id === "popper"
-                      ? // A party popper: its cone and the streamers out of it.
-                        inked("M14 86L36 44L56 64Z", PALETTE.door) + stroke("M46 50C52 34 64 30 70 16M52 56C66 50 74 56 88 46M44 46C40 32 46 22 40 10", PALETTE.pink, 3) + flat(ellipse(76, 28, 3, 3), PALETTE.lemon) + flat(ellipse(62, 40, 3, 3), PALETTE.tile)
-                      : id === "ring_light"
-                        ? // A ring light on its stand.
-                          inked(ellipse(50, 40, 30, 30), PALETTE.paper) + flat(ellipse(50, 40, 18, 18), PALETTE.night) + stroke("M50 70v20M38 92h24", PALETTE.ink, 4)
-                        : id === "confetti"
-                          ? // A confetti cannon: a tube aimed up, the confetti out of it.
-                            inked("M24 88L36 52L54 58L42 94Z", PALETTE.steel) + inked(ellipse(45, 55, 9, 4), PALETTE.steelDark, 2) + [[52, 34, PALETTE.pink], [64, 22, PALETTE.lemon], [40, 26, PALETTE.tile], [72, 40, PALETTE.lilac], [58, 12, PALETTE.pink], [80, 24, PALETTE.tile]].map(([x, y, ink]) => flat(box(x as number, y as number, 6, 6), ink as string)).join("")
-                          : id === "pleaser"
-                            ? // Crowd Pleaser: a foam hand with its finger up.
-                              inked("M30 92V54C30 46 36 42 42 44V18C42 10 54 10 54 18V44H70C76 44 78 50 76 56L70 92Z", PALETTE.lemon) + stroke("M54 56h16M52 68h18", PALETTE.ink, 2)
-                            : id === "stunt_mat"
-                              ? // A folded stunt mat.
-                                inked("M10 66L50 52L90 66L50 80Z", PALETTE.door) + inked("M10 66V78L50 92V80Z", PALETTE.doorDark) + inked("M90 66V78L50 92V80Z", PALETTE.doorDark) + stroke("M30 59L70 73M30 73L70 59", PALETTE.doorLight, 2)
-                              : id === "double"
-                                ? // Double or Nothing: a coin with his two on it.
-                                  inked(ellipse(50, 52, 34, 34), PALETTE.steel) + inked(ellipse(50, 52, 26, 26), PALETTE.creamLight, 2) + stroke("M38 40c0-8 16-8 16 0 0 8-16 14-16 24h16M60 46l12 14M72 46L60 60", PALETTE.ink, 4)
-                                : id === "brick"
-                                    ? // A Brick off Its Wall: a brick of his block's wall, its face in the wall's green gloss, the Counting Man's tally scratched on it.
-                                      inked(poly([[12, 46], [32, 30], [90, 30], [70, 46]]), PALETTE.wallDark) + inked(poly([[70, 46], [90, 30], [90, 66], [70, 82]]), PALETTE.ceiling) + inked(poly([[12, 46], [70, 46], [70, 82], [12, 82]]), PALETTE.wall) + stroke("M22 54v20M28 54v20M34 54v20M40 54v20M18 70L46 58", PALETTE.ink, 2) + flat(ellipse(56, 88, 3, 2), PALETTE.steel) + flat(ellipse(80, 86, 2.4, 1.6), PALETTE.steel)
-                                    : id === "peephole"
-                                      ? // The Peephole: a cell door's spyhole, its steel ring and its lens of night blue, on a square of the door.
-                                        inked(poly([[14, 14], [86, 14], [86, 86], [14, 86]]), PALETTE.door) + inked(ellipse(50, 50, 26, 26), PALETTE.steel) + inked(ellipse(50, 50, 15, 15), PALETTE.night) + flat(ellipse(45, 45, 4.4, 4.4), PALETTE.nightLight) + flat(ellipse(76, 24, 3, 3), PALETTE.steel) + flat(ellipse(24, 76, 3, 3), PALETTE.steel)
-                                      : id === "thermos"
-                                        ? // The Night Shift's Thermos: a tall flask, its cup for a lid, a cream band round it and the steam off the tea.
-                                          inked("M34 30H66V84C66 88 63 90 60 90H40C37 90 34 88 34 84Z", PALETTE.sage) + flat(box(34, 52, 32, 12), PALETTE.cream) + inked("M31 18H69V30H31Z", PALETTE.steel) + stroke("M66 40C76 40 76 62 66 62", PALETTE.ink, 3) + stroke("M44 12C40 8 48 6 44 2M56 12C52 8 60 6 56 2", PALETTE.steel, 2.4)
-                                : id === "mixed_bag"
-                                  ? // Mixed Bag: a sack tied at the neck.
-                                    inked("M30 30C20 50 14 70 22 86C40 94 60 94 78 86C86 70 80 50 70 30Z", PALETTE.cream) + inked("M32 22h36l-4 10H36Z", PALETTE.cream) + stroke("M34 32h32", PALETTE.pink, 4)
-                                  : inked("M30 16h40v18a20 20 0 0 1-40 0Z", PALETTE.steel) + stroke("M30 22H20a10 10 0 0 0 10 16M70 22h10a10 10 0 0 1-10 16", PALETTE.ink, 3) + inked("M46 54h8v14h-8Z", PALETTE.steel) + inked("M32 68h36v12H32Z", PALETTE.steelDark) + ribbon;
+  const body = TROPHY_DRAWN[key.slice("relic/".length).replace(/^beast_/, "")] ?? CUP;
   return (size) => svg(size, body, "0 0 100 100", "xMidYMid meet");
 }
 
@@ -1328,16 +1395,13 @@ function actPlateOf(caseId: string): string | null {
  */
 const PICTURE_OF: Readonly<Record<string, string>> = { "scene/a1-close": ART.close(1) };
 
-/** A trophy's name by its id, in the fixture's game (which holds the pack's): its drawing is the object it is named for. */
-const trophyName = (key: string): string => (fixtureOf().content.relics as Readonly<Record<string, { readonly name: string } | undefined>>)[key.slice("relic/".length)]?.name ?? "";
-
 /** A stand-in the fixture's acts draw, and the picture or drawing it stands on (the report's list, for G3 and the 3D redo). */
 export type StandIn = { readonly key: string; readonly on: string };
 
 /**
  * Every stand-in the fixture's acts draw, read off the fixture's game: its plans; the pictures of its later acts' row
  * scenes and of every act's seams and ending (`MapRules.scenes`, `ActDef.closing`, `opening`, `ending`); the end card and
- * his own reading; its trophies; the figures of its enemies and the grounds of its cases that the pack does not hold.
+ * his own reading; the figures of its enemies and the grounds of its cases that the pack does not hold.
  */
 export function standIns(): readonly StandIn[] {
   const g = fixtureOf();
@@ -1353,7 +1417,6 @@ export function standIns(): readonly StandIn[] {
     ...pictures.map((key) => ({ key, on: PICTURE_OF[key]?.replace("/", ".") ?? groundOf(sceneOf(key)) ?? "the Deep Cells' hall drawn in code" })),
     { key: ART.endCard, on: "bg.block.home" },
     { key: ART.reading, on: "bg.offices.filing" },
-    ...FIXTURE.trophies.map((id) => ({ key: `relic/${id}`, on: `drawn in code as what it is named for (${trophyName(`relic/${id}`)})` })),
     ...enemies.map((e) => ({ key: `enemy/${e}`, on: look.figureArt(e) })),
     ...cases.map((c) => ({ key: `backdrop of ${c}`, on: look.backdrop(c) })),
   ];

@@ -12,8 +12,8 @@
 //   Director, and SCP-3125 at the Front Gate (LN196, LN197), each on the nearest thing the pack has;
 // - each act's seams as content writes them (`ActDef.closing`, `ActDef.opening`, Act 3's `ending`: Day One) and its row
 //   scenes (`MapRules.scenes` of acts 2 and 3), the bible's lines as written;
-// - three boss trophies (rarity "boss"), so a boss but the last offers one of three or none (screens.json "Boss relic
-//   choice");
+// - no trophy of its own: a boss but the last offers one of three of the pack's boss trophies or none (screens.json
+//   "Boss relic choice"). The fixture's three stood in until A3 wrote the pool's boss trophies (2026-12-18);
 // - `RUTH_HELD`, set as Act 2's middle room closes (story 6.4: "While she is held in Act 2 he reads it himself");
 // - a Hard room's thing walked past waits at the front gate (story 6.2; content `MapRules.passed`, `EnemySlot.ifFlag`),
 //   every act's.
@@ -42,8 +42,6 @@ import type {
   MapRules,
   NonEmpty,
   PersonDef,
-  RelicDef,
-  RelicId,
   RowScene,
   RunState,
   Speaker,
@@ -64,7 +62,6 @@ import {
   leadId,
   newRun,
   personId,
-  relicId,
   seed,
   spacingOf,
   startDay,
@@ -93,20 +90,18 @@ export const RUTH_HELD: FlagId = flagId("beast_ruth_held");
 /**
  * What the fixture adds that a frame asks for by name, and the stages whose content replaces each part (never a
  * player's words): Act 2's boss (The Director) and Act 3's last fight at the front gate, by case id; the two bosses'
- * things, by enemy id; the three boss trophies, by relic id.
+ * things, by enemy id.
  */
 export type Fixture = {
   readonly cases: { readonly director: CaseId; readonly gate: CaseId };
   readonly enemies: { readonly director: EnemyId; readonly scp3125: EnemyId };
-  readonly trophies: readonly [RelicId, RelicId, RelicId];
   readonly stands: readonly string[];
 };
 
 export const FIXTURE: Fixture = {
   cases: { director: caseId("beast_fx_director"), gate: caseId("beast_fx_gate") },
   enemies: { director: enemyId("beast_fx_director"), scp3125: enemyId("beast_fx_scp3125") },
-  trophies: [relicId("beast_fx_trophy_1"), relicId("beast_fx_trophy_2"), relicId("beast_fx_trophy_3")],
-  stands: ["A3 (the boss trophies)", "A4 (Acts 2 and 3, their seams, the last boss and Day One)"],
+  stands: ["A4 (Acts 2 and 3, their seams, the last boss and Day One)"],
 };
 
 /** Whether a run is on the fixture: it carries the fixture's flag. */
@@ -402,28 +397,6 @@ function firstThing(c: CaseId): EnemyId {
   return thing;
 }
 
-// ---- the boss trophies -----------------------------------------------------------------------------------------------------
-
-/** The Night Shift's Thermos's heal after a fight won. */
-const THERMOS_HEAL = 5;
-
-/**
- * Three trophies from the Counting Man's room at the end of the block (screens.json "Boss relic choice": "one of three
- * trophies from the boss's own room, or none"), each doing what it says through the core's own statics, so its words are
- * true wherever it is shown. A3 writes the bosses' own (ask G2-boss-trophies).
- */
-const TROPHIES: readonly RelicDef[] = [
-  { id: FIXTURE.trophies[0], name: "A Brick off Its Wall", rarity: "boss", passives: { triggers: [], statics: [{ mod: "drawPerTurn", delta: 1 }] }, says: "You draw one more card each turn." },
-  { id: FIXTURE.trophies[1], name: "The Peephole", rarity: "boss", passives: { triggers: [], statics: [{ mod: "economy", field: "offerSize", delta: 1 }] }, says: "Every card reward shows one more card." },
-  {
-    id: FIXTURE.trophies[2],
-    name: "The Night Shift's Thermos",
-    rarity: "boss",
-    passives: { triggers: [], statics: [{ mod: "economy", field: "healAfterCase", delta: THERMOS_HEAL }] },
-    says: `After each fight you win, you heal ${THERMOS_HEAL} health.`,
-  },
-];
-
 // ---- the acts ----------------------------------------------------------------------------------------------------------------
 
 /** A board lead an act must name (core `ActDef`), pointing at the act's own room of its kind; a run on the plan reads none (content/index.ts). */
@@ -508,7 +481,6 @@ function withActs(base: Game): Game {
       ...c,
       cases: { ...c.cases, ...indexById([...PLACED.map((p) => p.case), DIRECTOR_ROOM, GATE]) },
       enemies: { ...c.enemies, ...indexById(bossesOf(base)) },
-      relics: { ...c.relics, ...indexById(TROPHIES) },
       people: { ...c.people, ...indexById(peopleOf(base)) },
       leads: { ...c.leads, ...indexById(LEADS) },
       flags: { ...c.flags, ...indexById(FX_FLAGS) },

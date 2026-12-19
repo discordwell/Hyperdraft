@@ -1,0 +1,36 @@
+# T1 r1 p0, unit-5-mana: notes
+
+- 2026-12-19: started. Read worker.md, the brief, late notes (LN2001 to LN2035), the architect's contract (unit 5, shapes A, B, D5t, D5k, K, E, I).
+- Lane: the words lane of pelagic. Paths: docs/yard/pelagic/research/mana.md, mana/** (table.py, test_table.py, tables.json), belongs/mana.json.
+- Scratch: the seat's scratch folder (pnpm yard stage scratch T1 ... --seat unit-5-mana).
+- Read Karsten 2022 colored sources (TCGplayer Infinite, via its article API; page is JS-only). Method: P(>=N coloured by turn M on the play | >=M lands by turn M) >= 89+M %, London mulligan as he models it, 40-card deck 17 lands, 60-card 25. Tables 40/60/80/99 copied to scratch text. His six-card bottoming text says "bottom a spell if three or more spells": test both readings.
+- Late notes re-read: LN2001..LN2035, no new rows.
+- Read Karsten 2022 land counts (TCGplayer Infinite API): 60-card regression 19.59 + 1.90*avgMV - 0.28*cheap + 0.27*companion, 95,143 decks, R^2 0.395, RMSE 2.75; scaled to 80 by N/60 on all but the cheap term; 99 = scaled - 1.35. 40-card check: 40/60*(19.59+1.90*3) = 16.86.
+- Read Karsten 2013 (CFB, 31 Dec 2013, Wayback): 90% flat, Paris rule, 17/24/40 lands, by turn T conditional on >= pips lands; tables are images (not read). Karsten 2018 GRN update (CFB, 10 Oct 2018, Wayback): Vancouver scry toward the colour, 89+M%, on curve conditional on >= M lands, 17/24/40 lands; its summary table is text (40/60/99).
+- Plan: table.py exact (not simulated) multivariate hypergeometric with Karsten's London model; lands(N) = round(N/60*(19.59+1.90*3.0)) gives 17 at 40 and 25 at 60 (his 2022 assumptions). Checks: 2022 40 and 60 summary, 2018 40 and 60 (Vancouver model), land counts.
+- Read Karsten 2017 land drops (CFB, 30 May 2017, Wayback): exact hypergeometric with mulligan 7:{0,1,6,7} 6:{0,1,5,6} 5:{0,5} keep 4, scry land top / spell bottom after a mulligan. Tables for 60 (17..28 lands) and 40 (12..20): P(k lands by turn k) draw/play, expected hand, P(flood >=8 lands by T7 on the draw). Regression 16 + 3.14*avg CMC on 110 decks, R^2 0.614. Mana screw and flood "good for the game" when infrequent; "shouldn't be 0%, as in Hearthstone". These are checks for table.py's land-drop function.
+- Read Wizards' site: Sutcliffe "How to Booster Draft" (5 Apr 2016): 40 cards no more, 17 lands "industry standard", 23 spells, 9/8 split, basics free at a land station. Reid Duke "The Basics of Mana" (18 Aug 2014): lands a touch over 40%, 17-18/40, 24-25/60; colour in opening hand: 10 (11-12 safe) of 40, 15-16 (17-18) of 60; screw/flood "enriches Magic".
+- Arena Bo1 hand smoothing: MTG Wiki (Fandom, API) quotes Wizards' forum thread "Best-of-One Starting Hand and Mulligan Rules": two hands, leans to the spell/land mix closest to the deck's average, colour ignored. Arena "Suggest Lands": only Wizards' patch notes (2024.38.10 fetch lands as only colour source; 2026.58.10 crash) - help center API. MTG Arena Zone guide 403 (page, WP API); WebFetch 403.
+- Found on Wizards' nav (2026-12-19): a coming Magic product "Nauctis: The Sunken Realm" - a sea name Magic holds; for owned/the join, not my row.
+- Read Rosewater "Tests of Endurance" (Making Magic, Wizards' site, 9 Oct 2006, Wayback): five upsides of mana screw (anyone can win; a scapegoat; variance; comebacks; skill in deck building); "one of four guys" who see it as a net positive.
+- Read Garfield 2001 interview (Robert Goudie, VTES in LA, reposted on VTES One 11 Sep 2015): "I wanted no land - I didn't like that Magic had about 40% boring resource cards in the deck."
+- Garfield's "The Creation of Magic" (Wizards' site 12 Mar 2013, from 1994): no reason for lands found.
+- Read: HearthPwn's notes of the BlizzCon 2013 Hearthstone panel (Wayback): mana crystals per turn kept speed, mobile games end quicker, a game for everyone is accessible. Hearthstone Wiki (API) design page cites it.
+- Read: Deconstructor of Fun (Katkoff, 27 Oct 2019) on Runeterra's reveal trailer: Yip and Jew's "in-game randomness is too high" among four problems. Riot's own words not reached.
+- Read: playgwent "Gwent's Design 01: Provision" (4 Feb 2022): costs paid in deck building, the game "is at its core an auction".
+- Read: Eternal Wiki (Fandom API) Basic Gameplay and Power: 7-card first hand has >=1 power and >=1 non-power; one redraw of 7 with 2, 3 or 4 power, equal chance; a second redraw of 6 vs humans; deck at least 1/3 power and 1/3 non-power. Makers' reason not found.
+- Read Forge source (GitHub API, master a12e69c30e, 2026-12-18): DeckgenUtil.suggestBasicLandCount fills to 40/60/100 guessed from spell count, split by coloured symbol share, at least 1 a colour; LimitedDeckBuilder: 22 spells and 18 lands, one land fewer if mean MV < 4.
+- Read Reid Duke "Your Land Count is Too Low!" (TCGplayer API, 4 Oct 2021): add two lands; 24+ even for aggro, ~27 normal, 30-31 ramp in Bo3 Standard; 1990s default was 20.
+- Read MTG Arena Zone's interface guide (browser slot, one page; the site's terms bar robots, so no second fetch): Suggest Lands, basics only, 24 Constructed / 17 Limited, on by default, off when the player edits lands.
+- Next: write mana/table.py (exact), mana/published.json (the read figures), test_table.py; then mana.md and belongs/mana.json.
+- Wrote mana/table.py (exact sums), mana/published.json (374 figures, generated by a scratch script from the articles' text tables), mana/tables.json (built), mana/test_table.py (16 tests, pass in ~4 s). Reproduced: R1 40-card whole, 60/25 whole, 60/30 whole, 60/20 18 of 19, 80 18 of 19; R2 40 and 60 whole, 99 14 of 15; R4 every land drop, hand and flood figure. Three misses are at the margin (listed, with the exact value); R1's 99-card figures not modelled (free mulligan). Plants checked: a changed figure fails test and again; off-colour bottoming broken fails 31.
+- Six-card bottoming: Karsten's text says "three or more spells"; "four or more" (close to three lands) and the literal reading give the same 40/60/80 tables. table.py uses four or more.
+- Late notes re-read 03:45: LN2001..LN2035, unchanged.
+- Next: belongs/mana.json, mana.md, tags.py, report.
+- Read Magic Online's Limited guide ("Play Sealed Deck, Draft & Cube"): the page gave no answer twice, a fetch tool timed out; the Wayback Machine's copy of 2026-09-16 read. Add Basic Lands suggests basics to the minimum deck size from all mana symbols; "double-check" over 40 or off-colour. Row mana-14.
+- Added person rows (Rosewater, Garfield, Duke, Sutcliffe) and MTG Melee (mana-15 to mana-19). Lint alone: 19 rows, exit 0; real folder: 6 files, 133 rows, exit 0.
+- md captions now carry tags; again passes; 16 tests pass.
+- Wrote mana.md (sections 1 to 8, Not reached, References R1 to R26); tags.py on it: exit 0, 286 blocks, 132 citations, 0 listed. Address search over every unit file: none.
+- Late notes re-read 04:05: LN2001..LN2035, unchanged (35 rows).
+- Next: the report, then the result.
+- Wrote the report run/results/T1/r1/p0/unit-5-mana.md. Late notes re-read before finishing: 35 rows, unchanged. No browser running.

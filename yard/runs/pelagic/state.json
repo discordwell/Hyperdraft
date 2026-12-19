@@ -44,7 +44,7 @@
       }
     },
     "T1": {
-      "status": "running",
+      "status": "done",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -54,9 +54,9 @@
       ],
       "run": "wf_6501ac48-042",
       "started": "2026-12-19T02:51:07.737Z",
-      "progress": "2026-12-19T02:51:07.737Z",
-      "merged": null,
-      "outcome": null,
+      "progress": "2026-12-19T07:37:23.262Z",
+      "merged": "d95bbd549c37f4fbff177918f80f4275c6731f52",
+      "outcome": "passed",
       "firstRun": true,
       "revive": null,
       "after": null,
@@ -71,9 +71,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-19T02:51:07.737Z",
         "cost": null,
-        "read": null
+        "read": 1
       },
       "listed": {
         "bands": [],
@@ -83,7 +83,7 @@
       }
     },
     "T2": {
-      "status": "pending",
+      "status": "ready",
       "round": 1,
       "part": 0,
       "role": "first",
@@ -99,7 +99,7 @@
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "needs T1",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
