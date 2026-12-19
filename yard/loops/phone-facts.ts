@@ -117,6 +117,7 @@ export async function turnFrame(page: Page, f: Frame, size: Size, remount = fals
     const mark = (el: Element | null) => el !== null && Object.defineProperty(el, "__yardTurn", { value: true, configurable: true });
     mark(document.querySelector("[data-region=app]"));
     mark(document.querySelector("[data-region=app] canvas"));
+    (window as unknown as { __yardTurnSeen: WeakSet<Element> }).__yardTurnSeen = new WeakSet(document.querySelectorAll("[data-region=app] *"));
     if (remount)
       addEventListener("resize", () => {
         const app = document.querySelector("[data-region=app]");
@@ -135,14 +136,16 @@ export async function turnFrame(page: Page, f: Frame, size: Size, remount = fals
   const same = await page.evaluate(() => {
     const own = (el: Element | null) => el !== null && Object.prototype.hasOwnProperty.call(el, "__yardTurn");
     const canvas = document.querySelector("[data-region=app] canvas");
-    return { app: own(document.querySelector("[data-region=app]")), stage: canvas === null ? null : own(canvas) };
+    const seen = (window as unknown as { __yardTurnSeen: WeakSet<Element> }).__yardTurnSeen;
+    const now = [...document.querySelectorAll("[data-region=app] *")];
+    return { app: own(document.querySelector("[data-region=app]")), stage: canvas === null ? null : own(canvas), kept: { of: now.length, kept: now.filter((e) => seen.has(e)).length } };
   });
   return {
     frame: f.id,
     kind: before.kind ?? "-",
     size: sizeName(size),
     upright: { ask: upright.ask, words: upright.words, shown: upright.ask !== null, appInert: upright.appInert },
-    back: { sameApp: same.app, sameStage: same.stage, kind: back.kind, over: back.over, revision: back.revision, ask: back.ask },
+    back: { sameApp: same.app, sameStage: same.stage, kept: same.kept, kind: back.kind, over: back.over, revision: back.revision, ask: back.ask },
     before: { kind: before.kind, over: before.over, revision: before.revision },
   };
 }

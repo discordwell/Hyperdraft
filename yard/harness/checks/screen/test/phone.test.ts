@@ -184,4 +184,12 @@ describe("screen.phone-turn", () => {
     expect(codes(turnProblems({ ...t0, back: { ...t0.back, revision: 4, kind: "reward" } }))).toEqual(["screen.phone-turn-moved"]);
     expect(codes(turnProblems({ ...t0, back: { ...t0.back, sameStage: false } }))).toEqual(["screen.phone-turn-remounted"]);
   });
+
+  it("fails a game's view drawn again inside the kept app, and lets a few new elements pass", () => {
+    const t0 = cleanIndex().turns[0]!;
+    const view = turnProblems({ ...t0, back: { ...t0.back, kept: { of: 143, kept: 3 } } });
+    expect(codes(view)).toEqual(["screen.phone-turn-remounted"]);
+    expect(view[0]!.message).toMatch(/140 of the page's 143 elements are new/);
+    expect(codes(turnProblems({ ...t0, back: { ...t0.back, kept: { of: 143, kept: 140 } } }))).toEqual([]);
+  });
 });

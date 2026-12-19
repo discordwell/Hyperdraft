@@ -369,12 +369,15 @@ export type TurnRead = {
   /** Held upright: the ask drawn (`data-ask`) and its words, and whether the page under it is inert. */
   readonly upright: { readonly ask: string | null; readonly words: string; readonly shown: boolean; readonly appInert: boolean };
   /**
-   * Turned back: whether the app's element, and the stage's canvas where one is drawn, are the ones before (a tree that
-   * remounts loses its place), and the page as it was: its kind, what is over it, the game's revision, the ask gone.
+   * Turned back: whether the app's element, and the stage's canvas where one is drawn, are the ones before, and how many
+   * of the elements in the app now were there before the turn (a tree that remounts loses its place, and a game's view
+   * drawn again from nothing inside a kept app loses what it held); and the page as it was: its kind, what is over it,
+   * the game's revision, the ask gone.
    */
   readonly back: {
     readonly sameApp: boolean;
     readonly sameStage: boolean | null;
+    readonly kept: { readonly of: number; readonly kept: number };
     readonly kind: string | null;
     readonly over: string | null;
     readonly revision: number | null;

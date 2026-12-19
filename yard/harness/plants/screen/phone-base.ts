@@ -70,7 +70,7 @@ export function cleanIndex(): Mutable<PhoneIndex> {
         ],
       },
     ],
-    turns: [{ frame: PHONE_FRAME, kind: "fight", size: PHONE_NAMES[0]!, upright: { ask: "turn", words: "Turn the phone.", shown: true, appInert: true }, back: { sameApp: true, sameStage: true, kind: "fight", over: null, revision: 3, ask: null }, before: { kind: "fight", over: null, revision: 3 } }],
+    turns: [{ frame: PHONE_FRAME, kind: "fight", size: PHONE_NAMES[0]!, upright: { ask: "turn", words: "Turn the phone.", shown: true, appInert: true }, back: { sameApp: true, sameStage: true, kept: { of: 143, kept: 143 }, kind: "fight", over: null, revision: 3, ask: null }, before: { kind: "fight", over: null, revision: 3 } }],
   };
 }
 
