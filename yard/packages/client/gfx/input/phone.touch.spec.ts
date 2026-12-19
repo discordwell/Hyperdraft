@@ -15,6 +15,7 @@ import { expect, test } from "@playwright/test";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
 import type { Finger, Point } from "./finger.ts";
 import { centre, finger, hold, tap } from "./finger.ts";
+import { STAGE_CAPS } from "../../src/stage/resolution.ts";
 
 type Y = { load(x: unknown): Promise<void>; settle(): Promise<void>; observation(): { screen: { view: string; hand: readonly { uid: number; name: string }[]; enemies: readonly { uid: number }[] } } };
 
@@ -114,6 +115,19 @@ test.describe("the fight on a phone", () => {
       expect(await smallReads(page), `${JSON.stringify(a.load)} at ${a.size.width}x${a.size.height}`).toEqual([]);
       expect(real(errors)).toEqual([]);
     }
+  });
+
+  // Regression (unit hermark-phone, 2026-12-19, the frame times at ratio 3): the 3D street under the fight drew at the
+  // desk's cap (1.6), not the phone's (1.5), while the 2D stage over it drew at the phone's (2).
+  test("draws the fight's stages at the phone's caps on a screen of ratio 3", async ({ page }) => {
+    await open(page, { reference: "v2-first-turn" });
+    await hooks(page, (h) => h.settle());
+    await page.waitForTimeout(300);
+    const ratios = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLCanvasElement>("[data-region=backdrop] canvas")].map((c) => ({ street: c.dataset["cinema"] === "fight", k: c.clientWidth > 0 ? c.width / c.clientWidth : 0 })),
+    );
+    expect(ratios.length).toBe(2);
+    for (const r of ratios) expect(r.k, r.street ? "the street" : "the stage").toBeCloseTo(r.street ? STAGE_CAPS.phone.three : STAGE_CAPS.phone.pixi, 2);
   });
 
   test("is laid out for the phone: tabs, END TURN under the right thumb, every press 44, no text under 11", async ({ page }) => {

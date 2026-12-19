@@ -104,8 +104,8 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
   // Capped (resolution.ts): the art holds no more, and a bigger buffer made a drag of a big window slow.
   const resolution = stageResolution(globalThis.devicePixelRatio || 1, props.scale, props.form ?? "desk");
   // The newest size and scene, for a stage that finishes starting after them.
-  const latest = useRef({ w: props.rect.w, h: props.rect.h, resolution, scene: props.scene });
-  latest.current = { w: props.rect.w, h: props.rect.h, resolution, scene: props.scene };
+  const latest = useRef({ w: props.rect.w, h: props.rect.h, resolution, scene: props.scene, form: props.form ?? "desk" });
+  latest.current = { w: props.rect.w, h: props.rect.h, resolution, scene: props.scene, form: props.form ?? "desk" };
 
   useEffect(() => {
     if (failed || canvas.current === null) return;
@@ -116,7 +116,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
     const session = store.getSnapshot().session;
     let cancelled = false;
     let unsubscribe = () => {};
-    void StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { street: street.current, clock: store.clock, timeline: store.timeline, env: stageEnv(store), onRowFit: (k) => stageFit(store).set(k), frozen: frozenPage(), level: () => motionLevel(store.getSnapshot().settings.motion, systemReduced()) }).then((a) => {
+    void StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { street: street.current, form: () => latest.current.form, clock: store.clock, timeline: store.timeline, env: stageEnv(store), onRowFit: (k) => stageFit(store).set(k), frozen: frozenPage(), level: () => motionLevel(store.getSnapshot().settings.motion, systemReduced()) }).then((a) => {
       if (cancelled) {
         a?.destroy();
         return;
