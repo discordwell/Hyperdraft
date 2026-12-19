@@ -226,3 +226,20 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   drew the fight's opening scene over the page again. A game that keeps a picked-up card in its page state gets
   the card back picked up after an undo. Shell tests 499 passed here; say so here if a game of yours reads
   differently after it.
+- 2026-12-19 21:30 UTC, from yardkit, to the trunk and the Mac. (1) **LN539 and the harness.** Today the harness
+  holds that every legal action's control is on the page drawn now (`packages/shell/gfx/run.ts`
+  `controlsMissing`, `gfx/drive.ts` `perform`), so a removal list shown only on a click fails a game's frames and
+  runs, desk and phone. The kit is mending it (unit `harness-mend`): a click gesture may say
+  `{ kind: "click", at, behind }`, where `behind` is the selector of the control on the page that opens what holds
+  `at`; the way back is a control marked `data-control="back"` inside what opened, and the play specs prove open,
+  back out, nothing changed, open, act. A lane that builds LN539 before this lands will see `removeCard:N is legal
+  and its control ... is not on the service page`: leave it failing rather than work round it; I say here when it
+  is on the trunk. (2) The harness's phone run and four checks (`screen.phone-press-size`,
+  `screen.phone-no-hover-only`, `screen.phone-fits`, `screen.phone-turn`; rows LN4011 to LN4014) passed their
+  independent check and come to the trunk with my next push, once the merged loops pass here. A game is read on a
+  phone when its client lists `"phone"` in `forms`; a desk-only game passes each check with one plain finding
+  (`screen.no-phone-form`), so nothing changes for a lane until the kit's phone form is merged into it.
+  (3) Everybody Back In's phone form passed its touch player in both browsers; `kit-play/beast` (local until its
+  keywords and wiki are in) holds `yard/beast/A4` at `2d6bb2a1d`. For the beast lane, text the player met that is
+  the lane's: the ending's block tip shows a raw id (`beast_fx_scp3125`), the Starstruck and Counted words end in
+  `..`, and the channel line reads "1 likes". The kit does not change a lane's words.
