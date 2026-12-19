@@ -50,8 +50,11 @@ export const LAMPLIGHT_KINDS = {
   // A3 r2 (bold R10; LN85, LN88, content.dud-census: -2.90 fights a run, a block held where a hit would stand): it
   // counts as two lights, as Heaped Cairn counts as two Cairns, so it pays for its block in a deck of lights.
   moonstone: { name: "Moonstone", width: 1, type: "skill", rarity: "uncommon", course: { kind: "stands", arch: "lamplight", feeds: "light", feedsAs: 2, ops: [{ op: "light" }, { op: "status", who: "front", status: "blinded", stacks: s(0, 1) }] } },
-  // A light that keeps its block and lifts the card after it a tier at every Work.
-  niche: { name: "Lamp Niche", width: 1, type: "skill", rarity: "common", course: { kind: "stands", arch: "lamplight", ops: [{ op: "light" }, { op: "tier", at: "next", n: 1 }] } },
+  // A4 r3 (2026-12-19; LN468, the owner's example, built as given: "lamp niche makes it that adjacent walls gain a
+  // persistent light (instead of staying)"; LN467, LN479: a card made to join two roads, the lights and the walls): it
+  // keeps no block and is no light itself; the walls beside it hold a light for as long as they stand (ops/lights.ts
+  // `lampWalls`), and it still lifts the card after it a tier. It was a light that kept its block and lifted the next card.
+  niche: { name: "Lamp Niche", width: 1, type: "skill", rarity: "common", course: { kind: "move", arch: "lamplight", ops: [{ op: "lampWalls" }, { op: "tier", at: "next", n: 1 }] } },
   // Every light counts twice while it stands; it is not a light. A second Mirror Stone doubles again (R3: copies add;
   // the referee's finding 9): family `counts` builds the doubling.
   mirror: { name: "Mirror Stone", width: 1, type: "skill", rarity: "rare", course: { kind: "stands", arch: "lamplight", ops: [{ op: "countDouble", count: "light" }] } },

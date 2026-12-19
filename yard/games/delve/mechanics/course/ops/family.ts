@@ -91,6 +91,11 @@ export type WorkScratch = {
   readonly faceAt: boolean[];
   /** A card there strikes every foe with each hit (`spread`): the Work's `foes` reads it for that block's fires. */
   readonly spread: boolean[];
+  /**
+   * A4 r3 (LN468): a wall built there later this Work holds the light of this card (`lampWalls`, the Lamp Niche to its
+   * left), by its uid; null for none. The Work's `build` reads it.
+   */
+  readonly lampAt: (number | null)[];
   /** Blocks the course gains after this Work (`widen`). */
   widen: number;
   /** After this Work everything standing fires once more (`again`, Long Shift): the Work calls family `row`'s `again`. */

@@ -234,7 +234,9 @@ export function blockWords(b: CourseView["blocks"][number], course: CourseView, 
   const title = `Block ${b.at + 1}`;
   const what = does === null ? "" : ` ${does}`;
   const covers = b.at === course.len - 1 && course.seam.ore > 0 ? ` ${coverWords(b.stands?.name ?? "", true)}` : "";
-  if (b.stands !== null) return { title: b.stands.name, line: (b.free ? "It stands here for the fight. The course is full, so a card laid here sends it to the discard pile." : "It stands here for the fight and fires at every Work.") + what + covers };
+  // A4 r3 (LN468): a wall that holds a Lamp Niche's light says so.
+  const lamp = b.stands?.lamp === true ? ` ${LAMP_WORDS(b.stands.name, b.stands.flat).line}` : "";
+  if (b.stands !== null) return { title: b.stands.name, line: (b.free ? "It stands here for the fight. The course is full, so a card laid here sends it to the discard pile." : "It stands here for the fight and fires at every Work.") + what + lamp + covers };
   if (b.rime) return { title, line: `Frozen: ${FROZEN_LINE.charAt(0).toLowerCase()}${FROZEN_LINE.slice(1)}` };
   if (b.face && course.seam.ore > 0) return { title, line: faceWords(floor, diggers) };
   return { title, line: "Drag a card here to lay it." };
@@ -269,6 +271,9 @@ function Built(props: { readonly s: NonNullable<CourseView["blocks"][number]["st
         {/* What the Work as laid leaves of it, before the foes act (T7 r2 fixer, 2026-12-09, looker-rules 5). */}
         {s.wall && !s.flat && after !== null && after !== s.health && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={after} field={VALUE.wallAfter(props.at)} dashed u={0.7} tip={{ title: AFTER_WALL, line: `${s.name} has ${after} health.${then}` }} />}
         {s.wall && s.flat && <Chip glyph="wall" tip={{ title: `${s.name} lies flat`, line: "It takes no hits now. It stands again at the next Work." }} dashed />}
+        {/* A4 r3 (2026-12-19; LN468, LN450: a mark a card counts is one the screen shows): the light a Lamp Niche put in
+            this wall, dark while it lies flat. */}
+        {s.lamp === true && <Chip glyph="lamp" dashed={s.flat} tip={LAMP_WORDS(s.name, s.flat)} />}
         {/* A flat wall the Work stands again: the health it stands with (T7 r3 fixer, 2026-12-09, looker-rules 6: the Fold stood with 13 and hit for 13, and nothing showed it before Work). */}
         {s.wall && s.flat && after !== null && <Chip glyph="wall" lead={<span aria-hidden="true">→</span>} n={after} field={VALUE.wallAfter(props.at)} dashed u={0.7} tip={{ title: AFTER_WALL, line: `${s.name} stands again with ${after} health.${then}` }} />}
         {/* A spike's own number only where it grows (Light the Room, Struck Lode): the Fold and Temper read a count
@@ -278,6 +283,15 @@ function Built(props: { readonly s: NonNullable<CourseView["blocks"][number]["st
     </>
   );
 }
+
+/**
+ * The words of the light a Lamp Niche put in a wall (A4 r3, LN468): one of the lights lit while the wall stands, dark
+ * while it lies flat, gone when it breaks.
+ */
+export const LAMP_WORDS = (name: string, flat: boolean): TipWords => ({
+  title: `${name} holds a light`,
+  line: flat ? "A Lamp Niche put a light in it. Lying flat it gives no light; standing again, it does." : "A Lamp Niche put a light in it. While it stands it is one of the lights lit, so every foe is lit.",
+});
 
 /**
  * A card laid on its blocks: one press lifts it back to the hand. Its window holds the card's glyph, not its picture: the

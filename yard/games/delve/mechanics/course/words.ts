@@ -499,6 +499,9 @@ export function tell(ev: MechEvent, _words: Words): string | null {
       return `You mend ${n}.`;
     case "revealed":
       return "Every foe's next move shows.";
+    // A4 r3 (LN468): the walls beside a Lamp Niche take its light.
+    case "lamped":
+      return n === 1 ? "A wall holds a light now, for as long as it stands." : `${n} walls hold a light now, for as long as they stand.`;
     case "again":
       return "Everything standing fires once more.";
     case "hushed":
@@ -564,6 +567,8 @@ export function tellAbout(ev: string, n: number, a: Named): string | null {
       return `${card} stands again${at}.`;
     case "kept":
       return `${card}${at} keeps ${n === 1 ? "a tier" : `${n} tiers`} for the rest of the fight.`;
+    case "lamped":
+      return n === 1 ? `${card}${at} puts a light in a wall beside it, for as long as the wall stands.` : `${card}${at} puts a light in the ${n} walls beside it, for as long as they stand.`;
     case "cleared":
       return `${card}${at} is laid over and goes to the discard pile.`;
     // Where it went (LN87, ask T4-beside): its block is free from the next Work.
@@ -634,7 +639,8 @@ export function oreText(ore: Readonly<Record<number, number>>, price?: (metal: n
  */
 export type BlockView = {
   readonly at: number;
-  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number } | null;
+  /** A4 r3 (LN468, LN450): `lamp`, a wall that holds a Lamp Niche's light, shown on it. */
+  readonly stands: { readonly uid: number; readonly name: string; readonly tier: number; readonly health: number; readonly flat: boolean; readonly n: number; readonly wall: boolean; readonly spike: boolean; readonly grows: number; readonly lamp?: true } | null;
   readonly free: boolean;
   readonly rime: boolean;
   readonly face: boolean;

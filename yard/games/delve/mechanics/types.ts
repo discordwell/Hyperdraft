@@ -254,6 +254,11 @@ export type PoolOp =
   | { readonly op: "spread"; readonly at: "next" }
   /** S39: every foe's next move shows this turn (Night Eyes; core `Mechanic.intentHidden`). */
   | { readonly op: "reveal" }
+  /**
+   * A4 r3 (2026-12-19, LN468): each wall on a block beside this card holds a light while it stands, for the rest of the
+   * fight (`Built.lamp`), a wall laid to its right in the same Work as it is built (Lamp Niche).
+   */
+  | { readonly op: "lampWalls" }
   // ---- the seam (family `dig`, part P-lode: S25 to S29) ----
   /** S25: the card there digs as if it were on the face (Follow the Vein). */
   | { readonly op: "faceAt"; readonly at: "next" }
@@ -437,6 +442,12 @@ export type Built = {
    * anything else.
    */
   n: number;
+  /**
+   * A4 r3 (2026-12-19, LN468): a wall that holds a light a Lamp Niche gave it. While it stands (on its block, not flat)
+   * it is one of the lights lit (ops/counts.ts `lightsLit`), and the course's view shows the light on it (LN450: a mark
+   * a card counts is one the screen shows). Absent: none.
+   */
+  lamp?: true;
 };
 
 /** `enc.mech.course`: the course in one fight. */
@@ -693,6 +704,7 @@ export const COURSE_EVENTS = {
   spent: "ore was spent from the pack (n: the ore)",
   healed: "Wren mended (n: the health)",
   revealed: "every foe's next move shows this turn (n: the foes)",
+  lamped: "walls beside a Lamp Niche hold a light while they stand (n: the walls; about: the card that lit them)",
   again: "after the Work everything standing fires once more (n: the things that fire)",
   hushed: "the fight's noise fell (n: the noise)",
 } as const;

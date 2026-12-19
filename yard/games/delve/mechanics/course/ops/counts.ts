@@ -82,9 +82,15 @@ export function doubling(c: CourseState, data: (card: string) => CourseCardData,
  */
 function standingWeight(c: CourseState, data: (card: string) => CourseCardData, kind: FeedKind): number {
   let n = kind === "light" && c.litAlways ? 1 : 0;
-  for (const b of c.built) if (countsAt(b, kind)) n += feedWeight(data(b.card), kind);
+  for (const b of c.built) if (countsAt(b, kind)) n += feedWeight(data(b.card), kind) + (kind === "light" && b.lamp === true ? 1 : 0);
   return n;
 }
+
+/**
+ * Whether a thing standing is a light: its card is one (`isLight`), or it is a wall that holds a Lamp Niche's light (A4
+ * r3, LN468: `Built.lamp`, counted while the wall stands).
+ */
+export const lightStands = (b: Built, data: (card: string) => CourseCardData): boolean => stands(b) && (isLight(data(b.card)) || b.lamp === true);
 
 /**
  * How many things of kind `kind` stand now (`feeds`; S10, S12): a Cairn built to the left of the card that reads it in
