@@ -26,6 +26,11 @@ function key(s: string): RngKey {
 }
 
 export const rngKeys = {
+  /**
+   * A game's event at a map stop (content `StopDoes` event; delve's events, A4 r3): `what` names the roll ("pick", the
+   * event drawn there; "bet", a choice's gamble), so the draw and the gamble fall apart.
+   */
+  event: (act: ActNo, stop: string, what: string) => key(`event/a${act}/${stop}/${what}`),
   /** The n-th shuffle of the encounter, 1 for the shuffle that forms the first draw pile (rule 95). */
   shuffle: (enc: EncounterKey, n: number) => key(`shuffle/${enc}/${n}`),
   /**

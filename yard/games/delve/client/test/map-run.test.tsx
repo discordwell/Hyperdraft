@@ -136,32 +136,24 @@ describe("the run's first choice (LN122, LN123)", () => {
 });
 
 describe("the stops of the map that are no fight", () => {
-  it("draws Keld's bench as its own choice, Keld by it, never as a fight won", () => {
+  // A4 r3 (2026-12-19; LN469, LN480): the stop that was Keld's bench, a card for the taking, opens an event drawn from
+  // the act's pool, on its own page: its picture from the voxel models (LN491), its keeper's bust where it has one, and
+  // a control for each choice the engine takes, never a fight won.
+  it("draws an event as its own page, its picture and its keeper by it, a control for every choice", () => {
     const s = frame(FRAME.bench);
     const o = engine.observe(s);
-    expect(rewardKind(o.inner)).toBe("prize");
+    const ev = o.event;
+    if (ev === undefined) throw new Error("the bench's frame stands at no event");
+    expect(route(storeOf(s).getSnapshot().model)).toEqual({ view: "service", service: "event" });
     const page = pageOf(storeOf(s));
-    // A3 r1 (synthesis decision 10, P-rules's content/map.ts): the bench makes the three standing kinds a road counts. The
-    // stop's words that said so head the page no longer (the next test), so they are read off the cards the bench offers.
-    const offered = o.inner.screen.view === "reward" && o.inner.screen.choice.choice === "card" ? o.inner.screen.choice.options.map((c) => c.name) : [];
-    expect([...offered].sort()).toEqual(["Cairn", "Drystone Wall", "Lampstone"]);
     expect(page).not.toContain("data-won");
-    expect(page).toContain(`data-host="smith"`);
-    expect(page).toContain(`data-art="bust/smith"`);
+    expect(page).toContain(`data-event-art="${ev.id}"`);
+    expect(page).toContain(`data-art="event/${ev.id}"`);
+    if (ev.host !== null) expect(page).toContain(`data-host="${ev.host}"`);
     for (const l of o.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
-  });
-
-  // Regression (G2 r1 p1, looker-rules 2, looker-first-timer F4): the bench's heading was the map stop's words, "Bench: a
-  // Cairn, a Drystone Wall or a Hone.", over the three cards each named on its face, and it never said to take one (L60).
-  it("heads the bench with what to do, and names none of the cards drawn under it", () => {
-    const s = frame(FRAME.bench);
-    const o = engine.observe(s);
-    const page = pageOf(storeOf(s));
-    const heading = /data-reward-of="prize"[^>]*>([^<]*)</.exec(page)?.[1];
-    expect(heading).toBe(html(TAKE_LINE));
-    const choice = o.inner.screen.view === "reward" ? o.inner.screen.choice : null;
-    expect(choice?.choice).toBe("card");
-    for (const c of choice?.choice === "card" ? choice.options : []) expect(heading, c.name).not.toContain(html(c.name));
+    // Every choice is a control, Walk on among them; one the run cannot pay stands with why.
+    expect(ev.choices.filter((c) => c.walk)).toHaveLength(1);
+    for (const c of ev.choices) expect(page, c.label).toContain(`data-choice="${html(c.payload)}"`);
   });
 
   // LN28 (the maintainer): gold had no use; Tansy at the door sells cards for it and takes one out.
@@ -522,6 +514,26 @@ describe("uninterrupted play", () => {
     expect(openEnvelope<Shape>(slot({}), expectOf(client)).kind).toBe("ok");
     expect(openEnvelope<Shape>(slot({ deck: { ...run.deck, [uid]: { ...first, card: "delve_gone" } } }), expectOf(client)).kind).toBe("stale");
     expect(openEnvelope<Shape>(slot({ relics: [...run.relics, "delve_gone"] }), expectOf(client)).kind).toBe("stale");
+  });
+
+  // A4 r3 (2026-12-19; LN469, LN480): a released save that stood on Keld's bench, a prize stop then, has had the bench;
+  // on the head that stop is an event, and the save opens on with its event behind it, no second one met there.
+  it("opens a released save standing on the bench with its event behind it", () => {
+    const previous = "5669ff00d7cf546b";
+    const saved = frame(FRAME.seam);
+    const map = structuredClone(saved.inner.run.map!);
+    const bench = map.stops.find((x) => x.kind === "bench")!;
+    map.at = bench.id;
+    const run = { ...saved.inner.run, map, day: bench.row + 2 };
+    const state = { ...saved, inner: { ...saved.inner, contentHash: previous, screen: { screen: "board" as const }, run } };
+    const slot = { game: client.ns, schema: engine.schema, v: ENVELOPE_VERSION, variant: null, contentHash: previous, state };
+    const opened = openEnvelope<Shape>(JSON.stringify(slot), expectOf(client));
+    if (opened.kind !== "ok") throw new Error("the save on the bench did not open");
+    const o = engine.observe(opened.envelope.state);
+    expect(o.event).toBeUndefined();
+    expect(o.legal.some((l) => l.action.t === "inner" && l.action.action.t === "mech" && l.action.action.payload.startsWith("event:"))).toBe(false);
+    // The same state of the head's own, never migrated, waits on the event there.
+    expect(engine.observe({ ...state, inner: { ...state.inner, contentHash: engine.contentHash(null)! } }).event).toBeDefined();
   });
 
   // The trunk keeps a won run's save so CONTINUE opens its ending (Envelope.won, ask G2-won-reload); Codex's line

@@ -15,6 +15,8 @@ const items: Partial<Record<KindKey, Item>> = {
   pick: ["salt","pick"], mattock: ["hall","mattock"], chisel: ["fell","chisel",I.bluesilver,"ore"],
   brace: ["fell","shield"], wall: ["hall","wall"], lamp: ["salt","lamp"],
   cairn: ["fell","stands"], standing: ["fell","monolith"], waymark: ["fell","stands",I.iron,"lantern"],
+  // A4 r3 (LN467, LN491): Wedge Cairn, from the models: a Cairn with the wedge it drives.
+  wedgecairn: ["fell","stands",I.iron,"spike"],
   heaped: ["hall","stands",I.iron,"stands"], guide: ["salt","monolith",I.lamp,"stands"],
   foot: ["fell","wall-flat"], capstone: ["hall","monolith",I.crown],
   behindstones: ["fell","shield",I.stone,"stands"], landslide: ["fell","wall-flat",I.stone,"monolith"],
@@ -37,11 +39,24 @@ const items: Partial<Record<KindKey, Item>> = {
   wedge: ["salt","spike"], featherplug: ["hall","spike",I.iron,"hammer"],
   drill: ["hall","auger",I.copper], scoring: ["hall","chisel",I.iron],
   drillline: ["salt","auger",I.bluesilver,"spike"], freezethaw: ["salt","frost"],
+  // A4 r3 (LN465, LN491): Spalling Hammer, from the models: a copper-headed hammer and the wedge it drives.
+  spalling: ["fell","hammer",I.copper,"spike"],
   split: ["salt","hammer",I.iron,"ore"], kit: ["hall","chest"], commission: ["hall","chest",I.gold,"hammer"],
   counterweight: ["salt","monolith",I.slate,"timber"], digin: ["fell","pick",I.stone,"wall-flat"],
 };
 
-const recipe = (key: string) => items[key.replace(/^card\/delve_/, "") as KindKey];
+/**
+ * The events' pictures (A4 r3, 2026-12-19; LN469, LN491: from the models, never a picture file), each a vignette of
+ * the thing the event is about, by its art key `event/<id>` (content/events.ts).
+ */
+const EVENT_ITEMS: Readonly<Record<string, Item>> = {
+  cottage: ["fell","wall-flat",I.stone,"forge"], seam: ["salt","ore",I.iron,"lamp"], bench: ["fell","stands",I.stone,"wall"],
+  tinker: ["fell","chest",I.wood,"lantern"], well: ["fell","wall",I.gold,"rod"], chalk: ["salt","staff",I.iron,"ore"],
+  camp: ["salt","timber",I.wood,"lantern"], cups: ["salt","chest",I.gold,"ore"], melt: ["hall","forge",I.iron,"pick"],
+  table: ["hall","timber",I.wood,"lamp"], sky: ["hall","ore",I.rootsMetal,"lode"],
+};
+
+const recipe = (key: string) => (key.startsWith("event/") ? EVENT_ITEMS[key.slice("event/".length)] : items[key.replace(/^card\/delve_/, "") as KindKey]);
 export const illustrated = (id: string) => recipe("card/" + id) !== undefined;
 
 export function monolith(metal: string) {

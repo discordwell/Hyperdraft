@@ -19,6 +19,10 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
+import { act3FightId } from "../../content/act3/fights.ts";
+import { EVENTS } from "../../content/events.ts";
+import { KIT, KIT_DOES } from "../../content/kit.ts";
+import type { CourseRun } from "../../mechanics/types.ts";
 import { look } from "../art.tsx";
 import { engine } from "../engine.tsx";
 import { RESTED_TAG, script } from "../facts.tsx";
@@ -29,7 +33,7 @@ import { CONTROL, DRAWER, FRAME, HOUSE_ART, VALUE } from "../shape.tsx";
 import { RUN } from "../skin.tsx";
 import { runCounts } from "../stats.tsx";
 import { facts } from "../facts.tsx";
-import { CREDITS, ENDING, FIND_LINE, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
+import { CREDITS, ENDING, OPENING_RULE, OPENING_STORY, RUN_LINE, TOP_TIER, choiceLine, forgeOffers, forgeRaises, forgeTiles, mapBox, rewardParts, route, tookWren } from "../views.tsx";
 
 // The peek is the bar unit's (peek.tsx). Here it is a stand-in that marks each card it wraps, so a page is read for
 // whether every card it draws stands in one.
@@ -78,6 +82,21 @@ const pageOf = (store: Store<Shape>, box = BOX): string => renderToStaticMarkup(
 /** A view of the client's drawn with `model` on the store's context. */
 const viewOf = (store: Store<Shape>, view: View<Shape>, model: Model = store.getSnapshot().model): string =>
   renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(view, { box: BOX, model, send: (i) => store.send(i) })));
+
+/** A page's words at rest, as the screen checks count them: neither story nor rules text, nor a tooltip. */
+function wordsAtRest(markup: string): string[] {
+  const atRest: string[] = [];
+  const skip: boolean[] = [];
+  for (const m of markup.matchAll(/<(\/?)([a-zA-Z][\w:-]*)([^>]*?)(\/?)>|([^<]+)/g)) {
+    if (m[5] !== undefined) {
+      if (!skip.some(Boolean)) atRest.push(...m[5].split(/\s+/).filter((t) => /\p{L}/u.test(t)));
+      continue;
+    }
+    if (m[1] === "/") skip.pop();
+    else if (!/^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i.test(m[2]!) && m[4] !== "/") skip.push(/\sdata-words=/.test(m[3]!) || /role="tooltip"/.test(m[3]!) || m[2] === "svg");
+  }
+  return atRest;
+}
 
 /** `s` with the ore the pack holds set to `ore`, by metal. */
 const withOre = (s: DelveState, ore: Readonly<Record<string, number>>): DelveState => ({ ...s, inner: { ...s.inner, run: { ...s.inner.run, mech: { ...s.inner.run.mech, course: { ore } } } } }) as DelveState;
@@ -270,17 +289,7 @@ describe("the run's first choice", () => {
     const page = viewOf(store, client.views.reward!, store.getSnapshot().model);
     expect(page).toContain(`<span data-words="story">${html(OPENING_STORY)}</span>`);
     expect(page).toContain(`<span data-words="rules">${html(OPENING_RULE)}</span>`);
-    // The page's words at rest, as the screen checks count them: neither story nor rules text, nor a tooltip.
-    const atRest: string[] = [];
-    const skip: boolean[] = [];
-    for (const m of pageOf(store).matchAll(/<(\/?)([a-zA-Z][\w:-]*)([^>]*?)(\/?)>|([^<]+)/g)) {
-      if (m[5] !== undefined) {
-        if (!skip.some(Boolean)) atRest.push(...m[5].split(/\s+/).filter((t) => /\p{L}/u.test(t)));
-        continue;
-      }
-      if (m[1] === "/") skip.pop();
-      else if (!/^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i.test(m[2]!) && m[4] !== "/") skip.push(/\sdata-words=/.test(m[3]!) || /role="tooltip"/.test(m[3]!) || m[2] === "svg");
-    }
+    const atRest = wordsAtRest(pageOf(store));
     expect(atRest.length, atRest.join(" ")).toBeLessThanOrEqual(facts.budgets.reward!);
   });
 });
@@ -310,24 +319,75 @@ describe("a keepsake offered", () => {
     expect(page).toContain(`data-tip-line="${html("Take none of them.")}"`);
   });
 
-  // G2 verifier, finding 2: on `cache` the heading read "Bench: a Cairn, a Drystone Wall or a Hone." over one keepsake
-  // and a Skip; the bench's cards come on the next page (L60, LN34: no words name what the page does not hold).
-  // The stop's own page names none of them over them either (G2 r1 p1, looker-rules 2): its cards are drawn under it.
-  it("found at a stop, names none of the stop's cards over it, and nor does the stop's own page", () => {
-    const bench = pageOf(storeOf(frame(FRAME.bench)));
-    const o = engine.observe(frame(FRAME.bench)).inner;
-    const named = o.screen.view === "reward" && o.screen.choice.choice === "card" ? o.screen.choice.options.map((c) => c.name) : [];
-    expect(named.length).toBeGreaterThan(0);
-    for (const n of named) expect(bench.slice(bench.indexOf("data-reward-of"), bench.indexOf("</h2>")), n).not.toContain(n);
-    const cache = pageOf(storeOf(frame(FRAME.cache)));
-    const shown = engine.observe(frame(FRAME.cache)).inner.screen;
-    if (shown.view !== "reward" || shown.choice.choice !== "prizeRelic") throw new Error("the cache offers no keepsake");
-    // A find says it was found (G2 r1 p1, looker-first-timer F7), and names none of the stop's cards.
-    expect(cache.slice(cache.indexOf("data-reward-of"), cache.indexOf("</h2>"))).toContain(`>${FIND_LINE}`);
-    const skip = tagsWithAttr(cache, "data-move-on").find((x) => x.includes("Skip") || x.includes('data-tip="Skip"'));
-    if (shown.choice.options.length === 1) expect(skip ?? "", "one keepsake is left, not none of them").toContain(html("Leave it where it is."));
-    for (const n of named) expect(drawn(cache), n).not.toContain(n);
-    for (const r of shown.choice.options) expect(drawn(cache), r.name).toContain(r.name);
+  // A4 r3 (2026-12-19; LN469, LN480): Keld's bench, a prize stop whose card was taken for nothing, is an event of the
+  // pool, and its stop opens the event's own page (views.tsx `EventPage`): the event's name, each choice with what it
+  // costs and what it gives, and once one is taken, what it did and Go on.
+  it("an event's page names it and every choice with its price, and once one is taken says what it did", () => {
+    const s = frame(FRAME.bench);
+    const ev = engine.observe(s).event;
+    if (ev === undefined || ev.chose !== null) throw new Error("the bench's frame stands at no event waiting on its choice");
+    expect(route(storeOf(s).getSnapshot().model)).toEqual({ view: "service", service: "event" });
+    const page = pageOf(storeOf(s));
+    expect(page).toContain(html(ev.name));
+    for (const c of ev.choices) {
+      expect(page, c.label).toContain(html(c.label));
+      if (!c.walk) expect(page, c.label).toContain(html(choiceLine(c)));
+    }
+    const after = frame(FRAME.cache);
+    const done = engine.observe(after).event;
+    if (done === undefined || done.chose === null || done.said === null) throw new Error("the cache's frame took no choice");
+    const said = pageOf(storeOf(after));
+    expect(said).toContain(html(done.said));
+    expect(drawn(said)).toContain("Go on");
+  });
+
+  // A4 r3 (2026-12-19; LN470, LN481): with no count of the King's keepers' things, each is shown as it is gained, on the
+  // reward of the fight that gave it: its picture, its name and what it does in his fight.
+  it("shows a keeper's thing on the reward of the fight that gave it, by its name and what it does", () => {
+    const s = frame("reward");
+    expect(engine.observe(s).kit).toBeUndefined();
+    const inner = structuredClone(s.inner);
+    inner.run.lastEncounter = { case: act3FightId(18), result: "victory", way: null, turns: 3 };
+    inner.run.flags = [...inner.run.flags, KIT.dew];
+    const at: DelveState = { ...s, inner };
+    expect(engine.observe(at).kit).toBe(KIT.dew);
+    const page = pageOf(storeOf(at));
+    expect(page).toContain(`data-kit-taken="${KIT.dew}"`);
+    expect(page).toContain(`data-art="relic/${KIT.dew}"`);
+    expect(page).toContain(html("You took the menders' bucket."));
+    expect(page).toContain(html(KIT_DOES.dew));
+    for (const flag of Object.values(KIT)) {
+      const words = wordsAtRest(pageOf(storeOf({ ...s, inner: { ...inner, run: { ...inner.run, flags: [...s.inner.run.flags, flag] } } })));
+      expect(words.length, `${flag}: ${words.join(" ")}`).toBeLessThanOrEqual(facts.budgets.reward!);
+    }
+  });
+
+  // Every event of the pool, at its stop with each of its choices open (gold and health enough, every other event met
+  // elsewhere so this one is drawn), keeps the service page's words at rest inside the page's budget; so does the page
+  // after its first choice is taken.
+  it("keeps every event's page inside its words at rest, before a choice and after one", () => {
+    const s = frame(FRAME.bench);
+    for (const def of EVENTS) {
+      const inner = structuredClone(s.inner);
+      inner.run.act = def.acts[0]!;
+      inner.run.gold = 300;
+      inner.run.hp = inner.run.maxHp;
+      const course = inner.run.mech?.["course"] as CourseRun;
+      inner.run.mech = { ...inner.run.mech, course: { ...course, met: EVENTS.filter((e) => e.id !== def.id).map((e) => ({ act: 9, stop: "elsewhere", event: e.id })) } };
+      const at: DelveState = { ...s, inner };
+      const ev = engine.observe(at).event;
+      expect(ev?.id, def.id).toBe(def.id);
+      const words = wordsAtRest(pageOf(storeOf(at)));
+      expect(words.length, `${def.id}: ${words.join(" ")}`).toBeLessThanOrEqual(facts.budgets.service!);
+      const first = ev!.choices.find((c) => !c.walk)!;
+      const store = storeOf(at);
+      const legal = store.getSnapshot().legal.find((l) => (l.key as string).endsWith(first.payload));
+      if (legal === undefined) throw new Error(`${def.id}: no legal action takes ${first.payload}`);
+      store.send({ kind: "act", key: legal.key });
+      store.settleNow();
+      const after = wordsAtRest(pageOf(store));
+      expect(after.length, `${def.id} after: ${after.join(" ")}`).toBeLessThanOrEqual(facts.budgets.service!);
+    }
   });
 });
 

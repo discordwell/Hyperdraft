@@ -170,6 +170,9 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   forge: { svg: miniature(forge()), title: "Forge" },
   // A paper slip: its own marks in the text's ink, so they read on the dark run bar too.
   card: { svg: block(5.4, 2.4, 13.2, 19.2, INK.paper) + flat(8.4, 6, 7.2, 1.6, INK.text) + flat(10.2, 15, 3.6, 3.6, INK.uncommon), title: "Card" },
+  // A4 r3 (2026-12-19; LN469): an event's stop, a stone with a question on it, since which event stands there is drawn as
+  // the run comes to it.
+  event: { svg: block(3.6, 2.4, 16.8, 19.2, INK.stone) + keyed("M8.4 8.4C8.4 4.8 15.6 4.8 15.6 8.4C15.6 11.4 12 11.4 12 14.4", INK.paper) + flat(10.8, 16.8, 2.4, 2.4, INK.paper), title: "Event" },
   // Rock no way goes through (B5.27-run-page): a block of shut rock, barred.
   shut: { svg: block(1.8, 1.8, 20.4, 20.4, INK.folkDeep) + line("M6 6L18 18M18 6L6 18", 2.6, INK.paperDim), title: "Shut" },
   // A relic a fight pays: a keystone.

@@ -53,10 +53,13 @@ export function keepersShown(o: DelveObs): boolean {
 const lowerThe = (name: string): string => name.replace(/^The /, "the ");
 const andList = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
-/** The keepers' things the kit holds, in words: how many of how many, and which. */
+/**
+ * The keepers' things the kit holds, in words: which. A4 r3 (2026-12-19; LN470, LN481): no count of how many there are
+ * ("of 4" read as a list to finish, where a run meets one or two).
+ */
 export function keepersWords(o: DelveObs): TipWords {
   const held = keepersHeld(o);
-  const title = `Keepers beaten, ${held.length} of ${KIT_FLAGS.length}`;
+  const title = held.length === 0 ? "Keepers beaten" : `Keepers beaten: ${held.length}`;
   if (held.length === 0) return { title, line: "Beat one of the King's keepers and you take its thing. Each thing you carry takes away some of his help in his fight." };
   return { title, line: `You carry ${andList(held.flatMap((f) => (f.name === undefined ? [] : [lowerThe(f.name)])))}. Each one takes away some of the King's help in his fight.` };
 }
@@ -92,7 +95,7 @@ export function statLines(o: DelveObs): readonly Line[] {
   const lines: Line[] = [{ id: "depth", glyph: "depth", n: [{ n: c.act, field: VALUE.count("act") }, { n: c.row, field: VALUE.count("row") }], words: depthWords(o) }];
   if (c.fights !== null) lines.push({ id: "fights", glyph: "fight", n: [{ n: c.fights, field: VALUE.count("fights") }], words: { title: `${c.fights} fights won`, line: "Every fight you won was a night you lived through." } });
   if (c.harder !== null) lines.push({ id: "harder", glyph: "elite", n: [{ n: c.harder, field: VALUE.count("harder") }], words: { title: `${c.harder} hard fights won`, line: "The hard fights on the map, the ones that pay more." } });
-  if (keepersShown(o)) lines.push({ id: "keepers", glyph: "kit", n: [{ n: c.keepers, field: VALUE.count("keepers"), of: KIT_FLAGS.length }], words: keepersWords(o) });
+  if (keepersShown(o)) lines.push({ id: "keepers", glyph: "kit", n: [{ n: c.keepers, field: VALUE.count("keepers") }], words: keepersWords(o) });
   if (c.dug !== null) lines.push({ id: "dug", glyph: "ore", n: [{ n: c.dug, field: VALUE.count("dug") }], words: { title: `${c.dug} ore dug`, line: "All the ore you've dug this run." } });
   return lines;
 }

@@ -28,7 +28,7 @@ import { rollBelow, rollWeighted, shuffled } from "../rng.ts";
 import { cardDef, caseDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { setFlag } from "./flags.ts";
-import { bossCase } from "./days.ts";
+import { bossCase, endDay } from "./days.ts";
 import { topUpKit } from "./kit.ts";
 import { openStudy, rest } from "./off-duty.ts";
 import { openFence } from "./fence.ts";
@@ -567,6 +567,9 @@ export function travel(sim: Sim, stop: StopId): void {
       return openFence(sim);
     case "prize":
       return openPrize(sim, d.does, s.id);
+    case "event":
+      // Nothing of the chassis's: the day ends, and the board lists the modules' acts given here (delve's events).
+      return endDay(sim);
     case "either":
       // The board waits on the choice (choosingAt): its actions are the stop's, and the one taken ends the day.
       return;
@@ -680,6 +683,8 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<Ma
       return { says: doesSays(game, run, d.does.does) };
     case "prize":
       return prizePay(game, d.does);
+    case "event":
+      return { says: d.does.says };
     case "either":
       return { says: d.does.of.map((x) => doesSays(game, run, x)).join(", or ") };
   }

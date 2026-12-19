@@ -58,8 +58,8 @@ export function stopsOpen(legal: readonly Legal<Shape>[]): Readonly<Record<strin
 }
 
 /**
- * Each kind of stop drawn by a glyph of the game's, by what the chassis does there: a fight, a harder fight, a rest, the
- * bench's card, the trader's gold; the act's boss its own.
+ * Each kind of stop drawn by a glyph of the game's, by what the chassis does there: a fight, a harder fight, a rest, an
+ * event (A4 r3), the trader's gold; the act's boss its own.
  */
 export function mapGlyphs(): Readonly<Record<string, GlyphName>> {
   const kinds = game.content.map?.kinds ?? {};
@@ -71,6 +71,7 @@ export function mapGlyphs(): Readonly<Record<string, GlyphName>> {
     // 6): it was a heart down in the rock, and nothing on the map said the rest is a climb back home.
     if (does.does === "rest") return [k, "house"];
     if (does.does === "prize") return [k, "card"];
+    if (does.does === "event") return [k, "event"];
     if (does.does === "fence") return [k, "gold"];
     return [k, "on"];
   });

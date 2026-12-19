@@ -192,9 +192,11 @@ describe("the scripted frames", () => {
     expect(ways).toContain(true);
     expect(ways).toContain(false);
     expect(screenOf(FRAME.opening)).toMatchObject({ view: "reward", opening: true });
-    expect(screenOf(FRAME.bench)).toMatchObject({ view: "reward", choice: { choice: "card" } });
-    const bench = screenOf(FRAME.bench);
-    expect(bench.view === "reward" && bench.opening).toBeFalsy();
+    // A4 r3 (2026-12-19; LN469): the bench's stop is an event, on the board until its choice is made.
+    expect(screenOf(FRAME.bench).view).toBe("board");
+    expect(obsOf(FRAME.bench).event?.chose).toBeNull();
+    expect(byId(FRAME.bench).tags).toContain("page:service");
+    expect(obsOf(FRAME.cache).event?.chose).not.toBeNull();
     expect(screenOf(FRAME.trader).view).toBe("fence");
     expect(byId(FRAME.trader).tags).toContain("page:service");
     expect(screenOf(FRAME.rest).view).toBe("board");
@@ -233,7 +235,7 @@ describe("the screen list's frames", () => {
   const presses = (id: string): string[] => byId(id).tags.filter((t) => t.startsWith(`${PRESS_TAG}:`)).map((t) => t.slice(PRESS_TAG.length + 1));
   const raises = (o: DelveObs): number[] => o.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "mech" ? [Number(/raise:(\d+)$/.exec(l.key)![1])] : []));
   const oreOf = (s: DelveState): Record<string, number> => ((s.inner.run.mech?.["course"] ?? {}) as { ore?: Record<string, number> }).ore ?? {};
-  const fixtureFrames = new Set<string>([FRAME.barFull, FRAME.rewardKeepsake, FRAME.bossKeepsakes, FRAME.cache]);
+  const fixtureFrames = new Set<string>([FRAME.barFull, FRAME.rewardKeepsake, FRAME.bossKeepsakes]);
 
   it("name a fixture on the frames that stand on one, and on no other", () => {
     for (const v of variants)
@@ -323,11 +325,10 @@ describe("the screen list's frames", () => {
     for (const id of [FRAME.barKit, FRAME.barFull]) expect(stateOf(id).inner.run.maxHp, id).toBeLessThan(999);
   });
 
-  it("offer the keepsakes as each reward offers them: a harder fight's one of two, a boss's one of three, a find's one", () => {
+  it("offer the keepsakes as each reward offers them: a harder fight's one of two, a boss's one of three", () => {
     const offers = [
       [FRAME.rewardKeepsake, "eliteRelic", 2],
       [FRAME.bossKeepsakes, "bossRelic", 3],
-      [FRAME.cache, "prizeRelic", 1],
     ] as const;
     for (const [id, choice, n] of offers) {
       const o = screenOf(id);

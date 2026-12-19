@@ -146,24 +146,20 @@ describe("what each stop shows and does (LN28, LN46)", () => {
     expect(rules.kinds["vein"]!.word).toBe("Hard fight");
   });
 
-  it("Keld's bench offers a Cairn, a Drystone Wall or a Lampstone, which may be left; the one taken joins at the starter's tier", () => {
+  // A4 r3 (2026-12-19; LN469, LN480): Keld's bench, which stood here and offered a card for the taking, is one event of
+  // the pool; the stop opens an event drawn as the run comes to it (test/events.test.ts holds the events).
+  it("an event stop opens one of the act's events, and the board waits on its choices", () => {
     const n = Array.from({ length: 200 }, (_, i) => i + 1).find((k) => mapsOf(k)[0]!.stops.some((s) => s.row === 1 && s.kind === "bench"));
-    if (n === undefined) throw new Error("no seed of 200 has a bench on act 1's second row");
+    if (n === undefined) throw new Error("no seed of 200 has an event on act 1's second row");
     const s = boardAt(n, 1, (map) => map.stops.find((x) => x.row === 0)!.id, 2);
-    const bench = s.run.map!.stops.find((x) => x.row === 1 && x.kind === "bench")!;
-    const at = step(game, s, legalAction(game, s, `travel:${bench.id}`)!.action);
-    if (!at.ok || at.state.screen.screen !== "reward") throw new Error("the bench opened no choice");
-    const choice = at.state.screen.queue[0]!;
-    if (choice.choice !== "card") throw new Error("the bench's choice is not of cards");
-    // Regression (A1 r1 verifier break C12): compared with `BENCH` itself, the test passed on any bench. A3 r1 (the
-    // synthesis 6): the three standing kinds a road counts, the wall and the Lampstone found nowhere else (LN77).
-    expect(choice.options).toEqual(["cairn", "wall", "lamp"].map((k) => ({ card: kindId(k as never), tier: foundTier(game) })));
-    expect(legalAction(game, at.state, "skipCard")).not.toBeNull();
-    const before = Object.keys(at.state.run.deck).length;
-    const took = step(game, at.state, legalAction(game, at.state, `takeCard:${kindId("cairn")}`)!.action);
-    if (!took.ok) throw new Error("the Cairn was not taken");
-    const added = Object.values(took.state.run.deck).filter((c) => c.card === kindId("cairn"));
-    expect([Object.keys(took.state.run.deck).length - before, added.map((c) => c.tier)]).toEqual([1, [foundTier(game)]]);
+    const stop = s.run.map!.stops.find((x) => x.row === 1 && x.kind === "bench")!;
+    expect(mapView(game, s.run)!.stops.find((x) => x.id === stop.id)!.says).toMatch(/costs you something, or is a gamble/);
+    const at = step(game, s, legalAction(game, s, `travel:${stop.id}`)!.action);
+    if (!at.ok) throw new Error("the event stop could not be entered");
+    expect(at.state.screen.screen).toBe("board");
+    const keys = observe(game, at.state).legal.map((l) => l.key as string);
+    expect(keys.length >= 2 && keys.every((k) => k.startsWith("mech:course:event:"))).toBe(true);
+    expect(rules.kinds["bench"]!.word).toBe("Event");
   });
 
   it("the trader sells cards and removes one for gold: gold has a use (LN28)", () => {

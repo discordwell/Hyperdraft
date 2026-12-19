@@ -1,7 +1,8 @@
 // Delve's pages (packages/shell/src/game.ts `Views`): the run layer between fights (the act's map over the voxel run's
 // section, grid.tsx, with the forge beside it), the fight (fight.tsx, over the stage table.tsx stands), the reward (a
-// card for the deck or a relic, and the forge; the run's first choice and the bench's are drawn on it too), a rest just
-// taken, the trader (the core's Fence), the ending, and the deck drawers. The run bar (bar.tsx) is on every page. A card
+// card for the deck or a relic, and the forge; the run's first choice is drawn on it too), a rest just taken, an event
+// (`EventPage`: its choices, then what came of the one taken), the trader (the core's Fence), the ending, and the deck
+// drawers. The run bar (bar.tsx) is on every page. A card
 // is drawn as the fight draws it (table.tsx `faceOf`: its width as blocks and its tier on the face, its sentence a
 // tooltip). Every legal action has one control on its page; one a page draws no part for is a plain button with its
 // name (`Leftover`). The title is the mine entrance (skin/theatre.tsx `Descent`), and nothing is played over a page:
@@ -31,20 +32,22 @@ import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer, offerWidth } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { game } from "../content/index.ts";
 import { PLACE_NAMES } from "../content/fights.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import { look, portraitArt } from "./art.tsx";
-import { OreCount, TopBar, metalInk, metalName } from "./bar.tsx";
+import { OreCount, TopBar, kitDoes, metalInk, metalName } from "./bar.tsx";
+import { KIT_FLAGS } from "../content/kit.ts";
 import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, HARDER, RunSection, Tag, WaysOn, layerOf, mapGlyphs, placeOfAct, stopsOpen } from "./grid.tsx";
 import { Peekable, inDrawer } from "./peek.tsx";
 import { RUN } from "./skin.tsx";
 import type { DelveObs, GlyphName, Model, Next, OrePay, RunCounts, Shape } from "./shape.tsx";
-import { CONTROL, COUNTS, DRAWER, HOUSE_ART, VALUE, ZONE, actWord } from "./shape.tsx";
+import { CONTROL, COUNTS, DRAWER, HOUSE_ART, VALUE, ZONE, actWord, keepsakeArt } from "./shape.tsx";
 import { Stats, runCounts } from "./stats.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
+import { GO_ON } from "../mechanics/course/events.ts";
+import type { EventChoiceView } from "./event.ts";
 import { HAND_WIDEST, faceFor, faceOf, playedGame, sceneOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
@@ -428,6 +431,8 @@ const WON_H = 32;
 const NEXT_H = 24;
 /** The height of a row of relics offered (the shell's `ThingOffer`: its picture, name and words). */
 const RELIC_H = 300;
+/** The height of a keeper's thing taken, as the reward of the fight that gave it shows it (`KitTaken`). */
+const KIT_TAKEN_H = 56;
 
 /** The heal after a fight won, on its reward (T7 r6 fixer, 2026-12-09, looker-first-timer F10), as its tooltip says it. */
 export const healedWords = (n: number): string => `You get back ${n} health.`;
@@ -717,43 +722,24 @@ function RunHead(props: { readonly act: number; readonly x: number }) {
 
 /** The reward: a card for the deck (or none), and the forge, which leaves the card's choice open. */
 /**
- * What a reward page offers: the run's own first choice (core `RewardView.opening`, LN122, LN123), the choice of a stop
- * of the map that gives one (Keld's bench, a prize), or a fight's reward. Only a fight's says it was won.
+ * What a reward page offers: the run's own first choice (core `RewardView.opening`, LN122, LN123), or a fight's reward.
+ * Only a fight's says it was won. A4 r3 (2026-12-19; LN469): Keld's bench, a prize stop's choice, is an event's page now.
  */
-export type RewardKind = "opening" | "prize" | "fight";
+export type RewardKind = "opening" | "fight";
 
-/** The kind of the reward a page shows, from its observation: the opening by its mark, a prize by the stop the run stands on. */
+/** The kind of the reward a page shows, from its observation: the opening by its mark. */
 export function rewardKind(o: Observation): RewardKind {
-  if (o.screen.view === "reward" && o.screen.opening === true) return "opening";
-  const map = o.run.map;
-  const here = map?.stops.find((s) => s.id === map.at);
-  const does = here === undefined ? undefined : game.content.map?.kinds[here.kind]?.does.does;
-  // A stop's choice stands on its own row's day; the reward of the fight that ended the day before is a fight's.
-  return does === "prize" && here !== undefined && o.run.day === here.row + 1 ? "prize" : "fight";
+  return o.screen.view === "reward" && o.screen.opening === true ? "opening" : "fight";
 }
 
-/**
- * The heading of a reward page: the fight won, the bench's choice, or the run's own first choice in the game's words.
- * A find offered at a stop before the stop's own cards (`find`) says it was found, and names none of the stop's cards
- * (G2 verifier finding 2; L60, LN34). Regression (G2 r1 p1, looker-rules 2, looker-first-timer F4): the bench's heading
- * was the map stop's words, "Bench: a Cairn, a Drystone Wall or a Hone.", over a Cairn, a Drystone Wall and a Hone each
- * named on its face, and it never said to take one; on the map, where the cards cannot be seen, the stop's tooltip still
- * names them.
- */
-function rewardHeading(kind: RewardKind, o: Observation, find: boolean): string | null {
+/** The heading of a reward page: the fight won, or the run's own first choice in the game's words. */
+function rewardHeading(kind: RewardKind, o: Observation): string | null {
   // A title the words end on a colon, which brings on the text game's list of cards, ends on a full stop on the page,
   // where the cards stand under it (G2 r2, looker-rules 7: "TAKE ONE BEFORE THEY REACH YOUR DOOR:" introduced nothing;
   // ask G2-opening-colon).
   if (kind === "opening") return (o.words?.opening ?? "Take one.").replace(/:\s*$/, ".");
-  if (kind === "prize") return find ? FIND_LINE : TAKE_LINE;
   return "You won the fight.";
 }
-
-/**
- * The heading of a find at a stop: that it was found. Regression (G2 r1 p1, looker-first-timer F7): with no heading the
- * page was a panel and Skip, and nothing at rest said it was a thing found that could be taken.
- */
-export const FIND_LINE = "You found this.";
 
 function Reward(props: Props) {
   const o = pageObs(props.model);
@@ -778,8 +764,8 @@ function Reward(props: Props) {
   });
   // The forge stands on every page after a fight won; before the first fight, with nothing to raise, it says nothing.
   const forged = kind !== "opening" || forge.length > 0;
-  const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - 28 - (cards.length > 0 ? CARD.h : 0) - (relics.length > 0 ? RELIC_H : 0) - (skip !== null || leave !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
-  const heading = rewardHeading(kind, o.inner, relics.length > 0 && cards.length === 0);
+  const left = h - BAR - 2 * PAD - WON_H - (next === null ? 0 : NEXT_H + 16) - (o.kit === undefined ? 0 : KIT_TAKEN_H + 16) - 28 - (cards.length > 0 ? CARD.h : 0) - (relics.length > 0 ? RELIC_H : 0) - (skip !== null || leave !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
+  const heading = rewardHeading(kind, o.inner);
   return (
     <Page {...props} region="reward" body={{ isolation: "isolate" }}>
       <RewardRoom />
@@ -799,6 +785,7 @@ function Reward(props: Props) {
         {paid !== null && <Gain glyph="ore" n={paid.n} size={26} font="var(--fs-xl)" metal={paid.metal} says={{ title: "A harder fight", line: paidWords(paid.says) }} attrs={{ "data-harder-paid": "", "data-pay": String(paid.n) }} />}
       </span>
       {next !== null && <NextFight next={next} />}
+      {o.kit !== undefined && <KitTaken flag={o.kit} />}
       {kind === "opening" && (
         <div data-opening-lines="" style={{ textAlign: "center", fontSize: "var(--fs-lg)" }}>
           <span data-words="story">{OPENING_STORY}</span>
@@ -813,7 +800,6 @@ function Reward(props: Props) {
       )}
       {cards.length > 0 && (
         <div className="row" data-zone={ZONE.reward} data-glide="" style={{ position: "relative", justifyContent: "center", gap: 18 }}>
-          {kind === "prize" && <HostBust who="smith" />}
           {cards.map((c) => (
             <OfferedCard key={c.uid} face={c.face} uid={c.uid} k={c.key} o={o.inner} />
           ))}
@@ -843,6 +829,26 @@ function Reward(props: Props) {
       {forged && <Forge tiles={tiles} raised={raisedCard(props.model, o)} at={props.model.raised?.at} o={o} cols={FORGE_COLS.reward} maxH={left} kept={props.model.raised?.offers ?? 0} short={forgeShort(o)} />}
       <Leftover legal={rest} />
     </Page>
+  );
+}
+
+/**
+ * One of the King's keepers' things, on the reward of the fight that gave it (A4 r3, 2026-12-19; LN470, LN481): its
+ * picture from the keepsakes' voxel models, its name, and what it does in his fight. It is Wren's now: never a control.
+ * Its two lines are story and rules words (shell Offer.tsx's way), so the reward's words at rest stay its own.
+ */
+function KitTaken(props: { readonly flag: string }) {
+  const name = KIT_FLAGS.find((f) => f.id === props.flag)?.name ?? props.flag;
+  return (
+    <div data-kit-taken={props.flag} className="row" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: KIT_TAKEN_H }}>
+      <span role="img" aria-label={name} style={{ display: "inline-flex", flex: "none", width: KIT_TAKEN_H, height: KIT_TAKEN_H }}>
+        <Art artKey={keepsakeArt(props.flag)} w={KIT_TAKEN_H} h={KIT_TAKEN_H} fit="contain" />
+      </span>
+      <span className="col" style={{ gap: 2, alignItems: "flex-start" }}>
+        <span data-words="story" className="display" style={{ fontSize: "var(--fs-lg)" }}>{`You took ${name.replace(/^The /, "the ")}.`}</span>
+        <span data-words="rules">{kitDoes(props.flag)}</span>
+      </span>
+    </div>
   );
 }
 
@@ -1166,7 +1172,9 @@ function SmallCard(props: { readonly layout: { readonly w: number; readonly h: n
  */
 export const HOSTS = {
   trader: { name: "Tansy", line: "She sells cards for gold at your door, and for gold she takes a card out of your deck." },
-  smith: { name: "Keld", line: "She makes things from stone at her bench, and you can take one of them for your deck." },
+  // A4 r3 (2026-12-19; LN469): her bench is an event now, and what she makes there costs.
+  smith: { name: "Keld", line: "She makes things from stone and metal, and what she makes costs." },
+  surveyor: { name: "Marl", line: "He maps the ground under the hill, and leaves his marks for whoever comes after." },
 } as const;
 export type Host = keyof typeof HOSTS;
 
@@ -1379,11 +1387,95 @@ function Trader(props: Props) {
   );
 }
 
+/** The size an event's picture is drawn at on its page: the voxel vignettes' own shape, two wide to one high. */
+const EVENT_ART = { w: 312, h: 156 } as const;
+
+/**
+ * An event the run stands at (A4 r3, the author of act three, 2026-12-19; LN469, LN480; event.ts): its name, who keeps
+ * it and its picture, its way in, and its choices, each a button with what it costs and what it gives, a gamble's every
+ * way with its odds. A choice the run cannot pay stands greyed, with why. Once one is taken: what it did, and Go on.
+ */
+function EventPage(props: Props) {
+  const o = pageObs(props.model);
+  const legal = props.model.legal;
+  const goTip = useTip({ title: "Go on", line: "Back to the map." });
+  const ev = o?.event;
+  if (o === null || ev === undefined) return <Page {...props} region="event">{null}</Page>;
+  const mech = legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "mech" ? [{ key: l.key, payload: l.action.action.payload }] : []));
+  const keyOf = (payload: string): ActionKey | null => mech.find((x) => x.payload === payload)?.key ?? null;
+  const on = keyOf(GO_ON);
+  const drawn = ev.chose === null ? ev.choices.map((c) => keyOf(c.payload)) : [on];
+  return (
+    <Page {...props} region="event" body={{ gap: 14 }}>
+      <h2 className="display" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.2 }}>
+        {ev.name}
+      </h2>
+      <div className="row" style={{ position: "relative", justifyContent: "center" }}>
+        {ev.host !== null && <HostBust who={ev.host} />}
+        <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ width: EVENT_ART.w, height: EVENT_ART.h, borderRadius: "var(--radius-card)", overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
+          <Art artKey={`event/${ev.id}`} w={EVENT_ART.w} h={EVENT_ART.h} fit="cover" />
+        </span>
+      </div>
+      <p data-words="story" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
+        {ev.opening.by === "narrator" ? ev.opening.text : `${ev.host === null ? "" : `${HOSTS[ev.host].name}: `}“${ev.opening.text}”`}
+      </p>
+      {ev.chose === null ? (
+        <div data-region="choices" className="col" style={{ gap: 10, alignItems: "stretch", width: "min(640px, 100%)" }}>
+          {ev.choices.map((c) => (
+            <EventChoiceButton key={c.payload} c={c} k={keyOf(c.payload)} />
+          ))}
+        </div>
+      ) : (
+        <>
+          <p data-event-said="" data-words="story" className="display" style={{ margin: 0, maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>
+            {ev.said ?? ""}
+          </p>
+          <ActionButton actionKey={on} moveOn="leave" tip={goTip}>
+            Go on
+          </ActionButton>
+        </>
+      )}
+      <Leftover legal={leftOver(legal, drawn)} />
+    </Page>
+  );
+}
+
+/** What an event's choice does, in a sentence: its price and what it gives, or the gamble it is. */
+export function choiceLine(c: EventChoiceView): string {
+  if (c.walk) return "Leave it and go on.";
+  if (c.bet) return c.price === "nothing" ? `A gamble: ${c.gives}.` : `Pay ${c.price} for a gamble: ${c.gives}.`;
+  return `Pay ${c.price}, get ${c.gives}.`;
+}
+
+/**
+ * One choice of an event: its words, and under them what it costs and gives, as rules words (read when wanted and not
+ * counted at rest, as shell Offer.tsx says what a thing does); greyed with why where it cannot be paid.
+ */
+function EventChoiceButton(props: { readonly c: EventChoiceView; readonly k: ActionKey | null }) {
+  const c = props.c;
+  const line = choiceLine(c);
+  const tip = useTip({ title: c.label, line: c.short === null ? line : `${line} ${c.short}` });
+  return (
+    <ActionButton actionKey={props.k} reason={c.short ?? undefined} tip={tip} {...(c.walk ? { moveOn: "leave" } : {})} attrs={{ "data-choice": c.payload }}>
+      <span className="col" style={{ alignItems: "flex-start", gap: 2, textAlign: "left" }}>
+        <span>{c.label}</span>
+        {!c.walk && (
+          <span data-words="rules" style={{ fontSize: "var(--fs-sm)" }}>
+            {line}
+          </span>
+        )}
+      </span>
+    </ActionButton>
+  );
+}
+
 /**
  * Where the model says the page is: the presented observation's screen; the run page is the rest's while a rest just
- * taken stands. The trader is the one service of the game's map (content/map.ts `door`).
+ * taken stands. The trader is a service of the game's map (content/map.ts `door`), and so is an event the run stands at
+ * (A4 r3, 2026-12-19; LN469: content/map.ts `bench`).
  */
 export function route(m: Model): Route {
+  if (pageObs(m)?.event !== undefined) return { view: "service", service: "event" };
   switch (pageObs(m)?.inner.screen.view) {
     case "encounter":
       return { view: "fight" };
@@ -1409,7 +1501,7 @@ export const views: Views<Shape> = {
   fight: Fight,
   reward: Reward,
   rest: Rest,
-  services: { fence: Trader },
+  services: { fence: Trader, event: EventPage },
   ending: Ending,
   // G2 (the architect, 2026-12-12): the statistics drawer is stats.tsx's, opened from the run bar (DRAWER.stats).
   drawers: { [DRAWER.deck]: inDrawer(Deck), [DRAWER.draw]: inDrawer(DrawPile), [DRAWER.discard]: inDrawer(DiscardPile), [DRAWER.stats]: inDrawer(Stats) },

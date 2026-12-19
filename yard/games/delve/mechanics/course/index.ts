@@ -12,7 +12,8 @@ import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, FeedK
 import { COURSE, placeIndex } from "../types.ts";
 import { RAVENOUS, SNAP, cardData, caseData, courseFaults, courseOf, dataFn, frontOf, handOf, isNight, laidCards, placeOf, rimeOf, rowView, rowWords, snapsOf, workRules } from "./data.ts";
 import { fires } from "./forecast.ts";
-import { forge, forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf } from "./forge.ts";
+import { courseHub } from "./events.ts";
+import { forgePrice, freeOf, harderPay, harderPayWords, harderPays, oreOf } from "./forge.ts";
 import { atPoint, keptRow, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
 import { isLight, isLit, lightsLit } from "./ops/counts.ts";
@@ -719,7 +720,8 @@ export const course: Mechanic = {
   scales: courseScales,
   // A card reads by its tier's word (the contract's tierWord, X4c; ask T4-tier-word): "Pick (stone)".
   tierWord: tierName,
-  hub: forge,
+  // A4 r3 (2026-12-19; LN469, LN480): the event the run stands at, else the forge (events.ts).
+  hub: courseHub,
   enemyOp: {
     apply: (es, s, ev, n) => {
       if (ev === "rime") rime(es, st(s), n);

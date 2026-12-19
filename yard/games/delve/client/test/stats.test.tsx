@@ -164,7 +164,12 @@ describe("the statistics drawer", () => {
     expect(numbersOf(drawer(act1))[VALUE.count("keepers")]).toBeUndefined();
     const act3 = withFlags(RUN.at(-1)!, [KIT.song]);
     expect(numbersOf(drawer(act3))[VALUE.count("keepers")]).toBe(1);
-    expect(statLines(act3).find((l) => l.id === "keepers")?.words.line).toContain("the horn");
+    const line = statLines(act3).find((l) => l.id === "keepers")!;
+    expect(line.words.line).toContain("the horn");
+    // A4 r3 (2026-12-19; LN470, LN481): a count of the keepers beaten, never one out of the four there are.
+    expect(line.n.every((x) => !("of" in x) || x.of === undefined)).toBe(true);
+    expect(`${line.words.title} ${line.words.line}`).not.toMatch(/of 4|of four/);
+    expect(drawer(act3)).not.toMatch(/\/4|of 4\b|of four/);
   });
 });
 

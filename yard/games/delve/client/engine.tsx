@@ -17,9 +17,12 @@ import type { RunMark } from "../../../packages/protocol/src/index.ts";
 import { actionNames, coreMarks, coreOpening, narrate } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
+import { pieceOf } from "../content/kit.ts";
 import { harderPay, harderPayWords, oreOf } from "../mechanics/course/forge.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
+import type { CourseRun } from "../mechanics/types.ts";
+import { eventPage } from "./event.ts";
 import { gameOf } from "./fixtures.ts";
 import type { Next } from "./shape.tsx";
 import { KEY, ROW_BLOCK } from "./shape.tsx";
@@ -300,6 +303,24 @@ function fellIn(g: Game, state: GameState, o: Observation, by: DelveTook | undef
   return { name, kind: at?.kind ?? "", ...(by === undefined ? {} : { by }) };
 }
 
+/**
+ * On the reward of a fight that gave one of the King's keepers' things (content/kit.ts; its case's `onClose`), that
+ * thing's flag, so the page shows it as it is gained (A4 r3, 2026-12-19; LN470, LN481).
+ */
+const kitOf = (g: Game, state: GameState): Pick<DelveObs, "kit"> => {
+  const last = state.screen.screen === "reward" ? state.run.lastEncounter : null;
+  if (last === null || last.result !== "victory") return {};
+  const close = g.content.cases[last.case]?.onClose ?? [];
+  const kit = close.flatMap((op) => (op.op === "setFlag" && pieceOf(op.flag) !== null && state.run.flags.includes(op.flag) ? [op.flag as string] : []))[0];
+  return kit === undefined ? {} : { kit };
+};
+
+/** The event the run stands at (event.ts), on the board while it does. */
+const eventOf = (g: Game, s: DelveState): Pick<DelveObs, "event"> => {
+  const event = eventPage(g, s.inner);
+  return event === null ? {} : { event };
+};
+
 const fellOf = (g: Game, s: DelveState, o: Observation): Pick<DelveObs, "fell"> => {
   const fell = fellIn(g, s.inner, o, s.took);
   return fell === undefined ? {} : { fell };
@@ -343,6 +364,20 @@ function namesHeld(g: Game, inner: GameState): boolean {
   return Object.hasOwn(c.cases, screen.enc.caseId) && screen.enc.enemies.every((e) => Object.hasOwn(c.enemies, e.enemy));
 }
 
+/**
+ * A4 r3 (2026-12-19; LN469, LN480): a released save standing on the map's `bench` stop came to Keld's bench before the
+ * stop was an event, and its card choice was (or is still) the bench's own. Its event is behind it, so the run does not
+ * meet one there too; every `bench` stop it has not reached is an event.
+ */
+export function benchBehind(inner: GameState): void {
+  const map = inner.run.map;
+  const here = map?.stops.find((s) => s.id === map.at);
+  if (map === undefined || here === undefined || here.kind !== "bench") return;
+  const r = (inner.run.mech?.[COURSE] ?? { ore: {} }) as CourseRun;
+  if ((r.met ?? []).some((m) => m.act === inner.run.act && m.stop === here.id)) return;
+  inner.run.mech = { ...(inner.run.mech ?? {}), [COURSE]: { ...r, met: [...(r.met ?? []), { act: inner.run.act, stop: here.id, event: "bench", on: true }] } };
+}
+
 export const engine: Engine<Shape> = {
   // The bench's is SCHEMA * 100 + 1: a save of the chassis's own state, or of the bench's, is not delve's.
   schema: SCHEMA * 100 + 2,
@@ -356,6 +391,7 @@ export const engine: Engine<Shape> = {
     if (!namesHeld(gameForRun(game, variant === null ? {} : { tuning: variant }), state.inner)) return null;
     const inner = structuredClone(state.inner);
     if (inner.run.map) delete inner.run.map.scenes;
+    benchBehind(inner);
     return { inner: { ...inner, contentHash: current }, row: state.row };
   },
   newRun: (setup, profile) => ({ inner: newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }), row: [] }),
@@ -364,7 +400,7 @@ export const engine: Engine<Shape> = {
     const g = gameOf(s);
     const inner = observe(g, s.inner);
     const turn = turnOf(g, s.inner, s.row);
-    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner) };
+    return { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...fellOf(g, s, inner), ...eventOf(g, s), ...kitOf(g, s.inner) };
   },
   legal: (o) => o.legal,
   step: (s, key) => {

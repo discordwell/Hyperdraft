@@ -583,7 +583,6 @@ describe("a peek opens on every page that draws a card (any card anywhere shows 
   };
   const PAGES: readonly { readonly name: string; readonly frame: string; readonly drawer?: string }[] = [
     { name: "a reward, its cards and the forge's tiles", frame: "reward" },
-    { name: "the bench", frame: FRAME.bench },
     { name: "the trader", frame: FRAME.trader },
     { name: "the forge's whole list", frame: FRAME.forgeAll },
     { name: "the deck's drawer", frame: FRAME.deckRun, drawer: DRAWER.deck },

@@ -490,8 +490,25 @@ export type CourseState = {
  */
 export type OreByMetal = { readonly [metal: string]: number };
 
-/** `run.mech.course`: the ore in the pack, paid as each fight closes and spent at the forge (4.2). */
-export type CourseRun = { readonly ore: OreByMetal };
+/**
+ * An event the run has come to (A4 r3, 2026-12-19; LN469, LN480; course/events.ts): the act and the map's stop it stood
+ * at, which event of the pool (content/events.ts), the choice taken (its place in the event's list, from 0; absent for a
+ * bench an older save had already been given), the outcome a gamble fell on (from 0), and `on` once the run has gone on.
+ */
+export type EventMet = {
+  readonly act: number;
+  readonly stop: string;
+  readonly event: string;
+  readonly choice?: number;
+  readonly fell?: number;
+  readonly on?: true;
+};
+
+/**
+ * `run.mech.course`: the ore in the pack, paid as each fight closes and spent at the forge (4.2); `met`, the events the
+ * run has come to, in order (absent: none).
+ */
+export type CourseRun = { readonly ore: OreByMetal; readonly met?: readonly EventMet[] };
 
 // ---- the row: the end-turn payload (2.2, 6.1) ----------------------------------------------------------------------
 

@@ -28,6 +28,7 @@ import type { Fire, Struck } from "../mechanics/course/forecast.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { NoiseView } from "../mechanics/noise/index.ts";
 import type { Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
+import type { EventPage } from "./event.ts";
 
 export type { CourseView, Fire, Laid, NoiseView, OreByMetal, Place };
 
@@ -120,6 +121,16 @@ export type DelveObs = {
    * `RunState.lastEncounter`), and the kind of the map's stop she fell at; absent on every other page.
    */
   readonly fell?: { readonly name: string; readonly kind: string; readonly by?: DelveTook };
+  /**
+   * On the board while the run stands at an event (A4 r3, 2026-12-19; LN469, LN480; event.ts): the event, its choices,
+   * and what the one taken did; absent on every other page.
+   */
+  readonly event?: EventPage;
+  /**
+   * On the reward of a fight that gave one of the King's keepers' things: its flag (content/kit.ts), so the page shows it
+   * as it is gained, by its name and what it does (A4 r3, 2026-12-19; LN470, LN481); absent on every other page.
+   */
+  readonly kit?: string;
 };
 
 /**
@@ -567,6 +578,8 @@ export const GLYPHS = [
   // one and the Mattock wears no lump of ore: a mattock's two-ended head, a sledge's block, a flash that dazzles, a wall
   // raised
   "mattock", "sledge", "dazzle", "fold",
+  // A4 r3 (2026-12-19; LN469): an event's stop on the map, which one drawn as the run comes to it
+  "event",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 
@@ -603,6 +616,7 @@ export const FRAME = {
   rewardActEnd: "reward-act-end",
   namesFaces: "names-faces",
   opening: "opening",
+  /** An event's page as the run comes to it, its choices open (A4 r3, 2026-12-19; LN469): the map's `bench` stop. */
   bench: "bench",
   trader: "trader",
   /** G2 r1 p1: the trader once a card is taken out, that card in the removal row's place. */
@@ -630,7 +644,7 @@ export const FRAME = {
   rewardKeepsake: "reward-keepsake",
   /** After a boss: one of three keepsakes, or none (fixture `keepsakes`). */
   bossKeepsakes: "boss-keepsakes",
-  /** A find in the ground: a keepsake or gold, taken or left (fixture `keepsakes`; screens.json Treasure). */
+  /** An event once its choice is taken: what it did, and Go on (A4 r3; screens.json Treasure, where the prize stop was). */
   cache: "cache",
   /** A pool piece's fight under its opening line (fixtures.ts `PIECE`; screens.json Event). */
   piece: "piece-opening",
