@@ -74,10 +74,10 @@ export function trackInput(doc: Document | undefined = globalThis.document): () 
     const k = kindOfPointer(e.pointerType);
     if (k !== null) setInputKind(k, doc);
   };
-  doc.addEventListener("keydown", onKey, true);
-  doc.addEventListener("pointerdown", onPointer, true);
+  doc.addEventListener("keydown", onKey, { capture: true });
+  doc.addEventListener("pointerdown", onPointer, { capture: true });
   return () => {
-    doc.removeEventListener("keydown", onKey, true);
-    doc.removeEventListener("pointerdown", onPointer, true);
+    doc.removeEventListener("keydown", onKey, { capture: true });
+    doc.removeEventListener("pointerdown", onPointer, { capture: true });
   };
 }
