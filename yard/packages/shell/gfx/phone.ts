@@ -169,13 +169,13 @@ export function collectPhone(): PhoneRead {
   };
   /**
    * Its press area along one axis through `at`: the runs back and on plus half a pixel, or, where the runs meet both
-   * edges of its box (within the window), the whole box, nothing lying over it that way.
+   * edges of its box (within the window), the whole box, nothing lying over it that way (more, where a part of it
+   * takes presses past its box).
    */
   const span = (at: number, back: number, on: number, lo: number, hi: number, end: number): number => {
     const from = Math.max(lo, 0);
     const to = Math.min(hi, end);
-    const found = back + on + 0.5;
-    return at - back <= from + 1 && at + on >= to - 1 ? Math.max(to - from, found) : found;
+    return at - back <= from + 1 && at + on >= to - 1 ? Math.max(to - from, back + on) : back + on + 0.5;
   };
   const pressIds = new Map<Element, string>();
   const presses = candidates.map((el) => {
@@ -349,8 +349,13 @@ export type TipTry = {
   /** The anchor's words' title (`data-tip`). */
   readonly tip: string;
   readonly by: "tap" | "hold";
-  /** The title of the words open after (`[data-tip-open]`), or null where none opened. */
+  /** Whether a point of it was found to press. */
+  readonly reached: boolean;
+  /** The title of the words open after the tap, or while held (`[data-tip-open]`); null where none opened. */
   readonly opened: string | null;
+  /** Held: the words still open after the finger lifted, and whether the page moved (it acted). */
+  readonly lifted?: string | null;
+  readonly acted?: boolean;
 };
 
 /** The anchors of words on one page, each opened by a finger alone, on the first frame of each kind of page. */
