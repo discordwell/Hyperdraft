@@ -66,8 +66,14 @@ export type ThingData = {
  * says so or where its case lists it: the coat rack's chair among the coats; content/fights.ts); `calls`, the things
  * its boss can call in (`CageEnemyEv` `call`, n the index of this list), each at most once a fight, so the things a
  * fight writes are counted from its start and `progress` never falls at a call (promise 23).
+ *
+ * `queue` (A4, the act-three author, 2026-12-19; story 6.2, synthesis 12.4): the room is the front gate, where every Hard
+ * room the run walked past sends its thing. As the fight starts the cage reads the run's walked-past flags (content
+ * `MapRules.passed`), in the order they were set, and each flag's room's first thing waits its turn at the gate, at its
+ * own act's size (`CageState.waiting`). The Porter's After you (`open`) lets the next one through, and a cleared room
+ * brings the rest (`cleared`), so every one is fought and none is lost. Each is `written` from the start.
  */
-export type CaseData = { readonly hides?: readonly string[]; readonly calls?: readonly string[] };
+export type CaseData = { readonly hides?: readonly string[]; readonly calls?: readonly string[]; readonly queue?: true };
 
 // ---- a card: its faces' operations, and `mech.cage` on its definition (section 4) ----------------------------------
 
@@ -271,13 +277,14 @@ export const POWER_EVS: readonly CageCardEv[] = [
 /**
  * An enemy's word to the cage (13.1 `enemyOp`, n a whole number): `cut` (a guard's Cut the Bars: n bars down), `call`
  * (a boss calls a thing in: core `addEnemy`, just in, n the index of the case's `mech.cage` call list; built at T4 for
- * the arrival path, 13.4), `open` (the Porter's After you) and `forget` (SCP-3125) are A4's: until A4 builds them,
- * `cage.check` refuses a move that uses them.
+ * the arrival path, 13.4), `open` (the Porter's After you: the next thing waiting at the gate comes through while
+ * fewer than n things are on the board; `CaseData.queue`) and `forget` (SCP-3125: on a turn no card was aimed at it, n
+ * of the Fright on it is gone at its move, and it hides again either way), both built at A4 (2026-12-19).
  */
 export type CageEnemyEv = "cut" | "call" | "open" | "forget";
 export const CAGE_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget"];
-/** The enemy words T4 builds; the rest are refused by `cage.check` until A4 builds them. */
-export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call"];
+/** The enemy words built: T4's `cut` and `call`, A4's `open` and `forget` (`cage.check` refuses any other). */
+export const BUILT_ENEMY_EVS: readonly CageEnemyEv[] = ["cut", "call", "open", "forget"];
 
 /** A card's word to the dare (6, 13.2): `bet`, n the head count the next door must shut on. */
 export type DareCardEv = "bet";
@@ -409,6 +416,11 @@ export type CageState = {
   arrived: Record<string, number>;
   /** The places on the case's call list that have come in this fight (13.1 `call`): each comes at most once. */
   called: number[];
+  /**
+   * The things still waiting at the front gate, by enemy id, first in line first (`CaseData.queue`): set as the fight
+   * starts, and each leaves the line as it comes through. Absent in a room with no queue.
+   */
+  waiting?: string[];
   /** The pool's families' state (`FamStates`), each made fresh where it is missing. */
   fam?: Partial<FamStates>;
 };
