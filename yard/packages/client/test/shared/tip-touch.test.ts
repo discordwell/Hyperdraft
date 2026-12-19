@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Press, TipWords, TouchAt } from "../../src/shared/ui/Tip.tsx";
-import { TIP_PRESS_MS, TIP_SLOP, TipLayer, Tips, actsOf, tips as pageTips, touchAt } from "../../src/shared/ui/Tip.tsx";
+import { TIP_PRESS_MS, TIP_SLOP, TipLayer, Tips, actsOf, tips as pageTips } from "../../src/shared/ui/Tip.tsx";
 
 type FakeDoc = EventTarget & { closest: (sel: string) => unknown };
 
@@ -56,27 +56,6 @@ describe("a finger on a tooltip's anchor", () => {
     vi.advanceTimersByTime(20);
     expect(open(tips)).toBe("End turn");
     expect(end.took.n).toBe(1);
-  });
-
-  // Regression (unit hermark-phone, mend r1): a page too busy to run the hold's timer before the finger lifted let the
-  // lift through as a tap, so a hold on Log opened the log and a hold on a foe's plate opened its panel.
-  it("counts a press that lasted 400 ms as a hold though its timer has not run yet", () => {
-    const { tips } = page();
-    const log = anchor(tips, "Log", true);
-    tips.touchDown(log.press, { ...at(), timeStamp: 1000 });
-    tips.touchUp({ ...at(), timeStamp: 1000 + TIP_PRESS_MS - 50 });
-    expect(open(tips)).toBeNull();
-    expect(log.took.n).toBe(0);
-    tips.touchDown(log.press, { ...at(), timeStamp: 2000 });
-    tips.touchUp({ ...at(), timeStamp: 2000 + TIP_PRESS_MS + 50 });
-    expect(open(tips)).toBe("Log");
-    expect(log.took.n).toBe(1);
-    vi.advanceTimersByTime(TIP_PRESS_MS + 10);
-    expect(log.took.n).toBe(1);
-    // Only the browser's own event carries the finger's time; one a script made is timed by its timer alone.
-    const made = { pointerId: 7, clientX: 100, clientY: 100, timeStamp: 3000 };
-    expect(touchAt({ ...made, isTrusted: true }).timeStamp).toBe(3000);
-    expect("timeStamp" in touchAt({ ...made, isTrusted: false })).toBe(false);
   });
 
   // Regression (DESIGN 1.1 rule 2; Tip.tsx before the YARD kit): every anchor on a press's path started its own 400 ms

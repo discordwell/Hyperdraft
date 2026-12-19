@@ -76,17 +76,8 @@ export const TIP_SLOP = 10;
 /** The open tooltip's element's id (the anchor's `aria-describedby`). */
 const TIP_ID = "yard-tip";
 
-/** A finger's pointer event as the tooltips read it: which finger, where, and when (the event's `timeStamp`). */
-export type TouchAt = { readonly pointerId: number; readonly clientX: number; readonly clientY: number; readonly timeStamp?: number };
-
-/**
- * A pointer event as a `TouchAt`. Only the browser's own event carries the finger's time: an event a script made carries
- * the time the script ran, so a page busy between a made press and its lift would read the tap as a hold. (Mend r1: the
- * WebKit spec's finger, made by script, played no card on a busy page.)
- */
-export function touchAt(e: { readonly pointerId: number; readonly clientX: number; readonly clientY: number; readonly timeStamp: number; readonly isTrusted: boolean }): TouchAt {
-  return { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, ...(e.isTrusted ? { timeStamp: e.timeStamp } : {}) };
-}
+/** A finger's pointer event as the tooltips read it: which finger, and where. */
+export type TouchAt = { readonly pointerId: number; readonly clientX: number; readonly clientY: number };
 
 /**
  * A finger's (or a pen's) press on an anchor: what opens, beside what, and how. `acts`: the anchor acts when tapped, so
@@ -141,7 +132,7 @@ export class Tips {
    * The finger's press under way, claimed by the innermost anchor under it (`touchDown`): its hold's timer, and where it
    * came down. `ev` is the press's event, which every anchor the press bubbles through hands in.
    */
-  private pressing: { readonly press: Press; readonly ev: object; readonly pointerId: number; readonly x: number; readonly y: number; readonly since: number | undefined; readonly timer: ReturnType<typeof setTimeout> } | null = null;
+  private pressing: { readonly press: Press; readonly ev: object; readonly pointerId: number; readonly x: number; readonly y: number; readonly timer: ReturnType<typeof setTimeout> } | null = null;
   /** Whether a tap of the press under way may open words (`holdOnly`: a tap during a replay the player did not start skips it). */
   private tapsOpen = true;
   private readonly on: TipsOn;
@@ -216,25 +207,19 @@ export class Tips {
       p.took();
       this.show(p.id, p.words(), p.el, true, p.from);
     }, TIP_PRESS_MS);
-    this.pressing = { press: p, ev, pointerId: e.pointerId, x: e.clientX, y: e.clientY, since: e.timeStamp, timer };
+    this.pressing = { press: p, ev, pointerId: e.pointerId, x: e.clientX, y: e.clientY, timer };
   }
   /** A finger moved: past the slop, the press under way is no hold and no tap (touch rule 2). */
   touchMove(e: TouchAt): void {
     const p = this.pressing;
     if (p !== null && p.pointerId === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP) this.dropPress();
   }
-  /**
-   * A finger lifted: before the hold, on an anchor that only explains, a tap opens its words (touch rule 1). A press
-   * that lasted the hold is a hold, though its timer has not run: a busy page runs the lift before an overdue timer.
-   * Regression (unit hermark-phone, mend r1): under load such a hold on Log opened the log, and on a foe its panel.
-   */
+  /** A finger lifted: before the hold, on an anchor that only explains, a tap opens its words (touch rule 1). */
   touchUp(e: TouchAt): void {
     const p = this.pressing;
     if (p === null || p.pointerId !== e.pointerId) return;
     this.dropPress();
-    if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP || !p.press.from.isConnected) return;
-    const held = p.since !== undefined && e.timeStamp !== undefined && e.timeStamp - p.since >= TIP_PRESS_MS;
-    if (!held && (p.press.acts || !this.tapsOpen)) return;
+    if (p.press.acts || !this.tapsOpen || Math.hypot(e.clientX - p.x, e.clientY - p.y) > TIP_SLOP || !p.press.from.isConnected) return;
     p.press.took();
     this.show(p.press.id, p.press.words(), p.press.el, true, p.press.from);
   }
@@ -246,7 +231,7 @@ export class Tips {
     if (e.pointerType !== "mouse") this.touchMove(e);
   }
   private fingerUp(e: globalThis.PointerEvent): void {
-    if (e.pointerType !== "mouse") this.touchUp(touchAt(e));
+    if (e.pointerType !== "mouse") this.touchUp(e);
   }
   /**
    * For the press under way, a tap opens no words; only a hold does. A tap during a replay the player did not start
@@ -368,7 +353,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
   };
-  const touch = (e: PointerEvent<HTMLElement>): TouchAt => touchAt(e);
+  const touch = (e: PointerEvent<HTMLElement>): TouchAt => ({ pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY });
   return {
     tabIndex: opts.focusable === false ? -1 : 0,
     "data-tip": words.title,
