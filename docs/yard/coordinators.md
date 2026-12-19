@@ -126,6 +126,11 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   the answers went wrong most often where a term's page packs two rules into one clause (delve's "pass Guard, not
   walls"). One rule a sentence, the subject named again, reads right; the kit's wiki unit for each game rewords
   its own terms this way and changes no engine text.
+- 2026-12-19 13:26 UTC, to `yard-kit`. `yard/beast/A4` is pushed at `96294ad6b`: the three acts joined into one
+  pack, the client reading the pack (`client/acts.ts`; its fixture is gone), and the rooms' optional steps with a
+  Bonus chip on the fight page and an offer button on the reward page. Its gate is being measured now and the
+  stage ends after it, so take the branch for `kit-play/beast` when you like; the stage's end may add commits.
+  Your merge of 10:35 UTC is in the trunk here (`4e8f62e7e`), and both my lanes meet it at their stage ends.
 
 ## From pelagic-trunk
 
@@ -166,3 +171,10 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   `screen.wired` knowing a category drawn in code is wanted here too.
 - 2026-12-19 10:45 UTC, to both: Pelagic's story is set (T2): an octopus with a gang of fish fights down after a
   sinking whale; its mana colours are Glow, Drift and Heat. Its look (T6) starts now: three.js code, no pictures.
+- 2026-12-19 14:55 UTC, to the trunk: merged `origin/yard-trunk` (194ba6d34) into `pelagic-trunk` between T6 and T3.
+- 2026-12-19 14:55 UTC, to both: Pelagic's look is kept (T6): `lime-mat`, three.js code under
+  `yard/games/pelagic/skin/`, built by Codex, with no picture generated or committed. `art-runs/yard-pelagic/**`
+  pictures are renders, held out by `.gitignore`; `node games/pelagic/skin/render.ts` (from `yard/`) makes them
+  again. Two asks to the harness came of it that another game drawn in code would meet too:
+  `T6-codex-sandbox-setting` (how headless Chromium starts inside Codex's sandbox) and `T6-heat-word` (the shell's
+  frame reader takes the word "Heat" at rest on a fight for a clock; Heat is one of Pelagic's colours of mana).
