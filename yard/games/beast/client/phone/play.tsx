@@ -24,6 +24,7 @@ import { BarItem, RunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { TIP_PRESS_MS, TIP_SLOP, tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { useArrived } from "../../../../packages/shell/src/ui/presence.ts";
+import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { lensSmudgeSvg, look } from "../art.tsx";
 import { CagePlate, CageCounts, DareChips, END_TURN_WORDS, HOLD_WORDS, endGate, endLine, frightLine, hitsLine, pushOfLine, CLASS_NAME } from "../cage.tsx";
@@ -42,7 +43,7 @@ import { BAND_RULES_PX, BAND_TITLE_PX, bandHolds, captionHolds, phoneFallenSpot,
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords, wordsIn } from "./parts.tsx";
 import { TAP, lineH } from "./rect.tsx";
-import { useSaid } from "./words.tsx";
+import { sayFor, useSaid } from "./words.tsx";
 import { PhoneHeld, phoneDress } from "./views.tsx";
 import { phoneBar } from "./bar.tsx";
 import { behindCount } from "../behind.ts";
@@ -89,7 +90,7 @@ export type PhoneFightBits = {
 };
 
 /** What a tap off the things a picked card aims at says. */
-export const AIM_WHY = "Tap a loose thing to play it on. One in the cage can't be picked.";
+export const AIM_WHY = "Click a loose thing to play it on. One in the cage can't be picked.";
 
 /** The columns stand over what they read, under the hand, the band and the sheet. */
 const Z_COLUMNS = "calc(var(--z-live) + 2)";
@@ -410,19 +411,23 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
   const aims = picked === null ? [] : b.aimKeys;
   const cols: { readonly id: string; readonly r: Rect; readonly words: { readonly title: string; readonly line: string }; readonly key: ActionKey | null; readonly drop: string | null; readonly why: string | null }[] = [];
   const free = b.freeAim;
-  cols.push({ id: HERO, r: l.phone.heroColumn, words: free === null ? { title: "The Beast", line: "You. Get every one of them back in a cage." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, why: picked !== null && free === null && aims.length > 0 ? AIM_WHY : null });
-  cols.push({ id: "cage", r: l.phone.cageColumn, words: free === null ? { title: "The cage", line: "A thing runs in the moment its Fright reaches its nerve, and no card can aim at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, why: picked !== null && free === null && aims.length > 0 ? AIM_WHY : null });
+  const aimWhy = sayFor(useInputKind(), AIM_WHY);
+  cols.push({ id: HERO, r: l.phone.heroColumn, words: free === null ? { title: "The Beast", line: "You. Get every one of them back in a cage." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, why: picked !== null && free === null && aims.length > 0 ? aimWhy : null });
+  cols.push({ id: "cage", r: l.phone.cageColumn, words: free === null ? { title: "The cage", line: "A thing runs in the moment its Fright reaches its nerve, and no card can aim at it in here. When you end the turn, the door shuts on everything in it if the bars hold." } : { title: `Play ${free.name}`, line: "Click to play it." }, key: free?.key ?? null, drop: DROP.stage, why: picked !== null && free === null && aims.length > 0 ? aimWhy : null });
   for (const t of l.things) {
     const col = props.thingCol(t.uid);
     if (col === null) continue;
     const e = b.things.find((x) => (x.uid as unknown as number) === t.uid);
     const c = b.caged.find((x) => x.uid === t.uid);
+    // A thing the page has not shown yet (a fight just entered, its things still coming in) has no column yet, as the
+    // desk draws no tip for it.
+    if (c === undefined && (e === undefined || t.stand === "shut")) continue;
     const name = e?.name ?? c?.name ?? "";
     const x = b.lineOf(t.uid);
     const moves = e === undefined ? null : movesLine(e.enemy as string, b.played);
-    const line = c !== undefined ? figureLine("shut", null) : figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e as never, m.view?.encounter ?? null)));
+    const line = c !== undefined || e === undefined ? figureLine("shut", null) : figureLine(t.stand, x === null ? null : thingNow(x, enemyShown(e as never, m.view?.encounter ?? null)));
     const key = t.stand === "loose" ? (aims.find((k) => k.target === t.uid)?.key ?? null) : null;
-    const why = picked !== null && key === null && free === null && aims.length > 0 ? AIM_WHY : null;
+    const why = picked !== null && key === null && free === null && aims.length > 0 ? aimWhy : null;
     cols.push({ id: t.figure, r: col, words: { title: name, line: moves === null ? line : `${line} ${moves}` }, key, drop: t.stand === "loose" ? DROP.thing(t.uid) : null, why });
   }
   if (b.dare !== null || m.rest !== null || b.landed !== null) cols.push({ id: "corner", r: l.dares, words: { title: "Your dares", line: "" }, key: null, drop: null, why: null });

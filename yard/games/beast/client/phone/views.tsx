@@ -175,7 +175,7 @@ function PhoneHeading(props: { readonly glyph: Parameters<typeof Glyph>[0]["name
 /** A card offered drawn whole at its place: a tap opens its sheet, where it is taken, bought or made better. */
 function FaceTap(props: { readonly card: CardFaceView; readonly uid: number; readonly o: Observation | null; readonly r: Rect; readonly zone: string; readonly open: () => void; readonly faded?: boolean; readonly label: string }) {
   const face = faceOf(props.card, props.uid, props.o);
-  const tip = useSaid({ title: face.title, line: `${face.text} Tap it to read it whole.` });
+  const tip = useSaid({ title: face.title, line: `${face.text} Click it to read it whole.` });
   return (
     <UiButton control={`face-${props.uid}`} label={props.label} tip={tip} attrs={{ "data-card-uid": String(props.uid), "data-card-zone": props.zone }} onClick={props.open} style={{ ...box(props.r), padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", ...(props.faded === true ? { opacity: 0.5, filter: "grayscale(0.5)" } : {}) }}>
       {/* The face is the tap's whole: its words' marks are read on its sheet, so none of them takes the tap here. */}
@@ -532,7 +532,7 @@ function Sold(props: { readonly r: Rect; readonly what: string }) {
 /** A trophy on her shelf, a row of the column: its picture, its name, its price; a tap opens its words and BUY. */
 function TrophyShelf(props: { readonly t: TrophyOffered & { readonly price: number; readonly sold: boolean }; readonly r: Rect; readonly open: () => void }) {
   const t = props.t;
-  const tip = useSaid({ title: `${t.name}: ${t.price} prize money`, line: `${t.text} Tap it to read it and buy it.` });
+  const tip = useSaid({ title: `${t.name}: ${t.price} prize money`, line: `${t.text} Click it to read it and buy it.` });
   return (
     <UiButton control={`trophy-${t.relic}`} label={`${t.name}, for ${t.price}`} tip={tip} onClick={props.open} style={{ ...box(props.r), display: "flex", alignItems: "center", gap: 6, padding: "0 6px", minHeight: TAP, textTransform: "none", textAlign: "left", ...(t.k === null ? { opacity: 0.6 } : {}) }}>
       <span aria-hidden="true" style={{ width: 40, height: 40, flex: "none" }}>
@@ -771,7 +771,7 @@ export function PhoneStudy(props: Dressed) {
 }
 
 function StudyTab(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect; readonly open: () => void }) {
-  const tip = useSaid({ title: props.face.title, line: `${props.face.text} Tap it to see it made better.` });
+  const tip = useSaid({ title: props.face.title, line: `${props.face.text} Click it to see it made better.` });
   return (
     <UiButton control={`study-${props.face.title}`} label={`Read ${props.face.title}`} tip={tip} onClick={props.open} style={{ ...box(props.r), ...TAB }}>
       <TabBody face={props.face} card={props.card} o={props.o} />

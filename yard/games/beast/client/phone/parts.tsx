@@ -11,6 +11,7 @@ import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { tips, useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { useSaid } from "./words.tsx";
 import { raisedOf } from "../raised.tsx";
 import { faceOf } from "../table.tsx";
 import { SHEET_RULES_PX, SHEET_TITLE_PX, phoneCardSheet, sheetHolds } from "./fight.tsx";
@@ -104,7 +105,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: CardFace
   const s = phoneCardSheet(props.room, props.act !== undefined);
   const face = faceOf(props.card, props.uid, props.o);
   const raised = raisedOf(props.card, props.uid, props.o);
-  const peekTip = useTip(raised === null ? { title: "", line: "" } : { title: raised.said.title, line: "Tap it to read it made better. Tap the card to read it as it is." });
+  const peekTip = useSaid(raised === null ? { title: "", line: "" } : { title: raised.said.title, line: "Click it to read it made better. Click the card to read it as it is." });
   const shown = up && raised !== null ? { title: raised.said.title, text: raised.face.text } : { title: face.title, text: face.text };
   const px = sheetHolds(s.words, shown.title, shown.text) ?? SHEET_RULES_PX - 1;
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
