@@ -204,7 +204,14 @@ Only the order and the sizes changed.
   smaller side. "Rules wiki" was 13 px tall before. On a phone, in either
   orientation, the small mono words are 12 px (they were 9.5 to 11 px).
   While the list loads, it holds a screen's height, so the Draft link never
-  shows first and then jumps down.
+  shows first and then jumps down. On a screen 500 px tall or less (a phone
+  on its side), the space above the games and before the Draft link is the
+  phone's, so more of the first game shows.
+- **A link opens its page at the top.** The Draft link is at the end of a
+  long page, and the router kept the scroll offset from page to page, so
+  `/draft` opened at its third section. Now a link opens its page at the
+  top. The browser's Back and Forward still return the visitor to where
+  they were (`App.tsx`).
 - **Shots.** 11 is the first view and 12 is the end of the page, each at
   1440×900 and 390×844. They show the five games the site lists today.
   Shots 01, 03, 04 and 09 show the page before this change.

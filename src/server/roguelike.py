@@ -4,7 +4,7 @@ The shelf is ``roguelike/games.json`` at the project root, written by
 ``scripts/roguelike/build-yard.sh`` from the games' release pins (one entry a
 game, each built into ``roguelike/<id>/``; docs/yard/site/DESIGN.md 3). The
 server serves exactly the games the list names and the list itself, at
-``/roguelike/games.json``, which the shelf page and the front door read. A
+``/roguelike/games.json``, which the front door reads. A
 folder the list does not name is not served. Each id a game was formerly
 served under answers 308 to its new address, subpath kept.
 

@@ -5,7 +5,7 @@
 //
 // Each pins.jsonl line: {id, commit, art, note, pinned (when the pin was first committed: [epoch seconds, its
 // commit's place in history], the second breaking a tie), date (the pinned commit's)}. The games are listed in the order their pins were first committed, so No. 01 is the first
-// released. The server serves exactly these games, the shelf page and the front door draw them, and the deploy
+// released. The server serves exactly these games, the front door draws them, and the deploy
 // checks them.
 //
 // Refused, and the build with it: a game whose build holds no page (its row's Play would open a blank page), two games

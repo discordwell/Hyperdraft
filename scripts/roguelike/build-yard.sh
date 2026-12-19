@@ -10,7 +10,7 @@
 # `pnpm shelf:build --game <id>` builds the game into OUT/<id> (the steps travel with the game; nothing here names
 # one). Its client is either a folder with its own build (the first game's) or a module the shell draws
 # (yard/packages/core clientOf); shelf:build builds both, and here only a folder client gets the music cache. Then OUT/_runlog/server.mjs, the run log service bundled from <ref>, and OUT/games.json, the list the server,
-# the shelf page and the deploy check read (games-json.mjs: it refuses two games with one id or save key, an id
+# the front door and the deploy check read (games-json.mjs: it refuses two games with one id or save key, an id
 # another game was formerly served under, and a run log format the service does not read).
 #
 # Why here and not in the Dockerfile (2026-12-06): the production host is a shared disk that was full; a Node 25 +
