@@ -22,7 +22,7 @@ import type { Manifest } from "../../packages/core/node/manifest.ts";
 import { ManifestError, clientOf, needPart, pathIn, readManifest } from "../../packages/core/node/manifest.ts";
 import { buildClient } from "../../packages/shell/bin/build.ts";
 import { formsOf } from "../../packages/shell/node/load.ts";
-import { smallestFor } from "../../packages/shell/src/layout/screens.ts";
+import { type Form, FORMS, smallestFor } from "../../packages/shell/src/layout/screens.ts";
 import { RUNLOG_FORMAT } from "../../packages/protocol/src/index.ts";
 import { loadGame } from "./check.ts";
 
@@ -117,7 +117,8 @@ export async function shelfBuild(id: string, out: string): Promise<ShelfEntry> {
   const game = c.kind === "shell" ? m.id : (await loadGame(id)).content.name;
   // A game the shell draws fits the smallest window its forms draw in (the YARD kit, DESIGN 1.1): a phone-form game's
   // is the phone's, a desk game's the desk's, as before.
-  const screen = c.kind === "app" ? await screenOf(join(pathIn(m, c.dir), "src", "shared", "layout", "screens.ts")) : ((s) => ({ width: s.w, height: s.h }))(smallestFor(await formsOf(m)));
+  const forms = c.kind === "shell" ? (await formsOf(m)).filter((f): f is Form => Object.hasOwn(FORMS, f)) : [];
+  const screen = c.kind === "app" ? await screenOf(join(pathIn(m, c.dir), "src", "shared", "layout", "screens.ts")) : ((s) => ({ width: s.w, height: s.h }))(smallestFor(forms));
   const entry = shelfEntry(m, { game, format, screen, cover });
   writeFileSync(join(out, "entry.json"), `${JSON.stringify(entry, null, 1)}\n`);
   return entry;

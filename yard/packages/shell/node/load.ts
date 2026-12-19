@@ -7,8 +7,6 @@ import { join } from "node:path";
 import type { Manifest } from "../../core/node/manifest.ts";
 import { clientOf, gameIds, readManifest } from "../../core/node/manifest.ts";
 import type { Engine, GameShape } from "../src/engine.ts";
-import type { Form } from "../src/layout/screens.ts";
-import { DESK_ONLY } from "../src/layout/screens.ts";
 import { yardPack } from "./pack.ts";
 
 /** What a reader takes of a shell game's client module: its id, the namespace its keys live under, and its engine. */
@@ -49,13 +47,14 @@ export async function loadShellClient(m: Manifest): Promise<ShellClient> {
 }
 
 /**
- * The forms a shell game's client is drawn in (game.ts `GameClient.forms`, the desk alone when it names none): what
- * decides whether the graphics loop and the integration play it on a phone too (loops/client.ts `phoneRun`) and the
- * smallest window the site's shelf says it fits (harness/cmd/shelf-build.ts).
+ * The forms a shell game's client is drawn in, by name as it lists them (game.ts `GameClient.forms`, the desk alone
+ * when it names none): what decides whether the graphics loop and the integration play it on a phone too
+ * (loops/client.ts `phoneRun`) and the smallest window the site's shelf says it fits (harness/cmd/shelf-build.ts).
+ * Names, not the shell's `Form`: the layout module reads the DOM's types, and a game's node-only tests load this file.
  */
-export async function formsOf(m: Manifest): Promise<readonly Form[]> {
-  const client = (await loadShellClient(m)) as ShellClient & { readonly forms?: readonly Form[] };
-  return client.forms ?? DESK_ONLY;
+export async function formsOf(m: Manifest): Promise<readonly string[]> {
+  const client = (await loadShellClient(m)) as ShellClient & { readonly forms?: readonly string[] };
+  return client.forms ?? ["desk"];
 }
 
 /** The id a client and a module of the caller's are loaded under together (`loadClientWith`). */
