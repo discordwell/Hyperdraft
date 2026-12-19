@@ -720,9 +720,3 @@ export function phoneDrawerLayout(size: Size, need: DrawerNeeds): Page & { reado
   }
   return { size, parts, scrolls: f.cut() };
 }
-
-/** Whether `text` stands whole in `w` at 12 px in so many lines: a row's words, for the tests. */
-export const holdsAt12 = (text: string, w: number, lines: number): boolean => {
-  const r = wrap(text, 12, w);
-  return r.fits && r.lines <= lines;
-};
