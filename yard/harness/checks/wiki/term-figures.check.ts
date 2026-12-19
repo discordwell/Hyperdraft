@@ -1,4 +1,4 @@
-// wiki.term-figures (the YARD kit's design 2.6; row LN500): a term's numbers against what the engine says. The engine's
+// wiki.term-figures (the YARD kit's design 2.6; row LN4001): a term's numbers against what the engine says. The engine's
 // own words render every number from the game's tuning and tables (core text: a card's words at its tier, a trophy's, a
 // foe's moves, a status's note, a module's rules), so each figure a term's popout or page gives must be one of the
 // figures the things it rests on say: its rules, its makers and readers at every tier, and its status's note. A figure

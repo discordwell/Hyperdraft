@@ -13,9 +13,9 @@ import type { Check, Ctx, Fault, Verdict } from "../types.ts";
 /** What a check of the terms is given beside the context: the terms (null for none) and the game's title, where a plant gives them. */
 export type TermsCtx = Ctx & { readonly terms?: GameTerms | null; readonly title?: string };
 
-/** The rows the four hold: the owner's keywords (LN473) and the wiki that says what the engine does (LN500). */
+/** The rows the four hold: the owner's keywords (LN473) and the wiki that says what the engine does (LN4001). */
 export const KEYWORDED = "LN473";
-export const TRUE_TO_ENGINE = "LN500";
+export const TRUE_TO_ENGINE = "LN4001";
 
 /** What every check of the terms does not hold. */
 export const NOT_HELD = { stage: false, why: "the wiki's words, not the game's play" } as const;

@@ -1,4 +1,4 @@
-// wiki.term-makers (the YARD kit's design 2.6; row LN500, the owner 2026-12-19: "I should be able to ask it to explain
+// wiki.term-makers (the YARD kit's design 2.6; row LN4001, the owner 2026-12-19: "I should be able to ask it to explain
 // how a particular mechanic works and get a clean answer"): what a term says makes it, against the engine's fights. Every
 // card and trophy the engine is seen making a status (or a count a term names) is listed in that term's `makes`; a card
 // or trophy listed there that no probe ever sees making it is a finding too (makers-probe.ts reads the engine: each card

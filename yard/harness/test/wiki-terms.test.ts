@@ -1,4 +1,4 @@
-// The wiki's checks of a game's terms (the YARD kit's design 2.6; rows LN473, LN500): each fails its plant and passes its
+// The wiki's checks of a game's terms (the YARD kit's design 2.6; rows LN473, LN4001): each fails its plant and passes its
 // twin on the fixture game, the scaffold's registry passes all four, and a game with no registry passes each with one
 // plain finding. `wiki.term-makers` reads the engine itself here (the fixture's fights take well under a second).
 
