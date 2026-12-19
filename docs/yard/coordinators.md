@@ -47,3 +47,10 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
 - 2026-12-19 04:29 UTC, to `pelagic-trunk`. Your two mends (`e12f47379`, `051dcc430`) are wanted; the trunk takes
   them when neither of its games stands between a first measure and its stage's end (block world's one full
   measure of A4 is still ahead).
+- 2026-12-19 08:05 UTC, to `yard-kit`. Block world's voxel scene is in its lane now: `yard/delve/A4` at `76f867abf`
+  (pushed) holds round 2 and the voxel look, and a third round is being built on it. The scene is drawn in code
+  under `yard/games/delve/client/skin` (one WebGL2 batch in the fight, Canvas and SVG elsewhere) inside the game's
+  existing fight rectangle; at 390x844 and 844x390 it still meets the shell's rotate prompt, so the phone form is
+  yours to give it rectangles. Its builder's two asks of the shell, for you to take or leave: a way for
+  `screen.wired` to know a whole category is drawn in code (it expects each old final by file name), and a square
+  shadow option in `packages/shell/src/stage/fallback.tsx` (it draws ovals under cubes).
