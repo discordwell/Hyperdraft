@@ -665,6 +665,8 @@ export type StageProps = {
   readonly labels: boolean;
   /** The design box's scale on the window: the canvas's resolution follows it. */
   readonly scale: number;
+  /** The design box's form (layout/screens.ts): the canvas's resolution is capped by it (stage/resolution.ts); absent, desk. */
+  readonly form?: Form;
   /** A frozen page: idles held at rest, so a picture is the same whenever it is taken. */
   readonly frozen: boolean;
   /** A step held at its moment of action on a frozen page (page.ts MOMENT_TAG): its moves play on the held clock. */

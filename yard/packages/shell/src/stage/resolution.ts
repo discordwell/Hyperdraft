@@ -6,10 +6,34 @@
 // 2880, and a drag of the window, which resized and redrew that buffer before every paint, ran at 20 frames a second
 // (ux look, 2026-12-06, defect 3; the owner, BRIEF 5.13: resizing should be graceful). Capped, a window that big draws
 // 3600 by 2250, and a drag that changes only the design box's scale leaves the buffer as it is.
+//
+// One function decides it for every stage and every reader (the YARD kit, DESIGN 1.1 "Performance"): the 2D stage
+// (Stage.tsx), the 3D fight and title (cinema/scene.tsx), and what the graphics loop expects a buffer to be
+// (gfx/resize.ts). A phone's box is drawn at scale 1 on a screen of ratio 3, where the desk caps gave a buffer about as
+// large as a laptop's for a stage a third its size, on a phone's GPU and battery: the phone form caps lower.
 
-export const STAGE_MAX_RESOLUTION = 2.5;
+import type { Form } from "../layout/screens.ts";
 
-/** The stage's resolution for the window's pixel ratio and the design box's scale. */
-export function stageResolution(dpr: number, scale: number): number {
-  return Math.min(STAGE_MAX_RESOLUTION, (dpr || 1) * scale);
+/** Which stage draws: the 2D (Pixi) or the 3D (Three) one. */
+export type StageKind = "pixi" | "three";
+
+/** The most buffer pixels per design pixel each stage draws, by form. The desk's are as they always were. */
+export const STAGE_CAPS: Readonly<Record<Form, Readonly<Record<StageKind, number>>>> = {
+  desk: { pixi: 2.5, three: 1.6 },
+  phone: { pixi: 2, three: 1.5 },
+};
+
+/** The desk's 2D cap. */
+export const STAGE_MAX_RESOLUTION = STAGE_CAPS.desk.pixi;
+
+/** The widest the 3D stage's buffer is drawn, in buffer pixels. */
+export const THREE_WIDEST = 2048;
+
+/**
+ * The stage's resolution for the window's pixel ratio, the design box's scale and form, and the stage that draws; the
+ * 3D stage's also no more than `THREE_WIDEST` buffer pixels across its `width` (design px).
+ */
+export function stageResolution(dpr: number, scale: number, form: Form = "desk", stage: StageKind = "pixi", width = 0): number {
+  const r = Math.min(STAGE_CAPS[form][stage], (dpr || 1) * scale);
+  return stage === "three" ? Math.min(r, THREE_WIDEST / Math.max(1, width)) : r;
 }
