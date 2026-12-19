@@ -110,3 +110,29 @@ export function crossed(elite: boolean) {
   }
   return m.project();
 }
+
+// Three individual stones in the Guard sign. The shell also uses the sign
+// as Brace's picture at the forge and in the small intent above a foe.
+export function guardStone() {
+  const m = new Model();
+  m.add(I.guard,0,0,0,7,7,6);
+  return m.project();
+}
+
+export function farHit() {
+  const m = new Model();
+  m.add(I.rose,0,0,0,4,4,4);
+  m.add(I.rose,15,4,0,7,6,5);
+  // A rising flight of metal chips turning down at the farther block.
+  for (const [i,y] of [7,11,14,16,17,17,17,16,15].entries())
+    m.add(I.bluesilver,i*2,y+Math.floor(i/2),0,3,4,2,"steel");
+  for (let i=0;i<5;i++) m.add(I.gold,17-i,13+i,0,2+2*i,1,3,"steel");
+  return m.project();
+}
+
+export function tiers() {
+  const m = new Model();
+  for (const [i,ink] of [I.wood,I.bluesilver,I.rootsMetal].entries())
+    m.add(ink,7*i,2*i,0,6,6+6*i,5,i ? "steel" : "grain");
+  return m.project();
+}

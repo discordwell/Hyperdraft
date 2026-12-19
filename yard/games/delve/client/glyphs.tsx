@@ -1,15 +1,22 @@
 // Named marks stay in the shell's 24-unit box. Shrink the real equipment
 // projections for the map and card faces. Keep abstract marks simple for
 // legibility at the smallest chip size.
-import { forge } from "./skin/cards.ts";
+import { forge, monolith } from "./skin/cards.ts";
 import { courseStone } from "./skin/rooms.ts";
-import { construction, crossed, cuttingEdge, implement } from "./skin/equipment.ts";
+import { construction, crossed, cuttingEdge, farHit, guardStone, implement, tiers } from "./skin/equipment.ts";
 import { Raster } from "./skin/voxels.ts";
 import type { GlyphName } from "./shape.tsx";
 import { INK, RUN } from "./skin.tsx";
 
 function miniature(r: Raster) {
   return `<svg width="24" height="24" viewBox="0 0 ${r.w} ${r.h}" shape-rendering="crispEdges">${r.paths()}</svg>`;
+}
+
+function guard() {
+  const block = guardStone();
+  return [[0,12],[12,12],[6,0]].map(([x,y]) =>
+    `<svg x="${x}" y="${y}" width="12" height="12" viewBox="0 0 ${block.w} ${block.h}" shape-rendering="crispEdges">${block.paths()}</svg>`
+  ).join("");
 }
 
 function lampstone() {
@@ -59,7 +66,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A pick's head coming down: a wedge with a notch.
   hit: { svg: inked(PICK_HEAD, INK.hit), title: "Hit" },
   // A wall of three stones.
-  guard: { svg: block(1.2, 13.2, 10.2, 9, INK.guard) + block(12.6, 13.2, 10.2, 9, INK.guard) + block(6.6, 2.4, 10.8, 9.6, INK.guard), title: "Guard" },
+  guard: { svg: guard(), title: "Guard" },
   rise: { svg: keyed("M4.2 10.8L12 3L19.8 10.8", INK.moss) + keyed("M4.2 19.2L12 11.4L19.8 19.2", INK.moss), title: "Rise" },
   // The fang: the caves' things, starved in the dark.
   ravenous: { svg: inked(FANG, INK.paper) + flat(10.8, 2.4, 2.4, 6, INK.rose), title: "Ravenous" },
@@ -112,7 +119,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // the fight's test counts.
   width: { svg: block(4.8, 9.6, 14.4, 12, INK.slateLight) + line("M3.6 4.8H20.4M3.6 2.4V7.2M20.4 2.4V7.2", 1.8), title: "Width" },
   // Three steps of the ladder: wood, bluesilver, roots-metal.
-  tier: { svg: block(1.8, 15.6, 6.6, 6.6, INK.wood) + block(8.7, 9, 6.6, 13.2, INK.bluesilver) + block(15.6, 2.4, 6.6, 19.8, INK.rootsMetal), title: "Tier" },
+  tier: { svg: miniature(tiers()), title: "Tier" },
   twice: { svg: line("M4.8 6L10.8 12L4.8 18M12 6L18 12L12 18", 2.6), title: "Fires twice" },
   // The same exposed vein as in the row.
   seam: { svg: miniature(courseStone({ place: "salt", face: "bluesilver", frozen: false })), title: "Seam" },
@@ -130,7 +137,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   work: { svg: block(1.8, 13.2, 6, 7.2, INK.slateLight) + block(9, 13.2, 6, 7.2, INK.slateLight) + block(16.2, 13.2, 6, 7.2, INK.slateLight) + keyed("M3 6.6H19.2M16.2 3.6L19.2 6.6L16.2 9.6", INK.work, 2), title: "Work" },
   lift: { svg: block(4.8, 14.4, 14.4, 7.2, INK.stone) + line("M12 11.4V2.4M8.4 6L12 2.4L15.6 6", 2.2), title: "Lift" },
   // A thing that stands on its block for the fight: a post set on a block.
-  stands: { svg: block(3.6, 15.6, 16.8, 6.6, INK.stone) + block(9.6, 3, 4.8, 12.6, INK.slateLight) + flat(9.6, 3, 4.8, 1.8, INK.moss), title: "Stands" },
+  stands: { svg: miniature(monolith(INK.slateLight)), title: "Stands" },
   // An arrow into an empty block: a word for the next card with nothing there to change (looker-rules 4).
   idle: { svg: line("M1.8 12H10.2M7.2 8.4L10.8 12L7.2 15.6", 2.2) + `<rect x="13.2" y="4.8" width="9" height="14.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.6 2"/>`, title: "Changes nothing" },
   // What the roads count (round 9): a Cairn standing, three stones stacked smaller up; an edge, a blade of bluesilver
@@ -140,7 +147,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
 
   // A card's own picture where the art run has none, named for what the card does (T7 r6 fixer, 2026-12-09,
   // looker-first-timer F10).
-  far: { svg: line("M3 19.2C4.8 7.2 14.4 4.8 19.2 12", 2.2) + line("M16.2 11.4L19.6 12.6L20.4 9", 2.2) + flat(2.4, 19.2, 3, 3, INK.rose) + inked("M16.8 22.8V16.8H22.8V22.8Z", INK.rose), title: "Farthest foe" },
+  far: { svg: miniature(farHit()), title: "Farthest foe" },
   // G2 r2 (looker-first-timer F5, F6): pictures of cards with none of their own, one for each card the forge raises. A
   // mattock: a wooden haft under a heavy head with an edge at each end.
   mattock: { svg: miniature(implement("mattock")), title: "Mattock" },

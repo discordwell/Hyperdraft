@@ -1,5 +1,6 @@
 // Voxel coverage, geometry, contrast and the shell's contracts.
-import { construction, implement } from "../skin/equipment.ts";
+import { monolith } from "../skin/cards.ts";
+import { construction, farHit, guardStone, implement, tiers } from "../skin/equipment.ts";
 import { panel } from "../skin/story.ts";
 import { keepsake } from "../skin/keepsakes.ts";
 import { figure } from "../skin/cast.ts";
@@ -339,6 +340,10 @@ describe("the drawings made in code", () => {
   });
 
   it("uses the equipment projections in the marks, at the shell's glyph size", () => {
+    expect(glyphs.guard.svg.split(guardStone().paths())).toHaveLength(4);
+    expect(glyphs.far.svg).toContain(farHit().paths());
+    expect(glyphs.stands.svg).toContain(monolith(INK.slateLight).paths());
+    expect(glyphs.tier.svg).toContain(tiers().paths());
     expect(glyphs.sledge.svg).toContain(implement("maul").paths());
     expect(glyphs.mattock.svg).toContain(implement("mattock").paths());
     expect(glyphs.lit.svg).toContain(construction("lamp").paths());

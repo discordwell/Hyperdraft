@@ -44,17 +44,19 @@ const items: Partial<Record<KindKey, Item>> = {
 const recipe = (key: string) => items[key.replace(/^card\/delve_/, "") as KindKey];
 export const illustrated = (id: string) => recipe("card/" + id) !== undefined;
 
+export function monolith(metal: string) {
+  const m = new Model();
+  m.add(I.slate,0,0,0,14,4,8);
+  m.add(metal,3,4,1,8,15,6,"bed");
+  m.add(I.turf,3,17,1,8,2,6,"leaf");
+  m.add(I.slateDeep,6,7,0,2,8,1);
+  m.add(I.amber,6,10,0,2,4,1,"glass");
+  return m.project();
+}
+
 function object(name: ObjectName, place: Place, metal: string) {
   switch (name) {
-    case "monolith": {
-      const m = new Model();
-      m.add(I.slate,0,0,0,14,4,8);
-      m.add(metal,3,4,1,8,15,6,"bed");
-      m.add(I.turf,3,17,1,8,2,6,"leaf");
-      m.add(I.slateDeep,6,7,0,2,8,1);
-      m.add(I.amber,6,10,0,2,4,1,"glass");
-      return m.project();
-    }
+    case "monolith": return monolith(metal);
     case "timber": {
       const m = new Model();
       for (const x of [0,12]) m.add(I.wood,x,0,0,4,15,4,"grain");
