@@ -129,7 +129,11 @@ function HealBar(props: { readonly heal: BarHeal }) {
  * tooltip there (screen look 3, defect 6, 2026-12-05: the owner's 30 words at rest on a fight screen, which a sixth card
  * in hand passed; the name is three words of every fight screen and nothing the fight reads).
  */
-export function RunBar(props: { readonly fight?: boolean; readonly style?: CSSProperties; readonly heal?: BarHeal; readonly obs?: Observation }) {
+/**
+ * `compact`: the phone's fight bar (encounter-phone.ts), at the top right beside the case band: the relics, the deck,
+ * the casebook, the log and the menu. The days and the gold are on every other screen's bar.
+ */
+export function RunBar(props: { readonly fight?: boolean; readonly compact?: boolean; readonly style?: CSSProperties; readonly heal?: BarHeal; readonly obs?: Observation }) {
   const store = useStore();
   const snap = useSnap();
   // The presented screen's observation (§3.4): the day turns at the day event, after Rest's heal, not before it. The heal
@@ -144,13 +148,13 @@ export function RunBar(props: { readonly fight?: boolean; readonly style?: CSSPr
   const gold = view?.gold ?? run.gold;
   const deck = view?.deck.length ?? run.deck.length;
   return (
-    <div data-region="run-bar" className="ink display" style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--paper)", ...props.style }}>
+    <div data-region="run-bar" className={props.compact === true ? "display" : "ink display"} style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--paper)", ...(props.compact === true ? { gap: 6, padding: "0 6px", borderBottom: "none", justifyContent: "flex-end" } : {}), ...props.style }}>
       {/* No act and no HARD on the bar (BUILD-WORDS W10, 2026-12-09): the act card names the act, and the new-run screen
           the difficulty the player chose. */}
-      <VariantMark fight={props.fight === true} />
-      <Days day={run.day} />
+      {props.compact !== true && <VariantMark fight={props.fight === true} />}
+      {props.compact !== true && <Days day={run.day} />}
       {props.heal !== undefined ? <HealBar heal={props.heal} /> : props.fight !== true && <BarPart sym="heart" n={`${hp}/${run.maxHp}`} label={`HP ${hp} of ${run.maxHp}`} tip={{ title: `HP ${hp} of ${run.maxHp}`, line: "" }} data={{ hp }} />}
-      <BarPart sym="coin" n={gold} label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "" }} data={{ gold }} />
+      {props.compact !== true && <BarPart sym="coin" n={gold} label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "" }} data={{ gold }} />}
       <button type="button" className="relic-shelf" onClick={() => store.openDrawer("relics")} aria-label={`Relics: ${run.relics.length}`} style={{ ...bar, display: "flex", alignItems: "center", gap: 2, minWidth: 44, border: "none" }}>
         {run.relics.map((r) => (
           <span key={r.relic} data-relic-id={r.relic} title={r.name} style={{ width: 24, height: 24 }}>

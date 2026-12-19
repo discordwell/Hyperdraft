@@ -19,6 +19,8 @@ import type { CardSymbol, CardUid, EndTurnPlan, Sym as SymId, SymbolPool } from 
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { spendSlotRects } from "../shared/layout/encounter.ts";
+import { phoneSlotRects } from "../shared/layout/encounter-phone.ts";
+import { right } from "../shared/layout/screens.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { CARD_SYMBOL, words } from "../shared/theme/symbols.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
@@ -250,7 +252,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const staged = snap.staging.spend;
   const limit = enc.spendLimit;
   const nSlots = Math.max(limit, staged.length, after?.spendLimit ?? 0);
-  const slots = spendSlotRects(layout.clip, layout.spendSlot, nSlots);
+  const slots = (layout.phone === true ? phoneSlotRects : spendSlotRects)(layout.clip, layout.spendSlot, nSlots);
   const kinds = new Set<SymId>();
   for (const uid of staged) for (const sym of m.faceOf(uid)?.symbols ?? []) if (sym !== "wild") kinds.add(sym);
   for (const b of enc.bothSpends) for (const sym of b.symbols) if (sym !== "wild") kinds.add(sym);
@@ -279,6 +281,11 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const floorLost = s !== null && s.floor > floorLands && lost !== null && lost.wilds > 0;
   const last = slots[slots.length - 1];
   const rowsTop = last === undefined ? layout.clip.y + 8 : last.y + last.h + 6 * u;
+  // On the phone the clip is one row beside END TURN: what it holds, gains and loses stands over it, from its foot up.
+  const rowsAt: CSSProperties =
+    layout.phone === true
+      ? { left: layout.clip.x, width: right(layout.endTurn) - layout.clip.x, bottom: layout.backdrop.h - layout.clip.y + 8, maxHeight: layout.clip.y - layout.stage.y, alignContent: "flex-end", justifyContent: "flex-end" }
+      : { left: layout.clip.x + 8, width: layout.clip.w - 16, top: rowsTop, bottom: layout.bottom.y + layout.bottom.h - layout.endTurn.y + 4, alignContent: "flex-start" };
   return (
     <>
       <div data-region="clip" className="enc-panel" style={at(layout.clip, { outline: hot ? "var(--stroke-heavy) solid var(--spot)" : undefined })} />
@@ -287,7 +294,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         if (uid !== undefined && m.faceOf(uid) !== null) return <SlotCard key={uid} m={m} uid={uid} r={r} i={i} hidden={dragging?.uid === uid} reduced={reduced} />;
         return <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit} u={u} reduced={reduced} />;
       })}
-      <div data-region="clip-rows" style={{ position: "absolute", left: layout.clip.x + 8, width: layout.clip.w - 16, top: rowsTop, bottom: layout.bottom.y + layout.bottom.h - layout.endTurn.y + 4, display: "flex", flexWrap: "wrap", alignContent: "flex-start", alignItems: "center", gap: 6 * u, overflow: "hidden", zIndex: 2, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1, ...({ "--cut": "var(--panel)" } as object) }}>
+      <div data-region="clip-rows" style={{ position: "absolute", ...rowsAt, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 * u, overflow: "hidden", zIndex: 2, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1, ...({ "--cut": "var(--panel)" } as object) }}>
         {enc.bothSpends.map((b) => (
           <Part key={b.uid} tip={{ title: `${b.name}, Both`, line: `You played it, and its symbols (${b.symbols.join(", ") || "none"}) still go on the case when you end your turn.` }} reduced={reduced} attrs={{ "data-both-uid": b.uid }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted var(--paper)", borderRadius: 4 }}>
             <Sym name="link" size={sym} />
@@ -430,7 +437,8 @@ function UndoButton(props: { readonly m: EncounterModel; readonly reduced: boole
   const { layout } = props.m;
   const w = words("undo");
   const tip = useTip(snap.undoDepth > 0 ? w : { title: "Nothing to undo", line: w.line }, { reduced: props.reduced });
-  const side = Math.min(layout.endTurn.h, 48 * layout.u);
+  // A press on the phone (DESIGN 1.1 sizes).
+  const side = layout.phone === true ? 44 : Math.min(layout.endTurn.h, 48 * layout.u);
   return (
     <button
       type="button"

@@ -25,6 +25,7 @@ import { DragLayer } from "./DragLayer.tsx";
 import { Enemies, EnemyHits } from "./EnemyPlate.tsx";
 import { FxLayer } from "./fx/FxLayer.tsx";
 import { fxOf } from "./fx/fx.ts";
+import { PhoneHand } from "./PhoneHand.tsx";
 import { Hand } from "./Hand.tsx";
 import { InPlayRail } from "./InPlayRail.tsx";
 import { LabelLayer } from "./LabelLayer.tsx";
@@ -101,7 +102,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <StageCanvas key={snap.session} rect={m.layout.backdrop} scale={props.frame.scale} scene={scene} />
       {/* The band the figures act in: no drawing of its own, the region a dropped card plays in. */}
       <div data-region="stage" aria-hidden="true" style={at(m.layout.stage, { pointerEvents: "none" })} />
-      <RunBar fight style={at(m.layout.runBar)} />
+      <RunBar fight compact={m.layout.phone === true} style={at(m.layout.runBar)} />
       <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, sceneIntent(m, plan, snap.intents), snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
       <InPlayRail m={m} />
       <Standers m={m} reduced={reducedMotion} />
@@ -116,7 +117,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <LineBubble m={m} />
       <div data-region="bottom" style={at(m.layout.bottom, { pointerEvents: "none" })} />
       <LeftColumn m={m} after={after} reduced={reducedMotion} />
-      <Hand m={m} />
+      {m.layout.phone === true ? <PhoneHand m={m} /> : <Hand m={m} />}
       <SpendClip m={m} plan={plan?.plan ?? null} after={after} reduced={reducedMotion} />
       <ScryPanel m={m} />
       <ChoiceBanner m={m} />
