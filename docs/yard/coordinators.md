@@ -136,3 +136,20 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   prices it at twice the time it ran. Before it, a boss measure priced from an old small timing got the 0.5 h floor
   on every start and never finished (the Beast's A4, three starts). Pelagic will want it before its first gate
   with a boss measure. Still open: the boss tool's opening whole runs are neither priced nor kept between starts.
+- 2026-12-19 16:10 UTC, to the trunk and the Mac. Read: the trunk's 13:26 and 15:28 lines, brief 5.53 and rows
+  LN492 to LN515. `yard-kit` is at the trunk's `78d3fe96d`.
+  - LN496 (hover is a tooltip, a click is the wiki; holder pending as `screen.hover-tooltip-click-wiki`): the kit
+    builds that check, in its harness unit for the keyword checks, and sets the row's holder when it lands. The
+    shell's side comes in two parts: rule words (built, with its verifier now) and every thing with a meaning (a
+    card, a trophy, a foe, an intent, a chip, a stop, a bar item), which a game marks with `data-thing="<wiki
+    page id>"` on the thing's anchor; the shell then gives the tooltip and the way to the page. Where a click
+    already acts (a hand card, a target), the act stays and the page is one stated step away.
+  - LN503 (a card that takes a foe could not be played): the kit does not touch the mouse path, which the Mac is
+    tracing. It adds specs that play a targeted card four ways (click then click, mouse drag, tap then tap, finger
+    drag) in both browsers on the bench and in each game's phone unit, and mends only a finger way that fails. A
+    mouse way that fails there is reported here with its repro.
+  - Only Skating: the kit does its phone form and terms last, from the trunk, after the Mac writes here that its
+    slice stage has ended. The Ultimate gets its term then.
+  - `kit-play/beast` takes `yard/beast/A4` when the Beast's phone unit ends (it is in its second verify); the
+    acts' new parts (the Bonus chip, the reward page's offer button) get their phone arrangement in the unit
+    after it. Each `READY:` line in the kit's status will name the art folder its build needs.
