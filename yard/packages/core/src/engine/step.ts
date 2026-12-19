@@ -31,7 +31,7 @@ import { boardAction, boardActions } from "../run/days.ts";
 import { rewardAction, rewardActions } from "../run/rewards.ts";
 import { fenceAction, fenceActions } from "../run/fence.ts";
 import { studyAction, studyActions } from "../run/off-duty.ts";
-import { passRowScenes } from "../run/map.ts";
+import { passRowScenes, settleEvent } from "../run/map.ts";
 import { clearLine } from "./staging.ts";
 
 export type StepOptions = {
@@ -95,9 +95,14 @@ export function step(game: Game, state: GameState, action: Action, opts?: StepOp
   // A scene of a map's row shows until the player's next action (run/map.ts): this one.
   passRowScenes(sim.state);
   const screen = sim.state.screen.screen;
-  // A module's setting (ask T3-settings) is taken on the screen it is listed on, which stays.
+  // A module's setting (ask T3-settings) is taken on the screen it is listed on, which stays; but at an event stop whose
+  // ways the setting took away, the stop's day ends as its last way's would (run/map.ts settleEvent), so no board is
+  // left with nothing to do.
   if (action.t === "setting") {
-    inBlock(sim, SETTING_BLOCK[screen as keyof typeof SETTING_BLOCK], action.t, () => applySetting(sim, action.id, action.payload));
+    inBlock(sim, SETTING_BLOCK[screen as keyof typeof SETTING_BLOCK], action.t, () => {
+      applySetting(sim, action.id, action.payload);
+      settleEvent(sim);
+    });
     return { ok: true, state: sim.state, events: sim.log.take() };
   }
   switch (screen) {

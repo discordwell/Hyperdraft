@@ -132,7 +132,8 @@ export type PayloadFire = { readonly at: number; readonly card: CardUid; readonl
  * what taking it makes, in a sentence (delve's forge: the card's words a tier up), where the name alone does not say.
  * `forced`: the game gives it, and the player takes it before going on: while one is listed the board offers only the
  * forced acts, no way on and no day's action (only-skating T4 fixer, 2026-12-13; LN318, LN319: the dark gods' gift given
- * unasked, which a person could walk past while it was an act like any other).
+ * unasked, which a person could walk past while it was an act like any other). At an event stop they are its ways, and
+ * its day ends once none is listed (run/map.ts `eventAt`; ask T3-ways).
  */
 export type HubOffer = { readonly payload: string; readonly name: string; readonly price: string; readonly gives?: string; readonly forced?: true };
 
@@ -206,7 +207,8 @@ export type SettingOffer = { readonly payload: string; readonly name: string; re
  * it is never in `legalActions`, so no bot and no walk of every action loops on it: the observation and the text game
  * list it, and it is taken by its key `setting:<id>:<payload>` (the action `{ t: "setting", id, payload }`) through
  * `legalAction` and `step`, recorded and replayed as any action, on each screen `menu` lists it on (the board, a reward
- * screen, the Fence; `HubAt`). The screen stays: a setting ends no day and answers no choice. `menu` lists what may be set now;
+ * screen, the Fence; `HubAt`). The screen stays: a setting ends no day and answers no choice, except at an event stop
+ * whose ways it takes away: that stop's day then ends (run/map.ts `settleEvent`). `menu` lists what may be set now;
  * `apply` takes one payload it lists, writes the run through `sim` (the deck's cards) and returns the module's run state.
  * A risk module's both run under the L62 comparison. A card the setting adds and removes is marked `basic` (content
  * `CardDef`), so the shop's paid removal and the Study leave it to the setting. A card it adds takes a gain place of

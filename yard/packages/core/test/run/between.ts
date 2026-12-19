@@ -2,8 +2,8 @@
 // T3-ways; LN2066): the map's fixture pack (games/stub-map) whose defining module keeps basic cards by a setting. Shared
 // by core's tests and the text game's (packages/protocol/test).
 
-import type { ActionCardDef, CardId, Game, GameState, HubActs, Mechanic, Settings } from "../../src/index.ts";
-import { cardId, createCard, deckCards, gainPlace, legalAction, legalActions, newRun, rollFenceStock, seed, step } from "../../src/index.ts";
+import type { Action, ActionCardDef, CardId, Game, GameState, HubActs, Json, Mechanic, Settings } from "../../src/index.ts";
+import { cardId, createCard, deckCards, eventAt, gainGold, gainPlace, legalAction, legalActions, newRun, rollFenceStock, seed, step } from "../../src/index.ts";
 import { game as stubMap } from "../../../../games/stub-map/content/index.ts";
 
 export { stubMap };
@@ -54,12 +54,45 @@ export const ID = game.rules.mechanics.defining.id;
 export const ADD = `setting:${ID}:add`;
 export const REMOVE = `setting:${ID}:remove:1`;
 
-/** Walks a run by its first legal action until `at` holds, or null. */
-export function walk(n: number, at: (s: GameState) => boolean, g: Game = game): GameState | null {
+/** The map's kind of event stop: a prize stop that pays nothing (core run/map.ts eventAt). */
+export const EVENT = "unknown";
+
+/** The game with an event stop on its map, drawn often. */
+export function withEvent(g: Game): Game {
+  const map = g.content.map!;
+  return { ...g, content: { ...g.content, map: { ...map, kinds: { ...map.kinds, [EVENT]: { does: { does: "prize" }, word: "Unknown", weight: 8 } } } } };
+}
+
+const decided = (r: Json | null): string[] => ((r as { decided?: string[] } | null)?.decided ?? []);
+
+/** An event stop's ways, two forced acts while the player stands on one not yet decided: a purse of 10 gold, or none. */
+export const ways: HubActs = {
+  menu: (g, run, r) => {
+    const e = eventAt(g, run);
+    if (e === null || decided(r).includes(e.stop.id)) return [];
+    return [
+      { payload: "purse", name: "Take the purse", price: "free", forced: true },
+      { payload: "walk", name: "Walk on", price: "free", forced: true },
+    ];
+  },
+  apply: (sim, r, payload) => {
+    const e = eventAt(sim.game, sim.state.run);
+    if (e === null) throw new Error("no event here");
+    if (payload === "purse") gainGold(sim, 10);
+    return { decided: [...decided(r), e.stop.id] };
+  },
+};
+
+/**
+ * Walks a run until `at` holds, or null: a fight by its first legal action, and between fights a travel `prefer` picks
+ * where one does, else the first legal action.
+ */
+export function walk(n: number, at: (s: GameState) => boolean, g: Game = game, prefer: (a: Action, s: GameState) => boolean = () => false): GameState | null {
   let s = newRun(g, { seed: seed(n), difficulty: "regular" });
   for (let i = 0; i < 3000 && s.screen.screen !== "over"; i++) {
     if (at(s)) return s;
-    const r = step(g, s, legalActions(g, s)[0]!.action, { events: false });
+    const legal = legalActions(g, s);
+    const r = step(g, s, (legal.find((l) => prefer(l.action, s)) ?? legal[0]!).action, { events: false });
     if (!r.ok) throw new Error("refused");
     s = r.state;
   }

@@ -31,7 +31,7 @@ import { healBetweenActs } from "./difficulty.ts";
 import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
 import { ON_BOARD, applyHub, hubOffers, settingOffers } from "../mechanic.ts";
-import { choosingAt, dayScenes, ensureMap, nextStops, onMap, stopAt, travel, travelActions } from "./map.ts";
+import { choosingAt, dayScenes, ensureMap, nextStops, onMap, settleEvent, stopAt, travel, travelActions } from "./map.ts";
 import { LAST_STOP } from "../content.ts";
 import { actKeepsKit, startKit, topUpKit, topUpPieces } from "./kit.ts";
 
@@ -128,11 +128,11 @@ function goStraightOn(sim: Sim): void {
  * A map's board a step between fights leaves with one way on and nothing else (ask delve G2-after-raise; WORDS.md rule
  * 8): a module's act taken there (a forge raise) that leaves no other act travels on, as `startDay` does on arriving at
  * such a stop. The step's log says what the act did, for the page it comes to. The lead board keeps its page after a
- * module's act (X4b: the act ends no day).
+ * module's act (X4b: the act ends no day). At an event stop, a way taken that leaves none ends its day (map.ts `settleEvent`).
  */
 function goOnFromBoard(sim: Sim): void {
   const { game, state } = sim;
-  if (!onMap(game) || state.screen.screen !== "board" || holdsMore(game, state.run)) return;
+  if (!onMap(game) || settleEvent(sim) || state.screen.screen !== "board" || holdsMore(game, state.run)) return;
   if (choosingAt(game, state.run) !== null) return;
   const ways = travelActions(game, state);
   const way = ways.length === 1 ? ways[0]! : null;

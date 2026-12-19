@@ -824,7 +824,8 @@ export const UNKNOWN_STOP: StopKind = "unknown";
  * - `rest`, `study`, `fence`: rule 110's Rest and Study and rule 126's Fence, as on the lead board, with no day off spent,
  *   by the game's economy (`restHeal`, `studyUpgrades`, `fence`).
  * - `prize`: no fight. Its own pay: `gold` at once, then a choice of `relics` relics (common to rare) that may be left,
- *   then its card (`PrizeCard`). At least one of them.
+ *   then its card (`PrizeCard`). With none of them it is an event stop (run/map.ts `eventAt`; ask T3-ways): its ways are
+ *   the modules' forced acts between fights, taken on the board before the next row.
  */
 export type StopDoes =
   | { readonly does: "fight"; readonly tier: "normal" | "elite"; readonly cases?: readonly CaseId[] }
