@@ -167,6 +167,30 @@ describe('FrontDoor', () => {
     expect(screen.queryByTestId('shelf-four-dollars-last')).toBeNull();
   });
 
+  // The link sits after every game, so a visitor taps it far down the page; the rack must not open as far down.
+  it('opens the rack at its top from the link at the end of the page, and Back leaves the place to the browser', async () => {
+    window.history.pushState({}, '', '/');
+    render(<App />);
+    await screen.findByTestId('shelf-four-dollars');
+    const doorEntry: unknown = window.history.state;
+    window.scrollTo(0, 1800);
+    expect(window.scrollY).toBe(1800);
+
+    fireEvent.click(screen.getByTestId('door-draft'));
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Choose a card game');
+    expect(window.location.pathname).toBe('/draft');
+    expect(window.scrollY).toBe(0);
+
+    // Back is the browser's: it puts the visitor where they were, so the page is not sent to its top. happy-dom does
+    // not walk its history, so this does what a browser's Back does: the door's entry comes back and popstate fires.
+    window.scrollTo(0, 600);
+    window.history.replaceState(doorEntry, '', '/');
+    window.dispatchEvent(new PopStateEvent('popstate', { state: doorEntry }));
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Roguelike deckbuilders'));
+    expect(window.location.pathname).toBe('/');
+    expect(window.scrollY).toBe(600);
+  });
+
   // owner 2026-12-09 (BRIEF 5.21): "a whole selection screen at the beginning (fine with multiple games but I can't
   // play block world yet)". Each game opens straight from the front door, with no page between, one game or several.
   it('opens each game on the shelf straight from the front door', async () => {

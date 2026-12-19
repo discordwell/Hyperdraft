@@ -5,8 +5,8 @@
  * Uses React.lazy + Suspense for code-splitting heavy mode views.
  */
 
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
+import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
+import { BrowserRouter, Navigate, Routes, Route, useLocation, useNavigationType } from 'react-router-dom';
 import { Home } from './pages';
 import { FrontDoor } from './pages/FrontDoor';
 import { DOOR, DRAFT, ROGUELIKE } from './routes';
@@ -49,9 +49,28 @@ function LoadingFallback() {
   );
 }
 
+/**
+ * A page opened by a link starts at its top. The router keeps the window's scroll from page to page, so without this
+ * a link far down one page (the front door's link to Draft, after every game) opens the next page as far down. Back
+ * and Forward are left to the browser, which returns the visitor to where they were. A change of query alone (a
+ * filter) is not a new page and keeps its place.
+ */
+function NewPageAtTop() {
+  const { pathname } = useLocation();
+  const navigation = useNavigationType();
+  const shown = useRef(pathname);
+  useLayoutEffect(() => {
+    if (shown.current === pathname) return;
+    shown.current = pathname;
+    if (navigation !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, navigation]);
+  return null;
+}
+
 export function App() {
   return (
     <BrowserRouter>
+      <NewPageAtTop />
       <EnginePicker />
       <RulesSheet />
       <CardInspector />
