@@ -20,6 +20,7 @@ import { courseTuning } from "../mechanics/course/tuning.ts";
 import { TIER_NAMES } from "../mechanics/types.ts";
 import type { DelveObs, Model, TopBarProps } from "./shape.tsx";
 import { CONTROL, DRAWER, HERO, VALUE, keepsakeArt } from "./shape.tsx";
+import { KIT_RING } from "./skin.tsx";
 import { depthWords, keepersHeld, runCounts } from "./stats.tsx";
 import { playedGame } from "./table.tsx";
 
@@ -190,7 +191,7 @@ export function Keepsakes(props: { readonly relics: Observation["run"]["relics"]
 function KitThing(props: { readonly flag: string; readonly name: string; readonly does: string }) {
   const tip = useTip({ title: props.name, line: props.does });
   return (
-    <span {...tip} role="img" aria-label={props.name} data-kit={props.flag} style={{ display: "inline-flex", flex: "none", width: KEEPSAKE_PX, height: KEEPSAKE_PX, borderRadius: 4, overflow: "hidden", outline: "1px solid var(--gold, currentColor)" }}>
+    <span {...tip} role="img" aria-label={props.name} data-kit={props.flag} style={{ display: "inline-flex", flex: "none", width: KEEPSAKE_PX, height: KEEPSAKE_PX, borderRadius: 4, overflow: "hidden", ...KIT_RING }}>
       <Art artKey={keepsakeArt(props.flag)} w={KEEPSAKE_PX} h={KEEPSAKE_PX} fit="contain" />
     </span>
   );

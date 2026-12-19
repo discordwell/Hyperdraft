@@ -185,6 +185,9 @@ export function cardFrame(tier: number): CSSProperties {
   return { "--card-frame": `var(--game-metal-${name})` } as CSSProperties;
 }
 
+/** The ring round a thing of the King's keepers' kit on the run bar (bar.tsx `KitThing`; A4 r3, LN470): the gold ink. */
+export const KIT_RING: CSSProperties = { outline: `1px solid ${INK.gold}` };
+
 /** The template's drawing inks, by its names, in the voxel's: what a file of the client that draws in code may read. */
 export const DRAW = { ground: GROUND.fell.course, wall: RUN.shut[1], line: INK.key, paper: INK.paper, ink: INK.key, hero: INK.coat, enemy: INK.rose, boss: INK.rose, light: INK.lamp } as const;
 
