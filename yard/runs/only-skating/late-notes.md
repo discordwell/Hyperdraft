@@ -1034,3 +1034,293 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: T2's referee (round 3) found, for this stage: `yard/games/only-skating/players/forks.ts` names a worker's data `onlySkatingForks`: the title in an identifier, so a title that changes would not change it.
 - placed: T5
+
+## LN558
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: Only Skating has too few cards and one mechanic, spin, clearly dominates it, as Her Mark's first pool did.
+- quote: Yeah, Only Skating has the same issues as Her Mark did originally: not enough cards, one mechanic is clearly dominant.
+- mark: complaint, kept
+- placed: T3
+
+## LN581
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: the pool and the spin line of Only Skating's build of 2026-12-16 (from LN558).
+- placed: T3
+
+## LN559
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The fix of the gifts and of the tricks is attempted twice, whole and apart, once by the session's own agents and once by a Codex 6.3 Astra agent, and both attempts are kept and shown.
+- quote: I want to have you try at this and also have a Codex 6.3 Astra try at this.
+- mark: instruction, kept
+- placed: T3
+
+## LN560
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: A gift as built is solved before it is offered: for a deck that lands a 720 at will it is pure upside to take early, and for any other deck it is a small help all act that comes due at the worst time, the boss.
+- quote: None of them are game winners. They are kind of nice. They are nice to have throughout the act and then they come due at the absolute worst possible time in the boss fight. If you land the 720 it's pure upside. If you have the ability to land a 720 consistently, it is pure upside to take it near the beginning, to even seek out campfires.
+- mark: complaint, kept
+- placed: T3
+
+## LN582
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: the gods' gifts and their debts in the build of 2026-12-16 (from LN560).
+- placed: T3
+
+## LN561
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: A debt as built never comes due before the boss, because its only earlier trigger, a bail, is always avoidable.
+- quote: The thing is, unless you crash out and lose your streak, which is completely avoidable because you can always choose to land it, you basically never have to pay that debt until the very end so it comes due at the worst possible time.
+- mark: complaint, kept
+- placed: T3
+
+## LN583
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: a debt lands as a Bailiff after a bail or at the act's boss (from LN561).
+- placed: T3
+
+## LN562
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: A debt cannot be cleared by dragging out a fight against an easy enemy, burning a little health to stack a line until the feat lands.
+- quote: If you have a deck that has that ability, even if you have one 540, you can find some easy enemy and just burn a little bit of health against them to stack it up and eventually just get there.
+- mark: complaint, kept
+- placed: T3
+
+## LN584
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: one 540 and an easy enemy, stacked over turns to a 720 (from LN562).
+- placed: T3
+
+## LN563
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: No rule rewards stalling on a weak enemy, so nothing a player wants is earned by prolonging a fight that is already won.
+- quote: The problem is we also don't want to force a situation where players are incentivized to just stall on weak enemies.
+- mark: instruction, kept
+- placed: T3
+
+## LN564
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The gifts of the dark gods stay, theme and all, and the mechanic under them is fixed.
+- quote: The thing is I love the theming so I want you to fix the mechanic and not get rid of it.
+- mark: instruction, kept
+- placed: T2
+
+## LN565
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: A gift's power is worth its price to a deck that will have to pay the debt, and a gift is more than the fuel for clearing the debt it brings.
+- quote: Also the cards that give you a debt are generally kind of shit. Honestly they would not be bad in a deck that was consistently able to pay off. The problem is, there's like an "Oh, gain 2 energy and draw 2 cards." Okay that's cool. The problem is that that lets you play the thing that gets you out from the debt that you just took. If you don't have the ability to pay debt consistently, you're kind of fucked taking those. It's a big hit and it's not a very good power.
+- mark: complaint, kept
+- placed: T3
+
+## LN585
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: the gift that gives 2 energy and 2 cards (from LN565).
+- placed: T3
+
+## LN586
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: the gifts of the build of 2026-12-16 as a set (from LN565).
+- placed: T3
+
+## LN566
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: Beating the Bailiff does not simply take the gift away, since that leaves only two sorts of player, the one who clears every debt and the one who never takes a gift.
+- quote: Also the way that if you beat the bailiff, he takes the gift away. Again that really just reinforces that either you're in the golden "pay it off consistently" mode or you'd better not be a heretic.
+- mark: complaint, kept
+- placed: T3
+
+## LN587
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: Beaten, the Bailiff takes the gift with him and the debt is paid (from LN566).
+- placed: T3
+
+## LN567
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: Dealing with the dark gods rarely ends well and asks a player to have her deck in order first, yet the choice stays a live one from run to run and is never solved.
+- quote: The more I talk about it that way, this is kind of appealing to me because, yeah, in 40k you're an absolute dipshit if you're praying to the dark gods. Chaos just never works out well. So it's like you really do have to have your shit together before you go beseeching chaos. I don't know. The problem is, then, it becomes like a mechanic that's just solved.
+- mark: guideline, loose
+- placed: T2
+
+## LN568
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: Grabs, flips and grinds stand level with spins in what they do and what they are worth.
+- quote: I do want more with other tricks. I want them to have more, like, parody. Right now it's just all about the spins
+- mark: instruction, kept
+- placed: T3
+
+## LN569
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: A later debt may ask more than the first to be let off, for example an Ultimate of a kind not yet used to clear one, across four grabs, four flips, four spins and four grinds.
+- quote: it's possible that after the first gift, forcing more difficult clear conditions (or something where you force them to do a clear condition that they haven't done to clear the next gift) is worth it. So, like, each of 4 grabs, 4 flips, 4 spins, and 4 grinds.
+- mark: example, loose
+- placed: T3
+
+## LN570
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The session reads the owner's recorded runs of Only Skating and tells him what they show.
+- quote: I'm going to play maybe once more but check my play.
+- mark: direction, kept
+
+## LN571
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The owner plays greedy and risky, so his runs are read as one player's, and a game is balanced against a careful strong player who plays for a streak as well.
+- quote: I did something very risky last time where I took it at the campfire before the act boss, which meant I was forced to face the bailiffs. I was honestly not playing very well, basically just freaking gambling. This is unfortunately the problem with balancing around myself: I tend to play greedy and play risky, as opposed to an actual roguelike streak player.
+- mark: guideline, loose
+- placed: T5
+
+## LN572
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: A run does not come down to the one question of whether the deck lands a 720 at will, so a run without it has other ways to win and a run with it is still tested.
+- quote: But essentially all my runs went the same way: I either hit the consistent 720 ability and took off or I just got wrecked.
+- mark: complaint, kept
+- placed: T3
+
+## LN588
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: his runs of the build of 2026-12-16 (from LN572).
+- placed: T3
+
+## LN573
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The gifts are near enough in worth that each is taken by some deck, and none is plainly better than the rest.
+- quote: Some of the gifts are also significantly better than others.
+- mark: complaint, kept
+- placed: T3
+
+## LN589
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: the gifts of the build of 2026-12-16 (from LN573).
+- placed: T3
+
+## LN574
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The feat that lets a debt go is not also the strongest damage in the game, so a deck that can clear its debts has not thereby won the run.
+- quote: when you hit that 720, you just do so much damage because it goes from x2 to x4, that Once you have a deck that can consistently clear debt to the Dark Gods, it's also a deck you can just win the game with.
+- mark: complaint, kept
+- placed: T3
+
+## LN590
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: the 720's step from x2 to x4 (from LN574).
+- placed: T3
+
+## LN575
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The measuring players find the strong deck a person finds in his first runs, and a game whose players miss it is tuned to the wrong strength.
+- quote: Clearly the test players were not able to get those decks consistently and this is why the later enemies have a little bit more health but not that much.
+- mark: complaint, kept
+- placed: T5
+
+## LN591
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: Only Skating's measuring players, which did not reach the consistent 720 deck the owner reached (from LN575).
+- placed: T5
+
+## LN576
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: Every kind of trick has a consistent way to stack damage, so later enemies can be beaten by a deck that is not built on spin.
+- quote: Honestly the later enemies will probably just fuck your shit up because, other than the spins, there just aren't a lot of consistent damage-stacking mechanics.
+- mark: instruction, kept
+- placed: T3
+
+## LN577
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The gods' bargain reads as more sinister than it does now, in its words, its look and what it does to her.
+- quote: The problem is, the thing that's going to make this hard is that, thematically, I like it. I like the idea of you taking on. It needs to be a bit more sinister.
+- mark: instruction, kept
+- placed: T2
+
+## LN578
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The intro and the story are liked and stand, and the story is made to hang together where it does not.
+- quote: I like the sort of intro at the beginning. I basically like the story although it is a bit incoherent unfortunately.
+- mark: complaint, kept
+- placed: T2
+
+## LN592
+
+- at: 2026-12-19T19:13:41.372Z
+- by: maintainer
+- rule: Fix the instance the owner named: Only Skating's story as played on 2026-12-19 (from LN578).
+- placed: T2
+
+## LN579
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: The skater cursed never to touch the ground is a story beat that stands.
+- quote: The skater who's cursed to never, never touch the ground is actually a well-done story beat.
+- mark: verdict, kept
+- placed: T2
+
+## LN580
+
+- at: 2026-12-19T19:13:41.372Z
+- by: owner
+- rule: A final Act 4 could hold a redemption arc in which the skater who can never touch the ground uses that curse as a power, never landing a trick and doing tricks all the same.
+- quote: I think it'd be cool for a final Act 4 if there's a redemption arc where she uses this power. The problem is, if she can never touch the ground, she can never land a trick but you can still have a scenario where she's absolutely doing cool tricks.
+- mark: example, loose
+- placed: T2

@@ -857,3 +857,40 @@
 {"at":"2026-12-19T19:03:26.107Z","key":"referee-carried|T2|r3|10","event":"referee","stage":"T2","round":3,"note":"LN557","placed":"T5","what":"`yard/games/only-skating/players/forks.ts` names a worker's data `onlySkatingForks`: the title in an identifier, so a title that changes would not change it."}
 {"at":"2026-12-19T19:03:26.107Z","key":"referee-superseded|T2|r3","event":"referee","stage":"T2","round":3,"what":"the referee lists of rounds before 3 are not carried: round 3's referee read the whole result again"}
 {"at":"2026-12-19T19:03:26.107Z","key":"ready|T6|r3|p0","event":"ready","stage":"T6","round":3,"part":0,"work":"several","role":"again"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN558","event":"note","row":"LN558","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN581","event":"note","row":"LN581","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN559","event":"note","row":"LN559","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN560","event":"note","row":"LN560","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN582","event":"note","row":"LN582","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN561","event":"note","row":"LN561","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN583","event":"note","row":"LN583","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN562","event":"note","row":"LN562","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN584","event":"note","row":"LN584","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN563","event":"note","row":"LN563","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN564","event":"note","row":"LN564","by":"owner","what":"appended to late-notes.md","placed":"T2"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN565","event":"note","row":"LN565","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN585","event":"note","row":"LN585","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN586","event":"note","row":"LN586","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN566","event":"note","row":"LN566","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN587","event":"note","row":"LN587","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN567","event":"note","row":"LN567","by":"owner","what":"appended to late-notes.md","placed":"T2"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN568","event":"note","row":"LN568","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN569","event":"note","row":"LN569","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN570","event":"note","row":"LN570","by":"owner","what":"appended to late-notes.md"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN571","event":"note","row":"LN571","by":"owner","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN572","event":"note","row":"LN572","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN588","event":"note","row":"LN588","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN573","event":"note","row":"LN573","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN589","event":"note","row":"LN589","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN574","event":"note","row":"LN574","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN590","event":"note","row":"LN590","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN575","event":"note","row":"LN575","by":"owner","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN591","event":"note","row":"LN591","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN576","event":"note","row":"LN576","by":"owner","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN577","event":"note","row":"LN577","by":"owner","what":"appended to late-notes.md","placed":"T2"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN578","event":"note","row":"LN578","by":"owner","what":"appended to late-notes.md","placed":"T2"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN592","event":"note","row":"LN592","by":"maintainer","what":"appended to late-notes.md","placed":"T2"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN579","event":"note","row":"LN579","by":"owner","what":"appended to late-notes.md","placed":"T2"}
+{"at":"2026-12-19T19:13:41.372Z","key":"note|LN580","event":"note","row":"LN580","by":"owner","what":"appended to late-notes.md","placed":"T2"}
+{"at":"2026-12-19T19:13:41.372Z","key":"intake|2026-12-19T19:13:41.372Z","event":"note","what":"intake","rows":["LN558","LN559","LN560","LN561","LN562","LN563","LN564","LN565","LN566","LN567","LN568","LN569","LN570","LN571","LN572","LN573","LN574","LN575","LN576","LN577","LN578","LN579","LN580"],"fixes":["LN581","LN582","LN583","LN584","LN585","LN586","LN587","LN588","LN589","LN590","LN591","LN592"]}
+{"at":"2026-12-19T19:13:52.698Z","key":"started|T6|r3|p0|wf_87f71b01-d7a","event":"started","stage":"T6","round":3,"part":0,"work":"several","run":"wf_87f71b01-d7a"}
