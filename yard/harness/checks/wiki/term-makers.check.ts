@@ -85,9 +85,9 @@ export function wayFaults(held: readonly GameTerm[], made: (term: string) => rea
       if (got.length === 0) continue;
       const what = `the ${m.ref.kind} ${m.ref.id}`;
       if (m.on.length > 0) {
-        const sides = [...(got.includes("you") ? ["you"] : []), ...(got.some((g) => g !== "you") ? ["foes"] : [])];
-        for (const side of sides) if (!m.on.includes(side as MadeBy["on"][number])) fault("wiki.maker-side", t, `${what} gives ${side === "you" ? "you" : "a foe"} ${t.name} in the engine's fights, and the terms' reading says it gives ${m.on.join(" and ")} ${t.name}`);
-        for (const side of m.on) if (!sides.includes(side)) fault("wiki.maker-side", t, `the terms' reading says ${what} gives ${side} ${t.name}, and the engine's fights see it give only ${sides.join(" and ")} ${t.name}`);
+        const sides: string[] = [...(got.includes("you") ? ["you"] : []), ...(got.some((g) => g !== "you") ? ["foes"] : [])];
+        if (sides.some((x) => !(m.on as readonly string[]).includes(x)) || m.on.some((x) => !sides.includes(x)))
+          fault("wiki.maker-side", t, `${what} gives ${sides.join(" and ")} ${t.name} in the engine's fights, and the terms' reading says it gives ${m.on.join(" and ")} ${t.name}`);
       }
       if (m.ways.length > 0 && got.some((g) => g !== "you")) {
         const none = got.includes("fresh") || got.includes("passed");

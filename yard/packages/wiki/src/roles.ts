@@ -166,10 +166,10 @@ const listed = (xs: readonly string[], last: "or" | "and"): string => (xs.length
 /**
  * How a player comes by a status, a line for each way its makers give it, from their sides and ways (`Roles.made`): the
  * line that answers "how do I give a foe Cracks?". `say` names a card or trophy as the thing to do ("lay Wedge", "hold
- * Cracked Bell"), and a foe by its name. A card or trophy whose data says neither side nor way, and a rule, are left to
- * the term's own lines.
+ * Cracked Bell"), and a foe by its name; `foe` is what the game calls one (the Beast's "thing"). A card or trophy whose
+ * data says neither side nor way, and a rule, are left to the term's own lines.
  */
-export function makerLines(name: string, made: readonly MadeBy[], say: (ref: Ref) => string): string[] {
+export function makerLines(name: string, made: readonly MadeBy[], say: (ref: Ref) => string, foe: { readonly one: string; readonly many: string } = { one: "foe", many: "foes" }): string[] {
   const out: string[] = [];
   const things = made.filter((m) => m.ref.kind === "card" || m.ref.kind === "trophy");
   const of = (on: Side, way: Way): string[] => things.filter((m) => m.on.includes(on) && m.ways.includes(way)).map((m) => say(m.ref));
@@ -177,11 +177,11 @@ export function makerLines(name: string, made: readonly MadeBy[], say: (ref: Ref
     const xs = of(on, way);
     if (xs.length > 0) out.push(`${head}, ${listed(xs, "or")}.`);
   };
-  line("foes", "puts", `To give a foe ${name}`);
-  line("foes", "passes", `To pass a foe's ${name} on to the foes with none`);
-  line("foes", "adds", `To add to the ${name} a foe holds`);
+  line("foes", "puts", `To give a ${foe.one} ${name}`);
+  line("foes", "passes", `To pass a ${foe.one}'s ${name} on to the ${foe.many} with none`);
+  line("foes", "adds", `To add to the ${name} a ${foe.one} holds`);
   line("you", "puts", `To gain ${name}`);
-  line("you", "passes", `To take a foe's ${name}`);
+  line("you", "passes", `To take a ${foe.one}'s ${name}`);
   line("you", "adds", `To add to your ${name}`);
   const foes = made.filter((m) => m.ref.kind === "foe");
   const own = foes.filter((m) => m.on.includes("foes")).map((m) => say(m.ref));

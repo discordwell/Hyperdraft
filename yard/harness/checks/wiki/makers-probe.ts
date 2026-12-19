@@ -88,8 +88,12 @@ function risen(a: CountValue | undefined, b: CountValue | undefined): boolean {
 /** One term `b` holds more of than `a`, and how (a status's or Block's; null for a count's). */
 type Made = { readonly term: string; readonly seen: Seen | null };
 
-/** The terms `b` holds more of than `a`: statuses on a unit both hold (by their status's term), the linked counts, the hero's Block. */
-function madeBetween(a: Snap, b: Snap, statusTerm: (id: string) => string, links: Readonly<Record<string, string>>, block?: string): Made[] {
+/**
+ * The terms `b` holds more of than `a`: statuses on a unit both hold (by their status's term), the linked counts, the
+ * hero's Block. A foe given a status it held none of was given it "fresh" only where no other foe held any in `a` nor in
+ * `from`, the fight as it stood before either (a foe that held it and fell in the turn is gone from `a`).
+ */
+function madeBetween(a: Snap, b: Snap, statusTerm: (id: string) => string, links: Readonly<Record<string, string>>, block?: string, from: Snap = a): Made[] {
   const out = new Map<string, Set<Seen | null>>();
   const note = (term: string, seen: Seen | null) => out.set(term, (out.get(term) ?? new Set()).add(seen));
   for (const [unit, sb] of b.units) {
@@ -98,7 +102,7 @@ function madeBetween(a: Snap, b: Snap, statusTerm: (id: string) => string, links
     for (const [id, n] of Object.entries(sb)) {
       const was = sa[id] ?? 0;
       if (n <= was) continue;
-      const others = [...a.units].some(([u, s]) => u !== unit && u !== "player" && (s[id] ?? 0) > 0);
+      const others = [...a.units, ...from.units].some(([u, s]) => u !== unit && u !== "player" && (s[id] ?? 0) > 0);
       note(statusTerm(id), unit === "player" ? "you" : was > 0 ? "more" : others ? "passed" : "fresh");
     }
   }
@@ -224,9 +228,11 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
   /**
    * The card's acts: its first legal play; else each end that lays it alone, against the end that lays nothing, and each
    * end that lays it beside one other card, against the end that lays that card alone (a card that adds to what another
-   * card's hits do, as a bar beside an edge, is seen only so).
+   * card's hits do, as a bar beside an edge, is seen only so). A pair's end names the end that lays nothing (`none`): what
+   * the other card makes alone is its own, and a card that only lifts it (a tier, a second fire) makes none of it (the
+   * second game's tier cards, 2026-12-19, read as making Guard beside every card that gains it).
    */
-  const actsOf = (s: GameState, uid: number): { readonly action: Action; readonly bare: Action | null }[] => {
+  const actsOf = (s: GameState, uid: number): { readonly action: Action; readonly bare: Action | null; readonly none?: Action }[] => {
     const play = legalActions(game, s).find((l) => l.action.t === "play" && Number(l.action.card) === uid)?.action;
     if (play !== undefined) return [{ action: play, bare: null }];
     if (endTurn?.search.grow === undefined) return [];
@@ -249,7 +255,7 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
     const solo = (own.length > 0 ? own : ends.filter((x) => cardsOf(x).length === 1 && kind(cardsOf(x)[0]!) === kind(uid))).map((x) => ({ action: end(x), bare: none }));
     // The module grows a payload by one card in every place it can go (core mechanic.ts `search.grow`): each other
     // card's ends alone, each grown by this one, so it is read left of the other card and right of it.
-    const pairs: { readonly action: Action; readonly bare: Action }[] = [];
+    const pairs: { readonly action: Action; readonly bare: Action; readonly none: Action }[] = [];
     for (const [other, ys] of alone) {
       if (other === uid || endTurn.search.grow === undefined) continue;
       let each = 0;
@@ -258,7 +264,7 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
         for (const x of endTurn.search.grow(es, y)) {
           const c = cardsOf(x);
           if (pairs.length < PAIRS && each < EACH && here < 2 && c.length === 2 && c.includes(uid) && endTurn.problem(es, x) === null) {
-            pairs.push({ action: end(x), bare: end(y) });
+            pairs.push({ action: end(x), bare: end(y), none });
             each++;
             here++;
           }
@@ -282,6 +288,8 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
     for (let tier = 0; tier <= top; tier++)
       for (const s0 of bases) {
         const base = withCard(s0, def.id, tier);
+        const start = snapOf(base.state);
+        const alone = new Map<string, Set<string>>();
         for (const act of actsOf(base.state, base.uid)) {
           let before: Snap | null;
           let after: Snap | null;
@@ -295,8 +303,18 @@ export async function probeMakers(game: Game, o: ProbeOptions): Promise<MakersSe
             after = atEnd(base.state, act.action);
           }
           played = true;
-          if (before === null || after === null) continue;
-          for (const m of madeBetween(before, after, statusTerm, o.links, o.block)) {
+          if (before === null || after === null || start === null) continue;
+          let others = new Set<string>();
+          if (act.none !== undefined && act.bare !== null) {
+            const key = JSON.stringify(act.bare);
+            if (!alone.has(key)) {
+              const nothing = atEnd(base.state, act.none);
+              alone.set(key, new Set(nothing === null ? [] : madeBetween(nothing, before, statusTerm, o.links, o.block).map((m) => m.term)));
+            }
+            others = alone.get(key)!;
+          }
+          for (const m of madeBetween(before, after, statusTerm, o.links, o.block, start)) {
+            if (others.has(m.term)) continue;
             note(m.term, tier);
             saw(`card:${def.id}`, m);
           }

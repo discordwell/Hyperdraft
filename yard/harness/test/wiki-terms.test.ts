@@ -154,7 +154,7 @@ describe("wiki.term-makers", () => {
   it("fails a maker the terms' reading says gives a status to you, which the engine sees give it to foes", async () => {
     const made = await side.make(game, ctx);
     const v = await termMakers.run(made.game, made.ctx);
-    expect(v.faults!.map((f) => `${f.code}: ${f.message}`)).toEqual(["wiki.maker-side: the terms' reading says the card scaffold_strike gives you Exposed, and the engine's fights see it give only foes Exposed"]);
+    expect(v.faults!.map((f) => `${f.code}: ${f.message}`)).toEqual(["wiki.maker-side: the card scaffold_strike gives foes Exposed in the engine's fights, and the terms' reading says it gives foes and you Exposed"]);
     expect(seen.ways["card:scaffold_strike"]?.["exposed"]).toEqual(expect.arrayContaining(["fresh", "more"]));
   });
 
@@ -169,6 +169,6 @@ describe("wiki.term-makers", () => {
     expect(wayFaults([t], by(["passes"]), saw(["passed", "more"]), "f")).toEqual([]);
     expect(wayFaults([t], by(["passes"]), saw(["fresh"]), "f").map((f) => f.code)).toEqual(["wiki.maker-way"]);
     expect(wayFaults([t], by(["puts"]), saw(["fresh", "more"]), "f")).toEqual([]);
-    expect(wayFaults([t], by(["puts"]), saw(["you"]), "f").map((f) => f.code)).toEqual(["wiki.maker-side", "wiki.maker-side"]);
+    expect(wayFaults([t], by(["puts"]), saw(["you"]), "f").map((f) => f.message)).toEqual(["the card run gives you Cracks in the engine's fights, and the terms' reading says it gives foes Cracks"]);
   });
 });
