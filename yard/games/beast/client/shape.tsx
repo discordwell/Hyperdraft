@@ -18,6 +18,7 @@
 // stays the pack's own. The section "G2" at the end of this file holds the new shapes and names; the units own the
 // files the architect's report names and change this file only by asking for it in their report.
 
+import type { ReactNode } from "react";
 import type { Difficulty, EncounterView, Game, GameState, Observation, Profile, View, Action, GameEvent } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { MapFacts, MapStopFacts } from "../../../packages/shell/src/page.ts";
@@ -592,6 +593,11 @@ export type ThingLineProps = {
   readonly box: Rect;
   readonly preview: PlayPreview["things"][string] | null;
   readonly pick: "runNow" | "lockOne" | null;
+  /**
+   * The control laid over the whole plate while a card held can go to this thing (fight.tsx `PlatePlay`): a click on
+   * the plate plays the card there, as a click on its figure does (LN503, 2026-12-19). Absent, the plate takes no click.
+   */
+  readonly play?: ReactNode;
 };
 
 /**
