@@ -23,7 +23,7 @@ import { isPoolOp } from "../mechanics/course/ops/index.ts";
 import { isLight } from "../mechanics/course/ops/counts.ts";
 import { cardText, heldFace, tierName } from "../mechanics/course/words.ts";
 import { faceTiers, keptData } from "../mechanics/course/keepsakes.ts";
-import { courseTuning } from "../mechanics/course/tuning.ts";
+import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldSteps, goesBeside, temperTiers } from "../mechanics/course/standing.ts";
 import { digAt, magnitudeAt, sizeAt } from "../mechanics/course/tiers.ts";
 import { oneOf } from "../mechanics/noise/index.ts";
@@ -1385,7 +1385,32 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   // foe is the Sledge's, a hit on the lit ones the Dazzle's.
   if (data.ops.some((op) => op.op === "hit" && op.who === "every")) return "sledge";
   if (data.ops.some((op) => op.op === "hit" && op.who === "lit")) return "dazzle";
-  return "hit";
+  // A4 carry (2026-12-19; ADDENDUM 10 item 3): the hit's mark was the last word here, so every card that came this far
+  // wore it, hitting or not (Staggered Stones, Counting Stones, and 41 more). Only a card that hits wears it now; any
+  // other wears the first mark of what its face says it does (Staggered Stones its fire again, Counting Stones its draw).
+  if (data.ops.some(strikesFoes)) return "hit";
+  if (has("spread")) return "spread";
+  if (has("reveal")) return "reveal";
+  return leadGlyph(data);
+}
+
+/** The ops whose fire hits a foe (core's hit, which a foe's Guard takes first), as `spendOre` does with the ops it pays for. */
+const STRIKE_OPS: ReadonlySet<CourseOp["op"]> = new Set(["hit", "hits", "hitPer", "hitStanding", "hitStatus", "hitPerStatuses", "hitGuard", "cairnfall"]);
+const strikesFoes = (op: CourseOp): boolean => STRIKE_OPS.has(op.op) || (op.op === "spendOre" && op.then.some(strikesFoes));
+
+/**
+ * Marks a face line holds that say where, whom or when, not what: a foe's (the window never wears a foe's intent glyph,
+ * T7 r6 fixer), the foe in front, the blocks it changes nothing on, the fight it lasts for, what stands. The hit's mark
+ * is here too: a card that does not hit may still say what the next card's hit does (Cast the Light).
+ */
+const NOT_WHAT: ReadonlySet<string> = new Set(["reach", "batter", "rime", "snap", "arrive", "flee", "act", "unread", "waits", "ravenous", "front", "idle", "fight", "stands", "hit"]);
+
+/** The first mark of what a card that does not hit does, as its face line says it, or what it counts as, or a card. */
+function leadGlyph(data: CourseCardData): GlyphName {
+  // The marks are the same at every tier; only the numbers between them change.
+  const line = [...data.ops.map((op) => opLine(op, 1, COURSE_TUNING)), fieldLine(data)].join(" ");
+  for (const m of line.matchAll(/\{glyph:([^}]+)\}/g)) if (!NOT_WHAT.has(m[1]!)) return m[1] as GlyphName;
+  return "card";
 }
 
 /**

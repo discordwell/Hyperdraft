@@ -580,6 +580,9 @@ export const GLYPHS = [
   "mattock", "sledge", "dazzle", "fold",
   // A4 r3 (2026-12-19; LN469): an event's stop on the map, which one drawn as the run comes to it
   "event",
+  // A4 carry (2026-12-19; ADDENDUM 10 item 3): a card's own picture where it wore the hit's and hits nothing: Cast the
+  // Light's, the next card's hits on every foe; Night Eyes's, the foes' next moves shown
+  "spread", "reveal",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
 

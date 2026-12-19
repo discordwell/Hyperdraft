@@ -173,6 +173,10 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A4 r3 (2026-12-19; LN469): an event's stop, a stone with a question on it, since which event stands there is drawn as
   // the run comes to it.
   event: { svg: block(3.6, 2.4, 16.8, 19.2, INK.stone) + keyed("M8.4 8.4C8.4 4.8 15.6 4.8 15.6 8.4C15.6 11.4 12 11.4 12 14.4", INK.paper) + flat(10.8, 16.8, 2.4, 2.4, INK.paper), title: "Event" },
+  // A4 carry (2026-12-19; ADDENDUM 10 item 3): a card's picture where it wore the hit's and hits nothing. Cast the Light:
+  // a block's one way out fanned to three in lamplight. Night Eyes: an eye under the lamp's rays.
+  spread: { svg: block(1.2, 8.4, 7.2, 7.2, INK.stone) + keyed("M8.4 12L20.4 3.6M8.4 12H21.6M8.4 12L20.4 20.4", INK.lamp, 1.8), title: "To every foe" },
+  reveal: { svg: line("M2.4 15.6C5.4 10.8 8.4 9.6 12 9.6C15.6 9.6 18.6 10.8 21.6 15.6C18.6 20.4 15.6 21.6 12 21.6C8.4 21.6 5.4 20.4 2.4 15.6Z", 1.8) + flat(10.2, 13.8, 3.6, 3.6, INK.bluesilver) + keyed("M12 1.8V5.4M4.8 3.6L7.2 7.2M19.2 3.6L16.8 7.2", INK.lamp, 1.6), title: "Shows their moves" },
   // Rock no way goes through (B5.27-run-page): a block of shut rock, barred.
   shut: { svg: block(1.8, 1.8, 20.4, 20.4, INK.folkDeep) + line("M6 6L18 18M18 6L6 18", 2.6, INK.paperDim), title: "Shut" },
   // A relic a fight pays: a keystone.
