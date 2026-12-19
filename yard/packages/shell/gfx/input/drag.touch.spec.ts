@@ -1,7 +1,8 @@
 // A finger drags a card (ui/drag.ts, ui/card/Card.tsx, theme/touch.ts; the YARD kit's touch rules, DESIGN 1.1 rule 3).
 // On a fight of the game served, at a tablet's size with a touch screen: a card a legal action drags is pressed, moved
 // to its target and lifted, and the drop lays it; the page neither scrolls nor zooms under the drag, nor under a pinch
-// or a swipe on the table. A drag the browser takes away (a cancelled touch) springs the card back and plays nothing.
+// or a swipe on the table, while a drawer's list still scrolls under a finger. A drag the browser takes away (a cancelled
+// touch) springs the card back and plays nothing.
 // Every card a legal action drags takes no pan of the browser's (`touch-action: none`), and the page only its own
 // scroll's (`pan-x pan-y`): WebKit's touches cannot be sent for real, so there its rule is read; Chromium's are real
 // touches through the DevTools protocol (gfx/input/finger.ts). The store's rules are test/drag-touch.test.ts.
@@ -105,4 +106,37 @@ test("a drag the browser takes away springs the card back and plays nothing", as
   await slide(f, from, to);
   await f.up();
   await expect.poll(() => revision(page)).toBeGreaterThan(before);
+});
+
+test("a drawer's list still scrolls by a finger, and the page under it does not", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "only Chromium's touches are the browser's own: WebKit's rule is read above");
+  await opened(page);
+  // The scripted frames' drawers, opened in turn, until one holds a list longer than it shows.
+  const drawers = await page.evaluate(() => (window as unknown as Win).__yard.frames().filter((f) => f.tags.some((t) => t.startsWith("drawer:"))));
+  let list: Point | null = null;
+  for (const d of drawers) {
+    await page.evaluate((s) => (window as unknown as Win).__yard.loadSave(s), d.save);
+    await page.evaluate((t) => (window as unknown as Win).__yard.place(t), d.tags);
+    await page.evaluate(() => (window as unknown as Win).__yard.settled());
+    list = await page.evaluate(() => {
+      for (const el of document.querySelectorAll<HTMLElement>('[data-region^="drawer-"] *')) {
+        const s = getComputedStyle(el);
+        if ((s.overflowY === "auto" || s.overflowY === "scroll") && el.scrollHeight > el.clientHeight + 40) {
+          el.setAttribute("data-spec-list", "");
+          const r = el.getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        }
+      }
+      return null;
+    });
+    if (list !== null) break;
+  }
+  test.skip(list === null, "no drawer of this game's frames holds a list longer than it shows");
+  const f = await finger(page, browserName);
+  const still = await view(page);
+  await f.down({ x: list!.x, y: list!.y + 120 });
+  await slide(f, { x: list!.x, y: list!.y + 120 }, { x: list!.x, y: list!.y - 120 }, 16);
+  await f.up();
+  await expect.poll(() => page.evaluate(() => document.querySelector("[data-spec-list]")!.scrollTop), { message: "the list scrolled under the finger" }).toBeGreaterThan(0);
+  expect(await view(page)).toEqual(still);
 });
