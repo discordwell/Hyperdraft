@@ -28,7 +28,7 @@
 //   `touch-action` the page and each card compute (WebKit's touches are sent as pointer events, which skip the
 //   browser's own pan and zoom: what it would do is read here).
 // - what is drawn past the design box or the window, outside any box that scrolls to it; and what a box cuts on a side
-//   it was not laid out to scroll. A box scrolls the way its overflow asks (`overflow-x` or `overflow-y` auto or scroll,
+//   it was not laid out to scroll, words a box that hides what spills cuts short sideways among them. A box scrolls the way its overflow asks (`overflow-x` or `overflow-y` auto or scroll,
 //   in its own style or a rule of the page's); a box asked to scroll one way only scrolls the other way too when
 //   something in it is too large that way (the browser makes the other side auto), and what lies past that side is cut,
 //   not reached: a row too wide for a list laid out to scroll down. Such a box is read too, with how far it scrolls the
@@ -40,8 +40,9 @@ import type { Box, PageRead } from "./facts.ts";
 
 /**
  * Bumped when the shape of what the phone walker reads changes; part of every phone page's cache key. 2: `boxes`, and
- * `outside` names the box that cuts a thing on a side it was not laid out to scroll. 3: `scrolledWords`, and the press
- * area of a thing a finger scrolls to is read as a finger meets it there, not by its box.
+ * `outside` names the box that cuts a thing on a side it was not laid out to scroll. 3: `scrolledWords`, the press
+ * area of a thing a finger scrolls to read as a finger meets it there, not by its box, and words a box that hides what
+ * spills cuts short sideways in `outside`.
  */
 export const PHONE_FACTS_VERSION = 3;
 
@@ -90,7 +91,7 @@ export type HoverRuleFact = { readonly selector: string; readonly shows: readonl
 
 /**
  * Something drawn past the design box or the window, or cut by a box on a side that box was not laid out to scroll
- * (`in`, that box's id), by how many px at most.
+ * (`in`, that box's id; words a box that hides what spills cuts short sideways among them), by how many px at most.
  */
 export type OutsideFact = { readonly id: string; readonly what: "control" | "words" | "card"; readonly box: Box; readonly past: number; readonly in?: string };
 
@@ -441,11 +442,34 @@ export function collectPhone(): PhoneRead {
     boxIds.set(e, id);
     return id;
   };
+  /**
+   * The box round `el` (inside the app) that hides what spills sideways (`overflow-x` hidden or clip) and cuts `r` short
+   * there, more than a pixel, while 2 px or more of it stays in its view, and by how much: words cut, not words a box
+   * shuts away whole. A box that writes an ellipsis where it cuts (`text-overflow: ellipsis`) says it cuts, and is left.
+   * Sideways alone: words a box cuts across their lines are the frame facts' `inkCut`, read from the letters' outlines.
+   */
+  const cutSideways = (el: Element, r: DOMRect): { by: number; in: Element } | null => {
+    let found: { by: number; in: Element } | null = null;
+    for (let e = el.parentElement; e !== null && e !== app && e !== document.body; e = e.parentElement) {
+      const css = getComputedStyle(e);
+      if ((css.overflowX !== "hidden" && css.overflowX !== "clip") || css.textOverflow === "ellipsis") continue;
+      const b = e.getBoundingClientRect();
+      const lo = b.left + e.clientLeft;
+      const hi = lo + e.clientWidth;
+      const by = Math.max(lo - r.left, r.right - hi);
+      if (by > 1 && Math.min(r.right, hi) - Math.max(r.left, lo) >= 2 && (found === null || by > found.by)) found = { by, in: e };
+    }
+    return found;
+  };
   const note = (el: Element, r: DOMRect, what: "control" | "words" | "card", id?: string) => {
     if (r.width < 1 || r.height < 1 || el.closest("[inert], [aria-hidden=true]") !== null || !shown(el)) return;
     const reach = reachOf(el, r);
-    if (reach.past <= 1) return;
-    outside.push({ id: id ?? pressIds.get(el) ?? idOf(el), what, box: boxOf(r), past: r2(reach.past), ...(reach.in !== null && reach.cut >= reach.past ? { in: boxId(reach.in) } : {}) });
+    if (reach.past > 1) {
+      outside.push({ id: id ?? pressIds.get(el) ?? idOf(el), what, box: boxOf(r), past: r2(reach.past), ...(reach.in !== null && reach.cut >= reach.past ? { in: boxId(reach.in) } : {}) });
+      return;
+    }
+    const hid = what === "words" ? cutSideways(el, r) : null;
+    if (hid !== null) outside.push({ id: id ?? idOf(el), what, box: boxOf(r), past: r2(hid.by), in: boxId(hid.in) });
   };
   for (const p of presses) note(p.el, p.el.getBoundingClientRect(), "control");
   for (const el of document.querySelectorAll("[data-card-uid]")) if (el.closest("[data-drag-ghost]") === null) note(el, el.getBoundingClientRect(), "card");

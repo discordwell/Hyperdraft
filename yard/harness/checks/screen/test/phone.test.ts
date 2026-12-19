@@ -18,6 +18,8 @@ import rowInList from "../../../plants/screen/phone-row-in-list.plant.ts";
 import remount from "../../../plants/screen/phone-remount.plant.ts";
 import pressBelowFold from "../../../plants/screen/phone-press-below-fold.plant.ts";
 import wordsBelowFold from "../../../plants/screen/phone-words-below-fold.plant.ts";
+import rowInPanel from "../../../plants/screen/phone-row-in-panel.plant.ts";
+import nameCut from "../../../plants/screen/phone-name-cut.plant.ts";
 import type { TestRoot } from "./ctx.ts";
 import { NO_GAME, faultsOf, onFrames, onPlant, testRoot } from "./ctx.ts";
 
@@ -56,6 +58,8 @@ describe("each plant", () => {
     [fits, rowInList, "screen.phone-outside"],
     [fits, rowInList, "screen.phone-box-scrolls"],
     [fits, wordsBelowFold, "screen.phone-text-small"],
+    [fits, rowInPanel, "screen.phone-outside"],
+    [fits, nameCut, "screen.phone-name-cut"],
     [turn, remount, "screen.phone-turn-remounted"],
   ];
   for (const [check, plant, code] of cases)
@@ -209,6 +213,18 @@ describe("screen.phone-fits", () => {
       'rules "Deal 6." are drawn at 11.5 px, under the phone\'s 12 px, where a finger scrolls region:fence to them',
       'words "small print at the end" are drawn at 8.94 px, under the phone\'s 11 px, where a finger scrolls region:fence to them',
     ]);
+  });
+
+  // The kit verifier (round 2, 2026-12-19): phone pages carry the desk's frame facts, and no phone check read their
+  // clipping; on the bench a card's name cut by its own box on the study page at phone sizes was named by nothing.
+  it("holds a phone page to the desk's clipping verdict: a control cut by a frame, a card's name cut by its box", () => {
+    const p = at844();
+    const c = p.facts.controls[0]!;
+    p.facts.controls[0] = { ...c, clip: "ancestor", seen: { ...c.box, w: c.box.w - 20 } };
+    p.facts.cards[0] = { ...p.facts.cards[0]!, title: { words: "Strike", broken: [], cut: true } };
+    const got = fitProblems(p);
+    expect(codes(got)).toEqual(["screen.phone-clipped", "screen.phone-name-cut"]);
+    expect(got.find((f) => f.code === "screen.phone-name-cut")!.message).toMatch(/^the card name "Strike" is cut by its box at /);
   });
 
   it("holds rules at 12 and other words at 11", () => {

@@ -14,9 +14,10 @@
 //   MOST_TIPS tries the kinds left are named as untried;
 // - the turn: the first frame at rest of each kind of page held upright (PHONE_TURNED) and turned back, the ask read
 //   while upright and the page read after, with whether the app's element and the stage's canvas are the ones before;
-// - six planted faults on a frame of the game's own, each of which the read must show: a 40 px button, words shown on
+// - seven planted faults on a frame of the game's own, each of which the read must show: a 40 px button, words shown on
 //   hover alone, a row wider than the window, a row wider than a list laid out to scroll down, 9 px words and a 40 px
-//   button below a list's fold, and a tree that remounts when the phone turns.
+//   button below a list's fold, a row cut short by a panel that hides what spills, and a tree that remounts when the
+//   phone turns.
 //
 // Cached as the desk pass is: a page by the frame's hash, the build and the phone walker (`PHONE_WALKER`: the phone
 // walker, the frame facts' walker, this pass and the finger); the anchors and the turn of a frame by the same key.
@@ -429,7 +430,7 @@ export async function phonePass(o: { readonly browser: Browser; readonly url: st
 }
 
 // ---------------------------------------------------------------------------
-// The six planted faults: each laid on a frame of the game's own at the first phone size, on a page of its own, and
+// The seven planted faults: each laid on a frame of the game's own at the first phone size, on a page of its own, and
 // shown only when the phone read finds it.
 
 /** A button 40 px square, under the floor of 44 (`screen.phone-press`). */
@@ -442,6 +443,8 @@ export const PLANT_ROW = "a row wider than the window";
 export const PLANT_ROW_LIST = "a row wider than the list that scrolls it down";
 /** Words at 9 px and a 40 px button below the fold of a list laid out to scroll down (the verifier's probe, round 2). */
 export const PLANT_BELOW_FOLD = "small words and a 40 px button below a list's fold";
+/** A row of words cut short sideways by a panel that hides what spills (the verifier's P4d, round 2). */
+export const PLANT_ROW_PANEL = "a row cut short by a panel that hides what spills";
 /** A tree that remounts as the window turns. */
 export const PLANT_REMOUNT = "a tree that remounts when the phone turns";
 
@@ -530,6 +533,19 @@ async function phonePlants(browser: Browser, url: string, query: string, f: Fram
     const p = r.presses.find((x) => x.id === "control:planted-below");
     const small = p !== undefined && p.scrolls && p.hit !== null && Math.min(p.hit.w, p.hit.h) < 44;
     return { shown: words.some((w) => w.font < 11) && small, saw: [`${words.length} planted runs scrolled to (${words.map((w) => `${w.font} px`).join(", ") || "none"}); the planted button ${p === undefined ? "not among the presses" : `${p.scrolls ? "scrolled to" : "not scrolled to"}, press area ${p.hit === null ? "none" : `${p.hit.w}x${p.hit.h}`}`}`] };
+  });
+  await on(PLANT_ROW_PANEL, async (page) => {
+    await loadPhoneFrame(page, f, size);
+    await page.evaluate(() => {
+      const panel = document.createElement("div");
+      panel.setAttribute("data-region", "planted-panel");
+      Object.assign(panel.style, { position: "fixed", left: "100px", top: "100px", width: "300px", overflow: "hidden", zIndex: "2147483647", background: "white" });
+      panel.innerHTML = '<div style="width:340px;display:flex;justify-content:space-between;white-space:nowrap;font-size:14px"><span>Row</span><span>A planted panel\'s far end</span></div>';
+      (document.querySelector("[data-region=app]") ?? document.body).appendChild(panel);
+    });
+    const r = await phoneRead(page);
+    const cut = r.outside.filter((x) => x.id.startsWith("words:A planted panel") && x.in === "region:planted-panel");
+    return { shown: cut.length > 0, saw: [`${cut.length} planted runs cut by the panel (${cut.map((c) => `${c.past} px`).join(", ") || "none"})`] };
   });
   await on(PLANT_REMOUNT, async (page) => {
     const t = await turnFrame(page, f, size, true);

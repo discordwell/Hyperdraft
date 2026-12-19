@@ -91,6 +91,24 @@ test("below the fold of a list laid out to scroll down, a finger's press areas a
   expect(await page.evaluate(() => document.querySelector("[data-region=shop]")!.scrollTop), "the list is back where it was").toBe(0);
 });
 
+// The verifier's plant P4d (round 2, 2026-12-19): a row 20 px too wide for a 300 px panel that hides what spills had its
+// end cut inside the window, and the walker let it pass ("on a side it hides, what lies past is not drawn"). Words a
+// box cuts short sideways are cut; words it hides whole, and words cut where the box writes an ellipsis, are not.
+const HIDING = `<!doctype html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0">
+  <div data-region="app" data-form="phone" style="position:relative;width:750px;height:340px;overflow:hidden;font:14px sans-serif">
+    <div data-region="panel" style="position:absolute;left:12px;top:20px;width:300px;overflow:hidden">
+      <div style="${ROW};width:320px;flex-wrap:nowrap"><span>Panel start</span><span>panel far end</span></div>
+    </div>
+    <div data-region="dots" style="position:absolute;left:12px;top:80px;width:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">A name too long for its plate</div>
+    <div data-region="drawer" style="position:absolute;left:12px;top:140px;width:200px;height:40px;overflow:hidden"><div style="margin-left:220px;white-space:nowrap">Shut away whole</div></div>
+  </div>
+</body>`;
+
+test("words a box that hides what spills cuts short sideways are cut by it; hidden whole or ended with an ellipsis, not", async ({ page }) => {
+  const r = await read(page, HIDING);
+  expect(r.outside.map((o) => ({ id: o.id, past: Math.round(o.past), in: o.in ?? null }))).toEqual([{ id: "words:panel far end", past: 20, in: "region:panel" }]);
+});
+
 test("a list a rule asks to scroll both ways scrolls the row to a finger: nothing cut, no box", async ({ page }) => {
   const r = await read(page, pageWith('class="both"'));
   expect(r.outside).toEqual([]);

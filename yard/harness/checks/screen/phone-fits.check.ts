@@ -14,14 +14,29 @@
 // - no words under the phone's floors: every run of words with a letter or a digit at `screen.phone-text` or above,
 //   and rules at `screen.phone-rules` or above, in CSS px as drawn (`screen.phone-text-small`, `screen.phone-rules-small`):
 //   the runs in view (the frame facts) and the runs a finger scrolls to, below a list's fold (the walker's
-//   `scrolledWords`; the verifier's probe, round 2: 9 px words at the end of the shop's list were never measured).
+//   `scrolledWords`; the verifier's probe, round 2: 9 px words at the end of the shop's list were never measured);
+// - nothing clipped, by the desk's own verdict (clipping.check.ts `clipping`) on the frame facts a phone page carries: a
+//   control cut by a frame or the window outside a scroller, words cut inside a control, letters' ink cut by a box, a
+//   card's name broken inside a word or cut by its box, a card's words past their box (`screen.phone-clipped`,
+//   `screen.phone-name-broken`, `screen.phone-name-cut`, `screen.phone-card-words-past`). The kit's verifier, round 2:
+//   phone pages were read by no clipping verdict, and a card's name cut on the bench's study page passed.
 
 import type { Check, Fault } from "../types.ts";
+import type { Clipped } from "./clipping.check.ts";
+import { clipping } from "./clipping.check.ts";
 import { tally } from "./facts.ts";
 import type { PhonePage } from "./phone.ts";
 import { PHONE_MIN_SCALE, RULES, TEXT, deskOnly, noPhone, openPhone, phoneFault, phoneVerdict } from "./phone.ts";
 
 const ROW = "LN4013";
+
+/** The desk verdict's codes as the phone names them, with the fix on a phone. */
+const CLIPPED: Readonly<Record<NonNullable<Clipped["code"]> | "screen.clipped", readonly [code: string, fix: string]>> = {
+  "screen.clipped": ["screen.phone-clipped", "keep every control and its words whole inside the window and the boxes round it on a phone; a box that cuts on purpose scrolls"],
+  "screen.name-broken": ["screen.phone-name-broken", "draw the card's name with the shell's Card, whose last steps keep each word whole; else give the phone's face more room"],
+  "screen.name-cut": ["screen.phone-name-cut", "give the face room for its name on a phone: a wider face, or a name that fits it"],
+  "screen.card-words-past": ["screen.phone-card-words-past", "draw the card with the shell's Card, whose fit reads its words' width as well as their height; else give the phone's face more room"],
+};
 
 /** The faults of one phone page. */
 export function fitProblems(page: Pick<PhonePage, "at" | "facts">): Fault[] {
@@ -41,6 +56,10 @@ export function fitProblems(page: Pick<PhonePage, "at" | "facts">): Fault[] {
     );
   for (const b of r.boxes)
     out.push(phoneFault("screen.phone-box-scrolls", page, `${b.id} scrolls ${b.axis === "x" ? "sideways" : "down"} by ${b.by} px, and it was laid out to scroll ${b.axis === "x" ? "down" : "sideways"} alone`, ROW, `keep what is in it inside its ${b.axis === "x" ? "width" : "height"}; a box meant to scroll both ways asks for both`));
+  for (const c of clipping(f).faults) {
+    const [code, fix] = CLIPPED[c.code ?? "screen.clipped"];
+    out.push(phoneFault(code, page, c.message, ROW, fix));
+  }
   for (const t of [...f.text, ...r.scrolledWords]) {
     if (!(t.font > 0) || !/[\p{L}\p{N}]/u.test(t.text)) continue;
     const words = `"${t.text.replace(/\s+/g, " ").slice(0, 30)}"`;
@@ -58,7 +77,7 @@ const check: Check = {
   cls: "gate",
   holds: { stage: false, why: "a page that does not fit a phone; the desk is drawn as before" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
-  plants: ["screen.phone-row-overflow", "screen.phone-row-in-list", "screen.phone-words-below-fold"],
+  plants: ["screen.phone-row-overflow", "screen.phone-row-in-list", "screen.phone-words-below-fold", "screen.phone-row-in-panel", "screen.phone-name-cut"],
   reads: ["facts"],
   needs: "a client whose forms include the phone: every page fits the phone box held on its side, never drawn smaller than the phone form allows, with nothing past the box or cut by a list it stands in, nothing that scrolls sideways, and words at the phone's floors",
   async run(_game, ctx) {
