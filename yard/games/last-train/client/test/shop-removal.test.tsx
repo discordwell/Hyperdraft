@@ -10,6 +10,7 @@ import type { Size } from "../../../../packages/shell/src/game.ts";
 import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { REMOVE_BACK, RemoveCard, Shop } from "../pages.tsx";
+import { PhoneShop } from "../phone/views.tsx";
 import { cancel } from "../slice.tsx";
 import type { Model } from "../shape.tsx";
 import { CONTROL, ZONE, pageObs } from "../shape.tsx";
@@ -61,9 +62,10 @@ describe("the shop's card removal (LN539)", () => {
     expect(sent).toEqual(["open"]);
     for (const [form, size] of BOXES) {
       const before = drawnAt("shop", size, form);
-      const page = Shop({ model: before.model, box: before.box, send: (m) => sent.push(m) }) as ReactElement;
+      const view = form === "desk" ? Shop : PhoneShop;
+      const page = view({ model: before.model, box: before.box, send: (m) => sent.push(m) }) as ReactElement;
       const opens = elementsOf(page).filter((e) => e.type === RemoveCard);
-      expect(opens.length, `${form}`).toBe(form === "desk" ? 1 : opens.length);
+      expect(opens.length, `${form} ${size.w}x${size.h}`).toBe(1);
       const { markup, model } = drawnAt("shop", size, form, "mouse", (s) => s.send({ kind: "local", msg: { t: "removing", open: true } }));
       expect(tagsWith(markup, { "data-zone": ZONE.remove }).length, `${form} ${size.w}x${size.h}`).toBe(1);
       for (const k of removeKeys(model)) expect(markup).toContain(`data-action-key="${k}"`);

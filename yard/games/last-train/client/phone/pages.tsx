@@ -180,14 +180,15 @@ export const PRICE_H = TAP;
  * The Cash Cow's shop on a phone: her picture and line at the column's head, LEAVE at its foot and over it the one
  * control that opens Daisy's deck to take a card off her hands, with its price (LN539); the crate in the content: each
  * card at the least face with its price under it, then her fittings, in one row that scrolls sideways. With the deck
- * open, its piles stand in the content (scrolling down) and BACK takes LEAVE's place.
+ * open, its piles stand in the content (scrolling down) and BACK takes the removal's place.
  */
 export function phoneShopLayout(size: Size, need: { readonly cards: number; readonly relics: number; readonly removal: boolean; readonly open: boolean; readonly line: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly remove: Rect | null; readonly lineBox: Rect } {
   const f = phoneFrame(size);
-  const ways = phoneWays(f.column, need.removal && !need.open ? 2 : 1);
-  const remove = need.removal && !need.open ? ways.ways[0]! : null;
+  // Over LEAVE, the removal's one control; with the deck open, BACK in its place.
+  const ways = phoneWays(f.column, need.removal ? 2 : 1);
+  const remove = need.removal ? ways.ways[0]! : null;
   const lineBox: Rect = { x: f.column.x, y: f.column.y, w: f.column.w, h: Math.max(0, Math.min(ways.top - f.column.y, TRADER.h + GAP + wrap(need.line, 12, f.column.w).lines * lineH(12))) };
-  const parts: Part[] = [part("bar", "area", f.bar), part("content", "area", f.content), part("trader", "words", lineBox, { px: 12 }), ...ways.ways.map((r) => part(r === remove ? "remove a card" : need.open ? "back" : "leave", "control", r, { px: WAY_PX }))];
+  const parts: Part[] = [part("bar", "area", f.bar), part("content", "area", f.content), part("trader", "words", lineBox, { px: 12 }), ...ways.ways.map((r) => part(r !== remove ? "leave" : need.open ? "back" : "remove a card", "control", r, { px: WAY_PX }))];
   const room = { w: f.content.w, h: f.content.h - PRICE_H };
   const n = need.cards + need.relics;
   const row = phoneFaces(n, room);

@@ -1044,12 +1044,12 @@ export function berthLayout(n: number): { readonly scrolls: boolean; readonly h:
 }
 
 /** The Berth's fitting as the run holds it: its name and its words (the fitting's own), else its key's. */
-function fittingOf(o: Observation, fitting: string): { readonly name: string; readonly text: string } {
+export function fittingOf(o: Observation, fitting: string): { readonly name: string; readonly text: string } {
   return o.run.relics.find((r) => r.relic === fitting) ?? { name: cap(RELIC), text: "" };
 }
 
 /** A Berth's heading: its fitting's picture and what it asks, the fitting's words behind a hover. */
-function BerthHead(props: { readonly fitting: string; readonly title: string; readonly line: string; readonly children: ReactNode }) {
+export function BerthHead(props: { readonly fitting: string; readonly title: string; readonly line: string; readonly children: ReactNode }) {
   const tip = useTip({ title: props.title, line: props.line });
   return (
     <span {...tip} data-region="berth-head" className="display" style={{ display: "inline-flex", alignItems: "center", gap: 10, height: BERTH_HEAD, fontSize: "var(--fs-lg)", whiteSpace: "nowrap" }}>
@@ -1091,7 +1091,7 @@ export function BerthRow(props: { readonly berth: readonly BerthItem[]; readonly
   );
 }
 
-function BerthCard(props: { readonly actionKey: string; readonly tip: TipWords; readonly children: ReactNode }) {
+export function BerthCard(props: { readonly actionKey: string; readonly tip: TipWords; readonly children: ReactNode }) {
   const tip = useTip(props.tip);
   return (
     <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-way": "berth" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
