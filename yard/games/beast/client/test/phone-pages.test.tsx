@@ -34,9 +34,9 @@ import { layoutOf, pageObs } from "../table.tsx";
 import { choiceParts, rewardParts, shopParts } from "../views.tsx";
 import { phoneHandSlots } from "../phone/fight.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
-import { phoneRewardLayout, phoneRunLayout, phoneShopLayout } from "../phone/pages.tsx";
+import { phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneTitleLayout } from "../phone/pages.tsx";
 import { AIM_WHY } from "../phone/play.tsx";
-import { BAR_H, PHONE_SIZES, TAP } from "../phone/rect.tsx";
+import { BAR_H, FOOT, PHONE_SIZES, TAP } from "../phone/rect.tsx";
 import { barNeedsOf } from "../phone/views.tsx";
 import { RAISE_LINE_TOUCH, TOUCH_SAYS, sayFor } from "../phone/words.tsx";
 
@@ -234,6 +234,27 @@ describe("the run's pages on a phone", () => {
       expect(Math.min(boxOf(open[0]!).w, boxOf(open[0]!).h), at(s)).toBeGreaterThanOrEqual(TAP);
       expect(tagsWith(markup, { "data-zone": "remove" }), at(s)).toEqual([]);
       expect(tagsWith(markup, { "data-way": null }).length, at(s)).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("the cover on a phone", () => {
+  // The cover's card stood taller than a 712 by 300 box, its title cut off the top (the frames' sweep, 2026-12-19): on a
+  // phone it is laid out by phoneTitleLayout, standing whole above the page's foot.
+  it("stands the card whole in the box, its title at the layout's size, every button a finger tall", () => {
+    for (const s of PHONES) {
+      setInputKind("touch", undefined);
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      const box = phoneBox(s);
+      const markup = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, createElement(Page, { box }))));
+      const card = tagsWith(markup, { "data-region": "cover" });
+      expect(card.length, at(s)).toBe(1);
+      const l = phoneTitleLayout(s, { buttons: 2, titleChars: client.words.title.length, hookChars: client.words.hook?.length ?? 0 });
+      const want = l.parts.find((p) => p.name === "card")!.r;
+      expect(card[0], at(s)).toContain(`width:${want.w}px`);
+      expect(card[0], at(s)).toContain(`max-height:${s.h - 2 * FOOT}px`);
+      expect(markup, at(s)).toContain(`font-size:${l.titlePx}px`);
+      for (const t of tagsWith(markup, { "data-control": null }).filter((x) => ["settings", "credits"].includes(attr(x, "data-control") ?? ""))) expect(t, at(s)).toContain(`min-height:${TAP}px`);
     }
   });
 });
