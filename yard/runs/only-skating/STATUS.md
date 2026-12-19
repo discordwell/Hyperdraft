@@ -8,20 +8,20 @@ Restart job: none. If the session running advance ends, the run is stopped: no r
 Bill: 34.2 of 250 agent-hours planned; 96 model runs (not planned); most: T7 15.2 of 8.9, T5 5.4 of 8.9, T3 4.2 of 8.9, T4 3.3 of 8.9, T6 2.7 of 8.9
 Load: the journal samples the machine's load average at every gate; `pnpm yard bench` splits the load into the harness's own process tree and the rest, and `stage end` reads it before each loop.
 First run: 32 stages have never completed under the harness.
-Late notes: 80 rows; 54 taken, 25 placed, 1 open, 0 red.
+Late notes: 99 rows; 54 taken, 42 placed, 3 open, 0 red.
 Lanes: gameplay held by T2, graphics free, words free, harness not made yet.
 
 | Stage | Status | Round | Role | Age | Waits on | Open, carried | Last notes line |
 |---|---|---|---|---|---|---|---|
 | T0 | done, passed | 1 | first |  |  |  |  |
 | T1 | done, passed | 1 | first |  |  |  | - Late notes re-read before finishing: 18 rows, unchanged. |
-| T2 | running | 2 | again |  |  |  | - Done. Open: the four asks; the referee's and the cold read's hearing of the lines. |
-| T6 | pending | 2 | following |  | needs T2 |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
-| T3 | pending | 3 | again |  | needs T2, T6 |  | - 05:10:19Z Report written: run/results/T3/r3/p0/draft-codex.md. Late notes re-read before finishing |
-| T4 | pending | 2 | again |  | needs T3 |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
-| T5 | pending | 5 | again |  | needs T4 |  | - Report written: run/results/T5/r4/p0/fix.md. Late notes re-read before finishing: 56 rows, unchang |
-| T7 | pending | 3 | again |  | needs T4, T6 |  | - 03:00 Report written: run/results/T7/r2/p0/looker-screen.md (12 found). Server stopped, no browser |
-| T8 | pending | 3 | following |  | needs T7 |  |  |
+| T2 | running | 2 | again | 0.3 h |  |  | - Codex started: pid 97977 at 2026-12-19T15:57:00Z, thread 01a28f05-5923-7362-9764-ff5e819f7836. The |
+| T6 | pending | 3 | again |  | needs T2 |  | - Not run: pnpm gfx and pnpm game (the stage's end runs them). |
+| T3 | pending | 4 | again |  | needs T2, T6 |  | - 05:10:19Z Report written: run/results/T3/r3/p0/draft-codex.md. Late notes re-read before finishing |
+| T4 | pending | 3 | again |  | needs T3 |  | - Report written: run/results/T4/r1/p0/verifier.md. Late notes at last read: 51 rows (LN369 new, T7' |
+| T5 | pending | 6 | again |  | needs T4 |  | - Report written: run/results/T5/r4/p0/fix.md. Late notes re-read before finishing: 56 rows, unchang |
+| T7 | pending | 4 | again |  | needs T4, T6 |  | - 03:00 Report written: run/results/T7/r2/p0/looker-screen.md (12 found). Server stopped, no browser |
+| T8 | pending | 4 | following |  | needs T7 |  |  |
 | A1 | pending | 1 | first |  | needs T8, T5 |  |  |
 | A2 | pending | 1 | first |  | needs A1 |  |  |
 | A3 | pending | 1 | first |  | needs A2 |  |  |
@@ -61,7 +61,7 @@ Lanes: gameplay held by T2, graphics free, words free, harness not made yet.
 - T7 carried art.screens (band, round 2) to G1 as late note LN407: figure band 13.0% edges, over the accepted screens' 12.1% at 1024 wide: 6.4 points where the figures stand (rows 430 to 638), 6.6 under their feet (rows 638 to 
 - T8 carried stop.page (gate, round 2) to J2 as late note LN410: the first screen holds 395 words, over the 300 its screen holds
 
-## Open asks: 34 to the harness, 0 a stage must close, 11 with no stage named, 2 to the owner
+## Open asks: 39 to the harness, 0 a stage must close, 11 with no stage named, 2 to the owner
 
 To the owner (they block no stage; the next stop page asks each among its questions):
 - T1-session-clock (to owner, about docs/yard/only-skating/research/what-binds.md): The skating kind's founder times each session: two minutes in Tony Hawk's Pro Skater 1 + 2, a timer its makers removed
@@ -102,6 +102,11 @@ To the harness (they block no stage of the game; a harness unit answers them wit
 - LN500-holder (to harness, about yard/harness/ledger/rows.json): Row LN500 ("The bail as built is no decision, because the foes' hits are shown before she ends her turn, so she lands whenever a hit wou
 - LN501-holder (to harness, about yard/harness/ledger/rows.json): Row LN501 ("Riding on never loses the line: she keeps her tricks and takes the damage, so each turn of a ride is a choice to continue, p
 - LN503-holder (to harness, about yard/harness/ledger/rows.json): Row LN503 ("A card that takes a foe, as Pressure Flip does, is played by the gesture a person tries, and the screen shows where it can g
+- LN509-holder (to harness, about yard/harness/ledger/rows.json): Row LN509 ("A line that lands four tricks of one kind is an Ultimate, a named thing with its own word on screen and in the wiki, and lan
+- LN512-holder (to harness, about yard/harness/ledger/rows.json): Row LN512 ("The 540 carries a run by itself in the build of 2026-12-16, which breaks the rule that no one card wins a run alone, so it i
+- LN513-holder (to harness, about yard/harness/ledger/rows.json): Row LN513 ("Every kind of trick pays a benefit a player can see and build on, so that spin is one strong line among several and not the 
+- LN520-holder (to harness, about yard/harness/ledger/rows.json): Row LN520 ("What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household 
+- LN523-holder (to harness, about yard/harness/ledger/rows.json): Row LN523 ("An example in the owner's description names one member of a class, and the design builds the whole class and never the examp
 
 To a lane, with no stage named (they block nothing until `pnpm yard ask --assign <id> --stage <stage>` names one):
 - T6-belongs-giant (to words, about docs/yard/only-skating/research/belongs/xenos.json): A row in the research's belongs lists for the comic-book green giant: a huge green muscle man with a mop of black

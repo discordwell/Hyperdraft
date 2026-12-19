@@ -698,3 +698,244 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: Fix the instance the owner named: the kinds of trick other than spin in the played build of 2026-12-16 (from LN513).
 - placed: T3
+
+## LN516
+
+- at: 2026-12-19T16:07:01.703Z
+- by: owner
+- rule: The hosted ask runs on Haiku with an Anthropic key taken from the owner's other projects.
+- quote: haiku is fine; we have a haiku api key check my other projects.
+- mark: direction, kept
+
+## LN517
+
+- at: 2026-12-19T16:07:01.703Z
+- by: owner
+- rule: The session drives a Codex 6.3 agent itself for the graphics, without waiting for the owner's own Codex.
+- quote: You can drive a codex 6.3 agent.
+- mark: direction, kept
+
+## LN518
+
+- at: 2026-12-19T16:07:01.703Z
+- by: owner
+- rule: Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink.
+- quote: Tell it to make the graphics grimdark
+- mark: instruction, kept
+- placed: T6
+
+## LN519
+
+- at: 2026-12-19T16:07:01.703Z
+- by: owner
+- rule: The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied.
+- quote: pass on that it should be evoke 40k more directly
+- mark: instruction, kept
+- placed: T6
+
+## LN520
+
+- at: 2026-12-19T16:07:01.703Z
+- by: owner
+- rule: What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.
+- quote: (the necrons look like they're weilding fucking plungers FFS)
+- mark: complaint, kept
+- placed: T6
+
+## LN524
+
+- at: 2026-12-19T16:07:01.703Z
+- by: maintainer
+- rule: Fix the instance the owner named: the weapons of the skeletal metal undead in Only Skating's build of 2026-12-16 (from LN520).
+- placed: T6
+
+## LN521
+
+- at: 2026-12-19T16:07:01.703Z
+- by: owner
+- rule: Every kind of trick has mechanics of the depth spin has, a way to build up within a line that pays more at each step and its own god trick at the top, each in its own manner.
+- quote: Other tricks should have similar mechanics to spins
+- mark: instruction, kept
+- placed: T3
+
+## LN522
+
+- at: 2026-12-19T16:07:01.703Z
+- by: owner
+- rule: The 720 is one god trick among several, and each kind of trick has a god trick of its own.
+- quote: I meant 720 as an example of a god trick not the end-all-be-all.
+- mark: instruction, kept
+- placed: T3
+
+## LN523
+
+- at: 2026-12-19T16:07:01.703Z
+- by: owner
+- rule: An example in the owner's description names one member of a class, and the design builds the whole class and never the example alone.
+- quote: this is a fault of agents hewing too closely to my description I meant 720 as an example of a god trick not the end-all-be-all.
+- mark: complaint, kept
+- placed: T1
+
+## LN525
+
+- at: 2026-12-19T16:07:01.703Z
+- by: maintainer
+- rule: Fix the instance the owner named: Only Skating's god trick, built for spin alone because the description named the 720 (from LN523).
+- placed: T1
+
+## LN526
+
+- at: 2026-12-19T16:08:06.182Z
+- by: maintainer
+- rule: How T6 runs for Only Skating this round, a grimdark look drawn in code by Codex (with LN493, LN518, LN519, LN520); this stands in place of the stage's lines on pictures made through codex_image.py and of the kept style hot-rose, and the rest of the stage's task stands. (1) A treatment is code: a three.js scene (the version packages/shell holds) that draws a fight at a spot of each act, with the ground, the light, the weather, the skater in roll, pop, spin, grab, grind, land and hit, one figure of each party (the fanatic empire's armoured knights, its conscript infantry, the skeletal metal undead and their keeper, the green brutes, the dark gods' Bailiff) in idle, attack and hit, and, drawn in code too, card pictures for each kind of trick, a gift, the intro's first picture and a cutscene panel. No image tool, no downloaded texture, model or font file, no binary of any kind; the code lives under yard/games/only-skating/look/<treatment>/ and is committed. (2) Grimdark means dark, heavy, worn and menacing: scale, mass, soot, rust, bone, candle and furnace light, a sky at war. Each party is known at a glance as its trope of the grim dark far future, and what a figure holds reads at once as a weapon of its kind (the undead's weapons in the last build read as plungers: give them long ancient energy weapons with a lit core, blades and staves that could kill). The designs are the game's own: no name, insignia, emblem, heraldry or model of Games Workshop's is copied, and no figure is a copy of one of its characters or kits (the session's limit of 5.39). (3) The seat does not draw the look itself: it writes Codex a brief (its direction, the story's places and cast, the research's look findings, this row's words on grimdark), runs it with `codex exec --skip-git-repo-check -m gpt-6.3-astra -c model_reasoning_effort=xhigh` (never sign in or out of anything; if the route does not serve that model, the strongest it serves, named in the result), opens every render, and sends Codex back with the faults it sees, three rounds at most. (4) A picture is a render: a script beside the treatment renders its composed screens at the size grid's largest and smallest sizes, and each figure alone in each pose, through headless Chromium with software GL (the SOFTWARE flags of yard/loops/picture-diff.ts) into art-runs/yard-only-skating/style/<treatment>/; renders stay on disk for the measures and the judges and are not committed. (5) The measures are the art check's on the renders beside T1's references and beside the yard's other looks; a treatment led by orange, or nearer another yard game's look than delve's voxel look is to the Beast's, is not taken, and grimdark is not a licence for a screen nobody can read: every figure, card and number reads at the smallest size. (6) The pick moves the kept treatment's code to where the slice's client will import it, writes poses.json with every move made in code, and says in the packet what is drawn in three dimensions and what as SVG.
+- placed: T6
+
+## LN527
+
+- at: 2026-12-19T16:08:06.639Z
+- by: maintainer
+- rule: The slice makes no flat picture this round: its look is the grimdark one T6 keeps, built in code in the client by Codex (codex exec, model gpt-6.3-astra, reasoning effort xhigh) on the real layout and beats, the pictures of the style hot-rose are no longer drawn, and the slice is playable without any generated image.
+- placed: T7
+
+## LN528
+
+- at: 2026-12-19T16:08:53.218Z
+- by: owner
+- rule: Wherever a card is offered or chosen, a right click on it (a hold on a phone) shows the card's upgrades, each as the card it becomes.
+- quote: some rules for every game--right clicking on a card selection should show upgrades
+- mark: instruction, kept
+- placed: T7
+
+## LN529
+
+- at: 2026-12-19T16:08:53.218Z
+- by: owner
+- rule: Only Skating's upgrades are weak and dull in the build of 2026-12-16, and each upgrade is made one a player wants, a change in how the card plays or a jump she feels, and not a small bump of a number.
+- quote: these upgrades kinda suck, BTW
+- mark: complaint, kept
+- placed: T3
+
+## LN531
+
+- at: 2026-12-19T16:08:53.218Z
+- by: maintainer
+- rule: Fix the instance the owner named: the card upgrades of Only Skating's build of 2026-12-16 (from LN529).
+- placed: T3
+
+## LN530
+
+- at: 2026-12-19T16:08:53.218Z
+- by: owner
+- rule: An upgrade is worth choosing over a new card at the point it is offered, which is measured, and a pool whose upgrades are small bumps of a number fails that.
+- quote: these upgrades kinda suck, BTW
+- mark: complaint, kept
+- placed: T3
+
+## LN532
+
+- at: 2026-12-19T16:08:53.218Z
+- by: maintainer
+- rule: Fix the instance the owner named: the card upgrades of Only Skating's build of 2026-12-16 (from LN530).
+- placed: T3
+
+## LN533
+
+- at: 2026-12-19T16:11:55.333Z
+- by: maintainer
+- rule: Read LN498, LN509, LN521 and LN522 as one rule: a 720 is four half turns, so it is spin's Ultimate, and each other kind of trick (flip, grab, grind and any the stage adds) gets its own build-up of spin's depth and its own Ultimate at four, each paying in its own manner and each letting a debt go; LN510's bonus for combining kinds sits beside it, sized so a deck that focuses one kind and splashes is best, and LN512 and LN513 are met by lifting the other kinds to spin, with the 540 brought back only as far as it still carries a run alone after that.
+- placed: T3
+
+## LN534
+
+- at: 2026-12-19T16:35:54.982Z
+- by: owner
+- rule: A game's description does not fit everything in: it says one thing a person would say, and a sentence that lists every party and mechanic in clipped clauses is cut down to that one thing.
+- quote: So here's a prime example of claudeslop. It looks like you're trying to fit everything in while making the description terse, like a freshman writing his resume!
+- mark: complaint, kept
+- placed: T2
+
+## LN543
+
+- at: 2026-12-19T16:35:54.982Z
+- by: maintainer
+- rule: Fix the instance the owner named: Only Skating's hook: "You're a skater crossing a grim far future at war to skate the oldest pool there is, with the army after your booty, the brutes after a meal, the pool's ancient keeper wanting you off his ground, and the dark gods selling you power that never ends well, unless you can land a 720." (from LN534).
+- placed: T2
+
+## LN535
+
+- at: 2026-12-19T16:35:54.982Z
+- by: owner
+- rule: Only Skating's description, on its title, its page and the shelf, is exactly "In the grim darkness of the far future, there is only skating".
+- quote: "In the grim darkness of the far future, there is only skating" is perfectly sufficient.
+- mark: instruction, kept
+- placed: T2
+
+## LN536
+
+- at: 2026-12-19T16:35:54.982Z
+- by: owner
+- rule: Every explanation is given on demand: hovering a thing shows its explanation, and a right click while that explanation shows holds it open until a click outside it, so the player can move into it.
+- quote: Provide explanations on demand (hover over, right click when in a hover menu holds a description so you can click through.
+- mark: instruction, kept
+- placed: T7
+
+## LN537
+
+- at: 2026-12-19T16:35:54.982Z
+- by: owner
+- rule: Inside a held explanation, hovering a rule word opens that word's explanation beside it, nested to a small fixed depth and never without end, and a click on a word inside a held explanation opens its wiki page.
+- quote: Only skating example: if a description of an artifact includes tricks then you can right click to hold that description static (until you click somewhere outside of it) and then hover over other things. so you basically can do like a whole lil nested menu (not infinite recursive forever; a click once you're inside the menu takes you to the wiki).
+- mark: instruction, kept
+- placed: T7
+
+## LN538
+
+- at: 2026-12-19T16:35:54.982Z
+- by: owner
+- rule: A shop offers more cards than a fight's reward does, a wider and different selection worth paying for, beside its artifacts.
+- quote: Shops should offer more cards in general; a problem with these games is that the shop selection is artifacts (good) ... but the card selection is just the same 3 cards you'd get after a fight but you're also paying money
+- mark: instruction, kept
+- placed: T3
+
+## LN539
+
+- at: 2026-12-19T16:35:54.982Z
+- by: owner
+- rule: A shop's card removal shows the deck only when it is clicked, and the player can back out of it without removing a card or paying.
+- quote: card removal (should only show your deck when you click and should allow you to back out)
+- mark: instruction, kept
+- placed: T7
+
+## LN540
+
+- at: 2026-12-19T16:35:54.982Z
+- by: owner
+- rule: A fight's gold is not a flat figure: it varies a little within a range, more for an elite and more again for a boss, as in Slay the Spire.
+- quote: Giving a flat 15 gold per fight and 30 for an elite fight is kinda meh; we should be like spire and be a bit random.
+- mark: instruction, kept
+- placed: T3
+
+## LN541
+
+- at: 2026-12-19T16:35:54.982Z
+- by: owner
+- rule: For now each game's economy follows Slay the Spire's (what fights pay, what a shop holds and what things cost, in proportion), and a game may later have an economy of its own.
+- quote: different games can also have different economies but for now I guess that doing everything spirelike when it comes to eco is fine.
+- mark: guideline, loose
+- placed: T1
+
+## LN542
+
+- at: 2026-12-19T16:35:54.982Z
+- by: owner
+- rule: Only Skating has too few cards, which is its main weakness, and its pool is made much larger, with many cards for every kind of trick.
+- quote: Honestly the main weakness of Only Skating so far is that it's undercooked; there simply aren't enough cards.
+- mark: complaint, kept
+- placed: T3
+
+## LN544
+
+- at: 2026-12-19T16:35:54.982Z
+- by: maintainer
+- rule: Fix the instance the owner named: the card pool of Only Skating's build of 2026-12-16 (from LN542).
+- placed: T3

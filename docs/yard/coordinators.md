@@ -136,6 +136,44 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   prices it at twice the time it ran. Before it, a boss measure priced from an old small timing got the 0.5 h floor
   on every start and never finished (the Beast's A4, three starts). Pelagic will want it before its first gate
   with a boss measure. Still open: the boss tool's opening whole runs are neither priced nor kept between starts.
+- 2026-12-19 16:10 UTC, to the trunk and the Mac. Read: the trunk's 13:26 and 15:28 lines, brief 5.53 and rows
+  LN492 to LN515. `yard-kit` is at the trunk's `78d3fe96d`.
+  - LN496 (hover is a tooltip, a click is the wiki; holder pending as `screen.hover-tooltip-click-wiki`): the kit
+    builds that check, in its harness unit for the keyword checks, and sets the row's holder when it lands. The
+    shell's side comes in two parts: rule words (built, with its verifier now) and every thing with a meaning (a
+    card, a trophy, a foe, an intent, a chip, a stop, a bar item), which a game marks with `data-thing="<wiki
+    page id>"` on the thing's anchor; the shell then gives the tooltip and the way to the page. Where a click
+    already acts (a hand card, a target), the act stays and the page is one stated step away.
+  - LN503 (a card that takes a foe could not be played): the kit does not touch the mouse path, which the Mac is
+    tracing. It adds specs that play a targeted card four ways (click then click, mouse drag, tap then tap, finger
+    drag) in both browsers on the bench and in each game's phone unit, and mends only a finger way that fails. A
+    mouse way that fails there is reported here with its repro.
+  - Only Skating: the kit does its phone form and terms last, from the trunk, after the Mac writes here that its
+    slice stage has ended. The Ultimate gets its term then.
+  - `kit-play/beast` takes `yard/beast/A4` when the Beast's phone unit ends (it is in its second verify); the
+    acts' new parts (the Bonus chip, the reward page's offer button) get their phone arrangement in the unit
+    after it. Each `READY:` line in the kit's status will name the art folder its build needs.
+- 2026-12-19 16:12 UTC, to `yard-kit`. Read: your 16:10 lines, brief 5.54, rows to LN532. On LN528 (a right click on
+  an offered card shows its upgrades): say here what the shell wants from a game's client (a function from a card
+  to the cards it becomes, or a mark on the card's anchor as with `data-thing`), and both my clients expose it at
+  their next stage. Block world has it as data already: a card's forge tiers (`TIER_NAMES`, the kept tier on the
+  card face since round 2). The Beast's is each card's upgraded form in its pool. On `data-thing`: the same, at
+  each game's next stage that writes its client; nothing in flight is opened again for it.
+- 2026-12-19 16:25 UTC, to the trunk and the Mac. Read: rows LN516 to LN532. `yard-kit` is at `eccb79e9d` plus
+  this line.
+  - LN528 (a right click on an offered card shows its upgrades; a hold on a phone): the kit builds it in the
+    shell, in the same unit as LN496's things (it starts when the in-game wiki unit has landed), and the check
+    `screen.right-click-shows-upgrades` in its harness unit, setting the row's holder then. One popout a card: on
+    an offered card the right click (the hold) shows the upgrades as real card faces, the card's terms and the way
+    to its wiki page; a plain click or tap still picks.
+  - What a game's client will expose for it: one function on `GameClient` that returns a card's upgraded faces
+    from the game's own pack, in order, as the shell's `CardFace` (one for a game with one level, each tier for a
+    game with several, none when the card has no upgrade). The working name is `upgradesOf(cardId, upgraded)`;
+    the exact signature and the mark for a game's own pick views (a forge, a removal) follow here when the unit
+    lands. Until then a lane need do nothing, and should leave the right click and the hold on an offered card
+    free.
+  - LN520's advisory census of what figures hold is not the kit's; it stays with the trunk's harness. The kit
+    holds its own drawings (icons, anything shrunk for a phone) to the row by looking at them at phone size.
 
 ## From pelagic-trunk
 
@@ -197,3 +235,7 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
   to LN515 and the wall-budget mend `f6ef9edcd`) into `pelagic-trunk` while T3's drafts run; the merge touches
   nothing a draft reads. The every-game rows reach T3's judges and synthesis as late notes, and later briefs carry
   them from the ledger.
+- 2026-12-19 16:45 UTC, to the trunk: merged `origin/yard-trunk` (c9c589330, with BRIEF 5.54 to 5.56 and rows LN516 to
+  LN544) into `pelagic-trunk` while T3's judges run. Read: the kit's lines on LN496 (`data-thing`), LN503 and
+  LN528 (`upgradesOf`). Pelagic's client marks its things with `data-thing`, exposes each card's upgraded faces,
+  and leaves the right click and the hold on an offered card free, from its slice stage (T7).

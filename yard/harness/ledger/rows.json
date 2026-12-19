@@ -7274,6 +7274,326 @@
     "proposed": []
   },
   {
+    "id": "LN516",
+    "date": "2026-12-19",
+    "quote": "haiku is fine; we have a haiku api key check my other projects.",
+    "rule": "The hosted ask runs on Haiku with an Anthropic key taken from the owner's other projects.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about the site's hosting",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN517",
+    "date": "2026-12-19",
+    "quote": "You can drive a codex 6.3 agent.",
+    "rule": "The session drives a Codex 6.3 agent itself for the graphics, without waiting for the owner's own Codex.",
+    "mark": "direction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about how this session works",
+    "holder": {
+      "kind": "default",
+      "path": "harness/cmd/direction.ts",
+      "example": "the asked step and one beyond, both served"
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN518",
+    "date": "2026-12-19",
+    "quote": "Tell it to make the graphics grimdark",
+    "rule": "Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's look",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T6's referee, T7's lookers, G1's art lookers, G2's lookers, G3's art lookers and G4's lookers read their stage's result against it, row by row",
+      "told": "Only Skating's graphics are grimdark, dark, heavy and menacing, and no longer the bright 1980s ink."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN519",
+    "date": "2026-12-19",
+    "quote": "pass on that it should be evoke 40k more directly",
+    "rule": "The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's look and setting",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T6's referee, T7's lookers, G1's art lookers, G2's lookers, G3's art lookers and G4's lookers read their stage's result against it, row by row",
+      "told": "The look calls the grim dark far future of Warhammer 40,000 to mind far more directly, each party's trope known at a glance with that setting's weight and menace, in designs that stay the game's own, since the session's limit of 5.39 stands and nothing of Games Workshop's names, insignia or designs is copied."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN520",
+    "date": "2026-12-19",
+    "quote": "(the necrons look like they're weilding fucking plungers FFS)",
+    "rule": "What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:screen.weapons-read-as-plungers-census",
+      "told": "What a figure holds reads at a glance as what it is, so a weapon looks like a weapon of its kind and never like a household thing."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN521",
+    "date": "2026-12-19",
+    "quote": "Other tricks should have similar mechanics to spins",
+    "rule": "Every kind of trick has mechanics of the depth spin has, a way to build up within a line that pays more at each step and its own god trick at the top, each in its own manner.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, T7's lookers, A1's verifier and A3's fixer read their stage's result against it, row by row",
+      "told": "Every kind of trick has mechanics of the depth spin has, a way to build up within a line that pays more at each step and its own god trick at the top, each in its own manner."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN522",
+    "date": "2026-12-19",
+    "quote": "I meant 720 as an example of a god trick not the end-all-be-all.",
+    "rule": "The 720 is one god trick among several, and each kind of trick has a god trick of its own.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own mechanic",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, T5's players, A1's verifier and A3's fixer read their stage's result against it, row by row",
+      "told": "The 720 is one god trick among several, and each kind of trick has a god trick of its own."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN523",
+    "date": "2026-12-19",
+    "quote": "this is a fault of agents hewing too closely to my description I meant 720 as an example of a god trick not the end-all-be-all.",
+    "rule": "An example in the owner's description names one member of a class, and the design builds the whole class and never the example alone.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:words.example-built-class-not-built-census",
+      "told": "An example in the owner's description names one member of a class, and the design builds the whole class and never the example alone."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN528",
+    "date": "2026-12-19",
+    "quote": "some rules for every game--right clicking on a card selection should show upgrades",
+    "rule": "Wherever a card is offered or chosen, a right click on it (a hold on a phone) shows the card's upgrades, each as the card it becomes.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:screen.right-click-shows-upgrades",
+      "told": "Wherever a card is offered or chosen, a right click on it (a hold on a phone) shows the card's upgrades, each as the card it becomes."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN529",
+    "date": "2026-12-19",
+    "quote": "these upgrades kinda suck, BTW",
+    "rule": "Only Skating's upgrades are weak and dull in the build of 2026-12-16, and each upgrade is made one a player wants, a change in how the card plays or a jump she feels, and not a small bump of a number.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about this game's cards",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.upgrades-kinda-suck-census",
+      "told": "Only Skating's upgrades are weak and dull in the build of 2026-12-16, and each upgrade is made one a player wants, a change in how the card plays or a jump she feels, and not a small bump of a number."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN530",
+    "date": "2026-12-19",
+    "quote": "these upgrades kinda suck, BTW",
+    "rule": "An upgrade is worth choosing over a new card at the point it is offered, which is measured, and a pool whose upgrades are small bumps of a number fails that.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.an-upgrade-is-worth-wanting-census",
+      "told": "An upgrade is worth choosing over a new card at the point it is offered, which is measured, and a pool whose upgrades are small bumps of a number fails that."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN534",
+    "date": "2026-12-19",
+    "quote": "So here's a prime example of claudeslop. It looks like you're trying to fit everything in while making the description terse, like a freshman writing his resume!",
+    "rule": "A game's description does not fit everything in: it says one thing a person would say, and a sentence that lists every party and mechanic in clipped clauses is cut down to that one thing.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.description-crams-everything-census",
+      "told": "A game's description does not fit everything in: it says one thing a person would say, and a sentence that lists every party and mechanic in clipped clauses is cut down to that one thing."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN535",
+    "date": "2026-12-19",
+    "quote": "\"In the grim darkness of the far future, there is only skating\" is perfectly sufficient.",
+    "rule": "Only Skating's description, on its title, its page and the shelf, is exactly \"In the grim darkness of the far future, there is only skating\".",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is this game's own line",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:content.hook-there-is-only-skating",
+      "told": "Only Skating's description, on its title, its page and the shelf, is exactly \"In the grim darkness of the far future, there is only skating\"."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN536",
+    "date": "2026-12-19",
+    "quote": "Provide explanations on demand (hover over, right click when in a hover menu holds a description so you can click through.",
+    "rule": "Every explanation is given on demand: hovering a thing shows its explanation, and a right click while that explanation shows holds it open until a click outside it, so the player can move into it.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:screen.right-click-holds-the-explanation",
+      "told": "Every explanation is given on demand: hovering a thing shows its explanation, and a right click while that explanation shows holds it open until a click outside it, so the player can move into it."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN537",
+    "date": "2026-12-19",
+    "quote": "Only skating example: if a description of an artifact includes tricks then you can right click to hold that description static (until you click somewhere outside of it) and then hover over other things. so you basically can do like a whole lil nested menu (not infinite recursive forever; a click once you're inside the menu takes you to the wiki).",
+    "rule": "Inside a held explanation, hovering a rule word opens that word's explanation beside it, nested to a small fixed depth and never without end, and a click on a word inside a held explanation opens its wiki page.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:screen.nested-explanations-click-to-wiki",
+      "told": "Inside a held explanation, hovering a rule word opens that word's explanation beside it, nested to a small fixed depth and never without end, and a click on a word inside a held explanation opens its wiki page."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN538",
+    "date": "2026-12-19",
+    "quote": "Shops should offer more cards in general; a problem with these games is that the shop selection is artifacts (good) ... but the card selection is just the same 3 cards you'd get after a fight but you're also paying money",
+    "rule": "A shop offers more cards than a fight's reward does, a wider and different selection worth paying for, beside its artifacts.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, A1's verifier, A3's fixer, A4's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "A shop offers more cards than a fight's reward does, a wider and different selection worth paying for, beside its artifacts."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN539",
+    "date": "2026-12-19",
+    "quote": "card removal (should only show your deck when you click and should allow you to back out)",
+    "rule": "A shop's card removal shows the deck only when it is clicked, and the player can back out of it without removing a card or paying.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:gate:engine.card-removal-on-click-with-back",
+      "told": "A shop's card removal shows the deck only when it is clicked, and the player can back out of it without removing a card or paying."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN540",
+    "date": "2026-12-19",
+    "quote": "Giving a flat 15 gold per fight and 30 for an elite fight is kinda meh; we should be like spire and be a bit random.",
+    "rule": "A fight's gold is not a flat figure: it varies a little within a range, more for an elite and more again for a boss, as in Slay the Spire.",
+    "mark": "instruction",
+    "binding": "kept",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T3's referee, T4's verifier, A1's verifier, A4's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "A fight's gold is not a flat figure: it varies a little within a range, more for an elite and more again for a boss, as in Slay the Spire."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN541",
+    "date": "2026-12-19",
+    "quote": "different games can also have different economies but for now I guess that doing everything spirelike when it comes to eco is fine.",
+    "rule": "For now each game's economy follows Slay the Spire's (what fights pay, what a shop holds and what things cost, in proportion), and a game may later have an economy of its own.",
+    "mark": "guideline",
+    "binding": "loose",
+    "scope": "every-game",
+    "holder": {
+      "kind": "none",
+      "proxy": "a judge, no check: T1's verifier, T3's referee, A1's verifier, A4's fixer and A6's mid-check read their stage's result against it, row by row",
+      "told": "For now each game's economy follows Slay the Spire's (what fights pay, what a shop holds and what things cost, in proportion), and a game may later have an economy of its own."
+    },
+    "proposed": []
+  },
+  {
+    "id": "LN542",
+    "date": "2026-12-19",
+    "quote": "Honestly the main weakness of Only Skating so far is that it's undercooked; there simply aren't enough cards.",
+    "rule": "Only Skating has too few cards, which is its main weakness, and its pool is made much larger, with many cards for every kind of trick.",
+    "mark": "complaint",
+    "binding": "kept",
+    "scope": "game:only-skating",
+    "alone": "it is about this game's pool; the every-game rule on pool breadth already stands (5.43)",
+    "holder": {
+      "kind": "pending",
+      "unit": "harness",
+      "then": "check:advisory:content.only-skating-too-few-cards-census",
+      "told": "Only Skating has too few cards, which is its main weakness, and its pool is made much larger, with many cards for every kind of trick."
+    },
+    "proposed": []
+  },
+  {
     "id": "LN2001",
     "date": "2026-12-19",
     "quote": "New game: Pelagic.",

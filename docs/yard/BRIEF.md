@@ -2793,6 +2793,122 @@ build he played stays served meanwhile (5.47).
 The session's own limit of 5.39 stands: the game takes none of Warhammer
 40,000's names, characters, designs, art, text or look.
 
+### 5.54 Only Skating: grimdark by Codex, and a god trick for every kind (2026-12-19)
+
+> haiku is fine; we have a haiku api key check my other projects. You can
+> drive a codex 6.3 agent. Tell it to make the graphics grimdark; pass on
+> that it should be evoke 40k more directly (the necrons look like they're
+> weilding fucking plungers FFS). Other tricks should have similar
+> mechanics to spins; this is a fault of agents hewing too closely to my
+> description I meant 720 as an example of a god trick not the
+> end-all-be-all.
+
+Rows LN516 to LN527. Said an hour after 5.53, while the game's story
+stage ran again.
+
+- **The hosted ask runs on Haiku** (LN516), with an Anthropic key taken
+  from his other projects and kept only in the host's environment.
+- **The session drives a Codex 6.3 agent itself** (LN517). It does not
+  wait for his own Codex.
+- **The graphics are grimdark** (LN518). This answers the stop's open
+  question of which finish the game keeps: not the bright 1980s ink. The
+  style stage runs again, and the look is drawn in code, in three
+  dimensions, by Codex (LN526, LN527, the session's rows).
+- **Evoke the setting more directly** (LN519). His words are passed on to
+  Codex as he asked. The session's limit of 5.39 stands beside them: each
+  party is known at a glance as its trope, with that setting's weight and
+  menace, in designs that are the game's own; no name, insignia or model
+  of Games Workshop's is copied.
+- **A weapon reads as a weapon** (LN520, every game). The skeletal
+  machines' weapons read as plungers. What a figure holds reads at a
+  glance as what it is.
+- **Every kind of trick has spin's depth** (LN521) **and its own god
+  trick** (LN522). The 720 was his example of a god trick.
+- **An example names a class; build the class** (LN523, every game). The
+  fault is the agents': they built the example alone. It is 5.5's rule
+  on examples ("I was simply spitballing") seen from the other side.
+
+### 5.55 A right click on an offered card shows its upgrades (2026-12-19)
+
+> some rules for every game--right clicking on a card selection should
+> show upgrades
+>
+> these upgrades kinda suck, BTW
+
+Rows LN528 to LN530.
+
+- **A right click shows the upgrades** (LN528, every game). Wherever a
+  card is offered or chosen, a right click on it (a hold on a phone)
+  shows each card it becomes.
+- **An upgrade is worth wanting** (LN529 for Only Skating, LN530 for every
+  game). Only Skating's upgrades are small bumps of a number. An upgrade
+  is worth choosing over a new card at the point it is offered, and that
+  is measured.
+
+### 5.56 A description says one thing; explanations on demand; shops, gold, too few cards (2026-12-19)
+
+> So here's a prime example of claudeslop. It looks like you're trying to
+> fit everything in while making the description terse, like a freshman
+> writing his resume!
+>
+> You're a skater crossing a grim far future at war to skate the oldest
+> pool there is, with the army after your booty, the brutes after a meal,
+> the pool's ancient keeper wanting you off his ground, and the dark gods
+> selling you power that never ends well, unless you can land a 720.
+>
+> "In the grim darkness of the far future, there is only skating" is
+> perfectly sufficient.
+>
+> A couple of general rules I'd like implemented across the board:
+> Provide explanations on demand (hover over, right click when in a hover
+> menu holds a description so you can click through. Only skating example:
+> if a description of an artifact includes tricks then you can right click
+> to hold that description static (until you click somewhere outside of
+> it) and then hover over other things. so you basically can do like a
+> whole lil nested menu (not infinite recursive forever; a click once
+> you're inside the menu takes you to the wiki).
+>
+> Shops should offer more cards in general; a problem with these games is
+> that the shop selection is artifacts (good) and card removal (should
+> only show your deck when you click and should allow you to back out)
+> but the card selection is just the same 3 cards you'd get after a fight
+> but you're also paying money
+>
+> Giving a flat 15 gold per fight and 30 for an elite fight is kinda meh;
+> we should be like spire and be a bit random. different games can also
+> have different economies but for now I guess that doing everything
+> spirelike when it comes to eco is fine.
+>
+> Honestly the main weakness of Only Skating so far is that it's
+> undercooked; there simply aren't enough cards.
+
+Rows LN534 to LN542.
+
+- **A description says one thing** (LN534, every game). The fault is
+  fitting every party and mechanic into one clipped sentence. Every
+  game's one-line description is read against this.
+- **Only Skating's description is his line, word for word** (LN535):
+  "In the grim darkness of the far future, there is only skating".
+- **Explanations on demand** (LN536, LN537, every game). Hovering a thing
+  shows its explanation. A right click while it shows holds it open until
+  a click outside it. Inside a held explanation, hovering a rule word
+  opens that word's explanation, nested a few levels and never without
+  end, and a click on a word inside opens its wiki page. With 5.51's
+  keywords and 5.55's right click on an offered card, this is one system,
+  built in the shell for every game.
+- **Shops sell more cards, and other cards** (LN538, every game). The
+  artifacts are good. The cards were the three a fight would offer, at a
+  price; a shop holds a wider selection worth paying for.
+- **Card removal opens on a click and can be backed out of** (LN539,
+  every game), without removing a card or paying.
+- **A fight's gold varies** (LN540, every game). Not a flat 15 and 30:
+  a range, more for an elite, as in Slay the Spire.
+- **Economies follow Slay the Spire for now** (LN541, loose). A game may
+  have its own later.
+- **Only Skating has too few cards** (LN542; 5.38 for every game). Its
+  main weakness. The mechanic round makes the pool much larger, with many
+  cards for every kind of trick.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
