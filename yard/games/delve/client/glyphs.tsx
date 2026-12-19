@@ -92,7 +92,8 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   front: { svg: line("M6 2.4V21.6", 2.4) + inked("M7.2 3H20.4L16.8 7.8L20.4 12.6H7.2Z", INK.rose) + line("M3 21.6H10.2", 2.2), title: "In front" },
   // A lampstone on its post, lit (packet section 4: "lampstone, pale green-white, on a post").
   lit: { svg: miniature(construction("lamp")), title: "Lit" },
-  dark: { svg: `<rect x="7.2" y="1.8" width="9.6" height="9.6" fill="${INK.unread}" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.4 1.8"/>` + block(10.2, 11.4, 3.6, 10.2, INK.slateDeep), title: "In the dark" },
+  // A broad unlit core and cold rim stay visible on all three plates.
+  dark: { svg: flat(9,11,6,11,INK.ice) + flat(5,1,14,14,INK.rime) + flat(8,4,8,8,INK.panel), title: "In the dark" },
   // A round moon, never a square one (packet section 7), with a night thing's bite out of it.
   night: { svg: `<path d="M12 2.4a9.6 9.6 0 1 0 8.6 13.8a6.6 6.6 0 1 1 -4.4 -12.8A9.6 9.6 0 0 0 12 2.4Z" fill="${INK.rime}" stroke="${INK.key}" stroke-width="1.4"/>`, title: "Night thing" },
   stone: { svg: inked("M4.8 22.8V9.6L7.2 4.8L12 2.4L16.8 4.8L19.2 9.6V22.8Z", INK.slate) + flat(8.4, 9.6, 3.6, 2.4, INK.slateDeep) + flat(13.2, 14.4, 3.6, 2.4, INK.slateDeep), title: "Turned to stone" },

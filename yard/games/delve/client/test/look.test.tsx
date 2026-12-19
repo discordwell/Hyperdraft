@@ -137,6 +137,17 @@ describe("the glyphs", () => {
   });
 
   // T7 r1 fixer, 2026-12-09 (the verifier's finding 6): a mark drawn only in the keyline read as a letter's shape.
+  it("keeps the unlit lamp rim and handle legible on a foe plate", () => {
+    for (const ink of [INK.ice, INK.rime]) {
+      expect(coloursIn(glyphs.dark.svg)).toContain(ink);
+      expect(ratio(ink,voxel.tokens.plate.fill)).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const glyph of [glyphs.front, glyphs.health]) {
+      const contrast = coloursIn(glyph.svg).map(ink=>ratio(ink,voxel.tokens.plate.fill));
+      expect(Math.max(...contrast)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it("draws each of a foe's marks with an ink of its own beside the keyline, so none reads as a letter", () => {
     for (const name of ["front", "lit", "dark", "night", "snap"] as const) expect(coloursIn(glyphs[name].svg).filter((c) => INKS.has(c) && c !== INK.key).length, name).toBeGreaterThan(0);
   });

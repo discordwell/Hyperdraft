@@ -6,7 +6,7 @@ import { stageResolution } from "../../../../packages/shell/src/stage/resolution
 import { INK as I, stageInk, type Lighting } from "../skin.tsx";
 import { onGrid } from "./cast.ts";
 import { unitOf, room } from "./rooms.ts";
-import { chamber, entrance } from "./world.ts";
+import { chamber, entrance, titleHero } from "./world.ts";
 import type { Fx } from "../../../../packages/shell/src/stage/director.ts";
 import { batch, type Stamp } from "./batch.ts";
 import { Raster, cached } from "./voxels.ts";
@@ -119,7 +119,7 @@ function Scenery({ title }: { title: boolean }) {
       };
       const world = (title ? entrance : chamber)(Math.round(168*w/h), 168);
       stamp(surface(world), 0, 0, w, h);
-      if (title) drawFigure(stamp, "hero", "idle", w*.73, h*.846, h*.47, h/168);
+      if (title) drawFigure(stamp, "hero", "idle", w*titleHero.x, h*titleHero.y, h*titleHero.height, h/168);
     }
     paint();
     const resize = new ResizeObserver(paint);

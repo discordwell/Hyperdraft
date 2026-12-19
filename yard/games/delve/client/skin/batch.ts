@@ -24,7 +24,7 @@ export class Sheet {
     const hit = this.placed.get(tile);
     if (hit) return hit;
     const { width, height } = tile;
-    if (width > SIDE || height > SIDE) throw new RangeError("Projection exceeds the texture sheet");
+    if (width > SIDE || height > SIDE) return null;
     if (this.x + width > SIDE) {
       this.x = 0;
       this.y = this.bottom;
@@ -37,6 +37,27 @@ export class Sheet {
     this.bottom = Math.max(this.bottom, this.y + height);
     return at;
   }
+}
+
+// A panoramic window can exceed the texture width. Cut only at whole
+// texels and map adjacent tile boundaries to the same destination point.
+// Uploading the next tile uses the normal flush-before-reuse path.
+export function partitions(width: number, height: number) {
+  const parts = [];
+  for (let y=0; y<height; y+=SIDE) for (let x=0; x<width; x+=SIDE)
+    parts.push({ x, y, width: Math.min(SIDE,width-x), height: Math.min(SIDE,height-y) });
+  return parts;
+}
+
+const divided = new WeakMap<HTMLCanvasElement, ReturnType<typeof split>>();
+function split(image: HTMLCanvasElement) {
+  return partitions(image.width,image.height).map(({x,y,width,height}) => {
+    const canvas=document.createElement("canvas");
+    canvas.width=width;
+    canvas.height=height;
+    canvas.getContext("2d")!.drawImage(image,x,y,width,height,0,0,width,height);
+    return {x,y,canvas};
+  });
 }
 
 const vertex = `#version 300 es
@@ -118,6 +139,15 @@ export function batch(gl: WebGL2RenderingContext) {
     n = 0;
   }
   const stamp: Stamp = (image, x, y, w, h, alpha = 1) => {
+    if (image.width > SIDE || image.height > SIDE) {
+      const tiles = divided.get(image) ?? split(image);
+      divided.set(image,tiles);
+      const sx=w/image.width, sy=h/image.height;
+      for (const tile of tiles) {
+        stamp(tile.canvas,x+tile.x*sx,y+tile.y*sy,tile.canvas.width*sx,tile.canvas.height*sy,alpha);
+      }
+      return;
+    }
     if (n === CAPACITY) flush();
     const upload = (u: number, v: number) => gl.texSubImage2D(gl.TEXTURE_2D, 0, u, v, gl.RGBA, gl.UNSIGNED_BYTE, image);
     let at = sheet.locate(image, upload);

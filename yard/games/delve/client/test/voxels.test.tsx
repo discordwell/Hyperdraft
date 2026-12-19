@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { INK, ramp, stageInk } from "../skin.tsx";
-import { courseStone, room } from "../skin/rooms.ts";
-import { chamber, entrance } from "../skin/world.ts";
-import { Sheet } from "../skin/batch.ts";
+import { INK, RUN, ramp, stageInk } from "../skin.tsx";
+import { courseStone, room, section } from "../skin/rooms.ts";
+import { chamber, entrance, titleHero } from "../skin/world.ts";
+import { Sheet, partitions } from "../skin/batch.ts";
 import { figure, onGrid } from "../skin/cast.ts";
 import { Model, Raster } from "../skin/voxels.ts";
 
@@ -128,5 +128,53 @@ describe("textured cubes (LN471)", () => {
     dark.contact();
     expect(dark.pixels).not.toEqual(before);
     expect(dark.pixels[at(28,8)]).toBe(before[at(28,8)]);
+  });
+
+  it("fits an oversize room in the sheet without losing border texels", () => {
+    const r = room("salt", 1267, 83);
+    const count = new Uint8Array(r.w*r.h);
+    const sheet = new Sheet();
+    const tiles = partitions(r.w,r.h);
+    expect(tiles).toHaveLength(3);
+    for (const part of tiles) {
+      const upload = () => {};
+      if (!sheet.locate(part,upload)) sheet.clear();
+      expect(sheet.locate(part,upload)).not.toBeNull();
+      for (let j=0;j<part.height;j++) for (let i=0;i<part.width;i++) {
+        const k = (part.y+j)*r.w+part.x+i;
+        count[k] = count[k]!+1;
+      }
+    }
+    expect(count.every(n => n===1)).toBe(true);
+    expect(r.pixels.every(Boolean)).toBe(true);
+    expect(partitions(512,1025).map(p=>p.height)).toEqual([512,512,1]);
+  });
+
+  it("keeps the entrance lights beside Wren and the reward pillars outside the five upgrade tiles", () => {
+    for (const [w,h] of [[1024,768],[1440,900]] as const) {
+      const title = entrance(Math.round(168*w/h),168);
+      const hero = onGrid("hero","idle",Math.round(168*titleHero.height));
+      const left = Math.round(title.w*titleHero.x-hero.w/2);
+      const lamps = title.pixels.flatMap((ink,i) => ink===INK.lamp ? [i%title.w] : []);
+      expect(lamps.some(x=>x<left)).toBe(true);
+      expect(lamps.some(x=>x>left+hero.w)).toBe(true);
+      expect(lamps.filter(x=>x>=left-1 && x<=left+hero.w+1)).toEqual([]);
+      const reward = chamber(Math.round(168*w/(h-36)),168);
+      const margin = (w-(5*150+4*10+4))*reward.w/(2*w);
+      const posts = reward.pixels.flatMap((ink,i) =>
+        ramp(INK.tile).includes(ink) || ink===INK.lamp ? [i%reward.w] : []);
+      expect(posts.length).toBeGreaterThan(20);
+      expect(posts.every(x=>x<margin || x>reward.w-margin-1)).toBe(true);
+    }
+  });
+
+  it("leaves the map heading and healing plate a clear sky", () => {
+    for (const home of [true,false]) {
+      const sky = section(home);
+      for (let y=0;y<14;y++) {
+        const at = y*sky.w;
+        expect(new Set(sky.pixels.slice(at+75,at+173))).toEqual(new Set([RUN.sky]));
+      }
+    }
   });
 });

@@ -23,13 +23,17 @@ function vault(r: Raster, threshold: number, title: boolean) {
   }
 }
 
+// Fractions of the title viewport. Keep the tool inside the two posts
+// even at the narrowest design width (1024 by 768).
+export const titleHero = { x: .73, y: .846, height: .47 };
+
 export function entrance(w: number, h: number) {
   const r=land(w,h);
-  const c = Math.round(w*.73);
+  const c = Math.round(w*titleHero.x);
   const marks = [Math.round(w*.49),Math.round(w*.949)].map(a=>groundAt(r,a,17,1));
   for (const {x,z} of marks) r.lamp(x,24,z,43);
   vault(r,16,true);
-  const {x,z}=groundAt(r,c,69,1);
+  const {x,z}=groundAt(r,c,74,1);
   gate(r,x,0,z,2);
   for (const a of [-68,56]) pillar(r,x+a,-16,z-5,112);
   for (const {x,z} of marks) lampPost(r,x,0,z,2);
@@ -38,7 +42,7 @@ export function entrance(w: number, h: number) {
 
 export function chamber(w: number, h: number) {
   const r=land(w,h);
-  const lamps=[13,w-13].map(u=>groundAt(r,u,50,1));
+  const lamps=[9,w-9].map(u=>groundAt(r,u,50,1));
   for (const {x,z} of lamps) r.lamp(x,23,z,48);
   vault(r,10,false);
   for (const {x,z} of lamps) {

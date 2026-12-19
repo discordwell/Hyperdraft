@@ -37,7 +37,7 @@ function shelf(r: Raster, home: boolean) {
 }
 
 export function section(home: boolean) {
-  const foot=home ? 37 : 90;
+  const foot=home ? 32 : 88;
   const r=land(288,162,foot);
   // Keep the sky clear above the ridge where the map or rest label sits.
   const distant=land(r.w,r.h);
