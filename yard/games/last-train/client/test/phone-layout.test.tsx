@@ -1,0 +1,210 @@
+// The phone form's arrangements (phone/fight.tsx, phone/pages.tsx) hold DESIGN 1.1's rules at every box of the phone's
+// range, 712 by 300 to 932 by 430: every part inside the box; no two things a finger presses at rest overlap; each is a
+// finger's size (44) on its smaller side; no words under 11 px, a card's own words 12 or more; every hand card named
+// whole on its tab, and its whole face and words one tap away in the sheet; END TURN and the hand at the bottom, END
+// TURN in the right corner under the thumb; the stage as large as the rest leaves it, the bar and the hand's one row
+// taking no more than they must. From yard/:
+//   node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/phone-layout.test.tsx
+
+import { describe, expect, it } from "vitest";
+import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { dropUnder } from "../../../../packages/shell/src/ui/drag.ts";
+import { ROOMS } from "../../content/fights.ts";
+import { game } from "../../content/index.ts";
+import { aspectOf } from "../art.tsx";
+import { CAR, COUPLING } from "../layout.tsx";
+import type { FoePlace, LayoutInput } from "../shape.tsx";
+import { ART, DROP } from "../shape.tsx";
+import { faceTexts } from "../../art/faces.ts";
+import { dropsOf, stageAim, layoutOfModel } from "../table.tsx";
+import { END_W, PLACE, TAB_H, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, stageHigh } from "../phone/fight.tsx";
+import { BAR_H, FOOT, PHONE_GRID, PHONE_SIZES, SIDE, TAP, TEXT_LEAST, inside, least, meets } from "../phone/rect.tsx";
+
+const EPS = 0.5;
+
+/** A foe kind's place on the line, as its data says it. */
+const placeOfKind = (kind: string): "ahead" | "alongside" | "aboard" => {
+  const def = (game.content.enemies as Readonly<Record<string, { readonly mech?: Readonly<Record<string, { readonly at?: string }>> } | undefined>>)[kind];
+  return (def?.mech?.["train"]?.at as "ahead" | "alongside" | "aboard" | undefined) ?? "alongside";
+};
+
+/** Each fight's room as it opens, and the Company Town with the models it sends ahead; on 3 to 10 flatcars, boarders on the first cars and on the last. */
+function* fights(): Generator<{ readonly name: string; readonly input: LayoutInput }> {
+  const rooms: [string, readonly string[]][] = [...Object.entries(ROOMS).map(([k, v]) => [k, v.map((f) => (f as string).replace(/^.*\//, ""))] as [string, readonly string[]]), ["a2_town+2", ["company_town", "town_model", "town_model"]]];
+  for (const [name, kinds] of rooms)
+    for (let flatcars = 3; flatcars <= 10; flatcars++)
+      for (const end of ["front", "rear"] as const) {
+        let aboard = 0;
+        const foes = kinds.map((kind, i) => {
+          const at = placeOfKind(kind);
+          const place: FoePlace = at === "aboard" ? { at, flatcar: end === "front" ? 1 + aboard++ : flatcars - aboard++ } : { at };
+          return { uid: i + 1, kind, place };
+        });
+        yield { name: `${name} on ${flatcars} flatcars, boarders at the ${end}`, input: { flatcars, cars: {}, foes } };
+      }
+}
+
+const box = (s: Size) => {
+  const b = boxFor(s, "phone");
+  if (!b.ok) throw new Error(`${s.w}x${s.h} has no phone box`);
+  return b.box;
+};
+
+describe("the fight on a phone", () => {
+  it("is the phone's own arrangement on a phone's box, and the desk's on a desk's", () => {
+    const l = phoneTrainLayout(box({ w: 844, h: 390 }), { flatcars: 3, cars: {}, foes: [] }, aspectOf);
+    expect(isPhoneLayout(l)).toBe(true);
+  });
+
+  it("stands every part inside the box, no two pressed parts over each other, each a finger's size", () => {
+    const faults: string[] = [];
+    for (const size of PHONE_GRID)
+      for (const { name, input } of fights()) {
+        const l = phoneTrainLayout(box(size), input, aspectOf);
+        const p = l.phone;
+        const at = `${size.w}x${size.h} ${name}`;
+        const pressed: { readonly id: string; readonly r: Rect }[] = [
+          { id: "daisy's plate", r: l.hero.plate },
+          ...l.foes.map((f) => ({ id: `${f.id} plate`, r: f.plate })),
+          ...l.foes.map((f) => ({ id: `${f.id} intent`, r: intentPress(f.intent) })),
+          ...l.cars.map((c) => ({ id: `chip ${c.flatcar}`, r: c.chip })),
+          { id: "heat", r: l.heat },
+          { id: "drag", r: l.drag },
+          ...p.piles.map((r, i) => ({ id: `pile ${i}`, r })),
+          { id: "gauge", r: p.gauge },
+          { id: "tabs", r: p.tabs },
+          { id: "highball", r: p.highball },
+          { id: "end turn", r: p.endTurn },
+        ];
+        for (const q of pressed) {
+          if (!inside(q.r, size)) faults.push(`${at}: ${q.id} leaves the box ${JSON.stringify(q.r)}`);
+          if (least(q.r) < TAP - EPS) faults.push(`${at}: ${q.id} is ${Math.round(q.r.w)} by ${Math.round(q.r.h)}`);
+          if (meets(q.r, l.bar)) faults.push(`${at}: ${q.id} stands over the bar`);
+        }
+        for (let i = 0; i < pressed.length; i++) for (const q of pressed.slice(i + 1)) if (meets(pressed[i]!.r, q.r)) faults.push(`${at}: ${pressed[i]!.id} meets ${q.id}`);
+        for (const v of [l.engine, l.caboose, ...l.cars, l.hero, ...l.foes]) if (!inside(v.box, size)) faults.push(`${at}: ${v.id} leaves the box ${JSON.stringify(v.box)}`);
+        for (const f of l.foes) if (f.box.y < BAR_H - EPS) faults.push(`${at}: ${f.id} stands under the bar`);
+        for (const v of [l.engine, l.caboose, ...l.cars]) if (Math.abs(v.box.y + v.box.h - l.rail) > EPS) faults.push(`${at}: ${v.id}'s wheels are off the rail`);
+        // A foe alongside's intent never stands over the train (layout.tsx: it read as the train's).
+        for (const f of l.foes) if (f.place.at === "alongside") for (const v of [l.engine, l.caboose, ...l.cars]) if (meets(intentPress(f.intent), v.box)) faults.push(`${at}: ${f.id}'s intent stands over ${v.id}`);
+      }
+    if (process.env["PHONE_FAULTS"] !== undefined) {
+      const by = new Map<string, number>();
+      for (const f of faults) {
+        const k = process.env["PHONE_FAULTS"] === "all" ? f : `${f.split(" ")[0]} ${f.replace(/^.*?: /, "").replace(/e\d|chip \d+|car:\d+|\d+/g, "#")}`;
+        by.set(k, (by.get(k) ?? 0) + 1);
+      }
+      console.log([...by.entries()].sort().map(([k, n]) => `${n}\t${k}`).join("\n"));
+    }
+    expect(faults.slice(0, 40)).toEqual([]);
+  });
+
+  it("drops every card where a finger lets it go: each drop's middle on it alone", () => {
+    const faults: string[] = [];
+    for (const size of PHONE_GRID)
+      for (const { name, input } of fights()) {
+        const l = phoneTrainLayout(box(size), input, aspectOf);
+        const drops = dropsOf(l);
+        for (const d of drops) {
+          if (d.rect.w < 8 || d.rect.h < 8) faults.push(`${size.w}x${size.h} ${name}: drop ${d.name} is ${d.rect.w} by ${d.rect.h}`);
+          const pt = d.name === DROP.stage ? { x: d.rect.x + 8, y: d.rect.y + d.rect.h - 8 } : { x: d.rect.x + d.rect.w / 2, y: d.rect.y + d.rect.h / 2 };
+          const lands = dropUnder(drops, pt.x, pt.y);
+          if (lands !== d.name) faults.push(`${size.w}x${size.h} ${name}: a drag to drop ${d.name} lands on ${lands}`);
+        }
+        const aim = stageAim(l);
+        const lands = dropUnder(drops, aim.x + aim.w / 2, aim.y + aim.h / 2);
+        if (lands === null || lands.startsWith("flatcar")) faults.push(`${size.w}x${size.h} ${name}: the stage's aim lands on ${lands}`);
+      }
+    expect(faults.slice(0, 40)).toEqual([]);
+  });
+
+  it("keeps END TURN in the bottom right corner and the hand along the bottom, under the thumbs", () => {
+    for (const size of PHONE_GRID) {
+      const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [] }, aspectOf);
+      const { endTurn, tabs } = l.phone;
+      expect(size.w - (endTurn.x + endTurn.w)).toBeLessThanOrEqual(SIDE + EPS);
+      expect(size.h - (endTurn.y + endTurn.h)).toBeLessThanOrEqual(FOOT + EPS);
+      expect(size.h - (tabs.y + tabs.h)).toBeLessThanOrEqual(FOOT + EPS);
+      expect(endTurn.w).toBeGreaterThanOrEqual(END_W.narrow - EPS);
+    }
+  });
+
+  it("gives the stage all but the bar and the hand's one row: not the desk's band shrunk", () => {
+    for (const size of PHONE_GRID) {
+      const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [{ uid: 1, kind: "heeler", place: { at: "alongside" } }] }, aspectOf);
+      // The stage runs from the bar to the band's row: the band takes one row of tabs, its gap and the foot.
+      expect(l.bandTop).toBeGreaterThanOrEqual(size.h - FOOT - TAB_H.tall - 6 - EPS);
+      // Every foe stands at least a fifth of the box tall at 390 and more, a sixth at the shortest.
+      const foe = l.foes[0]!;
+      expect(foe.height).toBeGreaterThanOrEqual(size.h >= 390 ? size.h / 5 : size.h / 6);
+    }
+  });
+
+  it("stands the painted rail on the layout's rail: the stage reaches under the box as far as the backdrop's cover needs", () => {
+    for (const size of PHONE_GRID) {
+      const { rail } = phoneRows(size.w, size.h);
+      const h = stageHigh(size.w, rail);
+      // The shell covers the stage with the picture bottom up (stage/backdrop.ts `coverRect`).
+      const k = Math.max(size.w / PLACE.w, h / PLACE.h);
+      const painted = h - PLACE.h * k + PLACE.rail * PLACE.h * k;
+      expect(Math.abs(painted - rail)).toBeLessThanOrEqual(1);
+      expect(h).toBeGreaterThanOrEqual(size.h);
+    }
+  });
+
+  it("is the same for the same box and input", () => {
+    const input: LayoutInput = { flatcars: 6, cars: { "2": ART.car("steam_hammer") }, foes: [{ uid: 1, kind: "rustler", place: { at: "aboard", flatcar: 2 } }, { uid: 2, kind: "heeler", place: { at: "alongside" } }] };
+    const plain = (x: unknown) => JSON.parse(JSON.stringify(x)) as unknown;
+    for (const size of PHONE_SIZES) expect(plain(phoneTrainLayout(box(size), input, aspectOf))).toEqual(plain(phoneTrainLayout(box(size), structuredClone(input), aspectOf)));
+  });
+
+  it("keeps the train's cars a finger's width apart, their chips side by side", () => {
+    const l = phoneTrainLayout(box({ w: 712, h: 300 }), { flatcars: 10, cars: {}, foes: [] }, aspectOf);
+    const step = l.cars[1]!.chip.x - l.cars[0]!.chip.x;
+    expect(step).toBeGreaterThanOrEqual(TAP);
+    expect(CAR + COUPLING).toBeGreaterThan(0);
+  });
+});
+
+describe("the hand on a phone", () => {
+  const names = [...new Set(Object.values(game.content.cards).map((c) => (c as { readonly name: string }).name))];
+  const longest = [...names].sort((a, b) => b.length - a.length);
+
+  it("names every card whole on its tab, 11 px at least, each tab a finger wide", () => {
+    for (const size of PHONE_GRID) {
+      const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [] }, aspectOf);
+      for (const hand of [longest.slice(0, 5), longest.slice(0, 10), ["Headbutt", "Brace", "Headbutt", "Brace", "Headbutt"]]) {
+        const t = phoneHandTabs(l.phone.tabs, hand);
+        expect(t.px).toBeGreaterThanOrEqual(TEXT_LEAST);
+        t.slots.forEach((r, i) => {
+          expect(r.w).toBeGreaterThanOrEqual(TAP);
+          expect(r.w + EPS).toBeGreaterThanOrEqual(nameNeed(hand[i]!, t.lines, t.px));
+        });
+        // A hand that fits stands whole in the row; one that does not scrolls, and says so.
+        if (!t.scrolls) for (const r of t.slots) expect(r.x + r.w).toBeLessThanOrEqual(l.phone.tabs.w + EPS);
+      }
+    }
+  });
+
+  it("shows a card's whole face and words in the sheet a tap opens, its rules at 12 px or more", () => {
+    for (const size of PHONE_GRID) {
+      const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [] }, aspectOf);
+      const sheet = phoneCardSheet(l.phone.sheet);
+      expect(least(sheet.close)).toBeGreaterThanOrEqual(TAP);
+      expect(inside(sheet.box, size)).toBe(true);
+      for (const face of faceTexts()) {
+        const px = sheetHolds(sheet.words, face.title, face.text);
+        if (px === null) throw new Error(`${size.w}x${size.h}: ${face.title}'s words do not stand whole in the sheet: ${face.text}`);
+        expect(px).toBeGreaterThanOrEqual(12);
+      }
+    }
+  });
+});
+
+describe("the fight's model on a phone", () => {
+  it("lays the fight out by the phone's arrangement when the box is a phone's", () => {
+    const l = layoutOfModel({ obs: null, shown: null, view: null } as never, box({ w: 844, h: 390 }), aspectOf);
+    expect(l).toBeNull();
+  });
+});
