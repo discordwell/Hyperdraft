@@ -1,7 +1,7 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceView, HandCardView, IntentView, IntroData, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
+import type { BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, IntentView, IntroData, Observation, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words } from "@yard/core";
 import { UNKNOWN_STOP, andList, beatWord, blockWord, cagedWord, cardLabel, healthWord, heroHealthWord, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, statusNameIn, statusSaid, studyBackWord } from "@yard/core";
 import { actionNames, foeName, hubName, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
@@ -567,9 +567,12 @@ function reward(v: RewardView, w: Words): string[] {
 }
 
 function fence(v: FenceView, w: Words): string[] {
+  // The second shelf's cards (core `FenceView.secondShelf`, LN538) after the first's, each marked as sold only here.
+  const card = (c: FenceCardView, only: string) => `  ${cardHead(c.card)}${rarityOf(c.card)}${only}, ${c.sold ? "sold" : `${c.price} ${moneyWord(w)}`}: ${c.card.text}`;
   return [
     `${w.dayOffName.fence}:`,
-    ...v.cards.map((c) => `  ${cardHead(c.card)}${rarityOf(c.card)}, ${c.sold ? "sold" : `${c.price} ${moneyWord(w)}`}: ${c.card.text}`),
+    ...v.cards.map((c) => card(c, "")),
+    ...(v.secondShelf ?? []).map((c) => card(c, ", sold only here")),
     ...v.relics.map((r) => `  ${r.name}, ${r.sold ? "sold" : `${r.price} ${moneyWord(w)}`}: ${r.text}`),
     `  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} ${moneyWord(w)}`}`,
     // The cards whose last copy the removal keeps, and the game's why (Words.keptWhy; beast promise 14).

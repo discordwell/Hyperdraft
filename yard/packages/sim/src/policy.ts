@@ -966,7 +966,8 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
       return obs.legal.map((legal) => {
         const a = legal.action;
         if (a.t === "buyCard") {
-          const item = screen.cards.find((c) => c.card.card === a.card && !c.sold);
+          // Either shelf's card (core `FenceView.secondShelf`, LN538): no card is on both.
+          const item = [...screen.cards, ...(screen.secondShelf ?? [])].find((c) => c.card.card === a.card && !c.sold);
           return { legal, x: item === undefined ? { unknown: 1 } : buyCardFeatures(game, obs.run.deck.length, obs.run.day, a.card, item.card.upgraded, item.price, rates, shares) };
         }
         if (a.t === "buyRelic") {

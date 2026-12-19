@@ -589,8 +589,16 @@ export type RewardRoll =
   /** The run's own first choice (content `FirstChoice`), its cards or its relics, as the data lists them: no roll. */
   | { readonly choice: "opening"; readonly of: "cards" | "relics" };
 
+/** A card for sale at the Fence: what it is, its price, and whether it is sold this visit. */
+export type FenceCard = { readonly offer: CardOffer; readonly price: number; sold: boolean };
+
 export type FenceStock = {
-  cards: { readonly offer: CardOffer; readonly price: number; sold: boolean }[];
+  cards: FenceCard[];
+  /**
+   * The second shelf (content `Fence.secondShelf`, LN538): cards only the Fence sells (CardDef `fenceOnly`), so no card
+   * is on both shelves. Absent where the game's Fence has none, and in a save written before there was one.
+   */
+  secondShelf?: FenceCard[];
   relics: { readonly relic: RelicId; readonly price: number; sold: boolean }[];
   readonly removalPrice: number;
   removalUsed: boolean;

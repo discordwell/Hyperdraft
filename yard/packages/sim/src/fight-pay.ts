@@ -10,7 +10,7 @@
 // not say so is still unread.
 
 import type { ActNo, CaseDef, CaseTier, Effect, Game, ModulePay } from "@yard/core";
-import { modulesOf, wordsOf } from "@yard/core";
+import { goldMid, modulesOf, wordsOf } from "@yard/core";
 
 export type Pay = {
   /** Gold the fight pays, and whether the run has anywhere to spend it (a shop day). */
@@ -58,7 +58,8 @@ const lastAct = (game: Game): number => game.content.acts.length;
 export function payOf(game: Game, c: CaseDef): Pay {
   const e = game.content.economy;
   if (c.tier === "boss" && c.act === lastAct(game)) return { gold: 0, goldSpent: false, relics: 0, cards: 0, takes: 0, things: [], rares: 0 };
-  let gold = e.gold[c.tier];
+  // A tier's gold may be a range (core content `Gold`): weighed at its middle, as the board shows it (core `goldMid`).
+  let gold = goldMid(e.gold[c.tier]);
   let relics = c.tier === "elite" && e.eliteRelicOffer > 0 ? 1 : c.tier === "boss" ? 1 : 0;
   let cards = 1;
   let takes = 0;

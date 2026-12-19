@@ -52,6 +52,10 @@ export const rngKeys = {
   relic: (enc: EncounterKey) => key(`relic/${enc}`),
   /** The Fence's stock on a visit (rule 126). */
   fence: (act: ActNo, visit: number) => key(`fence/a${act}/${visit}`),
+  /** The Fence's second shelf on a visit (content `Fence.secondShelf`), apart from its first shelf's stream. */
+  fenceSecond: (act: ActNo, visit: number) => key(`fence/a${act}/${visit}/second`),
+  /** What a won fight pays where its tier's gold is a range (content `Economy.gold`), rolled once as it closes. */
+  gold: (enc: EncounterKey) => key(`gold/${enc}`),
   /** A day's new lead (rules 114, 149). */
   lead: (act: ActNo, day: number) => key(`lead/a${act}/${day}`),
   /** Rule 121: which days the act's elite leads arrive. */

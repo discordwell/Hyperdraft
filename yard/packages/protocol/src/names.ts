@@ -89,7 +89,8 @@ function nameOf(obs: Observation, look: Lookup, legal: LegalAction, w: Words): s
       return `take ${relic?.name ?? a.relic}`;
     }
     case "buyCard": {
-      const item = screen.view === "fence" ? screen.cards.find((c) => c.card.card === a.card && !c.sold) : undefined;
+      // Either shelf's card (core `FenceView.secondShelf`, LN538): no card is on both.
+      const item = screen.view === "fence" ? [...screen.cards, ...(screen.secondShelf ?? [])].find((c) => c.card.card === a.card && !c.sold) : undefined;
       return item === undefined ? `buy ${a.card}` : `buy ${cardLabel(item.card)} for ${item.price}`;
     }
     case "buyRelic": {

@@ -131,7 +131,7 @@ export function playSeenRun(game: Game, bot: Bot, job: Pick<SeenJob, "difficulty
         const k = `${state.run.act}:${state.run.fenceVisits}`;
         if (!shops.has(k)) {
           shops.add(k);
-          cards.push({ a: state.run.act, s: "shop", ids: sc.stock.cards.map((c) => c.offer.card as string) });
+          cards.push({ a: state.run.act, s: "shop", ids: [...sc.stock.cards, ...(sc.stock.secondShelf ?? [])].map((c) => c.offer.card as string) });
           if (sc.stock.relics.length > 0) relics.push({ a: state.run.act, s: "shop", ids: sc.stock.relics.map((r) => r.relic as string) });
         }
       }
