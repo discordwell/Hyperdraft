@@ -7,6 +7,7 @@
 import type { ActNo, CardDef, CaseDef, CaseTier, CastRef, EnemyDef, EnemyId, Game, RelicDef, TextCtx, WikiData } from "@yard/core";
 import { actionText, caseSlots, cardLabel, cardTextAt, enemiesOfCase, enemyMaxHp, hasEnergyPool, initialRun, inSymbolOrder, mechCardText, opsIn, relicText, seed, starterTier, tierMark, topTier, upgradeText, withVoice, wordsOf } from "@yard/core";
 import type { EnemyLook, GameArt, PersonPicture } from "./art.ts";
+import { spoilerFoe } from "./ask.ts";
 import type { Behaviour } from "./behaviour.ts";
 import { describeEnemy } from "./behaviour.ts";
 import type { AnyExample, ExampleView } from "./examples.ts";
@@ -165,12 +166,6 @@ function enemyTiers(game: Game): Map<EnemyId, Set<CaseTier>> {
   return out;
 }
 
-/** The act a wiki hides until asked: the last, in a game of more than one act; none (0) in a game of one. */
-function hiddenAct(game: Game): number {
-  const acts = game.content.acts.map((a) => a.act);
-  return acts.length > 1 ? Math.max(...acts) : 0;
-}
-
 function enemyFacts(game: Game, art: GameArt, terms: readonly Term[], tiers: ReadonlySet<CaseTier>, def: EnemyDef): EnemyFacts {
   const behaviour = describeEnemy(game, def);
   const itc = withVoice({ game, combat: null }, "it");
@@ -190,7 +185,7 @@ function enemyFacts(game: Game, art: GameArt, terms: readonly Term[], tiers: Rea
     intents,
     hpRegular: def.hp,
     hpHard: [...byHp].map(([hp, ts]) => ({ hp, tiers: ts })),
-    spoiler: def.acts.length > 0 && Math.min(...def.acts) === hiddenAct(game),
+    spoiler: spoilerFoe(game, def),
     terms: termsIn(terms, ...intents.map((i) => i.text), ...sentences),
     art: art.enemy(def.id).art,
     look: art.enemy(def.id),
