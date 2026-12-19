@@ -11,8 +11,8 @@ import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef } from "react";
 import type { DesignBox, GameShape, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
 import { ATTR } from "../page.ts";
-import type { BoxResult } from "../layout/screens.ts";
-import { boxFor } from "../layout/screens.ts";
+import type { BoxResult, Form } from "../layout/screens.ts";
+import { DESK_ONLY, boxOf } from "../layout/screens.ts";
 import { useGlide } from "../ui/glide.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { TipLayer, tips } from "../ui/Tip.tsx";
@@ -27,6 +27,7 @@ import { PresenceContext } from "../ui/presence.ts";
 import { useParts, useSnap, useStore } from "./context.tsx";
 import type { Snapshot, Store } from "./store.ts";
 import { SETTINGS_DRAWER, sendOf } from "./store.ts";
+import { BoxContext } from "./box.ts";
 import { useViewport } from "./viewport.ts";
 import { pageTitle } from "./variant.ts";
 import { routeKey } from "./keys.ts";
@@ -34,10 +35,48 @@ import { NewRun } from "./NewRun.tsx";
 import { Title } from "./Title.tsx";
 import { IntroPanel } from "./Intro.tsx";
 
-/** The design box for the window, laid out in the frame the window changes (viewport.ts; BRIEF 5.13). */
-function useBox(): BoxResult {
+/**
+ * The design box for the window, laid out in the frame the window changes (viewport.ts; BRIEF 5.13): the game's first
+ * form that fits the window inside the device's insets (layout/screens.ts `boxOf`; a game that names none, the desk's).
+ */
+function useBox(forms: readonly Form[]): BoxResult {
   const v = useViewport();
-  return useMemo(() => boxFor({ w: v.w, h: v.h }), [v.w, v.h]);
+  return useMemo(() => boxOf({ w: v.w, h: v.h }, forms, v.insets), [v.w, v.h, v.insets, forms]);
+}
+
+/** Why no box fits now (layout/screens.ts `BoxResult`). */
+export type Ask = Extract<BoxResult, { readonly ok: false }>["reason"];
+
+/**
+ * The last box that fitted, by the page's store: while the window asks (a phone turned upright, a window made too
+ * small), the page stays drawn in it under the ask, and comes back as it was the moment the window fits again.
+ * Regression (the YARD kit, 2026-12-19): the ask was drawn in place of the whole page, so a phone turned upright
+ * mid-fight unmounted the page, its open drawer and the stage, and turned back the fighters walked in again.
+ */
+const lastBox = new WeakMap<object, DesignBox>();
+
+/** The box the page is drawn in now, and the ask over it: the last box that fitted while the window asks, or none before one ever has. */
+export function framing(fit: BoxResult, last: DesignBox | null): { readonly box: DesignBox | null; readonly ask: Ask | null } {
+  return fit.ok ? { box: fit.box, ask: null } : { box: last, ask: fit.reason };
+}
+
+/** What each ask says: the desk's as it always was; a phone-form game's, to the phone. */
+export const ASK_WORDS: Readonly<Record<Ask, string>> = {
+  landscape: "Turn the device to landscape, or widen the window.",
+  turn: "Turn the phone.",
+  small: "The window is too small. Make it bigger.",
+};
+
+/**
+ * The ask, over everything (`[data-region=turn]` to turn the phone; `[data-region=landscape]` for a window too small),
+ * on the page's ground: the page under it is still drawn, out of sight, inert.
+ */
+function AskLayer(props: { readonly ask: Ask }) {
+  return (
+    <div data-region={props.ask === "turn" ? "turn" : "landscape"} data-ask={props.ask} role="alert" className="col" style={{ position: "absolute", inset: 0, zIndex: 1, alignItems: "center", justifyContent: "center", padding: 16, textAlign: "center", background: "var(--ground)", color: "var(--paper)" }}>
+      {ASK_WORDS[props.ask]}
+    </div>
+  );
 }
 
 /** Whether the system asks for reduced motion (read once). */
@@ -105,6 +144,7 @@ function StageLayer(props: { readonly box: DesignBox; readonly scene: StageScene
         motion={() => store.getSnapshot().shell.settings.motion}
         labels={snap.shell.settings.labels}
         scale={props.box.scale}
+        form={props.box.form ?? "desk"}
         frozen={store.clock.frozen()}
         holding={() => store.holding}
         onApi={(api) => {
@@ -165,7 +205,12 @@ export function App() {
   const store = useStore();
   const snap = useSnap();
   const { Stage } = useParts();
-  const fit = useBox();
+  const fit = useBox(store.game.forms ?? DESK_ONLY);
+  if (fit.ok) lastBox.set(store, fit.box);
+  const { box: f, ask } = framing(fit, lastBox.get(store) ?? null);
+  // Keys go nowhere while the window asks: the page under the ask is out of sight.
+  const asking = useRef(false);
+  asking.current = ask !== null;
   const swallowClick = useRef(false);
   const box = useRef<HTMLDivElement>(null);
   const { views } = store.game;
@@ -190,18 +235,15 @@ export function App() {
 
   useEffect(() => {
     // The shell's own keys first, then the game's; none while a layer takes the page (keys.ts).
-    const onKey = (e: KeyboardEvent) => void routeKey(store, e);
+    const onKey = (e: KeyboardEvent) => {
+      if (!asking.current) void routeKey(store, e);
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [store]);
 
-  if (!fit.ok)
-    return (
-      <div data-region="landscape" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", padding: 16 }}>
-        Turn the device to landscape, or widen the window.
-      </div>
-    );
-  const f = fit.box;
+  // A first load held upright, or too small, has no box yet: the ask alone.
+  if (f === null) return <AskLayer ask={ask ?? "landscape"} />;
   const scene = s.screen === "game" && kind === "fight" ? views.stage(snap.model, f) : null;
   // The window a game's pages stand in, on its pages and its introduction (the shell's own title and new-run pages have none).
   const frame: WindowAt | null = s.screen === "game" && store.game.frame !== undefined ? { rect: store.game.frame.window(f), radius: store.game.frame.radius } : null;
@@ -213,8 +255,9 @@ export function App() {
   // under a panel over the page (a scene the run plays) and under an open drawer: a key or a tab reaches the top layer's
   // controls alone.
   const inert = inertUnder({ intro: intro !== null, panel: Over !== undefined, drawer: s.drawer !== null });
+  // The box the page is drawn in, for the parts not handed it (app/box.ts: a phone's sizes).
   const layers: ReactNode = (
-    <>
+    <BoxContext.Provider value={f}>
       {frame !== null && <FramePage at={frame} />}
       {scene !== null && <StageLayer box={f} scene={scene} inert={inert.page} frame={frame} />}
       {frame !== null && <FrameLine at={frame} />}
@@ -243,12 +286,17 @@ export function App() {
       {/* One tooltip layer over every page. */}
       <TipLayer />
       <LiveRegion lines={s.announce} status={s.status} />
-    </>
+    </BoxContext.Provider>
   );
+  // The ask is drawn over the page, never in its place (AskLayer; `lastBox`).
   return (
+    <>
     <div
       ref={box}
       data-region="app"
+      data-form={f.form ?? "desk"}
+      inert={ask !== null}
+      aria-hidden={ask !== null ? true : undefined}
       style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: "clip" }}
       onPointerDownCapture={(e) => {
         if (!store.interceptsInput()) return;
@@ -267,5 +315,7 @@ export function App() {
     >
       {layers}
     </div>
+    {ask !== null && <AskLayer ask={ask} />}
+    </>
   );
 }
