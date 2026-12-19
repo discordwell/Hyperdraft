@@ -312,9 +312,9 @@ export function App() {
           <DrawerLayer box={f} name={s.drawer} />
         </div>
       )}
-      {/* The first fight's guide, over the page and under a drawer's or the wiki's (wiki/Tutorial.tsx). Drawn on every
+      {/* The first fight's guide, over the page, waiting while the page is covered (wiki/Tutorial.tsx). Drawn on every
           screen, so it sees its fight left for the title. */}
-      <TutorialLayer page={kind} />
+      <TutorialLayer page={kind} covered={inert.page} />
       {/* The game's wiki, over every layer but the tooltips' (wiki/Panel.tsx). */}
       <WikiLayer />
       {/* One tooltip layer over every page. */}

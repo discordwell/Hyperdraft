@@ -2,7 +2,8 @@
 // browser's first run, a few words beside the thing to touch, one step at a time, moving on when the player does it.
 // Skip ends it at any step. It never comes back unasked: one flag in the game's storage on this device (`guideKey`),
 // written "done" when it is skipped, finished, or its fight is left; Settings can clear it (`guideAgain`). On a phone
-// its words never cover what they point at. It changes no game state and takes no press but its Skip's.
+// its words never cover what they point at. It changes no game state and takes no press but its Skip's, and it waits
+// while its fight is covered (the run's introduction, a drawer, the wiki).
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { GameShape, Namespace, PageKind, TutorialSeen, TutorialStep } from "../game.ts";
@@ -86,14 +87,19 @@ const safe = (f: () => boolean): boolean => {
 /** The guide's words. */
 export const GUIDE_WORDS = { skip: "Skip" } as const;
 
-export function TutorialLayer(props: { readonly page: PageKind }) {
+/**
+ * `covered`: the page under the guide is covered and inert (the run's introduction, a scene's panel, a drawer, the
+ * wiki): its words wait, since what they point at cannot be touched, and a Skip drawn over the cover would take the
+ * cover's presses.
+ */
+export function TutorialLayer(props: { readonly page: PageKind; readonly covered: boolean }) {
   const store = useStore();
   const steps = store.game.tutorial;
   if (steps === undefined || steps.length === 0) return null;
-  return <Guide page={props.page} steps={steps as readonly TutorialStep<GameShape>[]} />;
+  return <Guide page={props.page} covered={props.covered} steps={steps as readonly TutorialStep<GameShape>[]} />;
 }
 
-function Guide(props: { readonly page: PageKind; readonly steps: readonly TutorialStep<GameShape>[] }) {
+function Guide(props: { readonly page: PageKind; readonly covered: boolean; readonly steps: readonly TutorialStep<GameShape>[] }) {
   const store = useStore();
   const snap = useSnap();
   const input = useInputKind();
@@ -127,7 +133,9 @@ function Guide(props: { readonly page: PageKind; readonly steps: readonly Tutori
     set(at >= props.steps.length ? "done" : at);
   }, [at]);
   const step = at === null ? undefined : props.steps[at];
-  if (step === undefined || (step.when !== undefined && !safe(() => step.when!(seen)))) return null;
+  // Regression (shell-wiki verify, round 2): the guide was drawn over the run's introduction, which covers its fight;
+  // on a phone its Skip sat on the top of the introduction's CONTINUE, and a tap there ended the guide for good.
+  if (props.covered || step === undefined || (step.when !== undefined && !safe(() => step.when!(seen)))) return null;
   let words = "";
   try {
     words = step.says(seen);
