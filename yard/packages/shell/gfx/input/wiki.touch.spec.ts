@@ -87,10 +87,12 @@ for (const size of SIZES) {
         const d = document.querySelector("[data-region=wiki] [role=dialog]")!.getBoundingClientRect();
         const small = [...document.querySelectorAll<HTMLElement>("[data-region=wiki] button, [data-region=wiki] input")].filter((el) => !el.classList.contains("kw-link")).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && r.height < 44);
         const body = document.querySelector<HTMLElement>("[data-region=wiki] [data-wiki-body]")!;
-        const tiny = [...body.querySelectorAll<HTMLElement>("p, button, h3")].filter((el) => parseFloat(getComputedStyle(el).fontSize) < 12);
-        return { inside: d.left >= -1 && d.top >= -1 && d.right <= innerWidth + 1 && d.bottom <= innerHeight + 1, small: small.length, tiny: tiny.length, pan: getComputedStyle(body).touchAction };
+        // Every word drawn, a card face's in "Makes it" too (regression, shell-wiki verify round 1: a face's name and
+        // kind were 11 px on the sheet).
+        const tiny = [...body.querySelectorAll<HTMLElement>("*")].filter((el) => [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "") && el.getClientRects().length > 0 && parseFloat(getComputedStyle(el).fontSize) < 12).map((el) => `${el.textContent}:${getComputedStyle(el).fontSize}`);
+        return { inside: d.left >= -1 && d.top >= -1 && d.right <= innerWidth + 1 && d.bottom <= innerHeight + 1, small: small.length, tiny, pan: getComputedStyle(body).touchAction };
       });
-      expect(sheet).toEqual({ inside: true, small: 0, tiny: 0, pan: "pan-y" });
+      expect(sheet).toEqual({ inside: true, small: 0, tiny: [], pan: "pan-y" });
       await page.click("[data-region=wiki] [data-wiki-close]");
       await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki]") === null)).toBe(true);
       expect(await moment(page)).toEqual(before);

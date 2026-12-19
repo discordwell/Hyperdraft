@@ -10,11 +10,11 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import type { AskFile, AskPage } from "../../../wiki/src/registry.ts";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
-import { Card, FACE_ASPECT } from "../ui/card/Card.tsx";
+import { Card, FACE_ASPECT, NARROW_UNDER } from "../ui/card/Card.tsx";
 import { Words } from "../ui/Words.tsx";
 import { askFile, askModel, cutQuestion, hostedPage } from "./ask.ts";
 import type { Answer } from "./search.ts";
-import { answerLocal, termPages } from "./search.ts";
+import { answerLinks, answerLocal, termPages } from "./search.ts";
 import { wiki } from "./store.ts";
 import { useTerms } from "./terms.ts";
 
@@ -96,9 +96,11 @@ function WikiPanel() {
     setAnswer({ ...local, from: kind === "why" ? "rules" : "wiki", seq: n });
     if (!hostedPage()) return;
     const why = kind === "why" && state.why !== null ? { action: state.why.action, reason: state.why.reason, ...(store.game.wiki?.why?.(snap.model) ?? {}) } : undefined;
+    // Its pages are kept whole: they are read against the wiki file when drawn (`answerLinks`), which may have come in
+    // since the question was asked (a Why asks as the panel opens, before the file is read).
     void askModel(question, { kind, ...(why === undefined ? {} : { state: why }) }).then((m) => {
       if (m === null || seq.current !== n) return;
-      setAnswer({ answer: m.answer, pages: m.pages.filter((id) => byId.has(id)), from: "model", seq: n });
+      setAnswer({ answer: m.answer, pages: m.pages, from: "model", seq: n });
     });
   };
   // A refused action's Why: its reason at once, and the model's answer where the page is the site's.
@@ -171,16 +173,20 @@ function AskBox(props: { readonly tap: number; readonly onAsk: (q: string) => vo
 /** A page's link: its title, or for a card the game's own face of it, small. */
 function PageLink(props: { readonly id: string; readonly byId: ReadonlyMap<string, AskPage>; readonly tap: number; readonly face?: boolean }) {
   const store = useStore();
+  const phone = useForm() === "phone";
   const p = props.byId.get(props.id);
   const face = props.face === true && props.id.startsWith("c:") ? (store.game.wiki?.cardFace?.(props.id.slice(2)) ?? null) : null;
   // A page the wiki file does not hold, and no face of it: no link to nothing.
   if (p === undefined && face === null) return null;
   const title = p?.title ?? props.id.slice(2);
   if (face !== null) {
-    const w = 96;
+    // On a phone the page's words are 12 px or more: the face is drawn as wide as a face that is not narrow, where its
+    // title has room at 12 or more (at 96, "Scaffold Guard" stepped down to 11), and without its kind tag, which every
+    // face draws at 11. A title too long even for that can still step down to the phone's floor, 11.
+    const w = phone ? NARROW_UNDER : 96;
     return (
       <button type="button" data-wiki-link={props.id} aria-label={title} onClick={() => wiki.open(props.id)} style={{ padding: 2, minHeight: props.tap, background: "none", border: "none" }}>
-        <Card face={face} w={w} h={Math.round(w / FACE_ASPECT)} tips={false} />
+        <Card face={face} w={w} h={Math.round(w / FACE_ASPECT)} tips={false} kindWord={!phone} />
       </button>
     );
   }
@@ -207,12 +213,17 @@ function Links(props: { readonly ids: readonly string[]; readonly byId: Readonly
 }
 
 export function AnswerView(props: { readonly answer: Drawn; readonly byId: ReadonlyMap<string, AskPage>; readonly tap: number }) {
+  const terms = useTerms();
+  const store = useStore();
+  const title = store.game.words.title;
+  // The pages it rests on: those it gives and those it names, read against the pages the panel holds now.
+  const links = useMemo(() => answerLinks(props.answer, [...props.byId.values()], terms, title), [props.answer, props.byId, terms, title]);
   return (
     <section data-wiki-answer="" data-from={props.answer.from} aria-live="polite" style={{ marginBottom: 12, paddingBottom: 8, borderBottom: "var(--stroke-hair) solid var(--line)" }}>
       {props.answer.from === "rules" && <h3 style={{ margin: "0 0 4px", fontSize: "var(--fs-md)" }}>{WIKI_WORDS.why}</h3>}
       {/* Plain text, never markup: an answer can hold what the player typed. */}
       <p style={{ margin: 0, whiteSpace: "pre-line" }}>{props.answer.answer}</p>
-      <Links ids={props.answer.pages} byId={props.byId} tap={props.tap} />
+      <Links ids={links} byId={props.byId} tap={props.tap} />
     </section>
   );
 }
@@ -234,6 +245,9 @@ export function WordsIndex(props: { readonly pages: readonly AskPage[]; readonly
   );
 }
 
+/** A term page's lines that list its makers and readers, as the wiki file writes them. */
+const LISTED = { makes: /^(Makes it: |Made by the rules? )/, reads: /^Reads it: / } as const;
+
 export function PageView(props: { readonly id: string; readonly byId: ReadonlyMap<string, AskPage>; readonly tap: number }) {
   const p = props.byId.get(props.id);
   if (p === undefined)
@@ -243,7 +257,10 @@ export function PageView(props: { readonly id: string; readonly byId: ReadonlyMa
       </section>
     );
   const own = p.kind === "term" ? p.id.slice(2) : undefined;
-  const lines = p.text.split("\n").filter((l) => l.trim() !== "" && l.trim() !== p.short?.trim() && l.trim() !== p.title.trim());
+  // A term page's text ends with what makes and reads it, by name (the file's writer, packages/wiki/src/ask.ts, says it
+  // for the model): the page draws those as its own sections, so the lines are not said twice.
+  const listedBelow = (l: string): boolean => p.kind === "term" && ((LISTED.makes.test(l) && (p.makes ?? []).length > 0) || (LISTED.reads.test(l) && (p.reads ?? []).length > 0));
+  const lines = p.text.split("\n").filter((l) => l.trim() !== "" && l.trim() !== p.short?.trim() && l.trim() !== p.title.trim() && !listedBelow(l.trim()));
   const rests = p.links.filter((id) => id.startsWith("u:"));
   const rest = p.links.filter((id) => !id.startsWith("u:") && !(p.makes ?? []).includes(id) && !(p.reads ?? []).includes(id));
   const out: ReactNode[] = lines.map((l, i) => (

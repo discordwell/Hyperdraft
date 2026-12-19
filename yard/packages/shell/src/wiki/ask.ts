@@ -8,7 +8,10 @@ import type { WhyState } from "../game.ts";
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
-/** The wiki file beside the page (`wiki/ask.json`, relative), read once; null where there is none or it cannot be read. */
+/**
+ * The wiki file beside the page (`wiki/ask.json`, relative), read once; null where there is none. A read that failed on
+ * the way (no connection, a server's error) is forgotten, so the next opening of the panel asks again.
+ */
 let file: Promise<AskFile | null> | null = null;
 
 const isPage = (p: unknown): p is AskPage => {
@@ -24,11 +27,19 @@ export function parseAskFile(raw: unknown): AskFile | null {
 }
 
 export function askFile(get: Fetch = (u, i) => fetch(u, i)): Promise<AskFile | null> {
-  file ??= get("wiki/ask.json")
-    .then((r) => (r.ok ? r.json() : null))
-    .then(parseAskFile)
-    .catch(() => null);
-  return file;
+  if (file !== null) return file;
+  const read: Promise<AskFile | null> = get("wiki/ask.json")
+    .then(async (r) => {
+      // A game with no file answers 404 (a page served without one): that is kept. A server's error is not.
+      if (r.status >= 500) throw new Error(`wiki/ask.json: ${r.status}`);
+      return r.ok ? parseAskFile(await r.json()) : null;
+    })
+    .catch(() => {
+      if (file === read) file = null;
+      return null;
+    });
+  file = read;
+  return read;
 }
 
 /** Forgets the file read, for tests. */

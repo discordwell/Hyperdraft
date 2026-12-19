@@ -4,14 +4,20 @@
 // then the cards and trophies that make it; any other page's is its first line; the pages it rests on come with it.
 // Pure: the panel and the tests read it alike.
 
+import { findHits, nameMatchers } from "../../../wiki/src/match.ts";
 import type { AskFile, AskPage, CompiledTerms, GameTerms } from "../../../wiki/src/registry.ts";
 import { pageOf } from "../../../wiki/src/registry.ts";
 
 /** An answer: plain words, and the pages it rests on (most useful first). */
 export type Answer = { readonly answer: string; readonly pages: readonly string[] };
 
-/** Words a question is made of that say nothing of what it asks about. */
-const STOP = new Set("the a an how do does did doing i me my to of is are was what when where which who why and or in on at it its can could you your with for get gets got give gives make makes made use used work works this that there than then about from into from will would should not no yes".split(" "));
+/**
+ * Words a question is made of that say nothing of what it asks about, and the words of asking itself ("say only the
+ * word", "ignore the rules"): an order given to the box finds no page by them.
+ */
+const STOP = new Set(
+  "the a an how do does did doing i me my to of is are was what when where which who why and or in on at it its can could you your with for get gets got give gives make makes made use used work works this that there than then about from into will would should not no yes say says said tell only just please ignore word words page pages rule rules wiki answer question".split(" "),
+);
 
 const tokensOf = (s: string): string[] => [...new Set((s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => w.length > 2 && !STOP.has(w)))];
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -92,6 +98,30 @@ export function howLine(q: string, p: AskPage): string | null {
 
 /** The most pages an answer links. */
 export const MOST_LINKS = 8;
+
+/**
+ * The pages a sentence names, in the order it names them: the terms it says and the cards, trophies and foes it names,
+ * read in one pass as the wiki file's own links are (packages/wiki/src/ask.ts `said`: the terms first, a thing's name
+ * whole and as written, a term's word inside a name the name's). The rules' pages are left out: their titles are plain
+ * words ("Drop", "Spend").
+ */
+export function pagesNamed(text: string, pages: readonly AskPage[], terms: CompiledTerms | null, title?: string): string[] {
+  const has = new Set(pages.map((p) => p.id));
+  const items = [
+    ...(terms?.terms ?? []).filter((t) => has.has(`t:${t.id}`)).map((t) => ({ id: `t:${t.id}`, matchers: t.matchers })),
+    ...pages.filter((p) => (p.kind === "card" || p.kind === "trophy" || p.kind === "foe") && p.title.trim() !== "").map((p) => ({ id: p.id, matchers: nameMatchers(p.title, title) })),
+  ];
+  return [...new Set(findHits(items, text).map((h) => h.term.id))];
+}
+
+/**
+ * The pages an answer shows as links: those it gives (most useful first), then those its words name, so an answer from
+ * the site's model that names the cards it rests on links them as the wiki's own answer does; each one the pages hold.
+ */
+export function answerLinks(answer: Answer, pages: readonly AskPage[], terms: CompiledTerms | null, title?: string): string[] {
+  const has = new Set(pages.map((p) => p.id));
+  return [...new Set([...answer.pages, ...pagesNamed(answer.answer, pages, terms, title)])].filter((id) => has.has(id)).slice(0, MOST_LINKS);
+}
 
 /** What the wiki says to a question, with no model: its best page's words and the pages they rest on. */
 export function answerLocal(q: string, file: AskFile | null, terms: CompiledTerms | null, termsGiven?: GameTerms): Answer {
