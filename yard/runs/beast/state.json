@@ -1049,42 +1049,80 @@
       ]
     },
     "A4": {
-      "status": "gating",
-      "round": 1,
+      "status": "ready",
+      "round": 2,
       "part": 0,
-      "role": "first",
-      "why": "its first round",
+      "role": "band",
+      "why": "bands open: content.core-share 19.53 out, content.counts-explained 4 out",
       "work": [
         "author"
       ],
-      "run": "wf_d871ec93-150",
-      "started": "2026-12-19T04:27:43.098Z",
-      "progress": "2026-12-19T13:25:52.531Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-19T21:16:50.313Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
       "revive": null,
       "after": null,
-      "hold": "its gate's measures: a job makes them before its checks read them",
+      "hold": null,
       "loop": {
         "fix": 0,
         "premise": false,
         "look": 0,
         "redo": 0,
         "amended": false,
-        "band": 0,
+        "band": 1,
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
-        "cost": null
+        "since": "2026-12-19T04:27:43.098Z",
+        "cost": null,
+        "read": 1
       },
       "listed": {
         "bands": [],
         "defects": [],
         "pictures": [],
-        "advisories": []
-      }
+        "advisories": [
+          "research.names-list (10)",
+          "story.seams (6)",
+          "words.cold-read-list"
+        ]
+      },
+      "measured": {
+        "full": 1,
+        "reads": [
+          {
+            "round": 1,
+            "asked": "full",
+            "told": [
+              {
+                "lab": "player-cause",
+                "mode": "full",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              },
+              {
+                "lab": "boss",
+                "mode": "full",
+                "made": 12,
+                "stood": 0,
+                "why": "the measuring players' code changed (d1d44bfbc53882da to c0d82cb6cccaf7d0)"
+              },
+              {
+                "lab": "fight-ends",
+                "mode": "full",
+                "made": 1,
+                "stood": 0,
+                "why": "its whole runs draft from every card, so its one reading rests on the whole content: made whole on the content it was given"
+              }
+            ]
+          }
+        ]
+      },
+      "follow": null
     },
     "A5": {
       "status": "pending",
