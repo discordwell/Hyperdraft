@@ -210,9 +210,16 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     }
     follow(p);
   };
-  // A new window size lays the page out again before this frame: the card follows the pointer in the new layout.
+  // A new window size lays the page out again before this frame: the card follows the pointer in the new layout. A
+  // finger's card whose window turns between wide and tall is taken away, as on orientationchange, which WebKit need not
+  // send with the resize (unit hermark-phone, verify r1: released under the turn ask, it played).
   let frame: number | null = null;
+  const wide = typeof window === "undefined" ? true : window.innerWidth >= window.innerHeight;
   const resized = () => {
+    if (e.pointerType !== "mouse" && window.innerWidth >= window.innerHeight !== wide) {
+      cancel(new Event("turned"));
+      return;
+    }
     if (!dragging || frame !== null) return;
     frame = requestAnimationFrame(() => {
       frame = null;
