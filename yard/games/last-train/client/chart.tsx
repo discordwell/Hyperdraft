@@ -752,16 +752,20 @@ function glyphOfDay(kind: string): GlyphName {
 }
 
 /** A station: a disc in soot (passed), lit (today) or in ink (ahead), with the sign of what was or will be there. */
-function Station(props: { readonly at: Point; readonly day: number; readonly state: "passed" | "today" | "ahead"; readonly glyph: GlyphName | null; readonly tip: TipWords; readonly hit?: number }) {
+function Station(props: { readonly at: Point; readonly day: number; readonly state: "passed" | "today" | "ahead"; readonly glyph: GlyphName | null; readonly tip: TipWords; readonly hit?: number; readonly aside?: { readonly box: Rect; readonly node: ReactNode } | undefined }) {
   const fill = props.state === "passed" ? SOOT : props.state === "today" ? LAMP : PAPER;
   const ink = props.state === "passed" ? PAPER : INK;
-  // On a phone the press is a tap's square round the disc (phone/chart.tsx `PHONE_CHART.hit`).
-  if (props.hit !== undefined && props.hit !== STATION)
+  // On a phone the press is a tap's square round the disc (phone/chart.tsx `PHONE_CHART.hit`), and the day's name or
+  // its signs beside it (`aside`) are the station's own: a tap on them reads the station, whose words say the same.
+  if (props.hit !== undefined && props.hit !== STATION) {
+    const r = around(props.at, props.hit, props.hit);
     return (
-      <Marked tip={props.tip} label={props.tip.title} attrs={{ "data-station": String(props.day), "data-station-state": props.state }} style={at(around(props.at, props.hit, props.hit))}>
+      <Marked tip={props.tip} label={props.tip.title} attrs={{ "data-station": String(props.day), "data-station-state": props.state }} style={at(r)}>
         <span style={{ width: STATION, height: STATION, flex: "none", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: fill, color: ink, boxShadow: `0 0 0 3px ${INK}` }}>{props.glyph !== null && <Glyph name={props.glyph} size={20} />}</span>
+        {props.aside !== undefined && <span style={{ position: "absolute", ...at({ ...props.aside.box, x: props.aside.box.x - r.x, y: props.aside.box.y - r.y }), display: "flex", alignItems: "center", justifyContent: "flex-start" }}>{props.aside.node}</span>}
       </Marked>
     );
+  }
   return (
     <Marked tip={props.tip} label={props.tip.title} attrs={{ "data-station": String(props.day), "data-station-state": props.state }} style={{ ...at(around(props.at, STATION, STATION)), borderRadius: "50%", background: fill, color: ink, boxShadow: `0 0 0 3px ${INK}` }}>
       {props.glyph !== null && <Glyph name={props.glyph} size={20} />}
@@ -1004,6 +1008,29 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
   const aheadLine = plan.stations.slice(stretchTo - 1);
   const passedOf = (d: number): Stop | undefined => layer.passed[d - 1];
   const smudges = [plan.key.x + plan.key.w + 40, plan.paper.x + plan.paper.w * 0.62];
+  // A day ahead's name, or its signs, beside its station on a phone: drawn inside the station's press (`Station`).
+  const phoneAside = (d: number): { readonly box: Rect; readonly node: ReactNode } | undefined => {
+    const l = plan.labels.find((x) => x.day === d);
+    if (l === undefined) return undefined;
+    const fix = fixed.find((x) => x.day === d);
+    const ways = open.find((w) => w.day === d);
+    if (fix === undefined && ways === undefined) return undefined;
+    const tr = fix === undefined ? null : troubleOfCase(caseNamed(act, fix.name));
+    const node =
+      fix === undefined ? (
+        <span data-day-ways={String(d)} style={{ display: "inline-flex", alignItems: "center", gap: 4, color: INK, ...SLIP }}>
+          {waysGlyphs(ways!).map((g) => (
+            <Glyph key={g} name={g} size={18} />
+          ))}
+        </span>
+      ) : (
+        <span data-day-name={String(d)} style={{ display: "inline-flex", alignItems: "center", gap: 6, color: INK, fontFamily: "var(--font-body)", fontSize: 13, whiteSpace: "nowrap" }}>
+          {tr !== null && <TroubleMark trouble={tr} size={16} />}
+          <span style={SLIP}>{openToday.has(fix.name) ? `${LAST_DAY} ${fix.name}` : fix.name}</span>
+        </span>
+      );
+    return { box: l.box, node };
+  };
   const land = countryOf(plan.paper);
   return (
     <div data-region="chart" style={{ position: "absolute", inset: 0 }}>
@@ -1077,24 +1104,13 @@ export function Chart(props: { readonly model: Model; readonly box: DesignBox; r
         const ways = open.find((w) => w.day === d);
         const already = fix !== undefined && openToday.has(fix.name) ? " It is one of today's ways: this is its last day." : "";
         const line = fix === undefined ? (ways === undefined ? "More fights may turn up by then." : waysLine(ways)) : fix.kind === "boss" ? `${fix.name} waits here.` : fix.kind === "midpoint" ? `${fix.name}: it must be fought by this day.${already}` : fix.kind === "harder" ? `${fix.name}, ${W.eliteLead}: it must be fought by this day.${already}` : `${fix.name} comes on this day.`;
-        return <Station key={d} at={p} day={d} hit={M.hit} state="ahead" glyph={glyph} tip={{ title: where, line }} />;
+        return <Station key={d} at={p} day={d} hit={M.hit} state="ahead" glyph={glyph} tip={{ title: where, line }} aside={column ? phoneAside(d) : undefined} />;
       })}
 
-      {/* The fixed days ahead by name, each clear of its station. */}
-      {plan.labels.map((l) => {
+      {/* The fixed days ahead by name, each clear of its station (on a phone, drawn as its station's own, above). */}
+      {!column && plan.labels.map((l) => {
         const fix = fixed.find((x) => x.day === l.day);
         const ways = open.find((w) => w.day === l.day);
-        // On a phone a tap of the day's station says what it can hold, and its signs here are drawn alone.
-        if (fix === undefined && ways !== undefined && column)
-          return (
-            <span key={l.day} data-day-ways={String(l.day)} aria-hidden="true" style={{ position: "absolute", ...at(l.box), display: "flex", alignItems: "center", justifyContent: "flex-end", color: INK, pointerEvents: "none" }}>
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 4, ...SLIP }}>
-                {waysGlyphs(ways).map((g) => (
-                  <Glyph key={g} name={g} size={18} />
-                ))}
-              </span>
-            </span>
-          );
         if (fix === undefined && ways !== undefined)
           return (
             <Marked key={l.day} tip={{ title: `Day ${l.day}`, line: waysLine(ways) }} label={`Day ${l.day}`} attrs={{ "data-day-ways": String(l.day) }} style={{ ...at(l.box), justifyContent: "flex-end", color: INK }}>
