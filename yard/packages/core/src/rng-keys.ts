@@ -58,6 +58,8 @@ export const rngKeys = {
   eliteDays: (act: ActNo) => key(`eliteDays/a${act}`),
   /** The run's first choice's cards, drawn from a longer list (content `FirstChoice.draw`; ask delve A3-seeds). */
   firstChoice: () => key("firstChoice"),
+  /** The run's first choice's relics, drawn from a longer list (content `FirstChoice.drawRelics`; ask beast A3-nan-draw). */
+  firstChoiceRelics: () => key("firstChoiceRelics"),
   /** Day 2's opening leads (rule 114). */
   openingLeads: (act: ActNo) => key(`openingLeads/a${act}`),
   /** An act's map (run/map.ts): its shape and kinds, try `attempt` (0, then more while a try breaks a promise). */

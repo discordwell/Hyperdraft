@@ -35,7 +35,7 @@ export const PARITY: readonly ParityLine[] = [
   { table: REF, screen: "Merchant", frames: ["shop", FRAME.shopAct2] },
   { table: REF, screen: "Event (? room)", frames: ["encounter-beast_tenant", "encounter-beast_wish"], waits: [{ ask: "A1-optional-steps", what: "an Unknown room's optional step, which says what it pays and pays at once" }] },
   { table: REF, screen: "Treasure", frames: ["stores"] },
-  { table: REF, screen: "Boss relic choice", frames: [FRAME.bossTrophies], waits: [{ ask: "G2-boss-trophies", what: "each boss's own three trophies from its room; the fixture's three stand in" }] },
+  { table: REF, screen: "Boss relic choice", frames: [FRAME.bossTrophies], waits: [{ ask: "G2-boss-trophies", what: "each boss's own three trophies from its room; three of the pool's boss trophies, drawn by the run, stand in" }] },
   { table: REF, screen: "Deck view", frames: ["fight-deck", FRAME.deckRun, FRAME.deckRaised] },
   { table: REF, screen: "Death and victory", frames: ["ending-lost", "ending-lost-caged", "ending-won", FRAME.dayOne, FRAME.endCard] },
   { table: REF, screen: "Run history and compendium", frames: [FRAME.videos, FRAME.video, FRAME.book], waits: [{ ask: "G2-book-lines", what: "each thing's page in the Site's book, in the file's flat voice" }] },

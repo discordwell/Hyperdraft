@@ -1086,3 +1086,52 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: content.counts-explained still failed at A3's gate after its fix round (round 2, a band): big noise (cage.noise) (read on runs whose deck holds beast_jump_scare, beast_lights_out, beast_house, beast_air_horn, beast_wall_of_sound, beast_going_live): "The Loud of my big cards this turn, the ones of 3 or more, added up. The cards that name it read it. It is gone when the turn ends, but for what Echo Chamber and Feedback Loop carry over." it says the turn raises it, and no turn did in 46 f. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
 - placed: A6
+
+## LN483
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: A3's referee (round 2) found, for this stage: T1. The Crowd clears 0 of 10 at Act 2's size after B16, B20 and B21, in five decks; LN256 is contradicted for the Crowd. Where it dies moved from the Eyes to the guards. Theory: the guards' cut takes the bars a many-head door needs and the deck holds no answer to a cut. Test: the same 10 seeds with Gaffer Tape held, and with Steel Bars beside Peer Pressure.
+- placed: A6
+
+## LN484
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: A3's referee (round 2) found, for this stage: T2. Thumbnail Face makes and reads its own count at common: On Camera gives 1 Hype a card that reaches the thing for each stack, every card of Loud 1 or more reaches it (the starter's too), and each copy adds a stack and reads the Hype. Theory: alone at three copies on a boss it reads near or past routes.line. Read it in the routes measure's first phase; if it starts itself, its count becomes the On Camera other makers put on (G3's second mend).
+- placed: A6
+
+## LN485
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: A3's referee (round 2) found, for this stage: T3. Going Live's draw and Crowd Pleaser's 2 to 5 Hype a dare were added for the deck-blind drafter (A3-deck-worth), not for the card (LN90). When the ask lands, read each at its round-1 number.
+- placed: A6
+
+## LN486
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: A3's referee (round 2) found, for this stage: T4. Peer Pressure now reads heads in the cage, a count every deck fills as it cages (round 1's T2, LN297). Read it in a deck that is not the Crowd's, at a boss.
+- placed: A6
+
+## LN487
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: A3's referee (round 2) found, for this stage: T5. The Dread's 3 of 10 is on 10 dev seeds only; read it on confirm seeds. Lights Flicker now runs the room in and covers it in one play (LN141): read it as a scaler, height kept.
+- placed: A6
+
+## LN488
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: page.look-alike still failed at A3's gate after its fix round (round 2, a advisory): 123 card kinds read from the engine's words, 102 played by the chassis's own play; 123 card kinds drawn, 102 with their place once the turn has ended; 1 look-alike pairs. It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6
+
+## LN489
+
+- at: 2026-12-19T03:58:50.659Z
+- by: maintainer
+- rule: players.growth-use still failed at A3's gate after its fix round (round 2, a advisory): untrusted: no reading at runs/beast/lab/growth-use.json: pnpm sim:growth --game beast --hard --out runs/beast/lab/growth-use.json (with the measuring player's flags). It was carried here as open tuning (LN377), not sent round again at A3: take it with this stage's tuning, or say why it stands.
+- placed: A6

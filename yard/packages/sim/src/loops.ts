@@ -112,7 +112,9 @@ function loopPolicy(game: Game, state: GameState, legal: readonly LegalAction[],
   // payload the module grows, each card laid that can be. Read only where the turn began with nothing to play.
   const laid = enc.turnState.played === 0 ? layAll(game, state) : null;
   if (laid !== null) return { key: "", action: laid } as LegalAction;
-  const end = legal.find((l) => l.action.t === "endTurn" && l.action.payload === "");
+  // A game whose turn ends only on a payload of its own (the third game's cage: press, or hold the door; its A3 found the
+  // probe threw here on every deck): the first end it lists, as a plain end of the turn.
+  const end = legal.find((l) => l.action.t === "endTurn" && l.action.payload === "") ?? legal.find((l) => l.action.t === "endTurn");
   if (end === undefined) throw new Error("no way to end the turn");
   return end;
 }
