@@ -238,7 +238,9 @@ function clauseOf(ev: string, k: number, q: (noun: (n: number) => string) => str
     case "drawByHype":
       return `draw a card for every ${said.held.has("second_camera") ? Math.max(1, Math.ceil(k / TROPHY_NUMBERS.second_camera.times)) : num} Hype`;
     case "barsByPush":
-      return `put up bars equal to ${shareOf(k, "the push in the cage")}`;
+      // "As many bars as", not "bars equal to": the card Put Up Bars is marked by its name wherever words say it, in
+      // any case (packages/shell ui/card/keywords.ts), and "Put up bars equal to" read as that card (A3's end, 2026-12-19).
+      return `put up as many bars as ${shareOf(k, "the push in the cage")}`;
     case "drawByHeads":
       // Synthesis 9.2: a Special Guest counts more heads than one.
       return `draw ${draws} for each head in the cage`;
