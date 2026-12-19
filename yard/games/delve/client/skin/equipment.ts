@@ -84,6 +84,17 @@ export function implement(kind: Tool, metal?: string) {
   return m.project();
 }
 
+export function cuttingEdge() {
+  const m = new Model();
+  m.add(I.wood,0,0,0,4,5,3,"grain");
+  for (let i = 0; i < 6; i++) {
+    m.add(I.bluesilver,3+i*2,3+i*2,0, 4,4,2,"steel");
+    m.add(I.rime,5+i*2,3+i*2,0, 2,2,1,"steel");
+  }
+  m.add(I.brass,1,4,0,5,2,2,"steel");
+  return m.project();
+}
+
 export function crossed(elite: boolean) {
   const m = new Model();
   for (const side of [-1,1]) {

@@ -262,15 +262,16 @@ describe("the figures", () => {
     for (const id of act1) for (const pose of ["idle", "attack", "hit"]) expect(art.figure(look.figureArt(id), pose), `${id} ${pose}`).not.toBeNull();
   });
 
-  // G1 (2026-12-11; LN22: the whole cast and every boss painted ahead): no foe of any act stands in. Each is built in
-  // every pose the game's pose plan asks of it, a boss with its contact frame, and each is drawn from its final. A4: but
-  // the kinds the acts added, in the client.
+  // LN22. Every role has all its poses, including a boss's contact frame.
   it("draws every foe of every act from its built model, in each pose its plan asks", () => {
     for (const id of ENEMIES) {
       const key = look.figureArt(id);
       const role = game.content.enemies[id as keyof typeof game.content.enemies]!.role;
       const poses = ["idle", "attack", "hit", "recover", "defeat", ...(role === "boss" ? ["contact"] : [])];
-      for (const pose of poses) expect(art.figure(key, pose), `${id} ${pose}`).not.toBeNull();
+      for (const pose of poses) {
+        expect(stage.poses(key), id).toContain(pose);
+        expect(art.figure(key, pose), `${id} ${pose}`).not.toBeNull();
+      }
     }
   });
 
@@ -287,6 +288,7 @@ describe("the figures", () => {
       expect(ownLook(key)).toBe(true);
       const poses = stage.poses(key);
       expect(poses[0]).toBe("idle");
+      for (const pose of ["attack", "hit", "recover", "defeat"]) expect(poses, key).toContain(pose);
       const images = poses.map(pose => {
         const url = art.figure(key, pose)!;
         expect(url).toMatch(/^data:image\/svg/);

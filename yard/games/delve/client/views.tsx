@@ -175,7 +175,7 @@ const tileLook = (to: number | null): CSSProperties => ({
   boxSizing: "border-box",
   padding: "6px 8px",
   border: to === TOP_TIER ? `var(--stroke) solid ${metalInk(TOP_TIER) ?? "var(--focus)"}` : "var(--stroke-hair) solid var(--line)",
-  borderRadius: "var(--radius)",
+  borderRadius: 0,
   display: "flex",
   alignItems: "center",
   gap: 8,
@@ -655,7 +655,7 @@ const RUN_HEAD = 52;
  * The slabs are the section's own shut stone, a block of the place and no grey panel over it (T7 r9 integrator,
  * 2026-12-11: on the dark panel the forge alone took 9 to 15% of the page out of strong colour).
  */
-const ON_SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 8, padding: RUN_SLAB };
+const ON_SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 0, padding: RUN_SLAB };
 
 /** Where the act's map stands on the run page: under the place's name, left of the forge, inside the page's padding. */
 export function mapBox(room: Size): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } {

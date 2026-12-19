@@ -3,13 +3,22 @@
 // legibility at the smallest chip size.
 import { forge } from "./skin/cards.ts";
 import { courseStone } from "./skin/rooms.ts";
-import { construction, crossed, implement } from "./skin/equipment.ts";
-import type { Raster } from "./skin/voxels.ts";
+import { construction, crossed, cuttingEdge, implement } from "./skin/equipment.ts";
+import { Raster } from "./skin/voxels.ts";
 import type { GlyphName } from "./shape.tsx";
 import { INK, RUN } from "./skin.tsx";
 
 function miniature(r: Raster) {
   return `<svg width="24" height="24" viewBox="0 0 ${r.w} ${r.h}" shape-rendering="crispEdges">${r.paths()}</svg>`;
+}
+
+function lampstone() {
+  const r = new Raster(18,18);
+  r.box(0,1,0,12,12,12,INK.amber,"glass");
+  r.fill(1,2,10,10,INK.lamp);
+  r.fill(4,5,4,4,INK.moss);
+  r.fill(0,0,15,1,INK.bark);
+  return miniature(r);
 }
 
 /** A shape in its own ink, with the keyline round it. */
@@ -110,7 +119,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // A drystone wall: blocks laid with no mortar, in a bond.
   wall: { svg: miniature(construction("wall")), title: "Wall" },
   // A Lampstone: the light that leaves its block after its Work, a block of lampstone set down on the ground.
-  lamp: { svg: block(5.4, 6, 13.2, 13.2, INK.lamp) + flat(9.6, 10.2, 4.8, 4.8, INK.moss) + line("M2.4 21.6H21.6", 1.8), title: "Lampstone" },
+  lamp: { svg: lampstone(), title: "Lampstone" },
   // Light the Room: the light that grows, never the Lampstone's block (LN108): a pane of lampstone in a frame of four
   // posts, its rays out past the frame.
   "light-room": { svg: miniature(construction("light-room")), title: "Growing light" },
@@ -126,7 +135,7 @@ export const glyphs: Readonly<Record<GlyphName, { readonly svg: string; readonly
   // What the roads count (round 9): a Cairn standing, three stones stacked smaller up; an edge, a blade of bluesilver
   // with its bright edge (A4 r2, 2026-12-18, LN449: titled "Edge", since no edge is "worked").
   cairn: { svg: miniature(construction("stands")), title: "Cairn" },
-  edge: { svg: inked("M2.4 19.2L16.8 4.8L21.6 2.4L19.2 7.2L4.8 21.6Z", INK.bluesilver) + line("M5.4 17.4L18 4.8", 1.2, INK.paper) + block(1.2, 18, 4.8, 4.8, INK.wood), title: "Edge" },
+  edge: { svg: miniature(cuttingEdge()), title: "Edge" },
 
   // A card's own picture where the art run has none, named for what the card does (T7 r6 fixer, 2026-12-09,
   // looker-first-timer F10).

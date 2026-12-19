@@ -607,7 +607,7 @@ export const WORK_LOOK: CSSProperties = {
   justifyContent: "center",
   gap: 8,
   border: "var(--stroke) solid var(--game-ink-key)",
-  borderRadius: 6,
+  borderRadius: 0,
   boxShadow: "inset 0 -7px 0 var(--game-ink-work-deep), 0 3px 0 var(--game-ink-key)",
 };
 

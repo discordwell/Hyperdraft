@@ -60,8 +60,8 @@ function cottage(r: Raster, x: number, y: number, u: number) {
   r.layer();
   const timber = (a: number, b: number, w: number, h: number, ink: string, d = 4) =>
     r.box(x + a*u, y + b*u, 0, w*u, h*u, d*u, ink, "grain", -1, b);
-  timber(12, 12, 3, 9, I.granite);
-  timber(11, 20, 5, 1, I.slateDeep);
+  timber(12, 12, 3, 10, I.granite);
+  timber(11, 22, 5, 1, I.slateDeep);
   for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++)
     r.box(x + i*4*u, y + j*4*u, 0, 4*u, 4*u, 8*u, I.stone, "rock", -2, i+j);
   timber(0, 0, 2, 12, I.bark);
@@ -69,6 +69,7 @@ function cottage(r: Raster, x: number, y: number, u: number) {
   timber(0, 10, 20, 2, I.oak);
   timber(7, 0, 6, 9, I.peat);
   timber(8, 0, 4, 8, I.oak);
+  r.box(x+11*u,y+3*u,0,u,u,u,I.brass,"steel");
   for (const i of [3, 14]) {
     timber(i, 4, 3, 4, I.amber);
     r.fill(x + (i + 1)*u, y + 5*u, u, 3*u, I.lamp);
@@ -89,6 +90,13 @@ function meadow(r: Raster, day = false) {
     for (let j = -8; j <= 8; j++) {
       const top = Math.max(3, 10 - Math.abs(j) + noise(j, 2) % 2);
       r.box(x + j*4, 0, 0, 4, top*4, 4, I.pine, "bed", -3, j);
+    }
+    // The cottage rests on a level stone shelf. Keep its lit windows apart
+    // from the water even when the two far ridges meet behind the house.
+    for (let i = -4; i <= 4; i++) {
+      const y = 34 - Math.max(0, Math.abs(i)-2)*3;
+      r.box(x+i*4,23,0, 4,y-23,4, I.hill, "bed", -4, i);
+      r.box(x+i*4,y,0, 4,2,4, I.turf, "leaf", -5, i);
     }
     cottage(r, x - 9, 36, 1);
     r.fill(0, 0, w, 23, I.deep);

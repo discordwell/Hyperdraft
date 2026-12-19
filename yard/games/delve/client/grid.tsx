@@ -305,11 +305,8 @@ export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<
 
 // ---- the section the map is drawn over -------------------------------------------------------------------------------
 
-/**
- * The voxel run section's own layout, in its pixels (`bg.run.section`, 1672 by 941, built by the style stage's
- * compose/world.py; read off the final by the pages unit, 2026-12-11): the shaft's middle, under the hole in the turf by
- * the door; the cut face under the turf; and the slab's foot under the shaft, over the pale sky it floats in.
- */
+/** Keep the original cover coordinates. The 288 × 162 shaft projection
+ * has the same centre line, surface and foot as the authored section. */
 export const SECTION = { plate: { w: 1672, h: 941 }, shaft: 845, face: { y: 410, h: 432 }, foot: 856 } as const;
 
 /** The section covering a room, as the stage covers a fight with its plate, its slab's foot on the room's foot. */
