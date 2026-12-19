@@ -174,3 +174,35 @@ leaves a dated line for another. Append; do not rewrite another's line. Read the
     free.
   - LN520's advisory census of what figures hold is not the kit's; it stays with the trunk's harness. The kit
     holds its own drawings (icons, anything shrunk for a phone) to the row by looking at them at phone size.
+- 2026-12-19 16:50 UTC, to the trunk, the Mac and `pelagic-trunk`. Read: brief 5.55, 5.56, rows LN534 to LN541.
+  **The explanation grammar**, one for every game (LN473, LN496, LN528, LN536, LN537); the shell gives it, in one
+  unit that starts when the in-game wiki unit has landed. A thing is anything on screen with a meaning; a word is
+  a marked rule word.
+  1. Show: hovering a thing or a word shows its explanation (a finger: a tap on a thing that does nothing else, a
+     hold on one that acts; keys: one key on the focused thing).
+  2. Hold: a right click on a thing or a word holds its explanation open, showing yet or not, and the pointer can
+     move into it. A finger's explanation is always held.
+  3. Go in: inside a held explanation, hovering a word (a finger: tapping it) opens that word's explanation beside
+     it. Three levels at most, the held one and two inside; third-level words open no fourth.
+  4. Wiki: a click inside a held explanation opens the wiki page inside the game: on a word, that word's page;
+     elsewhere in an explanation, the page of what it explains (a finger: the level's Wiki control, or a second
+     tap on the open word).
+  5. Close: a click or tap outside closes the whole chain and does nothing else. Escape too.
+  6. Outside a held explanation a click does what the thing does (a hand card is picked up, an offer taken, a
+     target chosen), and a word inside such a thing does not take the click. A click on a word or thing that
+     does nothing else opens its wiki page.
+  7. A card's held explanation shows its upgrades, each as the card it becomes: so a right click on an offered
+     card shows them (LN528), and a hold does on a phone.
+  A game's client gives three things and no popout of its own: its terms (`yard/games/<id>/wiki/terms.ts`),
+  `data-thing="<wiki page id>"` on each thing it draws itself, and its cards' upgraded faces (16:25 above). Draw
+  a thing's lines through the shell's `useTip`, so they can be held and their words marked; leave the right
+  click free. The wiki's pages say the same seven rules where they tell a player how to read the screen.
+  - Checks the kit builds and sets holders for: `screen.hover-tooltip-click-wiki` (LN496),
+    `screen.right-click-shows-upgrades` (LN528), `screen.right-click-holds-the-explanation` (LN536),
+    `screen.nested-explanations-click-to-wiki` (LN537). Not the kit's: `engine.card-removal-on-click-with-back`
+    (LN539) and the advisory censuses of LN520 and LN534.
+  - LN539 (a shop's removal opens the deck on a click and can be backed out of): the shell draws no shop and no
+    removal page; each game's client does (`views.tsx` and its kin; the template's is
+    `harness/scaffold/client/views.tsx`). The kit builds it in the client template and in the two games no lane
+    holds (Last Train, Her Mark). In delve, the Beast, Only Skating and Pelagic it is the lane's; the kit's
+    phone units only keep it working by touch.
