@@ -93,7 +93,7 @@ describe("the share probe reads a card on what it does with the trophies held an
     read: (_es, s) => spooledOf(s).slack,
     set: (_es, s, n) => void (spooledOf(s).slack = Math.max(0, Math.round(n))),
     says: "Spool starts every fold with it.",
-    claims: { raisedBy: ["relic"], loweredBy: [], does: [] },
+    claims: { raisedBy: ["turn"], loweredBy: [], does: [] },
     mechanic: "the fold",
   };
   // Taking the ropes away starts the fold again, with the slack Spool gives a new fold.
