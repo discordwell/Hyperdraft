@@ -81,17 +81,17 @@
       }
     },
     "T2": {
-      "status": "running",
-      "round": 2,
+      "status": "ready",
+      "round": 3,
       "part": 0,
-      "role": "again",
-      "why": "the owner sent the run back here (LN494, LN496, LN497, LN498, LN500, LN501, LN502, LN503): Only Skating's lines that stack clauses with 'and' and end on a made-up saying read as machine-written, and each is rewritten as a plain thing a person would say or is cut. Every rule word and every thing on screen that has a meaning shows a tooltip on hover (a tap or hold on a phone) and opens its wiki page on a click. The tricks stand as built: the owner likes them. Landing a line that holds four tricks of one kind lets a debt to the gods go, as a landed 720 does, so every kind of trick has its own way out of a debt. The bail as built is no decision, because the foes' hits are shown before she ends her turn, so she lands whenever a hit would bail her, and losing the whole line leaves no reason to ride on. Riding on never loses the line: she keeps her tricks and takes the damage, so each turn of a ride is a choice to continue, paying in health, or to drop and land what she has. Where the screen shows an outcome in advance, a push-your-luck mechanic is a priced choice that a strong player still takes, never a penalty she can step around at no cost. A card that takes a foe, as Pressure Flip does, is played by the gesture a person tries, and the screen shows where it can go while it is held.",
+      "role": "revise",
+      "why": "the gate failed: run.stage-end (fail: pnpm game failed at the merged head (exit 1): FAIL story check tests (16.5 s): Test Files 1 failed | 1 passed (2); Tests 14 passed | 43 skipped (57); FAIL screen check tests (25.2 s): Test Files 1 failed | 30 passed (31); Tests 267 passed | 2 skipped (269); FAIL games/only-skating/client tests (61.9 s): Test Files 1 failed | 20 passed (21); Tests 1 failed | 206 passed (207); FAIL games/only-skating/client tests: test/looked.test.tsx failed under load and is not the stage's, run again alone (6.4 s): Test Files 1 failed (1); Tests 1 failed | 19 passed (20) (its whole output: ~/Projects/HYPERDRAFT/.git/yard/ending/only-skating/T2.pnpm-game.log))",
       "work": [
         "several"
       ],
-      "run": "wf_79fe82a9-848",
-      "started": "2026-12-19T15:52:19.806Z",
-      "progress": "2026-12-19T15:52:19.806Z",
+      "run": null,
+      "started": null,
+      "progress": "2026-12-19T18:01:23.879Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
@@ -99,7 +99,7 @@
       "after": null,
       "hold": null,
       "loop": {
-        "fix": 0,
+        "fix": 1,
         "premise": false,
         "look": 0,
         "redo": 0,
@@ -108,9 +108,9 @@
         "good": 0,
         "flat": 0,
         "gap": null,
-        "since": null,
+        "since": "2026-12-19T15:52:19.806Z",
         "cost": null,
-        "read": null
+        "read": 2
       },
       "listed": {
         "bands": [],
