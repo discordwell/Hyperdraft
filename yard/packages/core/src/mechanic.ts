@@ -299,6 +299,18 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    */
   readonly atZero?: "stays";
   /**
+   * Where the harness's measures must read this game otherwise than a fight of the reference game's kind (the defining
+   * module's only; docs/yard/harness/X4-contract.md). Absent, or a key absent: that measure reads it as any other game.
+   * - `stress: "named"` (ask T3-stress-hunter), for a game whose lesser foes must die in a fight (what falls feeds its
+   *   count): the measures' stress raises only the foes `fellToWin` names as a case's fight opens; the rest keep their
+   *   own health.
+   * - `baseWindow: "late"` (ask T3-routes-board-growth), for a game whose creatures stay on the board: the routes measure
+   *   reads its base over the late window, as every deck, since the board filling up is growth no route makes.
+   * - `strikesFrom` (ask T3-wait-first-strike), for a game whose creatures cannot strike the turn they join: the first
+   *   turn of a fight one of the player's could strike (2 where it joins on turn 1); the waiter's held turns start there.
+   */
+  readonly measures?: { readonly stress?: "named"; readonly baseWindow?: "late"; readonly strikesFrom?: number };
+  /**
    * Its words for a hit word on an enemy's attack (ops.ts AttackOp `flags`, which its `beforeBlock` reads), a clause the
    * intent shows after the hit ("reaches past your walls"), or null for a word it does not read. An intent showed only a
    * hit's name and number, and a reach, a batter and rime were never seen until they landed (T5 r1 finding F1).

@@ -439,3 +439,59 @@ is still taken. List every row id in your result as `taken` or `not mine`.
 - by: maintainer
 - rule: The maintainer's reading of two lines of T3's task for Pelagic. (a) 'Its turn plays unlike the reference game's turn' (B5.16-own-turn) stands beside LN2003 and B5.25-kind, which ask for a turn a Magic player knows on sight: the turn is not Slay the Spire's (energy that refills, a hand thrown away each turn, block that fades) and not any other yard game's, and it is Magic's in its rules (sources laid from the hand, mana in colours, followers that stay, attackers and blockers) with nothing of Magic's own. What is Pelagic's own, and its one defining mechanic (L17), is what a descent alone against the deep adds to that turn: say it in one sentence, and it is more than the mana button. (b) The engine. The research's account of costs (docs/yard/pelagic/research/engine-costs.md) says what today's engine lacks. A draft may ask for a change under yard/packages/core or yard/packages/mechanics where the mechanic needs it: it names each change with its size and what the fight loses without it, so the pick can weigh a Magic-like fight that fits today's engine against one that needs more. Another trunk measures on those folders, so the smallest change that keeps the fight Magic's is preferred, and each is told to that trunk's coordinator before T4 writes it. (c) The look is kept (T6, run/results/T6/r1/p0/synthesis.md): followers and foes stand as figures on a lit floor with a hand of cards below, sources as marks at the left, and a block drawn as a line from blocker to attacker; the mechanic is one that screen can show plainly.
 - placed: T3
+
+## LN2058
+
+- at: 2026-12-19T16:00:57.850Z
+- by: maintainer
+- rule: For the probes, with LN511, LN502 and LN380 as the trunk carries them (merge 65cbbd5be): Pelagic's lines are its colours, so the probe plays three decks from the same pool on Hard under the strong policy, one colour alone, one main colour with a splash of a second, and an even mix, and reports each win rate with a theory of why (LN86). The wanted order is splash first; mono or even coming first is a finding for tuning, with the reward weight toward held colours (LN2008) and the splash's price in the mana base as the two numbers to move. It also names any one card whose removal drops a deck's win rate by more than the rest of its colour together.
+- placed: T5
+
+## LN2059
+
+- at: 2026-12-19T16:01:15.261Z
+- by: maintainer
+- rule: From the trunk's rows of 2026-12-19 (merge 65cbbd5be), three every-game rows as they bear on Pelagic's mechanic; synthesis takes all three and the referee reads for them. (a) LN511 with LN2008 and LN2014: Pelagic's strategy lines are its colours. The strongest deck holds one colour as its main and a little of a second, a splash; neither a deck of one colour nor an even mix is best, and this is measured (T5 and tuning play mono, splash and even decks on Hard under the strong policy and report each win rate). The reward weight toward held colours is sized for that, never zero. The mechanic says what a second colour gives that the first lacks (a bridge), and what an even mix costs in the mana base, which the balance button's one line shows. (b) LN502: where the screen shows an outcome before the player commits (the damage preview, a block drawn as a line, a foe's shown intent), a risk is a price a strong player still pays, never a penalty a careful player steps around at no cost. A risk mechanic that a player who reads the preview never takes is no decision. (c) LN380: no one card carries a run alone, and each colour pays a benefit a player can see and build on (LN513 is the complaint this answers in another game).
+- placed: T3
+
+## LN2060
+
+- at: 2026-12-19T16:01:15.852Z
+- by: maintainer
+- rule: For the mechanic in text, from the trunk's rows of 2026-12-19 (merge 65cbbd5be). (a) LN495 with LN2046: a card says what it does in the rule's own words and does not explain the mechanic; each rule word is a term in yard/games/pelagic/wiki/terms.ts, where the explanation lives, one rule a sentence. (b) LN494: every line a player reads is a plain thing a person would say. A line that stacks clauses with 'and' and ends on a made-up saying is rewritten plain or cut, and where a line can go it goes: far less text. Pelagic's story file (bible/story.ts, 311 strings, about 4,200 words) was scanned for that manner on 2026-12-19 and showed none, so the fault to watch here is length, not manner. (c) LN380: no card in the first pool wins a fight or a run by itself; a card far stronger than the rest is allowed and is named in the report.
+- placed: T4
+
+## LN2061
+
+- at: 2026-12-19T16:01:16.512Z
+- by: maintainer
+- rule: For the slice, from the trunk's rows of 2026-12-19 (merge 65cbbd5be). (a) LN494: far less text on screen. A scene shows a line or two of the story, plainly said; a line that stacks clauses with 'and' and ends on a made-up saying is rewritten or cut. (b) LN496 with LN2009 and LN2046: every rule word and every thing on screen that has a meaning shows a tooltip on hover and opens its wiki page on a click, through the shell's and the kit's wiki route as merged (packages/wiki, the game's terms by path); the slice builds no popout of its own, and no fact is reached by resting a pointer alone. (c) LN503: a card that takes a target (a foe, a creature, an attacker to block) is played by both gestures a person tries, a click on the card then on the target, and a drag onto the target, and while the card is held the screen marks every place it can go. A test plays each targeted card of the slice by both gestures. (d) LN502: the damage preview shows a risk's price before the player commits.
+- placed: T7
+
+## LN2062
+
+- at: 2026-12-19T16:41:09.984Z
+- by: maintainer
+- rule: From the trunk's rows of 2026-12-19 (merge 857c07f89), five every-game rows as they bear on Pelagic's mechanic; synthesis takes them and the referee reads for them. (a) Pool size (LN542's complaint in another game, with LN2013 and LN2014): too few cards bites hardest in a game that plays like a trading card game. The mechanic sizes the pool so that the slice played at the first stop holds many cards in every colour, at each cost on the curve and of each kind (followers, tricks, sources beyond the basic ones), with makers and readers in every colour and bridges between colours. It names the number of cards per colour for the slice and for the full game, and why that number. (b) LN538: a shop holds more cards than a fight's reward and other cards, a wider selection worth paying for, beside keepsakes; it still leans to held colours by its own stated weight. (c) LN540 and LN541 (loose): a fight pays catch within a range, more for a hard fight and more again for a boss, and the economy follows Slay the Spire's in proportion for now. From memory, each to be verified on that game's wiki by the seat that sets the numbers: a fight 10 to 20, an elite 25 to 35, a boss about 100; a shop of five class cards, two colourless, three relics, three potions and one removal at 75 that rises 25 each time (docs/yard/beast/research/growth.md R3 has the removal and a common at 45 to 55). (d) LN530: an upgrade is worth choosing over a new card where it is offered, which is measured; a small bump of one number fails it, so each card's upgraded form changes what the card does or how it is played. (e) LN523: an example names a class. The balance button is one member of its class, the game doing a mana base's arithmetic for the player wherever the deck changes (after a reward, in a shop, at a removal) and saying why in one line; the lean to held colours is one member of its class, every offer of cards (rewards, shops, an Unknown's pick of three). The mechanic builds each class and says where it stops.
+- placed: T3
+
+## LN2063
+
+- at: 2026-12-19T16:41:11.738Z
+- by: maintainer
+- rule: For the mechanic in text, from the trunk's rows of 2026-12-19 (merge 857c07f89). (a) The pool is broad in every colour for the slice (LN542's complaint in another game): the number of cards per colour that T3 sets is built whole, not a sample of it. (b) Card names and every line are read against LN534 and LN494: a name or a line says one plain thing and does not fit everything in. (c) LN528 with LN530: every card carries its upgraded form as data, so that the client can show it; an upgrade changes what the card does or how it is played, never one number by a little. (d) LN538, LN539: the shop's stock is its own wider list (more cards than a reward, and other cards), and removal is an act the player can back out of with no card removed and nothing paid. (e) LN540, LN541: a fight's catch is a range, not a figure, with the ranges checked against the reference game's wiki before they are written.
+- placed: T4
+
+## LN2064
+
+- at: 2026-12-19T16:41:13.316Z
+- by: maintainer
+- rule: For the slice, from the trunk's rows of 2026-12-19 (merge 857c07f89) and the kit's lines of 16:10 and 16:25 UTC in docs/yard/coordinators.md. (a) LN536, LN537, LN528: the kit builds explanations on demand and the upgrades popout in the shell. Pelagic's client gives it what it reads: every thing with a meaning (a card, a keepsake, a foe, an intent, a chip, a stop, a bar item) carries data-thing with its wiki page id on its anchor; the client exposes each card's upgraded faces from the pack (working name upgradesOf(cardId, upgraded), signature to follow in coordinators.md); and no handler of the game's own takes a right click or a hold on an offered card (no contextmenu handler that stops it, in the three.js stage as well). (b) LN539: the shop's removal shows the deck when clicked and has a way back that removes nothing and costs nothing. (c) LN538: the shop page has room for its wider stock of cards. (d) LN534: the title screen says the hook, now 'You are an octopus fighting your way down to a dead whale.' (game.json), and adds no second sentence listing the gang, the hunters and the eggs.
+- placed: T7
+
+## LN2065
+
+- at: 2026-12-19T16:41:14.935Z
+- by: maintainer
+- rule: For the probes, with LN530 and LN542's complaint as the trunk carries them (merge 857c07f89): the probe reports, for each colour, how many different cards a run of the slice is offered and how often the same card comes round again, and whether a player offered an upgrade against a new card ever takes the upgrade under the strong policy.
+- placed: T5

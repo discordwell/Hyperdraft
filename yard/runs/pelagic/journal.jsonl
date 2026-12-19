@@ -171,3 +171,40 @@
 {"at":"2026-12-19T14:54:58.010Z","key":"note|LN2057","event":"note","row":"LN2057","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
 {"at":"2026-12-19T14:55:08.587Z","key":"trunk|T3|r1|p0|launch","event":"trunk","stage":"T3","round":1,"part":0,"when":"launch","from":"902abd8e8c997b43005c6f37d34c8d9d6a428aef","to":"035a0cdce3bbe28385985f3463e34f8b4071458b"}
 {"at":"2026-12-19T14:55:42.581Z","key":"started|T3|r1|p0|wf_0fee7ecb-914","event":"started","stage":"T3","round":1,"part":0,"work":"several","run":"wf_0fee7ecb-914"}
+{"at":"2026-12-19T16:00:57.850Z","key":"note|LN2058","event":"note","row":"LN2058","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-19T16:01:15.261Z","key":"note|LN2059","event":"note","row":"LN2059","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T16:01:15.852Z","key":"note|LN2060","event":"note","row":"LN2060","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-19T16:01:16.512Z","key":"note|LN2061","event":"note","row":"LN2061","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-19T16:41:09.984Z","key":"note|LN2062","event":"note","row":"LN2062","by":"maintainer","what":"appended to late-notes.md","placed":"T3"}
+{"at":"2026-12-19T16:41:11.738Z","key":"note|LN2063","event":"note","row":"LN2063","by":"maintainer","what":"appended to late-notes.md","placed":"T4"}
+{"at":"2026-12-19T16:41:13.316Z","key":"note|LN2064","event":"note","row":"LN2064","by":"maintainer","what":"appended to late-notes.md","placed":"T7"}
+{"at":"2026-12-19T16:41:14.935Z","key":"note|LN2065","event":"note","row":"LN2065","by":"maintainer","what":"appended to late-notes.md","placed":"T5"}
+{"at":"2026-12-19T18:01:01.680Z","key":"result|T3|r1|p0","event":"result","stage":"T3","round":1,"part":0,"work":"several","result":"results/T3/r1/p0.json"}
+{"at":"2026-12-19T18:01:01.680Z","key":"hours|T3|r1|p0","event":"agent-hours","stage":"T3","round":1,"hours":3.090260277777778,"from":"the workflow's wall time"}
+{"at":"2026-12-19T18:01:01.680Z","key":"model-runs|T3|r1|p0","event":"model-runs","stage":"T3","round":1,"runs":2}
+{"at":"2026-12-19T18:01:01.680Z","key":"trunk|T3|r1|gate","event":"trunk","stage":"T3","round":1,"when":"gate","from":"64a3b9d09b1558d4c2dcc5946fdec32f5cf3341b","to":"3688d0b940f7fbe8c700fd4583fa838295d006a6"}
+{"at":"2026-12-19T18:01:01.680Z","key":"judge|T3|r1","event":"gate","stage":"T3","round":1,"waits":"the session's judgment","gate":"the module's contract fits (6.1; docs/yard/harness/X4-contract.md); three or more growth systems (L9); the risk module writes none of the defining module's state (L62). The session reads the mechanic document against the contract here; mechanic.contract reads the plan and the modules at T4, which writes them"}
+{"at":"2026-12-19T18:01:01.680Z","key":"note-taken|LN2039","event":"note","row":"LN2039","state":"taken","by":["T3 r1 p0"]}
+{"at":"2026-12-19T18:01:01.680Z","key":"note-taken|LN2041","event":"note","row":"LN2041","state":"taken","by":["T3 r1 p0"]}
+{"at":"2026-12-19T18:01:01.680Z","key":"note-taken|LN2042","event":"note","row":"LN2042","state":"taken","by":["T3 r1 p0"]}
+{"at":"2026-12-19T18:01:01.680Z","key":"note-taken|LN2043","event":"note","row":"LN2043","state":"taken","by":["T3 r1 p0"]}
+{"at":"2026-12-19T18:01:01.680Z","key":"note-taken|LN2045","event":"note","row":"LN2045","state":"taken","by":["T3 r1 p0"]}
+{"at":"2026-12-19T18:01:01.680Z","key":"note-taken|LN2046","event":"note","row":"LN2046","state":"taken","by":["T3 r1 p0"]}
+{"at":"2026-12-19T18:01:01.680Z","key":"note-taken|LN2052","event":"note","row":"LN2052","state":"taken","by":["T3 r1 p0"]}
+{"at":"2026-12-19T18:01:01.680Z","key":"note-taken|LN2053","event":"note","row":"LN2053","state":"taken","by":["T3 r1 p0"]}
+{"at":"2026-12-19T18:01:01.680Z","key":"note-taken|LN2054","event":"note","row":"LN2054","state":"taken","by":["T3 r1 p0"]}
+{"at":"2026-12-19T18:01:01.680Z","key":"note-taken|LN2055","event":"note","row":"LN2055","state":"taken","by":["T3 r1 p0"]}
+{"at":"2026-12-19T18:01:01.680Z","key":"note-taken|LN2056","event":"note","row":"LN2056","state":"taken","by":["T3 r1 p0"]}
+{"at":"2026-12-19T18:01:01.680Z","key":"note-taken|LN2057","event":"note","row":"LN2057","state":"taken","by":["T3 r1 p0"]}
+{"at":"2026-12-19T18:01:01.680Z","key":"note-taken|LN2058","event":"note","row":"LN2058","state":"taken","by":["T3 r1 p0"]}
+{"at":"2026-12-19T18:01:01.680Z","key":"note-taken|LN2059","event":"note","row":"LN2059","state":"taken","by":["T3 r1 p0"]}
+{"at":"2026-12-19T18:01:01.680Z","key":"note-taken|LN2060","event":"note","row":"LN2060","state":"taken","by":["T3 r1 p0"]}
+{"at":"2026-12-19T18:01:01.680Z","key":"note-taken|LN2061","event":"note","row":"LN2061","state":"taken","by":["T3 r1 p0"]}
+{"at":"2026-12-19T18:01:01.680Z","key":"note-taken|LN2062","event":"note","row":"LN2062","state":"taken","by":["T3 r1 p0"]}
+{"at":"2026-12-19T18:02:17.177Z","key":"by-hand|judged|T3|r1","event":"by hand","stage":"T3","round":1,"what":"judged T3's gate pass, with no check registered: Read by the session: the mechanic document (gameplay lane, docs/yard/pelagic/mechanic/synthesis.md, sections 1 to 7) against the gate's words, with the referee's, the fixer's and the confirm's reports. (1) The contract fits: Rules.mechanics names fall (defining) and ink (risk), every member of each is named with what it does (6.1, 6.2), and the one member that did not fit, the hand's limit (referee G1), is mended on members core has (handCap 10 and drawCards for the cap, fall's turnEnd with toDiscard and run.act for the spend), with a test of six that fails on the document before the mend; the confirm seat read it again against core's code. (2) Six growth systems (section 7): sources, the floor, grown, the deck, practice, keepsakes. (3) ink writes ['ink'] and chassis verbs only and calls no member of fall (section 5, 6.2); the fixer's mend adds 'hand' to fall's writes and nothing to ink's. The referee's fifteen findings are tuning for T4, T5 and A3 and its eight readings are for the stop page."}
+{"at":"2026-12-19T18:02:17.177Z","key":"load|T3|r1","event":"load","stage":"T3","round":1,"load":0.53}
+{"at":"2026-12-19T18:02:17.177Z","key":"cell|T3|r1|session.judged","event":"cell","stage":"T3","round":1,"check":"session.judged","cls":"gate","state":"pass","then":"Merge."}
+{"at":"2026-12-19T18:02:17.177Z","key":"gate|T3|r1","event":"gate","stage":"T3","round":1,"blocking":[],"bands":[],"frozen":[],"verdicts":"verdicts/T3.json"}
+{"at":"2026-12-19T18:02:17.177Z","key":"round|T3|r2","event":"round","stage":"T3","round":2,"role":"look-fix","why":"2 defects still open: The routes claims are read by the simulation's own shape, not the harness's measure. The harness cannot read them until the asks T3-stress-hunter, T3-routes-board-growth and T3-wait-first-strike are answered; T4 can build with them open, so nothing waits here.; The ask T3-hand-kept is still open in run/asks.jsonl though the document says it is not needed. This seat writes no ask file; the fixer or the session closes it."}
+{"at":"2026-12-19T18:02:17.177Z","key":"ready|T3|r2|p0","event":"ready","stage":"T3","round":2,"part":0,"work":"look-fix","role":"look-fix"}
+{"at":"2026-12-19T18:02:41.083Z","key":"started|T3|r2|p0|wf_e3dba771-0cb","event":"started","stage":"T3","round":2,"part":0,"work":"look-fix","run":"wf_e3dba771-0cb"}
