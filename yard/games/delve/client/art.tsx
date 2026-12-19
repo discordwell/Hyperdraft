@@ -5,11 +5,12 @@
 import { backdrop, courseStone, pitch, strata } from "./skin/rooms.ts";
 import type { ArtTable, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, svgUrl } from "../../../packages/shell/src/art/seed.ts";
-import type { BlockLook, BuiltLook, Look, Place } from "./shape.tsx";
+import type { BlockLook, Look, Place } from "./shape.tsx";
 import { HOUSE_ART, RUN_ART } from "./shape.tsx";
 import { GROUND, INK, METAL, RUN } from "./skin.tsx";
 
 import { familyOf, figure, posesOf } from "./skin/cast.ts";
+import { construction } from "./skin/equipment.ts";
 import { cached } from "./skin/voxels.ts";
 import { Theatre } from "./skin/theatre.tsx";
 export { familyOf as standInFamily, figureAspect, ownLook } from "./skin/cast.ts";
@@ -77,56 +78,6 @@ function cube(x: number, y: number, w: number, h: number, ink: string, o: { read
 
 function courseBlock(b: BlockLook): Drawn {
   return size => courseStone(b).svg(size, "xMidYMax meet");
-}
-
-// ---- what a fight builds (packet sections 6 and 8: "In a fight a wall, a lampstone or a cairn stands on its block") --
-
-/** A built thing in a 100 by 100 box standing on its bottom edge: blocks with the keyline round them (near things). */
-function builtBody(kind: BuiltLook, place: Place): string {
-  const stone = (x: number, y: number, w: number, h: number, i: number): string => cube(x, y, w, h, i % 2 === 0 ? INK.slate : INK.slateDeep, { key: true, seed: `${kind}:${place}:${i}` });
-  switch (kind) {
-    case "wall":
-      // a drystone wall: blocks laid without mortar, three courses in a bond
-      return [stone(4, 70, 30, 26, 0), stone(35, 70, 30, 26, 1), stone(66, 70, 30, 26, 0), stone(18, 43, 30, 26, 1), stone(50, 43, 30, 26, 0), stone(32, 16, 30, 26, 1)].join("");
-    case "wall-flat":
-      // the wall knocked flat: its blocks in one low course
-      return [stone(2, 76, 31, 20, 0), stone(34, 79, 31, 17, 1), stone(66, 75, 31, 21, 0)].join("");
-    case "lamp":
-      // a Lampstone: a block of lampstone on a short post, its heart of moss
-      return cube(44, 62, 12, 34, INK.slateDeep, { key: true }) + cube(26, 22, 48, 40, INK.lamp, { key: true }) + rect(40, 34, 20, 16, INK.moss);
-    case "light-room":
-      // Light the Room, the light that grows: a pane of lampstone in a frame of four posts, its rays out past the frame,
-      // never the Lampstone's block on a post nor the ore of Temper or Struck Lode (LN108)
-      return (
-        cube(10, 14, 10, 82, INK.slateDeep, { key: true }) + cube(80, 14, 10, 82, INK.slateDeep, { key: true }) + cube(10, 10, 80, 10, INK.slateDeep, { key: true }) +
-        rect(20, 20, 60, 58, INK.lamp) + rect(36, 34, 28, 28, INK.moss) + rect(46, 44, 8, 8, INK.paper) +
-        [[2, 2], [92, 2], [2, 90], [92, 90]].map(([x, y]) => rect(x!, y!, 6, 6, INK.moss)).join("") + cube(4, 90, 92, 8, INK.slate, { key: true })
-      );
-    case "temper":
-      // Temper: a grindstone of cubes on a wooden frame, a blade of bluesilver laid to it
-      return (
-        cube(14, 62, 8, 34, INK.wood, { key: true }) + cube(78, 62, 8, 34, INK.wood, { key: true }) + cube(14, 56, 72, 8, INK.wood, { key: true }) +
-        [[38, 14, 24, 8], [30, 22, 40, 8], [26, 30, 48, 12], [30, 42, 40, 8], [38, 50, 24, 6]].map(([x, y, w, h], i) => cube(x!, y!, w!, h!, INK.stone, { key: true, seed: `temper:${i}` })).join("") +
-        rect(46, 28, 8, 8, INK.slateDeep) + `<path d="M62 20L94 4L98 8L68 28Z" fill="${INK.bluesilver}" stroke="${INK.key}" stroke-width="2.4" stroke-linejoin="miter"/>` + rect(70, 12, 18, 3, INK.paper)
-      );
-    case "lode":
-      // Struck Lode: a pillar of ore rising off its block with no top, loose ore at its foot
-      return (
-        cube(30, 70, 40, 26, INK.slate, { key: true }) +
-        [0, 1, 2, 3].map((i) => cube(36, 46 - i * 14, 28, 26 - (i === 3 ? 10 : 0), i % 2 === 0 ? INK.rootsMetal : INK.bluesilver, { key: true, seed: `lode:${i}` })).join("") +
-        rect(42, 30, 6, 30, INK.paper) + cube(10, 84, 12, 12, INK.rootsMetal, { key: true }) + cube(78, 86, 10, 10, INK.bluesilver, { key: true })
-      );
-    case "spike":
-      // a spike: a shard of ore narrowing as it rises, carved on a block of stone
-      return (
-        cube(22, 74, 56, 22, INK.slate, { key: true }) +
-        [[34, 60, 32, 14], [38, 44, 24, 16], [42, 28, 16, 16], [46, 14, 8, 14]].map(([x, y, w, h], i) => cube(x!, y!, w!, h!, INK.gemLight, { key: true, seed: `spike:${i}` })).join("") +
-        rect(48, 18, 3, 50, INK.paper)
-      );
-    case "stands":
-      // a Cairn or a prop: stones stacked smaller up, a light cube on top
-      return cube(16, 76, 68, 20, INK.slate, { key: true }) + cube(26, 54, 48, 20, INK.slateDeep, { key: true }) + cube(36, 34, 28, 18, INK.slate, { key: true }) + cube(44, 20, 12, 12, INK.lamp, { key: true });
-  }
 }
 
 // ---- places, the run, panels, relics and cards with no final: blocks of their inks ---------------------------------
@@ -295,7 +246,7 @@ export const stage: StageTable = {
 
 export const look: Look = {
   block: courseBlock,
-  built: (kind, place) => (size) => svg(size, builtBody(kind, place), "0 0 100 100"),
+  built: (kind, place) => (size) => construction(kind, place).svg(size, "xMidYMax meet"),
   rings: (heard, of, place) => (size) => {
     const R = Math.min(size.w, size.h) / 2 - 2;
     const cx = size.w / 2;

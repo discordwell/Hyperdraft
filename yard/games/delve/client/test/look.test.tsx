@@ -1,4 +1,5 @@
 // Voxel coverage, geometry, contrast and the shell's contracts.
+import { construction, implement } from "../skin/equipment.ts";
 import { figure } from "../skin/cast.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -332,7 +333,22 @@ describe("the drawings made in code", () => {
     for (const p of PLACES) {
       const drawn = BUILT.map((b) => draw(look.built(b, p)));
       expect(new Set(drawn).size, p).toBe(BUILT.length);
+      for (const svg of drawn) {
+        expect(svg).toContain('shape-rendering="crispEdges"');
+        expect(new Set(coloursIn(svg)).size).toBeGreaterThan(6);
+        expect(svg).not.toMatch(/stroke=|<image/);
+      }
+      const flat = construction("wall-flat", p), full = construction("wall", p);
+      expect(flat.w).toBe(full.w);
+      expect(flat.h).toBeLessThan(full.h / 2);
     }
+  });
+
+  it("uses the equipment projections in the marks, at the shell's glyph size", () => {
+    expect(glyphs.sledge.svg).toContain(implement("maul").paths());
+    expect(glyphs.mattock.svg).toContain(implement("mattock").paths());
+    expect(glyphs.lit.svg).toContain(construction("lamp").paths());
+    expect(glyphs.cairn.svg).toContain(construction("stands").paths());
   });
 
   it("draws the course's blocks in each place's lit stone with no keyline, and the seam as a vein of its metal", () => {
