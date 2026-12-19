@@ -81,8 +81,8 @@ function cottage(r: Raster, x: number, y: number, u: number) {
 function meadow(r: Raster, day = false) {
   const { w, h } = r;
   air(r, day);
-  ridge(r, Math.round(h * .52), day ? I.hill : GROUND.fell.far, 3, false);
-  ridge(r, Math.round(h * .35), day ? I.pine : I.deep, 1, true);
+  ridge(r, Math.round(h * (day ? .67 : .52)), day ? I.hill : GROUND.fell.far, 3, false);
+  ridge(r, Math.round(h * (day ? .55 : .35)), day ? I.pine : I.deep, 1, true);
   // A homestead on a stepped headland across a still reservoir.
   const x = column(w, .38);
   if (!day) {
@@ -115,7 +115,19 @@ function meadow(r: Raster, day = false) {
 function stair(r: Raster) {
   const { w, h } = r;
   const g = GROUND.salt;
-  r.fill(0, 0, w, h, g.skyLow);
+  r.fill(0, 0, w, h, g.far);
+  r.fill(0, 0, w, Math.round(h*.79), I.lake);
+  r.fill(0, 0, w, Math.round(h*.58), g.skyLow);
+  for (let i = 0; i < w; i += 8) {
+    const len = 4 + noise(i, 17)%14;
+    r.fill(i, h-len*2, 8, len*2, I.deep);
+    r.fill(i+2, h-len*3, 4, len, I.deep);
+  }
+  for (const x of [column(w,.31), column(w,.68)]) {
+    r.fill(x, 0, 5, h-14, I.water);
+    r.fill(x+3, 0, 2, h-14, I.jade);
+    for (let y = 0; y < h; y += 6) r.fill(x+noise(y,3)%4, y, 1, 4, I.drip);
+  }
   for (let x = 0; x < w; x += 8) {
     const high = 16 + (noise(x, 12) % 7) * 4, low = 4 + (noise(x) % 5)*4;
     r.box(x, 0, 0, 8, high, 8, g.far, "bed", -2, x/8);
@@ -161,12 +173,12 @@ function hall(r: Raster) {
   for (let x = column(w, .39) - 192; x < w + 40; x += 64) {
     const gate = x === column(w, .39);
     for (let i = 0; i < 5; i++) {
-      const y = 50 + i*6;
+      const y = 44 + i*6;
       r.box(x-25 + i*5, 0, 0, 50-i*10, y, 8, gate ? I.copper : I.tile, "bed", -4, i);
       r.box(x-23 + i*5, 0, 0, 46-i*10, y-2, 8, gate ? I.wine : I.peat, "grain", -5, i);
     }
     if (gate) {
-      r.fill(x-1, 0, 2, 71, I.brass);
+      r.fill(x-1, 0, 2, 65, I.brass);
       for (let i = -2; i <= 2; i++) r.box(x + i*4 - 2, 42, 0, 4, i%2===0 ? 10 : 5, 4, I.crown, "steel");
     }
     r.layer();
@@ -190,7 +202,11 @@ function floor(r: Raster, p: Place, y: number) {
     for (let x = -24; x < r.w; x += BLOCK) {
       const seed = noise(x, row);
       const ink = p === "fell" && row > 1 ? I.turf : g.top;
-      r.box(x, y-BLOCK, row*BLOCK, BLOCK, BLOCK, BLOCK, ink, row > 1 ? "rock" : "bed", (seed%3) - 4 - row, seed);
+      const light = (seed%3) - 4 - row;
+      r.box(x, y-BLOCK, row*BLOCK, BLOCK, BLOCK, BLOCK, ink, row > 1 ? "rock" : "bed", light, seed);
+      // A line of dark contact between pavers follows the receding grid.
+      r.box(x, y-BLOCK, row*BLOCK, 1, BLOCK, BLOCK, ink, "rock", light-4, seed);
+      r.box(x, y-BLOCK, row*BLOCK, BLOCK, BLOCK, 2, ink, "rock", light-3, seed);
     }
   }
   r.layer();
@@ -202,7 +218,17 @@ function floor(r: Raster, p: Place, y: number) {
     r.box(x, y+13, 0, 2, tall, 2, a, p === "fell" ? "leaf" : "glass", -3);
     r.box(x+2, y+13, 0, 2, 3, 2, a, "rock", -5);
   }
-  for (const x of [5, r.w-16]) lantern(r, x, y+9);
+  // Quarry shelves at either end expose the side of full-size cubes.
+  r.layer();
+  for (const side of [0, 1]) {
+    const edge = side ? r.w-24 : 0;
+    for (let i = 0; i < 2; i++) {
+      const x = edge+12*i;
+      r.box(x,y+5,0, BLOCK,BLOCK,BLOCK, g.course, "rock", -4, i);
+      if (side === i) r.box(x,y+17,0, BLOCK,BLOCK,BLOCK, g.course, "rock", -3);
+    }
+    lantern(r, edge+3+side*12, y+30);
+  }
 }
 
 export function room(place: Place, w: number, h: number): Raster {
@@ -223,10 +249,22 @@ export function section(home: boolean): Raster {
     for (let x = 0; x < r.w; x += 12) {
       const layer = Math.min(2, Math.floor(row / 3));
       const seed = noise(x, row);
-      r.box(x, y-12-row*12, 0, 12, 12, 12, RUN.shut[layer]!, row === 0 ? "rock" : "bed", -(seed % 3), seed);
+      const material = RUN.shut[layer]!;
+      r.box(x, y-12-row*12, 0, 12, 12, 12, material, row === 0 ? "rock" : "bed", -(seed % 3), seed);
+      r.fill(x, y-12-row*12, 1, 12, tone(material,-4));
+      r.fill(x, y-12-row*12, 12, 1, tone(material,-5));
       if (row && seed % 8 === 0) {
         for (let i = 0; i < 3; i++) r.fill(x+2+i*3, y-9-row*12+i*2, 3, 2, [I.brass,I.bluesilver,I.lakeIron][layer]!);
       }
+    }
+  }
+  r.layer();
+  for (let x = 0; x < r.w; x += 12) {
+    const seed = noise(x,3);
+    if (x > 84 && x < 180) continue;
+    const tall = Math.max(0, Math.floor((Math.abs(x-132)-58)/24)) + seed%2;
+    for (let i = 0; i < tall; i++) {
+      r.box(x,y+i*12,0, 12,12,12, i === tall-1 ? I.turf : I.pine, "leaf", -(seed%3),seed);
     }
   }
   if (!home) {
@@ -237,11 +275,13 @@ export function section(home: boolean): Raster {
       r.box(x, y-12-j*12, 0, 3, 12, 2, I.oak, "grain");
       r.box(x+21, y-12-j*12, 0, 3, 12, 2, I.oak, "grain");
       r.fill(x+3, y-12-j*12, 18, 2, I.bark);
+      for (const a of [5, 10]) r.fill(x+a,y-12-j*12,1,12,I.oak);
+      for (let t = 0; t < 3; t++) r.fill(x+5,y-10-j*12+t*4,6,1,I.wood);
       if (j%2) r.fill(x+17, y-6-j*12, 2, 4, I.lamp);
     }
   }
   cottage(r, home ? 72 : 96, y+2, home ? 5 : 2);
-  for (const x of [32, 196]) lantern(r, x, y, home ? 2 : 1);
+  for (const x of [76, 181]) lantern(r, x, y+4, home ? 2 : 1);
   return r;
 }
 
@@ -258,22 +298,30 @@ export function backdrop(place: Place | "home" | "run"): Drawn {
   return ({ w, h }) => painted(`${place}:${Math.round(w)}:${Math.round(h)}`);
 }
 
-export function strata(place: Place, block: number): Drawn {
-  return size => {
-    const g = GROUND[place];
-    const w = Math.ceil(size.w * BLOCK / block), h = Math.ceil(size.h * BLOCK / block);
-    const r = new Raster(w, h);
-    r.fill(0, 0, w, h, g.under);
-    const layers = g.strata.flatMap(([ink, count]) => Array<string>(count).fill(ink));
-    for (let j = 0; j < layers.length; j++) {
-      for (let x = 0; x < w; x += BLOCK) {
-        const n = noise(x, j, 2);
-        r.box(x, h-2-(j+1)*BLOCK, 0, BLOCK, BLOCK, BLOCK, layers[j]!, "bed", -(n%3), n);
-      }
+const cut = cached(6, key => {
+  const [name, unit, sw, sh] = key.split(":");
+  const place = name as Place, block = Number(unit);
+  const size = { w: Number(sw), h: Number(sh) };
+  const g = GROUND[place];
+  const w = Math.ceil(size.w * BLOCK / block), h = Math.ceil(size.h * BLOCK / block);
+  const r = new Raster(w, h);
+  r.fill(0, 0, w, h, g.under);
+  const layers = g.strata.flatMap(([ink, count]) => Array<string>(count).fill(ink));
+  for (let j = 0; j < layers.length; j++) {
+    for (let x = 0; x < w; x += BLOCK) {
+      const n = noise(x, j, 2);
+      const y = h-2-(j+1)*BLOCK;
+      r.box(x, y, 0, BLOCK, BLOCK, BLOCK, layers[j]!, "bed", -(n%3), n);
+      r.fill(x, y, 1, BLOCK, tone(layers[j]!, -4));
+      r.fill(x, y, BLOCK, 1, tone(layers[j]!, -5));
     }
-    r.fill(0, h-2, w, 2, g.lip);
-    return r.svg(size);
-  };
+  }
+  r.fill(0, h-2, w, 2, g.lip);
+  return r.svg(size);
+});
+
+export function strata(place: Place, block: number): Drawn {
+  return size => cut(`${place}:${block}:${size.w}:${size.h}`);
 }
 
 export function courseStone(b: BlockLook): Raster {
