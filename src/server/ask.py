@@ -71,6 +71,9 @@ DRAIN = 1 << 20
 # than at 6,000 and 20 on every question tried, and shorter, since every page sent is one more the model sums up.
 PICK_CHARS = 3_000
 PICK_PAGES = 12
+# The pages a question names come whatever the budget above, but not past this many characters together (the first
+# always), so a question that names a dozen long cards still sends a prompt of bounded size.
+NAMED_CHARS = 6_000
 # A file with more page text than this is no wiki but a build gone wrong, and is not read. Her Mark's is 60,000.
 MAX_WIKI = 2_000_000
 CACHE_SIZE = 512
@@ -242,7 +245,12 @@ STOP = frozenset(
     "read many much tell explain happen".split()
 )
 # A word the ranking reads as another: the forms a stem does not join.
-ALIKE = {"past": "pass", "passed": "pass", "gave": "give", "given": "give", "made": "make", "got": "get", "laid": "lay", "won": "win"}
+# "What gets through my Guard?" is the question "what passes Guard" (Fell's own words), which the ranking missed;
+# "How many cards are in my hand each turn?" asks what is drawn, and missed the Draw rule.
+ALIKE = {
+    "past": "pass", "passed": "pass", "through": "pass", "skip": "pass", "skipped": "pass", "bypass": "pass", "ignore": "pass", "ignored": "pass",
+    "gave": "give", "given": "give", "made": "make", "got": "get", "laid": "lay", "won": "win", "hand": "draw", "drew": "draw", "drawn": "draw",
+}
 KIND_WORD = {"term": "a game term", "card": "a card", "trophy": "a trophy", "foe": "a foe", "rule": "a rule"}
 TERM_WORD = {"status": "a status", "keyword": "a keyword", "symbol": "a symbol", "term": "a game term"}
 NUMBERED = re.compile(r"Rule (\d+)")
@@ -256,14 +264,14 @@ def _stem(word: str) -> str:
         return ALIKE[w]
     if len(w) > 5 and w.endswith("ing"):
         w = w[:-3]
-        return w[:-1] if len(w) > 2 and w[-1] == w[-2] and w[-1] not in "aeiouls" else w
-    if len(w) > 4 and w.endswith("ies"):
-        return w[:-3] + "y"
-    if len(w) > 4 and w.endswith(("ches", "shes", "sses", "xes", "zes")):
-        return w[:-2]
-    if len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "us", "is")):
-        return w[:-1]
-    return w
+        w = w[:-1] if len(w) > 2 and w[-1] == w[-2] and w[-1] not in "aeiouls" else w
+    elif len(w) > 4 and w.endswith("ies"):
+        w = w[:-3] + "y"
+    elif len(w) > 4 and w.endswith(("ches", "shes", "sses", "xes", "zes")):
+        w = w[:-2]
+    elif len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "us", "is")):
+        w = w[:-1]
+    return ALIKE.get(w, w)  # "skips", "bypasses": the stem's own like
 
 
 def words_of(text: str) -> list[str]:
@@ -356,7 +364,7 @@ def read_wiki(path: Path) -> Wiki | None:
 
 def pick(wiki: Wiki, question: str, state: dict | None = None) -> list[Page]:
     """The pages that bear on a question, the most relevant first, as many as one prompt carries (PICK_CHARS, at most
-    PICK_PAGES; the pages the question names come whatever their size).
+    PICK_PAGES; the pages the question names come whatever that budget, up to NAMED_CHARS together).
 
     First the terms the question names, by their whole name or one slip of typing from it, then the other pages it
     names (a card, a trophy, a foe, a rule). Then, for a named term, the things that make it when the question asks
@@ -410,8 +418,12 @@ def pick(wiki: Wiki, question: str, state: dict | None = None) -> list[Page]:
     things = sorted((p for p in wiki.pages if p.kind != "term" and names(p, asked)), key=longest_first)
     named = terms + things
     seen = {p.id for p in named}
+    # Of the pages the words find, those that say a named term come first: "which cards put Shaken on enemies" is about
+    # Shaken, so a card that only puts cards on the draw pile comes after every card that says Shaken (Her Mark's file
+    # lists no makers, so its cards are found by their words alone).
+    told_of = [frozenset(t.named) for t in terms]
     weighed = [(w, p) for p in wiki.pages if p.id not in seen and (w := weigh(p)) is not None]
-    found = [p for w, p in sorted(weighed, key=lambda wp: (-wp[0][0], -wp[0][1], wp[1].id))]
+    found = [p for w, p in sorted(weighed, key=lambda wp: (not any(t <= wp[1].words for t in told_of), -wp[0][0], -wp[0][1], wp[1].id))]
     # What the question asks of a named term decides which of its lists comes first: its makers for "how do I give a
     # foe Cracks", its readers for "what reads Rise", and for anything else ("what gets past my Guard") the pages the
     # question's words find, before the eighteen things that make Guard.
@@ -421,6 +433,9 @@ def pick(wiki: Wiki, question: str, state: dict | None = None) -> list[Page]:
     makes = [wiki.by_id[i] for p in named for i in p.makes]
     reads = [wiki.by_id[i] for p in named for i in p.reads]
     links = [wiki.by_id[i] for p in named for i in p.links]
+    if giving or reading:
+        # The answer to "how do I give" or "what reads" is cards and trophies: of the pages found, those come first.
+        found = sorted(found, key=lambda p: p.kind not in ("card", "trophy"))
     near = [*makes, *found, *reads] if giving else [*reads, *found, *makes] if reading else [*found, *makes, *reads]
     rules = [p for p in wiki.pages if p.kind == "rule"] if not named else []
     out: dict[str, Page] = {}
@@ -428,6 +443,8 @@ def pick(wiki: Wiki, question: str, state: dict | None = None) -> list[Page]:
     for p in [*named, *near, *links, *rules]:
         must = p.id in seen
         if p.id in out:
+            continue
+        if must and out and size + len(p.body) > NAMED_CHARS:
             continue
         if len(out) >= PICK_PAGES or (size >= PICK_CHARS and not must):
             break

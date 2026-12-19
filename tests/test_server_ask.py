@@ -482,6 +482,7 @@ REAL = [
     {"id": "e:wolf", "kind": "foe", "title": "Starving Wolf", "text": "Health 16.\nHowl: gains 2 Rise", "links": ["t:rise"]},
     {"id": "u:course.guard-first", "kind": "rule", "title": "Guard first", "text": "A hit on Wren meets her Guard first, then her walls. Batter strikes walls twice as hard; reach passes them.", "links": ["t:guard"]},
     {"id": "u:course.draw", "kind": "rule", "title": "Draw", "text": "Each turn Wren draws two more cards than the course has blocks.", "links": []},
+    {"id": "u:light.fell", "kind": "rule", "title": "Fell", "text": "On the meadow the front foe stands in the light of Wren's lamp. Every foe behind it, unlit when it acts, shows an unread intent and its hits pass Guard, not walls.", "links": ["t:guard"]},
     {"id": "u:12", "kind": "rule", "title": "Rule 12", "text": "Turn 1 is your first turn in an encounter (rule 3). Guard drops at its end (rules 4 and 5).", "links": ["t:guard", "c:wedge"]},
 ]
 
@@ -504,6 +505,52 @@ def test_how_to_give_a_term_sends_its_makers_and_what_reads_it_its_readers_first
     # "Gets past" asks no maker: the rule the question's words find comes before the things that make Guard.
     got = _picked(tmp_path, "What gets past my Guard?")
     assert got.index("u:course.guard-first") < got.index("c:brace"), got
+
+
+# "What gets through my Guard?" did not send the one rule that answers it, Fell's "its hits pass Guard" (ask-mend's
+# verifier): through, skip and bypass are read as pass.
+@pytest.mark.parametrize("q", ["What gets through my Guard?", "What skips my Guard?", "What gets past my Guard?", "Can anything bypass Guard?"])
+def test_a_question_of_getting_through_guard_sends_what_passes_it(tmp_path, q):
+    got = _picked(tmp_path, q)
+    assert got[0] == "t:guard" and got.index("u:light.fell") < got.index("c:brace"), got
+
+
+# "How many cards are in my hand each turn?" sent the cards that say "hand" and not the Draw rule, so the answer was
+# held false (ask-mend's verifier): the cards in hand are the cards drawn, and hand is read as draw.
+def test_a_question_of_the_hand_sends_the_draw_rule(tmp_path):
+    aside = {"id": "c:aside", "kind": "card", "title": "Set Aside", "text": "Set Aside (wood): Put a card from your hand under it. Each turn it gives that card back to your hand. Width 1.", "links": []}
+    _game(tmp_path, pages=REAL + [aside])
+    wiki = ask.read_wiki(tmp_path / GAME / "wiki" / "ask.json")
+    assert [p.id for p in ask.pick(wiki, "How many cards are in my hand each turn?")][0] == "u:course.draw"
+
+
+# Her Mark's file lists no makers, so a card is found by its words: "Which cards put Shaken on enemies?" sent Tip-Off
+# ("Put 2 cards from your hand on top") and rules before Sweet Talk, and the answer named 2 of the 8 makers (ask-mend's
+# verifier). The pages that say the term the question names come first, and for "how do I give", cards and trophies.
+def test_the_pages_that_say_the_named_term_come_first(tmp_path):
+    pages = [
+        {"id": "t:shaken", "kind": "term", "title": "Shaken", "text": "Attacks deal a third less damage.", "links": []},
+        {"id": "c:tip_off", "kind": "card", "title": "Tip-Off", "text": "Tip-Off: Draw 2 cards. Put 2 cards from your hand on top of your draw pile.", "links": []},
+        {"id": "u:21", "kind": "rule", "title": "Rule 21", "text": "When a card puts Shaken on enemies, each enemy gains it.", "links": ["t:shaken"]},
+        {"id": "c:sweet_talk", "kind": "card", "title": "Sweet Talk", "text": "Sweet Talk: Apply 2 Shaken.", "links": []},
+        {"id": "c:loose_lips", "kind": "card", "title": "Loose Lips", "text": "Loose Lips: Apply 1 Shaken to all enemies.", "links": []},
+    ] + [{"id": f"c:filler{i}", "kind": "card", "title": f"Filler {i}", "text": "Draw a card.", "links": []} for i in range(12)]
+    _game(tmp_path, pages=pages)
+    wiki = ask.read_wiki(tmp_path / GAME / "wiki" / "ask.json")
+    got = [p.id for p in ask.pick(wiki, "Which cards put Shaken on enemies?")]
+    assert got[:3] == ["t:shaken", "c:loose_lips", "c:sweet_talk"] and got.index("c:tip_off") < got.index("u:21"), got
+
+
+# The pages a question names come whatever the budget, so a 300-character question naming long pages sent 4,956
+# tokens on Haiku 5.5 where the cost guide said at most about 3,100 (ask-mend's verifier). Together they now stop at
+# NAMED_CHARS, the first always.
+def test_the_pages_a_question_names_are_bounded_together(tmp_path):
+    long = [{"id": f"c:card{i}", "kind": "card", "title": f"Stone{i}", "text": f"Stone{i}: lay stones. " * 120, "links": []} for i in range(10)]
+    _game(tmp_path, pages=long)
+    wiki = ask.read_wiki(tmp_path / GAME / "wiki" / "ask.json")
+    got = ask.pick(wiki, " ".join(f"Stone{i}" for i in range(10)))
+    assert got[0].id == "c:card0" and len(got) > 1
+    assert sum(len(p.body) for p in got) <= ask.NAMED_CHARS < sum(len(p.body) for p in wiki.pages)
 
 
 def test_a_question_that_names_nothing_gets_the_rules(tmp_path):
