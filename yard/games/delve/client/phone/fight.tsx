@@ -278,14 +278,17 @@ export const tabLines = (h: number, px = TAB_NAME_PX): number => Math.floor((h -
 /** The width a tab's name has: the tab's, less its padding. */
 export const tabNameW = (tabW: number): number => tabW - 2 * TAB_PAD;
 
+/** A tab's name is drawn in the display face's capitals (rect.tsx `EM.caps`). */
+export const TAB_FACE = "caps" as const;
+
 /** The width a tab needs for its name to stand whole in at most `lines` lines at `px` (its longest word at least). */
 export function nameNeed(name: string, lines: number, px = TAB_NAME_PX): number {
   const words = name.split(/\s+/).filter((x) => x !== "");
   const longest = Math.max(0, ...words.map((x) => x.length));
   // The narrowest line width, in letters, at which the name breaks into `lines` lines or fewer.
   let per = longest;
-  while (wrap(name, px, textW(per, px) + 0.01).lines > lines) per++;
-  return Math.ceil(textW(per, px) + 2 * TAB_PAD);
+  while (wrap(name, px, textW(per, px, TAB_FACE) + 0.01, TAB_FACE).lines > lines) per++;
+  return Math.ceil(textW(per, px, TAB_FACE) + 2 * TAB_PAD);
 }
 
 /** The hand's tabs: where each card's tab stands in the hand's rect (relative to it), and how they were fitted. */

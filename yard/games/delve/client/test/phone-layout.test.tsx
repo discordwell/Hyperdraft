@@ -15,7 +15,7 @@ import { TIER_NAMES } from "../../mechanics/types.ts";
 import { GUARD_LINE, HERO } from "../shape.tsx";
 import { PEEK_LINE, hitRoom, tallOf } from "../table.tsx";
 import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
-import { FOE_PLATE_LEAST, HERO_SHARE, HINT_W, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines } from "../phone/fight.tsx";
+import { FOE_PLATE_LEAST, HERO_SHARE, HINT_W, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines } from "../phone/fight.tsx";
 import { DRAWER_TAB, MAP_STOP, phoneBar, phoneDrawerLayout, phoneEndingLayout, phoneFightPage, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BAR_H, PHONE_NARROW, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, meets, wrap } from "../phone/rect.tsx";
@@ -234,7 +234,7 @@ describe("the hand on a phone", () => {
     const tabs = phoneHandSlots(l, hand);
     tabs.slots.forEach((r, i) => {
       expect(r.w, `${at(s)} ${n} cards, tab ${i + 1}`).toBeGreaterThanOrEqual(TAP);
-      const words = wrap(hand[i]!, tabs.px, tabNameW(r.w));
+      const words = wrap(hand[i]!, tabs.px, tabNameW(r.w), TAB_FACE);
       expect(words.fits && words.lines <= tabs.lines, `${at(s)} ${n} cards: "${hand[i]}" whole in ${r.w} px`).toBe(true);
       if (i > 0) expect(r.x).toBeGreaterThanOrEqual(tabs.slots[i - 1]!.x + tabs.slots[i - 1]!.w);
     });
@@ -247,12 +247,29 @@ describe("the hand on a phone", () => {
     for (const s of SIZES) for (let n = 0; n <= 14; n++) check(s, n);
   });
 
-  it("shows seven of the pool's longest names whole in sight at every size, eight from 750 px, at 12 px at 844", () => {
+  // verify-r1: measured in the body face, the seven fitted, and drawn in the display face's capitals the names were cut
+  // mid-letter ("LAMPSTOI", "CHISEI"); measured as drawn, a dealt hand stands in sight and more scroll.
+  it("shows a dealt hand of the pool's longest names whole in sight at 12 px at every size, six from 746 px, seven from 844", () => {
     for (const s of SIZES) {
-      expect(check(s, 7).scrolls, `${at(s)} seven`).toBe(false);
-      if (s.w >= 750) expect(check(s, 8).scrolls, `${at(s)} eight`).toBe(false);
+      const five = check(s, 5);
+      expect(five.scrolls, `${at(s)} five`).toBe(false);
+      expect(five.px, `${at(s)} five`).toBe(TAB_NAME_PX);
+      if (s.w >= 746) expect(check(s, 6).scrolls, `${at(s)} six`).toBe(false);
+      if (s.w >= 844) expect(check(s, 7).scrolls, `${at(s)} seven`).toBe(false);
     }
-    expect(check({ w: 844, h: 390 }, 7).px).toBe(TAB_NAME_PX);
+  });
+
+  it("gives every name its capitals' width: no word of the pool is wider than its tab drawn at 0.75 of its size a letter", () => {
+    // The widest capitals drawn (verify-r1, Chromium): "THROUGH" at 0.75 em a letter; the body face's 0.56 cut it.
+    for (const s of SIZES)
+      for (const n of [5, 8, 11]) {
+        const hand = NAMES.slice(0, n);
+        const tabs = phoneHandSlots(phoneFightLayout({ size: s }, [1, 2], 0, 6, 0), hand);
+        tabs.slots.forEach((r, i) => {
+          const longest = Math.max(...hand[i]!.split(/\s+/).map((w) => w.length));
+          expect(longest * 0.75 * tabs.px, `${at(s)} ${n} cards: "${hand[i]}"`).toBeLessThanOrEqual(tabNameW(r.w));
+        });
+      }
   });
 });
 

@@ -50,9 +50,11 @@ export const least = (r: Rect): number => Math.min(r.w, r.h);
 /**
  * A letter's width as a share of the type's size, generous: the display face is set in capitals (Arial Rounded MT Bold,
  * its tracking included), the body face in Avenir Next or its fallbacks (skin.tsx `ROUND`, `SANS`). The wireframes'
- * browser measures what a fallback face really takes, and these stand above it (the notes' measure).
+ * browser measures what a fallback face really takes, and these stand above it (the notes' measure). `caps` is a hand
+ * tab's name, a word in the display face's capitals at 12 px: drawn, they took up to 0.75 ("THROUGH"), over `display`,
+ * and the tabs measured in the body face cut names mid-letter (verify-r1: "LAMPSTOI", "CHISEI").
  */
-export const EM = { display: 0.74, body: 0.56, digits: 0.62 } as const;
+export const EM = { display: 0.74, body: 0.56, digits: 0.62, caps: 0.78 } as const;
 export type Face = keyof typeof EM;
 
 /** How wide `chars` letters stand at `px` in `face`. */
