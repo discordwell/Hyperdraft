@@ -116,7 +116,7 @@ function WikiPanel() {
   return (
     <div data-region="wiki" style={{ position: "absolute", inset: 0, zIndex: PANEL_Z }}>
       {/* The page under it, dimmed: a tap there closes the panel and presses nothing under it. */}
-      <div data-wiki-scrim="" aria-hidden="true" onClick={() => wiki.close()} style={{ position: "absolute", inset: 0, background: "var(--shadow, rgba(0,0,0,0.45))", opacity: 0.6 }} />
+      <div data-wiki-scrim="" aria-hidden="true" onClick={() => wiki.close()} style={{ position: "absolute", inset: 0, background: "var(--ground)", opacity: 0.55 }} />
       <div
         ref={root}
         tabIndex={-1}

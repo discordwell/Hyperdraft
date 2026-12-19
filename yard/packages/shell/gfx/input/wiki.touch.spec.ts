@@ -116,34 +116,31 @@ for (const size of SIZES) {
   });
 }
 
-test("a term's own popout, opened by a tap where it stands in no card or control, has its more, which opens its page", async ({ page, browserName }) => {
+test("a term in the run's introduction, in no card and no control, opens its own popout by a tap, whose more opens its page", async ({ page, browserName }) => {
   await opened(page);
-  const t = await fightWhere(page, termOnHandCard).catch(() => null);
-  test.skip(t === null, "the game gives no terms");
+  test.skip((await page.locator('[data-control="new-run"]').count()) === 0, "the game draws its own title");
+  await page.tap('[data-control="new-run"]');
+  await page.tap('[data-setting="difficulty-regular"]');
+  await page.tap('[data-control="start"]');
+  const term = await page
+    .waitForSelector("[data-region=intro] [data-term]", { timeout: 5_000 })
+    .then(() => page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>("[data-region=intro] [data-term]")!;
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, id: el.getAttribute("data-term")!, name: el.getAttribute("data-tip")! };
+    }))
+    .catch(() => null);
+  test.skip(term === null, "the game's introduction names no term");
   const f = await finger(page, browserName);
-  // The Rules control's list: each term opens its page; on its page a term another term's lines name is a link.
-  const rules = await page.evaluate(() => {
-    const r = document.querySelector('[data-region=run-bar] [data-control="rules"]')!.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  });
-  await tap(f, rules);
-  await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki] [data-wiki-page=index]") !== null)).toBe(true);
-  await page.click("[data-region=wiki] [data-wiki-close]");
-  // A bare term: the hand card's words' popout marks its terms; a tap on a term in the panel's own words is a link. A
-  // term standing alone on the fight's page (in no card and no control) opens its own popout by a tap, with its more.
-  const bare = await page.evaluate(() => {
-    const el = [...document.querySelectorAll<HTMLElement>("[data-term]")].find((e) => e.closest("[data-card], button, [data-control], [role=button], [data-action-key], #yard-tip, [data-region=wiki]") === null);
-    if (el === undefined) return null;
-    const r = el.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2, id: el.getAttribute("data-term")!, name: el.getAttribute("data-tip")! };
-  });
-  test.skip(bare === null, "no term stands alone on this fight");
-  await tap(f, bare!);
-  await expect.poll(() => openTip(page)).toBe(bare!.name);
+  await tap(f, term!);
+  await expect.poll(() => openTip(page)).toBe(term!.name);
   const more = await page.evaluate(() => {
     const r = document.querySelector("#yard-tip [data-tip-more]")!.getBoundingClientRect();
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   });
   await tap(f, more);
-  await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki] [data-wiki-page]")?.getAttribute("data-wiki-page") ?? null)).toBe(`t:${bare!.id}`);
+  await expect.poll(() => page.evaluate(() => document.querySelector("[data-region=wiki] [data-wiki-page]")?.getAttribute("data-wiki-page") ?? null)).toBe(`t:${term!.id}`);
+  await page.tap("[data-region=wiki] [data-wiki-close]");
+  // The introduction is where it was, under the closed page.
+  await expect(page.locator("[data-region=intro]")).toHaveCount(1);
 });

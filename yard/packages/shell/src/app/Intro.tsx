@@ -73,7 +73,7 @@ export function IntroPanel(props: { readonly intro: Intro; readonly at: number; 
       >
         {props.intro.lines.map((l, i) => (
           <p key={i} data-words="story" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.45, textAlign: "center" }}>
-            {l}
+            <Words text={l} />
           </p>
         ))}
         <TipButton buttonRef={go} focusOpens={false} words={INTRO_GO_LAST} data-control="intro-continue" data-move-on="intro" onClick={(e) => (e.stopPropagation(), props.onGo())}>
