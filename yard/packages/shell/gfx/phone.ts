@@ -14,8 +14,12 @@
 //   plus half a pixel (the middle of where its true edges can be), or its whole box where those points meet both its
 //   edges (nothing lies over it that way). Padding counts (it is the box's), and so does a hit
 //   area a part draws past its box (`::before`); what lies over it (the next card of a fanned hand) does not. A thing
-//   inside a box that scrolls and is cut by it only the way the box was laid out to scroll is measured by its box, as a
-//   finger scrolls to it.
+//   inside a box that scrolls and is cut by it only the way the box was laid out to scroll (below a list's fold) is
+//   measured as a finger meets it once it has scrolled there: each such box round it is scrolled to bring it to the
+//   middle of its view, it is read, and the boxes are scrolled back, in one go, so the page is as it was.
+// - the words a finger scrolls to: every run of words out of view at rest in a box laid out to scroll that way, which the
+//   frame facts (which read the words in view alone) never measure, read with the box scrolled to it: its font as drawn
+//   and its kind, as the frame facts read both.
 // - what gives words only to a resting pointer: an element with a `title` (or an SVG `<title>`) that no words anchor
 //   (`data-tip`) stands on, round or inside; and a style rule live on the page whose selector needs `:hover` and that
 //   shows something hidden at rest (display, visibility, opacity or content), with how many elements it hides.
@@ -36,9 +40,10 @@ import type { Box, PageRead } from "./facts.ts";
 
 /**
  * Bumped when the shape of what the phone walker reads changes; part of every phone page's cache key. 2: `boxes`, and
- * `outside` names the box that cuts a thing on a side it was not laid out to scroll.
+ * `outside` names the box that cuts a thing on a side it was not laid out to scroll. 3: `scrolledWords`, and the press
+ * area of a thing a finger scrolls to is read as a finger meets it there, not by its box.
  */
-export const PHONE_FACTS_VERSION = 2;
+export const PHONE_FACTS_VERSION = 3;
 
 /** How far each way from its press point a thing's press area is read, in window px: past it, it is large enough. */
 export const REACH = 48;
@@ -65,9 +70,14 @@ export type PressFact = {
   /**
    * Its press area as a finger meets it: across (`w`) and down (`h`) through the point a finger first finds it (`x`,
    * `y`), each at most twice REACH and a pixel; null where no point of it is pressed (something lies over all of it).
+   * For a thing a finger scrolls to (`scrolls`), read with the boxes round it scrolled to bring it into view, and `x`,
+   * `y` on the page so scrolled.
    */
   readonly hit: { readonly w: number; readonly h: number; readonly x: number; readonly y: number } | null;
-  /** It stands in a box that scrolls and cuts it, only the way that box was laid out to scroll: its box is its press area. */
+  /**
+   * It stands in a box that scrolls and cuts it, only the way that box was laid out to scroll (below a list's fold): a
+   * finger scrolls to it, and its press area is read there. Its `box` is where it stands at rest.
+   */
   readonly scrolls: boolean;
   readonly disabled: boolean;
   /** What lies over the point a finger meets first, where that is not it: its region and tag. Null where it is hit there. */
@@ -86,6 +96,13 @@ export type OutsideFact = { readonly id: string; readonly what: "control" | "wor
 
 /** A box that scrolls a way it was not laid out to scroll (its overflow asks the other way alone), by how many px. */
 export type BoxScrollFact = { readonly id: string; readonly axis: "x" | "y"; readonly by: number; readonly box: Box };
+
+/**
+ * A run of words a finger scrolls to: out of view at rest in a box laid out to scroll that way (`in`, the innermost such
+ * box), and seen once it is scrolled there. Its words (cut to 40), its kind and its font as drawn in window px, both as
+ * the frame facts read a run in view (gfx/facts.ts `TextRun.kind`, `TextRun.font`).
+ */
+export type ScrolledWordsFact = { readonly text: string; readonly kind: string; readonly font: number; readonly in: string };
 
 export type PhoneRead = {
   readonly version: typeof PHONE_FACTS_VERSION;
@@ -109,6 +126,8 @@ export type PhoneRead = {
   readonly outside: readonly OutsideFact[];
   /** The boxes that scroll a way they were not laid out to scroll: a list laid out to scroll down that scrolls sideways. */
   readonly boxes: readonly BoxScrollFact[];
+  /** The runs of words out of view at rest that a finger scrolls to: below a list's fold. */
+  readonly scrolledWords: readonly ScrolledWordsFact[];
   /** The `touch-action` the root, the body and the app compute, and each card's that computes another than the app's. */
   readonly touch: { readonly root: string; readonly body: string; readonly app: string | null; readonly cards: readonly { readonly id: string; readonly action: string }[] };
 };
@@ -251,6 +270,38 @@ export function collectPhone(): PhoneRead {
     if (appBox !== null) edges.push(appBox.left - x0, appBox.top - y0, x1 - appBox.right, y1 - appBox.bottom);
     return { past: Math.max(0, ...edges), cut: cutBy, in: cutIn, scrolled };
   };
+  /**
+   * A finger's swipe to a thing: each box round `el` out to the app, innermost first, is scrolled on each side it was
+   * laid out to scroll where `rectOf()` lies past its view, to bring that rect to the middle of the view (as far as the
+   * box scrolls). Gives back what scrolls them back, and the innermost box scrolled. Read and scrolled back in one go,
+   * nothing runs between, so the page is as it was.
+   */
+  const bring = (el: Element, rectOf: () => DOMRect): { back: () => void; in: Element | null } => {
+    const undo: (() => void)[] = [];
+    let first: Element | null = null;
+    for (let s = scrollerOf(el); s !== null && s !== app && s !== document.scrollingElement; s = scrollerOf(s)) {
+      const box = s;
+      const b = box.getBoundingClientRect();
+      const css = getComputedStyle(box);
+      const ways = meantOf(box);
+      const r = rectOf();
+      const by = (axis: "x" | "y"): number => {
+        if (!ways[axis] || !SCROLLS.test(axis === "x" ? css.overflowX : css.overflowY)) return 0;
+        const [lo, hi] = axis === "x" ? [r.left, r.right] : [r.top, r.bottom];
+        const vlo = axis === "x" ? b.left + box.clientLeft : b.top + box.clientTop;
+        const vhi = vlo + (axis === "x" ? box.clientWidth : box.clientHeight);
+        return lo >= vlo - 0.5 && hi <= vhi + 0.5 ? 0 : (lo + hi) / 2 - (vlo + vhi) / 2;
+      };
+      const dx = by("x");
+      const dy = by("y");
+      if (dx === 0 && dy === 0) continue;
+      const { scrollLeft: left, scrollTop: top } = box;
+      box.scrollTo({ left: left + dx, top: top + dy, behavior: "instant" });
+      undo.push(() => box.scrollTo({ left, top, behavior: "instant" }));
+      first ??= box;
+    }
+    return { back: () => undo.reverse().forEach((f) => f()), in: first };
+  };
 
   // ---- What a finger can press.
   const ACTING = "button, a[href], [data-control], [role=button], [data-action-key], input, select, textarea, summary";
@@ -290,18 +341,14 @@ export function collectPhone(): PhoneRead {
     return at - back <= from + 1 && at + on >= to - 1 ? Math.max(to - from, back + on) : back + on + 0.5;
   };
   const pressIds = new Map<Element, string>();
-  const presses = candidates.map((el) => {
-    const r = el.getBoundingClientRect();
-    const id = idOf(el);
-    pressIds.set(el, id);
-    const reach = reachOf(el, r);
-    const scrolls = reach.scrolled && reach.cut === 0;
+  /** Its press area and what lies over its middle, read where it stands now (`q`, its box there). */
+  const pressAt = (el: Element, q: DOMRect): { hit: PressFact["hit"]; under: string | null } => {
     // The first point a finger finds it: its middle, then rows across it.
     let at: { x: number; y: number } | null = null;
     for (const fy of [0.5, 0.35, 0.65, 0.2, 0.8]) {
-      const y = r.top + r.height * fy;
+      const y = q.top + q.height * fy;
       for (const fx of [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9]) {
-        const x = r.left + r.width * fx;
+        const x = q.left + q.width * fx;
         if (own(el, x, y)) {
           at = { x, y };
           break;
@@ -309,18 +356,29 @@ export function collectPhone(): PhoneRead {
       }
       if (at !== null) break;
     }
-    const mid = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    const mid = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
     const under = mid === null || mid === el || el.contains(mid) ? null : `${mid.closest("[data-region]")?.getAttribute("data-region") ?? "-"} ${mid.tagName.toLowerCase()}`;
-    const hit = scrolls
-      ? { w: r2(r.width), h: r2(r.height), x: r2(r.left + r.width / 2), y: r2(r.top + r.height / 2) }
-      : at === null
+    const hit =
+      at === null
         ? null
         : {
-            w: r2(span(at.x, run(el, at.x, at.y, -1, 0), run(el, at.x, at.y, 1, 0), r.left, r.right, vw)),
-            h: r2(span(at.y, run(el, at.x, at.y, 0, -1), run(el, at.x, at.y, 0, 1), r.top, r.bottom, vh)),
+            w: r2(span(at.x, run(el, at.x, at.y, -1, 0), run(el, at.x, at.y, 1, 0), q.left, q.right, vw)),
+            h: r2(span(at.y, run(el, at.x, at.y, 0, -1), run(el, at.x, at.y, 0, 1), q.top, q.bottom, vh)),
             x: r2(at.x),
             y: r2(at.y),
           };
+    return { hit, under };
+  };
+  const presses = candidates.map((el) => {
+    const r = el.getBoundingClientRect();
+    const id = idOf(el);
+    pressIds.set(el, id);
+    const reach = reachOf(el, r);
+    const scrolls = reach.scrolled && reach.cut === 0;
+    // Below a list's fold: read where a finger scrolls it to, then the list scrolled back.
+    const swipe = scrolls ? bring(el, () => el.getBoundingClientRect()) : null;
+    const { hit, under } = pressAt(el, swipe === null ? r : el.getBoundingClientRect());
+    swipe?.back();
     return { el, id, tag: el.tagName.toLowerCase(), acts: actsOf(el), tip: el.getAttribute("data-tip"), box: boxOf(r), hit, scrolls, disabled: (el as HTMLButtonElement).disabled === true || el.getAttribute("aria-disabled") === "true", under };
   });
   const pressList = presses.map((p) => {
@@ -416,13 +474,64 @@ export function collectPhone(): PhoneRead {
     if (y && !ways.y) boxes.push({ id: boxId(e), axis: "y", by: e.scrollHeight - e.clientHeight, box: boxOf(e.getBoundingClientRect()) });
   }
 
+  // ---- Words a finger scrolls to: out of view at rest in a box laid out to scroll, which the frame facts never measure.
+  // A run is in view as the frame facts count it (gfx/facts.ts: 2 px of a line left each way inside the window and every
+  // box round it that clips), its kind and font read as they read them (facts.ts `kindOf`, `scaleOf`).
+  const clips = (e: Element): boolean => {
+    const s = getComputedStyle(e);
+    return !(s.overflowX === "visible" && s.overflowY === "visible" && s.clip === "auto");
+  };
+  const inView = (rects: readonly DOMRect[], el: Element): boolean =>
+    rects.some((r) => {
+      let [l, t, ri, b] = [Math.max(0, r.left), Math.max(0, r.top), Math.min(vw, r.right), Math.min(vh, r.bottom)];
+      for (let e: Element | null = el; e !== null && e !== document.documentElement; e = e.parentElement) {
+        if (!clips(e)) continue;
+        const c = e.getBoundingClientRect();
+        [l, t, ri, b] = [Math.max(l, c.left), Math.max(t, c.top), Math.min(ri, c.right), Math.min(b, c.bottom)];
+      }
+      return ri - l >= 2 && b - t >= 2;
+    });
+  const kindOf = (el: Element): string => {
+    const tagged = el.closest<HTMLElement>("[data-words]");
+    if (tagged !== null) return tagged.getAttribute("data-words")!;
+    if (el.closest("[role=tooltip]") !== null) return "tooltip";
+    if (el.closest("[data-card]") !== null) return "cards";
+    return "screen";
+  };
+  const scaleOf = (el: Element): number => {
+    for (let e: Element | null = el; e !== null; e = e.parentElement) {
+      const h = e as HTMLElement;
+      if (typeof h.offsetWidth === "number" && h.offsetWidth > 0) return e.getBoundingClientRect().width / h.offsetWidth;
+    }
+    return 1;
+  };
+  const scrolledWords: { text: string; kind: string; font: number; in: string }[] = [];
+  const runs = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = runs.nextNode(); n !== null; n = runs.nextNode()) {
+    const node = n as Text;
+    const el = node.parentElement;
+    if (el === null || !/[\p{L}\d]/u.test(node.data) || el.closest("script, style, noscript, [data-fx]") !== null) continue;
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    if (inView([...range.getClientRects()], el)) continue;
+    const whole = range.getBoundingClientRect();
+    if (whole.width < 1 || whole.height < 1) continue;
+    const reach = reachOf(el, whole);
+    if (!reach.scrolled || reach.cut > 0) continue;
+    const swipe = bring(el, () => range.getBoundingClientRect());
+    const seen = inView([...range.getClientRects()], el);
+    swipe.back();
+    if (seen && swipe.in !== null) scrolledWords.push({ text: cut(squash(node.data), 40), kind: kindOf(el), font: r2(Number.parseFloat(getComputedStyle(el).fontSize) * scaleOf(el)), in: boxId(swipe.in) });
+  }
+
   // ---- The page as a whole.
   const asks = [...document.querySelectorAll("[data-ask]")].map((el) => ({ ask: el.getAttribute("data-ask") ?? "", words: cut(squash(el.textContent ?? ""), 80), shown: shown(el) && el.getBoundingClientRect().width > 0 }));
   const se = document.scrollingElement ?? document.documentElement;
   const cards = app === null ? [] : [...document.querySelectorAll("[data-card-uid]")].filter((el) => el.closest("[data-drag-ghost], [inert]") === null && shown(el)).map((el) => ({ id: `card:${el.getAttribute("data-card-uid")}`, action: getComputedStyle(el).touchAction }));
   const appAction = app === null ? null : getComputedStyle(app).touchAction;
   return {
-    version: 2,
+    version: 3,
     form: app?.getAttribute("data-form") ?? null,
     input: document.documentElement.getAttribute("data-input"),
     asks,
@@ -436,6 +545,7 @@ export function collectPhone(): PhoneRead {
     hoverRules,
     outside,
     boxes,
+    scrolledWords,
     touch: { root: getComputedStyle(document.documentElement).touchAction, body: getComputedStyle(document.body).touchAction, app: appAction, cards: cards.filter((c) => c.action !== appAction) },
   };
 }

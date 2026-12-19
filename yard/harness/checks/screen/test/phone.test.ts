@@ -16,6 +16,8 @@ import titleTip from "../../../plants/screen/phone-title-tip.plant.ts";
 import rowOverflow from "../../../plants/screen/phone-row-overflow.plant.ts";
 import rowInList from "../../../plants/screen/phone-row-in-list.plant.ts";
 import remount from "../../../plants/screen/phone-remount.plant.ts";
+import pressBelowFold from "../../../plants/screen/phone-press-below-fold.plant.ts";
+import wordsBelowFold from "../../../plants/screen/phone-words-below-fold.plant.ts";
 import type { TestRoot } from "./ctx.ts";
 import { NO_GAME, faultsOf, onFrames, onPlant, testRoot } from "./ctx.ts";
 
@@ -47,11 +49,13 @@ describe("the clean phone read", () => {
 describe("each plant", () => {
   const cases: readonly [Check, Plant, string][] = [
     [pressSize, press40, "screen.phone-press-small"],
+    [pressSize, pressBelowFold, "screen.phone-press-small"],
     [noHover, hoverTip, "screen.phone-hover-only"],
     [noHover, titleTip, "screen.phone-title-only"],
     [fits, rowOverflow, "screen.phone-scrolls-sideways"],
     [fits, rowInList, "screen.phone-outside"],
     [fits, rowInList, "screen.phone-box-scrolls"],
+    [fits, wordsBelowFold, "screen.phone-text-small"],
     [turn, remount, "screen.phone-turn-remounted"],
   ];
   for (const [check, plant, code] of cases)
@@ -138,6 +142,15 @@ describe("screen.phone-press-size", () => {
   it("leaves to screen.phone-fits a thing drawn wholly past the window", () => {
     expect(withPress({ w: 10, h: 10 }, { box: { x: 900, y: 100, w: 10, h: 10 } })).toEqual([]);
   });
+
+  // The verifier's probe (round 2, 2026-12-19): a 40 px button at the end of the shop's list, laid out to scroll down,
+  // stood wholly below the window at rest; the walker read it scrolled to, 40x40, and the check skipped it as drawn past
+  // the window, so nothing a finger scrolls to was held to the floor.
+  it("holds a thing a finger scrolls to, wholly below the window at rest, to the floor", () => {
+    expect(withPress({ w: 40, h: 40 }, { box: { x: 375, y: 630, w: 40, h: 40 }, scrolls: true })).toEqual(["screen.phone-press-small"]);
+    expect(withPress({ w: 22, h: 22 }, { box: { x: 375, y: 630, w: 22, h: 22 }, scrolls: true, within: "card:2002" })).toEqual(["screen.phone-press-nested"]);
+    expect(withPress({ w: 120, h: 48 }, { box: { x: 375, y: 630, w: 120, h: 48 }, scrolls: true })).toEqual([]);
+  });
 });
 
 describe("screen.phone-no-hover-only", () => {
@@ -182,6 +195,19 @@ describe("screen.phone-fits", () => {
     expect(got.map((f) => f.message)).toEqual([
       "words:reward row far end (words) is cut 20 px past the side of region:reward, a box not laid out to scroll that way",
       "region:reward scrolls sideways by 32 px, and it was laid out to scroll down alone",
+    ]);
+  });
+
+  // The verifier's probe (round 2, 2026-12-19): 9 px words at the end of the shop's list, below its fold, were never
+  // measured: the frame facts read the words in view alone.
+  it("holds words a finger scrolls to, out of view at rest, to the phone's floors", () => {
+    const p = at844();
+    p.facts.phone.scrolledWords.push({ text: "small print at the end", kind: "screen", font: 8.94, in: "region:fence" }, { text: "Deal 6.", kind: "rules", font: 11.5, in: "region:fence" }, { text: "Strike", kind: "cards", font: 11, in: "region:fence" });
+    const got = fitProblems(p);
+    expect(codes(got)).toEqual(["screen.phone-rules-small", "screen.phone-text-small"]);
+    expect(got.map((f) => f.message).sort()).toEqual([
+      'rules "Deal 6." are drawn at 11.5 px, under the phone\'s 12 px, where a finger scrolls region:fence to them',
+      'words "small print at the end" are drawn at 8.94 px, under the phone\'s 11 px, where a finger scrolls region:fence to them',
     ]);
   });
 

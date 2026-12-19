@@ -11,8 +11,9 @@
 // page gives to it (`elementFromPoint` finds it or a part inside it) left and right, then up and down, read every 2 px
 // and then to half a pixel; where those points meet both edges of its box, the box within the window. So padding counts
 // (it is the box's), a hit area drawn past the box counts, and what lies over it (the next card of a fanned hand, a
-// pile drawn across a button's foot) does not. A thing in a box that scrolls and cuts it is measured by its box. A side
-// passes at 44 less the measure's half-pixel step.
+// pile drawn across a button's foot) does not. A thing a finger scrolls to (below a list's fold, wholly past the window
+// at rest included) is measured so where the list is scrolled to bring it into view. A side passes at 44 less the
+// measure's half-pixel step.
 //
 // Its faults: `screen.phone-press-small` (a press area under the floor), `screen.phone-press-nested` (the same, for a
 // thing that opens words inside another a finger presses: a rarity corner on a card), `screen.phone-card-small` (a card
@@ -31,8 +32,10 @@ export function pressProblems(page: Pick<PhonePage, "at" | "facts">): Fault[] {
   const out: Fault[] = [];
   const r = page.facts.phone;
   for (const p of r.presses) {
-    // Drawn wholly past the window: `screen.phone-fits` names it.
-    if (p.box.x >= r.window.w || p.box.y >= r.window.h || p.box.x + p.box.w <= 0 || p.box.y + p.box.h <= 0) continue;
+    // Drawn wholly past the window where no finger scrolls to it: `screen.phone-fits` names it. A thing a finger scrolls
+    // to was read where it is scrolled to, and is held here (the verifier's probe, round 2: a 40 px button at the end of
+    // the shop's list was skipped as past the window, and phone-fits let it pass as scrolled to).
+    if (!p.scrolls && (p.box.x >= r.window.w || p.box.y >= r.window.h || p.box.x + p.box.w <= 0 || p.box.y + p.box.h <= 0)) continue;
     if (p.hit === null) {
       out.push(phoneFault("screen.phone-press-unreached", page, `${p.id} (${p.tag}, ${Math.round(p.box.w)}x${Math.round(p.box.h)}) has no point a finger reaches: ${p.under ?? "something"} lies over all of it`, ROW, "draw nothing over it, or move it out from under what covers it"));
       continue;
@@ -56,7 +59,7 @@ const check: Check = {
   cls: "gate",
   holds: { stage: false, why: "a small press area on a phone; the desk plays as before" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
-  plants: ["screen.phone-press-40"],
+  plants: ["screen.phone-press-40", "screen.phone-press-below-fold"],
   reads: ["facts"],
   needs: "a client whose forms include the phone: every control, anchor of words and card gives a finger the press area the phone limits name at every phone size",
   async run(_game, ctx) {

@@ -12,7 +12,9 @@
 // - no box scrolls a way it was not laid out to scroll: a list asked to scroll down alone scrolls sideways when
 //   something in it is too wide, and a finger swiping it pans it (`screen.phone-box-scrolls`);
 // - no words under the phone's floors: every run of words with a letter or a digit at `screen.phone-text` or above,
-//   and rules at `screen.phone-rules` or above, in CSS px as drawn (`screen.phone-text-small`, `screen.phone-rules-small`).
+//   and rules at `screen.phone-rules` or above, in CSS px as drawn (`screen.phone-text-small`, `screen.phone-rules-small`):
+//   the runs in view (the frame facts) and the runs a finger scrolls to, below a list's fold (the walker's
+//   `scrolledWords`; the verifier's probe, round 2: 9 px words at the end of the shop's list were never measured).
 
 import type { Check, Fault } from "../types.ts";
 import { tally } from "./facts.ts";
@@ -39,11 +41,12 @@ export function fitProblems(page: Pick<PhonePage, "at" | "facts">): Fault[] {
     );
   for (const b of r.boxes)
     out.push(phoneFault("screen.phone-box-scrolls", page, `${b.id} scrolls ${b.axis === "x" ? "sideways" : "down"} by ${b.by} px, and it was laid out to scroll ${b.axis === "x" ? "down" : "sideways"} alone`, ROW, `keep what is in it inside its ${b.axis === "x" ? "width" : "height"}; a box meant to scroll both ways asks for both`));
-  for (const t of f.text) {
+  for (const t of [...f.text, ...r.scrolledWords]) {
     if (!(t.font > 0) || !/[\p{L}\p{N}]/u.test(t.text)) continue;
     const words = `"${t.text.replace(/\s+/g, " ").slice(0, 30)}"`;
-    if (t.kind === "rules" && t.font < RULES) out.push(phoneFault("screen.phone-rules-small", page, `rules ${words} are drawn at ${t.font} px, under the phone's ${RULES} px`, ROW, "draw a card's rules at the phone's floor in the phone form"));
-    else if (t.font < TEXT) out.push(phoneFault("screen.phone-text-small", page, `words ${words} are drawn at ${t.font} px, under the phone's ${TEXT} px`, ROW, "draw words at the phone's floor in the phone form"));
+    const where = "in" in t ? `, where a finger scrolls ${t.in} to them` : "";
+    if (t.kind === "rules" && t.font < RULES) out.push(phoneFault("screen.phone-rules-small", page, `rules ${words} are drawn at ${t.font} px, under the phone's ${RULES} px${where}`, ROW, "draw a card's rules at the phone's floor in the phone form"));
+    else if (t.font < TEXT) out.push(phoneFault("screen.phone-text-small", page, `words ${words} are drawn at ${t.font} px, under the phone's ${TEXT} px${where}`, ROW, "draw words at the phone's floor in the phone form"));
   }
   return out;
 }
@@ -55,7 +58,7 @@ const check: Check = {
   cls: "gate",
   holds: { stage: false, why: "a page that does not fit a phone; the desk is drawn as before" },
   stages: ["T7", "G2", "G4", "J1", "F1", "F6"],
-  plants: ["screen.phone-row-overflow", "screen.phone-row-in-list"],
+  plants: ["screen.phone-row-overflow", "screen.phone-row-in-list", "screen.phone-words-below-fold"],
   reads: ["facts"],
   needs: "a client whose forms include the phone: every page fits the phone box held on its side, never drawn smaller than the phone form allows, with nothing past the box or cut by a list it stands in, nothing that scrolls sideways, and words at the phone's floors",
   async run(_game, ctx) {
@@ -67,7 +70,7 @@ const check: Check = {
     let least = Infinity;
     for (const page of got.set.pages()) {
       n++;
-      for (const t of page.facts.text) if (t.font > 0 && /[\p{L}\p{N}]/u.test(t.text)) least = Math.min(least, t.font);
+      for (const t of [...page.facts.text, ...page.facts.phone.scrolledWords]) if (t.font > 0 && /[\p{L}\p{N}]/u.test(t.text)) least = Math.min(least, t.font);
       faults.push(...fitProblems(page));
     }
     const said = [`the smallest words drawn on a phone page: ${least === Infinity ? "none" : `${least} px`}`, ...(faults.length === 0 ? [] : [`by code: ${tally(faults.map((f) => f.code))}`])];
