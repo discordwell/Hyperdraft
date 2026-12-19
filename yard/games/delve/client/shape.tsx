@@ -681,7 +681,7 @@ export type TierName = (typeof TIER_NAMES)[number];
 export type Material = TierName | "lampstone";
 
 /** How one block of the course is drawn: its place's lit stone; the seam's face, by its metal's vein; frozen by rime. */
-export type BlockLook = { readonly place: Place; readonly face: Material | null; readonly frozen: boolean };
+export type BlockLook = { readonly index?: number; readonly place: Place; readonly face: Material | null; readonly frozen: boolean };
 
 /**
  * What stands on a block or beside the course: a drystone wall (standing or flat; Raise the Fold is one), a Lampstone,

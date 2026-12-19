@@ -135,13 +135,6 @@ function contrastFaults(skin: Skin): string[] {
 /** The skin's fills a screen is led by: its grounds and every large fill of the shell's parts (not the palette's accents, `--game-ink-*`). */
 const draw = (d: Drawn, w = 120, h = 120): string => d({ w, h });
 /** The picture the shell's stage draws for a backdrop key, as `backdropSource` reads it, or null for a drawing. */
-const drawnOf = (key: string): string | null => {
-  const s = backdropSource(stage, art, key, { w: 1440, h: 520 });
-  return s.kind === "picture" ? s.url : null;
-};
-
-// ---- the tests ----------------------------------------------------------------------------------------------------
-
 describe("the glyphs", () => {
   it("draws every glyph the client names, each its own picture with a name in words", () => {
     expect(Object.keys(glyphs).sort()).toEqual([...GLYPHS].sort());
@@ -198,7 +191,7 @@ describe("the finals", () => {
   });
 
   it("names every final the art run keeps, and each name draws its own file (G4.wire.md, screen.wired)", () => {
-    const kept = readdirSync(FINAL_DIR).filter((f) => /\.(png|webp|jpe?g)$/i.test(f)).map((f) => f.replace(/\.[^.]+$/, ""));
+    const kept = readdirSync(FINAL_DIR).filter((f) => !f.startsWith("bg.") && /\.(png|webp|jpe?g)$/i.test(f)).map((f) => f.replace(/\.[^.]+$/, ""));
     expect([...FINAL_NAMES].sort()).toEqual(kept.sort());
     for (const name of FINAL_NAMES) {
       const call = callOf(name, art.hero ?? null);
@@ -210,16 +203,17 @@ describe("the finals", () => {
     }
   });
 
-  it("stands each fight on its place's plate, and the run page on the run's layer", () => {
-    for (const p of PLACES) {
-      // Through the shell's own reading (T7 r9 integrator, 2026-12-11: the stage table handed the shell a URL where it
-      // reads a key, so every fight drew the missing picture's box while this read the URL and passed).
-      const url = drawnOf(look.backdrop(p));
-      expect(url, p).not.toBeNull();
-      expect(loadsFinal(url!, PLATE[p]), p).toBe(true);
-    }
-    expect(new Set(PLACES.map((p) => look.backdrop(p))).size).toBe(3);
-    expect(loadsFinal(art.picture(RUN_ART)!, "bg.run.section")).toBe(true);
+  it("draws all three fight rooms and the run in code at the shell's size", () => {
+    const images = [...PLACES.map(p => look.backdrop(p)), RUN_ART].map(key => {
+      expect(art.picture(key)).toBeNull();
+      const source = backdropSource(stage, art, key, { w: 1440, h: 431 });
+      if (source.kind !== "drawn") throw new Error(key);
+      expect(source.svg).toContain('width="1440" height="431"');
+      expect(source.svg).toContain('shape-rendering="crispEdges"');
+      expect(new Set(coloursIn(source.svg)).size).toBeGreaterThan(30);
+      return source.svg;
+    });
+    expect(new Set(images).size).toBe(4);
   });
 
   it("serves each intro picture, as a final or as its stand-in in the packet's palette", () => {
@@ -520,14 +514,11 @@ describe("the screen list's look (G2)", () => {
     expect(glyphs.peek.svg).toContain(INK.bluesilver);
   });
 
-  it("serves the rest's picture, the house by day, from its final, and stands in for it with the house", () => {
-    const url = art.picture(HOUSE_ART);
-    expect(url).not.toBeNull();
-    expect(loadsFinal(url!, "bg.home.day")).toBe(true);
-    expect(fileOf(url!)).toBe(join(FINAL_DIR, "bg.home.day.webp"));
+  it("builds the house by day with timber, copper and lit windows", () => {
+    expect(art.picture(HOUSE_ART)).toBeNull();
     const house = art.standIn(HOUSE_ART)({ w: 1440, h: 900 });
     expect(coloursIn(house).filter((c) => !INKS.has(c))).toEqual([]);
-    for (const ink of [INK.stone, INK.dress, INK.lamp, INK.turf]) expect(house, ink).toContain(ink);
+    for (const ink of [INK.stone, INK.copper, INK.lamp, INK.oak]) expect(house, ink).toContain(ink);
     expect(house).not.toBe(art.standIn(RUN_ART)({ w: 1440, h: 900 }));
     expect(house).not.toBe(art.standIn("bg/none")({ w: 1440, h: 900 }));
   });

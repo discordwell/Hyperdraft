@@ -1,23 +1,11 @@
-// Delve's pictures and drawings (the T7 unit "look", round 9, 2026-12-11), in the voxel (docs/yard/delve/style/
-// packet-voxel.md), the pick being the whole screen built (its section 2).
-//
-// - `art`: the art table. It serves every final of the kept style (`art-runs/yard-delve/final/voxel`), each by the name
-//   the art run gives it, the plates, the run's layer (`RUN_ART`), the intro's panels and the relics with them; and it
-//   stands in for a picture not built yet with a drawing made in code in the packet's palette: a figure as a
-//   cube-built silhouette with a rounded head (LN48 withdrew LN9's rule against box creatures; nothing of the one game's
-//   look is used, packet section 7), a place, a panel, a relic or a card picture as blocks of its inks.
-// - `stage`: each figure's built poses (idle, attack, contact where built, hit, recover, defeat; packet section 9), its
-//   hit (a flash toward pale rime, never red) and how it goes down; each place's plate as its fight's backdrop.
-// - `look`: what the course draws in code (packet section 3): its blocks in the place's lit stone with no keyline, the
-//   seam as one vein of its metal, what a fight builds on a block or beside the course (each its own at a glance,
-//   LN108), the noise as rings; and the art key of each figure, place and card. `cutFace` draws the ground's cut face
-//   under the stage in the place's strata.
-//
-// Every ink is the skin's (skin.tsx); nothing here is a literal colour (the colour lint).
+// The owner, 2026-12-19: real voxels, cubes with pixel textures (LN471).
+// The shell asks for drawings by key and dimensions. Keep combat and page
+// geometry with their existing owners. This table supplies only the surfaces.
 
+import { backdrop, courseStone, pitch, strata } from "./skin/rooms.ts";
 import type { ArtTable, DefeatLook, Drawn, Size, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId } from "../../../packages/shell/src/art/seed.ts";
-import type { BlockLook, BuiltLook, Look, Material, Place } from "./shape.tsx";
+import type { BlockLook, BuiltLook, Look, Place } from "./shape.tsx";
 import { HOUSE_ART, RUN_ART } from "./shape.tsx";
 import { GROUND, INK, METAL, RUN } from "./skin.tsx";
 
@@ -30,7 +18,7 @@ import { GROUND, INK, METAL, RUN } from "./skin.tsx";
  * for each by its name (G4.wire.md).
  */
 const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
-  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-delve/final/voxel/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
+  Object.entries(import.meta.glob<string>("../../../../art-runs/yard-delve/final/voxel/{char,bust,card,panel,relic}.*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1).replace(/\.webp$/, ""), url]),
 );
 
 /** The finals this client names, by their names in the art run. */
@@ -93,50 +81,8 @@ function cube(x: number, y: number, w: number, h: number, ink: string, o: { read
 
 // ---- the course's blocks (packet section 8, "The row"; compose/screens.py `block` and `vein`) ----------------------
 
-/** A material's ink as its block reads it: a tier's metal, or lampstone's pale light. */
-const materialInk = (m: Material): string => (m === "lampstone" ? INK.lamp : METAL[m]);
-
-/** A vein, in a unit box: thin slabs of ore across the rock, each joined to the next, one band from side to side. */
-const VEIN: readonly (readonly [number, number, number, number])[] = [[0, 0.6, 0.27, 0.2], [0.2, 0.44, 0.27, 0.2], [0.4, 0.56, 0.27, 0.2], [0.6, 0.38, 0.27, 0.2], [0.8, 0.22, 0.2, 0.2]];
-
-/** The seam's ore in a w by h box at (x, y): its metal's ink, lit pale along its top, and one glint of gold in it. */
-function vein(x: number, y: number, w: number, h: number, metal: string): string {
-  let out = "";
-  // its shadow on the rock under it, so a metal near the place's own stone (lake-iron in the Stair's teal) still reads
-  for (const [a, b, c, d] of VEIN) out += veil(x + a * w, y + (b + d * 0.35) * h, c * w, d * h, INK.key, 0.45);
-  const line = Math.max(1, Math.min(w, h) * 0.035);
-  for (const [a, b, c, d] of VEIN) out += rect(x + a * w - line, y + b * h - line, c * w + 2 * line, d * h + 2 * line, INK.key);
-  for (const [a, b, c, d] of VEIN) out += rect(x + a * w, y + b * h, c * w, d * h, metal);
-  for (const [a, b, c, d] of VEIN) out += rect(x + a * w, y + b * h, c * w, d * h * 0.3, INK.paper);
-  const [a, b, c, d] = VEIN[3]!;
-  return out + rect(x + (a + c * 0.3) * w, y + (b + d * 0.1) * h, c * w * 0.34, d * h * 0.5, INK.gold);
-}
-
-/** Rime on a block: a cap of frost along its top, toothed, and a six-armed frost star. */
-function rimeOn(x: number, y: number, w: number, h: number): string {
-  let out = rect(x, y, w, h * 0.16, INK.rime);
-  for (let i = 0; i < 4; i++) out += rect(x + w * (0.06 + i * 0.25), y + h * 0.16, w * 0.12, h * (i % 2 === 0 ? 0.1 : 0.06), INK.rime);
-  const cx = x + w * 0.66;
-  const cy = y + h * 0.62;
-  const r = Math.min(w, h) * 0.2;
-  const arms = [0, 1, 2].map((i) => {
-    const a = (Math.PI / 3) * i + Math.PI / 2;
-    return `M${n(cx - r * Math.cos(a))} ${n(cy - r * Math.sin(a))}L${n(cx + r * Math.cos(a))} ${n(cy + r * Math.sin(a))}`;
-  });
-  const d = arms.join("");
-  return out + `<path d="${d}" stroke="${INK.key}" stroke-width="${n(r * 0.42)}" stroke-linecap="square"/><path d="${d}" stroke="${INK.rime}" stroke-width="${n(r * 0.22)}" stroke-linecap="square"/>`;
-}
-
-/** One block of the course at a size: the place's lit stone, its face sunk a shade inside a rim, its foot a shade down. */
 function courseBlock(b: BlockLook): Drawn {
-  return (size) => {
-    const { w, h } = size;
-    const ink = GROUND[b.place].course;
-    let body = rect(0, 0, w, h, ink) + veil(0, h * 0.9, w, h * 0.1, INK.key, 0.1) + veil(w * 0.16, h * 0.18, w * 0.68, h * 0.58, INK.key, 0.1) + veil(0, 0, w, h * 0.06, INK.paper, 0.18);
-    if (b.face !== null) body += vein(w * 0.16, h * 0.18, w * 0.68, h * 0.58, materialInk(b.face));
-    if (b.frozen) body += rimeOn(0, 0, w, h);
-    return svg(size, body, `0 0 ${n(w)} ${n(h)}`, "none");
-  };
+  return size => courseStone(b).svg(size, "xMidYMax meet");
 }
 
 // ---- what a fight builds (packet sections 6 and 8: "In a fight a wall, a lampstone or a cairn stands on its block") --
@@ -530,38 +476,6 @@ function sky(w: number, h: number, top: string, low: string): string {
  * A place's plate drawn in code for a stage of a size, while its final is missing: its air, a far shape of blocks, the
  * floor's top at the stage's foot, where the feet stand.
  */
-function plateStandIn(place: Place): Drawn {
-  return (size) => {
-    const { w, h } = size;
-    const g = GROUND[place];
-    const s = h / 7.5;
-    const yF = h - 8;
-    let body = sky(w, yF, g.sky, g.skyLow);
-    // the far shape: a stepped ridge of blocks across the back
-    for (let c = 0, x = 0; x < w; c++, x += s) {
-      const tall = 1 + (hashId(`${place}:far:${c}`) % 3);
-      body += rect(x, yF - tall * s * 0.8, s + 0.5, tall * s * 0.8, g.far) + shadeOf(`${place}:far:${c}`, x, yF - tall * s * 0.8, s, tall * s * 0.8, 0.12);
-    }
-    if (place === "fell") body += `<circle cx="${n(w * 0.3)}" cy="${n(yF * 0.25)}" r="${n(s * 0.45)}" fill="${INK.rime}"/>`;
-    body += rect(0, yF - s * 0.25, w, s * 0.25 + 8, g.top);
-    return svg(size, body, `0 0 ${n(w)} ${n(h)}`, "none");
-  };
-}
-
-/** The run's layer while its final is missing (packet section 4, `bg.run.section`): the meadow on top, the strata under it. */
-const runStandIn: Drawn = (size) => {
-  const { w, h } = size;
-  const s = h / 9;
-  let body = sky(w, s * 2, RUN.sky, RUN.skyLow) + blockRows(w, s * 2, s * 3, s, () => RUN.turf, "run:turf", false);
-  const bands = [RUN.open[0], RUN.open[0], RUN.open[1], RUN.open[1], RUN.open[2], RUN.open[2]];
-  body += blockRows(w, s * 3, h, s, (r) => bands[Math.min(r, bands.length - 1)]!, "run:rock");
-  return svg(size, body, `0 0 ${n(w)} ${n(h)}`, "none");
-};
-
-/**
- * A story panel while its final is missing: a scene of the meadow's blocks under the hour the panel names (morning,
- * dusk, night), with the hill's door and the lampstone on its post; at night the crag stands out of its hole.
- */
 function panelStandIn(key: string): Drawn {
   const id = key.slice(key.indexOf("/") + 1);
   const night = id.includes("night");
@@ -594,34 +508,6 @@ function silhouetteBody(key: string): string {
  * The house by day while its final is missing (packet section 4, `bg.home.day`): the sky, a green hill of blocks, the
  * house's front of cut blue-grey stone under its flat roof, its door shut and its windows lit, the lampstone on its post
  * by the door, and turf to the foot.
- */
-const houseStandIn: Drawn = (size) => {
-  const { w, h } = size;
-  const s = h / 7.5;
-  const yF = h - s * 0.9;
-  const cx = w * 0.42;
-  let body = sky(w, yF, RUN.sky, RUN.skyLow);
-  // the hill: four courses of turf, each wider than the one over it, standing out past the house on both sides
-  for (let r = 0; r < 4; r++) {
-    const across = 3 + 4 * r;
-    for (let c = 0; c < across; c++) body += cube(cx + (c - across / 2) * s, yF - (4.6 - r) * s, s, s, (r + c) % 3 === 0 ? RUN.turfDeep : INK.turf, { seed: `house:hill:${r}:${c}` });
-  }
-  const hx = cx - 3 * s;
-  const hy = yF - 2.4 * s;
-  body += cube(hx, hy, 6 * s, 2.4 * s, INK.stone, { key: true, seed: "house:front" }) + cube(hx - 0.3 * s, hy - 0.5 * s, 6.6 * s, 0.5 * s, INK.slateDeep, { key: true });
-  body += rect(cx - 0.45 * s, yF - 1.6 * s, 0.9 * s, 1.6 * s, INK.dress) + rect(hx + 0.8 * s, hy + 0.7 * s, 0.7 * s, 0.7 * s, INK.lamp) + rect(hx + 4.5 * s, hy + 0.7 * s, 0.7 * s, 0.7 * s, INK.lamp);
-  body += cube(hx + 6.5 * s, yF - 1.4 * s, 0.25 * s, 1.4 * s, INK.slateDeep, { key: true }) + cube(hx + 6.35 * s, yF - 1.9 * s, 0.55 * s, 0.5 * s, INK.lamp, { key: true });
-  body += blockRows(w, yF, h, s / 2, (r) => (r === 0 ? INK.turf : RUN.turfDeep), "house:turf");
-  return svg(size, body, `0 0 ${n(w)} ${n(h)}`, "none");
-};
-
-// ---- a keepsake with no final: an object of cubes, its own for its id (G2, 2026-12-12) ----------------------------
-
-/**
- * The objects a keepsake's stand-in is drawn as, each in a 100 by 100 box with the keyline round it and no ground, as
- * the built relics stand (`relic.keystone`, `relic.horn`). A keepsake is drawn as the object its id names (a keeper's
- * thing of the kit, or the road or the noise a keepsake lifts: mechanic synthesis 7.1), else as one picked by its id,
- * so five keepsakes on the run bar are five things and never one keystone five times.
  */
 const KEEPSAKE: { readonly [K in "keystone" | "horn" | "bucket" | "sack" | "shield" | "cairn" | "line" | "wall" | "band" | "hone" | "fleece" | "bell" | "rod" | "lantern"]: (seed: string) => string } = {
   // a block cut to fit a door, stepped narrower down, a vein of gold up its face
@@ -719,31 +605,8 @@ const placeOfKey = (key: string): Place | null => (Object.keys(PLATE) as Place[]
  * A plate's size in its own pixels and one world block in them (packet section 3; `compose/world.py` BLOCK 6 voxels at
  * FIGHT_PX 12.5): the cut face's blocks are the plate's blocks at the scale the stage covers it.
  */
-export const PLATE_PX = { w: 1672, h: 941, block: 75 } as const;
-
-/** The cut face's block on a stage of a size, the plate covering it as the shell draws a picture (`coverRect`). */
-export const cutFaceBlock = (stage: { readonly w: number; readonly h: number }): number => Math.max(8, Math.round(PLATE_PX.block * Math.max(stage.w / PLATE_PX.w, stage.h / PLATE_PX.h)));
-
-export function cutFace(place: Place, block: number): Drawn {
-  return (size) => {
-    const { w, h } = size;
-    const g = GROUND[place];
-    const s = Math.max(8, block);
-    const lip = Math.max(3, s * 0.3);
-    const inkAt = (row: number): string => {
-      let at = row;
-      for (const [ink, rows] of g.strata) {
-        if (at < rows) return ink;
-        at -= rows;
-      }
-      return g.under;
-    };
-    const body = rect(0, 0, w, lip, g.lip) + blockRows(w, lip, h, s, inkAt, `cut:${place}`);
-    return svg(size, body, `0 0 ${n(w)} ${n(h)}`, "none");
-  };
-}
-
-// ---- the tables -----------------------------------------------------------------------------------------------------
+export const cutFaceBlock = pitch;
+export const cutFace = strata;
 
 export const art: ArtTable = {
   picture: (key) => FINALS[finalOfKey(key)] ?? null,
@@ -752,9 +615,9 @@ export const art: ArtTable = {
   standIn: (key) => {
     if (key === "hero" || key.startsWith("enemy/")) return silhouette(key);
     const place = placeOfKey(key);
-    if (place !== null) return plateStandIn(place);
-    if (finalOfKey(key) === ALIAS[RUN_ART]) return runStandIn;
-    if (finalOfKey(key) === ALIAS[HOUSE_ART]) return houseStandIn;
+    if (place !== null) return backdrop(place);
+    if (finalOfKey(key) === ALIAS[RUN_ART]) return backdrop("run");
+    if (finalOfKey(key) === ALIAS[HOUSE_ART]) return backdrop("home");
     if (key.startsWith("panel/")) return panelStandIn(key);
     if (key.startsWith("relic/")) return relicStandIn(key);
     if (key.startsWith("card/")) return cardStandIn(key);
@@ -774,10 +637,10 @@ const POSES = ["idle", "attack", "contact", "hit", "recover", "defeat"] as const
 /** How each kin goes down once it is in its defeat pose: a stone thing back to stone, everything else fades. */
 const DEFEAT: { readonly [K in Kin]: DefeatLook } = { stone: "stone", person: "fade", beast: "fade" };
 
-import { Theatre } from "./skin/theatre.tsx";
+
 
 export const stage: StageTable = {
-  renderer: Theatre,
+
   // Every pose the style built for the figure, idle first; a stand-in leans its one drawing as idle, attack and hit.
   poses: (key) => (figureUrl(key, "idle") === null ? ["idle", "attack", "hit"] : POSES.filter((p) => figureUrl(key, p) !== null)),
   // A struck figure flashes toward the skin's pale rime, never red (packet section 7).
@@ -785,7 +648,7 @@ export const stage: StageTable = {
   // The plate's art key, which the shell reads through the art table, its stand-in included (T7 r9 integrator,
   // 2026-12-11: the URL passed here was looked up again as a key, found nothing, and every fight stood on the missing
   // picture's box).
-  backdrop: (key) => ({ picture: key }),
+  backdrop: (key) => ({ drawn: art.standIn(key) }),
   pool: "rings",
 };
 
