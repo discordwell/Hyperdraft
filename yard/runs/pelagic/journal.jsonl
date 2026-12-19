@@ -138,3 +138,4 @@
 {"at":"2026-12-19T14:51:22.821Z","key":"note-taken|LN2040","event":"note","row":"LN2040","state":"taken","by":["T6 r1 p0"]}
 {"at":"2026-12-19T14:51:22.821Z","key":"note-taken|LN2044","event":"note","row":"LN2044","state":"taken","by":["T6 r1 p0"]}
 {"at":"2026-12-19T14:51:22.821Z","key":"note-taken|LN2047","event":"note","row":"LN2047","state":"taken","by":["T6 r1 p0"]}
+{"at":"2026-12-19T14:51:30.675Z","key":"started|T6|r1|p1|job","event":"started","stage":"T6","round":1,"part":1,"work":"job","run":"job"}

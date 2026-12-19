@@ -1,4 +1,4 @@
-# pelagic: launches printed
+# pelagic: waiting
 
 Play now: the text game, `pnpm yard play --game pelagic --text`; the screen comes with the slice (T7).
 
@@ -16,7 +16,7 @@ Lanes: gameplay free, graphics held by T6, words free, harness not made yet.
 | T0 | done, passed | 1 | first |  |  |  |  |
 | T1 | done, passed | 1 | first |  |  |  |   before finishing: 35 rows, none new. |
 | T2 | done, passed | 1 | first |  |  |  | - Next: the report at `run/results/T2/r1/p0/synthesis.md`, then the result. |
-| T6 | ready | 1 | first |  |  |  | - Report written: run/results/T6/r1/p0/synthesis.md. Late notes re-read before finishing: 47 rows, L |
+| T6 | running | 1 | first | 4.1 h (over 3 h) |  |  | - Report written: run/results/T6/r1/p0/synthesis.md. Late notes re-read before finishing: 47 rows, L |
 | T3 | pending | 1 | first |  | needs T6 |  |  |
 | T4 | pending | 1 | first |  | needs T3 |  |  |
 | T5 | pending | 1 | first |  | needs T4 |  |  |
@@ -45,6 +45,11 @@ Lanes: gameplay free, graphics held by T6, words free, harness not made yet.
 | F6 | pending | 1 | first |  | needs F4, F5 |  |  |
 | F7 | pending | 1 | first |  | needs F6 |  |  |
 | F8 | pending | 1 | first |  | needs F7 |  |  |
+
+## Measures running
+
+- T6's job (round 1) (process 618827, since 2026-12-19T14:51:30.675Z; its log results/T6/r1/p1.job.log)
+  no progress file yet
 
 ## Open asks: 14 to the harness, 0 a stage must close, 0 with no stage named, 0 to the owner
 

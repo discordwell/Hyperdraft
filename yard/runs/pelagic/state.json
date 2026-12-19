@@ -124,7 +124,7 @@
       }
     },
     "T6": {
-      "status": "ready",
+      "status": "running",
       "round": 1,
       "part": 1,
       "role": "first",
@@ -133,9 +133,9 @@
         "several",
         "job"
       ],
-      "run": null,
+      "run": "job",
       "started": "2026-12-19T10:43:38.137Z",
-      "progress": "2026-12-19T14:51:22.821Z",
+      "progress": "2026-12-19T14:51:30.675Z",
       "merged": null,
       "outcome": null,
       "firstRun": true,
