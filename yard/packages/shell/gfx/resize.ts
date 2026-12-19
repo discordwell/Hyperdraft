@@ -297,7 +297,8 @@ export function analyze(samples: readonly Sample[], fetched: readonly Fetch[], l
     const agrees = c === null || want === null || (near(c.bw, want.w, BUFFER_TOL) && near(c.bh, want.h, BUFFER_TOL));
     stretchRun = agrees ? 0 : stretchRun + 1;
     if (stretchRun === lag + 1 && c !== null && want !== null) out.push({ kind: "stretch", frame: n, text: `frames ${n - lag}..${n} at ${s.vw}x${s.vh}@${s.dpr}: the stage is drawn ${c.bw}x${c.bh} where its box asks for ${Math.round(want.w)}x${Math.round(want.h)}` });
-    const fit = boxFor({ w: s.vw, h: s.vh });
+    // The box of the form the page is drawn in (`data-form`; a desk-only game's is the desk's).
+    const fit = boxFor({ w: s.vw, h: s.vh }, form);
     const at = fit.ok ? { x: fit.box.offset.x, y: fit.box.offset.y, w: fit.box.size.w * fit.box.scale, h: fit.box.size.h * fit.box.scale } : null;
     const boxOk = at === null || s.app === null || (near(s.app.x, at.x, BOX_TOL) && near(s.app.y, at.y, BOX_TOL) && near(s.app.w, at.w, BOX_TOL) && near(s.app.h, at.h, BOX_TOL));
     boxRun = boxOk ? 0 : boxRun + 1;
