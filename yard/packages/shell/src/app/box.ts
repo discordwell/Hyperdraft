@@ -1,6 +1,6 @@
 // The design box the page is drawn in, for the parts that are not handed it as a prop (the shell's own pages and
 // drawers, a card, a plate, the title's 3D canvas): its form decides their sizes on a phone (layout/screens.ts `Form`,
-// theme/phone.ts `PHONE`). Outside an app (a test that renders a page alone) there is none, and the parts draw as on desk.
+// theme/css.ts `PHONE`). Outside an app (a test that renders a page alone) there is none, and the parts draw as on desk.
 
 import { createContext, useContext } from "react";
 import type { DesignBox } from "../game.ts";

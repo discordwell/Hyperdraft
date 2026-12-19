@@ -8,14 +8,14 @@
 // over the stage, and the run's introduction drawn in the window.
 
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { DesignBox, GameShape, PageKind, Route, ShellState, StageScene, View, Views } from "../game.ts";
 import { ATTR } from "../page.ts";
 import type { BoxResult, Form } from "../layout/screens.ts";
 import { DESK_ONLY, boxOf } from "../layout/screens.ts";
 import { useGlide } from "../ui/glide.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
-import { TipLayer, tips } from "../ui/Tip.tsx";
+import { TipLayer, focusQuietly, tips } from "../ui/Tip.tsx";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer } from "../ui/Drawer.tsx";
@@ -68,12 +68,13 @@ export const ASK_WORDS: Readonly<Record<Ask, string>> = {
 };
 
 /**
- * The ask, over everything (`[data-region=turn]` to turn the phone; `[data-region=landscape]` for a window too small),
- * on the page's ground: the page under it is still drawn, out of sight, inert.
+ * The ask (`[data-region=turn]` to turn the phone; `[data-region=landscape]` for a window too small), laid out as the
+ * desk's always was. Over a page (`over`) it stands above it on the page's ground: the page under it is still drawn,
+ * out of sight, inert. Alone (a first load that never fitted) it is the desk's ask as it was, on the body's ground.
  */
-function AskLayer(props: { readonly ask: Ask }) {
+function AskLayer(props: { readonly ask: Ask; readonly over: boolean }) {
   return (
-    <div data-region={props.ask === "turn" ? "turn" : "landscape"} data-ask={props.ask} role="alert" className="col" style={{ position: "absolute", inset: 0, zIndex: 1, alignItems: "center", justifyContent: "center", padding: 16, textAlign: "center", background: "var(--ground)", color: "var(--paper)" }}>
+    <div data-region={props.ask === "turn" ? "turn" : "landscape"} data-ask={props.ask} role="alert" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", padding: 16, ...(props.over ? { zIndex: 1, background: "var(--ground)", color: "var(--paper)" } : {}) }}>
       {ASK_WORDS[props.ask]}
     </div>
   );
@@ -213,6 +214,19 @@ export function App() {
   asking.current = ask !== null;
   const swallowClick = useRef(false);
   const box = useRef<HTMLDivElement>(null);
+  // The page's focus comes back with it: made inert under the ask, the page loses its focus (the browser takes it from
+  // an inert element), so the control or drawer that held it is kept and given it again, quietly, when the ask goes.
+  const heldFocus = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (ask !== null) {
+      const at = document.activeElement;
+      heldFocus.current = at instanceof HTMLElement && box.current?.contains(at) === true ? at : null;
+      return;
+    }
+    const held = heldFocus.current;
+    heldFocus.current = null;
+    if (held !== null && held.isConnected && document.activeElement !== held) focusQuietly(held);
+  }, [ask !== null]);
   const { views } = store.game;
   const s = snap.shell;
   const route = routeOf(views, snap);
@@ -243,7 +257,7 @@ export function App() {
   }, [store]);
 
   // A first load held upright, or too small, has no box yet: the ask alone.
-  if (f === null) return <AskLayer ask={ask ?? "landscape"} />;
+  if (f === null) return <AskLayer ask={ask ?? "landscape"} over={false} />;
   const scene = s.screen === "game" && kind === "fight" ? views.stage(snap.model, f) : null;
   // The window a game's pages stand in, on its pages and its introduction (the shell's own title and new-run pages have none).
   const frame: WindowAt | null = s.screen === "game" && store.game.frame !== undefined ? { rect: store.game.frame.window(f), radius: store.game.frame.radius } : null;
@@ -315,7 +329,7 @@ export function App() {
     >
       {layers}
     </div>
-    {ask !== null && <AskLayer ask={ask} />}
+    {ask !== null && <AskLayer ask={ask} over />}
     </>
   );
 }
